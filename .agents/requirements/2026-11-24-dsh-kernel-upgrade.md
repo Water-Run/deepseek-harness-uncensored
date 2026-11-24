@@ -57,6 +57,8 @@ DSHU 已采用目标标签的 `Session` 实现、`SurfaceManager`、日志验证
 
 ### 固定标签候选
 
+候选源保存在主线的 [kernel/0.2.3-alpha.2](../../kernel/0.2.3-alpha.2)。在仓库根目录运行 `node scripts/prepare-kernel-candidate.mjs <新的空目录路径>`，脚本按固定标签检出源码、应用 DSHU 差异，并核对完整 Git 树。目标目录必须尚未创建。使用 Node 24.22.3 和 pnpm 11.28.5，在该目录运行 `pnpm install --frozen-lockfile` 和 `pnpm run build`。在独立的 DSH_HOME 中通过 `pnpm dsh web` 启动候选。
+
 通用和写作候选直接基于 `4b399c39a6d1479cd84ca591b4d7c88e24d38a96`。在独立 Windows x64 目录运行候选的额度测试，6 个文件、50 项通过。写作及上游 SQLite 持久化测试共 306 项通过、11 项跳过。当前候选对历史请求费用的估算覆盖有用量记录的回答和重试。DSHU 特有的记忆提炼费用、旧版完整资料库原地升级、桌面安装器以及 macOS/Linux 平台仍须独立验证。全产品交付前按节点 3 至 6 完成这些检查。
 
 ## 已有会话兼容性缺口
