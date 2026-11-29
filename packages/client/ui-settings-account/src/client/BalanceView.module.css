@@ -110,7 +110,8 @@
   border-radius: var(--dsw-radius-sm);
 }
 .rangeTrack::before { content: ''; inset-inline: 0; background: var(--dsw-alias-interactive-bg-hover); }
-.rangeSelection { background: color-mix(in srgb, var(--dsh-mode-accent) 38%, var(--dsw-alias-bg-layer-2)); }
+.rangeSelection { background: color-mix(in srgb, var(--dsh-mode-accent) 38%, var(--dsw-alias-bg-layer-2)); cursor: grab; touch-action: none; }
+.rangeSelection[data-dragging='true'] { cursor: grabbing; }
 .rangeTrack input {
   position: absolute;
   top: 0;

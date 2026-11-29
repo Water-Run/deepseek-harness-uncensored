@@ -1,9 +1,21 @@
-import { inc } from 'semver'
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
+import { calendarBuildVersion, parseCalendarVersion } from '@deepseek-ai/dsh-product-version/bootstrap'
 import { desktopCiVersion } from '../scripts/desktop-ci-version.mjs'
 import { desktopBuildVersionPrefix } from '../scripts/desktop-build-version.mjs'
 import { createElectronBuilderConfig } from '../scripts/electron-builder-config.mjs'
+
+/**
+ * Packaging rejects builds older than the checkout's product version, so the calendar revision under
+ * test derives from that version's day instead of advancing a semver patch into an invalid date.
+ */
+const productVersion = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version
+const productCalendar = parseCalendarVersion(productVersion)
+if (productCalendar === undefined) throw new Error('desktop channel version: product version is not a calendar version')
+const calendarRevision = calendarBuildVersion(
+  `${String(productCalendar.year)}${String(productCalendar.month).padStart(2, '0')}${String(productCalendar.day).padStart(2, '0')}`,
+  productCalendar.sequence + 1,
+)
 
 it.each(['nightly', 'stable'] as const)('resolves every CI version mode independently of %s', (channel) => {
   const now = new Date('2026-11-03T00:00:00Z')
@@ -24,8 +36,7 @@ it.each(['nightly', 'stable'] as const)('resolves every CI version mode independ
 })
 
 it.each(['arm64', 'x64'] as const)('uses the fork feed for a calendar revision on macOS %s', (arch) => {
-  const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
-  const version = inc(manifest.version, 'patch')!
+  const version = calendarRevision
   const config = createElectronBuilderConfig({
     DSH_DESKTOP_APP_ID: 'com.example.channel-test',
     DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
@@ -41,8 +52,7 @@ it.each(['arm64', 'x64'] as const)('uses the fork feed for a calendar revision o
 })
 
 it('accepts a calendar revision in an unsigned Windows x64 configuration', () => {
-  const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
-  const version = inc(manifest.version, 'patch')!
+  const version = calendarRevision
   const config = createElectronBuilderConfig({
     DSH_DESKTOP_APP_ID: 'com.example.channel-test',
     DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',

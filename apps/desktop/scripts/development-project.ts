@@ -1,5 +1,6 @@
 /** Prepare the disposable npm-project view used by an unpackaged Electron shell. */
 
+import { createHash } from 'node:crypto'
 import {
   existsSync,
   lstatSync,
@@ -13,6 +14,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { DESKTOP_HOST_PACKAGE, DESKTOP_HOST_RUNTIME_FILES } from '../src/core-package-set.ts'
 import { createDevelopmentProjectMetadata } from '../src/project-manager.ts'
 import type { DesktopRelease } from '../src/release.ts'
 import { DESKTOP_RUNTIME_FILE, type DesktopRuntimeDescriptor } from '../src/runtime-tree.ts'
@@ -162,8 +164,22 @@ export function prepareDevelopmentProject(options: DevelopmentProjectOptions): s
     const manifest = readManifest(join(destinationModules, name, 'package.json'))
     return typeof manifest.version === 'string' ? [{ name, version: manifest.version, path: `node_modules/${name}` }] : []
   })
+  // Startup requires one inventory record per Host entry. The development tree
+  // links packages instead of materializing them, so the entries are read
+  // through their links rather than by inventorying the whole runtime.
+  const files = DESKTOP_HOST_RUNTIME_FILES.map((file) => {
+    const body = readFileSync(join(destinationModules, DESKTOP_HOST_PACKAGE, file))
+    return {
+      path: `node_modules/${DESKTOP_HOST_PACKAGE}/${file}`,
+      bytes: body.byteLength,
+      sha256: createHash('sha256').update(body).digest('hex'),
+      // The development shell runs on the build host; packaged runtimes carry
+      // the real executable bits.
+      executable: false,
+    }
+  })
   const runtime: DesktopRuntimeDescriptor = { schemaVersion: 1, release: options.release,
-    ...desktopTargetPlatform(options.target), sharedPackages, files: [] }
+    ...desktopTargetPlatform(options.target), sharedPackages, files }
   writeFileSync(join(options.projectDir, DESKTOP_RUNTIME_FILE), `${JSON.stringify(runtime, undefined, 2)}\n`)
   return options.projectDir
 }

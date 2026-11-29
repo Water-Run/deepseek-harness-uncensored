@@ -49,7 +49,7 @@ export const InputBar = memo(function InputBar({
   toggleCommandMenu, stop, retry, t,
   renderSlot, useBusyEnter, usePredictionPreference, useFileUploads, useNotices, useLexicon, useMenuLauncher, useStopShortcut,
   useAccess,
-  useProjection, sessionId, variant, occurrence, disabled: inert = false, blocked, predictDraft,
+  useProjection, sessionId, variant, occurrence, footer, disabled: inert = false, blocked, predictDraft,
   workspacePickerOpen = false, onRequestWorkspace,
   placeholder, accessory,
 }: InputBarProps) {
@@ -646,7 +646,7 @@ export const InputBar = memo(function InputBar({
       </div>
       <div className={css.dock} data-composer-dock>
         {variant === 'composer' && input !== undefined && sessionId !== undefined
-          ? renderSlot('conversation.composer.dock', { occurrence })
+          ? renderSlot('conversation.composer.dock', { occurrence, ...(footer === true ? { footer: true } : {}) })
           : null}
         {activity ? null : <ContextMeter useProjection={useProjection} t={t} />}
       </div>

@@ -31,9 +31,15 @@ async function harness(enabled = true, mode: 'read-only' | 'danger-full-access' 
   await ctx.plugin(ReaAgent)
   const agent = await ctx.agentLoop.create(SessionId('rea-owner'), { provider: 'mock', model: 'mock' }, { cwd })
   let ordinal = 0
-  const call = (name: string, args: unknown, owner = agent, signal = new AbortController().signal) => executeToolFixture(ctx, {
-    name, arguments: args, agent: owner, signal, callId: ToolCallId(`rea-test-${String(++ordinal)}`),
-  })
+  const call = async (name: string, args: unknown, owner = agent, signal = new AbortController().signal) => {
+    // Conditional registrations (dynamic REA tools) are callable only through a resolved step.
+    const toolSet = await ctx.tools.resolve({ agent: owner, signal, modelSelection: { provider: 'mock', model: 'mock' } })
+    try {
+      return await executeToolFixture(ctx, {
+        name, arguments: args, agent: owner, signal, toolSet, callId: ToolCallId(`rea-test-${String(++ordinal)}`),
+      })
+    } finally { toolSet.dispose() }
+  }
   return { ctx, agent, cwd, call }
 }
 
@@ -126,11 +132,15 @@ it('discovers lazily, validates selected tool arguments and keeps analysis state
   expect(discovered.isError, JSON.stringify(discovered)).toBe(false)
   await expect(JSON.stringify(discovered, null, 2)).toMatchFileSnapshot('./expected/discovery.json')
   expect(JSON.stringify(discovered)).toContain('1.0.0')
-  expect((await call('mcp__rea__set_target', { target: 'alpha' })).isError).toBe(false)
+  const firstCall = await call('mcp__rea__set_target', { target: 'alpha' })
+  expect(firstCall.isError).toBe(false)
   expect((await call('mcp__rea__set_target', { target: 12 })).isError).toBe(true)
   expect(JSON.stringify(await call('mcp__rea__read_target', {}))).toContain('alpha')
   const other = await ctx.agentLoop.create(SessionId('rea-other'), { provider: 'mock', model: 'mock' }, { cwd })
-  expect(ctx.tools.schemas(other).some(tool => tool.name.startsWith('mcp__rea__'))).toBe(false)
+  const otherTools = await ctx.tools.resolve({ agent: other, signal: new AbortController().signal, modelSelection: { provider: 'mock', model: 'mock' } })
+  try {
+    expect(ctx.tools.schemas(other, otherTools).some(tool => tool.name.startsWith('mcp__rea__'))).toBe(false)
+  } finally { otherTools.dispose() }
   await call('rea_tools', { names: ['read_target'] }, other)
   expect(JSON.stringify(await call('mcp__rea__read_target', {}, other))).not.toContain('alpha')
   await call('rea_tools', { reset: true })

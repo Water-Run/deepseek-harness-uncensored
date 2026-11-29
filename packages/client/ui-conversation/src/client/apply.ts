@@ -28,7 +28,7 @@ import type { ReferenceInsert } from './contract/draft-editor.ts'
 import { createConversationStore, readConversationViewPreference } from './stores.ts'
 import { formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar'
 import { relativizeToCwd, workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path'
-import { ConversationController, UnsupportedImageMediaTypeError, isImageMediaType } from './service.ts'
+import { ConversationController, DEFAULT_MAX_CONCURRENT_FILE_UPLOADS, UnsupportedImageMediaTypeError, isImageMediaType } from './service.ts'
 import type { IConversation } from './service.ts'
 import { ComposerBlockRegistry } from './input/blocks.ts'
 import type { ComposerBlock } from './contract/composer-blocks.ts'
@@ -73,7 +73,7 @@ export interface Config {
 
 /** Validated Conversation runtime configuration. */
 export const Config: z<Config> = z.object({
-  maxConcurrentFileUploads: z.natural().min(1).default(2),
+  maxConcurrentFileUploads: z.natural().min(1).default(DEFAULT_MAX_CONCURRENT_FILE_UPLOADS),
 })
 
 // Stable no-session sources keep the renderer's observable-hook cache and
@@ -160,7 +160,8 @@ function concreteConversation(ctx: Context): ConversationController {
 export function apply(ctx: Context, config: Config = Config({})): void {
   const sessions = ctx.sessions
   const slots = ctx.slots
-  // Schemastery's field default is materialized before Cordis calls apply.
+  // The Loader may hand this plugin a config object whose unvalidated field is not a
+  // number; ConversationController keeps the schema default for that case.
   const maxConcurrentFileUploads = config.maxConcurrentFileUploads as number
   const workspaceNavigation = ctx.get('uiWorkspace') as WorkspaceNavigation
   const uiConversation = new UiConversation(ctx, sessions)

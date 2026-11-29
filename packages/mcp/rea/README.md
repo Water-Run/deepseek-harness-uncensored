@@ -15,11 +15,11 @@ With REA enabled, the first model request includes a file-header reader. Paste t
 
 ## Configuration
 
-Open Settings → Mode → Reverse configuration. The bundled REA works without executable paths. Desktop supplies Node 24.22.1; source launches use their Node process or `DSH_REA_NODE_PATH`. Custom Node and CLI paths are optional overrides. Save and check the connection. Optional fields select Ghidra, Java, an IDA MCP configuration, and a native provider. The check starts a temporary MCP process, reports its version and tools, checks configured paths, then closes it. A successful handshake does not certify an optional engine; engine versions and dependencies are checked when a sample is opened.
+Open Settings → Mode → Reverse configuration. The bundled REA works without executable paths. Desktop supplies Node 24.22.3; source launches use their Node process or `DSH_REA_NODE_PATH`. Custom Node and CLI paths are optional overrides. Save and check the connection. Optional fields select Ghidra, Java, an IDA MCP configuration, and a native provider. The check starts a temporary MCP process, reports its version and tools, checks configured paths, then closes it. A successful handshake does not certify an optional engine; engine versions and dependencies are checked when a sample is opened.
 
 All preferences are Loader-managed settings. `startupTimeoutMs` defaults to 60000, `toolTimeoutMs` to 180000, and `catalogPageSize` to 20. Saving changed preferences closes existing processes. Switching REA off also removes selected external tools from subsequent model requests and tool dispatch. A conversation must reset its connection and reopen its sample after that change.
 
-REA 6.9.0 was tested with Node 24.22.1, Ghidra 12.1.4, Java 27 and the bundled Frida 17.23.2 binding. Other engine versions remain subject to upstream version checks. REA 6.9.0 is pinned to [d74549e495c5](https://github.com/morluto/rea/commit/d74549e495c58eb4a560279fd9f05508401ea0a0). Optional analysis engines remain separately configured under their own licenses.
+REA 6.10.1 was tested with Node 24.22.3, Ghidra 12.1.4, Java 27 and the bundled Frida 17.23.2 binding. Other engine versions remain subject to upstream version checks. REA 6.10.1 is pinned to [8bb01b514ac7](https://github.com/morluto/rea/commit/8bb01b514ac766c0c3ecc8f362bd38186eaec9c2). Optional analysis engines remain separately configured under their own licenses.
 
 ## Conversation ownership
 
@@ -31,7 +31,7 @@ The optional [`target-protection/rea`](../../guard/target-protection/README.md) 
 
 ## Model Experience
 
-The first request in an enabled Reverse conversation includes the file-header reader and the tool catalog. Discovery results describe available tools; enabling names adds only those definitions to later requests. Tool results and availability changes use existing Session logging. All 255 tools in the tested release remain discoverable without adding the complete catalog to every request.
+The first request in an enabled Reverse conversation includes the file-header reader and the tool catalog. Discovery results describe available tools; enabling names adds only those definitions to later requests. Tool results and availability changes use existing Session logging. All 263 tools in the tested release remain discoverable without adding the complete catalog to every request.
 
 #### KV Cache effect
 
@@ -41,7 +41,7 @@ The tool prefix changes when selected tools are added or reset. Stable selection
 
 External engines execute on the local host and require full access. The bridge does not provide a sandbox, remote execution environment, or independent traffic proxy. Desktop bundles REA, its compatible Node runtime and npm dependencies, including Frida's binding. Ghidra, Java, IDA and Hopper remain optional external engines. REA's tool catalog is exposed; MCP resources, prompt templates and task-required tools are not adapted here. Frida acceptance covers owned local Windows targets and Linux attach and spawn targets. Linux attach targets explicitly permit the test parent and its descendants to debug them. Attachment to arbitrary existing processes, remote devices and commercial engines remains unverified; operating-system debugging permissions still apply.
 
-DSHU applies a pinned [REA 6.9.0 lifecycle patch](../../../patches/rea-agents@6.9.0.patch) in both workspace and Desktop installations. Closing an owned paused spawn unloads its scripts, resumes the target and then detaches. On Windows, a local paused spawn without scripts first loads a no-op script through the same owned registration and cleanup path; initialization failure remains explicit. Failed cleanup remains explicit, and attached existing processes are not terminated. The upstream release and license remain identified separately from this local patch.
+DSHU applies a pinned [REA 6.10.1 lifecycle patch](../../../patches/rea-agents@6.10.1.patch) in both workspace and Desktop installations. Closing an owned paused spawn unloads its scripts, resumes the target and then detaches. On Windows, a local paused spawn without scripts first loads a no-op script through the same owned registration and cleanup path; initialization failure remains explicit. Failed cleanup remains explicit, and attached existing processes are not terminated. The upstream release and license remain identified separately from this local patch.
 
 ## Verification
 

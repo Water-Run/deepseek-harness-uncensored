@@ -1,12 +1,13 @@
-import { mkdir, mkdtemp, readFile, rm, unlink, writeFile } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
+import { mkdir, mkdtemp, rm, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { calendarBuildVersion, parseCalendarVersion, runtimeProductVersion } from '@deepseek-ai/dsh-product-version/bootstrap'
 import { verifyElectronNotices } from '../scripts/verify-runtime-archive.ts'
 import { runtimeFixture } from './runtime-fixture.ts'
 import { verifyDesktopRuntime as verifyRuntimeFiles, writeDesktopRuntime } from '../src/runtime-tree.ts'
 import { createElectronBuilderConfig } from '../scripts/electron-builder-config.mjs'
-import { inc } from 'semver'
 
 const { verifyDesktopRuntime } = vi.hoisted(() => ({
   verifyDesktopRuntime: vi.fn<(root: string, expected: string) => Promise<void>>(async () => undefined),
@@ -32,6 +33,18 @@ const ENVIRONMENT = {
 const CONTEXT = { appOutDir: 'out', packager: { getResourcesDir: () => 'out/resources' } }
 
 /**
+ * Packaging rejects builds older than the checkout's product version, so every fixture version derives
+ * from that version's calendar day; the packaged runtime carries the sortable runtime form.
+ */
+const productVersion = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version
+const runtimeVersion = runtimeProductVersion(productVersion)
+const productCalendar = parseCalendarVersion(productVersion)
+if (productCalendar === undefined) throw new Error('packaged runtime verification: product version is not a calendar version')
+const productDay = `${String(productCalendar.year)}${String(productCalendar.month).padStart(2, '0')}${String(productCalendar.day).padStart(2, '0')}`
+/** A build after the product version on the same calendar day. */
+const laterBuildVersion = calendarBuildVersion(productDay, productCalendar.sequence + 1)
+
+/**
  * Run the packaging hook that verifies the bundled runtime.
  * @returns The version that hook required the runtime to declare.
  */
@@ -44,10 +57,7 @@ async function requiredRuntimeVersion(preparedRuntime?: string, preparedRuntimeV
 
 describe('packaged runtime verification', () => {
   it('requires the product version when the target tree supplies the runtime', async () => {
-    const productVersion = (JSON.parse(
-      await readFile(new URL('../package.json', import.meta.url), 'utf8'),
-    ) as { version: string }).version
-    expect(await requiredRuntimeVersion()).toBe(productVersion)
+    expect(await requiredRuntimeVersion()).toBe(runtimeVersion)
   })
 
   it('requires the version installed-update qualification wrote into its private runtime', async () => {
@@ -56,25 +66,20 @@ describe('packaged runtime verification', () => {
   })
 
   it('requires the runtime and application to carry the same selected build version', async () => {
-    const productVersion = (JSON.parse(
-      await readFile(new URL('../package.json', import.meta.url), 'utf8'),
-    ) as { version: string }).version
-    const buildVersion = inc(productVersion, 'patch')!
     verifyDesktopRuntime.mockClear()
-    const config = createElectronBuilderConfig({ ...ENVIRONMENT, DSH_DESKTOP_BUILD_VERSION: buildVersion }, 'win32', 'x64')
-    expect(config.extraMetadata).toMatchObject({ version: buildVersion })
+    const config = createElectronBuilderConfig({ ...ENVIRONMENT, DSH_DESKTOP_BUILD_VERSION: laterBuildVersion }, 'win32', 'x64')
+    expect(config.extraMetadata).toMatchObject({ version: laterBuildVersion })
     await config.afterPack(CONTEXT as never)
-    expect(verifyDesktopRuntime.mock.calls[0]?.[1]).toBe(buildVersion)
+    expect(verifyDesktopRuntime.mock.calls[0]?.[1]).toBe(laterBuildVersion)
   })
 
   it('rejects a base-version runtime when packaging a newer build', async () => {
     const root = await mkdtemp(join(tmpdir(), 'stale-desktop-runtime-'))
     onTestFinished(() => rm(root, { recursive: true, force: true }))
-    const productVersion = (JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version
-    const fixture = runtimeFixture(root, productVersion)
+    const fixture = runtimeFixture(root, runtimeVersion)
     writeDesktopRuntime(root, fixture.release, fixture.sharedPackages.map(item => item.name), { platform: 'win32', arch: 'x64' })
     verifyDesktopRuntime.mockImplementationOnce(async (path, version) => { await verifyRuntimeFiles(path, version, { platform: 'win32', arch: 'x64' }) })
-    const config = createElectronBuilderConfig({ ...ENVIRONMENT, DSH_DESKTOP_BUILD_VERSION: inc(productVersion, 'patch')! }, 'win32', 'x64', root)
+    const config = createElectronBuilderConfig({ ...ENVIRONMENT, DSH_DESKTOP_BUILD_VERSION: laterBuildVersion }, 'win32', 'x64', root)
     await expect(config.afterPack(CONTEXT as never)).rejects.toThrow('is not the expected')
   })
 })

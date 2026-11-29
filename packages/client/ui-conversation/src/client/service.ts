@@ -149,6 +149,9 @@ export class UnsupportedImageMediaTypeError extends Error {
   }
 }
 
+/** Concurrency used when the Loader supplies no usable upload limit. */
+export const DEFAULT_MAX_CONCURRENT_FILE_UPLOADS = 2
+
 /** Scope-addressed conversation service (root singleton, provided as `conversation`). */
 export class ConversationController extends Service implements IConversation {
   /** The per-session input machine registry (SessionInputResolver face). */
@@ -185,7 +188,12 @@ export class ConversationController extends Service implements IConversation {
     super(ctx, 'conversation')
     this.input = config.input
     this.blocks = config.blocks
-    this.maxConcurrentFileUploads = config.maxConcurrentFileUploads
+    // The Loader may pass an unvalidated config object; a non-numeric limit would
+    // leave the upload queue permanently blocked, so keep the schema default here.
+    const limit = config.maxConcurrentFileUploads
+    this.maxConcurrentFileUploads = typeof limit === 'number' && Number.isSafeInteger(limit) && limit > 0
+      ? limit
+      : DEFAULT_MAX_CONCURRENT_FILE_UPLOADS
     ctx.effect(() => async () => {
       const operations = [...this.fileUploadOperations.values()]
       for (const operation of operations) operation.controller.abort()

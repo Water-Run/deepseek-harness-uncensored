@@ -54,6 +54,7 @@ function QuickAnswerView({ renderSlot }: ConversationViewsProps) {
 export function AsideConversation({ renderFactorySlot, t, kind, fromSeq }: PropsRuntime<'conversation.input.aside'> & PropsRenderFactories & PropsLocale<'command'> & { kind: 'side' | 'btw'; fromSeq?: number }) {
   return renderFactorySlot('conversation.content', {
     variant: 'embedded', phase: 'active', hero: false, composer: kind === 'side', placeholder: t('aside.placeholder'), fromSeq,
+    footer: kind === 'side',
   }, { slots: { views: kind === 'btw' ? QuickAnswerView : ChatView } })
 }
 

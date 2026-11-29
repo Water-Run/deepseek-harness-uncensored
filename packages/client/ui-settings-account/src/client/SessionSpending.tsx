@@ -1,5 +1,5 @@
 /** Session cost and active-window readings in the conversation footer. */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button, StatPopover } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { SessionSpendUsage, SpendWindow } from '@deepseek-ai/dsh-spend-limit/types'
@@ -16,9 +16,13 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
 const amount = (value: number): string => `￥${value.toFixed(value > 0 && value < 0.01 ? 6 : 2)}`
 const occupancy = (window: SpendWindow): number => (window.spent + window.reserved) / window.limit * 100
 
-/** @param props - Current Session, cost resource and global limit snapshot. @returns Two expandable footer readings. */
+/**
+ * @param props - Current Session, cost resource and global limit snapshot.
+ * @returns Two expandable footer readings. An embedded occurrence shows them
+ * only when its owner asks for the full footer, as the side panel does.
+ */
 export function SessionSpending(props: PropsRuntime<'conversation.composer.dock'> & InjectFace<SpendingInjected> & PropsLocale<'settings.account'>) {
-  return props.occurrence === 'embedded' ? null : <MainSessionSpending {...props} />
+  return props.occurrence === 'embedded' && props.footer !== true ? null : <MainSessionSpending {...props} />
 }
 
 function MainSessionSpending({ sessionId, useSession, useSessions, useProjection, useResource, useSpending, t }:
@@ -39,9 +43,17 @@ PropsRuntime<'conversation.composer.dock'> & InjectFace<SpendingInjected> & Prop
   }).sort().join(','))
   const result = useResource<'session-cost'>(blank ? '' : `dsh-resource://session-cost/${encodeURIComponent(sessionId)}?v=${costRevision}-${revision}&side=${encodeURIComponent(sideRevision)}`)
   const limitState = useSpending(value => value)
+  // The address carries the revision, so every billing change opens a new
+  // resource whose first frame has not arrived yet. Keep the last published
+  // amount for this Session instead of dropping back to a placeholder, which
+  // made the footer flash on each refresh.
+  const retained = useRef<{ sessionId: typeof sessionId; cost: SessionSpendUsage }>()
+  useEffect(() => {
+    if (result.value !== undefined) retained.current = { sessionId, cost: result.value }
+  }, [sessionId, result.value])
   const limits = limitState.data
   if (blank) return null
-  const cost = result.value
+  const cost = result.value ?? (retained.current?.sessionId === sessionId ? retained.current.cost : undefined)
   const partial = cost !== undefined && cost.unpricedRequests > 0
   const label = cost === undefined ? '—' : (partial ? '≥ ' : '') + amount(cost.total)
   const activeWindows = limits?.windows.filter(window => window.enabled) ?? []

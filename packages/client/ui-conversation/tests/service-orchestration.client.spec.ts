@@ -223,6 +223,29 @@ describe('ConversationController', () => {
     await b.runtime.dispose()
   })
 
+  it('falls back to the default concurrency when the Loader supplies no numeric limit', async () => {
+    const b = await bench(null as unknown as number)
+    try {
+      const created = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:default-limit')
+      const session = b.runtime.sessions.binding('s1')!.session
+      const uploadImage = vi.fn(() => Promise.resolve({
+        ok: true as const,
+        value: { receiptId: 'image-default-limit' as never, image: IMAGE_REF },
+      }))
+      Object.assign(session, { uploadImage })
+      const [draft] = b.root.createDrafts(session.sessionId, [
+        new File([Uint8Array.of(1)], 'default.png', { type: 'image/png' }),
+      ], UPLOAD_IMAGES)
+      await vi.waitFor(() => {
+        expect(b.root.fileUploads.getSnapshot()[draft!.id]?.status).toBe('ready')
+      })
+      expect(uploadImage).toHaveBeenCalledOnce()
+      created.mockRestore()
+    } finally {
+      await b.runtime.dispose()
+    }
+  })
+
   it('retries a failed image upload and aborts it with its draft', async () => {
     const b = await bench()
     const created = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:retry')

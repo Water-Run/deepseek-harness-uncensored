@@ -111,7 +111,7 @@ export function apply(ctx: Context): void {
       })
       for (const tool of chosen) {
         if (owner.selected.has(tool.name)) continue
-        owner.scope.ctx.effect(() => owner.scope.ctx.tools.register(createMcpToolDefinition(owner.scope.ctx, {
+        owner.scope.ctx.effect(() => agent.ctx.tools.register(createMcpToolDefinition(agent.ctx, {
           name: publicToolName('rea', tool.name), rawName: tool.name, description: tool.description ?? tool.name,
           inputSchema: tool.inputSchema, outputSchema: tool.outputSchema,
           taskRequired: tool.execution?.taskSupport === 'required',
@@ -119,7 +119,7 @@ export function apply(ctx: Context): void {
             if (authorize(call.agent) !== agent) throw new Error('This REA tool belongs to another conversation')
             return connection.call(tool, arguments_, call.signal)
           },
-        }), { when: () => ctx.rea.options.enabled }), `rea.tool.${tool.name}`)
+        }), { when: context => ctx.rea.options.enabled && context.agent === agent }), `rea.tool.${tool.name}`)
         owner.selected.add(tool.name)
       }
       const query = (args.query ?? '').trim().toLocaleLowerCase('en-US')

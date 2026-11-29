@@ -139,7 +139,7 @@ describe('desktop macOS release signature', () => {
     }, 'win32')).toThrow(/DSH_DESKTOP_WINDOWS_CER_FILE/u)
   })
 
-  it('isolates unsigned Windows artifacts and omits updater metadata without release credentials', async () => {
+  it('isolates unsigned Windows artifacts and ships only the public feed without release credentials', async () => {
     const { createElectronBuilderConfig } = await import('../electron-builder.config.mjs')
     const config = createElectronBuilderConfig({
       DSH_DESKTOP_APP_ID: RELEASE_ENVIRONMENT.DSH_DESKTOP_APP_ID,
@@ -150,13 +150,13 @@ describe('desktop macOS release signature', () => {
     }, 'win32', 'x64')
     expect(portablePath(config.directories.output)).toContain('/targets/win-x64/unsigned-artifacts')
     expect(portablePath(config.nsis.include)).toMatch(/\/scripts\/installer\.nsh$/u)
-    expect(config).toMatchObject({
-      win: { forceCodeSigning: false, signtoolOptions: { sign: undefined } },
-      publish: null,
-    })
+    expect(config).toMatchObject({ win: { forceCodeSigning: false, signtoolOptions: { sign: undefined } } })
+    // Every shipped package carries the public feed, so an unsigned build still updates itself.
+    expect(config.publish).toEqual([{ provider: 'generic', channel: 'latest',
+      url: 'https://github.com/Water-Run/deepseek-harness-uncensored/releases/latest/download/' }])
   })
 
-  it.each(['arm64', 'x64'])('builds local macOS %s DMGs without release credentials or update metadata', async (arch) => {
+  it.each(['arm64', 'x64'])('builds local macOS %s DMGs without release credentials while sealing the public feed', async (arch) => {
     const { createElectronBuilderConfig } = await import('../scripts/electron-builder-config.mjs')
     const config = createElectronBuilderConfig({
       DSH_DESKTOP_APP_ID: RELEASE_ENVIRONMENT.DSH_DESKTOP_APP_ID,
@@ -164,11 +164,14 @@ describe('desktop macOS release signature', () => {
     }, 'darwin', arch)
     expect(portablePath(config.directories.output)).toContain(`/targets/mac-${arch}/unsigned-artifacts`)
     expect(config.artifactName).toMatch(
-      /^deepseek-harness-uncensored-\d{4}\.\d{2}\.\d{2}\.[1-9]\d*-\$\{os\}-\$\{arch\}-unsigned\.\$\{ext\}$/u,
+      // The daily sequence starts at 0, and the unsigned marker keeps a local build from passing for a release.
+      /^deepseek-harness-uncensored-\d{4}\.\d{2}\.\d{2}\.(?:0|[1-9]\d*)-\$\{os\}-\$\{arch\}-unsigned\.\$\{ext\}$/u,
     )
-    expect(config.mac).toMatchObject({ identity: '-', forceCodeSigning: false, notarize: false, target: ['dmg'] })
+    // Squirrel.Mac installs updates from the ZIP, so every macOS build emits both targets.
+    expect(config.mac).toMatchObject({ identity: '-', forceCodeSigning: false, notarize: false, target: ['dmg', 'zip'] })
     expect(config.dmg).toMatchObject({ sign: false, writeUpdateInfo: false })
-    expect(config.publish).toBeNull()
+    expect(config.publish).toEqual([{ provider: 'generic', channel: 'latest',
+      url: 'https://github.com/Water-Run/deepseek-harness-uncensored/releases/latest/download/' }])
     expect(config.extraMetadata).not.toHaveProperty('dshMandatoryUpdatePolicy')
     await expect(config.afterSign({ electronPlatformName: 'darwin' } as Parameters<typeof config.afterSign>[0])).resolves.toBeUndefined()
     expect(config.artifactBuildCompleted({ file: '/tmp/local-unsigned.dmg' })).toBeUndefined()
@@ -178,7 +181,7 @@ describe('desktop macOS release signature', () => {
     const { createElectronBuilderConfig } = await import('../scripts/electron-builder-config.mjs')
     const config = createElectronBuilderConfig({ ...RELEASE_ENVIRONMENT, DSH_DESKTOP_UNSIGNED: '1' }, 'darwin', 'arm64')
     expect(config.extraMetadata).not.toHaveProperty('dshMandatoryUpdatePolicy')
-    expect(config.publish).toBeNull()
+    expect(config.extraMetadata.dshDesktopUpdateChannel).toBe('latest')
   })
 
   it('rejects malformed signing modes', async () => {

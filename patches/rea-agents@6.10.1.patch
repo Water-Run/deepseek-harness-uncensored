@@ -1,7 +1,7 @@
 diff --git a/dist/frida/FridaInstrumentationManager.js b/dist/frida/FridaInstrumentationManager.js
 --- a/dist/frida/FridaInstrumentationManager.js
 +++ b/dist/frida/FridaInstrumentationManager.js
-@@ -518,6 +518,11 @@
+@@ -520,6 +520,11 @@ export class FridaInstrumentationManager {
          const managed = this.#sessions.get(sessionId);
          if (managed === undefined)
              return err(unknownFridaSession("close_frida_session", sessionId));
@@ -13,7 +13,7 @@ diff --git a/dist/frida/FridaInstrumentationManager.js b/dist/frida/FridaInstrum
          managed.cleanupStarted = true;
          const scriptFailures = new Map();
          const cleanupFailures = [];
-@@ -532,6 +537,20 @@
+@@ -534,6 +539,20 @@ export class FridaInstrumentationManager {
              if (failure !== undefined)
                  scriptFailures.set(entry.id, failure);
          }
@@ -34,7 +34,7 @@ diff --git a/dist/frida/FridaInstrumentationManager.js b/dist/frida/FridaInstrum
          try {
              if (!managed.session.isDetached())
                  await managed.session.detach();
-@@ -552,18 +571,7 @@
+@@ -554,18 +573,7 @@ export class FridaInstrumentationManager {
                      scriptFailures.set(entry.id, failure);
              }
          }

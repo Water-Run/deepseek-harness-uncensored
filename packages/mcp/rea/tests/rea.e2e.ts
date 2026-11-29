@@ -37,10 +37,14 @@ it.skipIf(nodePath === undefined)('discovers bundled REA, analyzes JavaScript an
     const agent = await ctx.agentLoop.create(SessionId('rea-real'), {}, { cwd })
     let callNumber = 0
     const call = async (name: string, arguments_: unknown) => {
-      const result = await executeToolFixture(ctx, { name, arguments: arguments_, agent,
-        signal: AbortSignal.timeout(240000), callId: ToolCallId(`rea-${String(++callNumber)}`) })
-      expect(result.isError, JSON.stringify(result)).toBe(false)
-      return JSON.stringify(result)
+      // Conditional registrations (dynamic REA tools) are callable only through a resolved step.
+      const toolSet = await ctx.tools.resolve({ agent, signal: AbortSignal.timeout(240000), modelSelection: { provider: 'mock', model: 'mock' } })
+      try {
+        const result = await executeToolFixture(ctx, { name, arguments: arguments_, agent, toolSet,
+          signal: AbortSignal.timeout(240000), callId: ToolCallId(`rea-${String(++callNumber)}`) })
+        expect(result.isError, JSON.stringify(result)).toBe(false)
+        return JSON.stringify(result)
+      } finally { toolSet.dispose() }
     }
     const discovery = await call('rea_tools', { names: ['analyze_javascript_application'] })
     expect(discovery).toContain(String(product.rea.toolCount))

@@ -72,6 +72,43 @@ it('shows the disabled message instead of a previous observation or error', () =
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
+it('moves the selected window by dragging its middle band', () => {
+  const { props, state } = fixture()
+  state.set({
+    ...state.getSnapshot(),
+    data: {
+      historyTag: 'test-history' as NonNullable<BalanceSnapshot['historyTag']>,
+      status: 'ready', source: 'api', account: 'api-key', sampleCount: 5,
+      samples: [0, 1, 2, 3, 4].map(minute => ({ time: minute * 60_000, wallets: [{ currency: 'CNY', toppedUp: '12.50', granted: '0' }] })),
+    },
+  })
+  render(<BalanceSettings {...props} />)
+  const startSlider = screen.getByRole<HTMLInputElement>('slider', { name: en['balance.start'] })
+  const endSlider = screen.getByRole<HTMLInputElement>('slider', { name: en['balance.end'] })
+  fireEvent.change(endSlider, { target: { value: '2' } })
+  expect(startSlider.value).toBe('0')
+  expect(endSlider.value).toBe('2')
+  const band = document.querySelector<HTMLElement>('[data-dragging]')!
+  const track = band.parentElement!
+  const rect = vi.spyOn(track, 'getBoundingClientRect')
+  rect.mockReturnValue({ width: 0 } as DOMRect)
+  fireEvent.pointerDown(band, { button: 0, pointerId: 1, clientX: 50 })
+  fireEvent.pointerMove(band, { pointerId: 1, clientX: 90 })
+  expect(startSlider.value).toBe('0')
+  rect.mockReturnValue({ width: 100 } as DOMRect)
+  fireEvent.pointerDown(band, { button: 1, pointerId: 1, clientX: 50 })
+  fireEvent.pointerDown(band, { button: 0, pointerId: 1, clientX: 50 })
+  fireEvent.pointerMove(band, { pointerId: 2, clientX: 90 })
+  expect(startSlider.value).toBe('0')
+  fireEvent.pointerMove(band, { pointerId: 1, clientX: 85 })
+  expect(startSlider.value).toBe('1')
+  expect(endSlider.value).toBe('3')
+  fireEvent.pointerUp(band, { pointerId: 2 })
+  expect(band.getAttribute('data-dragging')).toBe('true')
+  fireEvent.pointerUp(band, { pointerId: 1 })
+  expect(band.getAttribute('data-dragging')).toBe('false')
+})
+
 it('refreshes from the sidebar and releases its countdown when removed', () => {
   vi.useFakeTimers()
   const { props } = fixture()

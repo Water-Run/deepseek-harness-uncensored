@@ -314,7 +314,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
      * Ambient entries below the composer card; fixed overlays must portal to the document body
      * because the docked composer contains them.
      */
-    'conversation.composer.dock': { kind: 'list'; scope: 'session'; owner: { occurrence?: ComposerBarOwnerProps['occurrence'] } }
+    'conversation.composer.dock': { kind: 'list'; scope: 'session'; owner: { occurrence?: ComposerBarOwnerProps['occurrence']; footer?: boolean } }
     /**
      * Compact controls at the left of the composer tool row; fixed overlays must portal to the
      * document body because the docked composer contains them.
@@ -556,6 +556,8 @@ export interface ComposerBarOwnerProps {
   variant: 'hero' | 'composer'
   /** Conversation content occurrence rendering this composer; an unaddressed document paste reaches the main one. */
   occurrence: ConversationContentInputProps['variant']
+  /** Render the full composer footer readings rather than the occurrence's subset. */
+  footer?: boolean
   /** A feature-owned reason that makes message input inert while leaving model selection live. */
   blocked?: { readonly reason: string }
   /** Lock all message actions while preserving the resident composer surface. */
@@ -702,6 +704,8 @@ export interface ConversationContentInputProps {
   placeholder?: string
   /** Hide freeform follow-up controls while retaining pending questions or approval panels. */
   composer?: boolean
+  /** Render the full composer footer readings. The side conversation panel sets it for its own Session. */
+  footer?: boolean
 }
 
 /** Values passed from shared content to its occurrence-selected width controls. */

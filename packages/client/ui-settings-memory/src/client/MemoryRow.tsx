@@ -58,17 +58,19 @@ export function MemoryRow(props: MemoryRowProps) {
           <div className={css.rowTitle}>{t('rowTitle')}</div>
           <p className={css.rowDescription}>{t('rowDescription')}</p>
         </div>
-        {state.description && <Switch label={t('rowTitle')} checked={state.description.enabled} busy={state.saving}
-          disabled={state.description.extraction.revision === null} onChange={(enabled) => { void props.configure('enabled', enabled) }} />}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            void props.showManager()
-          }}
-        >
-          {t('manage')}
-        </Button>
+        <div className={css.rowActions}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void props.showManager()
+            }}
+          >
+            {t('manage')}
+          </Button>
+          {state.description && <Switch label={t('rowTitle')} checked={state.description.enabled} busy={state.saving}
+            disabled={state.description.extraction.revision === null} onChange={(enabled) => { void props.configure('enabled', enabled) }} />}
+        </div>
       </div>
       <p className={css.rowDescription}>
         {t('count')}: {state.description === undefined ? '—' : String(state.description.totalRecords)}

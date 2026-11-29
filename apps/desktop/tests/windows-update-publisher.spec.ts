@@ -1,8 +1,10 @@
 import { createRequire } from 'node:module'
+import { readFileSync } from 'node:fs'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { calendarBuildVersion, displayProductVersion, parseCalendarVersion } from '@deepseek-ai/dsh-product-version/bootstrap'
 import { resolveWindowsUpdatePublisher } from '../scripts/windows-sign.mjs'
 import { verifyWindowsUpdatePublisher } from '../src/updates/electron-updater/windows-publisher.ts'
 
@@ -40,6 +42,25 @@ const { WindowsSignToolManager } = require('app-builder-lib/out/codeSign/windows
 }
 const builderRequire = createRequire(require.resolve('app-builder-lib/package.json'))
 const { parseDn } = builderRequire('builder-util-runtime') as { parseDn: (value: string) => Map<string, string> }
+
+/**
+ * Packaging rejects build versions older than the checkout's product version, so every fixture build
+ * derives from that version's calendar day instead of a fixed date that goes stale.
+ */
+const productVersion = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }).version
+const productCalendar = parseCalendarVersion(productVersion)
+if (productCalendar === undefined) throw new Error('windows update publisher: product version is not a calendar version')
+const productDay = `${String(productCalendar.year)}${String(productCalendar.month).padStart(2, '0')}${String(productCalendar.day).padStart(2, '0')}`
+const productSequence = productCalendar.sequence
+
+/**
+ * @param sequence - Builds to advance past the product version's own daily sequence.
+ * @returns Runtime build version and the public version its artifacts carry.
+ */
+function fixtureBuild(sequence: number): { runtime: string; display: string } {
+  const runtime = calendarBuildVersion(productDay, productSequence + sequence)
+  return { runtime, display: displayProductVersion(runtime) }
+}
 
 async function withCertificate(subject: unknown, action: (file: string, signTool: string) => Promise<void>): Promise<void> {
   const directory = await mkdtemp(join(tmpdir(), 'dsh-update-publisher-'))
@@ -101,10 +122,11 @@ describe('Windows update publisher', () => {
 
   it.each([{ explicitTarget: true, sequence: 0 }, { explicitTarget: false, sequence: 3 }])('supplies publisher metadata with explicit Windows target = $explicitTarget', async ({ explicitTarget, sequence }) => {
     const { createElectronBuilderConfig } = await import('../electron-builder.config.mjs')
+    const build = fixtureBuild(sequence)
     await withCertificate({ CN: 'Publisher', O: 'Company', C: 'CN' }, async (file, signTool) => {
       const config = createElectronBuilderConfig({
         DSH_DESKTOP_APP_ID: 'com.example.publisher-test',
-        DSH_DESKTOP_BUILD_VERSION: `2026.1124.${sequence}`,
+        DSH_DESKTOP_BUILD_VERSION: build.runtime,
         DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN: 'https://policy.example.com',
         DSH_DESKTOP_MANDATORY_UPDATE_PROD_ORIGIN: 'https://policy.example.com',
         ...(explicitTarget ? { DSH_DESKTOP_TARGET_PLATFORM: 'win32' } : {}),
@@ -115,7 +137,7 @@ describe('Windows update publisher', () => {
         DSH_DESKTOP_AUTO_UPDATE_ENV: 'production',
       }, 'win32', 'x64')
       expect(config.win.forceCodeSigning).toBe(true)
-      expect(config.artifactName).toBe(`deepseek-harness-uncensored-2026.11.24.${sequence}-` + '${os}-${arch}.${ext}')
+      expect(config.artifactName).toBe(`deepseek-harness-uncensored-${build.display}-` + '${os}-${arch}.${ext}')
       expect(typeof config.win.signtoolOptions.sign).toBe('function')
       const manager = new WindowsSignToolManager({ platformSpecificBuildOptions: config.win, getCscLink: () => undefined })
       expect(await manager.computedPublisherName.value).toEqual(['CN=Publisher,O=Company,C=CN'])

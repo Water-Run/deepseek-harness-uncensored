@@ -57,7 +57,52 @@ it('shows partial costs and enabled spending windows in the main conversation fo
   })
   expect(screen.getByRole('button', { name: 'Spending limits: Off' })).toBeTruthy()
   expect(screen.queryAllByRole('progressbar')).toHaveLength(0)
+})
+
+it('keeps the last amount while a refreshed address loads and clears it for another Session', () => {
+  const sessionId = SessionId('cost-retained')
+  const session = createSnapshotStore({ sessionId, running: false, blank: false, pendingSubmissions: [],
+    removed: false, subagent: null, openState: 'open' as const, openError: null, hasMore: false, loadingOlder: false,
+    promptError: null, lastAgentError: null, promptAttempted: true, awaitingFirstTurn: false })
+  const state = createSnapshotStore<SpendingState>({ failed: false, saving: false, toast: null, data: undefined })
+  const cost = { total: 0.22, requests: 1, unpricedRequests: 0, points: [{ time: 1000, total: 0.22 }] }
+  const base = { useSession: bindSnapshotSelector(session), useSpending: bindSnapshotSelector(state), useProjection: () => undefined,
+    useSessions: bindSnapshotSelector(createSnapshotStore({ ids: [], byId: {}, phase: 'ready' as const, projectionsBySession: {} })),
+    t: makeTranslate(en) }
+  // The whole object is asserted once: the resource hook is generic, and each
+  // case supplies one concrete session-cost frame.
+  const viewFor = (id: ReturnType<typeof SessionId>, snapshot: { status: 'live' | 'loading'; value: typeof cost | undefined }) =>
+    ({ ...base, sessionId: id, useResource: () => ({ failure: undefined, ...snapshot }) }) as Parameters<typeof SessionSpending>[0]
+  const view = render(<SessionSpending {...viewFor(sessionId, { status: 'live', value: cost })} />)
+  expect(screen.getByRole('button', { name: 'Conversation cost: ￥0.22' })).toBeTruthy()
+  // A billing change reopens the resource under a new address; its first frame is absent.
+  view.rerender(<SessionSpending {...viewFor(sessionId, { status: 'loading', value: undefined })} />)
+  expect(screen.queryByRole('button', { name: 'Conversation cost: —' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Conversation cost: ￥0.22' })).toBeTruthy()
+  view.rerender(<SessionSpending {...viewFor(sessionId, { status: 'live', value: { ...cost, total: 0.31, requests: 2 } })} />)
+  expect(screen.getByRole('button', { name: 'Conversation cost: ￥0.31' })).toBeTruthy()
+  // Another Session must never inherit the previous cost.
+  view.rerender(<SessionSpending {...viewFor(SessionId('cost-other'), { status: 'loading', value: undefined })} />)
+  expect(screen.getByRole('button', { name: 'Conversation cost: —' })).toBeTruthy()
+})
+
+it('shows both footer readings in an embedded occurrence that asks for the full footer', () => {
+  const cost = { total: 0.04, requests: 1, unpricedRequests: 0, points: [{ time: 1000, total: 0.04 }] }
+  const props = { sessionId: SessionId('cost-side'), useSession: bindSnapshotSelector(createSnapshotStore({ blank: false, running: false })),
+    useSpending: bindSnapshotSelector(createSnapshotStore<SpendingState>({ failed: false, saving: false, toast: null, data: {
+      preferences: { enabledPeriods: [], autoResume: false, limits: { '15m': 5, '1h': 15, '5h': 50, '1d': 100, '7d': 500, '30d': 2000 } },
+      paused: false, pending: 0, waiting: 0, pausedSessions: [], nextExpiry: null, updatedAt: 0, windows: [],
+    } })),
+    useProjection: () => undefined,
+    useSessions: bindSnapshotSelector(createSnapshotStore({ ids: [], byId: {}, phase: 'ready' as const, projectionsBySession: {} })),
+    useResource: () => ({ status: 'live' as const, value: cost, failure: undefined }), t: makeTranslate(en),
+  } as Parameters<typeof SessionSpending>[0]
+  const view = render(<SessionSpending {...props} occurrence="embedded" footer />)
+  expect(screen.getByRole('button', { name: 'Conversation cost: ￥0.04' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Spending limits: Off' })).toBeTruthy()
+  // Every other embedded occurrence keeps the readings out of its composer.
   view.rerender(<SessionSpending {...props} occurrence="embedded" />)
-  expect(screen.queryByRole('button', { name: /^Conversation cost:/u })).toBeNull()
-  expect(screen.queryByRole('button', { name: /^Spending limits:/u })).toBeNull()
+  expect(screen.queryByRole('button', { name: /^(Conversation cost|Spending limits):/u })).toBeNull()
+  view.rerender(<SessionSpending {...props} occurrence="main" />)
+  expect(screen.getByRole('button', { name: 'Conversation cost: ￥0.04' })).toBeTruthy()
 })

@@ -27,7 +27,7 @@ it('generates the two DSHU languages from the resources that select packaged lan
   expect(source).toContain('LangString INSTALLER_DOWNGRADE ${LANG_ENGLISH}')
   expect(source).toContain('LangString INSTALLER_VERSION_UNKNOWN ${LANG_SIMPCHINESE}')
   expect(source).toContain('LangString INSTALLER_PRODUCT_TITLE ${LANG_ENGLISH} "DSHU — ${PRODUCT_NAME}"')
-  expect(source).toContain('LangString INSTALLER_IDENTITY ${LANG_SIMPCHINESE} "独立安装，可与官方版 DeepSeek Harness 并存"')
+  expect(source).toContain('LangString INSTALLER_IDENTITY ${LANG_SIMPCHINESE} "独立安装，可与官方版 DeepSeek Harness Uncensored 并存"')
   const chinese = locales.filter(locale => locale.id === 'zh_CN')
   expect(renderInstallerStrings(chinese)).not.toContain('${LANG_ENGLISH}')
 })

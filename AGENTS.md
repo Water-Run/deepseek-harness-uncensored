@@ -112,6 +112,14 @@ make web|dev-web|desktop|dev-desktop|build  # the same commands; ARGS='--no-open
 
 If a required `gh`, `pnpm`, build, test, or generator command fails because the sandbox blocks credentials, network, IPC, watching, or nested `sandbox-exec`, retry unchanged with the narrowest host escalation. Require sandbox evidence; never bypass test failures or the product sandbox.
 
+### Destructive operations
+
+A 2026-11-29 incident deleted a user profile (about 1.4M files, 90 GB) because `$home='…\Temp\…'` silently failed on the read-only automatic variable and the same line ran `Remove-Item -Recurse -Force -ErrorAction SilentlyContinue`. [Incident record](D:/AgentRecovery-20261129/DSH-INCIDENT-PROMPT.md).
+
+- Never name a scratch path with a PowerShell automatic or reserved variable (`$home`, `$host`, `$input`, `$args`, `$error`, `$pwd`, `$profile`, `$_`, `$null`, …); use `$workDir` / `$tmpRoot` and verify the assignment before using it.
+- Before any recursive delete or overwrite, prove the target is a non-empty absolute path under a temporary root you created, and is not, or an ancestor of, `USERPROFILE`, a drive root, `C:\Users`, `C:\Windows`, `Program Files`, or the repository root. Print the path and entry count first.
+- Never attach `-ErrorAction SilentlyContinue`, `2>/dev/null`, or `|| true` to a destructive command, and never join assignment, check, and deletion with `;`. Stop and report on anomalies: unexpected `ENOENT`, vanished paths, or entry counts far above expectation.
+
 ### Run relevant checks locally
 
 Before pushing, follow [dsh-pre-push-checks](.agents/skills/dsh-pre-push-checks/SKILL.md); report only commands run. After `gh stack sync`, validate immediately; do not merge before checks pass.

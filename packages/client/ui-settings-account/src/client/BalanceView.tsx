@@ -1,5 +1,6 @@
 /** Balance controls, observations and a shared sidebar hover card. */
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
 import { Big } from 'big.js'
 import { Button, HoverCard, IconClockOutlineRegular, IconRefreshOutlineRegular, Input, PreferenceControlRow, Select, Switch, Toast } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -11,6 +12,7 @@ import type { BalanceController, BalanceViewState } from './balance-controller.t
 import { BalanceHistory } from './BalanceHistory.tsx'
 import { balancePeriod, balancePeriodEnd } from './balance-hours.ts'
 import { formatBalance, formatBalanceDetail } from './formatBalance.ts'
+import { shiftRangeWindow } from './range-window.ts'
 import { RollingAmount } from './RollingAmount.tsx'
 import css from './BalanceView.module.css'
 
@@ -87,9 +89,39 @@ function BalanceDetails({ data, refreshing = false, sidebarDays, t }: { sidebarD
   const samples = useMemo(() => series.slice(start, end + 1), [series, start, end])
   const firstVisible = series[start]
   const lastVisible = series[end]
+  const trackRef = useRef<HTMLDivElement | null>(null)
+  const dragRef = useRef<{ pointerId: number; startX: number; width: number; window: { start: number; end: number } }>()
+  const [dragging, setDragging] = useState(false)
   if (data?.status === 'signed-out') return <p className={css.hint}>{t('balance.credentials')}</p>
   if (data === undefined || wallet === undefined || latest === undefined) {
     return <p className={css.hint}>{t(data?.status === 'disabled' ? 'balance.disabled' : 'balance.empty')}</p>
+  }
+  const commitWindow = (next: { start: number; end: number }): void => {
+    setBounds({
+      ...(next.start === 0 ? {} : { start: series[next.start]?.time }),
+      ...(next.end === lastIndex ? {} : { end: series[next.end]?.time }),
+    })
+  }
+  const beginWindowDrag = (event: ReactPointerEvent<HTMLSpanElement>): void => {
+    if (event.button !== 0) return
+    const width = trackRef.current?.getBoundingClientRect().width ?? 0
+    if (width <= 0) return
+    dragRef.current = { pointerId: event.pointerId, startX: event.clientX, width, window: { start, end } }
+    setDragging(true)
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+  }
+  const moveWindowDrag = (event: ReactPointerEvent<HTMLSpanElement>): void => {
+    const drag = dragRef.current
+    if (drag === undefined || drag.pointerId !== event.pointerId) return
+    const delta = (event.clientX - drag.startX) / drag.width * lastIndex
+    commitWindow(shiftRangeWindow(drag.window, lastIndex, delta))
+  }
+  const endWindowDrag = (event: ReactPointerEvent<HTMLSpanElement>): void => {
+    const drag = dragRef.current
+    if (drag === undefined || drag.pointerId !== event.pointerId) return
+    dragRef.current = undefined
+    setDragging(false)
+    event.currentTarget.releasePointerCapture?.(event.pointerId)
   }
   return <div className={css.details}>
     {latest.wallets.length > 1 && <div className={css.currencies}>{latest.wallets.map(entry => <Button key={entry.currency} size="sm" aria-pressed={entry.currency === currency} onClick={() => { select(entry.currency); setBounds({}) }}>{entry.currency}</Button>)}</div>}
@@ -106,8 +138,10 @@ function BalanceDetails({ data, refreshing = false, sidebarDays, t }: { sidebarD
     </div>}
     <div className={css.chartGroup}><BalanceHistory samples={samples} symbol={currency === 'CNY' ? '¥' : '$'} label={t('balance.curve')}
       help={t('balance.historyHelp')} dashHint={t('balance.dashHint')} stepIncreases />
-    {sidebarDays === undefined && lastIndex > 0 && firstVisible && lastVisible && <div className={css.rangeTrack}>
-      <span className={css.rangeSelection} style={{ left: `${start / lastIndex * 100}%`, right: `${(lastIndex - end) / lastIndex * 100}%` }} />
+    {sidebarDays === undefined && lastIndex > 0 && firstVisible && lastVisible && <div className={css.rangeTrack} ref={trackRef}>
+      <span className={css.rangeSelection} aria-hidden="true" data-dragging={dragging}
+        style={{ left: `${start / lastIndex * 100}%`, right: `${(lastIndex - end) / lastIndex * 100}%` }}
+        onPointerDown={beginWindowDrag} onPointerMove={moveWindowDrag} onPointerUp={endWindowDrag} onPointerCancel={endWindowDrag} />
       <input type="range" aria-label={t('balance.start')} min={0} max={lastIndex} value={start}
         aria-valuetext={new Date(firstVisible.time).toLocaleString()}
         onChange={(event) => {

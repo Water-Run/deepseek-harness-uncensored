@@ -45,6 +45,13 @@
 
 .filters > input { flex: 1 1 180px; min-width: 0; }
 .rowHeader > :first-child { min-width: 0; }
+.rowActions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  margin-left: auto;
+}
 .rowHeader > button { flex: none; }
 .extractionHeader, .extractionStatus { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .extractionHeader { font-size: 13px; color: var(--dsw-alias-label-secondary); }

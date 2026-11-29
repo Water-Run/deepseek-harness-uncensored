@@ -149,6 +149,7 @@ export function ConversationContent(props: ConversationContentProps) {
   const inputBar = renderSlot('conversation.composer.bar', {
     variant: hero ? 'hero' : 'composer',
     occurrence: props.variant,
+    ...(props.footer === true ? { footer: true } : {}),
     ...(inert
       ? {
         disabled: true,

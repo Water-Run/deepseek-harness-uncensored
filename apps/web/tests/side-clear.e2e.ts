@@ -75,7 +75,12 @@ it('sends side images and clears only the side context', async () => {
       await mainInput.press('Enter')
       const side = page.locator('[data-aside="side"]:visible')
       await side.getByText('Side fixture answer', { exact: true }).waitFor()
-      expect(await side.getByRole('button', { name: /^(Conversation cost|Spending limits):/u }).count()).toBe(0)
+      const sideDock = side.locator('[data-composer-dock]').first()
+
+      // The side panel carries the same footer readings as the main conversation.
+      await sideDock.locator('[data-composer-stat="activity"]').waitFor()
+      await sideDock.getByRole('button', { name: /^Conversation cost:/u, exact: false }).waitFor()
+      await sideDock.getByRole('button', { name: /^Spending limits:/u }).waitFor()
       await dock.getByRole('button', { name: 'Conversation cost: ￥0.04', exact: true }).waitFor()
       const clearHistory = side.getByRole('button', { name: 'Clear conversation history', exact: true })
       await expect.poll(() => clearHistory.isEnabled()).toBe(true)

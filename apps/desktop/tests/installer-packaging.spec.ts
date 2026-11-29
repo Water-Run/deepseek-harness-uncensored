@@ -118,7 +118,8 @@ describe('installer preparation preserves application dependencies', () => {
       DSH_DESKTOP_UNSIGNED: '1',
     }, 'win32', 'x64')
     expect(config.artifactName).toMatch(
-      /^deepseek-harness-uncensored-\d{4}\.\d{2}\.\d{2}\.[1-9]\d*-\$\{os\}-\$\{arch\}-unsigned\.\$\{ext\}$/u,
+      // The daily sequence starts at 0, and the unsigned marker keeps a local build from passing for a release.
+      /^deepseek-harness-uncensored-\d{4}\.\d{2}\.\d{2}\.(?:0|[1-9]\d*)-\$\{os\}-\$\{arch\}-unsigned\.\$\{ext\}$/u,
     )
     expect(config.buildVersion).toBe(config.extraMetadata?.dshDisplayVersion)
     expect(config.extraMetadata.shortVersionWindows).toBe(config.buildVersion)

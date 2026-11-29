@@ -17,25 +17,31 @@
 
 ## 下一正式版
 
-线上基准为 `v2026.11.24.3`。当前候选为 DSHU `2026.11.27.0`、DSH `0.2.3-alpha.2`，候选树 `e6b3c3ab66e1`，已把破甲核心、REA、拒答重试与网安/逆向预设并回缺省与写作两种模式，四种模式同包交付。网安代理面板与真实目标保护仍未移植，逐项缺口与复验命令见[四模式并档记录](requirements/2026-11-27-four-mode-merge.md)。接手者从[固定候选清单](../kernel/0.2.3-alpha.2/source.json)取得源码身份，按以下顺序交付。
+线上基准为 `v2026.11.28.0`（12 个附件，全平台口径）。工作区候选为 DSHU `2026.11.29.0`、DSH `0.2.3-alpha.2`、REA `6.10.1`（263 项工具）。四模式已随 `2026.11.28.0` 同包交付；仍未交付的是真实目标保护（`packages/guard/target-protection` 只有源码，没有 bundle 挂载行）、PTC Python 运行时与个性化推荐。本轮候选还修复了底栏费用闪烁、旁问底栏读数、上传队列卡死（#32）、关于页日期版本文案，并在提示词末尾加入破坏性操作校验条款。接手者从[固定候选清单](../kernel/0.2.3-alpha.2/source.json)取得源码身份，按以下顺序交付。
 
-1. **对齐功能。** 以[上一版逐项对照](requirements/2026-11-25-release-handoff.md#从上一版建立逐项差异表)和[专项待办](requirements/2026-11-25-release-handoff.md#专项维护者待办)登记余下差异、负责人和证据。正式发行范围为四模式；本轮已并入破甲、REA、网安/逆向预设，剩余缺口见[四模式并档记录](requirements/2026-11-27-four-mode-merge.md)。关于页的组件状态须与实际安装内容一致。[关于页验收](requirements/2026-11-25-release-handoff.md#合并后的关于页)
+1. **对齐功能。** 以[上一版逐项对照](requirements/2026-11-25-release-handoff.md#从上一版建立逐项差异表)和[专项待办](requirements/2026-11-25-release-handoff.md#专项维护者待办)登记余下差异、负责人和证据。`apps/desktop/tests` 有因日期版本、全平台发行口径与品牌命名统一而过期的断言，本地仍是红的；仓库没有 CI 记录（最后一次运行停在 2026-10-22 且失败）。关于页的组件状态须与实际安装内容一致。[关于页验收](requirements/2026-11-25-release-handoff.md#合并后的关于页)
 2. **验收最终安装文件。** 对同一源码树，从首发版和上一正式版分别升级，核对含输入建议与保护审计的旧对话、旁问计费、签名和实际在线更新。两版均有可复用的普通及压缩会话样本。余额清理另有[双账号切换用例](requirements/2026-11-25-release-handoff.md#清理期间切换余额账号)。Windows 静置问题保留独立结论。[五件套实测](requirements/2026-11-25-release-handoff.md#同一源码树的五件套演练) · [旧会话复验](requirements/2026-11-25-release-handoff.md#含保护审计的旧会话) · [平台矩阵](requirements/2026-11-25-release-handoff.md#桌面与平台验收) · [Windows 静置](requirements/2026-11-25-release-handoff.md#issue-26-的-windows-静置卡死)
-3. **准备发行正文。** 编辑[下一版 Release 说明](../发布稿/Release-下一版.md)。在候选根目录用 `deliver:github --notes-file` 传入定稿，生成含下载表、五个文件的可见 SHA-256 和更新器清单的 `release-notes.md`。首发版用户需要手动覆盖安装，`2026.11.24.3` 可在应用内检查更新。[完整命令](requirements/2026-11-25-release-handoff.md#发布前最后一次核对) · [两个旧版的更新路径](requirements/2026-11-25-release-handoff.md#两个已发布版本如何发现新安装包)
+3. **准备发行正文。** 编辑[下一版 Release 说明](../发布稿/Release-下一版.md)。在候选根目录用 `deliver:github --notes-file` 传入定稿，生成含下载表、五个文件的可见 SHA-256 和更新器清单的 `release-notes.md`。`2026.11.28.0` 可在应用内检查更新，更早的版本需覆盖安装。[完整命令](requirements/2026-11-25-release-handoff.md#发布前最后一次核对) · [两个旧版的更新路径](requirements/2026-11-25-release-handoff.md#两个已发布版本如何发现新安装包)
 
 ### 关联 Issue
 
-以下状态核对至 2026-11-26。关闭评论注明修复所在提交、实际复验的版本和公开安装包是否已包含修复。
+以下状态核对至 2026-11-29。关闭评论注明修复所在提交、实际复验的版本和公开安装包是否已包含修复。
 
 | Issue | GitHub 状态 | 已验证的结果与余项 |
 | --- | --- | --- |
 | [#20 旧工作区无法启动](https://github.com/Water-Run/deepseek-harness-uncensored/issues/20#issuecomment-7188254129) | 已评论并关闭 | 两个正式旧版的资料均已在 Mac 覆盖安装后打开。冷启动仍能读取原会话，用户插件保留。 |
 | [#21 下载更新后仍是旧版](https://github.com/Water-Run/deepseek-harness-uncensored/issues/21) | 已关闭 | 报告缺少操作系统、起始版本和安装日志，无法判定是否命中 #24。首发版的手动升级路径已写入 Release 草稿。 |
-| [#24 Windows 安装器拒绝末段为零的版本](https://github.com/Water-Run/deepseek-harness-uncensored/issues/24#issuecomment-7188257670) | 已评论并关闭 | 首发版和上一版分别静默升级并同版重装成功。修复已入主线，现有正式下载仍是旧版。 |
-| [#25 工具声明导致原会话持续返回 400](https://github.com/Water-Run/deepseek-harness-uncensored/issues/25) | 开放，优先处理 | 界面会核对报错与请求记录中的工具名，再提示停用共享服务。已验证停用整项服务后能继续原会话。仍需在桌面账号中验证只停用被点名的工具、保留同一服务的其他工具。[实测与验收条件](requirements/2026-11-25-release-handoff.md#issue-25-的工具声明与会话恢复) |
-| [#22 工具发现](https://github.com/Water-Run/deepseek-harness-uncensored/issues/22) | 开放 | 已验证文件头识别样例。完整发行配置下的报告场景仍待专项维护者确认。 |
-| [#23 动态工具与第三方 API 缓存](https://github.com/Water-Run/deepseek-harness-uncensored/issues/23) | 开放 | 已修复仅字段顺序变化引起的声明重建。报告未指定服务商或模型，实际缓存读写量未知。报告另提到的注册选项仍待处理。 |
+| [#22 工具发现](https://github.com/Water-Run/deepseek-harness-uncensored/issues/22) | 已关闭 | 首轮文件头识别随 `2026.11.28.0` 交付。完整发行配置下的报告场景仍待专项维护者确认。 |
+| [#23 动态工具与第三方 API 缓存](https://github.com/Water-Run/deepseek-harness-uncensored/issues/23) | 已关闭 | 修复仅字段顺序变化引起的声明重建。报告未指定服务商或模型，实际缓存读写量未知。 |
+| [#24 Windows 安装器拒绝末段为零的版本](https://github.com/Water-Run/deepseek-harness-uncensored/issues/24#issuecomment-7188257670) | 已评论并关闭 | 首发版和上一版分别静默升级并同版重装成功。修复已随 `2026.11.28.0` 发布。 |
+| [#25 工具声明导致原会话持续返回 400](https://github.com/Water-Run/deepseek-harness-uncensored/issues/25) | 已关闭 | 界面核对报错与请求记录中的工具名后提示停用共享服务；修复随 `2026.11.28.0` 交付。桌面账号中只停用被点名工具仍待实测。 |
 | [#26 Windows 静置卡死](https://github.com/Water-Run/deepseek-harness-uncensored/issues/26) | 报告者已关闭 | 现有对照未复现报告中的连接数和内存增长，根因未确认。[复验环境与采样](requirements/2026-11-25-release-handoff.md#issue-26-的-windows-静置卡死) |
+| [#28 CLI 拒绝四段日期版本](https://github.com/Water-Run/deepseek-harness-uncensored/issues/28) | 已关闭 | `d62c7e5193` 修复产品版本解析，工作区另加构建期 `--version` 门禁。下一版安装包为首次包含该修复的正式产物。 |
+| [#29 Seep-Reverse-Lab 集成建议](https://github.com/Water-Run/deepseek-harness-uncensored/issues/29) | 开放 | 第三方插件可通过插件管理器自行安装；插件市场 UI 目前只在实验组合包内，是否随包未定。需要答复并给出安装方式。 |
+| [#30 写作模式仍有限制](https://github.com/Water-Run/deepseek-harness-uncensored/issues/30) | 开放 | 拒答重试只识别回答前 220 字符、长度小于 500 字且未发起工具调用的拒绝；服务端级拒绝不重试。需按报告截图复现并扩分类器或加臂。 |
+| [#31 WSL 无静默启动](https://github.com/Water-Run/deepseek-harness-uncensored/issues/31) | 开放 | 桌面应用没有只起服务不开窗的模式；安装包内自带 `resources/runtime/cli/bin/dsh-uncensored`，可用 `web --no-open --host --port` 代替。需写入手册。 |
+| [#32 图片卡在导入进度条](https://github.com/Water-Run/deepseek-harness-uncensored/issues/32) | 开放 | 已定位为上传并发上限在客户端配置缺失时没有回退默认值，队列永不启动；修复在工作区，随下一版发布后才能关闭。 |
+
 
 下列为 2026-11-18 至 19 日的历史交付记录。
 

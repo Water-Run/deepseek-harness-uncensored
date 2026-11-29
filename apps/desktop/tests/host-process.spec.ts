@@ -14,25 +14,12 @@ const HTTP_HOST = `
 import { createServer } from 'node:http'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-const server = createServer((request, response) => {
-  if (request.url === '/fatal') {
-    process.send({ type: 'fatal', message: 'plugin unavailable' })
-    response.end('reported')
-    return
-  }
-  if (request.url === '/crash') {
-    response.end('exiting', () => {
-      process.stderr.write('plugin crashed', () => process.exit(7))
-    })
-    return
-  }
-  response.setHeader('content-type', 'application/json')
-  response.end(JSON.stringify({runtime: process.argv[2], profile: process.argv[3], cwd: process.cwd(), nodePath: process.env.NODE_PATH, registry: process.env.NPM_CONFIG_REGISTRY, nodeOptions: process.env.NODE_OPTIONS, runAsNode: process.env.ELECTRON_RUN_AS_NODE, internals: process.execArgv.includes('--expose-internals')}))
-})
-server.listen(0, '127.0.0.1', () => {
-  process.send({ type: 'ready', url: 'http://127.0.0.1:' + server.address().port + '/?token=fixture' })
-})
+let authenticationCookie = ''
 process.on('message', message => {
+  if (message.type === 'desktop-auth') {
+    authenticationCookie = message.secret
+    return
+  }
   if (message.type === 'file-drag-cancel') {
     process.send({ type: 'file-drag-resource', requestId: message.requestId, resource: null })
     return
@@ -65,6 +52,28 @@ process.on('message', message => {
   })
   server.closeAllConnections()
 })
+const server = createServer((request, response) => {
+  if (request.url === '/fatal') {
+    process.send({ type: 'fatal', message: 'plugin unavailable' })
+    response.end('reported')
+    return
+  }
+  if (request.url === '/crash') {
+    response.end('exiting', () => {
+      process.stderr.write('plugin crashed', () => process.exit(7))
+    })
+    return
+  }
+  response.setHeader('content-type', 'application/json')
+  response.end(JSON.stringify({runtime: process.argv[2], profile: process.argv[3], cwd: process.cwd(), nodePath: process.env.NODE_PATH, registry: process.env.NPM_CONFIG_REGISTRY, nodeOptions: process.env.NODE_OPTIONS, runAsNode: process.env.ELECTRON_RUN_AS_NODE, internals: process.execArgv.includes('--expose-internals'), authenticationCookie}))
+})
+server.listen(0, '127.0.0.1', () => {
+  // The credential receiver is installed before startup is announced, as the real Host does.
+  process.send({ type: 'starting', runId: 'c254ab28-97c9-4382-95e6-2db9c66f98c8' }, () => {
+    // The ready URL stays bare: the credential travels over private IPC, never in the URL.
+    process.send({ type: 'ready', url: 'http://127.0.0.1:' + server.address().port + '/' })
+  })
+})
 `
 
 function projectWithHost(source = HTTP_HOST): string {
@@ -94,7 +103,9 @@ describe('desktop host process', () => {
   it('retains the announced run identity when startup fails before readiness', async () => {
     const runtime = projectWithHost(`
 process.send({ type: 'starting', runId: 'c254ab28-97c9-4382-95e6-2db9c66f98c8' })
-process.send({ type: 'fatal', message: 'profile startup failed', diagnostic: 'required plugin failed' }, () => process.disconnect())
+process.on('message', message => {
+  if (message.type === 'desktop-auth') process.send({ type: 'fatal', message: 'profile startup failed', diagnostic: 'required plugin failed' }, () => process.disconnect())
+})
 `)
     const host = hostProcess(runtime)
     const failure: unknown = await host.start().catch((error: unknown) => error)
@@ -139,6 +150,7 @@ process.send({ type: 'ready', url: 'http://127.0.0.1:3080/' }, () => { ${trigger
   it.skipIf(process.platform === 'win32')('retains the actual POSIX termination signal in a native exit report', async () => {
     const failed = Promise.withResolvers<Error>()
     const runtime = projectWithHost(`
+process.send({ type: 'starting', runId: 'c254ab28-97c9-4382-95e6-2db9c66f98c8' })
 process.send({ type: 'ready', url: 'http://127.0.0.1:3080/' }, () => process.kill(process.pid, 'SIGTERM'))
 `)
     const host = hostProcess(runtime, runtime, failed.resolve)
@@ -155,6 +167,7 @@ process.send({ type: 'ready', url: 'http://127.0.0.1:3080/' }, () => process.kil
   it.skipIf(process.platform !== 'win32')('retains the full Windows exit status without attributing its cause', async () => {
     const failed = Promise.withResolvers<Error>()
     const runtime = projectWithHost(`
+process.send({ type: 'starting', runId: 'c254ab28-97c9-4382-95e6-2db9c66f98c8' })
 process.send({ type: 'ready', url: 'http://127.0.0.1:3080/' }, () => process.exit(0x40010004))
 `)
     const host = hostProcess(runtime, runtime, failed.resolve)
@@ -263,6 +276,7 @@ ${HTTP_HOST}`)
     'process.exit(0)',
   ])('refuses installation when exit lacks successful teardown acknowledgement: %s', async (exit) => {
     const host = hostProcess(projectWithHost(`
+      process.send({ type: 'starting', runId: 'c254ab28-97c9-4382-95e6-2db9c66f98c8' })
       process.send({ type: 'ready', url: 'http://127.0.0.1:3080/' })
       process.on('message', message => {
         if (message.type === 'shutdown') process.stderr.write('token=fixture-secret', () => { ${exit} })
@@ -282,7 +296,11 @@ ${HTTP_HOST}`)
     const failure = vi.fn()
     const host = hostProcess(runtime, runtime, failure)
     const ready = await host.start()
-    expect(new URL(ready.url).searchParams.get('token')).toBe('fixture')
+    expect(ready.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/u)
+    // The parent generates the credential and the Host receives the same one over private IPC.
+    const probe = await (await fetch(ready.url)).json() as { authenticationCookie: string }
+    expect(probe.authenticationCookie).toMatch(/^[A-Za-z0-9_-]{43}$/u)
+    expect(ready.authenticationCookie).toBe(`dsh-desktop-session=${probe.authenticationCookie}`)
     expect(await host.start()).toEqual(ready)
     expect((await fetch(ready.url)).status).toBe(200)
     await host.stop()
@@ -311,7 +329,11 @@ ${HTTP_HOST}`)
     await expect.poll(() => failure.mock.calls.length).toBe(1)
     await host.stop()
     expect(failure).toHaveBeenCalledTimes(1)
-    expect(failure).toHaveBeenCalledWith(new Error('plugin unavailable'))
+    // A reported fatal event keeps the Host's message and, without an inspected error, no diagnostic.
+    const reported: unknown = failure.mock.calls[0]?.[0]
+    expect(reported).toBeInstanceOf(DesktopHostFatalError)
+    expect(reported).toMatchObject({ message: 'plugin unavailable' })
+    expect((reported as DesktopHostFatalError).diagnostic).toBeUndefined()
   })
 
   it('reports a child crash after readiness with its stderr diagnostic', async () => {
@@ -351,7 +373,11 @@ ${HTTP_HOST}`)
     })
     const { url } = await host.start()
     const response = await fetch(url)
-    expect(await response.json()).toEqual({ runtime, profile, cwd: realpathSync(profile), nodePath: '/custom', registry: 'https://registry.example.test/', nodeOptions: '--no-warnings', runAsNode: '1', internals: true })
+    const reported = await response.json() as Record<string, unknown>
+    // The credential the Host received is private handoff state, reported here only to prove it landed.
+    expect(reported.authenticationCookie).toMatch(/^[A-Za-z0-9_-]{43}$/u)
+    delete reported.authenticationCookie
+    expect(reported).toEqual({ runtime, profile, cwd: realpathSync(profile), nodePath: '/custom', registry: 'https://registry.example.test/', nodeOptions: '--no-warnings', runAsNode: '1', internals: true })
   })
 
   it.each([

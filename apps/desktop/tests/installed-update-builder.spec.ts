@@ -95,7 +95,8 @@ describe('installed-update application inputs and builder configuration', () => 
         expect(config.extraMetadata.version).toBe(versions[index])
         expect(config.extraMetadata.main).toBe('qualification-bootstrap.mjs')
         expect(config.extraMetadata.dshDesktopUpdateChannel).toBe('nightly')
-        expect(desktopUpdateChannel(config.extraMetadata)).toBe('nightly')
+        // DSHU ships one public feed, so a manifest carrying the qualification fixture's legacy nightly setting reads as latest.
+        expect(desktopUpdateChannel(config.extraMetadata)).toBe('latest')
         expect(config.artifactName).toBe(`dshu-qualification-${versions[index]}-win-x64.exe`)
         expect(config.directories.output).toBe(join(manifest, '..', versions[index]!, 'installer'))
         const dsh = join(manifest, '..', versions[index]!, 'dsh')
