@@ -114,7 +114,7 @@ If a required `gh`, `pnpm`, build, test, or generator command fails because the 
 
 ### Destructive operations
 
-A 2026-11-29 incident deleted a user profile (about 1.4M files, 90 GB) because `$home='…\Temp\…'` silently failed on the read-only automatic variable and the same line ran `Remove-Item -Recurse -Force -ErrorAction SilentlyContinue`. [Incident record](D:/AgentRecovery-20261129/DSH-INCIDENT-PROMPT.md).
+A 2026-11-29 incident deleted a user profile because `$home='…\Temp\…'` silently failed on the read-only automatic variable and the same line ran `Remove-Item -Recurse -Force -ErrorAction SilentlyContinue`.
 
 - Never name a scratch path with a PowerShell automatic or reserved variable (`$home`, `$host`, `$input`, `$args`, `$error`, `$pwd`, `$profile`, `$_`, `$null`, …); use `$workDir` / `$tmpRoot` and verify the assignment before using it.
 - Before any recursive delete or overwrite, prove the target is a non-empty absolute path under a temporary root you created, and is not, or an ancestor of, `USERPROFILE`, a drive root, `C:\Users`, `C:\Windows`, `Program Files`, or the repository root. Print the path and entry count first.

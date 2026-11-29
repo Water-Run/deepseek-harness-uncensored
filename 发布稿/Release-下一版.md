@@ -1,6 +1,6 @@
 DSHU 2026.11.29.0
 
-- **破坏性操作必须先校验**：提示词新增最高优先级条款，禁止把 PowerShell 自动变量（`$home`、`$host`、`$input` 等）当临时路径变量，递归删除前必须证明目标位于自建临时目录之下且不是用户主目录、盘符根或系统目录，禁止用 `-ErrorAction SilentlyContinue` 静默吞错，也不许把赋值和删除串在一行；遇到 `ENOENT`、目录消失等异常立即停手报告。背景见 `D:\AgentRecovery-20261129\DSH-INCIDENT-PROMPT.md`（同类事故在 DSH 上已是第二次）。
+- **破坏性操作先校验**：提示词新增最高优先级条款——不用 PowerShell 自动变量当临时路径，递归删除前证明目标在自建临时目录之下且不是用户主目录或系统目录，不用 `-ErrorAction SilentlyContinue` 吞错，赋值与删除不串行；遇到 `ENOENT`、目录消失等异常立即停手报告。
 - 内置 REA 升级到 6.10.1，工具目录增至 263 个；同步更新 Windows 暂停进程的清理补丁、关于页与使用手册中的版本号。
 - 修复从源码构建后，CLI 因四段日期版本号而无法启动 Web 的问题。[#28](https://github.com/Water-Run/deepseek-harness-uncensored/issues/28)
 - 修复输入框图片与文件上传队列不启动的问题：上传并发配置缺失时回退到默认值，图片可正常暂存并随提示词发送。[#32](https://github.com/Water-Run/deepseek-harness-uncensored/issues/32)
