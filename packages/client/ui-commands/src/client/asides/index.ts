@@ -11,7 +11,7 @@ import type { PromptContentPart, SessionForkValue } from '@deepseek-ai/dsh-api-s
 import { RemoteError, remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
 import { AsideConversation, AsideTitle, AsideHeaderAction, InlineAsidePanel, SidebarAsidePanel, type InlineAsideInjected } from './AsidePanel.tsx'
 import { InlineAsideController } from './controller.ts'
-import { AsideReads } from './read-status.ts'
+import { AsideReads, whenSideStopped } from './read-status.ts'
 import { AsideIcon, AsideGuideIcon } from './AsideIcon.tsx'
 import { ASIDE_PREFIX, asideParent } from './address.ts'
 import { AsideReasoningRow } from './ReasoningSettings.tsx'
@@ -21,6 +21,11 @@ import { AsideClearRow } from './ClearSettings.tsx'
 import type { SubmitOutcome } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
 
 const TYPE = '@deepseek-ai/dsh-client-ui-commands/aside'
+
+// A clear waits for the interrupted turn to settle. The bound only keeps a Host
+// that never reports its stop from leaving the confirmation dialog pending: the
+// panel then reports the failure instead of clearing unproven work.
+const INTERRUPT_SETTLE_TIMEOUT_MS = 15_000
 
 declare module '@deepseek-ai/dsh-api-session-controller/client' {
   interface SessionReferenceSourceMap { aside: unknown }
@@ -134,6 +139,20 @@ export function registerAsides(ctx: Context): void {
       if (actx !== undefined && conversation !== undefined) conversation.input.for(actx).notify('error', text)
     }
     scope.effect(() => scope.remote.$on('api-session/side-reset', notifySide), 'conversation: side context changes')
+    /**
+     * Stop the side conversation's running turn before its context is replaced.
+     * @param child - Side Session about to be cleared.
+     * @returns null once the turn stopped; a localized failure message otherwise.
+     */
+    const interruptSide = async (child: SessionId): Promise<string | null> => {
+      const session = scope.sessions.binding(child)?.session
+      if (session === undefined) return t('aside.interruptFailed')
+      // Observe before asking, so a settlement published by the cancel reply is not missed.
+      const stopped = whenSideStopped(scope.sessions.list, child, INTERRUPT_SETTLE_TIMEOUT_MS)
+      const result = await session.cancel().catch((_cancelUnavailable: unknown) => undefined)
+      const accepted = result?.ok === true
+      return accepted && await stopped ? null : t('aside.interruptFailed')
+    }
     const resetSide = (
       parent: SessionId, target: SessionId | Promise<SessionForkValue>, cause: 'manual' | 'close',
     ): Promise<SubmitOutcome> => {
@@ -290,6 +309,7 @@ export function registerAsides(ctx: Context): void {
             if (outcome.kind === 'error' && !closed) reportResetFailure(child, t('aside.clearFailed'))
           }).catch((error: unknown) => { scope.logger.warn(error) })
         },
+        interrupt: (child: SessionId) => interruptSide(child),
       }),
       children: { 'sidebar.aside.conversation': { kind: 'single', scope: 'session' } } }, SidebarAsidePanel))
     scope.slots.inject('sidebar.right.pane.tab.title', () => scope.slots.register({ name: 'sidebar.right.pane.tab.title', key: TYPE, locale: 'command' }, AsideTitle))

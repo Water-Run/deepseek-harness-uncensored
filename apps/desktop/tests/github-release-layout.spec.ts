@@ -14,7 +14,7 @@ import { AppUpdater } from 'electron-updater/out/AppUpdater.js'
 import { ElectronHttpExecutor } from 'electron-updater/out/electronHttpExecutor.js'
 import { createClient } from 'electron-updater/out/providerFactory.js'
 import { expect, it, onTestFinished } from 'vitest'
-import { GithubInstallerProvider, installerUpdateInfo } from '../src/updates/github-release.ts'
+import { GithubInstallerProvider, feedUpdateInfo, installerUpdateInfo } from '../src/updates/github-release.ts'
 import { stageGithubRelease } from '../scripts/stage-github-release.ts'
 import { uncensoredUpdateConfig } from '../scripts/uncensored-update.mjs'
 
@@ -267,4 +267,24 @@ it('resolves the bridge after an old installation selects the public channel', a
     server.closeAllConnections()
     await closed
   }
+})
+
+it('resolves an update from the published feed when the API is rate limited', async () => {
+  const sha512 = 'A'.repeat(85) + 'Q=='
+  const feed = {
+    version: '2026.12.01.0',
+    files: [{ url: 'https://github.com/Water-Run/deepseek-harness-uncensored/releases/download/v2026.12.01.0/DSHU-2026.12.01.0-win-x64.exe', sha512, size: 1024 }],
+  }
+  const info = feedUpdateInfo(feed, '2026.11.30.0', 'win32', 'x64')
+  expect(info?.version).toBe('2026.1201.0')
+  expect(info?.files.map(file => file.sha512)).toEqual([sha512])
+  expect(info?.path.endsWith('DSHU-2026.12.01.0-win-x64.exe')).toBe(true)
+})
+
+it('reports no update when the feed is not newer than the installed build', () => {
+  const feed = {
+    version: '2026.11.30.0',
+    files: [{ url: 'https://github.com/Water-Run/deepseek-harness-uncensored/releases/download/v2026.11.30.0/DSHU-2026.11.30.0-win-x64.exe', sha512: 'A'.repeat(85) + 'Q==', size: 1024 }],
+  }
+  expect(feedUpdateInfo(feed, '2026.11.30.0', 'win32', 'x64')?.files).toEqual([])
 })

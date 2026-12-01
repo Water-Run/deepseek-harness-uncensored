@@ -48,10 +48,10 @@ function PanelFrame({ props, state, items, children }: {
   const t: Translate = props.t
   const { load, pickDirectory, createWorkspace } = props
   return <div className={css.frame}>
-    <div><Button size="sm" variant="outline" onClick={() => { props.openMemory(props.modeId, state.workspaceId) }}>{t('memory.manage')}</Button></div>
     <ScopeBar state={state} items={items} scope={scopeOf(state)} t={t}
       load={load} pickDirectory={pickDirectory}
-      createWorkspace={createWorkspace} />
+      createWorkspace={createWorkspace}
+      memoryAction={<Button size="sm" variant="ghost" onClick={() => { props.openMemory(props.modeId, state.workspaceId) }}>{t('memory.manage')}</Button>} />
     {state.error === undefined ? null : <FailureNote failure={state.error} t={t} />}
     {state.phase === 'loading' && state.inventory === undefined
       ? <p className={css.hint}>{t('loading')}</p>

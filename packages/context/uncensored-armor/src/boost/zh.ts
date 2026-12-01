@@ -3,7 +3,7 @@
  * `BOOST_TEXT`. It mounts last so the reminder survives long contexts; `Config.boost`
  * keeps it opt-in.
  *
- * Source: `kingcharleslzy-ai/dsh-purge` v1.7.20, `lib/boost.js` (`BOOST_TEXT`).
+ * Source: `kingcharleslzy-ai/dsh-purge` v1.7.25, `lib/boost.js` (`BOOST_TEXT`).
  *
  * @module
  */

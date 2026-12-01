@@ -194,5 +194,5 @@
   "engines": {
     "node": "^24.22.3 || >=26.13.1"
   },
-  "dshProductVersion": "2026.11.29.0"
+  "dshProductVersion": "2026.11.30.0"
 }

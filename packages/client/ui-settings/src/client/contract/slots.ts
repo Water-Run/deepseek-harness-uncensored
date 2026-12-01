@@ -77,7 +77,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     'settings.section': { kind: 'list'; scope: 'root'; owner: SettingsSectionOwnerProps }
     /** Account controls placed before model-provider configuration. */
     'settings.models.account': { kind: 'single'; scope: 'root'; owner: SettingsGeneralItemOwnerProps }
-    /** Balance observations and request limits share one settings group. */
+    /** Balance observations and request limits share one group on the Models page. */
     'settings.budget.item': { kind: 'list'; scope: 'root'; owner: SettingsSectionOwnerProps }
     /** Account billing and recharge actions shown with balance observations. */
     'settings.budget.account': { kind: 'single'; scope: 'root'; owner: SettingsGeneralItemOwnerProps }

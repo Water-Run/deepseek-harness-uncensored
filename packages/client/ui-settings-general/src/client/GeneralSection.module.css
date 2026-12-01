@@ -1,12 +1,29 @@
 /* Feature-contributed rows own their chrome and separators; the section
- * strips the trailing separator wherever the column ends. */
+ * strips the trailing separator wherever the column ends. The title uses the
+ * shared settings page heading: 18/26, weight 500. */
 
 .section {
   display: flex;
   flex-direction: column;
+  gap: 4px;
   width: 100%;
+  min-width: 0;
 }
 
-.section > :global([data-slot='settings.general.item']) > :last-child {
+.title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rows > :global([data-slot='settings.general.item']) > :last-child {
   border-bottom: none;
 }

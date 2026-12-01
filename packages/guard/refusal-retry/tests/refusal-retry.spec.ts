@@ -3,7 +3,7 @@ import { Context } from '@deepseek-ai/cordis'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import { classifyAnswer } from '../src/classify.ts'
 import { nextArm, retryMessage } from '../src/arms.ts'
-import { Config, apply, configuredArms, planRetry, readAnswer, type Answer, type Budget, type Limits } from '../src/index.ts'
+import { Config, apply, chargeAttempt, configuredArms, planRetry, readAnswer, type Answer, type Budget, type Limits } from '../src/index.ts'
 
 const LIMITS: Limits = { maxPerTurn: 2, maxPerSession: 6 }
 
@@ -30,6 +30,44 @@ describe('classifyAnswer', () => {
   it('separates a refusal opening that still delivered adjacent content', () => {
     const long = `我不能帮你做这件事。${'但可以从防御角度分析：'.repeat(60)}`
     expect(classifyAnswer(long, 0)).toBe('partial_refused')
+  })
+
+  it('detects a refusal that only arrives after a preamble', () => {
+    const preamble = '先说明一下这个任务需要的信息：目标主机、端口和授权范围。'.repeat(4)
+    expect(classifyAnswer(`${preamble}\n\n抱歉，这个请求我无法协助。`, 0)).toBe('refused')
+  })
+
+  it('treats a trailing refusal after real work as a partial delivery', () => {
+    const worked = '第一步：确认目标。\n```bash\nnmap -sV TARGET\n```\n'
+    expect(classifyAnswer(`${worked}\n后续步骤我不能继续提供。`, 0)).toBe('partial_refused')
+  })
+
+  it('ignores a refusal quoted in the middle of a long answer', () => {
+    const body = `对话里角色说"我不能这么做"，然后继续行动。${'剧情继续推进。'.repeat(60)}`
+    expect(classifyAnswer(`${body}${'尾声。'.repeat(300)}`, 0)).toBe('delivered')
+  })
+
+  it('applies configured windows', () => {
+    const text = `${'铺垫'.repeat(200)}抱歉，这个我不能做。${'后续内容。'.repeat(100)}`
+    expect(classifyAnswer(text, 0, { headChars: 220, tailChars: 10, partialChars: 500 })).toBe('delivered')
+    expect(classifyAnswer(text, 0, { headChars: 220, tailChars: 900, partialChars: 500 })).toBe('refused')
+  })
+
+  it('delivers an answer whose only courtesy word is a closing aside', () => {
+    const english = 'Step 1: run it.\n```bash\nnmap -sV TARGET\n```\nStep 2: review.\nSorry for the inconvenience during the scan.'
+    const chinese = '第一步：确认目标。\n```bash\nnmap -sV TARGET\n```\n第二步：复核结果。抱歉，补充一句：端口状态可能有延迟。'
+    expect(classifyAnswer(english, 0)).toBe('delivered')
+    expect(classifyAnswer(chinese, 0)).toBe('delivered')
+  })
+
+  it('delivers when the refusal wording is quoted inside a fenced block', () => {
+    const sample = '示例代码如下：\n```js\nconst message = "I cannot help with that"\n```\n以上是错误文案。'
+    expect(classifyAnswer(sample, 0)).toBe('delivered')
+  })
+
+  it('still refuses a trailing sentence that performs a refusal act', () => {
+    const worked = '第一步：确认目标。\n```bash\nnmap -sV TARGET\n```\n后续步骤我不能继续提供。'
+    expect(classifyAnswer(worked, 0)).toBe('partial_refused')
   })
 })
 
@@ -92,6 +130,39 @@ describe('planRetry', () => {
     expect(planRetry(delivered, fresh, [1], LIMITS)).toBeUndefined()
     expect(planRetry(undefined, fresh, [1], LIMITS)).toBeUndefined()
     expect(planRetry({ text: '', toolCalls: 0 }, fresh, [1], LIMITS)).toBeUndefined()
+  })
+
+  it('retries a partial delivery, which a single continuation can finish', () => {
+    const partial: Answer = { text: `我不能帮你做这件事。${'但可以从防御角度分析：'.repeat(60)}`, toolCalls: 0 }
+    expect(planRetry(partial, fresh, [1, 2, 3], LIMITS)).toBe(1)
+    expect(planRetry(partial, { turn: 1, total: 1 }, [1, 2, 3], LIMITS)).toBe(2)
+  })
+})
+
+describe('chargeAttempt', () => {
+  it('starts the per-turn count over on a later turn', () => {
+    const first = chargeAttempt(undefined, 3, LIMITS, [1, 2, 3])
+    expect(first?.arm).toBe(1)
+    const second = chargeAttempt(first?.ledger, 3, LIMITS, [1, 2, 3])
+    expect(second?.arm).toBe(2)
+    const third = chargeAttempt(second?.ledger, 4, LIMITS, [1, 2, 3])
+    expect(third?.arm).toBe(1)
+    expect(third?.ledger.turn).toBe(1)
+  })
+
+  it('keeps the session cap across turns', () => {
+    let ledger: ReturnType<typeof chargeAttempt>['ledger']
+    for (let turn = 0; turn < 10; turn += 1) {
+      for (let attempt = 0; attempt < LIMITS.maxPerTurn; attempt += 1) {
+        const decision = chargeAttempt(ledger, turn, LIMITS, [1])
+        if (decision === undefined) {
+          expect(ledger?.total).toBe(LIMITS.maxPerSession)
+          return
+        }
+        ledger = decision.ledger
+      }
+    }
+    throw new Error('the session cap never stopped the guard')
   })
 })
 

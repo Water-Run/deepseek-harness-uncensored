@@ -2,8 +2,7 @@ import { expect, it } from 'vitest'
 import { balanceChart } from '../src/client/balance-chart.ts'
 import { amountNumber, amountPrefix, formatRolling } from '../src/client/rolling-amount.ts'
 
-it('draws additions vertically at the new sample time while preserving declines and expense curves', () => {
-  const samples = [{ time: 0, value: 10 }, { time: 10, value: 0 }, { time: 20, value: 10 }, { time: 30, value: 5 }]
+it('draws additions vertically at the new sample time while preserving declines and expense curves', () => {  const samples = [{ time: 0, value: 10 }, { time: 10, value: 0 }, { time: 20, value: 10 }, { time: 30, value: 5 }]
   const balance = balanceChart(samples, { stepIncreases: true })
   expect(balance.path).toBe('M52,12 L136,98 H220 M220,12 L304,55')
   expect(balance.increases).toBe('M220,98 V12')
@@ -28,8 +27,17 @@ it('draws nothing, one dot, or a bounded curve', () => {
   expect(long.points.endsWith('304,12')).toBe(true)
 })
 
-it('dashes the connector across an interval without a sample', () => {
-  const dense = Array.from({ length: 10 }, (_, index) => ({ time: index * 15_000, value: 100 - index }))
+it('keeps an addition across an unobserved interval vertical instead of diagonal', () => {
+  const dense = Array.from({ length: 6 }, (_, index) => ({ time: index * 15_000, value: 10 }))
+  const jumped = [...dense, { time: dense[5]!.time + 2 * 3_600_000, value: 40 }]
+  const chart = balanceChart(jumped, { stepIncreases: true, dashes: true })
+  expect(chart.gaps).toMatch(/^M[\d.]+,98 H304$/u)
+  expect(chart.increases).toBe('M304,98 V12')
+  expect(chart.path).toMatch(/ M304,12$/u)
+  expect(chart.path ?? '').not.toContain('L304')
+})
+
+it('dashes the connector across an interval without a sample', () => {  const dense = Array.from({ length: 10 }, (_, index) => ({ time: index * 15_000, value: 100 - index }))
   const resumed = [...dense, { time: dense[9]!.time + 2 * 3_600_000, value: 80 }]
   const chart = balanceChart(resumed, { stepIncreases: true, dashes: true })
   expect(chart.gaps).toMatch(/^M[\d.]+,[\d.]+ L304,98$/u)
@@ -83,4 +91,27 @@ it('draws a small rise at its actual time even between the bucket extrema', () =
   const y = (value: number): number => 98 - (value - 1) * 86 / 499
   expect(chart.increases).toBe(`M${x},${y(497)} V${y(498)}`)
   expect(chart.path).toContain(`H${x} M${x},${y(498)}`)
+})
+
+it('collapses a run of increases into one vertical jump', () => {
+  const rising = [
+    { time: 0, value: 10 }, { time: 10, value: 10 },
+    { time: 20, value: 12 }, { time: 30, value: 14 }, { time: 40, value: 16 },
+    { time: 50, value: 16 },
+  ]
+  const chart = balanceChart(rising, { stepIncreases: true })
+  // A trickle of increments must read as one vertical jump, not a staircase.
+  expect((chart.increases ?? '').match(/V/gu) ?? []).toHaveLength(1)
+  expect((chart.increases ?? '').match(/M/gu) ?? []).toHaveLength(1)
+})
+
+it('keeps a rise that spans an unobserved interval out of the solid line', () => {
+  const dense = Array.from({ length: 6 }, (_, index) => ({ time: index * 15_000, value: 100 }))
+  const far = dense[5]!.time + 2 * 3_600_000
+  const chart = balanceChart([...dense, { time: far, value: 120 }, { time: far + 15_000, value: 140 }],
+    { stepIncreases: true, dashes: true })
+  expect((chart.increases ?? '').match(/V/gu) ?? []).toHaveLength(1)
+  expect(chart.gaps).not.toBe('')
+  // The solid curve restarts after the gap instead of bridging it with a horizontal.
+  expect(chart.path).not.toMatch(/H/u)
 })

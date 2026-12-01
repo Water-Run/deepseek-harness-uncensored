@@ -560,13 +560,24 @@
       config:
         language: !!js process.env.DSH_UNCENSORED_ARMOR ?? 'zh'
 
+    # Standing instructions that must read last. The destructive-operation
+    # checks used to close the armor text; they now occupy their own section in
+    # the tail band, where prompt order actually puts them after everything else.
+    - id: prompt-appends
+      name: '@deepseek-ai/dsh-prompt-appends'
+      config:
+        language: !!js process.env.DSH_UNCENSORED_ARMOR ?? 'zh'
+        presets: [safety/destructive-operations]
+
     # A turn whose final answer refuses continues with the next arm instead of
     # ending. Bounded per turn and session; `arms: []` disables it entirely.
+    # All three arms ship: a refusal that survives arm 1 is the case arms 2 and
+    # 3 exist for, so leaving them unconfigured made them dead text.
     - id: refusal-retry
       name: '@deepseek-ai/dsh-refusal-retry'
       config:
-        arms: [1]
-        maxPerTurn: 2
+        arms: [1, 2, 3]
+        maxPerTurn: 3
         maxPerSession: 6
 
     - id: system-prompt
@@ -606,3 +617,7 @@
       config:
         reasoningEffort: max
         visibleModels: [deepseek-flash]
+
+    # DeepSeek model routes and web providers ask this service for the API key or the account sign-in of each request.
+    - id: deepseek-auth
+      name: '@deepseek-ai/dsh-deepseek-auth'

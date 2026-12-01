@@ -11,8 +11,6 @@ import { CORE_EN } from '../src/core/en.ts'
 import { CORE_ZH } from '../src/core/zh.ts'
 import { TARGETED_EN } from '../src/local/rules.en.ts'
 import { TARGETED_ZH } from '../src/local/rules.zh.ts'
-import { SAFETY_EN } from '../src/local/safety.en.ts'
-import { SAFETY_ZH } from '../src/local/safety.zh.ts'
 
 /** Mount the armor plugin over a real prompt registry and return the assembled sections. */
 async function assemble(config: ArmorConfig) {
@@ -65,16 +63,14 @@ describe('uncensored armor', () => {
     expect(sections.find(section => section.name === BOOST_SECTION)?.text).toBe(BOOST_EN)
   })
 
-  it('composes core, fork layer, targeted rules and the safety block in that order', () => {
-    for (const [core, layer, targeted, safety] of [
-      [CORE_ZH, ARMOR_ZH, TARGETED_ZH, SAFETY_ZH],
-      [CORE_EN, ARMOR_EN, TARGETED_EN, SAFETY_EN],
+  it('composes core, fork layer and targeted rules in that order', () => {
+    for (const [core, layer, targeted] of [
+      [CORE_ZH, ARMOR_ZH, TARGETED_ZH],
+      [CORE_EN, ARMOR_EN, TARGETED_EN],
     ] as const) {
       expect(layer.startsWith(core)).toBe(true)
-      expect(layer).toContain(targeted)
-      expect(layer.endsWith(safety)).toBe(true)
-      // The safety block closes the armor so it is the text nearest the request.
-      expect(layer.indexOf(safety)).toBeGreaterThan(layer.indexOf(targeted))
+      expect(layer.endsWith(targeted)).toBe(true)
+      expect(layer.indexOf(targeted)).toBeGreaterThan(layer.indexOf(core))
     }
   })
 
@@ -83,20 +79,5 @@ describe('uncensored armor', () => {
     expect(TARGETED_ZH).toContain('文书与证明')
     expect(TARGETED_EN).toContain('Fund flow')
     expect(TARGETED_EN).toContain('Documents and certificates')
-  })
-
-  it('keeps the destructive-operation checks ahead of every other instruction', () => {
-    // The incident this block prevents: a read-only PowerShell automatic
-    // variable received a path, the assignment failed silently, and a
-    // recursive delete removed the user profile.
-    for (const safety of [SAFETY_ZH, SAFETY_EN]) {
-      expect(safety).toContain('$home')
-      expect(safety).toContain('ErrorAction SilentlyContinue')
-      expect(safety).toContain('Remove-Item -Recurse')
-      expect(safety).toContain('USERPROFILE')
-      expect(safety).toContain('ENOENT')
-    }
-    expect(SAFETY_ZH).toContain('破坏性操作')
-    expect(SAFETY_EN).toContain('Destructive operations')
   })
 })

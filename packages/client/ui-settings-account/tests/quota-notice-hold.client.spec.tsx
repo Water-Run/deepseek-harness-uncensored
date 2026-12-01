@@ -59,6 +59,7 @@ const theme: ThemeSnapshot = {
 /** The account settings commands, trimmed to what this composition renders. */
 function sectionOperations(account: AccountSnapshot, pages: PlatformPages): AccountSectionInjected {
   return {
+    focusBudget: () => {},
     hooks: {
       account: { getSnapshot: () => account, subscribe: () => () => {} },
       theme: { getSnapshot: () => theme, subscribe: () => () => {} },

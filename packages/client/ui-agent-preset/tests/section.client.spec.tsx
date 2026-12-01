@@ -349,12 +349,12 @@ it('configures a mode through its selector without making it the current mode', 
   const actions = view({ rows: configurableRows() }, undefined, undefined, true, ['security', 'reverse'])
   // Default mode has no configuration; the page opens on the first mode that does.
   expect(actions.configured.at(-1)).toBe('security')
-  expect(screen.queryByRole('tab')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: en.modeConfigTabs }))
-  fireEvent.click(screen.getByRole('menuitem', { name: en.presetReverseName }))
+  const tabs = screen.getByRole('tablist', { name: en.modeConfigTabs })
+  fireEvent.click(within(tabs).getByRole('tab', { name: en.presetReverseName }))
   expect(actions.configured.at(-1)).toBe('reverse')
   expect(actions.selectCurrent).not.toHaveBeenCalled()
-  expect(screen.getByRole('button', { name: en.modeConfigTabs }).textContent).toContain(en.presetReverseName)
+  expect(within(tabs).getByRole('tab', { name: en.presetReverseName }).getAttribute('aria-selected')).toBe('true')
+  expect(screen.getByRole('tabpanel', { name: en.presetReverseName })).toBeTruthy()
 })
 
 it('opens a mode configuration from its card without selecting that mode', () => {
@@ -366,8 +366,7 @@ it('opens a mode configuration from its card without selecting that mode', () =>
 
 it('reveals the selected conversation mode configuration after an explicit switch', () => {
   const actions = view({ rows: configurableRows() }, undefined, undefined, true, ['security', 'reverse'])
-  fireEvent.click(screen.getByRole('button', { name: en.modeConfigTabs }))
-  fireEvent.click(screen.getByRole('menuitem', { name: en.presetReverseName }))
+  fireEvent.click(within(screen.getByRole('tablist', { name: en.modeConfigTabs })).getByRole('tab', { name: en.presetReverseName }))
   fireEvent.click(screen.getByRole('button', { name: `${en.selectCurrent}: ${en.presetSecurityName}` }))
   expect(actions.selectCurrent).toHaveBeenCalledWith('security')
   expect(actions.configured.at(-1)).toBe('security')
@@ -390,7 +389,7 @@ it('hides the configuration area when no mode publishes any', () => {
 it('opens the configuration on the mode the conversation already runs', () => {
   const actions = view({ rows: configurableRows() }, undefined, undefined, true, ['security', 'reverse'], { id: 'reverse', blank: false })
   expect(actions.configured.at(-1)).toBe('reverse')
-  expect(screen.getByRole('button', { name: en.modeConfigTabs }).textContent).toContain(en.presetReverseName)
+  expect(screen.getByRole('tab', { name: en.presetReverseName }).getAttribute('aria-selected')).toBe('true')
 })
 
 it('explains why an established conversation keeps its mode until switching is allowed', async () => {

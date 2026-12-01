@@ -1,12 +1,12 @@
 /** Native inline and sidebar hosts for the shared Conversation factory. */
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import type { PropsRuntime, PropsRenderFactories, PropsRenderSlots, PropsLocale, InjectFace } from '@deepseek-ai/dsh-client-ui-slots'
-import { IconCloseOutlineRegular, IconNewChatOutlineRegular, IconLoadingOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconCloseOutlineRegular, IconNewChatOutlineRegular, IconLoadingOutlineRegular, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { ConversationViewsProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { InlineAsideController } from './controller.ts'
 import { AsideIcon } from './AsideIcon.tsx'
-import { canClearSide, newestSide, sideMetadata, type AsideReads } from './read-status.ts'
+import { canClearSide, newestSide, sideMetadata, sideRunning, type AsideReads } from './read-status.ts'
 import { asideAddress, asideParent } from './address.ts'
 import css from './AsidePanel.module.css'
 
@@ -58,16 +58,29 @@ export function AsideConversation({ renderFactorySlot, t, kind, fromSeq }: Props
   }, { slots: { views: kind === 'btw' ? QuickAnswerView : ChatView } })
 }
 
-/** Bind a sidebar resource to the child session; resource failures stay visible in the panel. */
-export function SidebarAsidePanel({ sessionId, useSessions, useTabInfo, useResource, SessionProvider, renderSlot, t, markRead, clear }:
-  PropsRuntime<'sidebar.right.pane.tab'> & PropsRenderSlots<'sidebar.aside.conversation'> & PropsLocale<'command'>
-  & { markRead: (child: SessionId, seq: number) => void; clear: (child: SessionId) => void }) {
+/**
+ * Bind a sidebar resource to the child session; resource failures stay visible in the panel.
+ * Clearing a working side conversation asks first, because it has to interrupt that turn.
+ */
+export function SidebarAsidePanel({
+  sessionId, useSessions, useSessionStatus, useTabInfo, useResource, SessionProvider, renderSlot, t, markRead, clear, interrupt,
+}: PropsRuntime<'sidebar.right.pane.tab'> & PropsRenderSlots<'sidebar.aside.conversation'> & PropsLocale<'command'>
+  & {
+    markRead: (child: SessionId, seq: number) => void
+    clear: (child: SessionId) => void
+    /** Stop the side conversation's turn and resolve once it settled; a failure message keeps the history. */
+    interrupt: (child: SessionId) => Promise<string | null>
+  }) {
   const { tab } = useTabInfo()
   const resource = useResource<'aside'>(asideParent(tab.contentId) === undefined ? asideAddress(sessionId) : tab.contentId)
   const child = resource.value?.reference.sessionId
   const seq = useSessions(list => sideMetadata(list, child)?.result?.seq)
   const asked = useSessions(list => sideMetadata(list, child)?.asked === true)
+  const statusRunning = useSessionStatus(statuses => child === undefined ? undefined : statuses.get(child)?.running)
+  const listedRunning = useSessions(list => child === undefined ? undefined : list.byId[child]?.running)
   const clearable = canClearSide(child, asked)
+  const [confirmation, setConfirmation] = useState<{ readonly child: SessionId; readonly stopping: boolean } | null>(null)
+  const [failed, setFailed] = useState(false)
   useEffect(() => {
     if (!tab.visible || resource.status !== 'live' || child === undefined || seq === undefined) return
     const acknowledge = () => { if (document.visibilityState === 'visible') markRead(child, seq) }
@@ -75,11 +88,37 @@ export function SidebarAsidePanel({ sessionId, useSessions, useTabInfo, useResou
     document.addEventListener('visibilitychange', acknowledge)
     return () => { document.removeEventListener('visibilitychange', acknowledge) }
   }, [child, seq, tab.visible, resource.status, markRead])
+  const requestClear = (): void => {
+    if (child === undefined || !clearable) return
+    if (!sideRunning(statusRunning, listedRunning)) { clear(child); return }
+    setFailed(false)
+    setConfirmation({ child, stopping: false })
+  }
+  const cancelClear = (): void => {
+    if (confirmation?.stopping === true) return
+    setConfirmation(null)
+    setFailed(false)
+  }
+  const confirmClear = (): void => {
+    if (confirmation === null || confirmation.stopping) return
+    const target = confirmation.child
+    setConfirmation({ child: target, stopping: true })
+    void interrupt(target).then((failure) => {
+      if (failure !== null) {
+        setFailed(true)
+        setConfirmation({ child: target, stopping: false })
+        return
+      }
+      setConfirmation(null)
+      setFailed(false)
+      clear(target)
+    })
+  }
   return <section className={css.sidebar} aria-label={t('aside.side')} data-aside="side">
     <div className={css.context}>
       <span>{t('aside.inherited')}</span>
       <button type="button" className={css.clearHistory} disabled={!clearable}
-        onClick={() => { if (child !== undefined && clearable) clear(child) }}>{t('aside.clearHistory')}</button>
+        onClick={requestClear}>{t('aside.clearHistory')}</button>
     </div>
     {resource.status === 'failed' && resource.value !== undefined && <p role="alert" className={css.notice}>{t('aside.failed')}</p>}
     {resource.value === undefined
@@ -87,6 +126,15 @@ export function SidebarAsidePanel({ sessionId, useSessions, useTabInfo, useResou
         ? <div className={css.state} role="alert">{t('aside.failed')}</div>
         : <div className={css.state} role="status" aria-label={t('aside.loading')}><IconLoadingOutlineRegular size={20} className={css.spinner} /></div>
       : <SessionProvider session={resource.value.reference}>{renderSlot('sidebar.aside.conversation', { fromSeq: resource.value.fromSeq })}</SessionProvider>}
+    <Modal open={confirmation !== null} tone="warning" title={t('aside.clearRunningTitle')}
+      closeLabel={t('aside.clearRunningCancel')} description={t('aside.clearRunningDescription')} onClose={cancelClear}
+      footer={<>
+        <Button variant="outline" disabled={confirmation?.stopping === true} data-modal-autofocus onClick={cancelClear}>{t('aside.clearRunningCancel')}</Button>
+        <Button variant="primary" disabled={confirmation?.stopping === true} onClick={confirmClear}>{t('aside.clearRunningConfirm')}</Button>
+      </>}>
+      {confirmation?.stopping === true && <p role="status" className={css.confirmNote}>{t('aside.clearRunningPending')}</p>}
+      {failed && <p role="alert" className={css.confirmError}>{t('aside.interruptFailed')}</p>}
+    </Modal>
   </section>
 }
 
@@ -112,7 +160,7 @@ export function AsideHeaderAction({ sessionId, useSessions, useSessionStatus, us
   const running = useSessionStatus(statuses => child !== undefined && statuses.get(child)?.running)
   const listedRunning = useSessions(list => child !== undefined && list.byId[child]?.running)
   const read = useAsideRead(value => value)
-  const state = !side?.asked ? undefined : (running ?? listedRunning) ? 'running' : side.result?.interrupted ? 'interrupted'
+  const state = !side?.asked ? undefined : sideRunning(running, listedRunning) ? 'running' : side.result?.interrupted ? 'interrupted'
     : side.result && !(read && read.child === child && read.seq >= side.result.seq) ? 'unread' : 'read'
   const label = state ? t(`aside.status.${state}`) : t('aside.side')
   return <Tooltip label={label} side="bottom" portal>

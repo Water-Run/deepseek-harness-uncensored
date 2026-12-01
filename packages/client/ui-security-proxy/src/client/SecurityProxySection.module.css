@@ -1,6 +1,8 @@
+/* One block under the Modes page's configuration heading, on the same
+   rhythm as the mode materials blocks: hairline, 14/22 title, 12/18 copy. */
 .section {
   display: grid;
-  gap: 16px;
+  gap: 14px;
   min-width: 0;
   padding-top: 20px;
   border-top: 0.5px solid var(--dsw-alias-border-l2);
@@ -8,9 +10,10 @@
   font-size: 13px;
 }
 
-.title { margin: 0; font-size: 16px; font-weight: 500; }
-.intro { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.7; }
-.hint { margin: 4px 0 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.6; }
+.title { margin: 0; font-size: 14px; line-height: 22px; font-weight: 500; }
+.intro { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
+.section > .title + .intro { margin-top: -10px; }
+.hint { margin: 4px 0 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
 .muted { color: var(--dsw-alias-label-secondary); font-size: 12px; }
 .error { margin: 0; color: var(--dsw-alias-label-error); font-size: 12px; line-height: 1.6; }
 .detail { color: var(--dsw-alias-label-secondary); font-weight: 400; }
@@ -35,19 +38,13 @@
 .field > span { color: var(--dsw-alias-label-secondary); }
 
 .select {
+  width: 100%;
   min-width: 0;
-  height: 32px;
-  padding: 0 8px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-primary);
-  font: inherit;
 }
 
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-.coverage, .capture { display: grid; gap: 10px; min-width: 0; padding: 14px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); }
+.coverage, .capture { display: grid; gap: 10px; min-width: 0; padding: 14px 16px; border: 0.5px solid var(--dsw-alias-settings-card-stroke); border-radius: var(--dsw-radius-xl); background: var(--dsw-alias-settings-card-fill); }
 .coverage h4, .capture h4 { margin: 0; font-size: 13px; font-weight: 500; }
 .coverage ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .coverage li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
@@ -87,3 +84,4 @@
   .row { flex-wrap: wrap; }
   .table { min-width: 560px; }
 }
+.filters .select { width: auto; }

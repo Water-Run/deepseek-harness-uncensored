@@ -169,9 +169,39 @@ export function balanceChart(
   const gaps = dashes ? gapEnds(samples, gapThreshold(samples)) : undefined
   let path = `M${first.x},${first.y}`, increases = '', compressed = '', missing = ''
   let previous = first
-  for (const current of coords.slice(1)) {
+  /** Y the drawn line sits at; a run of increases holds it until the run ends. */
+  let anchor = first.y
+  /** Point the solid path currently ends at, so a gap never gets a solid span. */
+  let pathAt = { x: first.x, y: first.y }
+  for (let index = 1; index < coords.length; index += 1) {
+    const current = atIndex(coords, index)
+    const next = coords[index + 1]
     const flat = compressedEnds.has(current.index)
-    if (flat || (gaps !== undefined && atIndex(gaps, current.index) !== atIndex(gaps, previous.index))) {
+    const gap = gaps !== undefined && atIndex(gaps, current.index) !== atIndex(gaps, previous.index)
+    if (stepIncreases && current.y < previous.y) {
+      // Additions are discrete events: hold the value the run started from and
+      // jump once, at the last sample of the run. Drawing one vertical per sample
+      // turns a trickle of increments into a diagonal.
+      const continuing = next !== undefined
+        && next.y < current.y
+        && !compressedEnds.has(next.index)
+        && !(gaps !== undefined && atIndex(gaps, next.index) !== atIndex(gaps, current.index))
+      if (flat || gap) missing += `M${previous.x},${anchor} H${current.x} `
+      else if (pathAt.x === previous.x && pathAt.y === anchor) path += ` H${current.x}`
+      // The solid line ended elsewhere (a gap or a compressed run), so this segment
+      // starts a new subpath instead of bridging the interval with a solid line.
+      else path += ` M${current.x},${anchor}`
+      if (!(flat || gap)) pathAt = { x: current.x, y: anchor }
+      if (!continuing) {
+        path += ` M${current.x},${current.y}`
+        increases += `M${current.x},${anchor} V${current.y} `
+        anchor = current.y
+        pathAt = { x: current.x, y: current.y }
+      }
+      previous = current
+      continue
+    }
+    if (flat || gap) {
       const length = Math.hypot((current.x - previous.x) * plotWidth / 264, (current.y - previous.y) * plotHeight / 110)
       if (length < 2 * DASH_PX + GAP_PX) path += ` L${current.x},${current.y}`
       else {
@@ -179,10 +209,9 @@ export function balanceChart(
         if (flat) compressed += `M${previous.x},${previous.y} H${current.x} `
         else missing += `M${previous.x},${previous.y} L${current.x},${current.y} `
       }
-    } else if (stepIncreases && current.y < previous.y) {
-      path += ` H${current.x} M${current.x},${current.y}`
-      increases += `M${current.x},${previous.y} V${current.y} `
     } else path += ` L${current.x},${current.y}`
+    anchor = current.y
+    pathAt = { x: current.x, y: current.y }
     previous = current
   }
   const series = { kind: 'series' as const, points, range, positions }

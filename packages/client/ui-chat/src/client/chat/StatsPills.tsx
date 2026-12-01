@@ -8,7 +8,7 @@ import { memo, useMemo, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { IconDatabaseOutlineRegular, IconGaugeOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { UseProjection } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { InjectFace, SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, OwnerOf, SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots'
 // Type-only: merges the sessionStats key into SessionProjectionMap for useProjection.
 import type {} from '@deepseek-ai/dsh-session-stats/client'
 import type { TokenUsageProjection } from '@deepseek-ai/dsh-token-meter/client'
@@ -121,12 +121,27 @@ export function billedInputTokens(usage: TokenUsageProjection): number {
 
 type Translate = ChatViewSlotProps['t']
 
-/** Props shared by every composer stats pill: the conversation-snapshot selector plus the projection read seat. */
-export interface StatPillProps extends InjectFace<PerformanceUsageInjected> {
+/**
+ * Props shared by every composer stats pill: the conversation-snapshot selector
+ * plus the projection read seat, and the dock's owner share so an embedded
+ * footer can tell it is reading a side conversation.
+ */
+export type StatPillProps = InjectFace<PerformanceUsageInjected> & OwnerOf<'conversation.composer.dock'> & {
   useChat: SnapshotSelectorHook<ChatSnapshot>
   useProjection: UseProjection
   /** The owning dock's locale seat. */
   t: Translate
+}
+
+/**
+ * Whether this pill renders inside the side panel's footer. A side conversation
+ * starts empty, so its readouts must exist before the first answer does;
+ * elsewhere an empty session shows no pill at all.
+ * @param props - the pill's owner share.
+ * @returns Whether the zeros state applies.
+ */
+export function showsEmptyState(props: Pick<StatPillProps, 'occurrence' | 'footer'>): boolean {
+  return props.occurrence === 'embedded' && props.footer === true
 }
 
 /** Dock entry id carried as `data-composer-stat` on each pill. */
@@ -248,14 +263,21 @@ function DialogPill({ stat, icon, label, text, title, titleValue, children }: Pi
  * Turn and step counts with whole-session speed, opening the time and speed
  * dialog; Compact keeps only the speed reading.
  */
-export const ActivityPill = memo(function ActivityPill({ useChat, useProjection, usePerformanceUsage, t }: StatPillProps) {
+export const ActivityPill = memo(function ActivityPill(props: StatPillProps) {
+  const { useChat, useProjection, usePerformanceUsage, t } = props
   const mode = usePerformanceUsage(value => value)
   const stats = useSessionStats(useChat, useProjection)
   const speed = stats.decodeMs > 0 ? decodeSpeed(stats, t) : null
   const icon = <IconGaugeOutlineRegular />
-  if (mode === 'compact') return speed === null ? null : <PlainPill stat="activity" icon={icon} {...reading(speed, null)} />
-  if (stats.steps === 0) return null
+  const empty = showsEmptyState(props)
   const counts = t('stats.counts', { turns: stats.turns, steps: stats.steps })
+  // A side conversation's footer always carries the row, so an empty side reads
+  // "0 turns · 0 steps" instead of collapsing to nothing.
+  if (mode === 'compact') {
+    const only = speed ?? (empty ? counts : null)
+    return only === null ? null : <PlainPill stat="activity" icon={icon} {...reading(only, null)} />
+  }
+  if (stats.steps === 0 && !empty) return null
   const content: PillContent = { stat: 'activity', icon, ...reading(counts, speed) }
   // A window without one timed figure has no dialog rows to show, so the pill
   // stays a plain reading instead of a button opening an empty dialog.
@@ -294,21 +316,30 @@ export const ActivityPill = memo(function ActivityPill({ useChat, useProjection,
 })
 
 /** Whole-log token total and cache hit; Compact keeps only the cache hit. */
-export const UsagePill = memo(function UsagePill({ useProjection, usePerformanceUsage, t }: StatPillProps) {
+export const UsagePill = memo(function UsagePill(props: StatPillProps) {
+  const { useProjection, usePerformanceUsage, t } = props
   const mode = usePerformanceUsage(value => value)
   const usage = useProjection('tokenUsage')
+  const empty = showsEmptyState(props)
+  const billed = usage === undefined ? 0 : billedInputTokens(usage)
+  const output = usage === undefined ? 0 : usage.outputTokens
   // Gated on actual token activity: a session whose steps all settled without
-  // billing (e.g. every request failed) shows no usage pill.
-  if (usage === undefined || (billedInputTokens(usage) === 0 && usage.outputTokens === 0)) return null
-  const cacheHit = cacheHitPercent(usage)
+  // billing (e.g. every request failed) shows no usage pill — except in a side
+  // panel footer, where the row must exist before the first billable request.
+  if (billed === 0 && output === 0 && !empty) return null
+  const cacheHit = usage === undefined ? null : cacheHitPercent(usage)
   const cacheHitText = cacheHit !== null ? t('stats.cacheHit', { percent: cacheHit }) : null
   const icon = <IconDatabaseOutlineRegular />
   if (mode === 'compact') {
     return cacheHitText === null ? null : <PlainPill stat="usage" icon={icon} {...reading(cacheHitText, null)} />
   }
   // Same aggregate as the Turn pill's totalTokens: every prompt-side billing bucket plus output.
-  const total = billedInputTokens(usage) + usage.outputTokens
+  const total = billed + output
   const totalText = t('message.turnUsage.count', { count: formatTokens(total, t) })
+  if (usage === undefined || (billed === 0 && output === 0)) {
+    // Nothing has been billed yet: the zeros reading is not worth a dialog.
+    return <PlainPill stat="usage" icon={icon} {...reading(totalText, cacheHitText)} />
+  }
   return (
     <DialogPill
       stat="usage"

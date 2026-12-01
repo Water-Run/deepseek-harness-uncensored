@@ -155,6 +155,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-time-context` | yes | Durable per-step context with the current time and elapsed time |
 | `@deepseek-ai/dsh-tmux-context` | yes | Opt-in durable per-step context with this agent's tmux pane and window location |
 | `@deepseek-ai/dsh-uncensored-armor` | yes | The built-in armor prompt of DeepSeek Harness Uncensored, mounted as a first-party prompt section |
+| `@deepseek-ai/dsh-prompt-appends` | yes | Mounts configured closing prompt snippets (presets and operator appends) as their own tail-band system-prompt sections |
 
 ## core
 

@@ -1,5 +1,5 @@
 /** Read position of the most recently viewed side result for each main conversation. */
-import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { createSnapshotStore, type ObservableSnapshot, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { SessionListMetadata } from '@deepseek-ai/dsh-api-session-controller/types'
 import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -108,4 +108,37 @@ export function newestSide(list: SessionListState, parent: SessionId): SessionId
  */
 export function canClearSide(child: SessionId | undefined, asked: boolean | undefined): boolean {
   return child !== undefined && asked === true
+}
+
+/**
+ * Whether a side conversation still has a turn in flight.
+ * @param status - Running flag observed through the Session UI status, when it holds one.
+ * @param listed - Running flag from the Session list summary.
+ * @returns Whether the side conversation is working.
+ */
+export function sideRunning(status: boolean | undefined, listed: boolean | undefined): boolean {
+  return (status ?? listed) === true
+}
+
+/**
+ * Follow a side conversation until its interrupted turn reports that it stopped.
+ * @param list - Session list source carrying each Session's running flag.
+ * @param child - Side Session whose running flag must clear.
+ * @param timeoutMs - Bound on the wait; a Host that never reports its stop fails the clear.
+ * @returns Whether the turn stopped within the bound.
+ */
+export function whenSideStopped(
+  list: ObservableSnapshot<SessionListState>, child: SessionId, timeoutMs: number,
+): Promise<boolean> {
+  const running = (): boolean => list.getSnapshot().byId[child]?.running === true
+  if (!running()) return Promise.resolve(true)
+  const settled = Promise.withResolvers<boolean>()
+  function finish(stopped: boolean): void {
+    unsubscribe()
+    clearTimeout(timer)
+    settled.resolve(stopped)
+  }
+  const unsubscribe = list.subscribe(() => { if (!running()) finish(true) })
+  const timer = setTimeout(() => { finish(false) }, timeoutMs)
+  return settled.promise
 }

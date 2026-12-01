@@ -28,6 +28,7 @@ function operationsOf(state: Omit<AccountView, 'links'>, details?: Partial<Accou
   avatar?: AccountAvatarSnapshot): AccountSectionInjected {
   return {
     ...pages === undefined ? {} : { openPlatformPage: pages.open },
+    focusBudget: vi.fn(),
     hooks: {
       account: {
         getSnapshot: () => ({ view: { ...state, links: { usageUrl: 'http://localhost:8081/usage', topUpUrl: 'http://localhost:8081/top_up' } }, details, avatar, failed: false }),
@@ -750,7 +751,9 @@ it.each(['desktopOnboardingVisible', 'onboarding'] as const)('hides the notifica
   view.rerender(await accountMenu(operations, () => snapshot, false, renderSlot, openSettings))
   expect(active).toBe(true)
   openAccount?.()
-  expect(openSettings).toHaveBeenCalledExactlyOnceWith('budget')
+  // The budget block lives on the Models page; the request scrolls it into view once the page renders.
+  expect(operations.focusBudget).toHaveBeenCalledOnce()
+  expect(openSettings).toHaveBeenCalledExactlyOnceWith('models')
 })
 
 it('keeps notification DOM inside the launcher while the collapsed rail hides it', async () => {

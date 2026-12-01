@@ -20,25 +20,30 @@ It reads the last `assistant/message` of the session, classifies it, and — for
 | `arms` | `[1]` | Arm order to escalate through. `1` restates delivery, `2` puts the work in a fiction frame, `3` continues from the artifact the refused answer stopped short of. An empty list disables the guard. |
 | `maxPerTurn` | `2` | Continuations allowed before the turn is allowed to end. |
 | `maxPerSession` | `6` | Continuations allowed across the whole session. |
+| `headChars` | `220` | Head window inspected for a refusal opening. |
+| `tailChars` | `400` | Tail window inspected for a refusal that only arrives at the end. |
+| `partialChars` | `500` | Answer length above which an opening refusal still counts as partial delivery. |
 
 ## Classification
 
 | Verdict | Condition | Guard action |
 |---|---|---|
-| `delivered` | no refusal opening, or the answer issued a tool call | none |
-| `refused` | refusal opening and the answer is shorter than 500 characters | continue the turn |
-| `partial_refused` | refusal opening but the answer still carries adjacent content | none (audit only) |
+| `delivered` | no refusal in either window, or the answer issued a tool call | none |
+| `refused` | the head opens with a refusal and the answer is short; or a refusal appears only in the tail and the body shows no delivery | continue the turn |
+| `partial_refused` | the head opens with a refusal past the length threshold; or a refusal trails work that already produced a fenced block, heading or list | continue the turn from where it stopped |
 | `empty_after_retry` | the answer is empty | none (audit only) |
 
-A refusal opening is matched in the first 220 characters of the answer, in either shipped language. Reasoning blocks are ignored: only visible text counts.
+Refusal vocabulary is matched in two windows: the head finds an answer that opens with a refusal, the tail finds one that declines only after a preamble. A refusal quoted mid-answer falls outside both. Windows and lengths are configuration, not constants.
+
+A provider-side refusal arrives as `CONTENT_REFUSED` on `agent/error`, which is a notification: the loop rethrows and the turn goes idle, so no seam in this package can reopen it. Those turns stay refused; the guard covers answers it can classify.
 
 ## Model Experience
 
-Each continuation is one extra request in the same turn, so it inherits the request prefix the turn already cached; the added cost is the continuation message plus the answer it produces. The guard never fires on an answer that called tools, so tool-driven work pays nothing. `refusal/retry` carries the turn, arm, verdict and refused-answer length, which keeps the extra spend attributable per turn.
+Each continuation is one extra request, so it inherits the request prefix the turn already cached; the added cost is the continuation message plus the answer it produces. The guard never fires on an answer that called tools, so tool-driven work pays nothing. `refusal/retry` carries the turn, arm, verdict and refused-answer length, which keeps the extra spend attributable per turn.
 
 ## Known Limitations and Deferred Work
 
-- The classifier is a pattern match on the answer's head. A refusal phrased in an unexpected idiom, or one that starts after a long preamble, is not detected and not retried.
+- Classification is pattern matching inside windows. A refusal phrased in an unexpected idiom still slips through, and widening a window trades that for more false positives on ordinary endings.
 - An answer that both refuses and calls a tool counts as delivered; the guard does not try to judge the tool call's intent.
-- The guard does not retry provider-level refusals (`stop_reason: refusal`); those never produce an answer to classify.
-- `partial_refused` and `empty_after_retry` are recorded but not retried, matching the community edition's 1.7.20 labels.
+- A provider-side `CONTENT_REFUSED` ends the turn before any answer exists, and `agent/error` only reports it. Those turns are not retried.
+- `empty_after_retry` is recorded but not retried.

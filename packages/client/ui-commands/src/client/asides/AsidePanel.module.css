@@ -31,6 +31,8 @@
 .clearHistory:disabled { color: var(--dsw-alias-label-tertiary); cursor: default; }
 .clearHistory:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color); outline-offset: 3px; }
 @media (hover: hover) { .clearHistory:not(:disabled):hover { text-decoration: underline; } }
+.confirmNote { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
+.confirmError { margin: 8px 0 0; color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 18px; }
 .content :global([data-composer-seat]), .sidebar :global([data-composer-seat]) { margin-top: auto; }
 .content :global([data-composer-seat]) { --dsh-composer-text-max-height: 120px; }
 .state { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; padding: 20px; font-size: 13px; }
@@ -46,7 +48,7 @@
 .launcher { position: relative; }
 .light {
   position: absolute;
-  inset: -1px auto auto -1px;
+  inset: 4px auto auto 4px;
   width: 6px;
   height: 6px;
   border-radius: 50%;
