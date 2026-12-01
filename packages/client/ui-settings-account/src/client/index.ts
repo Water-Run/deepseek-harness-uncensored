@@ -38,7 +38,9 @@ import { AccountAvatarLoader } from './account-avatar.ts'
 import { ReleaseReminder } from './ReleaseReminder.tsx'
 import { registerBalance } from './balance.ts'
 import { registerSpending } from './spending.ts'
-import { BudgetSection } from './BudgetSection.tsx'
+import { BudgetSection, type BudgetSectionInjected } from './BudgetSection.tsx'
+import { BudgetFocus } from './budget-focus.ts'
+import type {} from '@deepseek-ai/dsh-client-ui-settings-models/client'
 import { BudgetSidebar } from './BudgetSidebar.tsx'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 export type { AccountSectionInjected, AccountSectionProps } from './AccountSection.tsx'
@@ -68,7 +70,7 @@ export function apply(ctx: Context): void {
   const about = new AboutController(carrier?.protocolVersion === 1 ? carrier.about : undefined)
   ctx.effect(() => { about.start(); return () => { about.dispose() } }, 'account: About carrier')
   ctx.effect(() => ctx.locale.register('settings.account', { en, zh, ja, es, fr, de, ru, pt }), 'account: dictionaries')
-  const t = ctx.locale.bind('settings.account')
+  const budgetFocus = new BudgetFocus()
   const page = globalThis as Partial<Record<typeof CONTACT_CONFIG_GLOBAL, unknown>>
   const config = ContactConfig(page[CONTACT_CONFIG_GLOBAL] ?? {})
   let snapshot: AccountSnapshot = {
@@ -200,6 +202,7 @@ export function apply(ctx: Context): void {
     })
   const operations: AccountSectionInjected = {
     openAbout: about.open,
+    focusBudget: budgetFocus.request,
     avatarFailed: (value) => { avatar.failed(value) },
     subscribeSessionExpired: listener => ctx.remote.$on('deepseek-account/session-expired', listener),
     subscribeModelSignInRequired: listener => ctx.remote.$on('deepseek-account/model-sign-in-required', listener),
@@ -353,9 +356,11 @@ export function apply(ctx: Context): void {
     children: { 'sidebar.footer.budget': { kind: 'list', scope: 'root' } },
   }, BudgetSidebar))
   registerBalance(ctx, operations.hooks.account)
-  registerSpending(ctx)
-  ctx.slots.inject('settings.section', () => ctx.slots.register({
-    name: 'settings.section', id: 'budget', order: 20, label: () => t('budget.title'), locale: 'settings.account',
+  registerSpending(ctx, budgetFocus.request)
+  // Balance and limits live on the Models page, after the providers that spend them.
+  ctx.slots.inject('settings.models.footer', () => ctx.slots.register({
+    name: 'settings.models.footer', id: 'budget', order: 20, locale: 'settings.account',
+    inject: (): BudgetSectionInjected => ({ hooks: { budgetFocus: budgetFocus.requests }, takeBudgetFocus: budgetFocus.take }),
     children: {
       'settings.budget.item': { kind: 'list', scope: 'root' },
       'settings.budget.account': { kind: 'single', scope: 'root' },

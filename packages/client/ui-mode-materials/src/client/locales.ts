@@ -41,7 +41,7 @@ export type ModeMaterialsKey =
   | 'security.slug' | 'security.slugHint' | 'security.objective' | 'security.create' | 'security.open'
   | 'security.records' | 'security.targets' | 'security.evidence' | 'security.findings' | 'security.notes' | 'security.rememberNote'
   | 'security.report' | 'security.reportTitle' | 'security.broken' | 'security.protection'
-  | 'security.extraKeys' | 'security.updatedAt' | 'security.counts' | 'security.noRecords'
+  | 'security.extraKeys' | 'security.updatedAt' | 'security.counts' | 'security.noRecords' | 'security.caseCount'
   | 'reverse.title' | 'reverse.intro' | 'reverse.tools' | 'reverse.toolsHint'
   | 'reverse.toolAvailable' | 'reverse.toolUnavailable'
   | 'reverse.sample' | 'reverse.samplePath' | 'reverse.inspect' | 'reverse.inspectHint'
@@ -131,6 +131,7 @@ export const en: Record<ModeMaterialsKey, string> = {
   'security.intro': 'Cases, targets, evidence, findings, and notes live in .security/<slug>/case.json, the same format casefile.mjs reads.',
   'security.empty': 'This workspace has no security case yet.',
   'security.new': 'New case',
+  'security.caseCount': '{count} case(s)',
   'security.newTitle': 'New security case',
   'security.slug': 'Case directory name',
   'security.slugHint': 'Letters, digits, dot, underscore, and hyphen.',
@@ -290,6 +291,7 @@ export const zh: Record<ModeMaterialsKey, string> = {
   'security.intro': '案件、目标、证据、发现与备注写入 .security/<slug>/case.json，与 casefile.mjs 使用同一格式。',
   'security.empty': '这个工作区还没有网安案件。',
   'security.new': '新建案件',
+  'security.caseCount': '{count} 个案件',
   'security.newTitle': '新建网安案件',
   'security.slug': '案件目录名',
   'security.slugHint': '只允许字母、数字、点、下划线和连字符。',

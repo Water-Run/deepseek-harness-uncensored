@@ -360,7 +360,8 @@ export function CaseWorkbench(props: CaseWorkbenchProps): ReactNode {
     {open === undefined
       ? <>
         <div className={css.toolbar}>
-          <span className={css.counts}>{collection === undefined ? '' : collection.cases.length}</span>
+          <span className={css.counts}>{collection === undefined ? '' : t('security.caseCount', { count: collection.cases.length })}</span>
+          <span className={css.spacer} />
           <Button variant="outline" size="sm" disabled={scope === undefined || busy}
             onClick={() => { setCreating({ slug: '', objective: '' }) }}>
             {t('security.new')}

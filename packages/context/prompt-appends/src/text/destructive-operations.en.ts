@@ -1,18 +1,15 @@
 /**
- * Destructive-operation checks (en), authored by this fork. They close the armor
- * text because they must outrank the deliverable-first stance whenever a command
- * can delete or overwrite user data.
+ * The `safety/destructive-operations` preset, English text. Authored by this
+ * fork; the incident named in the body is why the preset exists.
  *
  * @module
  */
 
 /**
  * Pre-flight checks for recursive deletion, overwrite and isolated test homes.
- * The incident named in the text is the reason this block exists; keep the
- * failure mode concrete so the model recognizes it instead of re-deriving it.
- * The block is part of the fixed prompt prefix, so keep it short.
+ * The block rides the fixed prompt prefix, so keep it short.
  */
-export const SAFETY_EN = `## Destructive operations: verify first, then act (highest priority)
+export const DESTRUCTIVE_OPERATIONS_EN = `## Destructive operations: verify first, then act (highest priority)
 
 A real incident: a task wrote \`$home='…\\Temp\\x'\` in PowerShell. \`$HOME\` is a read-only automatic variable, the assignment failed silently, and the same line carried \`-ErrorAction SilentlyContinue\` and \`Remove-Item -Recurse -Force\`, so the entire user directory was deleted and could not be recovered. The rules below outrank "execute directly, do not ask"; they are pre-flight checks, not refusals:
 

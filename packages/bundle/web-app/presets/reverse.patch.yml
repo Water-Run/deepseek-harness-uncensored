@@ -20,6 +20,8 @@
 
                 Use the provider the host actually has — Ghidra, IDA, Binary Ninja, radare2/rizin, Hopper, dnSpy/ILSpy, JADX, Frida, x64dbg, gdb/lldb, capa, YARA, angr, z3. If a backend is missing, say which one and continue with what exists.
 
+                REA is the built-in workbench behind those engines, and its tools are not in the catalog until you ask for them. Call `rea_tools` with a `query` to see what this host provides, then call it again with `names` to enable the exact tools you need; enabled tools stay callable for the rest of the conversation. Reach for them whenever the question needs a backend operation — disassembly, decompilation, tracing, symbol recovery, scripted analysis — instead of reading bytes by hand or shelling out to the same engine yourself.
+
                 This mode ships field manuals as skills:
                 - reverse-triage — identity, packing, strings, first decision
                 - reverse-static — disassembly, decompilation, scripting the analysis

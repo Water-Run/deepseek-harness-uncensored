@@ -1,6 +1,14 @@
+
+## 2026-11-30 新版本进展
+
+五条计划见[下一版开发计划](requirements/2026-11-30-next-release-plan.md)。**条目 1–4 已完成并验证**：旁问底栏零值读数、破坏性操作条款升级为 `prompt-appends` 附加层、拒答重试双窗口与 `CONTENT_REFUSED` 路径、dsh-purge 升到 v1.7.25。验证链：1,424 项单测通过 → `typecheck` 五门全绿 → `build:artifacts` 九门全绿（373 个客户端产物）。
+
+**条目 5（DSH 内核升到 v0.2.3-alpha.3）未完成**：999 个合并冲突已全部解决，但合并树的构建被构建系统本身挡住——`tsconfig.base.json` 的路径策略把「源码面」与「产物面」混用，导致核心包之间形成包级双向依赖，补齐 project references 会触发 `TS6202` 环形图。需要先定解析策略再重建引用图，属独立改造。合并工作区在 `D:\Coding\dshu-kernel-alpha3-20261130`，不是发布资产。
 # 开发项目进度
 
 当前下一正式版以 `v2026.11.24.3` 为功能基线。接手顺序、最终平台验收和可编辑的 Release 说明集中在[下一正式版入口](HANDOFF.md#下一正式版)。
+
+下一版的范围与排期在[下一版开发计划](requirements/2026-11-30-next-release-plan.md)整理：已核对 `2026.11.29.0` 发布基线，登记了从上一轮继承的未交付项与待定决策，范围由用户整理后填入。
 
 [四模式并档记录](requirements/2026-11-27-four-mode-merge.md)登记候选树 `e6b3c3ab66e1`（DSHU `2026.11.27.0`）把破甲核心、REA、拒答重试与网安/逆向预设并回 alpha.2 内核的过程、237 项定向测试与仍缺的 target-protection、代理面板、插件设置页与 PTC Python 运行时。
 

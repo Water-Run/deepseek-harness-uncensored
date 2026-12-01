@@ -1,8 +1,9 @@
 /** Preset selection settings: the roster, its default, mode help, the per-mode configuration, and the Creator-mode entry. */
 import type { ReactNode } from 'react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import {
-  Button, IconBrowseOutlineRegular, IconCheckOutlineRegular, IconPlusOutlineRegular, IconWarningOutlineRegular, Modal, Select, Tag, Tooltip,
+  Button, IconBrowseOutlineRegular, IconCheckOutlineRegular, IconPlusOutlineRegular, IconWarningOutlineRegular, Modal,
+  SegmentedControl, Tag, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { ObservableSnapshot, SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -98,6 +99,7 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
   // require making it the current conversation's mode.
   const [configChoice, setConfigChoice] = useState<string | undefined>(undefined)
   const configPanel = useRef<HTMLElement | null>(null)
+  const configTabsId = useId()
   const chooseConfig = (id: string): void => {
     setConfigChoice(id)
     const panel = configPanel.current
@@ -139,8 +141,10 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
       </button>
     )
   return <section className={css.section}>
-    <h2 className={css.title}>{t('pageTitle')}</h2>
-    <p className={css.intro}>{t('sectionIntro')}</p>
+    <header className={css.header}>
+      <h2 className={css.title}>{t('pageTitle')}</h2>
+      <p className={css.intro}>{t('sectionIntro')}</p>
+    </header>
     {state.error === null ? null : <p className={css.error} role="alert">{state.error}</p>}
     <h3 className={css.sectionHead}>{t('currentMode')}</h3>
     {notice !== null
@@ -230,10 +234,19 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
     {/* Configuration belongs to the mode named on its tab, not to whatever the
         current conversation runs, so this block sits outside the selection. */}
     {configRow === undefined ? null : <section ref={configPanel} className={css.config}>
-      <h3 className={css.sectionHead}>{t('modeConfig')}</h3>
-      <p className={css.configHint}>{t('modeConfigHint')}</p>
-      <Select label={t('modeConfigTabs')} value={configRow.id} options={configRows.map(row => ({ value: row.id, label: presetDisplayText(row, t).name }))} onChange={setConfigChoice} />
-      <div className={css.materials} role="region" aria-label={presetDisplayText(configRow, t).name}>
+      <div className={css.configHead}>
+        <h3 className={css.sectionHead}>{t('modeConfig')}</h3>
+        <p className={css.configHint}>{t('modeConfigHint')}</p>
+      </div>
+      {/* One mode alone needs no switch: the region carries its name instead. */}
+      {configRows.length > 1
+        ? <SegmentedControl id={configTabsId} label={t('modeConfigTabs')} value={configRow.id} className={css.configTabs}
+          options={configRows.map(row => ({ value: row.id, label: presetDisplayText(row, t).name }))} onChange={setConfigChoice} />
+        : null}
+      <div className={css.materials}
+        {...configRows.length > 1
+          ? { role: 'tabpanel', id: `${configTabsId}-${configRow.id}-panel`, 'aria-labelledby': `${configTabsId}-${configRow.id}` }
+          : { role: 'region', 'aria-label': presetDisplayText(configRow, t).name }}>
         {renderSlot('settings.mode.materials', { modeId: configRow.id })}
       </div>
     </section>}

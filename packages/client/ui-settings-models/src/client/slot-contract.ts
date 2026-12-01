@@ -51,8 +51,8 @@ export interface ProviderCardExtrasOwnerProps {
   keyConfigured: boolean
 }
 
-/** Owner share of the footer area (the section supplies nothing). */
+/** Owner share of the footer area: the shell's close affordance, passed through from the section. */
 export interface ModelsFooterOwnerProps {
-  /** Marker field: footer owner props are intentionally empty. */
-  children?: never
+  /** Close the settings panel, for footer flows that leave settings altogether. */
+  close: () => void
 }

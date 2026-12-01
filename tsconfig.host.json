@@ -940,6 +940,9 @@
       "path": "./packages/context/uncensored-armor"
     },
     {
+      "path": "./packages/context/prompt-appends"
+    },
+    {
       "path": "./packages/guard/refusal-retry"
     },
     {

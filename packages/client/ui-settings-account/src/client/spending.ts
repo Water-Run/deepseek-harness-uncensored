@@ -9,6 +9,7 @@ import { SpendingController } from './spending-controller.ts'
 import { SpendingSettings, SpendingSidebar, SpendingToast, SpendingBanner } from './SpendingView.tsx'
 import type { SpendingInjected } from './SpendingView.tsx'
 import { SessionSpending } from './SessionSpending.tsx'
+import { BUDGET_SECTION_ID } from './budget-focus.ts'
 
 async function unwrap(request: Promise<RemoteResult<SpendSnapshot>>): Promise<SpendSnapshot> {
   const result = await request
@@ -19,8 +20,9 @@ async function unwrap(request: Promise<RemoteResult<SpendSnapshot>>): Promise<Sp
 /**
  * Register spending controls and feedback.
  * @param ctx - Account plugin scope, independent of Settings panels.
+ * @param focusBudget - Request that the Models page scroll to its budget block once it opens.
  */
-export function registerSpending(ctx: Context): void {
+export function registerSpending(ctx: Context, focusBudget: () => void): void {
   ctx.inject(['remote.spending'], (scope) => {
     scope.remoteAccess.whenAccess('spending/get', function* () {
       const controller = new SpendingController(() => unwrap(scope.remote.spending.get()))
@@ -38,7 +40,10 @@ export function registerSpending(ctx: Context): void {
         name: 'conversation.input.dock', id: 'spending-pause', order: -30, locale: 'settings.account',
         inject: () => {
           const settings = scope.get('settingsNavigation')
-          return { ...inject(), ...settings === undefined ? {} : { openBudgetSettings: () => { settings.openSection('budget') } } }
+          const budget = settings === undefined
+            ? {}
+            : { openBudgetSettings: () => { focusBudget(); settings.openSection(BUDGET_SECTION_ID) } }
+          return { ...inject(), ...budget }
         },
       }, SpendingBanner))
       const resources = scope.inject(['resources'], (child) => {

@@ -1,39 +1,88 @@
+/* General-settings row: the same geometry and type scale as PreferenceRow
+   (16px block padding, 14/22 title, 12/18 copy, hairline separator), so the
+   memory row reads as one of its neighbours rather than as a foreign block. */
 .row {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 0;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
 }
 
-.rowHeader {
+.rowHeader,
+.subRow {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px 24px;
+  min-width: 0;
+}
+
+.rowText {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
 }
 
 .rowTitle {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 400;
+  line-height: 22px;
   color: var(--dsw-alias-label-primary);
 }
 
 .rowDescription {
   margin: 0;
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 18px;
   color: var(--dsw-alias-label-secondary);
 }
 
-.dialog { width: min(680px, calc(100vw - 32px)); }
+.rowMeta {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+  margin-left: auto;
+}
+
+/* The dependent option sits inside the row on an inset fill, so it reads as
+   part of memory rather than as a separate General preference. */
+.subRow {
+  padding: 12px 14px;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-module-platform);
+}
+
+.subTitle {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-primary);
+}
+
+/* Manager dialog. */
+.dialog { width: min(720px, calc(100vw - 32px)); }
 
 .panel {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+  font-size: 13px;
   max-height: 70vh;
   overflow-y: auto;
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 
 .filters {
@@ -43,19 +92,20 @@
   align-items: center;
 }
 
-.filters > input { flex: 1 1 180px; min-width: 0; }
-.rowHeader > :first-child { min-width: 0; }
-.rowActions {
+.filters > :first-child { flex: 1 1 200px; min-width: 0; }
+
+.summaryBar {
   display: flex;
   align-items: center;
-  flex: none;
-  gap: 8px;
-  margin-left: auto;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+  font-size: 13px;
+  color: var(--dsw-alias-label-secondary);
+  font-variant-numeric: tabular-nums;
 }
-.rowHeader > button { flex: none; }
-.extractionHeader, .extractionStatus { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.extractionHeader { font-size: 13px; color: var(--dsw-alias-label-secondary); }
-.extractionStatus { padding: 8px 0; border-bottom: 0.5px solid var(--dsw-alias-border-l2); }
+
+.extractionStatus { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 0.5px solid var(--dsw-alias-border-l2); }
 .extractionStatus > div { min-width: 0; }
 .extractionStatus .scope { overflow-wrap: anywhere; }
 .extractionStatus > button { flex: none; }
@@ -63,15 +113,7 @@
 .explanation > summary:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color); outline-offset: 2px; }
 .loading { display: grid; min-height: 80px; place-items: center; }
 
-.select {
-  min-width: 140px;
-  padding: 6px 8px;
-  font-size: 13px;
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-bg-layer-1);
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsw-radius-sm);
-}
+.select { min-width: 140px; }
 
 .list {
   display: flex;
@@ -82,13 +124,29 @@
   list-style: none;
 }
 
+/* One stored record: a nested R16 card inside the dialog. */
 .record {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 10px 12px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsw-radius-sm);
+  padding: 10px 12px 12px 14px;
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke);
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-settings-card-fill);
+}
+
+.record[data-status='disabled'] .content,
+.record[data-status='disabled'] .recordTitle {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.recordHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-width: 0;
 }
 
 .meta {
@@ -96,15 +154,18 @@
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
+  min-width: 0;
   font-size: 12px;
   color: var(--dsw-alias-label-secondary);
 }
 
 .badge {
-  padding: 1px 6px;
+  padding: 1px 8px;
   font-size: 11px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
+  line-height: 16px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
   border-radius: 999px; corner-shape: round;
+  color: var(--dsw-alias-label-secondary);
 }
 
 .scope {
@@ -114,47 +175,65 @@
 
 .recordTitle {
   font-size: 13px;
+  line-height: 20px;
   font-weight: 500;
+  color: var(--dsw-alias-label-primary);
 }
 
 .content {
   margin: 0;
   font-size: 13px;
   line-height: 1.6;
+  color: var(--dsw-alias-label-primary);
   white-space: pre-wrap;
   word-break: break-word;
 }
 
 .actions {
   display: flex;
-  gap: 8px;
+  gap: 2px;
   flex-wrap: wrap;
+  margin-left: auto;
 }
+
+.actions > button { color: var(--dsw-alias-label-secondary); }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+  min-width: 0;
   font-size: 12px;
   color: var(--dsw-alias-label-secondary);
 }
 
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+}
+
 .textarea {
-  padding: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
   font: inherit;
   font-size: 13px;
+  line-height: 1.6;
   color: var(--dsw-alias-label-primary);
   background: var(--dsw-alias-bg-layer-1);
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsw-radius-sm);
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-md);
   resize: vertical;
 }
+
+.textarea:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color); outline-offset: 1px; }
 
 .toggleRow {
   display: flex;
@@ -162,6 +241,14 @@
   justify-content: space-between;
   gap: 12px;
   font-size: 13px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
 }
 
 .hint {
@@ -182,6 +269,9 @@
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-interactive-bg-hover);
   font-size: 12px;
 }
 
@@ -202,4 +292,8 @@
 .limits dd {
   margin: 0;
   font-weight: 500;
+}
+
+@media (max-width: 520px) {
+  .rowHeader { flex-wrap: wrap; }
 }

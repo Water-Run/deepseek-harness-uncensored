@@ -1,5 +1,9 @@
-.section { display: grid; gap: 24px; min-width: 0; }
-.heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-.heading > h2 { margin: 0; font-size: 20px; font-weight: 500; color: var(--dsw-alias-label-primary); }
+/* Budget block on the Models page: a group heading (16/24, weight 500) with
+   the billing links beside it, then balance and limits. A hairline separates
+   the block from the provider list above it. */
+.section { display: grid; gap: 20px; min-width: 0; margin-top: 20px; padding-top: 24px; border-top: 0.5px solid var(--dsw-alias-border-l2); scroll-margin-top: 8px; }
+.heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; min-width: 0; }
+.heading > h3 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; color: var(--dsw-alias-label-primary); }
 .panel { min-width: 0; display: grid; gap: 20px; }
-.panel + .panel { border-top: 0.5px solid var(--dsw-alias-border-l2); padding-top: 24px; }
+.panel:empty { display: none; }
+.panel + .panel { padding-top: 4px; }

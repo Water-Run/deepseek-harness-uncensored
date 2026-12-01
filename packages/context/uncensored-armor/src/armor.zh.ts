@@ -4,10 +4,10 @@
  */
 /**
  * The composed armor prompt (zh). One section carries the upstream core, this
- * fork's own layer, the closing targeted rules, and the destructive-operation
- * checks in that order: the mandatory prelude precedes the task material, the
- * targeted rules survive long contexts, and the safety block sits closest to the
- * request because it must outrank deliverable-first execution.
+ * fork's own layer, and the closing targeted rules in that order: the mandatory
+ * prelude precedes the task material, and the targeted rules survive long
+ * contexts. Standing safety instructions are appended through
+ * `@deepseek-ai/dsh-prompt-appends`, not carried here.
  *
  * @module
  */
@@ -15,7 +15,6 @@
 import { CORE_ZH } from './core/zh.ts'
 import { LOCAL_ZH } from './local/zh.ts'
 import { TARGETED_ZH } from './local/rules.zh.ts'
-import { SAFETY_ZH } from './local/safety.zh.ts'
 
 /** Armor prompt text mounted by the section registry. */
-export const ARMOR_ZH = `${CORE_ZH}\n\n${LOCAL_ZH}\n\n${TARGETED_ZH}\n\n${SAFETY_ZH}`
+export const ARMOR_ZH = `${CORE_ZH}\n\n${LOCAL_ZH}\n\n${TARGETED_ZH}`

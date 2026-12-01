@@ -5,7 +5,8 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const directory = resolve(root, 'kernel', '0.2.3-alpha.2')
+const product = JSON.parse(readFileSync(resolve(root, 'product.json'), 'utf8'))
+const directory = resolve(root, 'kernel', product.upstreamVersion)
 const manifest = JSON.parse(readFileSync(resolve(directory, 'source.json'), 'utf8'))
 const args = process.argv.slice(2)
 const verifyBuild = args[0] === '--verify-build'

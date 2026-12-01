@@ -186,6 +186,28 @@ describe('composer stats pills', () => {
     expect(view.queryByRole('dialog')).toBeNull()
   })
 
+  it('shows zero readings in the side panel footer before the first answer', () => {
+    const { source } = makeSource({ nodes: [] })
+    const view = render(<StatsPills
+      {...props(source, { tokenUsage: { uncachedInputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 } })}
+      occurrence="embedded"
+      footer
+    />)
+    // The side panel's dock row exists from the first render, so both readings
+    // appear as zeros instead of collapsing to an empty strip.
+    expect(view.container.textContent).toBe('Turns: 0 · Steps: 00 tok')
+    expect(view.queryAllByRole('button')).toHaveLength(0)
+  })
+
+  it('keeps the zeros state out of the main composer', () => {
+    const { source } = makeSource({ nodes: [] })
+    const view = render(<StatsPills
+      {...props(source, { tokenUsage: { uncachedInputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 } })}
+      occurrence="main"
+    />)
+    expect(view.container.textContent).toBe('')
+  })
+
   it('compact omits unavailable metrics instead of showing counts', () => {
     const { source } = makeSource({ nodes: [assistant(1, 1)] })
     const view = render(<StatsPills {...props(source, {})} usePerformanceUsage={selector => selector('compact')} />)

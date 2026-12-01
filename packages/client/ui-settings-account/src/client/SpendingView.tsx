@@ -103,7 +103,7 @@ export function SpendingSettings({ useSpending, configureSpendingWindow, setSpen
     <header className={css.sectionHead}><h3>{t('spending.title')}</h3><span>{t('spending.enabledCount', { count: active })}</span></header>
     <p className={css.hint}>{t('spending.summary')}</p>
     {state.failed && <div role="alert" className={css.row}><span>{t('spending.failed')}</span><Button size="sm" onClick={refreshSpending}>{t('spending.retry')}</Button></div>}
-    <div className={css.row}><div><span>{t('spending.auto')}</span><p className={css.hint}>{t('spending.autoHint')}</p></div><Switch label={t('spending.auto')} checked={data.preferences.autoResume} busy={state.saving} onChange={(enabled) => { void setSpendingAutoResume(enabled) }} /></div>
+    <div className={`${css.row} ${css.preference}`}><div><span>{t('spending.auto')}</span><p className={css.hint}>{t('spending.autoHint')}</p></div><Switch label={t('spending.auto')} checked={data.preferences.autoResume} busy={state.saving} onChange={(enabled) => { void setSpendingAutoResume(enabled) }} /></div>
     {(blocked || data.waiting > 0) && <div className={css.status} role="status"><span>{t(blocked ? 'spending.paused' : 'spending.waiting', { count: data.waiting })}</span>{blocked && <Button size="sm" disabled={state.saving} onClick={() => { void resumeSpending() }}>{t('spending.resume')}</Button>}</div>}
     <div className={css.grid}>{featured.map(row)}</div>
     <details className={css.otherWindows} open={othersOpen} onToggle={(event) => { setOthersOpen(event.currentTarget.open) }}>

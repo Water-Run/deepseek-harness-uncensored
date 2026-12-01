@@ -16,10 +16,12 @@ export interface ScopeBarProps {
   readonly load: (workspaceId: string | undefined) => Promise<void>
   readonly pickDirectory: () => Promise<string | null>
   readonly createWorkspace: (path: string) => Promise<string>
+  /** The mode's memory entry, which reads the workspace this bar selects. */
+  readonly memoryAction?: ReactNode
 }
 
 /** Render the managed workspace, its path, and the failure of a selection attempt. */
-export function ScopeBar({ state, items, scope, t, load, pickDirectory, createWorkspace }: ScopeBarProps): ReactNode {
+export function ScopeBar({ state, items, scope, t, load, pickDirectory, createWorkspace, memoryAction }: ScopeBarProps): ReactNode {
   const [open, setOpen] = useState(false)
   const [failure, setFailure] = useState<MaterialsFailure | undefined>(undefined)
   const [choosing, setChoosing] = useState(false)
@@ -60,6 +62,7 @@ export function ScopeBar({ state, items, scope, t, load, pickDirectory, createWo
             <span aria-hidden="true" className={css.scopeCaret}>▾</span>
           </button>} />}
       <span className={css.scopeSpacer} />
+      {memoryAction}
       <Button variant="outline" size="sm" disabled={choosing} onClick={() => { void choose() }}>
         {t('scope.choose')}
       </Button>

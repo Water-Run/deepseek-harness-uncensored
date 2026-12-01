@@ -22,38 +22,44 @@ const occupancy = (window: SpendWindow): number => (window.spent + window.reserv
  * only when its owner asks for the full footer, as the side panel does.
  */
 export function SessionSpending(props: PropsRuntime<'conversation.composer.dock'> & InjectFace<SpendingInjected> & PropsLocale<'settings.account'>) {
-  return props.occurrence === 'embedded' && props.footer !== true ? null : <MainSessionSpending {...props} />
+  // A side conversation shares its parent's bill, which that conversation's own
+  // footer already reports; the composer of a side conversation shows no reading.
+  return props.occurrence === 'embedded' ? null : <MainSessionSpending {...props} />
 }
 
-function MainSessionSpending({ sessionId, useSession, useSessions, useProjection, useResource, useSpending, t }:
+function MainSessionSpending({ sessionId, occurrence, useSession, useSessions, useProjection, useResource, useSpending, t }:
 PropsRuntime<'conversation.composer.dock'> & InjectFace<SpendingInjected> & PropsLocale<'settings.account'>) {
   const blank = useSession(value => value.blank)
   const recorded = useProjection('sessionSpendRevision')
   const usage = useProjection('tokenUsage')
   const running = useSession(value => value.running)
   const [revision, refresh] = useState(0)
+  // A side conversation is billed to the conversation it was opened from: the
+  // footer reports the parent's total instead of opening a second bill.
+  const parentId = useSessions(list => list.byId[sessionId]?.parentId)
+  const billingId = parentId ?? sessionId
   // Earlier Hosts publish only the token meter and turn state.
   const costRevision = recorded ?? [
     usage?.uncachedInputTokens, usage?.outputTokens, usage?.cacheReadTokens, usage?.cacheWriteTokens, running,
   ].join('-')
   const sideRevision = useSessions(list => list.ids.flatMap((id) => {
     const side = list.byId[id]
-    if (side?.parentId !== sessionId || side.projectionValues?.sessionListMetadata?.side === undefined) return []
+    if (side?.parentId !== billingId || side.projectionValues?.sessionListMetadata?.side === undefined) return []
     return [`${id}:${side.projectionValues.sessionSpendRevision ?? side.updatedAt}`]
   }).sort().join(','))
-  const result = useResource<'session-cost'>(blank ? '' : `dsh-resource://session-cost/${encodeURIComponent(sessionId)}?v=${costRevision}-${revision}&side=${encodeURIComponent(sideRevision)}`)
+  const result = useResource<'session-cost'>(blank ? '' : `dsh-resource://session-cost/${encodeURIComponent(billingId)}?v=${costRevision}-${revision}&side=${encodeURIComponent(sideRevision)}`)
   const limitState = useSpending(value => value)
   // The address carries the revision, so every billing change opens a new
   // resource whose first frame has not arrived yet. Keep the last published
   // amount for this Session instead of dropping back to a placeholder, which
   // made the footer flash on each refresh.
-  const retained = useRef<{ sessionId: typeof sessionId; cost: SessionSpendUsage }>()
+  const retained = useRef<{ sessionId: typeof billingId; cost: SessionSpendUsage }>()
   useEffect(() => {
-    if (result.value !== undefined) retained.current = { sessionId, cost: result.value }
-  }, [sessionId, result.value])
+    if (result.value !== undefined) retained.current = { sessionId: billingId, cost: result.value }
+  }, [billingId, result.value])
   const limits = limitState.data
-  if (blank) return null
-  const cost = result.value ?? (retained.current?.sessionId === sessionId ? retained.current.cost : undefined)
+  if (blank && parentId === undefined) return null
+  const cost = result.value ?? (retained.current?.sessionId === billingId ? retained.current.cost : undefined)
   const partial = cost !== undefined && cost.unpricedRequests > 0
   const label = cost === undefined ? '—' : (partial ? '≥ ' : '') + amount(cost.total)
   const activeWindows = limits?.windows.filter(window => window.enabled) ?? []
@@ -76,7 +82,9 @@ PropsRuntime<'conversation.composer.dock'> & InjectFace<SpendingInjected> & Prop
       {result.status === 'failed' && <Button size="sm" onClick={() => { refresh(value => value + 1) }}>{t('spending.retry')}</Button>}
       <p className={css.hint}>{t('spending.sessionHint')}</p>
     </StatPopover>
-    <StatPopover title={t('spending.title')} label={limitState.failed || limits === undefined ? '—'
+    {/* A side conversation reports the bill it shares with its parent, not the
+        quota state: the limit belongs to the conversation the user opened. */}
+    {occurrence === 'embedded' ? null : <StatPopover title={t('spending.title')} label={limitState.failed || limits === undefined ? '—'
       : enabled ? nearestLabel : t('spending.offShort')} icon={<LimitIcon className={paused ? css.paused : undefined} />}>
       <p className={css.hint}>{t(limitState.failed || limits === undefined ? 'spending.failed' : paused ? 'spending.paused' : enabled ? 'spending.active' : 'spending.off')}</p>
       {activeWindows.map((window) => {
@@ -89,6 +97,6 @@ PropsRuntime<'conversation.composer.dock'> & InjectFace<SpendingInjected> & Prop
         </div>
       })}
       <p className={css.hint}>{t('spending.footerHint')}</p>
-    </StatPopover>
+    </StatPopover>}
   </div>
 }

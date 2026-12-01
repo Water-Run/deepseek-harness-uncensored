@@ -51,12 +51,16 @@ export function MemoryRow(props: MemoryRowProps) {
     void open()
   }, [open])
 
+  const description = state.description
   return (
     <div className={css.row}>
       <div className={css.rowHeader}>
-        <div>
-          <div className={css.rowTitle}>{t('rowTitle')}</div>
-          <p className={css.rowDescription}>{t('rowDescription')}</p>
+        <div className={css.rowText}>
+          <span className={css.rowTitle}>{t('rowTitle')}</span>
+          <span className={css.rowDescription}>{t('rowDescription')}</span>
+          <span className={css.rowMeta}>
+            {t('count')}: {description === undefined ? '—' : String(description.totalRecords)}
+          </span>
         </div>
         <div className={css.rowActions}>
           <Button
@@ -68,17 +72,17 @@ export function MemoryRow(props: MemoryRowProps) {
           >
             {t('manage')}
           </Button>
-          {state.description && <Switch label={t('rowTitle')} checked={state.description.enabled} busy={state.saving}
-            disabled={state.description.extraction.revision === null} onChange={(enabled) => { void props.configure('enabled', enabled) }} />}
+          {description && <Switch label={t('rowTitle')} checked={description.enabled} busy={state.saving}
+            disabled={description.extraction.revision === null} onChange={(enabled) => { void props.configure('enabled', enabled) }} />}
         </div>
       </div>
-      <p className={css.rowDescription}>
-        {t('count')}: {state.description === undefined ? '—' : String(state.description.totalRecords)}
-      </p>
-      {state.description?.enabled && <div className={css.rowHeader}>
-        <div><span className={css.rowTitle}>{t('autoExtract')}</span><p className={css.rowDescription}>{t('autoExtractHint')}</p></div>
-        <Switch label={t('autoExtract')} checked={state.description.extraction.enabled} busy={state.saving}
-          disabled={state.description.extraction.revision === null} onChange={(enabled) => { void props.configure('autoExtract', enabled) }} />
+      {description?.enabled && <div className={css.subRow}>
+        <div className={css.rowText}>
+          <span className={css.subTitle}>{t('autoExtract')}</span>
+          <span className={css.rowDescription}>{t('autoExtractHint')}</span>
+        </div>
+        <Switch label={t('autoExtract')} checked={description.extraction.enabled} busy={state.saving}
+          disabled={description.extraction.revision === null} onChange={(enabled) => { void props.configure('autoExtract', enabled) }} />
       </div>}
     </div>
   )
@@ -97,7 +101,7 @@ export function MemoryManager(props: PropsRuntime<'shell.overlay'> & PropsLocale
     contentClassName={css.panel ?? ''}
   >
     <Filters props={props} />
-    <div className={css.extractionHeader}><span>{t('count')}: {state.records.length}</span><Button size="sm" variant="ghost"
+    <div className={css.summaryBar}><span>{t('count')}: {state.records.length}</span><Button size="sm" variant="ghost"
       disabled={state.loading || state.saving} onClick={() => { void props.reload() }}>{t('refresh')}</Button></div>
     {(state.description?.extractions.length ?? 0) > 0 && <details className={css.explanation}
       open={state.description?.extractions.some(status => status.phase === 'failed' || status.phase === 'running')}>
@@ -206,13 +210,22 @@ function RecordList({ props, records, confirming, loading }: {
   return (
     <ul className={css.list}>
       {records.map(record => (
-        <li key={record.id} className={css.record}>
-          <div className={css.meta}>
-            <span className={css.badge}>{t(TYPE_KEYS[record.type])}</span>
-            <span className={css.scope}>{scopeText(record, t, description)}</span>
-            <span className={css.scope}>
-              {record.status === 'enabled' ? t('statusEnabled') : t('statusDisabled')}
-            </span>
+        <li key={record.id} className={css.record} data-status={record.status}>
+          <div className={css.recordHead}>
+            <div className={css.meta}>
+              <span className={css.badge}>{t(TYPE_KEYS[record.type])}</span>
+              <span className={css.scope}>{scopeText(record, t, description)}</span>
+              <span className={css.scope}>
+                {record.status === 'enabled' ? t('statusEnabled') : t('statusDisabled')}
+              </span>
+            </div>
+            <div className={css.actions}>
+              <Button variant="ghost" size="sm" onClick={() => { props.editDraft(record) }}>{t('edit')}</Button>
+              <Button variant="ghost" size="sm" onClick={() => { void props.toggleStatus(record) }}>
+                {record.status === 'enabled' ? t('disable') : t('enable')}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => { props.askDelete(record) }}>{t('delete')}</Button>
+            </div>
           </div>
           {record.title !== undefined && <div className={css.recordTitle}>{record.title}</div>}
           <p className={css.content}>{record.content}</p>
@@ -226,13 +239,6 @@ function RecordList({ props, records, confirming, loading }: {
               <Button variant="primary" size="sm" onClick={() => { void props.confirmDelete() }}>{t('delete')}</Button>
             </div>
           )}
-          <div className={css.actions}>
-            <Button variant="outline" size="sm" onClick={() => { props.editDraft(record) }}>{t('edit')}</Button>
-            <Button variant="ghost" size="sm" onClick={() => { void props.toggleStatus(record) }}>
-              {record.status === 'enabled' ? t('disable') : t('enable')}
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => { props.askDelete(record) }}>{t('delete')}</Button>
-          </div>
         </li>
       ))}
     </ul>
@@ -291,7 +297,7 @@ function DraftForm({ props, draft, saving }: { props: MemoryRowProps; draft: Mem
       </label>
       <p className={css.hint}>{t('shareGlobalHint')}</p>
       {!draft.shareGlobal && (
-        <div className={css.filters}>
+        <div className={css.fieldGrid}>
           <label className={css.field}>
             <span>{t('workspace')}</span>
             <Select
@@ -317,7 +323,7 @@ function DraftForm({ props, draft, saving }: { props: MemoryRowProps; draft: Mem
         </div>
       )}
       {error === 'conflict' && <p className={css.hint}>{t('conflictHint')}</p>}
-      <div className={css.actions}>
+      <div className={css.formActions}>
         <Button variant="outline" size="sm" onClick={() => { props.cancelDraft() }}>{t('cancel')}</Button>
         <Button
           variant="primary"

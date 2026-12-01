@@ -17,7 +17,9 @@
 
 ## 下一正式版
 
-线上基准为 `v2026.11.28.0`（12 个附件，全平台口径）。工作区候选为 DSHU `2026.11.29.0`、DSH `0.2.3-alpha.2`、REA `6.10.1`（263 项工具）。四模式已随 `2026.11.28.0` 同包交付；仍未交付的是真实目标保护（`packages/guard/target-protection` 只有源码，没有 bundle 挂载行）、PTC Python 运行时与个性化推荐。本轮候选还修复了底栏费用闪烁、旁问底栏读数、上传队列卡死（#32）、关于页日期版本文案，并在提示词末尾加入破坏性操作校验条款。接手者从[固定候选清单](../kernel/0.2.3-alpha.2/source.json)取得源码身份，按以下顺序交付。
+下一版的范围与排期在[下一版开发计划](requirements/2026-11-30-next-release-plan.md)整理：`2026.11.29.0` 基线已核对，[发行正文](../发布稿/Release-下一版.md)已清为模板，具体范围待登记后再按下述三步交付。
+
+线上基准为 `v2026.11.29.0`（12 个附件，全平台口径）。当前版本为 DSHU `2026.11.29.0`（已发布）、DSH `0.2.3-alpha.2`、REA `6.10.1`（263 项工具）。四模式已随 `2026.11.28.0` 同包交付；仍未交付的是真实目标保护（`packages/guard/target-protection` 只有源码，没有 bundle 挂载行）、PTC Python 运行时与个性化推荐。本轮候选还修复了底栏费用闪烁、旁问底栏读数、上传队列卡死（#32）、关于页日期版本文案，并在提示词末尾加入破坏性操作校验条款。接手者从[固定候选清单](../kernel/0.2.3-alpha.2/source.json)取得源码身份，按以下顺序交付。
 
 1. **对齐功能。** 以[上一版逐项对照](requirements/2026-11-25-release-handoff.md#从上一版建立逐项差异表)和[专项待办](requirements/2026-11-25-release-handoff.md#专项维护者待办)登记余下差异、负责人和证据。`apps/desktop/tests` 已按日期版本、全平台发行口径与品牌文案修正过期断言（2143 项通过），剩两项：`cua-optional-package.spec.ts` 期望 `dsh-experimental-cua-macos` 可选依赖，而合并把 `optionalDependencies` 换成 `dsh-cua-windows` 却仍声明 `darwin` 平台，需产品决定“两个原生包并存”还是“收缩平台声明”；`windows-cli-signals.spec.ts` 的 SIGINT 时序在满载并发下偶发，单跑通过。仓库仍没有 CI 记录（最后一次运行停在 2026-10-22 且失败）。关于页的组件状态须与实际安装内容一致。[关于页验收](requirements/2026-11-25-release-handoff.md#合并后的关于页)
 2. **验收最终安装文件。** 对同一源码树，从首发版和上一正式版分别升级，核对含输入建议与保护审计的旧对话、旁问计费、签名和实际在线更新。两版均有可复用的普通及压缩会话样本。余额清理另有[双账号切换用例](requirements/2026-11-25-release-handoff.md#清理期间切换余额账号)。Windows 静置问题保留独立结论。[五件套实测](requirements/2026-11-25-release-handoff.md#同一源码树的五件套演练) · [旧会话复验](requirements/2026-11-25-release-handoff.md#含保护审计的旧会话) · [平台矩阵](requirements/2026-11-25-release-handoff.md#桌面与平台验收) · [Windows 静置](requirements/2026-11-25-release-handoff.md#issue-26-的-windows-静置卡死)

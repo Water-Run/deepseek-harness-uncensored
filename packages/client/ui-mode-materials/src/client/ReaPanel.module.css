@@ -2,26 +2,28 @@
   display: grid;
   gap: 14px;
   min-width: 0;
-  padding: 18px;
-  border: 0.5px solid var(--dsw-alias-border-l3);
-  border-radius: var(--dsw-radius-lg);
+  padding: 16px 18px 18px;
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke);
+  border-radius: var(--dsw-radius-xl);
   background: var(--dsw-alias-settings-card-fill);
   color: var(--dsw-alias-label-primary);
+  font-size: 13px;
 }
 .heading { display: flex; align-items: center; gap: 16px; }
 .heading > div { flex: 1; min-width: 0; }
-.heading h3 { margin: 0 0 6px; font-size: 15px; font-weight: 500; }
-.heading p, .note, .result p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }
+.heading h3 { margin: 0 0 4px; font-size: 14px; line-height: 22px; font-weight: 500; }
+.heading p, .note, .result p { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px 18px; }
 .fields > * { min-width: 0; }
 .fields input { width: 100%; min-width: 0; box-sizing: border-box; }
-.overrides { min-width: 0; border-top: 0.5px solid var(--dsw-alias-border-l3); }
-.overrides summary { cursor: pointer; padding-block: 12px; font-size: 13px; color: var(--dsw-alias-label-secondary); }
+.overrides { min-width: 0; border-top: 0.5px solid var(--dsw-alias-border-l2); }
+.overrides summary { cursor: pointer; padding-block: 10px 0; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.overrides[open] summary { padding-bottom: 10px; }
 .overrides summary:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color); outline-offset: 2px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .actions span { font-size: 12px; color: var(--dsw-alias-label-secondary); }
 .error { font-size: 13px; color: var(--dsw-alias-label-primary); overflow-wrap: anywhere; }
-.result { display: grid; gap: 8px; min-width: 0; padding-top: 12px; border-top: 0.5px solid var(--dsw-alias-border-l3); font-size: 13px; }
+.result { display: grid; gap: 8px; min-width: 0; padding-top: 12px; border-top: 0.5px solid var(--dsw-alias-border-l2); font-size: 13px; }
 .result strong { font-weight: 500; }
 .engines { margin: 0; display: grid; gap: 6px; }
 .engines > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }

@@ -5,7 +5,7 @@
   flex-direction: column;
   gap: 14px;
   width: 100%;
-  max-width: 760px;
+  min-width: 0;
   color: var(--dsw-alias-label-primary);
 }
 

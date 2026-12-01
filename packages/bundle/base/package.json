@@ -139,8 +139,10 @@
     "@deepseek-ai/dsh-working-directory": "workspace:*",
     "@deepseek-ai/dsh-memory": "workspace:*",
     "@deepseek-ai/dsh-uncensored-armor": "workspace:*",
+    "@deepseek-ai/dsh-prompt-appends": "workspace:*",
     "@deepseek-ai/dsh-spend-limit": "workspace:*",
-    "@deepseek-ai/dsh-security-proxy-local": "workspace:*"
+    "@deepseek-ai/dsh-security-proxy-local": "workspace:*",
+    "@deepseek-ai/dsh-deepseek-auth": "workspace:*"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~"

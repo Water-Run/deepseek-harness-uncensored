@@ -39,6 +39,12 @@ export const zh = {
   'aside.reasoning.error': '未能保存随问思考等级，请重试',
   'aside.reasoning.unavailable': '当前部署没有提供随问设置',
   'aside.clearHistory': '清理对话记录',
+  'aside.clearRunningTitle': '旁问还在进行中',
+  'aside.clearRunningDescription': '清理前会先中断正在运行的旁问，等它停下来再清空记录。主对话不受影响。',
+  'aside.clearRunningConfirm': '中断并清理',
+  'aside.clearRunningCancel': '取消',
+  'aside.clearRunningPending': '正在中断旁问…',
+  'aside.interruptFailed': '未能中断正在运行的旁问，记录未清理，请稍后重试',
   'aside.clear': '清除旁问上下文',
   'aside.clearDescription': '开始全新的旁问，继续读取主线背景',
   'aside.clearFailed': '未能确认旁问已清理，请检查当前旁问后重试',
@@ -111,6 +117,12 @@ export const en = {
   'aside.reasoning.error': 'Could not save the quick-question reasoning level. Try again.',
   'aside.reasoning.unavailable': 'This deployment does not expose quick-question settings.',
   'aside.clearHistory': 'Clear conversation history',
+  'aside.clearRunningTitle': 'The side question is still running',
+  'aside.clearRunningDescription': 'Clearing interrupts the running side question first, waits for it to stop, then removes its history. The main conversation is unchanged.',
+  'aside.clearRunningConfirm': 'Interrupt and clear',
+  'aside.clearRunningCancel': 'Cancel',
+  'aside.clearRunningPending': 'Interrupting the side question…',
+  'aside.interruptFailed': 'The running side question could not be interrupted, so its history was kept. Try again.',
   'aside.clear': 'Clear side context',
   'aside.clearDescription': 'Start a fresh side conversation with the current main-task background',
   'aside.clearFailed': 'Side context clearing could not be confirmed. Check the current side conversation before retrying.',
@@ -151,6 +163,12 @@ export const en = {
 /** Japanese copy, checked against the English keys. */
 export const ja = {
   ...en,
+  'aside.clearRunningTitle': 'サイド質問は実行中です',
+  'aside.clearRunningDescription': '履歴を消去する前に、実行中のサイド質問を中断して停止を待ってから記録を消去します。メインの会話は変更されません。',
+  'aside.clearRunningConfirm': '中断して消去',
+  'aside.clearRunningCancel': 'キャンセル',
+  'aside.clearRunningPending': 'サイド質問を中断しています…',
+  'aside.interruptFailed': '実行中のサイド質問を中断できなかったため、履歴はそのまま残りました。もう一度お試しください。',
   'section.add': '追加',
   'section.commands': 'コマンド',
   'label.goal': '目標',
@@ -184,6 +202,12 @@ export const ja = {
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
   ...en,
+  'aside.clearRunningTitle': 'La consulta lateral sigue en marcha',
+  'aside.clearRunningDescription': 'Antes de borrar, la consulta lateral en marcha se interrumpe y se espera a que se detenga; después se elimina su historial. La conversación principal no cambia.',
+  'aside.clearRunningConfirm': 'Interrumpir y borrar',
+  'aside.clearRunningCancel': 'Cancelar',
+  'aside.clearRunningPending': 'Interrumpiendo la consulta lateral…',
+  'aside.interruptFailed': 'No se pudo interrumpir la consulta lateral en marcha, así que se conservó su historial. Inténtalo de nuevo.',
   'section.add': 'Añadir',
   'section.commands': 'Comandos',
   'label.goal': 'Objetivo',
@@ -217,6 +241,12 @@ export const es = {
 /** French dictionary, checked against the English keys. */
 export const fr = {
   ...en,
+  'aside.clearRunningTitle': 'La question latérale est toujours en cours',
+  'aside.clearRunningDescription': 'La suppression interrompt d’abord la question latérale en cours, attend son arrêt, puis efface son historique. La conversation principale n’est pas modifiée.',
+  'aside.clearRunningConfirm': 'Interrompre et effacer',
+  'aside.clearRunningCancel': 'Annuler',
+  'aside.clearRunningPending': 'Interruption de la question latérale…',
+  'aside.interruptFailed': 'La question latérale en cours n’a pas pu être interrompue : son historique est conservé. Réessayez.',
   'section.add': 'Ajouter',
   'section.commands': 'Commandes',
   'label.goal': 'Objectif',
@@ -250,6 +280,12 @@ export const fr = {
 /** German dictionary, checked against the English keys. */
 export const de = {
   ...en,
+  'aside.clearRunningTitle': 'Die Seitenfrage läuft noch',
+  'aside.clearRunningDescription': 'Das Löschen unterbricht zuerst die laufende Seitenfrage, wartet auf ihr Ende und entfernt dann ihren Verlauf. Die Hauptunterhaltung bleibt unverändert.',
+  'aside.clearRunningConfirm': 'Unterbrechen und löschen',
+  'aside.clearRunningCancel': 'Abbrechen',
+  'aside.clearRunningPending': 'Seitenfrage wird unterbrochen…',
+  'aside.interruptFailed': 'Die laufende Seitenfrage konnte nicht unterbrochen werden, daher bleibt ihr Verlauf erhalten. Versuchen Sie es erneut.',
   'section.add': 'Hinzufügen',
   'section.commands': 'Befehle',
   'label.goal': 'Ziel',
@@ -283,6 +319,12 @@ export const de = {
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
   ...en,
+  'aside.clearRunningTitle': 'Боковой вопрос ещё выполняется',
+  'aside.clearRunningDescription': 'Перед очисткой текущий боковой вопрос прерывается, затем ожидается его остановка, и только после этого удаляется история. Основной разговор не меняется.',
+  'aside.clearRunningConfirm': 'Прервать и очистить',
+  'aside.clearRunningCancel': 'Отмена',
+  'aside.clearRunningPending': 'Прерывание бокового вопроса…',
+  'aside.interruptFailed': 'Не удалось прервать текущий боковой вопрос, поэтому история сохранена. Попробуйте ещё раз.',
   'section.add': 'Добавить',
   'section.commands': 'Команды',
   'label.goal': 'Цель',
@@ -316,6 +358,12 @@ export const ru = {
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {
   ...en,
+  'aside.clearRunningTitle': 'A pergunta lateral ainda está em execução',
+  'aside.clearRunningDescription': 'A limpeza interrompe primeiro a pergunta lateral em execução, aguarda que ela pare e só então remove o histórico. A conversa principal não muda.',
+  'aside.clearRunningConfirm': 'Interromper e limpar',
+  'aside.clearRunningCancel': 'Cancelar',
+  'aside.clearRunningPending': 'Interrompendo a pergunta lateral…',
+  'aside.interruptFailed': 'Não foi possível interromper a pergunta lateral em execução, então o histórico foi mantido. Tente novamente.',
   'section.add': 'Adicionar',
   'section.commands': 'Comandos',
   'label.goal': 'Objetivo',

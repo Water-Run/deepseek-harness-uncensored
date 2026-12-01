@@ -2,22 +2,31 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-width: 720px;
+  min-width: 0;
   container-type: inline-size;
   container-name: mode-settings;
   color: var(--dsw-alias-label-primary);
 }
 
+/* Shared settings page heading: title 18/26 at weight 500, intro 13/20 tertiary. */
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .title {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
+  line-height: 26px;
   font-weight: 500;
 }
 
 .intro {
   margin: 0;
   font-size: 13px;
-  color: var(--dsw-alias-label-secondary);
+  line-height: 20px;
+  color: var(--dsw-alias-label-tertiary);
 }
 
 /* Ordered mode cards retain their names and controls at narrow widths. */
@@ -45,38 +54,50 @@
 /* Page-level block heading: the two halves of this page — which mode the
    conversation uses, and which mode is being configured — stay visibly apart. */
 .sectionHead {
-  margin: 8px 0 0;
-  font-size: 15px;
+  margin: 12px 0 0;
+  font-size: 16px;
+  line-height: 24px;
   font-weight: 500;
   color: var(--dsw-alias-label-primary);
 }
 
-/* Preference rows that act on the whole page (switching and confirmations). */
+/* Preference rows that act on the whole page (switching and confirmations):
+   flat rows with hairlines, the same treatment as the General page. */
 .prefs {
   display: flex;
   flex-direction: column;
-  margin-top: 12px;
-  padding: 4px 16px;
-  border-radius: var(--dsw-radius-lg);
-  background: var(--dsw-alias-settings-card-fill);
-  box-shadow: var(--dsw-elevation-panel);
+  margin-top: 4px;
 }
 
-/* Configuration for a named mode, independent of the conversation's choice. */
+/* Configuration for a named mode, independent of the conversation's choice.
+   A hairline closes the selection block; the heading, the mode switch and
+   the mode's own materials then stack on one 16px rhythm. */
 .config {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 24px;
-  padding-top: 16px;
+  gap: 16px;
+  margin-top: 8px;
+  padding-top: 12px;
   border-top: 0.5px solid var(--dsw-alias-border-l2);
+  scroll-margin-top: 8px;
+}
+
+.configHead {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .configHint {
   margin: 0;
-  font-size: 12.5px;
-  line-height: 1.6;
+  font-size: 12px;
+  line-height: 18px;
   color: var(--dsw-alias-label-secondary);
+}
+
+.configTabs {
+  align-self: flex-start;
+  min-width: min(100%, 360px);
 }
 
 .tabLabel {
@@ -443,6 +464,7 @@
 .materials {
   display: flex;
   flex-direction: column;
+  gap: 20px;
   min-width: 0;
 }
 

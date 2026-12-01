@@ -8,15 +8,18 @@
   color: var(--dsw-alias-label-primary);
 }
 
+/* Shared settings page heading: title 18/26 at weight 500, intro 13/20 tertiary. */
 .heading {
   margin: 0;
   font-size: 18px;
+  line-height: 26px;
   font-weight: 500;
 }
 
 .intro {
-  margin: 0;
+  margin: -8px 0 0;
   font-size: 13px;
+  line-height: 20px;
   color: var(--dsw-alias-label-tertiary);
 }
 

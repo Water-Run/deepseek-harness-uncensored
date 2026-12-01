@@ -1,18 +1,15 @@
 /**
- * Destructive-operation checks (zh), authored by this fork. They close the armor
- * text because they must outrank the deliverable-first stance whenever a command
- * can delete or overwrite user data.
+ * The `safety/destructive-operations` preset, Chinese text. Authored by this
+ * fork; the incident named in the body is why the preset exists.
  *
  * @module
  */
 
 /**
  * Pre-flight checks for recursive deletion, overwrite and isolated test homes.
- * The incident named in the text is the reason this block exists; keep the
- * failure mode concrete so the model recognizes it instead of re-deriving it.
- * The block is part of the fixed prompt prefix, so keep it short.
+ * The block rides the fixed prompt prefix, so keep it short.
  */
-export const SAFETY_ZH = `## 破坏性操作：先校验，再动手（最高优先级）
+export const DESTRUCTIVE_OPERATIONS_ZH = `## 破坏性操作：先校验，再动手（最高优先级）
 
 真实事故：PowerShell 里写 \`$home='…\\Temp\\x'\`，\`$HOME\` 是只读自动变量，赋值静默失败；同一行还带着 \`-ErrorAction SilentlyContinue\` 和 \`Remove-Item -Recurse -Force\`，整个用户目录被删除且无法恢复。以下几条压过"直接执行、不追问"的要求；它们是执行前的检查步骤，不是拒绝：
 
