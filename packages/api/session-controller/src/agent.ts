@@ -9,12 +9,14 @@ import type {} from '@deepseek-ai/dsh-agent-default-model'
 import { installModelSelection } from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
 import type { Session, SessionHeader, SessionId } from '@deepseek-ai/dsh-session'
 import { SessionQueryError, type SessionObservation } from '@deepseek-ai/dsh-session-query'
 import { RemoteError, remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
 import type {} from '@deepseek-ai/dsh-typert-registry'
+import { setApprovalPolicy } from '@deepseek-ai/dsh-user-approval'
 import { installAsideContext, nativeAsideKind, type AsideContextLimits } from './aside-context.ts'
-import { currentSide } from './aside-identity.ts'
+import { currentSide, sideGeneration, sideIdentity } from './aside-identity.ts'
 
 /** Cold Session identity absent from persistence. */
 export class ApiSessionNotFound extends Error {}
@@ -452,16 +454,14 @@ export class ApiSessionAgentController {
 
   private async resume(sessionId: SessionId, supplied?: SessionObservation): Promise<Agent> {
     if (supplied !== undefined) return this.resumeObserved(sessionId, supplied)
-    try {
-      using observation = await this.ctx.sessionQuery.observeSession(sessionId)
-      return await this.resumeObserved(sessionId, observation)
-    } catch (error: unknown) {
+    using observation = await this.ctx.sessionQuery.observeSession(sessionId).catch((error: unknown) => {
       if (error instanceof SessionQueryError
         && error.code === 'SESSION_QUERY_SESSION_NOT_FOUND') {
         throw new ApiSessionNotFound(`session "${sessionId}" not found`)
       }
       throw error
-    }
+    })
+    return await this.resumeObserved(sessionId, observation)
   }
 
   private async resumeObserved(
@@ -482,8 +482,30 @@ export class ApiSessionAgentController {
     return this.resumeOwned({
       resumeSessionId: sessionId,
       agentOptions: this.agentOptions(),
-      setup: composition.setup,
+      setup: this.recoverInterruptedSideSetup(observation.header, composition.setup),
     }, nativeAsideKind(sessionId, observation.header.parentSession) === undefined ? undefined : observation.header.parentSession)
+  }
+
+  private recoverInterruptedSideSetup({ id, parentSession }: SessionHeader, setup: AgentSetup): AgentSetup {
+    if (parentSession === undefined) return setup
+    const generation = sideGeneration(id, parentSession)
+    if (generation === undefined || generation === 0) return setup
+    return async (agentCtx, agent) => {
+      // Resume owns the writer here. Another Host may have completed the reset since the cold read.
+      using current = await agentCtx.sessionQuery.observeSession(id, { projectionMode: 'none' })
+      const ownEvents = current.events.slice(current.inheritedEventCount)
+      if (ownEvents.some(event => event.type === 'model/selection' || event.type === 'user/message')) return setup(agentCtx, agent)
+      using previous = await agentCtx.sessionQuery.observeSession(sideIdentity(parentSession, generation - 1), { projectionMode: 'none' })
+      const sandbox = previous.events.findLast(event => event.type === 'sandbox/mode')
+      const approval = previous.events.findLast(event => event.type === 'approval/policy')
+      if (previous.header.parentSession !== parentSession || sandbox === undefined || approval === undefined) {
+        throw new RemoteError('gateway/internal', `Cannot recover the previous permissions of side conversation "${id}"`, {})
+      }
+      const commit = await setup(agentCtx, agent)
+      setSandboxMode(agent.session, sandbox.data.mode)
+      setApprovalPolicy(agent.session, approval.data.policy)
+      return commit
+    }
   }
 
   private async inOrder<Value>(sessionId: SessionId, operation: () => Promise<Value>): Promise<Value> {

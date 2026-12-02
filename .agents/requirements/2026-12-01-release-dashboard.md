@@ -1,7 +1,7 @@
 # DSHU 下一版进度总表（2026.11.29.0 → 2026.11.30.0）
 
 > 基线：`v2026.11.29.0`（已发布）　目标：`2026.11.30.0`（未发布）
-> 更新：2026-12-01 09:10　主线 `main` @ `5d5cebbd57`；内核工作树 @ `6a3c97512c`
+> 更新于 2026-12-02。`main` 使用 `0.2.3-alpha.2`。仓库已保存可复验的 `0.2.3-alpha.3` 候选。
 > 每个「证据」栏都是可在仓库里直接查到的文件或命令，不写"已完成"而不给位置
 
 ## 总览
@@ -11,7 +11,7 @@
 | 五条计划 | `████████████░░░` **4 / 5** | 条目 5（内核 alpha.3）未完成 |
 | 附带修复 | `███████████████` **3 / 3** | 预算重置、误判收紧、余额曲线 |
 | 平台交付 | `█████░░░░░░░░░` **1 / 3** | 仅 Windows |
-| 内核升级内部 | `█████████░░░░░` **合并完成，构建待打通** | 客户端类型错误 413 → 130 |
+| 内核升级内部 | 候选已固定 | 补丁可还原至清单记录的 Git 树。主线集成和发行验收待完成 |
 | **发布就绪** | `███████░░░░░░░` | 卡在条目 5 + 平台包 |
 
 ## 一、五条计划逐条
@@ -22,21 +22,17 @@
 | 2 | 破坏性操作条款独立成附加段 | 新增 `prompt-appends` 插件，把最高优先级条款从破甲正文拆出（文本逐字未改），可单独关闭而不动破甲 | `packages/context/prompt-appends/`、`packages/bundle/base/cordis.patch.yml` | ✅ |
 | 3 | 修复 #33 网安模式拒答 / #30 写作模式拒答 | 拒答识别改为**分窗**：头 220 字符 + 尾 400 字符；中间引用的拒绝语不再误触；半交付单独成档并参与重试；三档臂全开，每轮 3 次、每会话 6 次 | `packages/guard/refusal-retry/src/classify.ts`（`HEAD_CHARS = 220`、`TAIL_CHARS = 400`、`PARTIAL_CHARS`） | ✅ |
 | 4 | dsh-purge 内核 pin 升级 | 升级到分社区版 **v1.7.25**，核心提示词与社区版逐字一致，`sync-armor-core --check` 校验 4 个片段 | `product.json` 的 `purge.version/tag/commit/sha256`、`scripts/sync-armor-core.mjs` | ✅ |
-| 5 | **DSH 内核升到 `0.2.3-alpha.3`** | 999 个合并冲突已全部解决；**构建被构建系统本身挡住**，本版仍是 `0.2.3-alpha.2` | 内核工作树 `D:\Coding\dshu-kernel-alpha3-20261130` | ❌ 未完成 |
+| 5 | **DSH 内核升到 `0.2.3-alpha.3`** | 已固定候选源码，待整合主线设置页更新并验证最终构建 | [候选清单](../../kernel/0.2.3-alpha.3/source.json) · [主线版本](../../product.json) | 待合入 |
 
 ### 条目 5 的内部进度（本会话的主要工作）
 
 | 子项 | 现状 | 证据 |
 |---|---|---|
 | 合并冲突 | ✅ 999 个全部解决 | `.agents/TODO.md` 记录 |
-| 工程引用图 | 🟡 部分打通：删掉悬挂引用后客户端聚合从假性 27 暴露为真实的 413，已收敛到 **130** | `npx tsc -b tsconfig.client.json` |
-| 客户端包清空 | 🟡 **58 / 84 包**无类型错误 | `git ls-files 'packages/client/*/package.json'` 对照错误日志 |
-| `ui-chat` 运行时 | 🟡 **27 失败 / 1072 用例**（起点 220 失败） | `npx vitest run packages/client/ui-chat` |
-| `ui-conversation` 运行时 | 🟡 **37 失败 / 991 用例** | `npx vitest run packages/client/ui-conversation` |
-| 其余 82 包运行时 | 🔴 未测 | 发布前必须补齐 |
-| alpha.3 内核 pin | 🔴 未建立，仓库只有 `kernel/0.2.3-alpha.2/` | `ls kernel/` |
-| `product.json` 上游声明 | 🔴 仍写 `0.2.3-alpha.2` / `b9eae02a14` | `product.json` |
-| `dshu.patch` | 🔴 仍是 alpha.2 版本，需针对 alpha.3 重建并验证可应用 | `kernel/0.2.3-alpha.2/dshu.patch` |
+| alpha.3 候选 | 已核对清单和补丁。补丁应用到清单指定的上游提交后，Git 树与清单一致 | [候选清单](../../kernel/0.2.3-alpha.3/source.json) · [补丁](../../kernel/0.2.3-alpha.3/dshu.patch) |
+| 主线版本 | `0.2.3-alpha.2` | [产品版本](../../product.json) |
+| 主线集成 | 待整合设置页更新并重新固定候选源码 | 最终候选的锁文件和 Git 树 |
+| 构建与客户端回归 | 待对最终候选验证构建及 `ui-chat`、`ui-conversation` 和设置页行为 | `build:artifacts`、`build:check` 和对应测试 |
 
 ## 二、附带修复（发布稿里有、五条计划外）
 
@@ -60,14 +56,12 @@
 
 ### P0 版本身份
 
-- 产出 `kernel/0.2.3-alpha.3/{source.json,dshu.patch,verification}`——上游 commit、tarball sha256、可应用的补丁。
-- 同步 `product.json` 的 `upstreamVersion` 与 `upstreamCommit`。
-- 决定并落地 `tsconfig.base.json` 的解析策略：现在「源码面 / 产物面」混用导致包级双向依赖，补齐 project references 会触发 `TS6202` 环形图——这是条目 5 的根本阻塞，**不是改几个引用能绕过的**。
+- 在整合主线设置页更新后，重建 alpha.3 补丁并验证候选 Git 树。
+- 候选合入时同步 `product.json` 的 `upstreamVersion` 与 `upstreamCommit`。
 
 ### P1 客户端移植收尾
 
-- 类型 130 → 0（`build:check` 的硬条件）。
-- 按包建运行时基线（当前 2 / 84）。
+- 在最终候选运行 `build:check`，按改动范围覆盖客户端相关回归。
 - 已知功能缺口 9 处：压缩预览请求流程、重试行剩余形态、草稿召回、`quota-notice` 的 facet 三相缺失、`draft` 保留面、`CurrentVersionRow` 拆分、`ComposerBarProps` 泛型收窄、`SessionInputDeps` 两个缺失依赖、`ConfigLedger.sections`。
 
 ### P2 待拍板
@@ -112,18 +106,6 @@ npx vitest run packages/client/ui-conversation
 Select-String -Path packages/guard/refusal-retry/src/classify.ts -Pattern 'HEAD_CHARS|TAIL_CHARS|PARTIAL'
 ```
 
-## 内核 alpha.3 推进记录（2026-12-01 11:50）
+## 本地 Windows 安装包
 
-**已完成**
-- 用「alpha.3 为底 + DSHU 增量逐文件三方合并」生成合并树（commit `2664a7a804`，位于内核工作区）。
-- 该树 **typecheck 五门全过**（Host Typert / host 编译器 / client 编译器 / host 聚合 / client 聚合）。
-- 产出 `kernel/0.2.3-alpha.3/{dshu.patch, source.json}`；`prepare-kernel-candidate.mjs` materialize 校验通过，tree `918db9e8` 与记录一致。
-- 脚本改为从 `product.json` 读取内核版本，不再硬编码。
-
-**采纳到产品仓还差两步（均已试通一半）**
-1. 依赖对齐：alpha.3 的 `packages/experimental/im*` 依赖本仓不存在的 `cordis-plugin-im-core` / `cordis-plugin-http`。移除这组实验包后 `pnpm install` 成功（1741 包，35s）。
-2. 配置对齐：`tsconfig.host.json` 需要为 alpha.3 新包补 paths 映射（报错示例：`@deepseek-ai/dsh-tool-registry-ptc` 需映射到 `packages/core/tool-registry-ptc/src/index.ts`）。
-
-**当前状态**：产品仓已回退到 `791e0710fd`，`typecheck` 5/5、`install` 正常，主分支可构建。内核候选未启用（`product.json` 仍为 alpha.2）。
-
-**Windows 包**：`2026.12.01.0` 已产出（424 MB，sha256 `6a9c96148a585e30fa6cec46ba67c5941daa6834629210cb1d33b3fd4baad467`），含旁问确认/中断与指示灯修正。
+本地已有 `2026.12.02.0` Windows x64 未签名安装包。文件的 SHA-256 为 `7db79e23e80936347c3bfcbd82d90c9062a1f0c7d2b1fb31f548610e1a86120c`。安装和启动验收待完成。GitHub 最新正式发行版仍为 [`v2026.11.29.0`](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.11.29.0)。

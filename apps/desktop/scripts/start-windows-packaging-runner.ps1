@@ -31,7 +31,7 @@ if($LASTEXITCODE -ne 0){throw 'Node probe failed'}
 & python --version
 if($LASTEXITCODE -ne 0){throw 'Python probe failed'}
 $vswhere=Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
-$visualStudio=& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+$visualStudio=& $vswhere -latest -prerelease -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 if($LASTEXITCODE -ne 0 -or -not $visualStudio){throw 'Visual C++ tools unavailable'}
 Write-Output 'Visual C++ tools located.'
 Wait-RunnerNetwork $network
