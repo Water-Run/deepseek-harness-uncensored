@@ -196,7 +196,8 @@ function contextOf(logs: readonly string[]): NormalizeContext {
   return {
     sessionIds: headers.flatMap(header => typeof header.id === 'string' ? [header.id] : []),
     cwd,
-    cwdAliases: [cwd.split(sep).join('/')],
+    // Runtime context quotes the directory as JSON, including escaped Windows separators.
+    cwdAliases: [cwd.split(sep).join('/'), JSON.stringify(cwd).slice(1, -1)],
   }
 }
 
@@ -265,7 +266,12 @@ async function writeSessionFixtures(
     ? refreshFixtureReplacements(actualLogs.map(harvested), prior)
     : []
   for (const replacement of [...replacements]) {
-    if (replacement.from === ctx.cwd) replacements.push({ from: ctx.cwd.split(sep).join('/'), to: replacement.to })
+    if (replacement.from === ctx.cwd) {
+      // Refresh operates on serialized JSONL. An already-quoted directory is escaped again in its message field.
+      for (const spelling of [ctx.cwd, ...ctx.cwdAliases ?? []]) {
+        replacements.push({ from: JSON.stringify(spelling).slice(1, -1), to: JSON.stringify(replacement.to).slice(1, -1) })
+      }
+    }
   }
   const fresh = actualLogs.map((log, index) => {
     const stable = tokenizeSessionFixtureCwd(mode === 'refresh'

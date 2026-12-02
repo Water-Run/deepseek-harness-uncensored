@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-`dsh-session-log-export` 让 Web 界面导出会话的完整历史。Session Header 的更多操作菜单提供 `复制会话为 Markdown` 与 `下载 Session 日志`；`/export` 斜杠命令也会启动 ZIP 下载。ZIP 包含会话本身、其子会话与附件。本包拥有两条经过认证的 Host 路由、Markdown 记录格式化器以及浏览器控件和反馈。下载目标位置由浏览器选择，剪贴板由浏览器持有。设置与用法在前，随后说明实现细节。
+`dsh-session-log-export` 让 Web 界面导出会话的完整历史。会话顶部的更多操作菜单提供 `复制会话为 Markdown` 与 `下载 Session 日志`。`/export` 命令也可以下载 ZIP。归档包含所选会话的日志及其引用的附件。启用子会话导出时，归档会递归收集委派的子代理日志及其引用的附件。需要旁问或普通分叉的历史时，请单独导出该会话。本包提供两条经过认证的 Host 路由、Markdown 记录格式化器以及浏览器控件和反馈。下载位置和剪贴板由浏览器管理。
 
 ## 目录
 

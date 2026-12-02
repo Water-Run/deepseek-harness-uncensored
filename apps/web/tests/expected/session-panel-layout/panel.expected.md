@@ -1,0 +1,4 @@
+- complementary "Session panel":
+  - region "Environment":
+    - heading "Environment" [level=2]
+    - text: {{folder}} {{parent}}

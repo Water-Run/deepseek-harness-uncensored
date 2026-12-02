@@ -1963,6 +1963,8 @@ describe('JsonlSessionPersistence: durability and crash semantics', () => {
 
     await rm(path)
     expect(await persistence.stat(m.id)).toBeUndefined()
+    findLog.mockResolvedValue({ ...selected, sourceVersion: SESSION_FORMAT_VERSION + 1 })
+    await expect(persistence.open(m.id, 'read')).rejects.toMatchObject({ name: 'SessionPersistenceNotFoundError' })
 
     const invalidPath = `${path}\0`
     findLog.mockResolvedValue({ ...selected, sourcePath: invalidPath, currentPath: invalidPath })
@@ -2725,19 +2727,23 @@ describe('JsonlSessionPersistence: edge cases', () => {
     await expect(ctx.sessionPersistence.open(m.id, 'read')).rejects.toThrow(/unsupported flat-file layout/)
   })
 
-  it('list skips empty and non-header session logs (metadata-only read)', async () => {
-    // A real session…
+  it('reports unreadable logs by id while listing the readable sessions', async () => {
     await writeLog(ctx.sessionPersistence, meta('real', '/p'), oneTurnLog())
-    // …alongside junk session directories whose fixed transcript is empty or
-    // lacks a header. Both remain unlisted.
     for (const [id, content] of [
       ['empty', ''],
       ['notheader', '{"type":"turn/start"}\n'],
       ['badjson', 'not json at all\n'],
+      ['unknown-origin', JSON.stringify({ ...toHeaderLine(meta('unknown-origin')), origin: 'unknown' }) + '\n'],
     ] as const) {
-      const path = rawLogPath(root, undefined, brandString<SessionId>(id))
-      await mkdir(sessionDir(root, undefined, brandString<SessionId>(id)), { recursive: true })
+      const sessionId = brandString<SessionId>(id)
+      const path = rawLogPath(root, undefined, sessionId)
+      await mkdir(dirname(path), { recursive: true })
       await writeFile(path, content)
+      await expect(ctx.sessionPersistence.stat(sessionId)).rejects.toMatchObject({
+        name: 'SessionPersistenceCorruptionError',
+        message: expect.stringContaining(path),
+      })
+      expect(await readFile(path, 'utf8')).toBe(content)
     }
 
     const ids = (await ctx.sessionPersistence.list()).map(s => s.header.id).sort()

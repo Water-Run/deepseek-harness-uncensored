@@ -9,7 +9,7 @@
  * writes CRLF on Windows, so exact text assertions normalize line endings.
  */
 
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -238,7 +238,7 @@ describe('spawn construction (pure, every platform)', () => {
     expect(subprocess.specs).toHaveLength(1)
     const { argv } = subprocess.specs[0]!
     expect(argv.slice(0, 5)).toEqual([expect.any(String), '-NoLogo', '-NoProfile', '-NonInteractive', '-Command'])
-    expect(argv[5]).toBe(`${ENCODING_PREAMBLE}Write-Output 你好`)
+    expect(argv[5]).toBe(`${ENCODING_PREAMBLE}$ErrorActionPreference = 'Stop'; Write-Output 你好`)
     expect(ENCODING_PREAMBLE).toContain('[Console]::OutputEncoding')
     expect(ENCODING_PREAMBLE).toContain('$OutputEncoding')
   })
@@ -435,6 +435,31 @@ describe('cancellation against a hanging backend (fake backend, every platform)'
 })
 
 describe.skipIf(!hasPwsh)('PwshLocalExecutor.run', () => {
+  const assignmentEngines = new Set([resolvePwshPath()])
+  const windowsFallback = process.platform === 'win32' ? candidatePwshPaths().at(-1) : undefined
+  if (windowsFallback && existsSync(windowsFallback)) assignmentEngines.add(windowsFallback)
+
+  it.each([...assignmentEngines])('stops at a failed read-only assignment before running the next statement (%s)', async (pwshPath) => {
+    const { bash } = await setup({ pwshPath })
+    const command = [
+      "Set-Variable -Name DshReadOnlyMarker -Value 'original' -Option ReadOnly",
+      "$DshReadOnlyMarker = 'replacement'",
+      "Write-Output 'later statement ran'",
+    ].join('\n')
+    const result = await run(bash, bash.resolve({ command }))
+    expect(result.exitCode).toBe(1)
+    expect(result.stderr.text).toContain('DshReadOnlyMarker')
+    expect(result.stdout.text).not.toContain('later statement ran')
+  })
+
+  it('continues after a script handles an expected error', async () => {
+    const { bash } = await setup()
+    const command = "try { Write-Error 'expected fixture error' } catch { Write-Output 'handled' }; Write-Output 'done'"
+    const result = await run(bash, bash.resolve({ command }))
+    expect(result.exitCode).toBe(0)
+    expect(lf(result.stdout.text)).toBe('handled\ndone\n')
+  })
+
   it('resolves with output and the effective timeout', { timeout: 15_000 }, async () => {
     const { bash } = await setup({ timeoutMs: 10_000 })
     const result = await run(bash, bash.resolve({ command: 'Write-Output hi' }))
@@ -565,6 +590,17 @@ describe.skipIf(!hasPwsh)('PwshLocalExecutor.run', () => {
 })
 
 describe.skipIf(!hasPwsh)('PwshLocalExecutor.start (background process handles)', () => {
+  it('reports an unhandled PowerShell error from a background command and skips its tail', async () => {
+    const { bash } = await setup()
+    const command = "Write-Error 'background fixture error'\nWrite-Output ('later statement' + ' ran')"
+    const proc = await start(bash, bash.resolve({ command }))
+    await proc.done
+    expect(proc.exitCode).toBe(1)
+    const { delta } = proc.readOutput()
+    expect(delta).toContain('background fixture error')
+    expect(delta).not.toContain('later statement ran')
+  })
+
   it('start returns immediately with a running handle that settles as completed', async ({ task }) => {
     const { bash } = await setup()
     const barrier = commandBarrier()

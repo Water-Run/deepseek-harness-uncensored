@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { allowAllAccess, bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { responsiveHooks, allowAllAccess, bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import type { TargetAuditHistory, TargetAuditId } from '@deepseek-ai/dsh-target-protection/settings'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { RemoteError, type RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
@@ -23,7 +23,7 @@ function history(id = '1'): TargetAuditHistory {
 function mount(read: () => Promise<RemoteResult<TargetAuditHistory>>) {
   const controller = new TargetAuditController(read)
   const unused = (): never => { throw new Error('Unused audit hook') }
-  render(<TargetAuditSection modeId="security" t={makeTranslate(en)} {...allowAllAccess}
+  render(<TargetAuditSection modeId="security" t={makeTranslate(en)} {...allowAllAccess} {...responsiveHooks()}
     useTargetAudit={bindSnapshotSelector(controller.state)} load={controller.load} setVisible={controller.setVisible}
     usePanelInfo={unused} useSessions={unused} useSessionStatus={unused} useSessionRetainInfo={unused}
     useWorkspaces={unused} useResource={unused} useContextMenu={unused} />)

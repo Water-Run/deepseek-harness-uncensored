@@ -59,6 +59,8 @@ Target packages declaration-merge their snapshot and Location data maps, then re
 <a id="sent-user-text"></a>
 ## Sent user text
 
+With an empty composer, press Up to recall the most recent human prompt in the loaded Session history. With the caret at the end, Up and Down move between earlier and later prompts. Down after the newest returns to an empty draft. Each step is undoable. Editing a recalled prompt ends browsing. A draft with pending attachments keeps its contents, and an open menu or active input method keeps control of the arrow keys.
+
 `UiConversation.userText` registers synchronous `match(text, from, context)` rules. Each call offers one business or Text candidate; the evaluator selects the earliest start and uses `order` and stable ID only for same-start ties. Each caller owns its query cache. `Context.read(key)` invalidates only readers of changed Facts, while future candidates and no-match results are reused within their recorded search ranges. Inputs and outputs use readonly types without runtime freezing. See the [UserText types](src/client/contract/user-text.ts) and [design decision](../../../.agents/notes/implemented/architecture/2026-10-10-user-text-json-nodes.md).
 
 Businesses extend `UserTextDataMap` and `UserTextFacts` on this package's `/client` entry, register a matcher through `ctx.uiConversation.userText`, and contribute their renderer to `conversation.user.text.node`. The session-scoped `conversation.user.text` Factory owns this inline keyed Slot. Whitespace rules also return ordinary Text candidates through the same scheduler; trim wins same-start edge collisions with collapse. Node registrations supply their own actions; `interactive` and CSS `ellipsis` remain React Props. Missing renderers display the original fragment; matching failures retain the complete original text and report the rule error.
@@ -73,6 +75,10 @@ The existing semantic `DraftSnapshot` retains quote text and clipboard-coordinat
 
 <a id="shell-and-standard-props"></a>
 ## Shell and standard props
+
+<a id="end-reserve"></a>
+
+The main conversation can reserve space at the end of the transcript for the [Session panel](../ui-session-panel/README.md). When both still fit, the transcript and composer move together and retain their widths. The width handles follow the transcript. On a narrow screen the panel opens as an overlay.
 
 Composer controls, the draft editor binding, and control-row measurement belong to `src/client/input/`. The shell assembly registers the input surface alongside the conversation views.
 

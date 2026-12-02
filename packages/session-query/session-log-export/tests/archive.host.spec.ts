@@ -14,7 +14,8 @@ import { unzipSync, strFromU8 } from 'fflate'
 import { AttachmentError } from '@deepseek-ai/dsh-attachment'
 import type { FileAttachmentRef, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import type { SessionEvent, SessionHeader, SessionId, ToolResultMessage, UserMessage } from '@deepseek-ai/dsh-session'
-import type { SessionLineageNode } from '@deepseek-ai/dsh-session-query'
+import { sideIdentity, type SessionLineageNode, type SessionLineageTrace } from '@deepseek-ai/dsh-session-query'
+import { traceSession } from '@deepseek-ai/dsh-session-query/src/tracing.ts'
 import { SessionPersistenceNotFoundError } from '@deepseek-ai/dsh-session-persistence'
 import type { SessionAccess, SessionHandle } from '@deepseek-ai/dsh-session-persistence'
 import { ConnectionAuthentication, HostConnectionService } from '@deepseek-ai/dsh-client-connection'
@@ -63,7 +64,7 @@ function logText(stored: StoredLog): string {
 }
 
 function node(id: string, ...descendants: SessionLineageNode[]): SessionLineageNode {
-  return { session: { header: header(id, sid('session-root')), live: false, persisted: true }, descendants }
+  return { session: { header: { ...header(id, sid('session-root')), origin: 'subagent' }, live: false, persisted: true }, descendants }
 }
 
 /** One durable image object served by the fake attachment store. */
@@ -115,14 +116,7 @@ async function buildApi(
       flush(session: { readonly id: SessionId }): Promise<boolean>
     }
     open?: (id: SessionId, access: SessionAccess, options?: { signal?: AbortSignal }) => Promise<SessionHandle>
-    traceSession?: (id: SessionId, signal?: AbortSignal) => Promise<{
-      target: { header: SessionHeader; live: boolean; persisted: boolean }
-      ancestors: readonly SessionLineageNode[]
-      complete: boolean
-      root: { header: SessionHeader; live: boolean; persisted: boolean }
-      descendants: readonly SessionLineageNode[]
-    }>
-    compressionLevel?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+    traceSession?: (id: SessionId, signal?: AbortSignal) => Promise<SessionLineageTrace>
   } = {},
 ) {
   const ctx = new Context()
@@ -387,6 +381,37 @@ describe('session.export download endpoint', () => {
     ])
     expect(strFromU8(files[subagentLogName('child-a')] as Uint8Array))
       .toBe(logText(child))
+  })
+
+  it.each(['main', 'side'] as const)('exports only the selected %s conversation and its delegated subtree', async (selected) => {
+    const root = sid('session-root')
+    const side = sideIdentity(root)
+    const fork = sid('ordinary-fork')
+    const worker = (id: string, parent: SessionId): StoredLog => ({
+      header: { ...header(id, parent), origin: 'subagent' }, events: [turnStart],
+    })
+    const logs: Record<string, StoredLog> = {
+      [root]: log(root),
+      [side]: log(side, root, [turnStart, imageEvent('side-image')]),
+      [fork]: log(fork, root),
+      'main-worker': worker('main-worker', root),
+      'side-worker': worker('side-worker', side),
+      'fork-worker': worker('fork-worker', fork),
+    }
+    const records = Object.values(logs).map(stored => ({ header: stored.header, live: false, persisted: true }))
+    const readImage = vi.fn((ref: ImageAttachmentRef) => Promise.resolve(storedImage(ref.attachmentId, ref.mediaType)))
+    const api = await buildApi(logs, [], { attachments: readImage, traceSession: async id => traceSession(records, id) })
+    const id = selected === 'main' ? root : side
+    const response = await toFetchHandler(api).fetch(
+      new Request(`http://host/api/session.export?sessionId=${id}&includeDescendants=true`),
+    )
+    expect(response.status).toBe(200)
+    const files = unzipSync(await responseBytes(response))
+    const expected = [exportLogName, subagentLogName(`${selected}-worker`)]
+    if (selected === 'side') expected.push('media/side-image.png')
+    expect(Object.keys(files).sort()).toEqual(expected.sort())
+    expect(strFromU8(files[exportLogName]!)).toBe(logText(logs[id]!))
+    expect(readImage).toHaveBeenCalledTimes(selected === 'side' ? 1 : 0)
   })
 
   it('flushes each live root and descendant immediately before reading its log', async () => {

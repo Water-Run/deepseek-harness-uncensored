@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { allowAllAccess, bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { responsiveHooks, allowAllAccess, bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { en } from '../src/client/locales.ts'
 import {
@@ -115,6 +115,7 @@ function surface(modeId: string | undefined, loaded: DossierInventory | undefine
     useSessionRetainInfo: unusedHook,
     useResource: unusedHook,
     useContextMenu: unusedHook,
+    ...responsiveHooks(),
     ...allowAllAccess,
     t,
   }

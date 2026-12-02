@@ -61,6 +61,8 @@ kind: "package-reference"
 
 ### 失败与恢复
 
+沙箱使用与[本地执行器](../pwsh-local/README.zh.md)相同的 PowerShell 命令前置语句。遇到未处理的 PowerShell 错误时，受限进程会停止执行该命令的剩余语句。
+
 如果没有 runner 能强制执行受限模式，前台调用以 `SANDBOX_UNAVAILABLE` 失败，后台进程则记录 runner 失败事实——绝不会静默无隔离运行。只有当提供方拒绝中的 `ENOENT`/`EACCES` 路径或 syscall 独立指向 `argv[0]` 时，才将其归因于隔离 runner；否则仍沿用本地执行器不区分阶段的提供方失败语义。
 
 -----

@@ -1,0 +1,10 @@
+version: 1
+scenario: pwsh-stop-on-error
+profile: headless
+composition: pwsh
+recording: authored
+header:
+  class: pwsh-stop-on-error
+  pin: true
+  toolSchemasSource: pwsh-tool-turn
+platform: pwsh

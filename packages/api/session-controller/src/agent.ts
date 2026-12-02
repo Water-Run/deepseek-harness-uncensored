@@ -492,10 +492,10 @@ export class ApiSessionAgentController {
     if (generation === undefined || generation === 0) return setup
     return async (agentCtx, agent) => {
       // Resume owns the writer here. Another Host may have completed the reset since the cold read.
-      using current = await agentCtx.sessionQuery.observeSession(id, { projectionMode: 'none' })
+      using current = await this.ctx.sessionQuery.observeSession(id, { projectionMode: 'none' })
       const ownEvents = current.events.slice(current.inheritedEventCount)
       if (ownEvents.some(event => event.type === 'model/selection' || event.type === 'user/message')) return setup(agentCtx, agent)
-      using previous = await agentCtx.sessionQuery.observeSession(sideIdentity(parentSession, generation - 1), { projectionMode: 'none' })
+      using previous = await this.ctx.sessionQuery.observeSession(sideIdentity(parentSession, generation - 1), { projectionMode: 'none' })
       const sandbox = previous.events.findLast(event => event.type === 'sandbox/mode')
       const approval = previous.events.findLast(event => event.type === 'approval/policy')
       if (previous.header.parentSession !== parentSession || sandbox === undefined || approval === undefined) {

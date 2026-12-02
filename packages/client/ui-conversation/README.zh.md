@@ -59,6 +59,8 @@ target package 通过 declaration merge 扩展 snapshot 与 Location data map，
 <a id="sent-user-text"></a>
 ## 已发送用户文本
 
+在空输入框中按上方向键，可以取回当前会话已加载历史中最近一条用户提示词。光标位于末尾时，上下方向键分别切换到更早或更新的提示词。在最新一条继续按下方向键，输入框恢复为空。每次切换都可以撤销，编辑取回的提示词会结束浏览。草稿中有待发送附件时会保留其内容，已打开的菜单和正在组字的输入法优先处理方向键。
+
 `UiConversation.userText` 注册同步 `match(text, from, context)` 规则。每次调用提供一个业务或 Text 候选；计算器选择起点最早的候选，仅在同起点时使用 `order` 和稳定 ID。每个调用者拥有自己的查询缓存。`Context.read(key)` 只使变化 Facts 的读取者失效，未来候选和无匹配结果在已记录的搜索范围内复用。输入和输出使用 readonly 类型，不在运行时冻结。详见 [UserText 类型](src/client/contract/user-text.ts)与[设计决策](../../../.agents/notes/implemented/architecture/2026-10-10-user-text-json-nodes.zh.md)。
 
 业务扩展本包 `/client` 入口的 `UserTextDataMap` 和 `UserTextFacts`，通过 `ctx.uiConversation.userText` 注册匹配器，并向 `conversation.user.text.node` 贡献 renderer。Session 作用域的 `conversation.user.text` Factory 拥有这个行内 keyed Slot。空白规则也通过同一调度器返回普通 Text 候选，trim 在同起点的边缘空白冲突中胜过 collapse。节点注册自行提供动作，`interactive` 和 CSS `ellipsis` 仍为 React Props。缺少 renderer 时显示原文片段，匹配失败时保留完整原文并报告规则错误。
@@ -73,6 +75,10 @@ Queue 预览启用空白折叠和文档边缘 trim，保留 emoji，并使用 CS
 
 <a id="shell-and-standard-props"></a>
 ## Shell 与标准 props
+
+<a id="end-reserve"></a>
+
+主会话可以在正文侧边为[会话面板](../ui-session-panel/README.zh.md)预留空间。当两者都能放下时，正文和输入框一起移动并各自保留宽度，宽度拖拽手柄随正文移动。窄屏下，面板以浮层打开。
 
 Composer 控件、草稿编辑器绑定和控制行测量归属 `src/client/input/`。Shell 装配将输入界面与对话视图一同注册。
 

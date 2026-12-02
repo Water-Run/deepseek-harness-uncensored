@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
+import { responsiveHooks, contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
 /** Cleanup errors remain reachable after the terminal tab has disappeared. */
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, within } from '@testing-library/react'
@@ -18,6 +18,7 @@ const standard: Omit<CleanupProps, 'useCloseFailures' | 'retryClose' | 't'> = {
   useWorkspaces: unusedHook,
   useContextMenu: contextMenuHook(),
   useResource: unusedHook,
+  ...responsiveHooks(),
   ...allowAllAccess,
 }
 

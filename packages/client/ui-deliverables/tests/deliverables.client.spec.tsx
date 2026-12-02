@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
+import { responsiveHooks, contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
 /**
  * ui-deliverables browser half: the derivation contract of produced paths,
  * recorded changes, and deliveries over engine-published Turn data, the
@@ -60,7 +60,7 @@ const standardProps: GlobalStandardProps & Omit<SessionStandardProps, 'sessionId
   useSessionRetainInfo: unusedStandardHook,
   useResource: unusedStandardHook,
   useWorkspaces: unusedStandardHook,
-  useContextMenu: contextMenuHook(),
+  ...responsiveHooks(), useContextMenu: contextMenuHook(),
   inputActions: {
     insertQuote: () => false,
     captureInsertion: unusedStandardHook,

@@ -79,6 +79,9 @@
     },
     {
       "path": "../../util/product-version"
+    },
+    {
+      "path": "../ui-responsive"
     }
   ]
 }

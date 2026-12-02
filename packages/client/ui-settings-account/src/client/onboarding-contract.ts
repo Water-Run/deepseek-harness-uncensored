@@ -22,6 +22,8 @@ export type OnboardingChange = Partial<Pick<OnboardingProgress, 'step' | 'purpos
 export interface DesktopOnboardingProps {
   /** Keep the saved final step visible while revealing the workspace. */
   exiting?: boolean
+  /** Whether page and step transitions should skip their animations. */
+  reducedMotion: boolean
   /** Desktop collection callback; absent when analytics is disabled. */
   track?: TrackProductEvent
   state: DesktopOnboardingState

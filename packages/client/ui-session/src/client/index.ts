@@ -66,6 +66,15 @@ export interface SessionStatus {
   readonly completionUnread: boolean
 }
 
+/** Host reading positions available to the Session status presenter. */
+export interface SessionReadingSnapshot {
+  readonly items: Readonly<Record<SessionId, {
+    readonly completedTurn: number
+    readonly readTurn: number
+    readonly manualUnread: boolean
+  }>>
+}
+
 /** Current UI status indexed by Session identity. */
 export type SessionStatusSnapshot = ReadonlyMap<SessionId, SessionStatus>
 /** Selector hook over the unified Session UI status snapshot. */
@@ -292,6 +301,7 @@ export class UiSession extends Service {
   private readonly completionUnread = new Set<SessionId>()
   private statusSnapshot: SessionStatusSnapshot = new Map()
   private readonly statusListeners = new Set<() => void>()
+  private reading: HostObservable<SessionReadingSnapshot> | undefined
   private mainRetainId: SessionId | undefined
   private disposeMainRetain = (): void => {}
   private active = true
@@ -505,6 +515,25 @@ export class UiSession extends Service {
     this.publishStatus()
   }
 
+  /**
+   * Use one Host reading source for the lifetime of its Client provider.
+   * @param source - the current reading records received from the Host.
+   * @returns releases the source and restores local reminders.
+   */
+  provideReading(source: HostObservable<SessionReadingSnapshot>): () => void {
+    return this.ctx.effect(() => {
+      if (this.reading !== undefined) throw new Error('ui-session: a reading source is already provided')
+      this.reading = source
+      const release = source.subscribe(() => { this.publishStatus() })
+      this.publishStatus()
+      return () => {
+        release()
+        this.reading = undefined
+        this.publishStatus()
+      }
+    }, 'ui-session: Host reading source')
+  }
+
   private observeRunning(sessionId: SessionId, running: boolean): void {
     const previous = this.running.get(sessionId)
     const beforeBaseline = this.sessions.list.getSnapshot().phase === 'pending'
@@ -549,12 +578,15 @@ export class UiSession extends Service {
       ...this.pendingSnapshot.keys(),
       ...this.completionUnread,
     ])
+    const reading = this.reading?.getSnapshot().items
     const next = new Map<SessionId, SessionStatus>()
     for (const id of ids) {
+      const record = reading?.[id]
       next.set(id, {
         running: this.running.get(id),
         pendingInteraction: this.pendingSnapshot.get(id),
-        completionUnread: this.completionUnread.has(id),
+        completionUnread: reading === undefined ? this.completionUnread.has(id)
+          : record !== undefined && (record.manualUnread || record.completedTurn > record.readTurn),
       })
     }
     if (sameSessionStatus(this.statusSnapshot, next)) return

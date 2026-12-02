@@ -1,5 +1,7 @@
 /** Structured Session actions over the workspace owner's existing callbacks. */
 import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-client-ui-session-status/client'
+import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type { RemoteEndpoint } from '@deepseek-ai/dsh-api-remote-access/client'
 import type { ShortcutCommandId } from '@deepseek-ai/dsh-client-shortcuts/client'
 import type { MenuContribution, ContextMenuTargetMap } from '@deepseek-ai/dsh-client-ui-context-menu/client'
@@ -9,6 +11,7 @@ import type {
 
 type Actions = Omit<PinSessionInjected & ArchiveSessionInjected, 'hooks'>
   & ForkSessionInjected & RenameSessionInjected & SessionIdInjected
+  & { readonly readingFailed: () => void }
 
 /**
  * Register built-in actions while retaining the legacy Slot for external components.
@@ -48,6 +51,28 @@ export function registerSessionMenus(ctx: Context, actions: Actions): void {
     id: 'rename', label: t('rename'), icon: { key: 'workspace.rename' }, commandId: 'session.rename' as ShortcutCommandId,
     run: () => { actions.requestSessionRename(target.sessionId, target.displayTitle) },
   }] : [])
+  ctx.inject(['sessionReading', 'uiSession'], (scope) => {
+    const reading = scope.sessionReading
+    const statuses = scope.uiSession.sessionStatus
+    const action = 'sessionStatus/mark'
+    scope.effect(() => scope.contextMenus.register({
+      id: 'session.read-state', target: 'session', order: 250,
+      observe: ({ sessionId }) => [
+        scope.workspaces.list, scope.locale, statuses, reading.state,
+        scope.remoteAccess.source('session', sessionId, action),
+      ],
+      resolve: (target) => {
+        if (archived(target) || !allowed(target, action)) return []
+        const unread = statuses.getSnapshot().get(target.sessionId)?.completionUnread === true
+        return [{
+          id: 'mark',
+          label: t(unread ? 'menu.markRead' : 'menu.markUnread'),
+          disabled: !reading.state.getSnapshot().ready,
+          run: () => { void reading.mark(target.sessionId, !unread).catch(actions.readingFailed) },
+        }]
+      },
+    }), 'ui-workspace: reading menu')
+  })
   register('fork', 300, ['session/fork'], target => allowed(target, 'session/fork') ? [{
     id: 'fork', label: t('menu.fork'), icon: { key: 'workspace.fork' }, commandId: 'session.fork' as ShortcutCommandId,
     run: () => { actions.forkSession(target.sessionId) },

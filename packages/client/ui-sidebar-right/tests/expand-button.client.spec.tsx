@@ -7,7 +7,6 @@ import { contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { useSyncExternalStore } from 'react'
-import * as uiPrimitives from '@deepseek-ai/dsh-client-ui-primitives'
 import type { GlobalStandardProps, SessionStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -23,7 +22,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 const unused = (): never => { throw new Error('This isolated component does not consume framework hooks') }
-const standard: GlobalStandardProps & SessionStandardProps = {
+const standard: Omit<GlobalStandardProps & SessionStandardProps, 'useMobile' | 'useMediaQuery'> = {
   sessionId: SESSION, useSession: unused, useProjection: unused, useConversation: unused,
   useInput: unused, useChat: unused, useTrajectory: unused,
   usePanelInfo: unused, useSessions: unused, useSessionStatus: unused,
@@ -43,10 +42,11 @@ function hookOf<T>(inst: { subscribe: (fn: () => void) => () => void; getSnapsho
 
 /** Mount the button over its real store and an empty shortcut catalog. */
 function mountButton(shortcuts: readonly ShortcutCatalogEntry[] = [], mobile = false) {
-  vi.spyOn(uiPrimitives, 'isMobileDevice').mockReturnValue(mobile)
   const instance = createSidebarRightStore(() => ({ kind: 'guide', title: 'Start' })).create()
   const props: ExpandButtonProps = {
     ...standard,
+    useMobile: () => mobile,
+    useMediaQuery: unused,
     useShortcuts: <T,>(selector: (entries: readonly ShortcutCatalogEntry[]) => T): T => selector(shortcuts),
     sessionId: SESSION,
     useStore: hookOf(instance),

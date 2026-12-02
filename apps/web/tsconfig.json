@@ -40,6 +40,7 @@
     "tests/context-menus.e2e.ts",
     "tests/additional-locales.e2e.ts",
     "tests/rich-text-quotes.e2e.ts",
+    "tests/quote-foreign-document.e2e.ts",
     "tests/hover-input.e2e.ts",
     "tests/session-reading.e2e.ts",
     "tests/collapse-timing.e2e.ts",

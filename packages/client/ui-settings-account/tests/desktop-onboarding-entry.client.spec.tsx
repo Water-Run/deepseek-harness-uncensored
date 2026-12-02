@@ -39,7 +39,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function mount(initiallyDone = false, initiallyLoading = false) {
+function mount(initiallyDone = false, initiallyLoading = false, reducedMotion = false) {
   let state: DesktopOnboardingState = {
     creditFunded: false,
     visible: !initiallyDone && !initiallyLoading, status: initiallyLoading ? 'loading' : 'ready', error: null,
@@ -53,7 +53,7 @@ function mount(initiallyDone = false, initiallyLoading = false) {
   // This entry consumes only its injected selectors; the shell owns the global hooks.
   const globals = {} as GlobalStandardProps
   const setVisible = vi.fn()
-  const element = () => <DesktopOnboardingEntry {...globals}
+  const element = () => <DesktopOnboardingEntry {...globals} useMediaQuery={query => reducedMotion && query === '(prefers-reduced-motion: reduce)'}
     setVisible={setVisible} useOnboarding={select => select(state)} useAccount={select => select(account)}
     update={async () => true} complete={async () => true} retry={async () => true}
     t={key => key in zh ? zh[key as AccountKey] : key} />
@@ -62,6 +62,10 @@ function mount(initiallyDone = false, initiallyLoading = false) {
   return {
     unmount: view.unmount,
     setVisible,
+    setReducedMotion(value: boolean) {
+      reducedMotion = value
+      view.rerender(element())
+    },
     resolve() {
       state = { ...state, status: 'ready', visible: !initiallyDone }
       view.rerender(element())
@@ -123,9 +127,20 @@ it('waits for completion confirmation after the settings stream first reports do
   expect(appRoot.inert).toBe(false)
 })
 
-it('removes the completed page immediately when motion is reduced', () => {
-  vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })))
+it('keeps the workspace available after reduced motion ends the completion fade', () => {
   const view = mount()
+  view.finish()
+  expect(screen.getByRole('heading')).toBeTruthy()
+  view.setReducedMotion(true)
+  expect(screen.queryByRole('heading')).toBeNull()
+  view.setReducedMotion(false)
+  expect(screen.queryByRole('heading')).toBeNull()
+  expect(appRoot.inert).toBe(false)
+  expect(view.setVisible).toHaveBeenLastCalledWith(false)
+})
+
+it('removes the completed page immediately when motion is reduced', () => {
+  const view = mount(false, false, true)
   view.finish()
   expect(screen.queryByRole('heading')).toBeNull()
   expect(appRoot.inert).toBe(false)

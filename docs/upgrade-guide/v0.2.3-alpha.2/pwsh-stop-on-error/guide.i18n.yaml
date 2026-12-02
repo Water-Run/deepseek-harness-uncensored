@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.3-alpha.2/pwsh-stop-on-error/guide.md
+/:
+  en: bc873282a609e178
+  zh: 975b706da967a85f
+/handle-expected-powershell-errors-inside-the-command:
+  en: b65d4abcf5033010
+  zh: 2d1b7dacf8aa7c40
+/handle-expected-powershell-errors-inside-the-command/change:
+  en: 75bb0c9beb9faaa0
+  zh: 3960771789f392fd
+/handle-expected-powershell-errors-inside-the-command/migration:
+  en: 74cdd4aa201b0dd9
+  zh: 857fa833179382d5

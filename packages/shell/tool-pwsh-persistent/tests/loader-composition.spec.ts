@@ -235,6 +235,20 @@ describe.skipIf(!hasPwsh)('persistent pwsh through a real cordis.yml Loader comp
     expect(observed).toContain(`cwd=${join(root, 'nested')} keep=loader`)
     expect(observed).not.toContain('DSH_PERSISTENT_PWSH')
 
+    const node = `'${process.execPath.replaceAll("'", "''")}'`
+    const stopped = text(await execute('failed-assignment', [
+      `& ${node} -e 'process.exit(0)'`,
+      "Set-Variable -Name DshReadOnlyMarker -Value 'original' -Option ReadOnly",
+      "$DshReadOnlyMarker = 'replacement'",
+      "Write-Output ('later statement' + ' ran')",
+    ].join('\n')))
+    expect(stopped).toContain('DshReadOnlyMarker')
+    expect(stopped).toContain('[exit code: 1]')
+    expect(stopped).not.toContain('later statement ran')
+    const next = text(await execute('after-error', `Write-Output "keep=$env:KEEP"; & ${node} -e 'process.exit(17)'`))
+    expect(next).toContain('keep=loader')
+    expect(next).toContain('[exit code: 17]')
+
     const multiline = text(await execute(
       'multiline',
       '$value = "line one"\nWrite-Output "${value}:it\'s fine"',
@@ -265,7 +279,8 @@ describe.skipIf(!hasPwsh)('persistent pwsh through a real cordis.yml Loader comp
     // Formatting probes host versions, so only a failed sequence pays that cost.
     const expected: TerminalWaitReason[] = [
       'stdin_read', 'stdin_read', 'stdin_read', 'stdin_read',
-      'stdin_read', 'stdin_read', 'session_exit', 'stdin_read',
+      'stdin_read', 'stdin_read', 'stdin_read', 'stdin_read',
+      'session_exit', 'stdin_read',
     ]
     const degraded = settleReasons.length !== expected.length
       || settleReasons.some((reason, index) => reason !== expected[index])

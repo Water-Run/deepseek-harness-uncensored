@@ -43,6 +43,7 @@ import { TestSessions } from './sessions.ts'
 import { TestWorkspaces } from './workspaces.ts'
 import type { Stabilizer } from './fixtures.ts'
 import { allowAllAccessPlugin } from './access.ts'
+import { StaticUiResponsive } from './responsive.ts'
 
 export type { UseSession } from '@deepseek-ai/dsh-client-ui-session/client'
 export { domSnapshotSerializer, registerDomSnapshotSerializer } from './snapshot.ts'
@@ -62,6 +63,8 @@ export { makeTranslate } from './translate.ts'
 export { allowAllAccess, allowAllAccessPlugin, StaticRemoteAccess, staticAccessPlugin } from './access.ts'
 export type { AccessStandardProps, StaticAccessPlugin } from './access.ts'
 export { usePinnedBrowserLanguages } from './locale-env.ts'
+export { responsiveHooks, StaticUiResponsive } from './responsive.ts'
+export type { ResponsiveHookOptions, ResponsiveStandardProps } from './responsive.ts'
 
 /**
  * Bind an observable source to the production renderer's selector hook.
@@ -250,8 +253,16 @@ export class SlotTestRuntime {
   private readonly ownerCell = new OwnerPropsCell()
   private readonly autoDeclared = new Set<string>()
   private autoRootView: RenderResult | undefined
+  /** Release the responsive fixture before mounting its production provider. */
+  async releaseResponsiveSource(): Promise<void> {
+    const release = this.releaseResponsive
+    this.releaseResponsive = undefined
+    await release?.()
+  }
+
   private readonly disposeWorkspaceSource: () => void
   private readonly disposePanelInfoSource: () => void
+  private releaseResponsive: (() => Promise<void>) | undefined
 
   private constructor(ctx: Context, slots: SlotRegistry) {
     this.ctx = ctx
@@ -292,6 +303,9 @@ export class SlotTestRuntime {
     await fiber.await()
     const runtime = new SlotTestRuntime(ctx, ctx.get('slots') as SlotRegistry)
     await ctx.plugin(allowAllAccessPlugin).await()
+    const responsive = ctx.plugin(StaticUiResponsive)
+    await responsive.await()
+    runtime.releaseResponsive = () => runtime.stabilizer(() => responsive.dispose())
     await ctx.plugin({ inject: [...uiSessionInject], apply: applyUiSession }).await()
     return runtime
   }
@@ -483,6 +497,7 @@ export class SlotTestRuntime {
     this.root.release()
     this.disposeWorkspaceSource()
     this.disposePanelInfoSource()
+    await this.releaseResponsiveSource()
     await this.sessions.disposeScopes()
     await this.stabilizer(() => this.ctx.fiber.dispose())
     localStorage.clear()

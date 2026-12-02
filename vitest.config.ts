@@ -213,12 +213,16 @@ const generatedRemoteAliases = {
     '@deepseek-ai/dsh-deepseek-chat-import/remote': fileURLToPath(new URL('./packages/experimental/deepseek-chat-import/tests/generated-remote-stub.ts', import.meta.url)),
   },
 }
-const testingAliases = {
-  ...claudeCodeTestingAliases,
-  ...generatedRemoteAliases,
-  // Profile mounting and reload share the same Include entry registry.
-  '@deepseek-ai/dsh-app-boot': fileURLToPath(new URL('./packages/boot/app-boot/src/index.ts', import.meta.url)),
-}
+const testingAliases = [
+  // JavaScript and TypeScript consumers must read the same Cordis scope symbol.
+  { find: /^@deepseek-ai\/dsh-scope$/, replacement: fileURLToPath(new URL('./packages/core/scope/src/index.ts', import.meta.url)) },
+  ...Object.entries({
+    ...claudeCodeTestingAliases,
+    ...generatedRemoteAliases,
+    // Profile mounting and reload share the same Include entry registry.
+    '@deepseek-ai/dsh-app-boot': fileURLToPath(new URL('./packages/boot/app-boot/src/index.ts', import.meta.url)),
+  }).map(([find, replacement]) => ({ find, replacement })),
+]
 const testPlugins = () => [
   pathsPlugin(),
   standardDecoratorPlugin(),

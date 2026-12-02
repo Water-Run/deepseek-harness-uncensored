@@ -828,6 +828,10 @@ describe('JsonlSessionPersistence: default Zstandard encoding', () => {
 
     await expect(ctx.sessionPersistence.open(brandString<SessionId>('partial-only'), 'read'))
       .rejects.toThrow(/empty or header-less Zstandard session log/)
+    await expect(ctx.sessionPersistence.stat(brandString<SessionId>('partial-only'))).rejects.toMatchObject({
+      name: 'SessionPersistenceCorruptionError',
+      message: expect.stringContaining(logPath(root, undefined, brandString<SessionId>('partial-only'), 'zstd')),
+    })
     await expect(ctx.sessionPersistence.open(brandString<SessionId>('empty-header'), 'read'))
       .rejects.toThrow(/first frame is not exactly one header line/)
     expect(await ctx.sessionPersistence.list()).toEqual([])

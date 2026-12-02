@@ -137,6 +137,7 @@ export function installDraftKeymap(
       return keyboard.space()
     },
     dismissPopup: () => { keyboard.dismissPopup() },
+    recallHistory: direction => !gate.current.machineBusy && !gate.current.locked && keyboard.recallHistory?.(direction) === true,
     canSubmit: () => !gate.current.locked && !gate.current.machineBusy,
     submit: (accelerated) => {
       const g = gate.current

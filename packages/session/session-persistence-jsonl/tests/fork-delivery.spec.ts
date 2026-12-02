@@ -35,6 +35,24 @@ function delivered(session: Session): void {
 }
 
 describe.each(['none', 'zstd'] as const)('fork delivery persistence (%s)', (compression) => {
+  it('reopens the complete child history when the creator closes before the first new turn', async () => {
+    const { ctx } = await fixture(compression)
+    const parent = ctx.sessions.create(brandString<SessionId>('parent'))
+    delivered(parent)
+    const child = ctx.sessions.fork(parent, undefined, brandString<SessionId>('child'))
+    const events = child.snapshotEvents()
+    const writer = await ctx.sessionPersistence.create(child.header, {
+      inheritedEventCount: child.inheritedEventCount,
+      parentSource: { sessionId: parent.id, endSeq: parent.seq, events },
+    })
+    await writer.close()
+    const reader = await ctx.sessionPersistence.open(child.id, 'read')
+    try {
+      expect(reader.inheritedEventCount).toBe(child.inheritedEventCount)
+      expect((await reader.read()).events).toEqual(events)
+    } finally { await reader.close() }
+  })
+
   it.each(['ordinary', 'nested', 'subagent', 'legacy'] as const)('restores %s fork history through read and write access', async (kind) => {
     const { ctx, persist } = await fixture(compression)
     const source = ctx.sessions.create(brandString<SessionId>('source'))

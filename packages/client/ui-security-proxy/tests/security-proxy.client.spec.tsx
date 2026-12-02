@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { allowAllAccess, bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { responsiveHooks, allowAllAccess, bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type {} from '../src/client/index.ts'
 import type {
@@ -499,6 +499,7 @@ function renderSection(state: SecurityProxyViewState, modeId = 'security') {
     modeId,
     usePanelInfo: unusedHook, useSessions: unusedHook, useSessionStatus: unusedHook, useSessionRetainInfo: unusedHook,
     useWorkspaces: unusedHook, useResource: unusedHook, useContextMenu: unusedHook,
+    ...responsiveHooks(),
     ...allowAllAccess,
     useSecurityProxy: bindSnapshotSelector(store),
     t,
@@ -626,6 +627,7 @@ describe('proxy-off reminder', () => {
       modeId: 'security', load: vi.fn(), configure,
       usePanelInfo: unusedHook, useSessions: unusedHook, useSessionStatus: unusedHook, useSessionRetainInfo: unusedHook,
       useWorkspaces: unusedHook, useResource: unusedHook, useContextMenu: unusedHook,
+      ...responsiveHooks(),
       ...allowAllAccess,
       useSecurityProxy: bindSnapshotSelector(store),
       t,
