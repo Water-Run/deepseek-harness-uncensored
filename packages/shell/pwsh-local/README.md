@@ -57,6 +57,8 @@ The generated [configuration catalog](https://github.com/deepseek-ai/deepseek-ha
 
 ### Running commands
 
+Each foreground or background command starts with `$ErrorActionPreference = 'Stop'`. An unhandled PowerShell error ends the command with a nonzero exit code before the next statement runs. This includes failed assignments to read-only variables. Use `try`/`catch` inside the command for an error it can recover from.
+
 Run a command by awaiting the execution's `result()` projection; a nonzero exit, a timeout, or a cancellation resolves descriptively, and only infrastructure failures reject. The command string rides as one argument to `-Command`: PowerShell parses the text itself and no intermediate shell exists, so there is no shell-quoting layer to escape and native Win32 paths pass through unchanged. Every command pins UTF-8 output first, so non-ASCII output is not garbled even on the Windows PowerShell 5.1 fallback. The environment is model-friendly: `NO_COLOR=1 PAGER=cat GIT_PAGER=cat` (no `TERM=dumb` — a POSIX concept), with explicit caller-provided entries still winning.
 
 ```text

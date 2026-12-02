@@ -414,6 +414,36 @@ describe.skipIf(MODE === 'record')('web e2e: App-only desktop onboarding', () =>
     await page.close()
   })
 
+  it('keeps the workspace interactive when motion is re-enabled after completing onboarding', async () => {
+    await scaffold.ctx.settings.mutate(NS, [{ op: 'set', path: ['step'], value: 'purpose' }])
+    page = await desktopPage()
+    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+    await page.getByRole('button', { name: '跳过', exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: '进入应用', exact: true }).click()
+    await page.locator('[data-desktop-onboarding]').waitFor({ state: 'detached' })
+
+    const observation = await page.locator('#root').evaluateHandle((root) => {
+      let toggled = false
+      const observer = new MutationObserver(() => { toggled = true })
+      observer.observe(root, { attributes: true, attributeFilter: ['inert'] })
+      const painted = new Promise<void>((resolve) => {
+        matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        }, { once: true })
+      })
+      return async () => {
+        await painted
+        const blocked = toggled || observer.takeRecords().length > 0 || root.hasAttribute('inert')
+        observer.disconnect()
+        return blocked
+      }
+    })
+    try {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      expect(await observation.evaluate(blocked => blocked())).toBe(false)
+    } finally { await observation.dispose() }
+  })
+
   it('keeps funded credit actions stable and rechecks on reload in English dark mode', async () => {
     bonusBalance = '12.50'
     await scaffold.ctx.settings.mutate('ui-theme', [{ op: 'set', path: ['preference'], value: 'dark' }])

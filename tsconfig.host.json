@@ -5,6 +5,10 @@
     "rewriteRelativeImportExtensions": false
   },
   "include": [
+    "apps/web/tests/quote-foreign-document.e2e.ts",
+    "apps/web/tests/prefix-proxy.ts",
+    "apps/web/tests/scaffold.ts",
+    "apps/web/tests/support.ts",
     "apps/cli/tests/profiles/web/tests/runtime-roster.ts",
     "scripts/web-product-bundle-isolation.ts",
     "apps/cli/tests/profiles/web/tests/default-web-process.ts",
@@ -32,6 +36,9 @@
   "references": [
     {
       "path": "./packages/interaction/action-cards"
+    },
+    {
+      "path": "./packages/client/ui-session-status/tsconfig.host.json"
     },
     {
       "path": "./packages/extensions/creation-recommendations"

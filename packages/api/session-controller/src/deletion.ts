@@ -51,6 +51,7 @@ export class SessionDeletionController {
   /**
    * Delete one conversation after confirmation; overlapping requests are refused.
    * A task-drain timeout reports before cleanup settles and leaves the durable logs in place.
+   * A conversation omitted by the listings requires a readable ownership header or confirmation of absence from storage.
    * @param root - Ordinary conversation selected by the user.
    * @param allows - Authorization captured from this exact Remote invocation.
    * @returns Removed identities after physical and derived cleanup complete.
@@ -117,7 +118,15 @@ export class SessionDeletionController {
     const headers = new Map<SessionId, SessionHeader>()
     for (const entry of await persistence.list()) headers.set(entry.header.id, entry.header)
     for (const session of this.ctx.sessions.list()) headers.set(session.id, session.header)
-    const header = headers.get(root)
+    const readUnlistedHeader = async (id: SessionId): Promise<SessionHeader | undefined> => {
+      this.authorize([id], allows)
+      const snapshot = await persistence.stat(id).catch((cause: unknown) => {
+        throw new RemoteError('gateway/internal', 'Could not verify conversation ownership. Check that the stored log can be read before retrying deletion.', {}, { cause })
+      })
+      if (snapshot !== undefined) headers.set(id, snapshot.header)
+      return snapshot?.header
+    }
+    const header = headers.get(root) ?? await readUnlistedHeader(root)
     if (header?.parentSession !== undefined && (header.origin === 'subagent' || nativeAsideKind(root, header.parentSession) !== undefined)) {
       throw new RemoteError('session/delete-owned', 'Delete this child conversation with its owning conversation.',
         { sessionId: root, parentSessionId: header.parentSession })
@@ -141,7 +150,7 @@ export class SessionDeletionController {
       if (subagents === undefined || catalogued.has(id) || !headers.has(id)) continue
       this.authorize([id], allows)
       for (const child of await subagents.listDescendants(id)) {
-        const stored = headers.get(child.id)
+        const stored = headers.get(child.id) ?? await readUnlistedHeader(child.id)
         if (stored !== undefined && (stored.parentSession !== child.parentId || stored.origin !== 'subagent')) {
           throw new RemoteError('gateway/internal', 'Associated conversation ownership does not match its stored parent.', {})
         }
@@ -167,7 +176,6 @@ export class SessionDeletionController {
     const { SessionAlreadyOwnedError, SessionDeletionUnsupportedError } = await import('@deepseek-ai/dsh-session-persistence')
     this.authorize([root], allows)
     const plan = this.plans.get(root) ?? { ids: new Set<SessionId>([root]), delegated: new Set<SessionId>(), removed: new Set<SessionId>() }
-    this.plans.set(root, plan)
     const collect = async (): Promise<void> => {
       const discovered = await this.family(root, allows, persistence)
       this.authorize(discovered.ids, allows)
@@ -218,14 +226,18 @@ export class SessionDeletionController {
     const ids = [...plan.ids].filter(id => id !== root).reverse().concat(root)
     this.stopHistory(ids)
     for (const id of ids) await this.agents.disposeOwned(id)
+    // Storage can now retire individual IDs. A retry after an earlier failure must rediscover the family.
+    this.plans.set(root, plan)
     try {
       await persistence.deleteSessions(ids)
       for (const id of ids) plan.removed.add(id)
     } catch (error) {
       if (error instanceof SessionDeletionUnsupportedError) {
+        if (plan.removed.size === 0) this.plans.delete(root)
         throw new RemoteError('session/delete-unsupported', error.message, {}, { cause: error })
       }
       if (error instanceof SessionAlreadyOwnedError && plan.removed.size === 0) {
+        this.plans.delete(root)
         throw new RemoteError('session/writer-held', error.message, { sessionId: error.sessionId }, { cause: error })
       }
       let cause = error

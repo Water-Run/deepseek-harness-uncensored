@@ -52,6 +52,9 @@
     },
     {
       "path": "../ui-context-menu"
+    },
+    {
+      "path": "../ui-responsive"
     }
   ]
 }

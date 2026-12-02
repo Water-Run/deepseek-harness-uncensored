@@ -355,6 +355,7 @@ export type RowToast =
   | { kind: 'sessionIdCopied' }
   | { kind: 'sessionIdCopyFailed' }
   | { kind: 'pinFailed' }
+  | { kind: 'readingFailed' }
   | { kind: 'unpinFailed' }
   | { kind: 'pinDragBlocked' }
   | { kind: 'archivedNotOpenable' }

@@ -85,6 +85,45 @@ async function layout() {
 }
 
 describe('area text interactions', () => {
+  it('waits for gestures on adopted markup and preserves native control menus', () => {
+    const admit = vi.fn((request: TextInteractionRequest) => {
+      if (request.trigger === 'contextmenu') request.preventDefault()
+    })
+    const view = render(<Area admit={admit} />)
+    const source = view.container.querySelector('[data-text-interaction-source]')!
+    const frame = document.createElement('iframe')
+    document.body.append(frame)
+    try {
+      const child = frame.contentDocument!.createElement('span')
+      child.textContent = 'alpha beta'
+      source.replaceChildren(child)
+      expect(child).not.toBeInstanceOf(Element)
+      fireEvent.pointerDown(child, { button: 0 })
+      const selection = select(source)
+      expect(admit).not.toHaveBeenCalled()
+      fireEvent.pointerUp(document)
+      expect(admit).toHaveBeenCalledTimes(1)
+      expect(admit.mock.lastCall![0].readText()).toBe('alpha beta')
+
+      admit.mockClear()
+      fireEvent.keyDown(child, { key: 'Shift', shiftKey: true })
+      selection.getRangeAt(0).setEnd(child.firstChild!, 5)
+      fireEvent(document, new Event('selectionchange'))
+      expect(admit).not.toHaveBeenCalled()
+      fireEvent.keyUp(child, { key: 'Shift' })
+      expect(admit).toHaveBeenCalledTimes(1)
+      expect(admit.mock.lastCall![0].readText()).toBe('alpha')
+      expect(fireEvent.contextMenu(child)).toBe(false)
+      expect(admit.mock.lastCall![0].trigger).toBe('contextmenu')
+
+      const button = frame.contentDocument!.createElement('button')
+      child.append(button)
+      admit.mockClear()
+      expect(fireEvent.contextMenu(button)).toBe(true)
+      expect(admit).not.toHaveBeenCalled()
+    } finally { frame.remove() }
+  })
+
   it('waits for pointer and keyboard selection to finish', () => {
     const view = render(<Area />)
     const source = view.container.querySelector('[data-text-interaction-source]')!

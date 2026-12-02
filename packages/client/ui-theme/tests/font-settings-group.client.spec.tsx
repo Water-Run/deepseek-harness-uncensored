@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
+import { responsiveHooks, contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
 /** FontSettingsGroup behavior: the text font-size row shows collapsed, its
  * disclosure button toggles the font and size rows, and each row routes its
  * write to its own role. */
@@ -56,6 +56,7 @@ function mount() {
     useSessionStatus,
     usePanelInfo, useSessionRetainInfo: () => undefined, useResource,
     useWorkspaces: emptyWorkspaces(),
+    ...responsiveHooks(),
     ...allowAllAccess,
     useContextMenu: contextMenuHook(),
     useStore: bindSnapshotSelector(store),

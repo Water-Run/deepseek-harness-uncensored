@@ -96,7 +96,14 @@ function wrapCommand(command: string, marker: CommandMarkers): string {
   // regex needs digits immediately after it and the echo continues with
   // quote characters.
   const body = quoteForPwsh(command)
-  return `Write-Output '${marker.start}'; $LASTEXITCODE = $null; $__s = 1; try { Invoke-Expression "${body}"; $__ok = $? } catch { $__ok = $false }; if ($null -ne $LASTEXITCODE) { $__s = [int]$LASTEXITCODE } else { $__s = if ($__ok) { 0 } else { 1 } }; Write-Output ('${marker.end}' + $__s)`
+  return [
+    `Write-Output '${marker.start}'; $LASTEXITCODE = $null;`,
+    "try { $ErrorActionPreference = 'Stop';",
+    `Invoke-Expression "${body}"; $__ok = $?;`,
+    '$__s = if ($null -ne $LASTEXITCODE) { [int]$LASTEXITCODE } elseif ($__ok) { 0 } else { 1 }',
+    '} catch { $__s = 1; Write-Output $_.Exception.Message };',
+    `Write-Output ('${marker.end}' + $__s)`,
+  ].join(' ')
 }
 
 function trimTrailingNewline(text: string): string {

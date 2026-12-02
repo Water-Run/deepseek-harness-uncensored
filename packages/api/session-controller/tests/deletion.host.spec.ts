@@ -17,6 +17,7 @@ import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deep
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import type { Session } from '@deepseek-ai/dsh-session'
+import type { SessionRequestId } from '../src/types.ts'
 import { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
 import { setApprovalPolicy } from '@deepseek-ai/dsh-user-approval'
 import { MockAdapter, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
@@ -173,9 +174,12 @@ it('keeps cleared side generations historical across restart, routes to the new 
   await first.ctx.fiber.dispose()
   const reopened = await setup(undefined, first.root)
   expect((await reopened.api.aside({ sessionId, kind: 'side' })).sessionId).toBe(one.sessionId)
-  const child = reopened.ctx.agents.get(one.sessionId)!
-  child.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'NEW_SIDE_720' }] }))
-  await child.whenIdle()
+  await reopened.api.prompt({
+    sessionId: one.sessionId, requestId: 'reopened-side' as SessionRequestId, mode: 'queue',
+    content: [{ type: 'text', text: 'NEW_SIDE_720' }],
+  }, new AbortController().signal)
+  await reopened.ctx.agents.get(one.sessionId)!.whenIdle()
+  expect(JSON.stringify(reopened.adapter.requests.at(-1))).toContain('NEW_SIDE_720')
   expect(JSON.stringify(reopened.adapter.requests.at(-1))).not.toContain('HISTORICAL_SIDE_493')
   expect((await reopened.api.resetAside({ sessionId: old.id, cause: 'manual' })).sessionId).toBe(one.sessionId)
   const deleted = await reopened.api.delete({ sessionId })
@@ -188,6 +192,8 @@ it('recovers a clear after successor initialization fails without restoring old 
   const { sessionId } = await api.create({ cwd })
   const old = await api.aside({ sessionId, kind: 'side' })
   const side = ctx.agents.get(old.sessionId)!
+  setSandboxMode(side.session, 'read-only')
+  setApprovalPolicy(side.session, 'never')
   side.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'FAILED_CLEAR_OLD_492' }] }))
   await side.whenIdle()
   const off = ctx.on('agent/created', ({ agent }) => {
@@ -197,10 +203,16 @@ it('recovers a clear after successor initialization fails without restoring old 
   finally { off() }
   const current = await api.aside({ sessionId, kind: 'side' })
   expect(current.sessionId).not.toBe(side.id)
-  const fresh = ctx.agents.get(current.sessionId)!
-  fresh.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'RETRY_NEW_273' }] }))
-  await fresh.whenIdle()
+  await api.prompt({
+    sessionId: current.sessionId, requestId: 'recovered-side' as SessionRequestId, mode: 'queue',
+    content: [{ type: 'text', text: 'RETRY_NEW_273' }],
+  }, new AbortController().signal)
+  await ctx.agents.get(current.sessionId)!.whenIdle()
+  expect(JSON.stringify(adapter.requests.at(-1))).toContain('RETRY_NEW_273')
   expect(JSON.stringify(adapter.requests.at(-1))).not.toContain('FAILED_CLEAR_OLD_492')
+  using restored = await ctx.sessionQuery.observeSession(current.sessionId, { projectionMode: 'none' })
+  expect(restored.events.findLast(event => event.type === 'sandbox/mode')?.data).toEqual({ mode: 'read-only' })
+  expect(restored.events.findLast(event => event.type === 'approval/policy')?.data).toEqual({ policy: 'never' })
 })
 
 it('stops a running API-owned conversation before removing its writer and log', async () => {
@@ -267,6 +279,65 @@ it('preserves an independent fork incorrectly referenced by a child catalog', as
   await expect(api.delete({ sessionId })).rejects.toThrow('ownership does not match')
   expect(await ctx.sessionPersistence.stat(sessionId)).toBeDefined()
   expect(await ctx.sessionPersistence.stat(fork.sessionId)).toBeDefined()
+})
+
+it('keeps an unlisted conversation when its stored header cannot be read', async () => {
+  const { ctx, api } = await setup()
+  const id = SessionId('unlisted-root')
+  const failure = new Error('fixture header is unreadable')
+  const lookup = vi.spyOn(ctx.sessionPersistence, 'stat').mockRejectedValue(failure)
+  const remove = vi.spyOn(ctx.sessionPersistence, 'deleteSessions').mockRejectedValue(new Error('unexpected removal'))
+
+  await expect(api.delete({ sessionId: id })).rejects.toMatchObject({ code: 'gateway/internal', cause: failure })
+  expect(lookup).toHaveBeenCalledWith(id)
+  expect(remove).not.toHaveBeenCalled()
+
+  lookup.mockResolvedValue(undefined)
+  remove.mockResolvedValue([id])
+  await expect(api.delete({ sessionId: id })).resolves.toMatchObject({ deletedSessionIds: [id] })
+})
+
+it('checks the stored owner of an unlisted child before accepting an unavailable catalog entry', async () => {
+  const { ctx, api, cwd } = await setup()
+  await mountWorkingDirectoryFixture(ctx)
+  await ctx.plugin(SubagentRuntime).await()
+  const { sessionId } = await api.create({ cwd })
+  const child = SessionId('unlisted-independent-conversation')
+  const parent = await ctx.sessionPersistence.stat(sessionId)
+  if (parent === undefined) throw new Error('fixture parent is missing')
+  vi.spyOn(ctx.subagents, 'listDescendants').mockResolvedValue([
+    { kind: 'diagnostic', id: child, parentId: sessionId, depth: 1, reason: 'unavailable' },
+  ])
+  const lookup = vi.spyOn(ctx.sessionPersistence, 'stat').mockResolvedValue({ ...parent, header: { ...parent.header, id: child } })
+  const remove = vi.spyOn(ctx.sessionPersistence, 'deleteSessions').mockRejectedValue(new Error('unexpected removal'))
+
+  const access = vi.spyOn(ctx.remoteAccess, 'allows').mockImplementation(resource => resource.kind !== 'session' || resource.id !== child)
+  try { await expect(api.delete({ sessionId })).rejects.toMatchObject({ code: 'remote-access/denied' }) }
+  finally { access.mockRestore() }
+  expect(lookup).not.toHaveBeenCalledWith(child)
+  await expect(api.delete({ sessionId })).rejects.toThrow('ownership does not match')
+  expect(lookup).toHaveBeenCalledWith(child)
+  expect(remove).not.toHaveBeenCalled()
+  expect(ctx.agents.get(sessionId)).toBeDefined()
+})
+
+it('rediscovers the family on retry when preparation failed before storage removal', async () => {
+  const { ctx, api, cwd } = await setup()
+  await mountWorkingDirectoryFixture(ctx)
+  await ctx.plugin(SubagentRuntime).await()
+  const { sessionId } = await api.create({ cwd })
+  const absent = SessionId('no-longer-catalogued')
+  vi.spyOn(ctx.subagents, 'listDescendants')
+    .mockResolvedValueOnce([{ kind: 'diagnostic', id: absent, parentId: sessionId, depth: 1, reason: 'unavailable' }])
+    .mockResolvedValue([])
+  const failure = new Error('fixture drain failed')
+  vi.spyOn(ctx.subagents, 'drainDescendants').mockRejectedValueOnce(failure)
+  const remove = vi.spyOn(ctx.sessionPersistence, 'deleteSessions').mockResolvedValue([sessionId])
+
+  await expect(api.delete({ sessionId })).rejects.toBe(failure)
+  expect(remove).not.toHaveBeenCalled()
+  await expect(api.delete({ sessionId })).resolves.toMatchObject({ deletedSessionIds: [sessionId] })
+  expect(remove).toHaveBeenCalledWith([sessionId])
 })
 
 it('purges an already-indexed cold Session before another search and blocks delayed checkpoint writes', async () => {

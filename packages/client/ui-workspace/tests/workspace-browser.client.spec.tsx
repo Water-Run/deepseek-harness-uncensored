@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
+import { responsiveHooks, contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
 import { Profiler } from 'react'
@@ -135,6 +135,7 @@ function mount(overrides: Partial<WorkspaceBrowserProps> = {}) {
     useContextMenu: contextMenuHook(),
     useResource,
     useWorkspaces: hook(workspaceState([])),
+    ...responsiveHooks(),
     ...allowAllAccess,
     useStore: bindSnapshotSelector(store),
     actions: store.actions,

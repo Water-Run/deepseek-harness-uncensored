@@ -20,6 +20,7 @@ import { mergeTurnRailItems } from './turn-rail-items.ts'
 import { useTextInteraction } from './text-interaction.ts'
 import { useChatScroll } from './use-chat-scroll.ts'
 import { fileMediaUrl, resolveWorkspacePath, sessionFileAddress } from '@deepseek-ai/dsh-util-workspace-path'
+import { ChatAside } from './ChatAside.tsx'
 import css from './ChatView.module.css'
 import { QuickAnswer } from './QuickAnswer.tsx'
 
@@ -239,6 +240,7 @@ export function ChatView({
   if (compact) return <QuickAnswer useChat={useChat} useSession={useSession} t={t} />
   return (
     <div className={css.frame}>
+      <ChatAside renderSlot={renderSlot} />
       {scroll.initialized && fromSeq === undefined && (
         <TurnNavigator
           items={railItems}

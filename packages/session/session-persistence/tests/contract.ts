@@ -23,8 +23,8 @@ import {
   SessionHandleClosedError,
   SessionPersistenceNotFoundError,
   SessionReadOnlyError,
-} from '../src/index.ts'
-import type { SessionHandle, SessionPersistence } from '../src/index.ts'
+} from '@deepseek-ai/dsh-session-persistence'
+import type { SessionHandle, SessionPersistence } from '@deepseek-ai/dsh-session-persistence'
 
 /** One backend service instance under test plus its teardown. */
 interface ContractBackendInstance {

@@ -189,9 +189,11 @@ export class PwshLocalExecutor extends ShellExecutor {
    * confining subclass wraps through `ctx.sandbox.confine` (the pwsh twin of
    * `dsh-bash-local`'s `executeArgv` hook; see
    * `@deepseek-ai/dsh-pwsh-sandbox`).
+   * Unhandled PowerShell errors stop the command before later statements can use an incomplete result.
    */
   protected argv(spec: ShellExecSpec): string[] {
-    return [this.pwshPath, '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', `${ENCODING_PREAMBLE}${spec.command}`]
+    const command = `${ENCODING_PREAMBLE}$ErrorActionPreference = 'Stop'; ${spec.command}`
+    return [this.pwshPath, '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', command]
   }
 
   /** Map one resolved spec plus its argv onto a fully-specified subprocess spawn. */

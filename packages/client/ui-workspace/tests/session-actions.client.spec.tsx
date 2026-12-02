@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
+import { responsiveHooks, contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
 /**
  * The shipped Session row actions rendered directly with hand-built props:
  * the menu rows, hover buttons, dialogs, and global notices. Every action
@@ -81,6 +81,7 @@ const standard: GlobalStandardProps = {
   usePanelInfo,
   useContextMenu: contextMenuHook(), useResource,
   useWorkspaces: hook(workspaces),
+  ...responsiveHooks(),
   ...allowAllAccess,
 }
 

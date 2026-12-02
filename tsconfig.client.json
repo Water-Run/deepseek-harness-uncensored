@@ -510,7 +510,16 @@
       "path": "./packages/client/ui-renderer"
     },
     {
+      "path": "./packages/client/ui-responsive"
+    },
+    {
       "path": "./packages/client/ui-session"
+    },
+    {
+      "path": "./packages/client/ui-session-status/tsconfig.client.json"
+    },
+    {
+      "path": "./packages/client/ui-session-panel"
     },
     {
       "path": "./packages/client/resources"

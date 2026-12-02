@@ -57,6 +57,8 @@ kind: "package-reference"
 
 ### 运行命令
 
+每个前台或后台命令都以 `$ErrorActionPreference = 'Stop'` 开始执行。遇到未处理的 PowerShell 错误时，命令会在下一条语句之前停止，并返回非零退出码。向只读变量赋值失败也会触发停止。对于可以恢复的错误，在命令内用 `try`/`catch` 处理。
+
 通过等待执行句柄的 `result()` 投影来运行命令；非零退出、超时或取消都会返回描述性结果，只有基础设施失败才会导致调用被拒绝。命令字符串作为单个参数传给 `-Command`：由 PowerShell 自己解析文本，不存在中间 shell，因此没有需要转义的 shell 引号层，原生 Win32 路径也原样通过。每条命令都先固定 UTF-8 输出，因此即使在 Windows PowerShell 5.1 兜底上，非 ASCII 输出也不会乱码。环境默认面向模型：`NO_COLOR=1 PAGER=cat GIT_PAGER=cat`（没有 `TERM=dumb`——那是 POSIX 概念），调用方显式提供的条目仍然优先。
 
 ```text

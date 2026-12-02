@@ -1,6 +1,7 @@
 /** Real WebSocket loss without replacing Client plugins or navigating the page. */
 import { fileURLToPath } from 'node:url'
 import { readFile } from 'node:fs/promises'
+import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
 import { chromium, type WebSocketRoute } from 'playwright'
 import { expect, it, onTestFailed, onTestFinished } from 'vitest'
 import { launchWebScaffold, seedSession, watchConsole } from './scaffold.ts'
@@ -13,10 +14,11 @@ it.each([false, true])('retains the mounted application across WebSocket recover
   onTestFinished(() => scaffold.close())
   const title = 'Connection recovery session'
   const draft = 'Unsent draft retained across connection recovery'
+  let sessionId: SessionId | undefined
   if (activeSession) {
     const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd)
     const seed = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url))
-    const sessionId = await seedSession(scaffold, await readFile(seed, 'utf8'), 'connection-recovery-session')
+    sessionId = await seedSession(scaffold, await readFile(seed, 'utf8'), 'connection-recovery-session')
     await workspace.attachSession(sessionId)
     await scaffold.ctx.sessionController.rename({ sessionId, title })
   }
@@ -28,6 +30,7 @@ it.each([false, true])('retains the mounted application across WebSocket recover
   const sockets: { client: WebSocketRoute; server: WebSocketRoute }[] = []
   let readyFrames = 0
   let sessionBaselines = 0
+  let latestTitleSeq: number | undefined
   await page.routeWebSocket('**/api/remote.mux', (client) => {
     const server = client.connectToServer()
     sockets.push({ client, server })
@@ -41,10 +44,12 @@ it.each([false, true])('retains the mounted application across WebSocket recover
     })
     server.onMessage((message) => {
       if (typeof message === 'string') {
-        const frame = JSON.parse(message) as { type?: string; streamId: string; value?: { type?: string } }
+        const frame = JSON.parse(message) as { type?: string; streamId: string; value?: { type?: string; event?: SessionEvent } }
         if (frame.type === 'item' && frame.value?.type === 'ready') readyFrames++
-        if (frame.type === 'item' && endpoints.get(frame.streamId) === 'session/follow'
-          && frame.value?.type === 'snapshot') sessionBaselines++
+        if (frame.type === 'item' && endpoints.get(frame.streamId) === 'session/follow') {
+          if (frame.value?.type === 'snapshot') sessionBaselines++
+          if (frame.value?.type === 'event' && frame.value.event?.type === 'session/title') latestTitleSeq = frame.value.event.seq
+        }
       }
       client.send(message)
     })
@@ -73,8 +78,11 @@ it.each([false, true])('retains the mounted application across WebSocket recover
       active.server.close({ code: 1012, reason: 'test connection loss' }),
     ])
     await expect.poll(() => readyFrames, { timeout: 20_000 }).toBeGreaterThan(previousReady)
-    if (activeSession) {
+    if (sessionId !== undefined) {
       await expect.poll(() => sessionBaselines, { timeout: 20_000 }).toBeGreaterThan(previousBaseline)
+      const renamed = await scaffold.ctx.sessionController.rename({ sessionId, title: `${title} ${attempt + 1}` })
+      await expect.poll(() => latestTitleSeq, { timeout: 20_000 }).toBe(renamed.seq)
+      await page.getByRole('treeitem').filter({ has: page.getByText(renamed.title, { exact: true }) }).waitFor()
     }
     await page.evaluate(() => new Promise<void>((resolve) => {
       requestAnimationFrame(() => { requestAnimationFrame(() => { resolve() }) })

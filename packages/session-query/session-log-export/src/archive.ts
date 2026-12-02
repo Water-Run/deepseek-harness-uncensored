@@ -368,7 +368,8 @@ export async function* sessionLogZipEntries(
       for (const node of nodes) {
         signal?.throwIfAborted()
         const id = node.session.header.id
-        if (seen.has(id)) continue
+        // A parent id also links independent conversations. Follow only delegated subagent edges.
+        if (node.session.header.origin !== 'subagent' || seen.has(id)) continue
         seen.add(id)
         await flushLiveSessionLog(deps, id, signal)
         const content = await readSessionLogText(deps.sessionPersistence, id, signal)

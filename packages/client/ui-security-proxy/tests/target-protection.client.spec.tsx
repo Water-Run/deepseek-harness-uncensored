@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { allowAllAccess, bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { responsiveHooks, allowAllAccess, bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import type { TargetProtectionSettingsState } from '@deepseek-ai/dsh-target-protection/settings'
 import { RemoteError, type RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -19,7 +19,7 @@ function snapshot(revision = 4): TargetProtectionSettingsState {
 function mount(remote: Pick<TargetSettingsRemote, 'get' | 'configure'> & Partial<Pick<TargetSettingsRemote, 'updateCountry'>>) {
   const controller = new TargetSettingsController({ updateCountry: async () => ({ ok: true, value: snapshot() }), ...remote })
   const unused = (): never => { throw new Error('Unused settings hook') }
-  const screenHandle = render(<TargetProtectionSection modeId="security" t={makeTranslate(en)} {...allowAllAccess}
+  const screenHandle = render(<TargetProtectionSection modeId="security" t={makeTranslate(en)} {...allowAllAccess} {...responsiveHooks()}
     useTargetSettings={bindSnapshotSelector(controller.state)} load={controller.load} save={controller.save}
     updateCountry={controller.updateCountry}
     usePanelInfo={unused} useSessions={unused} useSessionStatus={unused} useSessionRetainInfo={unused}

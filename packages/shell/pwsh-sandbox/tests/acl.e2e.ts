@@ -17,6 +17,7 @@ import type { SandboxExecutionPolicy } from '@deepseek-ai/dsh-sandbox'
 import { resolvePwshPath } from '@deepseek-ai/dsh-pwsh-local'
 import { LocalSandboxProvider } from '@deepseek-ai/dsh-sandbox-local'
 import { SandboxPolicyService } from '@deepseek-ai/dsh-sandbox-policy'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
 import { SandboxPwshExecutor } from '../src/index.ts'
 import type { ShellExecSpec, ShellExecution, ShellRunResult } from '@deepseek-ai/dsh-shell'
@@ -34,6 +35,7 @@ function pwshAvailable(): boolean {
 }
 
 describe.skipIf(!isWin32 || !pwshAvailable())('pwsh-sandbox real ACL confinement', () => {
+  let ctx: Context
   let scratchRoot!: string
   let writableDir!: string
   let outsideTempDir!: string
@@ -53,7 +55,8 @@ describe.skipIf(!isWin32 || !pwshAvailable())('pwsh-sandbox real ACL confinement
     writeFileSync(secretFile, 'top secret - must stay readable to prove the read boundary')
     escapeFile = join(scratchRoot, 'escaped.txt')
 
-    const ctx = new Context()
+    ctx = new Context()
+    await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(LocalSandboxProvider, {})
     await ctx.plugin(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: writableDir })
     await ctx.plugin(LocalSubprocessRuntime)
@@ -61,10 +64,28 @@ describe.skipIf(!isWin32 || !pwshAvailable())('pwsh-sandbox real ACL confinement
     executor = ctx.shell as SandboxPwshExecutor
   })
 
-  afterAll(() => {
-    rmSync(scratchRoot, { recursive: true, force: true })
-    rmSync(outsideTempDir, { recursive: true, force: true })
+  afterAll(async () => {
+    await ctx?.fiber.dispose()
+    if (scratchRoot) rmSync(scratchRoot, { recursive: true, force: true })
+    if (outsideTempDir) rmSync(outsideTempDir, { recursive: true, force: true })
   })
+
+  it('stops a confined command after a read-only assignment fails', async () => {
+    const command = [
+      "Write-Output 'assignment probe started'",
+      "Set-Variable -Name DshReadOnlyMarker -Value 'original' -Option ReadOnly",
+      "$DshReadOnlyMarker = 'replacement'",
+      "Write-Output ('later statement' + ' ran')",
+    ].join('\n')
+    const result = await run(executor, executor.resolve({
+      command, workdir: writableDir, sandboxPolicy: { mode: 'read-only', workspaceRoot: writableDir },
+    }))
+    expect(result.exitCode).toBe(1)
+    expect(result.stdout.text).toContain('assignment probe started')
+    expect(result.stderr.text).toContain('DshReadOnlyMarker')
+    expect(result.stdout.text).not.toContain('later statement ran')
+    expect(result.sandbox).toMatchObject({ mode: 'read-only', denied: false })
+  }, 30_000)
 
   it('read-only: ordinary path writes denied, reads fine, partial and denial facts ride the result', async () => {
     const policy: SandboxExecutionPolicy = { mode: 'read-only', workspaceRoot: writableDir }

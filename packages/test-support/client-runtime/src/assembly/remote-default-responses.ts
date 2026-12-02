@@ -11,6 +11,9 @@ const spendLimits = { '15m': 5, '1h': 15, '5h': 50, '1d': 100, '7d': 500, '30d':
 /** Default read-only Remote responses; a spec loads them first and layers its own scenario on top. */
 export const remoteDefaultResponses: RemoteTable = {
   unary: {
+    // The connection settings read the Host's pairing status at startup.
+    'remoteConnection/status': ok({ url: 'http://localhost:3000/', availability: 'unreachable-host', loginUrlAllowed: true, ticket: 'none', pollIntervalMs: 1000 }),
+    'remoteConnection/loginUrl': { ok: false, error: { code: 'remote-connection/token-unavailable', message: 'Token login is not enabled for this Host.', details: {} } },
     // api-session-controller `sessions.handleConnected()` on `connection/reset`.
     'session/list': ok({ items: [] }),
     // Input prediction is enabled by default; ordinary assembly fixtures return no suggestion.

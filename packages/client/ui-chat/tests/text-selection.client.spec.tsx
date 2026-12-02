@@ -273,4 +273,31 @@ describe('text source boundaries', () => {
     range.selectNodeContents(source)
     expect(selectedText({ source, range })).toBe('hello world')
   })
+
+  it('reads and projects a selection on a page of another window', () => {
+    // A script-isolated plugin runs in its own window while the transcript belongs to the page.
+    const frame = document.createElement('iframe')
+    document.body.append(frame)
+    try {
+      const page = frame.contentDocument!
+      expect(page.defaultView!.Element).not.toBe(Element)
+      const root = page.createElement('div')
+      const source = page.createElement('div')
+      source.setAttribute('data-text-interaction-source', '')
+      source.innerHTML = '<p>one</p><p>two<br>\nthree</p><table><tr><td>A</td><td><span hidden>hidden</span>B</td></tr></table>'
+      const other = page.createElement('div')
+      other.setAttribute('data-text-interaction-source', '')
+      other.textContent = 'another message'
+      root.append(source, other)
+      page.body.append(root)
+      const range = page.createRange()
+      range.selectNodeContents(source)
+      const selection = page.getSelection()!
+      selection.removeAllRanges()
+      selection.addRange(range)
+      expect(readSelection(root, selection)).toEqual({ text: 'one\ntwo\nthree\nA\tB' })
+      range.setEnd(other, other.childNodes.length)
+      expect(readSelection(root, selection)).toBeNull()
+    } finally { frame.remove() }
+  })
 })

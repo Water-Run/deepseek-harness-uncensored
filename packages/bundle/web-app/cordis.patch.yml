@@ -292,9 +292,15 @@
 
     - id: ui-renderer
       name: '@deepseek-ai/dsh-client-ui-renderer'
+    - id: ui-responsive
+      name: '@deepseek-ai/dsh-client-ui-responsive'
 
     - id: ui-session
       name: '@deepseek-ai/dsh-client-ui-session'
+    - id: ui-session-panel
+      name: '@deepseek-ai/dsh-client-ui-session-panel'
+    - id: ui-session-status
+      name: '@deepseek-ai/dsh-client-ui-session-status'
 
     # Unified resource model: protocol providers behind the useResource hook.
     - id: resources
