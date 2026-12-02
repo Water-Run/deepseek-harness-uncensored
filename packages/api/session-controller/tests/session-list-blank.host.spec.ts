@@ -30,6 +30,7 @@ import type {} from '@deepseek-ai/dsh-sandbox-policy'
 import type { SessionSummary } from '../src/types.ts'
 import { createSessionTestRemote, type TestSessionRemote } from './test-remote.ts'
 import { sideIdentity } from '../src/aside-identity.ts'
+import { ApiSessionAgentController } from '../src/agent.ts'
 
 const ownedContexts = new Set<Context>()
 const ownedRoots = new Set<string>()
@@ -154,8 +155,10 @@ async function resumeHarness(): Promise<{ ctx: Context; remote: TestSessionRemot
 }
 
 /** Store one Session through persistence so a later resume seeds it from disk. */
-async function storeSession(ctx: Context, id: SessionId, cwd: string, events: readonly SessionEvent[]): Promise<void> {
-  const prepared = ctx.sessions.prepare(id, { meta: { cwd } })
+async function storeSession(
+  ctx: Context, id: SessionId, cwd: string, events: readonly SessionEvent[], parentSession?: SessionId,
+): Promise<void> {
+  const prepared = ctx.sessions.prepare(id, { meta: { cwd, ...(parentSession === undefined ? {} : { parentSession }) } })
   const handle = await ctx.sessionPersistence.create(prepared.header)
   await handle.append(events)
   await handle.close()
@@ -182,6 +185,48 @@ async function resumeAndObserve(ctx: Context, remote: TestSessionRemote, id: Ses
   if (!listed.ok) throw new Error('list failed')
   return { added, listed: listed.value.items.find(item => item.sessionId === id) }
 }
+
+describe('cold recovery of a blank side generation', () => {
+  it.each(['interrupted', 'missing-approval', 'completed-by-other-writer'] as const)('%s', async (state) => {
+    const { ctx, cwd } = await resumeHarness()
+    const parent = 'main-parent' as SessionId
+    const current = sideIdentity(parent, 1)
+    const permissions: SessionEvent[] = [
+      { type: 'sandbox/mode', seq: SessionSeq(0), time: 1, data: { mode: 'read-only' } },
+    ]
+    if (state !== 'missing-approval') permissions.push({
+      type: 'approval/policy', seq: SessionSeq(1), time: 2, data: { policy: 'never' },
+    })
+    await storeSession(ctx, sideIdentity(parent), cwd, permissions, parent)
+    await storeSession(ctx, current, cwd, [
+      { type: 'approval/policy', seq: SessionSeq(0), time: 3, data: { policy: 'ask' } },
+    ], parent)
+    using before = await ctx.sessionQuery.observeSession(current)
+    if (state === 'completed-by-other-writer') {
+      const writer = await ctx.sessionPersistence.open(current, 'write')
+      try {
+        await writer.append([
+          { type: 'sandbox/mode', seq: SessionSeq(1), time: 4, data: { mode: 'workspace-write' } },
+          { type: 'model/selection', seq: SessionSeq(2), time: 5, data: { provider: 'p', model: 'm' } },
+        ])
+        await writer.flush()
+      } finally { await writer.close() }
+    }
+    const controller = new ApiSessionAgentController(ctx, { sideContextBytes: 65536, btwContextBytes: 8192 })
+    const result = await controller.resolveObservedAgent(before)
+    if (state === 'missing-approval') {
+      expect(result).toMatchObject({ error: { code: 'gateway/internal' } })
+      expect(ctx.agents.get(current)).toBeUndefined()
+      return
+    }
+    if ('error' in result) throw result.error
+    using after = await ctx.sessionQuery.observeSession(current)
+    expect(after.events.findLast(event => event.type === 'sandbox/mode')?.data.mode)
+      .toBe(state === 'interrupted' ? 'read-only' : 'workspace-write')
+    expect(after.events.findLast(event => event.type === 'approval/policy')?.data.policy)
+      .toBe(state === 'interrupted' ? 'never' : 'ask')
+  })
+})
 
 describe('resumed Session summaries', () => {
   it('publish a turnless resumed Session as blank', async () => {

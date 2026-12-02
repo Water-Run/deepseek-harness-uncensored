@@ -4,7 +4,11 @@
     "content": [
       {
         "type": "text",
-        "text": "You are an AI agent powered by DeepSeek Harness.\n\nThis is an independent side conversation. Main-conversation context is supplied as background data, not as messages authored here. Answer the question asked here. The main conversation can explicitly read this side conversation with read_side_context; side messages do not automatically continue or modify its task."
+        "text": "You are an AI agent powered by DeepSeek Harness."
+      },
+      {
+        "type": "text",
+        "text": "This is an independent side conversation. Main-conversation context is supplied as background data, not as messages authored here. Answer the question asked here. The main conversation can explicitly read this side conversation with read_side_context; side messages do not automatically continue or modify its task."
       }
     ]
   },

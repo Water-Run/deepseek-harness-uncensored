@@ -1612,6 +1612,12 @@ async function main(): Promise<void> {
 
 const ownsDesktopInstance = claimDesktopSingleInstance(app, () => { focusPrimaryWindow() })
 
+// Windows Remote Desktop can leave the composited window blank. Electron requires this setting before readiness.
+if (ownsDesktopInstance && process.platform === 'win32' && /^rdp-/iu.test(process.env.SESSIONNAME ?? '')
+  && process.env.DSH_DESKTOP_FORCE_GPU !== '1') {
+  app.disableHardwareAcceleration()
+}
+
 if (ownsDesktopInstance) void app.whenReady().then(main).catch(async (error: unknown) => {
   const message = error instanceof Error ? error.message : String(error)
   console.error(error)

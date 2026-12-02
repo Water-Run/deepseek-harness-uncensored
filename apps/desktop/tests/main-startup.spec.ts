@@ -189,7 +189,8 @@ const harness = await vi.hoisted(async () => {
     name: 'Desktop test',
     setName: vi.fn((name: string): void => { app.name = name }),
     setDesktopName: vi.fn(),
-    whenReady: () => Promise.resolve(),
+    whenReady: vi.fn(async () => {}),
+    disableHardwareAcceleration: vi.fn(),
     getLocale: (): string => 'en-US',
     getPreferredSystemLanguages: () => ['en-US'],
     getVersion: () => '1.0.0',
@@ -504,6 +505,8 @@ beforeEach(() => {
   vi.stubEnv('DSH_DESKTOP_DEV_PROJECT_DIR', undefined)
   vi.stubEnv('DSH_DESKTOP_MANDATORY_UPDATE_CONFIG', undefined)
   vi.stubEnv('DSH_DESKTOP_UPDATE_JOURNAL_DIR', undefined)
+  vi.stubEnv('SESSIONNAME', undefined)
+  vi.stubEnv('DSH_DESKTOP_FORCE_GPU', undefined)
   vi.stubEnv('DSH_CLIENT_VERSION', '1.2.3')
   harness.analyticsEnabled = true
 })
@@ -524,6 +527,28 @@ afterEach(async () => {
 })
 
 describe('desktop main startup', () => {
+  it.each([
+    { platform: 'win32', sessionName: 'RDP-Tcp#4', forceGpu: undefined, software: true },
+    { platform: 'win32', sessionName: 'rdp-tcp#4', forceGpu: undefined, software: true },
+    { platform: 'win32', sessionName: 'RDP-Tcp#4', forceGpu: '1', software: false },
+    { platform: 'win32', sessionName: 'Console', forceGpu: undefined, software: false },
+    { platform: 'linux', sessionName: 'RDP-Tcp#4', forceGpu: undefined, software: false },
+  ])('selects Remote Desktop compositing on $platform with $sessionName and override $forceGpu', async ({
+    platform, sessionName, forceGpu, software,
+  }) => {
+    vi.stubGlobal('process', { ...process, platform })
+    vi.stubEnv('SESSIONNAME', sessionName)
+    vi.stubEnv('DSH_DESKTOP_FORCE_GPU', forceGpu)
+    await readyForUpdate()
+    if (software) {
+      expect(harness.app.disableHardwareAcceleration).toHaveBeenCalledExactlyOnceWith()
+      expect(harness.app.disableHardwareAcceleration.mock.invocationCallOrder[0]!)
+        .toBeLessThan(harness.app.whenReady.mock.invocationCallOrder[0]!)
+    } else {
+      expect(harness.app.disableHardwareAcceleration).not.toHaveBeenCalled()
+    }
+  })
+
   it.each([true, false])('selects the package manager before Host startup (packaged=%s)', async (packaged) => {
     harness.app.isPackaged = packaged
     await readyForUpdate()

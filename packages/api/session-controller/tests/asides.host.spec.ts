@@ -274,15 +274,18 @@ describe('native side conversations', () => {
       expect(first).toContain('This is an independent side conversation')
       expect(first).not.toContain('parent queued work')
       // A new owner simulates reopening after the UI controller was replaced.
+      const owner = new ApiSessionAgentController(ctx, { sideContextBytes: 65536, btwContextBytes: 8192 })
+      const resume = vi.spyOn(owner, 'resolveAgent')
       const reopened = new SessionAsideController(
         ctx,
-        new ApiSessionAgentController(ctx, { sideContextBytes: 65536, btwContextBytes: 8192 }),
+        owner,
         () => 'low',
         512,
         () => false,
       )
       try {
         expect(await reopened.open({ sessionId: parent.id, kind: 'side' })).toEqual(one)
+        expect(resume).not.toHaveBeenCalled()
         expect(child.inbox.nextStep).toHaveLength(0)
         child.followup(prompt('side question two'))
         await child.whenIdle()

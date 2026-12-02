@@ -45,9 +45,8 @@ export class SessionAsideController {
       const current = await currentSide(this.ctx, parent.header.id)
       if (current === undefined) return await this.create(request, sideIdentity(request.sessionId))
       this.authorize(current.id)
-      const resumed = await this.agents.resolveAgent(current.id)
-      if ('error' in resumed) throw resumed.error
-      return { sessionId: current.id, inheritedEventCount: resumed.agent.session.inheritedEventCount }
+      using observation = await this.ctx.sessionQuery.observeSession(current.id)
+      return { sessionId: current.id, inheritedEventCount: observation.inheritedEventCount }
     })
   }
 
