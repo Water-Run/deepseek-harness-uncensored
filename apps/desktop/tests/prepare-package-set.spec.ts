@@ -69,6 +69,22 @@ describe('desktop package-set selection', () => {
     ]), { platform: 'win32', arch: 'x64' })).toThrow(/omit @deepseek-ai\/dsh-desktop-host/u)
   })
 
+  it('selects an optional peer only when a separate dependency requires it', () => {
+    const peer = '@deepseek-ai/dsh-base'
+    const cli = '@deepseek-ai/dsh'
+    const host = '@deepseek-ai/dsh-desktop-host'
+    const available = new Map([
+      [cli, packed(cli, { peerDependencies: { [peer]: '1.0.0' }, peerDependenciesMeta: { [peer]: { optional: true } } })],
+      [host, packed(host)],
+    ])
+    const selected = () => selectDesktopPackageClosure(available, { platform: 'win32', arch: 'x64' }).map(item => item.manifest.name)
+    expect(selected()).toEqual([cli, host])
+    available.set(peer, packed(peer))
+    expect(selected()).toEqual([cli, host])
+    available.set(host, packed(host, { dependencies: { [peer]: '1.0.0' } }))
+    expect(selected()).toEqual([cli, peer, host])
+  })
+
   it('leaves independently published Office packages to npm resolution', () => {
     const available = new Map<string, PackedDesktopPackage>([
       ['@deepseek-ai/dsh', packed('@deepseek-ai/dsh', {

@@ -13,6 +13,8 @@ The Web and Desktop profiles ship Standard, Writing, PTC and Minimal. The red-te
 
 ## Migration
 
+Desktop packaging checks the runtime lockfile and staging directory for the excluded native engine before building the installer.
+
 1. In Settings, choose an available default for new Sessions if your previous default was Security or Reverse.
 2. Keep existing Session logs and workspace materials. Start a new Session with Standard or Writing for new work.
 3. Check the preset menu in a new Session. Deployments with target protection can continue to inspect admission decisions in their audit history.
