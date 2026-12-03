@@ -829,7 +829,13 @@ interface FactoryOccurrenceValue {
 }
 
 const FactoryOccurrenceContext = createContext<FactoryOccurrenceValue | null>(null)
-const FactoryAncestryContext = createContext<readonly { readonly name: string; readonly session: string | undefined }[]>([])
+interface FactoryAncestor {
+  readonly name: string
+  readonly session: string | undefined
+  readonly rootKey: string | undefined
+}
+
+const FactoryAncestryContext = createContext<readonly FactoryAncestor[]>([])
 const EMPTY_FACTORY_SELECTION: Readonly<Record<string, FC<InjectedProps>>> = {}
 
 function useFactorySlotRuntime(name: string, fallback: FC<InjectedProps>): FC<InjectedProps> {
@@ -1030,12 +1036,18 @@ function FactoryOutlet({ name, inputProps, slots: selected = EMPTY_FACTORY_SELEC
     () => host.getFactoryVersion(name),
   )
   const definition = host.factoryOf(name)
-  const nextAncestors = useMemo(() => [...ancestors, { name, session: binding.key }], [ancestors, name, binding.key])
+  const identityField = definition?.scope === 'root' ? definition.allowRootNestingBy : undefined
+  const identity: unknown = identityField !== undefined && Object.hasOwn(inputProps, identityField)
+    ? Reflect.get(inputProps, identityField) : undefined
+  const rootKey = typeof identity === 'string' && identity.length > 0 ? identity : undefined
+  const nextAncestors = useMemo(() => [...ancestors, { name, session: binding.key, rootKey }], [ancestors, name, binding.key, rootKey])
   if (definition === undefined) return <>{fallback ?? null}</>
-  const cycle = ancestors.some(parent => parent.name === name && (
-    definition.allowSessionNesting !== true || definition.scope === 'root'
-    || binding.key === undefined || parent.session === undefined || parent.session === binding.key
-  ))
+  const cycle = ancestors.some((parent) => {
+    if (parent.name !== name) return false
+    if (definition.scope === 'root') return rootKey === undefined || parent.rootKey === undefined || parent.rootKey === rootKey
+    return definition.allowSessionNesting !== true || binding.key === undefined
+      || parent.session === undefined || parent.session === binding.key
+  })
   if (cycle) throw new SlotOwnershipError(`recursive render of factory '${name}'`)
   for (const localName of Object.keys(selected)) {
     if (definition.slots?.[localName] === undefined) {

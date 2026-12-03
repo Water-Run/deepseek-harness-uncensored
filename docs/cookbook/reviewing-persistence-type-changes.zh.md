@@ -33,6 +33,8 @@ pnpm --silent run verify-persistence-changes --json
 
 阅读报告中的根、路径、变更种类和兼容性评审要求。被引用类型可能影响多个事件摘要；检查每个受影响的根。在历史覆盖新 schema 之前，验证会失败。陈旧生成清单也会导致验证失败；记录命令会刷新它。若重排字段或联合类型分支后 `changes` 为空，运行 `pnpm run gen-persistence-catalog` 并重新检查。即使复制的声明或源码位置产生目录 diff，未变的摘要也无需新增确认记录。
 
+目录使用手写的 TypeScript 声明。如果同目录的编译声明带有源映射，并能对应到同名源码，目录读取该源码。手写声明文件也参与检查。
+
 要独立于确认历史评审 PR，先将 base 和 head 的目录保存为本地 JSON 文件，再运行：
 
 ```sh
@@ -76,6 +78,8 @@ pnpm --silent run persistence-changes --record 2026-09-11-poc-optional --prose .
 ```
 
 命令在写入前验证历史与双语说明、推断已明确允许的同版本决策，并检查显式兼容性决策。它生成记录对、完整的 after schema、两个目录、机器清单与配对记录。提交前检查说明及返回的 `changes`、`roots`、`files`。省略 `--prose` 会生成未完成草稿；说明填写完成前，验证会拒绝它们。
+
+分批核对独立变更时，可在 `--record` 或 `--update` 中重复传入 `--only-root ROOT`，使用 `--check --json` 报告的根键。更新选定的根时，其他根已登记的模式和兼容性决定会保留。两条命令都会刷新完整目录，并报告仍需核对的根数量。验证会检查全部根。会话格式升版时，一份记录须覆盖全部受影响的根。
 
 对于标为 `requiresCompatibilityReview` 的变更，在确认记录的兼容性部分说明两个方向的读取器行为，并在验证部分记录已执行的检查。证据支持保持版本时，提供 `--decision same-version`；记录或更新被标记的变更时，若头版本未变且缺少显式决策，会以 `decision-required` 失败。仅凭结构差异不会推断升版本。实际头版本递增可以推断出 `version-bump`。若有效判别信息无法阻止不安全解释，遵循[添加会话格式版本](adding-a-session-format-version.zh.md)，并选择 `--decision version-bump`。该记录必须包含自身的 `SessionHeader.version` 递增转换；无关的历史升版本不能授权它。日常变更不创建另一条基线。
 

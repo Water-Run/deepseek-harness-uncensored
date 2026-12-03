@@ -1,7 +1,7 @@
 /** Source discovery and declaration validation shared by persistence documentation and schemas. */
 
-import { globSync, readFileSync } from 'node:fs'
-import { resolve, sep } from 'node:path'
+import { existsSync, globSync, readFileSync } from 'node:fs'
+import { basename, resolve, sep } from 'node:path'
 import ts from 'typescript'
 import { parseJsDoc, pointer, rawJsDoc, reportViolations } from './jsdoc.ts'
 
@@ -131,6 +131,65 @@ function packageNameFor(rel: string, scanRoot: string): string | null {
 }
 
 /**
+ * Recognize TypeScript declarations emitted next to their owning source.
+ * A handwritten declaration remains a source unless its own map identifies a
+ * same-name implementation in the scanned directory.
+ */
+function isMappedDeclarationOutput(
+  relative: string,
+  absolute: string,
+  text: string,
+  paths: ReadonlySet<string>,
+): boolean {
+  const extension = /\.d\.(ts|mts|cts)$/u.exec(relative)
+  if (extension === null) return false
+  const declaration = basename(relative)
+  const mapPath = absolute + '.map'
+  const end = text.trimEnd()
+  if (end.slice(end.lastIndexOf('\n') + 1) !== `//# sourceMappingURL=${declaration}.map` || !existsSync(mapPath)) return false
+
+  const sourceMap = readFileSync(mapPath, 'utf8')
+  let map: unknown
+  try {
+    map = JSON.parse(sourceMap)
+  } catch (error) {
+    if (error instanceof SyntaxError) return false
+    throw error
+  }
+  if (map === null || typeof map !== 'object'
+    || !('version' in map) || map.version !== 3
+    || !('file' in map) || map.file !== declaration
+    || ('sourceRoot' in map && map.sourceRoot !== '')
+    || !('mappings' in map) || typeof map.mappings !== 'string'
+    || !('sources' in map) || !Array.isArray(map.sources) || map.sources.length !== 1) return false
+
+  const stem = basename(relative, extension[0])
+  const mapped: unknown = map.sources[0]
+  if (mapped !== `${stem}.${extension[1]}` && (extension[1] !== 'ts' || mapped !== `${stem}.tsx`)) return false
+  return paths.has(relative.slice(0, -declaration.length) + mapped)
+}
+
+/**
+ * Read the authored inputs to a persistence catalog.
+ * @param scanRoot - Repository root supplying the source files and declaration maps.
+ * @param pattern - Workspace source glob for the catalog.
+ * @returns The selected sources in repository path order.
+ */
+export function* persistenceSources(
+  scanRoot: string,
+  pattern = 'packages/*/*/src/**/*.{ts,tsx}',
+): Iterable<{ rel: string; abs: string; text: string }> {
+  const files = globSync(pattern, { cwd: scanRoot })
+    .map(file => file.split(sep).join('/')).sort()
+  const paths = new Set(files)
+  for (const rel of files) {
+    const abs = resolve(scanRoot, rel)
+    const text = readFileSync(abs, 'utf8')
+    if (!isMappedDeclarationOutput(rel, abs, text, paths)) yield { rel, abs, text }
+  }
+}
+
+/**
  * Collect every `SessionEventMap` merge, rejecting inherited, non-literal,
  * untyped, undocumented, duplicate, or incorrectly owned members in one report.
  */
@@ -139,9 +198,7 @@ export function collectLogEvents(scanRoot: string = root): LogEventEntry[] {
   const violations: string[] = []
   const seen = new Map<string, string>()
   let owningDecl: string | null = null
-  for (const rel of globSync('packages/*/*/src/**/*.{ts,tsx}', { cwd: scanRoot }).map(s => s.split(sep).join('/')).sort()) {
-    const abs = resolve(scanRoot, rel)
-    const text = readFileSync(abs, 'utf8')
+  for (const { rel, abs, text } of persistenceSources(scanRoot)) {
     if (!text.includes('SessionEventMap')) continue
     const sf = ts.createSourceFile(abs, text, ts.ScriptTarget.Latest, true)
     for (const { decl, topLevel } of sessionEventMapDecls(sf)) {
@@ -221,9 +278,7 @@ export function collectEventEnvelopeTypes(scanRoot: string = root): EventEnvelop
   const found = new Map<EventEnvelopeTypeName, EventEnvelopeTypeEntry>()
   const violations: string[] = []
   const wanted = new Set<string>(EVENT_ENVELOPE_TYPE_NAMES)
-  for (const rel of globSync('packages/*/*/src/**/*.{ts,tsx}', { cwd: scanRoot }).map(s => s.split(sep).join('/')).sort()) {
-    const abs = resolve(scanRoot, rel)
-    const text = readFileSync(abs, 'utf8')
+  for (const { rel, abs, text } of persistenceSources(scanRoot)) {
     if (!EVENT_ENVELOPE_TYPE_NAMES.some(name => text.includes(name))) continue
     if (packageNameFor(rel, scanRoot) !== SESSION_PACKAGE) continue
     const sf = ts.createSourceFile(abs, text, ts.ScriptTarget.Latest, true)
@@ -267,9 +322,7 @@ export function collectEventEnvelopeTypes(scanRoot: string = root): EventEnvelop
  */
 export function collectSurfaceEventTypes(scanRoot: string = root): string[] {
   const found: { names: string[]; source: string }[] = []
-  for (const rel of globSync('packages/*/*/src/**/*.{ts,tsx}', { cwd: scanRoot }).map(s => s.split(sep).join('/')).sort()) {
-    const abs = resolve(scanRoot, rel)
-    const text = readFileSync(abs, 'utf8')
+  for (const { rel, abs, text } of persistenceSources(scanRoot)) {
     if (!text.includes('SurfaceEventType')) continue
     const sf = ts.createSourceFile(abs, text, ts.ScriptTarget.Latest, true)
     for (const stmt of sf.statements) {

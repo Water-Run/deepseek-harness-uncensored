@@ -53,7 +53,7 @@ declare module '@deepseek-ai/cordis' {
 }
 
 export type { PluginManagerPageProps } from './PluginManagerPage.tsx'
-export type { ConfigLedger, OfficialItem } from './config-ledger.ts'
+export type { ConfigLedger, OfficialItem, SettingsSectionItem } from './config-ledger.ts'
 export type { PluginManagerFace } from './manager-store.ts'
 export type { PluginManagerLocaleKey } from './locales.ts'
 export type {

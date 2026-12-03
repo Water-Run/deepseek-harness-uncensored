@@ -2,7 +2,7 @@ import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
 import { spawnSync } from 'node:child_process'
 import { unsupportedModel, provideWorkingDirectoryFixture, unsupportedInbox } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { release, tmpdir, version } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -230,10 +230,33 @@ describe.skipIf(!hasPwsh)('persistent pwsh through a real cordis.yml Loader comp
     }
 
     expect(context.tools.schemas().map(schema => schema.name)).toEqual(['pwsh'])
-    await execute('state', '$env:KEEP = "loader"; New-Item -ItemType Directory -Force -Path nested | Out-Null; Set-Location nested')
+    const protectedFixture = join(root, 'protected-fixture')
+    const protectedAlias = join(root, 'protected-alias')
+    await mkdir(protectedFixture)
+    await symlink(protectedFixture, protectedAlias, process.platform === 'win32' ? 'junction' : 'dir')
+    await execute('state',
+      `$env:KEEP = "loader"; $env:DSH_HOME = '${protectedFixture.replaceAll("'", "''")}'; New-Item -ItemType Directory -Force -Path nested | Out-Null; Set-Location nested`,
+    )
     const observed = text(await execute('observe', 'Write-Output "cwd=$PWD keep=$env:KEEP"'))
     expect(observed).toContain(`cwd=${join(root, 'nested')} keep=loader`)
     expect(observed).not.toContain('DSH_PERSISTENT_PWSH')
+
+    const refused = text(await execute(
+      'protected-assignment',
+      "$env:KEEP = 'changed'; Write-Output ('first statement' + ' ran'); ${global:HoMe} = 'unused'",
+    ))
+    expect(refused).toContain('Cannot assign to read-only PowerShell variable ${global:HoMe}')
+    expect(refused).toContain('[exit code: 1]')
+    expect(refused).not.toContain('first statement ran')
+    expect(text(await execute('after-preflight', 'Write-Output $env:KEEP'))).toBe('loader')
+
+    const protectedRoot = text(await execute(
+      'protected-root',
+      `$env:KEEP = 'changed'; if ($false) { Remove-Item -Path '${protectedAlias.replaceAll("'", "''")}/*' -Recurse }`,
+    ))
+    expect(protectedRoot).toContain('Recursive removal pattern reaches a protected directory')
+    expect(protectedRoot).toContain('[exit code: 1]')
+    expect(text(await execute('after-protected-root', 'Write-Output $env:KEEP'))).toBe('loader')
 
     const node = `'${process.execPath.replaceAll("'", "''")}'`
     const stopped = text(await execute('failed-assignment', [
@@ -278,6 +301,7 @@ describe.skipIf(!hasPwsh)('persistent pwsh through a real cordis.yml Loader comp
     // scrolled shell and the first command after restart. Extra sends can conceal a timeout.
     // Formatting probes host versions, so only a failed sequence pays that cost.
     const expected: TerminalWaitReason[] = [
+      'stdin_read', 'stdin_read', 'stdin_read', 'stdin_read',
       'stdin_read', 'stdin_read', 'stdin_read', 'stdin_read',
       'stdin_read', 'stdin_read', 'stdin_read', 'stdin_read',
       'session_exit', 'stdin_read',

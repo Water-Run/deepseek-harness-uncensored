@@ -1,0 +1,10 @@
+version: 1
+scenario: pwsh-recursive-link-preflight
+profile: headless
+composition: pwsh
+recording: authored
+header:
+  class: pwsh-stop-on-error
+platform: pwsh
+workspace:
+  setup: pwsh-protected-link

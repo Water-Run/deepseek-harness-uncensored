@@ -27,7 +27,7 @@ Two-sided BFF for Host Remote capabilities selected by this application. The Hos
 <a id="use-this-package"></a>
 ## Use this package
 
-The assembly also mounts balance, spending, security-proxy, memory, and mode-dossier namespaces. All contributions are checked together against the real Gateway; memory deletion uses `memory/deleteRecord`, since `remove` belongs to the namespace service itself.
+The assembly also mounts balance, spending, security-proxy, memory, and mode-dossier namespaces. All contributions are checked together against the real Gateway; memory deletion uses `memory/deleteRecord`, since `remove` belongs to the namespace service itself. The browser uses `actionCards.act` to submit card actions and `pluginRecommendations.describe` to load details for a recommended plugin.
 
 [`@deepseek-ai/dsh-api-session-controller`](../session-controller/README.md) owns Agent and Session identity policy, including the Typert lookup resolvers used by other namespaces. This package selects and mounts that generated Session contribution without a direct runtime dependency on `@deepseek-ai/dsh-session`; activation policy stays with Session Controller.
 

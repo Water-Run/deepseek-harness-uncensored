@@ -27,7 +27,7 @@ export interface SessionReference extends Disposable {
   readonly sessionId: SessionId
   /** Shared binding; access fails after reference release or generation disposal. */
   readonly binding: SessionBinding
-  /** This reference's cancellable wait for the shared initial `Session.open()` attempt to settle. */
+  /** The browser binding after this reference’s requested opening settles. */
   readonly ready: Promise<SessionBinding>
   /** Release once; the final reference starts local scope and history teardown. */
   release(): void
@@ -36,6 +36,8 @@ export interface SessionReference extends Disposable {
 /** Consumer identity and optional cancellation of one acquisition waiter. */
 export interface SessionRetainOptions {
   readonly source: SessionReferenceSource
+  /** False retains the browser scope without opening history or maintaining the event connection. */
+  readonly connection?: boolean
   readonly signal?: AbortSignal | undefined
 }
 
@@ -51,7 +53,7 @@ export interface ISessions {
   /** Host catalog and local reference-source counts; navigation belongs to view owners. */
   readonly list: ObservableSnapshot<SessionListState>
   /**
-   * Retain an exact Client generation and start its shared initial history opening.
+   * Retain an exact Client generation, opening history unless the caller requests a scope-only reference.
    * @param target - known identity or durable direct-parent address.
    * @param options - required consumer source and optional independent waiter cancellation.
    * @returns an owned reference immediately; await `reference.ready` when the initial open attempt must settle first.

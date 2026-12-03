@@ -41,7 +41,7 @@ None. The model request stays independent of reading state.
 <a id="known-limitations-and-deferred-work"></a>
 ## Known Limitations and Deferred Work
 
-Reading state lives in Host memory. Restarting the Host or reloading the service resets its records. Archived rows omit the reading action.
+Reading state lives in Host memory. Permanent Session deletion clears its reading record for connected browsers and future connections. Restarting the Host or reloading the service resets its records. Archived rows omit the reading action.
 
 ### Dev Note
 

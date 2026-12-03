@@ -32,6 +32,16 @@ declare module '@deepseek-ai/cordis' {
 }
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
+  interface SlotFactoryMap {
+    /** A registered settings page with the displaying surface's leave action. */
+    'settings.section.view': {
+      scope: 'root'
+      allowRootNestingBy: 'id'
+      props: SettingsSectionOwnerProps & { readonly id: string }
+      children: { 'settings.section': { kind: 'list'; scope: 'root' } }
+    }
+  }
+
   interface SlotMap {
     /** Optional sidebar account launcher; opens the shell-owned settings panel. */
     'settings.launcher': { kind: 'single'; scope: 'root'; owner: SettingsLauncherOwnerProps }

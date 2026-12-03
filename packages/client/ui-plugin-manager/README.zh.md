@@ -114,7 +114,7 @@ ctx.slots.inject('plugins.detail.section', () => ctx.slots.register({
 }, ({ t, subject }) => subject.kind === 'bundle' ? <HealthSection pkg={subject.pkg} t={t} /> : null))
 ```
 
-行页只在某个 `plugins.row.config` 条目点名这一行时存在，因此给行的贡献渲染在该配置打开的页面上。
+组件可以打开由 `plugins.row.config` 为它注册的专用表单。没有专用表单时，组件页显示该模块注册的设置分区。没有专用表单的插件包也可显示其自身模块的分区，前提是该模块未出现在可见的组件列表中。嵌入的分区沿用原设置控件，分区请求关闭时返回插件详情。
 
 组件列表和详情页显示 Host 清单中的当前启动诊断。重新打开页面后仍能看到原因，组件恢复后诊断消失。组件列表与来源信息默认使用 l2 分割线，Computer Use 详情页使用 l3。
 

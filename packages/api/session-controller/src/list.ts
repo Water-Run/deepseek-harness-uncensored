@@ -1,5 +1,6 @@
 /** Cold-safe Session list and search projection. */
 
+import type { SessionOrigin } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-session/context'
 import { performance } from 'node:perf_hooks'
 import { scheduler } from 'node:timers/promises'
@@ -388,7 +389,7 @@ function updatedAt(header: SessionHeader, metadata: SessionListMetadata | undefi
 
 function listFields(header: SessionHeader): {
   readonly parentSessionId?: SessionId
-  readonly origin?: 'subagent'
+  readonly origin?: SessionOrigin
   readonly cwd?: string
 } {
   return {

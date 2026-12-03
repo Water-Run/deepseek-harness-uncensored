@@ -18378,6 +18378,9 @@ importers:
 
   packages/shell/tool-pwsh-persistent:
     dependencies:
+      '@deepseek-ai/dsh-pwsh-local':
+        specifier: workspace:*
+        version: link:../pwsh-local
       '@deepseek-ai/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
@@ -18406,9 +18409,6 @@ importers:
       '@deepseek-ai/dsh-output-retention':
         specifier: workspace:*
         version: link:../../util/output-retention
-      '@deepseek-ai/dsh-pwsh-local':
-        specifier: workspace:*
-        version: link:../pwsh-local
       '@deepseek-ai/dsh-sandbox':
         specifier: workspace:*
         version: link:../../sandbox/sandbox

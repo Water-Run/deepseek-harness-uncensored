@@ -233,6 +233,10 @@ export function apply(ctx: ClientContext): void {
         },
       })
 
+      const disposeSectionView = ctx.slots.registerFactory({
+        name: 'settings.section.view', scope: 'root', allowRootNestingBy: 'id',
+        children: { 'settings.section': { kind: 'list', scope: 'root' } },
+      }, ({ id, close, renderSlot }) => renderSlot('settings.section', { close }, { only: id }))
       const disposeSlot = ctx.slots.register({
         name: 'sidebar.settings',
         locale: NS,
@@ -243,13 +247,12 @@ export function apply(ctx: ClientContext): void {
           'settings.header': { kind: 'single', scope: 'root' },
           'settings.action': { kind: 'list', scope: 'root' },
           'settings.close': { kind: 'single', scope: 'root' },
-          'settings.section': { kind: 'list', scope: 'root' },
           'settings.section.icon': { kind: 'list', scope: 'root', inline: true },
           'settings.onboarding': { kind: 'list', scope: 'root' },
         },
         inject: shellInjected,
       }, SettingsRoot)
-      return () => { void disposeNavigation(); disposeCommand(); disposeSlot() }
+      return () => { void disposeNavigation(); disposeCommand(); disposeSlot(); disposeSectionView() }
     }))
 
   ctx.slots.inject('settings.trigger', () =>

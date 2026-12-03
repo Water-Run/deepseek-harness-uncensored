@@ -15,6 +15,7 @@ import type {} from '@deepseek-ai/dsh-jobs'
 import type {} from '@deepseek-ai/dsh-llm-retry'
 import type {} from '@deepseek-ai/dsh-agent-team'
 import type {} from '@deepseek-ai/dsh-tool-executor-ptc'
+import type {} from '@deepseek-ai/dsh-working-directory'
 import type { SessionFormatEvent, SessionFormatMigrationContext } from '@deepseek-ai/dsh-session-format'
 import { assertWorkspaceOutsideTemp, outsideTempWorkspaceParent } from '../../scripts/snapshot-workspace-parent.ts'
 import {
@@ -510,6 +511,11 @@ const WORKTREE_CHECKOUT_FILTER = "printf 'FILTERED CHECKOUT CONTENT\\n'"
 const WORKTREE_CHECKOUT_ATTRIBUTES = 'tracked.txt filter=dsh-snapshot-checkout\n'
 
 const workspaceSetups: Record<string, (cwd: string) => Promise<void>> = {
+  async 'pwsh-protected-link'(cwd) {
+    const home = join(cwd, '.dsh')
+    await mkdir(home, { recursive: true })
+    await symlink(cwd, join(home, 'protected-link'), process.platform === 'win32' ? 'junction' : 'dir')
+  },
   async 'readonly-patch-directory'(cwd) {
     const directory = join(cwd, 'locked')
     await mkdir(directory)
@@ -901,6 +907,28 @@ async function verifyBackgroundConfinementFailure(log: string, cwd: string): Pro
   expect(text).toContain('[status: failed,')
   expect(text).toContain('fixture asynchronous confinement refused')
   expect(JSON.parse(await readFile(join(cwd, 'confinement-audit.json'), 'utf8'))).toEqual({ confineCalls: 1, spawnCalls: 0 })
+}
+
+/** Verify relative reads through both tool families and the persisted directory transitions. */
+function verifyWorkingDirectoryConsumers(log: string, cwd: string): void {
+  const events = parseSessionLog(log)
+  expect(events.flatMap(event => event.type === 'workspace-root/change' ? [event.data.cwd] : []))
+    .toEqual([join(cwd, 'selected'), join(cwd, 'second'), cwd])
+
+  const results = events.flatMap(event => event.type === 'tool/result' ? [event.data.message] : [])
+  expect(results).toHaveLength(10)
+  expect(results.every(result => !result.isError)).toBe(true)
+  for (const [callId, witness] of [
+    ['read-selected', 'SELECTED-WITNESS'],
+    ['shell-selected', 'SELECTED-WITNESS'],
+    ['read-second', 'SECOND-WITNESS'],
+    ['shell-second', 'SECOND-WITNESS'],
+    ['read-root', 'ROOT-WITNESS'],
+  ]) {
+    const result = results.find(message => message.toolCallId === callId)
+    const text = result?.content.flatMap(block => block.type === 'text' ? [block.text] : []).join('')
+    expect(text, callId).toContain(witness)
+  }
 }
 
 /** Run fixture Git with deterministic commit identity and no user hooks or configuration. */
@@ -1643,6 +1671,9 @@ describe('headless recorded-session snapshots', () => {
             }
             if (scenario.name === 'background-confinement-failure') {
               await verifyBackgroundConfinementFailure(actualLogs[0]!.content, cwd)
+            }
+            if (scenario.name === 'working-directory-tool-consumers') {
+              verifyWorkingDirectoryConsumers(actualLogs[0]!.content, await realpath(cwd))
             }
             if (scenario.name === 'worktree') {
               await verifyWorktree(actualLogs[0]!.content, await realpath(cwd))

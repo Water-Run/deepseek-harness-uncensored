@@ -319,6 +319,46 @@ describe('accepted persistence baseline', () => {
     }
   })
 
+  it('records and updates selected roots while the full gate reports the remaining roots', () => {
+    const root = fixture()
+    finalize(root, inventory({ value: 'number' }, 4))
+    const firstKey = 'event:example/new-a'
+    const secondKey = 'event:example/new-b'
+    const scope = ['--only-root', firstKey, '--only-root', secondKey]
+    const current = inventory({ value: 'boolean' }, 4)
+    const after = { ...current, roots: [...current.roots, typeRoot(firstKey, {}), typeRoot(secondKey, {})] }
+    const prose = proseFile(root)
+    expect(runPersistenceChanges(['--record', COMPATIBLE_ID, '--prose', prose, ...scope], root, () => after))
+      .toContain('Unacknowledged roots remaining: 1')
+    const amended = { ...after, roots: after.roots.map(item => item.key === firstKey ? typeRoot(firstKey, { label: 'string' }) : item) }
+    const update = ['--update', COMPATIBLE_ID, '--only-root', firstKey]
+    expect(runPersistenceChanges(update, root, () => amended)).toContain('Unacknowledged roots remaining: 1')
+    const record = loadPersistenceHistory(root).entries.find(entry => entry.record.id === COMPATIBLE_ID)
+    expect(record?.record.changes.map(change => change.root)).toEqual([firstKey, secondKey])
+    expect(record?.snapshot.roots.map(item => item.key)).toEqual([firstKey, secondKey])
+    expect(readFileSync(join(root, 'docs/persistence-schema.json'), 'utf8')).toBe(encodePersistenceSnapshot(amended))
+    expect(() => verifyPersistenceChanges(root, amended)).toThrow(/unacknowledged persistence type changes:[\s\S]*event:example\/value/)
+    const pending = { ...amended, roots: amended.roots.map(item => item.key === secondKey ? typeRoot(secondKey, { other: 'string' }) : item) }
+    expect(runPersistenceChanges(update, root, () => pending)).toContain('Unacknowledged roots remaining: 2')
+    expect(loadPersistenceHistory(root).entries.find(entry => entry.record.id === COMPATIBLE_ID)).toEqual(record)
+  })
+
+  it('rejects invalid scope without writing an acknowledgement', () => {
+    const root = fixture()
+    finalize(root, inventory({ value: 'number' }, 4))
+    const prose = proseFile(root)
+    const before = contents(root)
+    const after = inventory({ value: 'boolean' }, 5)
+    expect(() => runPersistenceChanges(['--check', '--only-root', 'SessionHeader'], root, () => after))
+      .toThrow('--only-root requires --record or --update')
+    const record = ['--record', FUTURE_ID, '--prose', prose, '--only-root']
+    expect(() => runPersistenceChanges([...record, 'missing-root'], root, () => after))
+      .toThrow('unchanged or unknown root')
+    expect(() => runPersistenceChanges([...record, 'SessionHeader'], root, () => after))
+      .toThrow('must acknowledge every changed root together')
+    expect(contents(root)).toEqual(before)
+  })
+
   it.each(['required field', 'changed type'] as const)('requires an explicit decision for V4 %s before rendering or writing', (kind) => {
     const root = fixture()
     finalize(root)

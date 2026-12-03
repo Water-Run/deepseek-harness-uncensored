@@ -88,7 +88,6 @@ function mount({
   const connectionListeners = new Set<() => void>()
   const reconnect = vi.fn()
   const renderSlot = vi.fn((key: string, _owner: unknown, opts?: { only?: string; fallback?: import('react').ReactNode }) => {
-    if (key === 'settings.section') return <div data-testid={`section-${opts?.only ?? 'all'}`} />
     return SEAT_CONTENT[key] ?? opts?.fallback
   })
   const activeId = SessionId('active-session')
@@ -143,6 +142,8 @@ function mount({
       return select(current)
     },
     renderSlot,
+    renderFactorySlot: (name, owner) =>
+      name === 'settings.section.view' && 'id' in owner ? <div data-testid={`section-${owner.id}`} /> : null,
   }
   const view = render(<SettingsRoot {...props} />)
   const bump = (next: Row[]) => {

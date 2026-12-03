@@ -1,8 +1,9 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { SessionFormatEventCollector } from '@deepseek-ai/dsh-session-format'
 import type { SessionFormatEvent, SessionFormatJsonObject } from '@deepseek-ai/dsh-session-format'
 import { sessionFormatCatalog } from '@deepseek-ai/dsh-session-format-catalog'
-import { releasedV2SessionFormatCodec } from '@deepseek-ai/dsh-session-format-v2-to-v3'
+import { releasedV2SessionFormatCodec, releasedV3SessionFormatCodec } from '@deepseek-ai/dsh-session-format-v2-to-v3'
 import { assertReleasedV4Header, assertV4RowAdmission, releasedV4SessionFormatCodec, restoreReleasedV4Artifact } from '../src/index.ts'
 
 const header = { version: 4, id: 'parent', createdAt: 1, isSeeded: false, delegationDepth: 0 }
@@ -35,6 +36,16 @@ describe('V4 framing and restoration', () => {
     expect(restoreReleasedV4Artifact(artifact, types)).toBe(artifact)
   })
 
+  it('round trips the V4 side origin while older codecs reject it', () => {
+    const side = { ...header, origin: 'side' as const }
+    const physical = releasedV4SessionFormatCodec.encodeHeader(side, 0)
+    expect(physical).toEqual({ type: 'session', ...side })
+    expect(releasedV4SessionFormatCodec.decodeHeader(physical)).toEqual(side)
+    expect(releasedV4SessionFormatCodec.createDecoder(physical, 'strict').header).toEqual(side)
+    expect(() => releasedV2SessionFormatCodec.decodeHeader({ ...physical, version: 2 })).toThrow('origin must be "subagent"')
+    expect(() => releasedV3SessionFormatCodec.decodeHeader({ ...physical, version: 3 })).toThrow('origin must be "subagent"')
+  })
+
   it('rejects mismatched versions and malformed logical and physical metadata', () => {
     expect(() => { assertReleasedV4Header({ ...header, version: 3 }) }).toThrow('v4 header')
     expect(() => { assertReleasedV4Header({ ...header, createdAt: -1 }) }).toThrow('createdAt')
@@ -54,7 +65,7 @@ describe('V4 framing and restoration', () => {
       [{ ...header, cwd: 7 }, 'cwd must be absolute'],
       [{ ...header, parentSession: 7 }, 'parentSession must be a string'],
       [{ ...header, agentPreset: 7 }, 'agentPreset must be a string'],
-      [{ ...header, origin: 'parent' }, 'origin must be "subagent"'],
+      [{ ...header, origin: 'parent' }, 'origin must be "subagent" or "side"'],
     ] as const
     for (const [value, message] of malformed) {
       expect(() => { assertReleasedV4Header(value) }).toThrow(message)
@@ -126,6 +137,34 @@ describe('V4 framing and restoration', () => {
     expect(() => restore([required])).toThrow('unknown event type')
     const artifact = { header, events: [required], inheritedEventCount: 0 }
     expect(restoreReleasedV4Artifact(artifact, new Set([required.type]))).toBe(artifact)
+  })
+
+  it.each([
+    ['action-cards/decision', { cardId: 'card', action: 'test_action', phase: 'dismissed' }],
+    ['workspace-root/change', { cwd: '/workspace/selected' }],
+  ] as const)('restores %s in V4 and refuses it when the vocabulary lacks the required event', (type, data) => {
+    const event: SessionFormatEvent = { type, seq: 0, time: 1, data }
+    const physical = releasedV4SessionFormatCodec.encodeHeader(header, 0)
+    const reader = sessionFormatCatalog.createRestore(physical, { recovery: 'strict', validation: 'current' })
+    reader.decodeRow(releasedV4SessionFormatCodec.encodeEvent(event))
+    expect(reader.finish().events).toEqual([event])
+    expect(() => restore([event])).toThrow('unknown event type')
+  })
+
+  it('restores fingerprint-only, named and unresolved targets from released audit logs', () => {
+    const path = new URL('../../../../kernel/0.2.3-alpha.2/verification/released-protection-audit.json', import.meta.url)
+    const fixture: { auditEvents: { type: string; data: SessionFormatJsonObject }[] } = JSON.parse(readFileSync(path, 'utf8'))
+    const rows = fixture.auditEvents.map((event, seq) => ({ ...event, seq, time: 1 }))
+    const reader = sessionFormatCatalog.createRestore(releasedV4SessionFormatCodec.encodeHeader(header, 0), {
+      recovery: 'strict', validation: 'current',
+    })
+    for (const row of rows) reader.decodeRow(releasedV4SessionFormatCodec.encodeEvent(row))
+    const events = reader.finish().events
+    expect(events).toEqual(rows)
+    expect(events[0]?.data).not.toHaveProperty('target')
+    expect(events[0]?.data).not.toHaveProperty('peers')
+    expect(events[1]?.data).toMatchObject({ target: expect.any(String), peers: expect.any(String) })
+    expect(events[2]?.data).toMatchObject({ target: null, peers: null })
   })
 
   it('refuses wrapper-shaped and malformed native tool results before recovery', () => {

@@ -18,6 +18,9 @@
       "path": "../../util/output-retention"
     },
     {
+      "path": "../pwsh-local"
+    },
+    {
       "path": "../../core/agent"
     },
     {

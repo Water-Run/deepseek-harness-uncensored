@@ -238,9 +238,29 @@ describe('spawn construction (pure, every platform)', () => {
     expect(subprocess.specs).toHaveLength(1)
     const { argv } = subprocess.specs[0]!
     expect(argv.slice(0, 5)).toEqual([expect.any(String), '-NoLogo', '-NoProfile', '-NonInteractive', '-Command'])
-    expect(argv[5]).toBe(`${ENCODING_PREAMBLE}$ErrorActionPreference = 'Stop'; Write-Output 你好`)
+    expect(argv).toHaveLength(6)
+    expect(argv[5]?.startsWith(`${ENCODING_PREAMBLE}$ErrorActionPreference = 'Stop'; if (`)).toBe(true)
+    expect(argv[5]?.endsWith('; Write-Output 你好')).toBe(true)
     expect(ENCODING_PREAMBLE).toContain('[Console]::OutputEncoding')
     expect(ENCODING_PREAMBLE).toContain('$OutputEncoding')
+  })
+
+  it.skipIf(!hasPwsh)('preserves runtime errors when the shell restricts AST access', async () => {
+    const ctx = createContext()
+    const subprocess = new CapturingSubprocessRuntime(ctx)
+    await ctx.plugin(PwshLocalExecutor)
+    await run(ctx.shell, ctx.shell.resolve({
+      command: "Write-Output 'before assignment'; $hOmE = 'fixture'; Write-Output 'after assignment'",
+    }))
+    const command = subprocess.specs[0]?.argv[5]
+    expect(command).toBeTypeOf('string')
+    const result = spawnSync(resolvePwshPath(), [
+      '-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
+      `$ExecutionContext.SessionState.LanguageMode = 'ConstrainedLanguage'; ${command}`,
+    ], { encoding: 'utf8' })
+    expect(result.status).toBe(1)
+    expect(lf(result.stdout)).toBe('before assignment\n')
+    expect(result.stderr).toMatch(/hOmE/iu)
   })
 
   it('reports both unread stderr and an asynchronous provider rejection exactly once', async () => {
@@ -450,6 +470,127 @@ describe.skipIf(!hasPwsh)('PwshLocalExecutor.run', () => {
     expect(result.exitCode).toBe(1)
     expect(result.stderr.text).toContain('DshReadOnlyMarker')
     expect(result.stdout.text).not.toContain('later statement ran')
+  })
+
+  it.each([...assignmentEngines])('rejects protected assignments before the first statement (%s)', async (pwshPath) => {
+    const { bash } = await setup({ pwshPath })
+    for (const target of ['$hOmE', '[string]${global:HOME}', '$scratch,$variable:PID']) {
+      const command = `Write-Output 'first'; if ($false) { ${target} = 'unused' }; Write-Output 'last'`
+      const result = await run(bash, bash.resolve({ command }))
+      expect(result.exitCode).toBe(1)
+      expect(result.stdout.text).toBe('')
+      expect(result.stderr.text).toMatch(/^Cannot assign to read-only PowerShell variable /)
+    }
+  })
+
+  it.each([...assignmentEngines])('allows protected names inside strings and index expressions (%s)', async (pwshPath) => {
+    const { bash } = await setup({ pwshPath })
+    const command = [
+      "Write-Output 'literal $HOME = text'",
+      '$dshValues = @{}',
+      "$dshValues[$HOME] = 'index'",
+      '$null = 1',
+      'Write-Output $dshValues[$HOME]',
+    ].join('\n')
+    const result = await run(bash, bash.resolve({ command }))
+    expect(result.exitCode).toBe(0)
+    expect(lf(result.stdout.text)).toBe('literal $HOME = text\nindex\n')
+  })
+
+  const removalTargets = [
+    'Remove-Item -LiteralPath $HOME -Recurse',
+    'Microsoft.PowerShell.Management\\Remove-Item -Lit $env:DSH_HOME -Rec',
+    'Remove-Item -LiteralPath $env:DSH_HOME,$HOME -Recurse',
+    "Remove-Item -Path 'FileSystem::" + (process.platform === 'win32' ? 'C:\\' : '/') + "' -Recurse",
+  ]
+  const protectedRemovalCases = [...assignmentEngines]
+    .flatMap(pwshPath => removalTargets.map(remove => [pwshPath, remove] as const))
+
+  it.each(protectedRemovalCases)('rejects recursive removal before other statements (%s, %s)', async (pwshPath, remove) => {
+    const { bash } = await setup({ pwshPath })
+    // Keep the fixture inert even when the guard is absent.
+    const command = `Write-Output 'first'; if ($false) { ${remove} }`
+    const result = await run(bash, bash.resolve({ command, env: { DSH_HOME: process.cwd() } }))
+    expect(result.exitCode).toBe(1)
+    expect(result.stdout.text).toBe('')
+    expect(result.stderr.text).toMatch(/^Recursive removal targets a protected directory/)
+  }, 15_000)
+
+  const protectedPatterns = [
+    'Remove-Item -Path "$HOME/*" -Recurse',
+    'Remove-Item "$env:DSH_HOME/../../[p]rotected-*" -Recurse',
+    'Remove-Item -Path "$env:DSH_HOME/../../protected-*/runtime/*" -Recurse',
+  ]
+  const protectedPatternCases = [...assignmentEngines]
+    .flatMap(pwshPath => protectedPatterns.map(remove => [pwshPath, remove] as const))
+
+  it.each(protectedPatternCases)('rejects a pattern that reaches a protected directory (%s, %s)', async (pwshPath, remove) => {
+    const { bash } = await setup({ pwshPath })
+    const dataRoot = join(tmpdir(), 'dsh-pattern-fixture', 'protected-data', 'runtime')
+    // The command remains inert even if preflight regresses.
+    const command = `Write-Output 'first'; if ($false) { ${remove} }`
+    const result = await run(bash, bash.resolve({ command, env: { DSH_HOME: dataRoot } }))
+    expect(result.exitCode).toBe(1)
+    expect(result.stdout.text).toBe('')
+    expect(result.stderr.text).toMatch(/^Recursive removal pattern reaches a protected directory/)
+  }, 15_000)
+
+  it.each([...assignmentEngines])('checks linked targets and wildcard prefixes in the file provider (%s)', async (pwshPath) => {
+    const { bash } = await setup({ pwshPath })
+    const fixture = mkdtempSync(join(tmpdir(), 'dsh-pwsh-link-guard-'))
+    tempDirs.push(fixture)
+    const parent = join(fixture, 'protected')
+    const data = join(parent, 'data')
+    const alias = join(fixture, 'alias')
+    const chain = join(fixture, 'chain')
+    const configuredHome = join(fixture, 'configured')
+    mkdirSync(data, { recursive: true })
+    const linkKind = process.platform === 'win32' ? 'junction' : 'dir'
+    symlinkSync(parent, alias, linkKind)
+    symlinkSync(alias, chain, linkKind)
+    symlinkSync(data, configuredHome, linkKind)
+    const cases = [
+      { target: alias, pathSwitch: 'LiteralPath', home: data },
+      { target: join(chain, 'data', '*'), pathSwitch: 'Path', home: data },
+      { target: data, pathSwitch: 'LiteralPath', home: configuredHome },
+    ]
+    for (const { target, pathSwitch, home } of cases) {
+      const quoted = target.replaceAll("'", "''")
+      // The removal stays inert even if preflight regresses.
+      const command = `Write-Output 'first'; if ($false) { Remove-Item -${pathSwitch} '${quoted}' -Recurse }`
+      const result = await run(bash, bash.resolve({ command, env: { DSH_HOME: home } }))
+      expect(result.exitCode).toBe(1)
+      expect(result.stdout.text).toBe('')
+      expect(result.stderr.text).toMatch(/Recursive removal (?:targets|pattern reaches) a protected directory/)
+      expect(existsSync(data)).toBe(true)
+    }
+  }, 20_000)
+
+  it('allows explicit previews and narrower targets through the recursive removal check', async () => {
+    const { bash } = await setup()
+    const previewRoot = mkdtempSync(join(tmpdir(), 'dsh-pwsh-remove-preview-'))
+    tempDirs.push(previewRoot)
+    const ordinaryDir = join(previewRoot, 'ordinary')
+    const ordinaryLink = join(previewRoot, 'ordinary-link')
+    mkdirSync(ordinaryDir)
+    symlinkSync(ordinaryDir, ordinaryLink, process.platform === 'win32' ? 'junction' : 'dir')
+    const command = [
+      'Remove-Item -LiteralPath $env:DSH_HOME -Recurse -WhatIf',
+      'if ($false) {',
+      '  Remove-Item -LiteralPath $HOME -Recurse:$false',
+      '  Remove-Item -LiteralPath "$HOME/dsh-cleanup-fixture" -Recurse',
+      '  Remove-Item -LiteralPath "$HOME/*" -Recurse',
+      '  Remove-Item -Path "$HOME/*" -Recurse -WhatIf',
+      '  Remove-Item -Path "$HOME/dsh-cleanup-fixture/*" -Recurse',
+      '  Remove-Item -Path "$HOME/*.tmp" -Recurse',
+      `  Remove-Item -LiteralPath '${ordinaryLink.replaceAll("'", "''")}' -Recurse`,
+      '}',
+      "Write-Output 'marker'",
+    ].join('\n')
+    const result = await run(bash, bash.resolve({ command, env: { DSH_HOME: previewRoot } }))
+    expect(result.exitCode).toBe(0)
+    expect(lf(result.stdout.text)).toMatch(/marker\n$/)
+    expect(existsSync(previewRoot)).toBe(true)
   })
 
   it('continues after a script handles an expected error', async () => {

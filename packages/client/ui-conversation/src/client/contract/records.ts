@@ -201,10 +201,9 @@ export interface CompactionSummaryNode {
   seq: number
   /** Unix epoch ms of the checkpoint event. */
   time: number
-  /** Summary text from the checkpoint's cited `compaction/summary` event; null when
-   *  the window cut left that event outside (the marker is then not expandable). */
+  /** Summary text from the loaded `compaction/summary` event, or null. */
   summary: string | null
-  /** Seq of the loaded `compaction/summary` event, or null when that event is outside the window. */
+  /** Seq of the summary event, when loaded or cited immediately before the checkpoint. */
   summaryEventSeq: number | null
   /** Number of surface items replaced, or null when the summary event is unavailable or malformed. */
   shadowedItemCount: number | null

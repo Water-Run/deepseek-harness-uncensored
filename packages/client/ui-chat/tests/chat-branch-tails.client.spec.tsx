@@ -17,6 +17,7 @@ import {
   UserMessageNodeView,
 } from '../src/client/chat/MessageItem.tsx'
 import { AssistantMarkdown } from '../src/client/chat/AssistantMarkdown.tsx'
+import { CompactionItem } from '../src/client/chat/CompactionItem.tsx'
 import { useDetailedPresentation } from './presentation-fixture.client.ts'
 import { unusedImageLoader } from './reasoning-component-fixture.tsx'
 import { createUserContentFixture } from './user-content-component-fixture.tsx'
@@ -899,6 +900,54 @@ describe('MessageItem arms', () => {
     expect(view.getByText('压缩摘要不可用')).toBeTruthy()
     fireEvent.click(row) // a disabled control stays collapsed
     expect(row.getAttribute('aria-expanded')).toBeNull()
+  })
+
+  it('reads a cited summary on demand and reuses it when the row is reopened', async () => {
+    const loadCompactionSummary = vi.fn(async (_seq: number, _signal: AbortSignal) => '## Loaded summary')
+    const node = {
+      kind: 'compaction', seq: 6, time: 1_000, summary: null,
+      summaryEventSeq: 5, shadowedItemCount: null, shadowedTokenCount: null,
+    } as const
+    const view = render(<CompactionItem node={node} loadCompactionSummary={loadCompactionSummary} t={t} />)
+    const row = view.getByRole('button', { name: /上下文已压缩/ })
+
+    expect(loadCompactionSummary).not.toHaveBeenCalled()
+    fireEvent.click(row)
+    expect(row.getAttribute('aria-busy')).toBe('true')
+    expect(await view.findByRole('heading', { name: 'Loaded summary' })).toBeTruthy()
+    expect(row.getAttribute('aria-busy')).toBeNull()
+    expect(loadCompactionSummary.mock.calls[0]?.[0]).toBe(5)
+    fireEvent.click(row)
+    fireEvent.click(row)
+    expect(loadCompactionSummary).toHaveBeenCalledTimes(1)
+    expect(view.getByRole('heading', { name: 'Loaded summary' })).toBeTruthy()
+  })
+
+  it('cancels a summary read when its row closes and lets the reader retry an unavailable summary', async () => {
+    const loadCompactionSummary = vi.fn<(seq: number, signal: AbortSignal) => Promise<string | null>>()
+      .mockImplementationOnce(async (_seq, signal) => {
+        await new Promise<void>((resolve) => { signal.addEventListener('abort', () => resolve(), { once: true }) })
+        return 'Cancelled result'
+      })
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce('Retry succeeded')
+    const node = {
+      kind: 'compaction', seq: 6, time: 1_000, summary: null,
+      summaryEventSeq: 5, shadowedItemCount: null, shadowedTokenCount: null,
+    } as const
+    const view = render(<CompactionItem node={node} loadCompactionSummary={loadCompactionSummary} t={t} />)
+    const row = view.getByRole('button', { name: /上下文已压缩/ })
+
+    fireEvent.click(row)
+    fireEvent.click(row)
+    expect(loadCompactionSummary.mock.calls[0]?.[1].aborted).toBe(true)
+    fireEvent.click(row)
+    expect((await view.findByRole('status', { name: '' })).textContent).toMatch(/载入历史|不可用/)
+    await view.findByText('压缩摘要不可用')
+    expect(view.queryByText('Cancelled result')).toBeNull()
+    fireEvent.click(row)
+    fireEvent.click(row)
+    expect(await view.findByText('Retry succeeded')).toBeTruthy()
   })
 
   it('collapses retry details behind the durable model retry status', () => {

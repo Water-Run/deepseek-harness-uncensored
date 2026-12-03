@@ -17,7 +17,7 @@ export type SessionReadAction =
   | { readonly type: 'unread' }
   | { readonly type: 'read' | 'acknowledge'; readonly throughTurn: number }
 
-/** Reconnect baseline followed by complete replacement records. */
+/** Reconnect baseline followed by complete replacements. A zero-turn change without a manual reminder clears the record. */
 export type SessionReadFrame =
   | { readonly type: 'baseline'; readonly items: readonly SessionReadState[] }
   | { readonly type: 'changed'; readonly state: SessionReadState }

@@ -607,11 +607,12 @@ export class Session implements SessionFace {
    *  reconnecting control stream and remains untouched. */
   async resync(): Promise<void> {
     if (this.openState === 'cold') return // never opened: no window to rebuild (doOpen flips to 'loading' synchronously, so cold implies no in-flight open)
-    this.openGeneration++
+    const generation = ++this.openGeneration
     this.clearOlderHistory()
     const events = this.events
     this.events = undefined
     await events?.dispose()
+    if (generation !== this.openGeneration) return
     this.openPromise = null
     this.openState = 'cold'
     this.openError = null
@@ -721,6 +722,27 @@ export class Session implements SessionFace {
   handleAgentError(message: string): void {
     this.lastAgentError = message
     this.notifier.markDirty()
+  }
+
+  /**
+   * Stop following history while preserving the retained browser Session and its pending submissions.
+   * @returns When the previous event iterator has completed teardown.
+   */
+  async disconnect(): Promise<void> {
+    if (this.openState === 'cold' || this.deleted) return
+    this.openGeneration++
+    this.clearOlderHistory()
+    const events = this.events
+    this.events = undefined
+    this.openPromise = null
+    this.openState = 'cold'
+    this.openError = null
+    this.baseSeq = SessionLogOffset(0)
+    this.hasMore = false
+    this.assistantStream.replace([], undefined)
+    this.eventSource.replace([], false)
+    this.notifier.markDirty()
+    await events?.dispose()
   }
 
   /**

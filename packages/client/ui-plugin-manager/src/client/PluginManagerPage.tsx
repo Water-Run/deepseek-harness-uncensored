@@ -8,7 +8,7 @@
  * the page declares.
  */
 
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { PluginInstallFailureKind, Registry } from '@deepseek-ai/dsh-api-remotes/client'
 import {
@@ -20,11 +20,11 @@ import {
   SegmentedTabs, StateDot, Switch, Tag, TerminalBlock, Toast, Tooltip, useDismissOnOutsidePointer,
   type IconProps, type StateDotState, type TerminalBlockLabels,
 } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import { EXTENSION_BUNDLES, HIDDEN_BUNDLES, MORE_BUNDLES } from '@deepseek-ai/dsh-official-bundles'
 import type { createNavigationStore } from './navigation-store.ts'
 import type { PluginHeaderLayoutFace } from './header-scroll.ts'
-import { rowConfigKey, type OfficialItem } from './config-ledger.ts'
+import { rowConfigKey, type OfficialItem, type SettingsSectionItem } from './config-ledger.ts'
 import { INSTALL_GIT_EXAMPLE, INSTALL_PATH_EXAMPLE, type PluginManagerLocaleKey } from './locales.ts'
 import {
   bundleBusy, asksMirror, githubRecoveryRegistry, isInstallPending, offeredRegistries, rowKey, updateCandidate,
@@ -43,6 +43,7 @@ export type PluginManagerPageProps =
   PropsRuntime<'settings.plugins.tab'>
   & { embedded?: boolean }
   & PropsLocale<'pluginManager'>
+  & PropsRenderFactories
   & PropsRenderSlots<
     | 'plugins.item' | 'plugins.bundle.config' | 'plugins.row.config' | 'plugins.bundle.activation'
     | 'plugins.add.actions' | 'plugins.tab'
@@ -53,6 +54,7 @@ export type PluginManagerPageProps =
 
 /** The page's slot renderer, narrowed to the configuration slots. */
 type RenderConfig = PluginManagerPageProps['renderSlot']
+type RenderSettingsFactory = PluginManagerPageProps['renderFactorySlot']
 type ResolveText = PluginManagerFace['resolveText']
 
 type RowPhase = NonNullable<PackageRow['phase']>
@@ -675,7 +677,7 @@ function ItemDetail({ item, t, onBack, renderSlot, form }: {
  * A row's configuration page keeps its technical identity beside local package
  * text and the form supplied by its configuration entry.
  */
-function RowDetail({ pkg, row, t, resolveText, onBack, renderSlot, form }: {
+function RowDetail({ pkg, row, t, resolveText, onBack, renderSlot, renderFactorySlot, form, sections }: {
   readonly pkg: PackageView
   readonly row: PackageRow
   readonly t: Translate
@@ -683,6 +685,8 @@ function RowDetail({ pkg, row, t, resolveText, onBack, renderSlot, form }: {
   readonly onBack: () => void
   readonly renderSlot: RenderConfig
   readonly form: ConfigPageForm | undefined
+  readonly sections: readonly SettingsSectionItem[]
+  readonly renderFactorySlot: RenderSettingsFactory
 }): ReactNode {
   const { title } = packageText(pkg, resolveText)
   const { title: rowTitle, description } = rowText(row, resolveText)
@@ -710,6 +714,9 @@ function RowDetail({ pkg, row, t, resolveText, onBack, renderSlot, form }: {
       <RuntimeError error={row.diagnostic} t={t} />
       <div className={css.detailSections} data-plugin-config>
         {renderSlot('plugins.row.config', { view: 'page', form }, { entryKey: key })}
+        {sections.map(section => (
+          <Fragment key={section.id}>{renderFactorySlot('settings.section.view', { id: section.id, close: onBack })}</Fragment>
+        ))}
         {renderSlot('plugins.detail.section', { subject })}
       </div>
     </div>
@@ -725,7 +732,7 @@ function RowDetail({ pkg, row, t, resolveText, onBack, renderSlot, form }: {
  * and configure controls, unless the Host reports an error and no rows; and where it comes from.
  */
 function PackageDetail({
-  pkg, t, resolveText, busy, rowBusy, configured, configure, renderSlot, inMore, versions, detail,
+  pkg, t, resolveText, busy, rowBusy, configured, configure, sections, renderSlot, renderFactorySlot, inMore, versions, detail,
   onBack, onSetEnabled, onUninstall, onUpdate, onSetRowEnabled, onEnsureVersions, onCheckVersions, onUpdateVersion,
 }: {
   readonly pkg: PackageView
@@ -741,7 +748,9 @@ function PackageDetail({
   /** Whether the bundle registered a configuration of its own. */
   readonly configured: boolean
   readonly configure: RowConfigure
+  readonly sections: readonly SettingsSectionItem[]
   readonly renderSlot: RenderConfig
+  readonly renderFactorySlot: RenderSettingsFactory
   readonly inMore: boolean
   readonly onBack: () => void
   readonly onSetEnabled: (enabled: boolean) => void
@@ -824,6 +833,11 @@ function PackageDetail({
             </section>
           )
           : null}
+        {sections.map(section => (
+          <section key={section.id} className={css.detailSection} data-plugin-config>
+            {renderFactorySlot('settings.section.view', { id: section.id, close: onBack })}
+          </section>
+        ))}
         {/* A Host error with no rows can mean the Host never read the patch, so the page does not claim the bundle has no components. */}
         {pkg.availability === 'missing' || (pkg.error !== undefined && pkg.rows.length === 0) ? null : (<RowsSection
           rows={pkg.rows}
@@ -1561,7 +1575,7 @@ function ConfirmDialog({ name, t, onConfirm, onCancel }: {
 
 /** Render the plugin manager: the official plugins and installed bundles, their pages, the install dialog, and the confirmation. */
 export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
-  const { t, ensure, renderSlot, resolveText } = props
+  const { t, ensure, renderSlot, renderFactorySlot, resolveText } = props
   const configurations = props.useConfigurations(snapshot => snapshot.view?.namespaces)
   const formFor = (id: string): ConfigPageForm | undefined => {
     if (!configurations?.some(view => view.ns === id)) return undefined
@@ -1614,6 +1628,16 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
     ? listed.find(pkg => pkg.name === view.name)
     : undefined
   const openItem = view.kind === 'item' ? ledger.items.find(item => item.id === view.id) : undefined
+  // A duplicate id cannot identify one owner. The Plugins section contains this page.
+  const sectionCounts = new Map<string, number>()
+  for (const section of ledger.sections) sectionCounts.set(section.id, (sectionCounts.get(section.id) ?? 0) + 1)
+  const sectionsFor = (name: string): readonly SettingsSectionItem[] =>
+    ledger.sections.filter(section => section.id !== 'plugins' && section.module === name && sectionCounts.get(section.id) === 1)
+  const rowModules = new Set(listed.flatMap(pkg => pkg.rows.map(row => row.moduleName)))
+  const sectionsOf = (pkg: PackageView, row: PackageRow): readonly SettingsSectionItem[] =>
+    ledger.rows.has(rowConfigKey(pkg.name, row.rowId)) ? [] : sectionsFor(row.moduleName)
+  const bundleSections = (pkg: PackageView): readonly SettingsSectionItem[] =>
+    ledger.bundles.has(pkg.name) || rowModules.has(pkg.name) ? [] : sectionsFor(pkg.name)
   const openRow = view.kind === 'row' && openPkg !== undefined ? openPkg.rows.find(row => row.rowId === view.rowId) : undefined
   const onInstalled = tab === INSTALLED_TAB
   const showsCards = !onInstalled || (openPkg === undefined && openItem === undefined)
@@ -1640,7 +1664,7 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
     if (row.entryId !== undefined) props.setRowEnabled(row.entryId, enabled)
   }
   const configure = (pkg: PackageView): RowConfigure => ({
-    has: row => ledger.rows.has(rowConfigKey(pkg.name, row.rowId)),
+    has: row => ledger.rows.has(rowConfigKey(pkg.name, row.rowId)) || sectionsOf(pkg, row).length > 0,
     open: (row) => { setView({ kind: 'row', name: pkg.name, rowId: row.rowId, ...pkgOrigin }) },
   })
   const updates = updatesNote(mine, state.versions, t)
@@ -1800,6 +1824,8 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
               pkg={openPkg}
               row={openRow}
               form={formFor(openRow.rowId)}
+              sections={sectionsOf(openPkg, openRow)}
+              renderFactorySlot={renderFactorySlot}
               t={t}
               resolveText={resolveText}
               renderSlot={renderSlot}
@@ -1817,6 +1843,8 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
               rowBusy={row => row.entryId !== undefined && state.busy.includes(rowKey(row.entryId))}
               configured={ledger.bundles.has(openPkg.name)}
               configure={configure(openPkg)}
+              sections={bundleSections(openPkg)}
+              renderFactorySlot={renderFactorySlot}
               renderSlot={renderSlot}
               inMore={backToMore}
               detail={(

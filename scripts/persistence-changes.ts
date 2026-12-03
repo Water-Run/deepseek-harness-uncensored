@@ -934,6 +934,7 @@ function executeCommand(
   const { values } = parseArgs({ args: [...args], strict: true, allowPositionals: false, options: {
     check: { type: 'boolean' }, baseline: { type: 'string' }, record: { type: 'string' }, update: { type: 'string' },
     decision: { type: 'string' }, root: { type: 'string' }, prose: { type: 'string' }, json: { type: 'boolean' },
+    'only-root': { type: 'string', multiple: true },
   } })
   if (values.root !== undefined) root = resolve(values.root)
   const selected = [values.check === true, values.baseline !== undefined, values.record !== undefined, values.update !== undefined]
@@ -941,6 +942,10 @@ function executeCommand(
   if (values.record === undefined && values.update === undefined && values.decision !== undefined) throw new Error('--decision requires --record or --update')
   const operation = commandOperation(args)
   if (operation === 'check' && values.prose !== undefined) throw new Error('--prose requires --baseline, --record, or --update')
+  const requestedRoots = values['only-root']
+  if (requestedRoots !== undefined && operation !== 'record' && operation !== 'update') {
+    throw new Error('--only-root requires --record or --update')
+  }
   const prose = values.prose === undefined ? undefined : parsePersistenceProse(JSON.parse(readFileSync(resolve(root, values.prose), 'utf8')))
   const current = parsePersistenceSnapshot(encodePersistenceSnapshot(extract(root)))
   if (operation === 'check') {
@@ -972,26 +977,43 @@ function executeCommand(
   }
   const prior = entries.filter(entry => entry !== existing)
   const history = baseline ? undefined : validatePersistenceHistory(prior)
-  const changed = baseline ? current.roots.map(root => root.key) : currentDifferences(history as PersistenceHistory, current)
+  const allChanged = baseline ? current.roots.map(root => root.key) : currentDifferences(history as PersistenceHistory, current)
+  for (const key of requestedRoots ?? []) {
+    if (!allChanged.includes(key)) throw new Error(`--only-root names an unchanged or unknown root: ${key}`)
+  }
+  const selectedRoots = new Set(requestedRoots ?? allChanged)
+  const changed = allChanged.filter(key => selectedRoots.has(key))
   if (changed.length === 0) throw new Error('no persistence type changes to acknowledge')
   const differences = history === undefined ? [] : reportedDifferences(history, current)
+    .filter(change => selectedRoots.has(change.root))
+  const transitions = rootTransitions(history, current).filter(transition => selectedRoots.has(transition.root))
   const previousHeader = history?.tips.get('SessionHeader')?.root ?? null
   const currentHeader = current.roots.find(root => root.key === 'SessionHeader') ?? null
   const versionChanged = !baseline && headerVersion(previousHeader) !== headerVersion(currentHeader)
+  if (versionChanged && changed.length < allChanged.length) {
+    throw new Error('a Session format version transition must acknowledge every changed root together')
+  }
   if (values.decision === undefined && !versionChanged && differences.some(change => change.requiresCompatibilityReview)) {
     throw new PersistenceChangeFailure(
       `${id}: review reader compatibility and choose --decision same-version or --decision version-bump`,
-      'decision-required', differences, rootTransitions(history, current),
+      'decision-required', differences, transitions,
     )
   }
   const decision = values.decision ?? (versionChanged ? 'version-bump' : 'same-version')
   const roots = current.roots.filter(root => changed.includes(root.key))
-  const change: PersistenceChangeRecord = { schemaVersion: 1, id, baseline, changes: changed.sort().map(key => ({
+  const updates: PersistenceChange[] = changed.map(key => ({
     root: key, previous: history?.tips.get(key)?.id ?? null,
     after: roots.find(root => root.key === key)?.digest ?? null, decision,
-  })) }
+  }))
+  if (requestedRoots !== undefined && existing !== undefined) {
+    updates.push(...existing.record.changes.filter(change => !selectedRoots.has(change.root)))
+    roots.push(...existing.snapshot.roots.filter(root => !selectedRoots.has(root.key)))
+  }
+  const change: PersistenceChangeRecord = { schemaVersion: 1, id, baseline,
+    changes: updates.sort((a, b) => a.root < b.root ? -1 : a.root > b.root ? 1 : 0) }
   const snapshot: PersistenceSchemaInventory = { formatVersion: current.formatVersion, roots, types: [] }
-  validatePersistenceHistory([...prior, { record: change, snapshot }])
+  const nextHistory = validatePersistenceHistory([...prior, { record: change, snapshot }])
+  const remaining = requestedRoots === undefined ? 0 : currentDifferences(nextHistory, current).length
   const document = (chinese: boolean): string => {
     const supplied = chinese ? prose?.zh : prose?.en
     return existing === undefined ? scaffold(change, chinese, supplied)
@@ -1017,9 +1039,11 @@ function executeCommand(
   const message = existing === undefined && prose === undefined
     ? `Created ${recordDirectory}/${id}.md and paired schema files. ${completion}`
     : `${update ? 'Updated' : 'Created'} ${recordDirectory}/${id}.md; schema artifacts and bilingual pairing are current.`
-  return { schemaVersion: 1, ok: true, operation, recordId: id, message,
-    changes: differences,
-    roots: rootTransitions(history, current), files: outputs.map(file => file.path) }
+  return {
+    schemaVersion: 1, ok: true, operation, recordId: id,
+    message: remaining === 0 ? message : `${message} Unacknowledged roots remaining: ${remaining}.`,
+    changes: differences, roots: transitions, files: outputs.map(file => file.path),
+  }
 }
 
 /** Execute tree-only verification or author an explicit persistence acknowledgement.

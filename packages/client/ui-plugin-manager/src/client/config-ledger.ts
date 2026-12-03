@@ -1,13 +1,8 @@
-/**
- * Which plugins bring their own configuration to the Plugins page, read from
- * the three slots the page declares: the official plugins listed beside the
- * official bundles, the bundles with a form on their page, and the rows with a
- * page of their own. The projection follows the slot ledgers and the active
- * locale and keeps its snapshot until one of them moves.
- */
+/** Plugin-owned configuration and Settings sections, observed in slot order and the active locale. */
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import { resolveSlotLabel, type HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from './slot-contract.ts'
 
 /** One official plugin as the page lists it: its registration id and its title in the active locale. */
@@ -16,15 +11,23 @@ export interface OfficialItem {
   readonly label: string
 }
 
+/** A Settings section and the browser module that registered it, when available. */
+export interface SettingsSectionItem {
+  readonly id: string
+  readonly label: string
+  readonly module?: string
+}
+
 /**
  * The plugins carrying configuration: the official plugins in ledger order,
  * the package names of the bundles with a page-level form, and the keys
- * ({@link rowConfigKey}) of the rows with a page.
+ * ({@link rowConfigKey}) of the rows with a page, and the registered Settings sections.
  */
 export interface ConfigLedger {
   readonly items: readonly OfficialItem[]
   readonly bundles: ReadonlySet<string>
   readonly rows: ReadonlySet<string>
+  readonly sections: readonly SettingsSectionItem[]
 }
 
 /**
@@ -37,7 +40,7 @@ export function rowConfigKey(bundle: string, rowId: string): string {
   return `${bundle}#${rowId}`
 }
 
-const SLOTS = ['plugins.item', 'plugins.bundle.config', 'plugins.row.config'] as const
+const SLOTS = ['plugins.item', 'plugins.bundle.config', 'plugins.row.config', 'settings.section'] as const
 
 /**
  * Project the configuration ledgers as one observable the page binds.
@@ -47,7 +50,7 @@ const SLOTS = ['plugins.item', 'plugins.bundle.config', 'plugins.row.config'] as
 export function configLedgerSource(ctx: ClientContext): HostObservable<ConfigLedger> {
   let versions: readonly number[] = []
   let revision = -1
-  let ledger: ConfigLedger = { items: [], bundles: new Set(), rows: new Set() }
+  let ledger: ConfigLedger = { items: [], bundles: new Set(), rows: new Set(), sections: [] }
   const keysOf = (name: 'plugins.bundle.config' | 'plugins.row.config'): ReadonlySet<string> =>
     new Set(ctx.slots.entries(name).flatMap(entry => entry.options.key === undefined ? [] : [entry.options.key]))
   return {
@@ -65,6 +68,14 @@ export function configLedgerSource(ctx: ClientContext): HostObservable<ConfigLed
           })),
           bundles: keysOf('plugins.bundle.config'),
           rows: keysOf('plugins.row.config'),
+          sections: ctx.slots.entries('settings.section').flatMap((entry) => {
+            const id = entry.options.id
+            return id === undefined ? [] : [{
+              id,
+              label: resolveSlotLabel(entry.options.label) ?? id,
+              ...entry.module === undefined ? {} : { module: entry.module },
+            }]
+          }),
         }
       }
       return ledger

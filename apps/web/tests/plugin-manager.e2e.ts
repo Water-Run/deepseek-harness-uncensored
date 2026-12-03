@@ -43,7 +43,7 @@ describe('web e2e: plugin manager', () => {
   beforeAll(async () => {
     scaffold = await launchWebScaffold({
       extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
-      profile: { packages: [{ dir: join(FIXTURE_PLUGINS, 'fixture-bundle') }], bundles: ['@fixture/missing-bundle'] },
+      profile: { packages: [{ dir: join(FIXTURE_PLUGINS, 'fixture-bundle') }] },
     })
     browser = await chromium.launch()
     page = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: ZH_BROWSER_LOCALE })
@@ -529,26 +529,47 @@ describe('web e2e: plugin manager', () => {
   })
 
   it('starts with an unavailable selected bundle and lets the user clear its error', async () => {
-    onTestFailed(() => saveFailureShot(page, 'web-e2e-plugin-manager-missing-bundle'))
-    const panel = await openPluginsPanel()
+    const missing = await launchWebScaffold({
+      extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+      profile: { packages: [], bundles: ['@fixture/missing-bundle'] },
+    })
+    onTestFinished(() => missing.close())
+    const probe = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: ZH_BROWSER_LOCALE })
+    onTestFinished(() => probe.close())
+    const consoleWatch = watchConsole(probe)
+    onTestFailed(() => saveFailureShot(probe, 'web-e2e-plugin-manager-missing-bundle'))
+    await probe.goto(missing.authenticatedUrl, { waitUntil: 'load' })
+    const panel = await openPluginManager(probe, 'zh')
     await panel.getByRole('button', { name: '查看 @fixture/missing-bundle', exact: true }).click()
     const toggle = panel.getByRole('switch', { name: '启用 @fixture/missing-bundle', exact: true })
     expect(await toggle.getAttribute('aria-checked')).toBe('true')
     expect(await toggle.isDisabled()).toBe(false)
     await panel.getByText(/cannot resolve profile bundle/).waitFor({ timeout: 10_000 })
-    expect((await scaffold.ctx.pluginManager.listBundles()).find(row => row.name === '@fixture/missing-bundle'))
+    expect((await missing.ctx.pluginManager.listBundles()).find(row => row.name === '@fixture/missing-bundle'))
       .toMatchObject({ enabled: true, installed: false, removable: true, error: { code: 'operation-error' }, rows: [] })
     await compareOrRefreshGolden(join(SNAPSHOT_DIR, 'missing-bundle.expected.md'),
-      await captureStableAria(page, '[data-plugin-panel]', scaffold.workspaceCwd, {
-        replacements: [[scaffold.harnessHome, '{{home}}']],
+      await captureStableAria(probe, '[data-plugin-panel]', missing.workspaceCwd, {
+        replacements: [[JSON.stringify(join(missing.harnessHome, 'profiles', 'scaffold')).slice(1, -1), '{{home}}/profiles/scaffold']],
       }), MODE)
     await toggle.click()
-    await expect.poll(async () => (JSON.parse(await homeFile('profiles', 'scaffold', 'package.json')) as {
+    await expect.poll(async () => (JSON.parse(await readFile(join(missing.harnessHome, 'profiles', 'scaffold', 'package.json'), 'utf8')) as {
       dsh: { profile: { bundles: string[] } }
     }).dsh.profile.bundles, { timeout: 10_000 }).toEqual(SCAFFOLD_BUNDLES)
     await expect.poll(() => panel.getByText(/cannot resolve profile bundle/).count(), { timeout: 10_000 }).toBe(0)
-    expect((await scaffold.ctx.pluginManager.listBundles()).some(row => row.name === '@fixture/missing-bundle')).toBe(false)
-    expect(tripwire.pageErrors).toEqual([])
+    expect((await missing.ctx.pluginManager.listBundles()).some(row => row.name === '@fixture/missing-bundle')).toBe(false)
+    expect(consoleWatch.pageErrors).toEqual([])
+  }, 60_000)
+
+  it('keeps the installed persistent terminal bundle off both plugin lists', async () => {
+    const name = '@deepseek-ai/dsh-experimental-terminal-bundle'
+    const panel = await openPluginsPanel()
+    await panel.getByRole('button', { name: '查看 @fixture/bundle', exact: true }).waitFor()
+    expect((await scaffold.ctx.pluginManager.listBundles()).some(bundle => bundle.name === name)).toBe(true)
+    const card = panel.locator(`[data-plugin-package="${name}"]`)
+    expect(await card.count()).toBe(0)
+    await panel.getByRole('button', { name: '更多', exact: true }).click()
+    await panel.locator('[data-plugin-group="more"] [data-plugin-package]').first().waitFor()
+    expect(await card.count()).toBe(0)
   }, 60_000)
 
   it('lists the installed bundles with their switches and leaves the installation\'s own to Settings', async () => {
@@ -606,8 +627,7 @@ describe('web e2e: plugin manager', () => {
       .toBe(bundles.filter(bundle => !HIDDEN_BUNDLES.has(bundle.name)
         && bundle.name !== '@deepseek-ai/dsh-experimental-liveshare'
         && bundle.official && (bundle.listedByDefault !== false || bundle.enabled || bundle.installed)).length)
-    // Computer Use ships with the installation and is listed only on the macOS Hosts it supports.
-    const cuaSupported = process.platform === 'darwin'
+    const cuaSupported = process.platform === 'darwin' || process.platform === 'win32'
     expect(bundles.find(bundle => bundle.name === '@deepseek-ai/dsh-cua-bundle'))
       .toMatchObject({ enabled: false, optional: true, availability: 'installation', ...cuaSupported ? {} : { listedByDefault: false } })
     expect(await panel.locator('[data-plugin-group="more"] [data-plugin-package="@deepseek-ai/dsh-cua-bundle"]').count())
@@ -626,9 +646,9 @@ describe('web e2e: plugin manager', () => {
       ['@deepseek-ai/dsh-experimental-plugin-market-bundle', 1],
       ['@deepseek-ai/dsh-experimental-auto-review', 1],
       ['@deepseek-ai/dsh-experimental-forge-bundle', 1],
-      ['@deepseek-ai/dsh-personalized-recommendations', 1],
       ['@deepseek-ai/dsh-experimental-inspector-profile', 1],
       ...cuaSupported ? [['@deepseek-ai/dsh-cua-bundle', 1]] : [],
+      ['@deepseek-ai/dsh-timeline', 1],
       ['@deepseek-ai/dsh-experimental-cot-translation-bundle', 1],
       ['@deepseek-ai/dsh-experimental-session-titles-bundle', 1],
       ['@deepseek-ai/dsh-experimental-badge-skill-bundle', 1],

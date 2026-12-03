@@ -1,10 +1,11 @@
 /** Discover package-owned experimental Session records without adding persistence schema roots. */
 
-import { globSync, readFileSync } from 'node:fs'
-import { resolve, sep } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import ts from 'typescript'
 import { experimentalPackageRecordNamespace } from './experimental-package-policy.ts'
 import { parseJsDoc, pointer, rawJsDoc, reportViolations } from './jsdoc.ts'
+import { persistenceSources } from './persistence-catalog-source.ts'
 
 const SESSION_PACKAGE = '@deepseek-ai/dsh-session'
 const SESSION_TYPES_MODULE = `${SESSION_PACKAGE}/types`
@@ -53,10 +54,7 @@ export function collectPluginRecords(scanRoot: string): PluginRecordEntry[] {
   const violations: string[] = []
   const seen = new Map<string, string>()
   let owningDeclaration: string | undefined
-  const files = globSync('packages/*/*/src/**/*.{ts,tsx,mts,cts}', { cwd: scanRoot })
-    .map(file => file.split(sep).join('/')).sort()
-  for (const file of files) {
-    const text = readFileSync(resolve(scanRoot, file), 'utf8')
+  for (const { rel: file, text } of persistenceSources(scanRoot, 'packages/*/*/src/**/*.{ts,tsx,mts,cts}')) {
     const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)
     const visit = (node: ts.Node): void => {
       if (!ts.isInterfaceDeclaration(node) || node.name.text !== 'PluginRecordMap') {

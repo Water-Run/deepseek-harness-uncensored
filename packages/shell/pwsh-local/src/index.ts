@@ -23,7 +23,10 @@ import type { CollectedOutput, ShellExecRequest, ShellExecSpec, ShellExecution, 
 import type { SubprocessCollect, SubprocessHandle, SubprocessOutputReader, SubprocessSpawnSpec } from '@deepseek-ai/dsh-subprocess'
 import { clampTimeout, deadline, MAX_TIMER_DELAY_MS, timeoutOf } from '@deepseek-ai/dsh-timeout'
 /* jscpd:ignore-end */
+import { pwshCommandPreflight } from './command-preflight.ts'
 import { resolvePwshPath } from './resolve.ts'
+
+export { pwshCommandPreflight } from './command-preflight.ts'
 
 /* jscpd:ignore-start -- deliberate call-for-call mirror of dsh-bash-local (Agent Note: pwsh-tool-and-executor). */
 /**
@@ -189,10 +192,14 @@ export class PwshLocalExecutor extends ShellExecutor {
    * confining subclass wraps through `ctx.sandbox.confine` (the pwsh twin of
    * `dsh-bash-local`'s `executeArgv` hook; see
    * `@deepseek-ai/dsh-pwsh-sandbox`).
+   * Preflight reads the exact final process argument without changing how PowerShell evaluates the command.
    * Unhandled PowerShell errors stop the command before later statements can use an incomplete result.
    */
   protected argv(spec: ShellExecSpec): string[] {
-    const command = `${ENCODING_PREAMBLE}$ErrorActionPreference = 'Stop'; ${spec.command}`
+    const command = `${ENCODING_PREAMBLE}$ErrorActionPreference = 'Stop'; `
+      + "if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { "
+      + `try { $null = ${pwshCommandPreflight(spec.command)} ([Environment]::GetCommandLineArgs()[-1]) }`
+      + ` catch { [Console]::Error.Write($_.Exception.Message + [char]10); exit 1 } }; ${spec.command}`
     return [this.pwshPath, '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', command]
   }
 

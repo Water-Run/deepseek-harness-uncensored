@@ -1,0 +1,3 @@
+# Keep the recorded prompt independent of the deployment persona.
+- id: uncensored-armor
+  disabled: true

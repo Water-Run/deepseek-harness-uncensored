@@ -100,7 +100,7 @@ function subjectOf(owner: unknown): PluginsSubject | undefined {
   return typeof owner === 'object' && owner !== null && 'subject' in owner ? (owner as PluginDetailProps).subject : undefined
 }
 
-const NO_CONFIG: ConfigLedger = { items: [], bundles: new Set(), rows: new Set() }
+const NO_CONFIG: ConfigLedger = { items: [], bundles: new Set(), rows: new Set(), sections: [] }
 
 function renderTab(
   state: Partial<PluginManagerState> = {}, config: Partial<ConfigLedger> = {},
@@ -187,6 +187,10 @@ function renderTab(
       const stub = stubConfigForm<T>()
       stub.publish(forms[id]!.state as ConfigFormSnapshot<T>)
       return { ...stub.scope, mutate: forms[id]!.mutate }
+    },
+    renderFactorySlot: (name, owner) => {
+      if (name !== 'settings.section.view' || !('id' in owner) || typeof owner.id !== 'string') return null
+      return bodies[`settings.section.view:${owner.id}`]?.('page', owner) ?? null
     },
     renderSlot: (name: string, owner: object, opts?: RenderOpts) => {
       const body = bodies[`${name}:${opts?.only ?? opts?.entryKey ?? ''}`]
@@ -1483,6 +1487,53 @@ describe('PluginManagerPage', () => {
       const card = document.querySelector('[data-plugin-item="custom-tool"]') as HTMLElement
       const stops = [...card.querySelectorAll('stop')].map(stop => stop.getAttribute('stop-color'))
       expect(stops).toEqual(['#54ECE7', '#658EFF'])
+    })
+
+    it('renders a row’s own Settings section when it has no dedicated row form', () => {
+      renderTab({ packages: [pkg({ rows: [row()] })] }, {
+        sections: [
+          { id: 'sidebar-settings', label: 'Sidebar preferences', module: 'dsh-better-sidebar' },
+          { id: 'foreign', label: 'Foreign section', module: 'dsh-other' },
+          { id: 'duplicate', label: 'Duplicated id', module: 'dsh-better-sidebar' },
+          { id: 'duplicate', label: 'Duplicated id', module: 'dsh-other' },
+          { id: 'plugins', label: 'Plugins', module: 'dsh-better-sidebar' },
+        ],
+      }, {
+        'settings.section.view:sidebar-settings': () => <form aria-label="Sidebar preferences" />,
+        'settings.section.view:foreign': () => <form aria-label="Foreign preferences" />,
+        'settings.section.view:duplicate': () => <form aria-label="Ambiguous preferences" />,
+        'settings.section.view:plugins': () => <form aria-label="Recursive Plugins section" />,
+      })
+      fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', 'dsh-better-sidebar') }))
+      expect(screen.queryByRole('form', { name: 'Sidebar preferences' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: en.configureRow.replace('{name}', 'dsh-better-sidebar') }))
+      expect(screen.getByRole('form', { name: 'Sidebar preferences' })).toBeTruthy()
+      expect(screen.getAllByRole('form')).toHaveLength(1)
+    })
+
+    it('keeps a dedicated row form when the module also owns a Settings section', () => {
+      renderTab({ packages: [pkg({ rows: [row()] })] }, {
+        rows: new Set(['dsh-better-sidebar#sidebar']),
+        sections: [{ id: 'sidebar-settings', label: 'Sidebar preferences', module: 'dsh-better-sidebar' }],
+      }, {
+        'settings.section.view:sidebar-settings': () => <form aria-label="Sidebar preferences" />,
+        'plugins.row.config:dsh-better-sidebar#sidebar': view => view === 'page' ? <form aria-label="Dedicated preferences" /> : null,
+      })
+      fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', 'dsh-better-sidebar') }))
+      fireEvent.click(screen.getByRole('button', { name: en.configureRow.replace('{name}', 'dsh-better-sidebar') }))
+      expect(screen.getByRole('form', { name: 'Dedicated preferences' })).toBeTruthy()
+      expect(screen.queryByRole('form', { name: 'Sidebar preferences' })).toBeNull()
+    })
+
+    it('renders a bundle’s own Settings section when no row represents its module', () => {
+      renderTab({ packages: [pkg({ rows: [row({ moduleName: 'dsh-consumer' })] })] }, {
+        sections: [{ id: 'bundle-settings', label: 'Bundle preferences', module: 'dsh-better-sidebar' }],
+      }, {
+        'settings.section.view:bundle-settings': () => <form aria-label="Bundle preferences" />,
+      })
+      fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', 'dsh-better-sidebar') }))
+      expect(screen.getByRole('form', { name: 'Bundle preferences' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: en.configureRow.replace('{name}', 'dsh-consumer') })).toBeNull()
     })
 
     it('renders a bundle\'s own configuration on its page, and no configure control on a row without one', () => {

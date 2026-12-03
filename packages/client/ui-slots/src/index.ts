@@ -150,6 +150,8 @@ export interface SlotFactoryDef {
   scope: SlotScope
   /** Permit nested occurrences only under distinct, explicitly bound sessions. */
   allowSessionNesting?: true
+  /** A string input that identifies distinct occurrences of a root Factory. */
+  allowRootNestingBy?: string
   props?: object
   children?: ChildrenDecl
   store?: StoreDecl
@@ -800,6 +802,7 @@ export type RegisterFactoryOptions<F extends keyof SlotFactoryMap & string> = {
   scope: FactoryDefOf<F>['scope']
 } & FactoryField<F, 'children', FactoryChildrenOf<F>>
   & FactoryField<F, 'allowSessionNesting', FactoryDefOf<F>['scope'] extends 'root' ? never : true>
+  & FactoryField<F, 'allowRootNestingBy', FactoryDefOf<F>['scope'] extends 'root' ? keyof FactoryInputPropsOf<F> & string : never>
   & FactoryField<F, 'store', FactoryStoreOf<F> | (() => FactoryStoreOf<F>)>
   & FactoryField<F, 'inject', (...args: FactoryInjectParams<F>) => FactoryInjectOf<F>>
   & FactoryField<F, 'locale', FactoryLocaleOf<F>>
@@ -827,6 +830,8 @@ export interface StoredFactory {
   readonly scope: SlotScope
   /** Same-session cycles remain forbidden even when distinct-session nesting is enabled. */
   readonly allowSessionNesting?: boolean
+  /** Repeated or missing input identities still reject recursion. */
+  readonly allowRootNestingBy?: string
   readonly children?: Readonly<Record<string, SlotSpec<SlotEntryDef>>> | undefined
   readonly store?: StoreDecl | undefined
   readonly inject?: ((...args: never[]) => Record<string, unknown>) | undefined
@@ -1134,6 +1139,7 @@ export class SlotCore {
       name: string
       scope: SlotScope
       allowSessionNesting?: true
+      allowRootNestingBy?: string
       children?: Record<string, SlotSpec<SlotEntryDef>>
       store?: StoreDecl
       inject?: (...args: never[]) => Record<string, unknown>
@@ -1165,6 +1171,7 @@ export class SlotCore {
       component,
       scope: options.scope,
       allowSessionNesting: options.allowSessionNesting ?? false,
+      ...(options.allowRootNestingBy === undefined ? {} : { allowRootNestingBy: options.allowRootNestingBy }),
       ...(options.children === undefined ? {} : { children: options.children }),
       ...(options.store === undefined ? {} : { store: options.store }),
       ...(options.inject === undefined ? {} : { inject: options.inject }),

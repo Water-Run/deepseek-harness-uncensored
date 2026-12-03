@@ -6,7 +6,7 @@ import { chromium, type Browser, type Locator, type Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { ToolCallId, createAssistantMessage, createToolResultMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { SESSION_FORMAT_VERSION, Session, SessionId } from '@deepseek-ai/dsh-session'
-import { sessionFileAddress } from '@deepseek-ai/dsh-util-workspace-path'
+import { fileAddressFor, sessionFileAddress } from '@deepseek-ai/dsh-util-workspace-path'
 import type {} from '@deepseek-ai/dsh-session-title'
 import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
@@ -68,20 +68,20 @@ function parentPathFixture(path: string): string {
   ].join('\n')
 }
 
-/** Build a settled turn whose relative link follows a directory change into a nested checkout. */
-function changedDirectoryFixture(path: string): string {
+/** Build a settled turn linking to same-named files in the workspace root and a nested checkout. */
+function changedDirectoryFixture(rootFile: string, worktree: string): string {
   const session = Session.create(SessionId('changed-directory-links-source'))
   session.append('turn/start', { turn: 1 })
   const user = session.append('user/message', createUserMessage({
     content: [{ type: 'text', text: 'Enter the worktree and link its notes.' }], source: { kind: 'user' },
   }), { surfaceOp: 'append' })
   session.append('session/title', { title: 'Changed directory links', messageSeqs: [user.seq], source: { kind: 'fallback' } })
-  session.append('working-directory/change', { cwd: '{{cwd}}/.agents/worktrees/w' })
+  session.append('workspace-root/change', { cwd: worktree })
   session.append('step/start', { turn: 1, step: 1 })
   session.append('assistant/message', {
     turn: 1, step: 1, stream: [],
     message: createAssistantMessage({
-      content: [{ type: 'text', text: `[Worktree notes](${path})` }],
+      content: [{ type: 'text', text: `[Worktree notes](notes.txt) · [Root notes](<${rootFile}>)` }],
       source: { provider: 'deepseek-official', model: 'deepseek-v4-flash' },
     }),
   }, { surfaceOp: 'append' })
@@ -104,7 +104,9 @@ describe('web e2e: Markdown file links', () => {
   let tripwire: ReturnType<typeof watchConsole>
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({})
+    scaffold = await launchWebScaffold({
+      extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+    })
     await mkdir(join(scaffold.workspaceCwd, 'src'))
     await mkdir(join(scaffold.workspaceCwd, 'other'))
     await writeFile(join(scaffold.workspaceCwd, 'src/example.txt'),
@@ -149,11 +151,13 @@ describe('web e2e: Markdown file links', () => {
     await mkdir(artifacts, { recursive: true })
     await page.screenshot({ path: join(artifacts, 'markdown-file-links.png'), animations: 'disabled' })
     await page.getByRole('button', { name: 'other/example.txt', exact: true }).click()
-    await expect.poll(() => column.locator('[data-textpreview-path]').textContent())
-      .toBe(join(scaffold.workspaceCwd, 'other/example.txt'))
+    const otherFile = join(scaffold.workspaceCwd, 'other/example.txt')
+    await expect.poll(() => column.locator('[data-textpreview-path]').textContent()).toBe(otherFile)
     await expect.poll(() => column.locator('[data-textpreview-line="1"]').textContent()).toBe('other file\n')
     expect(await column.locator('[data-dockkit-tab-title]').allTextContents()).toEqual(['example.txt', 'example.txt'])
-    const preview = await captureStableAria(page, '[data-textpreview-state="text"]', scaffold.workspaceCwd)
+    const preview = await captureStableAria(page, '[data-textpreview-state="text"]', scaffold.workspaceCwd, {
+      replacements: [[otherFile, '{{previewPath}}']],
+    })
     await compareOrRefreshGolden(join(SNAPSHOT_DIR, 'preview.expected.md'), preview, MODE)
     await page.getByRole('button', { name: 'Missing file', exact: true }).click()
     await column.locator('[data-textpreview-failed="workspace-file/not-found"]').waitFor()
@@ -228,7 +232,7 @@ describe('web e2e: Markdown file links', () => {
     await source.click()
     const column = page.locator('[data-rightbar-col]')
     const stored = () => page.evaluate(key => localStorage.getItem(key), `dsh.sidebar-right.v1.${id}`)
-    const address = sessionFileAddress(id, path)
+    const address = fileAddressFor(id, scaffold.workspaceCwd, path)
     await expect.poll(() => column.locator('[data-textpreview-target="24"]').textContent()).toBe('parent line 24\n')
     await expect.poll(() => column.locator('[data-textpreview-path]').textContent()).toBe(join(scaffold.workspaceCwd, 'parent.txt'))
     await expect.poll(stored).toContain(address)
@@ -252,9 +256,9 @@ describe('web e2e: Markdown file links', () => {
     await readCardLink.click()
     await expect.poll(() => column.locator('[data-textpreview-path]').textContent()).toBe(join(scaffold.workspaceCwd, 'parent.txt'))
     await expect.poll(() => column.locator('[data-textpreview-target="24"]').textContent()).toBe('parent line 24\n')
-    // The Host-reported path and the unresolved prose path are distinct resource identities.
+    // The prose address retains its parent segment, keeping it distinct from the Host-reported path.
     expect(await tabs.allTextContents()).toEqual(['parent.txt', 'parent.txt'])
-    await expect.poll(stored).toContain(sessionFileAddress(id, 'parent.txt'))
+    await expect.poll(stored).toContain(sessionFileAddress(id, join(scaffold.workspaceCwd, 'parent.txt')))
     await source.click()
     expect(await tabs.allTextContents()).toEqual(['parent.txt', 'parent.txt'])
     expect(tripwire.pageErrors).toEqual([])
@@ -263,20 +267,29 @@ describe('web e2e: Markdown file links', () => {
   it('resolves relative links from the Session\'s current working directory', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-changed-directory-file-links'))
     const worktree = join(scaffold.workspaceCwd, '.agents/worktrees/w')
+    const rootFile = join(scaffold.workspaceCwd, 'notes.txt')
     await mkdir(worktree, { recursive: true })
-    await writeFile(join(scaffold.workspaceCwd, 'notes.txt'), 'original checkout\n')
+    await writeFile(rootFile, 'original checkout\n')
     await writeFile(join(worktree, 'notes.txt'), 'worktree checkout\n')
-    const id = await seedSession(scaffold, changedDirectoryFixture('notes.txt'), 'changed-directory-file-links')
+    const id = await seedSession(scaffold, changedDirectoryFixture(rootFile.replaceAll('\\', '/'), worktree), 'changed-directory-file-links')
     await page.reload({ waitUntil: 'load' })
     const workspace = page.getByRole('treeitem').first()
     await workspace.waitFor()
     if (await workspace.getAttribute('aria-expanded') !== 'true') await workspace.click()
     await page.locator(`[data-row-key="session:${id}"]`).click()
 
-    await page.getByRole('button', { name: 'Worktree notes', exact: true }).click()
+    const worktreeNotes = page.getByRole('button', { name: 'Worktree notes', exact: true })
+    await worktreeNotes.click()
     const column = page.locator('[data-rightbar-col]')
     await expect.poll(() => column.locator('[data-textpreview-path]').textContent()).toBe(join(worktree, 'notes.txt'))
     await expect.poll(() => column.locator('[data-textpreview-line="1"]').textContent()).toBe('worktree checkout\n')
+    await page.getByRole('button', { name: 'Root notes', exact: true }).click()
+    await expect.poll(() => column.locator('[data-textpreview-path]').textContent()).toBe(rootFile)
+    await expect.poll(() => column.locator('[data-textpreview-line="1"]').textContent()).toBe('original checkout\n')
+    await reloadPreview(page, column, rootFile)
+    await worktreeNotes.click()
+    await expect.poll(() => column.locator('[data-textpreview-line="1"]').textContent()).toBe('worktree checkout\n')
+    expect(await column.locator('[data-dockkit-tab-title]').allTextContents()).toEqual(['notes.txt', 'notes.txt'])
     const artifacts = fileURLToPath(new URL('../../../.artifacts', import.meta.url))
     await mkdir(artifacts, { recursive: true })
     await page.screenshot({ path: join(artifacts, 'changed-directory-file-links.png'), animations: 'disabled' })

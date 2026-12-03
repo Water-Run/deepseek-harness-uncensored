@@ -1,12 +1,13 @@
 /** The shipped Web Host shares reading records across followers and reconnects. */
 import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import type {} from '@deepseek-ai/dsh-client-ui-session-status'
 import { chromium, type Page } from 'playwright'
 import { expect, it } from 'vitest'
 import { launchWebScaffold, seedSession } from './scaffold.ts'
 import { newEnglishPage } from './support.ts'
 
-it('shares a reading mark sent through the Web gateway and includes it on reattach', async () => {
+it('shares a reading mark across the Web gateway and clears it on permanent deletion', async () => {
   const scaffold = await launchWebScaffold()
   try {
     const fixture = new URL('../../../snapshots/web/fresh-round-trip/session.v3.jsonl', import.meta.url)
@@ -33,7 +34,17 @@ it('shares a reading mark sent through the Web gateway and includes it on reatta
       expect((await right.next()).value).toEqual({ type: 'changed', state })
       await right.return?.()
       const reopened = service.follow(lifetime.signal)[Symbol.asyncIterator]()
-      try { expect((await reopened.next()).value).toEqual({ type: 'baseline', items: [state] }) }
+      try {
+        expect((await reopened.next()).value).toEqual({ type: 'baseline', items: [state] })
+        const deleted = await scaffold.ctx.sessionController.delete({ sessionId: id })
+        expect(deleted.deletedSessionIds).toEqual([id])
+        const reset = { type: 'changed', state: { ...state, manualUnread: false } }
+        expect((await left.next()).value).toEqual(reset)
+        expect((await reopened.next()).value).toEqual(reset)
+        const afterDeletion = service.follow(lifetime.signal)[Symbol.asyncIterator]()
+        try { expect((await afterDeletion.next()).value).toEqual({ type: 'baseline', items: [] }) }
+        finally { await afterDeletion.return?.() }
+      }
       finally { await reopened.return?.() }
     } finally {
       lifetime.abort()
@@ -56,7 +67,9 @@ async function readingMenu(page: Page, id: string) {
 }
 
 it('synchronizes read and unread actions in two browser pages and after reload', async () => {
-  const scaffold = await launchWebScaffold()
+  const scaffold = await launchWebScaffold({
+    extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+  })
   try {
     const fixture = new URL('../../../snapshots/web/fresh-round-trip/session.v3.jsonl', import.meta.url)
     const id = await seedSession(scaffold, await readFile(fixture, 'utf8'), 'session-reading-ui')
