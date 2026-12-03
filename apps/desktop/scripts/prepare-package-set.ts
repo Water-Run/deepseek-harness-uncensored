@@ -58,7 +58,16 @@ function dependencyNames(manifest: Readonly<Record<string, unknown>>, section: s
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error(`desktop package set: ${String(manifest.name)} has invalid ${section}`)
   }
-  return Object.keys(value).sort()
+  const names = Object.keys(value).sort()
+  if (section !== 'peerDependencies' || manifest.peerDependenciesMeta === undefined) return names
+  const metadata = manifest.peerDependenciesMeta
+  if (metadata === null || typeof metadata !== 'object' || Array.isArray(metadata)) {
+    throw new Error(`desktop package set: ${String(manifest.name)} has invalid peerDependenciesMeta`)
+  }
+  const optional = new Set(Object.entries(metadata).filter(([, entry]: [string, unknown]) =>
+    typeof entry === 'object' && entry !== null && 'optional' in entry && entry.optional === true,
+  ).map(([name]) => name))
+  return names.filter(name => !optional.has(name))
 }
 
 /**
