@@ -27,6 +27,17 @@ import { ConversationGroupRegistry } from './group-registry.ts'
 import { ConversationInteractionRegistry } from './interaction-registry.ts'
 import { UserTextRegistry } from './user-text-registry.ts'
 
+declare module '@deepseek-ai/dsh-api-session-controller/client' {
+  interface SessionRetainFacetMap {
+    /**
+     * Conversation assembly of the Session's event window. While a reference retains it, the binding folds the
+     * window and follows its changes; when the last such reference is released, the binding drops the fold and
+     * publishes the empty result, and retaining it again folds the current window once.
+     */
+    conversation: unknown
+  }
+}
+
 /** Observable faces published for one Session's Conversation assembly. */
 export interface ConversationBinding {
   readonly snapshot: ObservableSnapshot<ConversationSnapshot>

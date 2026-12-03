@@ -1,7 +1,7 @@
 /** Runtime permission, confirmation countdown and asynchronous feedback for mode changes. */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ModeSwitchChallenge, ModeSwitchChallengeId, ModeSwitchPolicy } from '@deepseek-ai/dsh-agent-preset-registry/types'
 
 /** Authenticated Host operations; rejected responses are thrown by the registration owner. */

@@ -3,12 +3,16 @@
  * @module @deepseek-ai/dsh-client-test-runtime/src/responsive
  */
 import { Service, type Context } from '@deepseek-ai/cordis'
-import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
+import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-responsive/client'
 
 /** The responsive Hooks every Slot component receives. */
-export type ResponsiveStandardProps = Pick<GlobalStandardProps, 'useMediaQuery' | 'useMobile'>
+export type ResponsiveStandardProps = Pick<GlobalStandardProps,
+  'useMediaQuery' | 'useMobile' | 'useDocumentPortal' | 'useDocumentViewport'>
+
+type PortalComponent = ReturnType<ResponsiveStandardProps['useDocumentPortal']>
+const InlinePortal: PortalComponent = ({ children }) => children
 
 /** Fixed answers of {@link responsiveHooks}. */
 export interface ResponsiveHookOptions {
@@ -16,16 +20,28 @@ export interface ResponsiveHookOptions {
   readonly mobile?: boolean
   /** The `useMediaQuery` answer for each query; no query matches when omitted. */
   readonly matches?: (query: string) => boolean
+  /** The `useDocumentViewport` snapshot in CSS pixels; defaults to 1024 × 768. */
+  readonly viewport?: ReturnType<ResponsiveStandardProps['useDocumentViewport']>
+  /** The component returned by `useDocumentPortal`; the default renders children inline without document listeners. */
+  readonly portal?: PortalComponent
 }
 
 /**
  * Supply responsive Hooks without subscribing to browser events.
- * @param options - media-query and device answers for this fixture.
- * @returns the responsive standard props, for component tests.
+ * @param options - fixed answers and optional portal component; omitted fields use the fixture defaults.
+ * @returns the responsive standard props, with a stable viewport snapshot and portal component.
  */
 export function responsiveHooks(options: ResponsiveHookOptions = {}): ResponsiveStandardProps {
-  const { mobile = false, matches = () => false } = options
-  return { useMediaQuery: matches, useMobile: () => mobile }
+  const {
+    mobile = false, matches = () => false,
+    viewport = { width: 1024, height: 768 }, portal = InlinePortal,
+  } = options
+  return {
+    useMediaQuery: query => matches(query),
+    useMobile: () => mobile,
+    useDocumentPortal: () => portal,
+    useDocumentViewport: () => viewport,
+  }
 }
 
 /**

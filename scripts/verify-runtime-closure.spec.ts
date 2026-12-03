@@ -10,6 +10,10 @@ const roots: string[] = []
 function fixture(files: Record<string, string | Record<string, unknown>>): string {
   const root = mkdtempSync(join(tmpdir(), 'dsh-runtime-closure-'))
   roots.push(root)
+  const bundle = join(root, 'packages/bundle/web-app')
+  mkdirSync(bundle, { recursive: true })
+  const patch = Object.keys(files).filter(key => key.startsWith('preset:')).map(key => './presets/' + key.slice(7) + '.patch.yml')
+  writeFileSync(join(bundle, 'package.json'), JSON.stringify({ name: '@fixture/web-app', dsh: { bundle: { patch } } }))
   for (const [relative, value] of Object.entries(files)) {
     const preset = /^preset:(.+)$/.exec(relative)
     const path = join(root, preset === null ? relative : `packages/bundle/web-app/presets/${preset[1]}.patch.yml`)
@@ -39,6 +43,20 @@ afterEach(() => {
 })
 
 describe('verifyRuntimeClosure', () => {
+  it('counts declared presets and leaves an unlisted source file out of the runtime inventory', async () => {
+    const root = fixture({
+      'python/sdk-runtime/package.json': { name: 'runtime', dependencies: {} },
+      'python/sdk-runtime/platforms.json': platforms,
+      'preset:standard': '[]\n',
+    })
+    const directory = resolve(root, 'packages/bundle/web-app/presets')
+    writeFileSync(join(directory, 'unlisted.patch.yml'), JSON.stringify([{ insert: [{
+      name: '@deepseek-ai/dsh-agent-preset',
+      config: { id: 'unlisted', plugins: [{ name: '@fixture/missing' }] },
+    }] }]))
+    expect(await verifyRuntimeClosure(root)).toMatchObject({ failures: [], presetCount: 1 })
+  })
+
   it('supplies required workspace peers of the Electron production dependency tree', async () => {
     const root = resolve(import.meta.dirname, '..')
     expect((await verifyRuntimeClosure(root, 'apps/desktop/package.json', false)).failures).toEqual([])
@@ -149,7 +167,7 @@ describe('verifyRuntimeClosure', () => {
 
     expect(result.presetCount).toBe(0)
     expect(result.failures).toEqual([
-      'no agent presets matched packages/bundle/web-app/presets/*.patch.yml',
+      'the Web bundle declares no shipped preset patches',
     ])
   })
 

@@ -1,5 +1,5 @@
 /** The existing overlay dispatches the latest Workspace notice to its keyed presentation. */
-import type { KeyedRenderSlotArgs } from '@deepseek-ai/dsh-client-ui-slots'
+import type { KeyedRenderSlotArgs } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { RowToastProps } from '../contract/slots.ts'
 import type {} from '../contract/toast.ts'
 

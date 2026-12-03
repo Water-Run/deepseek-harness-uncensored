@@ -117,6 +117,7 @@ function surface(modeId: string | undefined, loaded: DossierInventory | undefine
     useContextMenu: unusedHook,
     ...responsiveHooks(),
     ...allowAllAccess,
+    useDocumentPortal: unusedHook, useDocumentViewport: unusedHook, useTheme: unusedHook, useMediaQuery: unusedHook, useMobile: unusedHook,
     t,
   }
   return { props, operations }

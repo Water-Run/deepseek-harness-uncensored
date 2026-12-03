@@ -8,7 +8,6 @@
   "files": [
     "src/share-api-types.ts",
     "src/endpoint-classification.ts",
-    "src/client/endpoint-classification.ts",
     "src/client/index.ts",
     "src/client/ShareAction.tsx",
     "src/client/ShareDialog.tsx",

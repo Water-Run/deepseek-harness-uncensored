@@ -8,6 +8,7 @@ import type { IpcMainInvokeEvent } from 'electron'
 import type { DesktopBrowserBridge } from '@deepseek-ai/dsh-client-ui-sidebar-browser/types'
 import type { DesktopSessionNavigation } from '@deepseek-ai/dsh-api-session-controller/types'
 import type { DesktopFileDrag } from '@deepseek-ai/dsh-util-file-drag'
+import type { SharedTextureClientExport } from '@deepseek-ai/dsh-shared-texture/types'
 
 /** IPC channel names kept private to the desktop application bundle. */
 export const DESKTOP_IPC = {
@@ -46,6 +47,9 @@ export const DESKTOP_IPC = {
   windowsMenu: 'dsh-desktop:windows-menu',
   aboutOpen: 'dshu-desktop:about-open',
   aboutState: 'dshu-desktop:about-state',
+  sharedTexture: 'dsh-desktop:shared-texture',
+  sharedTextureImported: 'dsh-desktop:shared-texture-imported',
+  sharedTextureReleased: 'dsh-desktop:shared-texture-released',
 } as const
 
 /** Desktop release update state rendered by desktop-owned UI. */
@@ -125,6 +129,8 @@ export interface DshDesktopProductApi {
     open(): Promise<void>
     subscribe(listener: (state: DesktopUpdatePresentation) => void): () => void
   }
+  /** Product-document consumption of Main's shared-texture transfers. */
+  readonly textures: SharedTextureClientExport
 }
 
 /** Scheme of Desktop-owned application documents. */

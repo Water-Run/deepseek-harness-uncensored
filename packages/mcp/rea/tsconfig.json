@@ -1,11 +1,16 @@
 {
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
+    "emitDeclarationOnly": true,
     "rootDir": "src",
     "outDir": "lib/types"
   },
   "include": [
     "src"
+  ],
+  "exclude": [
+    "src/agent.ts",
+    "src/header-identification.ts"
   ],
   "references": [
     {

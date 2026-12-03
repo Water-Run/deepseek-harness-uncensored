@@ -1,7 +1,7 @@
 /** Balance and spending limits grouped as one block at the end of the Models settings page. */
 import { useEffect, useId, useRef } from 'react'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings-models/client'
 import css from './BudgetSection.module.css'
 

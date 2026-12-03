@@ -12,8 +12,8 @@
   en: b8376cb346613d17
   zh: 948b35d1d3efb6d3
 /desktop-packaging/table-of-contents:
-  en: 17b30fa4138f346b
-  zh: eabb2f17e0d8276c
+  en: 0706dcdbc164317a
+  zh: 996699f40665825b
 /desktop-packaging/choose-a-build-path:
   en: ff6bdfd93481f641
   zh: 9aac0e56035698e8
@@ -48,14 +48,17 @@
   en: b42f103358d0dfd7
   zh: a534164ad9eb00da
 /desktop-packaging/runtime-file-selection-and-installation-checks:
-  en: 69c10a1d1f6f33f4
-  zh: 75db33c99d0b4a70
+  en: 42d13d4cc8e5e0c2
+  zh: 9057d973693d2922
 /desktop-packaging/desktop-runtime-preparation:
   en: dc227e1e9656c58d
   zh: d8b7f43358169216
 /desktop-packaging/installation-and-release-verification:
   en: eb35eb973b796643
   zh: c1c52311632b7296
+/desktop-packaging/windows-sandbox-acceptance:
+  en: 8e361438f26a7b67
+  zh: 995ce4e41f322fda
 /desktop-packaging/dev-note:
   en: 691194744993dfaa
   zh: e5798faf99546ff8

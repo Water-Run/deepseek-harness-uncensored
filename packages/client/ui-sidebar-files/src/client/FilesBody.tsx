@@ -12,10 +12,10 @@ import type { ReactNode } from 'react'
 import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import type {
   InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime, PropsStore,
-} from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
   IconPauseOutlineRegular, IconPlayOutlineRegular, IconRefreshOutlineRegular, IconSearchOutlineRegular, PathLabel, Tooltip,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { FilesInjected } from './face.ts'
 import type {} from './FileNavigator.tsx'
 import type {} from './locales.ts'
@@ -113,7 +113,7 @@ export function FilesBody(props: FilesBodyProps): ReactNode {
         </Tooltip>
         {renderSlot('sidebar.right.tab.files.actions', { absolutePath: cwd })}
       </div>
-      <div className={css.content} data-files-content data-files-navigator-row>{navigator}</div>
+      <div className={css.content} data-files-content>{navigator}</div>
     </div>
   )
 }

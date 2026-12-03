@@ -117,7 +117,7 @@ it('toggles moved buttons by target identity, replaces other targets, and preser
   expect(pressed).not.toHaveBeenCalled()
   expect(focus).toHaveBeenCalledWith({ preventScroll: true })
   expect(open.mock.lastCall?.slice(0, 2)).toEqual([target('one'), { x: 20, y: 58 }])
-  expect(typeof open.mock.lastCall?.[2]?.button).toBe('string')
+  expect(typeof open.mock.lastCall?.[2]?.opener).toBe('string')
   expect(first.getAttribute('aria-expanded')).toBe('true')
   expect(same.getAttribute('aria-expanded')).toBe('false')
   expect(second.getAttribute('aria-expanded')).toBe('false')

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { Menu } from '../src/Menu.tsx'
+import { Menu } from '../src/client/Menu.tsx'
 
 afterEach(cleanup)
 

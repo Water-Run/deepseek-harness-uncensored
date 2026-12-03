@@ -1,6 +1,6 @@
 /** Bridge explicit document inputs and the bound tab reader into the PDF Factory. @module */
 import type { ReactNode } from 'react'
-import type { PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { ZoomViewport } from '../ZoomViewport.tsx'
 import type { PdfReaderInputProps } from './contract.ts'
 

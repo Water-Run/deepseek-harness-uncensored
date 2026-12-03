@@ -7,7 +7,7 @@
  */
 
 import type { SidebarRightTabDefinition } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { NS } from './locales.ts'
 import { numberOf } from './status.ts'
@@ -39,11 +39,13 @@ export interface ChangesTarget {
 export interface ChangesParams {
   /** File to scroll to, by its path in the diff. */
   readonly path?: string
+  /** Identity of the filter lens to choose. */
+  readonly lens?: string
 }
 
 declare module '@deepseek-ai/dsh-client-ui-sidebar-right/client' {
   interface SidebarRightResourceParamsMap {
-    /** The file a changes tab scrolls to. */
+    /** The file a changes tab scrolls to and the lens it chooses. */
     'forge-changes': ChangesParams
   }
 }

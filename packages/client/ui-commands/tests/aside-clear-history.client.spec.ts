@@ -31,7 +31,8 @@ function runningList(running: boolean) {
   })
   const setRunning = (value: boolean): void => {
     store.update((draft) => {
-      draft.byId[SIDE] = { ...draft.byId[SIDE], running: value }
+      const existing = draft.byId[SIDE]
+      if (existing !== undefined) draft.byId[SIDE] = { ...existing, running: value }
     })
   }
   return { store, setRunning }

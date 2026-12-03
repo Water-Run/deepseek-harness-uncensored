@@ -51,13 +51,22 @@ function forkBuildEnvironment(root: string, environment: NodeJS.ProcessEnv): Cli
   if (upstreamCommit !== undefined && (typeof upstreamCommit !== 'string' || !/^[a-f0-9]{40}$/u.test(upstreamCommit))) {
     throw new Error('product.json upstreamCommit must be a full commit hash')
   }
-  if (!isObject(product.purge) || typeof product.purge.commit !== 'string' || typeof product.purge.commitTime !== 'string'
-    || typeof product.purge.repository !== 'string'
-    || !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/u.test(product.purge.repository)
-    || typeof product.purge.tag !== 'string' || typeof product.purge.version !== 'string'
-    || !isObject(product.purge.artifact) || typeof product.purge.artifact.name !== 'string'
-    || typeof product.purge.artifact.sha256 !== 'string' || !/^[a-f0-9]{64}$/u.test(product.purge.artifact.sha256)) {
-    throw new Error('product.json must record the incorporated purge repository, tag, version, commit, commitTime and artifact digest')
+  const purge: Record<string, string> = {}
+  if (product.purge !== undefined) {
+    if (!isObject(product.purge) || typeof product.purge.commit !== 'string' || typeof product.purge.commitTime !== 'string'
+      || typeof product.purge.repository !== 'string'
+      || !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/u.test(product.purge.repository)
+      || typeof product.purge.tag !== 'string' || typeof product.purge.version !== 'string'
+      || !isObject(product.purge.artifact) || typeof product.purge.artifact.name !== 'string'
+      || typeof product.purge.artifact.sha256 !== 'string' || !/^[a-f0-9]{64}$/u.test(product.purge.artifact.sha256)) {
+      throw new Error('product.json must record the incorporated purge repository, tag, version, commit, commitTime and artifact digest')
+    }
+    Object.assign(purge, {
+      DSH_CLIENT_PURGE_COMMIT: product.purge.commit,
+      DSH_CLIENT_PURGE_DATE: product.purge.commitTime,
+      DSH_CLIENT_PURGE_REPO: product.purge.repository,
+      DSH_CLIENT_PURGE_VERSION: product.purge.version,
+    })
   }
   const rea: Record<string, string> = {}
   if (product.rea !== undefined) {
@@ -95,10 +104,7 @@ function forkBuildEnvironment(root: string, environment: NodeJS.ProcessEnv): Cli
     ...(upstreamCommit === undefined ? {} : { DSH_CLIENT_UPSTREAM_COMMIT: upstreamCommit }),
     ...(sourceCommit.length === 40 ? { DSH_CLIENT_SOURCE_COMMIT: sourceCommit } : {}),
     DSH_CLIENT_BUILD_TIME: buildTime,
-    DSH_CLIENT_PURGE_COMMIT: product.purge.commit,
-    DSH_CLIENT_PURGE_DATE: product.purge.commitTime,
-    DSH_CLIENT_PURGE_REPO: product.purge.repository,
-    DSH_CLIENT_PURGE_VERSION: product.purge.version,
+    ...purge,
     ...(date.status === 0 ? { DSH_CLIENT_COMMIT_DATE: date.stdout.trim() } : {}),
   }
 }

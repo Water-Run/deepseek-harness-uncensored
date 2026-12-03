@@ -55,6 +55,7 @@ function fixture(running = false) {
     consumeOlder: vi.fn(),
     loadThrough: vi.fn(),
     command: vi.fn(),
+    predict: () => { throw new Error('timeline task actions do not predict drafts') },
   }
   const binding = { session }
   const reference = { sessionId: id, binding, ready: Promise.resolve(binding) } as SessionReference

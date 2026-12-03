@@ -4,7 +4,23 @@ import { tmpdir } from 'node:os'
 import { join, win32 } from 'node:path'
 import { build } from 'tsdown'
 import { expect, it, onTestFinished } from 'vitest'
-import { workspacePackageGlobs } from './workspace-package-globs.ts'
+import { isPrivateDeclarationPackage, workspacePackageGlobs } from './workspace-package-globs.ts'
+
+it('excludes a private declaration package only when both its exports and compiler have no runtime output', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'dsh-declaration-package-'))
+  onTestFinished(() => rm(directory, { recursive: true, force: true }))
+  const manifest = { private: true, exports: { '.': { types: './types.d.ts' }, './package.json': './package.json' } }
+  await writeFile(join(directory, 'package.json'), JSON.stringify(manifest))
+  await writeFile(join(directory, 'tsconfig.json'), JSON.stringify({ compilerOptions: { emitDeclarationOnly: true } }))
+  expect(isPrivateDeclarationPackage(directory)).toBe(true)
+  await writeFile(join(directory, 'package.json'), JSON.stringify({ ...manifest, private: false }))
+  expect(isPrivateDeclarationPackage(directory)).toBe(false)
+  await writeFile(join(directory, 'package.json'), JSON.stringify({ ...manifest, exports: { '.': { types: './types.d.ts', default: './index.js' } } }))
+  expect(isPrivateDeclarationPackage(directory)).toBe(false)
+  await writeFile(join(directory, 'package.json'), JSON.stringify(manifest))
+  await writeFile(join(directory, 'tsconfig.json'), '{}')
+  expect(isPrivateDeclarationPackage(directory)).toBe(false)
+})
 
 it('selects workspace packages from Windows and POSIX manifest paths', async () => {
   const cwd = await mkdtemp(join(tmpdir(), 'dsh-workspace-globs-'))

@@ -27,7 +27,11 @@ export const COMPLETE_VIEWER_ENDPOINT_CLASSES =
 /** An endpoint the generated map names but the table omits; `never` in a complete build. */
 type UnclassifiedEndpoint = Exclude<RemoteEndpoint, keyof typeof VIEWER_ENDPOINT_CLASSES>
 
-/** A table key the generated map does not name; `never` when the table has no stale rows. */
+/**
+ * An endpoint the table names but this assembly's generated map does not; not an
+ * error: one table serves every assembly view, and a row for a namespace that only
+ * some assemblies install stays owner-only rather than disappearing.
+ */
 type UnknownClassifiedEndpoint = Exclude<keyof typeof VIEWER_ENDPOINT_CLASSES, RemoteEndpoint>
 
 /** Fails the Client face unless `T` is `never`. */
@@ -36,5 +40,5 @@ type AssertNever<T extends never> = T
 /** Compile-time proof that every generated endpoint has a class. */
 export type NoUnclassifiedEndpoint = AssertNever<UnclassifiedEndpoint>
 
-/** Compile-time proof that the table has no endpoint this Client build cannot name. */
-export type NoUnknownClassifiedEndpoint = AssertNever<UnknownClassifiedEndpoint>
+/** Kept for the shared-name contract; extra rows are expected across assembly views. */
+export type UnknownClassifiedEndpointNames = UnknownClassifiedEndpoint

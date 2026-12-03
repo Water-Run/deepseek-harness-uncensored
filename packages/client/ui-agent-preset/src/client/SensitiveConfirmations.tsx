@@ -1,7 +1,7 @@
 /** General Settings row and countdown overlay for the sensitive-action confirmation preference. */
 import { useEffect } from 'react'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import { Button, Modal, PreferenceControlRow, Switch, Toast } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { Button, Modal, PreferenceControlRow, Switch, Toast } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SensitiveConfirmationsController } from './sensitive-confirmations-controller.ts'
 import css from './SensitiveConfirmations.module.css'
 

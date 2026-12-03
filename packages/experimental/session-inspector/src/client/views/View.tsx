@@ -1,9 +1,10 @@
 /** One Sidebar Inspector with locally selected Chat and Session-log presentations. */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Select } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
+// Type-only: the `useMediaQuery` standard prop merge.
+import type {} from '@deepseek-ai/dsh-client-ui-responsive/client'
 import type { InspectorInjected } from './InspectorTable.tsx'
 import { InspectorTable } from './InspectorTable.tsx'
 import type { InspectorObjects, InspectorChatTarget } from './objects.ts'
@@ -40,8 +41,8 @@ export interface SessionInspectorInjected {
   readonly pickRow: (target: InspectorPickTarget, mode: InspectorPresentation) => string | undefined
 }
 
-/** Sidebar Session source and Inspector-owned actions and data. */
-export type SessionInspectorProps = Pick<PropsRuntime<'sidebar.right.pane.tab'>, 'useSession'>
+/** Sidebar Session source, the media query hook, and Inspector-owned actions and data. */
+export type SessionInspectorProps = Pick<PropsRuntime<'sidebar.right.pane.tab'>, 'useSession' | 'useDocumentPortal' | 'useMediaQuery'>
   & InjectFace<SessionInspectorInjected> & PropsLocale<'session-inspector'>
 
 /** @param props - Session-bound sources. @returns One Inspector with an in-toolbar presentation selector. */
@@ -51,6 +52,8 @@ export function SessionInspectorView(props: SessionInspectorProps) {
   const [pickFailed, setPickFailed] = useState(false)
   const [pickedRow, setPickedRow] = useState<{ key: string }>()
   const pickButton = useRef<HTMLButtonElement>(null)
+  const Portal = props.useDocumentPortal()
+  const reducedMotion = props.useMediaQuery('(prefers-reduced-motion: reduce)')
   const chat = mode === 'chat-node'
   const revealer = useMemo(() => new InspectorChatRevealer(props.chatRoot), [props.chatRoot])
   useEffect(() => () => { revealer.dispose() }, [revealer, mode])
@@ -75,14 +78,14 @@ export function SessionInspectorView(props: SessionInspectorProps) {
     if (stopPicking === undefined) { setPicking(false); setPickFailed(true) }
     return stopPicking
   }, [picking, mode, props.pickChat, props.pickRow, revealer])
-  const selector = <span className={css.modeControls}><Select<InspectorPresentation> className={css.modeSelector} label={props.t('view.presentation')} value={mode}
-    onChange={(value) => {
+  const selector = <span className={css.modeControls}><select className={css.modeSelector} aria-label={props.t('view.presentation')} value={mode}
+    onChange={(event) => {
       setPicking(false); setPickFailed(false); setPickedRow(undefined)
-      setMode(value)
-    }} options={[
-      { value: 'session-log', label: props.t('view.sessionLog') },
-      { value: 'chat-node', label: props.t('view.chatNode') },
-    ]} /><button ref={pickButton} type="button" className={css.pickButton}
+      setMode(event.currentTarget.value === 'chat-node' ? 'chat-node' : 'session-log')
+    }}>
+    <option value="session-log">{props.t('view.sessionLog')}</option>
+    <option value="chat-node">{props.t('view.chatNode')}</option>
+  </select><button ref={pickButton} type="button" className={css.pickButton}
     aria-pressed={picking} aria-label={props.t('picker.pick')} title={props.t(picking ? 'picker.cancel' : 'picker.pick')}
     onClick={() => { setPickFailed(false); setPicking(value => !value) }}>
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
@@ -94,6 +97,6 @@ export function SessionInspectorView(props: SessionInspectorProps) {
     notice={picking ? props.t(pickFailed ? 'picker.noMatch' : 'picker.instructions') : pickFailed ? props.t('picker.noChat') : undefined}
     useRows={chat ? props.useChatRows : props.useLogRows}
     useRecord={chat ? props.useChatRecord : props.useLogRecord} useSession={props.useSession}
-    loadOlder={props.loadOlder} typeOf={typeOf} t={props.t} flash={chat} showTime={!chat}
-    navigation={navigation} {...chat ? { objects: props.objects } : {}} />
+    loadOlder={props.loadOlder} typeOf={typeOf} t={props.t} flash={chat} reducedMotion={reducedMotion} showTime={!chat}
+    navigation={navigation} Portal={Portal} {...chat ? { objects: props.objects } : {}} />
 }

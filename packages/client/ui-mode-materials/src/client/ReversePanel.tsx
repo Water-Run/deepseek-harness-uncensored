@@ -4,7 +4,7 @@
  */
 
 import { useState, type ReactNode } from 'react'
-import { Button, Input, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { CaseCollectionView, SampleInspection, ToolStatus } from '@deepseek-ai/dsh-api-mode-dossiers/types'
 import type { MaterialsFailure, MaterialsOperations, MaterialScope } from './contract.ts'
 import { CaseWorkbench } from './CaseWorkbench.tsx'

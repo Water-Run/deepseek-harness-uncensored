@@ -8,7 +8,9 @@ import { captureStableAria, compareOrRefreshGolden, launchWebScaffold, seedSessi
 import { newEnglishPage, saveFailureShot } from './support.ts'
 
 it('keeps the working folder beside a wide transcript and makes it available on a narrow screen', async () => {
-  const scaffold = await launchWebScaffold()
+  const scaffold = await launchWebScaffold({
+    extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+  })
   try {
     const fixture = new URL('../../../snapshots/web/fresh-round-trip/session.v3.jsonl', import.meta.url)
     const id = await seedSession(scaffold, await readFile(fixture, 'utf8'), 'panel-layout')

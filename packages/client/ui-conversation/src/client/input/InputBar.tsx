@@ -18,7 +18,7 @@ import type { ChangeEvent, KeyboardEvent, MouseEvent } from 'react'
 import clsx from 'clsx'
 import {
   focusWithoutRing, IconPlusOutlineMedium, IconTriangleRightFillRegular, IconWarningOutlineRegular, isMobileDevice, Toast, Tooltip,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 // Type-only: the `plan` projection key merge (the TodoDock posture — the
 // composer reads a host-computed value; the domain owns the key).
 import type {} from '@deepseek-ai/dsh-plan-mode/client'
@@ -27,7 +27,7 @@ import type {} from '@deepseek-ai/dsh-goal/client'
 // The `imageLimits` projection key merge (intake pre-check) arrives with the
 // wire types: apiproxy's sessions contract declares it, and client-runtime's
 // api-remotes import already places it in every client program.
-import type { ChildrenDecl, Translate } from '@deepseek-ai/dsh-client-ui-slots'
+import type { ChildrenDecl, Translate } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ComposerBarProps } from '../contract/slots.ts'
 import { DraftEditor } from './editor/DraftEditor.tsx'
 import {
@@ -63,6 +63,7 @@ export const InputBar = memo(function InputBar({
   toggleCommandMenu, stop, retry, t,
   renderSlot, useBusyEnter, usePredictionPreference, useFileUploads, useNotices, useLexicon, useMenuLauncher, useStopShortcut,
   useAccess,
+  useDocumentPortal,
   useProjection, sessionId, variant, occurrence, footer, disabled: inert = false, blocked, predictDraft,
   workspacePickerOpen = false, onRequestWorkspace,
   placeholder, accessory,
@@ -71,6 +72,7 @@ export const InputBar = memo(function InputBar({
   const notice = useNotices(s => s)
   const busyEnter = useBusyEnter(s => s)
   const stopKeys = useStopShortcut(keys => keys)
+  const Portal = useDocumentPortal()
   // A page whose access snapshot excludes prompting, stopping, or uploading to this Session is offered
   // no Send, no Stop, or no file intake rather than a disabled control. `useAccess` is undefined only
   // without a Session, where the bar is an inert placeholder with no keyboard, stop, or file intake.
@@ -662,7 +664,7 @@ export const InputBar = memo(function InputBar({
         {variant === 'composer' && input !== undefined && sessionId !== undefined
           ? renderSlot('conversation.composer.dock', { occurrence, ...(footer === true ? { footer: true } : {}) })
           : null}
-        {activity ? null : <ContextMeter useProjection={useProjection} t={t} />}
+        {activity ? null : <ContextMeter useProjection={useProjection} t={t} Portal={Portal} />}
       </div>
     </div>
   )

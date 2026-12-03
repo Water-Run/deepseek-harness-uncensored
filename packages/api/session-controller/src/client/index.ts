@@ -9,7 +9,7 @@ import { typertOwnedValue } from '@deepseek-ai/dsh-typert-protocol'
 import { createSessionControlStream } from './transport.ts'
 import { ClientSessions } from './sessions/service.ts'
 import type { SessionRemotes } from './sessions/remotes.ts'
-import type {} from '../remote-events.ts'
+export type {} from '../remote-events.ts'
 
 export {
   createSessionControlStream,
@@ -87,6 +87,12 @@ export interface SessionReferenceSourceMap {
 
 /** Declaration-merge-extensible labels carried by independent Client references. */
 export type SessionReferenceSource = Extract<keyof SessionReferenceSourceMap, string>
+
+/** Owner-declared computations a reference keeps alive; extend this map through the package's canonical /client entry. */
+export interface SessionRetainFacetMap {}
+
+/** Declaration-merge-extensible facet names retained by independent Client references. */
+export type SessionRetainFacet = Extract<keyof SessionRetainFacetMap, string>
 
 declare module '@deepseek-ai/cordis' {
   interface Context {

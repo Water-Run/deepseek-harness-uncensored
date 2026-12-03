@@ -1,8 +1,8 @@
 /** First-entry confirmation dialog for a new Security conversation. */
 import { useState } from 'react'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import { Button, Modal, StateDot, type StateDotState } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { Button, Modal, StateDot, type StateDotState } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SecurityProtectionStatus } from '@deepseek-ai/dsh-agent-preset-registry/types'
 import type { SecurityEntryDialogState, SecurityEntryFailure, SecurityEntrySnapshot } from './security-entry-controller.ts'
 import css from './SecurityEntryDialog.module.css'

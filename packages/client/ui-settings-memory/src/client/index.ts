@@ -21,7 +21,7 @@ export type { MemoryRowProps } from './MemoryRow.tsx'
 export type { MemoryDraft, MemoryDraftSeed, MemoryErrorKey, MemoryRowFace, MemoryRowState } from './memory-controller.ts'
 export type { MemorySettingsLocaleKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Memory management row copy. */
     'settings.memory': MemorySettingsLocaleKey

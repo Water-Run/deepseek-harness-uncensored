@@ -1096,6 +1096,19 @@ describe('tokenizeSessionFixtureCwd', () => {
     expect(tokenizeSessionFixtureCwd(output, '{{cwd}}')).toBe(output)
   })
 
+  it('stores a portable path when a context message quotes the Windows workspace as JSON', () => {
+    const cwd = String.raw`C:\Users\fixture\Temp\sdk-title-123456`
+    const sibling = cwd + '-elsewhere'
+    const message = (path: string) => 'Current working directory: ' + JSON.stringify(path) + '.'
+    const raw = [
+      JSON.stringify({ type: 'session', id: 's', cwd: '{{cwd}}' }),
+      JSON.stringify({ type: 'example', data: [message(cwd), message(sibling)] }),
+    ].join('\n')
+    const [header, row] = tokenizeSessionFixtureCwd(raw, cwd).split('\n').map(line => JSON.parse(line))
+    expect(header.cwd).toBe('{{cwd}}')
+    expect(row.data).toEqual([message('{{cwd}}'), message(sibling)])
+  })
+
   it('rejects a log without a session cwd', () => {
     expect(() => tokenizeSessionFixtureCwd('')).toThrow(
       'acp-snapshot: cannot tokenize a cwd without a basename',

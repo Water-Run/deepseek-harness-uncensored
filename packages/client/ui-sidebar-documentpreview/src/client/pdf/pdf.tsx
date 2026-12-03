@@ -1,7 +1,7 @@
 /** PDF page presentation; binary content and tab information come from the document owner. */
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { PdfView } from './store.ts'
 import type { PdfBodyProps } from './contract.ts'
 import { renderPdfPage, type PdfDocument } from './document.ts'
@@ -106,9 +106,9 @@ function PdfPage({ document, page, requested: initiallyRequested, onVisible, sig
   const [width, setWidth] = useState<number>()
   const [requested, setRequested] = useState(initiallyRequested)
   const [visible, setVisible] = useState(initiallyRequested)
-  const renderedZoom = useRef<number>()
+  const renderedZoom = useRef<number | undefined>(undefined)
   const pendingRender = useRef(Promise.resolve())
-  const textTask = useRef<ReturnType<ReturnType<typeof pdfTextRenderer>>>()
+  const textTask = useRef<ReturnType<ReturnType<typeof pdfTextRenderer>> | undefined>(undefined)
   const [state, setState] = useState<'loading' | 'ready'>('loading')
   const [failure, setFailure] = useState<{ readonly error: unknown }>()
   const [attempt, setAttempt] = useState(0)

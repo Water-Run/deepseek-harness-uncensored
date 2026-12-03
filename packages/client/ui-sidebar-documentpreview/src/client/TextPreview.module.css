@@ -24,6 +24,25 @@
   min-height: 0;
 }
 
+.content,
+.content > [data-slot-factory='sidebar.files.navigator'] {
+  --navigator-covered: initial;
+}
+
+.content > * {
+  visibility: var(--navigator-covered, inherit);
+}
+
+.content:has(> [data-slot-factory='sidebar.files.navigator'] > [data-files-navigator-mode='fill']) {
+  --navigator-covered: hidden;
+}
+
+@media (width < 768px) {
+  .content:has(> [data-slot-factory='sidebar.files.navigator'] > [data-files-navigator-mode]) {
+    --navigator-covered: hidden;
+  }
+}
+
 /* Renderers' sticky toolbars stack inside the body, below an overlaying navigator. */
 .content > :first-child {
   isolation: isolate;

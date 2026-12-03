@@ -38,6 +38,7 @@ const EXECUTABLE_SOURCE_ALLOWLIST = new Map<string, string>([
   ['packages/experimental/webworker-packer/bin.js', 'build-only wrapper'],
   ['packages/experimental/webworker-packer/src/bin.ts', 'build-only implementation'],
   ['packages/sdk/client/tests/fake-runtime.ts', 'test-only SDK runtime peer'],
+  ['packages/session/session-persistence-sqlite/tests/fixtures/loader/driver.ts', 'test-only subprocess driver'],
   ['packages/skill/skill-playbooks/assets/shared/scripts/casefile.mjs', 'private skill data helper; no Harness application boot'],
   ['packages/skill/skill-playbooks/assets/shared/scripts/sample.mjs', 'private skill sample inspection helper; no Harness application boot'],
   ['packages/session/session-telemetry-otel/tests/fixtures/driver.ts', 'test-only subprocess driver'],

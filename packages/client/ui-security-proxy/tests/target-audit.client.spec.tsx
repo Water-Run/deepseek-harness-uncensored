@@ -26,7 +26,8 @@ function mount(read: () => Promise<RemoteResult<TargetAuditHistory>>) {
   render(<TargetAuditSection modeId="security" t={makeTranslate(en)} {...allowAllAccess} {...responsiveHooks()}
     useTargetAudit={bindSnapshotSelector(controller.state)} load={controller.load} setVisible={controller.setVisible}
     usePanelInfo={unused} useSessions={unused} useSessionStatus={unused} useSessionRetainInfo={unused}
-    useWorkspaces={unused} useResource={unused} useContextMenu={unused} />)
+    useWorkspaces={unused} useResource={unused} useContextMenu={unused} useDocumentPortal={unused}
+    useDocumentViewport={unused} useTheme={unused} useMediaQuery={unused} useMobile={unused} />)
   return controller
 }
 

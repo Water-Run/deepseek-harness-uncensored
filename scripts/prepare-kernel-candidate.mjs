@@ -13,8 +13,6 @@ const verifyBuild = args[0] === '--verify-build'
 if ((verifyBuild && args.length !== 2) || (!verifyBuild && (args.length > 1 || args[0]?.startsWith('--')))) {
   throw new Error('Usage: node scripts/prepare-kernel-candidate.mjs [new-directory] | --verify-build <candidate-directory>')
 }
-const destination = resolve((verifyBuild ? args[1] : args[0]) ?? resolve(root, '.artifacts', 'kernel-' + manifest.tree.slice(0, 12)))
-
 function git(cwd, ...args) {
   const result = spawnSync('git', ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
   if (result.error) throw result.error
@@ -22,19 +20,35 @@ function git(cwd, ...args) {
   return result.stdout.trim()
 }
 
+const merged = manifest.source === 'merged'
+if (manifest.source !== undefined && !merged) throw new Error('Unknown kernel source selection')
+if (manifest.base !== product.upstreamCommit || manifest.tag !== 'dsh-v' + product.upstreamVersion) {
+  throw new Error('The kernel pin and product metadata disagree')
+}
+const sourceCommit = merged ? git(root, 'rev-parse', 'HEAD') : manifest.base
+const tree = merged ? git(root, 'rev-parse', sourceCommit + '^{tree}') : manifest.tree
+if (merged) {
+  const committed = JSON.parse(git(root, 'show', sourceCommit + ':product.json'))
+  if (committed.upstreamCommit !== manifest.base || committed.upstreamVersion !== product.upstreamVersion) {
+    throw new Error('Commit the selected kernel metadata before materializing the product')
+  }
+  git(root, 'merge-base', '--is-ancestor', manifest.base, sourceCommit)
+}
+const destination = resolve((verifyBuild ? args[1] : args[0]) ?? resolve(root, '.artifacts', 'kernel-' + tree.slice(0, 12)))
+
 if (verifyBuild) {
   const read = name => JSON.parse(readFileSync(resolve(destination, name), 'utf8'))
-  if (git(destination, 'rev-parse', 'HEAD') !== manifest.base) throw new Error('Checkout HEAD differs from the pinned upstream commit')
-  if (git(destination, 'write-tree') !== manifest.tree) throw new Error('Checkout index differs from the pinned candidate tree')
+  if (git(destination, 'rev-parse', 'HEAD') !== sourceCommit) throw new Error('Checkout HEAD differs from the selected source commit')
+  if (git(destination, 'write-tree') !== tree) throw new Error('Checkout index differs from the selected source tree')
   if (git(destination, 'diff', '--name-only') || git(destination, 'ls-files', '--others', '--exclude-standard')) {
     throw new Error('Candidate directory contains unstaged or untracked source files')
   }
   const expected = {
     DSH_CLIENT_VERSION: manifest.tag.replace(/^dsh-v/u, ''),
-    DSH_CLIENT_FORK_VERSION: read('apps/cli/package.json').dshuVersion,
+    DSH_CLIENT_FORK_VERSION: merged ? read('product.json').version : read('apps/cli/package.json').dshuVersion,
     DSH_CLIENT_UPSTREAM_COMMIT: manifest.base,
-    DSH_CLIENT_UPSTREAM_DATE: git(destination, 'show', '-s', '--format=%cI', manifest.base),
-    DSH_CLIENT_CANDIDATE_TREE: manifest.tree,
+    ...merged ? { DSH_CLIENT_SOURCE_COMMIT: sourceCommit, DSH_CLIENT_UPSTREAM_VERSION: product.upstreamVersion }
+      : { DSH_CLIENT_UPSTREAM_DATE: git(destination, 'show', '-s', '--format=%cI', manifest.base), DSH_CLIENT_CANDIDATE_TREE: tree },
   }
   const { environment } = read('.dsh-build/client-build-environment.json')
   for (const [key, value] of Object.entries(expected)) {
@@ -42,11 +56,17 @@ if (verifyBuild) {
       throw new Error(key + ' differs from the pinned release metadata')
     }
   }
-  process.stdout.write('DSHU ' + expected.DSH_CLIENT_FORK_VERSION + ' · DSH ' + expected.DSH_CLIENT_VERSION + ' · ' + manifest.tree + '\n')
+  process.stdout.write('DSHU ' + expected.DSH_CLIENT_FORK_VERSION + ' · DSH ' + expected.DSH_CLIENT_VERSION + ' · ' + tree + '\n')
   process.exit(0)
 }
 
 if (existsSync(destination)) throw new Error('Choose a new destination. Existing directory: ' + destination)
+if (merged) {
+  git(root, '-c', 'core.longpaths=true', 'worktree', 'add', '--quiet', '--detach', destination, sourceCommit)
+  if (git(destination, 'write-tree') !== tree) throw new Error('Materialized checkout differs from the merged source tree')
+  process.stdout.write(destination + '\n' + tree + '\n')
+  process.exit(0)
+}
 mkdirSync(destination, { recursive: true })
 git(destination, 'init', '--quiet')
 git(destination, 'config', 'core.longpaths', 'true')

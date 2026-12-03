@@ -1,5 +1,5 @@
 /** Number entry with application-styled increment controls. */
-import { IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, Input, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, Input, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from './SpendingView.module.css'
 
 /**

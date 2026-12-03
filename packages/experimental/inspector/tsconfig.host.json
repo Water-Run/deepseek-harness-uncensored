@@ -137,6 +137,12 @@
     "src/worker/server.ts"
   ],
   "references": [
+    {
+      "path": "../../util/error"
+    },
+    {
+      "path": "../../guard/target-protection"
+    },
     { "path": "../../client/connection/tsconfig.host.json" },
     {
       "path": "../../boot/cmdline"
@@ -155,12 +161,6 @@
     },
     {
       "path": "../../util/crypto"
-    },
-    {
-      "path": "../../util/error"
-    },
-    {
-      "path": "../../guard/target-protection"
     }
   ]
 }

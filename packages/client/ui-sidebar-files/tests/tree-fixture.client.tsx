@@ -1,8 +1,8 @@
 /** Direct component fixture for the tree's framework seats; integration specs use the real renderer. */
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { responsiveHooks, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import type { FactoryComponentPropsOf, FactoryLocalComponent } from '@deepseek-ai/dsh-client-ui-slots'
+import { makeTranslate, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
+import type { FactoryComponentPropsOf, FactoryLocalComponent } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { FileTree } from '../src/client/FileTree.tsx'
 import type { FileTreeInput, TreeEntry } from '../src/client/FileTree.tsx'
 import { en } from '../src/client/locales.ts'
@@ -27,6 +27,7 @@ const seats = {
   useResource: unused,
   ...responsiveHooks(),
   useContextMenu: unused,
+  ...responsiveHooks(), ...themeHooks(),
 }
 
 /** Supply selected local Components through the same local-props-only binding as the renderer. */

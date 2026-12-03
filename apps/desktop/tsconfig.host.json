@@ -55,6 +55,12 @@
     },
     {
       "path": "../../packages/util/product-version"
+    },
+    {
+      "path": "../../packages/shared-texture/shared-texture/tsconfig.host.json"
+    },
+    {
+      "path": "../desktop-host"
     }
   ],
   "exclude": [

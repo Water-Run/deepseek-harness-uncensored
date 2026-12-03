@@ -15,26 +15,26 @@
   en: 6af228b03e5e533f
   zh: 276a522af6be5d7a
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/decision/one-module-system-one-plugin-governor:
-  en: 575aad62490f32e9
-  zh: a6c18eb63965fc1e
+  en: 51df5a30c9337f22
+  zh: f4533cd731c86890
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/decision/combo-external-script-arrival-and-source-maps:
-  en: 0a4240d88cca240a
-  zh: 8f5f1527caf571cd
+  en: 04b9f0138b5d2288
+  zh: 2a749db57f6e7a10
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/decision/the-loading-flow-end-to-end:
-  en: c625faa0cfba0573
-  zh: 80cabc39a4301ecf
+  en: a5db4cdb570b2760
+  zh: fe292d8dbb26f963
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/decision/live-graph-reconciliation:
-  en: 37e2fa1fe5cb2b95
-  zh: 80e513db87709cb4
+  en: d7777566a2594654
+  zh: 509cad4a363184ae
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/decision/hot-reload-one-driver-plugin-self-watched-bundles:
-  en: c1fdcb3e6f074a7a
-  zh: b08c7b1ff25acb09
+  en: d31506b6ccca554e
+  zh: 91f4eb62927ebabe
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/package-ownership:
   en: 94ca0d09e6fd1e3a
   zh: d5949a2bdec795ba
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/consequences:
-  en: 4538913a912a6521
-  zh: 50c9ca0b0e0c555d
+  en: 5d8ce4c973dea12f
+  zh: 6ad6312de905cc78
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/alternatives-considered:
   en: b8f036f50cff7cd8
   zh: 6d623c4a1f4314b1

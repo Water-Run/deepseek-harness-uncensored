@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { setImmediate } from 'node:timers/promises'
 import { afterEach, expect, it, vi } from 'vitest'
 import { displayProductVersion, runtimeProductVersion } from '@deepseek-ai/dsh-product-version/bootstrap'
@@ -42,14 +42,22 @@ const fixtureRuntimeBuild = runtimeProductVersion(fixtureProductVersion)
 const fixtureBuildPattern = fixtureBuild.replaceAll('.', '\\.')
 
 // Keep the real orchestration and manifest reads; this suite owns no release directories or subprocesses.
-vi.mock('node:fs', async importOriginal => ({
-  ...await importOriginal<typeof import('node:fs')>(),
-  rmSync: vi.fn(), mkdirSync: vi.fn(), writeFileSync: vi.fn(), renameSync: vi.fn(),
-}))
+vi.mock('node:fs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs')>()
+  return {
+    ...actual,
+    existsSync: (path: Parameters<typeof actual.existsSync>[0]) => {
+      if (path === join('fixture-windows-with-sandbox', 'System32', 'WindowsSandbox.exe')) return true
+      if (path === join('fixture-windows', 'System32', 'WindowsSandbox.exe')) return false
+      return actual.existsSync(path)
+    },
+    rmSync: vi.fn(), mkdirSync: vi.fn(), writeFileSync: vi.fn(), renameSync: vi.fn(),
+  }
+})
 
 afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks() })
 
-const environment = { DSH_DESKTOP_APP_ID: 'com.example.test', DSH_DESKTOP_AUTO_UPDATE_ENV: 'test',
+const environment = { SystemRoot: 'fixture-windows', DSH_DESKTOP_APP_ID: 'com.example.test', DSH_DESKTOP_AUTO_UPDATE_ENV: 'test',
   DOWNLOAD_TEST_ORIGIN: 'https://updates.example.com', DOWNLOAD_TEST_RELEASE_ID: '0123456789abcdef0123456789abcdef',
   DSH_DESKTOP_WINDOWS_TOKEN_PIN: 'fixture-pin', DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_CONCURRENCY: '2' }
 
@@ -275,6 +283,19 @@ it('checks the signed feed against the final installer before recording a releas
   expect(verification[2].at(-1)).toMatch(new RegExp(`[\\\\/]deepseek-harness-uncensored-${fixtureBuildPattern}-win-x64\\.exe$`, 'u'))
   expect(verification[3].env).not.toHaveProperty('DSH_DESKTOP_WINDOWS_TOKEN_PIN')
   expect(stages.at(-1)).toBe(verification[0])
+  expect(writeFileSync).not.toHaveBeenCalled()
+})
+
+it('keeps an installer rejected by Windows Sandbox out of the release record', async () => {
+  const stage = 'exec pwsh -NoProfile'
+  const { run, stages } = supervisor(stage)
+  const invocation = parseDesktopPackageInvocation(['win-x64'], 'win32', 'x64')
+  await expect(packageTarget(invocation, { ...environment, SystemRoot: 'fixture-windows-with-sandbox' }, run))
+    .rejects.toThrow('stage refused')
+  const acceptance = run.run.mock.calls.find(([name]) => name.startsWith(stage))!
+  expect(stages.at(-2)).toBe('exec tsx scripts/smoke-packaged-runtime.ts')
+  expect(stages.at(-1)).toBe(acceptance[0])
+  expect(acceptance[3].env).not.toHaveProperty('DSH_DESKTOP_WINDOWS_TOKEN_PIN')
   expect(writeFileSync).not.toHaveBeenCalled()
 })
 

@@ -1,8 +1,8 @@
 /** Settings surface for the security-mode independent proxy and its captured traffic. */
 import { useEffect, useId, useMemo, useState } from 'react'
-import { Button, Input, Modal, Select, StateDot, Switch, Tag, Toast, fileSizeText } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input, Modal, Select, StateDot, Switch, Tag, Toast, fileSizeText } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {
   SecurityProxyFlowDetail,
   SecurityProxyFlowSummary,

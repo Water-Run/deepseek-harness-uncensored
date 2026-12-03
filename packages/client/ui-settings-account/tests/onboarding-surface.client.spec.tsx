@@ -5,6 +5,7 @@ import { PlatformOverlay } from '../src/client/PlatformOverlay.tsx'
 import { acquireOverlayInert } from '../src/client/overlay-inert.ts'
 import { OnboardingSurface } from '../src/client/OnboardingSurface.tsx'
 
+
 let appRoot: HTMLDivElement
 
 beforeEach(() => {
@@ -20,11 +21,9 @@ afterEach(() => {
 })
 
 describe('OnboardingSurface', () => {
-  it('portals the overlay chrome to document.body around its content', () => {
+  it('renders the overlay chrome around its content for the owner to portal', () => {
     const view = render(<OnboardingSurface><p>step content</p></OnboardingSurface>)
-    // Portaled: the overlay is a body child, not inside the render container.
-    expect(view.container.querySelector('[class*="onboardingOverlay"]')).toBeNull()
-    const overlay = document.body.querySelector('[class*="onboardingOverlay"]')
+    const overlay = view.container.querySelector('[class*="onboardingOverlay"]')
     expect(overlay).not.toBeNull()
     expect(overlay!.firstElementChild).toBe(overlay!.querySelector('[class*="dragBand"]'))
     const stage = overlay!.querySelector('[class*="onboardingStage"]')

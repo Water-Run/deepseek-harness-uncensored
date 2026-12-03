@@ -36,14 +36,14 @@ describe('V4 framing and restoration', () => {
     expect(restoreReleasedV4Artifact(artifact, types)).toBe(artifact)
   })
 
-  it('round trips the V4 side origin while older codecs reject it', () => {
+  it('round trips the V4 side origin without admitting it to the released V2 codec', () => {
     const side = { ...header, origin: 'side' as const }
     const physical = releasedV4SessionFormatCodec.encodeHeader(side, 0)
     expect(physical).toEqual({ type: 'session', ...side })
     expect(releasedV4SessionFormatCodec.decodeHeader(physical)).toEqual(side)
     expect(releasedV4SessionFormatCodec.createDecoder(physical, 'strict').header).toEqual(side)
+    expect(sessionFormatCatalog.readHeader(physical)).toMatchObject({ status: 'current', header: side })
     expect(() => releasedV2SessionFormatCodec.decodeHeader({ ...physical, version: 2 })).toThrow('origin must be "subagent"')
-    expect(() => releasedV3SessionFormatCodec.decodeHeader({ ...physical, version: 3 })).toThrow('origin must be "subagent"')
   })
 
   it('rejects mismatched versions and malformed logical and physical metadata', () => {

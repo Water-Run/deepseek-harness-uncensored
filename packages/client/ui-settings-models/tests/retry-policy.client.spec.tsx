@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** Provider retry-policy fields of the Models editor card. */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Schema from '@deepseek-ai/schemastery'
 import type { SettingsNamespaceView } from '@deepseek-ai/dsh-api-remotes/client'
@@ -59,7 +59,7 @@ function piAiNamespace(): SettingsNamespaceView {
   }
 }
 
-function setup(namespace: SettingsNamespaceView, settingsPath: string[] = []) {
+function setup(namespace: SettingsNamespaceView, settingsPath: string[] = [], openAdvanced = true) {
   const writeSettings = vi.fn<ModelsOperations['writeSettings']>(() => Promise.resolve({ kind: 'written', view: namespace }))
   const operations: ModelsOperations = {
     storeCredential: vi.fn(() => Promise.resolve(undefined)),
@@ -70,6 +70,7 @@ function setup(namespace: SettingsNamespaceView, settingsPath: string[] = []) {
   const onClose = vi.fn()
   render(<ProviderEditor provider="route" displayName="Route" namespace={namespace} schema={settingsSchema}
     settingsPath={settingsPath} operations={operations} t={key => en[key]} readOnly={false} onClose={onClose} />)
+  if (openAdvanced) fireEvent.click(screen.getByRole('button', { name: en.customized }))
   return { writeSettings, onClose }
 }
 
@@ -98,6 +99,10 @@ const customCode = () => screen.getByRole<HTMLInputElement>('textbox', { name: e
 const addCode = () => screen.getByRole<HTMLButtonElement>('button', { name: en.retryCodeAdd })
 const code_ = (code: string) => screen.getByRole<HTMLInputElement>('checkbox', { name: CODE_LABELS[code] ?? code })
 const apply = () => screen.getByText<HTMLButtonElement>(en.apply)
+async function expectRefused(writeSettings: ReturnType<typeof setup>['writeSettings']): Promise<void> {
+  await act(async () => { fireEvent.click(apply()) })
+  expect(writeSettings).not.toHaveBeenCalled()
+}
 
 describe('retry policy fields', () => {
   it('inherits by default and writes an explicitly chosen normal policy', async () => {
@@ -139,8 +144,8 @@ describe('retry policy fields', () => {
     [en.retryMaxDelay, '3000000000', en.retryValueMax.replace('{max}', '2147483647')],
     [en.retryInitialDelay, '20000', en.retryDelayOrder],
     [en.retryJitter, '2', en.retryValueMax.replace('{max}', '1')],
-  ])('refuses %s = %s', (label, value, message) => {
-    setup(deepSeekNamespace())
+  ])('refuses %s = %s', async (label, value, message) => {
+    const { writeSettings } = setup(deepSeekNamespace())
     chooseMode('normal')
     fireEvent.change(input(label), { target: { value } })
     expect(screen.getByText(message)).toBeTruthy()
@@ -148,19 +153,18 @@ describe('retry policy fields', () => {
     expect(input(label).getAttribute('aria-describedby')).toBe('route-retry-failure')
     const other = label === en.retryJitter ? en.retryMaxRetries : en.retryJitter
     expect(input(other).getAttribute('aria-invalid')).toBe('false')
-    expect(apply().disabled).toBe(true)
+    await expectRefused(writeSettings)
     fireEvent.change(input(label), { target: { value: '' } })
     expect(screen.queryByText(message)).toBeNull()
     expect(apply().disabled).toBe(false)
   })
 
-  it('explains a refused stored policy beside the fields, or outside the fold while it is closed', async () => {
-    setup(deepSeekNamespace({ user: { retryPolicy: { mode: 'sometimes' } } }))
-    expect(apply().disabled).toBe(true)
+  it('opens the retry fields when applying a refused stored policy', async () => {
+    const { writeSettings } = setup(deepSeekNamespace({ user: { retryPolicy: { mode: 'sometimes' } } }), [], false)
+    expect(screen.queryByRole('button', { name: en.retryPolicy })).toBeNull()
+    await expectRefused(writeSettings)
     expect(mode().getAttribute('aria-describedby')?.split(' ')).toContain('route-retry-failure')
-    expect(document.getElementById('route-retry-failure')?.closest('details')).toBeNull()
-    fireEvent.click(screen.getByText(en.customized))
-    await waitFor(() => { expect(document.getElementById('route-retry-failure')?.closest('details')).not.toBeNull() })
+    expect(document.getElementById('route-retry-failure')?.closest('[hidden]')).toBeNull()
   })
 
   it.each([
@@ -203,11 +207,11 @@ describe('retry policy fields', () => {
     ['a blank code', [''], en.retryCodesInvalid],
     ['a numeric code', [500], en.retryCodesInvalid],
     ['a repeated code', ['SERVER', 'SERVER'], en.retryCodesDuplicate],
-  ])('refuses a stored policy with %s', (_name, codes, message) => {
-    setup(deepSeekNamespace({ user: { retryPolicy: { mode: 'normal', retryableCodes: codes } } }))
+  ])('refuses a stored policy with %s', async (_name, codes, message) => {
+    const { writeSettings } = setup(deepSeekNamespace({ user: { retryPolicy: { mode: 'normal', retryableCodes: codes } } }))
     expect(screen.getByText(message)).toBeTruthy()
     expect(screen.getByRole('group', { name: en.retryCodes }).getAttribute('aria-invalid')).toBe('true')
-    expect(apply().disabled).toBe(true)
+    await expectRefused(writeSettings)
   })
 
   it('picks codes from a list, keeps stored custom codes, and inherits an unchanged selection', async () => {
@@ -231,10 +235,10 @@ describe('retry policy fields', () => {
     ])
   })
 
-  it('refuses a stored policy that is not an object', () => {
-    setup(deepSeekNamespace({ user: { retryPolicy: 'sometimes' } }))
+  it('refuses a stored policy that is not an object', async () => {
+    const { writeSettings } = setup(deepSeekNamespace({ user: { retryPolicy: 'sometimes' } }))
     expect(mode().value).toBe('')
-    expect(apply().disabled).toBe(true)
+    await expectRefused(writeSettings)
   })
 
   it('treats a stored null policy as inheriting', () => {
@@ -245,7 +249,7 @@ describe('retry policy fields', () => {
 
   it('offers no retry fields on a namespace without a curated editor', () => {
     const namespace = deepSeekNamespace({ user: { retryPolicy: { mode: 'sometimes' } } })
-    setup({ ...namespace, ns: 'llm-plain' })
+    setup({ ...namespace, ns: 'llm-plain' }, [], false)
     expect(screen.queryByRole('group', { name: en.retryPolicy })).toBeNull()
     expect(document.getElementById('route-retry-failure')).toBeNull()
   })
@@ -390,10 +394,10 @@ describe('retry policy fields', () => {
     expect(code_('SERVER').checked).toBe(false)
   })
 
-  it('refuses a stored policy whose mode is not text', () => {
-    setup(deepSeekNamespace({ user: { retryPolicy: { mode: 5 } } }))
+  it('refuses a stored policy whose mode is not text', async () => {
+    const { writeSettings } = setup(deepSeekNamespace({ user: { retryPolicy: { mode: 5 } } }))
     expect(mode().value).toBe('')
-    expect(apply().disabled).toBe(true)
+    await expectRefused(writeSettings)
   })
 
   it('keeps only the fields the new mode declares when switching modes', async () => {

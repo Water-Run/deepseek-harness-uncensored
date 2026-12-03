@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
-import { Menu } from '../src/Menu.tsx'
+import { Menu } from '../src/client/Menu.tsx'
 
 const observers: VisibilityObserver[] = []
 

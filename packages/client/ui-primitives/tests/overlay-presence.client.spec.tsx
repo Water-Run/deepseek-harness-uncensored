@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { Menu } from '../src/Menu.tsx'
-import { Modal } from '../src/Modal.tsx'
-import { closeTopModal } from '../src/useModalLayer.ts'
+import { Menu } from '../src/client/Menu.tsx'
+import { Modal } from '../src/client/Modal.tsx'
+import { closeTopModal } from '../src/client/useModalLayer.ts'
 
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals() })
 

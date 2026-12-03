@@ -6,14 +6,12 @@
     "tsBuildInfoFile": "lib/tsconfig.client.tsbuildinfo"
   },
   "include": [
-    "src/client"
+    "src/client",
+    "src/types.ts"
   ],
   "references": [
     {
       "path": "../../../vendor/cordis"
-    },
-    {
-      "path": "./tsconfig.host.json"
     },
     {
       "path": "../../core/session"
@@ -29,6 +27,12 @@
     },
     {
       "path": "../store"
+    },
+    {
+      "path": "../ui-renderer"
+    },
+    {
+      "path": "../ui-slots"
     },
     {
       "path": "../ui-session"

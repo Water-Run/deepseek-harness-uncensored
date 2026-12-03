@@ -1,7 +1,7 @@
 /** General Settings row for the Composer's busy-state Enter preference. */
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { PreferenceRow } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { PreferenceRow } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { BusyEnterBehavior } from '../contract/composer-submission.ts'
 import type { ConversationKey } from '../locales.ts'
 

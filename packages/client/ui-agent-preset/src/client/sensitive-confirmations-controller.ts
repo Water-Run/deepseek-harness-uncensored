@@ -1,6 +1,6 @@
 /** Preference controller for the confirmation dialogs that guard sensitive actions. */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {
   SensitiveConfirmationChallenge, SensitiveConfirmationChallengeId, SensitiveConfirmationPolicy,
 } from '@deepseek-ai/dsh-agent-preset-registry/types'

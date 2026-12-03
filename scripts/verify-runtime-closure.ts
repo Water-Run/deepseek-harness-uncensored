@@ -6,7 +6,7 @@
  */
 import { globSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { posix, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { isCordisGroupEntry, loadCordisYaml, presetDefinitions } from './cordis-yaml.ts'
 
@@ -30,7 +30,7 @@ interface RuntimePlatform {
 
 type RuntimePlatformManifest = Record<string, RuntimePlatform>
 
-const AGENT_PRESET_GLOB = 'packages/bundle/web-app/presets/*.patch.yml'
+const WEB_BUNDLE = 'packages/bundle/web-app'
 
 export interface RuntimeClosureResult {
   failures: string[]
@@ -55,7 +55,7 @@ export async function verifyRuntimeClosure(
   const workspace = await loadWorkspacePackages(root)
   const runtimeDependencies = runtimeManifest.dependencies ?? {}
   const platforms = includePresets ? await loadJson<RuntimePlatformManifest>(resolve(root, 'python/sdk-runtime/platforms.json')) : {}
-  const presetPaths = includePresets ? globSync(AGENT_PRESET_GLOB, { cwd: root }).sort() : []
+  const presetPaths = includePresets ? await shippedPatches(root) : []
   const targets = Object.keys(platforms).sort()
   const parents = new Map<string, string | undefined>()
   const queue: string[] = []
@@ -67,7 +67,7 @@ export async function verifyRuntimeClosure(
   }
 
   const failures: string[] = []
-  if (includePresets && presetPaths.length === 0) failures.push(`no agent presets matched ${AGENT_PRESET_GLOB}`)
+  if (includePresets && presetPaths.length === 0) failures.push('the Web bundle declares no shipped preset patches')
   if (includePresets && targets.length === 0) failures.push('python/sdk-runtime/platforms.json defines no runtime targets')
   failures.push(...await missingPresetPlugins(root, runtimeDependencies, presetPaths, targets))
   for (let index = 0; index < queue.length; index += 1) {
@@ -155,6 +155,12 @@ async function missingPresetPlugins(
   return failures
 }
 
+async function shippedPatches(root: string): Promise<string[]> {
+  const manifest = await loadJson<{ dsh: { bundle: { patch: string | string[] } } }>(resolve(root, WEB_BUNDLE, 'package.json'))
+  const patch = manifest.dsh.bundle.patch
+  return (Array.isArray(patch) ? patch : [patch]).map(file => posix.join(WEB_BUNDLE, file))
+}
+
 function activeBarePluginPackages(entries: unknown[], processPlatform: string): Set<string> {
   const packages = new Set<string>()
   const visit = (value: unknown, parentDisabled: boolean): void => {
@@ -203,7 +209,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 async function loadWorkspacePackages(root: string): Promise<Map<string, WorkspacePackage>> {
-  const paths = globSync(['packages/*/*/package.json', 'vendor/*/package.json'], { cwd: root })
+  const paths = globSync(['packages/*/*/package.json', 'vendor/*/package.json', 'vendor/im/*/package.json'], { cwd: root })
     .sort()
     .map(relative => resolve(root, relative))
   const result = new Map<string, WorkspacePackage>()

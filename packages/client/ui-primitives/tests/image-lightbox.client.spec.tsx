@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
-import { ImageLightbox } from '../src/ImageLightbox.tsx'
+import { ImageLightbox } from '../src/client/ImageLightbox.tsx'
 
 afterEach(cleanup)
 

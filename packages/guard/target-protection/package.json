@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-target-protection",
-  "version": "0.2.3-alpha.2",
+  "version": "0.2.3-alpha.3",
   "description": "Persistent target rules and mandatory execution admission",
   "type": "module",
   "license": "GPL-3.0-or-later",
@@ -180,6 +180,9 @@
     "@deepseek-ai/dsh-web": "workspace:*",
     "@deepseek-ai/dsh-web-fetch-http": "workspace:*",
     "@deepseek-ai/dsh-win32-process": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-rea": { "optional": true }
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",

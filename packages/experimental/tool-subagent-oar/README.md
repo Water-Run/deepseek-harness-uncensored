@@ -69,7 +69,7 @@ The [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-exper
 
 - [Subagent service](../../subagent/subagent/README.md) — provider registration and activation ownership.
 - [OAR provider](../subagent-oar/README.md) — native runtime setup and permission configuration.
-- [Subagent subsystem](https://github.com/deepseek-ai/deepseek-harness/blob/f3803c96974ad4a94195fb97e5c637e9c2a3afe3/docs/subsystems/subagent.md) — parent completion notices and retained results.
+- [Subagent subsystem](../../../docs/subsystems/subagent.md) — parent completion notices and retained results.
 
 -----
 

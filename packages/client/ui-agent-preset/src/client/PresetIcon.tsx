@@ -1,5 +1,5 @@
 /** Stable visual identities for the four shipped modes. */
-import { IconAgentPresetOutlineRegular, IconCodeOutlineRegular, IconListPenOutlineRegular, IconShieldOutlineRegular, IconInspectOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconAgentPresetOutlineRegular, IconCodeOutlineRegular, IconListPenOutlineRegular, IconShieldOutlineRegular, IconInspectOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 /** @param props - Preset identity and host-controlled icon sizing. @returns Its mode glyph, or the generic custom-preset glyph. */
 export function PresetIcon({ id, size = 16, className }: { id: string; size?: number; className?: string | undefined }) {

@@ -50,6 +50,8 @@ Schedule 拥有任务存储与投递。Agent 工具和 Web UI 使用同一管理
 
 ### 配置与管理 API
 
+来源插件可通过 `ctx.schedule.submit(id, { text })` 将观察到的文本投递给指定的已有任务。任务原有指令和观察结果一起进入目标会话。收件箱及投递回执持久化后，调用完成，任务保留下一次计划执行时间。任务停用、忙碌或不可用时会拒绝投递。文本编码为 JSON 字符串后的 UTF-8 大小上限为 10 MiB。
+
 服务需要 `agents`、`sessions`、`storageDomain` 和 `sessionPersistence`。嵌入环境通过 `schedule/resolve-agent` 激活已有 Session；Web 组合注入 `sessionController`，作为后备激活和创建提供方。新目的地需要该创建提供方。投递需要能确认 `session/flush` 的后端；存储领域服务拥有后端路由。
 
 | 配置 | 默认值 | 含义 |

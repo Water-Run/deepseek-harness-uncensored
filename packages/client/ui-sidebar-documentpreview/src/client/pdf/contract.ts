@@ -1,6 +1,6 @@
 /** Reusable PDF reader assembly and its package-local viewport position. @module */
-import type { FactoryComponentPropsOf } from '@deepseek-ai/dsh-client-ui-slots'
-import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit'
+import type { FactoryComponentPropsOf } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
 import type { DocumentBodyOwner, DocumentPreviewProps } from '../contract.ts'
 import type { ZoomViewportProps } from '../ZoomViewport.tsx'
 import type { PdfStore } from './store.ts'
@@ -21,7 +21,7 @@ export interface PdfBodyInjected {
   readonly zoomSurfaceClass: string
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotFactoryMap {
     /** PDF reader with a caller-selected viewport, shared by PDF and converted Office documents. */
     'sidebar.document.pdf.reader': {

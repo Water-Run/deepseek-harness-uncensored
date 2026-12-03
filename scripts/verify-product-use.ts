@@ -12,6 +12,7 @@ import type { DshBundleManifest } from '../packages/util/package-manifest/src/ty
 import { assertNever } from '../packages/util/values/src/index.ts'
 import { isAgentPresetEntry, isCordisGroupEntry, loadCordisYaml } from './cordis-yaml.ts'
 import { PRODUCT_PACKAGE_POLICY, type ProductPackagePolicy } from './product-package-policy.ts'
+import { isPrivateDeclarationPackage } from './workspace-package-globs.ts'
 import { collectRuntimeLocalSourceSpecifiers, collectRuntimeSourceSpecifiers } from './verify-client-packages.ts'
 
 const PROFILE_SOURCE = 'packages/util/official-bundles/src/bundles.ts'
@@ -74,7 +75,7 @@ export function verifyProductUse(
   if (converted.errors.length > 0) throw new Error(converted.errors.map(error => ts.flattenDiagnosticMessageText(error.messageText, '\n')).join('\n'))
   const host: ts.ModuleResolutionHost = { ...ts.sys, getCurrentDirectory: () => root }
   const resolutionCache = ts.createModuleResolutionCache(root, path => path, converted.options)
-  for (const path of globSync(['apps/*/package.json', 'packages/*/*/package.json', 'vendor/*/package.json'], { cwd: root }).map(path => path.replaceAll('\\', '/')).sort()) {
+  for (const path of globSync(['apps/*/package.json', 'packages/*/*/package.json', 'vendor/*/package.json', 'vendor/im/*/package.json'], { cwd: root }).map(path => path.replaceAll('\\', '/')).sort()) {
     const manifest = JSON.parse(readFileSync(resolve(root, path), 'utf8')) as {
       name: string
       exports?: Record<string, unknown>
@@ -235,7 +236,7 @@ export function verifyProductUse(
       continue
     }
     if (entry.reason.trim() === '') failures.push(`${path} (${pkg.name}): package policy requires a reason`)
-    if (!validCategory(path, entry.category)) failures.push(`${path} (${pkg.name}): invalid policy category ${entry.category}`)
+    if (!validCategory(root, path, entry.category)) failures.push(`${path} (${pkg.name}): invalid policy category ${entry.category}`)
     if (entry.category !== 'web-distribution' && defaults.packages.has(path)) {
       failures.push(`${path} (${pkg.name}): stale ${entry.category} policy; default runtime use requires removing this declaration`)
     }
@@ -254,7 +255,7 @@ export function verifyProductUse(
     sourceCount: new Set([...defaults.sources, ...optional.sources]).size, configCount: configs.size }
 }
 
-function validCategory(path: string, category: ProductPackagePolicy['category']): boolean {
+function validCategory(root: string, path: string, category: ProductPackagePolicy['category']): boolean {
   switch (category) {
     case 'optional': return !path.startsWith('packages/test-support/')
     case 'test': return path.startsWith('packages/test-support/')
@@ -262,6 +263,7 @@ function validCategory(path: string, category: ProductPackagePolicy['category'])
     case 'build': return path === 'packages/typert/generator'
     case 'web-distribution': return path === 'packages/client/web' || path === 'packages/client/ui-dockkit'
     case 'declarations': return path === 'packages/util/package-manifest' || path === 'packages/client/config'
+      || path === 'packages/guard/security-proxy' || isPrivateDeclarationPackage(resolve(root, path))
     default: return assertNever(category)
   }
 }

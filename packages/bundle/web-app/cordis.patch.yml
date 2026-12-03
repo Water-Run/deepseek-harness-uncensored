@@ -85,6 +85,9 @@
     - id: ui-open-in-app
       name: '@deepseek-ai/dsh-client-ui-open-in-app'
 
+    - id: shared-texture
+      name: '@deepseek-ai/dsh-shared-texture'
+
     - id: workspace
       name: '@deepseek-ai/dsh-workspace'
 
@@ -133,8 +136,6 @@
     # Writing-mode request receives, and read-only sample inventory.
     - id: mode-dossiers
       name: '@deepseek-ai/dsh-api-mode-dossiers'
-    - id: rea
-      name: '@deepseek-ai/dsh-rea'
 
     # The Schedule service owns the task store and delivers each due occurrence
     # as a follow-up to the task's target Session. Clock and reminder tools
@@ -175,12 +176,6 @@
 
     - id: cordis-host-runner
       name: '@deepseek-ai/dsh-cordis-host-runner'
-
-    # The Host inspect providers are process-global: the registry rejects a
-    # duplicate id, so they register here once and every preset's `tool-cordis`
-    # row reads them.
-    - id: cordis-inspect-providers
-      name: '@deepseek-ai/dsh-tool-cordis/host'
 
     # Ordinary provider for the parsed Web flags. Its plugin-level injection
     # waits for cmdlineArgs; no launcher metadata or special row kind is needed.
@@ -246,6 +241,14 @@
     - id: modules
       name: '@deepseek-ai/dsh-client-modules'
 
+    # Sandboxed script realm both halves of the browser module loader execute
+    # in; the client plugin loads the iframe realm beside it.
+    - id: script-realm
+      name: '@deepseek-ai/dsh-client-script-realm'
+
+    - id: script-realm-iframe
+      name: '@deepseek-ai/dsh-client-script-realm-iframe'
+
     # Owns both ends of the web transport: node half binds the gateway to the
     # webserver under /api; browser half is the fetch/SSE client. Every API
     # request and upgrade passes the loopback, listener-bind, or trustedHosts
@@ -290,18 +293,43 @@
     - id: ui-layout
       name: '@deepseek-ai/dsh-client-ui-layout'
 
-    - id: ui-renderer
-      name: '@deepseek-ai/dsh-client-ui-renderer'
+    # Page media queries and the device class behind useMediaQuery and useMobile.
     - id: ui-responsive
       name: '@deepseek-ai/dsh-client-ui-responsive'
 
+    # Shared browser libraries every feature plugin requests through the module
+    # table: they are rows, not statically seeded shell modules.
+    - id: ui-slots
+      name: '@deepseek-ai/dsh-client-ui-slots'
+
+    - id: ui-primitives
+      name: '@deepseek-ai/dsh-client-ui-primitives'
+
+    - id: ui-dockkit
+      name: '@deepseek-ai/dsh-client-ui-dockkit'
+
+    - id: ui-renderer
+      name: '@deepseek-ai/dsh-client-ui-renderer'
+
     - id: ui-session
       name: '@deepseek-ai/dsh-client-ui-session'
-    - id: ui-session-panel
-      name: '@deepseek-ai/dsh-client-ui-session-panel'
+
+    # Host reading records and the Session status table behind ctx.uiSession.sessionStatus.
     - id: ui-session-status
       name: '@deepseek-ai/dsh-client-ui-session-status'
 
+    # Connector accounts on the Plugins page; connectors register their OAuth server with ctx.mcpAccounts.
+    - id: mcp-account
+      name: '@deepseek-ai/dsh-mcp-account'
+
+    # Session panel entries contributed by feature plugins.
+    - id: ui-session-panel
+      name: '@deepseek-ai/dsh-client-ui-session-panel'
+
+    - id: ui-connector-account
+      name: '@deepseek-ai/dsh-client-ui-connector-account'
+
+    # Host reading records (ctx.sessionStatus) and the Session status table.
     # Unified resource model: protocol providers behind the useResource hook.
     - id: resources
       name: '@deepseek-ai/dsh-client-resources'

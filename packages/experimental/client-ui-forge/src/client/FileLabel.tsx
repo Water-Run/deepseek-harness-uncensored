@@ -6,7 +6,7 @@
 
 import type { ReactNode } from 'react'
 import clsx from 'clsx'
-import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { pathPartsOf } from '@deepseek-ai/dsh-util-workspace-path'
 import css from './FileLabel.module.css'
 
@@ -17,7 +17,7 @@ const KEPT_END = 12
 const MIN_START = 4
 
 /** Hover delay before the complete path shows, so moving across a list does not flash it. */
-const TOOLTIP_DELAY_MS = 400
+const TOOLTIP_DELAY_MS = 500
 
 /** Split off the end that stays whole, by characters so a surrogate pair is never cut. */
 function partsOf(text: string): { readonly start: string; readonly end: string } {

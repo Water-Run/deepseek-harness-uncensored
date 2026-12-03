@@ -11,29 +11,37 @@ import type {
 } from '@deepseek-ai/dsh-experimental-forge/types'
 import { ChangeRequestCard, type ChangeRequestActions } from '../src/client/ChangeRequestCard.tsx'
 import { en } from '../src/client/locales.ts'
-import css from '../src/client/ForgeTab.module.css'
+import css from '../src/client/Forge.module.css'
 import overview from '../src/client/ChangeRequestOverview.module.css'
 import { check, entry, snapshot } from './client-fixtures.client.ts'
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
 const t = makeTranslate(en)
 const HEAD = 'a'.repeat(40)
 
-function card(value: ChangeRequestSnapshot, actions: Partial<ChangeRequestActions> = {}) {
+function card(value: ChangeRequestSnapshot, actions: Partial<ChangeRequestActions> = {}, coarsePointer = false) {
   const openLink = vi.fn<(url: string) => void>()
   const full: ChangeRequestActions = { openLink, copyLink: vi.fn(), retry: vi.fn(), ...actions }
   const subject = entry(value.ref.number, value)
   const view = render(
-    <ul><ChangeRequestCard locale="en" entry={subject} expanded onToggle={vi.fn()} now={0} actions={full} t={t} /></ul>,
+    <ul>
+      <ChangeRequestCard locale="en" entry={subject} expanded onToggle={vi.fn()} now={0} actions={full} coarsePointer={coarsePointer} t={t} />
+    </ul>,
   )
   const item = view.container.querySelector('[data-forge-change]')
   if (!(item instanceof HTMLElement)) throw new Error('no card')
   const rerender = (next: ChangeRequestSnapshot): void => {
-    view.rerender(<ul><ChangeRequestCard locale="en" entry={entry(next.ref.number, next)} expanded onToggle={vi.fn()} now={0} actions={full} t={t} /></ul>)
+    view.rerender(
+      <ul>
+        <ChangeRequestCard locale="en" entry={entry(next.ref.number, next)} expanded onToggle={vi.fn()} now={0} actions={full}
+          coarsePointer={coarsePointer} t={t} />
+      </ul>,
+    )
   }
   return { view, item, subject, openLink, rerender }
 }
@@ -242,8 +250,7 @@ describe('reviewers', () => {
       .mockRejectedValueOnce(new Error('down'))
       .mockResolvedValueOnce([])
       .mockReturnValueOnce(late.promise)
-    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })))
-    const b = card(snapshot(7, { canRequestReviews: true }), { requestReviews: vi.fn(), reviewerCandidates })
+    const b = card(snapshot(7, { canRequestReviews: true }), { requestReviews: vi.fn(), reviewerCandidates }, true)
     const row = b.item.querySelector('[data-forge-review]') as HTMLElement
     fireEvent.click(row)
     fireEvent.click(screen.getByRole('menuitem', { name: en['reviewers.requestMore'] }))
@@ -346,6 +353,17 @@ describe('linked issues', () => {
     expect(b.openLink).toHaveBeenCalledWith('https://github.com/octo/tracker/issues/2')
     expect(links[0]?.className).toBe(overview.issue)
     expect(row.querySelector(`.${css.visuallyHidden}`)).toBeNull()
+  })
+
+  it('names an issue in a tooltip after 500ms of hover', () => {
+    const b = card(snapshot(7, { closingIssues: [issue(6, 'Octo', 'Demo')] }))
+    const link = within(b.item.querySelector('[data-forge-closing-issues]') as HTMLElement).getByRole('link')
+    vi.useFakeTimers()
+    fireEvent.pointerEnter(link)
+    act(() => { vi.advanceTimersByTime(499) })
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    act(() => { vi.advanceTimersByTime(1) })
+    expect(screen.getByRole('tooltip').textContent).toBe('Issue 6')
   })
 
   it('shows no row without linked issues', () => {

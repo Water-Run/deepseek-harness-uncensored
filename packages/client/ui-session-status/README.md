@@ -27,6 +27,8 @@ The Web bundle mounts `ctx.sessionStatus`. The `sessionStatus/follow` stream ope
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
+Client plugins read running state, the highest-priority pending interaction and unread completions through `ctx.uiSession.sessionStatus` or the `useSessionStatus` hook. An unread completion carries its failure status until acknowledged. Revoking reading access clears the browser’s copy of the Host records.
+
 The Host records turns completed while the service is active. Older history starts read. The `read` action clears a manual mark and acknowledges through the supplied turn. The `acknowledge` action advances the read position and preserves the manual mark. The `unread` action sets the manual mark and preserves the read position.
 
 <a id="model-experience"></a>

@@ -1,6 +1,6 @@
 /** General setting for input predictions across main and aside composers. */
-import { PreferenceControlRow, Switch } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { PreferenceControlRow, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { PredictionPreference } from '../prediction-preference.ts'
 
 /** Preference reader and local persistence operation. */

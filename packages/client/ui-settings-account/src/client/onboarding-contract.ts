@@ -35,5 +35,7 @@ export interface DesktopOnboardingProps {
   retry(this: void): Promise<boolean>
   /** Active interface language selects the matching illustration artwork. */
   locale: string
+  /** Resolved palette of the active theme; selects the light or dark illustration artwork. */
+  colorScheme: 'light' | 'dark'
   t: (key: AccountKey) => string
 }

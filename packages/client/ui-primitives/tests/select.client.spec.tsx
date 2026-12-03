@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { Select } from '../src/Select.tsx'
+import { Select } from '../src/client/Select.tsx'
 
 afterEach(cleanup)
 const options = [{ value: 'auto', label: 'Automatic' }, { value: 'beijing', label: 'Beijing' },

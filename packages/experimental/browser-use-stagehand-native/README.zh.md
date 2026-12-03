@@ -25,10 +25,6 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用此包
 
-网安对话开启独立代理时，新启动的 Chromium 使用会话代理，回环网页目标也经过代理。attach 模式无法重新配置外部浏览器，因此拒绝此组合。Stagehand 扩展发出的模型请求随浏览器路由；应用本身的模型、余额和更新请求仍独立处理。修改代理设置后需重建浏览器会话。
-
-受控代理为 `stagehand-native` 启用 HTTPS 检查时，启动器会先把公开 CA 写入本次 Chromium 的临时配置目录，再启动浏览器。
-
 在已提供 Agent、Session、工具注册表和系统提示的 profile 中挂载此 Provider。若需以图像形式接收截图，还应配置附件存储和支持图像输入的 Session 模型。
 
 ### 最小配置
@@ -47,8 +43,6 @@ kind: "package-reference"
 使用此示例前设置 `OPENAI_API_KEY`。即使只使用导航，也必须提供 `model`。固定版本 SDK 接受其目录中的 OpenAI、Anthropic、Google、Groq 和 Cerebras 模型；不支持 DeepSeek 端点或 `baseURL` 覆盖。
 
 提供方通过 Worker 将 `model.apiKey` 和可选的 `model.headers` 转发给 Stagehand 浏览器扩展，由扩展发送原生模型请求。
-
-Stagehand 4.4 负责发现和选择运行时扩展。附加浏览器需通过元数据预检，启动器拥有的浏览器提供已确认的安装标识。提供方不向 SDK 传入其忽略的 `extensionId` 选项。
 
 安装与固定版本 Stagehand SDK 兼容的 Chrome 或 Chromium 可执行程序。首次浏览器工具调用时才启动原生运行时。默认查找稳定版 Chrome 的标准安装路径；其他 Chrome 或 Chromium 安装位置通过 `executablePath` 指定。Stagehand 管理其运行时扩展；运行时不兼容或不可用时，启动会失败。
 
@@ -93,13 +87,11 @@ env -u NODE_USE_ENV_PROXY DSH_STAGEHAND_E2E=1 pnpm exec vitest run --config vite
 
 [SessionResources](../browser-use-runtime/README.zh.md) 为每个确切的活动 Agent 管理延迟获取、串行执行和资源释放。Provider 保留浏览器使用注册，直到清理完成。[原生 Provider](src/index.ts) 通过现有 MCP 结果适配器注册工具，由该适配器把截图保存为持久附件。
 
-宿主在等待 CDP 就绪前即拥有启动的 Chromium 进程及其临时配置目录。Chromium 接收标准清理后的子进程环境，保留路径、区域设置和代理配置，排除凭据形式的变量及 DSH 身份信息。两种模式都在独立 Worker 中连接 SDK。Worker 接收显式临时目录、源码 TypeScript 配置路径，以及已提供的 SDK `STAGEHAND_EXTENSION_DIRECTORY_PATH`，不继承宿主代理设置或环境凭据。Desktop 提供解包后的扩展目录，供 Chrome 在 ASAR 之外读取。SDK 关闭会等待活动操作。清理在配置的 SDK 宽限时间后终止连接 Worker；启动模式还会终止并等待自有 Chromium 进程退出，再移除配置目录。外部连接的浏览器保持运行。清理失败遵循下方的[所有权限制](#known-limitations-and-deferred-work)。
+宿主在等待 CDP 就绪前即拥有启动的 Chromium 进程及其临时配置目录。Chromium 接收标准清理后的子进程环境，保留路径、区域设置和代理配置，排除凭据形式的变量及 DSH 身份信息。两种模式都在独立 Worker 中连接 SDK。Worker 除显式的源码 TypeScript 配置路径外不接收宿主环境，因此其 CDP 连接不继承宿主代理设置。SDK 关闭会等待活动操作。清理在配置的 SDK 宽限时间后终止连接 Worker；启动模式还会终止并等待自有 Chromium 进程退出，再移除配置目录。外部连接的浏览器保持运行。清理失败遵循下方的[所有权限制](#known-limitations-and-deferred-work)。
 
 失败调用在 `tool/result` 上带有 `error.name` 与 `error.code`。宿主在派发前验证参数，方法 schema 拒绝的参数以 `ToolArgsError`（`INVALID_ARGS`）失败；没有确切实时 Agent 的调用以 `ToolContextUnavailableError` 失败，所有权失败使用运行时库的 `BrowserSessionError` 代码。其他失败抛出 `StagehandError`，其代码为封闭集合：Stagehand 报告动作未成功时为 `STAGEHAND_ACT_FAILED`，标签页不可用时为 `STAGEHAND_TAB_NOT_FOUND`，其他 SDK 或浏览器失败为 `STAGEHAND_OPERATION_FAILED`，Worker 退出、关闭或违反消息协议时为 `STAGEHAND_WORKER_FAILED`，SDK 请求未能结束时由 `StagehandDrainError` 子类给出 `STAGEHAND_CLEANUP_FAILED`。Worker 回复在消息旁携带 `StagehandError` 的名称和代码，宿主据此重建相同代码；其他 Worker 失败，包括未知名称或代码，以 Worker 的消息成为 `STAGEHAND_OPERATION_FAILED`。
 
 [原生运行时](src/native.ts)将显式模型配置传入 Stagehand 的公开初始化 API。适配器将 Zod 固定为 Stagehand 要求的版本，因为提取操作会向 SDK 传递 Zod schema。Stagehand 在其浏览器扩展中负责模型请求、响应验证与 token 计量。DSH 通过现有 Session 日志记录浏览器工具输入和返回数据，包括 SDK 结果元数据。底层推理请求/响应捕获及其与 DSH Session 用量计量的集成均属暂缓工作。
-
-代理下新启动的浏览器使用一个唯一的 `.localhost` 域名，仅在该 Chromium 进程内映射到本机。只有该专用域名绕过网页代理，普通回环网页目标仍经过代理。扩展使用此别名连接 CDP；SDK 初始化期间，Worker 仅将完全匹配的别名 WebSocket 地址转换为真实回环地址，随后恢复 WebSocket 构造器。此映射不修改系统 DNS 或 Host 的代理环境。
 
 </details>
 
@@ -143,7 +135,7 @@ stagehand_act, stagehand_observe, and stagehand_extract use the separately confi
 
 #### 模型看到什么
 
-[`stagehand_` 工具目录](src/index.ts)定义导航、标签页管理、截图、操作、观察和提取。结果包含当前页面事实或验证后的结构化数据。支持的截图以持久图像附件呈现。错误保持可见，让模型在重试前检查状态。
+[`stagehand_` 工具目录](../../../docs/tool-catalog.zh.md#deepseek-aidsh-experimental-browser-use-stagehand-native)定义导航、标签页管理、截图、操作、观察和提取。结果包含当前页面事实或验证后的结构化数据。支持的截图以持久图像附件呈现。错误保持可见，让模型在重试前检查状态。
 
 #### Token 影响
 
@@ -156,8 +148,6 @@ stagehand_act, stagehand_observe, and stagehand_extract use the separately confi
 ## 已知限制与暂缓工作
 
 <a id="known-limitations-and-deferred-work"></a>
-
-固定的 SDK 4.1 使用包内清单中的扩展名称与版本。未指定 `extensionId` 时，初始化读取 `Extensions.getExtensions`，复用唯一启用且匹配的运行时；禁用、重复或不兼容时要求所有者配置，避免重连时重复加载扩展而使活动目标失效。每个私有 Worker 只初始化一个浏览器，在此期间短暂代理 WebSocket 构造器以记录原生连接，操作前恢复原构造器；SDK 工作结束后再等待套接字关闭握手。不要在同一 Worker 环境并发初始化。已有 `operationTimeoutMs` 同时约束启动和浏览器操作，`shutdownGraceMs` 仍约束强制终止前的清理。
 
 此 Provider 继承固定版本 Stagehand SDK 的浏览器与扩展要求。
 

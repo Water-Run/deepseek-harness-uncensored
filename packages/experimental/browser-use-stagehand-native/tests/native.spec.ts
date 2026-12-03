@@ -5,8 +5,6 @@ import { openNativeBrowser } from '../src/native.ts'
 import type { NativeBrowserConfig, NativeBrowserRuntime } from '../src/native.ts'
 import { fixture, nativeModel, resetFixture } from './fixtures/stagehand.ts'
 
-vi.mock('../src/extension-discovery.ts', () => ({ findRuntimeExtension: async () => undefined }))
-
 vi.mock('@browserbasehq/stagehand', async importActual => ({
   ...await importActual<typeof import('@browserbasehq/stagehand')>(),
   ...await import('./fixtures/stagehand.ts'),
@@ -39,12 +37,6 @@ it('leaves Chromium owned by the host when Stagehand cleanup fails', async () =>
   fixture.stagehandClose = () => { throw new Error('Stagehand cleanup failed') }
   await expect(runtime.close()).rejects.toThrow('Stagehand cleanup failed')
   expect(fixture.browsers[0]?.closed).toBe(false)
-})
-
-it('lets the SDK select its runtime extension after launcher admission', async () => {
-  const runtime = await openNativeBrowser({ ...config, extensionId: 'fixture-installed-runtime' })
-  runtimes.push(runtime)
-  expect(fixture.browsers[0]?.options).toEqual({ cdpUrl: config.cdpEndpoint })
 })
 
 

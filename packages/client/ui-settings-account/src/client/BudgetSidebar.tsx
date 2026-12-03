@@ -1,5 +1,5 @@
 /** One sidebar region for account balance and spending admission feedback. */
-import type { PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import css from './BudgetSidebar.module.css'
 

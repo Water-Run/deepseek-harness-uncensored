@@ -11,7 +11,6 @@ import { readPrimaryRuntime, workspaceDependencyPaths } from '../../../packages/
 import { DesktopHostProcess } from '../src/host-process.ts'
 import { createPluginProfile } from '../src/project-manager.ts'
 import type { DesktopRuntimeDescriptor } from '../src/runtime-tree.ts'
-import product from '../../../product.json' with { type: 'json' }
 import { z } from 'zod'
 import { displayProductVersion } from '@deepseek-ai/dsh-product-version/bootstrap'
 
@@ -54,16 +53,13 @@ export async function smokeDesktopRuntime(
     pnpm_config_store_dir: join(home, 'store'), pnpm_config_enable_global_virtual_store: 'false',
     pnpm_config_update_notifier: 'false',
   }
-  const host = new DesktopHostProcess(node, root, profile, undefined, hostEnvironment,
-    undefined, join(resourcesRuntime, 'primary-runtime'),
-    { pnpm: join(resourcesRuntime, 'primary-runtime', 'dependencies', 'pnpm', 'bin', 'pnpm.mjs'), nodeBin: join(resourcesRuntime, 'bin') })
+  const host = new DesktopHostProcess(node, root, profile, {
+    environment: hostEnvironment, primaryRuntime: join(resourcesRuntime, 'primary-runtime'),
+    packageManager: { pnpm: join(resourcesRuntime, 'primary-runtime', 'dependencies', 'pnpm', 'bin', 'pnpm.mjs'), nodeBin: join(resourcesRuntime, 'bin') },
+  })
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
     writeFileSync(join(home, 'npmrc'), '')
-    const reaSample = join(home, 'rea-sample')
-    mkdirSync(reaSample)
-    writeFileSync(join(reaSample, 'package.json'), JSON.stringify({ name: 'rea-smoke', type: 'module' }))
-    writeFileSync(join(reaSample, 'index.js'), 'export function rea_smoke_value(left, right) { return left + right }\n')
     createPluginProfile(profile)
     const pluginName = 'desktop-runtime-smoke-plugin'
     const plugin = join(home, pluginName)
@@ -131,24 +127,9 @@ export function apply(ctx) {
       try { response.end(JSON.stringify(await ctx.agentPresets.list())) }
       catch (error) { response.statusCode = 500; response.end(inspect(error, { depth: 5 })) }
     } }))
-  ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/desktop-smoke-rea',
-    async handler(_request, response) {
-      try {
-        const owned = await ctx.rea.connect(${JSON.stringify(reaSample)}, AbortSignal.timeout(60000))
-        let summary
-        try {
-          const description = owned.connection.describe()
-          const tool = owned.connection.tools().find(tool => tool.name === 'analyze_javascript_application')
-          if (tool === undefined) throw new Error('Bundled REA has no JavaScript analysis tool')
-          const result = await owned.connection.call(tool, { input_path: ${JSON.stringify(reaSample)} }, AbortSignal.timeout(60000))
-          if (result?.isError === true || !JSON.stringify(result).includes('rea_smoke_value')) throw new Error('Bundled REA did not analyze the owned sample')
-          summary = { version: description.version, tools: description.toolCount }
-        } finally { await owned.dispose() }
-        response.end(JSON.stringify(summary))
-      } catch (error) {
-        response.statusCode = 500
-        response.end(inspect(error, { depth: 5 }))
-      }
+  ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/desktop-smoke-distribution',
+    handler(_request, response) {
+      response.end(JSON.stringify({ nativeAnalysis: ctx.get('rea') !== undefined }))
     } }))
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/desktop-smoke-install',
     async handler(_request, response) {
@@ -240,18 +221,19 @@ export function apply(ctx) {
     const presetResponse = await fetch(new URL('/desktop-smoke-presets', ready.url), { headers: { cookie }, signal: AbortSignal.timeout(30000) })
     if (!presetResponse.ok) throw new Error(`desktop runtime: preset inspection failed: ${await presetResponse.text()}`)
     const presets = z.array(z.object({ id: z.string(), broken: z.string().optional() })).parse(await presetResponse.json())
-    for (const id of ['standard', 'security', 'reverse', 'writing']) {
+    for (const id of ['standard', 'writing', 'ptc', 'minimal']) {
       const preset = presets.find(row => row.id === id)
       if (preset === undefined || preset.broken !== undefined) {
         throw new Error(`desktop runtime: ${id} preset unavailable: ${preset?.broken ?? 'missing'}`)
       }
     }
     console.log('desktop runtime: all four built-in presets are ready')
-    const reaResponse = await fetch(new URL('/desktop-smoke-rea', ready.url), { headers: { cookie }, signal: AbortSignal.timeout(120000) })
-    if (!reaResponse.ok) throw new Error(`desktop runtime: bundled REA failed: ${await reaResponse.text()}`)
-    const reaResult = await reaResponse.json() as { version: string; tools: number }
-    if (reaResult.version !== product.rea.version || reaResult.tools !== product.rea.toolCount) throw new Error('desktop runtime: REA release or tool catalog mismatch')
-    console.log(`desktop runtime: bundled REA ${reaResult.version}, ${String(reaResult.tools)} tools and JavaScript analysis passed`)
+    const distribution = await fetch(new URL('/desktop-smoke-distribution', ready.url), { headers: { cookie }, signal: AbortSignal.timeout(30000) })
+    if (!distribution.ok) throw new Error('desktop runtime: distribution inspection failed')
+    z.object({ nativeAnalysis: z.literal(false) }).parse(await distribution.json())
+    if (presets.some(row => row.id === 'security' || row.id === 'reverse')) {
+      throw new Error('desktop runtime: an excluded execution preset was activated')
+    }
     const installation = await fetch(new URL('/desktop-smoke-install', ready.url), {
       headers: { cookie }, signal: AbortSignal.timeout(120_000),
     })

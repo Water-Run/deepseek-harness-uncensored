@@ -1,6 +1,6 @@
 /** Build identity and this fork's GitHub release status. */
 import { useEffect, useRef, useState } from 'react'
-import { Button, FishLogo, IconCloseOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, FishLogo, IconCloseOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { AccountMenuProps } from './AccountMenu.tsx'
 import { GitHubIcon } from './GitHubIcon.tsx'
 import { loadForkRelease, type ReleaseNotice, type ReleaseSeverity } from './release-status.ts'
@@ -55,6 +55,8 @@ export function AboutDialog({ t, close, open = true }: { t: AccountMenuProps['t'
   const version = process.env.DSH_CLIENT_FORK_VERSION
   const reaRepository = process.env.DSH_CLIENT_REA_REPOSITORY
   const reaCommit = process.env.DSH_CLIENT_REA_COMMIT
+  const hasPurgeMetadata = process.env.DSH_CLIENT_PURGE_VERSION !== undefined
+  const hasReaMetadata = process.env.DSH_CLIENT_REA_VERSION !== undefined
   const [notice, setNotice] = useState<ReleaseNotice>({ phase: 'checking' })
   const [check, setCheck] = useState(0)
   const [now, setNow] = useState(Date.now)
@@ -118,16 +120,16 @@ export function AboutDialog({ t, close, open = true }: { t: AccountMenuProps['t'
             <dt>{t('commitDate')}</dt><dd>{formatWhen(process.env.DSH_CLIENT_COMMIT_DATE, t('unknownBuild'), t)}</dd>
           </dl>
         </section>
-        <div className={css.dependencies}>
-          <section className={css.group}>
+        {(hasPurgeMetadata || hasReaMetadata) && <div className={css.dependencies}>
+          {hasPurgeMetadata && <section className={css.group}>
             <h3>{t('aboutPurge')}</h3>
             <dl className={css.metadata}>
               <dt>{t('purgeVersion')}</dt><dd>{recorded(process.env.DSH_CLIENT_PURGE_VERSION, t('unknownBuild'))}</dd>
               <dt>{t('purgeCommit')}</dt><dd>{process.env.DSH_CLIENT_PURGE_COMMIT === undefined ? t('unknownBuild') : <a href={`${PURGE_REPOSITORY}/commit/${process.env.DSH_CLIENT_PURGE_COMMIT}`} target="_blank" rel="noreferrer">{process.env.DSH_CLIENT_PURGE_COMMIT.slice(0, 12)}</a>}</dd>
               <dt>{t('purgeDate')}</dt><dd>{formatWhen(process.env.DSH_CLIENT_PURGE_DATE, t('unknownBuild'), t)}</dd>
             </dl>
-          </section>
-          <section className={css.group}>
+          </section>}
+          {hasReaMetadata && <section className={css.group}>
             <h3>{t('aboutRea')}</h3>
             <div className={css.dependencyHeading}><a href={reaRepository} target="_blank" rel="noreferrer">{t('aboutReaVersion', {
               version: recorded(process.env.DSH_CLIENT_REA_VERSION, t('unknownBuild')),
@@ -138,8 +140,8 @@ export function AboutDialog({ t, close, open = true }: { t: AccountMenuProps['t'
               <dt>{t('commitDate')}</dt><dd>{formatWhen(process.env.DSH_CLIENT_REA_DATE, t('unknownBuild'), t)}</dd>
             </dl>
             <p className={css.dependencyNote}>{t('aboutReaEngines')}</p>
-          </section>
-        </div>
+          </section>}
+        </div>}
       </div>
     </div>
   </Modal>

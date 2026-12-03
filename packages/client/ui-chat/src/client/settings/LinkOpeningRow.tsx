@@ -1,7 +1,7 @@
 /** General Settings row for Chat HTTP(S) link destinations. */
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
-import { PreferenceRow } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { PreferenceRow } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { LinkOpening } from '../../chat-settings.ts'
 
 /** Registration-side link-opening preference. */

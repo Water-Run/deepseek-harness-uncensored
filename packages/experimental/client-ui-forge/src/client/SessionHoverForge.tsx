@@ -5,10 +5,11 @@
  */
 
 import type { ReactNode } from 'react'
-import { IconBranchOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { IconBranchOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: pulls the ui-workspace SlotMap merge (the Session row seats).
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
+import { branchLabel } from '../branch-name.ts'
 import { ChangeRequestGlyph } from './glyphs.tsx'
 import type { NS } from './locales.ts'
 import { useSessionForgeFacts, type SessionListInjected } from './session-list.ts'
@@ -41,7 +42,7 @@ export function SessionHoverForge({ sessionId, useSessions, useStates, t }: Sess
           <span className={css.hoverIcon} aria-hidden="true"><IconBranchOutlineRegular size={12} /></span>
           <span className={css.hoverBody}>
             <span className={css.hoverBranch}>{worktree.branch}</span>
-            <span className={css.hoverNote}>{t('checkout.worktreeFrom', { base: worktree.from ?? worktree.baseCommit.slice(0, 7) })}</span>
+            <span className={css.hoverNote}>{t('checkout.worktreeFrom', { base: worktree.from === null ? worktree.baseCommit.slice(0, 7) : branchLabel(worktree.from) })}</span>
           </span>
         </div>
       )}

@@ -1,6 +1,6 @@
 /** Model request contents for the Office router and independent authoring skills. */
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
-import * as PtcToolExecutor from '@deepseek-ai/dsh-tool-executor-ptc'
+import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-registry-native'
+import * as PtcToolExecutor from '@deepseek-ai/dsh-tool-registry-ptc'
 import { afterEach, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'

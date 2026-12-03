@@ -1,5 +1,5 @@
 /** Independent wallet and limit-dial artwork on the shared 16px control grid. */
-import type { IconProps } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { IconProps } from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 /** @param props - Shared icon size and styling. @returns Decorative conversation-cost wallet. */
 export function ExpenseIcon({ size = 16, className }: IconProps) {

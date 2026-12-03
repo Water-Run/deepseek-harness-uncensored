@@ -1,7 +1,7 @@
 /** General Settings row for the one-shot quick-question reasoning level. */
 import { useEffect, useState } from 'react'
-import { PreferenceRow } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { PreferenceRow } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
   BTW_REASONING_EFFORTS, type AsideReasoningSnapshot, type BtwReasoningEffort,
 } from './reasoning-settings.ts'

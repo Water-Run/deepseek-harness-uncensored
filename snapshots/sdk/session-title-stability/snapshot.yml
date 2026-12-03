@@ -7,8 +7,8 @@ recording: authored
 header:
   class: session-title-stability
   pin: true
-  systemPromptSource: session/text-turn
-  toolSchemasSource: session/text-turn
+  systemPromptSource: sdk/session-title-after-turn
+  toolSchemasSource: sdk/session-title-after-turn
 replay:
   override: true
 sessionFormat:

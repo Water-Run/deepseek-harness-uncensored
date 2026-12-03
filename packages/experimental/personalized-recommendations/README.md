@@ -29,12 +29,12 @@ Open Plugins → More → Experimental plugins and enable Personalized recommend
 
 | Row | Package | Contributes |
 |---|---|---|
-| Action cards | [`action-cards`](../action-cards/README.md) | The card tool, card state, user actions and status notices |
-| Action card display | [`client-ui-action-cards`](../client-ui-action-cards/README.md) | The card frame below answers |
-| Personalized pages | [`creation-recommendations`](../creation-recommendations/README.md) | Page proposals and their background creation |
-| Personalized page cards | [`client-ui-creation-recommendations`](../client-ui-creation-recommendations/README.md) | The page card body |
-| Plugin recommendations | [`plugin-recommendations`](../plugin-recommendations/README.md) | Built-in plugin recommendations and enabling |
-| Plugin recommendation cards | [`client-ui-plugin-recommendations`](../client-ui-plugin-recommendations/README.md) | The plugin card body |
+| Action cards | [`action-cards`](../../interaction/action-cards/README.md) | The card tool, card state, user actions and status notices |
+| Action card display | [`client-ui-action-cards`](../../client/ui-action-cards/README.md) | The card frame below answers |
+| Personalized pages | [`creation-recommendations`](../../extensions/creation-recommendations/README.md) | Page proposals and their background creation |
+| Personalized page cards | [`client-ui-creation-recommendations`](../../client/ui-creation-recommendations/README.md) | The page card body |
+| Plugin recommendations | [`plugin-recommendations`](../../extensions/plugin-recommendations/README.md) | Built-in plugin recommendations and enabling |
+| Plugin recommendation cards | [`client-ui-plugin-recommendations`](../../client/ui-plugin-recommendations/README.md) | The plugin card body |
 
 Switch off Personalized pages or Plugin recommendations to keep only the other feature: the switched-off feature withdraws its skill and card kind, and its earlier cards accept only Not now. Both features need the Action cards row; switching it off stops both until it is on again. Without a card body row, a card shows its proposal title and brief with Not now only. The Action cards row's `queuedMessageLimit` field sets how many queued next-turn messages make the card tool refuse the current turn's card. The Plugins page has no settings page for that row, so change the field with an `id: action-cards` override in the profile's `cordis.patch.yml`.
 
@@ -55,7 +55,7 @@ The static `cordis.patch.yml` inserts the six rows with their package-owned ids 
 <a id="further-exploration"></a>
 ## Further Exploration
 
-[Action cards](../action-cards/README.md) · [Personalized pages](../creation-recommendations/README.md) · [Plugin recommendations](../plugin-recommendations/README.md) · [Plugin manager page](../../client/ui-plugin-manager/README.md)
+[Action cards](../../interaction/action-cards/README.md) · [Personalized pages](../../extensions/creation-recommendations/README.md) · [Plugin recommendations](../../extensions/plugin-recommendations/README.md) · [Plugin manager page](../../client/ui-plugin-manager/README.md)
 
 -----
 
@@ -66,14 +66,14 @@ Indirectly, through the two features' skills, the shared `propose_action` tool a
 
 #### KV Cache effect
 
-Enabling the bundle adds the two skills' catalog entries to requests; the card tool joins the declarations only after a card skill loads, as described on the [action cards](../action-cards/README.md#model-experience) page.
+Enabling the bundle adds the two skills' catalog entries to requests; the card tool joins the declarations only after a card skill loads, as described on the [action cards](../../interaction/action-cards/README.md#model-experience) page.
 
 ## Known Limitations and Deferred Work
 
 <a id="known-limitations-and-deferred-work"></a>
 
 - The bundle page lists every row the patch inserts, including the four card rows that only support the two features; it cannot mark a row as supporting or hide it.
-- Each feature's own limitations are on its page: [Personalized pages](../creation-recommendations/README.md#known-limitations-and-deferred-work) and [Plugin recommendations](../plugin-recommendations/README.md#known-limitations-and-deferred-work).
+- Each feature's own limitations are on its page: [Personalized pages](../../extensions/creation-recommendations/README.md#known-limitations-and-deferred-work) and [Plugin recommendations](../../extensions/plugin-recommendations/README.md#known-limitations-and-deferred-work).
 
 -----
 

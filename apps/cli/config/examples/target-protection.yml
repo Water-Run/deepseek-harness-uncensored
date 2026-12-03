@@ -53,6 +53,7 @@
       name: '@deepseek-ai/dsh-target-protection/ptc'
     - id: target-protected-rea
       name: '@deepseek-ai/dsh-target-protection/rea'
+      disabled: true
     - id: target-protected-cordis
       name: '@deepseek-ai/dsh-target-protection/cordis'
     - id: target-protected-plugin-manager

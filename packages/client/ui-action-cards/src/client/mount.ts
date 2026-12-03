@@ -13,7 +13,7 @@ import { SettingsRow, type CardSettings, type SettingsRowInjected } from './Sett
 import { ActionCardRegistry } from './registry.ts'
 import { de, en, es, fr, ja, pt, ru, zh, type ActionCardKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap { actionCards: ActionCardKey }
 }
 
@@ -57,7 +57,7 @@ export function apply(ctx: Context): void {
   const form = ctx.configForms.get<CardSettings>(SETTINGS_NAMESPACE)
   ctx.effect(() => ctx.configForms.whileServed([SETTINGS_NAMESPACE], () => ctx.slots.inject('settings.general.item', () =>
     ctx.slots.register({
-      name: 'settings.general.item', id: 'action-cards', order: 40, locale: 'actionCards',
+      name: 'settings.general.item', id: 'action-cards', order: 13, locale: 'actionCards',
       inject: (): SettingsRowInjected => ({ hooks: { cardSettings: form }, setEnabled: enabled => form.set('enabled', enabled) }),
     }, SettingsRow))), 'action-cards: settings row')
 }

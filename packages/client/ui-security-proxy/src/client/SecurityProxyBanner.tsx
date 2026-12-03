@@ -1,7 +1,7 @@
 /** Persistent mode-scoped reminder controlled by the saved warning preference. @module */
 import { useEffect } from 'react'
-import { IconWarningOutlineRegular, Switch } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { IconWarningOutlineRegular, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-agent-preset/client'
 import type { SecurityProxyInjected } from './SecurityProxySection.tsx'
 import css from './SecurityProxyBanner.module.css'

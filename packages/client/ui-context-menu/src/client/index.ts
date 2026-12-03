@@ -5,7 +5,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import z from '@deepseek-ai/schemastery'
-import { MENU_TRANSITION_MS } from '@deepseek-ai/dsh-client-ui-primitives'
+import { MENU_TRANSITION_MS } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { menuTargetKey } from './target-key.ts'
 import { MenuRegistry } from './registry.ts'
 import { createMenuStore } from './store.ts'
@@ -26,7 +26,7 @@ export { createMenuStore } from './store.ts'
 declare module '@deepseek-ai/cordis' {
   interface Context { /** Extensible context menus for explicit clicked objects. */ contextMenus: ContextMenus }
 }
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface GlobalStandardProps {
     /** Menu bindings for explicit objects, available in every Slot scope. */
     useContextMenu: UseContextMenu
@@ -96,7 +96,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
   }
   const close = (): void => { dismiss(false) }
   const contextMenus: ContextMenus = {
-    active: targetSource, registeredKinds: registry.registeredKinds,
+    active: targetSource, opener, registeredKinds: registry.registeredKinds,
     register: input => registry.register(input), resolve: target => registry.resolve(target), notify, close,
     open: (target, point, options) => {
       const previous = active
@@ -105,7 +105,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
         && Math.hypot(previous.point.x - point.x, previous.point.y - point.y) <= 4
         && menuTargetKey(previous.target) === menuTargetKey(target)) { close(); return }
       show(target, point)
-      if (options !== undefined) opener.set(options.button)
+      if (options !== undefined) opener.set(options.opener)
     },
   }
   function show(target: ContextMenuTarget, point: MenuPoint): void {
@@ -139,7 +139,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       toggle: (button: string, target: ContextMenuTarget, point: MenuPoint) => {
         if (disposed) return
         if (opener.getSnapshot() === button) { close(); return }
-        contextMenus.open(target, point, { button })
+        contextMenus.open(target, point, { opener: button })
       },
     }),
   }, ContextMenuButton)

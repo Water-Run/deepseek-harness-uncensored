@@ -1,7 +1,7 @@
 /** Small presentational pieces shared by the three mode-materials panels. */
 
 import type { ReactNode } from 'react'
-import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { MaterialsFailure } from './contract.ts'
 import type { ModeMaterialsKey } from './locales.ts'
 import type { DossierProblem } from '@deepseek-ai/dsh-api-mode-dossiers/types'

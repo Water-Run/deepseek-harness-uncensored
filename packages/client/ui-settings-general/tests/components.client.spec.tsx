@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type {} from '../src/client/index.ts'
-import { responsiveHooks, contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
-import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
+import { contextMenuHook, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
+import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { allowAllAccess, bindSnapshotSelector, RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
@@ -50,6 +50,8 @@ const kit = {
   ...responsiveHooks(),
   ...allowAllAccess,
   useContextMenu: contextMenuHook(),
+  ...responsiveHooks(),
+  ...themeHooks(),
 }
 
 describe('Desktop collapsed update badge', () => {
@@ -326,17 +328,16 @@ describe('Host release change confirmation', () => {
 
 
 it('shows channel load errors and waits for an explicit selection to settle', async () => {
-  let state: { state?: DesktopChannelState; failed: boolean; pending?: 'latest' } = { failed: false }
+  // The row renders only once the shell exposes a selectable channel, reports a
+  // failure, or names a configuration error, so the scripted states below are all visited ones.
+  let state: { state?: DesktopChannelState; failed: boolean; pending?: 'latest' } = { failed: true }
   const pending = Promise.withResolvers<undefined>()
   const select = vi.fn(() => pending.promise)
   const props = { ...kit, t, select, useChannel: bindSnapshotSelector(createSnapshotStore(state)) }
   const view = render(<DesktopChannelRow {...props} />)
   const control = screen.getByRole('button', { name: 'Update channel' })
-  expect(control.hasAttribute('disabled')).toBe(true)
-  state = { failed: true }
-  view.rerender(<DesktopChannelRow {...props} useChannel={bindSnapshotSelector(createSnapshotStore(state))} />)
   expect(screen.getByRole('alert').textContent).toBe(en['desktop.channel.readError'])
-  state = { failed: false, state: { channel: null, packagedChannel: 'nightly', changing: false, error: 'format' } }
+  state = { failed: false, state: { channel: null, unlocked: true, changing: false, error: 'format' } }
   view.rerender(<DesktopChannelRow {...props} useChannel={bindSnapshotSelector(createSnapshotStore(state))} />)
   expect(control.textContent).toContain('Configuration unavailable')
   fireEvent.click(control)
@@ -347,7 +348,7 @@ it('shows channel load errors and waits for an explicit selection to settle', as
   expect(control.textContent).toBe('Stable')
   expect(control.getAttribute('aria-busy')).toBe('true')
   pending.resolve(undefined)
-  state = { failed: false, state: { channel: 'latest', packagedChannel: 'nightly', changing: false } }
+  state = { failed: false, state: { channel: 'latest', unlocked: true, changing: false } }
   view.rerender(<DesktopChannelRow {...props} useChannel={bindSnapshotSelector(createSnapshotStore(state))} />)
   expect(control.textContent).toBe('Stable')
   fireEvent.click(control)
@@ -356,7 +357,7 @@ it('shows channel load errors and waits for an explicit selection to settle', as
   fireEvent.click(control)
   fireEvent.click(screen.getByRole('menuitem', { name: 'Development' }))
   await waitFor(() => { expect(select).toHaveBeenLastCalledWith('nightly') })
-  state = { failed: false, state: { channel: 'nightly', packagedChannel: 'nightly', changing: true } }
+  state = { failed: false, state: { channel: 'nightly', unlocked: true, changing: true } }
   view.rerender(<DesktopChannelRow {...props} useChannel={bindSnapshotSelector(createSnapshotStore(state))} />)
   expect(control.hasAttribute('disabled')).toBe(true)
   state = { ...state, state: { ...state.state!, changing: false } }
@@ -365,7 +366,7 @@ it('shows channel load errors and waits for an explicit selection to settle', as
 })
 
 it('keeps the failure toast after Settings unmounts and rolls back the remounted selector', async () => {
-  const state: DesktopChannelState = { channel: 'nightly', packagedChannel: 'nightly', changing: false }
+  const state: DesktopChannelState = { channel: 'nightly', unlocked: true, changing: false }
   const reply = Promise.withResolvers<DesktopChannelChangeResult>()
   const source = new DesktopChannelSource({ get: async () => state, set: () => reply.promise, subscribe: () => () => {} })
   const useChannel = bindSnapshotSelector(source.store)
