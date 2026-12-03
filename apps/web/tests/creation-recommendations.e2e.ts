@@ -19,7 +19,11 @@ describe('creation recommendation after an explicit wish', () => {
   let page: Page
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({ replayFixture: fixture, compareReplaySession: true,
+    scaffold = await launchWebScaffold({ replayFixture: fixture, compareReplaySession: true, replayShellTools: false,
+      extraOverlayPath: [
+        fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+        fileURLToPath(new URL('./replay-base-prompt.overlay.yml', import.meta.url)),
+      ],
       profile: { packages: [{ dir: fileURLToPath(new URL('../../../packages/experimental/personalized-recommendations', import.meta.url)), enabled: true }] },
     })
     browser = await chromium.launch()
@@ -33,13 +37,18 @@ describe('creation recommendation after an explicit wish', () => {
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await connectFreshWorkspace(page, scaffold.workspaceCwd)
     const input = page.locator('[data-composer-input]').first()
+    const [wish, exampleRequest, statusRequest] = fixtureUserPrompts(await readFile(fixture, 'utf8'))
+    if (wish === undefined || exampleRequest === undefined || statusRequest === undefined) {
+      throw new Error('The scenario requires the wish, documentation example and status request')
+    }
     const settled = scaffold.whenTurnSettled()
-    await input.fill(fixtureUserPrompts(await readFile(fixture, 'utf8'))[0]!)
+    await input.fill(wish)
     await input.press('Enter')
     await settled
-    const card = page.locator('[data-action-card]')
+    const cards = page.locator('[data-action-card]')
+    const card = page.getByRole('region', { name: 'Counter', exact: true })
     await card.waitFor({ state: 'visible' })
-    expect(await card.count()).toBe(1)
+    expect(await cards.count()).toBe(1)
     expect(await page.locator('[data-turn-tail] [data-action-card]').count()).toBe(1)
     const answer = page.getByText('I can create a persistent counter with increment and reset controls. Choose its location below.', { exact: true })
     const answerBox = await answer.boundingBox()
@@ -104,6 +113,16 @@ describe('creation recommendation after an explicit wish', () => {
     expect(await custom.count()).toBe(0)
     await compareOrRefreshGolden(join(directory, 'options.expected.md'), await captureStableAria(page, '[data-action-card]', scaffold.workspaceCwd), scaffold.mode)
     expect(await card.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+    const exampleSettled = scaffold.whenTurnSettled()
+    await input.fill(exampleRequest)
+    await input.press('Enter')
+    await exampleSettled
+    await page.getByText('Here is the documentation example.', { exact: true }).waitFor()
+    const example = page.getByRole('region', { name: 'Example card', exact: true })
+    await example.getByText('A fictional action for the documentation.', { exact: true }).waitFor()
+    await expect.poll(() => example.getByRole('button').allTextContents()).toEqual(['Not now'])
+    expect(await page.locator('pre').filter({ hasText: 'my_example' }).count()).toBe(0)
+    expect(await cards.count()).toBe(2)
     await card.getByRole('button', { name: 'Not now', exact: true }).click()
     await card.getByRole('status').getByText('Dismissed', { exact: true }).waitFor()
     const warnings = tripwire.warnings.length
@@ -115,11 +134,11 @@ describe('creation recommendation after an explicit wish', () => {
     expect((await scaffold.ctx.pluginManager.listBundles()).some(bundle => bundle.name.startsWith('@dsh-local/view-'))).toBe(false)
     await compareOrRefreshGolden(join(directory, 'dismissed.expected.md'), await captureStableAria(page, '[data-action-card]', scaffold.workspaceCwd), scaffold.mode)
     const statusSettled = scaffold.whenTurnSettled()
-    await input.fill(fixtureUserPrompts(await readFile(fixture, 'utf8'))[1]!)
+    await input.fill(statusRequest)
     await input.press('Enter')
     await statusSettled
     await page.getByText('The counter proposal was dismissed. Creation never started.', { exact: true }).waitFor()
-    expect(await card.count()).toBe(1)
+    expect(await cards.count()).toBe(2)
     expect(await card.getByRole('button', { name: 'Create', exact: true }).count()).toBe(0)
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])

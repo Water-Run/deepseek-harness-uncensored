@@ -119,12 +119,17 @@ function compactSummary(match: ConversationMatch | undefined, checkpoint: Conver
       ? data.shadowedTokenCount
       : null
   }
+  // A cited metering summary immediately precedes the replacement in the log.
+  const precedingSeq = checkpoint.event.seq - 1
+  const citedSummary = checkpoint.event.type === 'user/message'
+    && checkpoint.event.sourceEventSeqs?.some(seq => seq === precedingSeq)
+    ? precedingSeq : null
   return {
     kind: 'compaction',
     seq: checkpoint.event.seq,
     time: checkpoint.event.time,
     summary,
-    summaryEventSeq: match?.event.seq ?? null,
+    summaryEventSeq: match?.event.seq ?? citedSummary,
     shadowedItemCount,
     shadowedTokenCount,
   }

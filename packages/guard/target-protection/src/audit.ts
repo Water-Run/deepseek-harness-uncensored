@@ -37,8 +37,8 @@ export type TargetAuditEntry = TargetAuditRecord & { id: TargetAuditId }
 
 declare module '@deepseek-ai/dsh-session/types' {
   interface SessionEventMap {
-    /** Execution admission recorded by the optional target audit owner; never model-visible. */
-    'target/admission': TargetAuditEntry
+    /** Execution admission outside model history. Older Session records omit the readable target and peers. */
+    'target/admission': Omit<TargetAuditEntry, 'target' | 'peers'> & Partial<Pick<TargetAuditEntry, 'target' | 'peers'>>
   }
 }
 

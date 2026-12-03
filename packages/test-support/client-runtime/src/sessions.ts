@@ -540,7 +540,7 @@ export class TestSessions implements ISessions {
     const generation = this.generations.get(id) ?? this.materialize(id, this.require(id))
     const reference = this.retainGeneration(id, generation, source)
     try {
-      reference.attachOpening(generation.opening, signal)
+      reference.attachOpening(options.connection === false ? Promise.resolve() : generation.opening, signal)
       return reference
     } catch (error: unknown) {
       reference.release()

@@ -2,7 +2,8 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { collectLogEvents } from './gen-persistence-catalog.ts'
+import ts from 'typescript'
+import { collectLogEvents, collectSurfaceEventTypes } from './gen-persistence-catalog.ts'
 import { extractPersistenceSchema } from './persistence-schema.ts'
 import { classifyPersistenceChange, parsePersistenceSnapshot } from './persistence-changes.ts'
 import { canonicalizeSchema, encodePersistenceSnapshot, isArbitraryJsonSchema, schemaDigest, type PersistenceSchemaInventory } from './persistence-schema-model.ts'
@@ -56,6 +57,52 @@ function event(inventory: PersistenceSchemaInventory, name = 'test/record'): str
 }
 
 describe('persistent source type extraction', () => {
+  it('extracts the same inventory with an adjacent declaration emitted by TypeScript', () => {
+    const root = fixture('export interface Payload { value: string }', { surface: "'test/record'" })
+    const source = 'packages/core/session/src/types.ts'
+    const declaration = 'packages/core/session/src/types.d.ts'
+    const before = extractPersistenceSchema(root)
+    const emitted = ts.transpileDeclaration(readFileSync(join(root, source), 'utf8'), {
+      fileName: 'types.ts', compilerOptions: { declarationMap: true }, reportDiagnostics: true,
+    })
+    expect(emitted.diagnostics).toEqual([])
+    if (emitted.sourceMapText === undefined) throw new Error('TypeScript did not emit a declaration map')
+    put(root, declaration, emitted.outputText)
+    put(root, declaration + '.map', emitted.sourceMapText)
+
+    expect(collectLogEvents(root).map(item => item.source.split(':')[0])).toEqual([source])
+    expect(collectSurfaceEventTypes(root)).toEqual(['test/record'])
+    expect(extractPersistenceSchema(root)).toEqual(before)
+  })
+
+  it.each([
+    ['without a map', undefined],
+    ['with a malformed map', '{'],
+    ['with a map to a different file', JSON.stringify({
+      version: 3, file: 'types.d.ts', sourceRoot: '', sources: ['other.ts'], mappings: '',
+    })],
+  ] as const)('keeps an authored adjacent declaration %s', (_description, map) => {
+    const root = fixture('export interface Payload { value: string }')
+    const declaration = 'packages/domain/payload/src/types.d.ts'
+    put(root, declaration, [
+      "declare module '@deepseek-ai/dsh-session/types' {",
+      '  interface SessionEventMap {',
+      '    /** A record declared in a handwritten augmentation. */',
+      "    'test/handwritten': { label: string }",
+      '  }',
+      '}',
+      'export {}',
+      '//# sourceMappingURL=types.d.ts.map',
+      '',
+    ].join('\n'))
+    put(root, 'packages/domain/payload/src/other.ts', 'export {}')
+    if (map !== undefined) put(root, declaration + '.map', map)
+
+    const source = collectLogEvents(root).find(item => item.name === 'test/handwritten')?.source
+    expect(source?.startsWith(declaration + ':')).toBe(true)
+    expect(extractPersistenceSchema(root).roots.some(item => item.event === 'test/handwritten')).toBe(true)
+  })
+
   it('accepts JavaScript roots admitted by a referenced Host project', () => {
     const root = fixture('export interface Payload { value: string }')
     const configPath = join(root, 'tsconfig.host.json')

@@ -6,6 +6,7 @@
  * @module @deepseek-ai/dsh-session-persistence-jsonl
  */
 
+import type { SessionOrigin } from '@deepseek-ai/dsh-session/types'
 import { Context, type Fiber } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import {
@@ -1369,7 +1370,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
     readonly cwd?: string
     readonly parentSession?: string
     readonly isSeeded: boolean
-    readonly origin?: 'subagent'
+    readonly origin?: SessionOrigin
     readonly delegationDepth: number
     readonly agentPreset?: string
   }): SessionHeader {

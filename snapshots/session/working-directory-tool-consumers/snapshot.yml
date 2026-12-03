@@ -1,0 +1,15 @@
+version: 1
+scenario: working-directory-tool-consumers
+profile: headless
+composition: pwsh
+recording: authored
+header:
+  class: working-directory-tool-consumers
+  pin: true
+platform: pwsh
+permission: workspace-write
+workspace:
+  final: true
+sessionFormat:
+  version: 4
+  coverage: [behavior-update]

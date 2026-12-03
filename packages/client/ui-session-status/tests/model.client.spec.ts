@@ -85,3 +85,10 @@ it('accepts the first pushed record for a newly visible Session', () => {
   model.accept(record(1))
   expect(model.state.getSnapshot().items[id]).toEqual(record(1))
 })
+
+it('drops the reading record when the Host clears it', () => {
+  const model = new SessionReadModel({ mark: vi.fn<TypertClientRemote['sessionStatus']['mark']>() })
+  model.replace([record(1, true)])
+  model.accept(record(0))
+  expect(model.state.getSnapshot()).toEqual({ items: {}, ready: true })
+})

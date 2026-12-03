@@ -11,6 +11,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { truncateWithoutSplittingSurrogatePair } from '@deepseek-ai/dsh-output-retention'
+import { pwshCommandPreflight } from '@deepseek-ai/dsh-pwsh-local'
 import type { TerminalReadResult, TerminalSessionId } from '@deepseek-ai/dsh-terminal'
 import { deadline, timeoutOf } from '@deepseek-ai/dsh-timeout'
 import { defineTool, ToolArgsError, ToolContextUnavailableError } from '@deepseek-ai/dsh-tools'
@@ -82,7 +83,7 @@ function markers(): CommandMarkers {
 function quoteForPwsh(value: string): string {
   return value
     .replaceAll('`', '``')
-    .replaceAll('"', '`"')
+    .replaceAll(/["“”„‟]/gu, '`$&')
     .replaceAll('$', '`$')
     .replaceAll('\r', '')
     .replaceAll('\n', '`n')
@@ -99,7 +100,7 @@ function wrapCommand(command: string, marker: CommandMarkers): string {
   return [
     `Write-Output '${marker.start}'; $LASTEXITCODE = $null;`,
     "try { $ErrorActionPreference = 'Stop';",
-    `Invoke-Expression "${body}"; $__ok = $?;`,
+    `Microsoft.PowerShell.Utility\\Invoke-Expression (${pwshCommandPreflight(command)} "${body}"); $__ok = $?;`,
     '$__s = if ($null -ne $LASTEXITCODE) { [int]$LASTEXITCODE } elseif ($__ok) { 0 } else { 1 }',
     '} catch { $__s = 1; Write-Output $_.Exception.Message };',
     `Write-Output ('${marker.end}' + $__s)`,

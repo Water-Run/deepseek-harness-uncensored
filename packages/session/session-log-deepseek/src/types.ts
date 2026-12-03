@@ -1,5 +1,6 @@
 /** Wire types for lossless incremental DeepSeek session-log upload. */
 
+import type { SessionOrigin } from '@deepseek-ai/dsh-session/types'
 import type { SessionEvent, SessionId, SurfaceEventType } from '@deepseek-ai/dsh-session'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 
@@ -27,7 +28,7 @@ export interface DeepSeekSessionLogWireHeader {
   readonly parentSession?: string
   /** Exact inherited prefix length; absent for an unseeded Session. */
   readonly seedLength?: number
-  readonly origin?: 'subagent'
+  readonly origin?: SessionOrigin
   readonly delegationDepth?: number
   readonly agentPreset?: string
 }

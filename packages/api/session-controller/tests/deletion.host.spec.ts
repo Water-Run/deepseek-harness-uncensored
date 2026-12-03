@@ -15,7 +15,7 @@ import ProjectionCache from '@deepseek-ai/dsh-session-projection-cache'
 import WorkspaceRegistry from '@deepseek-ai/dsh-workspace'
 import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { SessionId } from '@deepseek-ai/dsh-session'
+import { SESSION_FORMAT_VERSION, SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
 import type { Session } from '@deepseek-ai/dsh-session'
 import type { SessionRequestId } from '../src/types.ts'
 import { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
@@ -133,13 +133,24 @@ it('deletes native asides and derived data while preserving independent forks an
   const side = await api.aside({ sessionId, kind: 'side' })
   const btw = await api.aside({ sessionId, kind: 'btw' })
   const fork = await api.fork({ sessionId })
+  const importedSide = SessionId('imported-side')
+  const imported = await ctx.sessionPersistence.create({
+    version: SESSION_FORMAT_VERSION, id: importedSide, createdAt: 1, cwd, isSeeded: false,
+    origin: 'side', parentSession: sessionId,
+  })
+  try {
+    await imported.append([
+      { type: 'turn/start', seq: SessionSeq(0), time: 1, data: { turn: 1 } },
+      { type: 'turn/end', seq: SessionSeq(1), time: 2, data: { turn: 1, reason: { kind: 'completed' } } },
+    ])
+  } finally { await imported.close() }
   const before = await ctx.sessionQuery.searchSessions({ query: 'deletion_marker' })
   expect(before.items.some(item => item.header.id === sessionId)).toBe(true)
   const result = await api.delete({ sessionId })
   expect(new Set(result.deletedSessionIds)).toEqual(new Set([sessionId, side.sessionId, btw.sessionId]))
   expect(ctx.agents.get(sessionId)).toBeUndefined()
   const remaining = await ctx.sessionPersistence.list()
-  expect(remaining.map(item => item.header.id)).toEqual([fork.sessionId])
+  expect(new Set(remaining.map(item => item.header.id))).toEqual(new Set([fork.sessionId, importedSide]))
   expect((await ctx.sessionQuery.searchSessions({ query: 'deletion_marker' })).items.map(item => item.header.id)).toEqual([fork.sessionId])
   expect(workspace.sessionIds).not.toContain(sessionId)
   expect(ctx.workspaceRegistry.pinnedSessionIds).not.toContain(sessionId)

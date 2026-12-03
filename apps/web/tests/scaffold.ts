@@ -315,6 +315,8 @@ export interface LaunchOptions {
   openInAppEnvironment?: LaunchEnvironmentSnapshot
   /** Compare the replayed root Session; `read-only` also forbids refresh writes to a borrowed fixture. */
   compareReplaySession?: boolean | 'read-only'
+  /** Omit platform shell tools when the recorded standard Session makes no shell calls. */
+  replayShellTools?: false
   /** Fixed JSON-quoted workspace path length for compaction estimates; omitted values use the ordinary prefix. */
   workspacePathLength?: number
   /**
@@ -716,11 +718,14 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
   // Recorded standard sessions pin the optional patch tool in their request headers.
   if (options.replayFixture !== undefined || options.compareReplaySession === true) {
     const config = composedRows.find(row => row.id === 'preset-standard')!.config as PresetDefinition
+    const plugins = options.replayShellTools === false
+      ? config.plugins.filter(plugin => plugin.id !== 'tool-bash' && plugin.id !== 'tool-pwsh')
+      : config.plugins
     overlayPatches.push({
       id: 'preset-standard',
       config: {
         ...config,
-        plugins: config.plugins.map(plugin => plugin.id === 'tool-fs'
+        plugins: plugins.map(plugin => plugin.id === 'tool-fs'
           ? { ...plugin, config: { ...plugin.config, applyPatch: true } }
           : plugin),
       },
@@ -1163,14 +1168,17 @@ function replaceWebCwd(value: string, cwd: string): string {
 /**
  * Normalize Web-only volatile strings while preserving JSON structure and row framing.
  * @param log - raw Session JSONL.
- * @param workspaceCwd - optional scaffold parent used before a live Session selects its cwd.
+ * @param workspaceCwd - shared fixture root in workspace mode, or fallback before a Session has a cwd.
+ * @param cwdToken - whether `{{cwd}}` names each Session's directory or the shared workspace.
  * @returns compact JSONL with run-local strings tokenized.
  */
-export function normalizeWebSessionVolatiles(log: string, workspaceCwd?: string): string {
+export function normalizeWebSessionVolatiles(log: string, workspaceCwd?: string, cwdToken: 'session' | 'workspace' = 'session'): string {
+  if (cwdToken === 'workspace' && !workspaceCwd) throw new Error('Workspace normalization requires a workspace cwd')
   const headerLine = log.split(/\r?\n/).find(line => line.trim().length > 0)
   const header = headerLine === undefined ? undefined : JSON.parse(headerLine) as { cwd?: unknown }
   const sessionCwd = typeof header?.cwd === 'string' && header.cwd.length > 0 ? header.cwd : undefined
-  const cwdSpellings = [...new Set([sessionCwd ?? workspaceCwd]
+  const cwd = cwdToken === 'workspace' ? workspaceCwd : sessionCwd ?? workspaceCwd
+  const cwdSpellings = [...new Set([cwd]
     .filter((value): value is string => typeof value === 'string' && value.length > 0)
     .flatMap((value) => {
       const forward = value.replaceAll('\\', '/')
@@ -1187,7 +1195,10 @@ export function normalizeWebSessionVolatiles(log: string, workspaceCwd?: string)
         .replace(/Current DeepSeek Harness Web GUI URL: "(?:[^"\\]|\\.)*"\./g, 'Current DeepSeek Harness Web GUI URL: "{{webUrl}}".')
       for (const cwd of cwdSpellings) normalized = replaceWebCwd(normalized, cwd)
       return normalized
-    })) as { type?: unknown; data?: { endpoint?: unknown } }
+    })) as { type?: unknown; cwd?: unknown; data?: { endpoint?: unknown } }
+    if (cwdToken === 'workspace' && record.type === 'session' && typeof record.cwd === 'string' && record.cwd.startsWith('{{cwd}}')) {
+      record.cwd = record.cwd.replaceAll('\\', '/')
+    }
     if (record.type === 'web/deepseek-search-llm-request' && typeof record.data?.endpoint === 'string') {
       record.data.endpoint = '{{webSearchEndpoint}}'
     }

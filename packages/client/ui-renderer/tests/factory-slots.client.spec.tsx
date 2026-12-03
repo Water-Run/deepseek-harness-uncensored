@@ -45,6 +45,11 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
       }
     }
     'renderer.recursive-factory': { scope: 'root' }
+    'renderer.distinct-pages': {
+      scope: 'root'
+      allowRootNestingBy: 'id'
+      props: { id: string; child?: string }
+    }
     'renderer.distinct-sessions': {
       scope: 'session-maybe'
       allowSessionNesting: true
@@ -204,6 +209,34 @@ function registerFactory(
 }
 
 describe('Factory rendering', () => {
+  it.each([false, true])('uses distinct root input identities for nesting and rejects a repeated identity: %s', async (cycle) => {
+    const runtime = await SlotTestRuntime.create()
+    runtime.slots.registerFactory({
+      name: 'renderer.distinct-pages', scope: 'root', allowRootNestingBy: 'id',
+    }, ({ id, child, renderFactorySlot }) => (
+      <div data-page={id}>
+        {child === undefined ? null : renderFactorySlot('renderer.distinct-pages', { id: child })}
+      </div>
+    ))
+    await runtime.root.declare({}, ({ renderFactorySlot }: PropsRuntime<'root'> & PropsRenderFactories) => (
+      <>{renderFactorySlot('renderer.distinct-pages', { id: 'parent', child: cycle ? 'parent' : 'child' })}</>
+    ))
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const { container } = runtime.renderRoot()
+      if (cycle) {
+        expect(container.querySelector('[data-factory-error="renderer.distinct-pages"]')).not.toBeNull()
+        expect(errors.mock.calls.flat().some(value => String(value).includes('recursive render of factory'))).toBe(true)
+      } else {
+        expect(container.querySelector('[data-page="parent"] [data-page="child"]')).not.toBeNull()
+        expect(errors).not.toHaveBeenCalled()
+      }
+    } finally {
+      errors.mockRestore()
+      await runtime.dispose()
+    }
+  })
+
   it.each([false, true])('permits distinct sessions while rejecting a cycle back to the parent: %s', async (cycle) => {
     const runtime = await SlotTestRuntime.create()
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {})

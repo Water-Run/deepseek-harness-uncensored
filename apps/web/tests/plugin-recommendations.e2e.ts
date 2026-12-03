@@ -22,7 +22,11 @@ describe('official plugin recommendation in a conversation', () => {
   let restoreCatalog: (() => void) | undefined
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({ replayFixture: fixture, compareReplaySession: true,
+    scaffold = await launchWebScaffold({ replayFixture: fixture, compareReplaySession: true, replayShellTools: false,
+      extraOverlayPath: [
+        fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+        fileURLToPath(new URL('./replay-base-prompt.overlay.yml', import.meta.url)),
+      ],
       profile: { packages: [{ dir: fileURLToPath(new URL('../../../packages/experimental/personalized-recommendations', import.meta.url)), enabled: true }] },
     })
     // The recorded conversation exercises voice input; unrelated installed plugins vary by Host.

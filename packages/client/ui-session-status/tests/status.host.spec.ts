@@ -70,6 +70,40 @@ it('raises no reminder for history recorded before the service started', async (
   expect(await baseline(service)).toEqual([expect.objectContaining({ completedTurn: 8, readTurn: 0 })])
 })
 
+it('drops a deleted Session from active followers and future baselines', async () => {
+  const { ctx, service } = await harness()
+  const id = SessionId('deleted-reading-record')
+  const session = ctx.sessions.create(id)
+  end(session, 1)
+  await service.mark(id, { type: 'unread' })
+  const abort = new AbortController()
+  const follower = service.follow(abort.signal)[Symbol.asyncIterator]()
+  try {
+    expect(await nextFrame(follower)).toMatchObject({ type: 'baseline', items: [{ sessionId: id, manualUnread: true }] })
+    ctx.emit('api-session/deleted', id)
+    expect(await nextFrame(follower)).toEqual({
+      type: 'changed', state: { sessionId: id, completedTurn: 0, failed: false, readTurn: 0, manualUnread: false },
+    })
+    expect(await baseline(service)).toEqual([])
+  } finally {
+    abort.abort()
+    await follower.return?.()
+  }
+})
+
+it('rejects a cold mark whose metadata lookup spans Session deletion', async () => {
+  const { ctx, service, stat } = await harness()
+  const id = SessionId('deleted-during-reading-lookup')
+  const lookup = Promise.withResolvers<object>()
+  stat.mockReturnValueOnce(lookup.promise)
+  const mark = service.mark(id, { type: 'unread' })
+  expect(stat).toHaveBeenCalledWith(id)
+  ctx.emit('api-session/deleted', id)
+  lookup.resolve({})
+  await expect(mark).rejects.toMatchObject({ code: 'session-status/not-found' })
+  expect(await baseline(service)).toEqual([])
+})
+
 it('refuses a mark before looking up a Session the caller cannot access', async () => {
   const { service, stat, allows } = await harness()
   allows.mockReturnValue(false)

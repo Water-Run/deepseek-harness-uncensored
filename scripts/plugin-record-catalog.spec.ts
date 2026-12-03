@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import ts from 'typescript'
 import { EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS } from './experimental-package-policy.ts'
 import { collectPluginRecords } from './plugin-record-catalog.ts'
 import { persistenceCatalogArtifacts, render, renderPluginRecordCatalog } from './gen-persistence-catalog.ts'
@@ -62,6 +63,23 @@ describe('plugin record declarations', () => {
     expect(collectPluginRecords(fixture())).toEqual([])
     expect(() => collectPluginRecords(fixture({ [OWNER]: 'export {}\n' })))
       .toThrow('missing exported empty PluginRecordMap')
+  })
+
+  it('reads the owning map and its module augmentations once when both have emitted declarations', () => {
+    const moduleSource = 'packages/experimental/bridge/src/records.mts'
+    const root = fixture({ [moduleSource]: augmentation(ENTRY) })
+    const expected = collectPluginRecords(root)
+    for (const [filename, declaration, code] of [
+      ['types.ts', 'packages/core/session/src/types.d.ts', OWNER_SOURCE],
+      ['records.mts', 'packages/experimental/bridge/src/records.d.mts', augmentation(ENTRY)],
+    ] as const) {
+      const emitted = ts.transpileDeclaration(code, { fileName: filename, compilerOptions: { declarationMap: true } })
+      if (emitted.sourceMapText === undefined) throw new Error('TypeScript did not emit a declaration map')
+      put(root, declaration, emitted.outputText)
+      put(root, declaration + '.map', emitted.sourceMapText)
+    }
+    expect(expected).toHaveLength(1)
+    expect(collectPluginRecords(root)).toEqual(expected)
   })
 
   it('collects owner, purpose, unexpanded payload annotation and a stable source file', () => {

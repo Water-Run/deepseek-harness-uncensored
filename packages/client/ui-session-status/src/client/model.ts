@@ -35,6 +35,12 @@ export class SessionReadModel {
    */
   accept(item: SessionReadState): void {
     const snapshot = this.state.getSnapshot()
+    if (item.completedTurn === 0 && !item.manualUnread) {
+      if (!Object.hasOwn(snapshot.items, item.sessionId)) return
+      const items = Object.fromEntries(Object.entries(snapshot.items).filter(([id]) => id !== item.sessionId))
+      this.state.set({ ...snapshot, items })
+      return
+    }
     this.state.set({ ...snapshot, items: { ...snapshot.items, [item.sessionId]: item } })
   }
 

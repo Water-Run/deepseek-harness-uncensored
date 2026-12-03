@@ -9,7 +9,7 @@ import type { PlanProjection } from '@deepseek-ai/dsh-plan-mode/types'
 import type { GoalProjection } from '@deepseek-ai/dsh-goal/types'
 import type { Context } from '@deepseek-ai/cordis'
 import type {
-  ISessions, SessionBinding, SessionFace,
+  ISessions, SessionBinding, SessionFace, SessionReference,
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId, SessionSeq } from '@deepseek-ai/dsh-session/types'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-locale/client'
@@ -55,9 +55,40 @@ interface ConversationAttachmentFace {
   releaseDraftAttachment(id: DraftAttachmentId): void
 }
 
+declare module '@deepseek-ai/dsh-api-session-controller/client' {
+  interface SessionReferenceSourceMap {
+    /** Holds browser-owned draft attachments without following Session events. */
+    draft: unknown
+  }
+}
+
+const ATTACHMENTS_UNLOADED = 'dsh.composer-draft-attachments-unloaded'
+
+function writeUnloadMark(id: SessionId): void {
+  try {
+    window.sessionStorage.setItem(`${ATTACHMENTS_UNLOADED}.${id}`, '1')
+  } catch (error) {
+    console.error('[conversation] Failed to save the draft attachment notice', error)
+  }
+}
+
+function takeUnloadMark(id: SessionId): boolean {
+  try {
+    const key = `${ATTACHMENTS_UNLOADED}.${id}`
+    const marked = window.sessionStorage.getItem(key) !== null
+    window.sessionStorage.removeItem(key)
+    return marked
+  } catch (error) {
+    console.error('[conversation] Failed to read the draft attachment notice', error)
+    return false
+  }
+}
+
 /** Session-addressed input facade registry (SessionInputResolver face + composer-layer extras). */
 export class InputHub implements SessionInputResolver {
   private readonly shells = new WeakMap<SessionBinding, SessionInputShell>()
+  private readonly draftHolds = new Map<SessionBinding, SessionReference>()
+  private closing = false
 
   /**
    * @param ctx - client root context (services resolved lazily per call — boot order stays free).
@@ -66,7 +97,25 @@ export class InputHub implements SessionInputResolver {
   constructor(
     private readonly rootCtx: Context,
     private readonly t: TranslateNS<'conversation'>,
-  ) {}
+  ) {
+    rootCtx.effect(() => {
+      const onHide = (): void => {
+        for (const binding of this.draftHolds.keys()) writeUnloadMark(binding.sessionId)
+      }
+      const onRestore = (event: PageTransitionEvent): void => {
+        if (!event.persisted) return
+        for (const binding of this.draftHolds.keys()) takeUnloadMark(binding.sessionId)
+      }
+      window.addEventListener('pagehide', onHide)
+      window.addEventListener('pageshow', onRestore)
+      return () => {
+        this.closing = true
+        window.removeEventListener('pagehide', onHide)
+        window.removeEventListener('pageshow', onRestore)
+        for (const binding of this.draftHolds.keys()) this.releaseDraftHold(binding)
+      }
+    }, 'conversation.input: draft attachment lifecycle')
+  }
 
   /**
    * Resolve the facade for one session-scope ctx (SessionInputResolver face).
@@ -176,6 +225,7 @@ export class InputHub implements SessionInputResolver {
         for (const attachmentId of drafts) conversation?.releaseDraftAttachment(attachmentId)
       }
     }, 'conversation.input: session shell')
+    actx.effect(() => this.holdDraft(binding, shell), 'conversation.input: draft hold')
     actx.inject(['inputTriggers'], (scope) => {
       scope.effect(() => {
         shell.refreshLexiconSubscription()
@@ -189,7 +239,44 @@ export class InputHub implements SessionInputResolver {
     const workspacePath = this.sessions().list.getSnapshot().byId[binding.sessionId]?.cwd
     const carried = empty && session.getSnapshot().blank ? readNewConversationDraft(workspacePath) : undefined
     shell.setDraft(carried ?? own)
+    if (takeUnloadMark(binding.sessionId)) shell.notify('error', this.t('attachments.unavailable'))
     return shell
+  }
+
+  private releaseDraftHold(binding: SessionBinding): void {
+    const reference = this.draftHolds.get(binding)
+    this.draftHolds.delete(binding)
+    reference?.release()
+  }
+
+  /** Attachment ownership follows the live draft, independently from view references. */
+  private holdDraft(binding: SessionBinding, shell: SessionInputShell): () => void {
+    const sessions = this.sessions()
+    let acquiring = false
+    let disposed = false
+    const needsHold = (): boolean =>
+      !disposed && !this.closing && !binding.session.getSnapshot().removed && shell.snapshot.attachmentIds.length > 0
+    const sync = (): void => {
+      if (!needsHold()) {
+        this.releaseDraftHold(binding)
+        return
+      }
+      if (acquiring || this.draftHolds.has(binding)) return
+      acquiring = true
+      try {
+        const target = sessions.subagentAddress(binding.sessionId) ?? binding.sessionId
+        const reference = sessions.retain(target, { source: 'draft', connection: false })
+        if (needsHold()) this.draftHolds.set(binding, reference)
+        else reference.release()
+      } finally { acquiring = false }
+    }
+    const stops = [shell.state.subscribe(sync), binding.session.subscribe(sync)]
+    sync()
+    return () => {
+      disposed = true
+      for (const stop of stops) stop()
+      this.releaseDraftHold(binding)
+    }
   }
 
   /**

@@ -1,0 +1,7 @@
+# The scripted shell-error scenario needs one invocation and its result.
+- id: uncensored-armor
+  disabled: true
+- id: refusal-retry
+  disabled: true
+- id: tool-working-directory
+  disabled: true

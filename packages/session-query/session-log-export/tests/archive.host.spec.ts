@@ -383,16 +383,24 @@ describe('session.export download endpoint', () => {
       .toBe(logText(child))
   })
 
-  it.each(['main', 'side'] as const)('exports only the selected %s conversation and its delegated subtree', async (selected) => {
+  it.each([
+    { selected: 'main', native: true },
+    { selected: 'side', native: true },
+    { selected: 'main', native: false },
+    { selected: 'side', native: false },
+  ] as const)('exports only the selected $selected conversation and its delegated subtree (native side: $native)', async ({ selected, native }) => {
     const root = sid('session-root')
-    const side = sideIdentity(root)
+    const side = native ? sideIdentity(root) : sid('imported-side')
     const fork = sid('ordinary-fork')
     const worker = (id: string, parent: SessionId): StoredLog => ({
       header: { ...header(id, parent), origin: 'subagent' }, events: [turnStart],
     })
     const logs: Record<string, StoredLog> = {
       [root]: log(root),
-      [side]: log(side, root, [turnStart, imageEvent('side-image')]),
+      [side]: {
+        header: { ...header(side, root), ...native ? {} : { origin: 'side' } },
+        events: [turnStart, imageEvent('side-image')],
+      },
       [fork]: log(fork, root),
       'main-worker': worker('main-worker', root),
       'side-worker': worker('side-worker', side),

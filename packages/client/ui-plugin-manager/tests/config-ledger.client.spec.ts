@@ -5,13 +5,14 @@ import { configLedgerSource, rowConfigKey } from '../src/client/config-ledger.ts
 import { tabLedgerSource } from '../src/client/tab-ledger.ts'
 
 interface Registration {
+  module?: string
   options: { id?: string; key?: string; label?: string | (() => string) }
 }
 
 /** A slot registry and locale stand-in: ledgers by slot, versions that move on registration, and a locale revision. */
 function bench() {
-  const entries: Record<string, Registration[]> = { 'plugins.item': [], 'plugins.bundle.config': [], 'plugins.row.config': [], 'plugins.tab': [] }
-  const versions: Record<string, number> = { 'plugins.item': 0, 'plugins.bundle.config': 0, 'plugins.row.config': 0, 'plugins.tab': 0 }
+  const entries: Record<string, Registration[]> = { 'plugins.item': [], 'plugins.bundle.config': [], 'plugins.row.config': [], 'plugins.tab': [], 'settings.section': [] }
+  const versions: Record<string, number> = { 'plugins.item': 0, 'plugins.bundle.config': 0, 'plugins.row.config': 0, 'plugins.tab': 0, 'settings.section': 0 }
   const listeners = new Map<string, Set<() => void>>()
   const localeListeners = new Set<() => void>()
   let revision = 0
@@ -36,8 +37,8 @@ function bench() {
   }
   return {
     ctx: ctx as never,
-    register: (name: string, options: Registration['options']): void => {
-      entries[name]?.push({ options })
+    register: (name: string, options: Registration['options'], module?: string): void => {
+      entries[name]?.push({ options, ...module === undefined ? {} : { module } })
       versions[name] = (versions[name] ?? 0) + 1
       for (const listener of listeners.get(name) ?? []) listener()
     },
@@ -53,7 +54,7 @@ describe('configLedgerSource', () => {
   it('projects the official items in ledger order with locale-following labels, and the bundle and row keys', () => {
     const b = bench()
     const source = configLedgerSource(b.ctx)
-    expect(source.getSnapshot()).toEqual({ items: [], bundles: new Set(), rows: new Set() })
+    expect(source.getSnapshot()).toEqual({ items: [], bundles: new Set(), rows: new Set(), sections: [] })
 
     let title = 'Shell'
     b.register('plugins.item', { id: 'bash', label: () => title })
@@ -65,6 +66,7 @@ describe('configLedgerSource', () => {
       items: [{ id: 'bash', label: 'Shell' }, { id: 'loop', label: 'Agent loop' }],
       bundles: new Set(['dsh-x']),
       rows: new Set(['dsh-x#row']),
+      sections: [],
     })
     // A label thunk is re-read when the locale moves, not before.
     title = '终端'
@@ -73,13 +75,34 @@ describe('configLedgerSource', () => {
     expect(source.getSnapshot().items[0]?.label).toBe('终端')
   })
 
+  it('tracks Settings sections and their registering modules in the active locale', () => {
+    const b = bench()
+    const source = configLedgerSource(b.ctx)
+    const listener = vi.fn()
+    const off = source.subscribe(listener)
+    let label = 'Theme'
+    b.register('settings.section', { id: 'theme', label: () => label }, 'dsh-theme')
+    b.register('settings.section', { id: 'unowned' })
+
+    expect(source.getSnapshot().sections).toEqual([
+      { id: 'theme', label: 'Theme', module: 'dsh-theme' },
+      { id: 'unowned', label: 'unowned' },
+    ])
+    expect(listener).toHaveBeenCalledTimes(2)
+    label = '主题'
+    b.setLocale()
+    expect(source.getSnapshot().sections[0]).toMatchObject({ label: '主题' })
+    off()
+    expect(b.listenerCount()).toBe(0)
+  })
+
   it('lists an entry without a label under an empty title and skips a keyed entry without a key', () => {
     const b = bench()
     const source = configLedgerSource(b.ctx)
     b.register('plugins.item', { id: 'bare' })
     b.register('plugins.bundle.config', {})
 
-    expect(source.getSnapshot()).toEqual({ items: [{ id: 'bare', label: '' }], bundles: new Set(), rows: new Set() })
+    expect(source.getSnapshot()).toEqual({ items: [{ id: 'bare', label: '' }], bundles: new Set(), rows: new Set(), sections: [] })
   })
 
   it('keeps its snapshot until a ledger or the locale moves, and follows every source while subscribed', () => {

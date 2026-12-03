@@ -2864,6 +2864,17 @@ describe('built-in conversation node Definitions', () => {
     expect(snapshot(compactions).nodes.values().filter(candidate => candidate.kind === 'compaction')).toHaveLength(1)
   })
 
+  it('keeps a cited summary sequence when the opening page starts at the checkpoint', () => {
+    const value = assembler([
+      at(13, 'user/message', {
+        ...textMessage('checkpoint', 'checkpoint'),
+        source: { kind: 'compact-checkpoint', compactionId: 'compact-1' },
+      }, { sourceEventSeqs: [9, 12, 1, 8], surfaceOp: { op: 'replace', startSeq: 1, endSeq: 8 } }),
+    ], true)
+
+    expect(node(snapshot(value), 'compaction')?.data).toMatchObject({ summary: null, summaryEventSeq: 12 })
+  })
+
   it('fills a landed compaction marker when an older page supplies its summary', () => {
     const value = assembler([
       at(13, 'user/message', {

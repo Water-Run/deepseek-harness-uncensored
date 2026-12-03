@@ -843,6 +843,38 @@ describe('JsonlSessionPersistence: default Zstandard encoding', () => {
 })
 
 describe('JsonlSessionPersistence: encoding selection', () => {
+
+  it.each(['none', 'zstd'] as const)('reopens V4 side logs in %s and preserves the physical header on append', async (compression) => {
+    const root = await freshRoot()
+    const first = await mount(root, compression)
+    const base = meta('imported-side', '/work')
+    const header: SessionHeader = { ...base, origin: 'side', parentSession: brandString<SessionId>('parent') }
+    const existing = await first.sessionPersistence.create(header)
+    try {
+      await existing.append(oneTurnLog())
+    } finally { await existing.close() }
+
+    const later = await mount(root, compression)
+    expect(await later.sessionPersistence.stat(header.id)).toMatchObject({ header })
+    expect(await later.sessionPersistence.list()).toMatchObject([{ header }])
+    const read = await later.sessionPersistence.open(header.id, 'read')
+    try { expect((await read.read()).events).toEqual(oneTurnLog()) }
+    finally { await read.close() }
+    const path = logPath(root, header.cwd, header.id, compression)
+    const before = await readFile(path)
+    const writer = await later.sessionPersistence.open(header.id, 'write')
+    try {
+      expect(writer.header.origin).toBe('side')
+      await writer.append([
+        { type: 'turn/start', seq: SessionSeq(6), time: 7, data: { turn: 2 } },
+        { type: 'turn/end', seq: SessionSeq(7), time: 8, data: { turn: 2, reason: { kind: 'completed' } } },
+      ])
+    } finally { await writer.close() }
+    const after = await readFile(path)
+    expect(after.length).toBeGreaterThan(before.length)
+    expect(after.subarray(0, before.length)).toEqual(before)
+  })
+
   it('rejects roots owned by the opposite encoding in both directions', async () => {
     const rawRoot = await freshRoot('dsh-jsonl-raw-mismatch-')
     const raw = await mount(rawRoot, 'none')

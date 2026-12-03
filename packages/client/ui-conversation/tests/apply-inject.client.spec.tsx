@@ -553,6 +553,54 @@ describe('Conversation inject API', () => {
     await b.runtime.dispose()
   })
 
+  it('keeps the draft attachment until it is removed after the view releases its reference', async () => {
+    const b = await bench()
+    onTestFinished(() => b.runtime.dispose())
+    const composer = b.composerApi(ROOT)
+    const input = b.inputApi(ROOT)
+    const binding = b.rootReference.binding
+    input.actions.setDraft('Keep this draft')
+    expect(composer.addFiles?.([new File(['draft'], 'draft.txt')])).toBeNull()
+    const draft = composer.resolveDraftAttachments?.(input.state.getSnapshot().attachmentIds)[0]
+    expect(draft).toBeDefined()
+    if (draft === undefined) return
+    expect(b.runtime.sessions.retainInfo(ROOT).getSnapshot().retainedBy.draft).toBe(1)
+
+    b.rootReference.release()
+    expect(b.runtime.sessions.binding(ROOT)).toBe(binding)
+    using reopened = b.runtime.sessions.retain(ROOT)
+    expect(await reopened.ready).toBe(binding)
+    expect(input.state.getSnapshot().draft).toBe('Keep this draft')
+    expect(composer.resolveDraftAttachments?.([draft.id])).toHaveLength(1)
+
+    composer.removeAttachment?.(draft.id)
+    expect(b.runtime.sessions.retainInfo(ROOT).getSnapshot().retainedBy.draft).toBeUndefined()
+    expect(composer.resolveDraftAttachments?.([draft.id])).toEqual([])
+    reopened.release()
+    expect(b.runtime.sessions.binding(ROOT)).toBeUndefined()
+  })
+
+  it('consumes the attachment-loss notice on reload and clears it on back-forward restoration', async () => {
+    const key = `dsh.composer-draft-attachments-unloaded.${ROOT}`
+    onTestFinished(() => window.sessionStorage.removeItem(key))
+    const original = await bench()
+    expect(original.composerApi(ROOT).addFiles?.([new File(['draft'], 'draft.txt')])).toBeNull()
+
+    window.dispatchEvent(new Event('pagehide'))
+    expect(window.sessionStorage.getItem(key)).toBe('1')
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+    expect(window.sessionStorage.getItem(key)).toBeNull()
+
+    window.dispatchEvent(new Event('pagehide'))
+    await original.runtime.dispose()
+    const reloaded = await bench()
+    onTestFinished(() => reloaded.runtime.dispose())
+    expect(reloaded.composerApi(ROOT).hooks.notices.getSnapshot()).toMatchObject({
+      level: 'error', text: '部分草稿附件已失效，请重新添加',
+    })
+    expect(window.sessionStorage.getItem(key)).toBeNull()
+  })
+
   it('releases a draft attachment only after the input shell accepts its removal', async () => {
     const b = await bench()
     const composer = b.composerApi(ROOT)

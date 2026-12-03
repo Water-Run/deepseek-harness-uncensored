@@ -27,7 +27,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-组合还挂载余额、额度、网安代理、记忆和模式资料接口。全部接口通过真实 Gateway 一起验证；删除记忆使用 `memory/deleteRecord`，因为 `remove` 是 namespace 服务自身的方法。
+组合还挂载余额、额度、网安代理、记忆和模式资料接口。全部接口通过真实 Gateway 一起验证；删除记忆使用 `memory/deleteRecord`，因为 `remove` 是 namespace 服务自身的方法。浏览器通过 `actionCards.act` 提交卡片操作，并通过 `pluginRecommendations.describe` 加载推荐插件的详情。
 
 [`@deepseek-ai/dsh-api-session-controller`](../session-controller/README.zh.md) 拥有 agent（智能体）与会话身份策略，包括供其他 namespace 使用的 Typert lookup 解析器。本包选择并挂载生成的会话 contribution，无需直接依赖 `@deepseek-ai/dsh-session` 的运行时；激活策略由会话控制器负责。
 

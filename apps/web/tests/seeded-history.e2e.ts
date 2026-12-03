@@ -20,6 +20,7 @@ import { createMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { ContentBlock, ContextFormed, Message, MessageSource } from '@deepseek-ai/dsh-llm'
 import { deriveEventMessage, SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
+import type { SessionFollowFrame } from '@deepseek-ai/dsh-api-session-controller/types'
 import type { TokenMeter } from '@deepseek-ai/dsh-token-meter'
 import type {} from '@deepseek-ai/dsh-api-terminal-controller'
 import { join } from 'node:path'
@@ -41,7 +42,7 @@ type CheckpointSource = Extract<MessageSource, { readonly kind: 'compact-checkpo
 type CheckpointCommandId = NonNullable<CheckpointSource['sourceCommandId']>
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/seeded-history', import.meta.url))
-const REASONING_EXPECTED_DIR = fileURLToPath(new URL('./expected/seeded-history', import.meta.url))
+const APP_EXPECTED_DIR = fileURLToPath(new URL('./expected/seeded-history', import.meta.url))
 const SEED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url))
 const UI_EXPECTED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/ui.expected.md', import.meta.url))
 const UI_EXPANDED_EXPECTED = fileURLToPath(
@@ -58,7 +59,7 @@ const FILE_PREVIEW_EXPECTED = join(SNAPSHOT_DIR, 'file-preview.expected.md')
 // keyless snapshot). Following composer-draft-scroll's geometry golden, it
 // records platform-independent semantic booleans about the pinned compaction
 // header, no absolute pixels.
-const STICKY_GEOMETRY_EXPECTED = join(SNAPSHOT_DIR, 'sticky-geometry.expected.md')
+const STICKY_GEOMETRY_EXPECTED = join(APP_EXPECTED_DIR, 'sticky-geometry.expected.md')
 const MODE = webSnapshotMode()
 const SEED_ID = 'seeded-history-web-e2e'
 
@@ -568,6 +569,65 @@ describe('web e2e: seeded history renders through cold resume', () => {
     }
   })
 
+  it.skipIf(MODE === 'record')('reads a compact summary outside the opening history window', async () => {
+    const detail = await newEnglishPage(browser)
+    let summarySeq: number | undefined
+    try {
+      await detail.routeWebSocket('**/api/remote.mux', (client) => {
+        const server = client.connectToServer()
+        const follows = new Set<string>()
+        client.onMessage((message) => {
+          if (typeof message === 'string') {
+            const frame = JSON.parse(message) as { type: string; streamId: string; endpoint?: string }
+            if (frame.type === 'open' && frame.endpoint === 'session/follow') follows.add(frame.streamId)
+          }
+          server.send(message)
+        })
+        server.onMessage((message) => {
+          if (typeof message === 'string' && summarySeq === undefined) {
+            const frame = JSON.parse(message) as { type: string; streamId: string; value?: SessionFollowFrame }
+            const snapshot = frame.value
+            if (frame.type === 'item' && follows.has(frame.streamId) && snapshot?.type === 'snapshot') {
+              const summaryIndex = snapshot.records.findIndex(({ event }) => event.type === 'compaction/summary')
+              const summary = snapshot.records[summaryIndex]?.event
+              const checkpoint = snapshot.records[summaryIndex + 1]?.event
+              if (summary !== undefined && checkpoint?.seq === summary.seq + 1) {
+                summarySeq = summary.seq
+                const records = snapshot.records.slice(summaryIndex + 1)
+                client.send(JSON.stringify({ ...frame, value: { ...snapshot, records, hasMore: true } }))
+                return
+              }
+            }
+          }
+          client.send(message)
+        })
+      })
+      await detail.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+      await detail.getByRole('treeitem').first().click({ timeout: 15_000 })
+      await detail.getByRole('treeitem').nth(1).click({ timeout: 10_000 })
+      const marker = detail.locator('button[class*="compactionButton"]')
+      await marker.waitFor({ timeout: 15_000 })
+      expect(summarySeq).toBeTypeOf('number')
+      expect(await marker.isEnabled()).toBe(true)
+      expect(await marker.getAttribute('aria-expanded')).toBe('false')
+      expect(await detail.getByText(PROMPT, { exact: true }).count()).toBe(0)
+      const [read] = await Promise.all([
+        detail.waitForRequest('**/api/session/events', { timeout: 10_000 }),
+        marker.click(),
+      ])
+      expect(read.postDataJSON()).toMatchObject({
+        payload: { args: { request: { throughSeq: summarySeq, maxMessages: 1 } } },
+      })
+      await detail.getByRole('heading', { name: 'Cold resume compact summary' }).waitFor({ timeout: 10_000 })
+      expect(await marker.getAttribute('aria-expanded')).toBe('true')
+      expect(await detail.getByText(PROMPT, { exact: true }).count()).toBe(0)
+      await marker.click()
+      expect(await marker.getAttribute('aria-expanded')).toBe('false')
+    } finally {
+      await detail.context().close()
+    }
+  })
+
   it.skipIf(MODE === 'record')('expands the cold-resumed compact summary and pins its header while scrolling', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-seeded-compaction'))
     const marker = page.getByRole('button', { name: /compact Compacted \d+ history items/ })
@@ -938,7 +998,7 @@ describe('web e2e: seeded history renders through cold resume', () => {
     await body.waitFor({ state: 'visible' })
     expect(await body.innerText()).not.toBe('')
     expect(message.data.message.content[1]).toEqual({ type: 'reasoning', text: recorded.text })
-    await compareOrRefreshGolden(join(REASONING_EXPECTED_DIR, 'blank-reasoning.expected.md'), [
+    await compareOrRefreshGolden(join(APP_EXPECTED_DIR, 'blank-reasoning.expected.md'), [
       await captureStableAria(page, selector, scaffold.workspaceCwd),
       '',
       `- Reasoning rows: ${await rows.count()}`,
@@ -950,10 +1010,10 @@ describe('web e2e: seeded history renders through cold resume', () => {
     // stream would have failed the turn loudly. Cleanliness pins the wire.
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
-    await assertFixtureInventory(REASONING_EXPECTED_DIR, ['blank-reasoning.expected.md'])
+    await assertFixtureInventory(APP_EXPECTED_DIR, ['blank-reasoning.expected.md', 'sticky-geometry.expected.md'])
     await assertFixtureInventory(SNAPSHOT_DIR, [
       'command-row.expected.md', 'feedback-row.expected.md', 'file-preview.expected.md',
-      'session.v3.jsonl', 'sticky-geometry.expected.md', 'thinking-expanded.expected.md',
+      'session.v3.jsonl', 'thinking-expanded.expected.md',
       'ui.expected.md', 'ui-expanded.expected.md',
     ])
   })

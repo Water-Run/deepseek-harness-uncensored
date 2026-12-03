@@ -94,12 +94,19 @@ it('upgrades a version-one audit store without replacing its records or target f
   const h = await fixture()
   await h.ctx.targetProtection.checkLocalFile(join(h.root, 'historical'), 'metadata', new AbortController().signal)
   const original = h.ctx.targetProtection.auditHistory()
+  expect(original.entries).toHaveLength(1)
+  expect(original.entries[0]?.fingerprint).toMatch(/^[a-f0-9]{64}$/u)
   await h.owner.dispose()
   const legacy = new DatabaseSync(h.auditPath)
-  try { legacy.exec('PRAGMA user_version=1') }
+  try {
+    legacy.exec("UPDATE admission SET record=json_remove(record, '$.target', '$.peers')")
+    legacy.exec('PRAGMA user_version=1')
+  }
   finally { legacy.close() }
   const upgraded = await h.ctx.plugin(Protection, h.config)
-  expect(h.ctx.targetProtection.auditHistory()).toEqual(original)
+  expect(h.ctx.targetProtection.auditHistory()).toEqual({
+    ...original, entries: original.entries.map(entry => ({ ...entry, target: null, peers: null })),
+  })
   await upgraded.dispose()
   const inspect = new DatabaseSync(h.auditPath, { readOnly: true })
   try { expect(inspect.prepare('PRAGMA user_version').get()).toMatchObject({ user_version: 2 }) }

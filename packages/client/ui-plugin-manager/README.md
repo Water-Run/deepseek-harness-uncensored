@@ -114,7 +114,7 @@ ctx.slots.inject('plugins.detail.section', () => ctx.slots.register({
 }, ({ t, subject }) => subject.kind === 'bundle' ? <HealthSection pkg={subject.pkg} t={t} /> : null))
 ```
 
-A row's page exists only while a `plugins.row.config` entry names the row, so a contribution meant for a row renders on the page that configuration opens.
+A row can open the form registered for it through `plugins.row.config`. When the row has no dedicated form, its page displays the Settings sections registered by that row’s module. A bundle without a dedicated form also displays sections from its own module when that module is outside the visible rows. The embedded section keeps the original Settings controls and returns to the plugin details when it requests to close.
 
 Component lists and detail pages show current startup diagnostics from the Host inventory. The diagnostic remains visible after reopening the page and disappears when the component recovers. Component and source rows use l2 separators by default; the Computer Use detail page uses l3.
 

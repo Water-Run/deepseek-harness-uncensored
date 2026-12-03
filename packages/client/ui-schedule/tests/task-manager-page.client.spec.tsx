@@ -174,6 +174,7 @@ function mount(
     onDelete: vi.fn<TaskManagerPageProps['onDelete']>(async () => 'deleted'),
     onRetry: vi.fn(async () => {}),
     onNewTask: vi.fn(),
+    onUseRecommendation: vi.fn(),
     onClearEnded: vi.fn(async () => {}),
     onCreateTask: vi.fn<TaskManagerPageProps['onCreateTask']>(async () => ({ created: at })),
     onOpenSession: vi.fn(),
@@ -816,6 +817,40 @@ describe('Task manager catalog', () => {
     fireEvent.click(within(statuses).getByRole('button', { name: en['statusFilter.all'] }))
     expect(taskNames()).toHaveLength(rows.length)
     expect(within(statuses).getByRole('button', { name: en['statusFilter.all'] }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it.each([en, zh])('opens an unsent localized recommendation through the draft action', (dictionary) => {
+    const h = mount({ records: [] }, dictionary, {}, { startAtAll: false })
+    const recommendations = screen.getByRole('region', { name: dictionary['recommend.heading'] })
+    expect(within(recommendations).getAllByRole('button')).toHaveLength(8)
+    const card = within(recommendations).getByRole('button', { name: dictionary['recommend.dailyBrief.title'] })
+    const descriptions = card.getAttribute('aria-describedby')?.split(' ').map(id => document.getElementById(id)?.textContent)
+    expect(descriptions).toEqual([dictionary['recommend.dailyBrief.description'], dictionary['recommend.dailyBrief.schedule']])
+    fireEvent.click(card)
+    expect(h.props.onUseRecommendation).toHaveBeenCalledWith(dictionary['recommend.dailyBrief.prompt'])
+    expect(h.props.onCreateTask).not.toHaveBeenCalled()
+    expect(h.props.onNewTask).not.toHaveBeenCalled()
+  })
+
+  it('shows recommendations only in empty, unsearched Active or All views', () => {
+    const h = mount({ records: [], status: 'loading' }, en, {}, { startAtAll: false })
+    const recommendations = () => screen.queryByRole('region', { name: en['recommend.heading'] })
+    expect(recommendations()).toBeNull()
+    h.update({ status: 'error' })
+    expect(recommendations()).toBeNull()
+    h.update({ status: 'ready' })
+    expect(recommendations()).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en['status.paused'] }))
+    expect(recommendations()).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en['status.ended'] }))
+    expect(recommendations()).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en['statusFilter.all'] }))
+    expect(recommendations()).not.toBeNull()
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'none' } })
+    expect(recommendations()).toBeNull()
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } })
+    h.update({ records })
+    expect(recommendations()).toBeNull()
   })
 
   it('renders a decorative document-and-clock illustration in an empty catalog', () => {

@@ -116,6 +116,29 @@ interface ErasedFactoryCore { registerFactory(options: object, component: unknow
 /** One synchronous effect installed while an injected slot declaration is live. */
 type SlotInjectionEffect = (() => void) | Iterable<() => void, void, void>
 
+/**
+ * Find the browser module owning a registration, including nested plugin scopes.
+ * @param ctx - the registration's calling context.
+ * @returns The Loader module's package name when its entry is available.
+ */
+function entryName(ctx: Context): string | undefined {
+  let fiber = ctx.fiber as EntryFiber
+  for (;;) {
+    if (fiber.entry !== undefined) {
+      return fiber.entry.options.name.replace(/^((?:@[^/]+\/)?[^@/]+)\/client$/, '$1')
+    }
+    const parent = fiber.parent.fiber
+    if (parent === fiber) return undefined
+    fiber = parent
+  }
+}
+
+/** The Loader attaches its entry to the fiber that owns a package. */
+interface EntryFiber {
+  readonly entry?: { readonly options: { readonly name: string } } | undefined
+  readonly parent: { readonly fiber: EntryFiber }
+}
+
 /** cordis Service layer of the slot system; see the module doc for the split with SlotCore. */
 export class SlotRegistry extends Service {
   private readonly _core = new SlotCore()
@@ -479,8 +502,9 @@ export class SlotRegistry extends Service {
     // core's shared-handle scope pinning applies to it harmlessly).
     const store = typeof options.store === 'function' ? options.store() : options.store
     const registrant = options.registrant ?? (this.ctx.fiber as { name?: string } | undefined)?.name
-    const erased: ErasedRegisterOptions = {
+    const erased = {
       ...options,
+      module: entryName(this.ctx),
       ...(store !== undefined ? { store } : {}),
       ...(registrant !== undefined ? { registrant } : {}),
     }

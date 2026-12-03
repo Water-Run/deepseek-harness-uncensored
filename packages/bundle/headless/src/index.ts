@@ -10,6 +10,7 @@
  * @module @deepseek-ai/dsh-headless
  */
 
+import type { SessionOrigin } from '@deepseek-ai/dsh-session/types'
 import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
@@ -179,7 +180,7 @@ function streamReasoning(
 /** The Session facts that decide whether the runner may drive it directly. */
 interface AdoptableHeader {
   cwd?: string | undefined
-  origin?: 'subagent' | undefined
+  origin?: SessionOrigin | undefined
   agentPreset?: string | undefined
 }
 

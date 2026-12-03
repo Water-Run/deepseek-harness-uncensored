@@ -1,4 +1,4 @@
-- text: {{cwd}}/other/example.txt
+- text: {{previewPath}}
 - button "Line wrap" [pressed]
 - button "Read the file again"
 - button "Show file tree"

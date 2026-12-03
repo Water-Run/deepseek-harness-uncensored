@@ -33,6 +33,8 @@ Use `--silent` when consuming JSON: pnpm otherwise appends lifecycle failure tex
 
 Read the reported root, path, change kind, and compatibility-review requirement. A referenced type can affect several event digests; inspect every affected root. Until the history covers the new schemas, verification fails. A stale generated inventory also fails verification; the recording command refreshes it. If `changes` is empty after reordering fields or union alternatives, run `pnpm run gen-persistence-catalog` and repeat the check. An unchanged digest needs no new acknowledgement even when copied declarations or source locations produce a catalog diff.
 
+The catalogs use authored TypeScript declarations. When an adjacent compiler declaration has a source map that identifies its same-name implementation, the catalog reads the implementation. Handwritten declaration files are also checked.
+
 To review a PR independently of its acknowledgement history, save the base and head inventories as local JSON files and run:
 
 ```sh
@@ -76,6 +78,8 @@ pnpm --silent run persistence-changes --record 2026-09-11-poc-optional --prose .
 ```
 
 The command validates the history and paired prose, infers established same-version decisions, and checks explicit compatibility decisions before writing. It generates the record pair, complete after schemas, both catalogs, the machine inventory, and pairing records. Review the explanations and returned `changes`, `roots`, and `files` before committing. Omitting `--prose` creates unfinished drafts that verification rejects until their explanations are completed.
+
+To review independent changes in batches, repeat `--only-root ROOT` with `--record` or `--update`. Use the root keys reported by `--check --json`. A scoped update preserves the recorded schemas and decisions for other roots. Both commands refresh the full catalog and report how many roots still need review. Verification checks every root. A Session format version transition covers every changed root in one record.
 
 For a change marked `requiresCompatibilityReview`, explain both reader directions in the acknowledgement’s Compatibility section and record executed checks in Verification. Supply `--decision same-version` when that evidence supports keeping the version; recording or updating a flagged change with an unchanged header version and no explicit decision fails with `decision-required`. Structural differences alone do not infer a bump. An actual header version increase can infer `version-bump`. If an effective discriminator cannot prevent unsafe interpretation, follow [adding a Session format version](adding-a-session-format-version.md) and select `--decision version-bump`. That record must include its own increasing `SessionHeader.version` transition; an unrelated historical bump cannot authorize it. Routine changes never create another baseline.
 

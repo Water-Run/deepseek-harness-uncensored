@@ -1,0 +1,3 @@
+# Replay recorded conversations with the base system prompt.
+- id: uncensored-armor
+  disabled: true

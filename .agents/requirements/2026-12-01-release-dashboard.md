@@ -64,14 +64,15 @@
 | 项目 | 当前结果 | 依据 |
 |---|---|---|
 | 内核版本 | 已推送主线仍为 alpha.2。alpha.3 的完整源码、锁文件和内核补丁待整体验证，当前不能标记为完全吸收 | `git show origin/main:product.json` |
-| 旁问日志兼容性 | 在普通和 Zstandard 压缩的 V4 文件上，主线与原候选都能列出和打开省略 `origin` 或标记为 `subagent` 的日志。原候选还支持 `side`，主线跳过该列表项，按 ID 查询时报告文件路径。两种实现都拒绝同 ID 重建；读写打开、关闭和拒绝重建后，测试文件的 SHA-256 与初始值一致。与旧安装共用数据前仍需解决 `side` 的读取兼容性 | `packages/session/session-format-v3-to-v4/src/validation.ts`、`packages/session/session-persistence-jsonl/tests/jsonl.spec.ts` |
-| 会话持久化类型目录 | 在干净的 `df85ef4cb0` 上运行 `pnpm --silent run verify-persistence-changes --json`，7 个源文件与同目录的编译声明造成 9 条重复登记。隔离核验中排除 158 对已确认的声明和源码映射后，检查继续运行，发现 11 个事件类型合计 34 处差异。其中 13 处需要兼容性审查。这组差异在改动旁问日志头之前就已存在 | `scripts/gen-persistence-catalog.ts`、`docs/persistence-schema.json` |
+| 旁问日志兼容性 | 主线可以列出、打开并追加带有 `origin: side` 的 V4 JSONL 日志，覆盖普通和 Zstandard 压缩文件。追加保留原有字节。带独立 ID 的导入会话可单独打开，父会话的导出和删除不会仅凭该标记将其纳入。旧版只接受 `subagent` 的读取器仍无法打开这类文件 | `.agents/persistence/changes/2026-11-20-side-session-origin.zh.md` |
+| 全仓静态校验 | 持久化目录及类型检查以源码为准，跳过具有同目录源码映射的编译声明。全仓 lint 仍报告生成声明的格式问题及其他类型诊断。本次两项头部 Schema 已按各自的兼容性记录验证 | `pnpm run verify-persistence-changes`、`pnpm run lint` |
+| 会话持久化类型目录 | 在干净的 `df85ef4cb0` 上运行 `pnpm --silent run verify-persistence-changes --json`，7 个源文件与同目录的编译声明造成 9 条重复登记。隔离核验中排除 158 对已确认的声明和源码映射后，检查继续运行，发现 11 个事件类型合计 34 处差异。其中 13 处需要兼容性审查。当前 `verify-persistence-changes --json` 已进入 Schema 对比，报告的受影响根及差异和该次隔离核验逐项一致。这组差异在改动旁问日志头之前就已存在 | `scripts/gen-persistence-catalog.ts`、`docs/persistence-schema.json` |
 | 定时任务接收外部输入 | 本地候选的服务缺少 `submit`。单独运行指定任务投递用例，调用时报告 `test.service.submit is not a function` | `packages/schedule/schedule/tests/source-delivery.spec.ts` |
 | Web 会话事件跟随 | Host 测试通过 22 项。Chromium 活跃会话用例连续三次断开并恢复 WebSocket，每次均收到新快照，随后收到与 Host 序号一致的重命名事件。侧栏显示了新标题，输入框保留了未发送的草稿 | `packages/api/session-controller/tests/transport.host.spec.ts`、`apps/web/tests/connection-recovery.e2e.ts` |
 | 会话 ZIP 导出 | 导出指定会话时只沿委派的子代理关系递归。可单独导出旁问及其子代理；附件按本次归档实际收录的日志引用收集 | `packages/session-query/session-log-export/tests/archive.host.spec.ts`、[归档迁移说明](../../docs/upgrade-guide/v0.2.3-alpha.2/session-export-descendants/guide.zh.md) |
 | 富文本引用 | 已接入原开发分支的跨文档选区处理。来自另一同源文档的段落和表格可按可见文本引用；跨消息选择与隐藏内容仍受原有限制 | `packages/client/ui-chat/tests/text-selection.client.spec.tsx`、`apps/web/tests/quote-foreign-document.e2e.ts` |
-| 插件设置页 | 上游 alpha.3 的 `ConfigLedger` 提供 `sections`，原开发分支末端和本地候选均缺此成员。此前列为缺口的 `CurrentVersionRow` 已有实现和注册入口 | `packages/client/ui-plugin-manager/src/client/config-ledger.ts`、`packages/client/ui-settings-general/src/client/index.ts` |
-| 两项主线既有差异 | 插件列表显示了测试期望隐藏的持久终端插件。DeepSeek 提供方显示 `DeepSeek`，测试期望 `DeepSeek API`。两项都在 alpha.2 主线代码和 alpha.3 候选复现 | `packages/client/ui-plugin-manager/tests/components.client.spec.tsx`、`packages/llm/llm-deepseek/tests/runtime.spec.ts` |
+| 插件设置页 | `ConfigLedger.sections` 记录可用的设置分区。没有专用表单的组件和插件包可在详情页显示其模块注册的分区。分区继续使用自己的编辑操作，关闭时返回插件详情 | [插件设置回归](../../apps/web/tests/plugin-settings-section.e2e.ts) |
+| 主线既有差异 | 插件列表显示了测试期望隐藏的持久终端插件。DeepSeek 提供方显示 `DeepSeek`，测试期望 `DeepSeek API`。两项都在 alpha.2 主线代码和 alpha.3 候选复现。组件套件中 7 项持久终端显示和个性化推荐分组断言，在本轮变更前后的核对中相同失败 | `packages/client/ui-plugin-manager/tests/components.client.spec.tsx`、`packages/llm/llm-deepseek/tests/runtime.spec.ts` |
 | 可选 SQLite 后端 | 已在本地恢复。后端测试通过 486 项、跳过 11 项，另有 21 项 JSONL/SQLite 分叉测试通过。候选 SQLite 提供者沿用 `supportsDeletion = false`，选择它的部署会收到 `session/delete-unsupported`。默认 JSONL 提供者支持永久删除 | `packages/session/session-persistence-sqlite/src/persistence.ts`、`packages/api/session-controller/src/deletion.ts` |
 | 原候选中的网安自动化流程 | 本轮提交保留主线现有实现。针对真实目标自动规避拒答的候选改动未同步，也未验收 | 原候选 `038cee8767` 与主线 `df85ef4cb0` 的本轮提交范围 |
 | 完整回归 | 已有会话恢复、分叉、Windows 安装验收和构建证据。此前的全量测试在中断前出现失败，另有部分测试依赖 Unix。完整候选仍缺全量通过的记录 | `pnpm run test`、`pnpm run build` |
@@ -86,32 +87,45 @@
 
 DSHU 的 PowerShell 命令现在默认遇错即停。验收用自定义只读变量和一条输出标记代替事故中的路径和删除语句，检查赋值报错后标记未执行且工具返回失败。持久会话另验证前一项原生程序成功时也会正确报告失败，并可继续接收下一次调用。[迁移说明](../../docs/upgrade-guide/v0.2.3-alpha.2/pwsh-stop-on-error/guide.zh.md)
 
-这项防护针对未处理的 PowerShell 错误。命令直接指向危险目录时，仍需独立验证目标路径保护。事故会话日志已丢失，当时的审批决定和实际沙箱权限仍无法确认。[开发规则](../../AGENTS.md#destructive-operations)
+PowerShell 工具在 FullLanguage 模式下还会在执行前解析脚本并拒绝对 `$HOME` 等内置只读变量的显式赋值。用前置输出标记验证整段命令未执行，并检查持久终端拒绝后仍保留原有状态。ConstrainedLanguage 禁止调用 AST 接口，仍在运行时拦截只读变量赋值。[迁移说明](../../docs/upgrade-guide/v0.2.3-alpha.2/pwsh-stop-on-error/guide.zh.md)
 
-新用例 `pwsh-stop-on-error` 使用真实执行器和脚本化模型，可无密钥回放。旧用例 `pwsh-tool-turn` 的会话上下文与既有记录有差异，`persistent-pwsh-tool-turn` 在 30 秒内未退出，二者在改动前的 `f3c366906d` 上也复现。全仓快照检查还会在缺少清单的旧场景 `ptc-python-read-only` 处停止。[遇错停止回放](../../snapshots/session/pwsh-stop-on-error/snapshot.yml)
+FullLanguage 模式下，递归 `Remove-Item` 的静态目标若是盘符根、用户目录、系统目录、DSH 数据目录或其上级，工具会在第一条语句前拒绝。合成回放验证了保护规则，显式 `-WhatIf` 预览仍可使用。
+
+递归删除预检也检查 `-Path` 的绝对路径通配模式。如果模式可能匹配受保护目录、其上级或以单独的 `*` 指向全部直接条目，会在执行前拒绝。验收覆盖字符集、目录层级和普通清理模式。
+
+预检会读取本地 junction 和符号链接的目标，并同时核对写出的路径与解析后的路径。字面目标、通配模式的固定前缀和受保护目录本身的链接都有覆盖。验收使用临时链接，删除语句始终处于不执行的分支。
+
+运行时计算出的目标、预检后更改的链接、网络或不可读的重解析点、删除规模和其他删除入口仍需另行验收。事故会话日志已丢失，当时的审批决定和实际沙箱权限仍无法确认。[开发规则](../../AGENTS.md#destructive-operations)
+
+新用例 `pwsh-stop-on-error` 使用真实执行器和脚本化模型，可无密钥回放。旧用例 `pwsh-tool-turn` 的会话上下文与既有记录有差异，`persistent-pwsh-tool-turn` 在 30 秒内未退出，二者在改动前的 `f3c366906d` 上也复现。[遇错停止回放](../../snapshots/session/pwsh-stop-on-error/snapshot.yml)
 
 ### 客户端差异
 
-Host 阅读记录服务已接入 Web 网关。已读与未读标记在 Host 运行期间可共享，重新订阅会收到完整状态。浏览器会话列表、右键菜单及可见主视图的已读确认已接入。双页面验收覆盖标为已读、标为未读和刷新。[Host 阅读记录](../../packages/client/ui-session-status/README.zh.md) · [网关验收](../../apps/web/tests/session-reading.e2e.ts)
+Web 会话列表和菜单共享 Host 的已读与未读状态，重新订阅会收到完整记录。永久删除会话会清理阅读记录，已连接的浏览器会同步清除。早于删除开始的冷会话查询无法重新写入该记录。[Host 阅读记录](../../packages/client/ui-session-status/README.zh.md) · [网关验收](../../apps/web/tests/session-reading.e2e.ts)
 
 会话面板已接入聊天视图和标题栏。宽屏时它在正文旁显示当前会话的工作目录，窄屏时可手动打开浮层。文件侧栏保留独立入口。面板分栏由各插件注册，目录核对中缺少的其他插件仍需分别验收。[会话面板](../../packages/client/ui-session-panel/README.zh.md) · [浏览器验收](../../apps/web/tests/session-panel-layout.e2e.ts)
 
 响应式服务提供实时的媒体查询结果和页面生命周期内固定的移动设备判断。右侧栏通过服务区分手机和桌面，桌面引导跟随系统的减少动态效果偏好。引导完成后切换偏好不会再遮住工作区。旧内核使用原有的 UI 包入口加载这项服务。[响应式服务](../../packages/client/ui-responsive/README.zh.md) · [桌面引导回归](../../packages/client/ui-settings-account/tests/desktop-onboarding-entry.client.spec.tsx)
 
-在基线 `c1dfab8e0b` 和响应式改动上，桌面、390 px 和 767 px 的右侧栏交互都走到了控制台检查。三个用例在两版都因动作卡片和推荐插件缺少服务而失败。[右侧栏浏览器用例](../../apps/web/tests/sidebar-right.e2e.ts)
+Web 客户端已挂载动作卡片和插件推荐的 Remote 接口。右侧栏的桌面、390 px 和 767 px 用例通过，启动时三个插件均完成激活。[右侧栏浏览器用例](../../apps/web/tests/sidebar-right.e2e.ts)
 
 插件设置、插件清单、实验性 macOS CUA 和 Python PTC 运行时这四个既有包已按清单名称映射到各自的源码入口。重新生成配置会保留这些映射，可用 `pnpm run verify-tsconfig-paths` 复验。[别名配置](../../tsconfig.base.json) · [别名检查](../../scripts/gen-tsconfig-paths.ts)
 
-以下对照使用上游 `dsh-v0.2.3-alpha.3`（`841f76d3c5`）和本地候选。压缩标记、插件设置登记和定时任务页保留原开发分支末端 `038cee8767` 的实现。草稿历史召回已单独合入 `main@a113838b0c`。
+以下对照使用上游 `dsh-v0.2.3-alpha.3`（`841f76d3c5`）和本地候选。定时任务页保留原面板和手动创建流程，并接入上游推荐。草稿历史召回已单独合入 `main@a113838b0c`。
 
 | 项目 | 当前用户能做什么，还缺什么 | 代码或复验入口 |
 |---|---|---|
-| 压缩摘要 | 事件自带摘要时可以展开；只有摘要序号时按钮禁用。上游可以根据序号按需读取正文 | `packages/client/ui-chat/src/client/chat/CompactionItem.tsx` |
-| 草稿及引用 | 空输入框支持用上下方向键浏览当前会话已加载的用户提示词，逐步撤销；已输入文本和待发送附件会保留。引用文本会检查会话状态与输入框阻止条件。会话卸载时会释放草稿附件；上游独立的 `draft` 保留机制仍待接入 | `packages/client/ui-conversation/src/client/input/facade.ts`、`packages/client/ui-conversation/tests/composer-history.client.spec.ts`、`apps/web/tests/composer-history.e2e.ts` |
-| 输入栏扩展类型 | 本地 `ComposerBarProps` 固定列举子槽位。上游允许扩展组件用泛型缩小可访问的子槽位集合 | `packages/client/ui-conversation/src/client/contract/slots.ts` |
+| 压缩摘要 | 点击时可读取当前历史页之外、由检查点引用的摘要，并在原位置展开。浏览器验收确认请求到达 Host，较早消息保持在当前窗口之外。缺少摘要正文和序号的旧记录仍无法展开 | [浏览器回归](../../apps/web/tests/seeded-history.e2e.ts) |
+| 草稿及引用 | 空输入框支持用上下方向键浏览当前会话已加载的用户提示词，逐步撤销；已输入文本和待发送附件会保留。引用文本会检查会话状态与输入框阻止条件。待发送附件通过独立的 `draft` 引用在同页切换会话时保留。最后一个带连接的引用释放后，历史事件流关闭。刷新页面会提示重新添加附件 | `packages/client/ui-conversation/src/client/input/facade.ts`、`packages/client/ui-conversation/tests/composer-history.client.spec.ts`、`apps/web/tests/composer-history.e2e.ts`、[附件保留回归](../../apps/web/tests/composer-draft-retention.e2e.ts) |
+| 输入栏扩展类型 | `ComposerBarProps<keyof typeof children>` 按扩展声明约束可渲染的槽位，默认保留 DSHU 的九个旧槽位。内置输入栏的类型和运行时注册共用同一张声明表 | [编译与注册回归](../../packages/client/ui-conversation/tests/composer-bar-props.client.spec.ts) |
+| 聊天文件预览 | 文件菜单和预览共用当前工作目录解析。Windows 浏览器回放的 4 项用例全部通过，覆盖同名文件、刷新恢复、行号跳转及文件缺失提示 | [文件预览回放](../../apps/web/tests/markdown-file-links.e2e.ts) |
+| 动作卡片与插件推荐 | 两项 Windows 浏览器回放通过，包括打开插件详情、关闭卡片、刷新恢复、下一轮反馈与落盘比对。个性化页面回放还验证未注册的示例卡片只有「暂不处理」，原卡片的操作不受示例卡片影响 | [插件推荐回放](../../apps/web/tests/plugin-recommendations.e2e.ts) · [个性化页面回放](../../apps/web/tests/creation-recommendations.e2e.ts) |
+| 跨会话消息 | 已恢复 Web 回放，覆盖跨目录冷启动、发送者归属、归档会话与子会话拒收。Windows 回放通过，分别比对发送与接收会话的落盘输出 | [跨会话回放](../../apps/web/tests/session-send-message.snapshot.ts) |
+| 工作目录联动 | Windows 的 Headless 回放验证了两次目录切换及返回根目录。文件读取与 PowerShell 读到对应目录的同名文件，写入只落在指定目录。回放比对最终工作区及落盘事件 | [工作目录回放](../../snapshots/session/working-directory-tool-consumers/snapshot.yml) |
+| 全仓会话快照 | 目录归属、提示词与工具定义归档、历史格式覆盖三项检查通过。已清理退役 Python PTC 和原工作目录场景遗留的孤立输出 | [快照目录检查](../../scripts/session-snapshot-corpus.corpus.ts) |
 | 重试行与额度提示 | 重试行可展开查看延迟和错误信息，对应用例通过。额度提示的实时发布、保持、关闭和卸载等 7 项测试全部通过。与上游各状态的视觉一致性仍待核对 | `packages/client/ui-chat/tests/chat-branch-tails.client.spec.tsx`、`tests/quota-notice.client.spec.tsx` |
 | 连接器账号 | Host 注册服务和客户端页面均已存在，6 项 Host 用例及 16 项组件用例通过。本轮使用测试账号服务，真实连接器登录链路仍待验收 | `packages/client/ui-connector-account/tests/registry.host.spec.ts`、`tests/components.client.spec.tsx` |
-| 定时任务推荐 | 候选的空列表提供手动创建入口。上游的推荐卡片、插图及对应词典尚未移入；上游 8 种语言各有 33 个 `recommend.*` 键 | `packages/client/ui-schedule/src/client/TaskManagerPage.tsx`、上游同目录的 `ScheduleRecommendations.tsx` 和 `recommendation-locales.ts` |
+| 定时任务推荐 | 已接入八项推荐、原有插图和八种界面语言。空的启用及全部视图显示推荐。选中会把本地化请求追加到会话草稿，用户可继续编辑。分支和工作树模板只汇总状态 | [推荐回归](../../apps/web/tests/schedule-recommendations.e2e.ts) |
 
 ## 五、已知限制（要写进发布说明）
 

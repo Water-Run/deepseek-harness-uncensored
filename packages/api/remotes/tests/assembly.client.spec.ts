@@ -28,7 +28,11 @@ it('mounts the application Remote namespaces together and retracts them on dispo
     expect(typeof ctx.remote.memory.deleteRecord).toBe('function')
     expect(typeof ctx.remote.modeDossiers.inventory).toBe('function')
     expect(typeof ctx.remote.securityProxy.get).toBe('function')
+    expect(typeof ctx.remote.actionCards.act).toBe('function')
+    expect(typeof ctx.remote.pluginRecommendations.describe).toBe('function')
     await mounted.dispose()
     expect(ctx.get('remote.memory')).toBeUndefined()
+    expect(ctx.get('remote.actionCards')).toBeUndefined()
+    expect(ctx.get('remote.pluginRecommendations')).toBeUndefined()
   } finally { await ctx.fiber.dispose() }
 })

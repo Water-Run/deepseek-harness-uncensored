@@ -2,6 +2,7 @@
 import { Context, Service } from '@deepseek-ai/cordis'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import type {} from '@deepseek-ai/dsh-api-remote-access'
+import type {} from '@deepseek-ai/dsh-api-session-controller/types'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session-persistence'
 import type {} from '@deepseek-ai/dsh-session/context'
@@ -27,6 +28,7 @@ export class SessionStatusService extends TypertRemoteService {
   static inject = ['remoteAccess', 'sessions', 'sessionPersistence', 'typert']
 
   private readonly records = new Map<SessionId, SessionReadRecord>()
+  private readonly coldMarks = new Set<{ sessionId: SessionId; deleted: boolean }>()
   private closing = false
   private readonly followers = new Set<SessionReadFollower>()
 
@@ -49,6 +51,12 @@ export class SessionStatusService extends TypertRemoteService {
       if (event.type !== 'turn/end') return
       this.complete(session.id, event.data.turn, event.data.reason.kind === 'error')
     })
+    this.ctx.on('api-session/deleted', (sessionId) => {
+      for (const mark of this.coldMarks) {
+        if (mark.sessionId === sessionId) mark.deleted = true
+      }
+      if (this.records.delete(sessionId)) this.publish(sessionId, emptyRecord)
+    })
   }
 
   /**
@@ -63,23 +71,28 @@ export class SessionStatusService extends TypertRemoteService {
     this.assertAccess(sessionId)
     const sessions = this.ctx.sessions
     if (sessions.get(sessionId) === undefined) {
+      const mark = { sessionId, deleted: false }
+      this.coldMarks.add(mark)
       let exists: boolean
       try {
         exists = await this.ctx.sessionPersistence.stat(sessionId) !== undefined
       } catch (cause) {
         this.assertAccess(sessionId)
         throw this.unavailable(cause)
+      } finally {
+        this.coldMarks.delete(mark)
       }
       this.assertOpen()
       this.assertAccess(sessionId)
-      if (!exists) throw new RemoteError('session-status/not-found', 'Session no longer exists', { sessionId })
+      if (!exists || mark.deleted) throw new RemoteError('session-status/not-found', 'Session no longer exists', { sessionId })
     }
     const record = this.records.get(sessionId) ?? emptyRecord
     const next = { ...record,
       manualUnread: action.type === 'acknowledge' ? record.manualUnread : action.type === 'unread',
       readTurn: action.type === 'unread' ? record.readTurn
         : Math.max(record.readTurn, Math.min(action.throughTurn, record.completedTurn)) }
-    this.records.set(sessionId, next)
+    if (next.completedTurn === 0 && !next.manualUnread) this.records.delete(sessionId)
+    else this.records.set(sessionId, next)
     this.publish(sessionId, next)
   }
 

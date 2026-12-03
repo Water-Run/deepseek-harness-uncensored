@@ -94,6 +94,61 @@ describe('Client reference sources', () => {
     expect(b.svc.binding(ID)).toBeUndefined()
   })
 
+  it('keeps a scope-only reference while disconnecting the last history owner', async ({ mock, start }) => {
+    const b = await bench(mock, start)
+    const signals: AbortSignal[] = []
+    mock.stream(FOLLOW, (args, stream) => {
+      signals.push(stream.signal)
+      return followScript(EMPTY_HISTORY)(args, stream)
+    })
+    using scope = b.svc.retain(ID, { source: workSource, connection: false })
+    const binding = await scope.ready
+    expect(binding.session.getSnapshot().openState).toBe('cold')
+    expect(mock.log.requests(FOLLOW)).toHaveLength(0)
+
+    using first = b.svc.retain(ID, { source: viewSource })
+    using second = b.svc.retain(ID, { source: viewSource })
+    await Promise.all([first.ready, second.ready])
+    expect(signals).toHaveLength(1)
+    first.release()
+    expect(signals[0]?.aborted).toBe(false)
+    second.release()
+    await vi.waitFor(() => { expect(signals[0]?.aborted).toBe(true) })
+    expect(b.svc.binding(ID)).toBe(binding)
+    expect(binding.session.getSnapshot().openState).toBe('cold')
+    expect(b.svc.retainInfo(ID).getSnapshot().retainedBy).toEqual({ referenceTestWork: 1 })
+
+    using reopened = b.svc.retain(ID, { source: viewSource })
+    expect(await reopened.ready).toBe(binding)
+    expect(binding.session.getSnapshot().openState).toBe('open')
+    expect(signals).toHaveLength(2)
+  })
+
+  it('cancels a pending opening when only a scope reference remains', async ({ mock, start }) => {
+    const b = await bench(mock, start)
+    const opening = Promise.withResolvers<Awaited<HistoryAnswer>>()
+    const entered = Promise.withResolvers<AbortSignal>()
+    b.unblock.push(() => { opening.resolve(EMPTY_HISTORY) })
+    mock.stream(FOLLOW, (args, stream) => {
+      entered.resolve(stream.signal)
+      return followScript(opening.promise)(args, stream)
+    })
+    using scope = b.svc.retain(ID, { source: workSource, connection: false })
+    const binding = await scope.ready
+    using first = b.svc.retain(ID, { source: viewSource })
+    const firstSignal = await entered.promise
+    first.release()
+    await expect(first.ready).rejects.toThrow('is released')
+    expect(binding.session.getSnapshot().openState).toBe('cold')
+
+    mock.stream(FOLLOW, followScript(EMPTY_HISTORY))
+    using next = b.svc.retain(ID, { source: viewSource })
+    expect(await next.ready).toBe(binding)
+    opening.resolve(EMPTY_HISTORY)
+    await vi.waitFor(() => { expect(firstSignal.aborted).toBe(true) })
+    expect(binding.session.getSnapshot().openState).toBe('open')
+  })
+
   it('counts repeated uses of one source and omits it after the final release', async ({ mock, start }) => {
     const b = await bench(mock, start)
     using first = b.svc.retain(ID, { source: workSource, signal: undefined })
