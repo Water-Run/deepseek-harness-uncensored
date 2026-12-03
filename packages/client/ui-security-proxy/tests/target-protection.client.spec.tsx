@@ -23,7 +23,8 @@ function mount(remote: Pick<TargetSettingsRemote, 'get' | 'configure'> & Partial
     useTargetSettings={bindSnapshotSelector(controller.state)} load={controller.load} save={controller.save}
     updateCountry={controller.updateCountry}
     usePanelInfo={unused} useSessions={unused} useSessionStatus={unused} useSessionRetainInfo={unused}
-    useWorkspaces={unused} useResource={unused} useContextMenu={unused} />)
+    useWorkspaces={unused} useResource={unused} useContextMenu={unused} useDocumentPortal={unused}
+    useDocumentViewport={unused} useTheme={unused} useMediaQuery={unused} useMobile={unused} />)
   return { controller, ...screenHandle }
 }
 

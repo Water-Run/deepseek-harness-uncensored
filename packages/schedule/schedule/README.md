@@ -50,6 +50,8 @@ Schedule owns task storage and delivery. Agent tools and the Web UI use the same
 
 ### Configuration and management API
 
+Source plugins submit observed text to a specific existing task with `ctx.schedule.submit(id, { text })`. The stored instruction and observation enter the target Session together. Submission resolves after the inbox and delivery receipt are durable. The task keeps its next scheduled occurrence. Inactive, busy or unavailable tasks reject submission. The UTF-8 encoding of the JSON string must fit within 10 MiB.
+
 The service requires `agents`, `sessions`, `storageDomain`, and `sessionPersistence`. Embeddings activate existing Sessions through `schedule/resolve-agent`; the Web composition injects `sessionController` as the fallback and creation provider. New destinations require that creation provider. Delivery needs a backend that acknowledges `session/flush`; storage-domain owns backend routing.
 
 | Configuration | Default | Meaning |

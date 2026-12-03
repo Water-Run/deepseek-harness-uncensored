@@ -3,7 +3,7 @@
  * each filter of the thread list keeps, and the composer quote of a whole thread.
  */
 
-import type { QuoteSummary } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { QuoteSummary } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ForgeAnchor, ForgeReviewThread } from '@deepseek-ai/dsh-experimental-forge/types'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import type { ForgeCommitRange, ForgeDiffFile, ForgeDiffHunk } from '../types.ts'
@@ -77,18 +77,6 @@ function spotOf(file: ForgeDiffFile, side: 'L' | 'R', line: number): LineSpot {
     if (line < start + count) return { kind: 'hunk', index, hunk }
   }
   return { kind: 'gap', index: file.hunks.length }
-}
-
-/**
- * Find the collapsed unchanged lines that hold a line: the index of the hunk they precede, or the hunk count after the last hunk.
- * @param file - the diff file.
- * @param side - side the line numbers.
- * @param line - the line.
- * @returns the gap index, or undefined when a hunk shows the line.
- */
-export function gapOf(file: ForgeDiffFile, side: 'L' | 'R', line: number): number | undefined {
-  const spot = spotOf(file, side, line)
-  return spot.kind === 'gap' ? spot.index : undefined
 }
 
 /**

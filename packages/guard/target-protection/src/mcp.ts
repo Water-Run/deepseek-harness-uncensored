@@ -1,6 +1,6 @@
 /** Mandatory target admission around the complete MCP connection supervisor. @module */
 import type { Context } from '@deepseek-ai/cordis'
-import { mountMcpClient, type Config } from '@deepseek-ai/dsh-mcp-client'
+import { apply as mountMcpClient, type Config } from '@deepseek-ai/dsh-mcp-client'
 import { HarnessError } from '@deepseek-ai/dsh-llm'
 import type {} from './index.ts'
 
@@ -26,5 +26,8 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       'This MCP server cannot constrain its effects to the permitted targets. Use a guarded structured operation.', decision.code)
   }
   check()
-  await mountMcpClient(ctx, config, { signal, check, release: protection.retainExecution() })
+  // The client plugin owns the connection lifetime, so the execution reservation
+  // follows this plugin's fiber instead of the one connection attempt.
+  ctx.effect(() => protection.retainExecution())
+  await mountMcpClient(ctx, { ...config, failOnStartupError: config.failOnStartupError })
 }

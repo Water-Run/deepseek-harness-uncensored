@@ -1,7 +1,7 @@
 /** Composer replacement props follow the registration’s declared children. */
 import { expect, expectTypeOf, it, vi } from 'vitest'
 import type { ComposerBarInjected, ComposerBarProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import { SlotCore, type ChildrenDecl, type PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
+import { SlotCore, type ChildrenDecl, type PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 /** A root declaring the composer slot, without the default implementation. */
 function composerSlot(): SlotCore {

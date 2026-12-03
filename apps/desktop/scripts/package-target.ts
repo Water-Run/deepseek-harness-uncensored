@@ -1,7 +1,7 @@
 /** Build one release target with matching Electron and dsh architecture. */
 import { displayProductVersion, parseCalendarVersion } from '@deepseek-ai/dsh-product-version/bootstrap'
 import { spawn } from 'node:child_process'
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { join, resolve } from 'node:path'
 import { homedir } from 'node:os'
@@ -221,6 +221,7 @@ interface DesktopPackageInvocation {
   readonly prepareOnly: boolean
   readonly unsigned: boolean
   readonly skipNotarization: boolean
+  readonly skipAcceptance: boolean
   readonly check: boolean
   /** Build identifier to publish under, when this build does not publish the product version. */
   readonly requestedBuildVersion: string | undefined
@@ -254,6 +255,7 @@ export function parseDesktopPackageInvocation(
       'prepare-only': { type: 'boolean', default: false },
       unsigned: { type: 'boolean', default: false },
       'skip-notarization': { type: 'boolean', default: false },
+      'skip-acceptance': { type: 'boolean', default: false },
       check: { type: 'boolean', default: false },
       'build-version': { type: 'string' },
     },
@@ -263,6 +265,9 @@ export function parseDesktopPackageInvocation(
   if (values.unsigned && values['prepare-only']) throw new Error('desktop package: --unsigned cannot use --prepare-only')
   if (values['skip-notarization'] && (!name.startsWith('mac-') || values.unsigned || values['prepare-only'])) {
     throw new Error('desktop package: --skip-notarization requires a signed macOS build, without --prepare-only')
+  }
+  if (values['skip-acceptance'] && !name.startsWith('win-')) {
+    throw new Error('desktop package: --skip-acceptance only applies to a Windows target')
   }
   const requestedBuildVersion = values['build-version']?.trim()
   if (values['build-version'] !== undefined && (requestedBuildVersion === undefined || requestedBuildVersion === '')) {
@@ -274,6 +279,7 @@ export function parseDesktopPackageInvocation(
     prepareOnly: values['prepare-only'],
     unsigned: values.unsigned,
     skipNotarization: values['skip-notarization'],
+    skipAcceptance: values['skip-acceptance'],
     check: values.check,
     requestedBuildVersion,
   }
@@ -509,6 +515,7 @@ export async function packageTarget(
     })
   }
   await execute(invocation.unsigned ? ['run', 'build', '--profile', 'local'] : ['run', 'build:official'], buildEnv, REPOSITORY_ROOT)
+  if (target.platform === 'darwin' || target.platform === 'win32') await execute(['run', 'build:native', '--arch', target.arch], buildEnv)
   let preparationFailure: { error: unknown } | undefined
   const executePreparation = async (args: readonly string[], env: NodeJS.ProcessEnv, cwd?: string): Promise<void> => {
     if (preparationFailure !== undefined) throw preparationFailure.error
@@ -616,6 +623,28 @@ export async function packageTarget(
     }
     await execute(['exec', 'tsx', 'scripts/smoke-packaged-runtime.ts',
       ...(invocation.unsigned ? ['--unsigned'] : []), ...(invocation.skipNotarization ? ['--skip-notarization'] : [])], targetEnv)
+
+    // Runtime smokes drive the CLI and the primary payload, so an installer
+    // whose renderer never reaches the shell still passes them. Install the
+    // artifact in a disposable Windows Sandbox and require a usable window.
+    if (target.platform === 'win32' && !invocation.directory && !invocation.skipAcceptance) {
+      const sandbox = join(environment.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsSandbox.exe')
+      if (!existsSync(sandbox)) {
+        recordPackagingEvent(run.directory, { type: 'windows-sandbox-acceptance', status: 'skipped',
+          reason: 'Windows Sandbox is not enabled on this build host' })
+        process.stderr.write('desktop package: WARNING: Windows Sandbox is not enabled on this build host; '
+          + 'the packaged application was not installed and booted before release\n')
+      } else {
+        const version = resolveDesktopBuildVersion(environment, packageVersion(join(APP_ROOT, 'package.json'), 'desktop package'))
+        const displayVersion = displayProductVersion(version)
+        const installer = join(artifactsRoot, desktopArtifactFilename(displayVersion, 'win', target.arch, artifactSuffix, 'exe'))
+        await packagingStep(run.directory, 'windows-sandbox-acceptance', () => execute([
+          'exec', 'pwsh', '-NoProfile', '-File', join(REPOSITORY_ROOT, 'scripts', 'verify-desktop-sandbox-acceptance.ps1'),
+          '-Installer', installer, '-Version', displayVersion,
+          '-ResultRoot', join(run.directory, 'sandbox-acceptance'),
+        ], buildEnv))
+      }
+    }
   }
   if (run !== undefined) {
     let cleanup: { status: 'removed' } | { status: 'retained'; error: string } = { status: 'removed' }

@@ -25,13 +25,11 @@ Read expanded model reasoning in another language and switch back to its origina
 <a id="use-this-package"></a>
 ## Use this package
 
-The translation service uses the application choice menu with keyboard navigation. An unavailable saved provider remains visible and disabled; selecting another provider stages the change until Save.
-
 Enable the [reasoning translation bundle](../cot-translation-bundle/README.md) in Plugins, then open a reasoning disclosure. The feature is absent until the bundle is enabled. Its bundle details provide staged Translation service and Target language controls; Save applies both preferences. Bing is the default provider, and `auto` targets the active UI language. An explicit language code such as `zh`, `en`, or `ja` overrides that choice.
 
 View original and View translation share one always-visible action in the plugin's toolbar above the translated body. The plugin owns this action and its state; the Think title only controls the disclosure. Both views reuse the same compact Markdown renderer and typography, without changing the reasoning preview or making another request. Completed paragraphs and request-sized prefixes of long streaming paragraphs translate asynchronously; the unfinished tail stays original. A failure retains the original body and provides Retry; View translation remains disabled until the retry starts. Closing the disclosure or disabling the bundle cancels its requests.
 
-For custom compositions, mount this plugin alongside the [translator service](../translator/README.md) and the ordinary Web GUI. The plugin's configuration fields are `provider` and `targetLanguage`; the generated [configuration catalog](https://github.com/deepseek-ai/deepseek-harness/blob/f3803c96974ad4a94195fb97e5c637e9c2a3afe3/docs/config-catalog.md) owns their complete schema.
+For custom compositions, mount this plugin alongside the [translator service](../translator/README.md) and the ordinary Web GUI. The plugin's configuration fields are `provider` and `targetLanguage`; the generated [configuration catalog](../../../docs/config-catalog.md) owns their complete schema.
 
 -----
 
@@ -56,7 +54,7 @@ A saved result needs no activation. On an uncached inactive Session, the Host jo
 
 - [Translator service](../translator/README.md) — providers and network limits.
 - [Chat rendering](../../client/ui-chat/README.md) — reasoning disclosure and display extensions.
-- [Web Client Slots](https://github.com/deepseek-ai/deepseek-harness/blob/f3803c96974ad4a94195fb97e5c637e9c2a3afe3/docs/subsystems/slots.md) — contribution lifetimes.
+- [Web Client Slots](../../../docs/subsystems/slots.md) — contribution lifetimes.
 
 -----
 

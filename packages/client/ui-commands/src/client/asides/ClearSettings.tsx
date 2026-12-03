@@ -1,7 +1,7 @@
 /** General Settings row for opt-in side context cleanup. */
 import { useEffect, useState } from 'react'
-import { PreferenceControlRow, Switch } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { PreferenceControlRow, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { AsideClearSnapshot } from './clear-settings.ts'
 
 /** Host preference operations supplied by the aside owner. */

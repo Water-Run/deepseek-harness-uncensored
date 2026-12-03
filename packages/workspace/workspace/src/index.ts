@@ -5,8 +5,8 @@
  * @module @deepseek-ai/dsh-workspace
  */
 
-import type {} from '@deepseek-ai/dsh-session/context'
 import { randomUUID } from 'node:crypto'
+import type {} from '@deepseek-ai/dsh-session/context'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { mkdir, stat } from 'node:fs/promises'
 import { Context, Service } from '@deepseek-ai/cordis'

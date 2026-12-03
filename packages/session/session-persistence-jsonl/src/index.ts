@@ -6,7 +6,6 @@
  * @module @deepseek-ai/dsh-session-persistence-jsonl
  */
 
-import type { SessionOrigin } from '@deepseek-ai/dsh-session/types'
 import { Context, type Fiber } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import {
@@ -37,7 +36,7 @@ import { JsonlBackendTracker, JsonlSessionHandle, type StorageHandleState } from
 import { SessionWriteLease } from './lease.ts'
 import { DELETION_DIRECTORIES, deleteSessionDirectories, isRetiredSession, readRetiredSessions, recoverSessionDeletions, withCatalogMutation } from './deletion.ts'
 import { SESSION_FORMAT_VERSION, SessionId as makeSessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
-import type { SessionEvent, SessionId, SessionHeader, SessionLogOffset as SessionLogOffsetType } from '@deepseek-ai/dsh-session'
+import type { SessionEvent, SessionId, SessionHeader, SessionOrigin, SessionLogOffset as SessionLogOffsetType } from '@deepseek-ai/dsh-session'
 import {
   assertNoRetiredHeaderFields, encodeSegment, eventLines, generationLogFilename, generationLogPath, logPath, logSuffix,
   parseGenerationLogFilename, projectDir, scanLog, sessionDir, SessionLogScanner, toHeaderLine,
@@ -58,6 +57,17 @@ import {
   type JsonlPhysicalIdentity,
   type PreparedJsonlMigration,
 } from './generation.ts'
+
+/** Logical JSONL history retained until its destination commits under write ownership. */
+interface LegacySessionSnapshot {
+  readonly header: SessionHeader
+  readonly inheritedEventCount: SessionLogOffsetType
+  readonly events: readonly SessionEvent[]
+}
+
+interface PreparedLegacySession {
+  commit(publish: (snapshot: LegacySessionSnapshot) => Promise<void>): Promise<void>
+}
 
 export type { JsonlCompression } from './format.ts'
 
@@ -345,7 +355,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
   /** One joinable decode/migration operation per selected historical Session file revision. */
   private readonly migrationPreparations = new Map<SessionId, MigrationPreparation>()
 
-  constructor(ctx: Context, public config: ResolvedConfig, private readonly tracker: JsonlBackendTracker) {
+  constructor(ctx: Context, public config: ResolvedConfig, private readonly tracker = new JsonlBackendTracker(name)) {
     super(ctx)
     /* v8 ignore next 5 -- generated catalog and Session source share one build-time version owner. */
     if (sessionFormatCatalog.currentVersion !== SESSION_FORMAT_VERSION) {
@@ -376,6 +386,38 @@ export class JsonlSessionPersistence extends SessionPersistence {
    */
   private locate(meta: SessionHeader): SessionLocation {
     return { kind: 'jsonl', path: logPath(this.root, meta.cwd, meta.id, this.compression) }
+  }
+
+  /**
+   * Prepare logical history while the importing provider holds the Session write lease.
+   * @param id - stored Session identity.
+   * @param signal - optional cancellation for decoding and destination publication.
+   * @returns an operation that checks related sources before committing the import.
+   */
+  async prepare(id: SessionId, signal?: AbortSignal): Promise<PreparedLegacySession> {
+    await this.ensureRootEncoding()
+    signal?.throwIfAborted()
+    this.assertReadable(id)
+    if (await isRetiredSession(this.root, id)) throw new SessionPersistenceNotFoundError(id)
+    const stored = await this.requireStoredLog(id, signal)
+    const snapshot = { header: stored.meta, inheritedEventCount: stored.inheritedEventCount, events: stored.events }
+    return { commit: async (publish) => {
+      signal?.throwIfAborted()
+      if (stored.status === 'prepared') await stored.validateRelatedSources()
+      this.assertReadable(id)
+      signal?.throwIfAborted()
+      await publish(snapshot)
+    } }
+  }
+
+  /**
+   * Check whether a stored log or its durable deletion record reserves an identity.
+   * @param id - Session proposed for creation by another storage provider.
+   * @returns whether creating that identity would reuse stored or retired history.
+   */
+  async hasStoredJsonl(id: SessionId): Promise<boolean> {
+    await this.ensureRootEncoding()
+    return await isRetiredSession(this.root, id) || await this.findLog(id) !== undefined
   }
 
   // --- SessionPersistence service API ---

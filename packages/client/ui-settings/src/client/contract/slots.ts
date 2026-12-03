@@ -9,7 +9,7 @@
  * ui-settings-general too.
  */
 
-import type {} from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
@@ -31,7 +31,7 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotFactoryMap {
     /** A registered settings page with the displaying surface's leave action. */
     'settings.section.view': {

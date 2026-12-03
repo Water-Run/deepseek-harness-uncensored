@@ -7,8 +7,8 @@
  */
 
 import { useEffect, useState } from 'react'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import { Button, Input, Modal, Select, StateDot, Switch, Toast } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { Button, Input, Modal, Select, StateDot, Switch, Toast } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { MemoryRecord, MemoryType } from '@deepseek-ai/dsh-memory/types'
 import type { MemoryDescribeValue } from '@deepseek-ai/dsh-api-memory-controller/types'
 import type { MemorySettingsLocaleKey } from './locales.ts'

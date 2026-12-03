@@ -260,13 +260,9 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
         deduplicated: result.deduplicated,
       }
     },
-    presentCall: args => ({
-      card: 'generic',
-      title: 'Save memory',
-      kind: 'other',
-      rawInput: { type: args.type, content: args.content },
-    }),
-  }), { when: () => ctx.memory.enabled })
+    presentCall: args => ({ card: 'generic', title: 'Save memory', kind: 'other',
+      rawInput: { type: args.type, content: args.content } }),
+  }))
 
   ctx.tools.register(defineTool({
     name: 'memory_search',
@@ -329,7 +325,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
       return { records: result.records.map(candidate => recordView(candidate.record)) }
     },
     presentCall: args => ({ card: 'generic', title: 'Search memory', kind: 'other', rawInput: args.query }),
-  }), { when: () => ctx.memory.enabled })
+  }))
 }
 
 /**

@@ -1,8 +1,8 @@
 /** Read-only inspection of the owner's persisted admission checks. @module */
 import { useEffect, useState } from 'react'
-import { Button, Input, Select, StateDot, Tag, type TagTone } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input, Select, StateDot, Tag, type TagTone } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { TargetAuditEntry } from '@deepseek-ai/dsh-target-protection/settings'
 import type { TargetAuditView } from './target-audit-controller.ts'
 import shared from './SecurityProxySection.module.css'

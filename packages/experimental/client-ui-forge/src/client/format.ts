@@ -1,7 +1,7 @@
 /** Localized durations and relative times shown on change request cards. */
 
-import { relativeTime } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { relativeTime } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { NS } from './locales.ts'
 
 type Translate = PropsLocale<typeof NS>['t']
@@ -34,4 +34,18 @@ export function formatAgo(iso: string, now: number, t: Translate): string | unde
   if (!Number.isFinite(at)) return undefined
   const { unit, n } = relativeTime(at, now)
   return t(`time.${unit}`, { n })
+}
+
+/**
+ * Format how long ago an ISO time was in the compact form a one-line list row shows, such as 5分钟 or 2d.
+ * @param iso - ISO 8601 time.
+ * @param now - current epoch milliseconds.
+ * @param t - forge panel copy.
+ * @returns the label, or undefined for an unparsable time.
+ */
+export function formatShortAgo(iso: string, now: number, t: Translate): string | undefined {
+  const at = Date.parse(iso)
+  if (!Number.isFinite(at)) return undefined
+  const { unit, n } = relativeTime(at, now)
+  return t(`time.short.${unit}`, { n })
 }

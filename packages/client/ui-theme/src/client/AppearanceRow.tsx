@@ -6,8 +6,8 @@
  * persisted preference, never the resolved active theme.
  */
 import clsx from 'clsx'
-import { Select } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
+import { Select } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ThemePreference } from '../theme-settings.ts'
 import { SUN_CITIES, SUN_LOCATION_AUTO, type SunLocation } from '../sun.ts'
 import type { ThemeKey } from './locales.ts'

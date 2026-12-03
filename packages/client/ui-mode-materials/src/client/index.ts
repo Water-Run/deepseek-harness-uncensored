@@ -27,7 +27,7 @@ import { en, zh, type ModeMaterialsKey } from './locales.ts'
 import { ReverseMaterials, SecurityMaterials, WritingMaterials } from './ModeMaterials.tsx'
 import type { MaterialsFailure, MaterialsState, ModeMaterialsInjected } from './contract.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Mode-materials settings copy. */
     'settings.modeDossiers': ModeMaterialsKey

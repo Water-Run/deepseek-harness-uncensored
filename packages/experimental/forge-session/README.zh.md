@@ -42,7 +42,7 @@ kind: "package-reference"
 
 命令的选项按其子命令所属分组的声明解析：取值选项取下一个词、`=` 之后的文本，或对单字母选项取该词的其余部分；未声明的选项使该命令不指向任何变更请求。对于单条命令（可通过管道传给 `head`、`tail` 或 `cat`），当 `select` 返回查询时，已完成的前台 Bash 调用会在该只读命令前加上 `env` 与命令的字面量环境赋值，通过相同的 shell 服务、工作目录、托管环境和常设沙箱策略执行它，由 CLI 解析其配置的主机。查询的完整输出恰为该规则的一个页面 URL 时，追加 `reference` 绑定记录；其他输出与失败都保留现有绑定并记录警告。PTC 程序内的 Bash 调用在外层根调用结算后才执行查询，因此查询随该根调用取消。此实时观察器需要 `tools`、`shell` 和 `shellEnv`，仅含投影的组合仍可恢复已记录的 URL。查询共用 `discoveryTimeoutMs`，调用方取消会停止查询，销毁服务会中止并等待查询结束。
 
-绑定操作是 `plugin:forge-session/binding` 插件记录，列于[实验性持久化目录](https://github.com/deepseek-ai/deepseek-harness/blob/f3803c96974ad4a94195fb97e5c637e9c2a3afe3/docs/experimental-persistence-catalog.md)；fork 与恢复会把它们与 shell 事件一同带上，因此 fork 出的 Session 从父 Session 的绑定开始。`discoveryTimeoutMs` 见[配置目录](https://github.com/deepseek-ai/deepseek-harness/blob/f3803c96974ad4a94195fb97e5c637e9c2a3afe3/docs/config-catalog.md#deepseek-aidsh-experimental-forge-session)。
+绑定操作是 `plugin:forge-session/binding` 插件记录，列于[实验性持久化目录](../../../docs/experimental-persistence-catalog.zh.md)；fork 与恢复会把它们与 shell 事件一同带上，因此 fork 出的 Session 从父 Session 的绑定开始。`discoveryTimeoutMs` 见[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-experimental-forge-session)。
 
 -----
 
@@ -72,10 +72,10 @@ kind: "package-reference"
 <a id="further-exploration"></a>
 ## 深入探索
 
-- [Forge 子系统](https://github.com/deepseek-ai/deepseek-harness/blob/f3803c96974ad4a94195fb97e5c637e9c2a3afe3/docs/subsystems/forge.md)——变更请求类型与服务参考。
+- [Forge 子系统](../../../docs/subsystems/forge.zh.md)——变更请求类型与服务参考。
 - [Forge 注册表](../forge/README.zh.md)——提供方与共享轮询。
 - [Session 投影](../../session/session-projection/README.zh.md)——投影注册与检查点。
-- [绑定决策](https://github.com/deepseek-ai/deepseek-harness/blob/f3803c96974ad4a94195fb97e5c637e9c2a3afe3/.agents/notes/implemented/feature/2026-10-09-session-change-request-bindings.md)——为何绑定从 shell 结果派生、状态只留在宿主侧。
+- [绑定决策](../../../.agents/notes/implemented/feature/2026-10-09-session-change-request-bindings.zh.md)——为何绑定从 shell 结果派生、状态只留在宿主侧。
 
 -----
 

@@ -21,7 +21,7 @@ import { installForkEnforcementForAgent, installSourceSessionAccess } from '../s
 import type { ForkToolExecution } from '../src/host/fork-tool-guard.ts'
 import { ForkRegistry } from '../src/host/fork-registry.ts'
 import { executeOneTool } from './tool-call.ts'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-registry-native'
 
 const viewer = { providerId: 'feishu', tenantId: 'tenant-a', subjectId: 'viewer' }
 type AccessKind = 'source' | 'fork'

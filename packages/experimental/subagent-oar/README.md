@@ -88,7 +88,7 @@ Each provider instance selects one OAR runtime and registers a unique `providerN
 
 For Claude, select the native permission mode explicitly in `launchArgs` and retain `--permission-prompts none` for unattended work. A Claude instance with no permission-mode argument inherits OAR's permission bypass default. Replacing the example's argument array also replaces its explicit permission settings.
 
-The [configuration catalog](https://github.com/deepseek-ai/deepseek-harness/blob/f3803c96974ad4a94195fb97e5c637e9c2a3afe3/docs/config-catalog.md#deepseek-aidsh-experimental-subagent-oar) owns accepted fields and validation. A child that needs an API credential from an environment variable must receive it through `env`; native account files remain available through the native runtime's settings.
+The [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-experimental-subagent-oar) owns accepted fields and validation. A child that needs an API credential from an environment variable must receive it through `env`; native account files remain available through the native runtime's settings.
 
 OAR's pinned default registry includes `antigravity`, `claude`, `codex`, `grok`, `kimi`, `opencode`, and `pi`. Provider configuration accepts every registered runtime id. Codex and Claude have native e2e coverage. Other runtimes need an explicit provider and tool mapping and remain unverified.
 
@@ -116,8 +116,8 @@ Only root assistant text contributes to the answer. When OAR supplies message id
 - [Experimental packages](../README.md) — experimental status and optional delivery.
 - [Subagent service](../../subagent/subagent/README.md) — provider lifecycle and terminal results.
 - [OAR subagent tool](../tool-subagent-oar/README.md) — runtime selection and parent-facing behavior.
-- [Subagent subsystem](https://github.com/deepseek-ai/deepseek-harness/blob/f3803c96974ad4a94195fb97e5c637e9c2a3afe3/docs/subsystems/subagent.md) — parent scheduling and completion notices.
-- [Architecture](https://github.com/deepseek-ai/deepseek-harness/blob/f3803c96974ad4a94195fb97e5c637e9c2a3afe3/docs/architecture.md) — profile layer composition.
+- [Subagent subsystem](../../../docs/subsystems/subagent.md) — parent scheduling and completion notices.
+- [Architecture](../../../docs/architecture.md) — profile layer composition.
 
 -----
 

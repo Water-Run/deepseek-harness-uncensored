@@ -1,6 +1,6 @@
 /** Main-conversation notices receive the same live mode used by its picker and theme. @module */
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { InjectFace, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { CurrentModeState } from './AgentPresetSection.tsx'
 
 /** Mode observation injected by its existing owner. */

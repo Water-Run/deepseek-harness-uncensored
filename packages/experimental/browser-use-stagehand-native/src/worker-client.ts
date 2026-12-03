@@ -1,11 +1,7 @@
 /** Isolated Stagehand Workers own CDP connections; the host owns browser processes. */
 
 import { Worker } from 'node:worker_threads'
-import { tmpdir } from 'node:os'
-import { deadline } from '@deepseek-ai/dsh-timeout'
-import { HarnessError } from '@deepseek-ai/dsh-llm'
-import { BrowserResourceCleanupError } from '@deepseek-ai/dsh-experimental-browser-use-runtime'
-import { StagehandDrainError } from './native.ts'
+import { StagehandDrainError, StagehandError } from './error.ts'
 import type { NativeBrowserConfig, NativeBrowserRuntime } from './native.ts'
 import { request } from './worker-rpc.ts'
 
@@ -19,15 +15,10 @@ import { request } from './worker-rpc.ts'
 export async function openBrowserWorker(
   config: NativeBrowserConfig, signal: AbortSignal, warn: (message: string) => void,
 ): Promise<NativeBrowserRuntime> {
-  using startup = deadline(signal, config.operationTimeoutMs, 'BROWSER_STARTUP_TIMEOUT')
-  startup.signal.throwIfAborted()
+  signal.throwIfAborted()
   const entry = new URL('./worker.js', import.meta.url)
-  // Explicit SDK resource paths let packaged Chromium read its extension outside ASAR.
-  const temporaryDirectory = tmpdir()
-  const env: NodeJS.ProcessEnv = { TMPDIR: temporaryDirectory, TEMP: temporaryDirectory, TMP: temporaryDirectory }
-  if (process.env.STAGEHAND_EXTENSION_DIRECTORY_PATH !== undefined) {
-    env.STAGEHAND_EXTENSION_DIRECTORY_PATH = process.env.STAGEHAND_EXTENSION_DIRECTORY_PATH
-  }
+  // Only explicit model credentials cross in workerData; ambient credentials and proxy settings stay outside.
+  const env: NodeJS.ProcessEnv = {}
   if (process.env.TSX_TSCONFIG_PATH !== undefined) env.TSX_TSCONFIG_PATH = process.env.TSX_TSCONFIG_PATH
   let worker: Worker
   /* v8 ignore next 3 -- native.e2e.ts starts the bundled Worker through a plain-Node provider fixture. */
@@ -41,8 +32,8 @@ export async function openBrowserWorker(
   let termination: Promise<number> | undefined
   const terminate = () => termination ??= worker.terminate()
   const lifetime = new AbortController()
-  worker.once('error', (error) => { lifetime.abort(error) })
-  worker.once('exit', (code) => { lifetime.abort(new Error(`Stagehand browser Worker exited (${code})`)) })
+  worker.once('error', (error) => { lifetime.abort(new StagehandError(error.message, 'STAGEHAND_WORKER_FAILED', { cause: error })) })
+  worker.once('exit', (code) => { lifetime.abort(new StagehandError(`Stagehand browser Worker exited (${code})`, 'STAGEHAND_WORKER_FAILED')) })
   let closing: Promise<void> | undefined
   const close = () => closing ??= (async () => {
     let timeout: ReturnType<typeof setTimeout> | undefined
@@ -63,32 +54,24 @@ export async function openBrowserWorker(
     }
   })()
   const abortOpening = () => { void terminate() }
-  startup.signal.addEventListener('abort', abortOpening, { once: true })
+  signal.addEventListener('abort', abortOpening, { once: true })
   try {
-    await request(worker, 'ready', undefined, AbortSignal.any([lifetime.signal, startup.signal]))
-    startup.signal.throwIfAborted()
+    await request(worker, 'ready', undefined, lifetime.signal)
+    signal.throwIfAborted()
     lifetime.signal.throwIfAborted()
   } catch (error) {
-    const failure: unknown = error instanceof HarnessError && error.code === 'BROWSER_SHUTDOWN_UNCONFIRMED'
-      ? error : lifetime.signal.reason ?? error
-    try { await terminate() }
-    catch (cleanupError) {
-      throw new BrowserResourceCleanupError('Browser Worker termination could not be confirmed. Restart the Host before reuse.',
-        { cause: new AggregateError([failure, cleanupError]) })
-    }
-    if (failure instanceof HarnessError && failure.code === 'BROWSER_SHUTDOWN_UNCONFIRMED') {
-      throw new BrowserResourceCleanupError(failure.message, { cause: failure })
-    }
-    startup.signal.throwIfAborted()
+    const failure: unknown = lifetime.signal.reason ?? error
+    await terminate()
+    signal.throwIfAborted()
     throw failure
   } finally {
-    startup.signal.removeEventListener('abort', abortOpening)
+    signal.removeEventListener('abort', abortOpening)
   }
   return {
     async execute(method, args, signal) {
       signal?.throwIfAborted()
       lifetime.signal.throwIfAborted()
-      if (closing !== undefined) throw new Error('Stagehand browser Worker is closed')
+      if (closing !== undefined) throw new StagehandError('Stagehand browser Worker is closed', 'STAGEHAND_WORKER_FAILED')
       const canceled = () => { void close().catch((error: unknown) => { lifetime.abort(error) }) }
       signal?.addEventListener('abort', canceled, { once: true })
       try {

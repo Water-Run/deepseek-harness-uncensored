@@ -1,5 +1,6 @@
 /** Real SDK probe ownership, failed negotiation recovery, and subprocess quiescence. */
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import { once } from 'node:events'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -28,13 +29,13 @@ const fixture = fileURLToPath(new URL('./fixtures/negotiation-lifecycle.mjs', im
 async function connection(factory: () => Transport, retry: boolean) {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
+  await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
-  await ctx.plugin(NativeToolExecutor)
+  await ctx.plugin(NativeToolRegistry)
   const errors: string[] = []
   const warns: string[] = []
-  const errorRecorded: PromiseWithResolvers<void> = Promise.withResolvers()
-  ctx.logger.error = (message: unknown) => { errors.push(String(message)); errorRecorded.resolve() }
+  ctx.logger.error = (message: unknown) => { errors.push(String(message)) }
   ctx.logger.warn = (message: unknown) => { warns.push(String(message)) }
   const transports: Transport[] = []
   mockTransport.mockImplementation(() => {
@@ -49,7 +50,7 @@ async function connection(factory: () => Transport, retry: boolean) {
   onTestFinished(async () => {
     await handle.dispose()
   })
-  return { ...handle, errors, warns, transports, status, errorRecorded: errorRecorded.promise }
+  return { ...handle, errors, warns, transports, status }
 }
 
 async function stdioFixture() {
@@ -117,8 +118,7 @@ describe('SDK negotiation lifecycle', () => {
     const handle = await connection(() => new StreamableHTTPClientTransport(url), true)
     expect((await handle.ready).error).toBeDefined()
     expect(handle.errors).toEqual([])
-    await handle.errorRecorded
-    expect(handle.errors.some(line => line.includes('giving up after 3'))).toBe(true)
+    await vi.waitFor(() => { expect(handle.errors.some(line => line.includes('giving up after 3'))).toBe(true) })
     expect(requests).toBe(4)
     expect(handle.warns.filter(line => line.includes('connection failed; retrying'))).toHaveLength(3)
   })
@@ -129,8 +129,7 @@ describe('SDK negotiation lifecycle', () => {
     }), true)
     expect((await handle.ready).error).toBeDefined()
     expect(handle.errors).toEqual([])
-    await handle.errorRecorded
-    expect(handle.errors.some(line => line.includes('giving up after 3'))).toBe(true)
+    await vi.waitFor(() => { expect(handle.errors.some(line => line.includes('giving up after 3'))).toBe(true) })
     expect(handle.transports).toHaveLength(4)
     expect(handle.warns.filter(line => line.includes('connection failed; retrying'))).toHaveLength(3)
   })

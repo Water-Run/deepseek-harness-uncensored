@@ -1,5 +1,5 @@
 /** One short question and its answer, without full transcript controls. */
-import { MarkdownText, IconLoadingOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { MarkdownText, IconLoadingOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ChatViewSlotProps } from '../contract/slots.ts'
 import type { ChatNode } from '../contract/chat-nodes.ts'
 import { markdownLabels } from '../markdown-labels.ts'

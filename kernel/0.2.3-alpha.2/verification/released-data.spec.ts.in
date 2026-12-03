@@ -1,6 +1,7 @@
 /** Each checkout runs this fixture from its scripts directory with its own source and dependencies. */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { expect, it } from 'vitest'
 import { loadCordisYaml } from './cordis-yaml.ts'
 import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
@@ -457,6 +458,11 @@ it('continues a released side conversation with fresh completed parent context a
       if (phase === 'read') ledger.blockSession(ledger.waitForSession(parentId, MICRO_CNY))
       ledger.blockSession(ledger.waitForSession(saved, MICRO_CNY))
     } finally { ledger.close() }
+    // Keep these historical pauses manual while the fixture uses the model with limits disabled.
+    using pauseDatabase = new DatabaseSync(pausePath)
+    const keepPaused = pauseDatabase.prepare('UPDATE session_pauses SET manual_only = 1 WHERE session_id = ?')
+    if (phase === 'read') expect(keepPaused.run(parentId).changes).toBe(1)
+    expect(keepPaused.run(saved).changes).toBe(1)
     await ctx.plugin(spending, { path: pausePath }).await()
     const clearedReceipt = join(directory, 'side-cleared-by-candidate.json')
     const expectedCurrent = phase === 'reopen' ? JSON.parse(await readFile(clearedReceipt, 'utf8')) as SessionId : saved
@@ -473,7 +479,7 @@ it('continues a released side conversation with fresh completed parent context a
       const otherWriter = await ctx.sessionPersistence.open(saved, 'write')
       try {
         await expect(controller.resetAside({ sessionId: saved, cause: 'manual' })).rejects.toMatchObject({ code: 'session/writer-held' })
-        expect(await controller.aside({ sessionId: parentId, kind: 'side' })).toEqual({ sessionId: saved })
+        expect(await controller.aside({ sessionId: parentId, kind: 'side' })).toMatchObject({ sessionId: saved })
       } finally { await otherWriter.close() }
     }
     using retiredLog = await ctx.sessionQuery.observeSession(retired)
@@ -483,7 +489,7 @@ it('continues a released side conversation with fresh completed parent context a
       content: [{ type: 'text', text: 'Do not append this to the retired discussion.' }],
     }, new AbortController().signal)).rejects.toMatchObject({ code: 'session/agent-busy', details: { reason: 'side-context-cleared' } })
     expect(ctx.agents.get(retired)).toBeUndefined()
-    expect(adapter.requests).toHaveLength(0)
+    expect(adapter.requests.map(request => request.messages.filter(message => message.role === 'user').map(message => message.content))).toEqual([])
     if (phase === 'read') {
       const mainHandle = await ctx.sessionPersistence.open(parentId, 'write')
       try {

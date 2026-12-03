@@ -27,6 +27,8 @@ Web bundle 挂载 `ctx.sessionStatus`。`sessionStatus/follow` 首先发送调�
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
+Client 插件通过 `ctx.uiSession.sessionStatus` 或 `useSessionStatus` 读取运行状态、优先级最高的待处理请求和未读的已完成轮次。未读轮次的失败标记会保留到确认已读。撤销阅读权限时，浏览器会清除持有的 Host 阅读记录。
+
 Host 记录服务启用期间完成的轮次，既有历史初始为已读。`read` 清除手动标记，将已读位置推进到指定轮次。`acknowledge` 推进已读位置并保留手动标记。`unread` 设置手动标记并保留已读位置。
 
 <a id="model-experience"></a>

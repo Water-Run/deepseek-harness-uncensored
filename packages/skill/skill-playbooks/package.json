@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-skill-playbooks",
   "description": "Bundled security, reverse-engineering, and writing playbooks that give the specialized session modes real field manuals instead of persona text alone",
-  "version": "0.2.3-alpha.2",
+  "version": "0.2.3-alpha.3",
   "publishConfig": {
     "access": "public"
   },
@@ -24,7 +24,7 @@
   "files": [
     "locale/*.json",
     "lib/index.js",
-    "assets",
+    "assets/writing",
     "lib/types/**/*.d.ts",
     "lib/types/**/*.d.ts.map",
     "lib/**/*.js.map",

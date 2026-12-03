@@ -14,7 +14,7 @@ import type { SessionSearchResultItem } from '../sessions/manager.ts'
 import type { SessionBinding, SessionListState } from '../sessions/service.ts'
 import type { SessionFace } from './session.ts'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
-import type { SessionReferenceSource } from '../index.ts'
+import type { SessionReferenceSource, SessionRetainFacet } from '../index.ts'
 import type { SessionDeleteValue } from '../../types.ts'
 
 export type { AgentContext } from '../scope.ts'
@@ -33,11 +33,16 @@ export interface SessionReference extends Disposable {
   release(): void
 }
 
-/** Consumer identity and optional cancellation of one acquisition waiter. */
+/** Consumer identity, retained facets, connection scope, and optional cancellation of one acquisition waiter. */
 export interface SessionRetainOptions {
   readonly source: SessionReferenceSource
   /** False retains the browser scope without opening history or maintaining the event connection. */
   readonly connection?: boolean
+  /**
+   * Owner-declared facets this reference keeps computing over the Session's data; an absent key is not computed.
+   * The set is fixed for the reference's lifetime.
+   */
+  readonly facets?: Readonly<Partial<Record<SessionRetainFacet, true>>> | undefined
   readonly signal?: AbortSignal | undefined
 }
 
@@ -46,6 +51,11 @@ export interface SessionRetainInfo {
   readonly referenceCount: number
   /** Positive source counts only; a source without references is absent. */
   readonly retainedBy: Readonly<Partial<Record<SessionReferenceSource, number>>>
+  /**
+   * Positive counts of references retaining each facet; absent while no reference retains any facet.
+   * Owners read their facet here, for example `(info.retainedFacets?.conversation ?? 0) > 0`.
+   */
+  readonly retainedFacets?: Readonly<Partial<Record<SessionRetainFacet, number>>>
 }
 
 /** The sessions-service face injected as `ctx.sessions`. */
@@ -138,7 +148,8 @@ export interface ISessions {
    *   turn is balanced Host-side with synthetic closers, and omission selects
    *   the latest completed-turn prefix), and whether to increment an
    *   inherited durable title, skipping numbers Host-listed titles already use,
-   *   before resolving. `onCreated` observes the catalogued child before that optional rename.
+   *   before resolving. `onCreated` observes the catalogued child before that optional rename,
+   *   including a child published before Workspace attachment failed.
    * @returns the child session id.
    * @throws when the fork fails, or when a requested child-title rename fails after creation.
    */
@@ -149,6 +160,8 @@ export interface ISessions {
     onCreated?: (childId: SessionId) => void
     /** False refuses source migration; omission preserves the Host default. */
     allowMigration?: boolean
+    /** `side` records the child as a side conversation; omission creates an ordinary Session. */
+    origin?: 'side'
   }): Promise<SessionId>
   /**
    * Borrow an already-retained Agent-scoped Context without extending its lifetime.

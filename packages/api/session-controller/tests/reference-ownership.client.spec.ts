@@ -12,6 +12,9 @@ import { ClientSessions } from '../src/client/sessions/service.ts'
 import { FOLLOW, followScript, type HistoryAnswer } from './remote/session.client.ts'
 
 declare module '@deepseek-ai/dsh-api-session-controller/client' {
+  interface SessionRetainFacetMap {
+    referenceTestHistory: unknown
+  }
   interface SessionReferenceSourceMap {
     referenceTestView: unknown
     referenceTestWork: unknown
@@ -101,14 +104,16 @@ describe('Client reference sources', () => {
       signals.push(stream.signal)
       return followScript(EMPTY_HISTORY)(args, stream)
     })
-    using scope = b.svc.retain(ID, { source: workSource, connection: false })
+    const facets = { referenceTestHistory: true } as const
+    using scope = b.svc.retain(ID, { source: workSource, connection: false, facets })
     const binding = await scope.ready
     expect(binding.session.getSnapshot().openState).toBe('cold')
     expect(mock.log.requests(FOLLOW)).toHaveLength(0)
 
-    using first = b.svc.retain(ID, { source: viewSource })
+    using first = b.svc.retain(ID, { source: viewSource, facets })
     using second = b.svc.retain(ID, { source: viewSource })
     await Promise.all([first.ready, second.ready])
+    expect(b.svc.retainInfo(ID).getSnapshot().retainedFacets).toEqual({ referenceTestHistory: 2 })
     expect(signals).toHaveLength(1)
     first.release()
     expect(signals[0]?.aborted).toBe(false)
@@ -117,11 +122,15 @@ describe('Client reference sources', () => {
     expect(b.svc.binding(ID)).toBe(binding)
     expect(binding.session.getSnapshot().openState).toBe('cold')
     expect(b.svc.retainInfo(ID).getSnapshot().retainedBy).toEqual({ referenceTestWork: 1 })
+    expect(b.svc.retainInfo(ID).getSnapshot().retainedFacets).toEqual({ referenceTestHistory: 1 })
 
     using reopened = b.svc.retain(ID, { source: viewSource })
     expect(await reopened.ready).toBe(binding)
     expect(binding.session.getSnapshot().openState).toBe('open')
     expect(signals).toHaveLength(2)
+    scope.release()
+    expect(b.svc.retainInfo(ID).getSnapshot().retainedFacets).toBeUndefined()
+    expect(signals[1]?.aborted).toBe(false)
   })
 
   it('cancels a pending opening when only a scope reference remains', async ({ mock, start }) => {

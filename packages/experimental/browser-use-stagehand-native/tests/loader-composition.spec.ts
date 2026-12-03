@@ -1,13 +1,12 @@
 /** A real Loader and AgentLoop exercise independently configured browser inference and durable screenshots. */
 
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import { z } from 'zod'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
 import Include from '@deepseek-ai/cordis-plugin-include'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
@@ -35,12 +34,9 @@ vi.mock('node:worker_threads', async (importActual) => {
     ...actual,
     Worker: class extends actual.Worker {
       constructor(entry: string | URL, options: import('node:worker_threads').WorkerOptions) {
-        const data = z.looseObject({ extensionId: z.string().optional() }).parse(options.workerData)
         const hooks = new URL('../../../../snapshots/session/browser-use-stagehand-native/native-fixture.mjs', import.meta.url)
         const bootstrap = `import { installExternalBrowserHooks } from ${JSON.stringify(hooks.href)}; installExternalBrowserHooks(); await import(${JSON.stringify(String(entry))});`
-        super(new URL(`data:text/javascript,${encodeURIComponent(bootstrap)}`), { ...options,
-          workerData: { ...data, extensionId: data.extensionId ?? 'fixture-installed-runtime' },
-        })
+        super(new URL(`data:text/javascript,${encodeURIComponent(bootstrap)}`), options)
       }
     },
   }
@@ -87,7 +83,7 @@ it('loads browser tools from cordis.yml, logs browser results, and admits the sc
 
     ['@deepseek-ai/dsh-system-prompt', SystemPrompt],
     ['@deepseek-ai/dsh-tools', ToolRuntime],
-    ['@deepseek-ai/dsh-tool-executor-native', NativeToolExecutor],
+    ['@deepseek-ai/dsh-tool-registry-native', NativeToolRegistry],
     ['@deepseek-ai/dsh-agent', AgentRegistry],
     ['@deepseek-ai/dsh-agent-loop', AgentLoop],
     ['@deepseek-ai/dsh-attachment-local', LocalAttachmentStore],

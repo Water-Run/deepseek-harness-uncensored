@@ -1,7 +1,7 @@
 /** Native inline and sidebar hosts for the shared Conversation factory. */
 import { useEffect, useState } from 'react'
-import type { PropsRuntime, PropsRenderFactories, PropsRenderSlots, PropsLocale, InjectFace } from '@deepseek-ai/dsh-client-ui-slots'
-import { Button, IconCloseOutlineRegular, IconNewChatOutlineRegular, IconLoadingOutlineRegular, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { PropsRuntime, PropsRenderFactories, PropsRenderSlots, PropsLocale, InjectFace } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { Button, IconCloseOutlineRegular, IconNewChatOutlineRegular, IconLoadingOutlineRegular, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ConversationViewsProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { InlineAsideController } from './controller.ts'

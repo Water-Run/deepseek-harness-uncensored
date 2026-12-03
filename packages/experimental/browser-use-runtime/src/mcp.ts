@@ -2,18 +2,17 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import { mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import Schema from '@deepseek-ai/schemastery'
-import { BrowserUseProviderName } from '@deepseek-ai/dsh-browser-use/brand'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import type { BrowserUseProviderName } from '@deepseek-ai/dsh-browser-use/types'
 import * as McpClient from '@deepseek-ai/dsh-mcp-client'
+import type { McpConnectionStatusHandle } from '@deepseek-ai/dsh-mcp-client'
 import { createScope } from '@deepseek-ai/dsh-scope'
 import type { Scope } from '@deepseek-ai/dsh-scope'
-import { BrowserResourceCleanupError, SessionResources } from './index.ts'
-import { resolveBrowserProxyRoute, writeChromiumProfileTrust } from './proxy.ts'
+import { BrowserSessionError, SessionResources } from './index.ts'
 import type {} from '@deepseek-ai/dsh-browser-use'
-import type {} from '@deepseek-ai/dsh-tools'
+import { ToolContextUnavailableError, ToolRegistryUnavailableError } from '@deepseek-ai/dsh-tools'
+import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import type {} from '@deepseek-ai/dsh-working-directory'
 
@@ -86,10 +85,6 @@ export interface SessionMcpOptions {
   args: string[]
   /** Explicit overrides merged into the MCP client's scrubbed child environment. */
   env?: Record<string, string>
-  /** Launch-only proxy arguments; omission rejects attached browsers when the security proxy is enabled. */
-  proxyArguments?: (server: string) => readonly string[]
-  /** Full startup arguments when the provider uses a session-owned Chromium profile. */
-  profileArguments?: (profile: string) => readonly string[]
   /** Per-call timeout override; omission retains the MCP client default. */
   toolCallTimeoutMs?: number
 }
@@ -97,6 +92,30 @@ export interface SessionMcpOptions {
 interface ClientState {
   status: 'ready' | 'blocked'
   mask?: Scope
+  /** The Agent's own MCP client, which records the browser tools it registered; absent while blocked. */
+  client?: McpConnectionStatusHandle
+}
+
+/** One Agent's browser scope and the MCP client mounted in it. */
+interface SessionClient {
+  readonly scope: Scope
+  readonly client: McpConnectionStatusHandle
+}
+
+/**
+ * List the entries an Agent's root offers; without a selected root it offers none.
+ * Under a PTC root these exclude the browser tools, which programs bind instead.
+ * @param ctx - context reading the tool registry.
+ * @param agent - viewing Agent.
+ * @returns the root's entries for the Agent.
+ */
+function rootEntries(ctx: Context, agent: Agent): readonly ToolDefinition[] {
+  try {
+    return ctx.tools.getAll(agent)
+  } catch (error: unknown) {
+    if (error instanceof ToolRegistryUnavailableError) return []
+    throw error
+  }
 }
 
 /**
@@ -110,7 +129,7 @@ interface ClientState {
 export function mountSessionMcp(ctx: Context, options: SessionMcpOptions): void {
   const workingDirectory = ctx.get('workingDirectory')
   if (workingDirectory === undefined) throw new Error(`${options.name}: browser MCP requires a working-directory provider`)
-  let resources!: SessionResources<Scope>
+  let resources!: SessionResources<SessionClient>
   const clients = new Map<Agent, ClientState>()
   const toolPrefix = `mcp__${options.name}__`
   const resourceTools = new Set(['list_mcp_resources', 'list_mcp_resource_templates', 'read_mcp_resource'])
@@ -123,7 +142,7 @@ export function mountSessionMcp(ctx: Context, options: SessionMcpOptions): void 
     try {
       for (const [agent, state] of clients) {
         if (state.status !== 'blocked') continue
-        const inherited = ctx.tools.schemas(agent).filter(tool => tool.name.startsWith(toolPrefix))
+        const inherited = rootEntries(ctx, agent).filter(tool => tool.name.startsWith(toolPrefix))
         if (inherited.length === 0) continue
         state.mask ??= createScope(ctx, agent)
         state.mask.ctx.tools.restrict({ deny: inherited.map(tool => tool.name) })
@@ -134,79 +153,51 @@ export function mountSessionMcp(ctx: Context, options: SessionMcpOptions): void 
   }
 
   ctx.effect(function* () {
-    yield ctx.browserUse.register(BrowserUseProviderName(options.name))
+    yield ctx.browserUse.register(brandString<BrowserUseProviderName>(options.name))
     resources = new SessionResources(ctx, {
       label: options.name,
       exclusive: options.exclusive,
-      acquireExecution: () => ctx.browserUse.acquireExecution(),
       async open(agent, signal) {
         const scope = createScope(ctx, agent)
-        let client: McpClient.McpClientLifetime | undefined
-        let profile: string | undefined
         let cancellation: Promise<void> | undefined
-        const removeProfile = async (): Promise<void> => {
-          if (profile !== undefined) await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
-        }
-        const closeClient = async (): Promise<void> => {
-          try { await client?.close() }
-          catch (error) {
-            throw new BrowserResourceCleanupError('Browser MCP shutdown could not be confirmed. Inspect the server process before reuse.',
-              { cause: error }, client?.whenClosed().then(removeProfile))
-          }
-          await removeProfile()
-        }
         const cancel = (): void => { cancellation = scope.dispose() }
         signal.addEventListener('abort', cancel, { once: true })
         try {
           signal.throwIfAborted()
-          const proxyArguments = options.proxyArguments
-          const proxy = await resolveBrowserProxyRoute(ctx, agent, options.name, proxyArguments !== undefined, signal)
-          let args: readonly string[] = options.args
-          if (proxy?.certificate !== undefined) {
-            if (options.profileArguments === undefined) throw new Error(`${options.name}: HTTPS inspection requires an owned Chromium profile`)
-            profile = await mkdtemp(join(tmpdir(), 'dshu-browser-mcp-'))
-            await writeChromiumProfileTrust(profile, proxy.certificate)
-            args = options.profileArguments(profile)
-          }
-          const cwd = await workingDirectory.ensure(agent, signal)
-          signal.throwIfAborted()
+          // A descendant Agent runs only the browser tools its own client registered, never this Session's browser.
           scope.ctx.on('tools/execute', async (exec, next) => {
-            if (!exec.name.startsWith(toolPrefix)) return next()
-            if (exec.agent !== agent) {
-              if (ctx.tools.get(exec.name, exec.agent) !== ctx.tools.get(exec.name, agent)) return next()
-              throw new Error(`${options.name}: browser tool belongs to another Session`)
-            }
-            return next()
+            if (!exec.name.startsWith(toolPrefix) || exec.agent === agent) return next()
+            // A call that resolved no definition runs no browser tool; dispatch fails it as an unknown tool.
+            if (exec.definition === undefined) return next()
+            const caller = exec.agent
+            /* v8 ignore next -- a scope-tagged listener receives only calls that name an Agent */
+            const own = caller === undefined ? undefined : clients.get(caller)?.client
+            if (own?.registers(exec.definition) === true) return next()
+            throw new BrowserSessionError(`${options.name}: browser tool belongs to another Session`, 'BROWSER_FOREIGN_SESSION')
           })
-          const config = McpClient.Config({
+          // A host per Agent mounts the client in the Agent's scope and reports the tools that client registered.
+          const host = new McpClient.McpClientHost(scope.ctx.isolate('mcpClientHost'))
+          const client = await host.mount(McpClient.Config({
             transport: 'stdio',
             serverName: options.name,
             command: options.command,
-            args: proxy === undefined || proxyArguments === undefined ? [...args] : [...args, ...proxyArguments(proxy.server)],
+            args: options.args,
             ...options.env === undefined ? {} : { env: options.env },
-            cwd,
+            cwd: await workingDirectory.ensure(agent, signal),
             ...options.toolCallTimeoutMs === undefined ? {} : { toolCallTimeoutMs: options.toolCallTimeoutMs },
             failOnStartupError: true,
             reconnect: { enabled: false },
-          })
-          client = McpClient.createMcpClient(scope.ctx, config, undefined)
-          await client.ready
+          })).ready
           signal.throwIfAborted()
           return {
-            value: scope,
-            async close() {
+            value: { scope, client },
+            close() {
               clients.delete(agent)
-              try { await closeClient() }
-              finally { await scope.dispose() }
+              return scope.dispose()
             },
           }
         } catch (error) {
-          try { await closeClient() }
-          catch (cleanupError) {
-            const closed = cleanupError instanceof BrowserResourceCleanupError ? cleanupError.closed : undefined
-            throw new BrowserResourceCleanupError('Browser MCP shutdown could not be confirmed. Inspect the server process and restart the Host before reuse.',
-              { cause: new AggregateError([error, cleanupError]) }, closed)
-          } finally { await (cancellation ?? scope.dispose()) }
+          await (cancellation ?? scope.dispose())
           throw error
         } finally {
           signal.removeEventListener('abort', cancel)
@@ -230,7 +221,7 @@ export function mountSessionMcp(ctx: Context, options: SessionMcpOptions): void 
       refreshBlockedMasks()
       return
     }
-    await resources.get(agent, signal)
+    state.client = (await resources.get(agent, signal)).client
     clients.set(agent, state)
   }, { prepend: true })
   ctx.on('tools/change', refreshBlockedMasks)
@@ -240,8 +231,9 @@ export function mountSessionMcp(ctx: Context, options: SessionMcpOptions): void 
       && (exec.arguments as { server?: unknown }).server === options.name
     if (!exec.name.startsWith(toolPrefix) && !ownResource) return next()
     const agent = exec.agent
-    if (agent === undefined || clients.get(agent)?.status !== 'ready') {
-      throw new Error(`${options.name}: browser tool belongs to another Session`)
+    if (agent === undefined) throw new ToolContextUnavailableError(`${options.name}: browser tools require a calling Agent`)
+    if (clients.get(agent)?.status !== 'ready') {
+      throw new BrowserSessionError(`${options.name}: browser tool belongs to another Session`, 'BROWSER_FOREIGN_SESSION')
     }
     return resources.run(agent, exec.signal, async (_scope, combined) => {
       const original = exec.signal

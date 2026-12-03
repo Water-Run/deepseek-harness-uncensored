@@ -1,5 +1,5 @@
 /** Frame-owned About dialog shared by product entry points. @module */
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { AboutController } from './about-controller.ts'
 import { AboutDialog } from './AboutDialog.tsx'
 

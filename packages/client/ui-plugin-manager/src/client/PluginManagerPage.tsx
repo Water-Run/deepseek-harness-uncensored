@@ -19,8 +19,8 @@ import {
   PluginArtworkDefault, PluginArtworkLoop, PluginArtworkSearch, PluginArtworkSubagent, PluginArtworkTerminal,
   SegmentedTabs, StateDot, Switch, Tag, TerminalBlock, Toast, Tooltip, useDismissOnOutsidePointer,
   type IconProps, type StateDotState, type TerminalBlockLabels,
-} from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRenderSlots, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { EXTENSION_BUNDLES, HIDDEN_BUNDLES, MORE_BUNDLES } from '@deepseek-ai/dsh-official-bundles'
 import type { createNavigationStore } from './navigation-store.ts'
 import type { PluginHeaderLayoutFace } from './header-scroll.ts'
@@ -510,7 +510,7 @@ function DetailTop({ crumbLabel, crumbText, onBack, icon, actions }: {
   readonly crumbLabel: string
   readonly crumbText: string
   readonly onBack: () => void
-  readonly icon: ReactNode
+  readonly icon?: ReactNode
   readonly actions?: ReactNode
 }): ReactNode {
   return (
@@ -519,10 +519,14 @@ function DetailTop({ crumbLabel, crumbText, onBack, icon, actions }: {
         <IconChevronDownOutlineRegular className={css.crumbIcon} aria-hidden="true" />
         <span>{crumbText}</span>
       </button>
-      <div className={css.detailHead}>
-        <span className={css.cardIcon} aria-hidden="true">{icon}</span>
-        {actions}
-      </div>
+      {icon === undefined
+        ? null
+        : (
+          <div className={css.detailHead}>
+            <span className={css.cardIcon} aria-hidden="true">{icon}</span>
+            {actions}
+          </div>
+        )}
     </div>
   )
 }
@@ -970,10 +974,7 @@ function registryOption(registry: Registry, t: Translate, resolved: string | nul
 function failureText(failure: InstallState['failure'], t: Translate, install?: Pick<InstallState, 'attempts' | 'subject' | 'registries'>): string {
   if (failure === null) return t('installFailureGeneric')
   // A compatibility refusal is the package's own answer, whatever pnpm's exit classified the run as.
-  if (failure.code === 'incompatible-version') {
-    const incompatible = failure.incompatible === undefined ? {} : { incompatible: failure.incompatible }
-    return managementText({ code: failure.code, installing: true, ...incompatible }, t)
-  }
+  if (failure.error?.code === 'incompatible-version') return managementText({ ...failure.error, installing: true }, t)
   // Blocked scripts the Host could not name leave the person to allow them in the profile's pnpm settings by hand.
   if (failure.kind === 'build-blocked' && !failure.pendingBuilds?.length) return t('installFailureBuildBlockedManual')
   const host = install?.subject?.host
@@ -983,7 +984,7 @@ function failureText(failure: InstallState['failure'], t: Translate, install?: P
     return t('installFailureNetworkAll', { registries: registryList(asked, t, install?.registries?.resolved ?? null) })
   }
   if (failure.kind !== undefined) return t(FAILURE_KIND_KEYS[failure.kind])
-  if (failure.code !== undefined) return managementText({ code: failure.code, diagnostic: failure.reason }, t)
+  if (failure.error !== undefined) return managementText(failure.error, t)
   if (failure.reason !== '') return failure.reason
   // An enabled install that failed applying the bundle names that step, never the install command it already finished.
   return failure.stage === 'enable' && failure.enabled === true ? t('installFailedEnabling') : t('installFailureGeneric')
@@ -1432,7 +1433,7 @@ function InstallDialog({
             {phase === 'done' && subject?.bundled ? <p className={css.wizardSub}>{t('installBundledDescription')}</p> : null}
             {phase === 'failed' ? <p className={css.wizardSub}>{failureText(install.failure, t, install)}</p> : null}
             {phase === 'failed' && failure?.stage === 'enable' && failure.enabled === true
-              && (failure.code !== undefined || failure.reason !== '')
+              && (failure.error !== undefined || failure.reason !== '')
               ? <p className={css.wizardSub}>{t('installFailedEnabling')}</p>
               : null}
             {attemptLine === null ? null : <p className={css.wizardSub}>{attemptLine}</p>}
@@ -1644,7 +1645,10 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
   const detailFromMore = (view.kind === 'package' || view.kind === 'row')
     && (view.from === 'more' || (openPkg !== undefined && MORE_BUNDLES.includes(view.name) && !pinned.has(view.name)))
   const showsMoreList = onInstalled && showsCards && (view.kind === 'more' || detailFromMore)
-  const showsMainList = showsCards && !showsMoreList
+  // The selected contributed tab. Its own page shows only on the tab that opened it, under a crumb that names the tab.
+  const contributedTab = onInstalled ? undefined : tabs.find(item => item.id === tab)
+  const tabPage = view.kind === 'tabPage' && view.tab === tab ? view.page : undefined
+  const showsMainList = showsCards && !showsMoreList && tabPage === undefined
   const installedCards = onInstalled && showsCards
   const openPkgInMore = openPkg !== undefined && openPkg.official && detailFromMore
   const returnTab = view.kind === 'package' || view.kind === 'row' ? view.returnTab : undefined
@@ -1776,17 +1780,32 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
           )
           : null}
 
-        {!onInstalled
-          ? (
-            <div role="tabpanel" id={`${tabsId}-${tab}-panel`} aria-labelledby={`${tabsId}-${tab}`} className={css.tabPanel}>
+        {contributedTab === undefined
+          ? null
+          : (
+            // A contributed tab's own page shows without the tabs, so it is not a tab panel then.
+            <div {...tabPage === undefined
+              ? { role: 'tabpanel', id: `${tabsId}-${tab}-panel`, 'aria-labelledby': `${tabsId}-${tab}` }
+              : {}} className={tabPage === undefined ? css.tabPanel : css.tabPage}>
+              {tabPage === undefined
+                ? null
+                : (
+                  <DetailTop
+                    crumbLabel={t('backToPackage', { name: contributedTab.label })}
+                    crumbText={contributedTab.label}
+                    onBack={() => { setView({ kind: 'list' }) }}
+                  />
+                )}
               {renderSlot('plugins.tab', {
                 install: props.installFrom,
                 update: props.openGitUpdate,
                 openPackage: (name) => { setTab(INSTALLED_TAB); setView({ kind: 'package', name, returnTab: tab }) },
+                page: tabPage,
+                openPage: (page) => { setView({ kind: 'tabPage', tab, page }) },
+                closePage: () => { setView({ kind: 'list' }) },
               }, { only: tab })}
             </div>
-          )
-          : null}
+          )}
         {installedCards && !loaded ? (
           <div className={css.installedPanel} {...installedPanel}>
             {state.status === 'loading' ? <ListSkeleton label={t('loading')} /> : null}
@@ -1919,6 +1938,7 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
           onRun={props.runUpdate}
           onClose={props.closeUpdate}
           onToggleOutput={props.toggleUpdateOutput}
+          onApproveBuilds={props.approveUpdateBuildsAndRetry}
         />
       )}
       <InstallDialog

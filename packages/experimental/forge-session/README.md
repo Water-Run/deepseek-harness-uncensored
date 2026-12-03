@@ -42,7 +42,7 @@ A `bash` or `pwsh` call binds evidence only from its first result, and only when
 
 A command's options parse by the declarations of the group whose subcommand it runs: a value option takes the next word, the text after `=`, or for a one-letter option the rest of the word, and an undeclared option makes the command name nothing. When `select` returns a lookup for a single command, optionally piped through `head`, `tail`, or `cat`, a completed foreground Bash call runs that read-only command, prefixed with `env` and the command's literal environment assignments, through the same shell service, cwd, managed environment, and standing sandbox policy; the CLI resolves its configured host. A lookup whose complete output is one page URL of the rule appends a `reference` binding record; other output and failures leave bindings unchanged and log a warning. A Bash call inside a PTC program runs its lookup after the enclosing root call settles, so the lookup follows that root call's cancellation. This live observer requires `tools`, `shell`, and `shellEnv`; projection-only compositions still recover recorded URLs. Queries share `discoveryTimeoutMs`, stop on caller cancellation, and are aborted and awaited on service disposal.
 
-Binding actions are `plugin:forge-session/binding` records listed in the [experimental persistence catalog](https://github.com/deepseek-ai/deepseek-harness/blob/f3803c96974ad4a94195fb97e5c637e9c2a3afe3/docs/experimental-persistence-catalog.md); fork and resume carry them with the shell events, so a fork starts with its parent's bindings. `discoveryTimeoutMs` is listed in the [configuration catalog](https://github.com/deepseek-ai/deepseek-harness/blob/f3803c96974ad4a94195fb97e5c637e9c2a3afe3/docs/config-catalog.md#deepseek-aidsh-experimental-forge-session).
+Binding actions are `plugin:forge-session/binding` records listed in the [experimental persistence catalog](../../../docs/experimental-persistence-catalog.md); fork and resume carry them with the shell events, so a fork starts with its parent's bindings. `discoveryTimeoutMs` is listed in the [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-experimental-forge-session).
 
 -----
 
@@ -72,10 +72,10 @@ The projection's state version is `5 × 2^32` plus a 32-bit hash of the recogniz
 <a id="further-exploration"></a>
 ## Further Exploration
 
-- [Forge subsystem](https://github.com/deepseek-ai/deepseek-harness/blob/f3803c96974ad4a94195fb97e5c637e9c2a3afe3/docs/subsystems/forge.md) — change request types and service reference.
+- [Forge subsystem](../../../docs/subsystems/forge.md) — change request types and service reference.
 - [Forge registry](../forge/README.md) — providers and shared polling.
 - [Session projections](../../session/session-projection/README.md) — projection registration and checkpoints.
-- [Binding decision](https://github.com/deepseek-ai/deepseek-harness/blob/f3803c96974ad4a94195fb97e5c637e9c2a3afe3/.agents/notes/implemented/feature/2026-10-09-session-change-request-bindings.md) — why bindings derive from shell results and status stays on the host.
+- [Binding decision](../../../.agents/notes/implemented/feature/2026-10-09-session-change-request-bindings.md) — why bindings derive from shell results and status stays on the host.
 
 -----
 

@@ -1,8 +1,8 @@
 /** General Settings control for shared developer-tool visibility and previews. */
 import { useState } from 'react'
-import { PreferenceControlRow, Switch } from '@deepseek-ai/dsh-client-ui-primitives'
+import { PreferenceControlRow, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 /** Accepted setting and ordered mutation supplied by the settings owner. */
 export interface DeveloperToolsRowInjected {

@@ -1,7 +1,7 @@
 /** Session cost and active-window readings in the conversation footer. */
 import { useEffect, useRef, useState } from 'react'
-import { Button, StatPopover } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, StatPopover } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionSpendUsage, SpendWindow } from '@deepseek-ai/dsh-spend-limit/types'
 import type {} from '@deepseek-ai/dsh-token-meter/client'
 import type { SpendingInjected } from './SpendingView.tsx'
@@ -9,7 +9,7 @@ import { BalanceHistory } from './BalanceHistory.tsx'
 import { ExpenseIcon, LimitIcon } from './BudgetIcons.tsx'
 import css from './SessionSpending.module.css'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface ResourceProtocolMap { 'session-cost': SessionSpendUsage }
 }
 
@@ -53,7 +53,7 @@ PropsRuntime<'conversation.composer.dock'> & InjectFace<SpendingInjected> & Prop
   // resource whose first frame has not arrived yet. Keep the last published
   // amount for this Session instead of dropping back to a placeholder, which
   // made the footer flash on each refresh.
-  const retained = useRef<{ sessionId: typeof billingId; cost: SessionSpendUsage }>()
+  const retained = useRef<{ sessionId: typeof billingId; cost: SessionSpendUsage } | undefined>(undefined)
   useEffect(() => {
     if (result.value !== undefined) retained.current = { sessionId: billingId, cost: result.value }
   }, [billingId, result.value])

@@ -1,7 +1,7 @@
 /** Plugin-owned configuration and Settings sections, observed in slot order and the active locale. */
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import { resolveSlotLabel, type HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
+import { resolveSlotLabel, type HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from './slot-contract.ts'
 

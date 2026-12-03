@@ -1,7 +1,7 @@
 /** Structured production and test rules with independently matched aliases. @module */
 import { useState } from 'react'
-import { Button, Input, Modal, Select, Switch } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, Input, Modal, Select, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { TargetRule, TargetSelector } from '@deepseek-ai/dsh-target-protection/types'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import shared from './SecurityProxySection.module.css'

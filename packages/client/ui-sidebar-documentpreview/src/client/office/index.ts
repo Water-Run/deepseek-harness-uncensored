@@ -15,7 +15,7 @@ import { officeFace } from './face.ts'
 import { createOfficeStore } from './store.ts'
 import type { Config } from '../../config.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     sidebarOffice: OfficePreviewKey
   }
@@ -47,6 +47,9 @@ export function apply(ctx: Context, config: Config['office']): void {
   const store = createOfficeStore()
   ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document.action', () => ctx.slots.register({
     name: 'sidebar.right.tab.document.action', key: id, locale: 'sidebarOffice', store,
+    children: { 'sidebar.right.tab.document.office.native.action': {
+      kind: 'single', scope: 'session', inject: { hooks: { tabInfo: documentTabInfoFactory } },
+    } },
   }, OfficeFontAction)))
   const retainTab = retainDocumentTabs(ctx)
   const documentT = ctx.locale.bind('sidebarDocumentPreview')
@@ -56,9 +59,17 @@ export function apply(ctx: Context, config: Config['office']): void {
   )
   ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document', () => ctx.slots.register({
     name: 'sidebar.right.tab.document', key: id, locale: 'sidebarOffice', store,
-    children: { 'sidebar.right.tab.document.office.pdf': {
-      kind: 'keyed', scope: 'session', inject: { hooks: { tabInfo: documentTabInfoFactory } },
-    } },
+    children: {
+      'sidebar.right.tab.document.office.pdf': {
+        kind: 'keyed', scope: 'session', inject: { hooks: { tabInfo: documentTabInfoFactory } },
+      },
+      'sidebar.right.tab.document.office.native': {
+        kind: 'single', scope: 'session', inject: { hooks: { tabInfo: documentTabInfoFactory } },
+      },
+      'sidebar.right.tab.document.office.spreadsheet': {
+        kind: 'keyed', scope: 'session', inject: { hooks: { tabInfo: documentTabInfoFactory } },
+      },
+    },
     inject: (sessionId, actions): OfficeBodyInjected => ({
       ...face(sessionId, actions),
       retainTab: (tabId, signal) => { retainTab(tabId, signal, actions.forget) },

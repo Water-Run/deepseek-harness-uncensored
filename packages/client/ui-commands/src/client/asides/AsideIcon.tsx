@@ -1,5 +1,5 @@
 /** Original two-bubble glyph for the native side-question tab and launcher. */
-import type { IconProps } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { IconProps } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from './AsidePanel.module.css'
 
 /** @param props - Shared icon sizing and theme class. @returns Decorative scalable side-question artwork. */

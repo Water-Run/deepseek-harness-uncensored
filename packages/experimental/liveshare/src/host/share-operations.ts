@@ -16,6 +16,7 @@ import type {
   OwnerIdentityStatus,
   OwnerRelayState,
   OwnerShareList,
+  ReconnectShareRequest,
   RelayConnectivityView,
   RelayPublishView,
   SetRelayRequest,
@@ -58,6 +59,13 @@ export interface OwnerShareOperations {
    * @returns Every share this host publishes.
    */
   list(): Promise<OwnerShareList>
+
+  /**
+   * Reconnect an existing share at its original address without changing its link or permissions.
+   * @param request - Share to reconnect.
+   * @returns Completion when connected; rejects if the share is gone or cannot reconnect.
+   */
+  reconnect(request: ReconnectShareRequest): Promise<void>
 
   /**
    * Stop one share locally, revoke its forks, and delete its Relay row when reachable.

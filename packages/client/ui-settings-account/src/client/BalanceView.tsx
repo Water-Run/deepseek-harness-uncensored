@@ -2,8 +2,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { Big } from 'big.js'
-import { Button, HoverCard, IconClockOutlineRegular, IconRefreshOutlineRegular, Input, PreferenceControlRow, Select, Switch, Toast } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, HoverCard, IconClockOutlineRegular, IconRefreshOutlineRegular, Input, PreferenceControlRow, Select, Switch, Toast } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ConfigForm } from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
@@ -90,7 +90,12 @@ function BalanceDetails({ data, refreshing = false, sidebarDays, t }: { sidebarD
   const firstVisible = series[start]
   const lastVisible = series[end]
   const trackRef = useRef<HTMLDivElement | null>(null)
-  const dragRef = useRef<{ pointerId: number; startX: number; width: number; window: { start: number; end: number } }>()
+  const dragRef = useRef<{
+    pointerId: number
+    startX: number
+    width: number
+    window: { start: number; end: number }
+  } | undefined>(undefined)
   const [dragging, setDragging] = useState(false)
   if (data?.status === 'signed-out') return <p className={css.hint}>{t('balance.credentials')}</p>
   if (data === undefined || wallet === undefined || latest === undefined) {

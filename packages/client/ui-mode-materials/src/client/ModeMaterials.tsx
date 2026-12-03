@@ -7,8 +7,8 @@
  */
 
 import type { ReactNode } from 'react'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type {} from '@deepseek-ai/dsh-agent-preset-registry/types'
 import type { MaterialsState, MaterialScope, ModeMaterialsInjected } from './contract.ts'
@@ -20,7 +20,7 @@ import { WritingPanel } from './WritingPanel.tsx'
 import { FailureNote, type Translate } from './ui.tsx'
 import css from './ModeMaterials.module.css'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Mode-materials settings copy. */
     'settings.modeDossiers': import('./locales.ts').ModeMaterialsKey

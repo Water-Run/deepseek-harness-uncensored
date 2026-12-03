@@ -1,6 +1,6 @@
 /** Owner configuration and explicit connection check for external REA engines. @module */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Button, Input, Select, Switch } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input, Select, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ReaOptions, ReaProbe } from '@deepseek-ai/dsh-api-mode-dossiers/types'
 import type { MaterialsOperations } from './contract.ts'
 import { Field, type Translate } from './ui.tsx'
@@ -23,7 +23,7 @@ export function ReaPanel({ operations, t }: { operations: NonNullable<MaterialsO
   const [error, setError] = useState('')
   const [probe, setProbe] = useState<ReaProbe>()
   const [query, setQuery] = useState('')
-  const lifetime = useRef<AbortController>()
+  const lifetime = useRef<AbortController | undefined>(undefined)
   const load = async (signal: AbortSignal): Promise<void> => {
     const value = await operations.load(signal)
     if (signal.aborted) return

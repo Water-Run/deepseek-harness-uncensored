@@ -2,6 +2,12 @@
   config:
     applyPatch: false
 
+# The scenario resumes two text turns without using a shell.
+- id: tool-bash
+  disabled: true
+- id: tool-pwsh
+  disabled: true
+
 # Switching models on resume requires known capacity for the destination route.
 - id: llm-replay
   config:

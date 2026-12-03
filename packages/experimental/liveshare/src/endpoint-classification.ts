@@ -315,6 +315,122 @@ export const VIEWER_ENDPOINT_CLASSES = {
   'liveshareShares/testPublish': 'owner-only',
   'liveshareShares/testRelay': 'owner-only',
   'liveshareShares/updatePermissions': 'owner-only',
+  'actionCards/act': 'owner-only', // owner action on a card below an answer
+  'connectorAccounts/cancel': 'owner-only', // owner connector accounts on the Plugins page
+  'connectorAccounts/start': 'owner-only', // owner connector accounts on the Plugins page
+  'connectorAccounts/watch': 'owner-only', // owner connector accounts on the Plugins page
+  'liveshareShares/reconnect': 'owner-only',
+  'permissionPresets/set': 'owner-only', // owner switches the sandbox and approval preset; a viewer may not call it at any tier
+  'pluginRecommendations/describe': 'owner-only', // owner plugin card text
+  'sessionStatus/follow': 'owner-only', // owner reading reminders
+  'sessionStatus/mark': 'owner-only', // owner reading reminders
+  'subagents/selectModelByUser': 'owner-only', // owner selects a subagent model,
+  'connectors/removeServer': 'owner-only', // owner-only until a share policy names a reader use case
+  'connectors/saveServer': 'owner-only', // owner-only until a share policy names a reader use case
+  'connectors/setServerEnabled': 'owner-only', // owner-only until a share policy names a reader use case
+  'connectors/watchServers': 'owner-only', // owner-only until a share policy names a reader use case
+  'deepseekChatImport/limits': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/cancelWorktree': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/changeRequestChecks': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/changeRequestCommits': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/changeRequestDiff': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/changeRequestReview': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/changeRequestReviewWrite': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/changeRequestStates': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/changeRequestText': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/changeRequestViewed': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/changesLens': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/continueInProject': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/diffBases': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/dismiss': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/extensions': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/follow': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/hostReadiness': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/localCommits': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/localDiff': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/localText': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/localWrite': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/markReady': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/merge': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/refresh': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/requestReviews': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/requestWorktree': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/rerunChecks': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/restoreWorktree': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/retryWorktree': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewActivity': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewChangeRequest': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewChecks': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewComment': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewCommits': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewCount': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewDescription': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewDiff': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewLists': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewMarkReady': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewMerge': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewPoll': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewRefresh': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewRequestReviews': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewRerunChecks': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewReviewerCandidates': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewSetAutoMerge': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewSetViewed': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewStage': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewSubmit': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewText': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewThreadWrite': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewThreads': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewUpdateBranch': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewViewed': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/reviewerCandidates': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/revisit': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/setAutoMerge': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/setFileViewed': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/stopCreation': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/submitReview': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/track': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/updateBranch': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/worktreeBases': 'owner-only', // owner-only until a share policy names a reader use case
+  'forgePanel/worktreeCleanup': 'owner-only', // owner-only until a share policy names a reader use case
+  'frameForwarding/events': 'owner-only', // owner-only until a share policy names a reader use case
+  'frameForwarding/viewport': 'owner-only', // owner-only until a share policy names a reader use case
+  'nodeProbe/read': 'owner-only', // owner-only until a share policy names a reader use case
+  'nodeProbe/watch': 'owner-only', // owner-only until a share policy names a reader use case
+  'officePreview/availability': 'owner-only', // owner-only until a share policy names a reader use case
+  'officePreview/command': 'owner-only', // owner-only until a share policy names a reader use case
+  'officePreview/events': 'owner-only', // owner-only until a share policy names a reader use case
+  'officePreview/info': 'owner-only', // owner-only until a share policy names a reader use case
+  'officePreview/input': 'owner-only', // owner-only until a share policy names a reader use case
+  'officePreview/open': 'owner-only', // owner-only until a share policy names a reader use case
+  'officePreview/pagePreview': 'owner-only', // owner-only until a share policy names a reader use case
+  'officePreview/paint': 'owner-only', // owner-only until a share policy names a reader use case
+  'officePreview/part': 'owner-only', // owner-only until a share policy names a reader use case
+  'officePreview/presentation': 'owner-only', // owner-only until a share policy names a reader use case
+  'officePreview/reconnect': 'owner-only', // owner-only until a share policy names a reader use case
+  'officePreview/release': 'owner-only', // owner-only until a share policy names a reader use case
+  'officePreview/retain': 'owner-only', // owner-only until a share policy names a reader use case
+  'officePreview/selection': 'owner-only', // owner-only until a share policy names a reader use case
+  'officePreview/values': 'owner-only', // owner-only until a share policy names a reader use case
+  'officePreview/viewport': 'owner-only', // owner-only until a share policy names a reader use case
+  'pluginEvents/follow': 'owner-only', // owner-only until a share policy names a reader use case
+  'probe/attach': 'owner-only', // owner-only until a share policy names a reader use case
+  'probe/bytes': 'owner-only', // owner-only until a share policy names a reader use case
+  'probe/create': 'owner-only', // owner-only until a share policy names a reader use case
+  'probe/maybe': 'owner-only', // owner-only until a share policy names a reader use case
+  'probe/watch': 'owner-only', // owner-only until a share policy names a reader use case
+  'readAloud/configure': 'owner-only', // owner-only until a share policy names a reader use case
+  'readAloud/follow': 'owner-only', // owner-only until a share policy names a reader use case
+  'readAloud/plan': 'owner-only', // owner-only until a share policy names a reader use case
+  'readAloud/sample': 'owner-only', // owner-only until a share policy names a reader use case
+  'readAloud/synthesize': 'owner-only', // owner-only until a share policy names a reader use case
+  'remoteConnection/cancel': 'owner-only', // owner-only until a share policy names a reader use case
+  'remoteConnection/create': 'owner-only', // owner-only until a share policy names a reader use case
+  'remoteConnection/decidePairing': 'owner-only', // owner-only until a share policy names a reader use case
+  'remoteConnection/loginUrl': 'owner-only', // owner-only until a share policy names a reader use case
+  'remoteConnection/pairingRequests': 'owner-only', // owner-only until a share policy names a reader use case
+  'remoteConnection/status': 'owner-only', // owner-only until a share policy names a reader use case
+  'test/guarded': 'owner-only', // owner-only until a share policy names a reader use case
 } as const satisfies Readonly<Record<string, ViewerEndpointClass>>
 
 /**

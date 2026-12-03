@@ -1,12 +1,12 @@
 /** Trajectory Host inspector retaining tool values only for live Session instances. */
 import type {} from '@deepseek-ai/dsh-session/context'
+import type {} from '@deepseek-ai/dsh-tool-registry-ptc/types'
 import { addAbortListener } from 'node:events'
 import { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type { ToolCallId } from '@deepseek-ai/dsh-llm'
 import type { Session } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-tools'
-import type {} from '@deepseek-ai/dsh-tool-executor-ptc'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { SessionToolResultRequest, SessionToolResultValue } from './types.ts'

@@ -5,7 +5,13 @@
     "rewriteRelativeImportExtensions": false
   },
   "include": [
+    "apps/desktop-publisher/src/**/*.ts",
+    "apps/desktop-publisher/tests/**/*.ts",
     "apps/web/tests/quote-foreign-document.e2e.ts",
+    "apps/web/tests/composer-draft-retention.e2e.ts",
+    "apps/web/tests/schedule-recommendations.e2e.ts",
+    "packages/client/ui-schedule/src/client/recommendation-locales.ts",
+    "apps/web/tests/plugin-settings-section.e2e.ts",
     "apps/web/tests/prefix-proxy.ts",
     "apps/web/tests/scaffold.ts",
     "apps/web/tests/support.ts",
@@ -25,6 +31,7 @@
     "apps/web/katex-fonts.ts"
   ],
   "exclude": [
+    "packages/mcp/rea/tests/**",
     "benchmarks/**/*.client.tsx",
     "packages/*/*/tests/**/*.client.tsx",
     "packages/*/*/tests/**/*.client.spec.tsx",
@@ -34,6 +41,15 @@
     "scripts/client-bundle-purity.spec.ts"
   ],
   "references": [
+    {
+      "path": "./packages/core/tool-registry-native"
+    },
+    {
+      "path": "./packages/core/tool-registry-ptc"
+    },
+    {
+      "path": "./packages/document/tool-document"
+    },
     {
       "path": "./packages/interaction/action-cards"
     },
@@ -48,6 +64,9 @@
     },
     {
       "path": "./packages/experimental/cot-translation-bundle"
+    },
+    {
+      "path": "./packages/experimental/timeline/tsconfig.host.json"
     },
     {
       "path": "./packages/experimental/session-search"
@@ -120,9 +139,6 @@
     },
     {
       "path": "./packages/document/office-kit"
-    },
-    {
-      "path": "./packages/document/tool-office"
     },
     {
       "path": "./packages/account/deepseek-account"
@@ -314,6 +330,9 @@
       "path": "./packages/session/session-persistence-jsonl"
     },
     {
+      "path": "./packages/session/session-persistence-sqlite"
+    },
+    {
       "path": "./packages/session/session-projection"
     },
     {
@@ -471,12 +490,6 @@
     },
     {
       "path": "./packages/core/tools"
-    },
-    {
-      "path": "./packages/core/tool-executor-native"
-    },
-    {
-      "path": "./packages/core/tool-executor-ptc"
     },
     {
       "path": "./packages/core/agent-tool-presentation"
@@ -1004,9 +1017,6 @@
       "path": "./packages/client/ui-trajectory/tsconfig.host.json"
     },
     {
-      "path": "./packages/session-query/session-query-sqlite/tsconfig.json"
-    },
-    {
       "path": "./packages/session/tool-working-directory/tsconfig.json"
     },
     {
@@ -1041,6 +1051,168 @@
     },
     {
       "path": "./packages/experimental/liveshare/tsconfig.host.json"
+    },
+    {
+      "path": "./packages/experimental/im-bundle"
+    },
+    {
+      "path": "./packages/experimental/im"
+    },
+    {
+      "path": "./packages/experimental/im-session-commands"
+    },
+    {
+      "path": "./vendor/im/core"
+    },
+    {
+      "path": "./vendor/im/adapter-lark"
+    },
+    {
+      "path": "./vendor/im/adapter-qq"
+    },
+    {
+      "path": "./vendor/im/markdown"
+    },
+    {
+      "path": "./vendor/im/element"
+    },
+    {
+      "path": "./vendor/element"
+    },
+    {
+      "path": "./vendor/http"
+    },
+    {
+      "path": "./vendor/fetch-file"
+    },
+    {
+      "path": "./packages/experimental/client-ui-connectors/tsconfig.host.json"
+    },
+    {
+      "path": "./packages/experimental/frame-forwarding/tsconfig.host.json"
+    },
+    {
+      "path": "./packages/experimental/client-ui-office-frame-forwarding/tsconfig.host.json"
+    },
+    {
+      "path": "./packages/experimental/speech-to-text-deepseek"
+    },
+    {
+      "path": "./packages/experimental/text-to-speech"
+    },
+    {
+      "path": "./packages/experimental/text-to-speech-deepseek"
+    },
+    {
+      "path": "./packages/experimental/read-aloud"
+    },
+    {
+      "path": "./packages/experimental/read-aloud-bundle"
+    },
+    {
+      "path": "./packages/client/ui-connector-account/tsconfig.host.json"
+    },
+    {
+      "path": "./packages/connector/feishu"
+    },
+    {
+      "path": "./packages/connector/wecom"
+    },
+    {
+      "path": "./packages/connector/tencent-meeting"
+    },
+    {
+      "path": "./packages/connector/dingtalk"
+    },
+    {
+      "path": "./packages/experimental/computer-use-cua-driver-mcp"
+    },
+    {
+      "path": "./packages/experimental/computer-use-cua-driver-native"
+    },
+    {
+      "path": "./packages/experimental/cua-bundle"
+    },
+    {
+      "path": "./packages/experimental/cua-macos"
+    },
+    {
+      "path": "./packages/experimental/cua-mcp"
+    },
+    {
+      "path": "./packages/experimental/cua-windows"
+    },
+    {
+      "path": "./packages/client/ui-session-status/tsconfig.host.json"
+    },
+    {
+      "path": "./packages/connector/cli-account"
+    },
+    {
+      "path": "./packages/connector/upstream-skills"
+    },
+    {
+      "path": "./packages/experimental/sandbox-policy-git"
+    },
+    {
+      "path": "./packages/experimental/environment"
+    },
+    {
+      "path": "./packages/experimental/environment-local"
+    },
+    {
+      "path": "./packages/experimental/environment-ssh-config"
+    },
+    {
+      "path": "./packages/experimental/environment-ssh"
+    },
+    {
+      "path": "./packages/experimental/forge"
+    },
+    {
+      "path": "./packages/experimental/forge-github"
+    },
+    {
+      "path": "./packages/experimental/forge-gitlab"
+    },
+    {
+      "path": "./packages/experimental/forge-session"
+    },
+    {
+      "path": "./packages/experimental/forge-bundle"
+    },
+    {
+      "path": "./packages/experimental/client-ui-forge/tsconfig.host.json"
+    },
+    {
+      "path": "./packages/experimental/llm-mock"
+    },
+    {
+      "path": "./packages/experimental/inspector/tsconfig.host.json"
+    },
+    {
+      "path": "./packages/experimental/inspector-profile"
+    },
+    {
+      "path": "./packages/experimental/liveshare-protocol/tsconfig.host.json"
+    },
+    {
+      "path": "./packages/experimental/office-frame-forwarding-bundle"
+    },
+    {
+      "path": "./packages/mcp/mcp-account"
+    },
+    {
+      "path": "./packages/connector/linear"
+    },
+    {
+      "path": "./packages/connector/notion"
+    },
+    {
+      "path": "./packages/connector/tencent-docs"
+    },
+    {
+      "path": "./packages/shared-texture/shared-texture/tsconfig.host.json"
     }
   ]
 }

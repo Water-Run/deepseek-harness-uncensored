@@ -352,12 +352,15 @@ describe('package payload constraints', () => {
     ])
   })
 
-  it.each(['packages/guard/target-protection', 'packages/skill/skill-playbooks'])(
-    'requires owned data assets in %s', (dir) => {
+  it.each([
+    ['packages/guard/target-protection', 'assets'],
+    ['packages/skill/skill-playbooks', 'assets/writing'],
+  ])(
+    'requires owned data assets in %s', (dir, assets) => {
       const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
       expect(checkWorkspaceManifest({ dir, manifest })).toEqual([])
       expect(checkWorkspaceManifest({ dir, manifest: {
-        ...manifest, files: manifest.files!.filter(file => file !== 'assets'),
+        ...manifest, files: manifest.files!.filter(file => file !== assets),
       } })).toEqual([expect.stringContaining('package.json files must be')])
     },
   )
@@ -379,21 +382,13 @@ describe('package payload constraints', () => {
     } })).toContainEqual(expect.stringContaining('exports["./pipeline"] must expose'))
   })
 
-  it('publishes the reusable program factory and its shared implementation', () => {
-    const dir = 'packages/core/tool-executor-ptc'
+  it('keeps the retired run-code bundle out of the PTC registry package', () => {
+    const dir = 'packages/core/tool-registry-ptc'
     const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
     expect(checkWorkspaceManifest({ dir, manifest })).toEqual([])
-    for (const omitted of ['lib/run-code.js', 'lib/_chunks/*.js']) {
-      expect(checkWorkspaceManifest({ dir, manifest: {
-        ...manifest, files: manifest.files!.filter(file => file !== omitted),
-      } })).toContainEqual(expect.stringContaining('package.json files must be'))
-    }
     expect(checkWorkspaceManifest({ dir, manifest: {
-      ...manifest, exports: {
-        ...manifest.exports,
-        './run-code': { types: './lib/types/run-code.d.ts', default: './lib/index.js' },
-      },
-    } })).toContainEqual(expect.stringContaining('exports["./run-code"] must expose'))
+      ...manifest, files: [...manifest.files!, 'lib/run-code.js'],
+    } })).toContainEqual(expect.stringContaining('package.json files must be'))
   })
 
   it('publishes the directory of each locale detail document after the locale resources', () => {

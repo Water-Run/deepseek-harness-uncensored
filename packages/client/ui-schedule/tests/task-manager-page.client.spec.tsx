@@ -170,6 +170,11 @@ function mount(
     useResource: () => { throw new Error('The task manager does not load document resources') },
     ...responsiveHooks(),
     ...allowAllAccess,
+    useDocumentPortal: () => { throw new Error('fixture provides no document portal') },
+    useDocumentViewport: () => { throw new Error('fixture provides no document viewport') },
+    useTheme: () => { throw new Error('fixture provides no theme') },
+    useMediaQuery: () => { throw new Error('fixture provides no media query') },
+    useMobile: () => { throw new Error('fixture provides no mobile flag') },
     useContextMenu: contextMenuHook(),
     onDelete: vi.fn<TaskManagerPageProps['onDelete']>(async () => 'deleted'),
     onRetry: vi.fn(async () => {}),
@@ -1776,7 +1781,9 @@ describe('Task manager details', () => {
       useContextMenu={contextMenuHook()} useResource={unread}
       useSessionStatus={unread}
       useSessionRetainInfo={unread}
-      {...allowAllAccess} {...responsiveHooks()}
+      useDocumentPortal={unread} useDocumentViewport={unread} useTheme={unread}
+      useMediaQuery={unread} useMobile={unread}
+      {...allowAllAccess}
     />)
   }
 

@@ -8,8 +8,9 @@
     "src"
   ],
   "references": [
-    { "path": "../../core/agent" },
-    { "path": "../../guard/security-proxy" },
+    { "path": "../../credentials/authorization" },
+    { "path": "../../host/webserver" },
+    { "path": "../../util/brand" },
     {
       "path": "../../../vendor/cosmokit"
     },
@@ -21,6 +22,9 @@
     },
     {
       "path": "../../llm/llm"
+    },
+    {
+      "path": "../../util/error"
     },
     {
       "path": "../../core/tools"
@@ -48,6 +52,12 @@
     },
     {
       "path": "../../util/values"
+    },
+    {
+      "path": "../../core/agent"
+    },
+    {
+      "path": "../../util/output-retention"
     }
   ]
 }

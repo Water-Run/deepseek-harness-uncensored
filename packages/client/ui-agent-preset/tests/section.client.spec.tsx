@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, expect, it, vi } from 'vitest'
 import { allowAllAccess, bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { AgentPresetSection, type AgentPresetSectionProps, type CurrentModeState } from '../src/client/AgentPresetSection.tsx'
 import { ModeSwitchController } from '../src/client/mode-policy-controller.ts'
 import type { AgentPresetSectionState } from '../src/client/section-store.ts'
@@ -43,6 +43,8 @@ function view(partial: Partial<AgentPresetSectionState> = {}, startCreatorDraft?
     }) as AgentPresetSectionProps['renderSlot'],
     ...responsiveHooks(),
     ...allowAllAccess,
+    useDocumentPortal: unusedHook, useDocumentViewport: unusedHook, useTheme: unusedHook,
+    useMediaQuery: unusedHook, useMobile: unusedHook,
     useContextMenu: contextMenuHook(),
     useAgentPresetSection: bindSnapshotSelector(store),
     useCurrentMode: bindSnapshotSelector(currentMode), useModePolicy: bindSnapshotSelector(mode.policy),

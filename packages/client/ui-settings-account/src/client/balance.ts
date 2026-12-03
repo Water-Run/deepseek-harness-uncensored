@@ -1,6 +1,6 @@
 /** Assemble the built-in balance views over one observable controller. */
 import type { Context } from '@deepseek-ai/cordis'
-import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
+import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { BalancePreferences } from '@deepseek-ai/dsh-balance/types'
 import type { AccountSnapshot } from './AccountSection.tsx'
 import { accountClientMetadata } from './client-metadata.ts'

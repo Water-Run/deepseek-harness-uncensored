@@ -117,7 +117,7 @@
       "path": "../../interaction/action-cards"
     },
     {
-      "path": "../../client/ui-session-status/tsconfig.host.json"
+      "path": "../../client/ui-session-status/tsconfig.client.json"
     },
     {
       "path": "../../extensions/plugin-recommendations"

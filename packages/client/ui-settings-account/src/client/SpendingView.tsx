@@ -1,8 +1,8 @@
 /** Independent spending windows over the shared durable ledger. */
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Button, Modal, StateDot, Switch, Toast, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, Modal, StateDot, Switch, Toast, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SpendPeriod, SpendSnapshot, SpendWindow, SpendWindowUpdate } from '@deepseek-ai/dsh-spend-limit/types'
 import type { SpendingController } from './spending-controller.ts'
 import { LimitAmountInput } from './LimitAmountInput.tsx'

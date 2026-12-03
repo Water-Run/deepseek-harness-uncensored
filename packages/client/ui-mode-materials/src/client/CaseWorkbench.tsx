@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Button, Input, Modal, Select, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input, Modal, Select, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {
   CaseCollection,
   CaseCollectionView,

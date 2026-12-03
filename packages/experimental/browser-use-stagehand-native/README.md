@@ -25,10 +25,6 @@ Navigate browser tabs, capture screenshots, and ask Stagehand to act, find actio
 <a id="use-this-package"></a>
 ## Use this package
 
-Security conversations use their independent proxy for a newly launched Chromium browser when enabled, including loopback page targets. Attach mode rejects this combination because it cannot reconfigure an external browser. Stagehand's extension model requests follow the browser route; the application's model, balance and update requests remain separate. Recreate the browser activation after changing proxy settings.
-
-When the guarded proxy enables HTTPS inspection for `stagehand-native`, the launcher puts its public CA in the owned temporary Chromium profile before starting the browser.
-
 Mount this provider in a profile that supplies Agents, Sessions, the tool registry, and system prompts. Add an attachment store and an image-capable Session model to receive screenshots as images.
 
 ### Minimal configuration
@@ -47,8 +43,6 @@ Mount this provider in a profile that supplies Agents, Sessions, the tool regist
 Set `OPENAI_API_KEY` before using this example. `model` is required even for navigation-only use. The pinned SDK accepts its cataloged OpenAI, Anthropic, Google, Groq, and Cerebras models; DeepSeek endpoints and `baseURL` overrides are unsupported.
 
 The provider forwards `model.apiKey` and optional `model.headers` through the Worker to the Stagehand browser extension, which sends the native model requests.
-
-Stagehand 4.4 discovers and selects its runtime extension. Attached browsers pass the metadata preflight; launcher-owned browsers supply their confirmed installation identity. The provider does not pass the SDK's ignored `extensionId` option.
 
 Install a Chrome or Chromium executable that supports the pinned Stagehand SDK. Native startup happens on the first browser tool call. Default discovery uses the standard stable Chrome installation path; select other Chrome or Chromium installations with `executablePath`. Stagehand manages its runtime extension; an incompatible or unavailable runtime rejects startup.
 
@@ -93,13 +87,11 @@ env -u NODE_USE_ENV_PROXY DSH_STAGEHAND_E2E=1 pnpm exec vitest run --config vite
 
 [SessionResources](../browser-use-runtime/README.md) owns lazy acquisition, serialization, and teardown for each exact live Agent. The provider retains the browser-use registration until cleanup settles. The [native provider](src/index.ts) registers its tools through the existing MCP result adapter, which saves screenshots as durable attachments.
 
-The host owns each launched Chromium process and its temporary profile before waiting for CDP readiness. Chromium receives the standard scrubbed child environment, preserving paths, locale, and proxy settings while excluding credential-shaped variables and DSH identity. Both modes connect the SDK inside a dedicated Worker. The Worker receives explicit temporary-directory values, the source TypeScript configuration path, and the SDK's `STAGEHAND_EXTENSION_DIRECTORY_PATH` when provided; it does not inherit host proxy settings or ambient credentials. Desktop supplies an unpacked extension directory that Chrome can read outside ASAR. SDK close waits for active operations. Cleanup terminates the connection Worker after the configured SDK grace; launch also kills and awaits its owned Chromium process before removing the profile. Attached external browsers remain open. Cleanup failures follow the [ownership limits](#known-limitations-and-deferred-work) below.
+The host owns each launched Chromium process and its temporary profile before waiting for CDP readiness. Chromium receives the standard scrubbed child environment, preserving paths, locale, and proxy settings while excluding credential-shaped variables and DSH identity. Both modes connect the SDK inside a dedicated Worker. The Worker receives no ambient environment except the explicit source TypeScript configuration path, so its CDP connection does not inherit host proxy settings. SDK close waits for active operations. Cleanup terminates the connection Worker after the configured SDK grace; launch also kills and awaits its owned Chromium process before removing the profile. Attached external browsers remain open. Cleanup failures follow the [ownership limits](#known-limitations-and-deferred-work) below.
 
 Failed calls carry `error.name` and `error.code` on `tool/result`. The host validates arguments before dispatch and rejects ones the method's schema refuses with `ToolArgsError` (`INVALID_ARGS`); a call without an exact live Agent fails with `ToolContextUnavailableError`, and ownership failures use the runtime's `BrowserSessionError` codes. Other failures throw `StagehandError` with a closed set of codes: `STAGEHAND_ACT_FAILED` when Stagehand reports an unsuccessful action, `STAGEHAND_TAB_NOT_FOUND` for an unavailable tab, `STAGEHAND_OPERATION_FAILED` for any other SDK or browser failure, `STAGEHAND_WORKER_FAILED` when the Worker exits, closes, or breaks the message protocol, and `STAGEHAND_CLEANUP_FAILED` from the `StagehandDrainError` subclass when SDK requests do not drain. Worker replies carry a `StagehandError`'s name and code beside its message, and the host rebuilds the same code; any other Worker failure, including an unknown name or code, becomes `STAGEHAND_OPERATION_FAILED` with the Worker's message.
 
 The [native runtime](src/native.ts) passes the explicit model configuration to Stagehand's public initialization API. The adapter pins Zod to the version required by Stagehand because extraction passes Zod schemas to the SDK. Stagehand owns the model requests, response validation, and token accounting inside its browser extension. DSH records browser tool inputs and returned data, including SDK result metadata, through the existing Session log. Underlying inference request/response capture and integration into DSH Session usage accounting are deferred.
-
-For a proxied owned browser, the launcher creates a unique `.localhost` hostname mapped only inside that Chromium process. Only that hostname bypasses the page proxy; ordinary loopback page targets remain proxied. The extension uses this alias for its CDP connection. During SDK initialization, the Worker maps only the exact alias socket URL to the real loopback endpoint, then restores its WebSocket constructor. The mapping changes neither system DNS nor the Host proxy environment.
 
 </details>
 
@@ -143,7 +135,7 @@ Unchanged guidance preserves its prompt prefix. Mounting or removing the provide
 
 #### What the model sees
 
-The [`stagehand_` tool catalog](src/index.ts) defines navigation, tab management, screenshots, actions, observation, and extraction. Results contain current page facts or validated structured data. Supported screenshots appear as durable image attachments. Errors remain visible so the model can inspect state before retrying.
+The [`stagehand_` tool catalog](../../../docs/tool-catalog.md#deepseek-aidsh-experimental-browser-use-stagehand-native) defines navigation, tab management, screenshots, actions, observation, and extraction. Results contain current page facts or validated structured data. Supported screenshots appear as durable image attachments. Errors remain visible so the model can inspect state before retrying.
 
 #### Token effect
 
@@ -156,8 +148,6 @@ The static tool catalog preserves its prefix. Browser results append to the main
 ## Known Limitations and Deferred Work
 
 <a id="known-limitations-and-deferred-work"></a>
-
-The pinned SDK 4.1 runtime uses an extension whose name and version come from its packaged manifest. Without explicit `extensionId`, initialization reads `Extensions.getExtensions` and reuses one enabled matching runtime; disabled, duplicate or incompatible entries require owner configuration. Reuse preserves the extension's live target instead of reloading it during reconnection. Each private Worker initializes one browser: its WebSocket constructor is briefly interposed to record native sockets, restored before operations, and SDK drainage is followed by socket close handshakes. Do not run concurrent initialization in one Worker realm. The configured `operationTimeoutMs` bounds startup as well as browser operations; `shutdownGraceMs` still bounds cleanup before termination.
 
 The provider inherits the pinned Stagehand SDK's browser and extension requirements.
 

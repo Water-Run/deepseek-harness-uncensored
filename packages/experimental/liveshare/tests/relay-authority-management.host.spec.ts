@@ -20,7 +20,7 @@ import { apply } from '../src/host/share-host.ts'
 import { executeOneTool } from './tool-call.ts'
 import type { TunnelWorkerInput } from '../src/host/tunnel-worker.ts'
 import type { ForkEnforcementFs } from '../src/host/fork-enforcement.ts'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-registry-native'
 
 const worker = vi.hoisted(() => ({ listener: undefined as ((event: TunnelWorkerEvent) => void) | undefined,
   sent: [] as TunnelWorkerInput[] }))

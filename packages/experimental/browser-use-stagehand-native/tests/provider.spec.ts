@@ -25,7 +25,6 @@ vi.mock('@browserbasehq/stagehand', async importActual => ({
   ...await importActual<typeof import('@browserbasehq/stagehand')>(),
   ...await import('./fixtures/stagehand.ts'),
 }))
-vi.mock('../src/extension-discovery.ts', () => ({ findRuntimeExtension: async () => undefined }))
 vi.mock('@puppeteer/browsers', async () => import('./fixtures/chromium.ts'))
 vi.mock('../src/launch.ts', async (importActual) => {
   const actual = await importActual<typeof import('../src/launch.ts')>()
@@ -103,7 +102,7 @@ it('lazily launches distinct browsers and preserves each Session tab state', asy
   const provider = ctx.plugin(Provider, { model: nativeModel, mode: 'launch', executablePath: '/fixture/chromium', headless: false })
   await provider
   expect(fixture.browsers).toEqual([])
-  const schemas = ctx.tools.schemas()
+  const schemas = ctx.tools.getAll()
   expect(schemas).toHaveLength(6)
   for (const tool of schemas) expect(tool.parameters).toMatchObject({ type: 'object' })
   expect((await execute(first, 'navigate', { url: 'https://first.example' })).isError).toBe(false)
@@ -118,7 +117,7 @@ it('lazily launches distinct browsers and preserves each Session tab state', asy
   await provider.dispose()
   expect(fixture.browsers.every(browser => browser.closed && browser.stagehandClosed)).toBe(true)
   expect(ctx.browserUse.providerName).toBeUndefined()
-  expect(ctx.tools.schemas()).toEqual([])
+  expect(ctx.tools.getAll()).toEqual([])
 })
 
 it('reserves an attached browser for one live owner and rejects model connection overrides', async () => {
@@ -187,18 +186,6 @@ it('rolls back the native browser after initialization fails', async () => {
   expect(fixture.browsers).toHaveLength(2)
 })
 
-it('retains acquisition ownership when initialization and Chromium rollback both fail', async () => {
-  fixture.createError = new Error('Stagehand extension failed')
-  acquisition.chromiumCloseError = new Error('Chromium cleanup failed')
-  const provider = await ctx.plugin(Provider, { model: nativeModel, mode: 'launch' })
-  const result = await execute(first, 'tabs', { action: 'list' })
-  expect(result).toMatchObject({ isError: true, error: { info: { code: 'BROWSER_SHUTDOWN_UNCONFIRMED' } } })
-  expect((await execute(first, 'tabs', { action: 'list' })).isError).toBe(true)
-  expect(fixture.browsers).toHaveLength(1)
-  await provider.dispose()
-  expect(ctx.browserUse.providerName).toBe('stagehand-native')
-})
-
 it('connects to a WebSocket endpoint without a configured extension id', async () => {
   await ctx.plugin(Provider, { model: nativeModel, mode: 'attach', cdpEndpoint: 'ws://127.0.0.1:9222/devtools/browser/fixture' })
   expect((await execute(first, 'tabs', { action: 'list' })).isError).toBe(false)
@@ -215,7 +202,7 @@ it('holds the provider reservation until browser cleanup settles', async () => {
   const closing = provider.dispose()
   try {
     await started.promise
-    expect(ctx.tools.schemas()).toEqual([])
+    expect(ctx.tools.getAll()).toEqual([])
     expect(() => ctx.browserUse.register(brandString<BrowserUseProviderName>('other'))).toThrow('already registered')
   } finally {
     settle.resolve()

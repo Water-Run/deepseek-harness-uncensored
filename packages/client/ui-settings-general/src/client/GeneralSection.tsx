@@ -1,5 +1,5 @@
 /** The General section: a page title over one column of feature-owned item contributions. */
-import type { PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import css from './GeneralSection.module.css'
 
 /** Full component props: section owner share, item render share, and the section's own copy. */
@@ -8,7 +8,7 @@ export type GeneralSectionComponentProps =
 
 /**
  * Render the General section content column.
- * @param props - composed slot props (contract/slots.ts).
+ * @param props - composed slot props (settings contract).
  * @returns the section element tree.
  */
 export function GeneralSection({ renderSlot, t }: GeneralSectionComponentProps) {

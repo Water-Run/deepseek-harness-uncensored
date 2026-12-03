@@ -3,6 +3,7 @@ import { Context } from '@deepseek-ai/cordis'
 import type { AccessEffect, RemoteEndpoint } from '@deepseek-ai/dsh-api-remote-access/client'
 import { whenAllowed } from '@deepseek-ai/dsh-api-remote-access/src/client/when-allowed.ts'
 import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { SessionPendingInteraction } from '@deepseek-ai/dsh-client-ui-session/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { TestRemote } from '@deepseek-ai/dsh-client-test-runtime'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -73,8 +74,9 @@ async function harness(initiallyAllowed: boolean) {
     list: createSnapshotStore<SessionListState>({ ids: [], byId: {}, phase: 'ready', projectionsBySession: {} }),
     binding: () => undefined,
   } as never)
+  ctx.provide('slots', { provideRoot: () => () => {} } as never)
   ctx.provide('uiSession', {
-    provideReading: () => () => {},
+    pendingInteractions: createSnapshotStore<ReadonlyMap<SessionId, SessionPendingInteraction>>(new Map()),
   } as never)
   const report = vi.spyOn(console, 'error').mockImplementation(() => {})
   await ctx.plugin({ inject, apply }).await()

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { responsiveHooks, contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
-import type { GlobalStandardProps, PropsRuntime, RenderOpts } from '@deepseek-ai/dsh-client-ui-slots'
+import { contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
+import type { GlobalStandardProps, PropsRuntime, RenderOpts } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createContext, useContext, type ReactNode } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
@@ -9,10 +9,10 @@ import type { SessionListState, SessionSnapshot } from '@deepseek-ai/dsh-api-ses
 import type { WorkspaceSnapshot, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import {
-  allowAllAccess, bindSnapshotSelector, makeTranslate, RemoteError, sessionSnapshot as sessionFixture,
+  allowAllAccess, bindSnapshotSelector, makeTranslate, RemoteError, responsiveHooks, sessionSnapshot as sessionFixture, themeHooks,
 } from '@deepseek-ai/dsh-client-test-runtime'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session/client'
+import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import { en as commonEn } from '@deepseek-ai/dsh-client-locale/src/locales/en.ts'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
@@ -251,6 +251,7 @@ function mount(
           useSessions={props.useSessions}
           usePanelInfo={props.usePanelInfo}
           useContextMenu={contextMenuHook()} useResource={useResource}
+          {...responsiveHooks()} {...themeHooks()}
           useSessionStatus={useSessionStatus}
           useSessionRetainInfo={() => undefined}
           useWorkspaces={props.useWorkspaces}
@@ -278,11 +279,13 @@ function mount(
           useConversation={useConversation}
           useConversationViews={useConversationViews}
           useInspectCall={selector => selector(undefined)}
+          useInspectRequest={selector => selector(undefined)}
           useChat={useChat}
           useTrajectory={useTrajectory}
           useSessions={props.useSessions}
           usePanelInfo={props.usePanelInfo}
           useContextMenu={contextMenuHook()} useResource={useResource}
+          {...responsiveHooks()} {...themeHooks()}
           useSessionStatus={useSessionStatus}
           useSessionRetainInfo={() => undefined}
           useWorkspaces={props.useWorkspaces}
@@ -307,6 +310,7 @@ function mount(
           sessionId={SID}
           SessionProvider={({ children }) => children}
           useContextMenu={contextMenuHook()} useResource={useResource}
+          {...responsiveHooks()} {...themeHooks()}
           useSession={useSession}
           useConversation={useConversation}
           useSessions={props.useSessions}
@@ -374,6 +378,7 @@ function mount(
       useSessions: bindSnapshotSelector(sessions),
       usePanelInfo: selector => selector({ activePanelId: null }),
       useContextMenu: contextMenuHook(),
+      ...responsiveHooks(), ...themeHooks(),
       useResource,
       useSessionStatus,
       useSessionRetainInfo: () => undefined,
@@ -410,6 +415,7 @@ function mount(
     useSessionRetainInfo: () => undefined,
     useContextMenu: contextMenuHook(),
     useResource,
+    ...responsiveHooks(), ...themeHooks(),
     useWorkspaces: bindSnapshotSelector(workspaces),
     ...responsiveHooks(),
     ...allowAllAccess,
@@ -440,12 +446,7 @@ describe('Hero chrome', () => {
     expect(view.queryByText('Preview')).toBeNull()
     expect(renderSlot).toHaveBeenCalledOnce()
     expect(renderSlot.mock.calls[0]?.[0]).toBe('conversation.hero.brand.mark')
-    const brandMarkOwner = renderSlot.mock.calls[0]?.[1]
-    if (brandMarkOwner === undefined || !('size' in brandMarkOwner) || !('className' in brandMarkOwner)) {
-      throw new Error('hero brand-mark owner must provide size and className')
-    }
-    expect(brandMarkOwner.size).toBe(34)
-    expect(brandMarkOwner.className).toBeTypeOf('string')
+    expect(renderSlot.mock.calls[0]?.[1]).toEqual({ size: 34 })
     expect(renderSlot.mock.calls[0]?.[2]?.fallback).toBeTruthy()
   })
 })

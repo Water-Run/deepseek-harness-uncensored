@@ -66,6 +66,7 @@ import {
 } from '@deepseek-ai/dsh-sdk-client'
 import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { deriveReplayScript, parseSessionLog } from '@deepseek-ai/dsh-llm-replay'
+import { startHttpMcpFixture } from '../../packages/mcp/mcp-client/tests/http-fixture.ts'
 
 const corpusRoot = fileURLToPath(new URL('../', import.meta.url))
 
@@ -140,8 +141,16 @@ interface SdkAssertions {
   expectedToolDescriptions?: Readonly<Record<string, string>>
   /** Expected runtime-context state in the real assembled request. */
   runtimeContext?: false | { includes: readonly string[]; excludes: readonly string[] }
+  /** An HTTP MCP fixture at `DSH_MCP_DEMO_URL`; the first prompt follows `initialize` without waiting for it. */
+  mcpDemo?: {
+    /** OAuth credential keys whose grants for the fixture URL are saved before the runtime starts. */
+    oauthCredentialKeys: readonly string[]
+    /** Tool calls the fixture serves during the run. */
+    calls: readonly string[]
+  }
 }
 
+const titleToolsPatch = fileURLToPath(new URL('./title-tools.patch.yml', import.meta.url))
 const SDK_ASSERTIONS: Readonly<Record<string, SdkAssertions>> = {
   'team-default-enabled': {
     expectedFinalResponse: 'TEAM_CONFIG_OK',
@@ -219,10 +228,15 @@ const SDK_ASSERTIONS: Readonly<Record<string, SdkAssertions>> = {
     expectedFinalResponse: 'MINIMAL_IMAGE_OK',
     expectedTools: { bash: ['command'], read_image: ['file_path'] },
   },
-  'session-title-stability': { waitForProviderTitle: true },
+  'session-title-after-turn': { patches: [titleToolsPatch] },
+  'session-title-stability': { waitForProviderTitle: true, patches: [titleToolsPatch] },
   'dynamic-tool-updates': {
     expectedFinalResponse: 'DONE',
     patches: [fileURLToPath(new URL('../session/dynamic-tool-updates/runtime.cordis.yml', import.meta.url))],
+  },
+  'mcp-manager': {
+    expectedFinalResponse: 'MCP_MANAGER_OK',
+    mcpDemo: { oauthCredentialKeys: ['mcp-client/linear'], calls: ['ping', 'ping'] },
   },
   'tool-scheduler-recovery': {
     patches: [fileURLToPath(new URL('./tool-scheduler-recovery/runtime.cordis.yml', import.meta.url))],
@@ -701,6 +715,22 @@ async function waitForRootEvent(
   }
 }
 
+/**
+ * Save an OAuth grant for each credential key in the managed credential document of one DSH home.
+ * @param dshHome - the runtime's DSH home.
+ * @param url - the MCP server URL each grant is bound to.
+ * @param keys - the OAuth credential keys to grant.
+ */
+async function seedMcpGrants(dshHome: string, url: string, keys: readonly string[]): Promise<void> {
+  await mkdir(dshHome, { recursive: true })
+  const records = Object.fromEntries(keys.map((key, index) => [key, { kind: 'grant', payload: {
+    version: 1, type: 'mcp-oauth-grant', id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
+    serverUrl: url, issuer: new URL(url).origin, clientKey: `${key}-client`, clientId: 'snapshot-client',
+    tokens: { access_token: 'snapshot-mcp-access-token', token_type: 'Bearer' },
+  } }]))
+  await writeFile(join(dshHome, '.credentials.yaml'), JSON.stringify({ version: 1, records }) + '\n', { mode: 0o600 })
+}
+
 /** Command lifecycle notifications precede the RPC result on the same ordered transport. */
 function collectCommandNotifications(
   subscription: NotificationSubscription,
@@ -857,6 +887,8 @@ async function runScenario(scenario: CorpusScenario): Promise<{
   }
   const firstTurn = actions.find(action => action.kind === 'turn')
   if (firstTurn !== undefined) await prepareTurnReplay(firstTurn.turn)
+  const mcpDemo = assertions.mcpDemo === undefined ? undefined : await startHttpMcpFixture()
+  if (mcpDemo !== undefined) await seedMcpGrants(dshHome, mcpDemo.url, assertions.mcpDemo!.oauthCredentialKeys)
   const env: Record<string, string> = {
     ...Object.fromEntries(Object.entries(process.env).filter(([, value]) => value !== undefined)) as Record<string, string>,
     ...recording ? {} : REPLAY_CREDENTIAL_ENV,
@@ -879,6 +911,7 @@ async function runScenario(scenario: CorpusScenario): Promise<{
     ...scenario.manifest.permission === undefined ? {} : { DSH_PERMISSION_MODE: scenario.manifest.permission },
     ...assertions.environment,
     ...childEnvironment,
+    ...mcpDemo === undefined ? {} : { DSH_MCP_DEMO_URL: mcpDemo.url },
     ...resumeReplayFile === undefined ? {} : { DSH_SNAPSHOT_OVERRIDE: resumeReplayFile },
   }
 
@@ -1093,9 +1126,11 @@ async function runScenario(scenario: CorpusScenario): Promise<{
       ? records(await readFile(join(dshHome, assertions.modelRequestsFile), 'utf8'))
       : []
     if (planReviews !== undefined) expect(planReviews).toEqual([])
+    if (mcpDemo !== undefined) expect(mcpDemo.calls).toEqual(assertions.mcpDemo!.calls)
     return { results, notifications, observedMethods, logs, initialWorkspace, finalWorkspace, cwd, modelRequests }
   } finally {
     await harness.close()
+    await mcpDemo?.close()
     await rm(cwd, { recursive: true, force: true })
   }
 }
@@ -1627,6 +1662,12 @@ describe('TypeScript SDK snapshots over the jsonrpc runtime', () => {
           toolCallId: 'call_dynamic_ping', isError: false, content: [{ type: 'text', text: 'pong' }],
         } } })
       }
+      if (scenario.name === 'mcp-manager') {
+        // The configured server and the Linear connector's registered server both reach the first request.
+        const header = records(ordered[0]!.content).find(event => event.type === 'request/header')
+        const names = ((header?.data as { header: { tools: LoggedTool[] } } | undefined)?.header.tools ?? []).map(tool => tool.name)
+        expect(names).toEqual(expect.arrayContaining(['mcp__configured__ping', 'mcp__linear__ping']))
+      }
       if (scenario.name === 'tool-scheduler-recovery') {
         expect(results).toHaveLength(2)
         const events = results.flatMap(result => result.events)
@@ -1692,7 +1733,7 @@ describe('TypeScript SDK snapshots over the jsonrpc runtime', () => {
 
       if (recording) {
         expectedContents = redactSessionSnapshotIds(stabilizeFixtureMessageIds(
-          ordered.map(log => scrubSessionSnapshot(tokenizeSessionFixtureCwd(log.content))),
+          ordered.map(log => scrubSessionSnapshot(tokenizeSessionFixtureCwd(log.content, cwd))),
           expectedContents,
         ))
       }
@@ -1710,6 +1751,7 @@ describe('TypeScript SDK snapshots over the jsonrpc runtime', () => {
           if (existing === undefined) throw new Error(`no fixture for persisted log ${index}`)
           return scrubSessionSnapshot(tokenizeSessionFixtureCwd(
             stabilizeRefreshLog(log.content, existing, replacements, actualContext),
+            cwd,
           ))
         })
         expectedContents = redactSessionSnapshotIds(stabilizeFixtureMessageIds(reconcileCatalogCreationTimes(refreshed, 'preserve-headers'), expectedContents))

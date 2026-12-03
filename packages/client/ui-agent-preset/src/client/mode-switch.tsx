@@ -1,8 +1,8 @@
 /** Existing-conversation mode controls, temporary permission and its root-owned confirmation. */
 import { useEffect, useState } from 'react'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
-import { Button, Menu, Modal, Switch, Toast, Tooltip, IconWarningOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Menu, Modal, Switch, Toast, Tooltip, IconWarningOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { AgentPresetLabel, type AgentPresetLabelProps } from './AgentPresetLabel.tsx'
 import { PresetIcon } from './PresetIcon.tsx'
 import { presetDisplayText } from './locales.ts'

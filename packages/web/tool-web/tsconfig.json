@@ -37,6 +37,18 @@
     },
     {
       "path": "../../guard/security-proxy"
+    },
+    {
+      "path": "../../core/agent"
+    },
+    {
+      "path": "../../preset/agent-preset-registry"
+    },
+    {
+      "path": "../../credentials/credentials"
+    },
+    {
+      "path": "../../util/values"
     }
   ]
 }

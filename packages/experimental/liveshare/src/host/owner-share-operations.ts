@@ -17,6 +17,7 @@ import type {
   AddShareSessionsRequest,
   OwnerRelayState,
   OwnerShareView,
+  ReconnectShareRequest,
   ShareAccess,
   ShareAudit,
   ShareAuditEntryView,
@@ -478,6 +479,57 @@ export function createOwnerShareOperations(deps: OwnerShareOperationDeps): Owner
         }
       }
       return { shares: live.map(view => view.share) }
+    },
+
+    /**
+     * Order: resolve the share -> read the Relay's authority -> online short-circuit -> drivable mode ->
+     * waitForShare -> send(add-share) -> re-check the record.
+     *
+     * A gateway handshake can create a missing Relay row, so only a row the Relay still serves is
+     * registered again: an authority read that fails means nothing backs the link any more, and the
+     * manager reports that instead of retrying forever. The registration carries the ACL the record
+     * already holds, because the Relay's own answer narrowed it and re-merging the deployment defaults
+     * would re-grant access the Relay removed.
+     */
+    async reconnect(request: ReconnectShareRequest): Promise<void> {
+      const share = ownerShares.get(request.shareId)
+      if (share === undefined) {
+        throw new RemoteError('liveshareShares/share-not-found', `share ${request.shareId} is not published`, {
+          shareId: request.shareId,
+        })
+      }
+      const { shareId } = share
+      const authority = await relay.readRelayAuthority(share)
+      // A concurrent stop while the Relay read was in flight leaves nothing to reconnect.
+      const current = ownerShares.get(shareId)
+      if (current === undefined) {
+        throw new RemoteError('liveshareShares/share-not-found', `share ${shareId} is not published`, { shareId })
+      }
+      // An online share needs no registration; pressing again reads the same answer the list row shows.
+      if (current.online) return
+      if (!authority.ok) {
+        throw new RemoteError('liveshareShares/relay-unavailable',
+          'cannot confirm the existing share on the Relay', { relay: current.relay })
+      }
+      const sessionMode = relay.drivableModeOf(shareId)
+      if (sessionMode === undefined) {
+        throw new RemoteError('liveshareShares/relay-unavailable',
+          'cannot confirm the existing share on the Relay', { relay: current.relay })
+      }
+      const connected = tunnel.waitForShare(shareId, 15_000)
+      tunnel.send({
+        type: 'add-share',
+        share: {
+          ...tunnel.shareSpec({ ...current, sessionMode }, currentCredential()),
+          allowedSubjectIds: [...current.allowedSubjectIds],
+        },
+      })
+      const result = await connected
+      if (!result.ok) {
+        throw new RemoteError('liveshareShares/relay-unavailable', result.error ?? 'relay-unavailable', {
+          relay: current.relay,
+        })
+      }
     },
 
     /**

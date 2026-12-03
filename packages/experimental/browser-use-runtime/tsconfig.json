@@ -9,6 +9,9 @@
   ],
   "references": [
     {
+      "path": "../../guard/security-proxy"
+    },
+    {
       "path": "../../util/brand"
     },
     {
@@ -40,12 +43,6 @@
     },
     {
       "path": "../../session/working-directory"
-    },
-    {
-      "path": "../../llm/llm"
-    },
-    {
-      "path": "../../guard/security-proxy"
     }
   ]
 }

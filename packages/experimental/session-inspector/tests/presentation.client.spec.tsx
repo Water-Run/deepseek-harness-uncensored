@@ -3,6 +3,7 @@
 
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
+import { createDocumentPortal } from '@deepseek-ai/dsh-client-ui-renderer/src/client/document-portal.tsx'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { bindSnapshotSelector, makeTranslate, sessionSnapshot } from '@deepseek-ai/dsh-client-test-runtime'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -16,6 +17,9 @@ import { installInspectorTableGeometry } from './table-geometry.client.ts'
 
 beforeEach(() => { installInspectorTableGeometry() })
 afterEach(cleanup)
+
+/** The renderer's portal into this test document, as a mounted Slot receives it. */
+const Portal = createDocumentPortal(document)
 
 it('switches presentation in one table and follows a linked node through its collapsed parent', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: true }))
@@ -55,14 +59,13 @@ it('switches presentation in one table and follows a linked node through its col
       if (!picker.start()) return undefined
       return () => { picker.dispose() }
     },
-    loadOlder: async () => {}, t: makeTranslate(en),
+    loadOlder: async () => {}, t: makeTranslate(en), useDocumentPortal: () => Portal, useMediaQuery: () => true,
   }
   const ui = render(<SessionInspectorView {...props} />)
   expect(ui.getAllByRole('table')).toHaveLength(1)
-  expect((ui.getByRole('button', { name: 'Presentation' }) as HTMLButtonElement).value).toBe('session-log')
+  expect((ui.getByRole('combobox', { name: 'Presentation' }) as HTMLSelectElement).value).toBe('session-log')
   expect(ui.getByRole('columnheader', { name: 'Time (UTC)' })).toBeTruthy()
-  fireEvent.click(ui.getByRole('button', { name: 'Presentation' }))
-  fireEvent.click(ui.getByRole('menuitem', { name: en['view.chatNode'] }))
+  fireEvent.change(ui.getByRole('combobox', { name: 'Presentation' }), { target: { value: 'chat-node' } })
   expect(ui.queryByRole('columnheader', { name: 'Time (UTC)' })).toBeNull()
   fireEvent.click(ui.getByRole('button', { name: 'Collapse children' }))
   expect(ui.queryByRole('button', { name: 'target-type' })).toBeNull()
@@ -89,8 +92,7 @@ it('switches presentation in one table and follows a linked node through its col
   expect(ui.queryByRole('button', { name: 'Return to selected row' })).toBeNull()
   fireEvent.click(ui.getByRole('button', { name: 'target-type' }))
   expect(trail().getAllByRole('button').map(button => button.textContent)).toEqual(['target-type · target'])
-  fireEvent.click(ui.getByRole('button', { name: 'Presentation' }))
-  fireEvent.click(ui.getByRole('menuitem', { name: en['view.sessionLog'] }))
+  fireEvent.change(ui.getByRole('combobox', { name: 'Presentation' }), { target: { value: 'session-log' } })
   expect(ui.queryByRole('navigation', { name: 'Raw data navigation' })).toBeNull()
   expect(ui.getAllByRole('table')).toHaveLength(1)
   expect(ui.getByRole('columnheader', { name: 'Time (UTC)' })).toBeTruthy()
@@ -99,7 +101,7 @@ it('switches presentation in one table and follows a linked node through its col
   fireEvent.click(ui.getByRole('button', { name: 'session/event' }))
   expect(props.logChatTarget).toHaveBeenCalledWith('event')
   expect(props.resolveChatTargets).toHaveBeenCalledWith({ nodeKey: 'target', turn: 1, step: 1 })
-  expect((ui.getByRole('button', { name: 'Presentation' }) as HTMLButtonElement).value).toBe('session-log')
+  expect((ui.getByRole('combobox', { name: 'Presentation' }) as HTMLSelectElement).value).toBe('session-log')
   expect(ui.getByText('$:').closest('ul')?.textContent).toContain('log data')
   vi.mocked(props.logChatTarget).mockReturnValueOnce(undefined)
   vi.mocked(props.resolveChatTargets).mockClear()
@@ -126,7 +128,7 @@ it('switches presentation in one table and follows a linked node through its col
   fireEvent.click(ui.getByRole('button', { name: en['picker.pick'] }))
   fireEvent.click(document.querySelector('[data-session-inspector-picker]')!)
   expect(props.pickRow).toHaveBeenCalledWith({ nodeKey: 'target' }, 'session-log')
-  expect((ui.getByRole('button', { name: 'Presentation' }) as HTMLButtonElement).value).toBe('session-log')
+  expect((ui.getByRole('combobox', { name: 'Presentation' }) as HTMLSelectElement).value).toBe('session-log')
   expect(ui.getByRole('button', { name: 'session/event' }).closest('tr')?.getAttribute('aria-selected')).toBe('true')
   expect(ui.getByRole('button', { name: en['picker.pick'] }).getAttribute('aria-pressed')).toBe('false')
   expect(ui.getByText('$:').closest('ul')?.textContent).toContain('log data')
@@ -134,8 +136,7 @@ it('switches presentation in one table and follows a linked node through its col
   fireEvent.keyDown(document.body, { key: 'Escape' })
   expect(ui.getByRole('button', { name: en['picker.pick'] }).getAttribute('aria-pressed')).toBe('false')
   fireEvent.click(ui.getByRole('button', { name: en['picker.pick'] }))
-  fireEvent.click(ui.getByRole('button', { name: 'Presentation' }))
-  fireEvent.click(ui.getByRole('menuitem', { name: en['view.chatNode'] }))
+  fireEvent.change(ui.getByRole('combobox', { name: 'Presentation' }), { target: { value: 'chat-node' } })
   expect(ui.getByRole('button', { name: en['picker.pick'] }).getAttribute('aria-pressed')).toBe('false')
   const before = vi.mocked(props.pickRow).mock.calls.length
   fireEvent.click(picked)

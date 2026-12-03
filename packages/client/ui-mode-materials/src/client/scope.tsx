@@ -1,7 +1,7 @@
 /** Workspace scope bar: which workspace the panels manage and how to change it. */
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { Button, Menu } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Menu } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { MaterialsFailure, MaterialsState, MaterialScope } from './contract.ts'
 import type { Translate } from './ui.tsx'

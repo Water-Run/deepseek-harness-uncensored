@@ -1,9 +1,10 @@
-/** Runtime credential templates resolve per pass and diagnostics keep the upstream text. */
+/** Runtime credential templates resolve per pass and every resolved value is redacted from diagnostics. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Context, type Fiber } from '@deepseek-ai/cordis'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
-import { Config, probeServer } from '@deepseek-ai/dsh-mcp-client'
+import { Config } from '@deepseek-ai/dsh-mcp-client'
+import { probeServer } from '@deepseek-ai/dsh-mcp-client/src/probe.ts'
 import { McpTemplateBinding } from '@deepseek-ai/dsh-mcp-client/src/credentials.ts'
 import { TestCredentials } from './credential-fixture.ts'
 import { startHttpMcpFixture } from './http-fixture.ts'
@@ -36,6 +37,9 @@ describe('McpTemplateBinding', () => {
   it('requires a provider when binding credential templates', async () => {
     await providerFiber.dispose()
     expect(() => new McpTemplateBinding(ctx, httpConfig())).toThrow('require a credentials provider')
+    expect(() => new McpTemplateBinding(ctx, httpConfig())).toThrow(expect.objectContaining({
+      name: 'McpLocalError', code: 'MCP_CREDENTIALS_UNAVAILABLE',
+    }))
   })
 
   it('resolves repeated references once per pass while keeping configuration unexpanded', async () => {
@@ -57,10 +61,12 @@ describe('McpTemplateBinding', () => {
   it('reports a provider unloaded after binding creation at the next resolution', async () => {
     const binding = new McpTemplateBinding(ctx, httpConfig())
     await providerFiber.dispose()
-    await expect(binding.resolve(new AbortController().signal)).rejects.toThrow('require a credentials provider')
+    const failure = binding.resolve(new AbortController().signal)
+    await expect(failure).rejects.toThrow('require a credentials provider')
+    await expect(failure).rejects.toMatchObject({ name: 'McpLocalError', code: 'MCP_CREDENTIALS_UNAVAILABLE' })
   })
 
-  it('reports resolved values verbatim, including rotated forms', async () => {
+  it('redacts every resolved value, including rotated and URL-encoded forms', async () => {
     provider.values.set(ref, 'first/token')
     const binding = new McpTemplateBinding(ctx, httpConfig())
     const signal = new AbortController().signal
@@ -71,7 +77,8 @@ describe('McpTemplateBinding', () => {
     await binding.resolve(signal)
     const upstream = new Error('rejected first/token, first%2Ftoken and next-token', { cause: new Error('echo next-token') })
     expect(binding.diagnostic(upstream, 'startup')).toBe(
-      'mcp-client(binding): startup: Error: rejected first/token, first%2Ftoken and next-token, cause: echo next-token')
+      'mcp-client(binding): startup: Error: rejected [redacted], [redacted] and [redacted], cause: echo [redacted]')
+    expect(binding.redact('no secret here')).toBe('no secret here')
   })
 
   it('keeps literal diagnostics unprefixed and unredacted', () => {

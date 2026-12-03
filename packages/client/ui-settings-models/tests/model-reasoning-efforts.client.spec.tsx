@@ -303,7 +303,7 @@ describe('reasoning levels in the model list', () => {
       const [models, setModels] = useState(initial)
       return (
         <ModelListEditor
-          models={models} onChange={(next) => { writes.push(next); setModels(next) }} reasoningLevels={LEVELS}
+          models={models} onChange={(next) => { writes.push(next); setModels(next) }} reasoningLevels={LEVELS} attempt={0}
           probe={{ settingsNs: 'llm-pi-ai' }} operations={operations} disabled={false} t={t} onBusyChange={() => {}}
         />
       )
@@ -341,7 +341,7 @@ describe('reasoning levels in the model list', () => {
     ['with an empty level list', []],
   ])('shows no reasoning control %s, leaving catalog rows to the installed catalog', (_label, reasoningLevels) => {
     render(<ModelListEditor
-      models={[{ id: 'gpt-5' }]} onChange={vi.fn()} catalogProvider="openai" reasoningLevels={reasoningLevels}
+      models={[{ id: 'gpt-5' }]} onChange={vi.fn()} catalogProvider="openai" reasoningLevels={reasoningLevels} attempt={0}
       probe={{ settingsNs: 'llm-pi-ai', provider: 'openai' }}
       operations={operations} disabled={false} t={t} onBusyChange={() => {}}
     />)

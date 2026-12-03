@@ -69,7 +69,7 @@ kind: "package-reference"
 
 - [子智能体服务](../../subagent/subagent/README.zh.md) — 提供方注册和激活所有权。
 - [OAR 提供方](../subagent-oar/README.zh.md) — 原生运行时配置和权限配置。
-- [子智能体子系统](https://github.com/deepseek-ai/deepseek-harness/blob/f3803c96974ad4a94195fb97e5c637e9c2a3afe3/docs/subsystems/subagent.md) — 父智能体完成通知和保留结果。
+- [子智能体子系统](../../../docs/subsystems/subagent.zh.md) — 父智能体完成通知和保留结果。
 
 -----
 

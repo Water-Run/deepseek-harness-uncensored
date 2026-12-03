@@ -1,8 +1,7 @@
 /** Client catalog and source-labelled ownership of exact Session generations. */
-import type { SessionOrigin } from '@deepseek-ai/dsh-session/types'
 import type { Context, Fiber } from '@deepseek-ai/cordis'
 import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client'
-import { SessionSeq, type SessionId } from '@deepseek-ai/dsh-session/types'
+import { SessionSeq, type SessionId, type SessionOrigin } from '@deepseek-ai/dsh-session/types'
 import { workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import { SESSION_SEARCH_RESULT_LIMIT, type SessionDeleteValue } from '../../types.ts'
@@ -16,7 +15,7 @@ import type { SessionFace } from '../contract/session.ts'
 import type {
   AgentContext, ISessions, SessionReference, SessionRetainInfo, SessionRetainOptions, SessionTarget,
 } from '../contract/sessions.ts'
-import type { SessionReferenceSource } from '../index.ts'
+import type { SessionReferenceSource, SessionRetainFacet } from '../index.ts'
 import { createScope, scopeIdentityOf, scopeOf as scopeTagOf } from '../scope.ts'
 import { SessionManager, workspaceAttachSessionId } from './manager.ts'
 import type { SessionRemotes } from './remotes.ts'
@@ -166,6 +165,42 @@ function freezeRetainedBy(counts: Partial<Record<SessionReferenceSource, number>
   return Object.freeze(counts)
 }
 
+/**
+ * The facet keys a retain request sets to `true`.
+ * @param facets - the request's facet record.
+ * @returns the facets one reference retains for its lifetime.
+ */
+function heldFacets(facets: SessionRetainOptions['facets']): readonly SessionRetainFacet[] {
+  if (facets === undefined) return []
+  return (Object.keys(facets) as SessionRetainFacet[]).filter(facet => facets[facet] === true)
+}
+
+/**
+ * Count one reference's facets in or out of a retain-info snapshot.
+ * @param counts - the previous positive facet counts, absent when none.
+ * @param facets - the facets of the retained or released reference.
+ * @param delta - `1` when the reference is retained, `-1` when it is released.
+ * @returns the frozen positive counts, or undefined when no facet remains retained.
+ */
+function shiftFacetCounts(
+  counts: SessionRetainInfo['retainedFacets'],
+  facets: readonly SessionRetainFacet[],
+  delta: 1 | -1,
+): SessionRetainInfo['retainedFacets'] {
+  if (facets.length === 0) return counts
+  // The facet key type is empty in programs where no owner has declared a facet, so counts are built over strings.
+  const next = new Map<string, number>(Object.entries(counts ?? {}))
+  for (const facet of facets) next.set(facet, (next.get(facet) ?? 0) + delta)
+  const positive = [...next].filter(([, count]) => count > 0)
+  if (positive.length === 0) return undefined
+  // Facet names are dictionary keys, including names also present on Object.prototype.
+  const record: NonNullable<SessionRetainInfo['retainedFacets']> = Object.assign(
+    Object.create(null) as object,
+    Object.fromEntries(positive),
+  )
+  return Object.freeze(record)
+}
+
 const EMPTY_RETAIN_INFO: SessionRetainInfo = Object.freeze({ referenceCount: 0, retainedBy: freezeRetainedBy({}) })
 
 interface ScopeRecord {
@@ -301,12 +336,12 @@ export class ClientSessions implements ISessions {
   }
 
   retain(target: SessionTarget, options: SessionRetainOptions): SessionReference {
-    const { source, signal } = options
+    const { source, facets, signal } = options
     const connected = options.connection !== false
     signal?.throwIfAborted()
     if (this.closed) throw new Error('Session Controller is disposed')
     const id = this.manager.resolveTarget(target)
-    const reference = this.retainScope(id, source, connected)
+    const reference = this.retainScope(id, source, facets, connected)
     try {
       reference.attachOpening(connected ? this.manager.get(id).open() : Promise.resolve(), signal)
       return reference
@@ -505,6 +540,8 @@ export class ClientSessions implements ISessions {
     increaseTitle?: boolean
     onCreated?: (childId: SessionId) => void
     allowMigration?: boolean
+    /** `side` records the child as a side conversation; omission creates an ordinary Session. */
+    origin?: 'side'
   }): Promise<SessionId> {
     const sourceTitle = opts.increaseTitle
       ? this.list.getSnapshot().byId[opts.sessionId]?.title
@@ -513,6 +550,7 @@ export class ClientSessions implements ISessions {
       sessionId: opts.sessionId,
       ...(opts.atSeq === undefined ? {} : { atSeq: SessionSeq(opts.atSeq) }),
       ...(opts.allowMigration === undefined ? {} : { allowMigration: opts.allowMigration }),
+      ...(opts.origin === undefined ? {} : { origin: opts.origin }),
     })
     if (!result.ok) {
       const childId = workspaceAttachSessionId(result.error)
@@ -550,7 +588,7 @@ export class ClientSessions implements ISessions {
    */
   retainAgentScope(id: SessionId): SessionReference {
     if (this.closed) throw new Error('Session Controller is disposed')
-    return this.retainScope(id, 'gateway', false)
+    return this.retainScope(id, 'gateway', undefined, false)
   }
 
   /**
@@ -592,22 +630,35 @@ export class ClientSessions implements ISessions {
     return this.scopes.get(id)?.binding
   }
 
-  private retainScope(id: SessionId, source: SessionReferenceSource, connected: boolean): ClientSessionReference {
+  private retainScope(
+    id: SessionId,
+    source: SessionReferenceSource,
+    facets: SessionRetainOptions['facets'],
+    connected: boolean,
+  ): ClientSessionReference {
     const record = this.scopes.get(id) ?? this.materializeScope(id)
     if (connected) record.connectedReferences++
     const previous = record.retention
+    const held = heldFacets(facets)
+    const retainedFacets = shiftFacetCounts(previous.retainedFacets, held, 1)
     record.retention = Object.freeze({
       referenceCount: previous.referenceCount + 1,
       retainedBy: freezeRetainedBy({ ...previous.retainedBy, [source]: (previous.retainedBy[source] ?? 0) + 1 }),
+      ...(retainedFacets === undefined ? {} : { retainedFacets }),
     })
     const reference = new ClientSessionReference(id, record, () => {
       if (!record.live) return
       const count = record.retention.referenceCount - 1
       const { [source]: sourceCount = 0, ...otherSources } = record.retention.retainedBy
       const retainedBy = sourceCount > 1 ? { ...otherSources, [source]: sourceCount - 1 } : otherSources
+      const remainingFacets = shiftFacetCounts(record.retention.retainedFacets, held, -1)
       record.retention = count === 0
         ? EMPTY_RETAIN_INFO
-        : Object.freeze({ referenceCount: count, retainedBy: freezeRetainedBy(retainedBy) })
+        : Object.freeze({
+          referenceCount: count,
+          retainedBy: freezeRetainedBy(retainedBy),
+          ...(remainingFacets === undefined ? {} : { retainedFacets: remainingFacets }),
+        })
       if (connected) record.connectedReferences--
       if (count === 0) {
         this.retireScope(id, record)

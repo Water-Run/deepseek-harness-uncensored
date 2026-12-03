@@ -5,19 +5,22 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import Schema from '@deepseek-ai/schemastery'
-import { BrowserUseProviderName } from '@deepseek-ai/dsh-browser-use/brand'
-import { BrowserResourceCleanupError, SessionResources } from '@deepseek-ai/dsh-experimental-browser-use-runtime'
-import { resolveBrowserProxyRoute } from '@deepseek-ai/dsh-experimental-browser-use-runtime/proxy'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import type { BrowserUseProviderName } from '@deepseek-ai/dsh-browser-use/types'
+import { SessionResources } from '@deepseek-ai/dsh-experimental-browser-use-runtime'
 import { createMcpToolDefinition } from '@deepseek-ai/dsh-mcp-client'
 import { z } from 'zod'
-import { browserInputs, stagehandModelSchema, StagehandDrainError } from './native.ts'
+import { browserInputs, stagehandModelSchema } from './native.ts'
+import { StagehandDrainError } from './error.ts'
 import type { BrowserMethod, NativeBrowserRuntime, StagehandModelConfig } from './native.ts'
 import { openBrowserWorker } from './worker-client.ts'
 import { launchChromium } from './launch.ts'
 import type {} from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-browser-use'
 import type {} from '@deepseek-ai/dsh-system-prompt'
-import type {} from '@deepseek-ai/dsh-tools'
+import { ToolArgsError, ToolContextUnavailableError } from '@deepseek-ai/dsh-tools'
+
+export { StagehandDrainError, StagehandError, type StagehandErrorCode } from './error.ts'
 
 /** Cordis identity for the native Stagehand provider. */
 export const name = 'experimental-browser-use-stagehand-native'
@@ -94,31 +97,24 @@ export function apply(ctx: Context, input: Config): void {
     z.url().refine(value => /^(?:https?|wss?):/u.test(value), 'Expected an HTTP(S) or WS(S) endpoint').parse(config.cdpEndpoint)
   }
   ctx.effect(function* () {
-    yield ctx.browserUse.register(BrowserUseProviderName('stagehand-native'))
+    yield ctx.browserUse.register(brandString<BrowserUseProviderName>('stagehand-native'))
     const resources = new SessionResources<BrowserResource>(ctx, {
       label: 'stagehand-native',
       exclusive: config.mode === 'attach',
-      acquireExecution: () => ctx.browserUse.acquireExecution(),
-      async open(agent, signal) {
+      async open(_agent, signal) {
         signal.throwIfAborted()
-        const proxy = await resolveBrowserProxyRoute(ctx, agent, 'stagehand-native', config.mode === 'launch', signal)
-        const chromium = config.mode === 'launch' ? await launchChromium(config, signal, proxy) : undefined
+        const chromium = config.mode === 'launch' ? await launchChromium(config, signal) : undefined
         const connect = (connectionSignal: AbortSignal) => openBrowserWorker({
           mode: 'attach', model: config.model, headless: config.headless,
           operationTimeoutMs: config.operationTimeoutMs, shutdownGraceMs: config.shutdownGraceMs,
           ...config.cdpEndpoint === undefined ? {} : { cdpEndpoint: config.cdpEndpoint },
           ...chromium === undefined ? {} : { cdpEndpoint: chromium.endpoint },
-          ...chromium?.proxyControlHost === undefined ? {} : { proxyControlHost: chromium.proxyControlHost },
         }, connectionSignal, (message) => { ctx.logger.warn(message) })
         let connection: NativeBrowserRuntime | undefined
         try {
           connection = await connect(signal)
         } catch (error) {
-          try { await chromium?.close() }
-          catch (cleanupError) {
-            throw new BrowserResourceCleanupError('Chromium shutdown could not be confirmed. Inspect the browser process and restart the Host before reuse.',
-              { cause: new AggregateError([error, cleanupError]) })
-          }
+          await chromium?.close()
           throw error
         }
         const native: BrowserResource['native'] = {
@@ -152,11 +148,7 @@ export function apply(ctx: Context, input: Config): void {
             close,
           }
         } catch (error) {
-          try { await close() }
-          catch (cleanupError) {
-            throw new BrowserResourceCleanupError('Browser acquisition rollback could not be confirmed. Inspect the browser and restart the Host before reuse.',
-              { cause: new AggregateError([error, cleanupError]) })
-          }
+          await close()
           throw error
         }
       },
@@ -196,12 +188,24 @@ function mountTools(ctx: Context, resources: SessionResources<BrowserResource>):
       },
     }))
   }
-  ctx.systemPrompt.section({ name: 'browser-use:stagehand-native', text: GUIDANCE, order: ctx.systemPrompt.getSectionOrder('TOOL_COMPUTER_USE') })
+  ctx.systemPrompt.section({
+    name: 'browser-use:stagehand-native',
+    text: GUIDANCE,
+    order: ctx.systemPrompt.getSectionOrder('TOOL_COMPUTER_USE'),
+    retirement: 'The instructions for browser-use:stagehand-native no longer apply.',
+  })
   ctx.on('tools/execute', async (exec, next) => {
     if (!names.has(exec.name)) return next()
     const agent = exec.agent
     if (agent === undefined || ctx.agents.get(agent.id) !== agent) {
-      throw new Error('Stagehand browser tools require an exact live Agent')
+      throw new ToolContextUnavailableError('Stagehand browser tools require an exact live Agent')
+    }
+    // Arguments are checked before the browser is acquired, so an invalid first call launches nothing.
+    // A non-object value is read as `{}`, exactly as the MCP bridge passes it to the call.
+    const args = typeof exec.arguments === 'object' && exec.arguments !== null ? exec.arguments : {}
+    const parsed = browserInputs[exec.name.slice('stagehand_'.length) as BrowserMethod].safeParse(args)
+    if (!parsed.success) {
+      throw new ToolArgsError(parsed.error.issues.map(issue => `${['arguments', ...issue.path].join('.')}: ${issue.message}`))
     }
     return resources.run(agent, exec.signal, async (resource, activeSignal) => {
       const upstreamSignal = exec.signal

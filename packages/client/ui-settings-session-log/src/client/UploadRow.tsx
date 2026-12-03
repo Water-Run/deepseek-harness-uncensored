@@ -1,8 +1,8 @@
 /** General settings row and persistent shell notice for API log uploads. */
-import { PreferenceControlRow, Switch, Toast } from '@deepseek-ai/dsh-client-ui-primitives'
+import { PreferenceControlRow, Switch, Toast } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-settings/client'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { UploadMutation, UploadSettings } from './upload-preference.ts'
 
 /** Accepted settings and mutation callbacks supplied by the plugin. */

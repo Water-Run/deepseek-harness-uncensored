@@ -18,10 +18,11 @@ const EMPTY_DRAFT = { text: '', references: [] } as const
  */
 export function DefaultConversationViews({
   view, compact, fromSeq, useSession, useConversation, useConversationViews, inputActions, useStore, actions,
-  renderSlot, bindDraftPersistence, draftWorkspacePath, openView, useInspectCall,
+  renderSlot, bindDraftPersistence, draftWorkspacePath, openView, useInspectCall, useInspectRequest,
 }: ConversationSessionSlotProps) {
   const tabs = useConversationViews(value => value)
   const inspectCall = useInspectCall(value => value)
+  const inspectRequest = useInspectRequest(value => value)
   const selectedId = useStore(s => s.view)
   const active = resolveActiveView(tabs, selectedId)
   const session = useSession(s => s)
@@ -60,6 +61,7 @@ export function DefaultConversationViews({
       {viewId !== undefined && renderSlot('conversation.view', {
         compact, fromSeq,
         inspectCall,
+        inspectRequest,
         viewRequest,
         openView,
         completeViewRequest: actions.completeViewRequest,

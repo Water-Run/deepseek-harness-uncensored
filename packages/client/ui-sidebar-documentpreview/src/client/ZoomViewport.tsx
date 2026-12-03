@@ -1,7 +1,7 @@
 /** Shared zoom viewport, gesture handling, anchoring, and fit-width measurement. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent,
   type ReactNode, type RefCallback } from 'react'
-import { DOCUMENT_ZOOM, ZoomControls, type ZoomControlsHandle } from '@deepseek-ai/dsh-client-ui-primitives'
+import { DOCUMENT_ZOOM, ZoomControls, type ZoomControlsHandle } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { FIT_WIDTH, type ZoomLabels, type ZoomPreference } from './zoom-types.ts'
 import css from './ZoomViewport.module.css'
 
@@ -62,8 +62,8 @@ export function ZoomViewport(props: ZoomViewportProps): ReactNode {
   const frame = useRef<HTMLElement | null>(null)
   const scrollport = useRef<HTMLDivElement | null>(null)
   const controls = useRef<ZoomControlsHandle>(null)
-  const pinchTimer = useRef<ReturnType<typeof setTimeout>>()
-  const controlsHideTimer = useRef<ReturnType<typeof setTimeout>>()
+  const pinchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const controlsHideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const pointerInRevealZone = useRef(false)
   const controlsActive = useRef(false)
   const clearControlsHide = useCallback((): void => {

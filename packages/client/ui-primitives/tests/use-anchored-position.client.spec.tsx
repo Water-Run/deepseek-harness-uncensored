@@ -3,7 +3,7 @@
 import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, renderHook } from '@testing-library/react'
-import { useAnchoredPosition } from '../src/useAnchoredPosition.ts'
+import { useAnchoredPosition } from '../src/client/useAnchoredPosition.ts'
 
 let frames: FrameRequestCallback[]
 beforeEach(() => {

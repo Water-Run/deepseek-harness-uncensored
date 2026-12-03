@@ -1,6 +1,6 @@
 /** Startup reminder for minor and major semantic versions. */
 import { useEffect, useState } from 'react'
-import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { AccountMenuProps } from './AccountMenu.tsx'
 import { loadForkRelease, type ReleaseNotice } from './release-status.ts'
 import { publicContactConfig } from './public-config.ts'

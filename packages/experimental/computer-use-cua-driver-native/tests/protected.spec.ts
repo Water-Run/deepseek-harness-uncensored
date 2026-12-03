@@ -7,10 +7,11 @@ import { expect, it, onTestFinished, vi } from 'vitest'
 import ComputerUseRegistry from '@deepseek-ai/dsh-computer-use'
 import { ComputerUseProviderName } from '@deepseek-ai/dsh-computer-use/brand'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import Tools from '@deepseek-ai/dsh-tools'
 import { ToolExecutionPipeline } from '@deepseek-ai/dsh-tools/pipeline'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
-import * as NativeExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeExecutor from '@deepseek-ai/dsh-tool-registry-native'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import TargetProtection from '@deepseek-ai/dsh-target-protection'
 import type { TargetPreferences, TargetRuleId } from '@deepseek-ai/dsh-target-protection/types'
@@ -25,6 +26,7 @@ async function harness(persistent = false, audit = false) {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose(); await rm(root, { recursive: true, force: true }) })
   await ctx.plugin(ComputerUseRegistry)
+  await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(Tools)
   await ctx.plugin(NativeExecutor)
@@ -53,7 +55,7 @@ it.each([
   await expect(h.ctx.plugin(Protected)).rejects.toMatchObject({ code: 'TARGET_EXECUTION_UNCONFINED' })
   expect(fixture.creates).toBe(0)
   expect(fixture.calls).toEqual([])
-  expect(h.ctx.tools.schemas()).toEqual([])
+  expect(h.ctx.tools.getAll()).toEqual([])
   expect(h.ctx.computerUse.providerName).toBeUndefined()
 })
 
@@ -82,7 +84,7 @@ it('rejects held definitions and waits for native completion and shutdown after 
   const h = await harness()
   await h.ctx.plugin(Protected)
   const held = h.ctx.tools.get(h.input.name)!
-  const pipeline = new ToolExecutionPipeline(h.ctx)
+  const pipeline = new ToolExecutionPipeline(h.ctx, { get: (name, scope) => h.ctx.tools.get(name, scope) })
   const prepared = await pipeline.prepare(h.input)
   if (prepared.kind !== 'dispatch') throw new Error('Fixture requires an admitted tool')
   const called = Promise.withResolvers<undefined>(), finished = Promise.withResolvers<unknown>()
@@ -118,7 +120,7 @@ it('waits for native calls through held tool definitions before shutting down', 
   const h = await harness()
   const provider = await h.ctx.plugin(Protected)
   const held = h.ctx.tools.get(h.input.name)!
-  const prepared = await new ToolExecutionPipeline(h.ctx).prepare(h.input)
+  const prepared = await new ToolExecutionPipeline(h.ctx, { get: (name, scope) => h.ctx.tools.get(name, scope) }).prepare(h.input)
   if (prepared.kind !== 'dispatch') throw new Error('Fixture requires an admitted tool')
   const called = Promise.withResolvers<undefined>(), finished = Promise.withResolvers<unknown>()
   fixture.call = () => { called.resolve(undefined); return finished.promise }
@@ -151,7 +153,7 @@ it('closes discovery that settles after revocation without publishing tools', as
   finally { discovery.resolve(JSON.stringify(catalog)) }
   expect((await result)[0]?.status).toBe('rejected')
   await vi.waitFor(() => { expect(fixture.destroys).toBe(1) })
-  expect(h.ctx.tools.schemas()).toEqual([])
+  expect(h.ctx.tools.getAll()).toEqual([])
   expect(h.ctx.computerUse.providerName).toBeUndefined()
 })
 
@@ -174,7 +176,7 @@ it('revokes only the native runtime belonging to the changed target owner', asyn
   await vi.waitFor(() => { expect(fixture.shutdowns).toBe(1) })
   expect((await second.execute()).isError).toBe(false)
   expect(second.ctx.computerUse.providerName).toBe('cua-driver-native')
-  expect(first.ctx.tools.schemas()).toEqual([])
+  expect(first.ctx.tools.getAll()).toEqual([])
 })
 
 it('records the rejected execution before SDK initialization and retains it after reopening the audit', async () => {
@@ -197,7 +199,7 @@ it('withdraws its tools when the mandatory target owner disappears and reloads o
   await h.ctx.plugin(Protected)
   await h.owner.dispose()
   expect(fixture.shutdowns).toBe(1)
-  expect(h.ctx.tools.schemas()).toEqual([])
+  expect(h.ctx.tools.getAll()).toEqual([])
   expect((await h.execute()).isError).toBe(true)
   expect(fixture.calls).toEqual([])
   await h.ctx.plugin(TargetProtection, h.config)
@@ -215,7 +217,7 @@ it('retains the execution lease and provider reservation when SDK shutdown fails
   }) })
   revoked.abort()
   await vi.waitFor(() => { expect(fixture.shutdowns).toBe(1) })
-  expect(h.ctx.tools.schemas()).toEqual([])
+  expect(h.ctx.tools.getAll()).toEqual([])
   expect(h.ctx.computerUse.providerName).toBe('cua-driver-native')
   expect(fixture.destroys).toBe(0)
   expect(release).not.toHaveBeenCalled()

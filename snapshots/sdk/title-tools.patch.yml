@@ -1,0 +1,11 @@
+# Both title fixtures record the Bash catalog and run no shell commands.
+- id: tool-bash
+  disabled: false
+
+- id: tool-pwsh
+  disabled: true
+
+- id: tool-skill
+  config:
+    excludedSkills:
+      - diagnose-windows-sandbox-acl

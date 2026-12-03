@@ -2,7 +2,7 @@ import { existsSync, globSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { defineConfig } from 'tsdown'
 import { decoratorPlugin } from './packages/typert/generator/lib/types/tsdown-plugin.js'
-import { workspacePackageGlobs } from './scripts/workspace-package-globs.ts'
+import { isPrivateDeclarationPackage, workspacePackageGlobs } from './scripts/workspace-package-globs.ts'
 
 function isBuildFaceClient(value: unknown): boolean {
   if (value === undefined || value === 'host') return false
@@ -33,6 +33,7 @@ export default defineConfig(({ env }) => {
   }
   const emitted = (workspace: string): boolean => {
     const dir = resolve(workspace)
+    if (isPrivateDeclarationPackage(dir)) return false
     if (client) {
       return existsSync(join(dir, 'lib/types/client/index.js'))
         || (existsSync(join(dir, 'lib/types/index.js')) && staticLinkedLibrary(dir))

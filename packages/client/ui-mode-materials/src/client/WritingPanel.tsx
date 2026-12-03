@@ -7,7 +7,7 @@
  */
 
 import { useState, type ReactNode } from 'react'
-import { Button, Checkbox, Input, Modal, Select, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Checkbox, Input, Modal, Select, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { StoryEntryView, StoryListing, StorySection } from '@deepseek-ai/dsh-api-mode-dossiers/types'
 import type { MaterialsFailure, MaterialsOperations, MaterialScope } from './contract.ts'
 import { Field, FormModal, FailureNote, ProblemNote, type Translate } from './ui.tsx'

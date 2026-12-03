@@ -1,8 +1,8 @@
 /** Owner target-rule settings in the existing Security mode panel. @module */
 import { useEffect, useId, useState } from 'react'
-import { Button, DisclosureRow, IconDataOutlineMedium, StateDot, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, DisclosureRow, IconDataOutlineMedium, StateDot, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { TargetProtectionSettingsUpdate } from '@deepseek-ai/dsh-target-protection/settings'
 import type { TargetPreferences, TargetRule, TargetRuleId } from '@deepseek-ai/dsh-target-protection/types'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'

@@ -1,6 +1,6 @@
 /** Permanent-delete action and its root-owned confirmation dialog. */
-import { Button, IconTrashOutlineRegular, MenuItemButton, Modal, Toast } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, IconTrashOutlineRegular, MenuItemButton, Modal, Toast } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionMenuItemProps } from '../contract/slots.ts'
 import type { DeleteSessionController } from './delete-controller.ts'
 import css from '../WorkspaceDialogs.module.css'

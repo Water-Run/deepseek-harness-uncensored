@@ -4,7 +4,9 @@ import { StagehandClientCreateConfigSchema } from '@browserbasehq/stagehand'
 import type { ModelConfig, Page, StagehandBrowser } from '@browserbasehq/stagehand'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import { z } from 'zod'
-import { findRuntimeExtension } from './extension-discovery.ts'
+import { StagehandError } from './error.ts'
+
+export { StagehandDrainError } from './error.ts'
 
 /** Profile-owned model settings accepted by the pinned Stagehand SDK. */
 export interface StagehandModelConfig {
@@ -39,10 +41,6 @@ export interface NativeBrowserConfig {
   mode: 'launch' | 'attach'
   /** Existing browser's configured debugging endpoint. */
   cdpEndpoint?: string
-  /** Launcher-owned hostname used only by the extension to reach this browser's CDP socket directly. */
-  proxyControlHost?: string
-  /** Launcher-confirmed installation identity; attached browsers need the metadata preflight. */
-  extensionId?: string
   /** Executable selected for an owned Chromium instance. */
   executablePath?: string
   /** Whether to hide an owned browser's window. */
@@ -72,9 +70,6 @@ export const browserInputs = {
 /** Closed set of native browser operations. */
 export type BrowserMethod = keyof typeof browserInputs
 
-/** SDK requests did not drain before their connection Worker terminated. */
-export class StagehandDrainError extends Error {}
-
 /** Native browser operations and SDK cleanup owned by one live Session. */
 export interface NativeBrowserRuntime {
   /**
@@ -97,16 +92,8 @@ export interface NativeBrowserRuntime {
  */
 export async function openNativeBrowser(config: NativeBrowserConfig): Promise<NativeBrowserRuntime> {
   const { Stagehand, localBrowser } = await import('@browserbasehq/stagehand')
-  const endpoint = z.string().parse(config.cdpEndpoint)
-  if (config.extensionId === undefined) await findRuntimeExtension(endpoint, config.operationTimeoutMs)
-  let browserEndpoint = endpoint
-  if (config.proxyControlHost !== undefined) {
-    const address = new URL(endpoint)
-    address.hostname = config.proxyControlHost
-    browserEndpoint = address.href
-  }
   const browser = await localBrowser.connect({
-    cdpUrl: browserEndpoint,
+    cdpUrl: z.string().parse(config.cdpEndpoint),
   })
   const stagehand = await Stagehand.create({ browser, model: config.model, logging: { level: 'off' } })
   return {
@@ -144,7 +131,7 @@ export async function openNativeBrowser(config: NativeBrowserConfig): Promise<Na
           const result = await stagehand.act(args.instruction, {
             page: await selectPage(browser, args.pageId), timeout: config.operationTimeoutMs,
           })
-          if (!result.data.success) throw new Error(result.data.message)
+          if (!result.data.success) throw new StagehandError(result.data.message, 'STAGEHAND_ACT_FAILED')
           return textResult(result)
         }
         case 'observe': {
@@ -172,7 +159,7 @@ async function selectPage(browser: StagehandBrowser, pageId: string | undefined)
   const page = pageId === undefined
     ? await browser.context.activePage()
     : (await browser.context.pages()).find(candidate => candidate.pageId === pageId)
-  if (page === undefined) throw new Error('Stagehand browser tab is unavailable; list tabs to select a current pageId')
+  if (page === undefined) throw new StagehandError('Stagehand browser tab is unavailable; list tabs to select a current pageId', 'STAGEHAND_TAB_NOT_FOUND')
   return page
 }
 

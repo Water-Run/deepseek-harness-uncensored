@@ -63,7 +63,7 @@ describe('Typert-backed Cordis catalog', () => {
     const expected = (path: string): string => readFileSync(join(workspaceRoot, path), 'utf8')
 
     expect(projector.renderRuntimeApi(model)).toBe(
-      expected('packages/extensions/tool-cordis/src/api-catalog.ts'),
+      expected('packages/extensions/cordis-host-runner/src/api-catalog.ts'),
     )
   })
 

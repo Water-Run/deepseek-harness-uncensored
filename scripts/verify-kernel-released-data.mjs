@@ -1,21 +1,22 @@
-/** Exercise the release writer and the pinned kernel reader in their own workspaces. */
+/** Exercise the release writer and a candidate reader in their own workspaces. */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
-import { copyFile, cp, mkdir, mkdtemp, readFile, readdir, rename, rm, unlink, writeFile } from 'node:fs/promises'
+import { copyFile, cp, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const kernel = fileURLToPath(new URL('../kernel/0.2.3-alpha.2/', import.meta.url))
-const manifest = JSON.parse(await readFile(join(kernel, 'source.json'), 'utf8'))
+const rootDirectory = fileURLToPath(new URL('..', import.meta.url))
+const kernel = join(rootDirectory, 'kernel', '0.2.3-alpha.2')
 const [oldPath, newPath, option, ...extra] = process.argv.slice(2)
 const checkEventTypes = option === '--check-event-types'
-if (!oldPath || !newPath || extra.length || (option?.startsWith('--') && !checkEventTypes)) {
-  throw new Error('Usage: node scripts/verify-kernel-released-data.mjs <release checkout> <restored candidate> [candidate Electron executable | --check-event-types]')
+const verifyMain = option === '--main'
+if (!oldPath || !newPath || extra.length || (option?.startsWith('--') && !checkEventTypes && !verifyMain)) {
+  throw new Error('Usage: node scripts/verify-kernel-released-data.mjs <release checkout> <candidate checkout> [candidate Electron executable | --check-event-types | --main]')
 }
-const electronPath = checkEventTypes ? undefined : option
+const electronPath = checkEventTypes || verifyMain ? undefined : option
 const writer = resolve(oldPath)
 const reader = resolve(newPath)
 
@@ -32,8 +33,22 @@ const releases = new Map([
 const release = releases.get(git(writer, 'rev-parse', 'HEAD'))
 assert(release, 'Writer must be a supported DSHU release checkout')
 git(writer, 'diff', '--cached', '--quiet', 'HEAD', '--')
-assert.equal(git(reader, 'rev-parse', 'HEAD'), manifest.base)
-git(reader, 'diff', '--cached', '--quiet', manifest.tree, '--')
+let verifiedTree
+if (verifyMain) {
+  assert.equal(git(reader, 'symbolic-ref', 'HEAD'), 'refs/heads/main')
+  verifiedTree = git(reader, 'write-tree')
+} else {
+  const product = JSON.parse(await readFile(join(rootDirectory, 'product.json'), 'utf8'))
+  const base = git(reader, 'rev-parse', 'HEAD')
+  const pins = [join(kernel, 'source.json'), join(rootDirectory, 'kernel', product.upstreamVersion, 'source.json')]
+  const manifests = await Promise.all(pins.map(async path => JSON.parse(await readFile(path, 'utf8'))))
+  const sourceCommit = git(rootDirectory, 'rev-parse', 'HEAD')
+  const manifest = manifests.find(candidate => candidate.source === 'merged' ? sourceCommit === base : candidate.base === base)
+  assert(manifest, 'Reader must be a kernel pinned by this checkout')
+  if (manifest.source === 'merged') git(reader, 'merge-base', '--is-ancestor', manifest.base, base)
+  verifiedTree = manifest.source === 'merged' ? git(reader, 'rev-parse', base + '^{tree}') : manifest.tree
+  git(reader, 'diff', '--cached', '--quiet', verifiedTree, '--')
+}
 for (const root of [writer, reader]) git(root, 'diff', '--quiet')
 
 function knownEventTypes(root) {
@@ -96,7 +111,8 @@ async function fileHashes(directory, prefix = '') {
   return files
 }
 
-const root = await mkdtemp(join(tmpdir(), 'dshu-released-data-'))
+const temporaryDirectory = await realpath(tmpdir())
+const root = await mkdtemp(join(temporaryDirectory, 'dshu-released-data-'))
 const active = join(root, 'active')
 const original = join(root, 'original')
 const official = join('user', '.dsh')
@@ -132,7 +148,13 @@ try {
   }
   await verifyOfficialHome()
   assert.deepEqual(await fileHashes(original), before)
-  process.stdout.write(release + ' and candidate ' + manifest.tree + ' passed. Original files with matching SHA-256: ' + Object.keys(before).length + '\n')
+  process.stdout.write(release + ' and candidate ' + verifiedTree + ' passed. Original files with matching SHA-256: ' + Object.keys(before).length + '\n')
+  assert.equal(await realpath(root), root)
+  assert.equal(dirname(root), temporaryDirectory)
+  assert.match(basename(root), /^dshu-released-data-[a-z\d]{6}$/iu)
+  const entries = await readdir(root)
+  assert.deepEqual(entries.sort(), ['active', 'original'])
+  console.log('Removing verification directory ' + root + ' (' + entries.length + ' entries)')
   await rm(root, { recursive: true })
 } catch (error) {
   console.error('Verification data retained at ' + root)
