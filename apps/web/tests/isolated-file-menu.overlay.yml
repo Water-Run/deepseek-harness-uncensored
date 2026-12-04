@@ -1,0 +1,2 @@
+- id: ui-open-in-app
+  __unstable_enable_client_isolation: script

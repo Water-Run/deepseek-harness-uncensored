@@ -90,7 +90,7 @@ describe.skipIf(!existsSync(builtHost))('built Desktop Host Office resources', (
       // skill-office reads the skills from its packaged assets, independent of the primary runtime directory.
       expect(skills.names.toSorted()).toEqual(OFFICE_SKILLS)
       expect(skills.content['office-docx']).toEqual(expect.any(String))
-      expect(skills.content.office).toContain('`office_render`')
+      expect(skills.content.office).toContain('`document_render`')
       expect(failures).toEqual([])
     } finally {
       await host?.stop()

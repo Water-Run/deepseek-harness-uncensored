@@ -182,7 +182,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
 
   if (!tools) return
 
-  ctx.tools.register(defineTool({
+  const write = defineTool({
     name: 'memory_write',
     description:
       'Store one durable fact for future conversations. Use it only when the user explicitly asks you to '
@@ -262,9 +262,9 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     },
     presentCall: args => ({ card: 'generic', title: 'Save memory', kind: 'other',
       rawInput: { type: args.type, content: args.content } }),
-  }))
+  })
 
-  ctx.tools.register(defineTool({
+  const search = defineTool({
     name: 'memory_search',
     description:
       'Search the durable memories visible to this conversation. Use it when the user refers to '
@@ -325,7 +325,35 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
       return { records: result.records.map(candidate => recordView(candidate.record)) }
     },
     presentCall: args => ({ card: 'generic', title: 'Search memory', kind: 'other', rawInput: args.query }),
-  }))
+  })
+
+  // The catalog offers the memory tools only while cross-conversation memory is
+  // enabled, so a caller never reaches a registration whose calls would fail.
+  // The preference belongs to the memory row, whose Loader entry owns the
+  // volatile, so this preset-scoped consumer observes it globally.
+  ctx.effect(() => {
+    let dispose: (() => void) | undefined
+    const sync = (): void => {
+      if (!ctx.memory.enabled) {
+        dispose?.()
+        dispose = undefined
+        return
+      }
+      if (dispose !== undefined) return
+      const disposeWrite = ctx.tools.register(write)
+      const disposeSearch = ctx.tools.register(search)
+      dispose = () => {
+        disposeSearch()
+        disposeWrite()
+      }
+    }
+    sync()
+    const stop = ctx.on('loader/volatile-update', sync, { global: true })
+    return () => {
+      stop()
+      dispose?.()
+    }
+  }, 'memory-agent.tools')
 }
 
 /**

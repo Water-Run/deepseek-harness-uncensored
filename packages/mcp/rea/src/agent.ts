@@ -76,6 +76,15 @@ export function apply(ctx: Context): void {
     await Promise.all([...cleanups.values()].map(dispose => dispose()))
   }, 'rea.agent.connections')
 
+  // Disabling the integration withdraws every enabled tool with the process it belongs to, so the
+  // catalog keeps matching what a call would be allowed to do; re-enabling rediscovers from scratch.
+  ctx.on('loader/volatile-update', () => {
+    if (ctx.rea.options.enabled) return
+    for (const owner of [...owners.values()]) {
+      void owner.close().catch((error: unknown) => { ctx.logger.error('REA tools were not withdrawn: %o', error) })
+    }
+  })
+
   ctx.effect(() => ctx.tools.register(defineTool({
     name: 'rea_tools',
     description: 'Find REA analysis tools by keyword, then enable exact tool names with names. Enabled tools become directly callable in this conversation. All available tools can be discovered in pages; optional engines must be installed on the host. reset closes this conversation’s REA process and discards its active analysis target. Record verified findings in the reverse case ledger.',
@@ -119,7 +128,7 @@ export function apply(ctx: Context): void {
             if (authorize(call.agent) !== agent) throw new Error('This REA tool belongs to another conversation')
             return connection.call(tool, arguments_, call.signal)
           },
-        }), { when: context => ctx.rea.options.enabled && context.agent === agent }), `rea.tool.${tool.name}`)
+        })), `rea.tool.${tool.name}`)
         owner.selected.add(tool.name)
       }
       const query = (args.query ?? '').trim().toLocaleLowerCase('en-US')

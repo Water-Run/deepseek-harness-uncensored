@@ -1,23 +1,38 @@
 {
   "name": "@deepseek-ai/dsh-rea",
-  "private": true,
   "version": "0.2.3-alpha.3",
   "description": "Session-owned REA analysis with lazy MCP tool discovery",
   "type": "module",
   "license": "GPL-3.0-or-later",
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
   "exports": {
     ".": {
-      "types": "./lib/types/index.d.ts"
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
     },
     "./types": {
-      "types": "./lib/types/types.d.ts"
+      "types": "./lib/types/types.d.ts",
+      "default": "./lib/types/types.js"
     },
-    "./package.json": "./package.json"
+    "./agent": {
+      "types": "./lib/types/agent.d.ts",
+      "default": "./lib/types/agent.js"
+    },
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
   },
   "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "lib/types/**/*.js",
     "lib/types/**/*.d.ts",
-    "lib/types/**/*.d.ts.map"
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
   ],
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",

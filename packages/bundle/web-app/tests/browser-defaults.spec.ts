@@ -19,7 +19,8 @@ it.each([
     .flatMap(patch => patch.insert ?? []).filter(row => row.id === 'ui-sidebar-browser')
   expect(rows).toHaveLength(1)
   expect(rows[0]!.name).toBe('@deepseek-ai/dsh-client-ui-sidebar-browser')
-  const configured = applyEntryPatches(rows, override === undefined ? [] : [{ id: 'ui-sidebar-browser', disabled: override }],
+  const { data: configured } = applyEntryPatches(rows,
+    override === undefined ? [] : [{ id: 'ui-sidebar-browser', disabled: override }],
     (message) => { throw new Error(message) })
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())

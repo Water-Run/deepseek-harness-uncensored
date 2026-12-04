@@ -171,6 +171,23 @@ describe('memory through the real loop', () => {
     expect(h.ctx.memory.records()).toHaveLength(1)
   })
 
+  it('withdraws and restores the memory tools as conversation access changes', async () => {
+    const h = await harness([], 'standard', { enabled: false })
+    const agent = await h.agent('memory-access-toggle')
+    const names = () => h.ctx.tools.getAll(agent).map(tool => tool.name)
+    expect(names()).not.toContain('memory_write')
+    expect(names()).not.toContain('memory_search')
+    const enabled = vi.spyOn(h.ctx.memory, 'enabled', 'get').mockReturnValue(true)
+    try {
+      h.ctx.emit('loader/volatile-update', [['enabled']])
+      expect(names()).toEqual(expect.arrayContaining(['memory_write', 'memory_search']))
+      enabled.mockReturnValue(false)
+      h.ctx.emit('loader/volatile-update', [['enabled']])
+      expect(names()).not.toContain('memory_write')
+      expect(names()).not.toContain('memory_search')
+    } finally { enabled.mockRestore() }
+  })
+
   it('offers a retry for an interrupted extraction without claiming a live request is running', async () => {
     const h = await harness([textResponse('了解。'), textResponse('{"memories":[]}')])
     const agent = await h.agent('automatic-interrupted')

@@ -145,7 +145,7 @@ describe.skipIf(!supported)('native Security proxy integration', () => {
       } } }],
     })))
     expect(await Promise.all([run(h.owner), run(other.agent)])).toEqual([
-      { logs: [], value: '[200,403]' }, { logs: [], value: '[200,403]' },
+      { output: [], value: '[200,403]' }, { output: [], value: '[200,403]' },
     ])
     for (const agent of [h.owner, other.agent]) {
       const flows = (await h.ctx.securityProxy.list({ sessionId: agent.id })).flows
@@ -180,7 +180,7 @@ describe.skipIf(!supported)('native Security proxy integration', () => {
           return handle.collected.stdout?.readFrom(0).text ?? ''
         } } }],
       })))
-      expect(result).toEqual({ logs: [], value: '[200,403]' })
+      expect(result).toEqual({ output: [], value: '[200,403]' })
     } else {
       const terminal = await h.subprocess.spawnTerminal({ argv: [process.execPath, '-e', h.program], cwd: h.work,
         cols: 100, rows: 24, terminalType: 'xterm', graceMs: 1000, signal: AbortSignal.timeout(45000) })
@@ -272,7 +272,7 @@ response.on('data',()=>process.stdout.write('TRANSFER_STARTED\\n'));response.on(
       const outcome = Promise.allSettled([running])
       await Promise.race([h.arrived, running.then(() => { throw new Error('Worker ended before its upstream request arrived') })])
       expect((await h.ctx.securityProxy.configure({ enabled: false })).settings.enabled).toBe(false)
-      expect(await running).toEqual({ logs: [], value: true })
+      expect(await running).toEqual({ output: [], value: true })
       await outcome; await h.targetClosed
     } else {
       const terminal = await h.subprocess.spawnTerminal({ argv: [process.execPath, '-e', program], cwd: h.work,

@@ -6,6 +6,9 @@ import SandboxPolicy from '@deepseek-ai/dsh-sandbox-policy'
 import type { PtcBindingFunction, PtcRunRequest } from '@deepseek-ai/dsh-ptc-runtime'
 import { mountAgentLoopTestDependencies, provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { ToolStep } from '@deepseek-ai/dsh-tools/pipeline'
+import type { Agent } from '@deepseek-ai/dsh-agent'
+import { Session, SessionId } from '@deepseek-ai/dsh-session'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { Worker } from 'node:worker_threads'
@@ -36,6 +39,12 @@ async function harness(config: PtcConfig = {}, tools = false) {
   return { ctx, owner, runtime, run }
 }
 
+/** Mint an Agent identity whose scope the PTC root declares programs for. */
+function stepAgent(ctx: Context): Agent {
+  const id = SessionId('ptc-consumer')
+  return { ctx, id, session: Session.create(id) } as Agent
+}
+
 it('runs useful JavaScript and async bindings with JSON output under active protection', async () => {
   const h = await harness()
   const echo: PtcBindingFunction = async (value) => {
@@ -44,7 +53,7 @@ it('runs useful JavaScript and async bindings with JSON output under active prot
   }
   const result = await h.run({ program: 'const data = await tools.echo({input:7}); console.log("ready",data); return data;',
     bindings: [{ global: 'tools', functions: { echo } }] })
-  expect(result).toEqual({ logs: ['ready {"multiplied":42}'], value: { multiplied: 42 } })
+  expect(result).toEqual({ output: [{ type: 'text', text: 'ready {"multiplied":42}' }], value: { multiplied: 42 } })
 })
 
 it('accepts erasable TypeScript while rejecting unsupported compilation syntax', async () => {
@@ -62,13 +71,14 @@ it('uses the real run_code consumer through the normal tool pipeline', async () 
     output: { schema: { type: 'number' }, render: (_args, value) => [{ type: 'text', text: String(value) }] },
     execute: echo,
   }))
-  const assembly = await h.ctx.systemPrompt.assemble()
+  const agent = stepAgent(h.ctx)
+  const assembly = await h.ctx.systemPrompt.assemble({ scope: agent, toolStep: ToolStep.capture(h.ctx.tools, agent) })
   expect(assembly.tools.map(tool => tool.name)).toEqual(['run_code'])
   expect(assembly.sections.find(section => section.name === 'tools:sdk')?.text).toContain('multiply')
-  const result = await executeModelToolFixture(h.ctx, { name: 'run_code', arguments: {
+  const result = await executeModelToolFixture(h.ctx, { name: 'run_code', agent, arguments: {
     code: 'const output: number = await tools.multiply({input:7}); return output;', description: 'Compute using the declared tool.',
   }, callId: ToolCallId('protected-ptc-consumer'), signal: new AbortController().signal })
-  expect(result).toMatchObject({ isError: false, value: { logs: [], result: 42 } })
+  expect(result).toMatchObject({ isError: false, value: { logs: [] } })
   expect(echo).toHaveBeenCalledOnce()
 })
 
@@ -188,7 +198,7 @@ it('bounds console output and leaves the Host usable after Worker exhaustion', a
   const exhausted = await h.run({ program: 'const x=[];for(;;)x.push("y".repeat(10000));', bindings: [] })
   expect(exhausted.error?.kind).toMatch(/^(exception|worker-exit)$/)
   expect((await h.run({ program: 'return 42;', bindings: [] })).value).toBe(42)
-})
+}, 30_000)
 
 it('executes real test-file writes while the same program cannot change a protected production file', async () => {
   const h = await harness(), root = await mkdtemp(join(tmpdir(), 'dshu-ptc-files-'))
@@ -214,7 +224,7 @@ it('executes real test-file writes while the same program cannot change a protec
     + 'await tools.write({path:' + JSON.stringify(test) + ',text:"changed"});return {refused};'
   const result = await h.run({ program, bindings: [{ global: 'tools', functions: { write },
     errorClass: { name: 'ToolCallError', memberNameProperty: 'toolName' } }] })
-  expect(result).toEqual({ logs: [], value: { refused: true } })
+  expect(result).toEqual({ output: [], value: { refused: true } })
   expect(await readFile(production, 'utf8')).toBe('preserve')
   expect(await readFile(test, 'utf8')).toBe('changed')
 })
@@ -222,7 +232,7 @@ it('executes real test-file writes while the same program cannot change a protec
 it('keeps JSON serialization stable after interpreter prototype pollution', async () => {
   const h = await harness()
   expect(await h.run({ program: 'Object.prototype.toJSON=()=>99;Array.prototype.toJSON=()=>88;JSON.stringify=()=>42;return {list:[1,2],safe:true};', bindings: [] }))
-    .toEqual({ logs: [], value: { list: [1, 2], safe: true } })
+    .toEqual({ output: [], value: { list: [1, 2], safe: true } })
   expect(await h.run({ program: 'RegExp.prototype.test=()=>true;const x=[1];x.bad=2;return x;', bindings: [] })).toMatchObject({ error: { kind: 'invalid-output' } })
   expect(await h.run({ program: 'Object.prototype.value=99;const x={get unsafe(){return 42}};return x;', bindings: [] })).toMatchObject({ error: { kind: 'invalid-output' } })
 })

@@ -2,7 +2,9 @@
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { Context } from '@deepseek-ai/cordis'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import McpResources from '@deepseek-ai/dsh-mcp-resources'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
 import Include from '@deepseek-ai/cordis-plugin-include'
@@ -21,8 +23,10 @@ async function harness() {
   const root = await mkdtemp(join(tmpdir(), 'dshu-mcp-protection-'))
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose(); await rm(root, { recursive: true, force: true }) })
+  await ctx.plugin(SessionProjections)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
+  await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(McpResources)
   const owner = await ctx.plugin(TargetProtection, { path: ':memory:', hostsFile: '' })
   await ctx.targetProtection.configure({ mainlandEnabled: true, rules: [] }, 1)

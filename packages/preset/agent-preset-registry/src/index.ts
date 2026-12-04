@@ -65,7 +65,7 @@ interface Binding {
 export class AgentPresetRegistry extends TypertRemoteService {
   static inject = ['loader', 'sessionProjections', 'agents']
   static Config = z.object({
-    default: z.string().required(),
+    default: z.string(),
     selectedDefault: z.string().volatile(),
     allowExistingSessionSwitch: z.boolean().default(false).volatile(),
     securityEntryPreset: z.string().default('security').volatile(),
@@ -108,7 +108,22 @@ export class AgentPresetRegistry extends TypertRemoteService {
   }
 
   /** Deployment default for new sessions; legacy saved user defaults are ignored. */
-  get defaultId(): string { return this.config.default }
+  get defaultId(): string | undefined { return this.config.default }
+  /**
+   * Resolve the preset a caller named, or the deployment default when it named none.
+   * @param id - Explicit preset identity, or nothing for the default.
+   * @returns The preset to mount.
+   * @throws RemoteError \gent-preset/no-default\ when neither is available.
+   */
+  private requested(id: string | undefined): string {
+    const wanted = id ?? this.defaultId
+    if (wanted === undefined) {
+      throw new RemoteError('agent-preset/no-default', 'No default agent preset is configured. Specify a preset or configure \default\.', {
+        available: [...this.definitions.keys()],
+      })
+    }
+    return wanted
+  }
 
   private assertPolicyOwner(): void {
     if (principalOf(this.ctx.invocation) !== undefined) {
@@ -497,7 +512,7 @@ export class AgentPresetRegistry extends TypertRemoteService {
    * @returns Current metadata, including failure when activation failed.
    */
   async resolve(id?: string): Promise<AgentPreset> {
-    const wanted = id ?? this.defaultId
+    const wanted = this.requested(id)
     const record = this.definitions.get(wanted)
     if (record === undefined) throw new RemoteError('agent-preset/not-found', `Unknown agent preset: ${wanted}`,
       { agentPreset: wanted, available: [...this.definitions.keys()] })
@@ -525,7 +540,7 @@ export class AgentPresetRegistry extends TypertRemoteService {
   }
 
   private async retain(id?: string): Promise<Generation> {
-    const wanted = id ?? this.defaultId
+    const wanted = this.requested(id)
     while (true) {
       const record = this.definitions.get(wanted)
       if (record === undefined) throw new RemoteError('agent-preset/not-found', `Unknown agent preset: ${wanted}`,

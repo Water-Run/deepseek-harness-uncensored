@@ -3,13 +3,13 @@ import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, type Browser, type Locator, type Page } from 'playwright'
-import { afterAll, beforeAll, describe, expect, it, onTestFailed, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, onTestFailed, onTestFinished, vi } from 'vitest'
 import { createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
 import { createAssistantMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { SESSION_FORMAT_VERSION, Session, SessionId } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session-title'
 import { launchWebScaffold, seedSession, watchConsole, type WebScaffold } from './scaffold.ts'
-import { saveFailureShot } from './support.ts'
+import { newEnglishPage, saveFailureShot } from './support.ts'
 
 const GIF = Buffer.from('R0lGODdhMAAgAIEAAEtu5gAAAAAAAAAAACwAAAAAMAAgAEAIQQABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmQEBADs=', 'base64')
 async function menuLabels(menu: Locator): Promise<string[]> {
@@ -34,6 +34,36 @@ function fixture(title: string): string {
   return [JSON.stringify({ type: 'session', version: SESSION_FORMAT_VERSION, id: '{{sessionId}}', createdAt: 0, cwd: '{{cwd}}', isSeeded: false, delegationDepth: 0 }),
     ...session.snapshotEvents().map(event => JSON.stringify({ ...event, time: 1_000 + event.seq * 1_000 })), ''].join('\n')
 }
+
+it('copies the selected folder path from a script-isolated menu provider', async () => {
+  const scaffold = await launchWebScaffold({
+    openInAppEnvironment: createLaunchEnvironmentSnapshot([{ source: 'process', values: {} }]),
+    extraOverlayPath: ['context-menus.overlay.yml', 'isolated-file-menu.overlay.yml', 'pin-browse-picker.overlay.yml']
+      .map(file => fileURLToPath(new URL(file, import.meta.url))),
+  })
+  onTestFinished(() => scaffold.close())
+  const selected = join(scaffold.workspaceCwd, 'folder')
+  await mkdir(selected)
+  await seedSession(scaffold, fixture('Folder menu'), 'isolated-file-menu')
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const page = await newEnglishPage(browser)
+  await page.setViewportSize({ width: 1291, height: 768 })
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto(scaffold.authenticatedUrl)
+  await page.getByRole('treeitem').first().click()
+  await page.locator('[data-row-key="session:isolated-file-menu"]').click()
+  await page.locator('[data-sidebar-right-expand]').click()
+  await page.locator('[data-sidebar-right-guide-entry="files"]').click()
+  const folder = page.locator('[data-files-entry="directory"]').filter({ hasText: 'folder' })
+  await folder.getByRole('button').first().click({ button: 'right' })
+  const copy = page.getByRole('menuitem', { name: 'Copy folder path', exact: true })
+  await copy.waitFor()
+  await page.locator('iframe[data-realm="@deepseek-ai/dsh-client-ui-open-in-app"]').waitFor({ state: 'attached' })
+  await copy.click()
+  await page.getByText('Copied', { exact: true }).waitFor()
+  expect(await realpath(await page.evaluate(() => navigator.clipboard.readText()))).toBe(await realpath(selected))
+}, 120_000)
 
 describe.each(['MacIntel', 'Win32', 'Linux x86_64'])('web context menus on %s', (platform) => {
   let scaffold: WebScaffold, browser: Browser, page: Page

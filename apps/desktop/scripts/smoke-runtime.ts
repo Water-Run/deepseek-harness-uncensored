@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { fileURLToPath } from 'node:url'
+import { assessPrimaryModes } from '../../../scripts/dshu-primary-modes.ts'
 import { readPrimaryRuntime, workspaceDependencyPaths } from '../../../packages/skill/tool-workspace-dependencies/src/index.ts'
 import { DesktopHostProcess } from '../src/host-process.ts'
 import { createPluginProfile } from '../src/project-manager.ts'
@@ -124,7 +125,11 @@ export function apply(ctx) {
     handler(_request, response) { response.end('plugin route ready') } }))
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/desktop-smoke-presets',
     async handler(_request, response) {
-      try { response.end(JSON.stringify(await ctx.agentPresets.list())) }
+      try {
+        const registered = await ctx.agentPresets.list()
+        const selectable = await ctx.agentPresets.remoteExportList()
+        response.end(JSON.stringify({ registered, selectable: selectable.presets }))
+      }
       catch (error) { response.statusCode = 500; response.end(inspect(error, { depth: 5 })) }
     } }))
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/desktop-smoke-distribution',
@@ -222,20 +227,27 @@ export function apply(ctx) {
     }
     const presetResponse = await fetch(new URL('/desktop-smoke-presets', ready.url), { headers: { cookie }, signal: AbortSignal.timeout(30000) })
     if (!presetResponse.ok) throw new Error(`desktop runtime: preset inspection failed: ${await presetResponse.text()}`)
-    const presets = z.array(z.object({ id: z.string(), broken: z.string().optional() })).parse(await presetResponse.json())
-    for (const id of ['standard', 'writing', 'ptc', 'minimal']) {
-      const preset = presets.find(row => row.id === id)
-      if (preset === undefined || preset.broken !== undefined) {
-        throw new Error(`desktop runtime: ${id} preset unavailable: ${preset?.broken ?? 'missing'}`)
+    const row = z.object({ id: z.string(), broken: z.string().optional() })
+    const { registered: presets, selectable } = z.object({
+      registered: z.array(row), selectable: z.array(row.extend({ order: z.number().optional(), isDefault: z.boolean() })),
+    }).parse(await presetResponse.json())
+    for (const id of ['ptc', 'minimal']) {
+      const legacy = presets.find(mode => mode.id === id)
+      if (!legacy || legacy.broken !== undefined || selectable.some(mode => mode.id === id)) {
+        throw new Error(`desktop runtime: historical preset ${id} must be available for existing Sessions and hidden from new ones`)
       }
     }
-    console.log('desktop runtime: all four built-in presets are ready')
+    const modeReport = assessPrimaryModes(selectable)
+    console.log('desktop runtime: selectable mode comparison', JSON.stringify(modeReport))
+    const defaults = selectable.filter(mode => mode.isDefault)
+    if (defaults.length !== 1 || defaults[0]?.id !== 'standard' || !modeReport.visible.includes('writing')
+      || modeReport.unexpected.length || modeReport.unavailable.length) {
+      throw new Error('desktop runtime: unexpected or unavailable selectable mode, or incorrect default')
+    }
+    if (!modeReport.matches) throw new Error(`desktop runtime: incomplete DSHU product roster: ${JSON.stringify(modeReport)}`)
     const distribution = await fetch(new URL('/desktop-smoke-distribution', ready.url), { headers: { cookie }, signal: AbortSignal.timeout(30000) })
     if (!distribution.ok) throw new Error('desktop runtime: distribution inspection failed')
-    z.object({ nativeAnalysis: z.literal(false) }).parse(await distribution.json())
-    if (presets.some(row => row.id === 'security' || row.id === 'reverse')) {
-      throw new Error('desktop runtime: an excluded execution preset was activated')
-    }
+    z.object({ nativeAnalysis: z.literal(true) }).parse(await distribution.json())
     const installation = await fetch(new URL('/desktop-smoke-install', ready.url), {
       headers: { cookie }, signal: AbortSignal.timeout(120_000),
     })

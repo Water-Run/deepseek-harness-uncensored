@@ -17,7 +17,7 @@ import { z } from 'zod'
 import { SshRpcPeer, RemoteOperationError, SSH_MAX_PROCESS_HANDLES, SSH_MAX_TEXT_STREAMS, SSH_PROTOCOL_VERSION } from './protocol.ts'
 import { RemoteProcesses } from './helper-processes.ts'
 import { RemoteFileProtection } from './remote-file-policy.ts'
-import { hunkSchema, moveOptionsSchema, versionGuardSchema, editSchema, environmentSchema, intentSchema, policySchema, processIdSchema, remotePath, targetSchema, textStreamIdSchema } from './schemas.ts'
+import { hunkSchema, moveOptionsSchema, versionGuardSchema, editSchema, environmentSchema, intentSchema, MAX_BYTE_WRITE_BYTES, policySchema, processIdSchema, remotePath, targetSchema, textStreamIdSchema } from './schemas.ts'
 import { remoteFileProtectionSchema, type SshTextStreamId } from './schemas.ts'
 
 const MAX_FRAME_BYTES = 64 * 1024 * 1024
@@ -279,6 +279,20 @@ export async function runSshHelper(transport: HelperTransport): Promise<void> {
           signal, await policy(input.policy, signal))
       }
       return null
+    }
+    if (method === 'fs.writeBytes') {
+      const input = z.object({
+        target: targetSchema, data: z.base64(), expected: intentSchema.optional(), policy: policySchema,
+      }).strict().parse(raw)
+      const bytes = Buffer.from(input.data, 'base64')
+      if (bytes.byteLength > MAX_BYTE_WRITE_BYTES) {
+        throw new FsError('SSH byte write exceeds the 8 MiB limit', 'FS_TOO_LARGE')
+      }
+      const target = asTarget(input.target)
+      // Byte writes bypass the sandboxed backend's mutation hook, so the protection rule is applied here.
+      await protection.check([target], 'mutate', signal)
+      const expected = input.expected === undefined ? undefined : intentSchema.parse(input.expected) as FsWriteIntent
+      return await ctx.fs.writeBytes(target, bytes, expected, signal, await policy(input.policy, signal))
     }
     if (method === 'fs.write' || method === 'fs.edit') {
       const input = z.object({

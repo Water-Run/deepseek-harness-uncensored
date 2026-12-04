@@ -63,6 +63,8 @@ export interface TargetSnapshot {
 export interface NetworkTarget {
   /** Requested hostname first, followed by verified DNS aliases. Credentials and URL queries are excluded. */
   names: readonly string[]
+  /** Names an executor already attested for these pinned addresses; an opaque transport carries only its addresses. */
+  attestedNames?: readonly string[]
   /** Whether the executor verified the complete name chain used for this connection. */
   nameResolution: 'verified' | 'unknown'
   /** Addresses actually pinned to the connection; null means the transport resolves elsewhere. */

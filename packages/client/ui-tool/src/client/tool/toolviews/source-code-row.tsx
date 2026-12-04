@@ -2,7 +2,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { IconCodeOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ToolCallViewProps } from '../../contract/slots.ts'
-import { toolRowModel } from '../models/tool-call-model.ts'
+import { formatResultImage, toolRowModel } from '../models/tool-call-model.ts'
 import { ToolRow } from '../components/ToolRow.tsx'
 import { CONVERSATION_NS as NS } from '../../locale.ts'
 
@@ -10,7 +10,7 @@ type SourceCodeRowProps = ToolCallViewProps & PropsLocale<'conversation'>
 
 /** Shows a program call's source code and output; the program call's header row shows its description. */
 export function SourceCodeRow({ toolName, block, inspect, useDisclosure, t }: SourceCodeRowProps) {
-  const model = toolRowModel(toolName, block, undefined, undefined)
+  const model = toolRowModel(toolName, block, undefined, undefined, image => formatResultImage(image, t))
   return (
     <ToolRow
       useDisclosure={useDisclosure}

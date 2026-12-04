@@ -258,7 +258,8 @@ export class TargetRules {
             if (!addresses.includes(address)) continue
             testAddresses.add(address)
           } else {
-            if (target.nameResolution !== 'verified' || requestedName !== address) continue
+            const attested = target.attestedNames?.includes(address) === true
+            if (!attested && (target.nameResolution !== 'verified' || requestedName !== address)) continue
             for (const peer of addresses) testAddresses.add(peer)
           }
           selected.add(id)

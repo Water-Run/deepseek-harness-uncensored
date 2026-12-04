@@ -312,6 +312,14 @@ it('keeps copy-path available on failed metadata and reports native action failu
   expect(h.remote.session.workspacePathApplications).toHaveBeenCalledTimes(queried)
 })
 
+it('reports a denied clipboard write when copying a folder path', async () => {
+  const h = await boot()
+  h.writeText.mockRejectedValueOnce(new DOMException('Permission denied', 'NotAllowedError'))
+  await h.choose({ kind: 'directory', value: { sessionId, path: 'src' } }, 'open-in-app.directory/copyPath')
+  await vi.waitFor(() => { expect(h.notify).toHaveBeenCalledWith('menu.copyFailed', false) })
+  expect(h.notify).not.toHaveBeenCalledWith('menu.copied', true)
+})
+
 it('opens links in the registered browser, externally, and on the clipboard', async () => {
   const h = await boot()
   const target = { kind: 'url', value: { sessionId, url: 'https://example.com/page' } } as const

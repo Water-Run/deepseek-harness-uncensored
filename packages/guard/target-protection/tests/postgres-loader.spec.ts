@@ -4,7 +4,9 @@ import { Context } from '@deepseek-ai/cordis'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
 import Include from '@deepseek-ai/cordis-plugin-include'
 import Tools from '@deepseek-ai/dsh-tools'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -20,11 +22,14 @@ it('loads database_inspect, logs its refusal and withdraws the tool with its pro
   await ctx.plugin(Loader)
   ctx.loader.builtins.include = Include
   ctx.loader.builtins.tools = Tools
+  ctx.loader.builtins.registry = NativeToolRegistry
   ctx.loader.builtins.prompt = SystemPrompt
+  ctx.loader.builtins.projections = SessionProjections
   ctx.loader.builtins.fixture = Fixture
   const path = join(root, 'cordis.yml')
   await writeFile(path, JSON.stringify([
-    { name: 'cordis:prompt' }, { name: 'cordis:tools' },
+    { name: 'cordis:projections' }, { name: 'cordis:prompt' }, { name: 'cordis:tools' },
+    { name: 'cordis:registry' },
     { id: 'fixture', name: 'cordis:fixture' },
   ]))
   await ctx.loader.create({ name: 'cordis:include', config: { path: pathToFileURL(path).href } })

@@ -87,7 +87,7 @@ it('holds Worker capacity through termination and rejects pre-cancelled requests
   const native = await worker
   expect(await h.run()).toMatchObject({ error: { kind: 'worker-exit' } })
   native.emit('message', { kind: 'done', value: '{}' })
-  expect(await running).toEqual({ logs: [] })
+  expect(await running).toEqual({ output: [] })
   expect(native.threadId).toBe(-1)
 })
 
@@ -122,7 +122,7 @@ it('acknowledges only delivered replies and releases their queue budget', async 
   expect(post).toHaveBeenCalledWith({ kind: 'reply', id: 1, ok: true, text: JSON.stringify('x'.repeat(700)) })
   native.emit('message', { kind: 'received', id: 1 })
   native.emit('message', { kind: 'done', value: '{"value":42}' })
-  expect(await running).toEqual({ logs: [], value: 42 })
+  expect(await running).toEqual({ output: [], value: 42 })
   expect(work).toHaveBeenCalledOnce()
 })
 
@@ -150,7 +150,7 @@ it.each([async () => NaN, async () => 'x'.repeat(2048), async () => { throw 'own
     await sent.promise
     expect(post).toHaveBeenCalledWith(expect.objectContaining({ kind: 'reply', id: 1, ok: false }))
     native.emit('message', { kind: 'done', value: '{}' })
-    expect(await running).toEqual({ logs: [] })
+    expect(await running).toEqual({ output: [] })
   },
 )
 
@@ -164,7 +164,7 @@ it.each([false, true])('contains reply delivery failure after terminal outcome=%
   })
   onTestFinished(() => { post.mockRestore() })
   native.emit('message', { kind: 'call', id: 1, index: 0, args: '{}' })
-  expect(await running).toMatchObject(finishFirst ? { logs: [] } : { error: { kind: 'protocol' } })
+  expect(await running).toMatchObject(finishFirst ? { output: [] } : { error: { kind: 'protocol' } })
   native.emit('message', { kind: 'unknown' })
   expect(native.threadId).toBe(-1)
 })

@@ -8,6 +8,7 @@
     "apps/desktop-publisher/src/**/*.ts",
     "apps/desktop-publisher/tests/**/*.ts",
     "apps/web/tests/quote-foreign-document.e2e.ts",
+    "apps/web/tests/program-history.e2e.ts",
     "apps/web/tests/composer-draft-retention.e2e.ts",
     "apps/web/tests/schedule-recommendations.e2e.ts",
     "packages/client/ui-schedule/src/client/recommendation-locales.ts",

@@ -109,10 +109,12 @@ export async function startNativeGateway(
     }
     assertNetworkAllowed(await protection.checkConnection(host, port, resolution, 'endpoint', 'unknown', requestSignal))
     if (opaque) {
-      // Encrypted and arbitrary protocols do not attest their application names or database selection.
+      // An opaque tunnel attests only its pinned addresses, so each is checked as an address-only identity: name
+      // patterns cannot cover it, and the authorized name remains the attestation an owner test endpoint declares.
       for (const address of resolution.addresses) {
         const literal = canonicalTargetHost(address.address)
-        const endpoint: TargetConnectionResolution = { ...resolution, hostname: literal, names: [literal], addresses: [address] }
+        const endpoint: TargetConnectionResolution = { ...resolution, hostname: literal, names: [literal],
+          addresses: [address], attestedNames: resolution.names }
         assertNetworkAllowed(await protection.checkConnection(literal, port, endpoint, 'endpoint', 'unknown', requestSignal))
       }
     }
