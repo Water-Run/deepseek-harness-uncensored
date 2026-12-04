@@ -15,6 +15,7 @@ import SqliteDatabase from '../src/sqlite.ts'
 import type { TargetRuleId } from '../src/types.ts'
 import { TargetStore } from '../src/store.ts'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import SandboxPolicy from '@deepseek-ai/dsh-sandbox-policy'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
@@ -339,6 +340,7 @@ it.skipIf(!supported)('preserves native SQLite functions, full-text search and l
 it.skipIf(!supported)('keeps conversation read-only permissions narrower than a writable test database', async () => {
   const h = await harness()
   await h.ctx.plugin(SystemPrompt); await h.ctx.plugin(ToolRuntime)
+  await h.ctx.plugin(NativeToolRegistry)
   await h.ctx.plugin(SessionProjections)
   await h.ctx.plugin(SandboxPolicy, { mode: 'read-only', workspaceRoot: h.root })
   await h.ctx.plugin(SqliteAgent)

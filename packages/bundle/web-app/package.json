@@ -36,6 +36,8 @@
     "lib/startup.js",
     "cordis.patch.yml",
     "presets/standard.patch.yml",
+    "presets/security.patch.yml",
+    "presets/reverse.patch.yml",
     "presets/writing.patch.yml",
     "presets/ptc.patch.yml",
     "presets/minimal.patch.yml",
@@ -51,6 +53,8 @@
       "patch": [
         "./cordis.patch.yml",
         "./presets/standard.patch.yml",
+        "./presets/security.patch.yml",
+        "./presets/reverse.patch.yml",
         "./presets/writing.patch.yml",
         "./presets/ptc.patch.yml",
         "./presets/minimal.patch.yml"
@@ -166,6 +170,7 @@
     "@deepseek-ai/dsh-plan-mode": "workspace:*",
     "@deepseek-ai/dsh-plugin-manager": "workspace:*",
     "@deepseek-ai/dsh-plugin-market": "workspace:*",
+    "@deepseek-ai/dsh-rea": "workspace:*",
     "@deepseek-ai/dsh-schedule": "workspace:*",
     "@deepseek-ai/dsh-session-log-export": "workspace:*",
     "@deepseek-ai/dsh-session-reference": "workspace:*",

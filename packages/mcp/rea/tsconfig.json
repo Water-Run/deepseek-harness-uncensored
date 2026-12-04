@@ -8,10 +8,6 @@
   "include": [
     "src"
   ],
-  "exclude": [
-    "src/agent.ts",
-    "src/header-identification.ts"
-  ],
   "references": [
     {
       "path": "../../../vendor/cordis"

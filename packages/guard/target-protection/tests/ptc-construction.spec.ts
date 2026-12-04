@@ -37,7 +37,7 @@ it.each([new Error('owned startup failure'), 'untyped startup failure'])('releas
   nativeState.error = error
   expect(await h.run()).toMatchObject({ error: { kind: 'worker-exit' } })
   delete nativeState.error
-  expect(await h.run()).toEqual({ logs: [], value: 42 })
+  expect(await h.run()).toEqual({ output: [], value: 42 })
 })
 
 it('retains only explicit temporary paths and source configuration in the Worker environment', async () => {
@@ -49,7 +49,7 @@ it('retains only explicit temporary paths and source configuration in the Worker
   const path = resolve('tsconfig.base.json')
   process.env.TSX_TSCONFIG_PATH = path
   const h = await harness()
-  expect(await h.run()).toEqual({ logs: [], value: 42 })
+  expect(await h.run()).toEqual({ output: [], value: 42 })
   expect(nativeState.options?.env).toEqual({ TEMP: tmpdir(), TMP: tmpdir(), TMPDIR: tmpdir(),
     TSX_TSCONFIG_PATH: path })
 })

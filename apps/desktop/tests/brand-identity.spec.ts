@@ -81,7 +81,7 @@ describe('brand artwork', () => {
   })
 
   it('draws the in-app wordmark with the UNCENSORED pill', () => {
-    const wordmark = text('packages/client/ui-primitives/src/BrandWordmark.tsx')
+    const wordmark = text('packages/client/ui-primitives/src/client/BrandWordmark.tsx')
     expect(wordmark).toContain('UNCENSORED_PATH')
     expect(wordmark).toMatch(/d=\{UNCENSORED_PATH\}/u)
   })

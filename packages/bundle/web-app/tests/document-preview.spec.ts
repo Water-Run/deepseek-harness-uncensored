@@ -1,5 +1,7 @@
 /** The Web bundle's Office rows retain independent configuration and Session file authorization. */
+import { realpathSync } from 'node:fs'
 import { mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -23,10 +25,17 @@ import { expect, it, onTestFinished, vi } from 'vitest'
 /** The Peer an index render speaks for; this listener reads no field of it. */
 const PAGE_PEER = { principal: { kind: 'owner' } } as Parameters<WebServer['renderIndex']>[1]
 
-const kit = vi.hoisted(() => ({ create: vi.fn<(options?: ConverterOptions) => Promise<Converter>>() }))
+const kit = vi.hoisted(() => ({ entry: '', create: vi.fn<(options?: ConverterOptions) => Promise<Converter>>() }))
 vi.mock('@deepseek-ai/libreoffice-kit', () => ({ createConverter: kit.create }))
+// The checkout holds two Kit copies: office-kit resolves its own installed one,
+// so the locator is anchored back at the copy the mock above replaces.
+vi.mock('@deepseek-ai/dsh-office-kit/src/locate.ts', async (original) => {
+  const actual = await original<typeof import('@deepseek-ai/dsh-office-kit/src/locate.ts')>()
+  return { ...actual, resolveKitModule: () => actual.resolveKitModule(() => kit.entry) }
+})
 
 it('loads the shipped Office rows with separately patched settings and authorized PDF output', async () => {
+  kit.entry = pathToFileURL(realpathSync(createRequire(import.meta.url).resolve('@deepseek-ai/libreoffice-kit'))).href
   const directory = await realpath(await mkdtemp(join(tmpdir(), 'dsh-web-office-')))
   const outputDirectory = await mkdtemp(join(tmpdir(), 'dsh-web-office-outputs-'))
   const ctx = new Context()
@@ -48,7 +57,7 @@ it('loads the shipped Office rows with separately patched settings and authorize
   expect(rows.map(row => [row.id, row.name])).toEqual(Object.entries(expectedRows))
   const providerConfig = { maxInputBytes: 4096, maxConcurrentConversions: 1, fontFallbacks: [['Missing Serif', 'Available Serif']], outputDirectory }
   const clientConfig = DocumentPreview.Config({ office: { maxCachedEntries: 3, maxCachedBytes: 8192 } })
-  const configured = applyEntryPatches(rows, [
+  const { data: configured } = applyEntryPatches(rows, [
     { id: 'office-kit', config: providerConfig },
     { id: 'ui-sidebar-documentpreview', config: clientConfig },
   ], (message) => { throw new Error(message) })

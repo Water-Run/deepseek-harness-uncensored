@@ -330,6 +330,9 @@
 
     - id: tool-fs
       name: '@deepseek-ai/dsh-tool-fs'
+      config:
+        # The patch tool duplicates `edit` for this product; leave it unlisted.
+        applyPatch: false
 
     - id: tool-fs-search
       name: '@deepseek-ai/dsh-tool-fs-search'
@@ -572,6 +575,22 @@
       config:
         language: !!js process.env.DSH_UNCENSORED_ARMOR ?? 'zh'
         presets: [safety/destructive-operations]
+
+    # The deployment persona is a deployment choice; plan-mode and tool plugins own
+    # their own prompt sections.
+    - id: uncensored-armor
+      name: '@deepseek-ai/dsh-uncensored-armor'
+      config:
+        language: !!js process.env.DSH_UNCENSORED_ARMOR ?? 'zh'
+
+    # A turn whose final answer refuses continues with the next arm instead of
+    # ending. Bounded per turn and session; `arms: []` disables it entirely.
+    - id: refusal-retry
+      name: '@deepseek-ai/dsh-refusal-retry'
+      config:
+        arms: [1, 2, 3]
+        maxPerTurn: 3
+        maxPerSession: 6
 
 
     - id: system-prompt

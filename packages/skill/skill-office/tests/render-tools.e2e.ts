@@ -37,7 +37,7 @@ async function sessionEvents(cwd: string) {
   return events
 }
 
-it.skipIf(!process.env.DEEPSEEK_API_KEY || !runtime).each([{ format: 'docx', mode: 'native' }, { format: 'pdf', mode: 'native' }, { format: 'docx', mode: 'ptc' }])('renders $format with office_render in $mode mode', async ({ format, mode }) => {
+it.skipIf(!process.env.DEEPSEEK_API_KEY || !runtime).each([{ format: 'docx', mode: 'native' }, { format: 'pdf', mode: 'native' }, { format: 'docx', mode: 'ptc' }])('renders $format with document_render in $mode mode', async ({ format, mode }) => {
   let original: Buffer | undefined
   await runLoaderSmoke({
     label: 'Office rendering', tempDirPrefix: 'dsh-office-render-',
@@ -61,7 +61,7 @@ it.skipIf(!process.env.DEEPSEEK_API_KEY || !runtime).each([{ format: 'docx', mod
         if (event.type === 'tool/ptc-dispatch') return [{ name: event.data.name, arguments: JSON.stringify(event.data.arguments) }]
         return []
       })
-      const renders = officeCalls(events).filter(call => call.name === 'office_render')
+      const renders = officeCalls(events).filter(call => call.name === 'document_render')
       expect(renders.length, JSON.stringify(calls)).toBeGreaterThan(0)
       const renderCallIds = new Set(renders.map(call => call.callId))
       const images = events.some(event => mode === 'native'
@@ -92,7 +92,7 @@ it.skipIf(!process.env.DEEPSEEK_API_KEY || !runtime)('keeps Office skills and th
   })
 })
 
-it.skipIf(!process.env.DEEPSEEK_API_KEY || !runtime)('exports PDF with office_convert and preserves the source', async () => {
+it.skipIf(!process.env.DEEPSEEK_API_KEY || !runtime)('exports PDF with document_convert and preserves the source', async () => {
   let original: Buffer | undefined
   await runLoaderSmoke({
     ...launch,
@@ -115,8 +115,8 @@ it.skipIf(!process.env.DEEPSEEK_API_KEY || !runtime)('exports PDF with office_co
       expect(skills.some(name => ['office-docx', 'office-pptx', 'office-xlsx'].includes(name)), diagnostic).toBe(false)
       const commands = calls.filter(call => call.name === 'bash' || call.name === 'pwsh')
         .map(call => (JSON.parse(call.arguments) as { command: string }).command).join('\n')
-      expect(office.some(call => call.name === 'office_convert' && call.args.format === 'pdf'), diagnostic).toBe(true)
-      expect(office.some(call => call.name === 'office_render'), diagnostic).toBe(false)
+      expect(office.some(call => call.name === 'document_convert' && call.args.format === 'pdf'), diagnostic).toBe(true)
+      expect(office.some(call => call.name === 'document_render'), diagnostic).toBe(false)
       expectNoRenderContext(events)
       expect(commands, diagnostic).not.toMatch(/pypdf|PyPDF2|\bfitz\b|pdfminer|pdfplumber|pdfinfo|pdftotext/iu)
       expect((await readFile(join(cwd, 'result.pdf'))).subarray(0, 5).toString()).toBe('%PDF-')

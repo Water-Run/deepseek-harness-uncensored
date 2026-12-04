@@ -1,7 +1,9 @@
 {
   "name": "@deepseek-ai/dsh-uncensored-armor",
-  "private": true,
   "description": "The built-in armor prompt of DeepSeek Harness Uncensored, mounted as a first-party prompt section",
+  "publishConfig": {
+    "access": "public"
+  },
   "version": "0.2.3-alpha.3",
   "repository": {
     "type": "git",
@@ -12,13 +14,17 @@
   "types": "lib/types/index.d.ts",
   "exports": {
     ".": {
-      "types": "./lib/types/index.d.ts"
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
     },
     "./package.json": "./package.json"
   },
   "files": [
+    "lib/index.js",
     "lib/types/**/*.d.ts",
-    "lib/types/**/*.d.ts.map"
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
   ],
   "license": "MIT",
   "dependencies": {
@@ -31,5 +37,6 @@
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/dsh-system-prompt": "workspace:*"
-  }
+  },
+  "main": "lib/index.js"
 }

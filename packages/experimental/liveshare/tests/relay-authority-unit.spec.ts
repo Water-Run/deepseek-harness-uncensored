@@ -252,15 +252,16 @@ describe('relay authority reads', () => {
     expect(h.cancelShareTurn).not.toHaveBeenCalled()
   })
 
-  it('invalidates held authority for an answer whose JSON cannot be read', async () => {
+  it('keeps held authority for an answer whose JSON cannot be read', async () => {
     const h = harness()
     h.ownerShares.set('share-1', storedShare())
     vi.stubGlobal('fetch', vi.fn(async () => new Response('not json', { status: 200 })))
-    await expect(h.authority.readRelayAuthority(share())).resolves.toEqual({ ok: false })
-    expect(h.viewerRead.closeShare).toHaveBeenCalledWith('share-1')
+    await expect(h.authority.readRelayAuthority(share())).resolves.toEqual({ ok: false, failure: 'unavailable' })
+    expect(h.viewerRead.closeShare).not.toHaveBeenCalled()
+    expect(h.cancelShareTurn).not.toHaveBeenCalled()
   })
 
-  it('invalidates held authority for a refused or unreadable answer', async () => {
+  it('keeps held authority for a failed or unreadable answer', async () => {
     for (const answer of [
       () => Promise.resolve(new Response('no', { status: 500 })),
       () => Promise.resolve(Response.json('not a record')),
@@ -270,9 +271,42 @@ describe('relay authority reads', () => {
       const h = harness()
       h.ownerShares.set('share-1', storedShare({ online: true }))
       vi.stubGlobal('fetch', vi.fn(answer))
-      await expect(h.authority.readRelayAuthority(share())).resolves.toEqual({ ok: false })
+      await expect(h.authority.readRelayAuthority(share())).resolves.toEqual({ ok: false, failure: 'unavailable' })
+      expect(h.viewerRead.closeShare).not.toHaveBeenCalled()
+      expect(h.cancelShareTurn).not.toHaveBeenCalled()
+      expect(h.cancelChildTurns).not.toHaveBeenCalled()
+    }
+  })
+
+  it('ends admission but not the owner turn when the Relay refuses this host', async () => {
+    for (const status of [401, 403]) {
+      const h = harness()
+      h.ownerShares.set('share-1', storedShare({ online: true }))
+      h.authority.applyRelayAccess('share-1', frame())
+      // A fork a viewer started stays listed here, so its streams are released with the admission.
+      h.forks.listForShare.mockReturnValue([{ childSessionId: 'child', creator: VIEWER }] as never)
+      vi.stubGlobal('fetch', vi.fn(async () => new Response('no', { status })))
+      await expect(h.authority.readRelayAuthority(share())).resolves.toEqual({ ok: false, failure: 'refused' })
+      // No viewer input is served through the share any more: open calls and streams are released.
+      expect(h.viewerRead.closeShare).toHaveBeenCalledWith('share-1')
+      expect(h.viewerRead.closeViewerStreams).toHaveBeenCalledWith('share-1', VIEWER)
+      expect(h.authority.viewerAdmitted('share-1', VIEWER)).toBe(false)
+      await expect(h.authority.refreshRelayAccess('share-1')).rejects.toThrow('unavailable')
+      // The owner's own turn keeps running, which is the difference from a withdrawn share.
+      expect(h.cancelShareTurn).not.toHaveBeenCalled()
+      expect(h.cancelChildTurns).not.toHaveBeenCalled()
+    }
+  })
+
+  it('ends held authority when the Relay states the share is gone', async () => {
+    for (const status of [404, 410]) {
+      const h = harness()
+      h.ownerShares.set('share-1', storedShare({ online: true }))
+      vi.stubGlobal('fetch', vi.fn(async () => new Response('gone', { status })))
+      await expect(h.authority.readRelayAuthority(share())).resolves.toEqual({ ok: false, failure: 'missing' })
       expect(h.viewerRead.closeShare).toHaveBeenCalledWith('share-1')
       expect(h.cancelShareTurn).toHaveBeenCalledWith('share-1')
+      expect(h.cancelChildTurns).toHaveBeenCalledWith('share-1')
     }
   })
 
@@ -297,7 +331,7 @@ describe('relay authority reads', () => {
       h.authority.invalidateRelayAccess('share-1')
       return Response.json({ version: 9, accessMode: 'open', allowedSubjectIds: [], sessionMode: 'view' })
     }))
-    await expect(h.authority.readRelayAuthority(share())).resolves.toEqual({ ok: false })
+    await expect(h.authority.readRelayAuthority(share())).resolves.toEqual({ ok: false, failure: 'superseded' })
     expect(h.ownerShares.get('share-1')?.revision).toBe(1)
     expect(h.viewerRead.closeShare).toHaveBeenCalledTimes(1)
   })
@@ -313,7 +347,7 @@ describe('relay authority reads', () => {
         h.ownerShares.set('share-1', storedShare(change))
         return Response.json({ version: 9, accessMode: 'open', allowedSubjectIds: [], sessionMode: 'view' })
       }))
-      await expect(h.authority.readRelayAuthority(share())).resolves.toEqual({ ok: false })
+      await expect(h.authority.readRelayAuthority(share())).resolves.toEqual({ ok: false, failure: 'superseded' })
     }
   })
 
@@ -324,7 +358,7 @@ describe('relay authority reads', () => {
       h.state.disposed = true
       return Response.json({ version: 9, accessMode: 'open', allowedSubjectIds: [], sessionMode: 'view' })
     }))
-    await expect(h.authority.readRelayAuthority(share())).resolves.toEqual({ ok: false })
+    await expect(h.authority.readRelayAuthority(share())).resolves.toEqual({ ok: false, failure: 'superseded' })
   })
 })
 

@@ -19,7 +19,9 @@ import { TargetStore } from '../src/store.ts'
 import type { TargetRule, TargetRuleId } from '../src/types.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import Tools from '@deepseek-ai/dsh-tools'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import * as PostgresAgent from '../src/postgres-agent.ts'
 
@@ -518,7 +520,8 @@ it('bounds the complete structured report as well as raw rows', async () => {
 
 it('renders successful tool results and uses a distinct PostgreSQL presenter', async () => {
   const h = await harness({ hold: false, identity: ['fixture', 'fixture', '18.4', 'on'] })
-  await h.ctx.plugin(SystemPrompt); await h.ctx.plugin(Tools); await h.ctx.plugin(PostgresAgent)
+  await h.ctx.plugin(SessionProjections); await h.ctx.plugin(SystemPrompt); await h.ctx.plugin(Tools)
+  await h.ctx.plugin(NativeToolRegistry); await h.ctx.plugin(PostgresAgent)
   const result = await executeToolFixture(h.ctx, { name: 'database_inspect', arguments: { database: 'owned' },
     callId: ToolCallId('catalogue'), signal: new AbortController().signal })
   expect(result.isError).toBe(false)

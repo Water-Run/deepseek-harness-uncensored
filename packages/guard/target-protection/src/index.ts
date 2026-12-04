@@ -78,6 +78,8 @@ export interface TargetHttpResolution extends Omit<TargetDnsResolution, 'address
 /** Connection-owner DNS evidence, including private addresses and discovered translation aliases. */
 export interface TargetConnectionResolution extends Omit<TargetDnsResolution, 'addresses'> {
   addresses: readonly ResolvedSocketAddress[]
+  /** Names already attested for these addresses by the executor, for a transport that carries no application name. */
+  attestedNames?: readonly string[]
 }
 
 /** Fixed SSH destination and the rule revision installed by its trusted file executor. */
@@ -839,6 +841,7 @@ export default class TargetProtection extends Service {
       names: resolution?.names ?? [name], ...port === undefined ? {} : { port },
       spansServicePorts: scope === 'filesystem',
       ...database === undefined ? {} : { database, foldDatabaseCase },
+      ...resolution?.attestedNames === undefined ? {} : { attestedNames: resolution.attestedNames },
       nameResolution: resolution === undefined ? 'unknown' : 'verified', mainland: 'unknown',
       addresses: resolution === undefined ? null : resolution.addresses.flatMap(address =>
         address.translatedIpv4 === undefined ? [address.address] : [address.address, address.translatedIpv4]),

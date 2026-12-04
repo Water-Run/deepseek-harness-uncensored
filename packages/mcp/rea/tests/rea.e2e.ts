@@ -37,18 +37,14 @@ it.skipIf(nodePath === undefined)('discovers bundled REA, analyzes JavaScript an
     const agent = await ctx.agentLoop.create(SessionId('rea-real'), {}, { cwd })
     let callNumber = 0
     const call = async (name: string, arguments_: unknown) => {
-      // Conditional registrations (dynamic REA tools) are callable only through a resolved step.
-      const toolSet = await ctx.tools.resolve({ agent, signal: AbortSignal.timeout(240000), modelSelection: { provider: 'mock', model: 'mock' } })
-      try {
-        const result = await executeToolFixture(ctx, { name, arguments: arguments_, agent, toolSet,
-          signal: AbortSignal.timeout(240000), callId: ToolCallId(`rea-${String(++callNumber)}`) })
-        expect(result.isError, JSON.stringify(result)).toBe(false)
-        return JSON.stringify(result)
-      } finally { toolSet.dispose() }
+      const result = await executeToolFixture(ctx, { name, arguments: arguments_, agent,
+        signal: AbortSignal.timeout(240000), callId: ToolCallId(`rea-${String(++callNumber)}`) })
+      expect(result.isError, JSON.stringify(result)).toBe(false)
+      return JSON.stringify(result)
     }
     const discovery = await call('rea_tools', { names: ['analyze_javascript_application'] })
     expect(discovery).toContain(String(product.rea.toolCount))
-    expect(ctx.tools.schemas(agent).filter(tool => tool.name.startsWith('mcp__rea__'))).toHaveLength(1)
+    expect(ctx.tools.getAll(agent).filter(tool => tool.name.startsWith('mcp__rea__'))).toHaveLength(1)
     expect(await call('mcp__rea__analyze_javascript_application', { input_path: cwd })).toContain('addValues')
     if (binary !== undefined && ghidraPath !== undefined && javaHome !== undefined) {
       const target = join(cwd, 'sample.exe')

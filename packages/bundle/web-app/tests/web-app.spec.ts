@@ -11,7 +11,7 @@ import { Context } from '@deepseek-ai/cordis'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
 import * as AppBoot from '@deepseek-ai/dsh-app-boot'
 import { createLaunchEnvironmentSnapshot, DSH_LAUNCH_ENVIRONMENT_KEY } from '@deepseek-ai/dsh-launch-environment'
-import { bindUrlHost, type WebServer } from '@deepseek-ai/dsh-host-webserver'
+import { bindUrlHost, type WebEntryUrl, type WebServer } from '@deepseek-ai/dsh-host-webserver'
 import { apply, Config, internals } from '../src/index.ts'
 
 vi.mock('node:child_process', async importOriginal => ({
@@ -69,25 +69,28 @@ function fakeHttpServer(host = '127.0.0.1'): { server: WebServer } {
   return { server: server as WebServer }
 }
 
-/** Deterministic Host Connection face for URL publication and frontend injection. */
+/** Deterministic Host Connection face for frontend injection and the entry-URL collection. */
 function provideConnection(ctx: Context): void {
   ctx.provide('connection', {
-    // Adds the process token to the given canonical root, preserving any
-    // public mount prefix the caller passed.
-    authenticatedUrl(baseUrl: string) {
-      const url = new URL(baseUrl)
-      url.searchParams.set('token', 'test-token')
-      return url.href
-    },
     authorizeIndex: () => true,
     requestRejection: () => undefined,
     rpc: {},
   } as never)
+  // The URL line and browser handoff publish the collected entry URLs, so the
+  // process token arrives through a contributor rather than the service face.
+  // The contribution preserves any public mount prefix the caller passed.
+  ctx.on('webserver/entry-url', (baseUrl: string, entries: WebEntryUrl[]) => {
+    const url = new URL(baseUrl)
+    url.searchParams.set('token', 'test-token')
+    entries.push({ label: 'dsh web', url: url.href, open: true })
+  })
 }
 
 /** A fake Loader whose settlement the test controls (the URL line waits on it). */
 function provideLoader(ctx: Context, settle: () => Promise<void> = async () => {}): void {
-  ctx.provide('loader', { await: settle, entries: () => [] } as never)
+  // `root.data: []` is a settled Loader that rejected no entry options, which
+  // the startup audit reads before readiness is published.
+  ctx.provide('loader', { await: settle, entries: () => [], root: { data: [] } } as never)
 }
 
 interface BashContribution {

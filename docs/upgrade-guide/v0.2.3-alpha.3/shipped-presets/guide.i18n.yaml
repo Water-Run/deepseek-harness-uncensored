@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.3-alpha.3/shipped-presets/guide.md
 /:
-  en: 1c082a7a86655a83
-  zh: 601033050a34006c
+  en: 89e7e5cefc273efd
+  zh: 83c8046d7091c7f0
 /execution-presets-in-the-dshu-distribution:
   en: 6b0eb46c18b2c994
   zh: 64b4b61aa4072ce3
 /execution-presets-in-the-dshu-distribution/change:
-  en: 4f07183c05e1eb2e
-  zh: e6f424838ea80ac1
+  en: 365064d1a0c3dd43
+  zh: 48711816b108f0e2
 /execution-presets-in-the-dshu-distribution/migration:
-  en: 209e59c092736c50
-  zh: a5d906e33a08013e
+  en: 0f52da84976852cc
+  zh: f4de132e90b818f8

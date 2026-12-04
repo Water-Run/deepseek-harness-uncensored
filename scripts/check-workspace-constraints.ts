@@ -273,7 +273,7 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   '@deepseek-ai/dsh-sandbox-windows-acl': ['lib/runner.js', 'lib/types-*.js', 'assets'],
   '@deepseek-ai/dsh-skill-badge': ['assets'],
   '@deepseek-ai/dsh-skill-office': ['assets'],
-  '@deepseek-ai/dsh-skill-playbooks': ['assets/writing'],
+  '@deepseek-ai/dsh-skill-playbooks': ['assets/writing', 'assets/security', 'assets/reverse', 'assets/shared'],
   '@deepseek-ai/dsh-experimental-ptc-runtime-python': ['py/**/*.py'],
   '@deepseek-ai/dsh-target-protection': ['assets'],
   '@deepseek-ai/dsh-subprocess': ['lib/control.js'],

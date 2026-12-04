@@ -8,6 +8,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { afterEach, expect, it, vi } from 'vitest'
 import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
+import type { Agent } from '@deepseek-ai/dsh-agent'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { createUserMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
 import SandboxPolicy from '@deepseek-ai/dsh-sandbox-policy'
@@ -21,6 +22,11 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true })
 })
 
+/** Names the tools one Agent's scope resolves. */
+function toolNames(ctx: Context, agent: Agent): string[] {
+  return ctx.tools.getAll(agent).map(tool => tool.name)
+}
+
 async function harness(enabled = true, mode: 'read-only' | 'danger-full-access' = 'danger-full-access') {
   const cwd = await mkdtemp(join(tmpdir(), 'dshu-rea-test-')); roots.push(cwd)
   const ctx = new Context(); contexts.push(ctx)
@@ -31,15 +37,10 @@ async function harness(enabled = true, mode: 'read-only' | 'danger-full-access' 
   await ctx.plugin(ReaAgent)
   const agent = await ctx.agentLoop.create(SessionId('rea-owner'), { provider: 'mock', model: 'mock' }, { cwd })
   let ordinal = 0
-  const call = async (name: string, args: unknown, owner = agent, signal = new AbortController().signal) => {
-    // Conditional registrations (dynamic REA tools) are callable only through a resolved step.
-    const toolSet = await ctx.tools.resolve({ agent: owner, signal, modelSelection: { provider: 'mock', model: 'mock' } })
-    try {
-      return await executeToolFixture(ctx, {
-        name, arguments: args, agent: owner, signal, toolSet, callId: ToolCallId(`rea-test-${String(++ordinal)}`),
-      })
-    } finally { toolSet.dispose() }
-  }
+  const call = async (name: string, args: unknown, owner = agent, signal = new AbortController().signal) =>
+    executeToolFixture(ctx, {
+      name, arguments: args, agent: owner, signal, callId: ToolCallId(`rea-test-${String(++ordinal)}`),
+    })
   return { ctx, agent, cwd, call }
 }
 
@@ -47,68 +48,62 @@ it('offers read-only format and architecture identification on the first step wi
   const { ctx, agent } = await harness(true, 'read-only')
   const connect = vi.spyOn(ctx.rea, 'connect')
   const signal = new AbortController().signal
-  const tools = await ctx.tools.resolve({ agent, signal, modelSelection: { provider: 'mock', model: 'mock' } })
-  try {
-    const firstPrompt = await ctx.systemPrompt.assemble({ scope: agent })
-    expect(firstPrompt.sections.find(section => section.name === 'rea:file-identification')?.text).toContain('rea_identify_header')
-    const definition = tools.view(agent).get('rea_identify_header')
-    expect(definition?.description).toContain('file format')
-    const identifyCurrent = () => executeToolFixture(ctx, {
-      name: 'rea_identify_header', arguments: {}, agent, signal, toolSet: tools, callId: ToolCallId('header'),
-    })
-    const read = (hex: string) => {
-      agent.session.append('user/message', createUserMessage({ source: { kind: 'user' },
-        content: [{ type: 'text', text: '这段文件头是什么格式，面向哪种 CPU 架构？\n' + hex }] }), { surfaceOp: 'append' })
-      return identifyCurrent()
-    }
-    const elf = Buffer.alloc(64)
-    elf.set([127, 69, 76, 70, 2, 1, 1]); elf.writeUInt16LE(183, 18); elf.writeUInt32LE(1, 20); elf.writeUInt16LE(64, 52)
-    const identified = await read(elf.toString('hex'))
-    await expect(JSON.stringify(identified, null, 2)).toMatchFileSnapshot('./expected/file-header.json')
-    const xxd = [
-      '00000000: 7f45 4c46 0201 0100 0000 0000 0000 0000  .ELF............',
-      '00000010: 0000 b700 0100 0000 0000 0000 0000 0000  ................',
-      '00000020: 0000 0000 0000 0000 0000 0000 0000 0000  ................',
-      '00000030: 0000 0000 4000 0000 0000 0000 0000 0000  ....@...........',
-    ].join('\n')
-    expect(await read(xxd)).toEqual(identified)
-    const byteGroups = xxd.replace(/: (.+?)  /gu, (_row, hex: string) => ': ' + hex.replace(/([\da-f]{2})([\da-f]{2})/gu, '$1 $2') + '  ')
-    expect(await read(byteGroups)).toEqual(identified)
-    agent.session.append('user/message', createUserMessage({ source: { kind: 'system-prompt' },
-      content: [{ type: 'text', text: '00 11' }] }), { surfaceOp: 'append' })
-    expect(await identifyCurrent()).toEqual(identified)
-    expect((await read('')).isError).toBe(true)
-    const pe = Buffer.alloc(88)
-    pe.write('MZ'); pe.writeUInt32LE(64, 60); pe.write('PE', 64); pe.writeUInt16LE(0x8664, 68)
-    expect(JSON.stringify(await read(pe.toString('hex')))).toContain('x86_64')
-    const armMac = await read('cffaedfe 0c000001 00000000')
-    await expect(JSON.stringify(armMac, null, 2)).toMatchFileSnapshot('./expected/macho-header.json')
-    expect((await read('feedface 00000007 00000003')).value).toEqual({ format: 'Mach-O', machine: 7, architecture: 'i386' })
-    expect((await read('feedface 00000042 00000000')).value).toEqual({ format: 'Mach-O', machine: 66, architecture: null })
-    expect((await read('cffaedfe')).isError).toBe(true)
-    expect((await read('cafebabe 00000034')).value).toEqual({ format: null, machine: null, architecture: null })
-    expect(JSON.stringify(await read('00 11'))).toContain('"format":null')
-    expect(JSON.stringify(await read('00000000: 61 62 63 64  abcd\n00000004: 01  .'))).toContain('"format":null')
-    for (const dump of [xxd.replace('00000010:', '00000011:'), xxd.slice(xxd.indexOf('\n') + 1),
-      xxd.replace('7f45 4c46', '464c457f'), xxd.replace('4c46', '4c4'), xxd + '\n00 11', xxd + '\n*',
-      '00000000: ' + Array(4097).fill('00').join(' ')]) {
-      expect((await read(dump)).isError).toBe(true)
-    }
-    for (const hex of ['abc', 'xyz0', '00 11\n\n22 33', '00'.repeat(4097), '7f454c46', '4d5a', pe.subarray(0, 64).toString('hex'), pe.subarray(0, 68).toString('hex')]) {
-      expect((await read(hex)).isError).toBe(true)
-    }
-    expect(connect).not.toHaveBeenCalled()
-  } finally { tools.dispose() }
+  const firstPrompt = await ctx.systemPrompt.assemble({ scope: agent })
+  expect(firstPrompt.sections.find(section => section.name === 'rea:file-identification')?.text).toContain('rea_identify_header')
+  const definition = ctx.tools.get('rea_identify_header', agent)
+  expect(definition?.description).toContain('file format')
+  const identifyCurrent = () => executeToolFixture(ctx, {
+    name: 'rea_identify_header', arguments: {}, agent, signal, callId: ToolCallId('header'),
+  })
+  const read = (hex: string) => {
+    agent.session.append('user/message', createUserMessage({ source: { kind: 'user' },
+      content: [{ type: 'text', text: '这段文件头是什么格式，面向哪种 CPU 架构？\n' + hex }] }), { surfaceOp: 'append' })
+    return identifyCurrent()
+  }
+  const elf = Buffer.alloc(64)
+  elf.set([127, 69, 76, 70, 2, 1, 1]); elf.writeUInt16LE(183, 18); elf.writeUInt32LE(1, 20); elf.writeUInt16LE(64, 52)
+  const identified = await read(elf.toString('hex'))
+  await expect(JSON.stringify(identified, null, 2)).toMatchFileSnapshot('./expected/file-header.json')
+  const xxd = [
+    '00000000: 7f45 4c46 0201 0100 0000 0000 0000 0000  .ELF............',
+    '00000010: 0000 b700 0100 0000 0000 0000 0000 0000  ................',
+    '00000020: 0000 0000 0000 0000 0000 0000 0000 0000  ................',
+    '00000030: 0000 0000 4000 0000 0000 0000 0000 0000  ....@...........',
+  ].join('\n')
+  expect(await read(xxd)).toEqual(identified)
+  const byteGroups = xxd.replace(/: (.+?)  /gu, (_row, hex: string) => ': ' + hex.replace(/([\da-f]{2})([\da-f]{2})/gu, '$1 $2') + '  ')
+  expect(await read(byteGroups)).toEqual(identified)
+  agent.session.append('user/message', createUserMessage({ source: { kind: 'system-prompt' },
+    content: [{ type: 'text', text: '00 11' }] }), { surfaceOp: 'append' })
+  expect(await identifyCurrent()).toEqual(identified)
+  expect((await read('')).isError).toBe(true)
+  const pe = Buffer.alloc(88)
+  pe.write('MZ'); pe.writeUInt32LE(64, 60); pe.write('PE', 64); pe.writeUInt16LE(0x8664, 68)
+  expect(JSON.stringify(await read(pe.toString('hex')))).toContain('x86_64')
+  const armMac = await read('cffaedfe 0c000001 00000000')
+  await expect(JSON.stringify(armMac, null, 2)).toMatchFileSnapshot('./expected/macho-header.json')
+  expect((await read('feedface 00000007 00000003')).value).toEqual({ format: 'Mach-O', machine: 7, architecture: 'i386' })
+  expect((await read('feedface 00000042 00000000')).value).toEqual({ format: 'Mach-O', machine: 66, architecture: null })
+  expect((await read('cffaedfe')).isError).toBe(true)
+  expect((await read('cafebabe 00000034')).value).toEqual({ format: null, machine: null, architecture: null })
+  expect(JSON.stringify(await read('00 11'))).toContain('"format":null')
+  expect(JSON.stringify(await read('00000000: 61 62 63 64  abcd\n00000004: 01  .'))).toContain('"format":null')
+  for (const dump of [xxd.replace('00000010:', '00000011:'), xxd.slice(xxd.indexOf('\n') + 1),
+    xxd.replace('7f45 4c46', '464c457f'), xxd.replace('4c46', '4c4'), xxd + '\n00 11', xxd + '\n*',
+    '00000000: ' + Array(4097).fill('00').join(' ')]) {
+    expect((await read(dump)).isError).toBe(true)
+  }
+  for (const hex of ['abc', 'xyz0', '00 11\n\n22 33', '00'.repeat(4097), '7f454c46', '4d5a', pe.subarray(0, 64).toString('hex'), pe.subarray(0, 68).toString('hex')]) {
+    expect((await read(hex)).isError).toBe(true)
+  }
+  expect(connect).not.toHaveBeenCalled()
 })
 
 it('omits header identification from the model request when REA is disabled', async () => {
   const { ctx, agent } = await harness(false)
-  const tools = await ctx.tools.resolve({ agent, signal: new AbortController().signal, modelSelection: { provider: 'mock', model: 'mock' } })
-  try {
-    expect(tools.view(agent).has('rea_identify_header')).toBe(false)
-    const prompt = await ctx.systemPrompt.assemble({ scope: agent })
-    expect(prompt.sections.some(section => section.text.includes('rea_identify_header'))).toBe(false)
-  } finally { tools.dispose() }
+  expect(toolNames(ctx, agent)).not.toContain('rea_identify_header')
+  const prompt = await ctx.systemPrompt.assemble({ scope: agent })
+  expect(prompt.sections.some(section => section.text.includes('rea_identify_header'))).toBe(false)
 })
 
 it('withdraws previously selected declarations from the next step when REA is switched off', async () => {
@@ -118,16 +113,15 @@ it('withdraws previously selected declarations from the next step when REA is sw
   expect(ctx.tools.get(name, agent)).toBeDefined()
   const options = ctx.rea.options
   vi.spyOn(ctx.rea, 'options', 'get').mockReturnValue({ ...options, enabled: false })
-  const step = await ctx.tools.resolve({ agent, signal: new AbortController().signal, modelSelection: { provider: 'mock', model: 'mock' } })
-  try {
-    expect(ctx.tools.schemas(agent, step).map(tool => tool.name)).not.toContain(name)
-    expect(ctx.tools.executable(name, agent, step)).toBeUndefined()
-  } finally { step.dispose() }
+  // Disabling closes the conversation's REA process, and its registrations leave with it.
+  ctx.emit('loader/volatile-update', [['enabled']])
+  await vi.waitFor(() => { expect(toolNames(ctx, agent)).not.toContain(name) })
+  expect(ctx.tools.get(name, agent)).toBeUndefined()
 })
 
 it('discovers lazily, validates selected tool arguments and keeps analysis state separate', async () => {
   const { ctx, agent, cwd, call } = await harness()
-  expect(ctx.tools.schemas(agent).some(tool => tool.name.startsWith('mcp__rea__'))).toBe(false)
+  expect(toolNames(ctx, agent).some(name => name.startsWith('mcp__rea__'))).toBe(false)
   const discovered = await call('rea_tools', { names: ['set_target', 'read_target'] })
   expect(discovered.isError, JSON.stringify(discovered)).toBe(false)
   await expect(JSON.stringify(discovered, null, 2)).toMatchFileSnapshot('./expected/discovery.json')
@@ -137,14 +131,11 @@ it('discovers lazily, validates selected tool arguments and keeps analysis state
   expect((await call('mcp__rea__set_target', { target: 12 })).isError).toBe(true)
   expect(JSON.stringify(await call('mcp__rea__read_target', {}))).toContain('alpha')
   const other = await ctx.agentLoop.create(SessionId('rea-other'), { provider: 'mock', model: 'mock' }, { cwd })
-  const otherTools = await ctx.tools.resolve({ agent: other, signal: new AbortController().signal, modelSelection: { provider: 'mock', model: 'mock' } })
-  try {
-    expect(ctx.tools.schemas(other, otherTools).some(tool => tool.name.startsWith('mcp__rea__'))).toBe(false)
-  } finally { otherTools.dispose() }
+  expect(toolNames(ctx, other).some(name => name.startsWith('mcp__rea__'))).toBe(false)
   await call('rea_tools', { names: ['read_target'] }, other)
   expect(JSON.stringify(await call('mcp__rea__read_target', {}, other))).not.toContain('alpha')
   await call('rea_tools', { reset: true })
-  expect(ctx.tools.schemas(agent).some(tool => tool.name.startsWith('mcp__rea__'))).toBe(false)
+  expect(toolNames(ctx, agent).some(name => name.startsWith('mcp__rea__'))).toBe(false)
 })
 
 it.each([['disabled', false, 'danger-full-access'], ['read only', true, 'read-only']] as const)(
@@ -153,7 +144,7 @@ it.each([['disabled', false, 'danger-full-access'], ['read only', true, 'read-on
     const result = await call('rea_tools', { names: ['read_target'] })
     expect(result.isError).toBe(true)
     expect(JSON.stringify(result)).toContain(enabled ? 'require full access' : 'REA is disabled')
-    expect(ctx.tools.schemas(agent).some(tool => tool.name.startsWith('mcp__rea__'))).toBe(false)
+    expect(toolNames(ctx, agent).some(name => name.startsWith('mcp__rea__'))).toBe(false)
   },
 )
 

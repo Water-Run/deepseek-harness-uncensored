@@ -122,6 +122,8 @@ A 2026-11-29 incident deleted a user profile because `$home='…\Temp\…'` sile
 
 ### Run relevant checks locally
 
+For a DSHU kernel upgrade, identify the user's reference installer by SHA-256 before packaging. Run `pnpm run verify:dshu-primary-modes` before a Windows full-product test build. A mismatch blocks that delivery. Verify the [DSHU customizations, intentional omissions and upgrade evidence](.agents/requirements/2026-12-04-windows-product-baseline.md) separately. A green build, install smoke or Host registration count does not establish product parity.
+
 Before pushing, follow [dsh-pre-push-checks](.agents/skills/dsh-pre-push-checks/SKILL.md); report only commands run. After `gh stack sync`, validate immediately; do not merge before checks pass.
 
 - Match evidence to the surface: focused behavior tests, model/user-output snapshots, `doc-sync` for docs, built smokes for published paths, and real-API e2e for providers.

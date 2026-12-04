@@ -75,7 +75,7 @@ it.each(['native', 'ptc'] as const)('loads the router and authoring body in %s; 
   if (mode === 'ptc') {
     expect(agent.session.snapshotEvents().filter(event => event.type === 'user/message' && event.data.source.kind === 'skill-invocation')).toEqual([])
   }
-  expect(requests[2]).toContain('`office_render`')
+  expect(requests[2]).toContain('`document_render`')
   expect(requests[2]).not.toContain('dsoffice')
   expect(requests[0]).not.toContain('dsoffice')
   expect(requests[1]).not.toContain('dsoffice')
@@ -90,7 +90,7 @@ it.each(['native', 'ptc'] as const)('loads the router and authoring body in %s; 
   for (const request of adapter.requests.slice(3)) {
     const text = JSON.stringify(request)
     expect(text).toContain('python-docx')
-    expect(text).toContain('`office_render`')
+    expect(text).toContain('`document_render`')
     expect(text).not.toContain('dsoffice')
     expect(text).not.toMatch(/fragment rectangles/)
   }
@@ -102,7 +102,7 @@ it('routes standalone operations to dedicated Office tools without authoring bod
   await send(agent)
   const loaded = JSON.stringify(adapter.requests.at(-1))
   expect(loaded).toContain('Office task routing')
-  for (const name of ['office_render', 'office_recalculate', 'office_convert']) expect(loaded).toContain(`\`${name}\``)
+  for (const name of ['document_render', 'document_recalculate', 'document_convert']) expect(loaded).toContain(`\`${name}\``)
   expect(loaded).not.toContain('operation:')
   expect(loaded).not.toMatch(/# Word documents|# Excel workbooks|python-docx/)
 })

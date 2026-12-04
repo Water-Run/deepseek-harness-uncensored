@@ -29,7 +29,6 @@ afterEach(async () => {
   vi.unstubAllEnvs()
   Reflect.deleteProperty(globalThis, '__dshWebAppApply')
   Reflect.deleteProperty(globalThis, '__dshWebServer')
-  Reflect.deleteProperty(globalThis, '__dshConnection')
 })
 
 describe('web app browser startup', () => {
@@ -48,7 +47,25 @@ describe('web app browser startup', () => {
     writeFileSync(webserverModule, 'export default globalThis.__dshWebServer\n')
     writeFileSync(connectionModule, [
       "export const inject = ['webServer']",
-      "export const apply = ctx => ctx.provide('connection', globalThis.__dshConnection)",
+      'export const apply = ctx => {',
+      "  ctx.provide('connection', {})",
+      '  // The token entry URL the URL line and handoff publish.',
+      "  ctx.on('webserver/entry-url', (baseUrl, entries) => {",
+      '    const url = new URL(baseUrl)',
+      "    url.searchParams.set('token', 'fixture-token')",
+      "    entries.push({ label: 'dsh web', url: url.href, open: true })",
+      '  })',
+      '  // The Peer the index render speaks for; the page is reachable only once it is admitted.',
+      '  const peer = {',
+      "    id: 'fixture-peer',",
+      '    ctx,',
+      "    principal: { kind: 'owner' },",
+      '    signal: new AbortController().signal,',
+      "    interactions: 'answer',",
+      '    dispose: async () => {},',
+      '  }',
+      "  ctx.on('webserver/authorize', (_request, policy) => policy === 'anonymous' ? { kind: 'allow' } : { kind: 'allow', peer })",
+      '}',
       '',
     ].join('\n'))
     writeFileSync(webAppModule, [
@@ -78,25 +95,9 @@ describe('web app browser startup', () => {
     const globals = globalThis as unknown as {
       __dshWebAppApply: typeof apply
       __dshWebServer: typeof WebServer
-      __dshConnection: {
-        authenticatedUrl(baseUrl: string): string
-        authorizeIndex(): boolean
-        requestRejection(): undefined
-        rpc: object
-      }
     }
     globals.__dshWebAppApply = apply
     globals.__dshWebServer = WebServer
-    globals.__dshConnection = {
-      authenticatedUrl: (baseUrl) => {
-        const url = new URL(baseUrl)
-        url.searchParams.set('token', 'fixture-token')
-        return url.href
-      },
-      authorizeIndex: () => true,
-      requestRejection: () => undefined,
-      rpc: {},
-    }
 
     let openedUrl: string | undefined
     let openedStatus: number | undefined

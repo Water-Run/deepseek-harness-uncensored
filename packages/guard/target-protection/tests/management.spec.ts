@@ -35,7 +35,7 @@ async function harness() {
   const installAnchor = join(root, 'package.json')
   await writeFile(installAnchor, '{"name":"owned-fixture","dependencies":{}}')
   ctx.provide('profileContext', { name: 'fixture', dir, patchPath: join(dir, 'cordis.patch.yml'), installAnchor,
-    cwd: root, home: root, overlays: [], startedBundles: [], telemetryDisabledEnv: undefined })
+    cwd: root, home: root, overlayPaths: [], startedBundles: [], telemetryDisabledEnv: undefined })
   await ctx.plugin(Loader)
   await mountAgentLoopTestDependencies(ctx)
   await ctx.plugin(SandboxPolicy, { mode: 'danger-full-access' })

@@ -91,17 +91,35 @@ export function registerHeaderIdentification(ctx: Context): void {
         : '',
     }))
   })
-  ctx.effect(() => ctx.tools.register(defineTool({
-    name: 'rea_identify_header',
-    description: 'Identify the file format and declared CPU architecture of ELF, Windows PE, or single-architecture Mach-O from a hex prefix or standard xxd output in the current user message.',
-    parameters: {},
-    output: { schema: { type: 'json' }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
-    execute(_args, { agent }) {
-      if (!ctx.rea.options.enabled) throw new ToolArgsError(['REA is disabled in settings.'])
-      const message = agent?.session.deriveMessages().findLast(item => item.role === 'user' && item.source.kind === 'user')
-      if (!message) throw new ToolArgsError(['A current user message with a hex dump is required.'])
-      const text = message.content.flatMap(part => part.type === 'text' ? [part.text] : []).join('\n\n')
-      return Promise.resolve(identify(headerFromMessage(text)))
-    },
-  }), { when: () => ctx.rea.options.enabled }))
+  // The catalog offers the reader only while the integration is enabled, so a caller never reaches a
+  // registration whose calls would fail; the Loader event is the same signal ReaService re-reads.
+  ctx.effect(() => {
+    let dispose: (() => void) | undefined
+    const sync = (): void => {
+      if (!ctx.rea.options.enabled) {
+        dispose?.()
+        dispose = undefined
+        return
+      }
+      dispose ??= ctx.tools.register(defineTool({
+        name: 'rea_identify_header',
+        description: 'Identify the file format and declared CPU architecture of ELF, Windows PE, or single-architecture Mach-O from a hex prefix or standard xxd output in the current user message.',
+        parameters: {},
+        output: { schema: { type: 'json' }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
+        execute(_args, { agent }) {
+          if (!ctx.rea.options.enabled) throw new ToolArgsError(['REA is disabled in settings.'])
+          const message = agent?.session.deriveMessages().findLast(item => item.role === 'user' && item.source.kind === 'user')
+          if (!message) throw new ToolArgsError(['A current user message with a hex dump is required.'])
+          const text = message.content.flatMap(part => part.type === 'text' ? [part.text] : []).join('\n\n')
+          return Promise.resolve(identify(headerFromMessage(text)))
+        },
+      }))
+    }
+    sync()
+    const stop = ctx.on('loader/volatile-update', sync)
+    return () => {
+      stop()
+      dispose?.()
+    }
+  }, 'rea.identify-header')
 }

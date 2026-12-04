@@ -1,6 +1,6 @@
 /** Native path and URL menu contributions, independent of their trigger components. */
 import { useState } from 'react'
-import { IconRightUpOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { IconRightUpOutlineRegular, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { Context } from '@deepseek-ai/cordis'
 import type { ContextMenuTargetMap, MenuAction } from '@deepseek-ai/dsh-client-ui-context-menu/client'
@@ -56,6 +56,10 @@ export function registerContextMenus(
   directories: OpenInAppController,
   report: OpenInAppToastSource['report'],
 ): void {
+  const copy = async (text: string): Promise<void> => {
+    const copied = await writeClipboard(text)
+    ctx.contextMenus.notify(t(copied ? 'menu.copied' : 'menu.copyFailed'), copied)
+  }
   const fileManager = () => t(directories.apps.getSnapshot()?.includes('finder') ? 'menu.finder' : 'menu.reveal')
   const open = async (path: string, action: 'open' | 'reveal', application?: string): Promise<void> => {
     report(await paths.openPath(path, action, application))
@@ -95,10 +99,7 @@ export function registerContextMenus(
       return [
         { id: 'reveal', icon: { key: 'open-in-app.reveal' }, label: fileManager(), disabled: paths.desktop.getSnapshot() !== true,
           run: () => open(absolutePath, 'reveal') },
-        { id: 'copyPath', icon: { key: 'open-in-app.copy' }, label: t('menu.copyDirectoryPath'), failureLabel: t('menu.copyFailed'), run: async () => {
-          await navigator.clipboard.writeText(absolutePath)
-          ctx.contextMenus.notify(t('menu.copied'), true)
-        } },
+        { id: 'copyPath', icon: { key: 'open-in-app.copy' }, label: t('menu.copyDirectoryPath'), failureLabel: t('menu.copyFailed'), run: () => copy(absolutePath) },
       ]
     },
   }), 'open-in-app: directory context menu')
@@ -128,11 +129,7 @@ export function registerContextMenus(
         icon: { key: 'open-in-app.application', ...application?.icon ? { src: application.icon } : {} },
         disabled: openApplication === undefined, ...openApplication === undefined ? {} : { run: openApplication } },
       { id: 'copyPath', icon: { key: 'open-in-app.copy' }, failureLabel: t('menu.copyFailed'), label: t('menu.copyPath'),
-        run: async () => {
-          const cwd = ctx.sessions.list.getSnapshot().byId[sessionId]?.cwd
-          await navigator.clipboard.writeText(absolutePath ?? resolveWorkspacePath(cwd, path))
-          ctx.contextMenus.notify(t('menu.copied'), true)
-        } },
+        run: () => copy(absolutePath ?? resolveWorkspacePath(ctx.sessions.list.getSnapshot().byId[sessionId]?.cwd, path)) },
     ]
   }
   // The Host path from each file target's latest successful stat and the answer its menu showed, shared by menus open
@@ -193,9 +190,7 @@ export function registerContextMenus(
         run: () => { ctx.sidebarRight.openTabIn(sessionId, 'browser', { params: { url } }) } },
       { id: 'external', label: t('menu.external'),
         run: () => { window.open(url, '_blank', 'noopener,noreferrer') } },
-      { id: 'copy', icon: { key: 'open-in-app.copy' }, failureLabel: t('menu.copyFailed'), label: t('menu.copyLink'), run: async () => {
-        await navigator.clipboard.writeText(url); ctx.contextMenus.notify(t('menu.copied'), true)
-      } },
+      { id: 'copy', icon: { key: 'open-in-app.copy' }, failureLabel: t('menu.copyFailed'), label: t('menu.copyLink'), run: () => copy(url) },
     ],
   }), 'open-in-app: URL context menu')
   ctx.effect(() => ctx.contextMenus.register({

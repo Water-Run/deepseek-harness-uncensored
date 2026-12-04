@@ -135,7 +135,7 @@ it.skipIf(!enabled || (process.platform !== 'win32' && process.platform !== 'lin
     await instrument(await attach())
     await h.call('rea_tools', { reset: true })
     expect(await read()).toBe('42')
-    expect(h.ctx.tools.schemas(h.agent).some(tool => tool.name.startsWith('mcp__rea__'))).toBe(false)
+    expect(h.ctx.tools.getAll(h.agent).some(tool => tool.name.startsWith('mcp__rea__'))).toBe(false)
     await h.call('rea_tools', { names: toolNames })
     await instrument(await attach())
     await h.ctx.fiber.dispose()

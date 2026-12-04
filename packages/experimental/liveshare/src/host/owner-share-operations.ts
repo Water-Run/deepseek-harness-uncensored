@@ -903,14 +903,18 @@ export function createOwnerShareOperations(deps: OwnerShareOperationDeps): Owner
           error: `${relay}: no verified owner credential is stored for this address`,
         }
       }
+      // The probe assigns the throwaway id it waits on; every other field is the real one.
+      // A Session this host already shares at this address keeps that share's gateway token, so the
+      // Relay compares the digest against the registration it holds instead of refusing a fresh one.
+      const published = [...ownerShares.values()]
+        .find(candidate => candidate.relay === relay && primarySessionIdOf(candidate) === request.sessionId)
       const share = tunnel.shareSpec({
-        // The probe assigns the throwaway id it waits on; every other field is the real one.
         shareId: '',
         sessionIds: [request.sessionId],
         sessionTitle: request.sessionId,
         accessMode: 'open',
         relay,
-        gatewayToken: base64Url(randomBytes(32)),
+        gatewayToken: published?.gatewayToken ?? base64Url(randomBytes(32)),
         allowedSubjectIds: [],
         allowsFork: false,
         sessionMode: 'view',

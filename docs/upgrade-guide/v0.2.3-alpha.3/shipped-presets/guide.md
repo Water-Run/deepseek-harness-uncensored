@@ -1,6 +1,6 @@
 ---
 kind: upgrade-guide
-description: "The DSHU Web and Desktop profiles ship a reduced set of execution presets."
+description: "The DSHU Web and Desktop profiles offer four execution presets for new Sessions."
 ---
 
 # Execution presets in the DSHU distribution
@@ -9,12 +9,15 @@ English | [中文](guide.zh.md)
 
 ## Change
 
-The Web and Desktop profiles ship Standard, Writing, PTC and Minimal. The red-team execution preset, specialized native reverse-engineering execution and automatic refusal escalation are outside this distribution. Previously saved Sessions retain their preset IDs. Starting an Agent requires an available preset.
+The Web and Desktop profiles offer Default, Security, Reverse engineering and Writing for new Sessions, in that order. PTC and Minimal stay registered but hidden, so a historical Session that uses either one still starts and the selector never offers them to a new Session. Saved Sessions retain their preset IDs, and starting an Agent requires its preset to be available.
+
+Security and Reverse engineering now mount the tools they own. Security adds its engagement playbooks; Reverse engineering adds the `rea_tools` discovery consumer, which starts the bundled REA engine on demand and enables the exact analysis tools the conversation asks for. The engine runs as an external Node process outside ASAR.
 
 ## Migration
 
-Desktop packaging checks the runtime lockfile and staging directory for the excluded native engine before building the installer.
+Desktop packaging carries `rea-agents` in the runtime closure and unpacks it beside the assembled application.
 
-1. In Settings, choose an available default for new Sessions if your previous default was Security or Reverse.
-2. Keep existing Session logs and workspace materials. Start a new Session with Standard or Writing for new work.
-3. Check the preset menu in a new Session. Deployments with target protection can continue to inspect admission decisions in their audit history.
+1. New Sessions start in Default. Check the mode selector before sending the first message; the Session keeps its mode afterwards.
+2. Selecting Security for the first time in a Host launch returns `security-entry/required` until that launch records the acknowledgement. Confirm the entry notice once per launch; the acknowledgment is not stored across restarts.
+3. Reverse engineering requires full access for the conversation, and REA must be enabled under Settings → Modes → Reverse engineering. Without either, `rea_tools` reports the reason instead of starting a process.
+4. Existing Session logs, case ledgers and workspace materials keep working. A Session whose preset ID is PTC or Minimal still opens.
