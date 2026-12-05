@@ -1,0 +1,66 @@
+/**
+ * Verify that every shipped `@deepseek-ai` package declares a runtime entry that exists.
+ *
+ * A package publishes `main` or `exports['.']`, normally `lib/index.js` produced by the
+ * bundle step, and the desktop runtime copies whatever the build emitted. A package whose
+ * TypeScript project is missing from every aggregate, or whose tsconfig emits declarations
+ * only, ships `src/` without `lib/`; the Host then logs `failed to import` for it and any
+ * service it provides stays absent. Checking the copied tree catches that before packaging.
+ */
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+
+/** Package whose entry is declared in the manifest. */
+interface DeclaredEntry {
+  readonly name: string
+  readonly entry: string
+}
+
+/** Resolve the runtime entry a manifest declares, relative to its package root. */
+function declaredEntry(manifest: Record<string, unknown>): string | undefined {
+  const exportsField = manifest.exports
+  if (typeof exportsField === 'string') return exportsField
+  if (exportsField !== null && typeof exportsField === 'object') {
+    const root = (exportsField as Record<string, unknown>)['.']
+    if (typeof root === 'string') return root
+    if (root !== null && typeof root === 'object') {
+      const conditions = root as Record<string, unknown>
+      if (typeof conditions.default === 'string') return conditions.default
+      if (typeof conditions.import === 'string') return conditions.import
+    }
+  }
+  return typeof manifest.main === 'string' ? manifest.main : undefined
+}
+
+/**
+ * List packages under a runtime's `node_modules/@deepseek-ai` whose declared entry is missing.
+ * @param runtimeRoot - Prepared desktop runtime directory.
+ * @returns Absolute package directories whose declared entry file does not exist.
+ */
+export function missingDeclaredEntries(runtimeRoot: string): readonly DeclaredEntry[] {
+  const scope = join(runtimeRoot, 'node_modules', '@deepseek-ai')
+  if (!existsSync(scope)) return []
+  const missing: DeclaredEntry[] = []
+  for (const name of readdirSync(scope).sort()) {
+    const directory = join(scope, name)
+    if (!statSync(directory).isDirectory()) continue
+    const manifestPath = join(directory, 'package.json')
+    if (!existsSync(manifestPath)) continue
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>
+    const entry = declaredEntry(manifest)
+    if (entry === undefined) continue
+    if (!existsSync(join(directory, entry.replace(/^\.\//u, '')))) missing.push({ name, entry })
+  }
+  return missing
+}
+
+/**
+ * Fail with one line per package whose declared runtime entry is missing.
+ * @param runtimeRoot - Prepared desktop runtime directory.
+ */
+export function verifyDeclaredEntries(runtimeRoot: string): void {
+  const missing = missingDeclaredEntries(runtimeRoot)
+  if (missing.length === 0) return
+  const detail = missing.map(item => `${item.name} -> ${item.entry}`).join(', ')
+  throw new Error(`desktop runtime: declared entry missing for ${detail}`)
+}
