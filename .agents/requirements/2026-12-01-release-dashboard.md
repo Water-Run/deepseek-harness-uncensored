@@ -169,3 +169,9 @@ Select-String -Path packages/guard/refusal-retry/src/classify.ts -Pattern 'HEAD_
 ## 本地 Windows 安装包
 
 本地 `2026.12.02.0` Windows x64 未签名安装包通过 Windows 沙盒试装和启动。试装包的 SHA-256 为 `7db79e23e80936347c3bfcbd82d90c9062a1f0c7d2b1fb31f548610e1a86120c`。发行资产随当前源码构建和验收。GitHub 最新正式发行版仍为 [`v2026.11.29.0`](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.11.29.0)。
+
+## 2026-12-06 发布状态
+
+`v2026.12.05.0` 已作为 Latest 发布，四个平台齐备：Windows x64、macOS arm64（DMG + 更新 ZIP）、Linux x64（DEB + RPM）、Linux arm64（DEB）。资产名统一为 `DSHU-<版本>-<平台>-<架构>`，说明正文带 `dshu-installers-v1` 校验表，四个 `latest*.yml` 指向同名资产。
+
+发布后修掉一个随包缺陷：`dsh-session-query-sqlite`、`dsh-uncensored-armor`、`dsh-refusal-retry` 在干净构建下不产出 `lib/`，宿主启动后 `sessionController` 不可用（issue #41）。修复提交 `8fafde2486`，macOS 与 Linux 三个包已重建并同名替换资产，版本号未变。打包流程新增 `runtime:declared-entries` 校验。真机自动验收清单见 [2026-12-06-real-usage-acceptance.md](2026-12-06-real-usage-acceptance.md)。

@@ -48,3 +48,21 @@
 | `viewer-*-artifact` 12 项 | `dsh-client-store` 的源面/产物面装配问题，属构建图 |
 | 浏览器执行租约 | 上游删除逐会话租约后，目标保护改为注册期拒绝 + 逐调用守卫；`dsh-browser-use` 与 `browser-use-runtime` 仍并存 |
 | 子进程夹具超时 | `plugin-manager` 7 项在默认 5s 下可能踩线，放宽超时即通过 |
+
+## 2026-12-06 实际发布记录
+
+`v2026.12.05.0` 已发布，四个平台各有产物，版本号统一为 `2026.12.05.0`。
+
+| 平台 | 文件 | 字节 | SHA-256 |
+| --- | --- | --- | --- |
+| Windows x64 | `DSHU-2026.12.05.0-win-x64.exe` | 452,323,333 | `bfdac1c45e6f04e9f411318b041435543f5ae33a2b2cfee017b87aa29d5b16cc` |
+| macOS arm64 | `DSHU-2026.12.05.0-mac-arm64.dmg` | 385,280,414 | `3185d55128461cec96e165cac9a6bfa72b15b3f9ba250fc909b333db71e797e2` |
+| macOS arm64 更新包 | `DSHU-2026.12.05.0-mac-arm64.zip` | 507,355,931 | `febe78fb266bb69263157dd15edf0df4195c0e1f9f7c5c784f38b73a0ca9e006` |
+| Linux x64 DEB | `DSHU-2026.12.05.0-linux-x64.deb` | 444,314,588 | `962313cd4900f394242b89765c3ebbddc840e107aa2bca3d14ee5b72072b4942` |
+| Linux x64 RPM | `DSHU-2026.12.05.0-linux-x64.rpm` | 365,872,501 | `947f7639830ad73f76a1ab3db1eb1b60d00ba465e3e6759c1f399344816f7851` |
+| Linux arm64 DEB | `DSHU-2026.12.05.0-linux-arm64.deb` | 405,772,380 | `0123808ecb006b93a18f1d3aad74148af59f9e59f27b5fb1d33f4469b5ba6825` |
+
+- 发布资产名统一为 `DSHU-<版本>-<平台>-<架构>`，由更新器按名选包；说明正文带一份 `dshu-installers-v1` 校验表。
+- macOS 与 Linux 的包经过一次同名替换：`dsh-session-query-sqlite` 未登记进聚合工程、`dsh-uncensored-armor` 与 `dsh-refusal-retry` 只出声明，干净构建后三者缺 `lib/`，宿主启动即 `sessionController unavailable`。修复见提交 `8fafde2486`，替换后的哈希见上表。
+- 打包流程已加 `runtime:declared-entries` 一步，随包分发的包只要声明的入口缺失就中止打包。
+- 真机自动验收在 macOS arm64 与 Windows x64 上均为 5/5 通过（入口齐全、无导入失败、四模式可选、shell 可访问、`sessionController` 在线）；模型回复与破甲两项需要 `DEEPSEEK_API_KEY`，见 [真机验收清单](2026-12-06-real-usage-acceptance.md)。
