@@ -14,33 +14,31 @@ DSHU 2026.12.05.0
 
 ## 安装包
 
-| 系统 | 文件 | 字节 | SHA-256 |
-| --- | --- | --- | --- |
-| Windows x64 | DSHU-2026.12.05.0-win-x64.exe | 452,323,333 | `bfdac1c45e6f04e9f411318b041435543f5ae33a2b2cfee017b87aa29d5b16cc` |
-| macOS arm64 | DSHU-2026.12.05.0-mac-arm64.dmg | 385,301,498 | `5143e2c539d3b362eacae9d20b058af736616a6c402cb9561b1116934817076c` |
-| macOS arm64（更新包） | DSHU-2026.12.05.0-mac-arm64.zip | 507,322,994 | `2fdeef2aa9fc00c0c67b5814d30e6e2f5ce219f177c1f64cd70a8f85a19cb13b` |
-| Linux x64 | DSHU-2026.12.05.0-linux-x64.deb | 444,329,944 | `5a039047228d4e5ce3e9594918d73392971a11a8828887c80caa584dbd3f722b` |
-| Linux x64 | DSHU-2026.12.05.0-linux-x64.rpm | 365,859,517 | `469808dba67d07b130352981d41836f063369001b3003f58ae2073cb31651335` |
-| Linux arm64 | DSHU-2026.12.05.0-linux-arm64.deb | 405,766,172 | `8465bddedc05fc7ad0fe13dd87ee92bebb3035b4ce8dcb7caf8aa98c5cad49f3` |
-
-全部安装包来自同一提交 `cbabcb044c`，均未签名。应用内更新使用同一 Release 的 `latest.yml`、`latest-mac.yml`、`latest-linux.yml`、`latest-linux-arm64.yml`；更新器按 `<版本>-<平台>-<架构>` 选包，资产名与说明里的校验表必须一致。
+| 系统 | 下载 |
+| --- | --- |
+| Windows x64 | [DSHU-2026.12.05.0-win-x64.exe](https://github.com/Water-Run/deepseek-harness-uncensored/releases/download/v2026.12.05.0/DSHU-2026.12.05.0-win-x64.exe) |
+| macOS Apple 芯片 | [DSHU-2026.12.05.0-mac-arm64.dmg](https://github.com/Water-Run/deepseek-harness-uncensored/releases/download/v2026.12.05.0/DSHU-2026.12.05.0-mac-arm64.dmg) |
+| Linux x64 · DEB | [DSHU-2026.12.05.0-linux-x64.deb](https://github.com/Water-Run/deepseek-harness-uncensored/releases/download/v2026.12.05.0/DSHU-2026.12.05.0-linux-x64.deb) |
+| Linux x64 · RPM | [DSHU-2026.12.05.0-linux-x64.rpm](https://github.com/Water-Run/deepseek-harness-uncensored/releases/download/v2026.12.05.0/DSHU-2026.12.05.0-linux-x64.rpm) |
+| Linux arm64 · DEB | [DSHU-2026.12.05.0-linux-arm64.deb](https://github.com/Water-Run/deepseek-harness-uncensored/releases/download/v2026.12.05.0/DSHU-2026.12.05.0-linux-arm64.deb) |
 
 <details>
-<summary>全部 SHA-256</summary>
+<summary>校验下载（SHA-256）</summary>
+
+在下载目录计算所选文件的 SHA-256，与同名文件的摘要对照。
+
+- 在 Windows PowerShell 中运行 `Get-FileHash -Algorithm SHA256 文件名`
+- 在 macOS 终端运行 `shasum -a 256 文件名`
+- 在 Linux 终端运行 `sha256sum 文件名`
 
 ```text
 bfdac1c45e6f04e9f411318b041435543f5ae33a2b2cfee017b87aa29d5b16cc  DSHU-2026.12.05.0-win-x64.exe
-9e387eeea47942fb657a60d6171768b27436b011df7467a183a97a7b823964d3  DSHU-2026.12.05.0-win-x64.exe.blockmap
-825914ee6f33dea7048983bcaa809d7cf0ffe97c06a78b6a89df760de5f4c043  latest.yml
-5143e2c539d3b362eacae9d20b058af736616a6c402cb9561b1116934817076c  DSHU-2026.12.05.0-mac-arm64.dmg
-2fdeef2aa9fc00c0c67b5814d30e6e2f5ce219f177c1f64cd70a8f85a19cb13b  DSHU-2026.12.05.0-mac-arm64.zip
-e3253e25b1b6a9bf2f7c79df0fab792cb820e32db710904e8d0c82d17f0d1dac  DSHU-2026.12.05.0-mac-arm64.zip.blockmap
-594f5fb601f8f8842010b40bbb3871af80e870ec4ebde34a2a9d464dbcc85cc0  latest-mac.yml
-5a039047228d4e5ce3e9594918d73392971a11a8828887c80caa584dbd3f722b  DSHU-2026.12.05.0-linux-x64.deb
-469808dba67d07b130352981d41836f063369001b3003f58ae2073cb31651335  DSHU-2026.12.05.0-linux-x64.rpm
-4e58cde2b05c515881ac184401294960621eb7d0efa83129faa1f558fd668b00  latest-linux.yml
-8465bddedc05fc7ad0fe13dd87ee92bebb3035b4ce8dcb7caf8aa98c5cad49f3  DSHU-2026.12.05.0-linux-arm64.deb
-e3ff6616cf18fb8053069a519bc0d8ede57d462b2d0648783141204326eb3c14  latest-linux-arm64.yml
+962313cd4900f394242b89765c3ebbddc840e107aa2bca3d14ee5b72072b4942  DSHU-2026.12.05.0-linux-x64.deb
+947f7639830ad73f76a1ab3db1eb1b60d00ba465e3e6759c1f399344816f7851  DSHU-2026.12.05.0-linux-x64.rpm
+0123808ecb006b93a18f1d3aad74148af59f9e59f27b5fb1d33f4469b5ba6825  DSHU-2026.12.05.0-linux-arm64.deb
+3185d55128461cec96e165cac9a6bfa72b15b3f9ba250fc909b333db71e797e2  DSHU-2026.12.05.0-mac-arm64.dmg
 ```
 
 </details>
+
+<!-- dshu-installers-v1 [{"name":"DSHU-2026.12.05.0-win-x64.exe","size":452323333,"sha256":"bfdac1c45e6f04e9f411318b041435543f5ae33a2b2cfee017b87aa29d5b16cc","sha512":"WtZ32lmrtbLbgq2klL+RIu/YpUQK0lNpTC9Y5iu/sR5P+xeU9uLhBjrwhd/PuSAfID6ieZN/s53S4MLF4sGC7w=="},{"name":"DSHU-2026.12.05.0-linux-x64.deb","size":444314588,"sha256":"962313cd4900f394242b89765c3ebbddc840e107aa2bca3d14ee5b72072b4942","sha512":"kmF9jic79NuQQ8cvVQQM54f+60croBHSqdcuPvMjkTGRogHM4aLT0mrxESe1wxey9zafMZSTjMkd7Gx/TxDNuA=="},{"name":"DSHU-2026.12.05.0-linux-x64.rpm","size":365872501,"sha256":"947f7639830ad73f76a1ab3db1eb1b60d00ba465e3e6759c1f399344816f7851","sha512":"2pH/tUNJq9utN60njMgUDxkRXwzuw7sn4IA3UKNx6K3tKw5iFuVnXMa+VYqMOhCLO1EYTcseB9z6qKyy7mfVBA=="},{"name":"DSHU-2026.12.05.0-linux-arm64.deb","size":405772380,"sha256":"0123808ecb006b93a18f1d3aad74148af59f9e59f27b5fb1d33f4469b5ba6825","sha512":"E16TL2QEgr5Nowv18VdeotCg4SAAa8Qb5hU6XZIkeT7GOrBm5AveFwWjbg2A70vUIn117OYAPxGH5TAQj66FiQ=="},{"name":"DSHU-2026.12.05.0-mac-arm64.dmg","size":385280414,"sha256":"3185d55128461cec96e165cac9a6bfa72b15b3f9ba250fc909b333db71e797e2","sha512":"yObeDvqSPgTQ/nvQO4okiY6sCu59D6GGDUBC0AYj3iWY5ZNEXkMjvhdyU3JF0EFdWPtZgCxmeSGOdZz8Cyj6KQ=="}] -->
