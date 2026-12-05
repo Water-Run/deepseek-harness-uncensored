@@ -63,6 +63,6 @@
 | Linux arm64 DEB | `DSHU-2026.12.05.0-linux-arm64.deb` | 405,772,380 | `0123808ecb006b93a18f1d3aad74148af59f9e59f27b5fb1d33f4469b5ba6825` |
 
 - 发布资产名统一为 `DSHU-<版本>-<平台>-<架构>`，由更新器按名选包；说明正文带一份 `dshu-installers-v1` 校验表。
-- macOS 与 Linux 的包经过一次同名替换：`dsh-session-query-sqlite` 未登记进聚合工程、`dsh-uncensored-armor` 与 `dsh-refusal-retry` 只出声明，干净构建后三者缺 `lib/`，宿主启动即 `sessionController unavailable`。修复见提交 `8fafde2486`，替换后的哈希见上表。
+- macOS 与 Linux 的包经过一次同名替换：`dsh-session-query-sqlite` 未登记进聚合工程、`dsh-uncensored-armor` 与 `dsh-refusal-retry` 只出声明，干净构建后三者缺 `lib/`，宿主启动即 `sessionController unavailable`。修复见提交 `09939c4e8c`，替换后的哈希见上表。
 - 打包流程已加 `runtime:declared-entries` 一步，随包分发的包只要声明的入口缺失就中止打包。
 - 真机自动验收在 macOS arm64 与 Windows x64 上均为 5/5 通过（入口齐全、无导入失败、四模式可选、shell 可访问、`sessionController` 在线）；模型回复与破甲两项需要 `DEEPSEEK_API_KEY`，见 [真机验收清单](2026-12-06-real-usage-acceptance.md)。
