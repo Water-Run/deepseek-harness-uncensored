@@ -135,6 +135,14 @@ DEEPSEEK_BASE_URL=https://... # optional
 
 `DEEPSEEK_BASE_URL` is optional and defaults to the public API. The e2e and Web Vitest configurations, and the snapshot configuration when `DSH_SNAPSHOT=record`, load the root `.env` themselves; `pnpm dsh` and `pnpm run demo:ptc` launched from the repository root read it as a project `.env`, which may not set `DEEPSEEK_BASE_URL`, so export that variable or put it in `$DSH_HOME/.env` for those launches. Never commit real credentials. The real-API e2e suites self-skip when `DEEPSEEK_API_KEY` is not set.
 
+### Commit and push cadence
+
+Keep the fork's `main` to at most 10 commits per calendar day in Asia/Shanghai. Count commits already published that day as well as local commits. Group related changes into one commit and keep intermediate edits local until they form a change you can verify together.
+
+Push only after a milestone such as a completed fix, feature, kernel upgrade, or release has passed its [relevant checks](../AGENTS.md#run-relevant-checks-locally). Before pushing, inspect every commit that will become reachable from `main` and check the daily count.
+
+Import upstream changes as a single-parent commit and record the upstream version and source commit in its message. A merge parent would make the upstream repository's history reachable from the fork's `main`.
+
 ### Git integrations
 
 `.i18n.yaml` records use Git's default text merge. A record conflicts only when both branches changed language-specific content in the same heading section; resolve the Markdown, then rerun `pnpm run verify-translation-pairing --write <pair>`. If `pre-merge-commit` rejects an otherwise clean merge, Git leaves the complete result staged without a commit; repair the failure and run `git commit`, or run `git merge --abort`.
