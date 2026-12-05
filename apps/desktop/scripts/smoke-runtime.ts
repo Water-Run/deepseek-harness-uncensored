@@ -242,7 +242,8 @@ export function apply(ctx) {
     const defaults = selectable.filter(mode => mode.isDefault)
     if (defaults.length !== 1 || defaults[0]?.id !== 'standard' || !modeReport.visible.includes('writing')
       || modeReport.unexpected.length || modeReport.unavailable.length) {
-      throw new Error('desktop runtime: unexpected or unavailable selectable mode, or incorrect default')
+      const reasons = selectable.filter(mode => mode.broken !== undefined).map(mode => ({ id: mode.id, broken: mode.broken }))
+      throw new Error(`desktop runtime: unexpected or unavailable selectable mode, or incorrect default: ${JSON.stringify({ modeReport, reasons })}`)
     }
     if (!modeReport.matches) throw new Error(`desktop runtime: incomplete DSHU product roster: ${JSON.stringify(modeReport)}`)
     const distribution = await fetch(new URL('/desktop-smoke-distribution', ready.url), { headers: { cookie }, signal: AbortSignal.timeout(30000) })
