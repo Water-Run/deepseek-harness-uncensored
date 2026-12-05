@@ -14,7 +14,7 @@ DSHU uses [its own GitHub Releases](https://github.com/Water-Run/deepseek-harnes
 
 Use the [packaging commands](../packaging/README.md) to prepare and verify local artifacts. Retain the source commit, product and engine versions, build time, hashes and qualification result with each deliverable. Unsigned inspection builds remain distinct from signed releases; changing the filename does not qualify an artifact.
 
-Follow the [desktop release staging instructions](../README.md#updates) to combine the edited notes, download table and installer checksums. The upload list names the five public installers. Mark the public release as Latest. New clients read the release body and asset records to download a complete installer from its tag. The release notes explain the one-time manual upgrade for older clients.
+Follow the [desktop release staging instructions](../README.md#updates) to combine the edited notes, download table and installer checksums. Read the [release failure review](../../../.agents/requirements/2026-12-06-release-failure-review.md) first: it lists the checks a hand-made release skips, and `node scripts/acceptance/verify-release.mjs --tag v<version>` confirms the published tag conforms. The upload list names the five public installers. Mark the public release as Latest. New clients read the release body and asset records to download a complete installer from its tag. The release notes explain the one-time manual upgrade for older clients.
 
 ## Retired upstream tools
 
