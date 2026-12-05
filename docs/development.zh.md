@@ -140,6 +140,14 @@ DEEPSEEK_BASE_URL=https://... # optional
 
 `DEEPSEEK_BASE_URL` 可选，默认为公开 API。e2e 与 Web 的 Vitest 配置，以及 `DSH_SNAPSHOT=record` 时的快照配置，会自行加载根目录 `.env`；而从仓库根目录启动的 `pnpm dsh` 和 `pnpm run demo:ptc` 会把它当作项目 `.env` 读取，项目 `.env` 不能设置 `DEEPSEEK_BASE_URL`，因此这些启动需要导出该变量，或把它写入 `$DSH_HOME/.env`。请勿提交真实凭证。未设置 `DEEPSEEK_API_KEY` 时，真实 API 的 e2e 套件会自动跳过。
 
+### 提交与推送节奏
+
+以北京时间（Asia/Shanghai）的自然日为准，派生仓库的 `main` 每天最多 10 个提交，当天已推送和本地提交都计入。相关修改合在一个提交里，中间修改先留在本地，等能作为一组一起验证时再提交。
+
+完成修复、功能、内核升级或发布等阶段节点，并通过[相关检查](../AGENTS.md#run-relevant-checks-locally)后再推送。推送前检查所有将进入 `main` 历史的提交，并核对每日数量。
+
+上游改动以单父提交导入，提交说明记录上游版本和源提交。把上游提交接为合并父提交，会将上游仓库的历史纳入派生仓库的 `main`。
+
 ### Git 集成
 
 `.i18n.yaml` 记录使用 Git 默认文本合并。只有当两个分支都修改了同一标题分节中的语言特有内容时，记录才会冲突；先解决 Markdown 冲突，再重新运行 `pnpm run verify-translation-pairing --write <pair>`。如果 `pre-merge-commit` 拒绝原本能干净完成的合并，Git 会把完整结果留在暂存区但不创建提交；请修复失败后运行 `git commit`，或运行 `git merge --abort`。

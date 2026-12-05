@@ -175,7 +175,7 @@ Real-API tests/demos read `DEEPSEEK_API_KEY`, optional `DEEPSEEK_BASE_URL`, and 
 - **Design each tool's UI presentation up front.** Host presenters stay pure; Web cards derive from raw events and persisted result metadata ([cookbook](docs/cookbook/adding-a-tool.md)).
 - **Plan unit, e2e, and snapshot coverage** for capability seams, lifecycle paths, and transcript output; include missing snapshot-harness support in the same change.
 - **Both SDKs project the loop.** Agent-loop, session-lifecycle, and `SessionEventMap` changes update the TypeScript and Python SDK expected outputs in the same PR; `pnpm run test` covers neither ([surfaces](docs/testing.md#when-a-snapshot-test-is-required)).
-- **Develop directly on `main`.** Implement, verify, commit, and push on `main`, the sole local branch and sole branch on the fork's `origin`. Reserve detached checkouts for inspecting other revisions. After pushing, verify both branch lists with `git branch --list` and `git ls-remote --heads origin`.
+- **Develop on `main`**, the sole local and fork branch. Use detached checkouts for other revisions. Follow the [daily limit of 10 commits, milestone pushes, and upstream import rules](docs/development.md#commit-and-push-cadence). After pushing, verify branches with `git branch --list` and `git ls-remote --heads origin`.
 - **Labels:** one PR `kind/*`, all material `area/*`, and native Issue Type ([taxonomy](.agents/notes/implemented/process/2026-08-08-unified-github-label-taxonomy.md)).
 - **PR descriptions:** write and update every PR description with [dsh-pr-description](.agents/skills/dsh-pr-description/SKILL.md).
 - TODO markers: `FIXME`/`TODO`/`XXX` by urgency ([semantics](docs/development.md)).
