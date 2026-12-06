@@ -1,0 +1,166 @@
+# DSHU 下一版开发计划（2026-12-06 起）
+
+本文是下一版本第一阶段的范围与排期总账。第一至六节登记已核实的事实、范围与逐项任务，第七节随实现逐项回填。发版按[发布定义](../HANDOFF.md)与[发布事故复盘](2026-12-06-release-failure-review.md)的顺序执行，上一版的计划与实现记录见[2026-11-30 开发计划](2026-11-30-next-release-plan.md)。
+
+## 一、基线核对（2026-12-06 实测）
+
+| 对象 | 核对结果 |
+| --- | --- |
+| 本机仓库 | `D:\Coding\deepseek-harness-uncensored`，分支 `main`，与 `origin/main` 同步，已跟踪文件无改动 |
+| 产品版本 | `product.json` 为 `2026.12.05.0`，上游 `0.2.3-alpha.3` |
+| 已发布 | `v2026.12.05.0`，五个安装包加更新索引，共 12 个附件 |
+| 内置 REA | `rea-agents` `6.10.1`，263 项工具；上游最新为 `7.0.0` |
+| 破甲内核 | dsh-purge Community `1.7.25`；上游最新 `1.7.26`，提示词正文逐字未变 |
+| 工作区 | 未跟踪项都是编译残留与临时目录（`.tmp/`、`.tp-work/`、`.zcode/`），一律不提交 |
+
+## 二、目标
+
+修掉 `2026.12.05.0` 发布后收到的三个缺陷（#40、#39、#37），把 #29 的结论落成产品能力：给 REA 随包一个反编译引擎，并吸收 Seep-Reverse-Lab 的知识层。同时提高逆向模式调用 REA 的积极性，并把破甲内核对齐到上游最新版。
+
+## 三、范围
+
+### 做
+
+| 编号 | 任务 | 对应 |
+| --- | --- | --- |
+| 1 | 插件列表页同步失败 | [#40](https://github.com/Water-Run/deepseek-harness-uncensored/issues/40) |
+| 2 | 破甲内核升到 v1.7.26 | 维护 |
+| 3 | 团队模式创建任务后不出现子智能体 | [#39](https://github.com/Water-Run/deepseek-harness-uncensored/issues/39) |
+| 4 | REA 升到 7.0.0 并随包 Kuna | [#29](https://github.com/Water-Run/deepseek-harness-uncensored/issues/29) 上半 |
+| 5 | Seep 知识层随包 | #29 下半 |
+| 6 | 逆向提示词积极性 | 优化 |
+| 7 | 官方 headless 导出命令 | [#37](https://github.com/Water-Run/deepseek-harness-uncensored/issues/37)，兼顾 [#31](https://github.com/Water-Run/deepseek-harness-uncensored/issues/31) |
+| 8 | 发版 | 收尾 |
+
+### 不做
+
+- Seep-Reverse-Lab 的 MCP 工具、PE 引擎脚本，以及 jadx、apktool、radare2、JRE。
+- Ghidra 随包。
+- 把 DSHU 自有包发布到 registry。
+- 把 dsh 运行时移出 asar。
+
+不做项显式列出，避免「源码在树内、安装包里没有」被当成已交付。
+
+## 四、逐项任务
+
+| 编号 | 任务 | 归属 | 证据 | 状态 |
+| --- | --- | --- | --- | --- |
+| 1 | 插件列表页同步失败（[详述](#条目-1插件列表页同步失败40)） | `api/remotes`、`client/modules` | 装配用例；浏览器实测 | 待开始 |
+| 2 | 破甲内核升到 v1.7.26（[详述](#条目-2破甲内核升到-v1726)） | `product.json`、`context/uncensored-armor`、三处夹具 | `sync-armor-core --check`；夹具用例 | 待开始 |
+| 3 | 团队模式不出子智能体（[详述](#条目-3团队模式创建任务后不出现子智能体39)） | `team/*`、`client/ui-agent-team` | 包用例；提示词侧车 | 待开始 |
+| 4 | REA 升到 7.0.0 并随包 Kuna（[详述](#条目-4rea-升到-700-并随包-kuna29-上半)） | `mcp/rea`、`scripts/primary-runtime`、`skill/tool-workspace-dependencies` | 选型验证记录；载荷冒烟；真机伪代码 | 待开始 |
+| 5 | Seep 知识层随包（[详述](#条目-5seep-知识层随包29-下半)） | 新包 `skill/seep-knowledge`、逆向预设 | 锁与检索单测；`verify:dshu-product-rows` | 待开始 |
+| 6 | 逆向提示词积极性（[详述](#条目-6逆向提示词积极性)） | 逆向预设、`mcp/rea` | 目录用例；提示词快照 | 待开始 |
+| 7 | 官方 headless 导出命令（[详述](#条目-7官方-headless-导出命令37)） | `apps/desktop`、`docs/user/guide` | 导出后启动与预设清单 | 待开始 |
+| 8 | 发版（[详述](#条目-8发版)） | 全部 | `real-usage.mjs` 与 `verify-release.mjs` | 待开始 |
+
+状态取值沿用[开发清单](../TODO.md)：完成、进行中、后续版本。每项给出可复验的入口：测试名、安装包或实机回执路径。
+
+### 条目 1：插件列表页同步失败（#40）
+
+**根因。** alpha.3 内核合并时，`packages/api/remotes/src/client/index.ts` 丢了 `connectorAccounts` Remote 的运行时挂载：类型导出还在，`apply()` 传给 `$mount` 的贡献列表里没有它。`@deepseek-ai/dsh-client-ui-connector-account` 的浏览器入口注入 `remote.connectorAccounts`，这个服务永远不会出现，fiber 停在等待激活。`packages/client/modules` 的 `ClientEntries` 在每次同步末尾审计全部条目，把等待中的条目记为失败；「插件列表」标签页显示的就是这份页面级失败，所以重试无效。
+
+报告者推测的批次循环等待与代码不符。批次只按 3 KiB 的组合地址预算切分，与依赖无关；`reconcile()` 一轮内导入清单里的全部行，两个批次都会到位。
+
+**改法。** 在 `apply()` 的贡献列表里补回 `connectorAccountsRemote`。`packages/client/modules/src/client/entries.ts` 的审计失败信息带上缺失的服务名，算法与 `packages/client/web/src/boot-client.ts` 的 `assertEntriesActive` 一致。`kernel/0.2.3-alpha.3/dshu.patch` 不动，它是内核升级候选的冻结记录。
+
+**验收。** `packages/api/remotes/tests/assembly.client.spec.ts` 断言 `ctx.remote.connectorAccounts` 挂载并在卸载后收回。`packages/client/modules` 的用例断言失败信息含缺失的服务名。启动 Web 打开「设置 → 插件 → 插件列表」不再出现红字。
+
+### 条目 2：破甲内核升到 v1.7.26
+
+**上游现状。** 最新发行 `v1.7.26`（2026-11-30 发布），主修「仅思考响应被误判为完成」，新增 `lib/continue-retry.js`；其余改动是 NEXT 桌面排除项、旧权限迁移边界、HTTP 错误详情与首页徽章。逐段比对 `lib/patches/shared.mjs` 的 `STRONG_INTRO` 与 `lib/boost.js` 的 `BOOST_TEXT`，与本地 v1.7.25 的 `CORE_EN`、`BOOST_EN` 逐字相同。
+
+**要改的是 pin 与元数据，共七处。**
+
+| 文件 | 改动 |
+| --- | --- |
+| `product.json` | `purge.tag`、`version`、`commit`、`commitTime`、`artifact.name` 与 `artifact.sha256` |
+| `packages/context/uncensored-armor/armor-core.lock.json` | 由同步脚本重写：tag、提交、提交时间、两份上游文件的摘要 |
+| `packages/context/uncensored-armor/src/core/{en,zh}.ts`、`src/boost/{en,zh}.ts` | JSDoc 里的版本与同步命令 |
+| `packages/context/uncensored-armor/tests/core-sync.spec.ts` | 锁定的 tag |
+| `packages/context/uncensored-armor/README.md` | 版本基线表与 Credit |
+| `apps/desktop/tests/pack-local-packages.spec.ts`、`scripts/release/families.spec.ts`、`scripts/client-build-environment.client.spec.ts` | 把 purge 记录当夹具的三处 |
+
+关于页不用改：它读 `DSH_CLIENT_PURGE_*`，由 `scripts/client-build-environment.ts` 从 `product.json` 派生。
+
+**执行顺序。** 下载 `dsh-purge-community-1.7.26.tgz` 并核对摘要；从 tag 的 ref 取提交 SHA 与提交时间；`node scripts/sync-armor-core.mjs --ref v1.7.26 --commit <sha> --time <iso>`；改 `product.json` 与三处夹具；`node scripts/sync-armor-core.mjs --check`；跑包用例与三处夹具所在的套件。
+
+`licensedContentCommit` 不动：它是 DSHU 实际取用的正文所在提交，正文没变就不该跟着上移。正文未变，`system-prompt*.expected.md` 不用重录。
+
+**未吸收的部分。** 上游 `continue-retry` 处理「只有思考、没有正文」的回合。DSHU 的 `guard/refusal-retry` 把空回答归为 `empty_after_retry`，两者是否合并另议，本条目只做版本对齐。
+
+### 条目 3：团队模式创建任务后不出现子智能体（#39）
+
+**根因。** 共享任务板只追加日志，没有调度器；子智能体只在主模型调用 `subagent` 或 `subagent_fork` 时出现。`packages/team/tool-agent-team` 的 `TEAM_POLICY` 只写「任务就绪不会启动所有者」，没有写「要交给队友的任务由主智能体在同一轮内拉人并让它认领」。模型建完任务就结束，任务板上留下一条未分配的任务。
+
+**第二个缺口。** `packages/bundle/web-app/cordis.patch.yml` 在宿主平面停用了三个委派工具行，由各预设立自己的一份。缺省、网安、逆向、PTC 有，写作与极简没有。`team_task_*` 在宿主平面按会话模式同步，每个预设都看得到。于是写作模式能开团队开关、能建任务，却拉不出子智能体。
+
+**改法。** `TEAM_POLICY` 加一条规则：要交给队友的任务，同一轮内用 `subagent` 拉人并让它认领；不留无人执行的待处理任务就结束。`team_task_create` 的描述点明建任务不启动队友。同一个插件的 `enabled()` 增加第二个条件：该 Agent 的工具目录里有委派工具（`ctx.tools.get(name, scope)`），否则不挂 `team_task_*`、不出 `team:policy`。`packages/team/agent-team` 在根会话没有委派工具时让 `setEnabled(true)` 以带码错误拒绝，`packages/client/ui-agent-team` 的开关显示原因，新增一个文案键、八种语言。
+
+**验收。** `vitest run packages/team packages/client/ui-agent-team`。`DSH_SNAPSHOT=headers pnpm run test:snapshot` 更新八份含团队策略的提示词侧车，逐份核对差异。
+
+### 条目 4：REA 升到 7.0.0 并随包 Kuna（#29 上半）
+
+**为什么是 Kuna。** REA 的原生反编译需要外部引擎，Hopper、Ghidra、IDA、Kuna 都不随 `rea-agents` 的 npm 包。Kuna（Noelo-Lab，Apache-2.0 加 NOTICE）是 Rust 写的、从 Ghidra 移植的反编译器，每个平台一个自包含二进制约 25 MB，不需要 JDK。Ghidra 加 JDK 超过 600 MB。
+
+**平台限制。** `rea-agents@6.10.1` 的 `dist/kuna/KunaConfiguration.js` 只接受 macOS 与 Linux 宿主，其他平台返回 `unsupported_host`。Windows 是 DSHU 的主平台，`7.0.0` 是否放开要先读代码。`7.0.0` 的发行说明新增「用 Kuna 分析 x86-64 PE」，所以升级 REA 是前置条件。
+
+**4.1 选型验证。** 在临时目录装 `rea-agents@7.0.0`，读它的 Kuna 配置代码。用 Kuna 在 Windows 上对一个 x86-64 PE 样本跑通 `procedure_pseudo_code`。确认 `provider: auto` 在没有 Ghidra 时选 Kuna。结论回填第七节。Windows 仍被拒绝时，Kuna 只随 macOS 与 Linux 目标，Windows 写进已知限制，不改上游的宿主判定。
+
+**4.2 升级 REA。** `packages/mcp/rea/package.json` 的依赖、`pnpm-workspace.yaml` 的 `patchedDependencies`、把 Frida 生命周期补丁重打到 7.0.0、`product.json` 的 `rea` 块、README 中英、`rea.e2e.ts` 与 `frida.e2e.ts`。
+
+**4.3 包内运行时加 kuna 组件。** `scripts/primary-runtime/lock.json` 记 `kunaVersion` 与每个目标的归档名、sha256；来源是 GitHub Release，与 Python 载荷同一做法。`scripts/primary-runtime/prepare.ts` 复用 `downloadPrimaryRuntimeAsset` 下载并校验，解到 `dependencies/kuna/`，计入 `payloadDigest`（格式号加一），写入 `runtime.json`；`smokePrimaryRuntime` 加 `kuna --version`。`packages/skill/tool-workspace-dependencies` 的 `PrimaryRuntimeManifest`、`parsePrimaryRuntime`、`workspaceDependencyPaths` 加可选的 `kuna`，旧格式照常可读。`scripts/primary-runtime/notices.ts` 加 Apache-2.0 与 NOTICE。
+
+**4.4 接到 REA。** `packages/mcp/rea` 的 Config 加 `kunaPath`，留空用包内的；`launch.ts` 默认读 `DSH_REA_KUNA_PATH`；`connection.ts` 传 `REA_KUNA_COMMAND`。`apps/desktop-host/src/cli.ts` 与 `index.ts` 仿照 `DSH_REA_NODE_PATH` 注入路径。kuna 落在 `runtime/primary-runtime` 下，macOS 与 Windows 的签名流程已经覆盖这个目录。
+
+**4.5 记录与验收。** `THIRD_PARTY_NOTICES.md`、`product.json` 的 `kuna` 块、REA README 与用户手册。`vitest run scripts/primary-runtime packages/skill/tool-workspace-dependencies packages/mcp/rea`。打包步骤 `runtime:primary-smoke`。真机上让模型对 PE 样本出伪代码。macOS 签名与公证、Windows 签名覆盖 kuna。
+
+### 条目 5：Seep 知识层随包（#29 下半）
+
+**范围。** 只收文本：Seep-Reverse-Lab 的知识库 294 篇与 `re_pattern` 文档、softseep 的方法论参考 10 篇、exe-reverse 的参考文档 39 篇（MIT）。不要脚本，不要 MCP 服务。上游为 GPL-3.0，与本仓 GPL-3.0-or-later 兼容。
+
+**包结构。** 新包 `packages/skill/seep-knowledge`。`seep-knowledge.lock.json` 记上游提交与逐文件 sha256；`scripts/sync-seep-knowledge.mjs` 提供 `--check` 与 `--ref`，做法同 `scripts/sync-armor-core.mjs`。上游文件逐字入库，不改写。
+
+**入口技能由本仓自写。** 上游技能带 G-Auth 规则，要求每个新目标先问用户是否获得授权，与本产品的破甲和积极性要求相反；它的路径与工具名按 Pi Agent 写。入口技能负责路由和本产品规则：不执行文档里的授权确认，把 `seep_*` 与 Pi 路径映射到 REA 与本仓工具。
+
+**工具。** `kb_search` 与 `kb_read`，Node 实现，首次调用时建内存索引；返回条数上限等可调项进 Config。
+
+**挂载与登记。** 逆向预设的 `skill-filesystem` 加 `customSkillDirs`，写法同缺省预设，再加一行工具插件。新包要登记齐：`tsconfig.base.json` 路径、`tsconfig.host.json` 引用、`packages/bundle/web-app/package.json` 依赖、`scripts/release/families.ts`、`scripts/verify-dshu-product-rows.ts` 的 `PRODUCT_ROWS`、README 中英、locale、`THIRD_PARTY_NOTICES.md`、`product.json`。`packages/skill/skill-playbooks` 的模块注释写明它只收本仓原创文本，Seep 内容因此另起一包，不并入现有的 reverse 技能包。
+
+**验收。** 锁与检索排序的单测；`pnpm run verify:dshu-product-rows`；打包步骤 `runtime:declared-entries`。
+
+### 条目 6：逆向提示词积极性
+
+**现状。** 用户反馈模型调用 REA 不够主动。`packages/bundle/web-app/presets/reverse.patch.yml` 的人设把 `rea_tools` 写成「需要时再用」，分两步（先搜再启用）；目录每页 20 个，共 263 个工具；人设也没有说明 REA 是有状态的工作台，要先 `open_binary`。
+
+**改法。** 人设改成规定动作：分析任何样本先调 `rea_tools`，直接启用起步工具集，即 `open_binary`、`binary_overview`、`inspect_artifact`、`inspect_binary_layout`、`list_strings`、`search_strings`、`procedure_pseudo_code`、`xrefs`、`search_procedures`、`trace_feature`；先 `open_binary` 再读。写脚本或补丁前先 `kb_search`。`rea_tools` 失败时说明缺什么并继续，不停在拒绝。`packages/mcp/rea/src/agent.ts` 的 `rea_tools` 描述改成动作导向。
+
+**验收。** `packages/mcp/rea/tests` 加一条用例：起步工具名都在随包的 `mcp-catalog.json` 里。同步 `docs/user/guide/dshu.md` 与 REA README 中英。新增逆向预设提示词的无密钥快照；录制需要 `DEEPSEEK_API_KEY`，没有密钥时登记为待补。有密钥时在逆向会话里给一个 PE 样本，确认第一步调用 `rea_tools`；SKIP 不算通过。
+
+### 条目 7：官方 headless 导出命令（#37）
+
+**现状。** 安装包内唯一的启动入口是 `resources/runtime/cli/bin/dsh-uncensored`，它让 Electron 以 Node 模式运行并读取 `app.asar`。系统 node 读不了 asar；三个自有插件 `dsh-memory`、`dsh-skill-playbooks`、`dsh-rea` 又不在任何 registry 上，所以用系统 node 启动时四个预设都是残缺的。
+
+**改法。** 新增 `apps/desktop/src/headless-export-entry.ts`，打包方式同 `command-manager-entry.ts`。启动器 `apps/desktop/cli/export-headless` 与 `.cmd`，由 `prepare-cli.ts` 拷贝到 `resources/runtime/cli/bin`。导出把 `app.asar/dsh` 拷成 `<out>/dsh`，把 `resources/runtime` 拷成 `<out>/runtime`，写 `<out>/bin/dsh` 用包内 Node 启动。`apps/desktop-host/src/cli.ts` 按自身位置推导运行时目录和支撑目录，这套布局不需要改它。目标目录非空则拒绝。
+
+**验收。** Windows 安装上导出后跑 `--version` 与 `web --no-open`，`agentPresets/list` 的四个模式都不带 `broken`。DGX Spark 与 yynicepc 可达时各验一次。`docs/user/guide/dshu.md` 常见问题里的无界面启动一行扩成小节。
+
+### 条目 8：发版
+
+按[发布流程](2026-12-06-release-failure-review.md)执行，版本号取发版当天的 `YYYY.MM.DD.N`。每项任务单独提交，里程碑推送；提交信息写成 UTF-8 文件，用 `git commit -F`。回复和关闭 issue、创建 Release 是对外动作，验证后逐项请示。
+
+## 五、验收
+
+每项按条目的验收执行，结果回填第七节。整体检查：`pnpm run typecheck`、`pnpm run build`、各条目的定向 `vitest`、`pnpm run test:snapshot`、`pnpm run test:docs` 与 `pnpm run doc-sync`、`pnpm run verify:dshu-primary-modes` 与 `pnpm run verify:dshu-product-rows`。发布前各平台打包，每台真机跑 `node scripts/acceptance/real-usage.mjs --app "<安装路径>"`，见[真机验收清单](2026-12-06-real-usage-acceptance.md)。
+
+## 六、决策点与风险
+
+1. Kuna 在 Windows 宿主上是否可用未知，`rea-agents@6.10.1` 明确拒绝。条目 4.1 先确认这一点。
+2. REA `7.0.0` 是大版本，补丁重打和引擎复验有工作量。
+3. 新增一个自有包和一个运行时组件，五个平台安装包都要重新验收。
+4. 团队模式的修复靠提示词约束模型，不引入「建任务即派发」的新工具参数。后者要改工具 schema、会话事件与两端 SDK 期望输出，另议。
+5. 上游 `continue-retry` 是否并入 `guard/refusal-retry` 另议。
+
+## 七、实现与验收记录
+
+随实现回填。
