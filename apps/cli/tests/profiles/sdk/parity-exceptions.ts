@@ -9,6 +9,7 @@ const webSurface = 'Desktop tells the model about the Web GUI that serves it; th
 const harnessSource = 'Desktop composes harness-dev-context to name the Harness checkout that serves its GUI; SDK embedders do not run the GUI.'
 const primaryRuntime = 'Desktop always ships the primary runtime and selects it for the desktop profile; the SDK uses it only when the caller provides DSH_PRIMARY_RUNTIME or downloads it, and otherwise points the Office skills at the user Python.'
 const presetRegistry = 'Desktop mounts each Session agent from an agent preset selected through the registry; the SDK composes its agent rows directly, so its base row stays disabled.'
+const teamDelegation = 'Desktop selects Team mode only while a delegation tool is visible to the root; the SDK leaves delegationTools unset, so a composition that restricts those tools keeps its Team tools.'
 const sdkTransport = 'The SDK serves JSON-RPC over stdio instead of a Web server; the rows contribute no model context.'
 const memory = 'The Desktop standard preset enables persistent cross-conversation memory. SDK sessions keep their caller-selected context.'
 const interrupt = 'The Desktop standard preset offers interruption of a delegated task. The SDK keeps the base follow-up controls.'
@@ -47,5 +48,6 @@ export const parityExceptions: readonly ParityException[] = [
   { kind: 'config', key: 'sdk-jsonrpc-server', side: 'sdk', reason: sdkTransport },
   { kind: 'config', key: 'agent-preset-registry:/disabled', reason: presetRegistry },
   { kind: 'config', key: 'agent-preset-registry:/config', reason: presetRegistry },
+  { kind: 'config', key: 'agent-team:/config/delegationTools', reason: teamDelegation },
   { kind: 'config', key: 'connection:/config', reason: 'Desktop passes the trusted hosts of its Web server to the client connection; the SDK has no browser transport.' },
 ]

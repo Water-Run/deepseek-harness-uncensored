@@ -45,9 +45,9 @@
 
 | 编号 | 任务 | 归属 | 证据 | 状态 |
 | --- | --- | --- | --- | --- |
-| 1 | 插件列表页同步失败（[详述](#条目-1插件列表页同步失败40)） | `api/remotes`、`client/modules` | 装配用例；浏览器实测 | 待开始 |
-| 2 | 破甲内核升到 v1.7.26（[详述](#条目-2破甲内核升到-v1726)） | `product.json`、`context/uncensored-armor`、三处夹具 | `sync-armor-core --check`；夹具用例 | 待开始 |
-| 3 | 团队模式不出子智能体（[详述](#条目-3团队模式创建任务后不出现子智能体39)） | `team/*`、`client/ui-agent-team` | 包用例；提示词侧车 | 待开始 |
+| 1 | 插件列表页同步失败（[详述](#条目-1插件列表页同步失败40)） | `api/remotes`、`client/modules` | 装配用例；浏览器实测 | 完成 |
+| 2 | 破甲内核升到 v1.7.26（[详述](#条目-2破甲内核升到-v1726)） | `product.json`、`context/uncensored-armor`、三处夹具 | `sync-armor-core --check`；夹具用例 | 完成 |
+| 3 | 团队模式不出子智能体（[详述](#条目-3团队模式创建任务后不出现子智能体39)） | `team/*`、`client/ui-agent-team`、`bundle/web-app` | 包用例与覆盖率；四个配置门；浏览器实测；十五份快照侧车 | 完成 |
 | 4 | REA 升到 7.0.0 并随包 Kuna（[详述](#条目-4rea-升到-700-并随包-kuna29-上半)） | `mcp/rea`、`scripts/primary-runtime`、`skill/tool-workspace-dependencies` | 选型验证记录；载荷冒烟；真机伪代码 | 待开始 |
 | 5 | Seep 知识层随包（[详述](#条目-5seep-知识层随包29-下半)） | 新包 `skill/seep-knowledge`、逆向预设 | 锁与检索单测；`verify:dshu-product-rows` | 待开始 |
 | 6 | 逆向提示词积极性（[详述](#条目-6逆向提示词积极性)） | 逆向预设、`mcp/rea` | 目录用例；提示词快照 | 待开始 |
@@ -163,4 +163,30 @@
 
 ## 七、实现与验收记录
 
-随实现回填。
+### 条目 1：插件列表页同步失败（#40）
+
+已推送。`packages/api/remotes/src/client/index.ts` 补回 `connectorAccountsRemote` 的值导入与 `$mount`；`packages/client/modules/src/client/entries.ts` 的审计失败信息列出未激活的注入服务名，写法与 Web 启动审计一致。`kernel/0.2.3-alpha.3/dshu.patch` 没有改：它记录的候选补丁本身删去了这一行挂载，上游装配里原本有。
+
+验证。`assembly.client.spec.ts` 新增用例断言 `remote.connectorAccounts` 挂载并在卸载后收回，临时去掉挂载时该用例失败（`expected undefined to be defined`）；`entries.client.spec.ts` 两例断言服务名。两个包的用例通过（53 项）。`build:artifacts` 九门通过后从源码启动 Web，打开「设置 → 插件 → 插件列表」，整页与设置对话框都搜不到「未能完成同步」「重试本页面同步」「waiting for activation」；启动批次仍是 58 项加 33 项，`ui-connector-account` 仍在第 2 批，与报告一致，所以问题不在批次顺序。
+
+### 条目 2：破甲内核升到 v1.7.26
+
+已推送。`sync-armor-core --ref v1.7.26` 重写锁文件后，`--check` 输出 `armor core matches v1.7.26 (4 fragments)`；`lib/patches/shared.mjs` 与 `lib/boost.js` 在两个 tag 下的摘要相同，四个文本片段不变，`system-prompt*.expected.md` 未重录。资产 `dsh-purge-community-1.7.26.tgz` 下载后的 sha256 与发布页及 `SHA256SUMS.txt` 一致。七处 pin 与三处夹具同步更新；根 README 的版本基线表同时更正了 DSHU 与 DSH 两行。
+
+验证。`uncensored-armor` 两个用例文件 10 项、`pack-local-packages` 11 项、`client-build-environment` 15 项通过。`scripts/release/families.spec.ts` 42 项里有 1 项失败，是实验包清单 81 对 79，基线同样失败，与本条目无关。
+
+### 条目 3：团队模式创建任务后不出现子智能体（#39）
+
+`packages/team/tool-agent-team` 的 `TEAM_POLICY` 新增一段：建任务不启动队友；要委派时先建任务，再在本轮结束前调用 `subagent` 或 `subagent_fork`，提示词写明任务 id，并让队友先用 `team_task_update` 认领；给出最终回答前读 `team_task_list`，就绪且没有负责人的任务自己认领或委派。`team_task_create` 的描述同步说明建任务不启动队友。同一个插件的 `enabled()` 改为 `ctx.agentTeams.isEnabled(agent) && ctx.agentTeams.canDelegate(agent)`，并监听 `tools/change` 重新同步整棵树的工具，所以预设切换让委派工具出现或消失时，`team_task_*` 与 `team:policy` 跟着变化。
+
+`packages/team/agent-team` 新增可选配置 `delegationTools`。设置后，根的可见工具里没有其中任何一个时：`setEnabled(true)` 以 `team/delegation-required` 拒绝，错误详情列出这些工具名，不追加 `team/mode` 记录；`defaultEnabled` 不生效；工具注册表尚未选中时按不可委派处理；只看得到 `run_code` 的 PTC 根按可委派处理。未设置时行为与之前相同。`packages/bundle/web-app/cordis.patch.yml` 把它设为 `subagent` 与 `subagent_fork`，所以写作与极简两个预设既没有团队工具和策略，开关也打不开。`packages/client/ui-agent-team` 把这个拒绝码显示为本地化原因，新增文案键 `mode.noDelegation`，八种语言。
+
+与计划的两处差异。其一，判断条件做成 `agent-team` 的可选配置，没有在插件里写死工具名：上游录制的快照里有启用团队模式但工具被限制为不含 `subagent` 的场景，写死会让这些场景回放时失去团队工具；未设置配置时不限制，只有 DSHU 的 Web 组合设置它。其二，`agent-team` 的覆盖行必须带 `name`：兼容性预检按 `row.name` 读插件清单，只写 `id` 与 `config` 的行以 `its declared dsh requirements cannot be validated` 被整行停用。
+
+快照侧车更新了十五份：八份 `system-prompt*.expected.md` 各加一段策略，七份 `tool-schemas*.expected.json` 各改 `team_task_create` 一行描述。没有用 `DSH_SNAPSHOT=headers` 重写。SDK 套件在 `headers` 模式下先比对会话记录，`team-default-enabled` 与 `team-session-mode` 在基线就不通过（录制件的用户消息没有 `clientTimeZone`），走不到写侧车的一步；`snapshots/session/headless.snapshot.ts` 不接受 `headers` 模式。临时让这两个 SDK 场景跳过会话比对后，测试框架写出的侧车里，团队策略段与 `team_task_create` 描述与源文本逐字相同，其余差异是破甲文本和本机个人预设；这些写出的文件已还原。入库的十五份只替换了这两处文本。
+
+验证。`vitest run packages/team packages/client/ui-agent-team` 333 项通过；带覆盖率的同一次运行里，`packages/team/agent-team/src`、`packages/team/tool-agent-team/src` 与 `packages/client/ui-agent-team/src/client` 的文件都是 100%。`verify-cordis-config`（475 份配置）、`verify:dshu-primary-modes`、`verify:dshu-product-rows`、`verify-config-catalog` 通过，`docs/config-catalog.md` 与中文版由 `gen-config-catalog` 重新生成。`build:check` 两个聚合检查通过。`scripts/session-snapshot-corpus.corpus.ts` 3 项通过。从源码启动 Web（独立 home）不再报告 `agent-team` 行被停用；浏览器实测：缺省模式开关由关变开，写作模式点击后开关保持关闭并显示「当前模式没有子智能体委派工具」，切回缺省后可以再次打开。
+
+SDK 与 Desktop 模型上下文的对照 lane 在基线是红的，与本次改动无关：`agent-config-parity` 报 `tool-fs:/config` 不同，Desktop 的预设没有带 `applyPatch: false`，所以桌面侧多一个 `apply_patch` 工具；`desktop-tools` 另有两条失效的 memory 例外。本次引入的 `agent-team:/config/delegationTools` 已作为预期差异登记到 `parity-exceptions.ts`，登记后该 lane 只剩上述既有差异。Team 开启的对照里没有出现 `team:policy` 或 `team_task_*` 的差异，两侧的团队上下文一致。
+
+已知限制。在缺省模式开启团队后切到写作，保存的选择仍是开启，开关显示为开，但写作模式不提供团队工具与策略，切回缺省即恢复。

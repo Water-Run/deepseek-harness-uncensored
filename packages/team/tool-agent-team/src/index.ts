@@ -31,6 +31,8 @@ The Team Lead and all teammates share the same working directory and filesystem.
 
 Use the names returned by subagent, subagent_fork, or list_agents as owner when assigning or filtering shared tasks. The root can reassign tasks to itself or any continuable descendant; other agents claim ready tasks themselves. Shared-task workflow is list, get, claim with the current revision, perform the work, then complete. Task readiness never starts an owner. The root agent must wait for required teammates before giving the final answer.
 
+Creating a task does not start a teammate. To delegate work, create its task, then start a teammate yourself before this turn ends: call subagent or subagent_fork with a prompt that names the task id and tells the teammate to claim that task with team_task_update before working on it. Before giving the final answer, read team_task_list; a ready task without an owner is yours to claim or delegate, never to leave behind.
+
 Task changes do not end wait_agent calls, add inbox messages, or start idle agents. Use send_message when another agent needs to act on a task.`
 
 /** One shared task, matching the public `TeamTaskView`. */
@@ -90,11 +92,11 @@ function callingAgent(agent: Agent | undefined, toolName: string): Agent {
 }
 
 /**
- * Register Team tools and guidance selected by each caller's root Session mode. The tools are
- * added for a root and its live descendants when the root Session's mode turns on, for a child
- * when it joins an enabled tree, and on creation or resume; they are removed when the mode turns
- * off or a child loses its live root. A failure to read the mode, other than a child without a
- * live root, fails the Agent's creation.
+ * Register Team tools and guidance selected by each caller's root Session mode and by whether that root can
+ * delegate under the Team service's `delegationTools`. The tools are added for a root and its live descendants
+ * when the root Session's mode turns on, for a child when it joins an enabled tree, and on creation or resume; they
+ * are removed when the mode turns off, when a delegation tool stops being visible to the root, or when a child loses
+ * its live root. A failure to read the mode, other than a child without a live root, fails the Agent's creation.
  * @param ctx - context carrying Team, subagent, tool, and system prompt services.
  * @param config - the empty plugin configuration; removed keys fail at load.
  */
@@ -109,7 +111,7 @@ export function apply(ctx: Context, config: Config = {}): void {
   const enabled = (agent: Agent | undefined): boolean => {
     if (agent === undefined) return false
     try {
-      return ctx.agentTeams.isEnabled(agent)
+      return ctx.agentTeams.isEnabled(agent) && ctx.agentTeams.canDelegate(agent)
     } catch (error: unknown) {
       if (!(error instanceof SubagentError) || error.code !== 'UNAUTHORIZED') throw error
       // An independently resumed child has no active root to supply Team mode.
@@ -127,6 +129,8 @@ export function apply(ctx: Context, config: Config = {}): void {
   // A root mode change reaches every descendant; a disposed root leaves its children without Team mode.
   ctx.on('session/event', (_session, event) => { if (event.type === 'team/mode') syncAll() }, { global: true })
   ctx.on('agent/disposed', syncAll)
+  // A delegation tool can appear or leave after creation, such as when a preset loads or replaces a Session's tools.
+  ctx.on('tools/change', syncAll)
   ctx.systemPrompt.section({
     name: 'team:policy',
     retirement: 'The shared task board is no longer available. Its instructions no longer apply.',
@@ -135,7 +139,7 @@ export function apply(ctx: Context, config: Config = {}): void {
   })
   ctx.effect(() => tools.register(defineTool({
     name: 'team_task_create',
-    description: 'Create one unowned pending task on the shared Team task board.',
+    description: 'Create one unowned pending task on the shared Team task board. Creating a task does not start a teammate: delegate it with subagent in this turn, or claim it yourself.',
     parameters: {
       subject: { type: 'string', required: true, description: 'Concise task title.' },
       description: { type: 'string', required: true, description: 'Complete task details and acceptance criteria.' },

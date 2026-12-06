@@ -302,6 +302,8 @@ The Team Lead and all teammates share the same working directory and filesystem.
 
 Use the names returned by subagent, subagent_fork, or list_agents as owner when assigning or filtering shared tasks. The root can reassign tasks to itself or any continuable descendant; other agents claim ready tasks themselves. Shared-task workflow is list, get, claim with the current revision, perform the work, then complete. Task readiness never starts an owner. The root agent must wait for required teammates before giving the final answer.
 
+Creating a task does not start a teammate. To delegate work, create its task, then start a teammate yourself before this turn ends: call subagent or subagent_fork with a prompt that names the task id and tells the teammate to claim that task with team_task_update before working on it. Before giving the final answer, read team_task_list; a ready task without an owner is yours to claim or delegate, never to leave behind.
+
 Task changes do not end wait_agent calls, add inbox messages, or start idle agents. Use send_message when another agent needs to act on a task.
 
 Tokens prefixed with @ are paths the user explicitly referenced. Relative paths resolve from the workspace root; absolute paths identify files or directories on the host. A trailing slash marks a directory: list it when its contents matter. Anything else is a file: use the read tool when its contents are needed, and do not claim to have inspected it before reading. @"..." quotes a path containing spaces.

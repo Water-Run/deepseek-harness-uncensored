@@ -8,6 +8,7 @@ import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { TeamBoard } from '../src/client/TeamBoard.tsx'
 import { TeamCommandRow } from '../src/client/TeamCommandRow.tsx'
 import { TeamDisableConfirmation, type TeamDisableConfirmationInjected } from '../src/client/TeamDisableConfirmation.tsx'
+import { en } from '../src/client/locales.ts'
 import { apply, inject } from '../src/client/index.ts'
 import { apply as nodeApply } from '../src/index.ts'
 
@@ -84,7 +85,12 @@ describe('task-board browser plugin', () => {
     await expect(mode.selectTeamMode(false)).resolves.toBeNull()
     expect(setEnabled).toHaveBeenLastCalledWith('chosen-session', false)
     setEnabled.mockResolvedValueOnce({ ok: false, error: new RemoteError('gateway/internal', 'connection failed', {}) })
-    await expect(mode.selectTeamMode(true)).resolves.toBe('connection failed')
+    await expect(mode.selectTeamMode(true)).resolves.toBe(en['mode.failed'].replace('{message}', 'connection failed'))
+    setEnabled.mockResolvedValueOnce({
+      ok: false,
+      error: new RemoteError('team/delegation-required', 'Team mode needs one of these tools to be visible: subagent', { tools: ['subagent'] }),
+    })
+    await expect(mode.selectTeamMode(true)).resolves.toBe(en['mode.noDelegation'])
     const overlayEntry = () => b.ctx.slots.entries('shell.overlay').find(candidate => candidate.component === TeamDisableConfirmation)
     const overlayValue: object = overlayEntry()!.inject!()
     const overlay = overlayValue as TeamDisableConfirmationInjected

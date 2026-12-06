@@ -91,11 +91,11 @@ kind: "package-reference"
 
 ### 策略与工具
 
-一次插件注册提供动态的 `team:policy` 段落，以及 `ctx.tools` 所引入 `AgentToolRegistry` 中的四个任务工具。该段落和每个 Agent 的工具集合都跟随该 Agent 根 Session 的选择，包括 fork 子级。根不可用时禁用 Team 工具与指导。树权限从 `ctx.subagents.rootOf(agent)` 派生；在 `ctx.agentTeams` 中任务负责人保留为 Session id。所有者参数通过 `ctx.subagents.resolveName()` 解析，解析不授予权限。结果以 `owner: ownerName ?? ownerId` 取代保存的 `ownerId` 和 `ownerName` 字段。展示任务或编辑其内容无需读取后代目录。身份、发现、通信和等待属于 [subagent 控制工具](../../subagent/tool-subagent-control/README.zh.md)，切换 Team 模式时归属不变；开启 Team 模式只会去掉其中的结果汇报要求。subagent 运行时负责投递最终结果。
+一次插件注册提供动态的 `team:policy` 段落，以及 `ctx.tools` 所引入 `AgentToolRegistry` 中的四个任务工具。该段落和每个 Agent 的工具集合都跟随该 Agent 根 Session 的选择，包括 fork 子级，以及根节点在服务的 `delegationTools` 下能否委派。根不可用时禁用 Team 工具与指导。树权限从 `ctx.subagents.rootOf(agent)` 派生；在 `ctx.agentTeams` 中任务负责人保留为 Session id。所有者参数通过 `ctx.subagents.resolveName()` 解析，解析不授予权限。结果以 `owner: ownerName ?? ownerId` 取代保存的 `ownerId` 和 `ownerName` 字段。展示任务或编辑其内容无需读取后代目录。身份、发现、通信和等待属于 [subagent 控制工具](../../subagent/tool-subagent-control/README.zh.md)，切换 Team 模式时归属不变；开启 Team 模式只会去掉其中的结果汇报要求。subagent 运行时负责投递最终结果。
 
 ### 按作用域注册与拆除
 
-插件在 Agent 创建、fork 或恢复时设置其任务工具；子级在 `subagent/start` 时加入其树时也会设置。除没有在线根的子级外，读取根的模式失败会使该 Agent 的创建失败。收到 `team/mode` Session 事件时以及 `agent/disposed` 之后，插件更新每个 Agent，因此根已消失的子级会失去这些工具；插件加载时也会更新已存在的 Agent。策略文本在提示词组装时求值。策略已准入后，禁用 Team 模式会追加撤销通知；卸载此插件会在下一次被接受的组装中追加退出通知。步骤运行期间被撤下的任务工具会使该步骤中尚未开始的调用以 `UNKNOWN_TOOL` 失败，任务操作在开始前还会检查当前模式。插件释放时由各注册所属的 effect 移除全部注册。
+插件在 Agent 创建、fork 或恢复时设置其任务工具；子级在 `subagent/start` 时加入其树时也会设置。除没有在线根的子级外，读取根的模式失败会使该 Agent 的创建失败。收到 `team/mode` Session 事件时、委派工具出现或离开触发 `tools/change` 时以及 `agent/disposed` 之后，插件更新每个 Agent，因此根已消失的子级会失去这些工具；插件加载时也会更新已存在的 Agent。策略文本在提示词组装时求值。策略已准入后，禁用 Team 模式会追加撤销通知；卸载此插件会在下一次被接受的组装中追加退出通知。步骤运行期间被撤下的任务工具会使该步骤中尚未开始的调用以 `UNKNOWN_TOOL` 失败，任务操作在开始前还会检查当前模式。插件释放时由各注册所属的 effect 移除全部注册。
 
 </details>
 
@@ -131,6 +131,8 @@ Agent Teams is available in this session.
 The Team Lead and all teammates share the same working directory and filesystem. Edits are immediately visible to every member. Split write work into disjoint scopes, record expected write scopes on shared tasks, and use task dependencies when work must be ordered. Write-scope overlap is advisory, not a lock.
 
 Use the names returned by subagent, subagent_fork, or list_agents as owner when assigning or filtering shared tasks. The root can reassign tasks to itself or any continuable descendant; other agents claim ready tasks themselves. Shared-task workflow is list, get, claim with the current revision, perform the work, then complete. Task readiness never starts an owner. The root agent must wait for required teammates before giving the final answer.
+
+Creating a task does not start a teammate. To delegate work, create its task, then start a teammate yourself before this turn ends: call subagent or subagent_fork with a prompt that names the task id and tells the teammate to claim that task with team_task_update before working on it. Before giving the final answer, read team_task_list; a ready task without an owner is yours to claim or delegate, never to leave behind.
 
 Task changes do not end wait_agent calls, add inbox messages, or start idle agents. Use send_message when another agent needs to act on a task.
 ```

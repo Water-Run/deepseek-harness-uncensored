@@ -472,6 +472,17 @@
     - id: ui-skill
       name: '@deepseek-ai/dsh-client-ui-skill'
 
+    # Team mode requires a visible delegation tool. The host plane disables the
+    # delegation tool rows and each preset selects its own; a preset without
+    # one offers neither Team tools nor a working Team switch.
+    - id: agent-team
+      name: '@deepseek-ai/dsh-agent-team'
+      config:
+        maxTasks: 256
+        delegationTools:
+          - subagent
+          - subagent_fork
+
     - id: ui-agent-team
       name: '@deepseek-ai/dsh-client-ui-agent-team'
 

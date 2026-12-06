@@ -112,7 +112,8 @@ it.each(['returned', 'error', 'string'] as const)('keeps a %s failure visible an
   const input = props({ sessionId: ORIGINAL }, disableTeam)
   const view = render(<TeamDisableConfirmation {...input.props} />)
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: zh['disable.confirm'] })) })
-  expect(screen.getByRole('alert').textContent).toBe(input.props.t('mode.failed', { message: 'offline' }))
+  // A returned string is shown as the plugin localized it; a thrown error is framed by the dialog.
+  expect(screen.getByRole('alert').textContent).toBe(failure === 'returned' ? 'offline' : input.props.t('mode.failed', { message: 'offline' }))
   expect(input.cancelDisable).not.toHaveBeenCalled()
   expect(screen.getByRole('button', { name: zh['disable.cancel'] }).hasAttribute('disabled')).toBe(false)
   expect(screen.getByRole('button', { name: zh['disable.confirm'] }).hasAttribute('disabled')).toBe(false)

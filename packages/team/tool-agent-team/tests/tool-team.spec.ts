@@ -1,5 +1,5 @@
 import { executeModelToolFixture, executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import { ToolCompositionError } from '@deepseek-ai/dsh-tools'
+import { defineTool, ToolCompositionError } from '@deepseek-ai/dsh-tools'
 import { ToolStep } from '@deepseek-ai/dsh-tools/pipeline'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -72,7 +72,20 @@ afterEach(async () => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
 })
 
-async function setup(script: ConstructorParameters<typeof MockAdapter>[0], enabled = true) {
+/** Register one stand-in tool on the root scope; a test names it as the delegation tool a root must show. */
+function registerTool(ctx: Context, name: string): () => void {
+  return ctx.tools.register(defineTool({
+    name, description: 'A stand-in tool.', parameters: {},
+    output: { schema: { type: 'object', additionalProperties: false, properties: {} }, render: () => [] },
+    execute: () => Promise.resolve({}),
+  }))
+}
+
+async function setup(
+  script: ConstructorParameters<typeof MockAdapter>[0],
+  enabled = true,
+  teamConfig: ConstructorParameters<typeof TeamService>[1] = {},
+) {
   const ctx = new Context()
   contexts.add(ctx)
   await mountAgentLoopTestDependencies(ctx)
@@ -86,7 +99,7 @@ async function setup(script: ConstructorParameters<typeof MockAdapter>[0], enabl
   await ctx.plugin(ToolSubagentControl)
   await ctx.plugin(SubagentSpawn, { providerName: 'spawn' })
   await ctx.plugin(SubagentFork, { providerName: 'fork' })
-  await ctx.plugin(TeamService)
+  await ctx.plugin(TeamService, teamConfig)
   const fiber = await ctx.plugin(toolTeam)
   const adapter = new MockAdapter(script)
   ctx.llm.registerAdapter(['mock'], adapter)
@@ -263,6 +276,7 @@ describe('dsh-tool-team', () => {
     const leadPrompt = renderPrompt(leadAssembly)
     expect(leadPrompt).toContain('Agent Teams is available in this session')
     expect(leadPrompt).toContain('Task readiness never starts an owner')
+    expect(leadPrompt).toContain('Creating a task does not start a teammate')
     expect(leadPrompt).toContain('Task changes do not end wait_agent calls')
     expect(renderContextSnapshot(leadAssembly)).toContain(leadIdentity(lead))
     expect((await ctx.systemPrompt.assemble()).contexts.some(context => context.name === 'team:identity')).toBe(false)
@@ -895,6 +909,22 @@ describe('dsh-tool-team', () => {
     ctx.subagents.interruptByUser(child.id)
     await waitNoAgent(ctx, child.id)
     await other.dispose()
+  })
+
+  it('offers Team tools and guidance only while a configured delegation tool is visible to the root', async () => {
+    const { ctx, lead } = await setup(['hang'], false, { delegationTools: ['subagent'] })
+    // A selection saved before the requirement, or left by a preset that since lost its delegation tool.
+    lead.session.append('team/mode', { enabled: true })
+    expect(ctx.agentTeams.isEnabled(lead)).toBe(true)
+    expect(teamTools(await assembly(ctx, lead))).toEqual([])
+    expect(renderPrompt(await assembly(ctx, lead))).not.toContain('Agent Teams is available')
+    const remove = registerTool(ctx, 'subagent')
+    expect(teamTools(await assembly(ctx, lead))).toEqual(TEAM_TOOLS)
+    expect(renderPrompt(await assembly(ctx, lead))).toContain('Agent Teams is available')
+    expect(ctx.tools.get('team_task_create', scopeOf(lead.ctx))?.description).toContain('Creating a task does not start a teammate')
+    remove()
+    expect(teamTools(await assembly(ctx, lead))).toEqual([])
+    expect(renderPrompt(await assembly(ctx, lead))).not.toContain('Agent Teams is available')
   })
 
   it.each(['disabled', 'unloaded'])('updates model requests when Team is enabled then %s within a turn', async (ending) => {

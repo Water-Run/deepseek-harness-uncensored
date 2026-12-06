@@ -2691,7 +2691,7 @@ The kind-agnostic background-job controller: background bash commands and PTY se
 
 ### `team_task_create`
 
-Create one unowned pending task on the shared Team task board.
+Create one unowned pending task on the shared Team task board. Creating a task does not start a teammate: delegate it with subagent in this turn, or claim it yourself.
 
 ```json
 {

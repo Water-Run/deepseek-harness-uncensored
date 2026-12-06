@@ -29,6 +29,8 @@ New Sessions, including ordinary forks, default to Team mode off. See the [Sessi
 
 Set `defaultEnabled: true` to enable new root Sessions, including ordinary forks, before their first model step. Initialization saves the selection as `team/mode`; a save failure rejects Agent creation. Existing selections take precedence, and resuming a Session never applies the default, including when no selection was saved. Descendants use their live root's mode. The [SDK configuration guide](../../../docs/user/guide/python-sdk.md#enable-team-mode) includes a ready-to-use patch; the standard bundle keeps this option off.
 
+Set `delegationTools` to the tool names that start a teammate, such as `[subagent, subagent_fork]`, where each Agent preset selects its own tools. A root can then select Team mode only while one of them is visible to it: enabling appends nothing and fails with `team/delegation-required`, the Team tool provider withholds `team_task_*` and the policy while none is visible, and `defaultEnabled` skips such roots. Unset, Team mode stays selectable in every composition. A PTC root binds its tools inside programs, so it is always allowed.
+
 Mode changes take effect without waiting for queued task mutations. Each mutation checks the current mode when it starts: an admitted operation finishes, while queued work is rejected if Team is still off when it starts. Enabling again permits subsequent operations. A failed save leaves an appended selection active; retrying the same selection saves without another mode record.
 
 Add this package when subagents need durable shared task ownership and dependencies. Mount it with `@deepseek-ai/dsh-tool-agent-team` for model tools.
@@ -55,6 +57,7 @@ For example, ask the model to start a subagent to review the diff and track its 
 |---|---|---|
 | `maxTasks` | `256` | Maximum non-deleted tasks on the board |
 | `defaultEnabled` | `false` | Save Team mode on for new roots without an existing selection |
+| `delegationTools` | unset | Tool names that start a teammate; a root can select Team mode only while one is visible to it |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-agent-team) is the exhaustive source for every accepted field and its JSDoc. A row that sets `maxMembers`, `maxMessageBytes`, or `disposalTimeoutMs` does not activate, and dsh names the key in its startup warning; the [upgrade guide](../../../docs/upgrade-guide/v0.2.1-rc.2/agent-team-subagents/guide.md) lists the replacements.
 

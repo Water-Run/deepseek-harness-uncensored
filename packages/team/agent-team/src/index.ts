@@ -3,9 +3,10 @@
 import type {} from '@deepseek-ai/dsh-session/context'
 import { Context, Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import type { Agent } from '@deepseek-ai/dsh-agent'
+import { RUN_CODE_NAME, ToolRegistryUnavailableError } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-session-persistence'
 import type {} from '@deepseek-ai/dsh-subagent'
 import { TeamError } from './error.ts'
@@ -45,16 +46,18 @@ function positiveLimit(name: string, value: number): number {
 
 /** Agent Teams service backed by the exact live Lead Session log. */
 export class TeamService extends TypertRemoteService {
-  static inject = ['agents', 'sessions', 'sessionPersistence', 'sessionProjections', 'subagents']
+  static inject = ['agents', 'sessions', 'sessionPersistence', 'sessionProjections', 'subagents', 'tools']
 
   static Config: z<Config> = z.object({
     maxTasks: z.number().step(1).min(1).default(DEFAULT_MAX_TASKS),
     defaultEnabled: z.boolean().default(false),
+    delegationTools: z.array(z.string()),
   })
 
   private projection!: ProjectionHandle<TeamProjectionState>
   private readonly maxTasks: number
   private readonly defaultEnabled: boolean
+  private readonly delegationTools: readonly string[] | undefined
   private journal!: TeamJournal
   private tasks!: TeamTaskBoard
 
@@ -70,6 +73,7 @@ export class TeamService extends TypertRemoteService {
     }
     this.maxTasks = positiveLimit('maxTasks', config.maxTasks ?? DEFAULT_MAX_TASKS)
     this.defaultEnabled = config.defaultEnabled ?? false
+    this.delegationTools = config.delegationTools
   }
 
   protected async [Service.init](): Promise<void> {
@@ -82,6 +86,8 @@ export class TeamService extends TypertRemoteService {
         // Child activation ownership is registered after agent/created settles.
         if (source !== 'startup' || agent.session.header.origin === 'subagent') return
         if (this.projection.stateOf(agent.session).enabled !== undefined) return
+        // The default applies only where Team mode can be selected.
+        if (!this.canDelegate(agent)) return
         await this.setEnabled(agent, true, signal)
       })
     }
@@ -98,6 +104,42 @@ export class TeamService extends TypertRemoteService {
   }
 
   /**
+   * Whether the caller's root can select Team mode under `delegationTools`.
+   * @param caller - exact live root or descendant.
+   * @returns whether Team mode can be selected for the caller's root; false while no tool registry is selected for it.
+   * @throws SubagentError UNAUTHORIZED for a child without a live root, and ToolCompositionError when a delegation
+   *   tool name resolves to several definitions.
+   */
+  canDelegate(caller: Agent): boolean {
+    return this.missingDelegation(caller) === undefined
+  }
+
+  /**
+   * The delegation tools a root lacks. An unset or empty `delegationTools` allows every root. Otherwise a root can
+   * select Team mode only while one of the names is visible to it. A PTC root lists only its program entry and binds
+   * the tools its programs call, where this lookup cannot see them; it is allowed.
+   * @param caller - exact live root or descendant.
+   * @returns the configured names while none is visible to the caller's root, and undefined when Team mode can be
+   *   selected.
+   * @throws SubagentError UNAUTHORIZED for a child without a live root, and ToolCompositionError when a delegation
+   *   tool name resolves to several definitions.
+   */
+  private missingDelegation(caller: Agent): readonly string[] | undefined {
+    const names = this.delegationTools
+    if (names === undefined || names.length === 0) return undefined
+    const root = this.ctx.subagents.rootOf(caller)
+    try {
+      const entries = this.ctx.tools.getAll(root)
+      if (entries.length === 1 && entries[0]?.name === RUN_CODE_NAME) return undefined
+      return names.some(name => this.ctx.tools.get(name, root) !== undefined) ? undefined : names
+    } catch (error: unknown) {
+      if (!(error instanceof ToolRegistryUnavailableError)) throw error
+      // No tool registry is selected for this Agent yet, so no tool is visible to it.
+      return names
+    }
+  }
+
+  /**
    * Save a root Session's Team selection without stopping children or deleting tasks.
    * The selection takes effect before awaiting persistence. The Team tool provider updates the
    * tree's tools from the logged selection; prompt providers read the selection when evaluated. Task mutations
@@ -106,14 +148,23 @@ export class TeamService extends TypertRemoteService {
    * @param enabled - selected Team mode.
    * @param signal - cancellation checked before changing the selection.
    * @returns fulfillment after the selection flushes.
-   * @throws when called by a descendant or persistence fails. An appended selection remains active;
-   * retrying the same selection flushes without a duplicate event.
+   * @throws when called by a descendant or persistence fails, and `team/delegation-required` when enabling a root
+   *   with no visible `delegationTools` tool. An appended selection remains active; retrying the same selection
+   *   flushes without a duplicate event.
    */
   @Remote
   async setEnabled(agent: Agent, enabled: boolean, signal?: AbortSignal): Promise<void> {
     const root = this.ctx.subagents.rootOf(agent)
     if (root !== agent) throw new TeamError('change Team mode from the root Session', 'TEAM_LEAD_REQUIRED')
     signal?.throwIfAborted()
+    const missing = enabled ? this.missingDelegation(root) : undefined
+    if (missing !== undefined) {
+      throw new RemoteError(
+        'team/delegation-required',
+        `Team mode needs one of these tools to be visible: ${missing.join(', ')}`,
+        { tools: missing },
+      )
+    }
     if (this.isEnabled(root) !== enabled) root.session.append('team/mode', { enabled })
     await this.ctx.sessions.flush(root.session)
   }

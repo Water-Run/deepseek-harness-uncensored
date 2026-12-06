@@ -2697,7 +2697,7 @@ subagent_oar 工具在为外部提供方配置的别名之间选择。本目录�
 
 ### `team_task_create`
 
-在共享 Team 任务板上创建一个无 owner 的 pending task。
+在共享 Team 任务板上创建一个无 owner 的 pending task。创建任务不会启动 teammate：本轮用 subagent 委派它，或自己认领。
 
 ```json
 {

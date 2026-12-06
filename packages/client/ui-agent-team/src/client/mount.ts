@@ -38,11 +38,17 @@ export function registerAgentTeamUi(ctx: ClientContext): void {
   }, TeamCommandRow))
   ctx.inject(['remote', 'remote.agentTeams'], (scope) => {
     scope.slots.inject('shell.overlay', function* () {
-      const disableRequest = createSnapshotStore<TeamDisableRequest | null>(null)
-      const selectTeamMode = async (sessionId: SessionId, enabled: boolean): Promise<string | null> => {
+      const t = scope.locale.bind(NS)
+      // The text the page shows for a selection the Host did not save: a refusal names its reason, and any other
+      // failure keeps the Host's diagnostic.
+      const setTeamMode = async (sessionId: SessionId, enabled: boolean): Promise<string | null> => {
         const response = await scope.remote.agentTeams.setEnabled(sessionId, enabled)
-        return response.ok ? null : response.error.message
+        if (response.ok) return null
+        return response.error.code === 'team/delegation-required'
+          ? t('mode.noDelegation')
+          : t('mode.failed', { message: response.error.message })
       }
+      const disableRequest = createSnapshotStore<TeamDisableRequest | null>(null)
       yield () => { disableRequest.set(null) }
       yield scope.slots.register({
         name: 'shell.overlay', id: 'agent-team.disable', locale: NS,
@@ -51,7 +57,7 @@ export function registerAgentTeamUi(ctx: ClientContext): void {
           cancelDisable: (sessionId) => {
             if (disableRequest.getSnapshot()?.sessionId === sessionId) disableRequest.set(null)
           },
-          disableTeam: sessionId => selectTeamMode(sessionId, false),
+          disableTeam: sessionId => setTeamMode(sessionId, false),
         }),
       }, TeamDisableConfirmation)
       yield scope.slots.inject('conversation.input.model.options', () => scope.slots.register({
@@ -59,7 +65,7 @@ export function registerAgentTeamUi(ctx: ClientContext): void {
         id: 'agent-team',
         locale: NS,
         inject: (sessionId): TeamModeToggleInjected => ({
-          selectTeamMode: enabled => selectTeamMode(sessionId, enabled),
+          selectTeamMode: enabled => setTeamMode(sessionId, enabled),
           requestDisableConfirmation: () => { disableRequest.set({ sessionId }) },
         }),
       }, TeamModeToggle))

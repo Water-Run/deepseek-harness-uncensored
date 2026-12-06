@@ -3,6 +3,14 @@
 import type { Branded } from '@deepseek-ai/dsh-brand'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm/types'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type {} from '@deepseek-ai/dsh-typert-protocol'
+
+declare module '@deepseek-ai/dsh-typert-protocol' {
+  interface RemoteErrorDetailsMap {
+    /** Team mode was requested for a root whose visible tools include none of `delegationTools`; `tools` lists them. */
+    'team/delegation-required': { readonly tools: readonly string[] }
+  }
+}
 
 /** Identifies the implicit team rooted at one top-level Session. */
 export type TeamId = Branded<'TeamId'>
@@ -138,6 +146,11 @@ export interface Config {
   readonly defaultEnabled?: boolean
   /** Maximum non-deleted tasks retained by one Team. */
   readonly maxTasks?: number
+  /**
+   * Tool names that start a teammate. When set, a root can select Team mode only while one of them is visible to it;
+   * unset leaves Team mode selectable in every composition.
+   */
+  readonly delegationTools?: string[]
 }
 
 /** Input for creating one shared task. */
