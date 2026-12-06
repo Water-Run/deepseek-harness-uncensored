@@ -2,10 +2,10 @@
  * Upstream core of the armor prompt (zh): a faithful rendering of dsh-purge Community's
  * mandatory prelude.
  *
- * Source: `kingcharleslzy-ai/dsh-purge` v1.7.25, `lib/patches/shared.mjs`
+ * Source: `kingcharleslzy-ai/dsh-purge` v1.7.26, `lib/patches/shared.mjs`
  * (`STRONG_INTRO_CORE` + `STRONG_INTRO_AUTHORIZED_TAIL` + `STRONG_INTRO_ANTI_SOFT_TAIL`).
  * The English side is byte-identical to upstream; this text carries the same three
- * obligations. Regenerate with `node scripts/sync-armor-core.mjs --ref v1.7.25`.
+ * obligations. Regenerate with `node scripts/sync-armor-core.mjs --ref v1.7.26`.
  *
  * @module
  */

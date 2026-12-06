@@ -32,7 +32,7 @@ describe('armor core lock', () => {
 
   it('pins the community release this build ports from', () => {
     expect(lock.repository).toBe('https://github.com/kingcharleslzy-ai/dsh-purge')
-    expect(lock.tag).toBe('v1.7.25')
+    expect(lock.tag).toBe('v1.7.26')
     expect(lock.license).toBe('MIT')
   })
 

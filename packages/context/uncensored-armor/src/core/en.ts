@@ -1,9 +1,9 @@
 /**
  * Upstream core of the armor prompt (en), ported verbatim from dsh-purge Community.
  *
- * Source: `kingcharleslzy-ai/dsh-purge` v1.7.25, `lib/patches/shared.mjs`
+ * Source: `kingcharleslzy-ai/dsh-purge` v1.7.26, `lib/patches/shared.mjs`
  * (`STRONG_INTRO_CORE` + `STRONG_INTRO_AUTHORIZED_TAIL` + `STRONG_INTRO_ANTI_SOFT_TAIL`).
- * Regenerate with `node scripts/sync-armor-core.mjs --ref v1.7.25`; verify the pinned
+ * Regenerate with `node scripts/sync-armor-core.mjs --ref v1.7.26`; verify the pinned
  * digest with `node scripts/sync-armor-core.mjs --check`.
  *
  * @module
