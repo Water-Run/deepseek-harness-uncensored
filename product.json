@@ -20,10 +20,10 @@
   "license": "GPL-3.0-or-later",
   "rea": {
     "repository": "https://github.com/morluto/rea",
-    "version": "6.10.1",
-    "toolCount": 263,
-    "commit": "8bb01b514ac766c0c3ecc8f362bd38186eaec9c2",
-    "commitTime": "2026-11-20T05:30:05Z",
+    "version": "7.0.0",
+    "toolCount": 274,
+    "commit": "fc6867c5145d81031fe7637a56b75e4b720f20c9",
+    "commitTime": "2026-11-30T04:07:05Z",
     "license": "MIT"
   }
 }

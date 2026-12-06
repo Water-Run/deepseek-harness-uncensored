@@ -190,3 +190,19 @@
 SDK 与 Desktop 模型上下文的对照 lane 在基线是红的，与本次改动无关：`agent-config-parity` 报 `tool-fs:/config` 不同，Desktop 的预设没有带 `applyPatch: false`，所以桌面侧多一个 `apply_patch` 工具；`desktop-tools` 另有两条失效的 memory 例外。本次引入的 `agent-team:/config/delegationTools` 已作为预期差异登记到 `parity-exceptions.ts`，登记后该 lane 只剩上述既有差异。Team 开启的对照里没有出现 `team:policy` 或 `team_task_*` 的差异，两侧的团队上下文一致。
 
 已知限制。在缺省模式开启团队后切到写作，保存的选择仍是开启，开关显示为开，但写作模式不提供团队工具与策略，切回缺省即恢复。
+
+### 条目 4：REA 升到 7.0.0 并随包 Kuna（#29 上半）
+
+**4.1 结论。** `rea-agents@7.0.0` 的宿主判定仍然只接受 macOS 与 Linux：`dist/kuna/KunaConfiguration.js` 在其他平台返回 `unsupported_host`，提示 `Use Linux or macOS for the Kuna provider. Windows process-tree ownership for Kuna is not verified.` 原因是上游没有验证 Windows，不是 Kuna 在 Windows 上不能运行。Kuna `v1.1000`（2026-11-18 发布，Apache-2.0）提供官方 Windows x86_64 构建，REA 的 `KUNA_VERIFIED_VERSION` 也是 `1.1000`。按用户「Windows 也对齐，除非原本就不兼容」的指示，Windows 经补丁放行，需要三处改动。宿主判定加 `win32`。`kunaChildEnvironment` 在 Windows 上补 `LOCALAPPDATA`，Kuna 把内嵌的 SLEIGH 规格解到 `%LOCALAPPDATA%\kuna\specs-<hash>`；同时补 `TEMP` 与 `TMP`，反编译输出文件写在那里。`KunaCallGraphReader.finish` 比较输入路径前去掉 `\\?\` 前缀。进程归属沿用 REA 的 `WindowsOwnedProcess`，不需要改动。
+
+实测（Windows，Kuna `1.1000`，Node 24.22.3）。`kuna.exe` 直接分析 `whoami.exe` 得到 345 个函数。`rea doctor --provider kuna` 报告健康，版本 `1.1000` 已验证。`rea decompile --provider kuna` 对 x86-64 PE 返回伪代码。经 MCP stdio 的完整流程在冷缓存与热缓存下各跑一遍，`open_binary`、`list_procedures`、`search_procedures`、`procedure_pseudo_code`、`list_strings`、`search_strings`、`procedure_callers`、`procedure_callees`、`xrefs`、`procedure_assembly`、`analyze_function`、`close_binary` 全部成功，REA 没有警告，缓存发布 `projects/<key>/manifest.json` 与 `project/`。对 93 MB 的 `node.exe` 在后台导出进行中调用 `close_binary`，进程数从 1 到 0 用时 0.7 秒，没有残留的 `rea-kuna-*` 工作区，staging、trash、projects 目录为空。
+
+**4.2 升级。** `packages/mcp/rea` 依赖 `rea-agents` `7.0.0`，`product.json` 的 `rea` 块改为 `7.0.0`、274 个工具、提交 `fc6867c5145d`。补丁换成 `patches/rea-agents@7.0.0.patch`，共 11 个文件。`6.10.1` 的补丁只改了 `dist/frida/FridaInstrumentationManager.js`，MCP 服务加载的 `dist/mcp/createServer-*.js` 内联了同一模块的另一份副本，里面有 0 处补丁标记，所以 Frida 生命周期修复在 MCP 路径上没有生效过。新补丁覆盖源码模块、CLI 分块与 MCP 打包产物里的三份副本，并包含 4.1 的三处 Kuna 改动。`apps/desktop/scripts/runtime-patch-policy.ts` 的作用域保持 `shared`，桌面运行时工程得到同一份补丁。
+
+REA `7.0.0` 新增智能体结果预算，默认 32768 字节。`analyze_javascript_application` 的完整结果约 49 KB，默认只交付摘要，摘要不含函数名。`tests/rea.e2e.ts` 改为传 `detail: 'complete'`，断言不变。
+
+更正一处旧记录。随包的 `rea-agents@6.10.1` 与 `7.0.0` 的 `GhidraReleasePolicy` 相同：接受 `12.x (>=12.2)`，验证过的构建是 `12.2`，12.1.x 被拒绝，因为打包的桥接代码用到 12.2 才有的四参数 `PrototypeModel.getStorageLocations`。Ghidra 下限没有随本次升级变化，不需要升级说明。REA 的 README 之前写「已验证 Ghidra 12.1.4」，与随包代码不符，已更正。Ghidra 与 Java 在本次升级后没有重新验证。
+
+验证。`rea.e2e.ts` 1 项通过：`rea_tools` 的发现结果含 274，JavaScript 分析结果含 `addValues`。`frida.e2e.ts` 2 项通过，覆盖 Windows 本地自有目标的脚本卸载、会话关闭与连接重置后的函数恢复，以及暂停启动的目标在恢复前被插桩、未恢复的目标在关闭时释放。`vitest run apps/desktop/tests/prepare-runtime-patches.spec.ts packages/mcp/rea` 29 项通过。
+
+**为 4.4 记下的约束。** REA 的 `auto` 不做优先级排序。`AnalysisProviderRegistry` 评估所有可用且支持该目标的提供方，恰好一个可用才选中，多于一个时返回 `ambiguous`：`Multiple analysis providers support this target. Choose one with provider_id, --provider, or REA_ANALYSIS_PROVIDER.` 随包 Kuna 之后，配置了 Ghidra 的用户在 `auto` 下打开 x86-64 PE 会得到这个错误。DSHU 因此在启动前解析 `auto`，做法与验证写在 4.4 的记录里。

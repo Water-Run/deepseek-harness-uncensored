@@ -132,7 +132,7 @@ minimumReleaseAgeExclude:
   # Stagehand 4.4.0 carries the reviewed zod 4.6.6 pin; install it without the release-age wait.
   - '@browserbasehq/stagehand@4.4.0'
 patchedDependencies:
-  rea-agents@6.10.1: patches/rea-agents@6.10.1.patch
+  rea-agents@7.0.0: patches/rea-agents@7.0.0.patch
   ws@8.21.3: patches/ws@8.21.3.patch
   '@botiverse/oar@0.67.0': patches/@botiverse__oar@0.67.0.patch
   '@earendil-works/pi-ai@1.3.0': patches/@earendil-works__pi-ai@1.3.0.patch

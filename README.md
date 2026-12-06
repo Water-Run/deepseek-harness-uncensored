@@ -110,7 +110,7 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 - **八类分析手册**：初筛、静态、动态、协议、补丁与注册机、移动端、恶意样本、案件簿。
 - **识别文件头**：把 ELF、Windows PE 或单架构 Mach-O 文件开头的十六进制字节或从偏移零开始的 `xxd` 输出贴在单独的行里，直接问“这是什么格式、用于哪种 CPU”。启用 REA 时模型首轮即可调用只读识别，使用消息中的原始字节。[输入范围与示例](.agents/requirements/2026-11-25-release-handoff.md#issue-22-的首轮文件头识别)
-- **内置 REA 6.10.1**：装好就有，不用另装。每个逆向会话独占一个分析进程，自带 JavaScript 分析和 Frida 绑定；Ghidra、IDA、Hopper 等引擎按需接入。
+- **内置 REA 7.0.0**：装好就有，不用另装。每个逆向会话独占一个分析进程，自带 JavaScript 分析和 Frida 绑定；Ghidra（12.2 及以上）、IDA、Hopper 等引擎按需接入。
 - **样本清点**：只读样本字节，算出 SHA-256、格式、熵和可打印字符串，不执行样本。
 - **分析案件** ![实验性](https://img.shields.io/badge/%E5%AE%9E%E9%AA%8C%E6%80%A7-D97706?style=flat-square)：`.reverse/<案件>/case.json` 记下样本、证据、发现和待验证的假设。
 
@@ -301,7 +301,7 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 | DSHU | `2026.12.05.0` |
 | DeepSeek Harness | `0.2.3-alpha.3` |
 | 破甲提示词 | dsh-purge Community `v1.7.26` |
-| REA | `6.10.1` |
+| REA | `7.0.0` |
 
 ## Credit
 

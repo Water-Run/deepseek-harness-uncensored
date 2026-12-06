@@ -45,7 +45,8 @@ it.skipIf(nodePath === undefined)('discovers bundled REA, analyzes JavaScript an
     const discovery = await call('rea_tools', { names: ['analyze_javascript_application'] })
     expect(discovery).toContain(String(product.rea.toolCount))
     expect(ctx.tools.getAll(agent).filter(tool => tool.name.startsWith('mcp__rea__'))).toHaveLength(1)
-    expect(await call('mcp__rea__analyze_javascript_application', { input_path: cwd })).toContain('addValues')
+    // The complete evidence exceeds REA's default agent result budget, and its default summary delivery omits function names.
+    expect(await call('mcp__rea__analyze_javascript_application', { input_path: cwd, detail: 'complete' })).toContain('addValues')
     if (binary !== undefined && ghidraPath !== undefined && javaHome !== undefined) {
       const target = join(cwd, 'sample.exe')
       await copyFile(binary, target)
