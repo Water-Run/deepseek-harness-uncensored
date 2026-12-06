@@ -6,13 +6,13 @@
 
 **更自由的探索未至之境**
 
-[![正式版](https://img.shields.io/badge/%E6%AD%A3%E5%BC%8F%E7%89%88-2026.11.29.0-2563EB?style=flat-square)](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.11.29.0) ![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-0F172A?style=flat-square) ![架构](https://img.shields.io/badge/%E6%9E%B6%E6%9E%84-x64%20%C2%B7%20arm64-334155?style=flat-square) [![基于](https://img.shields.io/badge/%E5%9F%BA%E4%BA%8E-DeepSeek%20Harness%200.2.3--alpha.2-15803D?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.2) [![许可](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-GPL--3.0--or--later-A16207?style=flat-square)](LICENSE)
+[![正式版](https://img.shields.io/badge/%E6%AD%A3%E5%BC%8F%E7%89%88-2026.12.05.0-2563EB?style=flat-square)](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.05.0) ![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-0F172A?style=flat-square) ![架构](https://img.shields.io/badge/%E6%9E%B6%E6%9E%84-x64%20%C2%B7%20arm64-334155?style=flat-square) [![基于](https://img.shields.io/badge/%E5%9F%BA%E4%BA%8E-DeepSeek%20Harness%200.2.3--alpha.3-15803D?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.3) [![许可](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-GPL--3.0--or--later-A16207?style=flat-square)](LICENSE)
 
-[四种模式](#四种模式) · [旁问与随问](#旁问与随问) · [余额与限额](#余额与额度限制) · [跨对话记忆](#跨对话记忆) · [输入预测](#输入预测) · [使用手册](docs/user/guide/dshu.md) · [下载](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.11.29.0)
+[四种模式](#四种模式) · [旁问与随问](#旁问与随问) · [余额与限额](#余额与额度限制) · [跨对话记忆](#跨对话记忆) · [输入预测](#输入预测) · [使用手册](docs/user/guide/dshu.md) · [下载](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.05.0)
 
 </div>
 
-**DSHU 功能演示**（2 分 39 秒，720p，9.7 MB，中文配音与字幕）。片中展示了写作、旁问与随问、输入预测、余额曲线和跨对话记忆。[视频制作与素材](https://github.com/Water-Run/ft)
+**DSHU 功能演示**（2 分 39 秒，720p，9.7 MB，中文配音与字幕）。片中展示了写作、旁问与随问、输入预测、余额曲线和跨对话记忆。视频录制于 2026 年 11 月的版本，界面细节以下方截图为准。[视频制作与素材](https://github.com/Water-Run/ft)
 
 https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
@@ -48,7 +48,7 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 | 逆向 | <img src="docs/assets/dshu/swatch-reverse.svg" alt="绿 #15803D"> | 程序、二进制、文件格式与协议分析 | `.reverse/` 案件 |
 | 写作 | <img src="docs/assets/dshu/swatch-writing.svg" alt="黄 #A16207"> | 小说、剧本与长文 | `story/` 文风与设定 |
 
-新会话默认是**缺省**，发第一条消息前可以随意改；发出去之后模式锁定，避免中途换掉工具和手册。确实要换，在 *设置 → 模式* 里临时打开切换开关，重启后自动关闭。
+新会话默认是**缺省**，发第一条消息前可以随意改；发出去之后模式锁定，避免中途换掉工具和手册。确实要换，在 *设置 → 模式* 里临时打开切换开关，等会话空闲时再换；开关重启后自动关闭。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dshu/flow-mode-lock-dark.webp">
@@ -63,8 +63,8 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 - **工具**：网页检索、看图、浏览器与 MCP 工具、Office 文档的生成和转换。
 - **长任务**：任务清单、计划、目标、子任务委派和工作流，按需加载技能。
 
-<img src="docs/assets/dshu/mode-default.webp" alt="缺省模式会话：列出任务清单、搜索并读取文件、修改代码，最后给出修复说明">
-<p align="center"><sub>缺省模式：定位搜索竞态并修复</sub></p>
+<img src="docs/assets/dshu/mode-default.webp" alt="缺省模式会话：修复搜索竞态后说明测试结果，下方卡片列出本轮改动的三个文件">
+<p align="center"><sub>缺省模式：修复搜索竞态，说明测试结果并列出本轮改动的文件</sub></p>
 
 ### 网安模式
 
@@ -72,25 +72,25 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 - **七类现场手册**：交战流程、侦察、Web 攻击、网络利用、载荷实验、云与容器、报告，按调查阶段取用。
 - **案件记录** ![实验性](https://img.shields.io/badge/%E5%AE%9E%E9%AA%8C%E6%80%A7-D97706?style=flat-square)：每个案件一个 `.security/<案件>/case.json`，记下目标、证据、发现和备注，可以生成 Markdown 报告；审阅过的备注能存进记忆。
-- **独立代理** ![实验性](https://img.shields.io/badge/%E5%AE%9E%E9%AA%8C%E6%80%A7-D97706?style=flat-square)：默认关闭。打开后，网安会话访问目标的流量统一从你指定的代理出去，模型请求、登录、余额查询仍走原来的网络。流量可以筛选、查看详情、导出 JSON。
-- **进入确认**：第一次在新会话里进入网安，会先请你读完责任说明，必要时输入一段声明。
+- **独立代理** ![实验性](https://img.shields.io/badge/%E5%AE%9E%E9%AA%8C%E6%80%A7-D97706?style=flat-square)：默认关闭。打开后，网安会话访问目标的流量统一从你指定的代理出去，模型请求、登录、余额查询仍走原来的网络。流量可以筛选、查看详情、导出 JSON。还可以打开“网安模式未开启此代理时提醒”（默认关闭），代理关闭时在网安对话顶部常驻提示。
+- **进入确认**：应用每次启动后第一次进入网安，会先请你读完责任说明，必要时输入一段声明。
 - **目标保护** ![实验性](https://img.shields.io/badge/%E5%AE%9E%E9%AA%8C%E6%80%A7-D97706?style=flat-square)：境内网站、指定目标和生产资源的拦截规则属于进阶功能，默认全关，需要时自己打开。
 
 > [!WARNING]
 >
 > 网安模式会执行真实命令、访问真实目标。软件不会替你判断目标是否已获授权，请只在授权范围内使用。
 
-<img src="docs/assets/dshu/mode-security.webp" alt="网安模式会话：读取上传路由、确认路径穿越并写入案件记录，顶部提示独立代理未开启">
-<p align="center"><sub>网安模式：确认上传接口的路径穿越并写入案件，顶部是独立代理未开启的提醒</sub></p>
+<img src="docs/assets/dshu/mode-security.webp" alt="网安模式会话：给出路径穿越成立的结论和本机复现请求，标题栏显示后台任务数">
+<p align="center"><sub>网安模式：确认上传接口的路径穿越，给出复现请求并写入案件</sub></p>
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/assets/dshu/security-entry.webp" alt="进入网安模式前的确认弹窗"></td>
+<td width="50%" valign="top"><img src="docs/assets/dshu/security-entry.webp" alt="进入网安模式前的确认弹窗：阅读倒计时与责任声明"></td>
 <td width="50%" valign="top"><img src="docs/assets/dshu/materials-security.webp" alt="设置中的网安资料：案件列表与独立代理设置"></td>
 </tr>
 <tr>
-<td align="center"><sub>首次进入的确认</sub></td>
-<td align="center"><sub>案件与独立代理（设置 → 模式 → 网安）</sub></td>
+<td align="center"><sub>启动后首次进入网安的确认</sub></td>
+<td align="center"><sub>案件与独立代理（设置 → 模式 → 模式配置 → 网安）</sub></td>
 </tr>
 </table>
 
@@ -114,11 +114,11 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 - **样本清点**：只读样本字节，算出 SHA-256、格式、熵和可打印字符串，不执行样本。
 - **分析案件** ![实验性](https://img.shields.io/badge/%E5%AE%9E%E9%AA%8C%E6%80%A7-D97706?style=flat-square)：`.reverse/<案件>/case.json` 记下样本、证据、发现和待验证的假设。
 
-<img src="docs/assets/dshu/mode-reverse.webp" alt="逆向模式会话：固件头字段布局表、解码器代码和尚未确认的字段">
-<p align="center"><sub>逆向模式：还原固件头布局并写出解码器</sub></p>
+<img src="docs/assets/dshu/mode-reverse.webp" alt="逆向模式会话：固件头字段表，列出偏移、长度、类型、样本字节与含义">
+<p align="center"><sub>逆向模式：用样本字节核对固件头字段表，再写出带 CRC 校验的解码器</sub></p>
 
-<img src="docs/assets/dshu/materials-reverse.webp" alt="设置中的 REA 分析面板与逆向资料">
-<p align="center"><sub>REA 与逆向资料（设置 → 模式 → 逆向）</sub></p>
+<img src="docs/assets/dshu/materials-reverse.webp" alt="设置中的 REA 分析面板与逆向案件">
+<p align="center"><sub>REA 与逆向资料（设置 → 模式 → 模式配置 → 逆向）</sub></p>
 
 ### 写作模式
 
@@ -133,11 +133,11 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 <p align="center"><sub>写作模式：按人物设定续写第七章，连续性检查附在正文之后</sub></p>
 
 <img src="docs/assets/dshu/materials-writing.webp" alt="设置中的写作资料：文风卡与设定集，勾选后用于写作">
-<p align="center"><sub>写作资料：勾选“用于写作”的才会发给模型</sub></p>
+<p align="center"><sub>写作资料：勾选“用于写作”的才会发给模型（设置 → 模式 → 模式配置 → 写作）</sub></p>
 
 ### 模式说明与设置
 
-每种模式都附有说明，分“模式说明”和“如何使用”两页，后者有可以直接复制的示例任务。在 *设置 → 模式*，带勾的卡片是当前对话使用的模式。点击卡片底部的“配置”可查看该模式的资料，当前对话继续使用原模式。
+每种模式都附有说明，分“模式说明”和“如何使用”两页，后者有可以直接复制的示例任务。在 *设置 → 模式*，带勾的卡片是当前对话使用的模式。点击卡片底部的“配置”可在下方的“模式配置”里查看该模式的资料，当前对话继续使用原模式。
 
 <details>
 <summary>查看四种模式的说明弹窗与模式设置页</summary>
@@ -177,16 +177,16 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 #### 旁问 /side
 
-在右侧开一个独立对话，接着主线的上下文聊。每次提问前会同步主线**已完成**的进展；旁问自己的记录单独保存，关掉标签再打开还在，主线需要时也能读取。可以附图。
+在右侧开一个独立对话，接着主线的上下文聊。在主输入框发 `/side`，或点会话顶部、右侧开始页的旁问入口，打开的都是同一段旁问。每次提问前会同步主线**已完成**的进展；旁问自己的记录单独保存，关掉标签再打开还在，窄屏上也能重开续聊。可以附图。
 
-想从头开始，在旁问里发 `/clear`；也可以在 *设置 → 通用* 打开“旁问关闭后自动清除上下文”，关掉标签就清空。
+想从头开始，在旁问里发 `/clear` 或点顶部的“清理对话记录”，都会开始新的讨论。也可以在 *设置 → 通用* 打开“旁问关闭后自动清除上下文”（默认关闭），关掉旁问标签时清空。
 
-下一版的费用估算与额度状态显示在主对话底部。旁问产生的费用计入主对话，清理旁问历史后也保留已产生的费用。
+旁问底栏只显示轮次、token 和上下文用量，不显示费用与额度。旁问产生的费用计入主对话底栏，清理旁问记录后也不会扣回。
 
-新版内核候选已支持从会话顶部、右侧开始页或主输入框的 `/side` 打开同一段旁问。可以附图提问，关闭面板后在窄屏上重开续聊，也能找回旧正式版最近一次清理后的讨论。在候选 Web 版中，旁问里的 `/clear` 和“清理对话记录”都会开始新的讨论。“关闭后自动清除”默认关闭，开启后只在关闭旁问标签时清理。回到主会话，可以说“读一下刚才旁问里选的方案”。主会话按需读取当前旁问已结束的轮次，结果保存在主会话的工具记录中。[新版接手文档](.agents/requirements/2026-11-25-release-handoff.md#旁问随问与输入预测的功能回归)
+回到主会话，可以说“读一下刚才旁问里选的方案”。主会话按需读取旁问已结束的轮次，读取结果记在主会话的工具记录里。
 
-<img src="docs/assets/dshu/side-question.webp" alt="旁问：主线写好发布说明草案，右侧旁问讨论第二条怎样写得更易懂">
-<p align="center"><sub>主线写好草案，旁问里讨论其中一条的写法</sub></p>
+<img src="docs/assets/dshu/side-question.webp" alt="旁问：左侧主线是 1.9.0 发布说明草案，右侧旁问给出第 2 条的两版改写">
+<p align="center"><sub>主线写好发布说明草案，旁问里给第 2 条出两版更易懂的写法</sub></p>
 
 > [!NOTE]
 >
@@ -196,7 +196,7 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 随问是给**任务运行途中**准备的。主线还在跑，想知道它做到哪了，发一句 `/btw 进度如何` 就行，这也是最常用的用法。随问读取主线的实时状态：当前步骤、任务清单进度、刚调用的工具，然后给一段简短回答，主线照常运行。
 
-随问只有只读权限，回答默认不超过 512 token。思考等级默认选 *低*；从源码运行时，不支持该等级的模型沿用主对话的设置。每次 `/btw` 都是新的一问，新卡片替换旧卡片。新版内核候选已在桌面和窄屏浏览器中验证这条流程。[候选验收与复验方法](.agents/requirements/2026-11-25-release-handoff.md#从上一版建立逐项差异表)
+随问只有只读权限，回答默认不超过 512 token。思考等级默认选 *低*（*设置 → 通用 → 随问思考等级*）；从源码运行时，不支持该等级的模型沿用主对话的设置。每次 `/btw` 都是新的一问，新卡片替换旧卡片。
 
 <img src="docs/assets/dshu/btw-progress.webp" alt="主线仍在运行时，随问卡片回答当前进度">
 <p align="center"><sub>主线运行中，<code>/btw 进度如何</code> 报告当前做到哪一步</sub></p>
@@ -210,25 +210,25 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 ### 余额与额度限制
 
-**余额**默认每 15 秒采样。打开 **设置 → 额度**，拖动曲线下方的左右端点选择时间范围，悬停或使用方向键可查看原始金额和时间。每次保存新采样时默认清理 30 天前的数据，可在“采样设置”更改保留策略。新版手动清理会核对当前账号，切换账号后需重新确认。侧栏余额默认显示，中档展示最近 7 天，也可选短档 24 小时或长档 30 天。关闭侧栏显示后仍会继续采样。
+**余额**默认每 15 秒采样。打开 **设置 → 模型**，模型提供方下方就是额度区：拖动曲线下方的左右端点选择时间范围，悬停或使用方向键可查看每次采样的金额和时间。每次保存新采样时默认清理 30 天前的数据，可在“采样设置”更改保留策略。手动清理会核对当前账号，切换账号后需重新确认。侧栏余额默认显示，中档展示最近 7 天，也可选短档 24 小时或长档 30 天。关闭侧栏显示后仍会继续采样。
 
-<img src="docs/assets/dshu/balance.webp" alt="余额设置中的双端时间范围、原始采样读数与侧栏显示偏好">
-<p align="center"><sub>拖动蓝色端点调整区间，悬停查看采样的时间和原始精度</sub></p>
+<img src="docs/assets/dshu/balance.webp" alt="设置 → 模型中的额度区：余额曲线、双端时间范围、采样读数与侧栏显示偏好">
+<p align="center"><sub>拖动蓝色端点调整区间，悬停查看每次采样的时间和金额</sub></p>
 
 **额度限制**：如果你习惯使用各种 Coding Plan，有看额度百分比的癖好的话，DSHU 也提供了可选的额度限制功能，带来经典的 5h 和周限额，以及其它更多的限额选择。
 
-- 15 分钟、1 小时、5 小时、1 天、7 天、30 天六档，各自开关、各自设金额，默认全关。
-- 每次请求前先预留费用，结束后按实际结算，所以运行中的请求会暂时占用一部分额度。
-- 任一启用的窗口额度不足，对话就会等待。打开 **自动恢复** 后，所有启用窗口都能容纳下一次请求时才继续。
+- 15 分钟、1 小时、5 小时、1 天、7 天、30 天六档，各自开关、各自设金额，默认全关。启用后修改金额，点“保存限额”生效。
+- 每次请求前先按整段上下文和最大输出长度预留费用，结束后按实际结算，所以运行中的请求会暂时占用一部分额度。默认的 DeepSeek Flash 模型单次预留约 ¥4；某个启用窗口的限额低于单次预留时，请求会直接失败并提示提高额度。
+- 任一启用的窗口容纳不下下一次请求，对话就会暂停，侧栏余额卡片上显示暂停的请求数。可以点“恢复请求”重新检查额度，或“重置限额统计并继续”；打开 **自动恢复** 后，额度恢复时自动继续。
 
 <table>
 <tr>
-<td width="50%"><img src="docs/assets/dshu/spend-limits.webp" alt="额度限制设置"></td>
-<td width="50%"><img src="docs/assets/dshu/spend-pause.webp" alt="对话因额度限制暂停的横幅"></td>
+<td width="50%"><img src="docs/assets/dshu/spend-limits.webp" alt="额度限制设置：5 小时与 7 天两个窗口已启用"></td>
+<td width="50%"><img src="docs/assets/dshu/spend-pause.webp" alt="对话因额度限制暂停的横幅，侧栏显示额度暂停的请求数"></td>
 </tr>
 <tr>
-<td align="center"><sub>设置 → 额度</sub></td>
-<td align="center"><sub>额度用完，对话暂停并给出预计恢复时间</sub></td>
+<td align="center"><sub>设置 → 模型 → 额度限制</sub></td>
+<td align="center"><sub>额度不足时对话暂停，可以恢复请求或重置统计后继续</sub></td>
 </tr>
 </table>
 
@@ -251,18 +251,21 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 | 改进 | 说明 |
 | --- | --- |
-| 底栏状态 | 输入框下方显示轮次与步数、生成速度、token 用量与缓存命中、本对话费用和限额进度 |
-| 对话费用 | 点开底栏金额可查看回答、重试、输入预测和记忆提炼的累计估算费用与未定价次数。点开限额项可查看各窗口用量。新版候选在后台用量返回时，也会自动刷新底栏和已打开的明细。当单次请求的预留费用超过调低后的限额，可点击暂停提示里的“调整限额”直接打开额度设置。[费用刷新](.agents/requirements/2026-11-25-release-handoff.md#会话费用的实时入账与额度恢复) · [限额入口复验](.agents/requirements/2026-11-25-release-handoff.md#从超额暂停的会话打开额度设置) |
+| 底栏状态 | 输入框下方显示轮次与步数、生成速度、token 用量与缓存命中、本对话费用、限额进度和上下文用量 |
+| 对话费用 | 点开底栏金额可查看回答、重试、输入预测和记忆提炼的累计估算费用与未定价次数；点开限额项可查看各窗口用量。后台用量返回时，底栏和已打开的明细会自动刷新 |
 | 侧栏模式色条 | 每个会话左边一条模式色，另有运行中、置顶、等待审批等标记 |
-| 会话管理 | 置顶与普通会话分区拖动排序；分叉会继承原会话的模式；归档随时找回 |
+| 会话管理 | 置顶与普通会话分区拖动排序；分叉会继承原会话的模式；可标为未读；归档随时找回 |
+| 会话面板 | 会话顶部的面板按钮打开侧边面板，显示工作目录等环境信息 |
+| 历史提示词 | 输入框为空时，用方向键召回本会话发过的提示词 |
 | 彻底删除 | 删除对话会先停下任务，再连同旁问、随问和子会话一起删掉，工作区文件不动 |
 | 日出日落主题 | 默认按所在时区估算日出日落，白天浅色、晚上深色；也可固定浅色、深色或跟随系统 |
 | 敏感操作确认 | 进入网安、切换已有会话的模式前要求确认，默认开启 |
+| PowerShell 防误删 | 递归删除前检查内置只读变量赋值、受保护根目录、通配符目标以及本地链接和 junction 目标；PowerShell 工具遇错即停 |
 | 插件入口 | 从设置 → 插件浏览插件。会话视图和右侧工具区的更多菜单也可浏览或创建插件。 |
 | 关于与更新 | 从账号菜单打开。桌面窗口左侧整幅显示品牌与 DSHU 版本，窄屏改为顶部横幅。来源区列出 DSH 内核、源码提交、dsh-purge、REA 与许可。可手动检查更新。见[桌面预览](docs/assets/dshu/about.webp)和[手机预览](docs/assets/dshu/about-mobile.webp)。 |
 
 <details>
-<summary>查看侧栏、会话菜单、删除确认、外观与关于页</summary>
+<summary>查看侧栏、会话菜单、底栏限额、删除确认、外观与关于页</summary>
 
 <table>
 <tr>
@@ -288,7 +291,7 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 | [使用手册](docs/user/guide/dshu.md) | 第一个任务、各模式用法、默认值、数据恢复、故障排查和功能入口速查 |
 | [模型配置](docs/user/guide/providers.zh.md) | 模型提供方、凭据与自定义接口 |
 | [模式资料](packages/client/ui-mode-materials/README.zh.md) · [REA 接入](packages/mcp/rea/README.zh.md) · [执行保护](packages/guard/target-protection/README.zh.md) | 专项功能的技术说明 |
-| [新版接手文档](.agents/requirements/2026-11-25-release-handoff.md) · [开发清单](.agents/TODO.md) · [交付记录](.agents/HANDOFF.md) | [上一正式版功能对照](.agents/requirements/2026-11-25-release-handoff.md#从上一版建立逐项差异表)、[合并后的关于页](.agents/requirements/2026-11-25-release-handoff.md#合并后的关于页)与分平台发行验收 |
+| [下一版开发计划](.agents/requirements/2026-12-06-next-release-plan.md) · [开发清单](.agents/TODO.md) · [交付记录](.agents/HANDOFF.md) | 当前开发范围、发布定义与分平台发行验收 |
 | [反馈问题](https://github.com/Water-Run/deepseek-harness-uncensored/issues/new/choose) | 缺陷报告与功能建议 |
 
 ## 版本基线

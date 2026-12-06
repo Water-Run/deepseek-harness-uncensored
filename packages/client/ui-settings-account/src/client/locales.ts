@@ -58,7 +58,7 @@ export const en = {
   balance: 'Topped-up balance', bonusBalance: 'Granted balance', balanceUnavailable: 'View on Platform', balanceSignedOut: 'Sign in to view',
   accountInfo: 'More account information', more: 'More', usage: 'View usage', topUp: 'Top up',
   quotaTitle: 'No balance available',
-  quotaDescription: 'DeepSeek Harness Uncensored cannot start a new task with this account when no balance is available. Would you like to top up? You can also top up later in Settings → Budget.',
+  quotaDescription: 'DeepSeek Harness Uncensored cannot start a new task with this account when no balance is available. Would you like to top up? You can also top up later in Settings → Models.',
   quotaTopUp: 'Top up',
 } as const
 /** Account locale keys. */
@@ -118,7 +118,7 @@ export const zh: Record<AccountKey, string> = {
   balance: '充值余额', bonusBalance: '赠金余额', balanceUnavailable: '前往开放平台查看', balanceSignedOut: '登录后查看',
   accountInfo: '更多账号信息', more: '更多', usage: '查询用量', topUp: '充值',
   quotaTitle: '当前无可用余额',
-  quotaDescription: '没有可用余额时，DeepSeek Harness Uncensored 无法开始新的任务。是否前往充值？也可以稍后在“设置 → 额度”中充值。',
+  quotaDescription: '没有可用余额时，DeepSeek Harness Uncensored 无法开始新的任务。是否前往充值？也可以稍后在“设置 → 模型”中充值。',
   quotaTopUp: '去充值',
 }
 
@@ -178,7 +178,7 @@ export const ja = {
   'usage': '利用状況を表示',
   'topUp': 'チャージ',
   'quotaTitle': '残高がありません',
-  'quotaDescription': '残高がない場合、DeepSeek Harness はこのアカウントで新しいタスクを開始できません。チャージしますか？後から設定 → アカウントでチャージすることもできます。',
+  'quotaDescription': '残高がない場合、DeepSeek Harness はこのアカウントで新しいタスクを開始できません。チャージしますか？後から設定 → モデルでチャージすることもできます。',
   'quotaTopUp': 'チャージ',
 } satisfies Record<keyof typeof en, string>
 
@@ -213,7 +213,7 @@ export const es = {
   balance: 'Saldo recargado', bonusBalance: 'Saldo concedido', balanceUnavailable: 'Ver en plataforma', balanceSignedOut: 'Inicia sesión para ver',
   accountInfo: 'Más información de la cuenta', more: 'Más', usage: 'Ver uso', topUp: 'Recargar',
   quotaTitle: 'No hay saldo disponible',
-  quotaDescription: 'DeepSeek Harness no puede iniciar una nueva tarea con esta cuenta cuando no hay saldo disponible. ¿Quieres recargar? También puedes recargar más tarde en Configuración → Cuenta.',
+  quotaDescription: 'DeepSeek Harness no puede iniciar una nueva tarea con esta cuenta cuando no hay saldo disponible. ¿Quieres recargar? También puedes recargar más tarde en Configuración → Modelos.',
   quotaTopUp: 'Recargar',
 } satisfies Record<keyof typeof en, string>
 
@@ -248,7 +248,7 @@ export const fr = {
   balance: 'Solde rechargé', bonusBalance: 'Solde accordé', balanceUnavailable: 'Afficher sur la plateforme', balanceSignedOut: 'Connectez-vous pour voir',
   accountInfo: "Plus d'informations sur le compte", more: 'Plus', usage: "Afficher l'utilisation", topUp: 'Recharger',
   quotaTitle: 'Aucun solde disponible',
-  quotaDescription: "DeepSeek Harness ne peut pas démarrer une nouvelle tâche avec ce compte lorsqu'aucun solde n'est disponible. Souhaitez-vous recharger ? Vous pouvez également recharger plus tard dans Paramètres → Compte.",
+  quotaDescription: "DeepSeek Harness ne peut pas démarrer une nouvelle tâche avec ce compte lorsqu'aucun solde n'est disponible. Souhaitez-vous recharger ? Vous pouvez également recharger plus tard dans Paramètres → Modèles.",
   quotaTopUp: 'Recharger',
 } satisfies Record<keyof typeof en, string>
 
@@ -283,7 +283,7 @@ export const de = {
   balance: 'Aufgeladenes Guthaben', bonusBalance: 'Gewährte Balance', balanceUnavailable: 'Auf der Plattform ansehen', balanceSignedOut: 'Melden Sie sich an, um es anzuzeigen',
   accountInfo: 'Weitere Kontoinformationen', more: 'Mehr', usage: 'Nutzung anzeigen', topUp: 'Auffüllen',
   quotaTitle: 'Kein Guthaben verfügbar',
-  quotaDescription: 'DeepSeek Harness kann mit diesem Konto keine neue Aufgabe starten, wenn kein Guthaben verfügbar ist. Möchten Sie aufladen? Sie können das Guthaben auch später unter Einstellungen → Konto aufladen.',
+  quotaDescription: 'DeepSeek Harness kann mit diesem Konto keine neue Aufgabe starten, wenn kein Guthaben verfügbar ist. Möchten Sie aufladen? Sie können das Guthaben auch später unter Einstellungen → Modelle aufladen.',
   quotaTopUp: 'Auffüllen',
 } satisfies Record<keyof typeof en, string>
 
@@ -318,7 +318,7 @@ export const ru = {
   balance: 'Пополненный баланс', bonusBalance: 'Предоставленный баланс', balanceUnavailable: 'Посмотреть на платформе', balanceSignedOut: 'Войдите, чтобы просмотреть',
   accountInfo: 'Дополнительная информация об аккаунте', more: 'Ещё', usage: 'Посмотреть использование', topUp: 'Пополнить',
   quotaTitle: 'Нет доступного баланса',
-  quotaDescription: 'DeepSeek Harness не может запустить новую задачу с этой учетной записью, если на ней нет баланса. Хотите пополнить счет? Вы также можете пополнить счет позже в «Настройки» → «Аккаунт».',
+  quotaDescription: 'DeepSeek Harness не может запустить новую задачу с этой учетной записью, если на ней нет баланса. Хотите пополнить счет? Вы также можете пополнить счет позже в «Настройки» → «Модели».',
   quotaTopUp: 'Пополнить',
 } satisfies Record<keyof typeof en, string>
 
@@ -353,6 +353,6 @@ export const pt = {
   balance: 'Saldo reabastecido', bonusBalance: 'Saldo concedido', balanceUnavailable: 'Ver na plataforma', balanceSignedOut: 'Faça login para ver',
   accountInfo: 'Mais informações da conta', more: 'Mais', usage: 'Ver uso', topUp: 'Recarregar',
   quotaTitle: 'Nenhum saldo disponível',
-  quotaDescription: 'DeepSeek Harness não pode iniciar uma nova tarefa com esta conta quando não houver saldo disponível. Você gostaria de recarregar? Você também pode recarregar mais tarde em Configurações → Conta.',
+  quotaDescription: 'DeepSeek Harness não pode iniciar uma nova tarefa com esta conta quando não houver saldo disponível. Você gostaria de recarregar? Você também pode recarregar mais tarde em Configurações → Modelos.',
   quotaTopUp: 'Recarregar',
 } satisfies Record<keyof typeof en, string>
