@@ -137,7 +137,7 @@ DEEPSEEK_BASE_URL=https://... # optional
 
 ### Commit and push cadence
 
-Keep the fork's `main` to at most 10 commits per calendar day in Asia/Shanghai. Count commits already published that day as well as local commits. Group related changes into one commit and keep intermediate edits local until they form a change you can verify together.
+Keep the fork's `main` to at most 25 commits per calendar day in Asia/Shanghai. Count commits already published that day as well as local commits. Group related changes into one commit and keep intermediate edits local until they form a change you can verify together.
 
 Push only after a milestone such as a completed fix, feature, kernel upgrade, or release has passed its [relevant checks](../AGENTS.md#run-relevant-checks-locally). Before pushing, inspect every commit that will become reachable from `main` and check the daily count.
 
