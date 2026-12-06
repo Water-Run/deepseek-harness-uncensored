@@ -14,7 +14,10 @@ import { SyncedConfigEntry } from './synced-config.ts'
 export interface ClientEntryState {
   /** True while a snapshot, retry or code replacement is being applied. */
   readonly syncing: boolean
-  /** Package ids and failure texts from the latest reconciliation; a text names its error class unless that is plain `Error`. */
+  /**
+   * Package ids and failure texts from the latest reconciliation; a text names its error class unless that is plain `Error`.
+   * An entry still waiting for activation names the injected services that are not active.
+   */
   readonly failures: readonly { readonly id: string; readonly message: string }[]
 }
 
@@ -328,7 +331,10 @@ export class ClientEntries {
       try {
         if (entry.fiber === undefined) throw new Error(`client-modules: ${id} import failed (see console)`)
         await entry.fiber.await()
-        failures.push({ id, message: `client-modules: ${id} is waiting for activation` })
+        const missing = Object.keys(entry.fiber.inject).filter(service => loader.ctx.get(service) === undefined)
+        failures.push({
+          id, message: `client-modules: ${id} is waiting for service${missing.length === 1 ? '' : 's'}: ${missing.join(', ') || 'unknown'}`,
+        })
       } catch (error) {
         failures.push({ id, message: failureText(error) })
       }

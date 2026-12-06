@@ -25,6 +25,7 @@ import pluginManagerRemote from '@deepseek-ai/dsh-plugin-manager/remote'
 import mcpManagerRemote from '@deepseek-ai/dsh-mcp-manager/remote'
 import toolResultsRemote from '@deepseek-ai/dsh-client-ui-trajectory/remote'
 import pluginRegistryProbeRemote from '@deepseek-ai/dsh-client-ui-plugin-manager/remote'
+import connectorAccountsRemote from '@deepseek-ai/dsh-client-ui-connector-account/remote'
 import actionCardsRemote from '@deepseek-ai/dsh-action-cards/remote'
 import pluginRecommendationsRemote from '@deepseek-ai/dsh-plugin-recommendations/remote'
 import pluginMarketRemote from '@deepseek-ai/dsh-plugin-market/remote'
@@ -222,6 +223,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
       settingsControllerRemote, accountRemote, balanceRemote, spendingRemote, securityProxyRemote, targetProtectionRemote,
       goalsRemote, llmRemote, dynamicRemote, scheduleRemote,
       pluginInventoryRemote, pluginManagerRemote, mcpManagerRemote, pluginMarketRemote, pluginRegistryProbeRemote,
+      connectorAccountsRemote,
       actionCardsRemote, pluginRecommendationsRemote,
       toolResultsRemote,
       messageFeedbackRemote, sessionFeedbackRemote,

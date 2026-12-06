@@ -385,14 +385,25 @@ it('ignores superseded queued snapshots and rebuilds of absent or unchanged entr
 })
 
 it('reports reconciliation before startup and missing service activation without losing later retries', async () => {
-  const b = await bench(graph(), { pending: () => ({ inject: ['missing'], apply() {} }) }, false)
+  const b = await bench(graph(), { pending: () => ({ inject: ['present', 'missing'], apply() {} }) }, false)
   await expect(b.modules.entries.sync(graph())).rejects.toThrow('have not started')
   await b.modules.entries.start(b.ctx.loader, b.modules.manifest)
+  b.ctx.provide('present', {})
   await b.modules.entries.sync(graph(row('pending')))
-  expect(b.modules.entries.state.getSnapshot().failures[0]?.message).toContain('waiting for activation')
+  expect(b.modules.entries.state.getSnapshot().failures).toEqual([
+    { id: 'pending', message: 'client-modules: pending is waiting for service: missing' },
+  ])
   b.ctx.provide('missing', {})
   await b.modules.entries.retry()
   expect(b.modules.entries.state.getSnapshot().failures).toEqual([])
+})
+
+it('names every inactive injected service of a pending entry', async () => {
+  const b = await bench(graph(), { waiting: () => ({ inject: ['first', 'second'], apply() {} }) })
+  await b.modules.entries.sync(graph(row('waiting')))
+  expect(b.modules.entries.state.getSnapshot().failures).toEqual([
+    { id: 'waiting', message: 'client-modules: waiting is waiting for services: first, second' },
+  ])
 })
 
 it('publishes a plain Error by its message and keeps the class name of a specific error', async () => {
