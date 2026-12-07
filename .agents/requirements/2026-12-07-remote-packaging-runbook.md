@@ -2,6 +2,22 @@
 
 本机（Windows 工作站）没有打包所需的算力与工具链，正式包与测试包都在打包机上出。这份手册记录在 `blue`（`192.168.10.104`，8 核，197 GB 空闲，VS 2022 BuildTools 14.44）上跑通 `package:win:x64:unsigned` 的完整步骤，以及每一步为什么需要它。
 
+## 打包机通道
+
+Windows x64 与 Linux x64 的 DEB 从本机直连；Linux x64 的 RPM 在 waterrun 跳板机上直接打（那台是 Rocky Linux）；macOS arm64 与 Linux arm64 从跳板继续跳。不要在跳板上找 `mint`。
+
+| 目标 | 入口 | 继续 |
+| --- | --- | --- |
+| Windows x64（EXE） | `ssh blue`（`192.168.10.104:26222`，Administrator） | — |
+| Linux x64（DEB） | `ssh red`（`192.168.10.57:26022`，yynicepc，Debian 13） | — |
+| Linux x64（RPM） | `ssh -p 22222 waterrun@evader84.picp.io`（即 `ssh green`，`192.168.10.40:22222`，Rocky Linux） | 就在这台跳板机上打包 |
+| Linux arm64（DEB） | 跳板机 | `ssh dgxspark` |
+| macOS arm64（DMG） | 跳板机 | `ssh yymacstudio` |
+
+## 交付形态：unsigned
+
+本轮四个平台一律出 unsigned 包，和上一版保持一致：不配签名证书、不做公证。因此安装包名带 `-unsigned`，应用内更新源不可用；发布资产的改名仍由收集器完成。真机验收照常做，不检查签名。
+
 ## 一、打包机前置
 
 | 依赖 | 要求 | 检查方法 |
