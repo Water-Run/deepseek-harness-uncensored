@@ -12,6 +12,7 @@ import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import SandboxPolicy from '@deepseek-ai/dsh-sandbox-policy'
 import ReaService from '../src/index.ts'
 import * as ReaAgent from '../src/agent.ts'
+import { REA_STARTING_TOOLS } from '../src/starting-tools.ts'
 import product from '../../../../product.json' with { type: 'json' }
 
 type ToolResult = Awaited<ReturnType<typeof executeToolFixture>>
@@ -91,8 +92,10 @@ it.skipIf(nodePath === undefined || kunaPath === undefined || kunaTarget === und
     }
     const { ctx, cwd, call } = await harness({ nodePath, kunaPath, ...cliPath === undefined ? {} : { cliPath } })
     try {
-      const discovery = await call('rea_tools', { names: ['open_binary', 'binary_overview', 'procedure_pseudo_code'] })
+      // The persona's first move: one call enabling the whole starting set, which the live catalog must contain.
+      const discovery = await call('rea_tools', { names: [...REA_STARTING_TOOLS] })
       expect(JSON.stringify(discovery)).toContain(String(product.rea.toolCount))
+      for (const tool of REA_STARTING_TOOLS) expect(JSON.stringify(discovery)).toContain(tool)
       const target = join(cwd, process.platform === 'win32' ? 'frida-target.exe' : 'frida-target')
       await copyFile(kunaTarget, target)
       await call('mcp__rea__open_binary', { path: target })

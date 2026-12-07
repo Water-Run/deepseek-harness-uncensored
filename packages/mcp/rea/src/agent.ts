@@ -7,6 +7,7 @@ import { createMcpToolDefinition, publicToolName } from '@deepseek-ai/dsh-mcp-cl
 import type {} from '@deepseek-ai/dsh-sandbox-policy'
 import type {} from '@deepseek-ai/dsh-working-directory'
 import { registerHeaderIdentification } from './header-identification.ts'
+import { REA_TOOLS_DESCRIPTION } from './starting-tools.ts'
 import type {} from './index.ts'
 
 /** Cordis diagnostics name. */
@@ -87,7 +88,7 @@ export function apply(ctx: Context): void {
 
   ctx.effect(() => ctx.tools.register(defineTool({
     name: 'rea_tools',
-    description: 'Find REA analysis tools by keyword, then enable exact tool names with names. Enabled tools become directly callable in this conversation. All available tools can be discovered in pages; optional engines must be installed on the host. reset closes this conversation’s REA process and discards its active analysis target. Record verified findings in the reverse case ledger.',
+    description: REA_TOOLS_DESCRIPTION,
     parameters: {
       query: { type: 'string', description: 'Search tool names and descriptions; omit for all tools.' },
       offset: { type: 'integer', description: 'Zero-based page offset.' },
