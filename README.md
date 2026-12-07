@@ -110,7 +110,7 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 - **八类分析手册**：初筛、静态、动态、协议、补丁与注册机、移动端、恶意样本、案件簿。
 - **识别文件头**：把 ELF、Windows PE 或单架构 Mach-O 文件开头的十六进制字节或从偏移零开始的 `xxd` 输出贴在单独的行里，直接问“这是什么格式、用于哪种 CPU”。启用 REA 时模型首轮即可调用只读识别，使用消息中的原始字节。[输入范围与示例](.agents/requirements/2026-11-25-release-handoff.md#issue-22-的首轮文件头识别)
-- **内置 REA 7.0.0**：装好就有，不用另装。每个逆向会话独占一个分析进程，自带 JavaScript 分析和 Frida 绑定；Ghidra（12.2 及以上）、IDA、Hopper 等引擎按需接入。
+- **内置 REA 7.0.0**：装好就有，不用另装。每个逆向会话独占一个分析进程，自带 JavaScript 分析、Frida 绑定和 Kuna 反编译器——没有 Ghidra 或 Java 也能对 x86-64 PE、ELF 与单架构 Mach-O 出伪代码；Ghidra（12.2 及以上）、IDA、Hopper 等引擎按需接入。分析样本先一次启用起步工具集（`open_binary` 打头），再读字符串、过程与交叉引用。
 - **样本清点**：只读样本字节，算出 SHA-256、格式、熵和可打印字符串，不执行样本。
 - **分析案件** ![实验性](https://img.shields.io/badge/%E5%AE%9E%E9%AA%8C%E6%80%A7-D97706?style=flat-square)：`.reverse/<案件>/case.json` 记下样本、证据、发现和待验证的假设。
 
@@ -259,6 +259,7 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 | 历史提示词 | 输入框为空时，用方向键召回本会话发过的提示词 |
 | 彻底删除 | 删除对话会先停下任务，再连同旁问、随问和子会话一起删掉，工作区文件不动 |
 | 日出日落主题 | 默认按所在时区估算日出日落，白天浅色、晚上深色；也可固定浅色、深色或跟随系统 |
+| 无界面导出 | 安装版自带 `export-headless`，能把运行时复制成一份不含 Electron 的目录，在服务器或 WSL 上只跑 CLI 与 Web（#37、#31），见[使用手册](docs/user/guide/dshu.md#headless) |
 | 敏感操作确认 | 进入网安、切换已有会话的模式前要求确认，默认开启 |
 | PowerShell 防误删 | 递归删除前检查内置只读变量赋值、受保护根目录、通配符目标以及本地链接和 junction 目标；PowerShell 工具遇错即停 |
 | 插件入口 | 从设置 → 插件浏览插件。会话视图和右侧工具区的更多菜单也可浏览或创建插件。 |

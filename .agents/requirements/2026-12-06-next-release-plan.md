@@ -245,4 +245,4 @@ REA `7.0.0` 新增智能体结果预算，默认 32768 字节。`analyze_javascr
 
 已做：发行正文草稿 `发布稿/Release-下一版.md`（安装包表与校验表留给 `deliver:github`）；HANDOFF 的下一正式版说明与关联 Issue 表按当前提交回填，#42 登记为 #40 的同一缺陷在已发布包上的复报。
 
-试跑与阻塞（2026-12-07）。本机 `package:win:x64:unsigned` 在工具链预检停下：VS 18 缺少 Spectre 缓解库，`error MSB8040`，没有产出安装包。仓库要求的四平台打包本就在 Windows 本机、Mac Studio、yynicepc 与 DGX Spark 上做，签名证书、`DEEPSEEK_API_KEY` 与上传权限也都在外部；这些到齐前不能宣称发布完成。
+试跑与阻塞（2026-12-07）。本机 `package:win:x64:unsigned` 在工具链预检停下：VS 18 缺少 Spectre 缓解库，`error MSB8040`，没有产出安装包。三台打包机同样不可用：`ssh dgxspark` 解析到 `127.0.0.1` 并被 publickey 拒绝，Mac Studio 与 yynicepc 没有可用通道。签名证书、`DEEPSEEK_API_KEY` 与上传权限也都在外部；这些到齐前不能宣称发布完成。

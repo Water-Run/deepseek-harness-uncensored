@@ -37,6 +37,9 @@ vi.mock('node:fs', async (importOriginal) => {
     if (String(args[0]).endsWith(join('lib', 'command-manager-entry.js'))) {
       if (state.failure === 'cli') throw new Error('command manager copy failed')
       actual.writeFileSync(args[1], 'command manager fixture')
+    } else if (String(args[0]).endsWith(join('lib', 'headless-export-entry.js'))) {
+      if (state.failure === 'cli') throw new Error('headless export copy failed')
+      actual.writeFileSync(args[1], 'headless export fixture')
     } else actual.cpSync(...args)
   } }
 })
@@ -89,7 +92,9 @@ it.each(['mac-arm64', 'mac-x64', 'win-x64'] as const)('prepares %s with one pnpm
   expect(existsSync(join(runtime, 'primary-runtime', 'dependencies', 'pnpm', 'bin', 'pnpm.mjs'))).toBe(true)
   expect(existsSync(join(runtime, 'bin', 'node'))).toBe(true)
   expect(existsSync(join(runtime, 'cli', 'bin', windows ? 'dsh-uncensored.cmd' : 'dsh-uncensored'))).toBe(true)
+  expect(existsSync(join(runtime, 'cli', 'bin', windows ? 'export-headless.cmd' : 'export-headless'))).toBe(true)
   expect(readFileSync(join(runtime, 'cli', 'command-manager.js'), 'utf8')).toBe('command manager fixture')
+  expect(readFileSync(join(runtime, 'cli', 'export-headless.js'), 'utf8')).toBe('headless export fixture')
   expect(existsSync(join(runtime, 'cli', 'command-path.ps1'))).toBe(true)
   expect(JSON.parse(readFileSync(join(runtime, 'versions.json'), 'utf8'))).toEqual({
     schemaVersion: 1, node: '24.18.1', pnpm: '11.7.0',

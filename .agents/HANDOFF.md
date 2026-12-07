@@ -17,7 +17,7 @@
 
 ## 下一正式版
 
-下一版第一阶段的范围与排期在[下一版开发计划](requirements/2026-12-06-next-release-plan.md)：修 #40、#39、#37，REA 升到 7.0.0 并随包 Kuna，提高逆向提示词积极性，破甲内核升到 v1.7.26。条目 1–7 已实现并推送，条目 5（Seep 知识层）2026-12-07 移出本版，剩下的只有条目 8 发版。发行正文草稿在 [Release-下一版](../发布稿/Release-下一版.md)，进度台账在[下一版 TODO](requirements/2026-12-07-next-release-todo.md)。条目 8 的本机试跑（2026-12-07）卡在 MSVC 前置：这台机器的 VS 18 没有 Spectre 缓解库，`package:win:x64:unsigned` 以 `error MSB8040` 停在工具链预检，没有产出安装包；要继续就得先装该组件，或按原计划在打包机上跑。[发行正文](../发布稿/Release-下一版.md)在范围定稿后按[发布事故复盘](requirements/2026-12-06-release-failure-review.md)的流程交付。
+下一版第一阶段的范围与排期在[下一版开发计划](requirements/2026-12-06-next-release-plan.md)：修 #40、#39、#37，REA 升到 7.0.0 并随包 Kuna，提高逆向提示词积极性，破甲内核升到 v1.7.26。条目 1–7 已实现并推送，条目 5（Seep 知识层）2026-12-07 移出本版，剩下的只有条目 8 发版。发行正文草稿在 [Release-下一版](../发布稿/Release-下一版.md)，进度台账在[下一版 TODO](requirements/2026-12-07-next-release-todo.md)。条目 8 的本机试跑（2026-12-07）卡在 MSVC 前置：这台机器的 VS 18 没有 Spectre 缓解库，`package:win:x64:unsigned` 以 `error MSB8040` 停在工具链预检，没有产出安装包；同一轮试连 `dgxspark` 被拒（解析到 `127.0.0.1`，publickey 认证失败），Mac Studio 与 yynicepc 也没有可用通道。要继续就得先装上 Spectre 组件并接回三台打包机。[发行正文](../发布稿/Release-下一版.md)在范围定稿后按[发布事故复盘](requirements/2026-12-06-release-failure-review.md)的流程交付。
 
 线上基准为 `v2026.12.05.0`（12 个附件，全平台口径）。已发布的是 DSHU `2026.12.05.0`、DSH `0.2.3-alpha.3`、REA `6.10.1`（263 项工具）、dsh-purge Community `1.7.25`；main 上的下一版是 REA `7.0.0`（274 项工具）、Kuna `1.1000`、dsh-purge Community `1.7.26`，都要等条目 8 出包才算交付。四模式随 `2026.12.05.0` 交付；仍未交付的是真实目标保护（`packages/guard/target-protection` 只有源码，没有 bundle 挂载行）、PTC Python 运行时与个性化推荐。源码身份见 `kernel/0.2.3-alpha.3/source.json` 与 `product.json`，按以下顺序交付。
 
