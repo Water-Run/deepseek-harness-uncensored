@@ -17,9 +17,9 @@
 
 ## 下一正式版
 
-下一版第一阶段的范围与排期在[下一版开发计划](requirements/2026-12-06-next-release-plan.md)：修 #40、#39、#37，REA 升到 7.0.0 并随包 Kuna，吸收 Seep 知识层，提高逆向提示词积极性，破甲内核升到 v1.7.26。[发行正文](../发布稿/Release-下一版.md)在范围定稿后按[发布事故复盘](requirements/2026-12-06-release-failure-review.md)的流程交付。
+下一版第一阶段的范围与排期在[下一版开发计划](requirements/2026-12-06-next-release-plan.md)：修 #40、#39、#37，REA 升到 7.0.0 并随包 Kuna，提高逆向提示词积极性，破甲内核升到 v1.7.26。条目 1–7 已实现并推送，条目 5（Seep 知识层）2026-12-07 移出本版，剩下的只有条目 8 发版。发行正文草稿在 [Release-下一版](../发布稿/Release-下一版.md)，进度台账在[下一版 TODO](requirements/2026-12-07-next-release-todo.md)。[发行正文](../发布稿/Release-下一版.md)在范围定稿后按[发布事故复盘](requirements/2026-12-06-release-failure-review.md)的流程交付。
 
-线上基准为 `v2026.12.05.0`（12 个附件，全平台口径）。当前版本为 DSHU `2026.12.05.0`（已发布）、DSH `0.2.3-alpha.3`、REA `6.10.1`（263 项工具）、dsh-purge Community `1.7.25`。四模式随 `2026.12.05.0` 交付；仍未交付的是真实目标保护（`packages/guard/target-protection` 只有源码，没有 bundle 挂载行）、PTC Python 运行时与个性化推荐。源码身份见 `kernel/0.2.3-alpha.3/source.json` 与 `product.json`，按以下顺序交付。
+线上基准为 `v2026.12.05.0`（12 个附件，全平台口径）。已发布的是 DSHU `2026.12.05.0`、DSH `0.2.3-alpha.3`、REA `6.10.1`（263 项工具）、dsh-purge Community `1.7.25`；main 上的下一版是 REA `7.0.0`（274 项工具）、Kuna `1.1000`、dsh-purge Community `1.7.26`，都要等条目 8 出包才算交付。四模式随 `2026.12.05.0` 交付；仍未交付的是真实目标保护（`packages/guard/target-protection` 只有源码，没有 bundle 挂载行）、PTC Python 运行时与个性化推荐。源码身份见 `kernel/0.2.3-alpha.3/source.json` 与 `product.json`，按以下顺序交付。
 
 1. **对齐功能。** 以[上一版逐项对照](requirements/2026-11-25-release-handoff.md#从上一版建立逐项差异表)和[专项待办](requirements/2026-11-25-release-handoff.md#专项维护者待办)登记余下差异、负责人和证据。`apps/desktop/tests` 已按日期版本、全平台发行口径与品牌文案修正过期断言（2143 项通过），剩两项：`cua-optional-package.spec.ts` 期望 `dsh-experimental-cua-macos` 可选依赖，而合并把 `optionalDependencies` 换成 `dsh-cua-windows` 却仍声明 `darwin` 平台，需产品决定“两个原生包并存”还是“收缩平台声明”；`windows-cli-signals.spec.ts` 的 SIGINT 时序在满载并发下偶发，单跑通过。仓库仍没有 CI 记录（最后一次运行停在 2026-10-22 且失败）。关于页的组件状态须与实际安装内容一致。[关于页验收](requirements/2026-11-25-release-handoff.md#合并后的关于页)
 2. **验收最终安装文件。** 对同一源码树，从首发版和上一正式版分别升级，核对含输入建议与保护审计的旧对话、旁问计费、签名和实际在线更新。两版均有可复用的普通及压缩会话样本。余额清理另有[双账号切换用例](requirements/2026-11-25-release-handoff.md#清理期间切换余额账号)。Windows 静置问题保留独立结论。[五件套实测](requirements/2026-11-25-release-handoff.md#同一源码树的五件套演练) · [旧会话复验](requirements/2026-11-25-release-handoff.md#含保护审计的旧会话) · [平台矩阵](requirements/2026-11-25-release-handoff.md#桌面与平台验收) · [Windows 静置](requirements/2026-11-25-release-handoff.md#issue-26-的-windows-静置卡死)
@@ -27,7 +27,7 @@
 
 ### 关联 Issue
 
-以下状态核对至 2026-11-29，#29、#31、#37、#39、#40 核对至 2026-12-06。关闭评论注明修复所在提交、实际复验的版本和公开安装包是否已包含修复。
+以下状态核对至 2026-11-29，其中 #29、#31、#37、#39、#40、#42 核对至 2026-12-07。关闭评论注明修复所在提交、实际复验的版本和公开安装包是否已包含修复。
 
 | Issue | GitHub 状态 | 已验证的结果与余项 |
 | --- | --- | --- |
@@ -39,13 +39,14 @@
 | [#25 工具声明导致原会话持续返回 400](https://github.com/Water-Run/deepseek-harness-uncensored/issues/25) | 已关闭 | 界面核对报错与请求记录中的工具名后提示停用共享服务；修复随 `2026.11.28.0` 交付。桌面账号中只停用被点名工具仍待实测。 |
 | [#26 Windows 静置卡死](https://github.com/Water-Run/deepseek-harness-uncensored/issues/26) | 报告者已关闭 | 现有对照未复现报告中的连接数和内存增长，根因未确认。[复验环境与采样](requirements/2026-11-25-release-handoff.md#issue-26-的-windows-静置卡死) |
 | [#28 CLI 拒绝四段日期版本](https://github.com/Water-Run/deepseek-harness-uncensored/issues/28) | 已关闭 | `d62c7e5193` 修复产品版本解析，工作区另加构建期 `--version` 门禁。下一版安装包为首次包含该修复的正式产物。 |
-| [#29 Seep-Reverse-Lab 集成建议](https://github.com/Water-Run/deepseek-harness-uncensored/issues/29) | 开放 | 结论：不引入其 MCP 工具与 PE 引擎，那套工具链依赖 Python `mcp`、Java 与数百 MB 二进制；改为 REA 升到 7.0.0 并随包 Kuna，知识层另起一包随包。见[下一版开发计划](requirements/2026-12-06-next-release-plan.md)条目 4、5。安装包验证后回复。 |
+| [#29 Seep-Reverse-Lab 集成建议](https://github.com/Water-Run/deepseek-harness-uncensored/issues/29) | 开放 | 结论：不引入其 MCP 工具与 PE 引擎，那套工具链依赖 Python `mcp`、Java 与数百 MB 二进制；改为 REA 升到 7.0.0 并随包 Kuna，已在 main（`af848e174e`、`ed9b337688`、`a50bf38607`）。知识层 2026-12-07 移出本版，随下一版交付。出包并复验后回复。 |
 | [#30 写作模式仍有限制](https://github.com/Water-Run/deepseek-harness-uncensored/issues/30) | 开放 | 拒答重试只识别回答前 220 字符、长度小于 500 字且未发起工具调用的拒绝；服务端级拒绝不重试。需按报告截图复现并扩分类器或加臂。 |
-| [#31 WSL 无静默启动](https://github.com/Water-Run/deepseek-harness-uncensored/issues/31) | 开放 | 桌面应用没有只起服务不开窗的模式；安装包内自带 `resources/runtime/cli/bin/dsh-uncensored`，可用 `web --no-open --host --port` 代替。手册已写入 `docs/user/guide/dshu.md` 的常见问题；绕开 Electron 的 headless 导出命令随下一版补充，见计划条目 7。 |
+| [#31 WSL 无静默启动](https://github.com/Water-Run/deepseek-harness-uncensored/issues/31) | 开放 | 桌面应用没有只起服务不开窗的模式；安装包自带 `resources/runtime/cli/bin/dsh-uncensored`，可以 `web --no-open` 代替。绕开 Electron 的 `export-headless` 已在 main（`fd65d849e4`），手册新增「无界面运行」一节。出包并复验后回复。 |
 | [#32 图片卡在导入进度条](https://github.com/Water-Run/deepseek-harness-uncensored/issues/32) | 开放 | 已定位为上传并发上限在客户端配置缺失时没有回退默认值，队列永不启动；修复在工作区，随下一版发布后才能关闭。 |
-| [#37 非 Electron 部署下四个预设残缺](https://github.com/Water-Run/deepseek-harness-uncensored/issues/37) | 开放 | 包内唯一启动入口是 Electron 以 Node 模式运行，系统 node 读不了 asar，三个自有插件也不在 registry 上。下一版新增官方 headless 导出命令，见计划条目 7。 |
-| [#39 团队模式不出子智能体](https://github.com/Water-Run/deepseek-harness-uncensored/issues/39) | 开放 | 任务板没有调度器，`TEAM_POLICY` 缺「主智能体自己拉人」的规则；写作与极简预设没有委派工具却暴露团队开关。见计划条目 3。 |
-| [#40 插件列表页同步失败](https://github.com/Water-Run/deepseek-harness-uncensored/issues/40) | 开放 | alpha.3 合并丢了 `connectorAccounts` Remote 的运行时挂载，不是批次循环等待。见计划条目 1。 |
+| [#37 非 Electron 部署下四个预设残缺](https://github.com/Water-Run/deepseek-harness-uncensored/issues/37) | 开放 | 包内唯一启动入口是 Electron 以 Node 模式运行，系统 node 读不了 asar，三个自有插件也不在 registry 上。`export-headless` 在 main（`fd65d849e4`）把 `app.asar/dsh` 与 `runtime` 复制成普通目录并写 `bin/dsh`；出包后按 `--version` 与四个预设不带 `broken` 复验再回复。 |
+| [#39 团队模式不出子智能体](https://github.com/Water-Run/deepseek-harness-uncensored/issues/39) | 开放 | 任务板没有调度器，`TEAM_POLICY` 缺「主智能体自己拉人」的规则；写作与极简预设没有委派工具却暴露团队开关。修复在 main（`9330ed6341`），出包后复验再关闭。 |
+| [#40 插件列表页同步失败](https://github.com/Water-Run/deepseek-harness-uncensored/issues/40) | 开放 | alpha.3 合并丢了 `connectorAccounts` Remote 的运行时挂载，不是批次循环等待。修复在 main（`9390c8e657`），该提交不在 `v2026.12.05.0` 标签内，所以已发布包仍有此缺陷；出包后与 #42 一起复验关闭。 |
+| [#42 插件列表未能完成同步](https://github.com/Water-Run/deepseek-harness-uncensored/issues/42) | 开放 | 与 #40 同一症状（2026-12-06 15:55Z），报在 `2026.12.05.0` 安装包上；修复提交 `9390c8e657` 不在该版本标签内。随下一版出包后复验关闭。 |
 
 
 下列为 2026-11-18 至 19 日的历史交付记录。

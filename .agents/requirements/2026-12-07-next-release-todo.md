@@ -12,20 +12,20 @@
 | 版本与组件 | 产品 `2026.12.05.0`（未升），DSH `0.2.3-alpha.3`，REA `7.0.0`/274 工具，Kuna `1.1000`，dsh-purge `1.7.26` |
 | 未关闭 issue | [#29](https://github.com/Water-Run/deepseek-harness-uncensored/issues/29)、[#30](https://github.com/Water-Run/deepseek-harness-uncensored/issues/30)、[#31](https://github.com/Water-Run/deepseek-harness-uncensored/issues/31)、[#37](https://github.com/Water-Run/deepseek-harness-uncensored/issues/37)、[#39](https://github.com/Water-Run/deepseek-harness-uncensored/issues/39)、[#40](https://github.com/Water-Run/deepseek-harness-uncensored/issues/40)、[#42](https://github.com/Water-Run/deepseek-harness-uncensored/issues/42) |
 
-条目状态：**完成 3／进行中 1／未开始 3／移出 1**；本版台账内动作 43 项，已完成 16 项、待做 27 项（另 7 项随条目 5 移出）。
+条目状态：**完成 6（1、2、3、4、6、7）／进行中 1（8）／移出 1（5）**；本版台账内动作 46 项，已完成 30 项、待做 16 项（另 7 项随条目 5 移出）。
 
 ## 二、条目状态总览
 
 | 条目 | 内容 | 状态 | 台账内动作 |
 | --- | --- | --- | --- |
-| 1 | 插件列表页同步失败（#40、#42） | 代码完成，待随版关闭 | 4 |
-| 2 | 破甲内核 v1.7.26 | 完成 | 3 |
-| 3 | 团队模式不出子智能体（#39） | 代码完成，待随版关闭 | 6 |
-| 4 | REA 7.0.0 + 随包 Kuna（#29 上半） | 4.1–4.4 完成，4.5 未做 | 11 |
+| 1 | 插件列表页同步失败（#40、#42） | 代码完成，待随版关闭 | 4（3 完成） |
+| 2 | 破甲内核 v1.7.26 | 完成 | 3（3 完成） |
+| 3 | 团队模式不出子智能体（#39） | 代码完成，待随版关闭 | 6（5 完成） |
+| 4 | REA 7.0.0 + 随包 Kuna（#29 上半） | 到 4.5 只剩实包两项，随条目 8 | 11（9 完成） |
 | 5 | Seep 知识层随包（#29 下半） | **移出本版**，随下一版 | 7 |
-| 6 | 逆向提示词积极性 | 未开始 | 5 |
-| 7 | 官方 headless 导出命令（#37、#31） | 未开始 | 5 |
-| 8 | 发版 | 未开始 | 9 |
+| 6 | 逆向提示词积极性 | 完成（无密钥快照待补） | 5（4 完成） |
+| 7 | 官方 headless 导出命令（#37、#31） | 完成（安装包验收随条目 8） | 6（5 完成） |
+| 8 | 发版 | 进行中：正文草稿已写，打包与上传待做 | 11（1 完成） |
 
 ## 三、逐项 TODO
 
@@ -97,6 +97,7 @@
 ### 条目 8：发版
 
 - [ ] 版本号取发版当天 `YYYY.MM.DD.N`，改 `product.json`，提交信息写 UTF-8 文件用 `git commit -F`。
+- [x] 发行正文草稿 `发布稿/Release-下一版.md`：只写人写的部分，安装包表、SHA-256 清单与 `dshu-installers-v1` 区块由 `deliver:github` 生成，不手写。
 - [ ] `pnpm run clean` 之后在干净树上跑 `pnpm run build`：11 道门全绿；`verify:dshu-primary-modes`、`verify:dshu-product-rows` 通过。
 - [ ] 四平台打包（Windows x64、macOS arm64、Linux x64、Linux arm64），出五个安装包，打包内部跑 `runtime:declared-entries`；#41 的教训是旧 `lib/` 会掩盖缺入口，必须从干净树打包。
 - [ ] 每台真机（Windows 本机、Mac Studio、yynicepc、DGX Spark）各跑 `node scripts/acceptance/real-usage.mjs --app "<安装路径>"`（带 `DEEPSEEK_API_KEY`）：安装、启动、四模式、新建会话、发消息有回复、破甲请求不被拒、重启接续、检查更新命中本版；FAIL 或本该跑的 SKIP 即停。
