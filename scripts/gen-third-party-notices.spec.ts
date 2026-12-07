@@ -44,6 +44,8 @@ describe('THIRD_PARTY_NOTICES.md', () => {
     expect(generated.split('## Development-only npm dependencies')[0]).toContain('| [`chrome-devtools-frontend`]')
     expect(generated.split('## Development-only npm dependencies')[0]).toContain('| [`@botiverse/oar`]')
     expect(generated).toContain('third-party license and notice files supplied by the npm source')
+    expect(generated).toContain('## Bundled Kuna decompiler')
+    expect(generated).toContain(`[Kuna](https://github.com/Noelo-Lab/kuna) ${primaryRuntimeLock.kunaVersion} as a standalone executable`)
     expect(readFileSync(resolve(root, 'THIRD_PARTY_NOTICES.md'), 'utf8'), 'stale notices — run `pnpm run gen-third-party-notices`').toBe(generated)
   })
 })

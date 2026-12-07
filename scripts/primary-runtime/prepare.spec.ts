@@ -26,6 +26,15 @@ it.each(Object.entries(kunaArchives))('locks one Kuna archive and digest for %s'
   expect(lock.kunaVersion).toMatch(/^\d+\.\d+(?:\.\d+)?$/u)
 })
 
+it('records the pinned decompiler identity in product.json', () => {
+  const product = JSON.parse(readFileSync(new URL('../../product.json', import.meta.url), 'utf8')) as { kuna?: unknown }
+  expect(product.kuna).toEqual({
+    repository: 'https://github.com/Noelo-Lab/kuna',
+    version: lock.kunaVersion,
+    license: 'Apache-2.0',
+  })
+})
+
 it('gives a payload with Kuna an identity bound to the locked Kuna version and archive', () => {
   const version = structuredClone(lock)
   version.kunaVersion = '1.1001'
