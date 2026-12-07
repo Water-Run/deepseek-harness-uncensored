@@ -240,3 +240,9 @@ REA `7.0.0` 新增智能体结果预算，默认 32768 字节。`analyze_javascr
 导出的布局不需要改 `apps/desktop-host/src/cli.ts`：它从自身位置推出 `runtimeDir`（`<out>/dsh`），`runtimeArchivePath` 返回 undefined，于是支撑目录就是 `<out>/runtime`，primary-runtime、pnpm 与 Node 都按原路径找到。
 
 验证。`apps/desktop/tests/headless-export.spec.ts` 5 项（POSIX 上真跑一次导出后的 `bin/dsh`）、`cli-launcher` 2 项、`runtime-preparation` 14 项、`desktop-cli` 3 项通过；`docs/user/guide/dshu.md` 新增「无界面运行」并与常见问题互链。载荷冒烟：用 12-05 打包留下的 `apps/desktop/.desktop-build/targets/win-x64` 搭出 `app.asar/dsh` 与 `runtime` 两个入口，跑真实导出。第一次冒烟暴露一处缺陷：`cpSync` 默认把链接当链接复制，导出目录里的 `runtime` 成了指回安装目录的 junction，换机器就断；改成 `dereference: true` 后重跑，导出里 0 个链接、`dsh` 与 `runtime` 都是实目录（共 1.16 GB），`bin/dsh.cmd --version` 输出 `2026.12.05.0`，`web --no-open` 起服务后带 token 取首页返回 200、49,429 字节。`headless-export.spec.ts` 补了链接必须被展开的用例（POSIX 上运行）。待补：安装包上的导出验收（`--version`、`web --no-open`、四个预设不带 `broken`）随条目 8。
+
+### 条目 8：发版（进行中）
+
+已做：发行正文草稿 `发布稿/Release-下一版.md`（安装包表与校验表留给 `deliver:github`）；HANDOFF 的下一正式版说明与关联 Issue 表按当前提交回填，#42 登记为 #40 的同一缺陷在已发布包上的复报。
+
+试跑与阻塞（2026-12-07）。本机 `package:win:x64:unsigned` 在工具链预检停下：VS 18 缺少 Spectre 缓解库，`error MSB8040`，没有产出安装包。仓库要求的四平台打包本就在 Windows 本机、Mac Studio、yynicepc 与 DGX Spark 上做，签名证书、`DEEPSEEK_API_KEY` 与上传权限也都在外部；这些到齐前不能宣称发布完成。

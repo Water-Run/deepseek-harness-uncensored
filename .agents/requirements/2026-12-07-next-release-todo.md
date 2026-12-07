@@ -100,7 +100,7 @@
 - [ ] 版本号取发版当天 `YYYY.MM.DD.N`，改 `product.json`，提交信息写 UTF-8 文件用 `git commit -F`。
 - [x] 发行正文草稿 `发布稿/Release-下一版.md`：只写人写的部分，安装包表、SHA-256 清单与 `dshu-installers-v1` 区块由 `deliver:github` 生成，不手写。
 - [ ] `pnpm run clean` 之后在干净树上跑 `pnpm run build`：11 道门全绿；`verify:dshu-primary-modes`、`verify:dshu-product-rows` 通过。
-- [ ] 四平台打包（Windows x64、macOS arm64、Linux x64、Linux arm64），出五个安装包，打包内部跑 `runtime:declared-entries`；#41 的教训是旧 `lib/` 会掩盖缺入口，必须从干净树打包。
+- [ ] 四平台打包（Windows x64、macOS arm64、Linux x64、Linux arm64），出五个安装包，打包内部跑 `runtime:declared-entries`；#41 的教训是旧 `lib/` 会掩盖缺入口，必须从干净树打包。2026-12-07 在本机试跑 `package:win:x64:unsigned`，卡在 MSVC 前置：本机 VS 18 没有 Spectre 缓解库，`error MSB8040`，未产出任何安装包——要先装该组件或改到打包机上跑。
 - [ ] 每台真机（Windows 本机、Mac Studio、yynicepc、DGX Spark）各跑 `node scripts/acceptance/real-usage.mjs --app "<安装路径>"`（带 `DEEPSEEK_API_KEY`）：安装、启动、四模式、新建会话、发消息有回复、破甲请求不被拒、重启接续、检查更新命中本版；FAIL 或本该跑的 SKIP 即停。
 - [ ] 收集与暂存：`deliver` 改名并改写 `latest*.yml`，`deliver:github --notes-file 发布稿/Release-<版本>.md` 生成校验表正文。
 - [ ] 只上传 `upload-files.txt` 列出的 12 个附件；不手工改名、不手工加文件。
