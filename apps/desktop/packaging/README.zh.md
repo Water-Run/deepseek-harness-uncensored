@@ -235,7 +235,7 @@ Windows 前置检查和 `--check` 先用 `vswhere` 定位 Visual Studio，再在
 
 准备阶段在完整性封装前生成 `dsh/third-party-runtime.json`，记录物化 npm 树中的包名、版本、声明许可证和声明文件摘要。打包将 `LICENSES/npm/sources.json` 中各固定版本补充原文的已校验字节写入 `dsh/licenses`。校验时文件缺失或摘要不符会中止准备。清单将 REA 集中声明中的精确版本条目，以及含已识别许可授权文字的 README 记为声明候选文件。Office 引擎 `0.1.5` 和 `0.2.3` 的 Windows x64 变体各记录五份嵌套声明，WASM 变体各记录三份。原文缺失、空白、声明不齐全或存在已知上游缺项时保留待核查标记。Fontkit 2.0.4 以及 Linux x64 的 libvips 与 Sherpa-ONNX 在内嵌数据或组件核查期间保留该标记。
 
-独立的 `runtime/primary-runtime/third-party-runtime.json` 清点 Node、Python 与 pnpm，记录嵌套声明及每个已安装 Python 包的元数据、声明文件和摘要。[共享运行时构建器](../../../packages/skill/tool-workspace-dependencies/README.zh.md#use-this-package)会拒绝缺失或版本不符的已声明发行包。清单不代表许可兼容性或全部内嵌组件署名已核清。Electron 和安装器声明另行审查。
+独立的 `runtime/primary-runtime/third-party-runtime.json` 清点 Node、pnpm、Kuna 与 Python，记录嵌套声明及每个已安装 Python 包的元数据、声明文件和摘要。[共享运行时构建器](../../../packages/skill/tool-workspace-dependencies/README.zh.md#use-this-package)会拒绝缺失或版本不符的已声明发行包。清单不代表许可兼容性或全部内嵌组件署名已核清。Electron 和安装器声明另行审查。
 
 Desktop 在本地打包工作区包，并通过目标捆绑的 Node 和 pnpm 安装外部依赖。[Desktop 文件策略](../scripts/runtime-file-policy.ts)随后在签名和完整性封装前过滤不可变的 `resources/app.asar/dsh/node_modules` 副本。它排除版本控制 .gitkeep 占位文件、TypeScript 声明、已识别的 JavaScript/CSS/TypeScript source map、TypeScript 构建缓存、Domino 测试目录及 Yarn 开发元数据、选定的原生编译器输出和其他平台的 node-pty 预构建文件。非 Windows 目标还会排除 `node-pty/third_party/conpty`；Windows 目标保留该目录。它保留运行时 JavaScript、目标平台的原生模块及其 DLL/EXE 辅助文件、WASM、未知资源、许可证和 notices。依赖清单在完整性封装前经过 electron-builder 的元数据清理，确保归档保持已记录的字节。该策略不修改 npm tarball、捆绑的包管理器或用户安装的插件文件。
 

@@ -17,7 +17,7 @@ import ToolRuntime from '@deepseek-ai/dsh-tools'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
 import * as workspaceDependencies from '../src/index.ts'
-import { copyPrimaryRuntime, installPrimaryRuntime, parsePrimaryRuntime, readPrimaryRuntime, resolvePrimaryRuntime, workspaceDependencyPaths, type PrimaryRuntimeManifest } from '../src/index.ts'
+import { copyPrimaryRuntime, installPrimaryRuntime, parsePrimaryRuntime, readPrimaryRuntime, resolvePrimaryRuntime, workspaceDependencyPaths, workspaceKunaPath, type PrimaryRuntimeManifest } from '../src/index.ts'
 
 vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof fs>()
@@ -63,6 +63,55 @@ it.each(['win32', 'darwin', 'linux'])('returns %s interpreter and package paths'
   expect(paths.pythonDistributions).toEqual({})
   expect(paths.python).toBe(join('/runtime', 'dependencies', 'python', ...(platform === 'win32' ? ['python.exe'] : ['bin', 'python3'])))
   expect(paths.pythonPackages).toBe(join('/runtime', 'dependencies', 'python', ...(platform === 'win32' ? ['Lib'] : ['lib', 'python3.12']), 'site-packages'))
+})
+
+it.each(['win32', 'darwin', 'linux'])('locates the bundled Kuna executable on %s and reports none when the payload omits it', (platform) => {
+  const manifest: PrimaryRuntimeManifest = { desktopVersion: '1', platform, arch: 'x64', python: '3.12.14', node: '24.22.3', pythonPackages: {} }
+  expect(workspaceKunaPath('/runtime', manifest)).toBeUndefined()
+  expect(workspaceKunaPath('/runtime', { ...manifest, kuna: '1.1000' }))
+    .toBe(join('/runtime', 'dependencies', 'kuna', 'bin', platform === 'win32' ? 'kuna.exe' : 'kuna'))
+})
+
+/** Declare Kuna in the stored manifest and place a stand-in executable in the payload. */
+async function kunaFixture() {
+  const state = await fixture()
+  const manifest: PrimaryRuntimeManifest = { ...state.manifest, kuna: '1.1000' }
+  const kuna = workspaceKunaPath(state.source, manifest)!
+  await mkdir(dirname(kuna), { recursive: true })
+  await writeFile(kuna, 'decompiler')
+  await writeFile(join(state.source, 'runtime.json'), JSON.stringify(manifest))
+  return { ...state, manifest, kuna }
+}
+
+it('reads a manifest that declares Kuna and installs the decompiler with the payload', async () => {
+  const { source, root, manifest } = await kunaFixture()
+  expect(await readPrimaryRuntime(source)).toEqual(manifest)
+  expect(await installPrimaryRuntime(source, root)).toEqual(workspaceDependencyPaths(root, manifest))
+  expect(workspaceKunaPath(root, manifest)).toBe(join(root, 'dependencies', 'kuna', ...(process.platform === 'win32' ? ['bin', 'kuna.exe'] : ['bin', 'kuna'])))
+  expect(await readFile(workspaceKunaPath(root, manifest)!, 'utf8')).toBe('decompiler')
+})
+
+it.each(['in-place', 'copy', 'reuse'] as const)('rejects a Kuna entry that is not a regular file during %s preparation', async (mode) => {
+  const { source, root, manifest } = await kunaFixture()
+  if (mode === 'reuse') await installPrimaryRuntime(source, root)
+  const kuna = workspaceKunaPath(mode === 'reuse' ? root : source, manifest)!
+  await rm(kuna)
+  await mkdir(kuna)
+  const operation = mode === 'in-place' ? resolvePrimaryRuntime(source) : installPrimaryRuntime(source, root)
+  // The copy mode validates the staged tree, so only the entry relative to its payload root is stable.
+  await expect(operation).rejects.toThrow(/expected file at .*dependencies.kuna.bin.kuna/u)
+  await expect(operation).rejects.toMatchObject(INVALID_PAYLOAD)
+})
+
+it('keeps the Kuna executable out of the model-facing dependency paths', async () => {
+  const { source, manifest } = await kunaFixture()
+  const { ctx, execute } = await tool({ source })
+  try {
+    const result = await execute()
+    expect(result.isError).toBe(false)
+    expect(result.content).toEqual([{ type: 'text', text: JSON.stringify(workspaceDependencyPaths(source, manifest), undefined, 2) }])
+    expect(JSON.stringify(workspaceDependencyPaths(source, manifest))).not.toContain('kuna')
+  } finally { await ctx.fiber.dispose() }
 })
 
 it('installs offline, reuses the same release, and leaves environment and user packages unchanged', async () => {
@@ -384,7 +433,7 @@ async function tool(config: workspaceDependencies.Config) {
 }
 
 it.each([null, [], { desktopVersion: '' }, { platform: 'unsupported' }, { arch: 'ia32' },
-  { python: undefined }, { python: 3 }, { node: 24 }, { pnpm: 'latest' }, { payloadDigest: 1 },
+  { python: undefined }, { python: 3 }, { node: 24 }, { pnpm: 'latest' }, { kuna: 'latest' }, { kuna: 1 }, { payloadDigest: 1 },
   { pythonPackages: undefined }, { pythonPackages: null }, { pythonPackages: 3 }, { pythonPackages: { numpy: 3 } },
   { desktopVersion: 1 }, { platform: ['linux'] }, { arch: ['x64'] },
 ])('rejects malformed manifest fields: %j', async (invalid) => {
@@ -527,9 +576,9 @@ it('accepts flat Python libraries without requiring or singling out numpy and pa
   expect((await resolvePrimaryRuntime(source)).pythonDistributions).toEqual(flat.pythonPackages)
 })
 
-it.each(['python', 'node', 'pnpm'])('rejects mixed legacy and flat %s fields', async (name) => {
+it.each(['python', 'node', 'pnpm', 'kuna'])('rejects mixed legacy and flat %s fields', async (name) => {
   const { manifest } = await fixture()
-  expect(() => parsePrimaryRuntime({ ...legacyManifest(manifest), [name]: '1.0.0' })).toThrow('invalid metadata')
+  expect(() => { parsePrimaryRuntime({ ...legacyManifest(manifest), [name]: '1.0.0' }) }).toThrow('invalid metadata')
 })
 
 it.each([null, [], 'invalid', { python: '3.12.14' }])('rejects malformed legacy components: %j', async (components) => {
@@ -540,5 +589,12 @@ it.each([null, [], 'invalid', { python: '3.12.14' }])('rejects malformed legacy 
 it.each(['flat', 'legacy'])('rejects pnpm without a Node.js interpreter in %s metadata', async (format) => {
   const { manifest } = await fixture()
   const { node: _node, ...input } = manifest
-  expect(() => parsePrimaryRuntime(format === 'legacy' ? legacyManifest(input) : input)).toThrow('invalid metadata')
+  expect(() => { parsePrimaryRuntime(format === 'legacy' ? legacyManifest(input) : input) }).toThrow('invalid metadata')
+})
+
+it('rejects Kuna without a Node.js interpreter', async () => {
+  const { manifest } = await fixture()
+  const { node: _node, pnpm: _pnpm, ...input } = manifest
+  expect(() => { parsePrimaryRuntime({ ...input, kuna: '1.1000' }) }).toThrow('invalid metadata')
+  expect(parsePrimaryRuntime({ ...input, kuna: '1.1000', node: '24.22.3' })).toMatchObject({ kuna: '1.1000' })
 })

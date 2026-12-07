@@ -1,4 +1,4 @@
-/** Inventory the notice files actually distributed with script interpreters and Python libraries. */
+/** Inventory the notice files actually distributed with script interpreters, the Kuna decompiler and Python libraries. */
 import { createHash } from 'node:crypto'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join, posix, relative, sep } from 'node:path'
@@ -77,7 +77,7 @@ export async function collectPrimaryRuntimeNotices(root: string, manifest: Prima
   const pythonPackages: DistributionNotices[] = []
   const entries = workspaceDependencyPaths(root, manifest)
   const packageRoot = portable(relative(root, entries.pythonPackages))
-  for (const name of ['node', 'pnpm', 'python'] as const) {
+  for (const name of ['node', 'pnpm', 'kuna', 'python'] as const) {
     const version = manifest[name]
     if (version === undefined) continue
     const component = `dependencies/${name}`

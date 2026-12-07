@@ -42,7 +42,7 @@ kind: "package-reference"
 
 ### payload 布局
 
-`runtime.json` 记录 `desktopVersion`、`platform`（`win32`、`darwin` 或 `linux`）、`arch`、可选的 `payloadDigest`、顶层 `python` 与可选的 `node`/`pnpm` 版本，以及完整的 `pythonPackages` 分发包版本表。声明 pnpm 时必须同时声明 Node.js。numpy、pandas 等 Python 库只出现在 `pythonPackages` 中。条目位于 `dependencies/`：`python/bin/python3`（Windows 为 `python/python.exe`）及其下的 `site-packages`；声明了才有的 `node/bin/node`、`node/node_modules` 与 `pnpm/bin/pnpm.mjs`。平台或架构与当前进程不符的清单被拒绝。
+`runtime.json` 记录 `desktopVersion`、`platform`（`win32`、`darwin` 或 `linux`）、`arch`、可选的 `payloadDigest`、顶层 `python` 与可选的 `node`/`pnpm` 版本、随包反编译器的可选 `kuna` 版本，以及完整的 `pythonPackages` 分发包版本表。声明 pnpm 或 Kuna 时必须同时声明 Node.js；Kuna 版本由两段或三段数字组成，例如 `1.1000`。numpy、pandas 等 Python 库只出现在 `pythonPackages` 中。条目位于 `dependencies/`：`python/bin/python3`（Windows 为 `python/python.exe`）及其下的 `site-packages`；声明了才有的 `node/bin/node`、`node/node_modules` 与 `pnpm/bin/pnpm.mjs`；以及声明了才有的 `kuna/bin/kuna`（Windows 为 `kuna.exe`）及其同级的 `LICENSE` 与 `NOTICE`。平台或架构与当前进程不符的清单被拒绝。`workspaceKunaPath` 返回供 REA 插件使用的 Kuna 可执行文件，工具结果不包含它。
 
 在 macOS 和 Linux 上，构建器将 `python` 和 `python3` 保留为指向同目录版本化解释器（例如 `python3.12`）的相对链接。安装时保留这两个别名，其他链接展开为实际文件。别名校验要求目标名称与同目录解释器文件名完全一致，且目标为普通文件；Python wheel 等无法保留链接的载体使用普通命令文件，同样受支持。Windows 保留普通的 `python.exe` 文件。
 
@@ -50,11 +50,11 @@ kind: "package-reference"
 
 ### 构建载体 payload
 
-在已安装依赖的仓库 checkout 中运行 `CI=true pnpm run prepare:primary-runtime --target linux-x64 --output /tmp/dsh-office`，会生成 `primary-runtime/`。[共享下载锁](../../../scripts/primary-runtime/lock.json)还覆盖 `linux-arm64`、`mac-arm64`、`mac-x64` 和 `win-x64`。`--python-only` 省略 Node.js 和 pnpm；`--cache` 选择经过哈希校验的归档缓存。入口仅对本机目标执行解释器与 Office 读写检查。跨目标构建必须在部署前到目标主机执行这些检查。
+在已安装依赖的仓库 checkout 中运行 `CI=true pnpm run prepare:primary-runtime --target linux-x64 --output /tmp/dsh-office`，会生成 `primary-runtime/`。[共享下载锁](../../../scripts/primary-runtime/lock.json)还覆盖 `linux-arm64`、`mac-arm64`、`mac-x64` 和 `win-x64`。`--python-only` 省略 Node.js 和 pnpm；`--kuna` 加入桌面版请求的固定版本 Kuna 反编译器，与 `--python-only` 互斥；`--cache` 选择经过哈希校验的归档缓存。入口仅对本机目标执行解释器、Office 读写与 `kuna --version` 检查。跨目标构建必须在部署前到目标主机执行这些检查。
 
 容器可将该目录复制到不可变镜像层，并将 `DSH_PRIMARY_RUNTIME` 设为 `primary-runtime/` 的绝对路径。SDK 原位查询该 payload。Desktop 使用同一构建器，并保留 Harness-home 安装与签名检查。
 
-构建器在 `runtime.json` 旁写入 `third-party-runtime.json`，记录实际 Node、Python、pnpm 声明文件与已安装 Python 发行包元数据。`License-File` 路径按 [Python 元数据规范](https://packaging.python.org/en/latest/specifications/core-metadata/#license-file-multiple-use)解析，缺失或空白文本保留标记。发行包版本必须匹配运行时清单。报告保留文件摘要及随包组件声明，不代表许可兼容性结论。安装复用标识包含此组装格式，更新时会携带新报告。
+构建器在 `runtime.json` 旁写入 `third-party-runtime.json`，记录实际 Node、pnpm、Kuna、Python 声明文件与已安装 Python 发行包元数据。`License-File` 路径按 [Python 元数据规范](https://packaging.python.org/en/latest/specifications/core-metadata/#license-file-multiple-use)解析，缺失或空白文本保留标记。发行包版本必须匹配运行时清单。报告保留文件摘要及随包组件声明，不代表许可兼容性结论。安装复用标识包含此组装格式，更新时会携带新报告。
 
 -----
 

@@ -2,16 +2,95 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { basename, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { zipSync } from 'fflate'
+import { c as createTar } from 'tar'
 import { expect, it, vi } from 'vitest'
-import { downloadPrimaryRuntimeAsset, primaryRuntimePayloadDigest, prunePnpmForeignNativePackages, smokePrimaryRuntime, unpackPrimaryRuntimeWheel } from './prepare.ts'
+import { downloadPrimaryRuntimeAsset, preparePrimaryRuntime, primaryRuntimePayloadDigest, prunePnpmForeignNativePackages, smokePrimaryRuntime, unpackKunaRuntime, unpackPrimaryRuntimeWheel } from './prepare.ts'
 import lock from './lock.json' with { type: 'json' }
 
 it('covers every SDK wheel target with the shared interpreter lock', () => {
   const platforms = JSON.parse(readFileSync(new URL('../../python/sdk-runtime/platforms.json', import.meta.url), 'utf8')) as Record<string, unknown>
   expect(Object.keys(lock.targets).sort()).toEqual(Object.keys(platforms).map(target => target.replace('macos-', 'mac-')).sort())
 })
+
+const kunaArchives = {
+  'win-x64': 'windows-x86_64.zip', 'mac-arm64': 'macos-arm64.tar.gz', 'mac-x64': 'macos-x86_64.tar.gz',
+  'linux-x64': 'linux-x86_64.tar.gz', 'linux-arm64': 'linux-arm64.tar.gz',
+} as const
+
+it.each(Object.entries(kunaArchives))('locks one Kuna archive and digest for %s', (target, archive) => {
+  const artifact = lock.targets[target as keyof typeof lock.targets]
+  expect(artifact.kunaArchive).toBe(archive)
+  expect(artifact.kunaSha256).toMatch(/^[a-f0-9]{64}$/u)
+  expect(lock.kunaVersion).toMatch(/^\d+\.\d+(?:\.\d+)?$/u)
+})
+
+it('gives a payload with Kuna an identity bound to the locked Kuna version and archive', () => {
+  const version = structuredClone(lock)
+  version.kunaVersion = '1.1001'
+  const archive = structuredClone(lock)
+  archive.targets['win-x64'].kunaSha256 = 'b'.repeat(64)
+  const withKuna = primaryRuntimePayloadDigest('win-x64', lock, '11.7.0', true)
+  expect(withKuna).not.toBe(primaryRuntimePayloadDigest('win-x64', lock, '11.7.0'))
+  expect(primaryRuntimePayloadDigest('win-x64', version, '11.7.0', true)).not.toBe(withKuna)
+  expect(primaryRuntimePayloadDigest('win-x64', archive, '11.7.0', true)).not.toBe(withKuna)
+  expect(primaryRuntimePayloadDigest('mac-arm64', archive, '11.7.0', true)).toBe(primaryRuntimePayloadDigest('mac-arm64', lock, '11.7.0', true))
+  // Payloads without Kuna keep an identity that ignores the Kuna version.
+  expect(primaryRuntimePayloadDigest('win-x64', version, '11.7.0')).toBe(primaryRuntimePayloadDigest('win-x64', lock, '11.7.0'))
+})
+
+it('rejects Kuna beside a Python-only payload before creating any output', async () => {
+  const output = await mkdtemp(join(tmpdir(), 'primary-kuna-python-only-'))
+  try {
+    await expect(preparePrimaryRuntime({ target: 'win-x64', output, cache: output, version: '1.0.0', pythonOnly: true, kuna: true }))
+      .rejects.toThrow('the Kuna decompiler requires the Node.js payload')
+    expect(await readdir(output)).toEqual([])
+  } finally { await rm(output, { recursive: true, force: true }) }
+})
+
+it.each([
+  ['kuna-v1.1000-windows-x86_64.zip', 'kuna.exe'],
+  ['kuna-v1.1000-macos-arm64.tar.gz', 'kuna'],
+])('unpacks %s into bin, LICENSE and NOTICE', async (filename, executable) => {
+  const root = await mkdtemp(join(tmpdir(), 'primary-kuna-unpack-'))
+  try {
+    const directory = filename.replace(/\.(?:zip|tar\.gz)$/u, '')
+    const archive = join(root, filename)
+    await writeFileArchive(archive, root, { [`${directory}/${executable}`]: 'decompiler', [`${directory}/LICENSE`]: 'license text', [`${directory}/NOTICE`]: 'notice text' })
+    const destination = join(root, 'kuna')
+    await unpackKunaRuntime(archive, filename, destination)
+    expect(await readFile(join(destination, 'bin', executable), 'utf8')).toBe('decompiler')
+    expect(await readFile(join(destination, 'LICENSE'), 'utf8')).toBe('license text')
+    expect(await readFile(join(destination, 'NOTICE'), 'utf8')).toBe('notice text')
+    expect((await readdir(destination)).sort()).toEqual(['LICENSE', 'NOTICE', 'bin'])
+  } finally { await rm(root, { recursive: true, force: true }) }
+})
+
+it('refuses a Kuna archive that lacks a notice file', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'primary-kuna-unpack-'))
+  try {
+    const directory = 'kuna-v1.1000-windows-x86_64'
+    const archive = join(root, `${directory}.zip`)
+    await writeFileArchive(archive, root, { [`${directory}/kuna.exe`]: 'decompiler', [`${directory}/LICENSE`]: 'license text' })
+    await expect(unpackKunaRuntime(archive, `${directory}.zip`, join(root, 'kuna'))).rejects.toMatchObject({ code: 'ENOENT' })
+  } finally { await rm(root, { recursive: true, force: true }) }
+})
+
+/** Write `entries` as the zip or gzip tar archive named by `path`; tar inputs are materialized beside it first. */
+async function writeFileArchive(path: string, root: string, entries: Record<string, string>): Promise<void> {
+  const encoder = new TextEncoder()
+  if (path.endsWith('.zip')) {
+    await writeFile(path, zipSync(Object.fromEntries(Object.entries(entries).map(([name, content]) => [name, encoder.encode(content)]))))
+    return
+  }
+  for (const [name, content] of Object.entries(entries)) {
+    await mkdir(dirname(join(root, name)), { recursive: true })
+    await writeFile(join(root, name), content)
+  }
+  const names = [...new Set(Object.keys(entries).map(name => name.split('/')[0]!))]
+  await createTar({ gzip: true, cwd: root, file: path }, names)
+}
 
 const libraryWheel = Buffer.from('UEsDBAoAAAAAAASeLl0sYMPjDAAAAAwAAAAJAAAAc2FtcGxlLnB5c2FtcGxlID0gNDIKUEsBAh4DCgAAAAAABJ4uXSxgw+MMAAAADAAAAAkAAAAAAAAAAQAAAKSBAAAAAHNhbXBsZS5weVBLBQYAAAAAAQABADcAAAAzAAAAAAA=', 'base64')
 const relocatedWheel = Buffer.from('UEsDBAoAAAAAAASeLl3x0Nj9FAAAABQAAAAeAAAAc2FtcGxlLTEuMC5kYXRhL3NjcmlwdHMvc2FtcGxlcmVxdWlyZXMgcmVsb2NhdGlvbgpQSwECHgMKAAAAAAAEni5d8dDY/RQAAAAUAAAAHgAAAAAAAAABAAAApIEAAAAAc2FtcGxlLTEuMC5kYXRhL3NjcmlwdHMvc2FtcGxlUEsFBgAAAAABAAEATAAAAFAAAAAAAA==', 'base64')

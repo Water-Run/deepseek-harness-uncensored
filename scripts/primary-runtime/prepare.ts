@@ -10,7 +10,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import extractZip from 'extract-zip'
 import { x as extractTar } from 'tar'
-import { copyPrimaryRuntime, parsePrimaryRuntime, workspaceDependencyPaths, type PrimaryRuntimeManifest } from '@deepseek-ai/dsh-tool-workspace-dependencies'
+import { copyPrimaryRuntime, parsePrimaryRuntime, workspaceDependencyPaths, workspaceKunaPath, type PrimaryRuntimeManifest } from '@deepseek-ai/dsh-tool-workspace-dependencies'
 import { acceptsNpmPlatform } from '../npm-platform.ts'
 import lock from './lock.json' with { type: 'json' }
 import { prunePrimaryRuntimePythonTests } from './prune-python-tests.ts'
@@ -111,6 +111,43 @@ export async function downloadNodeRuntime(target: PrimaryRuntimeTarget, destinat
   }
 }
 
+/**
+ * Download the locked Kuna release archive and unpack it without executing the decompiler.
+ * @param target - Target platform.
+ * @param destination - Directory receiving bin/kuna and both notice files.
+ * @param cache - Verified archive cache.
+ * @returns Resolves after extracting the executable and its notice files.
+ */
+export async function downloadKunaRuntime(target: PrimaryRuntimeTarget, destination: string, cache: string): Promise<void> {
+  const artifact = lock.targets[target]
+  const filename = `kuna-v${lock.kunaVersion}-${artifact.kunaArchive}`
+  const archive = await downloadPrimaryRuntimeAsset(`https://github.com/Noelo-Lab/kuna/releases/download/v${lock.kunaVersion}/${filename}`, artifact.kunaSha256, cache)
+  await unpackKunaRuntime(archive, filename, destination)
+}
+
+/**
+ * Unpack a verified Kuna release archive. Every target archive holds one directory named after the archive
+ * with the executable, LICENSE and NOTICE directly inside it.
+ * @param archive - Hash-verified release archive, named `.zip` for Windows and `.tar.gz` otherwise.
+ * @param filename - Release asset name; its stem names the archived directory.
+ * @param destination - Directory receiving bin/kuna and both notice files.
+ * @returns Resolves after the executable and both notice files are in place.
+ */
+export async function unpackKunaRuntime(archive: string, filename: string, destination: string): Promise<void> {
+  const staging = mkdtempSync(join(tmpdir(), 'dsh-kuna-'))
+  try {
+    if (filename.endsWith('.zip')) await extractZip(archive, { dir: staging })
+    else await extractTar({ file: archive, cwd: staging })
+    const source = join(staging, filename.replace(/\.(?:zip|tar\.gz)$/u, ''))
+    const executable = filename.endsWith('.zip') ? 'kuna.exe' : 'kuna'
+    mkdirSync(join(destination, 'bin'), { recursive: true })
+    cpSync(join(source, executable), join(destination, 'bin', executable))
+    for (const name of ['LICENSE', 'NOTICE']) cpSync(join(source, name), join(destination, name))
+  } finally {
+    rmSync(staging, { recursive: true, force: true })
+  }
+}
+
 async function pythonArchive(target: keyof typeof lock.targets, cache: string): Promise<string> {
   const artifact = lock.targets[target]
   const filename = `cpython-${lock.pythonVersion}+${lock.pythonRelease}-${artifact.pythonTarget}-install_only_stripped.tar.gz`
@@ -120,18 +157,21 @@ async function pythonArchive(target: keyof typeof lock.targets, cache: string): 
 /**
  * Identify the inputs that assemble one target's payload, excluding unrelated target locks.
  * @param target - Runtime target whose archives are installed.
- * @param runtimeLock - Locked interpreter and wheel inputs.
- * @param pnpmVersion - Package-manager version copied into the payload.
+ * @param runtimeLock - Locked interpreter, decompiler and wheel inputs.
+ * @param pnpmVersion - Package-manager version copied into the payload; undefined selects the Python-only payload.
+ * @param kuna - Whether the payload carries the locked Kuna decompiler.
  * @returns SHA-256 payload identity for installation reuse.
  */
 export function primaryRuntimePayloadDigest(
-  target: keyof typeof lock.targets, runtimeLock: typeof lock, pnpmVersion: string | undefined,
+  target: keyof typeof lock.targets, runtimeLock: typeof lock, pnpmVersion: string | undefined, kuna = false,
 ): string {
-  const { pythonVersion, pythonRelease, nodeVersion, wheels, pythonPackages } = runtimeLock
+  const { pythonVersion, pythonRelease, nodeVersion, kunaVersion, wheels, pythonPackages } = runtimeLock
   // Identity preserves key order within the selected target, wheel records and distribution map, plus wheel-entry order.
-  // Bump format when extraction or assembly changes payload bytes without changing locked inputs.
+  // Bump format when extraction or assembly changes payload bytes without changing locked inputs;
+  // the optional Kuna component enters through its locked version.
   return createHash('sha256').update(JSON.stringify({
     format: 9, target, pythonVersion, pythonRelease, nodeVersion: pnpmVersion === undefined ? undefined : nodeVersion,
+    kunaVersion: kuna ? kunaVersion : undefined,
     artifact: runtimeLock.targets[target], wheels, pythonPackages, pnpm: pnpmVersion,
   })).digest('hex')
 }
@@ -194,15 +234,20 @@ export interface PreparePrimaryRuntimeOptions {
   readonly pnpmArchive?: RuntimeNpmArchive
   /** Omit Node.js and pnpm for carriers providing only Python. */
   readonly pythonOnly?: boolean
+  /** Add the locked Kuna decompiler for the REA plugin; excludes `pythonOnly`. */
+  readonly kuna?: boolean
 }
 
 /**
  * Materialize locked interpreters and libraries without executing target code.
  * @param options - Explicit target and carrier-owned output locations.
  * @returns Resolves after the complete payload has been copied to the output directory.
+ * @throws When `kuna` is combined with `pythonOnly`, before any download.
  */
 export async function preparePrimaryRuntime(options: PreparePrimaryRuntimeOptions): Promise<void> {
   const { target } = options
+  const kuna = options.kuna === true
+  if (kuna && options.pythonOnly === true) throw new Error('primary runtime: the Kuna decompiler requires the Node.js payload')
   const paths = { runtime: resolve(options.output), downloads: resolve(options.cache) }
   mkdirSync(paths.runtime, { recursive: true })
   mkdirSync(paths.downloads, { recursive: true })
@@ -217,6 +262,7 @@ export async function preparePrimaryRuntime(options: PreparePrimaryRuntimeOption
     if (!options.pythonOnly) {
       const node = join(dependencies, 'node')
       await downloadNodeRuntime(target, node, paths.downloads)
+      if (kuna) await downloadKunaRuntime(target, join(dependencies, 'kuna'), paths.downloads)
       mkdirSync(join(node, 'node_modules'))
       writeFileSync(join(node, 'node_modules', 'README.txt'), 'Reserved for bundled Node packages. pnpm uses its default installation directories.\n')
       if (options.pnpmArchive !== undefined) {
@@ -234,9 +280,9 @@ export async function preparePrimaryRuntime(options: PreparePrimaryRuntimeOption
       desktopVersion: options.version,
       platform,
       arch,
-      payloadDigest: primaryRuntimePayloadDigest(target, lock, pnpmVersion),
+      payloadDigest: primaryRuntimePayloadDigest(target, lock, pnpmVersion, kuna),
       python: lock.pythonVersion,
-      ...(pnpmVersion === undefined ? {} : { node: lock.nodeVersion, pnpm: pnpmVersion }),
+      ...(pnpmVersion === undefined ? {} : { node: lock.nodeVersion, pnpm: pnpmVersion, ...(kuna ? { kuna: lock.kunaVersion } : {}) }),
       pythonPackages: lock.pythonPackages,
     }
     const entries = workspaceDependencyPaths(output, manifest)
@@ -255,7 +301,7 @@ export async function preparePrimaryRuntime(options: PreparePrimaryRuntimeOption
 }
 
 /**
- * Execute the native payload's interpreters, package manager and Python libraries.
+ * Execute the native payload's interpreters, package manager, decompiler and Python libraries.
  * @param root - Final payload directory, including any platform signatures.
  * @param environment - Scrubbed subprocess environment; defaults to excluding credential-shaped names.
  */
@@ -283,22 +329,28 @@ export function smokePrimaryRuntime(root: string, environment: NodeJS.ProcessEnv
   execFileSync(entries.python, ['-I', '-B', '-m', 'pip', 'check'], options)
   if (entries.node !== undefined) execFileSync(entries.node, ['-e', `if (process.versions.node !== ${JSON.stringify(manifest.node)}) process.exit(1)`], options)
   if (entries.pnpm !== undefined && entries.node !== undefined) execFileSync(entries.node, [entries.pnpm, '--version'], options)
+  const kuna = workspaceKunaPath(root, manifest)
+  if (kuna !== undefined) {
+    const reported = execFileSync(kuna, ['--version'], { ...options, stdio: 'pipe', encoding: 'utf8' }).trim()
+    if (reported !== `kuna ${String(manifest.kuna)}`) throw new Error(`primary runtime: Kuna reported ${JSON.stringify(reported)}`)
+  }
 }
 
 if (import.meta.main) {
   const { values } = parseArgs({ options: {
     target: { type: 'string' }, output: { type: 'string' }, cache: { type: 'string' },
     'python-only': { type: 'boolean', default: false },
+    kuna: { type: 'boolean', default: false },
   } })
   if (!values.target || !Object.hasOwn(lock.targets, values.target) || !values.output) {
-    throw new Error(`Usage: pnpm run prepare:primary-runtime --target <${Object.keys(lock.targets).join('|')}> --output <directory> [--cache <directory>] [--python-only]`)
+    throw new Error(`Usage: pnpm run prepare:primary-runtime --target <${Object.keys(lock.targets).join('|')}> --output <directory> [--cache <directory>] [--python-only] [--kuna]`)
   }
   const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }
   const output = resolve(values.output)
   await preparePrimaryRuntime({
     target: values.target as PrimaryRuntimeTarget, output,
     cache: values.cache ?? join(tmpdir(), 'dsh-primary-runtime-downloads'), version,
-    pythonOnly: values['python-only'],
+    pythonOnly: values['python-only'], kuna: values.kuna,
   })
   smokePrimaryRuntime(join(output, 'primary-runtime'))
 }

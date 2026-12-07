@@ -64,6 +64,24 @@ it('records independent Node and pnpm notices with nested bundled dependencies',
   ])
 })
 
+it('inventories the Kuna decompiler with its LICENSE and NOTICE only when the manifest declares it', async () => {
+  const f = await fixture()
+  await f.put('dependencies/node/LICENSE', 'Node notice\n')
+  await f.put('dependencies/kuna/LICENSE', 'Apache License\n')
+  await f.put('dependencies/kuna/NOTICE', 'Kuna notice\n')
+  const components = async (manifest: PrimaryRuntimeManifest) => {
+    const report = await collectPrimaryRuntimeNotices(f.root, manifest)
+    return report.components.map(({ name, version, reviewRequired, notices }) =>
+      ({ name, version, reviewRequired, files: notices.map(file => file.path) }))
+  }
+  expect(await components(f.manifest)).toEqual([{ name: 'python', version: '3.12.14', reviewRequired: false, files: ['dependencies/python/LICENSE.txt'] }])
+  expect(await components({ ...f.manifest, node: '24.22.3', kuna: '1.1000' })).toEqual([
+    { name: 'node', version: '24.22.3', reviewRequired: false, files: ['dependencies/node/LICENSE'] },
+    { name: 'kuna', version: '1.1000', reviewRequired: false, files: ['dependencies/kuna/LICENSE', 'dependencies/kuna/NOTICE'] },
+    { name: 'python', version: '3.12.14', reviewRequired: false, files: ['dependencies/python/LICENSE.txt'] },
+  ])
+})
+
 it.each(['2.4', '2.10'])('reads declared notice filenames under licenses for metadata %s', async (version) => {
   const f = await fixture()
   await f.put(`${f.dist}/METADATA`, f.metadata(version, ['terms/data.txt']))

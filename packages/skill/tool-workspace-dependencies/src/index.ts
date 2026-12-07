@@ -45,6 +45,8 @@ export interface PrimaryRuntimeManifest {
   readonly node?: string
   /** Bundled pnpm version; requires a bundled Node.js executable. */
   readonly pnpm?: string
+  /** Bundled Kuna decompiler version; requires a bundled Node.js executable. Its path is not part of the model-facing query. */
+  readonly kuna?: string
   /** All recorded Python distribution versions; empty for legacy files without a distribution map. */
   readonly pythonPackages: Readonly<Record<string, string>>
 }
@@ -65,10 +67,16 @@ function invalidPayload(message: string, cause?: unknown): WorkspaceDependencyEr
 }
 
 const VERSION = /^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/u
+/** Kuna releases carry two or three numeric components, such as `1.1000`. */
+const KUNA_VERSION = /^\d+\.\d+(?:\.\d+)?(?:[-+][\w.-]+)?$/u
 const PLATFORMS = ['win32', 'darwin', 'linux']
 
 function isVersion(value: unknown): value is string {
   return typeof value === 'string' && VERSION.test(value)
+}
+
+function isKunaVersion(value: unknown): value is string {
+  return typeof value === 'string' && KUNA_VERSION.test(value)
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -91,11 +99,11 @@ export function parsePrimaryRuntime(value: unknown): PrimaryRuntimeManifest {
   if (!isRecord(value)) throw invalidPayload('primary runtime: invalid metadata')
   const legacy = value.components !== undefined
   const versions = legacy ? value.components : value
-  if (!isRecord(versions) || (legacy && ['python', 'node', 'pnpm'].some(key => value[key] !== undefined))) {
+  if (!isRecord(versions) || (legacy && ['python', 'node', 'pnpm', 'kuna'].some(key => value[key] !== undefined))) {
     throw invalidPayload('primary runtime: invalid metadata')
   }
   const { desktopVersion, platform, arch, payloadDigest } = value
-  const { python, node, pnpm } = versions
+  const { python, node, pnpm, kuna } = versions
   const pythonPackages = value.pythonPackages === undefined && legacy ? {} : value.pythonPackages
   if (typeof desktopVersion !== 'string' || desktopVersion.length === 0
     || typeof platform !== 'string' || !PLATFORMS.includes(platform)
@@ -103,6 +111,7 @@ export function parsePrimaryRuntime(value: unknown): PrimaryRuntimeManifest {
     || !isVersion(python)
     || (node !== undefined && !isVersion(node))
     || (pnpm !== undefined && (!isVersion(pnpm) || node === undefined))
+    || (kuna !== undefined && (!isKunaVersion(kuna) || node === undefined))
     || (payloadDigest !== undefined && (typeof payloadDigest !== 'string' || !/^[a-f0-9]{64}$/u.test(payloadDigest)))
     || !isDistributionMap(pythonPackages)) {
     throw invalidPayload('primary runtime: invalid metadata')
@@ -126,6 +135,7 @@ export function parsePrimaryRuntime(value: unknown): PrimaryRuntimeManifest {
     python,
     ...(node === undefined ? {} : { node }),
     ...(pnpm === undefined ? {} : { pnpm }),
+    ...(kuna === undefined ? {} : { kuna }),
     pythonPackages,
   }
 }
@@ -221,9 +231,19 @@ export function workspaceDependencyPaths(root: string, manifest: PrimaryRuntimeM
   }
 }
 
-async function validatePayloadEntries(paths: WorkspaceDependencies): Promise<void> {
+/**
+ * Locate the bundled Kuna decompiler, which the REA plugin passes to its analysis server.
+ * @param root - Absolute payload or installation directory.
+ * @param manifest - Validated runtime metadata.
+ * @returns Absolute executable path; undefined when the payload ships no Kuna.
+ */
+export function workspaceKunaPath(root: string, manifest: PrimaryRuntimeManifest): string | undefined {
+  return manifest.kuna === undefined ? undefined : join(root, 'dependencies', 'kuna', 'bin', manifest.platform === 'win32' ? 'kuna.exe' : 'kuna')
+}
+
+async function validatePayloadEntries(paths: WorkspaceDependencies, kuna: string | undefined): Promise<void> {
   for (const [path, kind] of [
-    [paths.python, 'file'], [paths.node, 'file'], [paths.pnpm, 'file'],
+    [paths.python, 'file'], [paths.node, 'file'], [paths.pnpm, 'file'], [kuna, 'file'],
     [paths.pythonPackages, 'directory'], [paths.nodePackages, 'directory'],
   ] as const) {
     if (path === undefined) continue
@@ -263,7 +283,7 @@ export async function resolvePrimaryRuntime(source: string): Promise<WorkspaceDe
   const manifest = await compatibleManifest(source)
   await primaryRuntimePythonAliases(source, manifest)
   const paths = workspaceDependencyPaths(source, manifest)
-  await validatePayloadEntries(paths)
+  await validatePayloadEntries(paths, workspaceKunaPath(source, manifest))
   return paths
 }
 
@@ -283,14 +303,14 @@ export async function installPrimaryRuntime(source: string, root: string): Promi
   if (await exists(join(root, 'runtime.json')) && JSON.stringify(await readPrimaryRuntime(root)) === JSON.stringify(manifest)) {
     await primaryRuntimePythonAliases(root, manifest)
     const paths = workspaceDependencyPaths(root, manifest)
-    await validatePayloadEntries(paths)
+    await validatePayloadEntries(paths, workspaceKunaPath(root, manifest))
     return paths
   }
   const staging = await mkdtemp(join(dirname(root), '.primary-runtime-'))
   try {
     await copyPrimaryRuntime(source, staging, manifest)
     const paths = workspaceDependencyPaths(staging, manifest)
-    await validatePayloadEntries(paths)
+    await validatePayloadEntries(paths, workspaceKunaPath(staging, manifest))
     await rm(previous, { recursive: true, force: true })
     const replacing = await exists(root)
     if (replacing) await rename(root, previous)

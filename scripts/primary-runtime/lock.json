@@ -2,10 +2,13 @@
   "nodeVersion": "24.22.3",
   "pythonVersion": "3.12.14",
   "pythonRelease": "20260901",
+  "kunaVersion": "1.1000",
   "targets": {
     "win-x64": {
       "nodeArchive": "win-x64.zip",
       "nodeSha256": "e612af99f626ab415ea225af6bce5c971feb448cb5cae250bb1c3fa50c5f7d9f",
+      "kunaArchive": "windows-x86_64.zip",
+      "kunaSha256": "0b387552f48b57d8c925dfad76b83901f9b6c511a82de84cc8b04ef2b58c13d9",
       "pythonTarget": "x86_64-pc-windows-msvc",
       "pythonSha256": "7c45c9622400d578709a9b2cddbe8124cc21d382409d9f13406d706d28e31b14",
       "wheels": [
@@ -30,6 +33,8 @@
     "mac-arm64": {
       "nodeArchive": "darwin-arm64.tar.gz",
       "nodeSha256": "ff6e17d4874b76d272212b908cc020d6e815fba5a6c7eaaa06add725840307fd",
+      "kunaArchive": "macos-arm64.tar.gz",
+      "kunaSha256": "e88eaa860d69706a6d9c2ef28af227424335667397cca55285c9969f58620133",
       "pythonTarget": "aarch64-apple-darwin",
       "pythonSha256": "81a359f1cfadd4da11766534c5913791cea55f26e1bb902cacd2a531bb1e4b2b",
       "wheels": [
@@ -54,6 +59,8 @@
     "mac-x64": {
       "nodeArchive": "darwin-x64.tar.gz",
       "nodeSha256": "977614af0504c81045e7fd85596dbca0e5f951b96681516dadafedcca8c447f7",
+      "kunaArchive": "macos-x86_64.tar.gz",
+      "kunaSha256": "91c26c3a1a0c5fcf7806d5847759c5062fffdc634fbc357a71a89cea352e4f23",
       "pythonTarget": "x86_64-apple-darwin",
       "pythonSha256": "65b195c9cedc1fef6767f044f9822069adbd1bd9204d424ece4628776fdc04bb",
       "wheels": [
@@ -78,6 +85,8 @@
     "linux-x64": {
       "nodeArchive": "linux-x64.tar.gz",
       "nodeSha256": "061ec3e3062115705b56b51fa9cc330ab50d34b6969387d4e4b1a50c6809acc2",
+      "kunaArchive": "linux-x86_64.tar.gz",
+      "kunaSha256": "21655687410a8e5782ac0c28b38417406127286b4dd49b35b9f109d85b621099",
       "pythonTarget": "x86_64-unknown-linux-gnu",
       "pythonSha256": "72748da13197c1fb161e3afeef20a6a385ff24f2165e6e2758e47008e7faba4c",
       "wheels": [
@@ -102,6 +111,8 @@
     "linux-arm64": {
       "nodeArchive": "linux-arm64.tar.gz",
       "nodeSha256": "261af2af250dfd7e9f25cf151d1b2713a0adf8f10a9ad116c4947f68627affe8",
+      "kunaArchive": "linux-arm64.tar.gz",
+      "kunaSha256": "7e530c360cf4ecd529c8879b2dbcdca40201e18fdcc2002ae5ac8cf172fe16b5",
       "pythonTarget": "aarch64-unknown-linux-gnu",
       "pythonSha256": "577b4bec0793ad1ff0cbff9adbd0df078eddde38a4c41bf5d83ad381a85ee39d",
       "wheels": [
