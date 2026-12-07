@@ -1,0 +1,84 @@
+# 远端 Windows 打包操作手册（2026-12-07 实测）
+
+本机（Windows 工作站）没有打包所需的算力与工具链，正式包与测试包都在打包机上出。这份手册记录在 `blue`（`192.168.10.104`，8 核，197 GB 空闲，VS 2022 BuildTools 14.44）上跑通 `package:win:x64:unsigned` 的完整步骤，以及每一步为什么需要它。
+
+## 一、打包机前置
+
+| 依赖 | 要求 | 检查方法 |
+| --- | --- | --- |
+| Node | 20 以上（实测 24.19.0，engines 只告警） | `node -v` |
+| pnpm | 11.28.5，与仓库 `packageManager` 一致 | `npm i -g pnpm@11.28.5` 后 `pnpm -v` |
+| git | 任意近期版本 | `git --version` |
+| VS 2022 BuildTools | MSVC v143 14.44 工具集 + **Spectre 缓解库** | 见第二节 |
+| 磁盘 | 至少 120 GB 空闲（依赖 + 载荷 + 安装包） | `(Get-PSDrive C).Free/1GB` |
+
+`.env.windows` 必须存在，`package-target.ts` 在读取打包设置时直接报错退出。unsigned 包用仓库里的示例值即可（应用 ID、更新源与 npm registry），不需要证书字段；证书字段缺失时 electron-builder 输出 `no code signing certificate configured, signing is skipped`。
+
+## 二、补齐 Spectre 缓解库
+
+`package-target.ts` 在打包开头跑 `requireDesktopToolchain`，它用 MSBuild 编译一个带 `/p:SpectreMitigation=Spectre;CheckMSVCComponents=true` 的空工程。缺少 Spectre 库时以 `error MSB8040` 失败，正式包与测试包都一样，没有跳过开关。
+
+VS 安装器在 SSH 会话里不可用：`vs_installer.exe modify --quiet` 仍以 UI 模式启动（`dd_*.log` 里 `quiet: False`），无桌面会话时以 `87`（参数错误）或 `1`（`Didn't find any channel feed`）退出。可行做法是按需从 VS 目录里取官方载荷：
+
+1. 在打包机读 VS 目录（`C:\ProgramData\Microsoft\VisualStudio\Packages\_Channels\*\catalog.json`），找到 `Microsoft.VisualStudio.Component.VC.14.44.17.14.x86.x64.Spectre`，取出依赖里的 `Microsoft.VC.14.44.17.14.CRT.{x64,x86}.Desktop.spectre.base`。
+2. 下载两个 `.vsix`（各约 50 MB），解压后是 `Contents\VC\Tools\MSVC\14.44.35207\lib\spectre\{x64,x86}\*`。
+3. 把内容放进 `C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\lib\spectre\{x64,x86}`。
+4. 复验：用 `MSBuild.exe` 对同款探针工程跑一次，`exit=0` 即通过。
+
+这条路径只增加工具集里的库文件，不注册 VS 组件，也不改动已安装的产品清单。
+
+## 三、把源码放到打包机
+
+GitHub 在打包机上几乎不可达（实测 10 分钟只拉到 0.7 MB），不要直接 clone。用浅 bundle 传：
+
+```sh
+# 本机
+git clone --depth 1 file://D:/Coding/deepseek-harness-uncensored .tmp/shallow
+cd .tmp/shallow && git bundle create ../dshu-shallow.bundle HEAD   # 约 75 MB
+scp .tmp/dshu-shallow.bundle blue:C:/dshu-build/dshu.bundle
+
+# 打包机
+git clone C:\dshu-build\dshu.bundle C:\dshu-build\repo
+# 浅 bundle 克隆后 git 不认父提交，补一个 shallow 边界
+Set-Content C:\dshu-build\repo\.git\shallow (git -C C:\dshu-build\repo rev-parse HEAD) -NoNewline
+```
+
+克隆后必须核对 `git log -1` 的提交与 `git status --porcelain` 为空——打包会把提交和 dirty 状态写进产物元数据。
+
+## 四、预置下载缓存
+
+打包会从 GitHub 拉 Electron、primary-runtime（Node、Python、pnpm、Kuna）和 frida 预编译包；在打包机上这些都要预置，否则会卡在等网络。三份缓存来自一台已经打过包的机器：
+
+| 缓存 | 打包机目标位置 | 来源 |
+| --- | --- | --- |
+| 载荷归档（按 sha256 命名） | `apps/desktop/.desktop-build/downloads/` | 打包机或本机同名目录，约 450 MB |
+| electron-builder 工具 | `%LOCALAPPDATA%\electron-builder\Cache\` | 同上，约 45 MB |
+| frida 预编译包 | `%APPDATA%\npm-cache\_prebuilds\` 与 `%LOCALAPPDATA%\npm-cache\_prebuilds\` | 文件名 `*-frida-v<版本>-napi-v8-win32-x64.tar.gz`，约 50 MB |
+
+`prepare:dsh` 里的 `node-gyp rebuild` 还需要 Python；打包机没装 Python 时，把 `npm_config_python` 指向载荷自带的解释器（`runtime\primary-runtime\dependencies\python\python.exe`，打包中途由 `prepare:runtime` 解出），不必额外安装。
+
+## 五、构建与打包
+
+```powershell
+cd C:\dshu-build\repo
+pnpm install --frozen-lockfile
+pnpm run build          # 11 道门，8 核约 7 分钟
+$env:npm_config_python = 'C:\dshu-build\repo\apps\desktop\.desktop-build\targets\win-x64\runtime\primary-runtime\dependencies\python\python.exe'
+pnpm --dir apps/desktop run package:win:x64:unsigned -- --build-version 2026.12.07.0
+```
+
+`--build-version` 让测试包带上与已发布版本不同的日期版本，关于页可以直接分辨；正式发版时改 `product.json` 并走同一命令，不加这个参数。
+
+## 六、产物与验收
+
+产物在 `apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/runs/<时间戳>/`：`deepseek-harness-uncensored-<版本>-win-x64-unsigned.exe`、同名 `.blockmap` 与 `win-unpacked/`。
+
+打包脚本自带这些检查，全部通过才算成功：`CLI and primary payload version <版本> matched`；`selectable mode comparison` 的 `expected` 与 `visible` 都是 `standard,security,reverse,writing`，`missing`/`unavailable` 为空；Host 启动后 `dsh web` 打印带 token 的地址；Office 的 DOCX/XLSX/PPTX 往返与重算通过；`runtime payload: ConPTY long path` 通过。
+
+包内另外要核对的交付物：`resources/runtime/cli/export-headless.js`、`resources/runtime/cli/bin/export-headless.cmd`、`resources/runtime/cli/bin/dsh-uncensored.cmd` 都存在。
+
+拿回本机后核对 SHA-256 与远端一致，再安装测试。unsigned 包没有更新源，测试完要覆盖安装回正式版。
+
+## 七、仍未覆盖
+
+Windows Sandbox 验收（`pnpm run verify:desktop-sandbox -- -Installer <exe>`）要求宿主启用 Windows Sandbox；打包机上没有启用，安装与首启只能靠真机人工验证。正式发版还要在四个平台同提交打包、签名与公证、真机跑 `scripts/acceptance/real-usage.mjs`。

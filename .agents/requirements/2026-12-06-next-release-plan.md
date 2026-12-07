@@ -246,3 +246,5 @@ REA `7.0.0` 新增智能体结果预算，默认 32768 字节。`analyze_javascr
 已做：发行正文草稿 `发布稿/Release-下一版.md`（安装包表与校验表留给 `deliver:github`）；HANDOFF 的下一正式版说明与关联 Issue 表按当前提交回填，#42 登记为 #40 的同一缺陷在已发布包上的复报。
 
 试跑与阻塞（2026-12-07）。本机 `package:win:x64:unsigned` 在工具链预检停下：VS 18 缺少 Spectre 缓解库，`error MSB8040`，没有产出安装包。三台打包机同样不可用：`ssh dgxspark` 解析到 `127.0.0.1` 并被 publickey 拒绝，Mac Studio 与 yynicepc 没有可用通道。签名证书、`DEEPSEEK_API_KEY` 与上传权限也都在外部；这些到齐前不能宣称发布完成。
+
+**Windows 打包打通（2026-12-07）。** 按本机算力不足的指示，改在 `blue`（`192.168.10.104`，8 核）上打包：补齐 MSVC 14.44 的 Spectre 缓解库（VS 安装器在 SSH 下只以 UI 模式启动，改为从官方 VSIX 载荷取 `lib\spectre\{x64,x86}`）、用浅 bundle 传源码、预置载荷与 electron-builder 缓存、用载荷自带 Python 跑 node-gyp。`package:win:x64:unsigned -- --build-version 2026.12.07.0` 出包成功：458.3 MB，sha256 `384953d8…c8a08`，打包自带的四预设、版本匹配、Host 启动、Office 往返与 ConPTY 长路径检查全过，包内 `export-headless` worker 与启动器齐全。步骤写进[远端打包手册](2026-12-07-remote-packaging-runbook.md)。这是未签名的单平台测试包，不构成发布。
