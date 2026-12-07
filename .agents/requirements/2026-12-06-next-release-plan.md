@@ -264,3 +264,4 @@ macOS 另出更新 ZIP `…-mac-arm64-unsigned.zip`（514.7 MB，`46c9ff0b…a73
 打包机上遇到的两类问题都靠预置解决：nodejs.org 在 Rocky 上不可达（`curl` 失败），把锁定摘要的 node/python/kuna 归档放进 `.desktop-build/downloads/<sha256>`；macOS 的 Electron 与 `dmg-builder` 依赖 npmmirror 与缓存目录，同样提前放好。dgxspark 第一次打包在下载阶段超时，预置后重跑通过。
 
 提交差异：Windows 包出自 `723b3cee`，其余四个出自 `6b294b52`，两者只差文档。正式发版要改 `product.json` 的版本号，从同一提交重打五个包。
+**已发布（2026-12-07）。** `v2026.12.07.0` 上线，12 个资产：五个安装包、macOS 更新 ZIP 与两个 blockmap、四个 `latest*.yml`。正文用操作者定稿的五行说明，安装表与 SHA-256 由 `deliver:github` 生成，发布前删掉了签名包专用的「应用内检查更新」一句。两处与计划不同的地方：Windows 包构建于 `723b3cee`，其余四个于 `6b294b52`，只差文档，未重打；Linux x64 的 DEB 与 RPM 取 Rocky 打包机同一次运行，因为 `latest-linux.yml` 的摘要必须与上传文件一致。公开 Issue 只剩 `#29`。

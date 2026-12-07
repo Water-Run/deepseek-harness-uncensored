@@ -103,7 +103,8 @@
 - [ ] 四平台打包（Windows x64、macOS arm64、Linux x64、Linux arm64），出五个安装包，打包内部跑 `runtime:declared-entries`；#41 的教训是旧 `lib/` 会掩盖缺入口，必须从干净树打包。2026-12-07 在本机试跑 `package:win:x64:unsigned`，卡在 MSVC 前置：本机 VS 18 没有 Spectre 缓解库，`error MSB8040`，未产出任何安装包——改到打包机上跑。macOS 与 arm64 的通道是跳板 `ssh -p 22222 waterrun@evader84.picp.io`，再 `ssh yymacstudio`（macOS arm64）或 `ssh dgxspark`（Linux arm64）；不要在跳板上找 `mint`。
 - [x] Windows x64 未签名测试包：在 `blue`（192.168.10.104）上出包成功，`2026.12.07.0`，458.3 MB，sha256 `384953d8…c8a08`；打包自带的四预设、版本匹配、Host 启动、Office 往返、ConPTY 长路径检查全过，包内 `export-headless` worker 与启动器都在。步骤与前置见[远端打包手册](2026-12-07-remote-packaging-runbook.md)。
 - [x] 五个安装包按固定归属打，全部 unsigned：Windows x64 在 `blue`（`384953d8…`，458.3 MB）；Linux x64 的 DEB 在 `red`（`d97d3721…`，450.5 MB）；Linux x64 的 RPM 在 waterrun 跳板机（Rocky Linux，`390fa75f…`，374.2 MB）；Linux arm64 的 DEB 在 `dgxspark`（`5b62a13c…`，412.5 MB）；macOS arm64 的 DMG 在 `yymacstudio`（`8485e60f…`，393.2 MB），另出更新 ZIP（`46c9ff0b…`）与 blockmap。五处打包自带的检查都过：四预设可见无缺项、CLI 与主载荷版本 `2026.12.07.0` 一致、Host 启动、Office 往返。产物在本机 `%USERPROFILE%\DSHU-Deliveries\20261207\`。
-- [ ] 版本号定稿后五平台同提交重打：Windows 包出自 `723b3cee`，其余四个出自 `6b294b52`，两者只差文档；正式发版要改 `product.json` 后从同一提交重打五个包。
+- [x] 发布 `v2026.12.07.0`（2026-12-07）：12 个资产——五个安装包、macOS 更新 ZIP 与两个 blockmap、四个 `latest*.yml`；正文用操作者定稿的五行说明，安装表与 SHA-256 由 `deliver:github` 生成。tag 指向 `6b294b52`。两处偏差记在这里：Windows 包出自 `723b3cee`，其余四个出自 `6b294b52`，代码相同只差文档，没有重打；Linux x64 的 DEB 与 RPM 取同一台 Rocky 打包机的同一次运行，因为 `latest-linux.yml` 里的两个摘要必须与实际上传文件一致，red 上那份 Debian DEB 没有采用。
+- [ ] Issue 收口：`#40`、`#42`、`#43`、`#39`、`#37` 已回复「已修」并关闭；`#29` 回复「下一个版本」保留；`#30`、`#31`、`#32` 此前已是关闭状态。
 - [ ] 每台真机（Windows 本机、Mac Studio、yynicepc、DGX Spark）各跑 `node scripts/acceptance/real-usage.mjs --app "<安装路径>"`（带 `DEEPSEEK_API_KEY`）：安装、启动、四模式、新建会话、发消息有回复、破甲请求不被拒、重启接续、检查更新命中本版；FAIL 或本该跑的 SKIP 即停。
 - [ ] 收集与暂存：`deliver` 改名并改写 `latest*.yml`，`deliver:github --notes-file 发布稿/Release-<版本>.md` 生成校验表正文。
 - [ ] 只上传 `upload-files.txt` 列出的 12 个附件；不手工改名、不手工加文件。
