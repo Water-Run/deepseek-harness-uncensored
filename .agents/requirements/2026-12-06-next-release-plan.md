@@ -248,3 +248,19 @@ REA `7.0.0` 新增智能体结果预算，默认 32768 字节。`analyze_javascr
 试跑与阻塞（2026-12-07）。本机 `package:win:x64:unsigned` 在工具链预检停下：VS 18 缺少 Spectre 缓解库，`error MSB8040`，没有产出安装包。三台打包机同样不可用：`ssh dgxspark` 解析到 `127.0.0.1` 并被 publickey 拒绝，Mac Studio 与 yynicepc 没有可用通道。签名证书、`DEEPSEEK_API_KEY` 与上传权限也都在外部；这些到齐前不能宣称发布完成。
 
 **Windows 打包打通（2026-12-07）。** 按本机算力不足的指示，改在 `blue`（`192.168.10.104`，8 核）上打包：补齐 MSVC 14.44 的 Spectre 缓解库（VS 安装器在 SSH 下只以 UI 模式启动，改为从官方 VSIX 载荷取 `lib\spectre\{x64,x86}`）、用浅 bundle 传源码、预置载荷与 electron-builder 缓存、用载荷自带 Python 跑 node-gyp。`package:win:x64:unsigned -- --build-version 2026.12.07.0` 出包成功：458.3 MB，sha256 `384953d8…c8a08`，打包自带的四预设、版本匹配、Host 启动、Office 往返与 ConPTY 长路径检查全过，包内 `export-headless` worker 与启动器齐全。步骤写进[远端打包手册](2026-12-07-remote-packaging-runbook.md)。这是未签名的单平台测试包，不构成发布。
+
+**五个安装包（2026-12-07）。** 按平台归属分别打包，全部 unsigned：
+
+| 平台 | 打包机 | 文件 | 大小 | SHA-256 |
+| --- | --- | --- | --- | --- |
+| Windows x64 | `blue` | `…-win-x64-unsigned.exe` | 458.3 MB | `384953d8…c8a08` |
+| Linux x64 DEB | `red`（Debian 13） | `…-linux-amd64-unsigned.deb` | 450.5 MB | `d97d3721…e7a30` |
+| Linux x64 RPM | waterrun 跳板机（Rocky 10.2） | `…-linux-x86_64-unsigned.rpm` | 374.2 MB | `390fa75f…fe87` |
+| Linux arm64 DEB | `dgxspark` | `…-linux-arm64-unsigned.deb` | 412.5 MB | `5b62a13c…93cd` |
+| macOS arm64 DMG | `yymacstudio` | `…-mac-arm64-unsigned.dmg` | 393.2 MB | `8485e60f…216f` |
+
+macOS 另出更新 ZIP `…-mac-arm64-unsigned.zip`（514.7 MB，`46c9ff0b…a737`）与 blockmap（`a219bd98…3444`）。五处打包自带的检查都过：四预设可见无缺项、CLI 与主载荷版本 `2026.12.07.0` 一致、Host 启动、Office 往返。产物收在本机 `%USERPROFILE%\DSHU-Deliveries\20261207\`。
+
+打包机上遇到的两类问题都靠预置解决：nodejs.org 在 Rocky 上不可达（`curl` 失败），把锁定摘要的 node/python/kuna 归档放进 `.desktop-build/downloads/<sha256>`；macOS 的 Electron 与 `dmg-builder` 依赖 npmmirror 与缓存目录，同样提前放好。dgxspark 第一次打包在下载阶段超时，预置后重跑通过。
+
+提交差异：Windows 包出自 `723b3cee`，其余四个出自 `6b294b52`，两者只差文档。正式发版要改 `product.json` 的版本号，从同一提交重打五个包。
