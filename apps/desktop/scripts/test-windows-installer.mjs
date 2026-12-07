@@ -25,7 +25,7 @@ const id = guid.replaceAll('-', '')
 const productName = `Harness Installer Test ${id.slice(0, 8)}`
 // Scoped like the shipped package so Electron user data nests under a scope directory; the scope is unique per run.
 const packageName = `@harness-installer-test-${id.slice(0, 8)}/app-${id}`
-const version = '2026.1124.3'
+const version = '2026.1207.0'
 const displayVersion = displayProductVersion(version)
 const uninstallOnly = process.argv.includes('--uninstall-only')
 const silentOnly = process.argv.includes('--silent-only')
@@ -90,8 +90,16 @@ try {
       for (const theme of ['light', 'dark']) {
         const brand = theme === 'dark' ? 'brand-dark-2x.bmp' : 'brand-2x.bmp'
         const prefix = theme === 'dark' ? 'INSTALLER_DARK_CONTROL' : 'INSTALLER_CONTROL'
-        const result = await execute(renderTest, [join(output, 'ui', brand), String(dpi), theme,
-          captionColor(`${prefix}_HOVER`), captionColor(`${prefix}_PRESSED`)], childOptions)
+        const args = [join(output, 'ui', brand), String(dpi), theme,
+          captionColor(`${prefix}_HOVER`), captionColor(`${prefix}_PRESSED`),
+          join(output, 'ui', 'tile-blue.png'), join(output, 'ui', 'tile-dark.png')]
+        let result
+        try {
+          result = await execute(renderTest, args, childOptions)
+        } catch (error) {
+          // A native failure reports its own diagnostics; keep them with the combination that failed.
+          throw new Error(`render-test ${dpi} ${theme} failed:\n${error.stdout ?? ''}\n${error.stderr ?? ''}`, { cause: error })
+        }
         renderResults.push(result.stdout)
       }
     }
@@ -148,11 +156,18 @@ SectionEnd
         beforeBuild: undefined, afterPack: undefined, afterSign: undefined, artifactBuildCompleted: undefined },
     })
     if (process.argv.includes('--compile-only')) continue
-    const result = await execute('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
-      join(appRoot, 'tests', uninstallOnly ? 'windows-uninstall-smoke.ps1' : 'windows-installer-smoke.ps1'),
-      '-Installer', join(languageOutput, 'installer-test.exe'),
+    const smoke = uninstallOnly ? 'windows-uninstall-smoke.ps1' : 'windows-installer-smoke.ps1'
+    const smokeArguments = ['-Installer', join(languageOutput, 'installer-test.exe'),
       '-ProductName', productName, '-RegistryKey', guid, '-OutputDirectory', languageOutput,
-      '-Language', language, ...uninstallOnly ? ['-PackageName', packageName, '-Version', displayVersion, ...silentOnly ? ['-SilentOnly'] : []] : []], childOptions)
+      '-Language', language, ...uninstallOnly ? ['-PackageName', packageName, '-Version', displayVersion, ...silentOnly ? ['-SilentOnly'] : []] : []]
+    let result
+    try {
+      result = await execute('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+        join(appRoot, 'tests', smoke), ...smokeArguments], childOptions)
+    } catch (error) {
+      // The smoke scripts report progress on stdout and the failure on stderr; keep both with the error.
+      throw new Error(`${smoke} failed:\n${error.stdout ?? ''}\n${error.stderr ?? ''}`, { cause: error })
+    }
     process.stdout.write(`${language}\n${result.stdout}`)
   }
   succeeded = true

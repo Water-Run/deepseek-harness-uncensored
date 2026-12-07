@@ -16,7 +16,12 @@
     "INSTALLER_UI_ERROR": "无法初始化安装窗口，请关闭后重试。",
     "INSTALLER_THEME_ERROR": "主题参数须为 /THEME=auto、/THEME=light 或 /THEME=dark。",
     "INSTALLER_FAILED": "安装未完成，请关闭安装程序后重试。如仍然失败，请重新下载安装包。",
-    "INSTALLER_RUNNING": "DeepSeek Harness Uncensored 正在运行，请先在系统托盘中退出应用后重试。",
+    "INSTALLER_CLOSE_HEADING": "DeepSeek Harness Uncensored 正在运行",
+    "INSTALLER_CLOSE_DETAIL": "关闭后才能继续；如需继续使用应用，请取消。",
+    "INSTALLER_CLOSE_CONFIRM": "关闭并继续",
+    "INSTALLER_CLOSE_CANCEL": "取消",
+    "INSTALLER_CLOSE_CLOSING": "正在关闭 DeepSeek Harness Uncensored…",
+    "INSTALLER_CLOSE_FAILED": "无法关闭 DeepSeek Harness Uncensored。请在系统托盘中退出应用后重试。",
     "INSTALLER_DIRECTORY_FAILED": "无法替换安装目录。",
     "INSTALLER_DIRECTORY_HINT": "请检查安装目录的访问权限，关闭占用其中内容的程序后重新运行安装器。如仍失败，请复制错误详情。",
     "INSTALLER_DIRECTORY_RESTORE_HINT": "未能恢复原安装目录。请保留错误详情中列出的备份目录，联系支持人员后再安装。",
@@ -38,10 +43,21 @@
     "INSTALLER_PRODUCT_TITLE": "DSHU — {productName}",
     "INSTALLER_UNINSTALL_TITLE": "卸载 DSHU — {productName}",
     "INSTALLER_IDENTITY": "独立安装，可与官方版 DeepSeek Harness Uncensored 并存",
+    "INSTALLER_REPOSITORY": "GitHub 仓库",
     "INSTALLER_COMPLETE": "DSHU 已安装完成"
   },
   "uninstaller": {
-    "welcome": "欢迎",
-    "finished": "已从你"
+    "edition": "DSHU",
+    "product": "{productName}",
+    "versionLabel": "Uncensored 版本",
+    "confirmTitle": "卸载 {productName}？",
+    "confirmBody": "这将从你的电脑中移除应用程序。你的资料与设置会保留，除非使用 /DELETE_APP_DATA=1 运行卸载程序。",
+    "confirmPrimary": "卸载",
+    "cancel": "取消",
+    "progressTitle": "正在卸载",
+    "progressStatus": "正在移除文件… %d%%",
+    "finishTitle": "卸载完成",
+    "finishBody": "{productName} 已从这台电脑中移除。",
+    "close": "关闭"
   }
 }

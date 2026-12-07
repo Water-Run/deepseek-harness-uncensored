@@ -80,18 +80,20 @@ Function InstallerBeforeInstall
         Quit
     ${EndIf}
     Call InstallerCheckAppRunning
+    ${If} $R1 != 1
+        SetErrorLevel 2
+        Quit
+    ${EndIf}
 FunctionEnd
 
 Function InstallerProgressShow
     ; Only the stock worker executes installation; this overlay runs on the UI thread.
     ShowWindow $mui.InstFilesPage 0
-    StrCpy $0 0
     StrCpy $1 "$PLUGINSDIR\brand-2x.bmp"
     ${If} $InstallerTheme == "dark"
-        StrCpy $0 1
         StrCpy $1 "$PLUGINSDIR\brand-dark-2x.bmp"
     ${EndIf}
-    System::Call '$PLUGINSDIR\window-frame.dll::InstallerShowProgress(p $HWNDPARENT, p $mui.InstFilesPage.ProgressBar, i r0, i $InstallerDpi, i $InstallerControlHover, i $InstallerControlPressed, w r1, w "$(INSTALLER_NATIVE_PROGRESS)", w "$(INSTALLER_PROGRESS_EXTRACT)", w "$(INSTALLER_PROGRESS_COPY)", w "$(INSTALLER_PROGRESS_REGISTER)", w "$(INSTALLER_PROGRESS_CLEAN)") p.s ?c'
+    System::Call '$PLUGINSDIR\window-frame.dll::InstallerShowProgress(p $HWNDPARENT, p $mui.InstFilesPage.ProgressBar, i $InstallerDark, i $InstallerDpi, i $InstallerControlHover, i $InstallerControlPressed, w r1, w "$PLUGINSDIR\tile-blue.png", w "$PLUGINSDIR\tile-dark.png", w "$(INSTALLER_NATIVE_PROGRESS)", w "$(INSTALLER_PROGRESS_EXTRACT)", w "$(INSTALLER_PROGRESS_COPY)", w "$(INSTALLER_PROGRESS_REGISTER)", w "$(INSTALLER_PROGRESS_CLEAN)") p.s ?c'
     Pop $InstallerProgressWindow
     ${If} $InstallerProgressWindow == 0
         MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"

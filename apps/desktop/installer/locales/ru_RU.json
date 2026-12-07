@@ -16,7 +16,12 @@
     "INSTALLER_UI_ERROR": "Установщику не удалось инициализировать свое окно. Закройте его и попробуйте еще раз.",
     "INSTALLER_THEME_ERROR": "Используйте /THEME=auto, /THEME=light или /THEME=dark.",
     "INSTALLER_FAILED": "Установка не завершена. Закройте этот установщик и повторите попытку. Если проблема не устранена, загрузите установщик еще раз.",
-    "INSTALLER_RUNNING": "DeepSeek Harness Uncensored работает. Закройте его из системного трея и повторите попытку.",
+    "INSTALLER_CLOSE_HEADING": "DeepSeek Harness Uncensored запущен",
+    "INSTALLER_CLOSE_DETAIL": "Закройте его, чтобы продолжить, или отмените, чтобы продолжить работу в приложении.",
+    "INSTALLER_CLOSE_CONFIRM": "Закрыть и продолжить",
+    "INSTALLER_CLOSE_CANCEL": "Отмена",
+    "INSTALLER_CLOSE_CLOSING": "Закрытие DeepSeek Harness Uncensored…",
+    "INSTALLER_CLOSE_FAILED": "Не удалось закрыть DeepSeek Harness Uncensored. Завершите его из системного трея и повторите попытку.",
     "INSTALLER_DIRECTORY_FAILED": "Не удалось заменить каталог установки.",
     "INSTALLER_DIRECTORY_HINT": "Проверьте доступ к каталогу установки и закройте программы, использующие его файлы, затем снова запустите установщик. Скопируйте сведения об ошибке, если проблема не устранена.",
     "INSTALLER_DIRECTORY_RESTORE_HINT": "Предыдущую установку восстановить не удалось. Сохраните каталог резервной копии, указанный в сведениях об ошибке, и обратитесь в службу поддержки перед повторной установкой.",
@@ -38,10 +43,21 @@
     "INSTALLER_PRODUCT_TITLE": "DSHU — {productName}",
     "INSTALLER_UNINSTALL_TITLE": "Удалить DSHU — {productName}",
     "INSTALLER_IDENTITY": "Независимая установка рядом с официальным DeepSeek Harness Uncensored",
+    "INSTALLER_REPOSITORY": "Репозиторий GitHub",
     "INSTALLER_COMPLETE": "DSHU установлен"
   },
   "uninstaller": {
-    "welcome": "Вас приветствует мастер удаления",
-    "finished": "удалена"
+    "edition": "DSHU",
+    "product": "{productName}",
+    "versionLabel": "Версия Uncensored",
+    "confirmTitle": "Удалить {productName}?",
+    "confirmBody": "Приложение будет удалено с этого компьютера. Ваш профиль и настройки сохранятся, если не запускать деинсталлятор с /DELETE_APP_DATA=1.",
+    "confirmPrimary": "Удалить",
+    "cancel": "Отмена",
+    "progressTitle": "Удаление",
+    "progressStatus": "Удаление файлов… %d%%",
+    "finishTitle": "Удаление завершено",
+    "finishBody": "{productName} удалён с этого компьютера.",
+    "close": "Закрыть"
   }
 }

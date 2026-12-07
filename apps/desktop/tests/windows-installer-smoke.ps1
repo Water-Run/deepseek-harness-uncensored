@@ -135,6 +135,32 @@ try {
     $results.Add('welcome-presented-on-first-show')
     $window = [InstallerCapture]::Find($process.Id)
     [void][InstallerCapture]::Save($window, (Join-Path $OutputDirectory 'light-welcome.png'))
+    $url = $null
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    while ($url -cne 'https://github.com/Water-Run/deepseek-harness-uncensored') {
+        if ($timer.Elapsed.TotalSeconds -gt 10) { throw "Welcome page repository link is missing or wrong: $url" }
+        $link = [InstallerCapture]::FindClass($window, 'HarnessInstallerLink')
+        $url = if ($link -eq [IntPtr]::Zero) { $null } else { [InstallerCapture]::LinkUrl($process.Id, $link) }
+        Start-Sleep -Milliseconds 20
+    }
+    if ([InstallerCapture]::GetProp($link, 'HarnessInstaller.LinkOpened') -ne [IntPtr]::Zero) { throw 'Welcome page link was activated' }
+    $tile = [IntPtr]::Zero
+    $timer.Restart()
+    while ($tile -eq [IntPtr]::Zero) {
+        if ($timer.Elapsed.TotalSeconds -gt 10) { throw 'Welcome page lacks its brand tile' }
+        $tile = [InstallerCapture]::FindClass($window, 'HarnessInstallerBrand')
+        if ($tile -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 20 }
+    }
+    $previousDarkening = 0
+    $timer.Restart()
+    while ([InstallerCapture]::BrandProgress($tile) -lt 1000) {
+        $darkening = [InstallerCapture]::BrandProgress($tile)
+        if ($darkening -lt $previousDarkening) { throw 'Brand tile darkening went backwards' }
+        $previousDarkening = $darkening
+        if ($timer.Elapsed.TotalSeconds -gt 10) { throw 'Brand tile did not finish darkening' }
+        Start-Sleep -Milliseconds 25
+    }
+    $results.Add('welcome-presents-repository-link-and-darkened-tile')
     Click-Control $process $copy.INSTALLER_CHOOSE_PATH
     $edit = Wait-Control $process $installPath
     [void][InstallerCapture]::Save($window, (Join-Path $OutputDirectory 'light-path.png'))
@@ -203,34 +229,34 @@ try {
     $results.Add('registered-directory-and-checked-launch')
     $results.Add('launch-failure-retry-and-prompt-dismissal')
 
-    function Assert-RunningRejected([Diagnostics.Process]$Setup) {
-        [void](Wait-Control $Setup $copy.INSTALLER_RUNNING -Dialog)
-        $visible = [InstallerCapture]::VisibleText($Setup.Id)
-        if ($visible.Contains('HarnessInstallerProgress')) { throw 'Running-app rejection started progress UI' }
-        if (Get-ChildItem -LiteralPath $OutputDirectory -Directory -Filter 'Installed App.new-*') { throw 'Running-app rejection staged payload files' }
-        Dismiss $Setup $copy.INSTALLER_RUNNING
-        if (-not $Setup.WaitForExit(10000) -or $Setup.ExitCode -ne 2 -or $app.HasExited) { throw 'Running application was not preserved' }
-    }
-    $process = Start-Process -FilePath $Installer -ArgumentList ('/THEME=dark /D=' + $installPath) -PassThru -WindowStyle Hidden
-    $processes.Add($process)
-    Assert-RunningRejected $process
-    $results.Add('running-app-rejected-before-welcome-and-extraction')
     Run-Silent ('/S /D=' + $installPath) 2
     if ($app.HasExited) { throw 'Silent rejection stopped the running application' }
     if (Get-ChildItem -LiteralPath $OutputDirectory -Directory -Filter 'Installed App.new-*') { throw 'Silent rejection staged payload files' }
     $results.Add('silent-running-app-rejected-before-extraction')
-    Dismiss $app 'Installer test application is running.'
-    if (-not $app.WaitForExit(10000)) { throw 'Test application did not exit' }
 
     $process = Start-Setup dark
-    $app = Start-Process -FilePath $appPath -PassThru -WindowStyle Hidden
-    $processes.Add($app)
-    [void](Wait-Control $app 'Installer test application is running.' -Dialog)
+    $bounds = [InstallerCapture]::Bounds([InstallerCapture]::Find($process.Id))
     Click-Control $process $copy.INSTALLER_INSTALL
-    Assert-RunningRejected $process
-    Dismiss $app 'Installer test application is running.'
-    if (-not $app.WaitForExit(10000)) { throw 'Test application did not exit' }
-    $results.Add('app-started-on-welcome-rejected-before-extraction')
+    $prompt = [InstallerCapture]::WaitForClass($process.Id, 'HarnessInstallerClosePrompt', 20000)
+    if ([InstallerCapture]::GetProp($prompt, 'HarnessInstaller.PromptPhase').ToInt32() -ne 0) { throw 'Close prompt did not ask first' }
+    [InstallerCapture]::ClickAt($prompt, 216, 168, 460)
+    [InstallerCapture]::WaitForClosed($prompt, 10000)
+    if ($app.HasExited) { throw 'Cancelling the prompt closed the running application' }
+    if (Get-ChildItem -LiteralPath $OutputDirectory -Directory -Filter 'Installed App.new-*') { throw 'Cancelled prompt staged payload files' }
+    if ([InstallerCapture]::FindClass([InstallerCapture]::Find($process.Id), 'HarnessInstallerProgress') -ne [IntPtr]::Zero) {
+        throw 'Cancelled prompt started progress UI'
+    }
+    $results.Add('running-app-prompt-cancel-keeps-application')
+    Click-Control $process $copy.INSTALLER_INSTALL
+    $prompt = [InstallerCapture]::WaitForClass($process.Id, 'HarnessInstallerClosePrompt', 20000)
+    [InstallerCapture]::ClickAt($prompt, 354, 168, 460)
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    while (-not $app.HasExited) {
+        if ($timer.Elapsed.TotalSeconds -gt 40) { throw 'Close prompt did not close the running application' }
+        Start-Sleep -Milliseconds 50
+    }
+    Finish-Setup $process $false dark $bounds
+    $results.Add('running-app-prompt-closes-application-and-continues')
 
     $otherPath = Join-Path $OutputDirectory 'Other Installation'
     New-Item -ItemType Directory -Path $otherPath | Out-Null
