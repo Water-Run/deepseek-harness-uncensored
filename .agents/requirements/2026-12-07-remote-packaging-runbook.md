@@ -98,3 +98,6 @@ pnpm --dir apps/desktop run package:win:x64:unsigned -- --build-version 2026.12.
 ## 七、仍未覆盖
 
 Windows Sandbox 验收（`pnpm run verify:desktop-sandbox -- -Installer <exe>`）要求宿主启用 Windows Sandbox；打包机上没有启用，安装与首启只能靠真机人工验证。正式发版还要在四个平台同提交打包、签名与公证、真机跑 `scripts/acceptance/real-usage.mjs`。
+## 上传资产：不要带 label
+
+`gh release create <文件>#<标签>` 里的标签会被 GitHub 顶替文件名显示，发布页上看起来像文件名丢了（2026-12-07 的 `v2026.12.07.0` 就踩了一次）。收集器生成的 `upload-files.txt` 每行都带 `#标签`，上传时只用路径部分；已经带上去的可以 `PATCH /repos/<owner>/<repo>/releases/assets/<id>` 把 `label` 置空，不必重新上传。
