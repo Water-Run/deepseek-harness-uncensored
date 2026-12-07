@@ -15,7 +15,9 @@ kind: "package-reference"
 
 ## 配置
 
-打开设置 → 模式 → 逆向配置，内置 REA 无需填写路径。桌面版提供 Node 24.22.3；源码启动使用当前 Node 或 `DSH_REA_NODE_PATH`。自定义 Node 和 CLI 路径为可选覆盖项，保存后可检测连接。可选字段指定 Ghidra、Java、IDA MCP 配置和原生分析引擎。检测会启动临时 MCP 进程，报告版本与工具，检查已配置的路径，然后关闭进程。握手成功不代表可选引擎已通过分析验证；打开样本时才会检查引擎版本和依赖。
+打开设置 → 模式 → 逆向配置，内置 REA 无需填写路径。桌面版提供 Node 24.22.3 和 Kuna 1.1000 反编译器；源码启动使用当前 Node 或 `DSH_REA_NODE_PATH`，只有在 `DSH_REA_KUNA_PATH` 或自定义运行时指定时才有 Kuna 可执行文件。自定义 Node、REA 和 Kuna 路径为可选覆盖项，保存后可检测连接。可选字段指定 Ghidra、Java、IDA MCP 配置和原生分析引擎。检测会启动临时 MCP 进程，报告版本与工具，检查已配置的路径，然后关闭进程。握手成功不代表可选引擎已通过分析验证；打开样本时才会检查引擎版本和依赖。
+
+原生分析引擎默认是自动选择。REA 的自动选择遇到两个可用引擎都支持的目标时会拒绝，所以自动选择只让 REA 看到已配置的 Ghidra 或 IDA 引擎，否则只看到 Kuna，两者不同时出现。配置了 Ghidra 或 IDA 时使用该引擎，REA 不会收到 Kuna。要在已配置其他引擎的同时使用反编译器，显式选择 `kuna`；没有可执行文件时这个选择会报错说明原因。Kuna 反编译 x86-64、AArch64 和 ARM 的 ELF 映像、单架构 Mach-O 映像以及 x86-64 PE 映像，不需要另外安装。它不读取数据库、归档和其他架构；这些目标仍可用检查工具和已配置的引擎分析。
 
 全部偏好由 Loader 设置系统管理。`startupTimeoutMs` 默认 60000，`toolTimeoutMs` 默认 180000，`catalogPageSize` 默认 20。保存配置变更会关闭现有进程。关闭 REA 后，后续步骤也会移除已选外部工具的声明和调用资格。对话需要重置连接并重新打开样本。
 
@@ -39,16 +41,16 @@ kind: "package-reference"
 
 ## 已知限制与后续工作
 
-外部引擎在本机运行，需要完全权限。桥接不提供沙盒、远程执行环境或独立流量代理。桌面版内置 REA、兼容的 Node 和 npm 依赖（含 Frida 绑定）。Ghidra、Java、IDA 和 Hopper 仍为可选外部引擎。这里接入 REA 工具目录，尚未适配 MCP 资源、提示词模板或要求任务扩展的工具。Frida 已验收自建 Windows 本地目标，以及 Linux 附加和启动目标。Linux 附加目标显式允许测试父进程及其后代调试。任意已有进程的附加、远程设备和商业引擎仍未验证，操作系统调试权限仍然适用。
+外部引擎在本机运行，需要完全权限。桥接不提供沙盒、远程执行环境或独立流量代理。桌面版内置 REA、兼容的 Node、Kuna 反编译器和 npm 依赖（含 Frida 绑定）。Ghidra、Java、IDA 和 Hopper 仍为可选外部引擎。这里接入 REA 工具目录，尚未适配 MCP 资源、提示词模板或要求任务扩展的工具。Frida 已验收自建 Windows 本地目标，以及 Linux 附加和启动目标。Linux 附加目标显式允许测试父进程及其后代调试。任意已有进程的附加、远程设备和商业引擎仍未验证，操作系统调试权限仍然适用。
 
 DSHU 在源码与桌面安装中统一应用固定的 [REA 7.0.0 补丁](../../../patches/rea-agents@7.0.0.patch)，它改动 Frida 会话清理和 Kuna 提供方，覆盖源码模块以及内联这些模块的 CLI 与 MCP 打包产物。关闭自己启动且仍暂停的目标时，先卸载脚本、恢复目标，再分离会话。Windows 本地、无脚本的暂停目标会先通过同一注册与清理流程加载无操作脚本；初始化失败仍明确报告。清理失败仍明确报告，不终止附加的已有进程。补丁还让 Windows 宿主可以使用 Kuna 提供方，向 Kuna 子进程传递 `LOCALAPPDATA` 与临时目录，并在比较调用图输入路径时忽略 Windows 路径的 `\\?\` verbatim 前缀。上游版本及许可与本地补丁分别标识。
 
 ## 验证
 
-`tests/rea.spec.ts` 使用自有本地进程检查隔离、参数验证、取消、重置及实时权限变更。`tests/rea.e2e.ts` 使用兼容的 `DSH_REA_TEST_NODE`，默认验证内置 npm 包，`DSH_REA_TEST_CLI` 为可选覆盖项；可选原生分析还需指定 `DSH_REA_TEST_GHIDRA`、`DSH_REA_TEST_JAVA_HOME` 和自有样本 `DSH_REA_TEST_BINARY`。测试关闭进程，并只清理自身临时目录。Frida 夹具同时保留原始失败与后续清理失败。
+`tests/rea.spec.ts` 使用自有本地进程检查隔离、参数验证、取消、重置及实时权限变更。`tests/rea.e2e.ts` 使用兼容的 `DSH_REA_TEST_NODE`，默认验证内置 npm 包，`DSH_REA_TEST_CLI` 为可选覆盖项；可选原生分析还需指定 `DSH_REA_TEST_GHIDRA`、`DSH_REA_TEST_JAVA_HOME` 和自有样本 `DSH_REA_TEST_BINARY`。Kuna 路径需要 `DSH_REA_TEST_KUNA`（Kuna 可执行文件）和 `DSH_REA_TEST_KUNA_TARGET`（编译后的 Frida 目标的自有副本），用例在自动选择下打开该样本并反编译 `dshu_frida_value`。测试关闭进程，并只清理自身临时目录。Frida 夹具同时保留原始失败与后续清理失败。
 
 `tests/frida.e2e.ts` 使用相同的 Node、CLI 变量，并要求 `DSH_REA_TEST_FRIDA_TARGET` 指向 `tests/fixtures/frida-target.c` 的编译副本。编译时关闭优化并保留函数导出（Windows 使用 `cl /Od`，Linux 使用 `cc -O0 -rdynamic`）。测试将二进制复制到私有目录，只对自身创建的进程插桩，检查返回值变化、脚本卸载、连接重置、释放、暂停启动及目标退出。Linux 附加使用夹具显式提供的 `--allow-parent-debugger`：[Yama 的 `PR_SET_PTRACER`](https://docs.kernel.org/admin-guide/LSM/Yama.html)只允许测试父进程及其后代调试，不修改系统 `ptrace_scope`。运行 `pnpm exec vitest run --config vitest.e2e.config.ts packages/mcp/rea/tests/frida.e2e.ts --retry 0`，不调用模型。
 
 ## 参考
 
-[REA](https://github.com/morluto/rea) 由 morluto 维护，采用 MIT 许可。本包分发固定版本的 npm MCP 服务并保留其许可。桌面版把服务及完整依赖树释放到 ASAR 外供独立 Node 使用，不替换 REA 分析实现。结果校验和呈现参见共享 [MCP 适配器](../mcp-client/README.zh.md)。
+[REA](https://github.com/morluto/rea) 由 morluto 维护，采用 MIT 许可。本包分发固定版本的 npm MCP 服务并保留其许可。桌面版把服务及完整依赖树释放到 ASAR 外供独立 Node 使用，不替换 REA 分析实现。[Kuna](https://github.com/Noelo-Lab/kuna) 由 Noelo-Lab 维护，采用 Apache-2.0 许可；桌面载荷携带它的发布版可执行文件及 LICENSE 与 NOTICE。结果校验和呈现参见共享 [MCP 适配器](../mcp-client/README.zh.md)。

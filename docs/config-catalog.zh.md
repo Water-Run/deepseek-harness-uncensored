@@ -3973,7 +3973,7 @@ export type Config = LocalConfig
 ## `@deepseek-ai/dsh-rea`
 
 - `refs`: `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/mcp/rea/src/index.ts:38`](../packages/mcp/rea/src/index.ts)
+- `source`: [`packages/mcp/rea/src/index.ts:40`](../packages/mcp/rea/src/index.ts)
 
 ```ts config-catalog
 type ServiceConfig = Partial<ReaOptions> | LiveOptions
@@ -3986,13 +3986,18 @@ export interface ReaOptions {
   nodePath: string
   /** Optional physical REA override; empty uses the pinned bundled package. */
   cliPath: string
+  /** Optional physical Kuna executable; empty uses the decompiler supplied by the application carrier, when it provides one. */
+  kunaPath: string
   /** Optional Ghidra installation directory; empty delegates discovery to REA. */
   ghidraPath: string
   /** Optional Java home directory passed to the engine process. */
   javaHome: string
   /** Optional path to an existing IDA MCP configuration. */
   idaConfig: string
-  /** Native analysis provider; auto lets REA select an installed engine. */
+  /**
+   * Native analysis provider. `auto` exposes the configured Ghidra or IDA engine, or else Kuna, and lets REA
+   * select among the engines it receives.
+   */
   provider: 'auto' | 'ghidra' | 'ida' | 'hopper' | 'kuna'
   /** Maximum milliseconds for MCP negotiation and catalog discovery. */
   startupTimeoutMs: number
@@ -4010,6 +4015,8 @@ interface LiveOptions {
   nodePath: Volatile<string>
   /** Physical REA entry path. */
   cliPath: Volatile<string>
+  /** Physical Kuna executable path. */
+  kunaPath: Volatile<string>
   /** Optional Ghidra installation directory. */
   ghidraPath: Volatile<string>
   /** Optional Java home directory. */

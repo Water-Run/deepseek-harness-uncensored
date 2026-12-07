@@ -8,7 +8,7 @@ import css from './ReaPanel.module.css'
 
 /** Fields expose host paths, without guessing another client's installation. */
 const PATH_FIELDS = ['ghidraPath', 'javaHome', 'idaConfig'] as const
-const OVERRIDE_FIELDS = ['nodePath', 'cliPath'] as const
+const OVERRIDE_FIELDS = ['nodePath', 'cliPath', 'kunaPath'] as const
 
 /**
  * Render external engine configuration inside Reverse settings.

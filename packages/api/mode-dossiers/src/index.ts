@@ -216,7 +216,7 @@ export class ModeDossiers extends TypertRemoteService {
           if (engine.state !== 'configured') continue
           try {
             const info = await stat(engine.path)
-            if (engine.name === 'IDA MCP' ? !info.isFile() : !info.isDirectory()) engine.state = 'missing'
+            if (engine.kind === 'file' ? !info.isFile() : !info.isDirectory()) engine.state = 'missing'
           } catch (error) {
             engine.state = typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT'
               ? 'missing' : 'unreadable'

@@ -12,11 +12,13 @@ export type ModeMaterialsKey =
   | 'rea.unavailable'
   | 'rea.nodePath'
   | 'rea.cliPath'
+  | 'rea.kunaPath'
   | 'rea.ghidraPath'
   | 'rea.javaHome'
   | 'rea.idaConfig'
   | 'rea.nodePathHint'
   | 'rea.cliPathHint'
+  | 'rea.kunaPathHint'
   | 'rea.ghidraPathHint'
   | 'rea.javaHomeHint'
   | 'rea.idaConfigHint'
@@ -79,11 +81,13 @@ export const en: Record<ModeMaterialsKey, string> = {
   'rea.unavailable': 'REA settings cannot be saved in this profile',
   'rea.nodePath': 'Node executable',
   'rea.cliPath': 'REA entry file',
+  'rea.kunaPath': 'Kuna executable',
   'rea.ghidraPath': 'Ghidra installation',
   'rea.javaHome': 'Java home',
   'rea.idaConfig': 'IDA MCP configuration',
   'rea.nodePathHint': 'Empty uses the application runtime',
   'rea.cliPathHint': 'Empty uses bundled REA',
+  'rea.kunaPathHint': 'Empty uses bundled Kuna',
   'rea.ghidraPathHint': 'Optional; let REA discover it when empty',
   'rea.javaHomeHint': 'Optional; let REA discover it when empty',
   'rea.idaConfigHint': 'Optional; path to existing IDA MCP configuration',
@@ -94,7 +98,7 @@ export const en: Record<ModeMaterialsKey, string> = {
   'rea.saved': 'Configuration saved',
   'rea.failed': 'REA connection or configuration failed: {reason}',
   'rea.connected': 'Connected · {count} tools',
-  'rea.engineNote': 'The connection check confirms REA availability. Optional engines such as Ghidra, IDA and Hopper validate versions and dependencies when opening a sample and report missing requirements.',
+  'rea.engineNote': 'The connection check confirms REA availability. Optional engines such as Ghidra, IDA and Hopper validate versions and dependencies when opening a sample and report missing requirements. Automatic selection uses the configured Ghidra or IDA engine, otherwise Kuna.',
   'rea.catalog': 'View tool catalog',
   'rea.search': 'Search tool names',
   'memory.manage': 'Manage memory for this mode',
@@ -239,11 +243,13 @@ export const zh: Record<ModeMaterialsKey, string> = {
   'rea.unavailable': '当前配置无法保存 REA 设置',
   'rea.nodePath': 'Node 可执行文件',
   'rea.cliPath': 'REA 入口文件',
+  'rea.kunaPath': 'Kuna 可执行文件',
   'rea.ghidraPath': 'Ghidra 安装目录',
   'rea.javaHome': 'Java 安装目录',
   'rea.idaConfig': 'IDA MCP 配置文件',
   'rea.nodePathHint': '留空使用应用自带运行时',
   'rea.cliPathHint': '留空使用内置 REA',
+  'rea.kunaPathHint': '留空使用内置 Kuna',
   'rea.ghidraPathHint': '可选；留空由 REA 检测',
   'rea.javaHomeHint': '可选；留空由 REA 检测',
   'rea.idaConfigHint': '可选；现有 IDA MCP 配置路径',
@@ -254,7 +260,7 @@ export const zh: Record<ModeMaterialsKey, string> = {
   'rea.saved': '配置已保存',
   'rea.failed': 'REA 连接或配置失败：{reason}',
   'rea.connected': '连接成功 · {count} 个工具',
-  'rea.engineNote': '连接成功仅确认 REA 可用。Ghidra、IDA、Hopper 等可选引擎在实际打开样本时检查版本和依赖；缺失时会返回具体原因。',
+  'rea.engineNote': '连接成功仅确认 REA 可用。Ghidra、IDA、Hopper 等可选引擎在实际打开样本时检查版本和依赖；缺失时会返回具体原因。自动选择使用已配置的 Ghidra 或 IDA 引擎，未配置时使用 Kuna。',
   'rea.catalog': '查看工具目录',
   'rea.search': '搜索工具名称',
   'memory.manage': '管理此模式的记忆',

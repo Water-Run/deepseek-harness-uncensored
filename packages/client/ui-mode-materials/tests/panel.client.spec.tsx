@@ -151,7 +151,8 @@ it('lists workspaces and cases, then opens one ledger', async () => {
   fireEvent.click(screen.getByRole('button', { name: /Assess acme/ }))
   await waitFor(() => { expect(operations.readCase).toHaveBeenCalledWith({ workspaceId: 'w1', kind: 'security', slug: 'acme' }) })
   expect(await screen.findByText('10.0.0.5')).toBeTruthy()
-  expect(screen.getByDisplayValue('Assess acme')).toBeTruthy()
+  // The workbench copies the opened document's objective into form state from an effect, one commit later.
+  expect(await screen.findByDisplayValue('Assess acme')).toBeTruthy()
 })
 
 it('reports a corrupt ledger beside the usable ones', () => {

@@ -20,6 +20,8 @@ interface LiveOptions {
   nodePath: Volatile<string>
   /** Physical REA entry path. */
   cliPath: Volatile<string>
+  /** Physical Kuna executable path. */
+  kunaPath: Volatile<string>
   /** Optional Ghidra installation directory. */
   ghidraPath: Volatile<string>
   /** Optional Java home directory. */
@@ -38,6 +40,7 @@ interface LiveOptions {
 type ServiceConfig = Partial<ReaOptions> | LiveOptions
 export const Config: z<Partial<ReaOptions>, LiveOptions> = z.object({
   enabled: z.boolean().default(true).volatile(), nodePath: z.string().default('').volatile(), cliPath: z.string().default('').volatile(),
+  kunaPath: z.string().default('').volatile(),
   ghidraPath: z.string().default('').volatile(), javaHome: z.string().default('').volatile(), idaConfig: z.string().default('').volatile(),
   provider: z.union(['auto', 'ghidra', 'ida', 'hopper', 'kuna']).default('auto').volatile(),
   startupTimeoutMs: z.natural().min(1000).max(600000).default(60000).volatile(),
@@ -59,7 +62,8 @@ export default class ReaService extends Service {
   get options(): ReaOptions {
     const config = this.config
     return { enabled: config.enabled.get(), nodePath: config.nodePath.get(), cliPath: config.cliPath.get(),
-      ghidraPath: config.ghidraPath.get(), javaHome: config.javaHome.get(), idaConfig: config.idaConfig.get(),
+      kunaPath: config.kunaPath.get(), ghidraPath: config.ghidraPath.get(),
+      javaHome: config.javaHome.get(), idaConfig: config.idaConfig.get(),
       provider: config.provider.get(), startupTimeoutMs: config.startupTimeoutMs.get(),
       toolTimeoutMs: config.toolTimeoutMs.get(), catalogPageSize: config.catalogPageSize.get() }
   }

@@ -3,7 +3,7 @@
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { runCli } from '@deepseek-ai/dsh/lib/bin.js'
 import { stagehandExtensionEnvironment } from './browser-extension.ts'
-import { runtimeArchivePath } from './runtime-archive.ts'
+import { reaRuntimeEnvironment, runtimeArchivePath } from './runtime-archive.ts'
 
 /**
  * Run the ordinary CLI with Desktop's bundled package manager and reserved-profile plugin access.
@@ -14,7 +14,7 @@ import { runtimeArchivePath } from './runtime-archive.ts'
 export async function runDesktopCli(runtimeDir: string, supportDir: string): Promise<void> {
   const primaryRuntime = join(supportDir, 'primary-runtime')
   process.env.DSH_PRIMARY_RUNTIME = primaryRuntime
-  process.env.DSH_REA_NODE_PATH = join(primaryRuntime, 'dependencies', 'node', 'bin', process.platform === 'win32' ? 'node.exe' : 'node')
+  Object.assign(process.env, reaRuntimeEnvironment(primaryRuntime))
   Object.assign(process.env, stagehandExtensionEnvironment(runtimeDir))
   await runCli({
     manageDesktopProfile: true,

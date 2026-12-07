@@ -24,7 +24,7 @@ it('allows owner reads and rejects delegated settings and process probes', async
     expect(() => caller.modeDossiers.reaSettings()).toThrow('Only the application owner')
     await expect(caller.modeDossiers.probeRea(signal)).rejects.toThrow('Only the application owner')
     await expect(caller.modeDossiers.configureRea({ expectedRevision: 0, options: {
-      enabled: false, nodePath: '', cliPath: '', ghidraPath: '', javaHome: '', idaConfig: '', provider: 'auto',
+      enabled: false, nodePath: '', cliPath: '', kunaPath: '', ghidraPath: '', javaHome: '', idaConfig: '', provider: 'auto',
       startupTimeoutMs: 60000, toolTimeoutMs: 180000, catalogPageSize: 20,
     } })).rejects.toThrow('Only the application owner')
   } finally { await ctx.fiber.dispose() }

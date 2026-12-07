@@ -15,6 +15,7 @@ import { installDesktopUpdateTaskControl } from './update-tasks.ts'
 import { installDesktopQuitInspection } from './quit-inspection.ts'
 import { installPlatformSessionPublisher } from './platform-session.ts'
 import { stagehandExtensionEnvironment } from './browser-extension.ts'
+import { reaRuntimeEnvironment } from './runtime-archive.ts'
 import { installOperationDiagnostics } from './operation-diagnostics.ts'
 import { DesktopAuthenticationEnd, receiveDesktopSecret } from './authentication.ts'
 import * as DesktopAuthentication from '@deepseek-ai/dsh-host-authentication-desktop'
@@ -53,7 +54,7 @@ async function main(): Promise<void> {
   // Set before the launch-environment snapshot and profile evaluation.
   const primaryRuntime = process.argv[4] || join(runtimeDir, '..', 'runtime', 'primary-runtime')
   process.env.DSH_PRIMARY_RUNTIME = primaryRuntime
-  process.env.DSH_REA_NODE_PATH = join(primaryRuntime, 'dependencies', 'node', 'bin', process.platform === 'win32' ? 'node.exe' : 'node')
+  Object.assign(process.env, reaRuntimeEnvironment(primaryRuntime))
   const installAnchor = join(runtimeDir, 'node_modules', '@deepseek-ai', 'dsh-desktop-host', 'package.json')
   desktopHostTrace('loading profile')
   const profile = loadProfileDirectory('dsh', projectDir, installAnchor)
@@ -114,8 +115,8 @@ async function main(): Promise<void> {
         try {
           if (stopping !== undefined) throw new Error('Host stopping')
           desktopHostTrace('awaiting application')
-  const { ctx } = await application
-  desktopHostTrace('application booted')
+          const { ctx } = await application
+          desktopHostTrace('application booted')
           const resource = await localDragResource(ctx, address, abort.signal)
           await send({ type: 'file-drag-resource', requestId, resource })
         } catch (error) {

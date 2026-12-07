@@ -22,12 +22,14 @@ it.each(['system-bin', undefined])('dispatches with bundled pnpm when PATH is %s
   vi.stubEnv('STAGEHAND_EXTENSION_DIRECTORY_PATH', undefined)
   vi.stubEnv('DSH_PRIMARY_RUNTIME', '/inherited-runtime')
   vi.stubEnv('DSH_REA_NODE_PATH', '/inherited-node')
+  vi.stubEnv('DSH_REA_KUNA_PATH', '/inherited-kuna')
   const runtime = join('Application 中文 with spaces', 'resources', 'app.asar', 'dsh')
   const support = join('Application 中文 with spaces', 'resources', 'runtime')
   const primaryRuntime = join(support, 'primary-runtime')
   vi.mocked(runCli).mockImplementationOnce(async () => {
     expect(process.env.DSH_PRIMARY_RUNTIME).toBe(primaryRuntime)
     expect(process.env.DSH_REA_NODE_PATH).toBe(join(primaryRuntime, 'dependencies', 'node', 'bin', process.platform === 'win32' ? 'node.exe' : 'node'))
+    expect(process.env.DSH_REA_KUNA_PATH).toBe(join(primaryRuntime, 'dependencies', 'kuna', 'bin', process.platform === 'win32' ? 'kuna.exe' : 'kuna'))
     expect(process.env.STAGEHAND_EXTENSION_DIRECTORY_PATH).toBe('/bundled-extension')
   })
 

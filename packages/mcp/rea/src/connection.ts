@@ -4,6 +4,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { AjvJsonSchemaValidator } from '@modelcontextprotocol/client/validators/ajv'
 import type { JsonSchemaType, JsonSchemaValidator } from '@modelcontextprotocol/client'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
+import { resolveReaEngines } from './launch.ts'
 import type { ReaOptions, ReaProbe, ReaExecutionLease } from './types.ts'
 
 /** Owns the MCP process and its analysis state for one live Agent or temporary probe. */
@@ -31,10 +32,12 @@ export class ReaConnection {
     reportCloseError: (error: unknown) => void) {
     execution?.signal.throwIfAborted(); execution?.check()
     const env = { ...scrubbedParentEnv(), REA_MCP_INPUT_SCHEMA_PROFILE: 'compact' }
+    const { provider, kuna } = resolveReaEngines(options)
     const overrides: Record<string, string> = {
       GHIDRA_INSTALL_DIR: options.ghidraPath, JAVA_HOME: options.javaHome,
       REA_IDA_MCP_CONFIG: options.idaConfig,
-      REA_ANALYSIS_PROVIDER: options.provider === 'auto' ? '' : options.provider,
+      REA_KUNA_COMMAND: kuna ? options.kunaPath : '',
+      ...(provider === undefined ? {} : { REA_ANALYSIS_PROVIDER: provider }),
     }
     this.transport = new StdioClientTransport({ command: options.nodePath, args: [options.cliPath, 'mcp'], cwd,
       env: { ...env, ...Object.fromEntries(Object.entries(overrides).filter(([, value]) => value !== '')) }, stderr: 'pipe' })
@@ -75,12 +78,16 @@ export class ReaConnection {
    */
   describe(): ReaProbe {
     const version = this.client.getServerVersion()
+    const { kuna } = resolveReaEngines(this.options)
+    const engines: Omit<ReaProbe['engines'][number], 'state'>[] = [
+      { name: 'Ghidra', kind: 'directory', path: this.options.ghidraPath },
+      { name: 'Java', kind: 'directory', path: this.options.javaHome },
+      { name: 'IDA MCP', kind: 'file', path: this.options.idaConfig },
+    ]
+    if (kuna && this.options.kunaPath !== '') engines.push({ name: 'Kuna', kind: 'file', path: this.options.kunaPath })
     return { name: version?.name ?? 'REA', version: version?.version ?? '', toolCount: this.catalog.length,
-      tools: this.catalog.map(tool => tool.name), engines: [
-        { name: 'Ghidra', path: this.options.ghidraPath },
-        { name: 'Java', path: this.options.javaHome },
-        { name: 'IDA MCP', path: this.options.idaConfig },
-      ].map(engine => ({ ...engine, state: engine.path === '' ? 'discover' : 'configured' })) }
+      tools: this.catalog.map(tool => tool.name),
+      engines: engines.map(engine => ({ ...engine, state: engine.path === '' ? 'discover' : 'configured' })) }
   }
 
   /**

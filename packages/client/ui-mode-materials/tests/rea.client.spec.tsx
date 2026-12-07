@@ -8,7 +8,7 @@ import { en } from '../src/client/locales.ts'
 
 afterEach(cleanup)
 const t = makeTranslate(en)
-const defaults: ReaOptions = { enabled: false, nodePath: '', cliPath: '',
+const defaults: ReaOptions = { enabled: false, nodePath: '', cliPath: '', kunaPath: '',
   ghidraPath: '', javaHome: '', idaConfig: '', provider: 'auto',
   startupTimeoutMs: 60000, toolTimeoutMs: 180000, catalogPageSize: 20 }
 
@@ -37,6 +37,7 @@ it('keeps configuration explicit and searches the checked catalog', async () => 
   render(<ReaPanel operations={operations} t={t} />)
   await screen.findByPlaceholderText(en['rea.nodePathHint'])
   fireEvent.click(screen.getByText(en['rea.overrides']))
+  expect(screen.getByPlaceholderText(en['rea.kunaPathHint'])).toBeTruthy()
   await waitFor(() => { expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false') })
   expect(screen.getByText(en['rea.check']).hasAttribute('disabled')).toBe(true)
   fireEvent.click(screen.getByRole('switch'))

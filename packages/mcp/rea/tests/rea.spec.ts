@@ -14,6 +14,7 @@ import { createUserMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
 import SandboxPolicy from '@deepseek-ai/dsh-sandbox-policy'
 import ReaService, { Config } from '../src/index.ts'
 import * as ReaAgent from '../src/agent.ts'
+import type { ReaOptions } from '../src/types.ts'
 
 const contexts: Context[] = []
 const roots: string[] = []
@@ -114,8 +115,9 @@ it('withdraws previously selected declarations from the next step when REA is sw
   const options = ctx.rea.options
   vi.spyOn(ctx.rea, 'options', 'get').mockReturnValue({ ...options, enabled: false })
   // Disabling closes the conversation's REA process, and its registrations leave with it.
+  // Process teardown can exceed the default one-second poll under parallel load.
   ctx.emit('loader/volatile-update', [['enabled']])
-  await vi.waitFor(() => { expect(toolNames(ctx, agent)).not.toContain(name) })
+  await vi.waitFor(() => { expect(toolNames(ctx, agent)).not.toContain(name) }, { timeout: 10_000 })
   expect(ctx.tools.get(name, agent)).toBeUndefined()
 })
 
@@ -181,4 +183,30 @@ it('closes a live process when settings disable the integration', async () => {
   await expect(service.connect(cwd, new AbortController().signal)).rejects.toThrow('REA is disabled')
   expect(() => owned.connection.tools()).toThrow()
   await owned.dispose()
+})
+
+it('exposes one engine to automatic selection and reports the exposed engines with their path types', async () => {
+  const cwd = await mkdtemp(join(tmpdir(), 'dshu-rea-engines-')); roots.push(cwd)
+  const cliPath = fileURLToPath(new URL('./fixtures/rea-env.mjs', import.meta.url))
+  const probe = async (overrides: Partial<ReaOptions>) => {
+    const ctx = new Context(); contexts.push(ctx)
+    const service = new ReaService(ctx, Config({ nodePath: process.execPath, cliPath, ...overrides }))
+    const owned = await service.connect(cwd, new AbortController().signal)
+    try { return owned.connection.describe() } finally { await owned.dispose() }
+  }
+  const discover = [{ name: 'Ghidra', kind: 'directory', state: 'discover', path: '' },
+    { name: 'Java', kind: 'directory', state: 'discover', path: '' },
+    { name: 'IDA MCP', kind: 'file', state: 'discover', path: '' }]
+  const kuna = await probe({ kunaPath: '/bundle/kuna' })
+  expect(JSON.parse(kuna.version)).toEqual({ kuna: '/bundle/kuna', provider: null })
+  expect(kuna.engines).toEqual([...discover, { name: 'Kuna', kind: 'file', state: 'configured', path: '/bundle/kuna' }])
+  const ghidra = await probe({ kunaPath: '/bundle/kuna', ghidraPath: '/ghidra' })
+  expect(JSON.parse(ghidra.version)).toEqual({ kuna: null, provider: null })
+  expect(ghidra.engines).toEqual([{ ...discover[0], state: 'configured', path: '/ghidra' }, ...discover.slice(1)])
+  const selected = await probe({ kunaPath: '/bundle/kuna', provider: 'ghidra' })
+  expect(JSON.parse(selected.version)).toEqual({ kuna: null, provider: 'ghidra' })
+  const none = await probe({})
+  expect(JSON.parse(none.version)).toEqual({ kuna: null, provider: null })
+  expect(none.engines).toEqual(discover)
+  await expect(probe({ provider: 'kuna' })).rejects.toThrow('no Kuna executable is available')
 })

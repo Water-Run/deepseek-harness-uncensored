@@ -18,13 +18,18 @@ export interface ReaOptions {
   nodePath: string
   /** Optional physical REA override; empty uses the pinned bundled package. */
   cliPath: string
+  /** Optional physical Kuna executable; empty uses the decompiler supplied by the application carrier, when it provides one. */
+  kunaPath: string
   /** Optional Ghidra installation directory; empty delegates discovery to REA. */
   ghidraPath: string
   /** Optional Java home directory passed to the engine process. */
   javaHome: string
   /** Optional path to an existing IDA MCP configuration. */
   idaConfig: string
-  /** Native analysis provider; auto lets REA select an installed engine. */
+  /**
+   * Native analysis provider. `auto` exposes the configured Ghidra or IDA engine, or else Kuna, and lets REA
+   * select among the engines it receives.
+   */
   provider: 'auto' | 'ghidra' | 'ida' | 'hopper' | 'kuna'
   /** Maximum milliseconds for MCP negotiation and catalog discovery. */
   startupTimeoutMs: number
@@ -41,5 +46,5 @@ export interface ReaProbe {
   toolCount: number
   tools: string[]
   /** Paths are configured inputs, not claims that an engine completed analysis. */
-  engines: { name: string; state: 'configured' | 'discover' | 'missing' | 'unreadable'; path: string }[]
+  engines: { name: string; /** Filesystem entry type the configured path must have. */ kind: 'file' | 'directory'; state: 'configured' | 'discover' | 'missing' | 'unreadable'; path: string }[]
 }
