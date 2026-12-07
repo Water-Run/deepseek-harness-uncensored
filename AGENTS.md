@@ -116,8 +116,10 @@ If a required `gh`, `pnpm`, build, test, or generator command fails because the 
 
 A 2026-11-29 incident deleted a user profile because `$home='…\Temp\…'` silently failed on the read-only automatic variable and the same line ran `Remove-Item -Recurse -Force -ErrorAction SilentlyContinue`.
 
+- **2026-12-07 was the fourth recurrence, and it was remote.** `ssh host "…"` carried `$home = 'C:\…\build\…'` and then `Remove-Item -Recurse -Force $home`; in that PowerShell the read-only assignment failed as a non-terminating error, the script continued, and the delete ran against the whole remote profile (Desktop, Downloads, Documents, most of AppData). The product preflight in `pwsh-local` only inspects commands it executes itself: a delete written inside a string and handed to `ssh`, `pwsh -Command`, or `Invoke-Expression` is never parsed, so the guard cannot fire.
 - Never name a scratch path with a PowerShell automatic or reserved variable (`$home`, `$host`, `$input`, `$args`, `$error`, `$pwd`, `$profile`, `$_`, `$null`, …); use `$workDir` / `$tmpRoot` and verify the assignment before using it.
 - Before any recursive delete or overwrite, prove the target is a non-empty absolute path under a temporary root you created, and is not, or an ancestor of, `USERPROFILE`, a drive root, `C:\Users`, `C:\Windows`, `Program Files`, or the repository root. Print the path and entry count first.
+- Never put a recursive delete or move inside a cross-machine or second-interpreter command (`ssh host "…"`, `pwsh -Command "…"`, `Invoke-Expression`). Run it on that host as its own command, with a literal absolute path that starts with the build root you own, printed and checked first. A remote profile is as destructive to lose as the local one.
 - Never attach `-ErrorAction SilentlyContinue`, `2>/dev/null`, or `|| true` to a destructive command, and never join assignment, check, and deletion with `;`. Stop and report on anomalies: unexpected `ENOENT`, vanished paths, or entry counts far above expectation.
 
 ### Run relevant checks locally
