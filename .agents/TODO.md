@@ -1,4 +1,8 @@
 
+## 2026-12-07 下一版进度
+
+下一版（修 #40/#42、#39、#37，REA 7.0.0 与随包 Kuna、#29，逆向提示词积极性，headless 导出）的完整勾选台账在[下一版 TODO](requirements/2026-12-07-next-release-todo.md)：八个条目完成 3、进行中 1（条目 4 只剩 4.5）、未开始 4，台账内动作 50 项已完成 16 项。今天推送条目 4.4 `a50bf38607`：`resolveReaEngines` 让自动选择只向 REA 暴露一个引擎，桌面与源码启动共用一处注入 Kuna 路径；`pnpm run build` 11 道门与 68 项定向测试通过。
+
 ## 2026-11-30 新版本进展
 
 五条计划见[下一版开发计划](requirements/2026-11-30-next-release-plan.md)。**条目 1–4 已完成并验证**：旁问底栏零值读数、破坏性操作条款升级为 `prompt-appends` 附加层、拒答重试双窗口与 `CONTENT_REFUSED` 路径、dsh-purge 升到 v1.7.25。验证链：1,424 项单测通过 → `typecheck` 五门全绿 → `build:artifacts` 九门全绿（373 个客户端产物）。

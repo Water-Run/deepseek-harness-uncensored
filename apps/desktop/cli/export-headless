@@ -1,0 +1,19 @@
+#!/bin/sh
+# Export a headless copy of the installed application; Electron runs this worker as Node.
+set -e
+launcher=$0
+while [ -L "$launcher" ]; do
+  directory=$(CDPATH= cd -- "$(dirname -- "$launcher")" && pwd -P)
+  target=$(readlink "$launcher")
+  case "$target" in
+    /*) launcher=$target ;;
+    *) launcher=$directory/$target ;;
+  esac
+done
+resources=$(CDPATH= cd -- "$(dirname -- "$launcher")/../../.." && pwd -P)
+case "$(uname -s)" in
+  Darwin) executable="$resources/../MacOS/DeepSeek Harness Uncensored" ;;
+  Linux) executable="$resources/../deepseek-harness-uncensored" ;;
+  *) printf '%s\n' 'DSHU export requires macOS or Linux.' >&2; exit 1 ;;
+esac
+ELECTRON_RUN_AS_NODE=1 exec "$executable" --expose-internals "$resources/runtime/cli/export-headless.js" "$@"

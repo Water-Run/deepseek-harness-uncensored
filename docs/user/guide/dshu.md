@@ -21,6 +21,7 @@ description: "DSHU 使用手册：第一个任务、可用预设、旁问与随�
 - [工具与插件](#tools)
 - [默认设置](#defaults)
 - [数据与更新](#data)
+- [无界面运行](#headless)
 - [常见问题](#troubleshooting)
 - [功能入口速查](#reference)
 - [延伸阅读](#further-reading)
@@ -53,7 +54,7 @@ DSHU 的四个主模式依次为缺省、网安、逆向、写作，新会话都
 | --- | --- | --- | --- | --- |
 | 缺省 | 蓝 | 按需加载技能 | 当前工作区 | 读写文件、跑命令、查资料、拆任务 |
 | 网安 | 红 | 七类攻防手册 | `.security/` 案件 | 全量工具加攻防手册；首次进入需确认责任说明 |
-| 逆向 | 绿 | 八类逆向手册 | `.reverse/` 案件 | 通过 `rea_tools` 按需启动 REA 引擎；需完全访问权限 |
+| 逆向 | 绿 | 八类逆向手册 | `.reverse/` 案件 | 通过 `rea_tools` 按需启动 REA 引擎；桌面版随包 Kuna 反编译器；需完全访问权限 |
 | 写作 | 黄 | 七类写作手册 | `story/style/`、`story/bible/` | 不挂终端和代码执行 |
 
 ### 换模式的规矩
@@ -228,6 +229,22 @@ DSHU 有独立的程序标识和数据目录，默认放在 `~/.dsh-uncensored`�
 >
 > 更新前先关掉 DSHU，备份数据目录和重要的工作区文件。只用标明 DSHU、且和你平台匹配的安装包；卸载时留意数据清理选项。正式签名、在线升级、系统重启和自动回退还没完成发行验收，眼下的验证和恢复办法见[交付记录](../../../.agents/HANDOFF.md)。别让旧版程序去写新版的数据。
 
+<a id="headless"></a>
+## 无界面运行
+
+安装包里带了导出命令，可以把运行时复制成一份不依赖 Electron、也不读 `app.asar` 的目录，方便在服务器、WSL 或另一台机器上只跑 CLI 和 Web。Windows 在 PowerShell 里执行安装目录下的 `resources\runtime\cli\bin\export-headless.cmd --out D:\dshu-headless`；macOS 与 Linux 执行 `resources/runtime/cli/bin/export-headless --out ~/dshu-headless`。
+
+导出目录里是 `dsh/`（DSH 运行时）、`runtime/`（包内的 Node、pnpm、Python 与 Kuna）和 `bin/dsh`（Windows 上是 `bin/dsh.cmd`）。目标目录必须是空的，导出不会覆盖已有内容；中途失败会留下 `<目录>.partial` 供你删掉后重来。
+
+导出后直接用带出来的 Node 跑命令，不需要另外装 Node：
+
+```sh
+~/dshu-headless/bin/dsh --version
+~/dshu-headless/bin/dsh web --no-open --host 127.0.0.1 --port 58600
+```
+
+`--host` 只接受单个本机接口地址；要跨机访问请在前面放反向代理，并用 `--public-url` 和 `--trusted-host` 声明实际访问地址。导出的是命令行与 Web 服务，不含桌面窗口、托盘和自动更新；数据目录仍是 `.dsh-uncensored`，可以用 `DSH_UNCENSORED_HOME` 换位置。
+
 <a id="troubleshooting"></a>
 ## 常见问题
 
@@ -245,7 +262,9 @@ DSHU 有独立的程序标识和数据目录，默认放在 `~/.dsh-uncensored`�
 | 普通消息连续返回 400，且错误点名 MCP 工具 | 展开原始错误核对工具名与来源 | 在插件设置中检查对应服务的工具声明，再回到原会话重发 |
 | 删除会话报错 | 会话、子任务、执行状态和提示信息 | 截图带上版本号[反馈问题](https://github.com/Water-Run/deepseek-harness-uncensored/issues/new/choose)，别手动删数据库文件 |
 | 余额曲线有空缺 | 是不是刚开始采样、是不是被压缩的平稳区间 | 继续采就好；没采到的时段，接口也补不回来 |
-| 在 WSL 或服务器上只想开服务、用本机浏览器打开 | 桌面应用会开自己的窗口，靠 WSLg 转发会很慢 | 用安装包自带的命令行 `resources/runtime/cli/bin/dsh-uncensored web --no-open --host 127.0.0.1 --port 58600` 只起服务，再用浏览器打开 `http://127.0.0.1:58600`。`--host` 只接受单个本机接口地址，不接受 `0.0.0.0`；要跨机访问请在前面放反向代理，并用 `--public-url` 和 `--trusted-host` 声明实际访问地址 |
+| 在 WSL 或服务器上只想开服务、用本机浏览器打开 | 桌面应用会开自己的窗口，靠 WSLg 转发会很慢 | 用安装包自带的命令行 `resources/runtime/cli/bin/dsh-uncensored web --no-open --host 127.0.0.1 --port 58600` 只起服务，再用浏览器打开 `http://127.0.0.1:58600`。完全不想让 Electron 参与时，先用 `export-headless` 导出一份目录再跑，见[无界面运行](#headless)。`--host` 只接受单个本机接口地址，不接受 `0.0.0.0`；要跨机访问请在前面放反向代理，并用 `--public-url` 和 `--trusted-host` 声明实际访问地址 |
+| 逆向分析要不要自己装 Ghidra | 设置 → 模式 → 逆向配置里的引擎列表 | 不用：桌面版随包 Kuna 反编译器，能读 x86-64 PE、ELF 与单架构 Mach-O，不需要另装 Java。自动选择在没配 Ghidra 或 IDA 时用 Kuna，配了就只用那一个引擎，两个引擎都可用时 REA 会拒绝同一目标。想让 Kuna 和已配引擎并存，把「原生分析引擎」明确改成 Kuna |
+| 模型自己读字节，不调用 REA | 第一步有没有 `rea_tools` 调用 | 逆向预设要求分析前先调一次 `rea_tools`，把起步工具集一次启用（先 `open_binary`），工具名就在这个工具的说明里。它漏了就直接说「先调 `rea_tools` 启用起步集再打开样本」 |
 
 <a id="reference"></a>
 ## 功能入口速查

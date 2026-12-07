@@ -48,6 +48,7 @@ function prepareCli({ platform, arch }: DesktopTarget): void {
     prepareCommandLink(cli, arch, minimumVersion)
   }
   cpSync(join(import.meta.dirname, '..', 'lib', 'command-manager-entry.js'), join(cli, 'command-manager.js'))
+  cpSync(join(import.meta.dirname, '..', 'lib', 'headless-export-entry.js'), join(cli, 'export-headless.js'))
   cpSync(join(import.meta.dirname, 'command-path.ps1'), join(cli, 'command-path.ps1'))
 }
 

@@ -15,7 +15,7 @@
 
 ## 二、目标
 
-修掉 `2026.12.05.0` 发布后收到的三个缺陷（#40、#39、#37），把 #29 的结论落成产品能力：给 REA 随包一个反编译引擎，并吸收 Seep-Reverse-Lab 的知识层。同时提高逆向模式调用 REA 的积极性，并把破甲内核对齐到上游最新版。
+修掉 `2026.12.05.0` 发布后收到的三个缺陷（#40、#39、#37），把 #29 的结论落成产品能力：给 REA 随包一个反编译引擎。同时提高逆向模式调用 REA 的积极性，并把破甲内核对齐到上游最新版。吸收 Seep-Reverse-Lab 知识层原属本版条目 5，2026-12-07 整包移出，随下一版交付。
 
 ## 三、范围
 
@@ -27,13 +27,13 @@
 | 2 | 破甲内核升到 v1.7.26 | 维护 |
 | 3 | 团队模式创建任务后不出现子智能体 | [#39](https://github.com/Water-Run/deepseek-harness-uncensored/issues/39) |
 | 4 | REA 升到 7.0.0 并随包 Kuna | [#29](https://github.com/Water-Run/deepseek-harness-uncensored/issues/29) 上半 |
-| 5 | Seep 知识层随包 | #29 下半 |
 | 6 | 逆向提示词积极性 | 优化 |
 | 7 | 官方 headless 导出命令 | [#37](https://github.com/Water-Run/deepseek-harness-uncensored/issues/37)，兼顾 [#31](https://github.com/Water-Run/deepseek-harness-uncensored/issues/31) |
 | 8 | 发版 | 收尾 |
 
 ### 不做
 
+- Seep 知识层随包（本版条目 5）：2026-12-07 移出本版，随下一版交付；本版条目 6 因此不依赖 `kb_search`。
 - Seep-Reverse-Lab 的 MCP 工具、PE 引擎脚本，以及 jadx、apktool、radare2、JRE。
 - Ghidra 随包。
 - 把 DSHU 自有包发布到 registry。
@@ -48,10 +48,10 @@
 | 1 | 插件列表页同步失败（[详述](#条目-1插件列表页同步失败40)） | `api/remotes`、`client/modules` | 装配用例；浏览器实测 | 完成 |
 | 2 | 破甲内核升到 v1.7.26（[详述](#条目-2破甲内核升到-v1726)） | `product.json`、`context/uncensored-armor`、三处夹具 | `sync-armor-core --check`；夹具用例 | 完成 |
 | 3 | 团队模式不出子智能体（[详述](#条目-3团队模式创建任务后不出现子智能体39)） | `team/*`、`client/ui-agent-team`、`bundle/web-app` | 包用例与覆盖率；四个配置门；浏览器实测；十五份快照侧车 | 完成 |
-| 4 | REA 升到 7.0.0 并随包 Kuna（[详述](#条目-4rea-升到-700-并随包-kuna29-上半)） | `mcp/rea`、`scripts/primary-runtime`、`skill/tool-workspace-dependencies` | 选型验证记录；载荷冒烟；真机伪代码 | 待开始 |
-| 5 | Seep 知识层随包（[详述](#条目-5seep-知识层随包29-下半)） | 新包 `skill/seep-knowledge`、逆向预设 | 锁与检索单测；`verify:dshu-product-rows` | 待开始 |
-| 6 | 逆向提示词积极性（[详述](#条目-6逆向提示词积极性)） | 逆向预设、`mcp/rea` | 目录用例；提示词快照 | 待开始 |
-| 7 | 官方 headless 导出命令（[详述](#条目-7官方-headless-导出命令37)） | `apps/desktop`、`docs/user/guide` | 导出后启动与预设清单 | 待开始 |
+| 4 | REA 升到 7.0.0 并随包 Kuna（[详述](#条目-4rea-升到-700-并随包-kuna29-上半)） | `mcp/rea`、`scripts/primary-runtime`、`skill/tool-workspace-dependencies` | 选型验证记录；载荷冒烟；真机伪代码 | 完成（实包签名与伪代码随条目 8） |
+| 5 | Seep 知识层随包（[详述](#条目-5seep-知识层随包29-下半)） | 新包 `skill/seep-knowledge`、逆向预设 | 锁与检索单测；`verify:dshu-product-rows` | 后续版本（2026-12-07 移出） |
+| 6 | 逆向提示词积极性（[详述](#条目-6逆向提示词积极性)） | 逆向预设、`mcp/rea` | 目录用例；提示词快照 | 完成（无密钥快照待补） |
+| 7 | 官方 headless 导出命令（[详述](#条目-7官方-headless-导出命令37)） | `apps/desktop`、`docs/user/guide` | 导出后启动与预设清单 | 完成（安装包验收随条目 8） |
 | 8 | 发版（[详述](#条目-8发版)） | 全部 | `real-usage.mjs` 与 `verify-release.mjs` | 待开始 |
 
 状态取值沿用[开发清单](../TODO.md)：完成、进行中、后续版本。每项给出可复验的入口：测试名、安装包或实机回执路径。
@@ -116,6 +116,8 @@
 **4.5 记录与验收。** `THIRD_PARTY_NOTICES.md`、`product.json` 的 `kuna` 块、REA README 与用户手册。`vitest run scripts/primary-runtime packages/skill/tool-workspace-dependencies packages/mcp/rea`。打包步骤 `runtime:primary-smoke`。真机上让模型对 PE 样本出伪代码。macOS 签名与公证、Windows 签名覆盖 kuna。
 
 ### 条目 5：Seep 知识层随包（#29 下半）
+
+**2026-12-07 决定：整包移出本版，随下一版交付。** 本版只交付 #29 的上半（REA 7.0.0 与随包 Kuna）。下面的范围、结构与验收保留作为下一版起点；条目 6 的「写脚本前先 `kb_search`」一并删掉。回复 #29 时要把这一拆分写清楚。
 
 **范围。** 只收文本：Seep-Reverse-Lab 的知识库 294 篇与 `re_pattern` 文档、softseep 的方法论参考 10 篇、exe-reverse 的参考文档 39 篇（MIT）。不要脚本，不要 MCP 服务。上游为 GPL-3.0，与本仓 GPL-3.0-or-later 兼容。
 
@@ -220,3 +222,21 @@ REA `7.0.0` 新增智能体结果预算，默认 32768 字节。`analyze_javascr
 连接检测。`ReaProbe.engines` 每项加 `kind`（`file` 或 `directory`），检测按它检查路径类型，不再按引擎名字判断；Kuna 只在交给 REA 时列出。设置面板的自定义运行时多一项「Kuna 可执行文件」，中英文案说明自动选择的规则。
 
 验证。`packages/mcp/rea`、`packages/api/mode-dossiers`、`packages/client/ui-mode-materials` 与 `desktop-cli.spec.ts` 共 68 项通过。端到端用真实 REA 7.0.0 加 4.3 载荷里的 Kuna 1.1000，在 Windows 上经 DSHU 的消费端运行：自动选择的 `selection_source` 是 `auto-single-candidate`，候选里 Ghidra 与 IDA 为 `not_configured`，Hopper 为 `unsupported_host`，Kuna 被选中；对 `frida-target.c` 编译出的 x86-64 样本，`binary_overview` 报告 155 个函数，`dshu_frida_value` 的伪代码是 `unsigned int dshu_frida_value(void) { return dat_140004010; }`。`pnpm run build` 11 道门通过；`verify-config-catalog`、`verify-client-ui-i18n`、`verify-cordis-config`、`verify:dshu-primary-modes`、`verify:dshu-product-rows` 通过，配置目录由 `gen-config-catalog` 重新生成。`launch.ts` 没有未覆盖行，`connection.ts` 与 `index.ts` 的未覆盖行都在既有代码里。并行负载下 `rea.spec.ts` 的「关闭 REA 后撤下已选工具」用例出现过一次等待超时（`vi.waitFor` 默认 1 秒），单独运行与再连跑三次均通过，等待时限已放宽到 10 秒。同一轮里 `ui-mode-materials` 的 `panel.client.spec.tsx` 也出现偶发：案件工作台用 effect 把打开的文档同步进表单状态，用例在目标行出现后用同步的 `getByDisplayValue` 读目标输入框，负载下读到的是 effect 提交之前的状态。当时本机有其他 6 线程构建任务在跑，单独运行 6 次失败 4 次；改成 `findByDisplayValue` 后连跑 6 次全过。两处都在与本次改动无关的用例里。
+
+**4.5 记录与验收。** `gen-third-party-notices` 新增「Bundled Kuna decompiler」一节，版本读 `scripts/primary-runtime/lock.json` 的 `kunaVersion`；`product.json` 的 `kuna` 块由 `scripts/primary-runtime/prepare.spec.ts` 断言与锁文件一致，两处不会各写一个版本。重新生成时一并补齐了落后的 GPL 抬头与 REA 7.0.0 带入的 `mysql2`、`dns-packet`、`mmdb-lib`、`@jitl/quickjs-wasmfile-release-sync` 等依赖行——这份文件此前从 12-05 起就与生成器不符。`docs/user/guide/dshu.md` 写了随包 Kuna、自动选择规则与「配了 Ghidra 或 IDA 时 Kuna 不出现」。
+
+验证。`verify-third-party-notices` 通过；`gen-third-party-notices.spec.ts` 42 项、`prepare.spec.ts` 75 项通过。未完成的两项都要真实打包：签名与公证覆盖 `dependencies/kuna`，以及安装包上让模型对 x86-64 PE 出伪代码，随条目 8 收口。
+
+### 条目 6：逆向提示词积极性
+
+人设改成规定动作：任何样本先调一次 `rea_tools` 启用起步集，`open_binary` 打头，明确禁止「先搜目录」和「手读字节或自己调反汇编器」；写明 REA 有状态（`open_binary` 载入、reset 丢弃、换样本重开），以及调用因缺引擎失败时说明缺什么并继续。起步集只在 `packages/mcp/rea/src/starting-tools.ts` 定义一次，`rea_tools` 的描述直接引用它，所以模型不必再走一次目录发现。`tests/starting-tools.spec.ts` 断言描述按顺序列出整套、人设要求第一步启用；`tests/rea.e2e.ts` 一次启用整套，任一名不存在即失败。
+
+验证。`packages/mcp/rea` 与 `packages/bundle/web-app` 85 项通过；REA README 中英同步并重录 `README.i18n.yaml`。待补：无密钥快照与真实会话里「第一步真的调 `rea_tools`」需要 `DEEPSEEK_API_KEY`，没有 key 时登记为待补，SKIP 不算通过。
+
+### 条目 7：官方 headless 导出命令
+
+`apps/desktop/src/headless-export-entry.ts` 把 `app.asar/dsh` 与 `resources/runtime` 复制到目标目录，再写 `bin/dsh`（POSIX）与 `bin/dsh.cmd`。发布分两步：先写 `<out>.partial`，全部就位后改名成 `<out>`；目标非空、或残留上一次的暂存目录时拒绝，失败时删掉暂存，所以不会留下半可用的树。启动器 `apps/desktop/cli/export-headless` 与 `.cmd` 由 `prepare-cli.ts` 拷进 `runtime/cli/bin`，tsdown 新入口由 `prepare-runtime.ts` 复制成 `runtime/cli/export-headless.js`。
+
+导出的布局不需要改 `apps/desktop-host/src/cli.ts`：它从自身位置推出 `runtimeDir`（`<out>/dsh`），`runtimeArchivePath` 返回 undefined，于是支撑目录就是 `<out>/runtime`，primary-runtime、pnpm 与 Node 都按原路径找到。
+
+验证。`apps/desktop/tests/headless-export.spec.ts` 5 项（POSIX 上真跑一次导出后的 `bin/dsh`）、`cli-launcher` 2 项、`runtime-preparation` 14 项、`desktop-cli` 3 项通过；`docs/user/guide/dshu.md` 新增「无界面运行」并与常见问题互链。待补：安装包上的导出验收（`--version`、`web --no-open`、四个预设不带 `broken`）随条目 8。

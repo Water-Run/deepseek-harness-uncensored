@@ -9,9 +9,12 @@ import { join } from 'node:path'
  * @param platform - Target Desktop operating system.
  */
 export function prepareDesktopCli(destination: string, platform: 'darwin' | 'win32' | 'linux'): void {
-  const name = platform === 'win32' ? 'dsh.cmd' : 'dsh'
-  const command = join(destination, 'bin', platform === 'win32' ? 'dsh-uncensored.cmd' : 'dsh-uncensored')
-  mkdirSync(join(destination, 'bin'), { recursive: true })
-  copyFileSync(join(import.meta.dirname, '..', 'cli', name), command)
-  if (platform !== 'win32') chmodSync(command, 0o755)
+  const suffix = platform === 'win32' ? '.cmd' : ''
+  const bin = join(destination, 'bin')
+  mkdirSync(bin, { recursive: true })
+  for (const [source, name] of [['dsh', 'dsh-uncensored'], ['export-headless', 'export-headless']] as const) {
+    const command = join(bin, `${name}${suffix}`)
+    copyFileSync(join(import.meta.dirname, '..', 'cli', `${source}${suffix}`), command)
+    if (platform !== 'win32') chmodSync(command, 0o755)
+  }
 }
