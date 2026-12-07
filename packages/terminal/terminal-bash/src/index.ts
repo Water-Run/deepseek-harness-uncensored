@@ -220,6 +220,7 @@ export class BashTerminalBackend implements TerminalBackend {
       argv,
       cwd: spec.cwd ?? await this.ctx.workingDirectory.ensure(spec.owner, spec.signal),
       env: { ...proxyEnv, ...childEnvironment(spec, this.config.shellDialect) },
+      envBase: 'minimal',
       rows: this.config.rows,
       cols: this.config.cols,
       terminalType: 'dumb',

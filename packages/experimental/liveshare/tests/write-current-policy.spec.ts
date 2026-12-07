@@ -9,6 +9,8 @@ import * as FsObservationPolicy from '@deepseek-ai/dsh-fs-observation-policy'
 import SandboxedFileSystem from '@deepseek-ai/dsh-fs-sandbox'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import SandboxPolicyService, { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
+import LocalSandboxProvider from '@deepseek-ai/dsh-sandbox-local'
+import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
 import { createScope, type Scope } from '@deepseek-ai/dsh-scope'
 import { SESSION_FORMAT_VERSION, Session, SessionId } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
@@ -89,6 +91,8 @@ beforeEach(async ({ onTestFinished }) => {
   await ctx.plugin(NativeToolExecutor)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: deploymentRoot })
+  await ctx.plugin(LocalSandboxProvider)
+  await ctx.plugin(LocalSubprocessRuntime)
   await ctx.plugin(SandboxedFileSystem, { cwd: deploymentRoot })
   await ctx.plugin(FsObservationPolicy)
   await ctx.plugin(ToolFs)

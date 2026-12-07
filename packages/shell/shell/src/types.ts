@@ -101,6 +101,8 @@ export interface ShellExecRequest {
   dshEnv?: DshEnvironment | undefined
   /** Fully resolved per-call sandbox policy; sandboxing executors default it. */
   sandboxPolicy?: SandboxExecutionPolicy | undefined
+  /** 一次性提权要求操作系统接管整个进程树。 */
+  requireStrongContainment?: boolean | undefined
 }
 
 /**
@@ -134,6 +136,8 @@ export interface ShellExecSpec {
   dshEnv?: DshEnvironment | undefined
   /** Resolved sandbox policy; ignored by executors that do not confine. */
   sandboxPolicy: SandboxExecutionPolicy | undefined
+  /** 一次性提权要求操作系统接管整个进程树。 */
+  requireStrongContainment?: boolean | undefined
 }
 
 /** The outcome of a foreground run, including timeout during preparation. */

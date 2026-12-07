@@ -157,7 +157,7 @@ async function harness(privateTarget = false, audit = false, tlsOptions?: Secure
   const chain = async () => {
     const environment = await ctx.securityProxy.environment(agent, 'fixture')
     if (environment?.HTTP_PROXY === undefined) throw new Error('proxy route is absent')
-    return Number(new URL(environment.HTTP_PROXY).port)
+    return new URL(environment.HTTP_PROXY)
   }
   return { ctx, rulesPath, configure, fetch, url, port, agent, chain, seen, tunnels, unblock,
     engine: () => { if (engine === undefined) throw new Error('Protected engine is absent'); return engine },
@@ -166,9 +166,14 @@ async function harness(privateTarget = false, audit = false, tlsOptions?: Secure
   }
 }
 
-function throughChain(port: number, target: string, body = '', host = new URL(target).host): Promise<{ status: number; body: string }> {
+function authorization(proxy: URL): string {
+  return 'Basic ' + Buffer.from(`${proxy.username}:${proxy.password}`).toString('base64')
+}
+
+function throughChain(proxy: URL, target: string, body = '', host = new URL(target).host): Promise<{ status: number; body: string }> {
   return new Promise((resolve, reject) => {
-    const request = httpRequest({ host: '127.0.0.1', port, path: target, method: body ? 'POST' : 'GET', headers: { host } }, (response) => {
+    const request = httpRequest({ host: proxy.hostname, port: proxy.port, path: target, method: body ? 'POST' : 'GET',
+      headers: { host, ...(proxy.password ? { 'proxy-authorization': authorization(proxy) } : {}) } }, (response) => {
       const chunks: Uint8Array[] = []
       response.on('data', (chunk: Buffer) => { chunks.push(chunk) })
       response.on('error', reject)
@@ -179,10 +184,10 @@ function throughChain(port: number, target: string, body = '', host = new URL(ta
   })
 }
 
-function throughTunnel(port: number, authority: string, payload = ''): Promise<string> {
+function throughTunnel(proxy: URL, authority: string, payload = ''): Promise<string> {
   return new Promise((resolve, reject) => {
-    const socket = connect(port, '127.0.0.1', () => {
-      socket.write(`CONNECT ${authority} HTTP/1.1\r\nHost: ${authority}\r\n\r\n${payload}`)
+    const socket = connect(Number(proxy.port), proxy.hostname, () => {
+      socket.write(`CONNECT ${authority} HTTP/1.1\r\nHost: ${authority}\r\n${proxy.password ? `Proxy-Authorization: ${authorization(proxy)}\r\n` : ''}\r\n${payload}`)
     })
     socket.setTimeout(5_000, () => { socket.destroy(new Error('Fixture tunnel did not close')) })
     const chunks: Buffer[] = []
@@ -294,6 +299,15 @@ it('attributes an external CONNECT client and withdraws its listener after leavi
   await expect(processTraffic(route, 'connect', `127.0.0.1:${h.port}`)).rejects.toBeDefined()
   expect(h.counts()).toEqual(before)
   expect(await h.ctx.securityProxy.environment(h.agent, 'external-browser')).toBeUndefined()
+})
+
+it('requires the listener credential before forwarding HTTP or CONNECT', async () => {
+  const h = await harness()
+  const route = await h.chain()
+  const anonymous = new URL(route.origin)
+  expect((await throughChain(anonymous, h.url)).status).toBe(407)
+  expect(await throughTunnel(anonymous, `origin.test:${h.port}`)).toContain('407 Proxy Authentication Required')
+  expect(h.counts()).toEqual({ targetConnections: 0, proxyConnections: 0 })
 })
 
 it('refuses production before either upstream or target connections, including direct service calls', async () => {
@@ -514,13 +528,13 @@ it('closes a live literal tunnel when its test-server rule is revoked', async ()
   const h = await harness(true)
   const endpoint = `127.0.0.1:${h.port}`
   await h.configure([production({ address: '127.0.0.1', environment: 'test', port: h.port })])
-  const proxyPort = await h.chain()
+  const proxy = await h.chain()
   const external = await TargetStore.open(h.rulesPath, 0)
   const { revision } = external.snapshot()
   const opened = Promise.withResolvers<string>()
   const closed = Promise.withResolvers<undefined>()
-  const socket = connect(proxyPort, '127.0.0.1', () => {
-    socket.write(`CONNECT ${endpoint} HTTP/1.1\r\nHost: ${endpoint}\r\n\r\n`)
+  const socket = connect(Number(proxy.port), proxy.hostname, () => {
+    socket.write(`CONNECT ${endpoint} HTTP/1.1\r\nHost: ${endpoint}\r\nProxy-Authorization: ${authorization(proxy)}\r\n\r\n`)
   })
   socket.setTimeout(5_000, () => { socket.destroy(new Error('Fixture tunnel did not close')) })
   let response = ''
@@ -636,9 +650,10 @@ it('closes the protected upstream when a relay client leaves before the response
     response.writeHead(200, { 'content-type': 'text/plain' }); response.write('partial')
     return Promise.resolve()
   })
-  const port = await h.chain()
+  const proxy = await h.chain()
   await new Promise<void>((resolve, reject) => {
-    const request = httpRequest({ host: '127.0.0.1', port, path: h.url, headers: { host: new URL(h.url).host } }, (response) => {
+    const request = httpRequest({ host: proxy.hostname, port: proxy.port, path: h.url,
+      headers: { host: new URL(h.url).host, 'proxy-authorization': authorization(proxy) } }, (response) => {
       response.once('close', () => { resolve() })
       response.destroy()
     })

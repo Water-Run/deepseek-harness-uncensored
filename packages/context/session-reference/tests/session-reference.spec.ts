@@ -944,6 +944,24 @@ describe('session reference discovery and preparation', () => {
     )).rejects.toThrow(/invalid session reference URI/)
   })
 
+  it('keeps a Remote guest mention as text without reading another Session', async () => {
+    const ctx = await harness()
+    const target = ctx.sessions.create(brandString<SessionId>('target'))
+    const source = ctx.sessions.create(brandString<SessionId>('other'))
+    const agent = fakeAgent(target)
+    const origin = { kind: 'user' as const, principal: { kind: 'test-guest' } }
+    const message = createUserMessage({
+      source: origin,
+      content: [{ type: 'text', text: formatSessionReferenceMention({ sessionId: source.id, label: 'Other' }) }],
+    })
+    const read = vi.spyOn(ctx.sessionQuery, 'readSurface')
+    const input = { modelSelection: { provider: 'seed', model: 'seed' }, messages: [message], turn: 1, step: 1,
+      signal: new AbortController().signal }
+    const decision = { kind: 'enter' as const, messages: [message] }
+    await expect(agentEvents(ctx, agent).waterfall('agent/pre-step', input, () => Promise.resolve(decision))).resolves.toEqual(decision)
+    expect(read).not.toHaveBeenCalled()
+  })
+
   it('still matches an unlabeled session on its own metadata', async () => {
     const ctx = await harness()
     const target = ctx.sessions.create(brandString<SessionId>('target'))

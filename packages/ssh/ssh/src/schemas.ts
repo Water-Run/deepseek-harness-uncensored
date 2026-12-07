@@ -78,7 +78,8 @@ const collection = z.object({
 export const spawnSchema = z.object({
   argv: z.array(z.string().refine(value => !value.includes('\0'))).min(1),
   cwd: remotePath,
-  env: environmentSchema.optional(), graceMs: z.number().int().positive().max(2_147_483_647),
+  env: environmentSchema.optional(), envBase: z.literal('minimal').optional(),
+  requireStrongContainment: z.boolean().optional(), graceMs: z.number().int().positive().max(2_147_483_647),
   stdio: z.object({
     stdin: z.union([z.literal('ignore'), z.literal('pipe'), z.object({ data: z.string() }).strict()]),
     stdout: z.union([z.literal('pipe'), z.literal('inherit'), collection]),

@@ -184,6 +184,7 @@ export class PwshLocalExecutor extends ShellExecutor {
       ...request.env !== undefined ? { env: request.env } : {},
       ...request.dshEnv !== undefined ? { dshEnv: request.dshEnv } : {},
       sandboxPolicy: request.sandboxPolicy,
+      ...request.requireStrongContainment === true ? { requireStrongContainment: true } : {},
     }
   }
 
@@ -222,6 +223,8 @@ export class PwshLocalExecutor extends ShellExecutor {
       },
       graceMs: this.config.graceMs.get(),
       signal,
+      envBase: 'minimal',
+      ...spec.requireStrongContainment === true ? { requireStrongContainment: true } : {},
       env: { ...ENV_OVERRIDES, ...spec.env, ...spec.dshEnv },
     }
   }

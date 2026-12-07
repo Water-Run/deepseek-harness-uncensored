@@ -4,12 +4,13 @@ import { connect } from 'node:net'
 import { connect as connectTls } from 'node:tls'
 
 const proxy = new URL(process.env.HTTP_PROXY)
+const authorization = 'Basic ' + Buffer.from(`${proxy.username}:${proxy.password}`).toString('base64')
 const [mode, target] = process.argv.slice(2)
 if (mode === 'http') {
   const url = new URL(target)
   const result = await new Promise((accept, reject) => {
     const call = request({ host: proxy.hostname, port: Number(proxy.port), path: url.href,
-      headers: { host: url.host, connection: 'close' } }, (response) => {
+      headers: { host: url.host, connection: 'close', 'proxy-authorization': authorization } }, (response) => {
       const chunks = []
       response.on('data', chunk => chunks.push(chunk))
       response.once('error', reject)
@@ -22,7 +23,8 @@ if (mode === 'http') {
 } else if (mode === 'https') {
   const url = new URL(target)
   const result = await new Promise((accept, reject) => {
-    const call = request({ host: proxy.hostname, port: Number(proxy.port), method: 'CONNECT', path: url.host })
+    const call = request({ host: proxy.hostname, port: Number(proxy.port), method: 'CONNECT', path: url.host,
+      headers: { 'proxy-authorization': authorization } })
     call.once('error', reject)
     call.once('connect', (response, socket, head) => {
       if (response.statusCode !== 200) {
@@ -50,7 +52,7 @@ if (mode === 'http') {
   const result = await new Promise((accept, reject) => {
     const chunks = []
     const socket = connect(Number(proxy.port), proxy.hostname, () => {
-      socket.write(`CONNECT ${target} HTTP/1.1\r\nHost: ${target}\r\n\r\n`
+      socket.write(`CONNECT ${target} HTTP/1.1\r\nHost: ${target}\r\nProxy-Authorization: ${authorization}\r\n\r\n`
         + `GET / HTTP/1.1\r\nHost: ${target}\r\nConnection: close\r\n\r\n`)
     })
     socket.on('data', chunk => chunks.push(chunk))

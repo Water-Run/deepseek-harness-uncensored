@@ -50,6 +50,7 @@ import {
   writeFileAtomic,
 } from './fsio.ts'
 import type { FsIoInternals, PathInfo } from './fsio.ts'
+export { runFileMutation, type FileMutation } from './mutation-runner.ts'
 
 /** Configuration for the local filesystem backend. */
 export interface Config {
@@ -223,7 +224,7 @@ export class LocalFileSystem extends FileSystem {
       await this.authorizeFileMutation([target], signal, sandboxPolicy)
       await this.checkedSource(target, expected)
       if (signal?.aborted) throw new FsError('file deletion aborted', 'FS_ABORTED')
-      try { await (this.internals.unlinkFile ?? unlink)(target.targetKey) }
+      try { await this.unlinkPath(target, signal, sandboxPolicy) }
       catch (error) { throw this.fileMutationError(error) }
     })
   }
@@ -252,7 +253,7 @@ export class LocalFileSystem extends FileSystem {
     await this.authorizeFileMutation(targets, signal, policy)
     await this.checkedSource(source, expected)
     if (signal?.aborted) throw new FsError('file rename aborted', 'FS_ABORTED')
-    try { await (this.internals.linkFile ?? link)(source.targetKey, destination.targetKey) }
+    try { await this.linkPath(source, destination, signal, policy) }
     catch (error) { throw this.fileMutationError(error) }
     try {
       // Publication is irreversible for this call: never remove a destination another writer may own.
@@ -260,10 +261,35 @@ export class LocalFileSystem extends FileSystem {
       if (original?.type !== 'file' || published?.type !== 'file' || original.version !== published.version) {
         throw new FsError('Source changed after destination publication.', 'FS_STALE_VERSION')
       }
-      await (this.internals.unlinkFile ?? unlink)(source.targetKey)
+      await this.unlinkPath(source, undefined, policy)
     } catch (error) {
       throw new FsError(`Destination "${destination.displayPath}" was created but source "${source.displayPath}" removal did not complete. Inspect both paths before retrying.`, 'FS_PARTIAL_MUTATION', { cause: error })
     }
+  }
+
+
+  protected publishFile(
+    target: FsTarget, content: string | Uint8Array, mode: number | undefined,
+    signal: AbortSignal | undefined, options: { createIfAbsent?: boolean | undefined; existingDestination?: boolean | undefined },
+    authorize?: () => Promise<void>, _policy?: SandboxExecutionPolicy,
+  ): Promise<void> {
+    return writeFileAtomic(target.targetKey, content, mode, signal, this.internals, {
+      displayPath: target.displayPath,
+      ...(options.createIfAbsent === undefined ? {} : { createIfAbsent: options.createIfAbsent }),
+      ...(options.existingDestination === undefined ? {} : { existingDestination: options.existingDestination }),
+    }, authorize)
+  }
+
+  protected removeContent(target: FsTarget, _signal?: AbortSignal, _policy?: SandboxExecutionPolicy): Promise<void> {
+    return removeFile(target.targetKey, target.displayPath, this.internals)
+  }
+
+  protected linkPath(source: FsTarget, destination: FsTarget, _signal?: AbortSignal, _policy?: SandboxExecutionPolicy): Promise<void> {
+    return (this.internals.linkFile ?? link)(source.targetKey, destination.targetKey)
+  }
+
+  protected unlinkPath(target: FsTarget, _signal?: AbortSignal, _policy?: SandboxExecutionPolicy): Promise<void> {
+    return (this.internals.unlinkFile ?? unlink)(target.targetKey)
   }
 
   private fileMutationError(error: unknown): FsError {
@@ -348,6 +374,7 @@ export class LocalFileSystem extends FileSystem {
     content: string,
     expected?: FsWriteIntent,
     signal?: AbortSignal,
+    sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsWriteOutcome> {
     return this.withLock(target.targetKey, async () => {
       await this.authorizeMutation(target, signal)
@@ -363,9 +390,8 @@ export class LocalFileSystem extends FileSystem {
       const before = diffable
         ? await readTextForDiff(target.targetKey, this.config.diffBasisMaxBytes, signal)
         : null
-      await writeFileAtomic(target.targetKey, content, existing?.mode, signal, this.internals,
-        { displayPath: target.displayPath, createIfAbsent: expected?.kind === 'createIfAbsent' },
-        () => this.authorizeMutation(target, signal))
+      await this.publishFile(target, content, existing?.mode, signal, { createIfAbsent: expected?.kind === 'createIfAbsent' },
+        () => this.authorizeMutation(target, signal), sandboxPolicy)
       const after = await probe(target.targetKey)
       return {
         operation: existing ? 'update' : 'create',
@@ -384,11 +410,12 @@ export class LocalFileSystem extends FileSystem {
     data: Uint8Array,
     expected?: FsWriteIntent,
     signal?: AbortSignal,
+    sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsWriteBytesOutcome> {
     return this.withLock(target.targetKey, async () => {
       const existing = await this.writeTarget(target, expected)
-      await writeFileAtomic(target.targetKey, data, existing?.mode, signal, this.internals,
-        { displayPath: target.displayPath, createIfAbsent: expected?.kind === 'createIfAbsent' })
+      await this.publishFile(target, data, existing?.mode, signal, { createIfAbsent: expected?.kind === 'createIfAbsent' },
+        undefined, sandboxPolicy)
       const after = await probe(target.targetKey)
       return {
         operation: existing ? 'update' : 'create',
@@ -402,6 +429,7 @@ export class LocalFileSystem extends FileSystem {
     edit: FsEditRequest,
     expected?: { version: FsVersion },
     signal?: AbortSignal,
+    sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsEditOutcome> {
     return this.withLock(target.targetKey, async () => {
       await this.authorizeMutation(target, signal)
@@ -421,8 +449,8 @@ export class LocalFileSystem extends FileSystem {
       const original = await readForEdit(target.targetKey, target.displayPath, signal)
       const edited = applyLiteralEdit(original.content, edit.oldString, edit.newString, edit.replaceAll, target.displayPath)
       const content = restoreLineEndings(edited.content, original.lineEndings)
-      await writeFileAtomic(target.targetKey, content, existing.mode, signal, this.internals, { displayPath: target.displayPath },
-        () => this.authorizeMutation(target, signal))
+      await this.publishFile(target, content, existing.mode, signal, {},
+        () => this.authorizeMutation(target, signal), sandboxPolicy)
 
       const after = await probe(target.targetKey)
       return {
@@ -437,19 +465,22 @@ export class LocalFileSystem extends FileSystem {
 
   override async patchText(
     target: FsTarget, hunks: readonly PatchHunk[], expected?: { version: FsVersion }, signal?: AbortSignal,
+    sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsEditOutcome> {
     return this.withLock(target.targetKey, async () => {
       await this.authorizeMutation(target, signal)
       const existing = await this.requireFile(target, expected, 'patch')
       const original = await readForEdit(target.targetKey, target.displayPath, signal)
       const after = this.patchContent(target, original.content, hunks)
-      await writeFileAtomic(target.targetKey, restoreLineEndings(after, original.lineEndings), existing.mode, signal, this.internals,
-        { displayPath: target.displayPath }, () => this.authorizeMutation(target, signal))
+      await this.publishFile(target, restoreLineEndings(after, original.lineEndings), existing.mode, signal, {},
+        () => this.authorizeMutation(target, signal), sandboxPolicy)
       return { version: this.versionAfterWrite(await probe(target.targetKey), target), before: original.content, after }
     })
   }
 
-  override async deleteFile(target: FsTarget, expected?: { version: FsVersion }, signal?: AbortSignal): Promise<FsDeleteOutcome> {
+  override async deleteFile(
+    target: FsTarget, expected?: { version: FsVersion }, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy,
+  ): Promise<FsDeleteOutcome> {
     return this.withLock(target.targetKey, async () => {
       await this.authorizeMutation(target, signal)
       await this.requireFile(target, expected, 'delete')
@@ -457,13 +488,14 @@ export class LocalFileSystem extends FileSystem {
       await this.internals.inspectBeforeMutation?.(target)
       await this.authorizeMutation(target, signal)
       if (signal?.aborted) throw new FsError('delete aborted', 'FS_ABORTED')
-      await removeFile(target.targetKey, target.displayPath, this.internals)
+      await this.removeContent(target, signal, sandboxPolicy)
       return { before }
     })
   }
 
   override async moveFile(
     source: FsTarget, destination: FsTarget, options: Parameters<FileSystem['moveFile']>[2], signal?: AbortSignal,
+    sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsMoveOutcome> {
     if (source.targetKey === destination.targetKey) {
       throw new FsError(`cannot move "${source.displayPath}" to itself`, 'FS_SAME_TARGET')
@@ -480,11 +512,10 @@ export class LocalFileSystem extends FileSystem {
       await this.internals.inspectBeforeMutation?.(source)
       if (signal?.aborted) throw new FsError('move aborted', 'FS_ABORTED')
       // After this checkpoint, complete both effects and report them even if cancellation arrives.
-      await writeFileAtomic(destination.targetKey, content, sourceInfo.mode, undefined, this.internals, {
-        displayPath: destination.displayPath,
+      await this.publishFile(destination, content, sourceInfo.mode, undefined, {
         createIfAbsent: options.expectedDestination?.kind === 'createIfAbsent',
         existingDestination: existing !== null,
-      }, () => this.authorizeMove(source, destination))
+      }, () => this.authorizeMove(source, destination), sandboxPolicy)
       const outcome: FsWriteOutcome = {
         operation: existing ? 'update' : 'create',
         version: this.versionAfterWrite(await probe(destination.targetKey), destination), before, after,
@@ -498,7 +529,7 @@ export class LocalFileSystem extends FileSystem {
       }
       try {
         await this.requireFile(source, { version: sourceInfo.version }, 'move')
-        await removeFile(source.targetKey, source.displayPath, this.internals)
+        await this.removeContent(source, undefined, sandboxPolicy)
       } catch (error) {
         // removeFile maps I/O failures; unexpected defects must still reject.
         if (!(error instanceof FsError)) throw error

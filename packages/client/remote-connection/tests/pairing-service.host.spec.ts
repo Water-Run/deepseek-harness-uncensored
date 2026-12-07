@@ -32,7 +32,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
 const config: Config = {
   cookieMaxAgeDays: 30, ticketLifetimeMs: 120_000, pollIntervalMs: 1000,
   pairing: {
-    requestTtlMs: 10_000, maxRequests: 2, requestIntervalMs: 100, pollIntervalMs: 200,
+    requestTtlMs: 10_000, maxRequests: 4, requestIntervalMs: 100, pollIntervalMs: 200,
     requestTimeoutMs: 1000, maxRetries: 3, retryMaxDelayMs: 1000,
   },
 }

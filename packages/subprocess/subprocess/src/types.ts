@@ -104,6 +104,10 @@ export interface SubprocessSpawnSpec {
    * tombstone that removes an ordinary ambient entry from the child.
    */
   env?: NodeJS.ProcessEnv | undefined
+  /** 只继承运行 shell 必需的系统环境变量。 */
+  envBase?: 'minimal' | undefined
+  /** 没有受操作系统管理的进程树时，启动前报错。 */
+  requireStrongContainment?: boolean | undefined
 }
 
 /**
@@ -218,6 +222,8 @@ export interface SubprocessTerminalSpawnSpec {
   cwd: string
   /** Explicit environment layered after the provider's ambient scrub. */
   env?: Record<string, string> | undefined
+  /** 只继承运行 shell 必需的系统环境变量。 */
+  envBase?: 'minimal' | undefined
   /** Initial terminal row count. */
   rows: number
   /** Initial terminal column count. */

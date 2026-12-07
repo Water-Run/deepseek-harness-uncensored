@@ -23,6 +23,8 @@ import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import type { SandboxMode } from '@deepseek-ai/dsh-sandbox'
 import { canonicalPath } from '@deepseek-ai/dsh-sandbox'
 import { SandboxedFileSystem } from '@deepseek-ai/dsh-fs-sandbox'
+import LocalSandboxProvider from '@deepseek-ai/dsh-sandbox-local'
+import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
 import { assertWorkspaceOutsideTemp, outsideTempWorkspaceParent } from '../../../../scripts/snapshot-workspace-parent.ts'
 
 let base: string
@@ -36,6 +38,8 @@ async function boot(mode: SandboxMode): Promise<void> {
   ctx = new Context()
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SandboxPolicyService, { mode, workspaceRoot: workspace })
+  await ctx.plugin(LocalSandboxProvider)
+  await ctx.plugin(LocalSubprocessRuntime)
   fiber = await ctx.plugin(SandboxedFileSystem, { cwd: workspace })
   fs = ctx.fs as SandboxedFileSystem
 }
@@ -53,7 +57,7 @@ beforeEach(async ({ onTestFinished }) => {
   await mkdir(outside)
 })
 afterEach(async () => {
-  await fiber?.dispose()
+  await ctx?.fiber.dispose()
 })
 
 /** Resolve a path through the backend and return its target. */
@@ -278,14 +282,16 @@ describe('workspace-write with the filesystem root as the workspace (a root endi
     const rootCtx = new Context()
     await rootCtx.plugin(SessionProjectionRegistry)
     await rootCtx.plugin(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: parse(base).root })
-    const rootFiber = await rootCtx.plugin(SandboxedFileSystem, { cwd: workspace })
+    await rootCtx.plugin(LocalSandboxProvider)
+    await rootCtx.plugin(LocalSubprocessRuntime)
+    await rootCtx.plugin(SandboxedFileSystem, { cwd: workspace })
     const rootFs = rootCtx.fs as SandboxedFileSystem
     try {
       const path = join(base, 'anywhere.txt') // outside temp — allowed only via the filesystem root
       await rootFs.writeText(await rootFs.resolve(path), 'anywhere')
       expect(await readFile(path, 'utf8')).toBe('anywhere')
     } finally {
-      await rootFiber.dispose()
+      await rootCtx.fiber.dispose()
     }
   })
 })

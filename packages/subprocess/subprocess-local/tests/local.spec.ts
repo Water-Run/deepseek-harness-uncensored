@@ -968,6 +968,21 @@ describe('LocalSubprocessRuntime', () => {
     }
   })
 
+  it('refuses a launch requiring strong containment before spawning on a fallback host', async () => {
+    const ctx = new Context()
+    const fiber = await ctx.plugin(LocalSubprocessRuntime)
+    const runtime = ctx.subprocess as LocalSubprocessRuntime
+    const spawn = vi.fn()
+    runtime.internals = { platform: 'darwin', spawn }
+    try {
+      expect(() => runtime.spawn(spec('true', { requireStrongContainment: true })))
+        .toThrow('requires an operating-system managed process tree')
+      expect(spawn).not.toHaveBeenCalled()
+    } finally {
+      await fiber.dispose()
+    }
+  })
+
   it('reports the platform-specific reason for every fallback mode', async () => {
     for (const [platform, kind, reason, selectedReason] of [
       ['darwin', 'ordinary', 'macOS has no supported persistent process-range owner', undefined],

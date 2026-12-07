@@ -13,6 +13,8 @@ import { FsError } from '@deepseek-ai/dsh-fs'
 import { SandboxedFileSystem } from '@deepseek-ai/dsh-fs-sandbox'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import SandboxPolicyService, { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
+import LocalSandboxProvider from '@deepseek-ai/dsh-sandbox-local'
+import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
 import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt, { renderPrompt } from '@deepseek-ai/dsh-system-prompt'
@@ -877,6 +879,8 @@ describe('im_read_file', () => {
       await ctx.plugin(SessionProjectionRegistry)
       await ctx.plugin(SessionStore)
       await ctx.plugin(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: fallbackDir })
+      await ctx.plugin(LocalSandboxProvider)
+      await ctx.plugin(LocalSubprocessRuntime)
       await ctx.plugin(SandboxedFileSystem, { cwd: fallbackDir })
       await ctx.plugin(SystemPrompt)
       await ctx.plugin(ToolRuntime)

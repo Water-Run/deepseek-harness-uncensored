@@ -7,15 +7,8 @@
  * on content and namespace mutations. Reads pass through untouched: every mode permits
  * reading.
  *
- * The fence is a policy check in TRUSTED code over a MODEL-CONTROLLED path,
- * NOT a kernel boundary — the operations are the seam's own (open, rename),
- * and only the target path is untrusted, so canonicalize-then-contain is the
- * complete answer to this surface. This is containment, not a security
- * boundary; kernel-grade isolation of untrusted CODE stays `ctx.shell`'s job
- * (`@deepseek-ai/dsh-bash-sandbox`). The residual
- * TOCTOU (an ancestor symlink swapped between the containment re-check and the
- * syscall) is narrowed by re-canonicalizing immediately before delegating and
- * is accepted for this threat model.
+ * 写入端先验证规范路径。工作区模式的实际写入和目录项变更在受操作系统
+ * 限制的子进程里执行。并发替换上级目录时，系统仍会限制写入范围。
  *
  * Per-call policy: `read-only` denies every mutation; `workspace-write` allows
  * a mutation only when the target canonicalizes under the policy's workspace
@@ -27,13 +20,16 @@
  */
 
 import { Context } from '@deepseek-ai/cordis'
+import { dirname, parse } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { LocalFileSystem } from '@deepseek-ai/dsh-fs-local'
-import type { Config as LocalConfig } from '@deepseek-ai/dsh-fs-local'
-import { FsError } from '@deepseek-ai/dsh-fs'
+import type { Config as LocalConfig, FileMutation } from '@deepseek-ai/dsh-fs-local'
+import { FS_ERROR_CODES, FsError } from '@deepseek-ai/dsh-fs'
 import type { FsDeleteOutcome, FsMoveOutcome, FsEditOutcome, FsEditRequest, FsTarget, FsVersion, FsWriteBytesOutcome, FsWriteIntent, FsWriteOutcome } from '@deepseek-ai/dsh-fs'
 import { writableRoots } from '@deepseek-ai/dsh-sandbox'
 import type { SandboxExecutionPolicy, SandboxMode } from '@deepseek-ai/dsh-sandbox'
 import type {} from '@deepseek-ai/dsh-sandbox-policy'
+import type {} from '@deepseek-ai/dsh-subprocess'
 import { isPathUnder } from './containment.ts'
 
 /**
@@ -66,6 +62,101 @@ export class SandboxedFileSystem extends LocalFileSystem {
     return this.defaultMode
   }
 
+  protected override async publishFile(
+    target: FsTarget, content: string | Uint8Array, mode: number | undefined, signal: AbortSignal | undefined,
+    options: { createIfAbsent?: boolean | undefined; existingDestination?: boolean | undefined },
+    authorize?: () => Promise<void>, policy?: SandboxExecutionPolicy,
+  ): Promise<void> {
+    const execution = policy ?? this.ctx.sandboxPolicy.resolve()
+    if (execution.mode !== 'workspace-write') return super.publishFile(target, content, mode, signal, options, authorize, execution)
+    await authorize?.()
+    return this.runMutation({
+      kind: 'publish', target, mode, options,
+      content: typeof content === 'string' ? content : Buffer.from(content).toString('base64'),
+      binary: typeof content !== 'string',
+    }, execution, signal)
+  }
+
+  protected override removeContent(target: FsTarget, signal?: AbortSignal, policy?: SandboxExecutionPolicy): Promise<void> {
+    const execution = policy ?? this.ctx.sandboxPolicy.resolve()
+    return execution.mode === 'workspace-write'
+      ? this.runMutation({ kind: 'remove', target }, execution, signal)
+      : super.removeContent(target, signal, execution)
+  }
+
+  protected override linkPath(source: FsTarget, target: FsTarget, signal?: AbortSignal, policy?: SandboxExecutionPolicy): Promise<void> {
+    const execution = policy ?? this.ctx.sandboxPolicy.resolve()
+    return execution.mode === 'workspace-write'
+      ? this.runMutation({ kind: 'link', target, source }, execution, signal)
+      : super.linkPath(source, target, signal, execution)
+  }
+
+  protected override unlinkPath(target: FsTarget, signal?: AbortSignal, policy?: SandboxExecutionPolicy): Promise<void> {
+    const execution = policy ?? this.ctx.sandboxPolicy.resolve()
+    return execution.mode === 'workspace-write'
+      ? this.runMutation({ kind: 'unlink', target }, execution, signal)
+      : super.unlinkPath(target, signal, execution)
+  }
+
+  private async runMutation(mutation: FileMutation, policy: SandboxExecutionPolicy, signal?: AbortSignal): Promise<void> {
+    signal?.throwIfAborted()
+    const checked = await this.checkedTarget(mutation.target, policy)
+    if (checked.targetKey !== mutation.target.targetKey) {
+      throw new FsError('File path changed; resolve it again before retrying.', 'FS_STALE_VERSION')
+    }
+    let root = policy.workspaceRoot
+    if (process.platform === 'win32') {
+      for (const candidate of writableRoots(policy)) {
+        if (!(await isPathUnder(checked.targetKey, candidate))) continue
+        root = candidate
+        break
+      }
+      if (root === parse(root).root) root = dirname(checked.targetKey)
+      if (root === parse(root).root) {
+        throw new FsError('Workspace-write cannot apply a Windows sandbox grant to an entire volume.', 'FS_SANDBOX_DENIED')
+      }
+    }
+    const runtime = mutationRuntime()
+    const sandbox = this.ctx.get('sandbox')
+    const subprocess = this.ctx.get('subprocess')
+    if (sandbox === undefined || subprocess === undefined) {
+      throw new FsError('Workspace-write file operations require sandbox and subprocess providers.', 'FS_SANDBOX_DENIED')
+    }
+    const { argv } = await sandbox.confine(runtime.argv, {
+      mode: 'workspace-write', workspaceRoot: root,
+      ...policy.additionalWritableRoots === undefined ? {} : { additionalWritableRoots: policy.additionalWritableRoots },
+      ...policy.sessionId === undefined || root !== policy.workspaceRoot ? {} : { sessionId: policy.sessionId },
+    }, signal)
+    signal?.throwIfAborted()
+    // 子进程可能已提交文件，启动后等它结束再报告结果。
+    const handle = subprocess.spawn({
+      argv, cwd: this.config.cwd, envBase: 'minimal', env: runtime.env,
+      stdio: { stdin: { data: JSON.stringify(mutation) }, stdout: { maxBytes: 64 * 1024 }, stderr: { maxBytes: 4096 } },
+      graceMs: 2000,
+    })
+    const outcome = await handle.done.finally(() => handle.waitForExit())
+    const output = handle.collected.stdout?.readFrom(0)
+    if (outcome.exitCode !== 0 || output === undefined || output.lossy) {
+      throw new FsError('The confined file operation did not confirm its result. Inspect the path before retrying.', 'FS_IO_ERROR')
+    }
+    let reply: unknown
+    try {
+      reply = JSON.parse(output.text)
+    } catch (error) {
+      throw new FsError('The confined file operation returned an invalid result. Inspect the path before retrying.', 'FS_IO_ERROR', { cause: error })
+    }
+    if (typeof reply === 'object' && reply !== null && 'ok' in reply) {
+      if (reply.ok === true) return
+      if (reply.ok === false && 'message' in reply && typeof reply.message === 'string') {
+        const code = 'code' in reply ? reply.code : undefined
+        const fsCode = FS_ERROR_CODES.find(value => value === code)
+        if (fsCode !== undefined) throw new FsError(reply.message, fsCode)
+        throw Object.assign(new Error(reply.message), { code })
+      }
+    }
+    throw new FsError('The confined file operation returned an invalid result. Inspect the path before retrying.', 'FS_IO_ERROR')
+  }
+
   protected override async authorizeFileMutation(
     targets: readonly FsTarget[], signal?: AbortSignal, policy?: SandboxExecutionPolicy,
   ): Promise<void> {
@@ -94,7 +185,7 @@ export class SandboxedFileSystem extends LocalFileSystem {
     signal?: AbortSignal,
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsWriteOutcome> {
-    return super.writeText(await this.checkedTarget(target, sandboxPolicy), content, expected, signal)
+    return super.writeText(await this.checkedTarget(target, sandboxPolicy), content, expected, signal, sandboxPolicy)
   }
 
   /**
@@ -115,7 +206,7 @@ export class SandboxedFileSystem extends LocalFileSystem {
     signal?: AbortSignal,
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsWriteBytesOutcome> {
-    return super.writeBytes(await this.checkedTarget(target, sandboxPolicy), data, expected, signal)
+    return super.writeBytes(await this.checkedTarget(target, sandboxPolicy), data, expected, signal, sandboxPolicy)
   }
 
   /**
@@ -136,7 +227,7 @@ export class SandboxedFileSystem extends LocalFileSystem {
     signal?: AbortSignal,
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsEditOutcome> {
-    return super.editText(await this.checkedTarget(target, sandboxPolicy), edit, expected, signal)
+    return super.editText(await this.checkedTarget(target, sandboxPolicy), edit, expected, signal, sandboxPolicy)
   }
 
   /**
@@ -147,7 +238,7 @@ export class SandboxedFileSystem extends LocalFileSystem {
     target: FsTarget, hunks: Parameters<LocalFileSystem['patchText']>[1], expected?: { version: FsVersion },
     signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsEditOutcome> {
-    return super.patchText(await this.checkedTarget(target, sandboxPolicy), hunks, expected, signal)
+    return super.patchText(await this.checkedTarget(target, sandboxPolicy), hunks, expected, signal, sandboxPolicy)
   }
 
   /**
@@ -157,7 +248,7 @@ export class SandboxedFileSystem extends LocalFileSystem {
   override async deleteFile(
     target: FsTarget, expected?: { version: FsVersion }, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsDeleteOutcome> {
-    return super.deleteFile(await this.checkedTarget(target, sandboxPolicy), expected, signal)
+    return super.deleteFile(await this.checkedTarget(target, sandboxPolicy), expected, signal, sandboxPolicy)
   }
 
   /**
@@ -170,7 +261,7 @@ export class SandboxedFileSystem extends LocalFileSystem {
   ): Promise<FsMoveOutcome> {
     const checkedSource = await this.checkedTarget(source, sandboxPolicy)
     const checkedDestination = await this.checkedTarget(destination, sandboxPolicy)
-    return super.moveFile(checkedSource, checkedDestination, options, signal)
+    return super.moveFile(checkedSource, checkedDestination, options, signal, sandboxPolicy)
   }
 
   /**
@@ -206,6 +297,20 @@ export class SandboxedFileSystem extends LocalFileSystem {
       throw new FsError(`cannot write "${target.displayPath}": file access denied under workspace-write mode`, 'FS_SANDBOX_DENIED')
     }
     return fresh
+  }
+}
+
+function mutationRuntime(): { argv: string[]; env: Record<string, string> } {
+  if ('pkg' in process) return { argv: [process.execPath], env: { DSH_FS_MUTATION_RUNNER: '1' } }
+  const source = import.meta.url.endsWith('.ts')
+  const moduleUrl = import.meta.resolve(source ? '@deepseek-ai/dsh-fs-local/src/index.ts' : '@deepseek-ai/dsh-fs-local')
+  const program = `import { runFileMutation } from ${JSON.stringify(moduleUrl)}; await runFileMutation();`
+  return {
+    argv: [process.execPath, ...source ? ['--import', import.meta.resolve('tsx/esm')] : [], '--input-type=module', '--eval', program],
+    env: {
+      ...source ? { TSX_TSCONFIG_PATH: fileURLToPath(new URL('../../../../tsconfig.base.json', import.meta.url)) } : {},
+      ...process.versions.electron === undefined ? {} : { ELECTRON_RUN_AS_NODE: '1' },
+    },
   }
 }
 

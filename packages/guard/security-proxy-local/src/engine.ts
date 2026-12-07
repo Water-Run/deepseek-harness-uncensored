@@ -140,10 +140,6 @@ function chainKey(sessionId: SessionId, tool: string): string {
   return JSON.stringify([sessionId, tool])
 }
 
-function chainUrl(proxy: SessionChainProxy): string {
-  return `http://127.0.0.1:${String(proxy.port)}`
-}
-
 interface EgressRecord {
   readonly sessionId: SessionId
   readonly cancel: AbortController
@@ -435,7 +431,7 @@ export class SecurityProxyEngine {
       signal.throwIfAborted()
       const { proxy, certificate } = await this.chainFor(route.sessionId, tool)
       signal.throwIfAborted()
-      const url = chainUrl(proxy)
+      const url = proxy.endpoint
       return {
         HTTP_PROXY: url,
         HTTPS_PROXY: url,
@@ -465,7 +461,7 @@ export class SecurityProxyEngine {
     const record = this.chains.get(key)
     if (record === undefined) return undefined
     const route = await this.resolveChain(key, record)
-    return chainUrl(route.proxy) === server ? route.certificate ?? null : undefined
+    return route.proxy.endpoint === server ? route.certificate ?? null : undefined
   }
 
   /**

@@ -27,7 +27,8 @@ export async function apply(ctx: Context): Promise<void> {
   const fetchThrough = (proxy: string): Promise<string> => new Promise((resolve, reject) => {
     const endpoint = new URL(proxy)
     const call = request({ hostname: endpoint.hostname, port: endpoint.port, path: targetUrl,
-      headers: { host: new URL(targetUrl).host } }, (response) => {
+      headers: { host: new URL(targetUrl).host,
+        'proxy-authorization': 'Basic ' + Buffer.from(`${endpoint.username}:${endpoint.password}`).toString('base64') } }, (response) => {
       let body = ''
       response.setEncoding('utf8'); response.on('data', (chunk: string) => { body += chunk })
       response.on('end', () => { resolve(body) })

@@ -77,7 +77,7 @@ export class SecurityProxyService extends TypertRemoteService {
   /**
    * Issue a sidebar-browser endpoint using the Host-resolved conversation and recorded mode.
    * @param agent - Agent resolved by the ordinary Session resource loader.
-   * @returns A credential-free local endpoint, or undefined outside enabled Security mode.
+   * @returns 已授权的本机代理地址，包含该监听器的凭据。未启用网安模式时返回 undefined。
    */
   @Remote
   async browserEnvironment(agent: Agent): Promise<string | undefined> {

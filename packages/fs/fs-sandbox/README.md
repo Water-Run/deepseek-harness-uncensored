@@ -65,7 +65,7 @@ This section explains the design decisions behind the sandbox backend and points
 
 ### Design concept
 
-The fence is a policy check in trusted code over a model-controlled path — not a kernel boundary. The operations are the seam's own (open, rename); only the target path is untrusted, so canonicalize-then-contain is the complete answer to this surface. Kernel-grade isolation of untrusted code stays `ctx.shell`'s job.
+The provider resolves the requested path before performing any effect. In workspace-write mode a subprocess applies filesystem changes under the operating system sandbox.
 
 ### Source map
 
@@ -80,7 +80,7 @@ Each mutation resolves the per-call policy (`danger-full-access` returns the cal
 
 ### Threat model
 
-The residual resolve-to-syscall TOCTOU is narrowed by re-canonicalizing immediately before the write and is accepted for this threat model; a kernel-tight boundary would need `openat2`-class primitives whose portability cost is not worth it here. A denial is a structured `FsError`, not stderr inference — an in-process fence knows exactly what it refused.
+The subprocess keeps the filesystem write restriction active through staging and publication. If it cannot confirm an outcome, inspect the target before retrying.
 
 </details>
 
@@ -124,7 +124,7 @@ A standing-policy change appends an owner-rendered superseding runtime-context s
 
 These limits define when the sandbox backend is a poor fit or needs special operational care. They are current package constraints, not a general sandbox comparison or a task backlog.
 
-- **A policy fence, not a kernel boundary** — the check is trusted code over a model-controlled path, so the residual resolve-to-syscall TOCTOU is narrowed (by the in-place re-canonicalization) but not eliminated; adversarial host processes are out of scope. Kernel-grade isolation of untrusted code stays `ctx.shell`'s.
+- Workspace-write operations require a functioning sandbox and subprocess provider. The Windows sandbox grants the root needed for each individual file effect.
 - **Fence-vs-runner parity is derived from one owner** — the writable set comes from `writableRoots`, shared with the Seatbelt profile; a runner profile that defines its writable set elsewhere would drift.
 - **Requires `ctx.sandboxPolicy`** — tools use it to resolve each session policy and the backend uses it for agentless-call fallbacks; the backend does not confine without it composed.
 

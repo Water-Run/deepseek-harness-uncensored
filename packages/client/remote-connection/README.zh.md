@@ -74,7 +74,7 @@ owner 的审批返回 `approved`、`denied` 或 `unavailable` 后，卡片先从
 | 字段 | 默认值 | 含义 |
 |---|---:|---|
 | `pairing.requestTtlMs` | 300000 | 申请有效期，包含批准后的领取重试；必须大于轮询间隔 |
-| `pairing.maxRequests` | 32 | 保留的待处理与已结束申请总数上限 |
+| `pairing.maxRequests` | 32 | 保留的请求总数，包括已完成请求。配置为 1 时会加一个名额留给其他 IP。同一 IP 最多占一半名额。 |
 | `pairing.requestIntervalMs` | 1000 | 所有申请者共用的最短创建间隔 |
 | `pairing.pollIntervalMs` | 2000 | 申请端最小轮询间隔、初始重试延迟与设置页定期刷新的间隔 |
 | `pairing.requestTimeoutMs` | 10000 | 单次 HTTP 尝试的超时，包含响应体读取 |

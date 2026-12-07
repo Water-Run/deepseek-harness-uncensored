@@ -76,7 +76,8 @@ it('routes a security-owned persistent terminal and retains its captured respons
   await writeFile(script, `import http from 'node:http';
 const upstream=new URL(process.env.HTTP_PROXY);
 const target=process.argv[2];
-http.get({hostname:upstream.hostname,port:upstream.port,path:target,headers:{host:new URL(target).host}},res=>{
+const authorization='Basic '+Buffer.from(upstream.username+':'+upstream.password).toString('base64');
+http.get({hostname:upstream.hostname,port:upstream.port,path:target,headers:{host:new URL(target).host,'proxy-authorization':authorization}},res=>{
 let text='';res.on('data',part=>text+=part);res.on('end',()=>console.log('TERMINAL_PROXY_COMPLETE '+res.statusCode+' '+text));
 }).on('error',error=>{console.error(error);process.exitCode=1});\n`)
   const quote = (value: string): string => process.platform === 'win32'

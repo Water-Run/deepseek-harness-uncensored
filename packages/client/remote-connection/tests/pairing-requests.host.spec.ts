@@ -8,7 +8,7 @@ import type { PairingRequestId } from '../src/types.ts'
 
 const AUTHORITY = 'https://example.test'
 const SOURCE_IP = '192.0.2.24'
-const limits: PairingLimits = { requestTtlMs: 10_000, maxRequests: 2, requestIntervalMs: 100, pollIntervalMs: 200 }
+const limits: PairingLimits = { requestTtlMs: 10_000, maxRequests: 4, requestIntervalMs: 100, pollIntervalMs: 200 }
 
 function credential() { return { id: randomUUID() as PairingRequestId, secret: randomBytes(32).toString('base64url') } }
 
@@ -113,7 +113,7 @@ it('expires an approval exactly at its deadline and reclaims capacity', () => {
   expect(issue).not.toHaveBeenCalled()
 })
 
-it('bounds global creation, per-ticket polling, and retention of terminal requests', () => {
+it('bounds creation per source across request outcomes and leaves capacity for another source', () => {
   const { requests, ticket, poll } = setup()
   expect(requests.create(AUTHORITY, SOURCE_IP, credential())).toBeUndefined()
   expect(poll()).toEqual({ status: 'slow-down' })
@@ -124,6 +124,7 @@ it('bounds global creation, per-ticket polling, and retention of terminal reques
   requests.decide(ticket.id, 'deny')
   vi.advanceTimersByTime(100)
   expect(requests.create(AUTHORITY, SOURCE_IP, credential())).toBeUndefined()
+  expect(requests.create(AUTHORITY, '198.51.100.42', credential())).toBeDefined()
 })
 
 it('keeps approval retryable when Cookie signing is refused or fails', () => {

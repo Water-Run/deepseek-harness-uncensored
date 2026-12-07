@@ -10,7 +10,7 @@ import type { OAuthClientProvider, OAuthDiscoveryState, StoredOAuthClientInforma
 import { McpTemplateBinding } from './credentials.ts'
 import { withDeadline } from './deadline.ts'
 import { McpLocalError } from './diagnostic.ts'
-import { assertOAuthUrl, McpOAuthCredentials, oauthFetch, oauthRecord, safeOAuthError } from './oauth-credentials.ts'
+import { assertOAuthOrigin, McpOAuthCredentials, oauthFetch, oauthRecord, safeOAuthError } from './oauth-credentials.ts'
 import type { McpOAuthGrant } from './oauth-credentials.ts'
 import type { StreamableHttpConfig } from './index.ts'
 import type { McpOAuthConfig } from './oauth-options.ts'
@@ -241,7 +241,8 @@ export class McpOAuthAuthorization {
       }, 'mcp-oauth.callback')
       const resolved = await this.binding.resolve(signal)
       const serverUrl = new URL(resolved.url).href
-      const fetch = oauthFetch(signal, this.config.oauth.requestTimeoutMs)
+      const origins = this.credentials.origins(serverUrl)
+      const fetch = oauthFetch(signal, this.config.oauth.requestTimeoutMs, origins)
       const challengeResponse = await fetch(serverUrl, { headers: { ...resolved.headers, Accept: 'application/json, text/event-stream' } })
       const challenge = extractWWWAuthenticateParams(challengeResponse)
       await challengeResponse.body?.cancel()
@@ -282,7 +283,7 @@ export class McpOAuthAuthorization {
         },
         redirectToAuthorization: (url) => {
           signal.throwIfAborted()
-          assertOAuthUrl(url)
+          assertOAuthOrigin(url, origins)
           this.update(attempt, { phase: 'waiting-browser', authorizationUrl: url.href })
         },
       }

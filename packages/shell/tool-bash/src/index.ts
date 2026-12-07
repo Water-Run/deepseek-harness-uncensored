@@ -529,6 +529,7 @@ export function apply(ctx: Context, config: Config = {}): void {
         const approvedMode = args.sandbox_permissions !== undefined && args.justification !== undefined
           ? await approveBashEscalation(args.sandbox_permissions, args.justification, exec, standingPolicy)
           : undefined
+        const elevated = approvedMode !== undefined && approvedMode !== standingPolicy?.mode
         const policy = approvedMode === undefined
           ? standingPolicy
           : { ...(standingPolicy as SandboxExecutionPolicy), mode: approvedMode }
@@ -546,6 +547,7 @@ export function apply(ctx: Context, config: Config = {}): void {
           dshEnv,
           ...proxyEnv === undefined ? {} : { env: { ...proxyEnv } },
           ...policy !== undefined ? { sandboxPolicy: policy } : {},
+          ...elevated ? { requireStrongContainment: true } : {},
         }
         if (args.run_in_background === true) {
           if (jobs === undefined) {

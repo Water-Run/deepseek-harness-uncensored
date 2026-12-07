@@ -175,14 +175,15 @@ describe('security proxy composition', () => {
     await instance.securityProxy.configure({ enabled: true, host: '127.0.0.1', port: upstream.port })
     expect(await instance.securityProxy.browserEnvironment(subject('ordinary', 'standard'))).toBeUndefined()
     const endpoint = await instance.securityProxy.browserEnvironment(subject('sidebar-security'))
-    expect(endpoint).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/u)
+    expect(endpoint).toMatch(/^http:\/\/dsh:[A-Za-z0-9_-]{43}@127\.0\.0\.1:\d+$/u)
     expect(await instance.securityProxy.browserTrust(subject('sidebar-security'), endpoint!)).toBeNull()
     await expect(instance.securityProxy.browserTrust(subject('unrelated'), endpoint!)).rejects.toMatchObject({ code: 'security-proxy/browser-route-changed' })
     expect((await instance.securityProxy.get()).listeners).toBe(1)
     const address = new URL(endpoint!)
     const url = target.url
     const body = await new Promise<string>((resolve, reject) => {
-      const outgoing = request({ host: address.hostname, port: address.port, path: url, agent: false, timeout: 5000 }, (response) => {
+      const outgoing = request({ host: address.hostname, port: address.port, path: url, agent: false, timeout: 5000,
+        headers: { 'proxy-authorization': 'Basic ' + Buffer.from(`${address.username}:${address.password}`).toString('base64') } }, (response) => {
         let text = ''
         response.setEncoding('utf8')
         response.on('data', (part: string) => { text += part })

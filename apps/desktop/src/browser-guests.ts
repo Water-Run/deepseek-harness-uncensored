@@ -8,6 +8,7 @@ import { installBrowserProxyTrust, parseBrowserProxyCa } from './browser-trust.t
 interface GuestLease {
   readonly owner: WebContents
   readonly partition: string
+  readonly proxy?: URL
   attached: boolean
   guest?: WebContents
   releaseInput?: () => void
@@ -29,7 +30,7 @@ export class DesktopBrowserGuests {
    * Reserve one guest after its process-local storage and optional proxy are ready.
    * @param owner - authenticated primary application WebContents.
    * @param workspace - workspace identity received over IPC.
-   * @param routing - optional session proxy received over IPC; only credential-free loopback HTTP is accepted.
+   * @param routing - 此会话已获授权的本机 HTTP 代理。
    * @returns opaque lease and the partition approved for it.
    */
   async acquire(owner: WebContents, workspace: unknown, routing?: unknown): Promise<DesktopBrowserReservation> {
@@ -37,6 +38,7 @@ export class DesktopBrowserGuests {
       throw new Error('desktop browser: a workspace storage identity is required')
     }
     const proxy = this.proxy(routing)
+    const endpoint = proxy === undefined ? undefined : new URL(proxy.server)
     const pem = proxy === undefined ? null : await this.readCertificate(proxy)
     const certificate = pem === null ? undefined : parseBrowserProxyCa(pem)
     const key = JSON.stringify([workspace, proxy?.sessionId, proxy?.server, certificate?.fingerprint256])
@@ -45,8 +47,8 @@ export class DesktopBrowserGuests {
       const selected = `dsh-sidebar-browser-${randomUUID()}`
       const browserSession = session.fromPartition(selected)
       this.configureSession(browserSession)
-      pending = (proxy === undefined ? Promise.resolve() : browserSession.setProxy({
-        mode: 'fixed_servers', proxyRules: proxy.server, proxyBypassRules: '<-loopback>',
+      pending = (endpoint === undefined ? Promise.resolve() : browserSession.setProxy({
+        mode: 'fixed_servers', proxyRules: endpoint.origin, proxyBypassRules: '<-loopback>',
       })).then(() => {
         if (certificate !== undefined) installBrowserProxyTrust(browserSession, certificate)
         return selected
@@ -59,7 +61,7 @@ export class DesktopBrowserGuests {
     const partition = await pending
     if (owner.isDestroyed()) throw new Error('desktop browser: application window closed during reservation')
     const lease = randomUUID() as DesktopBrowserLeaseId
-    this.leases.set(lease, { owner, partition, attached: false })
+    this.leases.set(lease, { owner, partition, attached: false, ...endpoint === undefined ? {} : { proxy: endpoint } })
     return { lease, partition }
   }
 
@@ -73,11 +75,13 @@ export class DesktopBrowserGuests {
     let server: URL
     try { server = new URL(value.server) }
     catch { throw new Error('desktop browser: invalid proxy address') }
+    const hasLeaseCredential = server.username === 'dsh' && /^[A-Za-z0-9_-]{43}$/u.test(server.password)
     if (server.protocol !== 'http:' || server.hostname !== '127.0.0.1' || server.port === ''
-      || server.username !== '' || server.password !== '' || server.pathname !== '/' || server.search !== '' || server.hash !== '') {
-      throw new Error('desktop browser: proxy must be a credential-free loopback HTTP endpoint')
+      || !hasLeaseCredential && (server.username !== '' || server.password !== '')
+      || server.pathname !== '/' || server.search !== '' || server.hash !== '') {
+      throw new Error('desktop browser: invalid loopback HTTP proxy endpoint')
     }
-    return { sessionId: value.sessionId as DesktopBrowserProxy['sessionId'], server: server.origin }
+    return { sessionId: value.sessionId as DesktopBrowserProxy['sessionId'], server: server.href.slice(0, -1) }
   }
 
   /**
@@ -163,7 +167,15 @@ export class DesktopBrowserGuests {
         if (mainFrame && !this.allowedNavigation(url)) event.preventDefault()
       })
       guest.on('will-attach-webview', (event) => { event.preventDefault() })
-      guest.on('login', (event, _details, _authInfo, callback) => { event.preventDefault(); callback() })
+      guest.on('login', (event, _details, authInfo, callback) => {
+        event.preventDefault()
+        const lease = attachedLease === undefined ? undefined : this.leases.get(attachedLease)
+        const proxy = lease?.guest === guest ? lease.proxy : undefined
+        if (proxy?.password && authInfo.isProxy && authInfo.scheme.toLowerCase() === 'basic'
+          && authInfo.host === proxy.hostname && authInfo.port === Number(proxy.port)) {
+          callback(proxy.username, proxy.password)
+        } else callback()
+      })
     })
     const releaseAll = (): void => {
       for (const [id, lease] of this.leases) {

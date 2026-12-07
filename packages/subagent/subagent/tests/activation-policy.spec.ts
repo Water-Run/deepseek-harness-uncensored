@@ -15,6 +15,8 @@ import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-test
 import SandboxedFileSystem from '@deepseek-ai/dsh-fs-sandbox'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import SandboxPolicyService, { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
+import LocalSandboxProvider from '@deepseek-ai/dsh-sandbox-local'
+import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
 import { Session, type SessionId, type SessionEvent } from '@deepseek-ai/dsh-session'
 import * as ToolFs from '@deepseek-ai/dsh-tool-fs'
 import ApprovalService from '@deepseek-ai/dsh-user-approval'
@@ -45,6 +47,8 @@ async function setupWalled(script: Script): Promise<{ ctx: Context; parent: Agen
   await mountLocalActivations(ctx)
   await ctx.plugin(SubagentRuntime)
   await ctx.plugin(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: workspace })
+  await ctx.plugin(LocalSandboxProvider)
+  await ctx.plugin(LocalSubprocessRuntime)
   await ctx.plugin(SandboxedFileSystem, { cwd: workspace })
   await ctx.plugin(ToolFs)
   await ctx.plugin(ApprovalService)
@@ -183,7 +187,7 @@ describe('in-process policy inheritance', () => {
         .map(block => block.text)
         .join('\n')
       expect(contextText).toContain('Current DSH file policy: read-only')
-      expect(contextText).toContain('Approval prompts are disabled')
+      expect(contextText).toContain('Approval is disabled in this session')
       // The statement rides runtime context; the system node (surface node 0) stays uniform.
       expect(contextText).toContain('You are a delegated subagent')
       expect(contextText).toContain('Other user messages come from the human user')
@@ -194,7 +198,7 @@ describe('in-process policy inheritance', () => {
         .filter((block): block is Extract<ContentBlock, { type: 'text' }> => block.type === 'text')
         .map(block => block.text)
         .join('\n')
-      expect(systemText).not.toContain('Approval prompts are disabled')
+      expect(systemText).not.toContain('Approval is disabled in this session')
       expect(systemText).not.toContain('You are a delegated subagent')
       expect(parent.session.snapshotEvents().filter(event => event.type !== 'subagent/catalog')).toHaveLength(parentLogLength)
     } finally {

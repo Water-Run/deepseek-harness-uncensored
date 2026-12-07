@@ -143,6 +143,7 @@ export class LocalBashExecutor extends ShellExecutor {
       // confines, so the field is inert here (the seam contract) — a
       // sandboxing subclass overrides resolve() to stamp its default instead.
       sandboxPolicy: request.sandboxPolicy,
+      ...request.requireStrongContainment === true ? { requireStrongContainment: true } : {},
     }
   }
 
@@ -166,6 +167,8 @@ export class LocalBashExecutor extends ShellExecutor {
       },
       graceMs: this.config.graceMs.get(),
       signal,
+      envBase: 'minimal',
+      ...spec.requireStrongContainment === true ? { requireStrongContainment: true } : {},
       // One explicit env map for the seam, layered so the trusted dshEnv
       // snapshot beats both the caller's env and the terminal overrides; the
       // subprocess service merges the whole map after its ambient scrub.

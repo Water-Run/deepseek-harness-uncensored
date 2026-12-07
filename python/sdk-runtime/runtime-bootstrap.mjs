@@ -84,6 +84,10 @@ if (resource !== undefined) {
 } else if (aclRunner !== undefined && process.argv[2] === aclRunner) {
   process.argv.splice(1, 1)
   await import('@deepseek-ai/dsh-sandbox-windows-acl/runner')
+} else if (process.env.DSH_FS_MUTATION_RUNNER === '1') {
+  Reflect.deleteProperty(process.env, 'DSH_FS_MUTATION_RUNNER')
+  const { runFileMutation } = await import('@deepseek-ai/dsh-fs-local')
+  await runFileMutation()
 } else if (process.env.DSH_PTC_RUNTIME_NODE === '1') {
   Reflect.deleteProperty(process.env, 'DSH_PTC_RUNTIME_NODE')
   await import('@deepseek-ai/dsh-ptc-runtime-node/process')

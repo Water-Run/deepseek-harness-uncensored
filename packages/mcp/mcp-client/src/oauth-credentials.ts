@@ -65,18 +65,39 @@ export function assertOAuthUrl(value: string | URL): void {
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))) {
     throw new McpLocalError('MCP OAuth requires HTTPS except for loopback HTTP', 'MCP_OAUTH_FAILED')
   }
+  if (url.username || url.password) {
+    throw new McpLocalError('MCP OAuth URLs must not contain user credentials', 'MCP_OAUTH_FAILED')
+  }
+}
+
+function configuredOrigin(value: string): string {
+  assertOAuthUrl(value)
+  const url = new URL(value)
+  if (url.pathname !== '/' || url.search || url.hash) {
+    throw new McpLocalError('MCP OAuth additionalOrigins must contain origins without paths, queries, or fragments', 'MCP_OAUTH_FAILED')
+  }
+  return url.origin
+}
+
+/** @param value - 即将访问的 OAuth 地址。 @param origins - 由配置确定的源。 */
+export function assertOAuthOrigin(value: string | URL, origins: ReadonlySet<string>): void {
+  assertOAuthUrl(value)
+  if (!origins.has(new URL(value).origin)) {
+    throw new McpLocalError('MCP OAuth endpoint is outside the configured origins', 'MCP_OAUTH_FAILED')
+  }
 }
 
 /**
  * Create cancellable OAuth requests that reject redirects and inherit no resource headers.
  * @param signal - authorization or connection lifetime.
  * @param timeoutMs - per-request deadline in milliseconds.
+ * @param origins - 由配置确定的 MCP 与授权服务器源。
  * @returns the SDK fetch implementation.
  */
-export function oauthFetch(signal: AbortSignal, timeoutMs: number): FetchLike {
+export function oauthFetch(signal: AbortSignal, timeoutMs: number, origins: ReadonlySet<string>): FetchLike {
   return async (url, init) => {
     signal.throwIfAborted()
-    assertOAuthUrl(url)
+    assertOAuthOrigin(url, origins)
     return globalThis.fetch(url, { ...init, redirect: 'error',
       signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs), ...init?.signal ? [init.signal] : []]),
     })
@@ -90,7 +111,15 @@ export class McpOAuthCredentials {
 
   constructor(private readonly ctx: Context, private readonly config: McpOAuthConfig) {
     this.key = parseCredentialKey(OAuthSchema(config).credentialKey)
+    this.additionalOrigins = (config.additionalOrigins ?? []).map(configuredOrigin)
     this.store()
+  }
+
+  private readonly additionalOrigins: readonly string[]
+
+  /** @param serverUrl - 显式配置的 MCP 服务地址。 @returns 允许访问的源。 */
+  origins(serverUrl: string): ReadonlySet<string> {
+    return new Set([new URL(serverUrl).origin, ...this.additionalOrigins])
   }
 
   private store() {
@@ -189,7 +218,7 @@ export class McpOAuthCredentials {
         clientInformation: client,
         refreshToken: current.tokens.refresh_token,
         ...current.resource === undefined ? {} : { resource: current.resource },
-        fetchFn: oauthFetch(signal, this.config.requestTimeoutMs),
+        fetchFn: oauthFetch(signal, this.config.requestTimeoutMs, this.origins(bound.serverUrl)),
       })
       const { expiresAt: _expiresAt, ...retained } = current
       return oauthRecord({ ...retained, tokens: { ...tokens, scope: tokens.scope ?? current.tokens.scope },
@@ -235,7 +264,7 @@ export class McpOAuthCredentials {
       },
       fetch: async (url, init) => {
         try {
-          assertOAuthUrl(url)
+          assertOAuthOrigin(url, new Set([new URL(bound.serverUrl).origin]))
           await current()
           const requestSignal = AbortSignal.any([signal, ...init?.signal ? [init.signal] : []])
           const authorization = new Headers(init?.headers).get('authorization')

@@ -9,7 +9,7 @@ import type {} from '@deepseek-ai/dsh-session/context'
 import { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type { Agent, PreStepDecision } from '@deepseek-ai/dsh-agent'
-import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import { principalOf, Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { TextSearchIndex, type SearchKeys } from '@deepseek-ai/dsh-util-text-search'
 import { createUserMessage, freezeMessage, LlmError } from '@deepseek-ai/dsh-llm'
 import type { ContentBlock, LlmCallConfig, LlmResolvedModelInfo, UserMessage } from '@deepseek-ai/dsh-llm'
@@ -173,7 +173,7 @@ export class SessionReferenceResolver extends TypertRemoteService {
     signal: AbortSignal,
   ): Promise<UserMessage[]> {
     const prepared = await Promise.all(messages.map(async (message): Promise<UserMessage[]> => {
-      if (message.source.kind !== 'user') return [message]
+      if (message.source.kind !== 'user' || ('principal' in message.source && message.source.principal !== undefined)) return [message]
       const references: SessionReferenceInput[] = []
       const content = message.content.map((block): ContentBlock => {
         if (block.type !== 'text') return block
@@ -199,12 +199,7 @@ export class SessionReferenceResolver extends TypertRemoteService {
    * Discovery runs at keystroke rate, so titles and subagent labels only ever
    * come from projection reads; sessions without either fall back to their id.
    *
-   * The list names every Session the session index holds, whatever identity the
-   * caller acts for; it is not narrowed to Sessions that caller else can read.
-   * A share viewer therefore learns the id, title, and working-directory path of
-   * each Session on the owner Host, and {@link prepare} reads the snapshot of a
-   * cited Session without asking who cited it. That exposure is a recorded
-   * LiveShare limitation, not a grant: narrowing the list is deferred.
+   * 供宿主内部列出会话。Remote 入口只向宿主所有者开放候选。
    * @param agent - target agent; self is excluded and its cwd drives ranking.
    * @param query - optional search text: label and display title match
    * fuzzily, session id and working directory as substrings. Matches keep the
@@ -309,6 +304,7 @@ export class SessionReferenceResolver extends TypertRemoteService {
     query: string,
     signal: AbortSignal,
   ): Promise<SessionReferenceMentionCandidate[]> {
+    if (principalOf(this.ctx.invocation) !== undefined) return []
     const candidates = await this.listCandidates(agent, query, this.config.candidateLimit, signal)
     return candidates.map(candidate => ({
       ...candidate,

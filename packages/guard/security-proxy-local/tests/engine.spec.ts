@@ -24,7 +24,7 @@ interface Harness {
   readonly target: LocalTarget
   readonly echo: LocalTcpTarget
   readonly warnings: string[]
-  readonly chainPort: number
+  readonly chain: URL
 }
 
 let harness: Harness | undefined
@@ -74,15 +74,20 @@ async function build(patch: Partial<EngineOptions> = {}): Promise<Harness> {
   })
   await engine.configure({ enabled: true, protocol: 'http', host: '127.0.0.1', port: upstream.port })
   const env = await engine.environment(subject('sess-a'), 'bash')
-  const chainPort = Number(new URL(env?.HTTP_PROXY ?? 'http://127.0.0.1:0').port)
-  harness = { store, engine, capture, upstream, target, echo, warnings, chainPort }
+  const chain = new URL(env?.HTTP_PROXY ?? 'http://127.0.0.1:0')
+  harness = { store, engine, capture, upstream, target, echo, warnings, chain }
   return harness
 }
 
+function authorization(proxy: URL): string {
+  return 'Basic ' + Buffer.from(`${proxy.username}:${proxy.password}`).toString('base64')
+}
+
 /** Issue one absolute-form request through the chain listener. */
-function throughChain(port: number, url: string): Promise<{ status: number; body: string }> {
+function throughChain(proxy: URL, url: string): Promise<{ status: number; body: string }> {
   return new Promise((resolve, reject) => {
-    const request = httpRequest({ host: '127.0.0.1', port, method: 'GET', path: url, headers: { host: new URL(url).host } }, (response) => {
+    const request = httpRequest({ host: proxy.hostname, port: proxy.port, method: 'GET', path: url,
+      headers: { host: new URL(url).host, 'proxy-authorization': authorization(proxy) } }, (response) => {
       const chunks: Buffer[] = []
       response.on('data', (chunk: Buffer) => chunks.push(chunk))
       response.on('end', () => { resolve({ status: response.statusCode ?? 0, body: Buffer.concat(chunks).toString('utf8') }) })
@@ -93,10 +98,10 @@ function throughChain(port: number, url: string): Promise<{ status: number; body
 }
 
 /** Open one CONNECT tunnel through the chain listener and exchange bytes. */
-function tunnelThrough(port: number, authority: string): Promise<string> {
+function tunnelThrough(proxy: URL, authority: string): Promise<string> {
   return new Promise((resolve, reject) => {
-    const socket = netConnect(port, '127.0.0.1', () => {
-      socket.write(`CONNECT ${authority} HTTP/1.1\r\nHost: ${authority}\r\n\r\n`)
+    const socket = netConnect(Number(proxy.port), proxy.hostname, () => {
+      socket.write(`CONNECT ${authority} HTTP/1.1\r\nHost: ${authority}\r\nProxy-Authorization: ${authorization(proxy)}\r\n\r\n`)
     })
     let buffer = ''
     let upgraded = false
@@ -138,22 +143,22 @@ describe('covered retrieval', () => {
   it('retains tool attribution across concurrent commands and persistent terminals', async () => {
     const h = await build({ presetOf: () => 'security' })
     const terminal = await h.engine.environment(subject('sess-a'), 'terminal_open')
-    const terminalPort = Number(new URL(terminal!.HTTP_PROXY!).port)
-    expect(terminalPort).not.toBe(h.chainPort)
+    const terminalProxy = new URL(terminal!.HTTP_PROXY!)
+    expect(terminalProxy.port).not.toBe(h.chain.port)
     expect(await h.engine.environment(subject('sess-a'), 'terminal_open')).toEqual(terminal)
     const other = await h.engine.environment(subject('sess-b'), 'terminal_open')
-    const otherPort = Number(new URL(other!.HTTP_PROXY!).port)
+    const otherProxy = new URL(other!.HTTP_PROXY!)
     const terminalUrl = `${h.target.url}?from=terminal`
     const shellUrl = `${h.target.url}?from=shell`
-    await Promise.all([throughChain(terminalPort, terminalUrl), throughChain(h.chainPort, shellUrl)])
+    await Promise.all([throughChain(terminalProxy, terminalUrl), throughChain(h.chain, shellUrl)])
     expect(h.engine.list().map(row => [row.tool, row.target])).toEqual(expect.arrayContaining([
       ['terminal_open', terminalUrl], ['bash', shellUrl],
     ]))
     h.engine.forgetSession(SessionId('sess-a'))
     expect((await h.engine.state()).listeners).toBe(1)
-    expect((await throughChain(otherPort, h.target.url)).status).toBe(200)
+    expect((await throughChain(otherProxy, h.target.url)).status).toBe(200)
     await h.engine.dispose()
-    for (const port of [terminalPort, h.chainPort, otherPort]) await expect(throughChain(port, h.target.url)).rejects.toThrow()
+    for (const route of [terminalProxy, h.chain, otherProxy]) await expect(throughChain(route, h.target.url)).rejects.toThrow()
   })
 
   it('retrieves through the upstream and records the plaintext exchange', async () => {
@@ -266,9 +271,9 @@ describe('child-process coverage', () => {
   it('forwards plain HTTP through the per-session listener and attributes it', async () => {
     const h = await build()
     const env = await h.engine.environment(subject('sess-a'), 'bash')
-    expect(env).toMatchObject({ HTTP_PROXY: `http://127.0.0.1:${String(h.chainPort)}`, HTTPS_PROXY: `http://127.0.0.1:${String(h.chainPort)}`, NO_PROXY: '' })
+    expect(env).toMatchObject({ HTTP_PROXY: h.chain.href.slice(0, -1), HTTPS_PROXY: h.chain.href.slice(0, -1), NO_PROXY: '' })
     expect(h.upstream.requests).toHaveLength(0)
-    const response = await throughChain(h.chainPort, h.target.url)
+    const response = await throughChain(h.chain, h.target.url)
     expect(response).toEqual({ status: 200, body: 'target body' })
     expect(h.upstream.requests.map(entry => entry.url)).toEqual([h.target.url])
     const flows = h.engine.list()
@@ -277,7 +282,7 @@ describe('child-process coverage', () => {
 
   it('records only tunnel metadata for CONNECT', async () => {
     const h = await build()
-    const echoed = await tunnelThrough(h.chainPort, `127.0.0.1:${String(h.echo.port)}`)
+    const echoed = await tunnelThrough(h.chain, `127.0.0.1:${String(h.echo.port)}`)
     expect(echoed).toBe('ping')
     await vi.waitFor(() => { expect(h.engine.list().some(entry => entry.kind === 'tunnel')).toBe(true) })
     const flow = h.engine.list().find(entry => entry.kind === 'tunnel')
@@ -380,7 +385,7 @@ describe('capture controls', () => {
     const body = 'x'.repeat(maxCapture + 1)
     const target = await startLocalTarget(body)
     try {
-      const response = await throughChain(h.chainPort, target.url)
+      const response = await throughChain(h.chain, target.url)
       expect(response.body).toBe(body)
       const [flow] = h.engine.list()
       const detail = h.engine.detail(flow?.id ?? '')
@@ -422,7 +427,8 @@ describe('capture controls', () => {
     })
     try {
       const status = await new Promise<number>((resolve, reject) => {
-        const request = httpRequest({ host: '127.0.0.1', port: proxy.port, path: 'http://fixture.test/' }, (response) => {
+        const request = httpRequest({ host: '127.0.0.1', port: proxy.port, path: 'http://fixture.test/',
+          headers: { 'proxy-authorization': authorization(new URL(proxy.endpoint)) } }, (response) => {
           response.once('data', () => { fail.resolve(true) })
           response.once('error', () => { resolve(response.statusCode ?? 0) })
           response.once('end', () => { reject(new Error('Fixture expected an incomplete response')) })
@@ -470,8 +476,8 @@ describe('cancellation and shutdown', () => {
   it('keeps an established CONNECT alive beyond the HTTP and handshake budgets', async () => {
     const h = await build({ requestTimeoutMs: 100, connectTimeoutMs: 1000 })
     const socket = await new Promise<Socket>((resolve, reject) => {
-      const request = httpRequest({ host: '127.0.0.1', port: h.chainPort, method: 'CONNECT',
-        path: `127.0.0.1:${h.echo.port}` })
+      const request = httpRequest({ host: '127.0.0.1', port: h.chain.port, method: 'CONNECT',
+        path: `127.0.0.1:${h.echo.port}`, headers: { 'proxy-authorization': authorization(h.chain) } })
       request.once('connect', (response, connected) => {
         if (response.statusCode !== 200) { connected.destroy(); reject(new Error('CONNECT was refused')); return }
         resolve(connected)
@@ -529,22 +535,22 @@ describe('cancellation and shutdown', () => {
     // oxlint-disable-next-line typescript/unbound-method -- The spy forwards with the listener's original receiver.
     const close = SessionChainProxy.prototype.close
     const closing = vi.spyOn(SessionChainProxy.prototype, 'close').mockImplementation(async function (this: SessionChainProxy) {
-      if (this.port === h.chainPort) { entered.resolve(true); await release.promise }
+      if (String(this.port) === h.chain.port) { entered.resolve(true); await release.promise }
       await close.call(this)
     })
     try {
       h.engine.forgetSession(SessionId('sess-a'))
       await entered.promise
       const before = { requests: h.upstream.requests.length, tunnels: h.upstream.tunnels.length }
-      expect((await throughChain(h.chainPort, h.target.url)).status).toBeGreaterThanOrEqual(400)
+      expect((await throughChain(h.chain, h.target.url)).status).toBeGreaterThanOrEqual(400)
       expect({ requests: h.upstream.requests.length, tunnels: h.upstream.tunnels.length }).toEqual(before)
       const replacement = await h.engine.environment(subject('sess-a'), 'bash')
       if (replacement?.HTTP_PROXY === undefined) throw new Error('Missing replacement route')
-      const port = Number(new URL(replacement.HTTP_PROXY).port)
-      expect(port).not.toBe(h.chainPort)
-      expect((await throughChain(port, h.target.url)).status).toBe(200)
+      const route = new URL(replacement.HTTP_PROXY)
+      expect(route.port).not.toBe(h.chain.port)
+      expect((await throughChain(route, h.target.url)).status).toBe(200)
       const after = { requests: h.upstream.requests.length, tunnels: h.upstream.tunnels.length }
-      expect((await throughChain(h.chainPort, h.target.url)).status).toBeGreaterThanOrEqual(400)
+      expect((await throughChain(h.chain, h.target.url)).status).toBeGreaterThanOrEqual(400)
       expect({ requests: h.upstream.requests.length, tunnels: h.upstream.tunnels.length }).toEqual(after)
     } finally {
       release.resolve(true)
@@ -612,9 +618,9 @@ describe('cancellation and shutdown', () => {
 
   it('closes the session listener on disposal so nothing keeps serving', async () => {
     const h = await build()
-    const port = h.chainPort
+    const route = h.chain
     await h.engine.dispose()
-    await expect(throughChain(port, h.target.url)).rejects.toThrow()
+    await expect(throughChain(route, h.target.url)).rejects.toThrow()
   })
 })
 
