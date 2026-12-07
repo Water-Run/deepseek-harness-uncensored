@@ -75,8 +75,10 @@ export function exportHeadless({ resources, output }: HeadlessExport): string {
   if (existsSync(staging)) throw new Error(`headless export: ${staging} was left by an earlier run; remove it first`)
   mkdirSync(staging, { recursive: true })
   try {
-    cpSync(dsh, join(staging, 'dsh'), { recursive: true })
-    cpSync(runtime, join(staging, 'runtime'), { recursive: true })
+    // An installed tree can carry links (`link-entry`, packaged interpreters); the export must hold real files,
+    // otherwise moving the directory leaves links pointing back into the application it came from.
+    cpSync(dsh, join(staging, 'dsh'), { recursive: true, dereference: true })
+    cpSync(runtime, join(staging, 'runtime'), { recursive: true, dereference: true })
     const bin = join(staging, 'bin')
     mkdirSync(bin)
     writeFileSync(join(bin, 'dsh'), POSIX_LAUNCHER)

@@ -1,7 +1,7 @@
 /** Headless export publishes a self-contained tree and refuses to publish into an occupied destination. */
 
 import { spawn } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -49,6 +49,15 @@ it.skipIf(process.platform === 'win32')('runs the exported CLI through the paylo
   expect(stdout).toContain('payload-node --expose-internals')
   expect(stdout).toContain(join('dsh', 'node_modules', '@deepseek-ai', 'dsh-desktop-host', 'lib', 'cli.js'))
   expect(stdout).toContain('--version')
+})
+
+it.skipIf(process.platform === 'win32')('materializes linked payload entries instead of copying the links', () => {
+  const f = fixture()
+  symlinkSync(join(f.resources, 'runtime', 'versions.json'), join(f.resources, 'runtime', 'versions-link.json'))
+  exportHeadless({ resources: f.resources, output: f.output })
+  const copied = join(f.output, 'runtime', 'versions-link.json')
+  expect(lstatSync(copied).isSymbolicLink()).toBe(false)
+  expect(readFileSync(copied, 'utf8')).toContain('schemaVersion')
 })
 
 it('refuses a destination that already holds entries and leaves it untouched', () => {

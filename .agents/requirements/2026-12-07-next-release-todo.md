@@ -12,7 +12,7 @@
 | 版本与组件 | 产品 `2026.12.05.0`（未升），DSH `0.2.3-alpha.3`，REA `7.0.0`/274 工具，Kuna `1.1000`，dsh-purge `1.7.26` |
 | 未关闭 issue | [#29](https://github.com/Water-Run/deepseek-harness-uncensored/issues/29)、[#30](https://github.com/Water-Run/deepseek-harness-uncensored/issues/30)、[#31](https://github.com/Water-Run/deepseek-harness-uncensored/issues/31)、[#37](https://github.com/Water-Run/deepseek-harness-uncensored/issues/37)、[#39](https://github.com/Water-Run/deepseek-harness-uncensored/issues/39)、[#40](https://github.com/Water-Run/deepseek-harness-uncensored/issues/40)、[#42](https://github.com/Water-Run/deepseek-harness-uncensored/issues/42) |
 
-条目状态：**完成 6（1、2、3、4、6、7）／进行中 1（8）／移出 1（5）**；本版台账内动作 46 项，已完成 30 项、待做 16 项（另 7 项随条目 5 移出）。
+条目状态：**完成 6（1、2、3、4、6、7）／进行中 1（8）／移出 1（5）**；本版台账内动作 47 项，已完成 31 项、待做 16 项（另 7 项随条目 5 移出）。
 
 ## 二、条目状态总览
 
@@ -24,7 +24,7 @@
 | 4 | REA 7.0.0 + 随包 Kuna（#29 上半） | 到 4.5 只剩实包两项，随条目 8 | 11（9 完成） |
 | 5 | Seep 知识层随包（#29 下半） | **移出本版**，随下一版 | 7 |
 | 6 | 逆向提示词积极性 | 完成（无密钥快照待补） | 5（4 完成） |
-| 7 | 官方 headless 导出命令（#37、#31） | 完成（安装包验收随条目 8） | 6（5 完成） |
+| 7 | 官方 headless 导出命令（#37、#31） | 完成（载荷冒烟已过，安装包验收随条目 8） | 7（6 完成） |
 | 8 | 发版 | 进行中：正文草稿已写，打包与上传待做 | 11（1 完成） |
 
 ## 三、逐项 TODO
@@ -92,6 +92,7 @@
 - [x] 导出逻辑：`app.asar/dsh` → `<out>/dsh`，`resources/runtime` → `<out>/runtime`，写 `<out>/bin/dsh` 与 `.cmd`；先写 `<out>.partial` 再改名，目标非空或残留暂存目录时拒绝，失败清掉暂存。
 - [x] 用例：`apps/desktop/tests/headless-export.spec.ts` 覆盖发布、空目录校验、残留暂存、缺 `app.asar/dsh`，并在 POSIX 上真跑一次导出后的 `bin/dsh`。
 - [x] 手册小节（`docs/user/guide/dshu.md` 的「无界面运行」）与常见问题入口改写；回复 #37 与 #31 随发版做。
+- [x] 载荷冒烟：用 12-05 打包留下的 `targets/win-x64` 搭出 `app.asar/dsh` 与 `runtime`，跑真实导出；`bin/dsh.cmd --version` 输出 `2026.12.05.0`，`web --no-open` 带 token 取首页返回 200。
 - [ ] 安装包验收：Windows 上导出后跑 `--version` 与 `web --no-open`，`agentPresets/list` 四个模式都不带 `broken`；DGX Spark 与 yynicepc 可达时各验一次（要安装包，随条目 8）。
 
 ### 条目 8：发版
