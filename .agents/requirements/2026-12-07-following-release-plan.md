@@ -1,6 +1,6 @@
 # 下一版（2026.12.07 之后）范围草案
 
-本文件登记 2026-12-07 当期版本之后要做的四件事。当期版本的进度在[下一版 TODO](2026-12-07-next-release-todo.md)，打包操作见[远端打包手册](2026-12-07-remote-packaging-runbook.md)。
+本文件登记 2026-12-07 当期版本之后要做的五件事。当期版本的进度在[下一版 TODO](2026-12-07-next-release-todo.md)，打包操作见[远端打包手册](2026-12-07-remote-packaging-runbook.md)。
 
 ## 一、升级内核到 0.2.3-alpha.4
 
@@ -61,10 +61,19 @@ MiniMax 正在做一版新的安装/卸载程序。登记为线索，等对方�
 
 2026-12-07 的第四次事故走的是 `ssh host "…"`：脚本里的 `$home = '…'` 只读赋值失败后，`Remove-Item -Recurse -Force $home` 落在远端整个用户目录上。现有保护在 `packages/shell/pwsh-local/src/command-preflight.ts`，它解析 DSHU 自己执行的命令源码；删除语句写在字符串里再交给 `ssh`、`pwsh -Command`、`Invoke-Expression` 时，AST 里没有删除节点，保护不会触发。
 
-要补的规则：
+设计原则：这几层必须是确定性的静态检查，不靠提示词约束模型自律。外部依据是微软 PSScriptAnalyzer 的 `PSAvoidAssignmentToAutomaticVariable`——2018 年 6 月加入、默认启用，专门检测对自动变量的非法赋值；变量表按它的范围核对，不另起一套。
 
-1. **自动变量赋值**：命令文本（含字符串）出现 `$home`/`$HOST` 等自动变量赋值，且文本里同时出现二次解释动词（`ssh`、`pwsh`、`powershell`、`Invoke-Expression`、`iex`、`Start-Process`）时拒绝，消息沿用 `Cannot assign to read-only PowerShell variable …` 前缀。捕获赋值片段要单独存进变量再判断，不能依赖第二次 `-match` 的 `$Matches`。
-2. **嵌套删除**：命令文本出现 `$HOME`/`$env:USERPROFILE` 与删除动词时拒绝，消息沿用 `Recursive removal targets a protected directory …` 前缀，避免破坏既有的 pattern 用例断言。
-3. 生成脚本里的正则要按模板字面量转义（`\\$`、`\\b`、`\\s`），否则反斜杠在生成时被吞掉，正则失效——起草时踩过这个坑。
+按执行顺序做三层：
 
-已起草但未提交：上述两条文本规则与两条 `executor.spec.ts` 用例（嵌套赋值、嵌套删除）。落地后要确认既有的「允许字符串里出现 `literal $HOME = text`」与三条 pattern 用例仍通过，并让新增用例在 pwsh 7 与 powershell.exe 下都拒绝。README 中英与 `tool-pwsh` 的工具描述同步说明这条缝隙。
+1. **默认注入 `$ErrorActionPreference = 'Stop'`**。包装脚本在 `& { param([string]$dshSource); …; $dshSource }` 里执行命令，把这一行放在 `$dshSource` 之前：自动变量赋值从非终止错误变成终止错误，后面的 `Remove-Item` 不会继续执行。这次事故就是「赋值静默失败、脚本继续」造成的，这一层直接堵住错误传播。兼容性代价要单独核：依赖非终止错误继续的脚本会提前停下；现有用例 `continues after a script handles an expected error` 走 try/catch，Stop 语义下仍通过。README 与工具描述要写明这条默认值。
+2. **自动变量赋值静态检查**。沿用 `command-preflight.ts` 已有的 AST 赋值扫描（`FindAll` 找 `AssignmentStatementAst`），把变量表扩到 PSScriptAnalyzer 覆盖的自动变量：`$HOME`、`$PSItem`、`$args`、`$input`、`$this`、`$Matches`、`$PSScriptRoot`、`$PSCmdlet`、`$MyInvocation`、`$PROFILE`、`$PSCommandPath` 等；大小写不敏感，支持 `global:`、`script:` 等 scope 前缀、`[string]` 转换、数组与 `Set-Variable` 形式。命中时消息沿用 `Cannot assign to read-only PowerShell variable …`。
+3. **嵌套载荷**。删除或赋值写在字符串里、再交给 `ssh`、`pwsh -Command`、`Invoke-Expression` 时，AST 里没有对应节点。两条路：(a) 文本级规则——命令文本出现自动变量赋值片段且含二次解释动词，或出现 `$HOME` 与删除动词，直接拒绝，消息沿用 `Cannot assign to read-only PowerShell variable …` 与 `Recursive removal targets a protected directory …` 两个前缀；(b) 识别包装命令，把字符串载荷抽出来复用同一套 AST 检查。先落 (a)，(b) 作为后续收敛。
+
+起草状态：文本级规则与两条 `executor.spec.ts` 用例（嵌套赋值、嵌套删除）写过一版但已还原，未提交。落地时三层一起做，避免只补一层。生成脚本里的正则要按模板字面量转义（`\\$`、`\\b`、`\\s`），否则反斜杠在生成时被吞掉，正则静默失效——起草时踩过这个坑。
+
+验收：
+
+- 事故回归：`$home = 'C:\…'; Remove-Item -Recurse -Force $home` 必须在赋值处终止，`Remove-Item` 不执行（默认注入 Stop 的用例）。
+- 既有用例：字符串里出现 `literal $HOME = text` 仍允许；三条 pattern 用例的消息前缀不变。
+- 新增用例：嵌套赋值、嵌套删除各一条，pwsh 7 与 powershell.exe 都拒绝。
+- 文档：`packages/shell/pwsh-local/README.md` 与中文版、`tool-pwsh` 的工具描述写明这三层以及默认注入的 `$ErrorActionPreference`。
