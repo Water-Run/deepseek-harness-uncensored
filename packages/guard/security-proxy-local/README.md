@@ -107,7 +107,7 @@ No effect: routing changes no request content.
 
 - **Coverage** — `web_fetch`, proxy-aware commands and terminals, the Desktop sidebar, and newly launched Playwright MCP, Chrome DevTools MCP and Stagehand browsers are routed. The owner's sidebar endpoint uses the Host-resolved Agent; affected tabs reconnect after transport or mode changes. Ordinary MCP tool and resource requests use the session relay over Streamable HTTP or proxy variables with stdio. New ACP, Codex, Claude Code and DSH SDK delegates receive the parent session's proxy variables. Startup discovery, Web iframes and external browser attachments use their own routes. Recreate experimental browser activations after changing the route. Stagehand extension requests follow its browser proxy; the application model route stays separate.
 - **No interception** — HTTPS bodies carried by child processes stay sealed. Only the plaintext this application writes is captured.
-- **Loopback trust** — each session listener binds `127.0.0.1` on an operating-system-assigned port with no local authentication; another local process could use it while it is open. It closes with the conversation, with a settings change, and with Host shutdown.
+- Each loopback listener requires its own Basic proxy credentials for HTTP and CONNECT. Use the full proxy URL issued for the Session. The credentials stay on the local hop and are removed before forwarding or capture.
 - **Record lifetime** — flows live in memory only and are lost on restart. Retention is capped by count, body bytes, and age.
 - **Target protection** — this ordinary provider does not enforce target rules. The optional `dsh-target-protection/security-proxy` implementation is mounted separately and has its own documented restrictions.
 

@@ -7,11 +7,21 @@ import type { IpcMainInvokeEvent } from 'electron'
 import { afterEach, expect, it, vi } from 'vitest'
 import { installFileActions } from '../src/file-actions.ts'
 import { DESKTOP_IPC } from '../src/ipc.ts'
+import { requestPinned } from '@deepseek-ai/dsh-web-fetch-http'
 
 const electron = vi.hoisted(() => ({
   app: { getPath: vi.fn() }, ipcMain: { handle: vi.fn() }, session: { defaultSession: { on: vi.fn() } },
 }))
 vi.mock('electron', () => electron)
+vi.mock(import('@deepseek-ai/dsh-web-fetch-http'), async (load) => {
+  const actual = await load()
+  return {
+    ...actual,
+    resolvePublicAddresses: (hostname, signal) => actual.resolvePublicAddresses(hostname, signal,
+      async () => [{ address: '93.184.216.34', family: 4 }]),
+    requestPinned: vi.fn(),
+  }
+})
 const roots: string[] = []
 const owners: EventEmitter[] = []
 afterEach(async () => {
@@ -172,11 +182,12 @@ it('reports a synchronous Chromium launch failure and releases pending listeners
 it('aborts original-image reads on window navigation and releases lifecycle listeners', async () => {
   const f = harness(await directory())
   let signal!: AbortSignal
-  vi.stubGlobal('fetch', vi.fn((_url: URL, options: RequestInit) => new Promise<Response>((_resolve, reject) => {
-    signal = options.signal!
+  vi.mocked(requestPinned).mockImplementation((_url, _addresses, _headers, requestSignal) => new Promise((_resolve, reject) => {
+    signal = requestSignal
     signal.addEventListener('abort', () => { reject(new DOMException('Aborted', 'AbortError')) }, { once: true })
-  })))
+  }))
   const reading = f.invoke(DESKTOP_IPC.clipboardImageRead, 'https://images.example/original.gif')
+  await vi.waitFor(() => { expect(signal).toBeDefined() })
   f.owner.webContents.emit('did-start-navigation', {}, 'dsh-app://app/', false, true)
   await expect(reading).rejects.toThrow('Aborted')
   expect(signal.aborted).toBe(true)
@@ -204,10 +215,18 @@ it('rejects redirects to the application Host', async () => {
   installFileActions(() => owner as never, () => 'http://127.0.0.1:19321')
   const handler = (name: string) => electron.ipcMain.handle.mock.calls.find(([channel]) => channel === name)![1] as
     (event: IpcMainInvokeEvent, value: unknown) => Promise<unknown>
-  const fetchImage = vi.fn(async () => new Response(null, { status: 302, headers: { location: 'http://localhost:19321/api/private' } }))
-  vi.stubGlobal('fetch', fetchImage)
+  const fetchImage = vi.mocked(requestPinned).mockResolvedValue({
+    response: new Response(null, { status: 302, headers: { location: 'http://localhost:19321/api/private' } }),
+    close: async () => {},
+  })
   const event = {} as IpcMainInvokeEvent
   await expect(handler(DESKTOP_IPC.clipboardImageRead)(event, 'https://images.example/photo')).rejects.toThrow('Invalid image URL')
   expect(fetchImage).toHaveBeenCalledOnce()
   expect(await readdir(root)).toEqual([])
+})
+
+it('blocks non-public image destinations before opening a connection', async () => {
+  const f = harness(await directory())
+  await expect(f.invoke(DESKTOP_IPC.clipboardImageRead, 'http://127.0.0.1/image.png')).rejects.toThrow('non-public')
+  expect(requestPinned).not.toHaveBeenCalled()
 })

@@ -144,7 +144,7 @@ export abstract class SecurityProxyRuntime extends Service {
   /**
    * Resolve the sidebar browser's loopback proxy from the actual owning Agent.
    * @param agent - Conversation resolved by the Host's Agent resource loader.
-   * @returns A local proxy URL, or undefined when this conversation is not covered.
+   * @returns 该会话的回环代理地址和凭据。会话未启用代理时返回 undefined。
    */
   abstract browserEnvironment(agent: Agent): Promise<string | undefined>
 

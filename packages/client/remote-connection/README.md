@@ -71,7 +71,7 @@ Configure request limits under this plugin's `pairing` field:
 | Field | Default | Meaning |
 |---|---:|---|
 | `pairing.requestTtlMs` | 300000 | Request lifetime, including approved delivery retries; must exceed the polling interval |
-| `pairing.maxRequests` | 32 | Maximum retained pending and terminal requests |
+| `pairing.maxRequests` | 32 | Maximum retained requests, including completed requests. A configured value of one reserves a second slot for another IP. Each IP can use at most half the slots. |
 | `pairing.requestIntervalMs` | 1000 | Minimum interval between creations across applicants |
 | `pairing.pollIntervalMs` | 2000 | Minimum applicant polling interval, initial retry delay, and cadence for periodic Settings refreshes |
 | `pairing.requestTimeoutMs` | 10000 | Timeout per HTTP attempt, including response-body reading |

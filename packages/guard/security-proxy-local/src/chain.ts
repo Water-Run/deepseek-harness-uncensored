@@ -11,6 +11,7 @@
 
 import { createServer, type IncomingHttpHeaders, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { addAbortListener, once } from 'node:events'
+import { randomBytes, timingSafeEqual } from 'node:crypto'
 import type { Socket } from 'node:net'
 import { WebError } from '@deepseek-ai/dsh-web'
 import type { PinnedResponse } from '@deepseek-ai/dsh-web-fetch-http'
@@ -94,12 +95,19 @@ export interface InspectedTunnel {
  */
 export class SessionChainProxy {
   private readonly sockets = new Set<Socket>()
+  private readonly password = randomBytes(32).toString('base64url')
+  private readonly authorization = Buffer.from(`Basic ${Buffer.from(`dsh:${this.password}`).toString('base64')}`)
   private closing = false
   private readonly lifetime = new AbortController()
   private readonly pending = new Set<Promise<void>>()
   private disposal: Promise<void> | undefined
   /** Port assigned by the operating system on loopback. */
   port = 0
+
+  /** 包含此监听器凭据的代理地址，只交给已获准的客户端。 */
+  get endpoint(): string {
+    return `http://dsh:${this.password}@127.0.0.1:${String(this.port)}`
+  }
 
   private constructor(
     private readonly server: Server,
@@ -115,12 +123,20 @@ export class SessionChainProxy {
     const server = createServer()
     const proxy = new SessionChainProxy(server, options)
     server.on('request', (request, response) => {
+      if (!proxy.allows(request)) {
+        response.writeHead(407, { 'proxy-authenticate': 'Basic realm="DSH"', connection: 'close' }).end()
+        return
+      }
       void proxy.track(proxy.scoped(signal => proxy.forward(request, response, signal))).catch((error: unknown) => {
         if (!response.headersSent) response.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' })
         response.end(`security proxy forward failed: ${describeFailure(error)}\n`)
       })
     })
     server.on('connect', (request, socket, head) => {
+      if (!proxy.allows(request)) {
+        socket.end('HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm="DSH"\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
+        return
+      }
       void proxy.track(proxy.scoped(signal => proxy.tunnel(request, socket as Socket, head, signal))).catch(() => { socket.destroy() })
     })
     server.on('connection', (socket) => {
@@ -149,6 +165,13 @@ export class SessionChainProxy {
   close(): Promise<void> {
     this.disposal ??= this.dispose()
     return this.disposal
+  }
+
+  private allows(request: IncomingMessage): boolean {
+    const header = request.headers['proxy-authorization']
+    if (header === undefined) return false
+    const bytes = Buffer.from(header)
+    return bytes.length === this.authorization.length && timingSafeEqual(bytes, this.authorization)
   }
 
   private track(operation: Promise<void>): Promise<void> {

@@ -785,6 +785,9 @@ importers:
       '@deepseek-ai/dsh-product-version':
         specifier: workspace:*
         version: link:../../packages/util/product-version
+      '@deepseek-ai/dsh-web-fetch-http':
+        specifier: workspace:*
+        version: link:../../packages/web/web-fetch-http
       builder-util-runtime:
         specifier: 9.7.0
         version: 9.7.0(supports-color@9.4.0)

@@ -36,9 +36,14 @@ export type PairingPoll =
 export class PairingRequests {
   private readonly records = new Map<PairingRequestId, PairingRecord>()
   private nextCreationAt = 0
+  private readonly capacity: number
+  private readonly maxRequestsPerSource: number
 
   /** @param limits - complete, validated request lifetime, capacity, and cadence. */
-  constructor(private readonly limits: PairingLimits) {}
+  constructor(private readonly limits: PairingLimits) {
+    this.capacity = Math.max(2, limits.maxRequests)
+    this.maxRequestsPerSource = Math.floor(this.capacity / 2)
+  }
 
   /**
    * Allocate one ticket; repeating its identity returns the retained ticket without renewing it.
@@ -56,7 +61,11 @@ export class PairingRequests {
       return { ...this.publicValue(existing), secret: existing.secret, pollIntervalMs: this.limits.pollIntervalMs }
     }
     const now = Date.now()
-    if (now < this.nextCreationAt || this.records.size >= this.limits.maxRequests) return undefined
+    if (now < this.nextCreationAt || this.records.size >= this.capacity) return undefined
+    let retainedFromSource = 0
+    for (const record of this.records.values()) {
+      if (record.sourceIp === sourceIp && ++retainedFromSource >= this.maxRequestsPerSource) return undefined
+    }
     const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
     let code: string
     do {

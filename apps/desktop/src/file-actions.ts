@@ -6,6 +6,7 @@ import { extname, join } from 'node:path'
 import { resolveDragFileName } from '@deepseek-ai/dsh-util-file-drag'
 import { randomUUID } from 'node:crypto'
 import type { FileSaveResult } from '@deepseek-ai/dsh-client-ui-file-actions/types'
+import { requestPinned, resolvePublicAddresses } from '@deepseek-ai/dsh-web-fetch-http'
 import { DESKTOP_IPC } from './ipc.ts'
 import { resolveDurationMs } from './duration-env.ts'
 
@@ -158,32 +159,37 @@ export function installFileActions(
     contents.on('did-start-navigation', navigate)
     try {
       const signal = AbortSignal.any([lifetime.signal, AbortSignal.timeout(timeoutMs)])
-      let response: Response
       for (let redirects = 0; ; redirects++) {
-        response = await fetch(url, { signal, redirect: 'manual', credentials: 'omit', referrerPolicy: 'no-referrer' })
-        if (![301, 302, 303, 307, 308].includes(response.status)) break
-        await response.body?.cancel()
-        const location = response.headers.get('location')
-        if (redirects >= 20 || location === null) throw new Error('Invalid image redirect')
-        url = checkedUrl(new URL(location, url).href)
-      }
-      if (!response.ok) throw new Error('Original image unavailable')
-      const reader = response.body?.getReader()
-      if (reader === undefined) throw new Error('Original image unavailable')
-      const chunks: Uint8Array[] = []
-      let size = 0
-      try {
-        for (;;) {
-          const chunk = await reader.read()
-          if (chunk.done) break
-          size += chunk.value.byteLength
-          if (size > maxBytes) throw new Error('Original image exceeds the download limit')
-          chunks.push(chunk.value)
+        const addresses = await resolvePublicAddresses(url.hostname, signal)
+        const { response, close } = await requestPinned(url, addresses, {}, signal)
+        try {
+          if ([301, 302, 303, 307, 308].includes(response.status)) {
+            const location = response.headers.get('location')
+            if (redirects >= 20 || location === null) throw new Error('Invalid image redirect')
+            url = checkedUrl(new URL(location, url).href)
+            continue
+          }
+          if (!response.ok) throw new Error('Original image unavailable')
+          const reader = response.body?.getReader()
+          if (reader === undefined) throw new Error('Original image unavailable')
+          const chunks: Uint8Array[] = []
+          let size = 0
+          try {
+            for (;;) {
+              const chunk = await reader.read()
+              if (chunk.done) break
+              size += chunk.value.byteLength
+              if (size > maxBytes) throw new Error('Original image exceeds the download limit')
+              chunks.push(chunk.value)
+            }
+          } finally { reader.releaseLock() }
+          assertOwner(event)
+          lifetime.signal.throwIfAborted()
+          return { bytes: new Uint8Array(Buffer.concat(chunks)), mediaType: response.headers.get('content-type') ?? '' }
+        } finally {
+          try { await response.body?.cancel() } finally { await close() }
         }
-      } finally { await reader.cancel(); reader.releaseLock() }
-      assertOwner(event)
-      lifetime.signal.throwIfAborted()
-      return { bytes: new Uint8Array(Buffer.concat(chunks)), mediaType: response.headers.get('content-type') ?? '' }
+      }
     } finally {
       owner.removeListener('closed', abort)
       contents.removeListener('did-start-navigation', navigate)
