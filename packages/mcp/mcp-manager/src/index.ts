@@ -651,9 +651,13 @@ export default class McpServerManager extends TypertRemoteService {
         ...shared,
       }, path)
     }
+    const { additionalOrigins, ...oauth } = entry.oauth ?? {}
     return this.host.validate({
       transport: 'streamable-http',
-      ...entry.oauth === undefined ? {} : { oauth: { ...entry.oauth } },
+      ...entry.oauth === undefined ? {} : {
+        oauth: { ...oauth, credentialKey: entry.oauth.credentialKey,
+          ...additionalOrigins === undefined ? {} : { additionalOrigins: [...additionalOrigins] } },
+      },
       url: entry.url,
       headers: { ...entry.headers },
       ...shared,

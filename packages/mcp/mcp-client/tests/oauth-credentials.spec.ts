@@ -130,7 +130,7 @@ it.each(['http://example.invalid/mcp', 'http://192.0.2.1/mcp', 'http://localhost
   'refuses OAuth requests and resource credentials over an insecure URL: %s', async (url) => {
     const { store, signal, grant } = await credentials()
     const send = vi.fn<typeof fetch>()
-    await expect(oauthFetch(signal, 10_000)(url)).rejects.toThrow('requires HTTPS')
+    await expect(oauthFetch(signal, 10_000, new Set())(url)).rejects.toThrow('requires HTTPS')
     await expect(store.transport(grant, signal, send).fetch(url, { headers: { authorization: 'Bearer private' } })).rejects.toThrow('requires HTTPS')
     expect(send).not.toHaveBeenCalled()
   },
@@ -138,9 +138,11 @@ it.each(['http://example.invalid/mcp', 'http://192.0.2.1/mcp', 'http://localhost
 
 it.each(['https://example.invalid/mcp', 'http://localhost/mcp', 'http://[::1]/mcp'])(
   'accepts HTTPS and loopback resource URLs: %s', async (url) => {
-    const { store, signal, grant } = await credentials()
+    const { store, signal, grant, replace } = await credentials()
+    const moved = { ...grant, serverUrl: url }
+    await replace(oauthRecord(moved))
     const send = vi.fn<typeof fetch>().mockResolvedValue(new Response())
-    await store.transport(grant, signal, send).fetch(url, { headers: { authorization: 'Bearer private' } })
+    await store.transport(moved, signal, send).fetch(url, { headers: { authorization: 'Bearer private' } })
     expect(send).toHaveBeenCalledOnce()
   },
 )
@@ -178,7 +180,19 @@ it('rejects a 401 from an older grant and requests without a bearer binding', as
 
 it('honors request cancellation before sending an OAuth request', async () => {
   const world = await oauthWorld()
-  await expect(oauthFetch(new AbortController().signal, 10_000)(world.origin + '/token', { signal: AbortSignal.abort() })).rejects.toThrow()
-  await expect(oauthFetch(AbortSignal.abort(), 10_000)(world.origin + '/token')).rejects.toThrow()
+  const origins = new Set([world.origin])
+  await expect(oauthFetch(new AbortController().signal, 10_000, origins)(world.origin + '/token', { signal: AbortSignal.abort() })).rejects.toThrow()
+  await expect(oauthFetch(AbortSignal.abort(), 10_000, origins)(world.origin + '/token')).rejects.toThrow()
   expect(world.requests).toHaveLength(0)
+})
+
+it('permits OAuth requests only to the configured service and additional origins', async () => {
+  const { store, grant, signal } = await credentials()
+  const fetch = oauthFetch(signal, 10_000, store.origins(grant.serverUrl))
+  await expect(fetch('https://unconfigured.example/token')).rejects.toThrow('outside the configured origins')
+  const send = vi.fn<typeof globalThis.fetch>()
+  const transport = store.transport(grant, signal, send)
+  await expect(transport.fetch('https://unconfigured.example/mcp', { headers: { authorization: 'Bearer test' } }))
+    .rejects.toThrow('outside the configured origins')
+  expect(send).not.toHaveBeenCalled()
 })

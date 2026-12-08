@@ -21,11 +21,16 @@ describe('settings Remote', () => {
     expect(ctx.get('credentialsController')).toBeDefined()
   })
 
-  it('describes every layer with its stored values and applies mutations through the consumer', async () => {
+  it('describes every layer without secret values and applies mutations through the consumer', async () => {
     const { controller, ctx } = await boot()
     const describe = controller.describe()
     expect(describe).toMatchObject({ writable: true, hasDocument: true })
-    expect(describe.namespaces.find(row => row.ns === 'first')).toMatchObject({ value: { token: 'private' } })
+    const first = describe.namespaces.find(row => row.ns === 'first')!
+    expect(first.secrets).toEqual(expect.arrayContaining([{ path: ['token'], set: true }]))
+    for (const layer of [first.value, first.base, first.user]) expect(layer).not.toHaveProperty('token')
+    const updated = await controller.update(first.ns, { token: 'new-private' }, first.revision)
+    for (const layer of [updated.value, updated.base, updated.user]) expect(layer).not.toHaveProperty('token')
+    expect(ctx.settings.describe().find(row => row.ns === 'first')?.value).toMatchObject({ token: 'new-private' })
     const model = describe.namespaces.find(row => row.ns === 'default-model')!
     const saved = await controller.mutate(model.ns, [{ op: 'set', path: ['model'], value: 'next' }], model.revision)
     expect(saved.value).toEqual({ provider: 'test', model: 'next' })

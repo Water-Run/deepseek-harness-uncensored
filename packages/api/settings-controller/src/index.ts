@@ -68,7 +68,7 @@ declare module '@deepseek-ai/cordis' {
 
 /**
  * Host service backing the generated `ctx.remote.settings` namespace. Every
- * remote read carries the values the settings service holds. Writes expose the
+ * remote read exposes only redacted settings values. Writes expose the
  * settings service's merge, replacement, and path-addressed operations, and
  * classify every provider refusal as
  * `settings/conflict` or `settings/rejected` with the service's message.
@@ -100,7 +100,7 @@ export class SettingsController extends TypertRemoteService {
     return {
       writable: settings.writable,
       hasDocument: true,
-      namespaces: settings.describe({}).map(namespaceView),
+      namespaces: settings.describe({ redactSecrets: true }).map(namespaceView),
     }
   }
 
@@ -203,7 +203,7 @@ export class SettingsController extends TypertRemoteService {
     } catch (error: unknown) {
       throw rejected(ns, error)
     }
-    const descriptor = settings.describe({}).find(candidate => candidate.ns === namespace)
+    const descriptor = settings.describe({ redactSecrets: true }).find(candidate => candidate.ns === namespace)
     if (descriptor === undefined) {
       // The write committed but the namespace vanished before this read: only a
       // concurrent registrant disposal can produce it.

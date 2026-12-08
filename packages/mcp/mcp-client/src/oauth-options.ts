@@ -10,6 +10,8 @@ export interface McpOAuthConfig {
   clientId?: string
   /** Requested scope; omission uses the server's challenge. */
   scope?: string
+  /** 使用独立授权服务器时，由操作者明确允许的额外 OAuth 源。 */
+  additionalOrigins?: string[]
   /** Deadline for each authorization-server request, in milliseconds (default 10000). */
   requestTimeoutMs: number
   /** Deadline through the browser callback and token exchange, in milliseconds (default 600000). */
@@ -24,6 +26,7 @@ export const OAuthSchema: z<McpOAuthConfigInput, McpOAuthConfig> = z.object({
   credentialKey: z.string().pattern(/^mcp-client\//).required(),
   clientId: z.string().pattern(/\S/),
   scope: z.string(),
+  additionalOrigins: z.array(String),
   requestTimeoutMs: z.number().min(1).max(MAX_TIMER_DELAY_MS).default(10_000),
   authorizationTimeoutMs: z.number().min(1).max(MAX_TIMER_DELAY_MS).default(600_000),
 })
