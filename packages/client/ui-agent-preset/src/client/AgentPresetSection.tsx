@@ -14,6 +14,7 @@ import { PresetGuideDialog, presetGuide, trapPresetReaderTab, type PresetGuidePa
 import css from './AgentPresetSection.module.css'
 import { PresetIcon } from './PresetIcon.tsx'
 import { ModeSwitchSetting, type ModeSwitchInjected } from './mode-switch.tsx'
+import { NewConversationDefaultSetting, type NewConversationDefaultInjected } from './NewConversationDefault.tsx'
 
 /**
  * Main-view selection; an absent identity uses the current default until a draft exists.
@@ -22,8 +23,8 @@ import { ModeSwitchSetting, type ModeSwitchInjected } from './mode-switch.tsx'
 export interface CurrentModeState { id?: string; sessionId?: string; blank: boolean; busy: boolean }
 
 /** Settings actions and their shared controller state. */
-export interface AgentPresetSectionInjected extends ModeSwitchInjected {
-  hooks: ModeSwitchInjected['hooks'] & {
+export interface AgentPresetSectionInjected extends ModeSwitchInjected, NewConversationDefaultInjected {
+  hooks: ModeSwitchInjected['hooks'] & NewConversationDefaultInjected['hooks'] & {
     agentPresetSection: SnapshotStore<AgentPresetSectionState>
     currentMode: SnapshotStore<CurrentModeState>
     /** Shared Coding Tools preference; off hides the built-in PTC and Minimal cards. */
@@ -230,6 +231,7 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
     })}
     <div className={css.prefs}>
       <ModeSwitchSetting {...props} />
+      <NewConversationDefaultSetting {...props} />
     </div>
     {/* Configuration belongs to the mode named on its tab, not to whatever the
         current conversation runs, so this block sits outside the selection. */}

@@ -167,7 +167,7 @@ export type Config = PresetDefinition
 
 - `inject`: `loader` · `sessionProjections` · `agents`
 - `refs`: `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/preset/agent-preset-registry/src/preset.ts:13`](../packages/preset/agent-preset-registry/src/preset.ts)
+- `source`: [`packages/preset/agent-preset-registry/src/preset.ts:14`](../packages/preset/agent-preset-registry/src/preset.ts)
 
 ```ts config-catalog
 /** Registry selection policy. */
@@ -184,7 +184,12 @@ export interface Config {
   requireSecurityEntryAcknowledgement: Volatile<boolean>
   /** Whether sensitive actions ask for an interactive confirmation; the owner turns it off behind a countdown. */
   sensitiveConfirmations: Volatile<boolean>
+  /** Mode a new conversation starts under when its caller names none. */
+  newConversationDefault: Volatile<NewConversationDefaultMode>
 }
+
+/** How a new conversation picks its initial mode. */
+export type NewConversationDefaultMode = 'always-default' | 'last-conversation' | 'last-conversation-in-workspace'
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-agent-preset-registry -->
 
@@ -3442,6 +3447,8 @@ export interface McpOAuthConfig {
   clientId?: string
   /** Requested scope; omission uses the server's challenge. */
   scope?: string
+  /** 使用独立授权服务器时，由操作者明确允许的额外 OAuth 源。 */
+  additionalOrigins?: string[]
   /** Deadline for each authorization-server request, in milliseconds (default 10000). */
   requestTimeoutMs: number
   /** Deadline through the browser callback and token exchange, in milliseconds (default 600000). */
@@ -6883,7 +6890,7 @@ export interface Config {
 | `@deepseek-ai/dsh-package-manifest` | — | [`packages/util/package-manifest/src/index.ts`](../packages/util/package-manifest/src/index.ts) |
 | `@deepseek-ai/dsh-personalized-recommendations` | — | [`packages/experimental/personalized-recommendations/src/index.ts`](../packages/experimental/personalized-recommendations/src/index.ts) |
 | `@deepseek-ai/dsh-plugin-detail` | — | [`packages/util/plugin-detail/src/index.ts`](../packages/util/plugin-detail/src/index.ts) |
-| `@deepseek-ai/dsh-plugin-market-index` | — | [`packages/util/plugin-market-index/src/index.js`](../packages/util/plugin-market-index/src/index.js) |
+| `@deepseek-ai/dsh-plugin-market-index` | — | [`packages/util/plugin-market-index/src/index.ts`](../packages/util/plugin-market-index/src/index.ts) |
 | `@deepseek-ai/dsh-product-version` | — | [`packages/util/product-version/src/index.ts`](../packages/util/product-version/src/index.ts) |
 | `@deepseek-ai/dsh-read-aloud-bundle` | — | [`packages/experimental/read-aloud-bundle/src/index.ts`](../packages/experimental/read-aloud-bundle/src/index.ts) |
 | `@deepseek-ai/dsh-remote-mock` | — | [`packages/test-support/remote-mock/src/index.ts`](../packages/test-support/remote-mock/src/index.ts) |

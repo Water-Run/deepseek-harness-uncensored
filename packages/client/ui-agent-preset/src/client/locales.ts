@@ -12,6 +12,9 @@ export type AgentPresetSettingsKey =
   | 'sensitive.allow' | 'sensitive.hint' | 'sensitive.confirmTitle' | 'sensitive.warning' | 'sensitive.off'
   | 'sensitive.countdown' | 'sensitive.confirm' | 'sensitive.cancel' | 'sensitive.retry'
   | 'sensitive.saved' | 'sensitive.offSaved' | 'sensitive.saveFailed' | 'sensitive.reload'
+  | 'newConversation.title' | 'newConversation.hint' | 'newConversation.always'
+  | 'newConversation.lastGlobal' | 'newConversation.lastProject'
+  | 'newConversation.loadFailed' | 'newConversation.saveFailed'
   | 'pageTitle' | 'currentMode' | 'modeConfig' | 'modeConfigHint' | 'modeConfigTabs' | 'configure'
   | 'selectCurrent' | 'selected'
   | 'securityEntry.title' | 'securityEntry.responsibility' | 'securityEntry.scope'
@@ -97,6 +100,13 @@ export const en: Record<AgentPresetSettingsKey, string> = {
   'sensitive.offSaved': 'Sensitive-action confirmations are off',
   'sensitive.saveFailed': 'Could not save the preference. Try again.',
   'sensitive.reload': 'Retry preference check',
+  'newConversation.title': 'Default mode for new conversations',
+  'newConversation.hint': 'Which mode a new conversation starts in. An inherited tier follows the most recent conversation that has a message of its own; blank, subagent and forked conversations never count.',
+  'newConversation.always': 'Always the default',
+  'newConversation.lastGlobal': 'Last conversation, any project',
+  'newConversation.lastProject': 'Last conversation, this project',
+  'newConversation.loadFailed': 'Could not read the preference. Reopen this page to retry.',
+  'newConversation.saveFailed': 'Could not save the preference. Try again.',
   pageTitle: 'Modes',
   modeConfig: 'Mode configuration',
   modeConfigHint: 'Configure one mode here. This never changes the mode of the current conversation.',
@@ -216,6 +226,13 @@ export const zh: Record<AgentPresetSettingsKey, string> = {
   'sensitive.offSaved': '敏感操作确认已关闭',
   'sensitive.saveFailed': '设置保存失败，请重试',
   'sensitive.reload': '重新读取设置',
+  'newConversation.title': '新对话的缺省模式',
+  'newConversation.hint': '决定新对话以哪个模式开始。继承档位取最近一次有自己消息的对话；空白会话、子智能体会话与派生会话都不算。',
+  'newConversation.always': '始终缺省',
+  'newConversation.lastGlobal': '上个对话（全局）',
+  'newConversation.lastProject': '上个对话（项目内）',
+  'newConversation.loadFailed': '读取设置失败，重新打开本页可重试。',
+  'newConversation.saveFailed': '设置保存失败，请重试。',
   pageTitle: '模式',
   modeConfig: '模式配置',
   modeConfigHint: '在这里配置某个模式的资料与选项，不会切换当前对话的模式。',

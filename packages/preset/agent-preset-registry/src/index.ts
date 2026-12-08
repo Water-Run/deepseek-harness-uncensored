@@ -6,15 +6,24 @@ import { Remote, RemoteError, TypertRemoteService, principalOf } from '@deepseek
 import { bindScopeParent, createScope, scopeOf, scopeParentOf, type Scope, type ScopeKey, type ScopeParentBinding } from '@deepseek-ai/dsh-scope'
 import { stringifyEntryYaml } from '@deepseek-ai/cordis-plugin-include'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { Session, SessionId } from '@deepseek-ai/dsh-session'
+import type { Session, SessionHeader, SessionId } from '@deepseek-ai/dsh-session'
+// Type-only: the session store's Context merge (`ctx.sessions`).
+import type {} from '@deepseek-ai/dsh-session/context'
+import type { ProjectionSnapshot } from '@deepseek-ai/dsh-session-projection'
+// Type-only: the optional services an inherited new-conversation mode is read through.
+import type {} from '@deepseek-ai/dsh-session-query'
+import type {} from '@deepseek-ai/dsh-session-projection-cache'
+import type {} from '@deepseek-ai/dsh-workspace'
 // Type-only: the optional `settings` service this registry keeps off the generated pages.
 import type {} from '@deepseek-ai/dsh-settings'
 import type {} from '@deepseek-ai/dsh-tools'
 import type {
   AgentPresetDocument, AgentPresetRoster, ModeSwitchChallenge, ModeSwitchChallengeId, ModeSwitchPolicy,
+  NewConversationDefaultMode, NewConversationDefaultPolicy,
   SecurityEntryChallenge, SecurityEntryChallengeId, SecurityEntryLocale, SecurityEntryState, SecurityProtectionStatus,
   SensitiveConfirmationChallenge, SensitiveConfirmationChallengeId, SensitiveConfirmationPolicy,
 } from './types.ts'
+import { inheritanceSourceOf, newestInheritanceSource, type InheritanceSource } from './new-conversation-default.ts'
 import { ModeSwitchPermission } from './switch-policy.ts'
 import { SecurityEntryPermission, UNAVAILABLE_PROTECTION } from './security-entry.ts'
 import { SensitiveConfirmationPermission } from './sensitive-confirmations.ts'
@@ -71,6 +80,9 @@ export class AgentPresetRegistry extends TypertRemoteService {
     securityEntryPreset: z.string().default('security').volatile(),
     requireSecurityEntryAcknowledgement: z.boolean().default(false).volatile(),
     sensitiveConfirmations: z.boolean().default(true).volatile(),
+    newConversationDefault: z.union([
+      z.const('always-default'), z.const('last-conversation'), z.const('last-conversation-in-workspace'),
+    ]).default('always-default').volatile(),
   })
   private agentPresetProjectionHandle!: ProjectionHandle<string | null>
   private readonly owner: Context
@@ -83,6 +95,8 @@ export class AgentPresetRegistry extends TypertRemoteService {
   // Set only when the preference cannot be persisted: a deployment composing no
   // settings service still honors the owner's choice for this Host lifetime.
   private sensitiveOverride: boolean | undefined
+  // Set only when the tier cannot be persisted, for the same reason as `sensitiveOverride`.
+  private newConversationOverride: NewConversationDefaultMode | undefined
   private readonly sensitiveConfirmations = new SensitiveConfirmationPermission(
     () => this.sensitiveOverride ?? this.config.sensitiveConfirmations.get(),
   )
@@ -238,6 +252,54 @@ export class AgentPresetRegistry extends TypertRemoteService {
   }
 
   /**
+ * Read the tier a new conversation follows when its caller names no mode.
+ * @returns The persisted preference.
+ */
+  @Remote('newConversationDefaultPolicy')
+  newConversationDefaultPolicy(): NewConversationDefaultPolicy {
+    return { mode: this.readNewConversationDefault() }
+  }
+
+  /**
+   * Commit the tier a new conversation follows, persisting it for later launches.
+   * @param mode - Tier a new conversation should follow.
+   * @returns The committed preference.
+   */
+  @Remote('setNewConversationDefault')
+  async setNewConversationDefault(mode: NewConversationDefaultMode): Promise<NewConversationDefaultPolicy> {
+    this.assertPolicyOwner()
+    await this.persistNewConversationDefault(mode)
+    return this.publishNewConversationDefault()
+  }
+
+  private readNewConversationDefault(): NewConversationDefaultMode {
+    return this.newConversationOverride ?? this.config.newConversationDefault.get()
+  }
+
+  private async persistNewConversationDefault(mode: NewConversationDefaultMode): Promise<void> {
+    const settings = this.ctx.get('settings')
+    if (settings === undefined) {
+      this.newConversationOverride = mode
+      return
+    }
+    try {
+      await settings.update(SETTINGS_NS, { newConversationDefault: mode })
+      // The committed document now carries the value; a per-launch override would shadow later edits.
+      this.newConversationOverride = undefined
+    } catch (error) {
+      this.ctx.logger.warn('New-conversation default could not be saved; applying it to this launch only.', error)
+      this.newConversationOverride = mode
+    }
+  }
+
+  private publishNewConversationDefault(): NewConversationDefaultPolicy {
+    const policy = { mode: this.readNewConversationDefault() }
+    try { this.owner.emit('agent-preset/new-conversation-default', policy) }
+    catch (error) { this.owner.logger.warn('New-conversation default observer failed.', error) }
+    return policy
+  }
+
+  /**
    * Read the first-entry policy and the live protection state.
    * @returns Deployment policy, runtime acknowledgement, and provider status.
    */
@@ -297,13 +359,21 @@ export class AgentPresetRegistry extends TypertRemoteService {
    * @param preset - Preset requested by a create call; undefined keeps the deployment default.
    */
   assertNewConversationPreset(preset: string | undefined): void {
-    const required = this.securityEntryRequired()
-    if (preset === undefined || !required || preset !== this.config.securityEntryPreset.get()) return
+    if (preset === undefined || this.mayStartNewConversation(preset)) return
     const state = this.securityEntry.read()
-    if (state.acknowledged) return
     throw new RemoteError('security-entry/required', 'Confirm the security-mode notice before starting this conversation.', {
       protection: state.protection,
     })
+  }
+
+  /**
+   * Whether a new conversation may start under this preset right now.
+   * @param preset - Preset a new conversation would start under.
+   * @returns false only while the protected preset still needs this launch's acknowledgement.
+   */
+  private mayStartNewConversation(preset: string): boolean {
+    if (!this.securityEntryRequired() || preset !== this.config.securityEntryPreset.get()) return true
+    return this.securityEntry.read().acknowledged
   }
 
   /**
@@ -518,6 +588,70 @@ export class AgentPresetRegistry extends TypertRemoteService {
       { agentPreset: wanted, available: [...this.definitions.keys()] })
     const broken = await this.diagnostic(record)
     return { id: wanted, ...(broken === undefined ? {} : { broken }) }
+  }
+
+  /**
+   * Resolve the preset a new conversation starts under.
+   *
+   * A caller that names a preset keeps it. Otherwise the configured tier decides:
+   * the deployment default, or the mode of the most recent successful
+   * conversation — globally, or inside the project the new conversation joins.
+   * An inherited mode this deployment no longer declares, one that cannot
+   * compose a session, and one this launch may not enter yet all fall back to
+   * the deployment default rather than failing the conversation.
+   * @param cwd - directory the new conversation will own.
+   * @param id - explicitly requested preset, or nothing for the configured tier.
+   * @returns Current metadata of the preset the conversation starts under.
+   * @throws RemoteError `agent-preset/no-default` when no default preset is configured.
+   */
+  async resolveNewConversation(cwd: string, id?: string): Promise<AgentPreset> {
+    if (id !== undefined) return this.resolve(id)
+    const inherited = await this.inheritedPreset(cwd)
+    if (inherited === undefined || !this.definitions.has(inherited) || !this.mayStartNewConversation(inherited)) {
+      return this.resolve(undefined)
+    }
+    const resolved = await this.resolve(inherited)
+    return resolved.broken === undefined ? resolved : await this.resolve(undefined)
+  }
+
+  /**
+   * Read the mode the newest successful conversation ran, inside the configured scope.
+   * @param cwd - directory the new conversation will own; bounds the workspace tier.
+   * @returns the inherited preset id, or undefined when the tier or the corpus supplies none.
+   */
+  private async inheritedPreset(cwd: string): Promise<string | undefined> {
+    const mode = this.readNewConversationDefault()
+    if (mode === 'always-default') return undefined
+    const query = this.ctx.get('sessionQuery')
+    if (query === undefined) return undefined
+    // Workspace membership is the product's own rule for what belongs to a
+    // project, so the scoped tier admits members even when a stored cwd spells
+    // the same directory differently.
+    const members = mode === 'last-conversation-in-workspace'
+      ? this.ctx.get('workspaceRegistry')?.list().find(workspace => workspace.path === cwd)?.sessionIds
+      : undefined
+    const sources: InheritanceSource[] = []
+    for (const { header } of await query.listSessions()) {
+      const values = this.inheritanceValues(header)
+      const source = inheritanceSourceOf(header, values?.agentPreset, values?.sessionListMetadata)
+      if (source !== undefined) sources.push(source)
+    }
+    const admits = mode === 'last-conversation-in-workspace'
+      ? (source: InheritanceSource): boolean => source.cwd === cwd || members?.includes(source.id) === true
+      : (): boolean => true
+    return newestInheritanceSource(sources, admits)?.preset
+  }
+
+  /**
+   * Read one conversation's folded list facts and current mode without activating it.
+   * @param header - header of the record the corpus listed.
+   * @returns the values a live or cached source served, or undefined when neither did.
+   */
+  private inheritanceValues(header: SessionHeader): ProjectionSnapshot['values'] | undefined {
+    const keys = ['sessionListMetadata', 'agentPreset'] as const
+    const live = this.ctx.get('sessions')?.get(header.id)
+    if (live !== undefined) return this.ctx.sessionProjections.snapshot(live, keys).values
+    return this.ctx.get('sessionProjectionCache')?.cachedSnapshot(header, keys)?.values
   }
 
   /** Read one declaration's child plugin list as YAML, for viewing only.

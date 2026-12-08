@@ -49,12 +49,15 @@ kind: "package-reference"
 | `securityEntryPreset` | `security` | 需要首次进入确认的 preset |
 | `requireSecurityEntryAcknowledgement` | `false` | 新主对话是否必须每次 Host 生命周期确认一次该 preset |
 | `sensitiveConfirmations` | `true` | 敏感操作是否要求阅读倒计时或输入声明 |
+| `newConversationDefault` | `always-default` | 调用方未指明模式时新对话跟随哪个模式 |
 
-Web 内置定义来自 `dsh-web-app` bundle。定义使用普通插件行；注册表不扫描目录，也不接受 preset 路径。新会话使用部署的 `default`，本发行的 Web 配置固定为 `standard`。旧字段 `selectedDefault` 仍可解析但不再生效；各会话仍可显式选择模式。profile patch 仍可能带有已废弃的 `modeSelectionEnabled` 字段；注册表未声明该字段，既不读取也不重写它。
+Web 内置定义来自 `dsh-web-app` bundle。定义使用普通插件行；注册表不扫描目录，也不接受 preset 路径。新会话跟随 `newConversationDefault`；在 `always-default` 下即部署的 `default`，本发行的 Web 配置固定为 `standard`。旧字段 `selectedDefault` 仍可解析但不再生效；各会话仍可显式选择模式。profile patch 仍可能带有已废弃的 `modeSelectionEnabled` 字段；注册表未声明该字段，既不读取也不重写它。
 
 已有对话仅在空闲且经过所有者确认后才能切换模式。`beginModeSwitch` 签发一次性确认标识，`confirmModeSwitch` 校验单调时钟计时已满十秒，`disableModeSwitch` 撤销权限及待确认标识。标识五分钟后过期。每次注册表启动时权限均关闭，且不持久保存。旧配置字段 `allowExistingSessionSwitch` 仍可读取但不生效，编辑它不能授予切换权限。新对话不需要这项确认即可选择模式。
 
 `sensitiveConfirmationPolicy` 报告所有者的确认偏好。`beginSensitiveConfirmation` 按请求值签发挑战：重新开启确认立即生效，关闭则附带十秒单调倒计时。`confirmSensitiveConfirmation` 消费挑战、作废仍打开的首次进入挑战、通过 `agent-preset-registry` 设置条目持久化该值，并发出 `agent-preset/sensitive-confirmations`。关闭偏好后，`beginModeSwitch` 签发的挑战不含阅读间隔，首次进入策略报告 `required: false`；security-entry 的各 Remote 仍保留校验，仍发起请求的客户端会收到 `security-entry/disabled`。
+
+`newConversationDefault` 决定调用方未指明模式时新对话以哪个模式开始。`always-default` 保持部署默认值；`last-conversation` 跟随全局最近一次成功的对话；`last-conversation-in-workspace` 跟随同一工作区内最近一次成功的对话。来源必须是记录过用户消息且未删除的普通对话：空白会话、子智能体、fork 等派生会话，以及没有工作目录的会话都不作来源。「项目内」档匹配目录与新对话相同的对话，或被工作区注册表列为该目录所属工作区成员的对话。继承到的模式若部署已不再声明、无法组合会话，或本次启动尚不允许进入，一律回落到部署默认值。恢复已有对话不继承。`newConversationDefaultPolicy` 读取该档位；`setNewConversationDefault` 供应用所有者提交，通过 `agent-preset-registry` 设置条目持久化并发出 `agent-preset/new-conversation-default`；未组合设置服务的部署只在本次 Host 生命周期内保留该选择。
 
 ### 网安首次进入确认
 
@@ -85,6 +88,7 @@ preset 的服务提供方及其消费方必须共享同一个 `cordis:group` 隔
 | [index.ts](src/index.ts) | 注册、代际、Agent 绑定与 Remote 策略 |
 | [security-entry.ts](src/security-entry.ts) | 首次进入挑战、声明与单调计时 |
 | [sensitive-confirmations.ts](src/sensitive-confirmations.ts) | 确认偏好及关闭它所需的倒计时 |
+| [new-conversation-default.ts](src/new-conversation-default.ts) | 新对话缺省档位的继承来源判定 |
 | [mount.ts](src/mount.ts) | 隔离插件树与激活审计 |
 
 </details>

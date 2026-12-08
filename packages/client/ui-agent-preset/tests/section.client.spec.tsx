@@ -8,6 +8,7 @@ import { Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { AgentPresetSection, type AgentPresetSectionProps, type CurrentModeState } from '../src/client/AgentPresetSection.tsx'
 import { ModeSwitchController } from '../src/client/mode-policy-controller.ts'
 import type { AgentPresetSectionState } from '../src/client/section-store.ts'
+import type { NewConversationDefaultState } from '../src/client/new-conversation-default-controller.ts'
 import { en } from '../src/client/locales.ts'
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers() })
 const translations: ReadonlyMap<string, string> = new Map(Object.entries(en))
@@ -29,7 +30,8 @@ function view(partial: Partial<AgentPresetSectionState> = {}, startCreatorDraft?
     view: null, ...partial })
   const actions = { load: vi.fn(async () => {}), view: vi.fn(async () => {}), closeView: vi.fn(), makeDefault: vi.fn(async () => {}),
     close: vi.fn(), selectCurrent: vi.fn(async () => {}), savePolicy: vi.fn(async () => {}), loadPolicy: vi.fn(async () => {}),
-    confirmPolicy: vi.fn(async () => {}), cancelPolicy: vi.fn(), dismissModeToast: vi.fn(), dismissNotice: vi.fn() }
+    confirmPolicy: vi.fn(async () => {}), cancelPolicy: vi.fn(), dismissModeToast: vi.fn(), dismissNotice: vi.fn(),
+    loadNewConversationDefault: vi.fn(async () => {}), saveNewConversationDefault: vi.fn(async () => {}) }
   const configured: (string | undefined)[] = []
   const props: AgentPresetSectionProps = { ...actions,
     ...(startCreatorDraft === undefined ? {} : { startCreatorDraft }),
@@ -51,6 +53,9 @@ function view(partial: Partial<AgentPresetSectionState> = {}, startCreatorDraft?
     useModeSwitchState: bindSnapshotSelector(mode.state),
     useDeveloperTools: bindSnapshotSelector(developerTools),
     useConfigurableModes: bindSnapshotSelector(configurableModes),
+    useNewConversationDefault: bindSnapshotSelector(createSnapshotStore<NewConversationDefaultState>({
+      status: 'ready', mode: 'always-default', writable: true, saving: false, failed: false,
+    })),
     t: key => translations.get(key) ?? key }
   render(outerClose === undefined ? <AgentPresetSection {...props} />
     : <Modal open onClose={outerClose} title="Settings" closeLabel="Close"><AgentPresetSection {...props} /></Modal>)

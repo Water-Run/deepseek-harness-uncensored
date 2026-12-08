@@ -34,6 +34,7 @@ export const API_REMOTE_FORWARDED_EVENTS = [
   { event: 'agent-preset/switch-policy', mode: 'emit' },
   { event: 'agent-preset/sensitive-confirmations', mode: 'emit' },
   { event: 'agent-preset/security-entry', mode: 'emit' },
+  { event: 'agent-preset/new-conversation-default', mode: 'emit' },
   { event: 'approval/request', mode: 'waterfall' },
   { event: 'api-session/activity', mode: 'emit', resources: { session: (sessionId): SessionId => sessionId } },
   { event: 'api-session/added', mode: 'emit', resources: { session: (summary): SessionId => summary.sessionId } },

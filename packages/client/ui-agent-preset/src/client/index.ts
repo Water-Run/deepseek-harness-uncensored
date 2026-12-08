@@ -31,6 +31,7 @@ import { AGENT_PRESET_SETTINGS_NS, AgentPresetSettingsController } from './setti
 import { ModeSwitchController, ModeSwitchToast, SessionModeControl } from './mode-switch.tsx'
 import type { ModeSwitchInjected } from './mode-switch.tsx'
 import { SensitiveConfirmationsController } from './sensitive-confirmations-controller.ts'
+import { NewConversationDefaultController } from './new-conversation-default-controller.ts'
 import { SensitiveConfirmationsPrompt, SensitiveConfirmationsSetting } from './SensitiveConfirmations.tsx'
 import type { SensitiveConfirmationsInjected } from './SensitiveConfirmations.tsx'
 import { SecurityEntryController } from './security-entry-controller.ts'
@@ -239,6 +240,19 @@ export function apply(ctx: ClientContext): void {
     },
   }, ctx.locale.bind('settings.agentPreset'))
   ctx.effect(() => () => { sensitive.dispose() }, 'ui-agent-preset: sensitive confirmations')
+  const newConversationDefault = new NewConversationDefaultController({
+    read: async () => {
+      const result = await ctx.remote.agentPresets.newConversationDefaultPolicy()
+      if (!result.ok) throw result.error
+      return result.value
+    },
+    write: async (mode) => {
+      const result = await ctx.remote.agentPresets.setNewConversationDefault(mode)
+      if (!result.ok) throw result.error
+      return result.value
+    },
+  })
+  ctx.effect(() => () => { newConversationDefault.dispose() }, 'ui-agent-preset: new-conversation default')
   const sensitiveInjected = (): SensitiveConfirmationsInjected => ({
     hooks: { sensitiveConfirmations: sensitive.state },
     loadConfirmations: () => sensitive.load(),
@@ -273,17 +287,24 @@ export function apply(ctx: ClientContext): void {
       if (!policy.confirmations) securityEntry.cancel()
       void securityEntry.load()
     })
+    const stopNewDefault = ctx.remote.$on('agent-preset/new-conversation-default', (policy) => {
+      newConversationDefault.accept(policy)
+    })
     const stopConnection = ctx.on('connection/reset', () => {
       void modeSwitch.load()
       void sensitive.load()
+      void newConversationDefault.load()
       securityEntry.connectionLost()
       void securityEntry.load()
     })
     refreshCurrentMode()
     void modeSwitch.load()
     void sensitive.load()
+    void newConversationDefault.load()
     void securityEntry.load()
-    return () => { stopList(); stopSeat(); stopSwitch(); stopPolicy(); stopEntry(); stopSensitive(); stopConnection() }
+    return () => {
+      stopList(); stopSeat(); stopSwitch(); stopPolicy(); stopEntry(); stopSensitive(); stopNewDefault(); stopConnection()
+    }
   }, 'ui-agent-preset: current selection and runtime policy')
   ctx.effect(() => installModeAccent(currentMode), 'ui-agent-preset: mode accent')
   ctx.slots.inject('conversation.header.notices', () => ctx.slots.register({
@@ -346,6 +367,7 @@ export function apply(ctx: ClientContext): void {
       // The confirmation preference is a settings field too, so an edit from
       // the settings document or another window must reach this page.
       void sensitive.load()
+      void newConversationDefault.load()
       reconcile()
     }
     const disposers = [
@@ -456,7 +478,10 @@ export function apply(ctx: ClientContext): void {
       ...modeInjected().hooks,
       agentPresetSection: section.store, currentMode, configurableModes,
       developerTools: ctx.configForms.developerTools.enabled,
+      newConversationDefault: newConversationDefault.state,
     },
+    loadNewConversationDefault: () => newConversationDefault.load(),
+    saveNewConversationDefault: mode => newConversationDefault.save(mode),
     load: async () => {
       await section.load()
       await (mainBlankSeat() ?? unboundSeat).load()

@@ -25,6 +25,15 @@ export interface SensitiveConfirmationPolicy {
   readonly confirmations: boolean
 }
 
+/** How a new conversation picks its initial mode. */
+export type NewConversationDefaultMode = 'always-default' | 'last-conversation' | 'last-conversation-in-workspace'
+
+/** The new-conversation default a client reads from the Host. */
+export interface NewConversationDefaultPolicy {
+  /** Persisted preference; `always-default` until the owner picks an inheritance tier. */
+  readonly mode: NewConversationDefaultMode
+}
+
 /** Acknowledgement issued before a confirmation preference changes, with its minimum reading duration. */
 export interface SensitiveConfirmationChallenge {
   /** Single-use identity; replaced by every new challenge. */
@@ -200,6 +209,12 @@ declare module '@deepseek-ai/cordis' {
      * @param policy - Current preference.
      */
     'agent-preset/sensitive-confirmations'(policy: SensitiveConfirmationPolicy): void
+    /**
+     * The new-conversation default changed, from this window or another.
+     * @mode emit
+     * @param policy - Current preference.
+     */
+    'agent-preset/new-conversation-default'(policy: NewConversationDefaultPolicy): void
     /**
      * First-entry acknowledgement or live protection state changed.
      * @mode emit

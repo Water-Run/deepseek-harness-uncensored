@@ -39,6 +39,8 @@ export const remoteDefaultResponses: RemoteTable = {
       required: false, preset: 'security', acknowledged: true,
       protection: { state: 'unavailable', revision: 0, capabilities: [] },
     }),
+    // ui-agent-preset reads the new-conversation default tier at apply and on `connection/reset`.
+    'agentPresets/newConversationDefaultPolicy': ok({ mode: 'always-default' }),
     // ui-agent-preset and the security proxy panel share the disabled upstream state.
     'securityProxy/get': ok({
       settings: {

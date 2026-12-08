@@ -30,7 +30,9 @@ import type { SensitiveConfirmationsInjected } from '../src/client/SensitiveConf
 import { AgentPresetSectionController } from '../src/client/section-store.ts'
 import { zh } from '../src/client/locales.ts'
 import { apply as hostApply } from '../src/index.ts'
-import type { AgentPresetRow, ModeSwitchChallengeId, SensitiveConfirmationChallengeId } from '@deepseek-ai/dsh-agent-preset-registry/types'
+import type {
+  AgentPresetRow, ModeSwitchChallengeId, NewConversationDefaultMode, SensitiveConfirmationChallengeId,
+} from '@deepseek-ai/dsh-agent-preset-registry/types'
 
 // These specs assert the shipped Chinese copy. The lane has no jsdom `window`,
 // so browser-language detection never runs and a fresh LocaleRuntime opens on
@@ -96,12 +98,15 @@ async function bench(options: {
   const locale = new LocaleRuntime(ctx)
   locale.setLocale('zh')
   ctx.provide('locale', locale)
+  // The chip's `useMediaQuery` prop comes from this service; no spec here reads it.
+  ctx.provide('uiResponsive', {} as never)
   const calls: string[] = []
   let savedDefault = ROSTER.value.presets.find(row => row.isDefault)?.id ?? 'standard'
   let presetRevision = 0
   let developerToolsEnabled = options.developerToolsEnabled ?? true
   let sensitiveOn = true
   let sensitiveRequested = true
+  let newConversationMode: NewConversationDefaultMode = 'always-default'
   let switchAllowed = options.allowExistingSessionSwitch ?? false
   let settingsSaved = false
   const settingsRosterStarted = Promise.withResolvers<undefined>()
@@ -194,6 +199,12 @@ async function bench(options: {
       },
     }),
     sensitiveConfirmationPolicy: () => Promise.resolve({ ok: true as const, value: { confirmations: sensitiveOn } }),
+    newConversationDefaultPolicy: () => Promise.resolve({ ok: true as const, value: { mode: newConversationMode } }),
+    setNewConversationDefault: (mode: NewConversationDefaultMode) => {
+      newConversationMode = mode
+      calls.push(`setNewConversationDefault:${mode}`)
+      return Promise.resolve({ ok: true as const, value: { mode } })
+    },
     switchPolicy: () => Promise.resolve({ ok: true as const, value: { allowExistingSessionSwitch: switchAllowed } }),
     beginModeSwitch: () => Promise.resolve({
       ok: true as const,
@@ -415,7 +426,7 @@ describe('ui-agent-preset apply', () => {
 
   it('declares the services it uses', () => {
     expect(inject).toEqual([
-      'slots', 'sessions', 'locale', 'remote', 'remote.agentPresets', 'remote.settings', 'configForms',
+      'slots', 'sessions', 'locale', 'remote', 'remote.agentPresets', 'remote.settings', 'configForms', 'uiResponsive',
     ])
   })
 

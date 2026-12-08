@@ -1,4 +1,5 @@
 import type { Volatile } from '@deepseek-ai/cordis'
+import type { NewConversationDefaultMode } from './types.ts'
 /** Public preset roster and selection configuration. */
 /** One declared preset and its current activation failure, if any. */
 export interface AgentPreset {
@@ -23,4 +24,6 @@ export interface Config {
   requireSecurityEntryAcknowledgement: Volatile<boolean>
   /** Whether sensitive actions ask for an interactive confirmation; the owner turns it off behind a countdown. */
   sensitiveConfirmations: Volatile<boolean>
+  /** Mode a new conversation starts under when its caller names none. */
+  newConversationDefault: Volatile<NewConversationDefaultMode>
 }
