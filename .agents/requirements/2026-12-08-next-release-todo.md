@@ -1,8 +1,41 @@
-# 下一版 TODO 与进度台账（2026-12-08 起）
+# 下一版 TODO 与进度台账（`v2026.12.07.0` 之后）
 
-这是本版唯一勾选台账，顺序即执行顺序。任何未勾选项都使 Release 不能标为正式版。范围与理由见[下一版范围定稿](2026-12-07-following-release-plan.md)，发布门见[发布定义](../HANDOFF.md#发布定义强制)与[发布事故复盘](2026-12-06-release-failure-review.md#发布流程按顺序执行跳步即缺陷)。
+这是 `v2026.12.07.0` 之后下一个正式版的唯一勾选台账，顺序即执行顺序。任何未勾选项都使 Release 不能标为正式版。范围与理由见[下一版范围定稿](2026-12-07-following-release-plan.md)，发布门见[发布定义](../HANDOFF.md#发布定义强制)与[发布事故复盘](2026-12-06-release-failure-review.md#发布流程按顺序执行跳步即缺陷)。
 
-基线：已发布 `v2026.12.07.0`；`main` 未进包的提交 `7680331fb2`（安装器与卸载器界面重做）、`e1e8b386b2`（README 与 product.json 同步）。
+## 零、基线
+
+### 已发布：`v2026.12.07.0`（本版不重复）
+
+| 项 | 事实 |
+| --- | --- |
+| 标签 | `6b294b52`（2026-12-07 14:52） |
+| 附件 | 12 个：五个安装包、macOS 更新 ZIP 与两个 blockmap、四个 `latest*.yml`，全部 unsigned |
+| 出包提交 | Windows x64 出自 `723b3cee`，其余四个出自 `6b294b52`，只差文档 |
+| 版本身份 | DSHU `2026.12.07.0`、DSH `0.2.3-alpha.3`、REA `7.0.0`（274 工具）、Kuna `1.1000`、dsh-purge `1.7.26` |
+| 已交付 | REA 7.0.0 与随包 Kuna、dsh-purge 1.7.26、#40/#42 插件列表同步、#39 团队模式子智能体、#37/#31 无界面导出 |
+
+`main` 的 `product.json` 仍是 `2026.12.07.0`，本版按发版当天改版本号。
+
+### `main` 上已合入但未进任何安装包（本版随包交付）
+
+| 提交 | 内容 | 备注 |
+| --- | --- | --- |
+| `3238e1c297` | 修复 Daybreak 扫描发现的权限和凭据问题 | byjoey。12-07 13:34 从 `723b3cee` 分出，12-08 11:30 随 `1140cdd7a9` 合入 `main`；不在标签 `6b294b52` 内，也不在 Windows 包基线 `723b3cee` 内。改动覆盖桌面 `browser-guests`／`file-actions`、`settings-controller`、`remote-connection` 配对、`session-reference`、`workspace-changes` 快照元数据，并新增 `docs/upgrade-guide/v0.2.3-alpha.3/security-boundaries/` |
+| `7680331fb2` | 安装器与卸载器界面重做，运行中提示可关闭应用 | 验收见第二节 |
+| `e1e8b386b2` | README 与 `product.json` 同步到 2026.12.07.0 | |
+| `9adf5d6a92` | PR #44 第一批：会话引用、设置回执与 MCP OAuth 收口 | byjoey |
+| `2f39658ac9` | PR #44 第二批：子进程环境基线与工作区快照隔离 | byjoey |
+| `1bb3252ff4` | PR #44 第三批：网络入口、配对名额与代理凭据 | byjoey |
+| `639548a4b5` | 版本基线对齐到 2026.12.07.0 | |
+| `1140cdd7a9` | 合并 PR #44，保留当前树，暂缓项未引入 | 同时合入 `3238e1c297` |
+| `66b671816c`、`34b2a4f8c6`、`8cd3d006b6`、`d7964bb3f8`、`d8b11dcd26`、`0fa2eed5f3`、`69f4b9e8f2` | 五个安装包出齐、发行说明与 Issue 回复草稿、发布、发布页、范围定稿、台账回填 | 标签之后的文档与发布记录，不改变包内容 |
+
+### 上一版未收口（并入本版）
+
+- [ ] 真机带 key 跑 `node scripts/acceptance/real-usage.mjs --app "<安装路径>"`：Windows 本机、Mac Studio、yynicepc、DGX Spark 各一次；FAIL 或本该跑的 SKIP 即停。
+- [ ] `node scripts/acceptance/verify-release.mjs --tag v2026.12.07.0` 全 PASS，并把哈希回填到发行稿与发布记录；`发布稿/` 下没有 `Release-2026.12.07.0.md`，回填前先定落点。
+- [ ] Kuna 在实包上对 x86-64 PE 出伪代码（真机、带 key）。
+- [ ] Issue 收口：`gh issue list -R Water-Run/deepseek-harness-uncensored --state open` 在 2026-12-08 返回空，#29 已于当日关闭；知识层出包后按评论补充说明，不再走关闭流程。
 
 ## 一、删除保护（先做）
 
@@ -46,9 +79,11 @@
 - [ ] 改两处「The first utility」注释与相关断言（`ui-session-panel`、`ui-commands`）。
 - [ ] 宽屏与窄屏各看一次，窄屏隐藏逻辑不受影响。
 
-## 五、PR #44 安全加固
+## 五、PR #44 剩余项
 
-按三批合入，保留作者 byjoey：`9adf5d6a92`（会话引用、设置回执、MCP OAuth）、`2f39658ac9`（子进程环境基线与工作区快照隔离）、`1bb3252ff4`（网络入口、配对名额与代理凭据）。另修版本基线 `639548a4b5`；PR 本身以 `1140cdd7a9` 记为已合并（保留当前树，暂缓项未引入）。
+三批与版本基线已合入 `main`（提交见零.2），尚未进任何安装包，随本版首次交付；PR 本身以 `1140cdd7a9` 记为已合并，保留当前树，暂缓项未引入。作者 byjoey。
+
+已合入内容：
 
 - [x] 合入 `session-reference` 所有者校验：被委托 principal 不能引用会话、拿不到候选列表。
 - [x] 合入 `settings-controller` 密钥脱敏：回执只报是否已配置，写回保留未提交字段。
@@ -105,6 +140,17 @@
 - [ ] `deliver` → `deliver:github --notes-file 发布稿/Release-<版本>.md` → 只传 `upload-files.txt`。
 - [ ] 发布后 `node scripts/acceptance/verify-release.mjs --tag v<版本>` 全 PASS。
 - [ ] 哈希回填发行稿与发布记录。
-- [ ] 上一版遗留三项核对：真机 `real-usage`、`verify-release` 回填、Kuna 在实包上对 x86-64 PE 出伪代码。
-- [ ] 清理 98 个未跟踪文件（94 个 `packages/**/src` 编译残渣）。
+- [ ] 清理未跟踪项：`packages/` 下 96 个（94 个 `packages/**/src` 编译残渣；另有 `packages/deliverables/workspace-changes/snapshot-metadata/sha1/index` 与 `packages/guard/refusal-retry/README.i18n.yaml`，先判定是漏提交还是残渣），以及 `.tmp/`、`.tp-work/`、`.zcode/` 三个工作目录。
 - [ ] `发布稿/Release-下一版.md` 重写成新版草稿（现仍是 `2026.12.07.0` 正文）。
+
+上一版遗留的核对项已移到零.3，与本节同批完成。
+
+## 十一、范围外（本版不做，防止被当成已交付）
+
+- 内核整树合并：只按第七节逐项引入 `alpha.4` 的变更项。
+- PR #44 暂缓的工作区写入外置子进程与 shell/terminal 最小环境（见第五节）。
+- Seep-Reverse-Lab 的 MCP 工具、PE 引擎脚本、jadx/apktool/radare2/JRE；Ghidra 随包（超过 600 MB）。
+- 把 DSHU 自有包发布到 registry；把 dsh 运行时移出 asar。
+- 团队模式「建任务即派发」的新工具参数（要改 schema、会话事件与两端 SDK 期望）。
+- 上游 `continue-retry` 并入 `guard/refusal-retry`；拒答分类扩项另议。
+- 真实目标保护（`packages/guard/target-protection` 仍只有源码、无 bundle 挂载行）、PTC Python 运行时与个性化推荐。

@@ -1,94 +1,25 @@
-
-## 2026-12-08 本版进度
-
-本版范围按操作者 2026-12-08 的确认件定稿：[下一版范围定稿](requirements/2026-12-07-following-release-plan.md)与[本版台账](requirements/2026-12-08-next-release-todo.md)。执行顺序：删除保护（先做）→ 安装器与卸载器收尾 → 三处提示词与两处去实验性 → 旁问与会话面板按钮对换 → PR #44 三批 → 新对话缺省模式三档 → 内核按变更项引入 alpha.4 → Seep 知识层 → dsh-purge 检查 → 发版。内核策略已改为「跟随 alpha、逐项引入」，整树合并不再做（[跟进策略](requirements/2026-12-01-kernel-tracking-policy.md)）。
-
-## 2026-12-07 下一版进度（已发布）
-
-下一版（修 #40/#42、#39、#37，REA 7.0.0 与随包 Kuna、#29，逆向提示词积极性，headless 导出）的完整勾选台账在[下一版 TODO](requirements/2026-12-07-next-release-todo.md)：八个条目完成 6、进行中 1（发版）、移出 1（Seep 知识层随下一版），本版台账内动作 46 项已完成 30 项。本轮推送 `a50bf38607`（条目 4.4 引擎解析与路径注入）、`700ec03657`（4.5 许可声明与 Kuna 条目）、`69de7d2d85`（条目 6 起步工具集）、`fd65d849e4`（条目 7 无界面导出）；`pnpm run build` 11 道门全绿。
-
-## 2026-11-30 新版本进展
-
-五条计划见[下一版开发计划](requirements/2026-11-30-next-release-plan.md)。**条目 1–4 已完成并验证**：旁问底栏零值读数、破坏性操作条款升级为 `prompt-appends` 附加层、拒答重试双窗口与 `CONTENT_REFUSED` 路径、dsh-purge 升到 v1.7.25。验证链：1,424 项单测通过 → `typecheck` 五门全绿 → `build:artifacts` 九门全绿（373 个客户端产物）。
-
-**条目 5（DSH 内核升到 v0.2.3-alpha.3）未完成**：999 个合并冲突已全部解决，但合并树的构建被构建系统本身挡住——`tsconfig.base.json` 的路径策略把「源码面」与「产物面」混用，导致核心包之间形成包级双向依赖，补齐 project references 会触发 `TS6202` 环形图。需要先定解析策略再重建引用图，属独立改造。合并工作区在 `D:\Coding\dshu-kernel-alpha3-20261130`，不是发布资产。
 # 开发项目进度
 
-当前下一正式版以 `v2026.11.24.3` 为功能基线。接手顺序、最终平台验收和可编辑的 Release 说明集中在[下一正式版入口](HANDOFF.md#下一正式版)。
+当前基线是已发布的 `v2026.12.07.0`。下一版的范围与勾选台账见[下一版台账](requirements/2026-12-08-next-release-todo.md)，交接与发布门见[下一正式版](HANDOFF.md#下一正式版)。原始编号见[完整需求清单](requirements/development-checklist.md)。2026-12-07 之前的进度叙述、首发缺口与验收记录归档在[历史归档](archive/2026-12-08-todo-history.md)。
 
-下一版的范围与排期在[下一版开发计划](requirements/2026-11-30-next-release-plan.md)整理：已核对 `2026.11.29.0` 发布基线，登记了从上一轮继承的未交付项与待定决策，范围由用户整理后填入。
+## 基线：v2026.12.07.0
 
-[四模式并档记录](requirements/2026-11-27-four-mode-merge.md)登记候选树 `e6b3c3ab66e1`（DSHU `2026.11.27.0`）把破甲核心、REA、拒答重试与网安/逆向预设并回 alpha.2 内核的过程、237 项定向测试与仍缺的 target-protection、代理面板、插件设置页与 PTC Python 运行时。
-
-[暂停提示与额度设置](requirements/2026-11-25-release-handoff.md#从超额暂停的会话打开额度设置)记录缺失入口、修复和真实会话恢复测试。Windows 打包与安装验收的存储处理见 [D 盘开发目录与验收资料](requirements/2026-11-25-release-handoff.md#d-盘开发目录与验收资料)。
-
-[会话费用与额度恢复](requirements/2026-11-25-release-handoff.md#会话费用的实时入账与额度恢复)记录输入预测入账后页脚和明细的自动刷新，以及写作会话在额度重设后实际发送的请求数。Windows x64 安装包已用相同的旧版旁问资料分别复现和复验。
-
-[写作手册、工具与旧资料复验](requirements/2026-11-25-release-handoff.md#写作手册工具与旧资料复验)记录新版写作预设的七份手册、五份参考资料、恢复的工具及两个正式版的资料兼容性。Windows x64 已用最终候选覆盖安装并冷启动，三份写作资料及其勾选和修订状态已核对。
-
-[Windows 余额升级回执](requirements/2026-11-25-release-handoff.md#windows-安装版的余额历史与清理偏好)覆盖旧版 513 条采样、默认保留 30 天、显式关闭清理、双端拖动，以及冷启动后三档侧栏曲线。新版已修正按条数自动清理的最小值提示，检查器和两组安装回执均可交接。
-
-[插件列表与插件管理](requirements/2026-11-25-release-handoff.md#插件列表与插件管理)记录上一正式版、缺少清单的旧候选和修复后 Windows 安装包的对照。已在独立资料中检索全局和写作实例，并验证用户显式停用清单后的冷启动。该节附验收用配置、安装文件摘要与桌面实测回执。
-
-[macOS 更新下载重试](requirements/2026-11-25-release-handoff.md#macos-更新下载重试)已在 Mac Studio 上复现并修复缓存镜像损坏后重复挂载失败的问题。新内核用发布的 SHA-512 决定是否重新下载，正式签名、公证和在线安装仍需用最终 DMG 验收。
-
-[Windows 安装版的跨对话写作记忆](requirements/2026-11-25-release-handoff.md#windows-安装版的跨对话写作记忆)已在锁定源码对应的缺省与写作候选上复验。五个会话覆盖自动提炼、跨对话读取、原记录修订、关闭记忆、冷启动和模式隔离。正式安装包可复用同一组操作与离线检查器。官方 `deepseek-flash` 已在 `3727e1fb` 上两次验证长期设定提炼、修订、停用和工作区隔离。[真实模型写作记忆回执](requirements/2026-11-25-release-handoff.md#真实模型的跨对话写作记忆)
-
-[输入预测与会话费用](requirements/2026-11-25-release-handoff.md#windows-安装版的三个输入框)记录主输入框、旁问与随问的桌面验收、旧旁问冷启动，以及已知费用和无法计价请求的对照。正式四模式安装包须重复这组操作。
-
-[Windows 静置卡死 #26](requirements/2026-11-25-release-handoff.md#issue-26-的-windows-静置卡死)仍列入发行阻断。报告者已关闭 GitHub Issue。[保留旧写作会话的安装包对照](requirements/2026-11-25-release-handoff.md#保留旧写作会话的-windows-安装包对照)记录原版与候选的资料来源、逐进程采样和旁问开关前后的观测。[专项维护者待办](requirements/2026-11-25-release-handoff.md#专项维护者待办)记录四模式、组件和历史会话的交付责任。
-
-[新版发行条件](requirements/2026-11-25-release-handoff.md#正式版接手清单)以 `v2026.11.24.3` 为完整功能基线。[逐项差异表](requirements/2026-11-25-release-handoff.md#从上一版建立逐项差异表)记录旧版与最终包的实际行为、权限和限额；[合并后的关于页](requirements/2026-11-25-release-handoff.md#合并后的关于页)列出正式包需要复核的内容。[候选文档与接口目录](requirements/2026-11-25-release-handoff.md#候选文档与接口目录)列出中英文记忆、余额参考和已复验的源码树。
-
-11 月 24 日的[历史勾选清单](requirements/2026-11-24-next-release-todo.md)以 `v2026.11.23.0` 为当时的基线，保存该轮提交与组件变更记录。
-
-**2026.11.18.11 已保留资料安装并正常启动。** 本版修复更新请求并核验差分索引。当前公开正式版为 [2026.11.24.3](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.11.24.3)。[本地交付与恢复](requirements/2026-11-18.11-delivery.md)
-
-首次正式发布为 Windows x64 完整交付。Linux x64 转入后续版本，历史 Linux 验收产物为 17.8。36 项完成、8 项进行中、4 项列入后续版本。[交付矩阵](requirements/desktop-installer-plan.md#交付矩阵)
-
-`0.2.3-alpha.2` 已核对标签并完成试合并。在 Windows x64 已用目标工具链完成上游冻结锁文件安装、ConPTY 子进程检查和构建，10 项构建检查通过。主线已合入并验证会话日志内核、多级分叉计费和写作资料压缩后撤回。固定标签候选源和还原脚本已收录在唯一的 `main` 分支。写作及额度设置已通过真实浏览器操作，双窗口拦截和冷会话恢复连续三次通过。桌面设置已移除渠道选择，旧偏好使用安装包更新源。候选的写作、额度、预设及旧桌面接口联合回归 18 项通过。正式标签写入的 16 份资料文件已跨版本复验，覆盖工作区索引、两代连续分叉、旧写作会话的记忆提炼费用和记忆资料库。候选缺省、写作已接入跨对话记忆，59 项定向测试、浏览器管理流程、Node 与 Electron 的冷重启验证均通过。候选的余额历史、30 天留存、侧栏范围和左侧导航见[复验说明](requirements/2026-11-25-release-handoff.md#余额与左侧导航的候选验收)。Windows 候选还修复了终端自然退出后转发线程留存的问题，已用 Electron 运行时复验。关于页、桌面菜单与模式设置已接入[同一源码候选](requirements/2026-11-25-release-handoff.md#关于页与模式设置的候选验收)。缺省与写作的 Windows x64 未签名安装器已从两个正式版完成静默升级，并从 2026.11.24.3 保留资料升级，四模式及其他平台的发行验收仍待完成。[内核升级计划](requirements/2026-11-24-dsh-kernel-upgrade.md)
-
-源码已合入 DSH `0.2.2-rc.5`，接入自动搜索路由、保护配置与网关凭据同源约束。此前通过 Windows 打包预检及四条搜索和抓取完整回放。本机仍为 rc.4，暂缓 rc.5 升级与实装。[内核记录](requirements/2026-11-18-dsh-rc4.md#上游-rc5-对照2026-11-19)
-
-桌面读取旧 profile 时，随应用提供的 DSH 包优先于资料目录中的同名副本。已覆盖 ESM、CommonJS 及第三方插件解析。Windows x64 保留旧 profile 及其 37 个控制器文件。macOS arm64 已分别从两份正式 DMG 覆盖测试应用，随包 Host 保留工作区与旧会话，冷重开后可读取，空资料对照成功。Mac Studio 的登录桌面已逐条打开两份旧资料中的会话，最终签名包仍须复验。[复验命令与判据](requirements/2026-11-25-release-handoff.md#旧资料与问题-20) · [用户报告](https://github.com/Water-Run/deepseek-harness-uncensored/issues/20)
-
-[Issue #22 的只读识别](requirements/2026-11-25-release-handoff.md#issue-22-的首轮文件头识别)已接入主线，模型在用户未提及 REA 时可以从原消息识别 ELF、PE 和单架构 Mach-O 文件头。
-
-[#25 会话恢复](requirements/2026-11-25-release-handoff.md#issue-25-的工具声明与会话恢复)列为下一版优先项。主线关闭 REA 后会停止声明及调用已选外部工具。缺省与写作 Windows 候选 `ccf4f669…` 已从两个正式版升级，安装后通过三种普通投影和具名拒绝恢复。[安装器摘要与回执](requirements/2026-11-25-release-handoff.md#具名工具拒绝修复的-windows-实装验收)。还已核对官方 API 响应、账号路由的回环 HTTP 请求及两个正式版写出的 v4 会话。主线和内核候选已验证[连续具名拒绝、保留无关声明与原会话的恢复提示](requirements/2026-11-25-release-handoff.md#点名拒绝后的恢复与缓存排查)。新版候选在 Fedora 45 通过 Headless 与 SDK 的两条动态工具回放。旧主线的标准环境回放、桌面账号真实登录和单会话单工具停用仍待验收。[#23 缓存报告](https://github.com/Water-Run/deepseek-harness-uncensored/issues/23)未核定第三方服务的实际命中率。
-
-下一版源码已完成关于页与设置调整、跨对话记忆总开关和余额历史范围选择。Windows x64 上已验收桌面与窄屏布局、余额双端拖动和开关持久化。新版内核已纳入代码预览及最小模式回放修正，`c048b2e78877` 在 Debian 实机通过 19 项 Web 回放。[默认值升级说明](../docs/upgrade-guide/v0.2.2-rc.5/memory-and-balance-defaults/guide.zh.md) · [Web 回放复验](requirements/2026-11-25-release-handoff.md#debian-的新版-web-回放)
-
-## Windows 首发缺口
-
-旧会话升级已补测输入建议。两个正式版分别调用原版输入建议写入器生成压缩 v4 会话，候选 `6283464b` 续写后冷重开，两组各 30 个原文件的 SHA-256 均一致。缺省与写作的 Windows 安装器 `ad437c3b…` 也已从两个正式版实装升级，用安装后的应用续写旧会话并在同版重装后重新读取。[漏检原因、安装器摘要与复验步骤](requirements/2026-11-25-release-handoff.md#含输入建议的旧会话)
-
-Windows x64 已从 `c048b2e78877` 重建未签名 EXE。两个正式版到新包的覆盖升级、同版重装、两种格式旧会话续写与重开，以及具名拒绝恢复均通过。342 个运行时 npm 依赖版本的发布时间和完整性已核对。[重建与实装回执](requirements/2026-11-25-release-handoff.md#回放修正后的-windows-x64-重建)
-
-Linux 候选已接入 x64（deb、rpm、tar.gz）与 arm64（deb、tar.gz）的原生打包。Debian 13 已从 `c048b2e78877` 重建 x64 三种未签名包。DEB 与 RPM 均从两个正式版覆盖升级，普通用户启动及旧会话续写、同版重装后重开全部通过。Debian 实机的独立 X11 会话已通过 GTK 目录选择门户测试。DGX Spark 同树通过 ARM64 打包及两个正式版的 DEB 覆盖升级与重装，Mac Studio 同树通过 DMG 与会话复验。Linux x64 的两种包和 Mac DMG 都已在登录图形桌面复验。Linux ARM64 的候选已在 Ubuntu 虚拟机登录桌面打开工作区。物理控制台及最终四模式包仍待验。[桌面实测](requirements/2026-11-25-release-handoff.md#已登录桌面的实机验收) · [Linux x64 回执](requirements/2026-11-25-release-handoff.md#回放修正后的-linux-x64-重建) · [原生 ARM64 回执](requirements/2026-11-25-release-handoff.md#原生-arm64-候选)
-
-当前交付为[Windows x64 首发打包交接](requirements/windows-x64-first-release.md)。应交付功能须在同一候选逐项验证，缺项或待验均使首发保持待交付。
-
-| 缺口 | 当前状态 |
+| 项 | 事实 |
 | --- | --- |
-| 完整候选与实装 | 缺省与写作候选已实装，通过保留资料升级、缺失主程序的同版修复及保留资料卸载重装，详见[安装器验收](requirements/2026-11-25-release-handoff.md#windows-安装器与版本身份)。以完整四模式候选实装核对 DSHU 身份、四模式启动、冷会话分叉、保留数据升级、官方版并存、同版修复及启动恢复。新修复已有源码、浏览器或隔离载荷验证。 |
-| 正式更新链路 | [#24 首发升级](requirements/2026-11-25-release-handoff.md#issue-24-的首发版静默升级)已用两个正式包复现，阻断版本是 `2026.11.24.3`。新版未签名包已从两个旧版完成静默覆盖升级，降级和无效登记均返回 2。最终包须从两个起点复验签名安装与资料保留。采用五附件规则的新版客户端须另验实际在线更新。[记录](requirements/2026-11-16-release-check.md) |
-| 发行文件与许可证 | 核对候选安装器、源码提交、SHA-256、回退包与发行说明。Windows 实装清单有 6 项依赖材料待核查，35 份补充声明已按实装输入复算。上传和公开发布由用户手动执行。 |
-| 实机回归 | 新候选的真实登录态、系统重启与原生桌面验证仍待完成。按候选改动做定向回归。 |
+| 标签 | `6b294b52`（2026-12-07 14:52） |
+| 附件 | 12 个：五个安装包、macOS 更新 ZIP 与两个 blockmap、四个 `latest*.yml`，全部 unsigned |
+| 出包提交 | Windows x64 出自 `723b3cee`，其余四个出自 `6b294b52`，只差文档 |
+| 平台 | Windows x64、Linux x64（DEB、RPM）、Linux arm64（DEB）、macOS arm64（DMG） |
+| 版本身份 | DSHU `2026.12.07.0`、DSH `0.2.3-alpha.3`、REA `7.0.0`（274 工具）、Kuna `1.1000`、dsh-purge `1.7.26` |
+| 已交付 | REA 7.0.0 与随包 Kuna、dsh-purge 1.7.26、#40/#42 插件列表同步、#39 团队模式子智能体、#37/#31 无界面导出 |
 
-进阶的真实目标保护、网安独立代理和审计联动仍在下方清单，默认关闭的配置和已有实测证据分别记录。
+`main` 上已合入但未进任何安装包的内容随下一版首次交付：Daybreak 权限与凭据修复 `3238e1c297`、PR #44 三批 `9adf5d6a92`／`2f39658ac9`／`1bb3252ff4`、安装器与卸载器界面重做 `7680331fb2`、README 与 `product.json` 同步 `e1e8b386b2`。逐条见台账零.2。
 
-| 验收记录 | 范围 |
-| --- | --- |
-| [当前交付](requirements/2026-11-18.11-delivery.md) | 更新渠道、重定向、差分索引、本地下载与实装回退入口。 |
-| [会话分叉](requirements/2026-11-06-stability.md#冷会话分叉2026-11-19) | 自动打开与模式继承已纳入 18.11。源码修复冷会话的中断切点及消息分叉抢回选择的问题，浏览器五场景通过，待新包实装。 |
-| [文件预览](requirements/2026-11-18.4-delivery.md) | 18.4 的文件通知合并与实装记录。 |
-| [保护监听](requirements/2026-11-18.3-delivery.md) | 18.3 候选包保护下的原生文件监听及规则撤销。 |
-| [Web 基线](requirements/2026-11-16-regression-followup.md) | `668ec5146d` 的 1,087 项通过、32 项条件跳过；后续使用定向回归和实际产物检查。 |
-| [SSH 与数据库关联](requirements/2026-11-17.6-delivery.md) | 资源 UUID、协议 4、PostgreSQL/MySQL 中央关联及未知路径拒绝已交付。 |
-| [实际数据库](requirements/2026-11-17-native-database-engines.md) | Linux 17.6 的 PostgreSQL/MySQL 共 14 场景通过，保留数据回读、存储重开及正常退出证据。 |
-| [更新交接与安装回退](requirements/2026-11-06-stability.md#windows-更新交接与目录回退2026-11-18) | 更新交接、目录回退和启动配置恢复已验收。主程序缺失时的同版修复通过隔离静默测试，待入包。 |
+## 下一版
 
-状态以实际执行与验收记录为准。原始编号见[完整需求清单](requirements/development-checklist.md)。
+范围按操作者 2026-12-08 的确认件定稿，见[下一版范围定稿](requirements/2026-12-07-following-release-plan.md)与[下一版台账](requirements/2026-12-08-next-release-todo.md)。执行顺序：删除保护（先做）→ 安装器与卸载器收尾 → 三处提示词与两处去实验性 → 旁问与会话面板按钮对换 → PR #44 剩余项 → 新对话缺省模式三档 → 内核按变更项引入 alpha.4 → Seep 知识层 → dsh-purge 检查 → 发版。内核策略为「跟随 alpha、逐项引入」，整树合并不再做（[跟进策略](requirements/2026-12-01-kernel-tracking-policy.md)）。
+
+上一版未收口的真机 `real-usage`、`verify-release` 回填与 Kuna 实包伪代码并入本版，见台账零.3。
 
 ## 已完成（36 项）
 
@@ -132,24 +63,28 @@ Linux 候选已接入 x64（deb、rpm、tar.gz）与 arm64（deb、tar.gz）的�
 
 - [x] **文档与仓库整理**（16.04、16.08、17.02）：当前 README、四模式说明、实际发布与仓库状态已核对；后续变化继续按版本维护。[发行核对](requirements/2026-11-17-repository-release-check.md)
 
-## 进行中（8 项）
+## 长期项
 
-- [ ] **真实目标保护**（09.01–09.11、05.06、10.05）：默认关闭；Inspector 可选入口已随包，Cua Driver 独立归档准入已验收，桌面包仍不分发该提供方。SSH 映射、PostgreSQL/MySQL 中央关联及未知路径拒绝已进入本地 17.6。Windows 本地文件和 SQLite 规则与审计均已通过独立 Host 冷重启及真实读写核验。可选保护下的本地文件监听已随 Windows 18.3 实装，变更通知与规则撤销均经实包验证；远端执行及远端数据库重启、入站、部署、其他协议、物理身份与实体服务器验收继续保留。[本地冷重启](requirements/2026-11-18-protection-cold-restart.md) · [数据库关联](requirements/2026-11-17-database-resource-bindings.md) · [执行层](requirements/2026-11-02-native-execution.md)
-- [ ] **网安特化与独立代理**（10.01–10.08）：正式 npm 四包的安装及注册、Codex 移除回装和不兼容恢复已验收；流量筛选、详情、清理和连接重置竞态已修复，完整脱敏 JSON 导出已通过定向及实包下载验证并随 18.2 安装，正式插件更高版本升级通过；继续完成进阶保护及更广的桌面联动验收。[流量查看与导出](requirements/2026-11-18-proxy-traffic-requests.md) · [原始记录](requirements/2026-11-03-browser-proxy.md)
-- [ ] **官方版并存与桌面交付**（02.02、02.04、02.06、02.09、02.12、17.07）：保留资料更新、安装目录回退和双实装 Host 资料隔离已通过。两版 Cookie 和 `localStorage`、Platform 存储清理、长路径偏好保留均已用原生 Electron 验证。18.9 通过配置损坏后的诊断、备份和自动重启。源码已通过同长度 Host 文件损坏的原生诊断与资料保全检查。新安装包、真实登录态、系统重启、签名及正式在线升级待验收。[并存验收](requirements/2026-11-06-stability.md#windows-并存与重启2026-11-18) · [启动恢复](requirements/2026-11-18.9-delivery.md#启动时的配置恢复)
-- [ ] **构建产物清理**（17.09）：WSL 专用缓存已归档并清理，三个工作区及 32 条 stash 已验证可恢复。Windows 回读确认 VHDX 缩小约 153.3 GiB。18.11 首轮失败安装器及索引清理释放约 421 MiB。11 月 19 日清理 22 个旧版重复文件，D 盘净释放 4.52 GiB，归档与当前及回退安装器已回读。另有 36 份逐文件校验一致的旧 Electron 预备目录，约 12.93 GiB 因自动审批拒绝而保留。此前审批拒绝的解包目录留存。[设备与回收](requirements/2026-11-18-linux-test-host.md) · [清理回执](HANDOFF.md#清理与工作约束)
-- [ ] **稳定性与完整需求总验收**（00.08、05.08、05.10、17.01、17.03–17.08）：完整 Web、桌面单元及 Windows 数据保全已验收；Frida 关闭修复保留两平台实包证据，SSH 清理与审计已交付。工作区文件密集变更的 Host 与预览客户端合并已通过源码验证，并随 Windows 18.4 实装。Linux 17.6 又完成 PostgreSQL 16.15/MySQL 8.0.46 共 14 项真实引擎场景，含数据独立回读及存储重开。剩余原生/关机、任意已有进程、远程设备及商业引擎等场景。[稳定性](requirements/2026-11-06-stability.md) · [真实数据库](requirements/2026-11-17-native-database-engines.md) · [SSH 关闭](requirements/2026-11-17-ssh-shutdown.md)
-- [ ] **更新下载与发布路径**（15.06）：日期版原生比较、限流反馈和直接安装已验收。18.11 实装更新渠道与重定向修复，并通过差分索引校验和本地单段差分重建。源码通过载荷预检、登记失败保留备份、16 项原生目录事务及中英文 38 项静默流程，换目录失败会保留旧安装。Windows 已验证发布者配置、缓存签名与 SHA-512 复验、失败重试与跨版本确认、清单重定向取消。新包与 DSHU 发布证书的在线升级待验收。[记录](requirements/2026-11-16-release-check.md)
-- [ ] **依赖许可证审计**（16.07）：18.11 Windows 实包含 920 个 npm 包、23 份补充声明和 6 项待核查，931 个声明文件的摘要一致。源码已补入 Frida 及其内嵌组件、Fontkit 解码器和 Unicode 数据、dfa 内嵌解析器和代理认证原始实现的相关许可，按实包复算为 35 份声明，仍有 6 项待核查。Linux 历史 17.8 的 922 包中 8 项待核查，Sherpa 和 Sharp libvips 的 13 份内嵌组件声明均已按实包复算。新包分发、剩余署名及对应源码范围待验收。[明细](requirements/2026-11-03-dependency-notices.md)
-- [ ] **保护审计与各功能联动**（05.06、09.09–09.11、10.05）：默认关闭；普通调试入口不隐式受保护。SSH 匹配 UUID 和原生 PostgreSQL/MySQL 资源关联已随本地 17.6 交付，双平台回归、Session 重放及实包检查通过。剩余独立 Worker 部署、数据库物理身份、入站、其他协议和最终装配。[文件回执](requirements/2026-11-17-ssh-resource-receipts.md) · [数据库关联](requirements/2026-11-17-database-resource-bindings.md)
+长期项不随单版关闭，状态以实际执行与验收记录为准。
 
-## 后续版本（4 项）
+### 进行中（8 项）
 
-- [ ] **Linux x64 Desktop**（02.09、17.07）：历史归档复验了启动 404 修复、X11/Wayland 主界面和重载。新版缺省与写作候选已在 Debian 13 核验三种归档，DEB 和 RPM 均通过覆盖升级及同版重装。GTK 目录选择门户已在独立 X11 会话验证。DEB 和 RPM 已在登录的 KDE Wayland 桌面打开工作区及关于页，最终四模式包仍待验收。[测试记录](requirements/2026-11-18-linux-test-host.md)
-- [ ] **macOS ARM Desktop**。
+- [ ] **真实目标保护**（09.01–09.11、05.06、10.05）：默认关闭。`packages/guard/target-protection` 仍只有源码，没有 bundle 挂载行；Inspector 可选入口随包，Cua Driver 独立归档准入已验收，桌面包不分发该提供方。Windows 本地文件与 SQLite 规则、审计、文件监听与规则撤销已通过独立 Host 冷重启与实包验证；SSH 映射、PostgreSQL/MySQL 中央关联与未知路径拒绝已交付。远端执行、远端数据库重启、入站、部署、其他协议、物理身份与实体服务器验收继续保留。[本地冷重启](requirements/2026-11-18-protection-cold-restart.md) · [数据库关联](requirements/2026-11-17-database-resource-bindings.md) · [执行层](requirements/2026-11-02-native-execution.md)
+- [ ] **网安特化与独立代理**（10.01–10.08）：正式 npm 四包的安装与注册、Codex 移除回装与不兼容恢复已验收；流量筛选、详情、清理与连接重置竞态已修复，完整脱敏 JSON 导出已随包验证，正式插件更高版本升级通过。剩余是进阶保护与更广的桌面联动验收。[流量查看与导出](requirements/2026-11-18-proxy-traffic-requests.md) · [原始记录](requirements/2026-11-03-browser-proxy.md)
+- [ ] **官方版并存与桌面交付**（02.02、02.04、02.06、02.09、02.12、17.07）：保留资料更新、安装目录回退、双实装 Host 资料隔离、两版 Cookie 与 `localStorage`、Platform 存储清理与长路径偏好已用原生 Electron 验证；配置损坏后的诊断、备份与自动重启已通过。Linux x64 与 macOS arm64 已随 `v2026.12.05.0`／`v2026.12.07.0` 发布安装包。剩余是真实登录态、系统重启、签名与正式在线升级。[并存验收](requirements/2026-11-06-stability.md#windows-并存与重启2026-11-18) · [启动恢复](requirements/2026-11-18.9-delivery.md#启动时的配置恢复)
+- [ ] **构建产物清理**（17.09）：WSL 专用缓存已归档清理，VHDX 缩小约 153.3 GiB；历史重复安装器与失败解包目录的删除多被自动审批拒绝，保留路径与回执见[清理与工作约束](HANDOFF.md#清理与工作约束)。当前工作区仍有未跟踪项：`packages/` 下 96 个（94 个编译残渣，另两个需先判定是漏提交还是残渣）与 `.tmp/`、`.tp-work/`、`.zcode/` 三个工作目录。[设备与回收](requirements/2026-11-18-linux-test-host.md)
+- [ ] **稳定性与完整需求总验收**（00.08、05.08、05.10、17.01、17.03–17.08）：完整 Web、桌面单元与 Windows 数据保全已验收；Frida 关闭修复、SSH 清理与审计已交付；工作区文件密集变更的 Host 与预览客户端合并已随包实装；PostgreSQL 16.15／MySQL 8.0.46 共 14 项真实引擎场景通过，含数据独立回读与存储重开。剩余原生/关机、任意已有进程、远程设备与商业引擎等场景。[稳定性](requirements/2026-11-06-stability.md) · [真实数据库](requirements/2026-11-17-native-database-engines.md) · [SSH 关闭](requirements/2026-11-17-ssh-shutdown.md)
+- [ ] **更新下载与发布路径**（15.06）：日期版原生比较、限流反馈、直接安装、更新渠道与重定向修复、差分索引校验、发布者配置、缓存签名与 SHA-512 复验、失败重试与清单重定向取消均已验收；换目录失败保留旧安装。新包与 DSHU 发布证书的在线升级待验收。[记录](requirements/2026-11-16-release-check.md)
+- [ ] **依赖许可证审计**（16.07）：Windows 实包含 920 个 npm 包与 23 份补充声明，931 个声明文件摘要一致；已补入 Frida 及其内嵌组件、Fontkit 解码器与 Unicode 数据、dfa 内嵌解析器与代理认证原始实现的许可，按实包复算为 35 份声明，仍有 6 项待核查。新包分发、剩余署名及对应源码范围待验收。[明细](requirements/2026-11-03-dependency-notices.md)
+- [ ] **保护审计与各功能联动**（05.06、09.09–09.11、10.05）：默认关闭，普通调试入口不隐式受保护。SSH 匹配 UUID 与原生 PostgreSQL/MySQL 资源关联已交付，双平台回归、Session 重放与实包检查通过。剩余独立 Worker 部署、数据库物理身份、入站、其他协议与最终装配。[文件回执](requirements/2026-11-17-ssh-resource-receipts.md) · [数据库关联](requirements/2026-11-17-database-resource-bindings.md)
+
+### 后续版本（4 项）
+
 - [ ] **Android＋PRoot Fedora**。
 - [ ] **全新独立安装器**；当前继续维护现有 DSHU NSIS 安装器。[计划](requirements/desktop-installer-plan.md)
+- [ ] **PTC Python 运行时**（[交接记录](HANDOFF.md#下一正式版)列为仍未交付）。
+- [ ] **个性化推荐**（[交接记录](HANDOFF.md#下一正式版)列为仍未交付）。
 
 ## 后续顺序
 
-优先推进 Windows 首发功能缺口、依赖声明及发行验收。可选保护按“域名/主机与规则 → 服务器/数据库 → 审计联动”推进，保持默认关闭。Linux 在后续版本继续。仅 main、中文提交并推送，不使用 Computer Use。
+优先推进[下一版台账](requirements/2026-12-08-next-release-todo.md)的勾选项与发行验收。可选保护按「域名/主机与规则 → 服务器/数据库 → 审计联动」推进，保持默认关闭。仅 main、中文提交并推送，不使用 Computer Use。
