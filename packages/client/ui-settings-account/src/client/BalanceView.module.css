@@ -28,6 +28,7 @@
 .stats { display: grid; margin: 0; padding-top: 12px; border-top: 0.5px solid var(--dsw-alias-border-l2); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .stats dt { color: var(--dsw-alias-label-secondary); }
 .stats dd { margin: 0; font-variant-numeric: tabular-nums; text-align: left; }
+.subCent { color: var(--dsw-alias-label-tertiary); }
 .hint { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.6; margin: 0; }
 .error { color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 1.6; margin: 0; }
 .sidebar { display: grid; width: 100%; min-width: 0; }

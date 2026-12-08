@@ -31,3 +31,14 @@ export function formatBalanceDetail(amount: string, symbol: '¥' | '$'): string 
   const [integer, fraction = ''] = value.abs().toFixed().split('.')
   return `${value.lt(0) ? '-' : ''}${symbol}${Number(integer).toLocaleString()}.${fraction.padEnd(2, '0')}`
 }
+
+/**
+ * Split formatted currency text at its second decimal so the sub-cent remainder can read fainter.
+ * @param text - currency text, normally from {@link formatBalanceDetail}.
+ * @returns the cents-and-above head and the sub-cent tail, which is empty when there is none.
+ */
+export function splitSubCent(text: string): { readonly head: string; readonly tail: string } {
+  const dot = text.indexOf('.')
+  if (dot < 0) return { head: text, tail: '' }
+  return { head: text.slice(0, dot + 3), tail: text.slice(dot + 3) }
+}

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { bindSnapshotSelector, stubConfigForm } from '@deepseek-ai/dsh-client-test-runtime'
@@ -118,4 +118,76 @@ it('refreshes from the sidebar and releases its countdown when removed', () => {
   expect(vi.getTimerCount()).toBeGreaterThan(0)
   view.unmount()
   expect(vi.getTimerCount()).toBe(0)
+})
+
+it('names the sidebar range in whole spans and fades the sub-cent change', () => {
+  const { props, state } = fixture()
+  state.set({
+    ...state.getSnapshot(),
+    data: {
+      historyTag: 'test-history' as NonNullable<BalanceSnapshot['historyTag']>,
+      status: 'ready', source: 'api', account: 'api-key', sampleCount: 2,
+      samples: [
+        { time: 0, wallets: [{ currency: 'CNY', toppedUp: '12.50', granted: '0' }] },
+        { time: 60_000, wallets: [{ currency: 'CNY', toppedUp: '12.5067', granted: '0' }] },
+      ],
+    },
+  })
+  render(<BalanceSettings {...props} />)
+  const range = screen.getByRole('button', { name: en['balance.window'] })
+  expect(range.textContent).toContain(en['balance.7'])
+  fireEvent.click(range)
+  expect(screen.getByRole('menuitem', { name: en['balance.1'] })).toBeTruthy()
+  expect(screen.getByRole('menuitem', { name: en['balance.30'] })).toBeTruthy()
+  fireEvent.keyDown(screen.getByRole('menuitem', { name: en['balance.7'] }), { key: 'Escape' })
+  const change = screen.getByText(en['balance.change']).parentElement!.querySelector('dd')!
+  expect(change.textContent).toBe('¥0.0067')
+  expect(change.querySelector('span')?.textContent).toBe('67')
+})
+
+it('starts each manual cleanup mode from its own retention default and keeps drafts apart', () => {
+  const { props } = fixture()
+  render(<BalanceSettings {...props} />)
+  fireEvent.click(screen.getByText(en['balance.sampling']))
+  const group = () => screen.getByRole('group', { name: en['balance.cleanup'] })
+  const mode = () => within(group()).getByRole('button', { name: en['balance.cleanup'] })
+  const field = (name: string) => within(group()).getByRole<HTMLInputElement>('spinbutton', { name })
+  expect(field(en['balance.keepDays']).value).toBe('30')
+  fireEvent.change(field(en['balance.keepDays']), { target: { value: '15' } })
+  fireEvent.click(mode())
+  fireEvent.click(screen.getByRole('menuitem', { name: en['balance.cleanupByCount'] }))
+  expect(field(en['balance.keepCount']).value).toBe('2000')
+  fireEvent.click(within(group()).getByRole('button', { name: en['balance.cleanupNow'] }))
+  expect(props.clear).toHaveBeenCalledWith({ mode: 'count', keep: 2000 }, 'test-history')
+  fireEvent.click(mode())
+  fireEvent.click(screen.getByRole('menuitem', { name: en['balance.cleanupAll'] }))
+  expect(within(group()).queryByRole('spinbutton')).toBeNull()
+  fireEvent.click(mode())
+  fireEvent.click(screen.getByRole('menuitem', { name: en['balance.cleanupByAge'] }))
+  expect(field(en['balance.keepDays']).value).toBe('15')
+})
+
+it('keeps automatic cleanup drafts per mode and saves the field of the active mode', async () => {
+  const { props, form } = fixture()
+  render(<BalanceSettings {...props} />)
+  fireEvent.click(screen.getByText(en['balance.sampling']))
+  const preferences = (autoCleanup: BalancePreferences['autoCleanup']): BalancePreferences => ({
+    enabled: true, source: 'api', refreshSeconds: 15, showInSidebar: true, sidebarDays: '7',
+    autoCleanup, retainCount: 2000, retainDays: 30,
+  })
+  const group = () => screen.getByRole('group', { name: en['balance.autoCleanup'] })
+  const field = (name: string) => within(group()).getByRole<HTMLInputElement>('spinbutton', { name })
+  act(() => { form.publish({ value: preferences('age'), writable: true }) })
+  expect(field(en['balance.keepDays']).value).toBe('30')
+  fireEvent.change(field(en['balance.keepDays']), { target: { value: '15' } })
+  act(() => { form.publish({ value: preferences('count'), writable: true }) })
+  const count = field(en['balance.keepCount'])
+  expect(count.value).toBe('2000')
+  fireEvent.blur(count)
+  expect(props.save).not.toHaveBeenCalled()
+  fireEvent.change(count, { target: { value: '500' } })
+  await act(async () => { fireEvent.blur(count) })
+  expect(props.save).toHaveBeenCalledWith('retainCount', 500)
+  act(() => { form.publish({ value: preferences('age'), writable: true }) })
+  expect(field(en['balance.keepDays']).value).toBe('15')
 })

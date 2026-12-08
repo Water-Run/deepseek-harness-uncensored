@@ -11,7 +11,7 @@ import type { BalanceCleanupRequest, BalancePreferences, BalanceSidebarRange, Ba
 import type { BalanceController, BalanceViewState } from './balance-controller.ts'
 import { BalanceHistory } from './BalanceHistory.tsx'
 import { balancePeriod, balancePeriodEnd } from './balance-hours.ts'
-import { formatBalance, formatBalanceDetail } from './formatBalance.ts'
+import { formatBalance, formatBalanceDetail, splitSubCent } from './formatBalance.ts'
 import { shiftRangeWindow } from './range-window.ts'
 import { RollingAmount } from './RollingAmount.tsx'
 import css from './BalanceView.module.css'
@@ -128,6 +128,7 @@ function BalanceDetails({ data, refreshing = false, sidebarDays, t }: { sidebarD
     setDragging(false)
     event.currentTarget.releasePointerCapture?.(event.pointerId)
   }
+  const change = splitSubCent(formatBalanceDetail(new Big(samples.at(-1)?.exactValue ?? 0).minus(samples[0]?.exactValue ?? 0).toString(), currency === 'CNY' ? '¥' : '$'))
   return <div className={css.details}>
     {latest.wallets.length > 1 && <div className={css.currencies}>{latest.wallets.map(entry => <Button key={entry.currency} size="sm" aria-pressed={entry.currency === currency} onClick={() => { select(entry.currency); setBounds({}) }}>{entry.currency}</Button>)}</div>}
     <div className={css.total}>
@@ -163,7 +164,7 @@ function BalanceDetails({ data, refreshing = false, sidebarDays, t }: { sidebarD
     </div>
     {series.length === 1 && <p className={css.hint}>{t('balance.single')}</p>}
     <dl className={css.stats}>
-      <div><dt>{t('balance.change')}</dt><dd>{formatBalanceDetail(new Big(samples.at(-1)?.exactValue ?? 0).minus(samples[0]?.exactValue ?? 0).toString(), currency === 'CNY' ? '¥' : '$')}</dd></div>
+      <div><dt>{t('balance.change')}</dt><dd>{change.head}{change.tail !== '' && <span className={css.subCent}>{change.tail}</span>}</dd></div>
       <div><dt>{t('balance.samples')}</dt><dd>{data.sampleCount}</dd></div>
       <div><dt>{t('balance.updated')}</dt><dd>{new Date(latest.time).toLocaleString()}</dd></div>
     </dl>
@@ -173,6 +174,10 @@ function BalanceDetails({ data, refreshing = false, sidebarDays, t }: { sidebarD
 
 /** Cleanup modes offered for stored samples. */
 type CleanupMode = BalanceCleanupRequest['mode']
+/** Cleanup modes that keep a number of samples or days; `all` names no number. */
+type RetentionMode = Exclude<CleanupMode, 'all'>
+/** One draft per retention mode, so switching modes never carries the other mode's number. */
+type RetentionDrafts = Readonly<Record<RetentionMode, string | null>>
 
 /** Toast copy per controller outcome. */
 const TOAST_KEYS = {
@@ -191,9 +196,9 @@ export function BalanceSettings({ useBalance, useBalancePreferences, inspectHist
   useEffect(inspectHistory, [inspectHistory])
   const preferences = form.value
   const [draft, setDraft] = useState<string | null>(null)
-  const [retainDraft, setRetainDraft] = useState<string | null>(null)
+  const [retainDrafts, setRetainDrafts] = useState<RetentionDrafts>({ age: null, count: null })
   const [cleanupMode, setCleanupMode] = useState<CleanupMode>('age')
-  const [cleanupDraft, setCleanupDraft] = useState('30')
+  const [cleanupDrafts, setCleanupDrafts] = useState<RetentionDrafts>({ age: null, count: null })
   const historyTag = state.data?.historyTag
   const [armedHistory, arm] = useState<typeof historyTag>()
   const armed = historyTag !== undefined && armedHistory === historyTag
@@ -207,13 +212,18 @@ export function BalanceSettings({ useBalance, useBalancePreferences, inspectHist
   if (preferences === undefined) return null
   const interval = draft ?? String(preferences.refreshSeconds)
   const invalid = draft !== null && (!Number.isInteger(Number(draft)) || Number(draft) < 3 || Number(draft) > 3600)
-  const retainField = preferences.autoCleanup === 'count' ? 'retainCount' : 'retainDays'
-  const retainMinimum = preferences.autoCleanup === 'count' ? 2 : 1
-  const retainLimit = preferences.autoCleanup === 'count' ? 40320 : 3650
+  const retainMode: RetentionMode = preferences.autoCleanup === 'count' ? 'count' : 'age'
+  const retainField = retainMode === 'count' ? 'retainCount' : 'retainDays'
+  const retainMinimum = retainMode === 'count' ? 2 : 1
+  const retainLimit = retainMode === 'count' ? 40320 : 3650
+  const retainDraft = retainDrafts[retainMode]
   const retainValue = retainDraft ?? String(preferences[retainField])
   const retainInvalid = retainDraft !== null && (!Number.isInteger(Number(retainDraft))
     || Number(retainDraft) < retainMinimum || Number(retainDraft) > retainLimit)
   const cleanupLimit = cleanupMode === 'count' ? 40320 : 3650
+  // Each mode starts from the retention default of its own kind: days for age, samples for count.
+  const cleanupDraft = cleanupMode === 'all' ? ''
+    : cleanupDrafts[cleanupMode] ?? String(cleanupMode === 'count' ? preferences.retainCount : preferences.retainDays)
   const cleanupValue = Number(cleanupDraft)
   const cleanupInvalid = cleanupMode !== 'all'
     && (!Number.isInteger(cleanupValue) || cleanupValue < 1 || cleanupValue > cleanupLimit)
@@ -257,7 +267,10 @@ export function BalanceSettings({ useBalance, useBalancePreferences, inspectHist
             onChange={(value) => { setCleanupMode(value); arm(undefined) }} />
           {cleanupMode !== 'all' && <div className={css.interval}><Input id={`${id}-cleanup`} aria-label={t(cleanupMode === 'count' ? 'balance.keepCount' : 'balance.keepDays')} type="number" min={1} max={cleanupLimit} step={1}
             value={cleanupDraft} aria-invalid={cleanupInvalid} aria-describedby={cleanupInvalid ? `${id}-cleanup-error` : undefined} disabled={busy || !preferences.enabled}
-            onChange={(event) => { setCleanupDraft(event.target.value); arm(undefined) }} /></div>}
+            onChange={(event) => {
+              setCleanupDrafts(drafts => ({ ...drafts, [cleanupMode]: event.target.value }))
+              arm(undefined)
+            }} /></div>}
           <Button size="sm" variant={armed ? 'primary' : 'outline'} disabled={cleanupInvalid || busy || !preferences.enabled || historyTag === undefined}
             onClick={() => {
               if (cleanupMode === 'all' && !armed) { arm(historyTag); return }
@@ -272,13 +285,15 @@ export function BalanceSettings({ useBalance, useBalancePreferences, inspectHist
         <div className={css.cleanup} role="group" aria-label={t('balance.autoCleanup')}>
           <Select label={t('balance.autoCleanup')} value={preferences.autoCleanup} disabled={state.saving || !form.writable}
             options={[{ value: 'off', label: t('balance.autoOff') }, { value: 'count', label: t('balance.cleanupByCount') }, { value: 'age', label: t('balance.cleanupByAge') }]}
-            onChange={(value) => { setRetainDraft(null); void save('autoCleanup', value) }} />
+            onChange={(value) => { void save('autoCleanup', value) }} />
           {preferences.autoCleanup !== 'off' && <div className={css.interval}><Input id={`${id}-retain`} aria-label={t(preferences.autoCleanup === 'count' ? 'balance.keepCount' : 'balance.keepDays')} type="number" min={retainMinimum} max={retainLimit} step={1}
             value={retainValue} aria-invalid={retainInvalid} aria-describedby={retainInvalid ? `${id}-retain-error` : undefined} disabled={state.saving || !form.writable}
-            onChange={(event) => { setRetainDraft(event.target.value) }}
+            onChange={(event) => { setRetainDrafts(drafts => ({ ...drafts, [retainMode]: event.target.value })) }}
             onBlur={() => {
               if (retainInvalid || retainDraft === null) return
-              void save(retainField, Number(retainDraft)).then((ok) => { if (ok) setRetainDraft(null) })
+              void save(retainField, Number(retainDraft)).then((ok) => {
+                if (ok) setRetainDrafts(drafts => ({ ...drafts, [retainMode]: null }))
+              })
             }} /></div>}
         </div>
       </PreferenceControlRow>
