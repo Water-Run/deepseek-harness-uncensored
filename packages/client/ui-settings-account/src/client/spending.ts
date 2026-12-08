@@ -5,6 +5,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { ResourceProvider } from '@deepseek-ai/dsh-client-resources/client'
 import type { SpendSnapshot } from '@deepseek-ai/dsh-spend-limit/types'
+import type { BalancePreferences } from '@deepseek-ai/dsh-balance/types'
 import { SpendingController } from './spending-controller.ts'
 import { SpendingSettings, SpendingSidebar, SpendingToast, SpendingBanner } from './SpendingView.tsx'
 import type { SpendingInjected } from './SpendingView.tsx'
@@ -26,6 +27,7 @@ export function registerSpending(ctx: Context, focusBudget: () => void): void {
   ctx.inject(['remote.spending'], (scope) => {
     scope.remoteAccess.whenAccess('spending/get', function* () {
       const controller = new SpendingController(() => unwrap(scope.remote.spending.get()))
+      const balance = scope.configForms.get<BalancePreferences>('balance')
       yield scope.effect(() => () => controller.dispose(), 'account: spending requests')
       const inject = (): SpendingInjected => ({ hooks: { spending: controller.state }, refreshSpending: controller.refresh,
         configureSpendingWindow: value => controller.mutate(() => unwrap(scope.remote.spending.configureWindow(value))),
@@ -58,9 +60,24 @@ export function registerSpending(ctx: Context, focusBudget: () => void): void {
           }
         } }
         child.effect(() => child.resources.register(provider), 'account: session cost resource')
-        child.slots.inject('conversation.composer.dock', () => child.slots.register({
-          name: 'conversation.composer.dock', id: 'spending', order: 3, locale: 'settings.account', inject,
-        }, SessionSpending))
+        child.slots.inject('conversation.composer.dock', () => {
+          let unregister: (() => void) | undefined
+          const sync = (): void => {
+            // Balance statistics off hide these readings too. Before the first
+            // accepted section, and without a balance namespace, they stay.
+            if (balance.getSnapshot().value?.enabled !== false) {
+              unregister ??= child.slots.register({
+                name: 'conversation.composer.dock', id: 'spending', order: 3, locale: 'settings.account', inject,
+              }, SessionSpending)
+            } else {
+              unregister?.()
+              unregister = undefined
+            }
+          }
+          const stop = balance.subscribe(sync)
+          sync()
+          return () => { stop(); unregister?.() }
+        })
       })
       yield () => { void resources.dispose() }
     })

@@ -90,6 +90,29 @@ withoutBudgetAccess('does not poll or display the owner budget when budget acces
   expect(c.mock.remote.balance.get).not.toHaveBeenCalled()
 }, 60_000)
 
+it('hides the conversation footer readings while balance statistics are off, and restores them when they return', async ({ start, remote }) => {
+  const describeBalance = (enabled: boolean, revision: number) => ok({ writable: true, hasDocument: true, namespaces: [{
+    ns: 'balance', schema: JSON.parse(JSON.stringify(schema.object({
+      enabled: schema.boolean(), source: schema.string(), refreshSeconds: schema.number(),
+    }).toJSON())) as JsonValue,
+    value: { enabled, source: 'api', refreshSeconds: 3600 },
+    autoGenerate: false, applies: 'live' as const, secrets: [], revision,
+  }] })
+  remote.settings.describe.mockResolvedValue(describeBalance(false, 0))
+  const c = await start()
+  const footer = (): boolean => c.ctx.slots.entries('conversation.composer.dock').some(entry => entry.options.id === 'spending')
+  await vi.waitFor(() => { expect(footer()).toBe(false) })
+  await c.mock.streams.opened('$events', 1)
+  remote.settings.describe.mockResolvedValue(describeBalance(true, 1))
+  c.mock.streams.push('$events', { type: 'emit', event: 'settings/document-updated', args: ['balance', 1] })
+  await vi.waitFor(() => { expect(footer()).toBe(true) })
+  remote.settings.describe.mockResolvedValue(describeBalance(false, 2))
+  c.mock.streams.push('$events', { type: 'emit', event: 'settings/document-updated', args: ['balance', 2] })
+  await vi.waitFor(() => { expect(footer()).toBe(false) })
+  await c.unload(SELF)
+  expect(footer()).toBe(false)
+}, 60_000)
+
 it('refreshes balance observations with account refreshes and removes the listener on unload', async ({ start, remote }) => {
   remote.settings.describe.mockResolvedValue(ok({ writable: true, hasDocument: true, namespaces: [{
     ns: 'balance', schema: JSON.parse(JSON.stringify(schema.object({
