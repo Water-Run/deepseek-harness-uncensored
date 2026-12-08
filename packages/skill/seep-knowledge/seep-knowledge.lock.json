@@ -1,0 +1,1429 @@
+{
+  "repository": "https://github.com/angusdevgo/Seep-Reverse-Lab",
+  "ref": "main",
+  "commit": "8d28320793ed566b04634259217769cb9d5945de",
+  "commitTime": "2026-12-07T20:46:19+08:00",
+  "roots": [
+    {
+      "upstream": "Tool/mcp/Tool/reverselab/kb",
+      "local": "assets/kb",
+      "recursive": true,
+      "files": 294
+    },
+    {
+      "upstream": "Tool/skill/softseep/references",
+      "local": "assets/softseep",
+      "recursive": false,
+      "files": 10
+    },
+    {
+      "upstream": "Tool/skill/exe-reverse/references",
+      "local": "assets/exe-reverse",
+      "recursive": false,
+      "files": 39
+    }
+  ],
+  "licenses": [
+    {
+      "upstream": "LICENSE",
+      "local": "assets/licenses/seep-reverse-lab-GPL-3.0.txt",
+      "sha256": "129a6bd71b26d1a0d089c6fd6e1b6a16ba0e3c27b17d0f8a3e97b0eed21b7956"
+    },
+    {
+      "upstream": "Tool/mcp/Tool/reverselab/LICENSE",
+      "local": "assets/licenses/reverselab-kb-GPL-3.0.txt",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "upstream": "Tool/skill/exe-reverse/LICENSE",
+      "local": "assets/licenses/exe-reverse-MIT.txt",
+      "sha256": "e4ca9fb027ec825073330ff1a3ff43efa85e1cb701bda48331d228ab749bb2c2"
+    }
+  ],
+  "files": {
+    "LICENSE": {
+      "local": "assets/licenses/seep-reverse-lab-GPL-3.0.txt",
+      "sha256": "129a6bd71b26d1a0d089c6fd6e1b6a16ba0e3c27b17d0f8a3e97b0eed21b7956"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ai-findings/README.md": {
+      "local": "assets/kb/ai-findings/README.md",
+      "sha256": "e3047303d43c9468f1e754c3597e70a35d8259646785708bc145185f02a84d0f"
+    },
+    "Tool/mcp/Tool/reverselab/kb/AI-USAGE.md": {
+      "local": "assets/kb/AI-USAGE.md",
+      "sha256": "5b7e4402e4c38d79edd9dcef63272be425f2a6a32a39eba1f0df6280cb457646"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/ai-findings/README.md": {
+      "local": "assets/kb/apk-reverse/ai-findings/README.md",
+      "sha256": "04de29a44edfb4659b7cabdf5276123a2388ab45a9269957d54f5137fc0725f8"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/README.md": {
+      "local": "assets/kb/apk-reverse/README.md",
+      "sha256": "a545b8615f2caacd774c824559709696d211423f09406e236bff4990530f314d"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/01-dex-java/01-smali-injection.md": {
+      "local": "assets/kb/apk-reverse/techniques/01-dex-java/01-smali-injection.md",
+      "sha256": "db65bb3c191e4dcda11a8adb7787af0ac8efc54b12e5071e39aaa1399a76a226"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/02-native/01-il2cpp-offset-discovery.md": {
+      "local": "assets/kb/apk-reverse/techniques/02-native/01-il2cpp-offset-discovery.md",
+      "sha256": "d25eab8a392d193ede7d03302bff45ebd93bb8ee00bf4d071822f901d3d2cd0c"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/02-native/02-pointer-chain-patterns.md": {
+      "local": "assets/kb/apk-reverse/techniques/02-native/02-pointer-chain-patterns.md",
+      "sha256": "812f3669df34ecd9aeb5dcee8fb8522ce10901538e72da2e7ac9e52b72fe9e55"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/02-native/03-ue4-offset-hunting.md": {
+      "local": "assets/kb/apk-reverse/techniques/02-native/03-ue4-offset-hunting.md",
+      "sha256": "2ca699d89ee32c7a8c25a2e09bd1cc6250b80ff02b8134edf68a04090e0d741f"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/02-native/04-kernel-procfs-driver.md": {
+      "local": "assets/kb/apk-reverse/techniques/02-native/04-kernel-procfs-driver.md",
+      "sha256": "219a186dc4f77f607089a00ab3c1798ac1a890c2e05e76594bc866214e686bda"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/02-native/05-virt-phys-memory.md": {
+      "local": "assets/kb/apk-reverse/techniques/02-native/05-virt-phys-memory.md",
+      "sha256": "b23969914a2bd05996ca0eecdcbda49d1970afafc3fe4efb52de1a3b5579ce10"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/02-native/06-jni-register-natives-tracing.md": {
+      "local": "assets/kb/apk-reverse/techniques/02-native/06-jni-register-natives-tracing.md",
+      "sha256": "d5161293ecfc6db3ec61efbe414e13a36ac239da59e1abe795ab270db9c1f2ac"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/03-manifest/01-entry-point-tracing.md": {
+      "local": "assets/kb/apk-reverse/techniques/03-manifest/01-entry-point-tracing.md",
+      "sha256": "65f41b75e80b747fadb4eee621251fa9094b61e15457465ea7f53017ec7d4a18"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/04-crypto/01-game-encryption-patterns.md": {
+      "local": "assets/kb/apk-reverse/techniques/04-crypto/01-game-encryption-patterns.md",
+      "sha256": "d229a636038f10771a4c50824c732392209e692d63d9e96207adb7a807e31a8b"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/04-crypto/02-rc4-custom-crypto.md": {
+      "local": "assets/kb/apk-reverse/techniques/04-crypto/02-rc4-custom-crypto.md",
+      "sha256": "63e4baddf4b89910b1935f2966a9c0769f0829a7aa5d2735bb0d94a48477aea9"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/05-network/01-game-protocol-hook.md": {
+      "local": "assets/kb/apk-reverse/techniques/05-network/01-game-protocol-hook.md",
+      "sha256": "ad280763074376f741fcf35e41023f3a448e79282e3532c50cb24dd4df0f4527"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/05-network/02-license-verification-bypass.md": {
+      "local": "assets/kb/apk-reverse/techniques/05-network/02-license-verification-bypass.md",
+      "sha256": "b69b94ee43bb282f2bd9f8ccb972042aac8811b4b5fe9394f35ce08a7efbd078"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/05-network/03-tls-pinning-unpinning.md": {
+      "local": "assets/kb/apk-reverse/techniques/05-network/03-tls-pinning-unpinning.md",
+      "sha256": "bbc9274f7a0e92ccd9b17db896ad1a5d3c83fa086cb619ee023a013d0934c9f7"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/06-dynamic/01-memory-rw-hook.md": {
+      "local": "assets/kb/apk-reverse/techniques/06-dynamic/01-memory-rw-hook.md",
+      "sha256": "984697fe89eb978a928d1226b7174ebc4e2543a5068b1e1f68892dcf429fc801"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/06-dynamic/02-overlay-rendering-hook.md": {
+      "local": "assets/kb/apk-reverse/techniques/06-dynamic/02-overlay-rendering-hook.md",
+      "sha256": "97713808a72ec011d94a41842b65bc5df5e0c955e07ee329bcef54a9ec87c03a"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/06-dynamic/03-touch-input-hook.md": {
+      "local": "assets/kb/apk-reverse/techniques/06-dynamic/03-touch-input-hook.md",
+      "sha256": "5fde6d819c9b3268e4c63a418d77b08bb2db8c8a8c6dbaef9916106ebfbb238d"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/07-packer/01-obfuscation-detection.md": {
+      "local": "assets/kb/apk-reverse/techniques/07-packer/01-obfuscation-detection.md",
+      "sha256": "7b2c24312108aba0f055d02f85134fd04d9baa7483c84cccb4818f6f960e1591"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/07-packer/02-self-extracting-payload.md": {
+      "local": "assets/kb/apk-reverse/techniques/07-packer/02-self-extracting-payload.md",
+      "sha256": "43049b8cb6fc116f37b1db3ae4a0812de39d17e8421238551f9122a127a26669"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/07-packer/03-vmp-dex2c-detection.md": {
+      "local": "assets/kb/apk-reverse/techniques/07-packer/03-vmp-dex2c-detection.md",
+      "sha256": "e9f4aa63c3d42fd67b101e832d6bb33480030e06a656aa5bab8231cf958c7f67"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/07-packer/04-vmp-dump-trace-recovery.md": {
+      "local": "assets/kb/apk-reverse/techniques/07-packer/04-vmp-dump-trace-recovery.md",
+      "sha256": "5c325eda82a30f334fafffae1e999ee367b92c3d66ee15c4c2f1d0d5e27ac762"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/07-packer/05-vmp-anti-debug-bypass.md": {
+      "local": "assets/kb/apk-reverse/techniques/07-packer/05-vmp-anti-debug-bypass.md",
+      "sha256": "34651525e8efc0bb8fd81e16a514bd669c8955f25a5003ac98ffa0195394a9c7"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/08-patch-repack/01-so-injection-repack.md": {
+      "local": "assets/kb/apk-reverse/techniques/08-patch-repack/01-so-injection-repack.md",
+      "sha256": "a93d41a32e0e461787ffc9805abc24c7e1a361cdd18945b5894bc97c637f2f74"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/08-patch-repack/02-signature-integrity-bypass.md": {
+      "local": "assets/kb/apk-reverse/techniques/08-patch-repack/02-signature-integrity-bypass.md",
+      "sha256": "509ad13bb5a19e02659a77fd73c2da4833afa4afca37a2e30093a4e6170e511f"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/09-lsposed-root/01-modern-lsposed-module-analysis.md": {
+      "local": "assets/kb/apk-reverse/techniques/09-lsposed-root/01-modern-lsposed-module-analysis.md",
+      "sha256": "8b4727a4b27e797288f2550610a6d2a6482f902fe60b2b9a2a20ec9cc41a9a13"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/09-lsposed-root/02-kernelsu-root-mechanisms.md": {
+      "local": "assets/kb/apk-reverse/techniques/09-lsposed-root/02-kernelsu-root-mechanisms.md",
+      "sha256": "eec66e0fac55c64e7748447f8cd52646ac76a8279300812f0021f70d71806192"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/attack-network.md": {
+      "local": "assets/kb/apk-reverse/techniques/attack-network.md",
+      "sha256": "2dbd42b3763da1a30c35009036679869c861fcdb3d3a0d4a1504acf72f58ef04"
+    },
+    "Tool/mcp/Tool/reverselab/kb/apk-reverse/techniques/README.md": {
+      "local": "assets/kb/apk-reverse/techniques/README.md",
+      "sha256": "4b97bf0181d904df4140f266e9f66c7b38a8df1f9d5eff5b9daab6ef9be7122a"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/checklists/attack-matrix.md": {
+      "local": "assets/kb/ctf-website/checklists/attack-matrix.md",
+      "sha256": "67d6eded0fb374040b9a125fec35cba5012ea6c555e4e0d33abf899e7a331c4b"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/checklists/evidence.md": {
+      "local": "assets/kb/ctf-website/checklists/evidence.md",
+      "sha256": "65214d5482dcf81e4e1da378aad323a41265a0bd0bbad3c31f426ef892d73890"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/checklists/README.md": {
+      "local": "assets/kb/ctf-website/checklists/README.md",
+      "sha256": "3e833d5ed79738bdae649fb9a3dc4264c2af091b795a8ab7c5f394bc954bb527"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/checklists/web-ctf-first-30-min.md": {
+      "local": "assets/kb/ctf-website/checklists/web-ctf-first-30-min.md",
+      "sha256": "cff5c681743063853e876ce65a153a71bfbf2c21c6dc870e0bb4c5bbe8b77225"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/payloads/README.md": {
+      "local": "assets/kb/ctf-website/payloads/README.md",
+      "sha256": "5de2e66a6a2cee5f82d20d22df4c121c46b1b80a1254a9a5affa918f6bf13dae"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/payloads/web-payload-seeds.md": {
+      "local": "assets/kb/ctf-website/payloads/web-payload-seeds.md",
+      "sha256": "0062062bc5c2675df3b7ddcd9f85f21ad3f225730cb435d2c66262937af51c67"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/README.md": {
+      "local": "assets/kb/ctf-website/README.md",
+      "sha256": "c957f2f4f95f42671e32f1f201b3759dc624b95d2b2c5c5486e636ecfbb53cde"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/00-workflow/24h-loop-orchestration.md": {
+      "local": "assets/kb/ctf-website/techniques/00-workflow/24h-loop-orchestration.md",
+      "sha256": "27c43a87100850e22f506b0912eeae239122c002cb8b2184600aa03c349f8f2f"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/01-recon/captcha-bypass.md": {
+      "local": "assets/kb/ctf-website/techniques/01-recon/captcha-bypass.md",
+      "sha256": "6c87b4dfceb31bb2ceb080b8610146a48081a7adaa096b9fe8a1ff23c47292a8"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/01-recon/cloudflare-bypass.md": {
+      "local": "assets/kb/ctf-website/techniques/01-recon/cloudflare-bypass.md",
+      "sha256": "44f57673e21921c738d89bce1791091bdfebbea03fb16b8c1e112075375898ae"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/01-recon/fofa-hunting.md": {
+      "local": "assets/kb/ctf-website/techniques/01-recon/fofa-hunting.md",
+      "sha256": "913bd78eb999f7ac20a063c9cdca968536101fdcbe9199b03ec22e102024af77"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/01-recon/recon-routing.md": {
+      "local": "assets/kb/ctf-website/techniques/01-recon/recon-routing.md",
+      "sha256": "9d1bab3e2de9fe274a041f4c1c6c9652185d0947e8742e55289971641d23536e"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/01-recon/version-fingerprinting.md": {
+      "local": "assets/kb/ctf-website/techniques/01-recon/version-fingerprinting.md",
+      "sha256": "b9ea7c16972f617fc9ba9a8d0ed90c1d03823e3c44c020eb4b566c4e9d8cff2b"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/02-auth/host-header.md": {
+      "local": "assets/kb/ctf-website/techniques/02-auth/host-header.md",
+      "sha256": "65bf1467b5d424b313bd89d3f5b892654af782e664ea20b8d5e9c8a8f55cab17"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/02-auth/jwt/00-overview.md": {
+      "local": "assets/kb/ctf-website/techniques/02-auth/jwt/00-overview.md",
+      "sha256": "4ea57fd971010ddf1435b968da300451982a7ee63b351ed431f2cf5b39e00928"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/02-auth/jwt/01-alg-none.md": {
+      "local": "assets/kb/ctf-website/techniques/02-auth/jwt/01-alg-none.md",
+      "sha256": "7749d2514df96334df25a2059a5a4242fba317a6f261dbba9239c83d67ebcac6"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/02-auth/jwt/02-algorithm-confusion.md": {
+      "local": "assets/kb/ctf-website/techniques/02-auth/jwt/02-algorithm-confusion.md",
+      "sha256": "53fe15cdaa4bdc38062057dac5bbc06dcce26088c30404b9c97e558ad12c1ee6"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/02-auth/jwt/03-weak-key-bruteforce.md": {
+      "local": "assets/kb/ctf-website/techniques/02-auth/jwt/03-weak-key-bruteforce.md",
+      "sha256": "893c14979e23649ee59afd759e7ac9e171682d65c5ae711355176ac3afbe508d"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/02-auth/jwt/04-kid-injection.md": {
+      "local": "assets/kb/ctf-website/techniques/02-auth/jwt/04-kid-injection.md",
+      "sha256": "85f07b49aa2159593dc6b69c64575c573a810a606fb8493f927a9b34e08b9fa1"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/02-auth/jwt/05-jku-x5u-abuse.md": {
+      "local": "assets/kb/ctf-website/techniques/02-auth/jwt/05-jku-x5u-abuse.md",
+      "sha256": "6ec712ccf1d013a448ad3cd803196aef730bb6098d8f9db345a758fd6e25cd4f"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/02-auth/jwt/06-claim-missing.md": {
+      "local": "assets/kb/ctf-website/techniques/02-auth/jwt/06-claim-missing.md",
+      "sha256": "3b453a5165789108c2287e6248a80ec8966d68e7ab766f36a6bb5743dd07d61d"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/02-auth/jwt/07-theft-replay.md": {
+      "local": "assets/kb/ctf-website/techniques/02-auth/jwt/07-theft-replay.md",
+      "sha256": "f5221f882fca14e5a2c1b9ddf4610fefce54f2af20dd0a84274815ffb89e3200"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/02-auth/jwt/08-cve-library.md": {
+      "local": "assets/kb/ctf-website/techniques/02-auth/jwt/08-cve-library.md",
+      "sha256": "06ecc9845f160ef59144a9d8ab94e597b98fc5cae95ce7bb38358fae512227f9"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/02-auth/jwt/09-toolchain-operations.md": {
+      "local": "assets/kb/ctf-website/techniques/02-auth/jwt/09-toolchain-operations.md",
+      "sha256": "65447c22dca6e3a6827662e5a482176224fa70f600cc2e571dc7511d564ebe82"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/02-auth/jwt/README.md": {
+      "local": "assets/kb/ctf-website/techniques/02-auth/jwt/README.md",
+      "sha256": "9ba372272392600bd4a2199afdffff403abd48bc65c6a687b246dfc776eb8012"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/02-auth/ldap-injection.md": {
+      "local": "assets/kb/ctf-website/techniques/02-auth/ldap-injection.md",
+      "sha256": "d5188935d915d20f585572926c7b90c7bb8b07c61c2567c688579181c83480f0"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/02-auth/oauth-sso.md": {
+      "local": "assets/kb/ctf-website/techniques/02-auth/oauth-sso.md",
+      "sha256": "915ae84a4603c2b5e9f1d5ed14656032043dd74402a11b80b26dddc0e75245a4"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/02-auth/saml-attacks.md": {
+      "local": "assets/kb/ctf-website/techniques/02-auth/saml-attacks.md",
+      "sha256": "653761f75fc0f58a231cef546f0c0645013e7f63faf443bcf3d06a1ebd1cb14b"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/03-injection/graphql.md": {
+      "local": "assets/kb/ctf-website/techniques/03-injection/graphql.md",
+      "sha256": "df88c00aab167e844c767b02d13723723506ab52464fa7db87ba722638c774bd"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/03-injection/grpc-protobuf.md": {
+      "local": "assets/kb/ctf-website/techniques/03-injection/grpc-protobuf.md",
+      "sha256": "ddff6948a339aaaca9de122105a2c23aa95081686b2df2346370c71bf6d9b2b1"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/03-injection/hpp-crlf.md": {
+      "local": "assets/kb/ctf-website/techniques/03-injection/hpp-crlf.md",
+      "sha256": "491aee3e0857fa987978bb185fbff61ef782e1748ef437136ed0d88af957f655"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/03-injection/prototype-pollution.md": {
+      "local": "assets/kb/ctf-website/techniques/03-injection/prototype-pollution.md",
+      "sha256": "800d93874fb9303ce3404156320714055bc15d016fd9fa0a5a92d18df515e191"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/03-injection/redos-timing.md": {
+      "local": "assets/kb/ctf-website/techniques/03-injection/redos-timing.md",
+      "sha256": "ea66853465eca1c8b646acb6879a8e4b011ddbbfcff86fb2e2dc7b1003717cbd"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/03-injection/sqli-nosqli.md": {
+      "local": "assets/kb/ctf-website/techniques/03-injection/sqli-nosqli.md",
+      "sha256": "d7517a5f8c2ac24f30b2b9be35aeb772a27c0b6c6fecec322edf79bed1c2be1b"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/03-injection/ssti.md": {
+      "local": "assets/kb/ctf-website/techniques/03-injection/ssti.md",
+      "sha256": "ee06c794c439cab2750196535ccd85090c5bc76240d10b947770a328d8f3b330"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/04-ssrf/open-redirect.md": {
+      "local": "assets/kb/ctf-website/techniques/04-ssrf/open-redirect.md",
+      "sha256": "7a8019672d91a1318286cf773d4832199622fe074e85e2bce26ce1a12bd3548f"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/04-ssrf/ssrf.md": {
+      "local": "assets/kb/ctf-website/techniques/04-ssrf/ssrf.md",
+      "sha256": "8d21ddc9185d5ac995d1713db6f4ac81f6888ed6252dfcc4d12391dcb2cb130b"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/05-deserialization/deserialization.md": {
+      "local": "assets/kb/ctf-website/techniques/05-deserialization/deserialization.md",
+      "sha256": "8ee16c1ecb906b8b218cbe43d5c2443fe9a68b99e33c39f3f306b2e8dea3bd10"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/06-file-attacks/file-upload-xxe-lfi.md": {
+      "local": "assets/kb/ctf-website/techniques/06-file-attacks/file-upload-xxe-lfi.md",
+      "sha256": "77107d6c845b32dcd4a92403b1829cabdb410d5e5434cfd2b68f3df744038c71"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/07-client/admin-bot-xss.md": {
+      "local": "assets/kb/ctf-website/techniques/07-client/admin-bot-xss.md",
+      "sha256": "ea11df282fac65a7c4d7642d8502268d79f87f6cb2c401a1b9f7f87de1e99a82"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/07-client/cors-csrf.md": {
+      "local": "assets/kb/ctf-website/techniques/07-client/cors-csrf.md",
+      "sha256": "3cced3f720ec890ee11602f920406f0c5ea963db9ddf31dd49a7f3cc02f85b55"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/07-client/js-runtime.md": {
+      "local": "assets/kb/ctf-website/techniques/07-client/js-runtime.md",
+      "sha256": "3af12a64f70a6f4a51b302dbb2ad49de6d10fe42c4ec607100f0670be3132ab1"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/07-client/postmessage.md": {
+      "local": "assets/kb/ctf-website/techniques/07-client/postmessage.md",
+      "sha256": "5dab9a8aa36a42c0d6b4241104e302fcb07ae1b57afa53a1f13e93f046f3f404"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/07-client/web-crypto-abuse.md": {
+      "local": "assets/kb/ctf-website/techniques/07-client/web-crypto-abuse.md",
+      "sha256": "e105a3f6d5fff39866fe4fddc57ae93b81c3aa41e3fcb60c00021bda7a826cb3"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/07-client/websocket.md": {
+      "local": "assets/kb/ctf-website/techniques/07-client/websocket.md",
+      "sha256": "a3c64ae80d7f453881693ec5d78992d44a41171f5eb4d0d9da8ec87caf3844eb"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/08-infra/http2-attacks.md": {
+      "local": "assets/kb/ctf-website/techniques/08-infra/http2-attacks.md",
+      "sha256": "700862637efaeb17900d672b18c7a2954449fe4938bc3abb04c19eada557fd1d"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/08-infra/race-cache-smuggling.md": {
+      "local": "assets/kb/ctf-website/techniques/08-infra/race-cache-smuggling.md",
+      "sha256": "d8bfe4be2248fb11b6db9c70b2782bc98fa66953065a01a5d53828d9c33d62d8"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/08-infra/web-cache-deception.md": {
+      "local": "assets/kb/ctf-website/techniques/08-infra/web-cache-deception.md",
+      "sha256": "2159acc8177d61ccc2f48ca5a130a198d079c581e962009d1131640198c9f515"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/09-cve/01-browser-sandbox-escape.md": {
+      "local": "assets/kb/ctf-website/techniques/09-cve/01-browser-sandbox-escape.md",
+      "sha256": "49641a9adfb963ceb7a87cc64746ad12131c2daf91ca96c53939dc6b985a3a63"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/09-cve/02-redis-zipmap-rce.md": {
+      "local": "assets/kb/ctf-website/techniques/09-cve/02-redis-zipmap-rce.md",
+      "sha256": "f575bc24a7fbf340d6979979d372e3dbf77cc87cf59f7b615314242b26ff5483"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/09-cve/03-cpanel-caldav-traversal.md": {
+      "local": "assets/kb/ctf-website/techniques/09-cve/03-cpanel-caldav-traversal.md",
+      "sha256": "700c7b7b8ff55f1e30c735c48171e9cb7374cbc106723d1d7987bb1d9a63ee2a"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/09-cve/04-nezha-path-traversal-jwt.md": {
+      "local": "assets/kb/ctf-website/techniques/09-cve/04-nezha-path-traversal-jwt.md",
+      "sha256": "3bbfdefcc0a4d9aef7d8e270bf039cfdadcac1118047974d3200b5d755a8e048"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/09-cve/05-litellm-privesc.md": {
+      "local": "assets/kb/ctf-website/techniques/09-cve/05-litellm-privesc.md",
+      "sha256": "ade63bdbdd7c7fadf946bd92c46e013f4c9d686a9b43125f0693606e42e85296"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/09-cve/06-nginx-rewrite-heapoverflow.md": {
+      "local": "assets/kb/ctf-website/techniques/09-cve/06-nginx-rewrite-heapoverflow.md",
+      "sha256": "970d03ae5921eda09e4ac122099a25a6129cb8672facd82747387cfbc64f6983"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/09-cve/cve-correlation-graph.md": {
+      "local": "assets/kb/ctf-website/techniques/09-cve/cve-correlation-graph.md",
+      "sha256": "7f13bf881984158757aaf0eeb837f20cb2d8ebe28cdc141636a14bd2dfd29cd3"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/09-cve/cve-workflow.md": {
+      "local": "assets/kb/ctf-website/techniques/09-cve/cve-workflow.md",
+      "sha256": "baef3d35f00b59864394392124df13741911fd5a189b041f344dd51f24be2220"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/09-cve/multi-cve-chain-playbook.md": {
+      "local": "assets/kb/ctf-website/techniques/09-cve/multi-cve-chain-playbook.md",
+      "sha256": "1fb1cc2088fcb68a4f2ad5af2068740255a021b4882ed485fb3de74f2f948002"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/09-cve/README.md": {
+      "local": "assets/kb/ctf-website/techniques/09-cve/README.md",
+      "sha256": "b413cc8ee033df2bd050f1303734a56e1361e194dfecc5732820da892c55c953"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/10-cloud/aws-iam-privesc.md": {
+      "local": "assets/kb/ctf-website/techniques/10-cloud/aws-iam-privesc.md",
+      "sha256": "b2186d3b4592b1985d93b68b8f4c8cb7bb6d95c77150a1d080ced7086f3788cf"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/10-cloud/ci-cd-pipeline.md": {
+      "local": "assets/kb/ctf-website/techniques/10-cloud/ci-cd-pipeline.md",
+      "sha256": "2c09bb5c02e3c155181216a0611b2452b91c8185d34f621e434fb865ff7d93e7"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/10-cloud/container-runtime-escape.md": {
+      "local": "assets/kb/ctf-website/techniques/10-cloud/container-runtime-escape.md",
+      "sha256": "ae40b0a6599b295a987f54f770fdcfdcc556ece3c20b2964ba5757f9ce66b244"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/10-cloud/github-actions-abuse-paths.md": {
+      "local": "assets/kb/ctf-website/techniques/10-cloud/github-actions-abuse-paths.md",
+      "sha256": "7bfff2271b1d9fbf1e067a5d96bb9124c1ddeb2319e5a824b0032f4b82d2dceb"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/10-cloud/k8s-rbac-attack-paths.md": {
+      "local": "assets/kb/ctf-website/techniques/10-cloud/k8s-rbac-attack-paths.md",
+      "sha256": "14849fd6eb504fb9c32b1757839957593ca29d34de5e830496df5d0063a76730"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/10-cloud/kubernetes-container.md": {
+      "local": "assets/kb/ctf-website/techniques/10-cloud/kubernetes-container.md",
+      "sha256": "5b88418d23fde618c70025b2fbaf08477450cab01bd96550f6d3ac893d09f1fa"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/10-cloud/serverless-lambda.md": {
+      "local": "assets/kb/ctf-website/techniques/10-cloud/serverless-lambda.md",
+      "sha256": "0898a5fc39649f26669326beb868d693c9ebfa8aac5080dda29d1745a7ff2899"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/10-cloud/terraform-state-secrets.md": {
+      "local": "assets/kb/ctf-website/techniques/10-cloud/terraform-state-secrets.md",
+      "sha256": "f80ad6060149eb2fea20d6f106c4149d182203c2f1a93bf219ecf32a9cfcce6c"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/11-dos/01-valkey-resp-dos.md": {
+      "local": "assets/kb/ctf-website/techniques/11-dos/01-valkey-resp-dos.md",
+      "sha256": "75ee0013b58aef2de87c52d25f36d1ae1023414b15652633688bb7995099b3bd"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/11-dos/README.md": {
+      "local": "assets/kb/ctf-website/techniques/11-dos/README.md",
+      "sha256": "93db6698a4432b5b75795f4019805ae5d85f2d4ea42f8972fc5fff2c56d80bc7"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/11-supply-chain/dependency-confusion.md": {
+      "local": "assets/kb/ctf-website/techniques/11-supply-chain/dependency-confusion.md",
+      "sha256": "b37d8595f31087da094c7d167d0ebb387e79b88a634f1d0b6426d4b96616f16a"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/12-payment/payment-bypass.md": {
+      "local": "assets/kb/ctf-website/techniques/12-payment/payment-bypass.md",
+      "sha256": "d4077fb632f9d81e57fdc3a511942d1f60d80fc5b416f5745569250775344576"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/12-payment/payment-callback-async.md": {
+      "local": "assets/kb/ctf-website/techniques/12-payment/payment-callback-async.md",
+      "sha256": "0f33873717c97022dab6fe57ddf47b40a5f35091be1a72588f6d8d87f7686943"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/12-payment/payment-digital-goods.md": {
+      "local": "assets/kb/ctf-website/techniques/12-payment/payment-digital-goods.md",
+      "sha256": "a3bb60e24a90001604741b7a10e540aa1ea8b6480150292f66f3ba4854d092c7"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/12-payment/payment-email-bounce-idor.md": {
+      "local": "assets/kb/ctf-website/techniques/12-payment/payment-email-bounce-idor.md",
+      "sha256": "a7756d1f08501dc2de789753183679d6d41f0ef22df391c2d5f0cd4b0a7b68d5"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/12-payment/payment-logic.md": {
+      "local": "assets/kb/ctf-website/techniques/12-payment/payment-logic.md",
+      "sha256": "96fc688ed6559c06201cad0e7183e64f85cba9677cdaf5920dd2b6250a2c346a"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/12-payment/payment-php.md": {
+      "local": "assets/kb/ctf-website/techniques/12-payment/payment-php.md",
+      "sha256": "28ad0f653e65af6bafa776f890e99d1e406afde5114a6f41c8e1c5b65c943553"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/12-payment/payment-race-lost-update.md": {
+      "local": "assets/kb/ctf-website/techniques/12-payment/payment-race-lost-update.md",
+      "sha256": "c5adb9880dc89ede5514507e22dca29ba7542a990e6b0252f1f4b42e1835c952"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/12-payment/payment-subscription.md": {
+      "local": "assets/kb/ctf-website/techniques/12-payment/payment-subscription.md",
+      "sha256": "f61b5bb6e50c0f6606f2466bcf28eefa914d946afa5d16043e26adb5058d5cc0"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/12-payment/platform-fingerprints.md": {
+      "local": "assets/kb/ctf-website/techniques/12-payment/platform-fingerprints.md",
+      "sha256": "870f76ea24e16d69de2f14ac05e55755bdbf647d78554df267cdfea8f6144c71"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/12-payment/README.md": {
+      "local": "assets/kb/ctf-website/techniques/12-payment/README.md",
+      "sha256": "cb5cffe5f665ee78e674d029df573bfaf35c5a72b0218e9447b66384581153a8"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/12-payment/ticket-rush-api-reversing.md": {
+      "local": "assets/kb/ctf-website/techniques/12-payment/ticket-rush-api-reversing.md",
+      "sha256": "6addaed3cf47fd6f9165d8baa6d60bd31412e7a07a0169273dd1492e8ec2f176"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/13-signature/00-overview.md": {
+      "local": "assets/kb/ctf-website/techniques/13-signature/00-overview.md",
+      "sha256": "bd9fea4107963a88de9cce51d9b51bc1c2f8b2079aff527e66c00a26f68c8ec3"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/13-signature/01-algorithm.md": {
+      "local": "assets/kb/ctf-website/techniques/13-signature/01-algorithm.md",
+      "sha256": "7646a4c5279f35a8afde32e9e3a1de2988395e2d6e8472ec0f053826ee5d0f78"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/13-signature/02-implementation.md": {
+      "local": "assets/kb/ctf-website/techniques/13-signature/02-implementation.md",
+      "sha256": "8f57a7307730ce9a2ca172a688b682840631febc02f0a497e0d30c2c44d87c80"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/13-signature/03-key-attacks.md": {
+      "local": "assets/kb/ctf-website/techniques/13-signature/03-key-attacks.md",
+      "sha256": "6055ba3aed76349119fa3429a7a3b0d5af4e2c80a938f140c39636b5647d484b"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/13-signature/04-canonicalization.md": {
+      "local": "assets/kb/ctf-website/techniques/13-signature/04-canonicalization.md",
+      "sha256": "f629f83dd9ce0a81aefac5906eed180c587f24f69651e3bd6fe3558f2f114aef"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/13-signature/05-length-extension.md": {
+      "local": "assets/kb/ctf-website/techniques/13-signature/05-length-extension.md",
+      "sha256": "58c6919b408267d5177dc937c9a249667e8b982691a8d62a2125d8a1c8f019c6"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/13-signature/06-replay-nonce.md": {
+      "local": "assets/kb/ctf-website/techniques/13-signature/06-replay-nonce.md",
+      "sha256": "3c94c317afd9da0e74ed0e4e0a07476ce46300cd1ca62633fc8ccf64aed17724"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/13-signature/README.md": {
+      "local": "assets/kb/ctf-website/techniques/13-signature/README.md",
+      "sha256": "edbb2ef22d0793b1694f7eeb1a54b7f770b3b0661a0b763fbc4c2b3e44e67b5c"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/14-idor/01-idor-enumeration.md": {
+      "local": "assets/kb/ctf-website/techniques/14-idor/01-idor-enumeration.md",
+      "sha256": "519e78e11b3e6a277aedbc98f552163c7db649de5fa14ef19eb7dad0485c603a"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/14-idor/02-bac-business-logic.md": {
+      "local": "assets/kb/ctf-website/techniques/14-idor/02-bac-business-logic.md",
+      "sha256": "4941c8ec77d4f2ed0f1eb26e2360d350c2e8f5ba4003bb0ced2b90896a766e28"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/15-mass-assignment/01-mass-assignment.md": {
+      "local": "assets/kb/ctf-website/techniques/15-mass-assignment/01-mass-assignment.md",
+      "sha256": "476c5d349abd29ebd5968acbed2710a03c8479024aaa16cc7be4b2d9bd0b5472"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/15-mass-assignment/02-parameter-tampering.md": {
+      "local": "assets/kb/ctf-website/techniques/15-mass-assignment/02-parameter-tampering.md",
+      "sha256": "b31ba8f4371479f4ee38282746335052a3037757aa3bae1947b6ca04d441d906"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/16-rate-limit/01-rate-limit-bypass.md": {
+      "local": "assets/kb/ctf-website/techniques/16-rate-limit/01-rate-limit-bypass.md",
+      "sha256": "013e0961c69a4b2a2fa55ee1151eeb12519c046242cf6aff47a29b12597ee507"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/16-rate-limit/02-brute-force-tactics.md": {
+      "local": "assets/kb/ctf-website/techniques/16-rate-limit/02-brute-force-tactics.md",
+      "sha256": "3bb6dfe409a05f4760249377c543f71f90e64125b6e313a3f6d6ee10675b4ac2"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/17-api-attacks/01-api-discovery-leak.md": {
+      "local": "assets/kb/ctf-website/techniques/17-api-attacks/01-api-discovery-leak.md",
+      "sha256": "7751bc6643c82bbf08e05f82e3e26e11df38547ed330cc15b477c56152866f18"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/17-api-attacks/02-api-key-leak.md": {
+      "local": "assets/kb/ctf-website/techniques/17-api-attacks/02-api-key-leak.md",
+      "sha256": "b65da3cced8de203e4438775fea827fdd94df8e0495009ac85c0b1bdda3eeeb9"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/18-cors-csp-advanced/01-csp-bypass.md": {
+      "local": "assets/kb/ctf-website/techniques/18-cors-csp-advanced/01-csp-bypass.md",
+      "sha256": "c91499fb6636b24c0d173533ef0d15ada8494ec453abee084b1ab4d46096dfb8"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/18-cors-csp-advanced/02-xs-leaks-browser-sidechannels.md": {
+      "local": "assets/kb/ctf-website/techniques/18-cors-csp-advanced/02-xs-leaks-browser-sidechannels.md",
+      "sha256": "04bd1a95d15fd19a260f7d282a11fab8c33a42377df3f50a35eb5d676092a362"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/19-dns-email/01-subdomain-takeover.md": {
+      "local": "assets/kb/ctf-website/techniques/19-dns-email/01-subdomain-takeover.md",
+      "sha256": "6aa113a7d1ea93e9d1a6c2c159339bc7d75100695e608a76424f16f4ae1c1f22"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/19-dns-email/02-email-spoofing.md": {
+      "local": "assets/kb/ctf-website/techniques/19-dns-email/02-email-spoofing.md",
+      "sha256": "351282799b3679f2b0bb11c6e3ddef0c06e93a27b36bf9b409c2f505fba6f87a"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/20-oauth-deep/01-oauth-attack-chains.md": {
+      "local": "assets/kb/ctf-website/techniques/20-oauth-deep/01-oauth-attack-chains.md",
+      "sha256": "f1c7789c7697b06433bed7103bec63c381943aad803983a5cd52ad4f82417642"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/20-oauth-deep/02-session-fixation-attacks.md": {
+      "local": "assets/kb/ctf-website/techniques/20-oauth-deep/02-session-fixation-attacks.md",
+      "sha256": "01070f1953a9678d0d19130edaab5794f384c1a4ad4a8c1774397aaaa3c3b264"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/21-mobile-bridge/01-webview-attacks.md": {
+      "local": "assets/kb/ctf-website/techniques/21-mobile-bridge/01-webview-attacks.md",
+      "sha256": "3b8578aafddc7401c3a5d3360dc2d5d0407c28f4b4c9599217dbe7c566cc89a6"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/21-mobile-bridge/02-cordova-reactnative.md": {
+      "local": "assets/kb/ctf-website/techniques/21-mobile-bridge/02-cordova-reactnative.md",
+      "sha256": "17b775f2602d81d07f2abac38a487ad3f818c658b1c592d0a7d3d4eabe5805bb"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/22-dos/01-application-layer-dos.md": {
+      "local": "assets/kb/ctf-website/techniques/22-dos/01-application-layer-dos.md",
+      "sha256": "fe587cda2d4249b555b951772b94fbd5293c3ca62e5c284b931e266f498abb71"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/22-dos/02-resource-exhaustion.md": {
+      "local": "assets/kb/ctf-website/techniques/22-dos/02-resource-exhaustion.md",
+      "sha256": "0e6c6ce974231a76ca75e5b92611ce0e11d10d71a527e432d11c528c7690e14c"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/22-dos/03-amplification-drdos.md": {
+      "local": "assets/kb/ctf-website/techniques/22-dos/03-amplification-drdos.md",
+      "sha256": "56d642250286c33375b0eccf037c8bdb78b9ebc0995826f2c3bfe73ea9a0de2b"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/22-dos/04-redos.md": {
+      "local": "assets/kb/ctf-website/techniques/22-dos/04-redos.md",
+      "sha256": "4997e3e0f39ae6940863d3bf7ed793730e0ac7acfe0bae27052bc2f8f750f62b"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/22-dos/05-http2-continuation.md": {
+      "local": "assets/kb/ctf-website/techniques/22-dos/05-http2-continuation.md",
+      "sha256": "ffc71f7c51c99165c24e18bb943a64e170fc1da07d6914e1657a54114d4d3f62"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/22-dos/06-tcp-state-exhaustion.md": {
+      "local": "assets/kb/ctf-website/techniques/22-dos/06-tcp-state-exhaustion.md",
+      "sha256": "4e67c465f222fa5691378f6aef489fa802139b9528d93ac35d60a1662a8feb96"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/22-dos/07-dns-dos.md": {
+      "local": "assets/kb/ctf-website/techniques/22-dos/07-dns-dos.md",
+      "sha256": "578b409844f9fb87397611c38bf398da333bf08018fd83dd8a24c9ccfb8827aa"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/22-dos/08-tls-exhaustion.md": {
+      "local": "assets/kb/ctf-website/techniques/22-dos/08-tls-exhaustion.md",
+      "sha256": "4dacf28c38d880eadee9e1759ed6e649036ee7ad7962177c681108e0cd0cd046"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/22-dos/09-cache-cdn-dos.md": {
+      "local": "assets/kb/ctf-website/techniques/22-dos/09-cache-cdn-dos.md",
+      "sha256": "ed2fe200f8324d16991889f86aefa412695256a8943ba21b53ac8b14b98c513b"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/22-dos/10-api-abuse.md": {
+      "local": "assets/kb/ctf-website/techniques/22-dos/10-api-abuse.md",
+      "sha256": "7a42c45273bfae1629d479fd6f19ec3c5accfa5d4aee6fff59259b3e98fb8c1b"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/22-dos/11-cloud-container-dos.md": {
+      "local": "assets/kb/ctf-website/techniques/22-dos/11-cloud-container-dos.md",
+      "sha256": "0a35d3c9375ac00bf9b62dd363c6f3879306a8a8f314d95a83786cfa3411193e"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/22-dos/12-ssrf-dos.md": {
+      "local": "assets/kb/ctf-website/techniques/22-dos/12-ssrf-dos.md",
+      "sha256": "8fbca2eb0b8cfa2ae703b7d322deefbed74226c09ae1daf39ba27f719f36d5ca"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/22-dos/13-database-dos.md": {
+      "local": "assets/kb/ctf-website/techniques/22-dos/13-database-dos.md",
+      "sha256": "9ba01d2839e4b7a5db601aaf7ff80d6378329a3baa2b6cced57be9d8dd2bb6b1"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/23-paywall-bypass/01-paywall-detection-bypass.md": {
+      "local": "assets/kb/ctf-website/techniques/23-paywall-bypass/01-paywall-detection-bypass.md",
+      "sha256": "3b7d65afd030741a3a002866caca85855e77a510381d8fc0f7f68d7a3ad7c84e"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/23-paywall-bypass/02-http-header-manipulation.md": {
+      "local": "assets/kb/ctf-website/techniques/23-paywall-bypass/02-http-header-manipulation.md",
+      "sha256": "fd7212c21fb9f7cccb91b04583483597bed14187afca9d72199e6ff1ff34d8e0"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/23-paywall-bypass/03-network-rule-blocking.md": {
+      "local": "assets/kb/ctf-website/techniques/23-paywall-bypass/03-network-rule-blocking.md",
+      "sha256": "bec2788666f5af3f625887a11d5edfc53cc42641a70a53481a2213c8e64fb0bb"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/23-paywall-bypass/04-content-extraction.md": {
+      "local": "assets/kb/ctf-website/techniques/23-paywall-bypass/04-content-extraction.md",
+      "sha256": "14b0b6d3e2caabfadd95efc59df026f0a065c7d0242d3223fac1680c1f766e5a"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/23-paywall-bypass/05-dom-css-manipulation.md": {
+      "local": "assets/kb/ctf-website/techniques/23-paywall-bypass/05-dom-css-manipulation.md",
+      "sha256": "459a96af38ee5c5bb974400ce86a22d9ef9766f673fd11513501525426519910"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/24-database/00-overview.md": {
+      "local": "assets/kb/ctf-website/techniques/24-database/00-overview.md",
+      "sha256": "1838c1246e2a6b25515f82286512337e933ba1215c85adc4fd8a9b8538e73c16"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/24-database/01-sqli-fundamentals.md": {
+      "local": "assets/kb/ctf-website/techniques/24-database/01-sqli-fundamentals.md",
+      "sha256": "0a65eddf094ad468a31dfd07b7d16748a8d672fde93d3d611553ba3e93b75c70"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/24-database/02-sqli-advanced.md": {
+      "local": "assets/kb/ctf-website/techniques/24-database/02-sqli-advanced.md",
+      "sha256": "09a5a3309f4b37e79e902106c6a55c83bf70b17ebf67de0bb6544b59c2b923c1"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/24-database/03-nosql-injection.md": {
+      "local": "assets/kb/ctf-website/techniques/24-database/03-nosql-injection.md",
+      "sha256": "12317049cd39aa3a56dc4dc9ad3e2fbd4300fb1e95d162c53f65b37aa37d6716"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/24-database/04-config-exposure.md": {
+      "local": "assets/kb/ctf-website/techniques/24-database/04-config-exposure.md",
+      "sha256": "385f4c69ace5a927953844e870346e69fde7b5439b69d28dc40eb5082769335b"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/24-database/05-backup-log-leak.md": {
+      "local": "assets/kb/ctf-website/techniques/24-database/05-backup-log-leak.md",
+      "sha256": "ab107d56c8fbdc6f1c7f61333d4177c792fa5c219dd4e6f5c797c7a9c29669b4"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/24-database/06-card-platform.md": {
+      "local": "assets/kb/ctf-website/techniques/24-database/06-card-platform.md",
+      "sha256": "a0084c6d29df1b88aa6297c29e906f7d228a20cb1334bfb68cc7eff778f0c803"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/24-database/07-data-cleaning.md": {
+      "local": "assets/kb/ctf-website/techniques/24-database/07-data-cleaning.md",
+      "sha256": "0fbf1e741e5c885eba05453431d4d02b1d75b43f9985c49412715b19d69f817a"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/24-database/README.md": {
+      "local": "assets/kb/ctf-website/techniques/24-database/README.md",
+      "sha256": "ea898fab0a96a8dc431d18fedfb10c9077991ddbc6970893579310a80bfd15f1"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/attack-network.md": {
+      "local": "assets/kb/ctf-website/techniques/attack-network.md",
+      "sha256": "8353f27492bbd56fae0ace3b81e508c01ccd3b8da81ea0e8e8d48a626707812f"
+    },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/README.md": {
+      "local": "assets/kb/ctf-website/techniques/README.md",
+      "sha256": "78520af4b297f95bc678b92a633af8b8c45db466fc5db88c2051937cf21dd23a"
+    },
+    "Tool/mcp/Tool/reverselab/kb/edr_bypass_SKILL.md": {
+      "local": "assets/kb/edr_bypass_SKILL.md",
+      "sha256": "aec103f818c88937aa360246d76eaa261b96e3e83464eb7f86f96bd8aa04cdb5"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal__index.md": {
+      "local": "assets/kb/field_journal__index.md",
+      "sha256": "2d92e47620b0bebc51875ac29061569a17bd97c24abf75801619e3c5e5b4d8da"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal__template.md": {
+      "local": "assets/kb/field_journal__template.md",
+      "sha256": "31acb54588de88f14897ebd26f649a3a6194aaadf6ac7b6ce85ca880433ea354"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-05-15_lumine-go-reverse.md": {
+      "local": "assets/kb/field_journal_2026-05-15_lumine-go-reverse.md",
+      "sha256": "86ec3d4c7b7f1146b492d25e25e2acfa060453f121478bb0d3c5bb69daf33107"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-05-15-cellular-pro-mumu-ksad-fragment-fix.md": {
+      "local": "assets/kb/field_journal_2026-05-15-cellular-pro-mumu-ksad-fragment-fix.md",
+      "sha256": "ed4fe861c233c31c622585f00b4be3432b6d29197fd56d529a02e4e12057c79d"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-05-16_pentest-personalblog-fun-mass-assignment.md": {
+      "local": "assets/kb/field_journal_2026-05-16_pentest-personalblog-fun-mass-assignment.md",
+      "sha256": "7179d84b8fbffb82d100e40b6e8cf89326884162a1453f403a5978d929a001f5"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-05-17_pentest-vue-spa-actuator-leak.md": {
+      "local": "assets/kb/field_journal_2026-05-17_pentest-vue-spa-actuator-leak.md",
+      "sha256": "bda68dab89a2f650f19da5c032019f7c129b625c8729e4a140a19fa67baa0004"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-05-25_pentest-cf-access-sibling-subdomain-cookie-poisoning.md": {
+      "local": "assets/kb/field_journal_2026-05-25_pentest-cf-access-sibling-subdomain-cookie-poisoning.md",
+      "sha256": "8b72a538d0e5941f4822ddea773f7566cadfd02782922c01972abd145059e8e6"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-05-26_pentest-newapi-rate-limit-bypass.md": {
+      "local": "assets/kb/field_journal_2026-05-26_pentest-newapi-rate-limit-bypass.md",
+      "sha256": "9bb07a57b94cbae77ea3462d2e08519ebc3a910440e8392e8803bc5e713fc105"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-06-29_burp-mcp-full-test-and-fix.md": {
+      "local": "assets/kb/field_journal_2026-06-29_burp-mcp-full-test-and-fix.md",
+      "sha256": "d0c88447c0223ad814030d098b6a1b8d447f31f112cd1dd254be4e77b7268ab4"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-07-05_dsl-vm-captcha-reverse.md": {
+      "local": "assets/kb/field_journal_2026-07-05_dsl-vm-captcha-reverse.md",
+      "sha256": "8734cdf9d26d0f5b74f8cfe8d0660ba4893e6d2bd261e9bf67906728bdc0f4c4"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-07-14_android-arm64-self-extract-source-recovery.md": {
+      "local": "assets/kb/field_journal_2026-07-14_android-arm64-self-extract-source-recovery.md",
+      "sha256": "9b1a25ad1cba9f05210db21474124ea26808b4a284db4e3f63a28be93e7c629e"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-07-18_gin-juice-client-friction.md": {
+      "local": "assets/kb/field_journal_2026-07-18_gin-juice-client-friction.md",
+      "sha256": "8e595445e543537fb14a78c8c68616bd644596099c7da598f1d781abb77942e9"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-07-20_reverse-toolchain-windows-bootstrap.md": {
+      "local": "assets/kb/field_journal_2026-07-20_reverse-toolchain-windows-bootstrap.md",
+      "sha256": "f5e2595e0abc88816bce42219f008e6ba257d8795f3f2a4af2fe14b4316fd3cb"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-07-22_electron-bytenode-privileged-update-chain.md": {
+      "local": "assets/kb/field_journal_2026-07-22_electron-bytenode-privileged-update-chain.md",
+      "sha256": "f10b8a854331bd35972deb9de581c6ac1d7ec7ad094eb86bd2d324a93197af48"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-08-01_nextjs-cdk-contract-faithful-local-reconstruction.md": {
+      "local": "assets/kb/field_journal_2026-08-01_nextjs-cdk-contract-faithful-local-reconstruction.md",
+      "sha256": "4c6b159ca4a7896e98d63a07d85e5a79f7cf7dac0ce318a2fcd121487174d8d1"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-08-01_pentest-encryption-oracle-public-template-sql-admin-takeover.md": {
+      "local": "assets/kb/field_journal_2026-08-01_pentest-encryption-oracle-public-template-sql-admin-takeover.md",
+      "sha256": "2b8b006d2fa2d8361dad540020cfd0d4a6e9e9fc98c33a52d0eb459cc559e276"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-08-06_cortex-m-msc-firmware-self-keyed-rotate-xor.md": {
+      "local": "assets/kb/field_journal_2026-08-06_cortex-m-msc-firmware-self-keyed-rotate-xor.md",
+      "sha256": "15deea9d9029948d0001058771e29dafa16eff609cd05e4d4cdd2de710f8abca"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-08-08_client-neutral-structured-routing-pr-integration.md": {
+      "local": "assets/kb/field_journal_2026-08-08_client-neutral-structured-routing-pr-integration.md",
+      "sha256": "ac0a177339a30b4915577da25955c7c71410c2f998d3c416944e31328b407405"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-08-08_pr-value-triage-and-safe-integration.md": {
+      "local": "assets/kb/field_journal_2026-08-08_pr-value-triage-and-safe-integration.md",
+      "sha256": "15b9c8ee8c5e270852dc3965dfef087bd08ef16f200a79c7ffbe75f86f381669"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-08-14_windows-powershell-native-exit-code-pr-review.md": {
+      "local": "assets/kb/field_journal_2026-08-14_windows-powershell-native-exit-code-pr-review.md",
+      "sha256": "f26f36fe75bc3681fc040b55e2d06bc2c6cdb9958b0669ecbeb94cf5144b9a7d"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-08-17_tool-index-r2-fallback-powershell-pwsh-host-fix.md": {
+      "local": "assets/kb/field_journal_2026-08-17_tool-index-r2-fallback-powershell-pwsh-host-fix.md",
+      "sha256": "0f3441d17f0f6d16aa0bb13116763de1db8da8a90fda82bb3389d0d157ad1cf5"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-08-20_apk-flutter-banner-ad-removal.md": {
+      "local": "assets/kb/field_journal_2026-08-20_apk-flutter-banner-ad-removal.md",
+      "sha256": "fb0ede0aa215230dfd67c5bc055ec7775b7193cdcc8f8b79ea8991a7ad6606c2"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_2026-09-03_issue-pr-security-boundary-integration.md": {
+      "local": "assets/kb/field_journal_2026-09-03_issue-pr-security-boundary-integration.md",
+      "sha256": "b4d596aac3987837befd36b88f6419e3a256483e0ec3492827d538d310f0d4dd"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_anonymization.md": {
+      "local": "assets/kb/field_journal_anonymization.md",
+      "sha256": "903ad79fcce58db34611bd36b63258dadddf7c22f7577fdea72a4d287a24a0ef"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_CONTRIBUTE-BACK.md": {
+      "local": "assets/kb/field_journal_CONTRIBUTE-BACK.md",
+      "sha256": "8ee66b7e3ac60de91a7f5939fa615787f2ba93395064b0522027490c79bf3ca1"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_precedent-auth.md": {
+      "local": "assets/kb/field_journal_precedent-auth.md",
+      "sha256": "7bf882239aa23e7ba961f2c438ef5a3132c35a95ac1193a261c96223b70ee047"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_precedent-pentest.md": {
+      "local": "assets/kb/field_journal_precedent-pentest.md",
+      "sha256": "80fabd62390057329c48334f3b5987b265b9864a5a6c029419865247b0dadca5"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_precedent-reverse.md": {
+      "local": "assets/kb/field_journal_precedent-reverse.md",
+      "sha256": "48dc691f86ba39aa97c375850da977867e4f5bb74c56861cdcae22994357307a"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_seed-001_elf-packed-loader.md": {
+      "local": "assets/kb/field_journal_seed-001_elf-packed-loader.md",
+      "sha256": "a943f62f45c9bd218895efaaf961f75696568bf6ceeab0e8028c06800a0078d6"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_seed-002_go-malware-stripped.md": {
+      "local": "assets/kb/field_journal_seed-002_go-malware-stripped.md",
+      "sha256": "e0c7ca18a03e70709d1f972942764599bb183b446c8e840d902b6ed0e0fb021d"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_seed-003_web-api-auth-bypass.md": {
+      "local": "assets/kb/field_journal_seed-003_web-api-auth-bypass.md",
+      "sha256": "8841c9c3958a89009a561c55cf171fef6cf680054a3232180977c12623ebd97f"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_seed-004_js-sign-webpack.md": {
+      "local": "assets/kb/field_journal_seed-004_js-sign-webpack.md",
+      "sha256": "e7d159bc51e18790cdb3c98b3e79f55c70fa3ed6a119cfd9bb28418b8c6c7bd8"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_seed-005_ad-certipy-esc1.md": {
+      "local": "assets/kb/field_journal_seed-005_ad-certipy-esc1.md",
+      "sha256": "1e71c2ea90facf6ad4809a0d6b282e5dcfaaa66a84ee874cea5d7b89da65a607"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_seed-006_ssrf-cloud-metadata.md": {
+      "local": "assets/kb/field_journal_seed-006_ssrf-cloud-metadata.md",
+      "sha256": "c6af26160cec7af6ea7a360ddcca7ff6e8b99ba5298997696982172933164c60"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_seed-007_ntlm-relay-coercer.md": {
+      "local": "assets/kb/field_journal_seed-007_ntlm-relay-coercer.md",
+      "sha256": "030095adb01de5de88e388c095020df6d5b59eb9d198ee13e414263b27caa2cc"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_seed-008_apk-okhttp-ssl-pin-bypass.md": {
+      "local": "assets/kb/field_journal_seed-008_apk-okhttp-ssl-pin-bypass.md",
+      "sha256": "18e206e70bd64e487c2da270098b2377aeadbfddd2e035041f7a38041d867db5"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_seed-009_ios-jailbreak-detect-bypass.md": {
+      "local": "assets/kb/field_journal_seed-009_ios-jailbreak-detect-bypass.md",
+      "sha256": "e742afb55a2891396602d0930f5c6c219c8845bbf0d53b0d69c1f2b966329df1"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_seed-010_ctf-pwn-rop-x64.md": {
+      "local": "assets/kb/field_journal_seed-010_ctf-pwn-rop-x64.md",
+      "sha256": "13b81e4568e5896200ea1621681995ffcb385000de9b93462b1ae79c6979c94a"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_seed-011_pcap-protocol-reverse.md": {
+      "local": "assets/kb/field_journal_seed-011_pcap-protocol-reverse.md",
+      "sha256": "88275c0913835f4d9596724a14f30f593c275a7142405720b6f171c3974ed680"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_seed-012_log4shell-jndi-rce.md": {
+      "local": "assets/kb/field_journal_seed-012_log4shell-jndi-rce.md",
+      "sha256": "41fa60511fa734fb33e94f6bdb89ff7479d7019df82a2bf292834489eb4ccb07"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_seed-013_kerberoasting-spn.md": {
+      "local": "assets/kb/field_journal_seed-013_kerberoasting-spn.md",
+      "sha256": "dff44be83624c767ff30175ac06983ee5d7b23d0efba5b6d69c1b174f04b86c9"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_seed-014_unity-il2cpp-reverse.md": {
+      "local": "assets/kb/field_journal_seed-014_unity-il2cpp-reverse.md",
+      "sha256": "432ea0d05f1c9d115d4b0cd0230658bc0c6363f268a4c814e6d46dced8f16af4"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_seed-015_iot-firmware-uart.md": {
+      "local": "assets/kb/field_journal_seed-015_iot-firmware-uart.md",
+      "sha256": "c24acb5e090f328c479f45e913c6260b3fe1e7f593530d63bc47a1e64081bc9f"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_seed-016_k8s-container-escape.md": {
+      "local": "assets/kb/field_journal_seed-016_k8s-container-escape.md",
+      "sha256": "a4bde9f5ebaf362302686d275b65e2003bb7cd9d8d9e9706d37270d01b4648f3"
+    },
+    "Tool/mcp/Tool/reverselab/kb/field_journal_seed-017_xxe-oob-exfil.md": {
+      "local": "assets/kb/field_journal_seed-017_xxe-oob-exfil.md",
+      "sha256": "bfb1e665fb6a4373f56e3f506dcaf7f1fab8eeff78125f2a24fd18eca1105737"
+    },
+    "Tool/mcp/Tool/reverselab/kb/general/README.md": {
+      "local": "assets/kb/general/README.md",
+      "sha256": "95b020d37e4e682ab701ccee412097865148ff8f5174ed5c18862e9ac4bb393a"
+    },
+    "Tool/mcp/Tool/reverselab/kb/general/techniques/01-kernel/01-page-cache-write-family.md": {
+      "local": "assets/kb/general/techniques/01-kernel/01-page-cache-write-family.md",
+      "sha256": "0e2155bc9144160cb35b77b9a5b183374ef02e299e38d8ccff2c5ebe0a9f9163"
+    },
+    "Tool/mcp/Tool/reverselab/kb/general/techniques/01-kernel/02-slab-cross-cache.md": {
+      "local": "assets/kb/general/techniques/01-kernel/02-slab-cross-cache.md",
+      "sha256": "ba6c773e31638382b13a5ecd0f8418b398c5d35d949aaa44dce1ac1d00a61a71"
+    },
+    "Tool/mcp/Tool/reverselab/kb/general/techniques/01-kernel/03-mm-null-ptrace-bypass.md": {
+      "local": "assets/kb/general/techniques/01-kernel/03-mm-null-ptrace-bypass.md",
+      "sha256": "f2d80b0d81dad8cfff1636eaeaa3e01f382c8bdded2466f44fe32467e0333686"
+    },
+    "Tool/mcp/Tool/reverselab/kb/general/techniques/01-kernel/04-cifswitch-nss-privesc.md": {
+      "local": "assets/kb/general/techniques/01-kernel/04-cifswitch-nss-privesc.md",
+      "sha256": "411ffc85313ec46f528a18d33c6b1d52157239c57131571536bbe5886b7d3b9d"
+    },
+    "Tool/mcp/Tool/reverselab/kb/general/techniques/01-kernel/05-pintheft-io-uring-page-cache.md": {
+      "local": "assets/kb/general/techniques/01-kernel/05-pintheft-io-uring-page-cache.md",
+      "sha256": "36f4541fe634accfdd8533b267e5df013ade5e448a05f33c0bb8b7139d02a8ca"
+    },
+    "Tool/mcp/Tool/reverselab/kb/general/techniques/attack-network.md": {
+      "local": "assets/kb/general/techniques/attack-network.md",
+      "sha256": "c18f67489e79ef72586392354978e4fb927faca83cac039340d0e80a3f3ba02e"
+    },
+    "Tool/mcp/Tool/reverselab/kb/general/techniques/cheating/01-memory-hacking.md": {
+      "local": "assets/kb/general/techniques/cheating/01-memory-hacking.md",
+      "sha256": "f18c0aa006dcb3f5e45d6e07f428794f04bcafa611494ca8714dd0a3e05add0c"
+    },
+    "Tool/mcp/Tool/reverselab/kb/general/techniques/cheating/02-packet-interception.md": {
+      "local": "assets/kb/general/techniques/cheating/02-packet-interception.md",
+      "sha256": "375783a1dd6784210b9bb76adf387b0b0f0dad0078fc24bedd907edc4ea890cc"
+    },
+    "Tool/mcp/Tool/reverselab/kb/general/techniques/cheating/03-esp-wallhack-rendering.md": {
+      "local": "assets/kb/general/techniques/cheating/03-esp-wallhack-rendering.md",
+      "sha256": "3c73eda1d76f49125394935d8e7be4abdbf1807bb3b9c1bb9dfd4f1f31d7d8f8"
+    },
+    "Tool/mcp/Tool/reverselab/kb/general/techniques/cheating/04-anti-cheat-bypass.md": {
+      "local": "assets/kb/general/techniques/cheating/04-anti-cheat-bypass.md",
+      "sha256": "c4a432ee5b65258be1c61e2bcb0e330ac65af1464a5bcecbcae54dc5d072b286"
+    },
+    "Tool/mcp/Tool/reverselab/kb/general/techniques/cheating/05-speedhack-time-manipulation.md": {
+      "local": "assets/kb/general/techniques/cheating/05-speedhack-time-manipulation.md",
+      "sha256": "e1fb8a682e3ceda41082531c54c57e47783e74a8579672c1ef94e2eab2d101cc"
+    },
+    "Tool/mcp/Tool/reverselab/kb/general/techniques/crypto/01-algorithm-identification.md": {
+      "local": "assets/kb/general/techniques/crypto/01-algorithm-identification.md",
+      "sha256": "e3d9a8dda7be3bba4e682570a7e7142d1630506823cd7e577ffaa34803ff835e"
+    },
+    "Tool/mcp/Tool/reverselab/kb/general/techniques/crypto/02-custom-obfuscation-reverse.md": {
+      "local": "assets/kb/general/techniques/crypto/02-custom-obfuscation-reverse.md",
+      "sha256": "2e9269ba17ed2385b65f26c3e47d510e167363d14aab0f0842f761b6bece001f"
+    },
+    "Tool/mcp/Tool/reverselab/kb/general/techniques/crypto/03-prng-randomness-cracking.md": {
+      "local": "assets/kb/general/techniques/crypto/03-prng-randomness-cracking.md",
+      "sha256": "ade5000f5f10c6ab40b09ef7461730a6bd1957e809b2b576fe74332fc970fa60"
+    },
+    "Tool/mcp/Tool/reverselab/kb/general/techniques/methodology/01-reverse-checklist-first-30-min.md": {
+      "local": "assets/kb/general/techniques/methodology/01-reverse-checklist-first-30-min.md",
+      "sha256": "e87e4fc93b03550d82909babf747fbc3e751a48b3e8445a62a0b4e8f2280027b"
+    },
+    "Tool/mcp/Tool/reverselab/kb/general/techniques/methodology/02-toolchain-decision-tree.md": {
+      "local": "assets/kb/general/techniques/methodology/02-toolchain-decision-tree.md",
+      "sha256": "25228f1ac37d85783e2d54f4445a4e960036f6b6e91c8568a0418d5723165dce"
+    },
+    "Tool/mcp/Tool/reverselab/kb/general/techniques/protocol/01-unknown-protocol-reverse.md": {
+      "local": "assets/kb/general/techniques/protocol/01-unknown-protocol-reverse.md",
+      "sha256": "6e1b140132f3a1a15fb084805f31ea07edf5dd26e45692e072a4f500cd6f1327"
+    },
+    "Tool/mcp/Tool/reverselab/kb/general/techniques/protocol/02-protobuf-flatbuffers-reverse.md": {
+      "local": "assets/kb/general/techniques/protocol/02-protobuf-flatbuffers-reverse.md",
+      "sha256": "b1056fb0e4b0f86b9ca2ec27d215b9f783e52ea3c4c3f63a5ab6b94a55a7cc7e"
+    },
+    "Tool/mcp/Tool/reverselab/kb/general/techniques/README.md": {
+      "local": "assets/kb/general/techniques/README.md",
+      "sha256": "5fb6c655b3c2469c2a12753426dff54d7b31f85f14a4c0f6ecea78ae53cdad15"
+    },
+    "Tool/mcp/Tool/reverselab/kb/js_reverse_SKILL.md": {
+      "local": "assets/kb/js_reverse_SKILL.md",
+      "sha256": "ba6379bb85d2f9d80c9b418867d9c4be810f8681db1f74098264fbd04d118dc8"
+    },
+    "Tool/mcp/Tool/reverselab/kb/mumu_crash_guard_and_hotpatch_spec.md": {
+      "local": "assets/kb/mumu_crash_guard_and_hotpatch_spec.md",
+      "sha256": "5f29441eb36f31a63c1079fa56efb81118cbba94e2b9d3768eb416339792f07e"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/ai-findings/README.md": {
+      "local": "assets/kb/pe-reverse/ai-findings/README.md",
+      "sha256": "90aec836eb0c238c53f5b8e706846ee8acbbc23e076994c7df90cf6dbbe1afb6"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/README.md": {
+      "local": "assets/kb/pe-reverse/README.md",
+      "sha256": "95e118db6c37c6dffadd09712ac1c5270a629f52c0292eb4b13d71d9e72ef9f0"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/01-triage/01-aob-signature-scan.md": {
+      "local": "assets/kb/pe-reverse/techniques/01-triage/01-aob-signature-scan.md",
+      "sha256": "4290ff9e7716d14079f4fd1b5cde24023d325053c15bb03fc12e99d4b27c3aeb"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/02-pe-structure/01-pe-header-parsing.md": {
+      "local": "assets/kb/pe-reverse/techniques/02-pe-structure/01-pe-header-parsing.md",
+      "sha256": "52f021921bdbdb40ae09c11251d8561ddea60d56de038c66d4dee96b07656912"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/02-pe-structure/02-tls-callback-analysis.md": {
+      "local": "assets/kb/pe-reverse/techniques/02-pe-structure/02-tls-callback-analysis.md",
+      "sha256": "8b0fad497b7e446d8ff73863654f21103e06e993420f65e4b77c6938602fad56"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/03-static-analysis/01-struct-reconstruction.md": {
+      "local": "assets/kb/pe-reverse/techniques/03-static-analysis/01-struct-reconstruction.md",
+      "sha256": "dd4fb349293ae186b3c5774dd33c1d57e233af3ceee2a60456e0b72c1f332c06"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/03-static-analysis/02-disasm-jit-asm.md": {
+      "local": "assets/kb/pe-reverse/techniques/03-static-analysis/02-disasm-jit-asm.md",
+      "sha256": "2649d7265ee13085f11022b08a0088e48bb62bf702a8a3a51d960395eba50ff9"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/03-static-analysis/03-x64dbg-breakpoints.md": {
+      "local": "assets/kb/pe-reverse/techniques/03-static-analysis/03-x64dbg-breakpoints.md",
+      "sha256": "374bce75288081464f07e8a3e37db97bed76fa24c57f5e19da307baa9d43e5dd"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/03-static-analysis/04-reclass-reconstruction.md": {
+      "local": "assets/kb/pe-reverse/techniques/03-static-analysis/04-reclass-reconstruction.md",
+      "sha256": "410dfdbead0e00ec912c3fadf28de1c4b6b6521cacae22861ea185ffd491358b"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/03-static-analysis/05-dynamic-api-resolution.md": {
+      "local": "assets/kb/pe-reverse/techniques/03-static-analysis/05-dynamic-api-resolution.md",
+      "sha256": "ab02905f37c41d47e0e5133bb2f1205e893b1758c8825fd2146fe513a8999156"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/04-dynamic-analysis/01-dll-injection.md": {
+      "local": "assets/kb/pe-reverse/techniques/04-dynamic-analysis/01-dll-injection.md",
+      "sha256": "e12af9c5ee1a52bf06a7880b39703d671c6a7b522948201e04bc82b777bddfb3"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/04-dynamic-analysis/02-trampoline-detour.md": {
+      "local": "assets/kb/pe-reverse/techniques/04-dynamic-analysis/02-trampoline-detour.md",
+      "sha256": "cd60997cb25c247abb14b5df9b9123c4aa01e5ce42c6862accdaf0422203db58"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/04-dynamic-analysis/03-external-memory-rw.md": {
+      "local": "assets/kb/pe-reverse/techniques/04-dynamic-analysis/03-external-memory-rw.md",
+      "sha256": "156133e00e623266a957a1a35cb74339af02d9915ca1b49c3809f49d0e3924df"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/04-dynamic-analysis/04-naked-function-hook.md": {
+      "local": "assets/kb/pe-reverse/techniques/04-dynamic-analysis/04-naked-function-hook.md",
+      "sha256": "7b364ec3e117348d0b147253034eb160a733402cfa3d67e80092578934a0a6e5"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/04-dynamic-analysis/05-anti-debug-bypass.md": {
+      "local": "assets/kb/pe-reverse/techniques/04-dynamic-analysis/05-anti-debug-bypass.md",
+      "sha256": "e777c7ff7b82d4f0f70fccd2183109e6a64ac94d1a865cacd2416bdf37b487df"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/04-dynamic-analysis/06-manual-map-injection.md": {
+      "local": "assets/kb/pe-reverse/techniques/04-dynamic-analysis/06-manual-map-injection.md",
+      "sha256": "a0461d0ec1b825c3f1b526e2677a5f7340e1900f09fc2d0aff79d0a7ad6ff8ae"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/04-dynamic-analysis/07-direct-syscall.md": {
+      "local": "assets/kb/pe-reverse/techniques/04-dynamic-analysis/07-direct-syscall.md",
+      "sha256": "43aa244131073567eaaba0c853a98f46306b29fb18230f827ac24a5c0a2ac646"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/04-dynamic-analysis/08-procmon-patterns.md": {
+      "local": "assets/kb/pe-reverse/techniques/04-dynamic-analysis/08-procmon-patterns.md",
+      "sha256": "0d7ed767dd9307f1b8a8d25a183caaf43ca5b9285039e2048fc3f5b72b6f8b13"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/05-crypto-unpack/01-pe-unpack-dump.md": {
+      "local": "assets/kb/pe-reverse/techniques/05-crypto-unpack/01-pe-unpack-dump.md",
+      "sha256": "6456d561f9fef85ae409e8e8f95daa79285b3d7ef2fd934e15841601e2e3e9ea"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/05-crypto-unpack/02-vmp-virtualization-analysis.md": {
+      "local": "assets/kb/pe-reverse/techniques/05-crypto-unpack/02-vmp-virtualization-analysis.md",
+      "sha256": "ac61107550b168d609fc8ba9d0667b72868084988f92fe8721f4d25051768079"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/05-crypto-unpack/03-vmp-devirtualization-toolchain.md": {
+      "local": "assets/kb/pe-reverse/techniques/05-crypto-unpack/03-vmp-devirtualization-toolchain.md",
+      "sha256": "b715566b0d2ee1b2454c237af3ae904168731034e5161d444faf7c4756df252f"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/06-ioc-extraction/01-ioc-extraction.md": {
+      "local": "assets/kb/pe-reverse/techniques/06-ioc-extraction/01-ioc-extraction.md",
+      "sha256": "84e30b92258b983ce659bb7818e1c03dd7da45856d5891b0276b45945bb98fc2"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/06-ioc-extraction/02-persistence-startup-chain.md": {
+      "local": "assets/kb/pe-reverse/techniques/06-ioc-extraction/02-persistence-startup-chain.md",
+      "sha256": "068a20993bd93ec6d796bdd042f437b94bbde9c9234295f21694e9816f47795d"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/07-yara-sigma/01-yara-rule-writing.md": {
+      "local": "assets/kb/pe-reverse/techniques/07-yara-sigma/01-yara-rule-writing.md",
+      "sha256": "5e89a3dd8ab02aa4db5592ee806cf0ce3f3d50d7562ff052fe9aa8a8ee64a919"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/08-patch/01-code-patching.md": {
+      "local": "assets/kb/pe-reverse/techniques/08-patch/01-code-patching.md",
+      "sha256": "b863ed68dc4520b01a6bb98d5f4132124fc3074b2799fc51746d4e2a3083d17b"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/09-av-evasion/01-ai-powered-evasion.md": {
+      "local": "assets/kb/pe-reverse/techniques/09-av-evasion/01-ai-powered-evasion.md",
+      "sha256": "e2989d832ce90840105940985b07a21560de2bb8a1c59cf8fbc4250bec912c2f"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/10-license-keygen/01-license-mechanism-classification.md": {
+      "local": "assets/kb/pe-reverse/techniques/10-license-keygen/01-license-mechanism-classification.md",
+      "sha256": "654780643bbecc1fc721c8d552d8247eaaef86e94d7caf3154469078666f0e25"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/10-license-keygen/02-validation-function-location.md": {
+      "local": "assets/kb/pe-reverse/techniques/10-license-keygen/02-validation-function-location.md",
+      "sha256": "e767067984be435751bb8099713ec75d2377958258a57976febd31ae9fa9001e"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/10-license-keygen/03-key-algorithm-recovery.md": {
+      "local": "assets/kb/pe-reverse/techniques/10-license-keygen/03-key-algorithm-recovery.md",
+      "sha256": "df1686d014dbb92bc1a43a83b853cc388051f9ae2f5c01a93b65d37e9ed2f4d7"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/10-license-keygen/04-signature-chain-pubkey-swap.md": {
+      "local": "assets/kb/pe-reverse/techniques/10-license-keygen/04-signature-chain-pubkey-swap.md",
+      "sha256": "6b1cbebd2f8c00178e76eedceef2fa6409940d0cc0ca554f1f5d148913171707"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/10-license-keygen/05-keygen-frida-verification-loop.md": {
+      "local": "assets/kb/pe-reverse/techniques/10-license-keygen/05-keygen-frida-verification-loop.md",
+      "sha256": "439b90c40de66731458ac4ededdd9486a50f11826edea60ac80c34f3d60ef9fd"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/10-license-keygen/06-cloud-license-frida-hook.md": {
+      "local": "assets/kb/pe-reverse/techniques/10-license-keygen/06-cloud-license-frida-hook.md",
+      "sha256": "c72c2740f2d8aa5adc3e4d0d235f733a4a454fd9bea2aab91b01347b9af85cc2"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/10-license-keygen/07-self-referencing-signature-convergence.md": {
+      "local": "assets/kb/pe-reverse/techniques/10-license-keygen/07-self-referencing-signature-convergence.md",
+      "sha256": "29397621f77d641f31ef19caae48ae0b311dcc9a3dc9696922abfe2eb66ad9eb"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/10-license-keygen/08-cross-version-aob-migration.md": {
+      "local": "assets/kb/pe-reverse/techniques/10-license-keygen/08-cross-version-aob-migration.md",
+      "sha256": "7c73efb387d23aa64cfd4d8b4e3445753930053b33097ad552b22473fc05f84e"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/10-license-keygen/09-runtime-callstack-locating.md": {
+      "local": "assets/kb/pe-reverse/techniques/10-license-keygen/09-runtime-callstack-locating.md",
+      "sha256": "92d184498c53fa9e88d01cc431df1a2dd119ed655db41b3f3bbab3de86bdf8a2"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/10-license-keygen/10-multiversion-signature-narrowing.md": {
+      "local": "assets/kb/pe-reverse/techniques/10-license-keygen/10-multiversion-signature-narrowing.md",
+      "sha256": "0bd5daaa6678466be84b23caad34a9f58b50e8ce408a126e310b6814b15b6a09"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/attack-network.md": {
+      "local": "assets/kb/pe-reverse/techniques/attack-network.md",
+      "sha256": "99f60280b8f1259add1201fba7df60c0717c4040f5b1dc7edb0f5e35368addf4"
+    },
+    "Tool/mcp/Tool/reverselab/kb/pe-reverse/techniques/README.md": {
+      "local": "assets/kb/pe-reverse/techniques/README.md",
+      "sha256": "a8609ed3fd0e1b3b2148ca8c7c0a7572fbb8c1f1d250c2b804d62be137e80e2f"
+    },
+    "Tool/mcp/Tool/reverselab/kb/re_pattern_anti-analysis.md": {
+      "local": "assets/kb/re_pattern_anti-analysis.md",
+      "sha256": "338417bde3a4473cf0b8238d7d32b5895fb98a25625776bf83752c3fb9844b9e"
+    },
+    "Tool/mcp/Tool/reverselab/kb/re_pattern_awesome-re-resources.md": {
+      "local": "assets/kb/re_pattern_awesome-re-resources.md",
+      "sha256": "58cc6e32781cc9ea8f8e499bf2dc78a4d91b1fd41e784dad0424dc4f2ace4826"
+    },
+    "Tool/mcp/Tool/reverselab/kb/re_pattern_crypto-decode-tools.md": {
+      "local": "assets/kb/re_pattern_crypto-decode-tools.md",
+      "sha256": "1c2ce07acdbdbdd66fd45b6b1313d247c0885c7368570698064c56dc8e7735a3"
+    },
+    "Tool/mcp/Tool/reverselab/kb/re_pattern_elf-analysis.md": {
+      "local": "assets/kb/re_pattern_elf-analysis.md",
+      "sha256": "71ce8375e31194215b11c52ce7736669d2487fd44d2e1a2608e21a6ded14acc4"
+    },
+    "Tool/mcp/Tool/reverselab/kb/re_pattern_field-notes.md": {
+      "local": "assets/kb/re_pattern_field-notes.md",
+      "sha256": "0f47426788f1cc8e9515a1f656a3e08091d2bd104941c45cfccf37ce20de2e43"
+    },
+    "Tool/mcp/Tool/reverselab/kb/re_pattern_go-reverse.md": {
+      "local": "assets/kb/re_pattern_go-reverse.md",
+      "sha256": "75e9060c4f6dd341c7c5f2f33a5c1fbccb21cd2ab2265833ebc5368856631041"
+    },
+    "Tool/mcp/Tool/reverselab/kb/re_pattern_kernel-driver-reverse.md": {
+      "local": "assets/kb/re_pattern_kernel-driver-reverse.md",
+      "sha256": "f08149742b25287d2524d944a87162952a9d96ca5d6fedd24a81102d69c46119"
+    },
+    "Tool/mcp/Tool/reverselab/kb/re_pattern_languages-compiled.md": {
+      "local": "assets/kb/re_pattern_languages-compiled.md",
+      "sha256": "26aecb4f27d050bb99fc646858df80c3773cf6e0bf42fa64a1ed18f911b1c7fb"
+    },
+    "Tool/mcp/Tool/reverselab/kb/re_pattern_languages-platforms.md": {
+      "local": "assets/kb/re_pattern_languages-platforms.md",
+      "sha256": "67b6d6bb199c0eb69488ffb5f1b514c7103cb0656804cf599f3978439bf9bbf7"
+    },
+    "Tool/mcp/Tool/reverselab/kb/re_pattern_languages.md": {
+      "local": "assets/kb/re_pattern_languages.md",
+      "sha256": "ba8e9c8f8df9351e9e85243574b8e2b0724e19e63d0f796294b0eef166f78b6d"
+    },
+    "Tool/mcp/Tool/reverselab/kb/re_pattern_patterns-ctf-2.md": {
+      "local": "assets/kb/re_pattern_patterns-ctf-2.md",
+      "sha256": "8d3b7d1fde1cd0917641877f2d39c6c2c9621859a4da426c39ebe6be2ec240ad"
+    },
+    "Tool/mcp/Tool/reverselab/kb/re_pattern_patterns-ctf-3.md": {
+      "local": "assets/kb/re_pattern_patterns-ctf-3.md",
+      "sha256": "76cfa06f01a4e8ed5cc91d1942c59aa65e70171989cd0064cd92b55961e0e716"
+    },
+    "Tool/mcp/Tool/reverselab/kb/re_pattern_patterns-ctf.md": {
+      "local": "assets/kb/re_pattern_patterns-ctf.md",
+      "sha256": "41edf048db36c3cb6ab1264f226df920adfa27923844a9ec5b40664ffe655c27"
+    },
+    "Tool/mcp/Tool/reverselab/kb/re_pattern_patterns.md": {
+      "local": "assets/kb/re_pattern_patterns.md",
+      "sha256": "be64443fcbd3d83d4a4f30ee4947310014a9bb0a26aace1126fd9a29ceb6b9c3"
+    },
+    "Tool/mcp/Tool/reverselab/kb/re_pattern_platforms-hardware.md": {
+      "local": "assets/kb/re_pattern_platforms-hardware.md",
+      "sha256": "123b5cc066bc09d7cd25312347aec79acd4476d8cec154ae951432f97912d2dc"
+    },
+    "Tool/mcp/Tool/reverselab/kb/re_pattern_platforms.md": {
+      "local": "assets/kb/re_pattern_platforms.md",
+      "sha256": "a0d87958d7430f7bb7095703340a359f0f8b102760ea0a0381fe48534acdaa48"
+    },
+    "Tool/mcp/Tool/reverselab/kb/re_pattern_SKILL.md": {
+      "local": "assets/kb/re_pattern_SKILL.md",
+      "sha256": "7128b8445c61d41917eb28eb56c24c8ca2a3518b8b5b46c83137bf5e0b4935af"
+    },
+    "Tool/mcp/Tool/reverselab/kb/re_pattern_tools-advanced.md": {
+      "local": "assets/kb/re_pattern_tools-advanced.md",
+      "sha256": "7331d328c6f028a2d6d938381ed0e639532f8c61eb1ad778a0056d4aa7a6b2e1"
+    },
+    "Tool/mcp/Tool/reverselab/kb/re_pattern_tools-dynamic.md": {
+      "local": "assets/kb/re_pattern_tools-dynamic.md",
+      "sha256": "c8b082d9be576e0811b2ef0bf192784ff2d04798cd0b8da437e019dbf8a45d04"
+    },
+    "Tool/mcp/Tool/reverselab/kb/re_pattern_tools.md": {
+      "local": "assets/kb/re_pattern_tools.md",
+      "sha256": "212701fca9bd636c8d07fdca6765f99138014d7d59b25abe3458739387193f60"
+    },
+    "Tool/mcp/Tool/reverselab/kb/README.md": {
+      "local": "assets/kb/README.md",
+      "sha256": "59510455ef6e3469816c1a291ae4f6ceea32fb2d49d7a5c76daf7db8a45fd4e5"
+    },
+    "Tool/mcp/Tool/reverselab/kb/windows/README.md": {
+      "local": "assets/kb/windows/README.md",
+      "sha256": "2374a535a5bcb1e2f9617dc54f7c729598b2ba097e664bdebb2ddeb769722f5b"
+    },
+    "Tool/mcp/Tool/reverselab/kb/windows/techniques/notepadpp-config-injection.md": {
+      "local": "assets/kb/windows/techniques/notepadpp-config-injection.md",
+      "sha256": "ca37a3f9d780d84ad6fbbca4c42208fd324a55faa740af17630f48bef1c77925"
+    },
+    "Tool/mcp/Tool/reverselab/kb/windows/techniques/README.md": {
+      "local": "assets/kb/windows/techniques/README.md",
+      "sha256": "47009b0f42c74ec4964a94758636503e170b7e2a287f1e6e7bc7aadabb1f13a0"
+    },
+    "Tool/mcp/Tool/reverselab/LICENSE": {
+      "local": "assets/licenses/reverselab-kb-GPL-3.0.txt",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    "Tool/skill/exe-reverse/LICENSE": {
+      "local": "assets/licenses/exe-reverse-MIT.txt",
+      "sha256": "e4ca9fb027ec825073330ff1a3ff43efa85e1cb701bda48331d228ab749bb2c2"
+    },
+    "Tool/skill/exe-reverse/references/algorithm-recovery.md": {
+      "local": "assets/exe-reverse/algorithm-recovery.md",
+      "sha256": "ff564e2ecd539ddaa80711a5832d847bf490f48faeb574c271a88a67763cc978"
+    },
+    "Tool/skill/exe-reverse/references/anti-analysis.md": {
+      "local": "assets/exe-reverse/anti-analysis.md",
+      "sha256": "dee72f222ad269bf6af41f041b354ecb205b3b6d08140066326c836300b3a180"
+    },
+    "Tool/skill/exe-reverse/references/aob-and-signatures.md": {
+      "local": "assets/exe-reverse/aob-and-signatures.md",
+      "sha256": "851ded9a08a1a400e72aaf2ec5cc6a00ef1b13d411e6b9c61ac1cbf43c7c6c22"
+    },
+    "Tool/skill/exe-reverse/references/assembly-idioms.md": {
+      "local": "assets/exe-reverse/assembly-idioms.md",
+      "sha256": "9b7fbf729ea47c2fb930b4857701b9c77f8673851af7498a11722216b81842bc"
+    },
+    "Tool/skill/exe-reverse/references/compiler-fingerprints.md": {
+      "local": "assets/exe-reverse/compiler-fingerprints.md",
+      "sha256": "dabaea1accf48df9ad0f68be8993b6e2beb069c7ff0b86b6e440ae55f4fa815d"
+    },
+    "Tool/skill/exe-reverse/references/coverage-and-limits.md": {
+      "local": "assets/exe-reverse/coverage-and-limits.md",
+      "sha256": "bda181e2a9071e4e082770113917bb7ff01c3b5550c71071f6112fc650502ab8"
+    },
+    "Tool/skill/exe-reverse/references/cpu-vendor-divergence.md": {
+      "local": "assets/exe-reverse/cpu-vendor-divergence.md",
+      "sha256": "77dfb2d1d872e1e1a7addcb0c9f44e4ab8aa675da4ea6206ae95c9ec51f8022c"
+    },
+    "Tool/skill/exe-reverse/references/desensitization.md": {
+      "local": "assets/exe-reverse/desensitization.md",
+      "sha256": "5c7e2d0b782b0f1d6aef0bfe2d7cf84f2465c998dde2ae7582239089a3326450"
+    },
+    "Tool/skill/exe-reverse/references/dotnet-decompilation.md": {
+      "local": "assets/exe-reverse/dotnet-decompilation.md",
+      "sha256": "a18ee9ee3a8e2ef7b454db517b94b1a4f854aa31082b2ae522af2fdfaf5ca26e"
+    },
+    "Tool/skill/exe-reverse/references/dynamic-debugging.md": {
+      "local": "assets/exe-reverse/dynamic-debugging.md",
+      "sha256": "4272f407c503eb94f930d7ab38281ee511294c92e7667f130f75667f2d126045"
+    },
+    "Tool/skill/exe-reverse/references/environment.md": {
+      "local": "assets/exe-reverse/environment.md",
+      "sha256": "7d0c7fe65c0a0690967944ae4015c008fa38bbbb486ac3e89ca8b675dd5d09b6"
+    },
+    "Tool/skill/exe-reverse/references/evidence-summary.md": {
+      "local": "assets/exe-reverse/evidence-summary.md",
+      "sha256": "33a56eec61c177fc2d025df7fcefa376ac623450831efceb909c1e946bd248d4"
+    },
+    "Tool/skill/exe-reverse/references/flutter-and-dart-aot.md": {
+      "local": "assets/exe-reverse/flutter-and-dart-aot.md",
+      "sha256": "409ed0dcc53848cc73847ca094098b9a5caa184a46af117c421d8080ae9aa2f1"
+    },
+    "Tool/skill/exe-reverse/references/handoff-boundaries.md": {
+      "local": "assets/exe-reverse/handoff-boundaries.md",
+      "sha256": "d090628e69df3da7c253ecc5ebe50114636ebd311bbab2f362da04c4165174fc"
+    },
+    "Tool/skill/exe-reverse/references/hardware-tracing.md": {
+      "local": "assets/exe-reverse/hardware-tracing.md",
+      "sha256": "8e60e2476c0bbe354915e8cef3cd8df212f9f59d1f2d45ab19b2f017b7d15852"
+    },
+    "Tool/skill/exe-reverse/references/hypervisor-observation.md": {
+      "local": "assets/exe-reverse/hypervisor-observation.md",
+      "sha256": "af07c51b24f437f60276ad162d8c93b31f5a03a061ce4bb4f632f7cae0159ce7"
+    },
+    "Tool/skill/exe-reverse/references/injection-and-hooking.md": {
+      "local": "assets/exe-reverse/injection-and-hooking.md",
+      "sha256": "20de270e9f80b2f189959b54b44a136a1bded572233d820a349bb21d373023d2"
+    },
+    "Tool/skill/exe-reverse/references/installers-and-packaging.md": {
+      "local": "assets/exe-reverse/installers-and-packaging.md",
+      "sha256": "824b1968ded285f324770dc3d0099c8c31f556cecae10e6051e61d2f7090bddc"
+    },
+    "Tool/skill/exe-reverse/references/integrity-checks.md": {
+      "local": "assets/exe-reverse/integrity-checks.md",
+      "sha256": "cfa7ca1624618783fb62e4d468c166c6ad07d4aced921308f0c8530a580d90e1"
+    },
+    "Tool/skill/exe-reverse/references/kernel-and-drivers.md": {
+      "local": "assets/exe-reverse/kernel-and-drivers.md",
+      "sha256": "9578e46f2ed2b81fbf202915abb263bb46090bc705c6e7b81fe69abd3bff2400"
+    },
+    "Tool/skill/exe-reverse/references/license-mechanisms.md": {
+      "local": "assets/exe-reverse/license-mechanisms.md",
+      "sha256": "5d8e16c6bedd113d0ac89bfee0aaacf12ff43ef2c72e56b7733de837fec1ac63"
+    },
+    "Tool/skill/exe-reverse/references/long-task-discipline.md": {
+      "local": "assets/exe-reverse/long-task-discipline.md",
+      "sha256": "9c87744b0ce42309aeb2ba6db21bd865699ec3375ef2f1c62052398c81e7f9e7"
+    },
+    "Tool/skill/exe-reverse/references/managed-dotnet.md": {
+      "local": "assets/exe-reverse/managed-dotnet.md",
+      "sha256": "00d39e1c3b5569ce438812653b51995c48f9b65a77d935fa175cd92c43cec55f"
+    },
+    "Tool/skill/exe-reverse/references/memory-and-dumps.md": {
+      "local": "assets/exe-reverse/memory-and-dumps.md",
+      "sha256": "808bc892317c6ec0352b5190120ac7cd9b3e5bce737047060849a0e2db6139d6"
+    },
+    "Tool/skill/exe-reverse/references/network-activated-licensing.md": {
+      "local": "assets/exe-reverse/network-activated-licensing.md",
+      "sha256": "fd0e8a98bfceb606e54f28332301e9be5227044634933b5537aa251d2f152cd1"
+    },
+    "Tool/skill/exe-reverse/references/patching.md": {
+      "local": "assets/exe-reverse/patching.md",
+      "sha256": "50729bbcf67515f5696ebd6b79880110c343c96b5b95504d2b3be9a85fa4b458"
+    },
+    "Tool/skill/exe-reverse/references/pe-diff-and-versions.md": {
+      "local": "assets/exe-reverse/pe-diff-and-versions.md",
+      "sha256": "6724b56ec0ba2047e9c82612c0f0287911b9d06387a082657a5d22e932dc7f15"
+    },
+    "Tool/skill/exe-reverse/references/pe-structure.md": {
+      "local": "assets/exe-reverse/pe-structure.md",
+      "sha256": "1d6bfbabc08190940132c6e0ab63668d79ab440fa991e3627b578e239ca857a3"
+    },
+    "Tool/skill/exe-reverse/references/pitfalls.md": {
+      "local": "assets/exe-reverse/pitfalls.md",
+      "sha256": "6239e412bd25cfbb4fdc90e392de3772ed49bd98e3746f337b0694c61d2f7c85"
+    },
+    "Tool/skill/exe-reverse/references/protectors-and-packers.md": {
+      "local": "assets/exe-reverse/protectors-and-packers.md",
+      "sha256": "9387aefa84c80b1522a7b50bce3617da933851d96844912a761b66ba0761ca7d"
+    },
+    "Tool/skill/exe-reverse/references/python-runtime-bundles.md": {
+      "local": "assets/exe-reverse/python-runtime-bundles.md",
+      "sha256": "e418a3aebc5b060f65bb883d73cf6243384ec6306eb236f662ca2462129b3f0b"
+    },
+    "Tool/skill/exe-reverse/references/recon.md": {
+      "local": "assets/exe-reverse/recon.md",
+      "sha256": "da5cb69fbe6b7f2c4a9b6ffa944309e396dfebae44ecda737af223002757aee2"
+    },
+    "Tool/skill/exe-reverse/references/routing.md": {
+      "local": "assets/exe-reverse/routing.md",
+      "sha256": "0bef196e8946120c8291766b8873def296208221c5b5f8c029b58a517b5fd83a"
+    },
+    "Tool/skill/exe-reverse/references/static-analysis.md": {
+      "local": "assets/exe-reverse/static-analysis.md",
+      "sha256": "adc54d27f376c527739a8bc892a5372eb9ab835b882d68f173725fc6d3446d42"
+    },
+    "Tool/skill/exe-reverse/references/symbolic-execution.md": {
+      "local": "assets/exe-reverse/symbolic-execution.md",
+      "sha256": "5e767873156b7b65e582ed039e3d9261deebc4916eabd1b07f40527cc025971f"
+    },
+    "Tool/skill/exe-reverse/references/toolchain.md": {
+      "local": "assets/exe-reverse/toolchain.md",
+      "sha256": "4a090659c19aa046b316854950720ac4296a20bdecbe0691c68e713938ecd647"
+    },
+    "Tool/skill/exe-reverse/references/unity-il2cpp.md": {
+      "local": "assets/exe-reverse/unity-il2cpp.md",
+      "sha256": "694bcc6ed9040e84fa4527fce2104798e35a221928698e1ff37abfa3d5d63ee5"
+    },
+    "Tool/skill/exe-reverse/references/verification.md": {
+      "local": "assets/exe-reverse/verification.md",
+      "sha256": "f8ede1b66a67dfdea34a67346e183923dbdf5a52fcb28fe1cefe8f1e20718a1c"
+    },
+    "Tool/skill/exe-reverse/references/virtualization-and-flattening.md": {
+      "local": "assets/exe-reverse/virtualization-and-flattening.md",
+      "sha256": "206106e5af1827a2e1149ec073af64d172eaec131a895746b9b3aeb7e024526a"
+    },
+    "Tool/skill/softseep/references/compiler-pitfalls.md": {
+      "local": "assets/softseep/compiler-pitfalls.md",
+      "sha256": "df2b2cca595e5a9fbbc182191579c3a4a0180fb92a015bae8299767395a89866"
+    },
+    "Tool/skill/softseep/references/defense-in-depth.md": {
+      "local": "assets/softseep/defense-in-depth.md",
+      "sha256": "f3275ae80b26213c088530d8c3f50c171eb08b383f9aae70e6f0d4ce5cf9d1a3"
+    },
+    "Tool/skill/softseep/references/gate-crosswalk.md": {
+      "local": "assets/softseep/gate-crosswalk.md",
+      "sha256": "118dc005011983960d4cc74cd91144a122ed65da4a6bae72b5b96d0d6211ffae"
+    },
+    "Tool/skill/softseep/references/license-validation.md": {
+      "local": "assets/softseep/license-validation.md",
+      "sha256": "e20e0beec302a6fea1e3f08fa9e05d676dafbe9c07d81904cd7f9421b5a53f33"
+    },
+    "Tool/skill/softseep/references/patching-dictionary.md": {
+      "local": "assets/softseep/patching-dictionary.md",
+      "sha256": "610ce950085686541ec81cd511ec5eef1bd44bc8a93d26730c42ea7bece749b9"
+    },
+    "Tool/skill/softseep/references/project-paradigms.md": {
+      "local": "assets/softseep/project-paradigms.md",
+      "sha256": "aff9498d05758ebca2b8d7945ee1cb78bc4d01cad1646d13dcb495fa215dfefb"
+    },
+    "Tool/skill/softseep/references/tooling.md": {
+      "local": "assets/softseep/tooling.md",
+      "sha256": "0b2ea10d78e3807fa49d190189d9b8c3f4fdd2383d769c570e3b70272f8061cb"
+    },
+    "Tool/skill/softseep/references/ui-verification.md": {
+      "local": "assets/softseep/ui-verification.md",
+      "sha256": "234308266a79097de8ac6d64cc7239d30c24e065c04690a66fdaa740bb167399"
+    },
+    "Tool/skill/softseep/references/windows-deep.md": {
+      "local": "assets/softseep/windows-deep.md",
+      "sha256": "17090910ccf7b51b8191adb5de926bb08223f936967a98adf940ae4542dffb55"
+    },
+    "Tool/skill/softseep/references/windows-sop.md": {
+      "local": "assets/softseep/windows-sop.md",
+      "sha256": "1ffa57c4f60a772a63555c13030a33e70fd7e65180e9b543eb8592c87fc23475"
+    }
+  }
+}

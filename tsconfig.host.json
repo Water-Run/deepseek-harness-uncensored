@@ -955,6 +955,9 @@
       "path": "./packages/skill/skill-playbooks"
     },
     {
+      "path": "./packages/skill/seep-knowledge"
+    },
+    {
       "path": "./packages/util/product-version"
     },
     {

@@ -120,14 +120,17 @@
 
 ## 八、Seep 知识层（#29 下半）
 
-- [ ] 新包 `packages/skill/seep-knowledge` 与 `seep-knowledge.lock.json`（上游提交 + 逐文件 sha256）。
-- [ ] `scripts/sync-seep-knowledge.mjs` 提供 `--check`/`--ref`，做法同 `sync-armor-core.mjs`。
-- [ ] 收入纯文本：知识库 294 篇、`re_pattern`、softseep 方法论 10 篇、exe-reverse 39 篇（MIT）；不收脚本、MCP 服务、jadx/apktool/radare2/JRE。
-- [ ] 自写入口技能：跳过上游 G-Auth 授权确认，把 `seep_*` 与 Pi 路径映射到 REA 与本仓工具。
-- [ ] 工具 `kb_search`／`kb_read`：Node 实现，首次调用建索引，上限进 Config。
-- [ ] 登记齐全：`tsconfig.base.json`、`tsconfig.host.json`、`web-app` 依赖、`scripts/release/families.ts`、`PRODUCT_ROWS`、README 中英、locale、`THIRD_PARTY_NOTICES.md`、`product.json`、逆向预设 `customSkillDirs`。
-- [ ] 验收：锁与检索排序单测、`verify:dshu-product-rows`、打包步骤 `runtime:declared-entries`。
+- [x] 新包 `packages/skill/seep-knowledge` 与 `seep-knowledge.lock.json`（上游提交 + 逐文件 sha256）。
+- [x] `scripts/sync-seep-knowledge.mjs` 提供 `--check`/`--ref`，做法同 `sync-armor-core.mjs`。
+- [x] 收入纯文本：知识库 294 篇、`re_pattern`、softseep 方法论 10 篇、exe-reverse 39 篇（MIT）；不收脚本、MCP 服务、jadx/apktool/radare2/JRE。
+- [x] 自写入口技能：跳过上游 G-Auth 授权确认，把 `seep_*` 与 Pi 路径映射到 REA 与本仓工具。
+- [x] 工具 `kb_search`／`kb_read`：Node 实现，首次调用建索引，上限进 Config。
+- [x] 登记齐全：`tsconfig.base.json`、`tsconfig.host.json`、`web-app` 依赖、`scripts/release/families.ts`、`PRODUCT_ROWS`、README 中英、locale、`THIRD_PARTY_NOTICES.md`、`product.json`、逆向预设 `customSkillDirs`。
+- [x] 验收：锁与检索排序单测（本包 25 条 + 产品行 6 条全绿）、`verify:dshu-product-rows` 通过。
+- [ ] 打包步骤 `runtime:declared-entries`（随完整桌面打包执行；本包条目已由 `verify:dshu-product-rows` 的 `assessRuntimeEntry` 确认 `lib/index.js` 在 `files` 内）。
 - [ ] 出包后回复 #29 的下一半。
+
+实现记录：上游许可证为混合，知识库与 softseep 随仓库为 GPL-3.0、exe-reverse 为 MIT，包 `license` 取 `GPL-3.0-or-later` 并列入 `verify-dsh-package-licenses.ts` 的 `FORK_MODULES`；工具插件与入口技能只挂逆向预设 `reverse.patch.yml`，不进全局 bundle；同步脚本不删文件，stale 由 `--check` 报错。
 
 ## 九、dsh-purge 检查
 

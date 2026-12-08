@@ -22,6 +22,7 @@ export const PRODUCT_ROWS: readonly ProductRow[] = [
   { bundle: 'packages/bundle/base', id: 'refusal-retry', name: '@deepseek-ai/dsh-refusal-retry' },
   { bundle: 'packages/bundle/base', id: 'prompt-appends', name: '@deepseek-ai/dsh-prompt-appends' },
   { bundle: 'packages/bundle/web-app', id: 'rea', name: '@deepseek-ai/dsh-rea' },
+  { bundle: 'packages/bundle/web-app', id: 'seep-knowledge', name: '@deepseek-ai/dsh-skill-seep-knowledge' },
 ]
 
 /** What the composition check found for one row. */
@@ -51,6 +52,37 @@ interface ComposedEntry {
   readonly id?: string
   readonly name?: string
   readonly disabled?: unknown
+  readonly config?: unknown
+}
+
+/**
+ * Flatten a composed tree into every entry it mounts.
+ *
+ * A row may sit at the top of a bundle patch or inside the plugin list of a
+ * mounted agent preset, and a preset may nest `cordis:group` entries whose own
+ * `config` is another entry list. Both shapes are real mounts, so a row check
+ * that only read the top level would report a mounted row as missing.
+ * @param entries - composed Loader entries, at any depth.
+ * @returns Every mounted entry, outermost first.
+ */
+export function flattenComposedEntries(entries: readonly EntryOptions[]): ComposedEntry[] {
+  const flat: ComposedEntry[] = []
+  const visit = (list: readonly unknown[]): void => {
+    for (const item of list) {
+      if (typeof item !== 'object' || item === null) continue
+      const entry = item as ComposedEntry
+      flat.push(entry)
+      const config = entry.config
+      if (Array.isArray(config)) {
+        visit(config)
+        continue
+      }
+      const plugins = typeof config === 'object' && config !== null ? (config as { plugins?: unknown }).plugins : undefined
+      if (Array.isArray(plugins)) visit(plugins)
+    }
+  }
+  visit(entries)
+  return flat
 }
 
 /**
@@ -61,7 +93,7 @@ interface ComposedEntry {
  */
 export function assessProductRows(entries: readonly EntryOptions[], rows: readonly ProductRow[]): RowFinding[] {
   const findings: RowFinding[] = []
-  const composed = entries as readonly ComposedEntry[]
+  const composed = flattenComposedEntries(entries)
   for (const row of rows) {
     const byId = composed.find(entry => entry.id === row.id)
     const byName = composed.filter(entry => entry.name === row.name)

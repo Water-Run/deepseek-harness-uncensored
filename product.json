@@ -26,6 +26,20 @@
     "commitTime": "2026-11-30T04:07:05Z",
     "license": "MIT"
   },
+  "seep": {
+    "repository": "https://github.com/angusdevgo/Seep-Reverse-Lab",
+    "ref": "main",
+    "commit": "8d28320793ed566b04634259217769cb9d5945de",
+    "commitTime": "2026-12-07T20:46:19+08:00",
+    "knowledgeBaseArticles": 294,
+    "softseepNotes": 10,
+    "exeReverseReferences": 39,
+    "licenses": {
+      "knowledgeBase": "GPL-3.0",
+      "softseep": "GPL-3.0",
+      "exeReverse": "MIT"
+    }
+  },
   "kuna": {
     "repository": "https://github.com/Noelo-Lab/kuna",
     "version": "1.1000",

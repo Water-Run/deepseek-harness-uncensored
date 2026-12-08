@@ -68,11 +68,16 @@
             name: '@deepseek-ai/dsh-tool-schedule'
           - id: skill-filesystem
             name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-skill-seep-knowledge/package.json')), 'assets', 'skills')
           - id: skill-playbooks
             name: '@deepseek-ai/dsh-skill-playbooks'
             config:
               packs:
                 - reverse
+          - id: seep-knowledge
+            name: '@deepseek-ai/dsh-skill-seep-knowledge'
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
           - id: command-goal

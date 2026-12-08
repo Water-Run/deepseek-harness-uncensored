@@ -215,6 +215,7 @@
     "@deepseek-ai/dsh-client-ui-mode-materials": "workspace:*",
     "@deepseek-ai/dsh-client-ui-settings-memory": "workspace:*",
     "@deepseek-ai/dsh-skill-playbooks": "workspace:*",
+    "@deepseek-ai/dsh-skill-seep-knowledge": "workspace:*",
     "@deepseek-ai/dsh-client-ui-security-proxy": "workspace:*",
     "@deepseek-ai/dsh-balance": "workspace:*",
     "@deepseek-ai/dsh-host-authentication-token": "workspace:*",

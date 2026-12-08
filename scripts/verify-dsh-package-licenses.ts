@@ -19,6 +19,7 @@ const FORK_MODULES = new Set([
   'packages/mcp/rea/package.json',
   'packages/memory/memory/package.json',
   'packages/skill/skill-playbooks/package.json',
+  'packages/skill/seep-knowledge/package.json',
 ])
 
 /** Result of checking every DSH package reachable through the root workspace list. */

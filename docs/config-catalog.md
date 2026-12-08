@@ -4768,6 +4768,27 @@ export type PackId = (typeof PACK_IDS)[number]
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-skill-playbooks -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-skill-seep-knowledge -->
+<a id="deepseek-aidsh-skill-seep-knowledge"></a>
+
+## `@deepseek-ai/dsh-skill-seep-knowledge`
+
+- `inject`: `tools`
+- `source`: [`packages/skill/seep-knowledge/src/index.ts:41`](../packages/skill/seep-knowledge/src/index.ts)
+
+```ts config-catalog
+/** Vendored corpus location and the per-call result caps. */
+export interface Config {
+  /** Maximum hits one `kb_search` call returns; defaults to 10. */
+  searchMaxResults?: number
+  /** Maximum characters one `kb_read` call returns; defaults to 6000. */
+  readMaxChars?: number
+  /** Absolute directory holding the vendored roots; defaults to the packaged assets directory. */
+  assetRoot?: string
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-skill-seep-knowledge -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-speech-to-text-deepseek -->
 <a id="deepseek-aidsh-speech-to-text-deepseek"></a>
 

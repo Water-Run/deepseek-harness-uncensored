@@ -1,0 +1,70 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/skill/seep-knowledge/README.md
+/:
+  en: cbca53956eedb6c0
+  zh: 0b0ff6c0093f6780
+/deepseek-ai-dsh-skill-seep-knowledge:
+  en: 0e1fb160b91f9f82
+  zh: 46a0cbc3dea03ecd
+/deepseek-ai-dsh-skill-seep-knowledge/summary:
+  en: 3f81fe42468d1278
+  zh: e8666ba223c2fcdf
+/deepseek-ai-dsh-skill-seep-knowledge/table-of-contents:
+  en: b563e4ec4727d0de
+  zh: 44ebe7ceeda3dff6
+/deepseek-ai-dsh-skill-seep-knowledge/use-this-package:
+  en: 29932e5f3b7630e8
+  zh: 16bc4bb47480e0da
+/deepseek-ai-dsh-skill-seep-knowledge/use-this-package/what-the-corpus-is:
+  en: ecb90ecaf05d4ace
+  zh: 4cf0dac6095524b0
+/deepseek-ai-dsh-skill-seep-knowledge/use-this-package/what-the-entry-skill-adds:
+  en: 3cb750360978d524
+  zh: 80456e40cb5a0758
+/deepseek-ai-dsh-skill-seep-knowledge/understand-the-implementation:
+  en: a82981595c655043
+  zh: 4a017df9637f90a3
+/deepseek-ai-dsh-skill-seep-knowledge/understand-the-implementation/lazy-index:
+  en: 6644a3d6618a5d4c
+  zh: 6dca7ea5d6e09dcb
+/deepseek-ai-dsh-skill-seep-knowledge/understand-the-implementation/ranking:
+  en: 7823549536ec4567
+  zh: 46b9c83c7e3370be
+/deepseek-ai-dsh-skill-seep-knowledge/understand-the-implementation/path-safety:
+  en: 1276f780fc9cf1ce
+  zh: 5bcfb2518cfb752a
+/deepseek-ai-dsh-skill-seep-knowledge/further-exploration:
+  en: e3d2373f64d6365d
+  zh: 88511682120d8c7b
+/deepseek-ai-dsh-skill-seep-knowledge/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-skill-seep-knowledge/model-experience/tool-descriptions-and-parameters:
+  en: ad1fe17aa4f39413
+  zh: 13e3e5631b1b2cc4
+/deepseek-ai-dsh-skill-seep-knowledge/model-experience/tool-descriptions-and-parameters/what-the-model-sees:
+  en: 94f37fe173c3f663
+  zh: a84375962ef4092a
+/deepseek-ai-dsh-skill-seep-knowledge/model-experience/tool-descriptions-and-parameters/token-effect:
+  en: b1ee06699b86cd47
+  zh: ff673b76f3cb6f68
+/deepseek-ai-dsh-skill-seep-knowledge/model-experience/tool-descriptions-and-parameters/kv-cache-effect:
+  en: bfaa07335d4ea892
+  zh: 6915a23e651f469f
+/deepseek-ai-dsh-skill-seep-knowledge/model-experience/tool-call-history-and-result:
+  en: 9717b983b6a857e3
+  zh: 611a2dadf7c0c706
+/deepseek-ai-dsh-skill-seep-knowledge/model-experience/tool-call-history-and-result/what-the-model-sees:
+  en: 47fc42ea90ce04ac
+  zh: 0cbe2253c34ab1c5
+/deepseek-ai-dsh-skill-seep-knowledge/model-experience/tool-call-history-and-result/token-effect:
+  en: f712a39647b6f88e
+  zh: 2428c07ef92420d4
+/deepseek-ai-dsh-skill-seep-knowledge/model-experience/tool-call-history-and-result/kv-cache-effect:
+  en: c7a57b67e3df2f38
+  zh: 51899eebcd70f89c
+/deepseek-ai-dsh-skill-seep-knowledge/known-limitations-and-deferred-work:
+  en: 74be976b9d591207
+  zh: 48b3ed2fcffe9fe1

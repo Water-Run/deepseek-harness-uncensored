@@ -30,3 +30,7 @@ packages/*/*/src/types.ts dsh-review-layer=interface
 
 # Git patches contain a single space on unchanged blank context lines.
 kernel/*/dshu.patch whitespace=-blank-at-eol
+
+# Vendored Seep knowledge text stays byte-identical to upstream: seep-knowledge.lock.json records
+# every file's sha256, so its trailing spaces and blank EOF lines are not ours to trim.
+packages/skill/seep-knowledge/assets/** whitespace=-blank-at-eol,-blank-at-eof
