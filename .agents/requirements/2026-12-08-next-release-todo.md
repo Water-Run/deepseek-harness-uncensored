@@ -50,11 +50,11 @@
 
 ## 二、安装器与卸载器收尾
 
-- [x] 进度页黑化动画：白底黑鲸的 DSH 图标被墨迹三次进攻、三次被顶回，第四次从四周合围染成黑底白鲸的 DSHU 图标；终帧直接取 `icon.svg` 自身的矩形与渐变，鲸鱼全程不动，边缘带软边渐变、投影、高光与涟漪。动画按安装进度推进，欢迎页与完成页静态显示终帧，进度到 96% 时浮现 Slogan。`pnpm --dir apps/desktop run test:installer` 上一轮 8 语言全通过；最终条带重跑时 zh_CN 的目录失败对话框标题读取偶发失败一次，与条带无关，待复跑确认。
+- [x] 进度页黑化动画：白底黑鲸的 DSH 图标被墨迹三次进攻、三次被顶回，第四次从四周合围染成黑底白鲸的 DSHU 图标；终帧直接取 `icon.svg` 自身的矩形与渐变，鲸鱼全程不动，边缘带软边渐变、投影、高光与涟漪。动画按安装进度推进，欢迎页与完成页静态显示终帧，进度到 96% 时浮现 Slogan。`pnpm --dir apps/desktop run test:installer` 在最终条带上复跑通过（run-Pp09yo，en_US 与 zh_CN 各 17 项全 PASS）；此前 zh_CN 目录失败对话框标题的一次失败未复现，判定为 UI Automation 读取时机的偶发。该脚本只构建并冒烟 en_US 与 zh_CN，另外六个语言 JSON 只过键与占位符校验。
 - [x] 运行中提示弹窗：先装 `ui::FrameProc` 再套 DWM 边框，客户区不再被系统标题栏吃掉；标题与说明各留两行，按钮不再溢出，冒烟脚本的点击坐标同步。
 
-- [ ] Windows x64 出真包（`blue`），确认 `$PLUGINSDIR` 里有 `tile-story.png`、`whale.png`、`window-frame.dll`。
-- [ ] 真机跑 `pnpm run verify:desktop-sandbox -- -Installer <exe>` 通过；上一次是 2026-12-02 的旧界面安装器。
+- [x] Windows x64 出未签名真包并核对 `$PLUGINSDIR`：主安装器里有 `tile-story.png`（877454 字节）与 `window-frame.dll`，卸载器里有 `whale.png`（3394 字节）与 `window-frame.dll`；`blue` 的说法随 `tile-blue.png` 移除作废。本机默认工具集 14.51.36231 缺 x64 Spectre 库，出包须带 `MSVCPreviewEnabled=true` 选 14.52.36629。
+- [ ] 真机跑 `pnpm run verify:desktop-sandbox -- -Installer <exe>` 通过；上一次是 2026-12-02 的旧界面安装器。2026-12-08 用新包实跑：安装、启动器、进程、窗口、响应、窗口内容、无启动失败面全 PASS，`shell-text` 失败——装出的应用启动即崩，主进程报 `Cannot find package '@deepseek-ai/dsh-web'`（`app.asar` 顶层缺 `dsh-web` 与 `dsh-http-proxy` 两个 peer 依赖），与安装器改动无关；证据在 `apps/desktop/.desktop-build/packaging-runs/2026-12-08T07-06-32.151Z-X4bh5g/sandbox-acceptance/9c83f538-7a09-40d4-8a40-76479b131a66/`。
 - [ ] 从 `2026.12.07.0` 覆盖升级、同版重装、跨目录替换各一次，快捷方式、卸载登记、协议注册都对。
 - [ ] 静默更新 `--updated` 与 `/KEEP_APP_DATA` 的数据保留各一次；静默发现应用在跑时退出码 2。
 - [ ] 交互式运行中提示三分支：取消（应用保留、回欢迎页、按钮仍响应）、关闭并继续（十二秒后强制结束并继续安装）、静默拒绝。
