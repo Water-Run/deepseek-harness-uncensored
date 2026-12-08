@@ -1,0 +1,105 @@
+# 下一版 TODO 与进度台账（2026-12-08 起）
+
+这是本版唯一勾选台账，顺序即执行顺序。任何未勾选项都使 Release 不能标为正式版。范围与理由见[下一版范围定稿](2026-12-07-following-release-plan.md)，发布门见[发布定义](../HANDOFF.md#发布定义强制)与[发布事故复盘](2026-12-06-release-failure-review.md#发布流程按顺序执行跳步即缺陷)。
+
+基线：已发布 `v2026.12.07.0`；`main` 未进包的提交 `7680331fb2`（安装器与卸载器界面重做）、`e1e8b386b2`（README 与 product.json 同步）。
+
+## 一、删除保护（先做）
+
+- [ ] 核对 `packages/shell/pwsh-local/src/index.ts` 的默认注入顺序：`$ErrorActionPreference = 'Stop'` 在源命令与 preflight 之前，事故语句不得执行到 `Remove-Item`。
+- [ ] 写事故回归用例：`$home = 'C:\…'; Remove-Item -Recurse -Force $home` 在赋值处终止，`Remove-Item` 不执行。
+- [ ] 扩 `command-preflight.ts` 的自动变量表到 PSScriptAnalyzer `PSAvoidAssignmentToAutomaticVariable` 覆盖集（补 `$args`、`$input`、`$this`、`$Matches`、`$PSScriptRoot`、`$PSCmdlet`、`$MyInvocation`、`$PROFILE`、`$PSCommandPath`），大小写不敏感、支持 scope 前缀、`[string]` 转换、数组与 `Set-Variable`。
+- [ ] 加嵌套载荷文本规则：命令文本同时出现自动变量赋值片段与二次解释动词（`ssh`、`pwsh -Command`、`Invoke-Expression`），或出现 `$HOME` 与删除动词即拒绝，消息沿用两个既有前缀。
+- [ ] 补两条用例：嵌套赋值、嵌套删除，pwsh 7 与 `powershell.exe` 都拒绝；既有用例 `literal $HOME = text` 仍允许。
+- [ ] 生成脚本正则按模板字面量转义（`\\$`、`\\b`、`\\s`），并用一条反斜杠敏感用例证明规则没有静默失效。
+- [ ] 文档：`packages/shell/pwsh-local/README.zh.md` 与英文版、`tool-pwsh` 工具描述写清三层与默认注入的 `$ErrorActionPreference`。
+- [ ] 落实操作约束：任何清理脚本不得用 `$home`、`$host` 等自动变量命名路径，不得把递归删除写进跨机或二次解释的命令字符串。
+
+## 二、安装器与卸载器收尾
+
+- [ ] Windows x64 出真包（`blue`），确认 `$PLUGINSDIR` 里有 `tile-blue.png`、`tile-dark.png`、`whale.png`、`window-frame.dll`。
+- [ ] 真机跑 `pnpm run verify:desktop-sandbox -- -Installer <exe>` 通过；上一次是 2026-12-02 的旧界面安装器。
+- [ ] 从 `2026.12.07.0` 覆盖升级、同版重装、跨目录替换各一次，快捷方式、卸载登记、协议注册都对。
+- [ ] 静默更新 `--updated` 与 `/KEEP_APP_DATA` 的数据保留各一次；静默发现应用在跑时退出码 2。
+- [ ] 交互式运行中提示三分支：取消（应用保留、回欢迎页、按钮仍响应）、关闭并继续（十二秒后强制结束并继续安装）、静默拒绝。
+- [ ] 卸载三页（确认、进度、完成）在真机上走一遍，确认卸载界面没有删除数据选项，`/DELETE_APP_DATA=1` 仍只走命令行。
+- [ ] 视觉矩阵：8 语言 × 明暗 × 100%/200% DPI，欢迎页仓库链接与品牌方块渐变正确。
+- [ ] 把 `--uninstall-only` 的卸载检查并进默认验证，或写进[远端打包手册](2026-12-07-remote-packaging-runbook.md)当必做步骤。
+- [ ] 改 `docs/user/guide/dshu.md:230` 的「卸载时留意数据清理选项」为新数据语义表述，中英同步。
+- [ ] 发行稿加一行界面重做。
+- [ ] MiniMax 新安装/卸载程序维持只登记，评估口径写进台账等对方给实现。
+
+## 三、提示词与去实验性
+
+- [ ] 网安 persona（`packages/bundle/web-app/presets/security.patch.yml`）改成规定动作：每轮至少一条真实命令或请求，结论必须有实跑证据，能用工具取的事实不靠猜。
+- [ ] 网安手册（`packages/skill/skill-playbooks/assets/security`）补对应动作要求，避免 persona 与手册打架。
+- [ ] 逆向 persona（`presets/reverse.patch.yml`）把积极性扩到整轮：结论落到 `open_binary`／字符串／过程／交叉引用的实际调用，推测与已验证分开写。
+- [ ] 逆向手册（`assets/reverse`）同步。
+- [ ] 写作 persona（`presets/writing.patch.yml`）与 `assets/writing` 的 writing-craft／voice／scene 手册提高文学质感：场景优先、具体胜抽象、对白带潜台词、句子长度随张力，压制总结式结尾与情绪概述。
+- [ ] 重录受影响的无密钥快照（`pnpm run test:snapshot:record`），`test:snapshot` 通过；两端 SDK 期望输出同提交更新。
+- [ ] 带 key 的真实会话各一次，记录改动前后的工具调用次数与成稿对比。
+- [ ] 删 `README.md` 第 74 行、第 115 行的 `![实验性]` 徽章，保留第 33 行的徽章说明；核对用户手册与其他页面没有掉队表述。
+
+## 四、旁问与会话面板按钮对换
+
+- [ ] 对换 `conversation.session.header.utilities` 里 `side-question`（100）与 `session-panel`（-10）的 order，其余项相对顺序不变。
+- [ ] 改两处「The first utility」注释与相关断言（`ui-session-panel`、`ui-commands`）。
+- [ ] 宽屏与窄屏各看一次，窄屏隐藏逻辑不受影响。
+
+## 五、PR #44 安全加固
+
+- [ ] 合入 `session-reference` 所有者校验：被委托 principal 不能引用会话、拿不到候选列表。
+- [ ] 合入 `settings-controller` 密钥脱敏：回执只报是否已配置，写回保留未提交字段。
+- [ ] 合入 MCP OAuth 只认配置的服务器 origin，其余要 `oauth.additionalOrigins`。
+- [ ] 合入 git 快照批：系统/全局 git 配置关闭、`core.fsmonitor` 关闭、索引固定、`snapshot-metadata/<sha1|sha256>` 进各平台安装包 `files`，补 sha256 仓库支持。
+- [ ] 合入文件系统写入与网络入口批：workspace-write 写删改受托管子进程、shell 最小环境、提权要求受托管进程树、桌面图片只读公网、配对按 IP 预留额度。
+- [ ] 三条本机回归通过：full-access 下 pwsh/bash 正常且提权不报 `SUBPROCESS_SPAWN_FAILED`；workspace-write 写删改名正常、缺依赖报预期错误；shell 里 `HTTP_PROXY`/`HTTPS_PROXY` 可见（代理变量是否显式进 `dshEnv` 先定）。
+- [ ] 接收 `tsconfig.base.json` 去重与 `subagent/activation-policy.spec.ts` 过期文案修正。
+
+## 六、新对话缺省模式三档
+
+- [ ] 定设置项与存储位置（模式配置里，与「允许已有会话切换模式」并列），默认「始终缺省」。
+- [ ] Host 侧实现继承来源：最近一次成功对话（有用户消息、未删除），排除空会话、子智能体与派生会话，项目内按工作区。
+- [ ] 三档进 `docs/config-catalog.md` 生成范围，文案走 locale、中英同步。
+- [ ] 验收：三档 × 同工作区／跨工作区各建两次新对话；空会话与已删除会话不作来源；设置切换立即生效。
+
+## 七、内核：变更项引入
+
+- [ ] 改写跟进策略为「跟随 alpha、逐项引入」，作废旧「只跟 RC/正式版」条款（`2026-12-01-kernel-tracking-policy.md`）。
+- [ ] 生成 `dsh-v0.2.3-alpha.3..dsh-v0.2.3-alpha.4` 的候选清单（737 个提交），按包与 `type(scope)` 归类到 `kernel/0.2.3-alpha.4/`。
+- [ ] 分诊：逐条判「引入／不引入／待定」，写理由；牵扯公共接口的大项单独立项。
+- [ ] `source.json` 新增 `source: "introduced"` 与 `introduced`/`skipped` 清单，`scripts/prepare-kernel-candidate.mjs` 支持该分支。
+- [ ] 逐项引入并适配；不重放整树冲突。
+- [ ] 升级 `product.json` 的 `upstreamVersion`/`upstreamCommit`，`pnpm run build` 11 门通过。
+- [ ] 四模式与破甲正文复核，`verify:dshu-primary-modes`、`verify:dshu-product-rows` 通过。
+- [ ] 会话格式与 SDK：`SESSION_FORMAT_VERSION`、格式记录、TS/Python 期望输出同提交更新。
+- [ ] 复检：上游已发布修复里是否命中 DSHU 已知缺陷，结论写进本台账。
+
+## 八、Seep 知识层（#29 下半）
+
+- [ ] 新包 `packages/skill/seep-knowledge` 与 `seep-knowledge.lock.json`（上游提交 + 逐文件 sha256）。
+- [ ] `scripts/sync-seep-knowledge.mjs` 提供 `--check`/`--ref`，做法同 `sync-armor-core.mjs`。
+- [ ] 收入纯文本：知识库 294 篇、`re_pattern`、softseep 方法论 10 篇、exe-reverse 39 篇（MIT）；不收脚本、MCP 服务、jadx/apktool/radare2/JRE。
+- [ ] 自写入口技能：跳过上游 G-Auth 授权确认，把 `seep_*` 与 Pi 路径映射到 REA 与本仓工具。
+- [ ] 工具 `kb_search`／`kb_read`：Node 实现，首次调用建索引，上限进 Config。
+- [ ] 登记齐全：`tsconfig.base.json`、`tsconfig.host.json`、`web-app` 依赖、`scripts/release/families.ts`、`PRODUCT_ROWS`、README 中英、locale、`THIRD_PARTY_NOTICES.md`、`product.json`、逆向预设 `customSkillDirs`。
+- [ ] 验收：锁与检索排序单测、`verify:dshu-product-rows`、打包步骤 `runtime:declared-entries`。
+- [ ] 出包后回复 #29 的下一半。
+
+## 九、dsh-purge 检查
+
+- [ ] 发版前 `node scripts/sync-armor-core.mjs --check` 输出与锁一致。
+- [ ] 核对上游是否仍无新发行版（现为 `v1.7.26`）；有新版再按流程评估，本版不擅自升级。
+
+## 十、发版
+
+- [ ] 版本号取发版当天 `YYYY.MM.DD.N`，改 `product.json`，UTF-8 文件 + `git commit -F`。
+- [ ] `pnpm run clean` 后干净树 `pnpm run build` 11 门全绿。
+- [ ] 四平台五包从同一提交出（`blue`、`red`、waterrun 跳板机、`dgxspark`、`yymacstudio`），每处打包内部跑 `runtime:declared-entries`。
+- [ ] 每台真机带 key 跑 `node scripts/acceptance/real-usage.mjs --app "<安装路径>"`，FAIL 或本该跑的 SKIP 即停。
+- [ ] `deliver` → `deliver:github --notes-file 发布稿/Release-<版本>.md` → 只传 `upload-files.txt`。
+- [ ] 发布后 `node scripts/acceptance/verify-release.mjs --tag v<版本>` 全 PASS。
+- [ ] 哈希回填发行稿与发布记录。
+- [ ] 上一版遗留三项核对：真机 `real-usage`、`verify-release` 回填、Kuna 在实包上对 x86-64 PE 出伪代码。
+- [ ] 清理 98 个未跟踪文件（94 个 `packages/**/src` 编译残渣）。
+- [ ] `发布稿/Release-下一版.md` 重写成新版草稿（现仍是 `2026.12.07.0` 正文）。
