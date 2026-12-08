@@ -48,13 +48,18 @@
 
 ## 五、PR #44 安全加固
 
-- [ ] 合入 `session-reference` 所有者校验：被委托 principal 不能引用会话、拿不到候选列表。
-- [ ] 合入 `settings-controller` 密钥脱敏：回执只报是否已配置，写回保留未提交字段。
-- [ ] 合入 MCP OAuth 只认配置的服务器 origin，其余要 `oauth.additionalOrigins`。
-- [ ] 合入 git 快照批：系统/全局 git 配置关闭、`core.fsmonitor` 关闭、索引固定、`snapshot-metadata/<sha1|sha256>` 进各平台安装包 `files`，补 sha256 仓库支持。
-- [ ] 合入文件系统写入与网络入口批：workspace-write 写删改受托管子进程、shell 最小环境、提权要求受托管进程树、桌面图片只读公网、配对按 IP 预留额度。
-- [ ] 三条本机回归通过：full-access 下 pwsh/bash 正常且提权不报 `SUBPROCESS_SPAWN_FAILED`；workspace-write 写删改名正常、缺依赖报预期错误；shell 里 `HTTP_PROXY`/`HTTPS_PROXY` 可见（代理变量是否显式进 `dshEnv` 先定）。
-- [ ] 接收 `tsconfig.base.json` 去重与 `subagent/activation-policy.spec.ts` 过期文案修正。
+按三批合入，保留作者 byjoey：`9adf5d6a92`（会话引用、设置回执、MCP OAuth）、`2f39658ac9`（子进程环境基线与工作区快照隔离）、`1bb3252ff4`（网络入口、配对名额与代理凭据）。另修版本基线 `639548a4b5`。
+
+- [x] 合入 `session-reference` 所有者校验：被委托 principal 不能引用会话、拿不到候选列表。
+- [x] 合入 `settings-controller` 密钥脱敏：回执只报是否已配置，写回保留未提交字段。
+- [x] 合入 MCP OAuth 只认配置的服务器 origin，其余要 `oauth.additionalOrigins`。
+- [x] 合入 git 快照批：系统/全局 git 配置关闭、`core.fsmonitor` 关闭、索引固定、随包 `snapshot-metadata/<sha1|sha256>`，补 sha256 仓库支持；打包产物是否带 `snapshot-metadata` 在十-3 复核。
+- [x] 合入网络入口与凭据：桌面主进程图片只读公网地址、会话代理客户端带租约凭据、配对按 IP 保留名额。
+- [x] 接收 `tsconfig.base.json` 去重与 `subagent/activation-policy.spec.ts` 过期文案修正。
+- [ ] 暂缓：工作区写入外置子进程（`fs-local` 的 mutation runner 与 `fs-sandbox` 委托）及 shell/terminal 最小环境。Windows 受限令牌拒绝写入工作区里已存在的文件，`fs-sandbox` 4 条用例实测失败；先修 ACL 传播与代理变量策略，再单独立项。
+- [ ] 三条本机回归未跑（依赖安装版与真实 key）：full-access 下 pwsh/bash 正常且提权不报 `SUBPROCESS_SPAWN_FAILED`；workspace-write 写删改名正常、缺依赖报预期错误；shell 里 `HTTP_PROXY`/`HTTPS_PROXY` 可见。
+- [ ] 复核两处 Windows 补丁的长期形态：`GIT_CONFIG_GLOBAL` 用 `NUL`、快照集成用例超时放宽到 20 秒（随 `2f39658ac9` 合入）。
+- [ ] 本机已知失败与 PR 无关：`tool-fs` 的 `file-operations.spec.ts` 3 条、`subagent` 的 `out-of-process.spec.ts` cwd 2 条在合并前即失败；`terminal-bash` 的 proxy 与 `pwsh-local` 的 executor 在满载时按 5 秒超时偶发失败。
 
 ## 六、新对话缺省模式三档
 
