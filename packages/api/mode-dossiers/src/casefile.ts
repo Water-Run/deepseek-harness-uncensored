@@ -221,6 +221,30 @@ export function parseCase(text: string, label: string): CaseFile {
 }
 
 /**
+ * Refuse a ledger whose declared identity disagrees with where it lives.
+ *
+ * The directory is what a request addresses, so a ledger that names another
+ * kind or slug cannot be listed, opened, edited, and reported consistently:
+ * the list would hand the surface a name the next read cannot find.
+ * @param file - parsed ledger.
+ * @param kind - dossier kind the request addressed.
+ * @param slug - directory name the request addressed.
+ * @param label - path used in diagnostics.
+ * @returns the same file.
+ * @throws {DossierProblemError} when the stored kind or slug names something else.
+ */
+export function assertCaseIdentity(file: CaseFile, kind: DossierKind, slug: string, label: string): CaseFile {
+  const { document } = file
+  if (document.kind !== kind) {
+    throw new DossierProblemError('mismatch', `${label} declares kind "${document.kind}"; it is addressed as ${kind}`)
+  }
+  if (document.slug !== slug) {
+    throw new DossierProblemError('mismatch', `${label} declares slug "${document.slug}"; it is addressed as ${slug}`)
+  }
+  return file
+}
+
+/**
  * Build the empty ledger `casefile.mjs init` writes.
  * @param kind - dossier kind.
  * @param slug - case directory name.
@@ -311,6 +335,27 @@ function noteFields(input: CaseNoteInput): Record<string, unknown> {
   return { title: required(input.title, 'note title'), body: bounded(input.body, 'note body') }
 }
 
+/**
+ * Refuse to remove a record another record still cites.
+ *
+ * Findings cite evidence ids, so removing one would leave a finding pointing at
+ * a record the ledger no longer holds, and the report would print an id that
+ * resolves to nothing.
+ * @param raw - parsed ledger.
+ * @param collection - collection the removed record belongs to.
+ * @param id - id of the record about to be removed.
+ * @throws {DossierProblemError} when a finding still cites the record.
+ */
+function assertUnreferenced(raw: Record<string, unknown>, collection: CaseCollection, id: string): void {
+  if (collection !== 'evidence') return
+  const citing = recordsOf(raw, 'findings', 'findings')
+    .filter(entry => stringArrayField(entry, 'evidence').includes(id))
+    .map(entry => stringField(entry, 'id'))
+  if (citing.length > 0) {
+    throw new DossierProblemError('referenced', `evidence ${id} is still cited by ${citing.join(', ')}; edit those findings first`)
+  }
+}
+
 /** Index of the record carrying `id`, or -1. */
 function indexOfId(raw: Record<string, unknown>, collection: CaseCollection, id: string): number {
   return recordsOf(raw, collection, collection).findIndex(entry => stringField(entry, 'id') === id)
@@ -339,6 +384,7 @@ export function applyCaseMutation(file: CaseFile, mutation: CaseMutation, now: s
   } else if (mutation.op === 'delete') {
     const index = indexOfId(raw, mutation.collection, mutation.id)
     if (index < 0) throw new DossierProblemError('corrupt', `no ${mutation.collection} record with id ${mutation.id}`)
+    assertUnreferenced(raw, mutation.collection, mutation.id)
     const records = recordsOf(raw, mutation.collection, mutation.collection).filter((_entry, at) => at !== index)
     setRecords(raw, mutation.collection, records)
   } else if (mutation.op === 'append') {

@@ -109,6 +109,7 @@ export function apply(ctx: ClientContext): void {
     readCase: request => unwrap(ctx.remote.modeDossiers.readCase({ ...request }, signal())),
     mutateCase: request => unwrap(ctx.remote.modeDossiers.mutateCase({ ...request }, signal())),
     createCase: request => unwrap(ctx.remote.modeDossiers.createCase({ ...request }, signal())),
+    deleteCase: request => unwrap(ctx.remote.modeDossiers.deleteCase({ ...request }, signal())),
     renderReport: request => unwrap(ctx.remote.modeDossiers.report({ ...request }, signal())),
     readStory: request => unwrap(ctx.remote.modeDossiers.readStory({ ...request }, signal())),
     writeStory: request => unwrap(ctx.remote.modeDossiers.writeStory({ ...request }, signal())),

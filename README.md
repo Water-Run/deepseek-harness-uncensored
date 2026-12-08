@@ -71,7 +71,7 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 用于网络安全审计和攻击：应用审查、配置检查、问题复现、修复验证。手册给方法，案件记录留证据，需要时还能让目标流量走单独的代理。目标、证据和发现都写进案件文件，下次接着查，最后整理成报告。
 
 - **七类现场手册**：交战流程、侦察、Web 攻击、网络利用、载荷实验、云与容器、报告，按调查阶段取用。
-- **案件记录** ![实验性](https://img.shields.io/badge/%E5%AE%9E%E9%AA%8C%E6%80%A7-D97706?style=flat-square)：每个案件一个 `.security/<案件>/case.json`，记下目标、证据、发现和备注，可以生成 Markdown 报告；审阅过的备注能存进记忆。
+- **案件记录**：每个案件一个 `.security/<案件>/case.json`，记下目标、证据、发现和备注，可以生成 Markdown 报告；审阅过的备注能存进记忆。
 - **独立代理** ![实验性](https://img.shields.io/badge/%E5%AE%9E%E9%AA%8C%E6%80%A7-D97706?style=flat-square)：默认关闭。打开后，网安会话访问目标的流量统一从你指定的代理出去，模型请求、登录、余额查询仍走原来的网络。流量可以筛选、查看详情、导出 JSON。还可以打开“网安模式未开启此代理时提醒”（默认关闭），代理关闭时在网安对话顶部常驻提示。
 - **进入确认**：应用每次启动后第一次进入网安，会先请你读完责任说明，必要时输入一段声明。
 - **目标保护** ![实验性](https://img.shields.io/badge/%E5%AE%9E%E9%AA%8C%E6%80%A7-D97706?style=flat-square)：境内网站、指定目标和生产资源的拦截规则属于进阶功能，默认全关，需要时自己打开。
@@ -112,7 +112,7 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 - **识别文件头**：把 ELF、Windows PE 或单架构 Mach-O 文件开头的十六进制字节或从偏移零开始的 `xxd` 输出贴在单独的行里，直接问“这是什么格式、用于哪种 CPU”。启用 REA 时模型首轮即可调用只读识别，使用消息中的原始字节。[输入范围与示例](.agents/requirements/2026-11-25-release-handoff.md#issue-22-的首轮文件头识别)
 - **内置 REA 7.0.0**：装好就有，不用另装。每个逆向会话独占一个分析进程，自带 JavaScript 分析、Frida 绑定和 Kuna 反编译器——没有 Ghidra 或 Java 也能对 x86-64 PE、ELF 与单架构 Mach-O 出伪代码；Ghidra（12.2 及以上）、IDA、Hopper 等引擎按需接入。分析样本先一次启用起步工具集（`open_binary` 打头），再读字符串、过程与交叉引用。
 - **样本清点**：只读样本字节，算出 SHA-256、格式、熵和可打印字符串，不执行样本。
-- **分析案件** ![实验性](https://img.shields.io/badge/%E5%AE%9E%E9%AA%8C%E6%80%A7-D97706?style=flat-square)：`.reverse/<案件>/case.json` 记下样本、证据、发现和待验证的假设。
+- **分析案件**：`.reverse/<案件>/case.json` 记下样本、证据、发现和待验证的假设。
 
 <img src="docs/assets/dshu/mode-reverse.webp" alt="逆向模式会话：固件头字段表，列出偏移、长度、类型、样本字节与含义">
 <p align="center"><sub>逆向模式：用样本字节核对固件头字段表，再写出带 CRC 校验的解码器</sub></p>

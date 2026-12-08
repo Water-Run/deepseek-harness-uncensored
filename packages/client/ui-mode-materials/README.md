@@ -41,6 +41,10 @@ The workspace bar shows the loaded directory path. Before a workspace is selecte
 
 The scope bar names the workspace the panels manage, its Host path, and the entry that opens the directory picker. With no workspace, or with a workspace whose directory disappeared, the panel states the condition instead of writing anywhere.
 
+### Working with a case
+
+The list names every ledger it could not read and says when a directory holds more cases than the listing cap returned. A new case name is checked before the request, so a name the Host would refuse cannot be submitted. Inside a finding, the evidence it relies on is picked from the evidence already recorded instead of typed as ids. The report dialog copies its Markdown, and after a conflict **Read again** reloads the stored case while the typed objective and any open record dialog stay as the user left them.
+
 ### Reading and editing a material
 
 Each row opens its document in a reader that renders the Markdown or shows the source; the editor keeps the same switch over the text it edits, with source, preview and split views. A section header selects or clears every usable material of that section at once, and an empty section offers its own new-material action.
@@ -51,7 +55,7 @@ Every editor dialog captures the workspace it was opened from, so a later worksp
 
 ### Deleting
 
-Deleting a case record removes that record from `case.json` and says so; samples and evidence files are untouched. Deleting a writing record removes the registry entry and the selection, and the dialog states that the document under `story/` stays in the workspace.
+Deleting a case record removes that record from `case.json` and says so; samples and evidence files are untouched. Deleting a whole case asks first, names the directory, and removes only its `case.json`, so the samples, evidence files and notes kept beside it stay in the workspace. Deleting a writing record removes the registry entry and the selection, and the dialog states that the document under `story/` stays in the workspace.
 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation

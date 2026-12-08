@@ -33,9 +33,10 @@ export interface Harness {
 /**
  * Create the workspace and a context with the local backend rooted at it.
  * @param prefix - temp directory prefix naming the suite.
+ * @param config - service limits a suite needs to exercise.
  * @returns the harness; dispose it in `afterEach`.
  */
-export async function openHarness(prefix: string): Promise<Harness> {
+export async function openHarness(prefix: string, config: { maxCases?: number } = {}): Promise<Harness> {
   const root = await mkdtemp(join(tmpdir(), prefix))
   const workspace = join(root, 'workspace')
   await mkdir(workspace, { recursive: true })
@@ -49,7 +50,7 @@ export async function openHarness(prefix: string): Promise<Harness> {
       ? { id: WorkspaceId(WORKSPACE_ID), title: 'Fixture workspace', path: workspace }
       : undefined),
   } as never)
-  await ctx.plugin(ModeDossiers, { contextBytes: 4096, sampleBytes: 64 * 1024, maxCases: 50 })
+  await ctx.plugin(ModeDossiers, { contextBytes: 4096, sampleBytes: 64 * 1024, maxCases: 50, ...config })
   const service = ctx.modeDossiers
   return {
     workspace,

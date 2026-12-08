@@ -39,11 +39,14 @@ export type ModeMaterialsKey =
   | 'unknownError' | 'conflict' | 'conflictHint' | 'unsaved'
   | 'problem.no-workspace' | 'problem.workspace-missing' | 'problem.unreadable'
   | 'problem.corrupt' | 'problem.unsupported-version' | 'problem.conflict'
+  | 'problem.already-exists' | 'problem.mismatch' | 'problem.referenced'
   | 'security.title' | 'security.intro' | 'security.empty' | 'security.new' | 'security.newTitle'
   | 'security.slug' | 'security.slugHint' | 'security.objective' | 'security.create' | 'security.open'
   | 'security.records' | 'security.targets' | 'security.evidence' | 'security.findings' | 'security.notes' | 'security.rememberNote'
   | 'security.report' | 'security.reportTitle' | 'security.broken' | 'security.protection'
   | 'security.extraKeys' | 'security.updatedAt' | 'security.counts' | 'security.noRecords' | 'security.caseCount'
+  | 'security.truncated' | 'security.slugInvalid' | 'security.deleteCase' | 'security.deleteCaseTitle' | 'security.deleteCaseBody'
+  | 'security.copyReport' | 'security.copied'
   | 'reverse.title' | 'reverse.intro' | 'reverse.tools' | 'reverse.toolsHint'
   | 'reverse.toolAvailable' | 'reverse.toolUnavailable'
   | 'reverse.sample' | 'reverse.samplePath' | 'reverse.inspect' | 'reverse.inspectHint'
@@ -63,7 +66,7 @@ export type ModeMaterialsKey =
   | 'writing.codeLabel' | 'writing.codeCopy' | 'writing.codeCopied' | 'writing.codeWrap' | 'writing.codeUnwrap' | 'writing.footnotes'
   | 'field.value' | 'field.label' | 'field.note' | 'field.kind' | 'field.ref' | 'field.title'
   | 'field.severity' | 'field.target' | 'field.cvss' | 'field.evidence' | 'field.status' | 'field.body'
-  | 'record.add' | 'record.edit' | 'record.deleteTitle' | 'record.deleteBody' | 'record.evidenceHint'
+  | 'record.add' | 'record.edit' | 'record.deleteTitle' | 'record.deleteBody' | 'record.evidenceHint' | 'record.evidenceNone'
   | 'record.saved' | 'record.created'
 
 /** English copy. */
@@ -135,6 +138,9 @@ export const en: Record<ModeMaterialsKey, string> = {
   'problem.corrupt': 'A stored file is malformed and was not opened.',
   'problem.unsupported-version': 'A stored file uses a newer format than this build understands.',
   'problem.conflict': 'The file changed since it was opened.',
+  'problem.already-exists': 'A case with that directory name already exists.',
+  'problem.mismatch': 'A ledger disagrees with the directory it lives in, so it was not opened.',
+  'problem.referenced': 'Another record still cites this one, so it was not removed.',
 
   'security.title': 'Security materials',
   'security.intro': 'Cases, targets, evidence, findings, and notes live in .security/<slug>/case.json, the same format casefile.mjs reads.',
@@ -161,6 +167,13 @@ export const en: Record<ModeMaterialsKey, string> = {
   'security.updatedAt': 'Updated {time}',
   'security.counts': '{targets} targets · {evidence} evidence · {findings} findings · {notes} notes',
   'security.noRecords': 'No records yet.',
+  'security.truncated': 'Only the first {count} cases in this directory are listed.',
+  'security.slugInvalid': 'Use letters, digits, dot, underscore and hyphen; "." and ".." are not case names.',
+  'security.deleteCase': 'Delete case',
+  'security.deleteCaseTitle': 'Delete this case?',
+  'security.deleteCaseBody': 'case.json is removed from {slug}, so the case leaves this list. Samples, evidence files and notes kept in the same directory stay in the workspace.',
+  'security.copyReport': 'Copy report',
+  'security.copied': 'Report copied',
 
   'reverse.title': 'Reverse-engineering materials',
   'reverse.intro': 'Analysis cases live in .reverse/<slug>/case.json. Inventory only reads sample bytes; it never executes a sample.',
@@ -245,7 +258,8 @@ export const en: Record<ModeMaterialsKey, string> = {
   'record.edit': 'Edit {collection}',
   'record.deleteTitle': 'Delete this record?',
   'record.deleteBody': 'The record is removed from case.json. Samples, evidence files, and other workspace documents are untouched.',
-  'record.evidenceHint': 'Comma-separated evidence ids, for example E-0001, E-0002.',
+  'record.evidenceHint': 'Pick the evidence this finding relies on.',
+  'record.evidenceNone': 'Add evidence first, then cite it here.',
   'record.saved': 'Record saved',
   'record.created': 'Record added',
 }
@@ -319,6 +333,9 @@ export const zh: Record<ModeMaterialsKey, string> = {
   'problem.corrupt': '有文件格式损坏，未打开。',
   'problem.unsupported-version': '有文件使用了本版本不认识的格式版本。',
   'problem.conflict': '文件在打开后已被修改。',
+  'problem.already-exists': '已存在同名案件。',
+  'problem.mismatch': '案件文件与所在目录不一致，未打开。',
+  'problem.referenced': '这条记录仍被其他记录引用，未删除。',
 
   'security.title': '网安资料',
   'security.intro': '案件、目标、证据、发现与备注写入 .security/<slug>/case.json，与 casefile.mjs 使用同一格式。',
@@ -345,6 +362,13 @@ export const zh: Record<ModeMaterialsKey, string> = {
   'security.updatedAt': '更新于 {time}',
   'security.counts': '{targets} 个目标 · {evidence} 条证据 · {findings} 个发现 · {notes} 条备注',
   'security.noRecords': '还没有记录。',
+  'security.truncated': '只列出目录里的前 {count} 个案件。',
+  'security.slugInvalid': '只能使用字母、数字、点、下划线和连字符；. 与 .. 不能作为案件名。',
+  'security.deleteCase': '删除案件',
+  'security.deleteCaseTitle': '删除这个案件？',
+  'security.deleteCaseBody': '将删除 {slug} 下的 case.json，案件从列表中消失。同一目录里的样本、证据文件与备注会保留在工作区。',
+  'security.copyReport': '复制报告',
+  'security.copied': '报告已复制',
 
   'reverse.title': '逆向资料',
   'reverse.intro': '分析案件写入 .reverse/<slug>/case.json。清点只读取样本字节，不执行样本。',
@@ -429,7 +453,8 @@ export const zh: Record<ModeMaterialsKey, string> = {
   'record.edit': '编辑{collection}',
   'record.deleteTitle': '删除这条记录？',
   'record.deleteBody': '将从 case.json 删除这条记录。工作区里的样本、证据文件和其他资料不会被删除。',
-  'record.evidenceHint': '用英文逗号分隔证据编号，例如 E-0001, E-0002。',
+  'record.evidenceHint': '选择这条发现所依据的证据。',
+  'record.evidenceNone': '先添加证据，再在这里引用。',
   'record.saved': '记录已保存',
   'record.created': '记录已添加',
 }

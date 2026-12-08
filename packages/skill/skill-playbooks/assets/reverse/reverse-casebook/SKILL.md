@@ -26,7 +26,7 @@ Analysis dies when it lives only in a chat transcript. Everything durable goes o
 node ../../shared/scripts/sample.mjs samples/APP --out inventory.json
 node ../../shared/scripts/casefile.mjs init --kind reverse --slug APP-SLUG --objective "reconstruct FEATURE"
 node ../../shared/scripts/casefile.mjs target add --slug APP-SLUG --value APP.exe --label sample --note "sha256 from inventory"
-node ../../shared/scripts/casefile.mjs evidence add --slug APP-SLUG --type trace --ref captures/connect.log --note "first C2 handshake"
+node ../../shared/scripts/casefile.mjs evidence add --slug APP-SLUG --kind trace --ref captures/connect.log --note "first C2 handshake"
 node ../../shared/scripts/casefile.mjs finding add --slug APP-SLUG --title "license check compares HMAC" --severity info --target sample --evidence E-0001 --note "validator at 0x401a20"
 ```
 

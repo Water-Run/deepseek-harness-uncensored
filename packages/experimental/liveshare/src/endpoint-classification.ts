@@ -112,6 +112,7 @@ export const VIEWER_ENDPOINT_CLASSES = {
   'modeDossiers/configureRea': 'owner-only',
   'modeDossiers/createCase': 'owner-only',
   'modeDossiers/createStory': 'owner-only',
+  'modeDossiers/deleteCase': 'owner-only',
   'modeDossiers/inspectSample': 'owner-only',
   'modeDossiers/inventory': 'owner-only',
   'modeDossiers/mutateCase': 'owner-only',

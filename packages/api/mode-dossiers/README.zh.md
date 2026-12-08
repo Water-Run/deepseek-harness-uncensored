@@ -35,6 +35,7 @@ kind: "package-reference"
 | `readCase({ kind, slug })` | `DossierCaseView` | 一个校验过的账本及其版本标记 |
 | `createCase({ kind, slug, objective })` | `DossierCaseView` | 一个空账本，与 `casefile.mjs init` 一致 |
 | `mutateCase({ kind, slug, expectedVersion, mutation })` | `DossierCaseView` | 在版本保护下应用一次编辑 |
+| `deleteCase({ kind, slug, expectedVersion })` | `{ slug }` | 在版本保护下删除一个案件的 `case.json`；同目录的其他文件保留 |
 | `report({ kind, slug })` | `DossierReport` | `casefile.mjs report` 输出的同一份 Markdown 报告 |
 | `readStory({ path })` | `StoryEntryDocument` | 一篇写作文档及其版本 |
 | `writeStory({ path, expectedVersion, markdown })` | `StoryEntryDocument` | 在版本保护下替换一篇文档 |
@@ -56,7 +57,7 @@ kind: "package-reference"
 
 ### 错误处理
 
-存储层的问题会作为 `inventory` 上的已报告问题返回——没有工作区、工作区目录已消失、目录不可读、文件损坏、或本版本不认识的格式版本——其他方法则以相同代码作为 Remote 失败返回。损坏的账本会与可用的账本一起列出，而不会让整张列表消失。格式错误的输入绝不会改写已存文件。
+存储层的问题会作为 `inventory` 上的已报告问题返回——没有工作区、工作区目录已消失、目录不可读、文件损坏、或本版本不认识的格式版本——其他方法则以相同代码作为 Remote 失败返回。损坏的账本会与可用的账本一起列出，而不会让整张列表消失。格式错误的输入绝不会改写已存文件。账本声明的 kind 或 slug 与所在目录不一致时，会列为损坏并在打开时报 `mode-dossier/mismatch`；新建已存在的目录名报 `mode-dossier/already-exists`；删除仍被某条发现引用的证据报 `mode-dossier/referenced`。目录里的账本多于列表上限时，该列表的 `truncated` 会置位。
 
 <a id="understand-the-implementation"></a>
 ## 实现说明
@@ -80,7 +81,7 @@ kind: "package-reference"
 - 目标保护（境内域名、生产服务器与数据库）尚未实现。目标在这里只是案件资料，记录目标不会阻止任何操作，面板上也写明了这一点。
 - 代理流量与结构化记忆由各自服务管理；案件文件仍是工作区文档。
 - 仅应用所有者可调用 `reaSettings`、`configureRea`、`probeRea`，读取 REA 启动配置、按版本写入设置或进行临时 MCP 握手。检测报告实际版本与目录，检查已配置的引擎路径并关闭进程；不会安装软件或认证可选引擎。实际分析由 REA Agent 消费端负责。
-- 删除写作资料只删除登记记录，文档保留。删除案件记录会重写 `case.json`，不会触碰任何样本或证据文件。
+- 删除写作资料只删除登记记录，文档保留。删除案件记录会重写 `case.json`，不会触碰任何样本或证据文件。删除整个案件只删除它的 `case.json`：同一目录里的样本、证据文件与备注都保留在工作区。
 - `inspectSample` 通过 `readBytes` 读取整个文件，上限约束的是内存，而不是流式处理超大样本。
 
 <a id="dev-note"></a>

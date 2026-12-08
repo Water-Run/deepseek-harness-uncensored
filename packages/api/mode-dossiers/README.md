@@ -35,6 +35,7 @@ Mount the package beside `dsh-fs`, the Workspace registry, and the Typert Gatewa
 | `readCase({ kind, slug })` | `DossierCaseView` | One validated ledger with its freshness token |
 | `createCase({ kind, slug, objective })` | `DossierCaseView` | One empty ledger, identical to `casefile.mjs init` |
 | `mutateCase({ kind, slug, expectedVersion, mutation })` | `DossierCaseView` | One edit applied under the version guard |
+| `deleteCase({ kind, slug, expectedVersion })` | `{ slug }` | Remove one case's `case.json` under the version guard; files kept beside it stay |
 | `report({ kind, slug })` | `DossierReport` | The Markdown report `casefile.mjs report` prints |
 | `readStory({ path })` | `StoryEntryDocument` | One writing document with its version |
 | `writeStory({ path, expectedVersion, markdown })` | `StoryEntryDocument` | Replace one document under its version guard |
@@ -56,7 +57,7 @@ There is no lock file. A write compares the file's current version with the vers
 
 ### Failures
 
-Storage conditions arrive as reported problems on `inventory` — no workspace, a workspace whose directory disappeared, an unreadable directory, a malformed file, or a format version this build does not read — and as Remote failures elsewhere with the same codes. A corrupt ledger is listed beside the usable ones instead of hiding the whole list. Malformed input never rewrites the stored file.
+Storage conditions arrive as reported problems on `inventory` — no workspace, a workspace whose directory disappeared, an unreadable directory, a malformed file, or a format version this build does not read — and as Remote failures elsewhere with the same codes. A corrupt ledger is listed beside the usable ones instead of hiding the whole list. Malformed input never rewrites the stored file. A ledger whose declared kind or slug disagrees with the directory it lives in is listed as broken and refuses to open with `mode-dossier/mismatch`; creating a case whose directory name already exists fails with `mode-dossier/already-exists`; removing evidence a finding still cites fails with `mode-dossier/referenced`. A directory holding more ledgers than the listing cap returns sets `truncated` on its list.
 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
@@ -80,7 +81,7 @@ The package contributes one model-visible input: a Writing-mode request whose re
 - Target protection (domestic domains, production servers and databases) is not implemented. A target is case data only; recording one does not block anything, and the panel says so.
 - Proxy traffic and structured memory are owned by their separate services; case files remain workspace documents.
 - Owner-only `reaSettings`, `configureRea` and `probeRea` expose REA launch settings, revision-checked writes, and a temporary MCP handshake. Probes report the real version and catalog, check configured engine paths and close the process. They do not install software or certify optional engines; actual analysis belongs to the REA Agent consumer.
-- Deleting a writing record removes the registry entry only; the document is kept. Deleting a case record rewrites `case.json` and touches no sample or evidence file.
+- Deleting a writing record removes the registry entry only; the document is kept. Deleting a case record rewrites `case.json` and touches no sample or evidence file. Deleting a whole case removes only its `case.json`: samples, evidence files and notes kept in the same directory stay in the workspace.
 - `inspectSample` reads one complete file through `readBytes`, so the cap bounds memory rather than streaming a huge sample.
 
 <a id="dev-note"></a>

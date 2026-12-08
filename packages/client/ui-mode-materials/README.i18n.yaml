@@ -17,6 +17,9 @@
 /deepseek-ai-dsh-client-ui-mode-materials/use-this-package:
   en: 28fcf09d11a84a3c
   zh: e7ee0f211e08767d
+/deepseek-ai-dsh-client-ui-mode-materials/use-this-package/working-with-a-case:
+  en: 1088d223011fb76b
+  zh: 986f660631e235db
 /deepseek-ai-dsh-client-ui-mode-materials/use-this-package/reading-and-editing-a-material:
   en: 90515d698c833857
   zh: 2cb3932bb86b974c
@@ -24,8 +27,8 @@
   en: 65078792364e0fe0
   zh: e675cf325fbab0f9
 /deepseek-ai-dsh-client-ui-mode-materials/use-this-package/deleting:
-  en: eb119fd1b866d04d
-  zh: 2b354907428fd5a5
+  en: 1b8d7616a0816be0
+  zh: 835986fe01893f0b
 /deepseek-ai-dsh-client-ui-mode-materials/understand-the-implementation:
   en: ea78d5b39f2bf83a
   zh: 0bb563f8b66171d1

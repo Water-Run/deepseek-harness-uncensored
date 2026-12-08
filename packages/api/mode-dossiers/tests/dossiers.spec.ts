@@ -138,6 +138,71 @@ describe('case ledger', () => {
     expect(JSON.parse(await readFile(path, 'utf8'))).toMatchObject({ version: 9 })
   })
 
+  it('refuses to overwrite a case that already exists', async () => {
+    const { service, workspace } = await open('dsh-dossiers-')
+    await service.createCase({ workspaceId: WORKSPACE_ID, kind: 'security', slug: 'acme', objective: 'first' }, signal())
+    expect(await failureCodeOf(service.createCase({
+      workspaceId: WORKSPACE_ID, kind: 'security', slug: 'acme', objective: 'second',
+    }, signal()))).toBe('mode-dossier/already-exists')
+    const stored = JSON.parse(await readFile(join(workspace, '.security', 'acme', 'case.json'), 'utf8')) as Record<string, unknown>
+    expect(stored.objective).toBe('first')
+  })
+
+  it('reports a ledger whose declared slug disagrees with its directory', async () => {
+    const { service, workspace } = await open('dsh-dossiers-')
+    await mkdir(join(workspace, '.security', 'moved'), { recursive: true })
+    await writeFile(join(workspace, '.security', 'moved', 'case.json'), JSON.stringify({
+      version: 1, kind: 'security', slug: 'elsewhere', objective: '', createdAt: 'a', updatedAt: 'a',
+      targets: [], evidence: [], findings: [], notes: [],
+    }))
+    const inventory = await service.inventory({ workspaceId: WORKSPACE_ID }, signal())
+    expect(inventory.security.cases).toEqual([])
+    expect(inventory.security.broken[0]).toMatchObject({ slug: 'moved', problem: { code: 'mismatch' } })
+    expect(await failureCodeOf(service.readCase({ workspaceId: WORKSPACE_ID, kind: 'security', slug: 'moved' }, signal())))
+      .toBe('mode-dossier/mismatch')
+  })
+
+  it('reports a ledger that declares the other kind', async () => {
+    const { service, workspace } = await open('dsh-dossiers-')
+    await mkdir(join(workspace, '.security', 'crossed'), { recursive: true })
+    await writeFile(join(workspace, '.security', 'crossed', 'case.json'), JSON.stringify({
+      version: 1, kind: 'reverse', slug: 'crossed', objective: '', createdAt: 'a', updatedAt: 'a',
+      targets: [], evidence: [], findings: [], notes: [],
+    }))
+    expect(await failureCodeOf(service.readCase({ workspaceId: WORKSPACE_ID, kind: 'security', slug: 'crossed' }, signal())))
+      .toBe('mode-dossier/mismatch')
+  })
+
+  it('caps a long case directory and says the listing was truncated', async () => {
+    harness = await openHarness('dsh-dossiers-', { maxCases: 1 })
+    const { service } = harness
+    for (const slug of ['a', 'b']) {
+      await service.createCase({ workspaceId: WORKSPACE_ID, kind: 'security', slug, objective: slug }, signal())
+    }
+    const inventory = await service.inventory({ workspaceId: WORKSPACE_ID }, signal())
+    expect(inventory.security.cases.map(entry => entry.slug)).toEqual(['a'])
+    expect(inventory.security.truncated).toBe(true)
+  })
+
+  it('deletes one ledger under its version guard and keeps the files beside it', async () => {
+    const { service, workspace } = await open('dsh-dossiers-')
+    const created = await service.createCase({
+      workspaceId: WORKSPACE_ID, kind: 'security', slug: 'acme', objective: 'Assess',
+    }, signal())
+    const directory = join(workspace, '.security', 'acme')
+    await writeFile(join(directory, 'loot.txt'), 'kept')
+    expect(await failureCodeOf(service.deleteCase({
+      workspaceId: WORKSPACE_ID, kind: 'security', slug: 'acme', expectedVersion: 'stale',
+    }, signal()))).toBe('mode-dossier/conflict')
+    expect(await service.deleteCase({
+      workspaceId: WORKSPACE_ID, kind: 'security', slug: 'acme', expectedVersion: created.version,
+    }, signal())).toEqual({ slug: 'acme' })
+    await expect(stat(join(directory, 'case.json'))).rejects.toThrow()
+    expect(await readFile(join(directory, 'loot.txt'), 'utf8')).toBe('kept')
+    const inventory = await service.inventory({ workspaceId: WORKSPACE_ID }, signal())
+    expect(inventory.security.cases).toEqual([])
+  })
+
   it('refuses a case name that is not a directory name', async () => {
     const { service } = await open('dsh-dossiers-')
     expect(await failureCodeOf(service.createCase({

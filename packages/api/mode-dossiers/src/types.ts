@@ -163,6 +163,12 @@ export type DossierProblemCode =
   | 'unsupported-version'
   /** The file changed after it was opened, so the pending edit was not applied. */
   | 'conflict'
+  /** A case with the requested directory name already exists. */
+  | 'already-exists'
+  /** A ledger's declared kind or slug disagrees with the directory it lives in. */
+  | 'mismatch'
+  /** Another record still cites this one, so it was not removed. */
+  | 'referenced'
 
 /** The workspace a dossier surface is bound to. */
 export interface DossierWorkspace {
@@ -182,6 +188,8 @@ export interface CaseCollectionView {
   readonly cases: readonly CaseSummary[]
   /** Ledgers that exist but cannot be shown; the surface reports each one. */
   readonly broken: readonly CaseProblemEntry[]
+  /** Whether the directory holds more ledgers than the listing cap returned. */
+  readonly truncated: boolean
   readonly problem?: DossierProblem
 }
 
@@ -269,6 +277,12 @@ export interface DossierCaseMutationRequest extends DossierCaseRequest {
   /** Version of the document the edit was written against. */
   readonly expectedVersion: string
   readonly mutation: CaseMutation
+}
+
+/** Removes one case ledger under its version guard. */
+export interface DossierCaseDeleteRequest extends DossierCaseRequest {
+  /** Version of the document the removal was decided against. */
+  readonly expectedVersion: string
 }
 
 /** Creates one case ledger. */

@@ -1,5 +1,6 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { existsSync, writeFileSync } from 'node:fs'
 import { mkdtemp, readFile, readdir, rm, writeFile, mkdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
@@ -140,7 +141,7 @@ describe('playbook provider', () => {
         loadCache: new Map(),
         register() { throw new Error('unexpected register') },
         getOrCreateModuleJob() { throw new Error('unexpected module job') },
-        resolveSync() { throw new Error('unexpected resolution') },
+        resolveSync() { throw new Error('unexpected resolveSync') },
         load() { throw new Error('unexpected load') },
         async import(specifier: string) {
           if (!modules.has(specifier)) throw new Error(`Unexpected Loader import: ${specifier}`)
@@ -160,29 +161,39 @@ describe('playbook provider', () => {
 })
 
 describe('playbook scripts', () => {
+  const casefile = join(scripts, 'casefile.mjs')
+
+  function runCase(root: string, args: string[]): { code: number; stdout: string; stderr: string } {
+    try {
+      const stdout = execFileSync(process.execPath, [casefile, ...args, '--root', root], { encoding: 'utf8', stdio: 'pipe' })
+      return { code: 0, stdout, stderr: '' }
+    } catch (error) {
+      const failure = error as { status?: number; stdout?: string; stderr?: string }
+      return { code: failure.status ?? 1, stdout: failure.stdout ?? '', stderr: failure.stderr ?? '' }
+    }
+  }
+
   it('maintains an engagement ledger and renders a report', async () => {
     const root = await mkdtemp(join(tmpdir(), 'dsh-casefile-'))
-    const casefile = join(scripts, 'casefile.mjs')
-    const run = (...args: string[]): string => execFileSync(process.execPath, [casefile, ...args, '--root', root], { encoding: 'utf8' })
     try {
-      const initPath = run('init', '--kind', 'security', '--slug', 'acme', '--objective', 'prove the ledger').trim()
+      const initPath = runCase(root, ['init', '--kind', 'security', '--slug', 'acme', '--objective', 'prove the ledger']).stdout.trim()
       expect(initPath).toBe(join(root, '.security', 'acme', 'case.json'))
-      const target = JSON.parse(run('target', 'add', '--slug', 'acme', '--value', '10.0.0.5', '--label', 'web01')) as { id: string }
+      const target = JSON.parse(runCase(root, ['target', 'add', '--slug', 'acme', '--value', '10.0.0.5', '--label', 'web01']).stdout) as { id: string }
       expect(target.id).toBe('T-0001')
-      const evidence = JSON.parse(run('evidence', 'add', '--slug', 'acme', '--type', 'http', '--ref', 'GET /api')) as { id: string }
+      const evidence = JSON.parse(runCase(root, ['evidence', 'add', '--slug', 'acme', '--type', 'http', '--ref', 'GET /api']).stdout) as { id: string }
       expect(evidence.id).toBe('E-0001')
-      const finding = JSON.parse(run(
+      const finding = JSON.parse(runCase(root, [
         'finding', 'add', '--slug', 'acme', '--title', 'IDOR', '--severity', 'high', '--evidence', 'E-0001', '--cvss', '8.1',
-      )) as { id: string; severity: string }
+      ]).stdout) as { id: string; severity: string }
       expect(finding).toMatchObject({ id: 'F-0001', severity: 'high' })
-      const status = run('status', '--slug', 'acme')
+      const status = runCase(root, ['status', '--slug', 'acme']).stdout
       expect(status).toContain('targets: 1')
       expect(status).toContain('findings: 1')
-      const report = run('report', '--slug', 'acme')
+      const report = runCase(root, ['report', '--slug', 'acme']).stdout
       expect(report).toContain('## Findings')
       expect(report).toContain('| F-0001 | IDOR | high | 8.1 |')
       expect(report).toContain('E-0001')
-      const written = run('report', '--slug', 'acme', '--out', join(root, 'out', 'report.md')).trim()
+      const written = runCase(root, ['report', '--slug', 'acme', '--out', join(root, 'out', 'report.md')]).stdout.trim()
       expect(await readFile(written, 'utf8')).toContain('IDOR')
     } finally {
       await rm(root, { recursive: true, force: true })
@@ -191,16 +202,160 @@ describe('playbook scripts', () => {
 
   it('rejects an unknown evidence reference and an unknown severity', async () => {
     const root = await mkdtemp(join(tmpdir(), 'dsh-casefile-invalid-'))
-    const casefile = join(scripts, 'casefile.mjs')
-    const run = (...args: string[]): string => execFileSync(process.execPath, [casefile, ...args, '--root', root], { encoding: 'utf8', stdio: 'pipe' })
     try {
-      run('init', '--slug', 'acme')
-      expect(() => run('finding', 'add', '--slug', 'acme', '--title', 'x', '--severity', 'urgent')).toThrow(/severity/u)
-      expect(() => run('finding', 'add', '--slug', 'acme', '--title', 'x', '--severity', 'high', '--evidence', 'E-9999')).toThrow(/unknown evidence/u)
+      runCase(root, ['init', '--slug', 'acme'])
+      const severity = runCase(root, ['finding', 'add', '--slug', 'acme', '--title', 'x', '--severity', 'urgent'])
+      expect(severity.code).toBe(2)
+      expect(severity.stderr).toMatch(/severity/u)
+      const evidence = runCase(root, ['finding', 'add', '--slug', 'acme', '--title', 'x', '--severity', 'high', '--evidence', 'E-9999'])
+      expect(evidence.code).toBe(2)
+      expect(evidence.stderr).toMatch(/unknown evidence/u)
     } finally {
       await rm(root, { recursive: true, force: true })
     }
   })
+
+  it('refuses to overwrite an existing case', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dsh-casefile-init-'))
+    try {
+      expect(runCase(root, ['init', '--slug', 'acme', '--objective', 'first']).code).toBe(0)
+      const again = runCase(root, ['init', '--slug', 'acme', '--objective', 'second'])
+      expect(again.code).toBe(2)
+      expect(again.stderr).toMatch(/already exists/u)
+      const ledger = JSON.parse(await readFile(join(root, '.security', 'acme', 'case.json'), 'utf8')) as { objective: string }
+      expect(ledger.objective).toBe('first')
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
+  it('numbers a new record after the highest stored id', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dsh-casefile-ids-'))
+    const casePath = join(root, '.security', 'acme', 'case.json')
+    try {
+      runCase(root, ['init', '--slug', 'acme'])
+      for (const value of ['10.0.0.5', '10.0.0.6', '10.0.0.7']) {
+        runCase(root, ['target', 'add', '--slug', 'acme', '--value', value])
+      }
+      runCase(root, ['evidence', 'add', '--slug', 'acme', '--kind', 'http', '--ref', 'GET /api'])
+      runCase(root, ['evidence', 'add', '--slug', 'acme', '--kind', 'http', '--ref', 'GET /admin'])
+
+      // The Host deletes a record; the stored ids keep their numbering.
+      const ledger = JSON.parse(await readFile(casePath, 'utf8')) as {
+        targets: { id: string }[]
+        evidence: { id: string }[]
+      }
+      ledger.targets = ledger.targets.filter(target => target.id !== 'T-0002')
+      ledger.targets.push({ id: 'T-abc' })
+      ledger.evidence = ledger.evidence.filter(entry => entry.id !== 'E-0001')
+      await writeFile(casePath, `${JSON.stringify(ledger, null, 2)}\n`)
+
+      const target = JSON.parse(runCase(root, ['target', 'add', '--slug', 'acme', '--value', '10.0.0.8']).stdout) as { id: string }
+      expect(target.id).toBe('T-0004')
+      const evidence = JSON.parse(runCase(root, ['evidence', 'add', '--slug', 'acme', '--kind', 'http', '--ref', 'GET /admin/keys']).stdout) as { id: string }
+      expect(evidence.id).toBe('E-0003')
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
+  it('rejects a slug that leaves the case store', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dsh-casefile-slug-'))
+    try {
+      for (const slug of ['..', '.']) {
+        const init = runCase(root, ['init', '--slug', slug])
+        expect(init.code).toBe(2)
+        expect(init.stderr).toMatch(/may not be "\." or "\.\."/u)
+        const status = runCase(root, ['status', '--slug', slug])
+        expect(status.code).toBe(2)
+        expect(status.stderr).toMatch(/may not be "\." or "\.\."/u)
+      }
+      expect(existsSync(join(root, 'case.json'))).toBe(false)
+      expect(existsSync(join(root, '.reverse', 'case.json'))).toBe(false)
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
+  it('records the evidence kind from --kind and keeps --type as an alias', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dsh-casefile-kind-'))
+    try {
+      runCase(root, ['init', '--slug', 'acme'])
+      const kinded = JSON.parse(runCase(root, ['evidence', 'add', '--slug', 'acme', '--kind', 'http', '--ref', 'GET /api']).stdout) as { kind: string }
+      expect(kinded.kind).toBe('http')
+      const preferred = JSON.parse(runCase(root, ['evidence', 'add', '--slug', 'acme', '--kind', 'http', '--type', 'trace', '--ref', 'GET /admin']).stdout) as { kind: string }
+      expect(preferred.kind).toBe('http')
+      const aliased = JSON.parse(runCase(root, ['evidence', 'add', '--slug', 'acme', '--type', 'trace', '--ref', 'c.log']).stdout) as { kind: string }
+      expect(aliased.kind).toBe('trace')
+      const storeName = JSON.parse(runCase(root, ['evidence', 'add', '--slug', 'acme', '--kind', 'reverse', '--ref', 'GET /reverse']).stdout) as { kind: string }
+      expect(storeName.kind).toBe('reverse')
+      const fallback = JSON.parse(runCase(root, ['evidence', 'add', '--slug', 'acme', '--ref', 'plain']).stdout) as { kind: string }
+      expect(fallback.kind).toBe('note')
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
+  it('refuses a write when the ledger changed on disk', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dsh-casefile-conflict-'))
+    const directory = join(root, '.security', 'acme')
+    const casePath = join(directory, 'case.json')
+    try {
+      let refused = false
+      for (let attempt = 0; attempt < 3 && !refused; attempt += 1) {
+        await mkdir(directory, { recursive: true })
+        const now = new Date().toISOString()
+        const ledger = {
+          version: 1,
+          kind: 'security',
+          slug: 'acme',
+          objective: 'concurrent write',
+          createdAt: now,
+          updatedAt: now,
+          // A large ledger keeps the write window open long enough for the
+          // competing writer to land before the script renames its copy.
+          targets: [{ id: 'T-0001', value: 'x'.repeat(32 * 1024 * 1024), label: '', note: '', addedAt: now }],
+          evidence: [],
+          findings: [],
+          notes: [],
+        }
+        await writeFile(casePath, `${JSON.stringify(ledger, null, 2)}\n`)
+
+        const child = spawn(process.execPath, [casefile, 'target', 'add', '--slug', 'acme', '--value', '10.0.0.5', '--root', root], {
+          stdio: ['ignore', 'pipe', 'pipe'],
+        })
+        let stderr = ''
+        child.stderr.setEncoding('utf8')
+        child.stderr.on('data', (chunk) => { stderr += chunk })
+        const finished = new Promise<number>((resolve) => { child.on('close', (code) => { resolve(code ?? 1) }) })
+
+        const deadline = Date.now() + 20000
+        let writing = false
+        while (Date.now() < deadline && !writing) {
+          const entries = await readdir(directory)
+          writing = entries.some(name => name.startsWith('.case.') && name.endsWith('.tmp'))
+          if (!writing) await new Promise(resolve => setTimeout(resolve, 1))
+        }
+        if (!writing) {
+          await finished
+          continue
+        }
+
+        writeFileSync(casePath, `${JSON.stringify({ ...ledger, targets: [], hostEdit: 'kept' }, null, 2)}\n`)
+        const code = await finished
+        if (code !== 1) continue
+        refused = true
+        expect(stderr).toMatch(/changed on disk/u)
+        expect(stderr).toMatch(/re-read/u)
+        const kept = JSON.parse(await readFile(casePath, 'utf8')) as { hostEdit?: string }
+        expect(kept.hostEdit).toBe('kept')
+        expect((await readdir(directory)).filter(name => name.endsWith('.tmp'))).toEqual([])
+      }
+      expect(refused).toBe(true)
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  }, 30000)
 
   it('inventories a sample with real hashes and format detection', async () => {
     const root = await mkdtemp(join(tmpdir(), 'dsh-sample-'))

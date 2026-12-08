@@ -66,6 +66,12 @@ export interface MaterialsOperations {
     readonly expectedVersion: string
     readonly mutation: CaseMutation
   }): Promise<DossierCaseView>
+  /** Remove one case ledger, keeping the files collected beside it. */
+  deleteCase(request: MaterialScope & {
+    readonly kind: DossierKind
+    readonly slug: string
+    readonly expectedVersion: string
+  }): Promise<{ readonly slug: string }>
   /** Create one case ledger. */
   createCase(request: MaterialScope & {
     readonly kind: DossierKind

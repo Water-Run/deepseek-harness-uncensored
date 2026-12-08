@@ -4,7 +4,9 @@
  *
  * Plain Node, zero dependencies. One case directory per engagement keeps the
  * targets, evidence and findings that must survive context compaction and new
- * conversations. Writes are atomic and serialized through a lock file.
+ * conversations. Writes are atomic and serialized through a lock file, and a
+ * write that finds the ledger changed on disk is refused instead of
+ * overwriting the other writer's work.
  *
  * Usage:
  *   node casefile.mjs init --slug web-acme --objective "..." [--kind security|reverse]
@@ -15,6 +17,16 @@
  *   node casefile.mjs target|evidence|finding|note list --slug web-acme
  *   node casefile.mjs status --slug web-acme
  *   node casefile.mjs report --slug web-acme [--out report.md]
+ *
+ * Rules:
+ *   - `init` never overwrites an existing case; it fails with exit code 2.
+ *   - `--slug` takes letters, digits, dot, underscore and hyphen only, and
+ *     never "." or "..".
+ *   - `--kind security|reverse` names the case store. Without it a case is
+ *     looked up in `.security` first and then in `.reverse`.
+ *   - `evidence add` reads the evidence kind from `--kind` and finds the case
+ *     by slug; `--type` stays an alias for the evidence kind.
+ *   - Exit code 2 marks a usage error, exit code 1 a refused write.
  */
 
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -66,38 +78,67 @@ function requireOption(options, key) {
   return value
 }
 
-function caseRoot(options) {
-  const kind = typeof options.kind === 'string' ? options.kind : 'security'
-  if (KINDS[kind] === undefined) fail(`unknown kind "${kind}"; expected security or reverse`, 2)
+// Case stores in lookup order; one case lives in exactly one of them.
+// The evidence group reads --kind as the evidence kind, so it looks the case
+// up by slug in both stores.
+function storeKinds(options, evidenceGroup = false) {
+  const requested = typeof options.kind === 'string' ? options.kind : undefined
+  if (requested === undefined || evidenceGroup) return Object.keys(KINDS)
+  if (KINDS[requested] !== undefined) return [requested]
+  fail(`unknown kind "${requested}"; expected security or reverse`, 2)
+}
+
+function storePath(options, kind) {
   const base = resolve(typeof options.root === 'string' ? options.root : process.cwd())
-  return { kind, base: join(base, KINDS[kind]) }
+  return join(base, KINDS[kind])
 }
 
-function listSlugs(options) {
-  const { base } = caseRoot(options)
-  if (!existsSync(base)) return []
-  return readdirSync(base, { withFileTypes: true })
-    .filter(entry => entry.isDirectory() && existsSync(join(base, entry.name, 'case.json')))
-    .map(entry => entry.name)
-    .sort()
+function listSlugs(options, kinds) {
+  const slugs = []
+  for (const kind of kinds) {
+    const base = storePath(options, kind)
+    if (!existsSync(base)) continue
+    for (const entry of readdirSync(base, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue
+      if (!existsSync(join(base, entry.name, 'case.json'))) continue
+      if (!slugs.includes(entry.name)) slugs.push(entry.name)
+    }
+  }
+  return slugs.sort()
 }
 
-function resolveSlug(options) {
-  if (typeof options.slug === 'string' && options.slug.length > 0) return options.slug
-  const slugs = listSlugs(options)
+function validateSlug(slug) {
+  if (!/^[A-Za-z0-9._-]+$/u.test(slug) || slug === '.' || slug === '..') {
+    fail('--slug may contain letters, digits, dot, underscore and hyphen only, and may not be "." or ".."', 2)
+  }
+  return slug
+}
+
+function resolveSlug(options, kinds) {
+  if (typeof options.slug === 'string' && options.slug.length > 0) return validateSlug(options.slug)
+  const slugs = listSlugs(options, kinds)
   if (slugs.length === 1) return slugs[0]
   if (slugs.length === 0) fail('no case exists here; run "init --slug NAME" first', 2)
   fail(`multiple cases exist (${slugs.join(', ')}); pass --slug`, 2)
 }
 
-function caseDir(options, slug) {
-  return join(caseRoot(options).base, slug)
+function caseDir(options, slug, kinds) {
+  for (const kind of kinds) {
+    const directory = join(storePath(options, kind), slug)
+    if (existsSync(join(directory, 'case.json'))) return directory
+  }
+  return join(storePath(options, kinds[0]), slug)
 }
 
-function readCase(options, slug) {
-  const path = join(caseDir(options, slug), 'case.json')
+function readLedger(options, slug, kinds) {
+  const path = join(caseDir(options, slug, kinds), 'case.json')
   if (!existsSync(path)) fail(`no case at ${path}; run "init --slug ${slug}" first`, 2)
-  return JSON.parse(readFileSync(path, 'utf8'))
+  const stats = statSync(path)
+  return { path, stats, data: JSON.parse(readFileSync(path, 'utf8')) }
+}
+
+function readCase(options, slug, kinds) {
+  return readLedger(options, slug, kinds).data
 }
 
 function withLock(directory, work) {
@@ -128,23 +169,67 @@ function sleep(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 }
 
-function writeCase(options, slug, data) {
-  const directory = caseDir(options, slug)
+// Another writer may change the ledger without taking the lock. A write that
+// finds the file changed since the read is refused instead of overwriting it.
+function assertUnchanged(path, expected) {
+  let current
+  try {
+    current = statSync(path)
+  } catch {
+    // A ledger that vanished mid-write is reported as a conflict below.
+    current = undefined
+  }
+  if (expected === undefined) {
+    if (current !== undefined) fail(`case file appeared at ${path}; re-read it and try again`, 1)
+    return
+  }
+  if (current === undefined) fail(`case file disappeared from ${path}; re-read it and try again`, 1)
+  if (current.size !== expected.size || current.mtimeMs !== expected.mtimeMs) {
+    fail(`case file changed on disk since it was read (${path}); re-read it and try again`, 1)
+  }
+}
+
+function writeCase(directory, data, expected) {
   const path = join(directory, 'case.json')
   data.updatedAt = new Date().toISOString()
   const temporary = join(directory, `.case.${process.pid}.tmp`)
   writeFileSync(temporary, `${JSON.stringify(data, null, 2)}\n`)
-  renameSync(temporary, path)
+  try {
+    assertUnchanged(path, expected)
+    renameSync(temporary, path)
+  } catch (error) {
+    rmSync(temporary, { force: true })
+    throw error
+  }
 }
 
+// Ids stay unique after a record is deleted: the next id follows the highest
+// numeric suffix already stored, not the number of stored records.
 function nextId(list, prefix) {
-  return `${prefix}-${String(list.length + 1).padStart(4, '0')}`
+  let highest = 0
+  for (const entry of list) {
+    const id = typeof entry?.id === 'string' ? entry.id : ''
+    if (!id.startsWith(`${prefix}-`)) continue
+    const suffix = id.slice(prefix.length + 1)
+    if (!/^\d+$/u.test(suffix)) continue
+    const value = Number.parseInt(suffix, 10)
+    if (value > highest) highest = value
+  }
+  return `${prefix}-${String(highest + 1).padStart(4, '0')}`
 }
 
 function requireSeverity(options) {
   const severity = requireOption(options, 'severity').toLowerCase()
   if (!SEVERITIES.includes(severity)) fail(`--severity must be one of ${SEVERITIES.join(', ')}`, 2)
   return severity
+}
+
+// The evidence kind is the value of --kind; --type stays an alias for it.
+function evidenceKind(options) {
+  const requested = typeof options.kind === 'string' ? options.kind : undefined
+  if (requested !== undefined && requested.length > 0) return requested
+  if (typeof options.type === 'string' && options.type.length > 0) return options.type
+  return 'note'
 }
 
 function addTarget(data, options) {
@@ -162,7 +247,7 @@ function addTarget(data, options) {
 function addEvidence(data, options) {
   const entry = {
     id: nextId(data.evidence, 'E'),
-    kind: typeof options.type === 'string' ? options.type : 'note',
+    kind: evidenceKind(options),
     ref: requireOption(options, 'ref'),
     note: typeof options.note === 'string' ? options.note : '',
     addedAt: new Date().toISOString(),
@@ -246,10 +331,12 @@ function main() {
   if (group === undefined) fail('usage: casefile.mjs <init|target|evidence|finding|note|status|report> [options]', 2)
 
   if (group === 'init') {
-    const { kind, base } = caseRoot(options)
-    const slug = requireOption(options, 'slug')
-    if (!/^[A-Za-z0-9._-]+$/u.test(slug)) fail('--slug may contain letters, digits, dot, underscore and hyphen only', 2)
-    const directory = join(base, slug)
+    const kind = typeof options.kind === 'string' ? options.kind : 'security'
+    if (KINDS[kind] === undefined) fail(`unknown kind "${kind}"; expected security or reverse`, 2)
+    const slug = validateSlug(requireOption(options, 'slug'))
+    const directory = join(storePath(options, kind), slug)
+    const path = join(directory, 'case.json')
+    if (existsSync(path)) fail(`a case already exists at ${path}; init never overwrites an existing case`, 2)
     mkdirSync(directory, { recursive: true })
     mkdirSync(join(directory, 'notes'), { recursive: true })
     mkdirSync(join(directory, 'loot'), { recursive: true })
@@ -260,16 +347,17 @@ function main() {
       createdAt: now, updatedAt: now,
       targets: [], evidence: [], findings: [], notes: [],
     }
-    withLock(directory, () => writeCase(options, slug, data))
-    process.stdout.write(`${join(directory, 'case.json')}\n`)
+    withLock(directory, () => writeCase(directory, data, undefined))
+    process.stdout.write(`${path}\n`)
     return
   }
 
-  const slug = resolveSlug(options)
-  const directory = caseDir(options, slug)
+  const kinds = storeKinds(options, group === 'evidence')
+  const slug = resolveSlug(options, kinds)
+  const directory = caseDir(options, slug, kinds)
 
   if (group === 'status') {
-    const data = readCase(options, slug)
+    const data = readCase(options, slug, kinds)
     if (options.json === true) {
       process.stdout.write(`${JSON.stringify(data, null, 2)}\n`)
       return
@@ -284,7 +372,7 @@ function main() {
   }
 
   if (group === 'report') {
-    const data = readCase(options, slug)
+    const data = readCase(options, slug, kinds)
     const markdown = renderReport(data)
     if (typeof options.out === 'string') {
       const output = resolve(options.out)
@@ -300,7 +388,7 @@ function main() {
   if (!['target', 'evidence', 'finding', 'note'].includes(group)) fail(`unknown command "${group}"`, 2)
 
   if (action === 'list') {
-    const data = readCase(options, slug)
+    const data = readCase(options, slug, kinds)
     const rows = data[`${group}s`]
     if (options.json === true) {
       process.stdout.write(`${JSON.stringify(rows, null, 2)}\n`)
@@ -313,12 +401,12 @@ function main() {
   if (action !== 'add') fail(`usage: casefile.mjs ${group} <add|list> [options]`, 2)
 
   withLock(directory, () => {
-    const data = readCase(options, slug)
-    const created = group === 'target' ? addTarget(data, options)
-      : group === 'evidence' ? addEvidence(data, options)
-      : group === 'finding' ? addFinding(data, options)
-      : addNote(data, options)
-    writeCase(options, slug, data)
+    const ledger = readLedger(options, slug, kinds)
+    const created = group === 'target' ? addTarget(ledger.data, options)
+      : group === 'evidence' ? addEvidence(ledger.data, options)
+      : group === 'finding' ? addFinding(ledger.data, options)
+      : addNote(ledger.data, options)
+    writeCase(directory, ledger.data, ledger.stats)
     process.stdout.write(`${JSON.stringify(created)}\n`)
   })
 }

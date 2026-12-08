@@ -7,7 +7,7 @@
  * conflict, so nothing the user typed is thrown away.
  */
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Button, Input, Modal, Select, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {
   CaseCollection,
@@ -46,9 +46,29 @@ interface RecordEditor {
 /** One open case, captured with the workspace it was opened from. */
 interface OpenCase {
   readonly workspaceId: string
-  readonly workspacePath: string
   readonly slug: string
   readonly view: DossierCaseView
+}
+
+/** Case directory names the Host accepts. */
+const SLUG_PATTERN = /^[A-Za-z0-9._-]+$/u
+
+/** Whether a typed case name is one the Host will accept. */
+function slugIsValid(slug: string): boolean {
+  const value = slug.trim()
+  return value.length > 0 && value !== '.' && value !== '..' && SLUG_PATTERN.test(value)
+}
+
+/** Evidence ids one editor field currently cites. */
+function citedEvidence(value: string): string[] {
+  return value.split(',').map(part => part.trim()).filter(Boolean)
+}
+
+/** Toggle one evidence id inside the comma-separated editor field. */
+function toggleEvidence(value: string, id: string): string {
+  const cited = citedEvidence(value)
+  const next = cited.includes(id) ? cited.filter(entry => entry !== id) : [...cited, id]
+  return next.join(', ')
 }
 
 /** A pending record deletion. */
@@ -222,12 +242,8 @@ export function CaseWorkbench(props: CaseWorkbenchProps): ReactNode {
   const [objective, setObjective] = useState('')
   const [report, setReport] = useState<string | undefined>(undefined)
   const [creating, setCreating] = useState<{ slug: string; objective: string } | undefined>(undefined)
-
-  // A case opened in one workspace stays bound to it; the detail states which.
-  const document = open?.view.document
-  useEffect(() => {
-    setObjective(document?.objective ?? '')
-  }, [document])
+  const [pendingCaseDelete, setPendingCaseDelete] = useState(false)
+  const [copied, setCopied] = useState(false)
 
   const openCase = async (summary: CaseSummary): Promise<void> => {
     if (scope === undefined) return
@@ -235,16 +251,56 @@ export function CaseWorkbench(props: CaseWorkbenchProps): ReactNode {
     setBusy(true)
     try {
       const view = await operations.readCase({ workspaceId: scope.workspaceId, kind, slug: summary.slug })
-      setOpen({
-        workspaceId: scope.workspaceId,
-        workspacePath: scope.workspaceId,
-        slug: summary.slug,
-        view,
-      })
+      // A case opened in one workspace stays bound to it; opening one seeds the objective field.
+      setOpen({ workspaceId: scope.workspaceId, slug: summary.slug, view })
+      setObjective(view.document.objective)
     } catch (error: unknown) {
       setFailure(failureOf(error))
     } finally {
       setBusy(false)
+    }
+  }
+
+  const reloadCase = async (): Promise<void> => {
+    if (open === undefined) return
+    setBusy(true)
+    try {
+      const view = await operations.readCase({ workspaceId: open.workspaceId, kind, slug: open.slug })
+      // Only the stored version moves: typed objective text and an open record dialog stay as the user left them.
+      setOpen({ ...open, view })
+      setFailure(undefined)
+    } catch (error: unknown) {
+      setFailure(failureOf(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const deleteCase = async (): Promise<void> => {
+    if (open === undefined) return
+    setBusy(true)
+    setFailure(undefined)
+    try {
+      await operations.deleteCase({
+        workspaceId: open.workspaceId, kind, slug: open.slug, expectedVersion: open.view.version,
+      })
+      setPendingCaseDelete(false)
+      setOpen(undefined)
+      await operations.load(open.workspaceId)
+    } catch (error: unknown) {
+      setFailure(failureOf(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const copyReport = async (): Promise<void> => {
+    if (report === undefined) return
+    try {
+      await navigator.clipboard.writeText(report)
+      setCopied(true)
+    } catch (error: unknown) {
+      setFailure(failureOf(error))
     }
   }
 
@@ -320,6 +376,7 @@ export function CaseWorkbench(props: CaseWorkbenchProps): ReactNode {
     try {
       const rendered = await operations.renderReport({ workspaceId: open.workspaceId, kind, slug: open.slug })
       setReport(rendered.markdown)
+      setCopied(false)
     } catch (error: unknown) {
       setFailure(failureOf(error))
     } finally {
@@ -333,10 +390,11 @@ export function CaseWorkbench(props: CaseWorkbenchProps): ReactNode {
     setFailure(undefined)
     try {
       const view = await operations.createCase({
-        workspaceId: scope.workspaceId, kind, slug: creating.slug, objective: creating.objective,
+        workspaceId: scope.workspaceId, kind, slug: creating.slug.trim(), objective: creating.objective,
       })
       setCreating(undefined)
-      setOpen({ workspaceId: scope.workspaceId, workspacePath: scope.workspaceId, slug: view.slug, view })
+      setOpen({ workspaceId: scope.workspaceId, slug: view.slug, view })
+      setObjective(view.document.objective)
       await operations.load(scope.workspaceId)
     } catch (error: unknown) {
       setFailure(failureOf(error))
@@ -353,7 +411,10 @@ export function CaseWorkbench(props: CaseWorkbenchProps): ReactNode {
     {protectionNote === undefined ? null : <p className={css.notice}>{protectionNote}</p>}
     {failure === undefined
       ? null
-      : <FailureNote failure={failure} t={t} onRetry={() => { setFailure(undefined) }} />}
+      : <FailureNote failure={failure} t={t} onRetry={() => {
+        if (open === undefined) { setFailure(undefined); return }
+        void reloadCase()
+      }} />}
     {collection?.problem === undefined
       ? null
       : <ProblemNote problem={collection.problem} t={t} />}
@@ -383,6 +444,9 @@ export function CaseWorkbench(props: CaseWorkbenchProps): ReactNode {
               </button>
             </li>)}
           </ul>}
+        {collection?.truncated === true
+          ? <p className={css.hint}>{t('security.truncated', { count: collection.cases.length })}</p>
+          : null}
         {collection?.broken.map(entry => <p key={entry.slug} className={css.problem} role="alert">
           {t('security.broken', { slug: entry.slug, reason: t(`problem.${entry.problem.code}`) })}
         </p>)}
@@ -392,9 +456,13 @@ export function CaseWorkbench(props: CaseWorkbenchProps): ReactNode {
           <Button variant="ghost" size="sm" onClick={() => { setOpen(undefined); setFailure(undefined) }}>
             {t('back')}
           </Button>
-          <span className={css.counts} title={open.workspacePath}>{open.slug}</span>
+          <span className={css.counts}>{open.slug}</span>
+          <span className={css.spacer} />
           <Button variant="outline" size="sm" disabled={busy} onClick={() => { void showReport() }}>
             {t('security.report')}
+          </Button>
+          <Button variant="ghost" size="sm" disabled={busy} onClick={() => { setPendingCaseDelete(true) }}>
+            {t('security.deleteCase')}
           </Button>
         </div>
         {open.view.extraKeys.length === 0
@@ -446,12 +514,15 @@ export function CaseWorkbench(props: CaseWorkbenchProps): ReactNode {
 
     <FormModal open={creating !== undefined} title={t('security.newTitle')}
       confirmLabel={t('security.create')} cancelLabel={t('cancel')} busy={busy}
-      confirmDisabled={(creating?.slug.trim() ?? '').length === 0}
+      confirmDisabled={!slugIsValid(creating?.slug ?? '')}
       onClose={() => { setCreating(undefined) }} onConfirm={() => { void createCase() }}>
       <Field label={t('security.slug')} hint={t('security.slugHint')}>
         <Input value={creating?.slug ?? ''} autoFocus
           onChange={(event) => { setCreating(current => ({ slug: event.target.value, objective: current?.objective ?? '' })) }} />
       </Field>
+      {creating !== undefined && creating.slug.trim().length > 0 && !slugIsValid(creating.slug)
+        ? <p className={css.problem} role="alert">{t('security.slugInvalid')}</p>
+        : null}
       <Field label={t('security.objective')}>
         <textarea className={css.textarea} rows={3} value={creating?.objective ?? ''}
           onChange={(event) => { setCreating(current => ({ slug: current?.slug ?? '', objective: event.target.value })) }} />
@@ -479,12 +550,32 @@ export function CaseWorkbench(props: CaseWorkbenchProps): ReactNode {
         const onChange = (next: string): void => {
           setEditor(current => current === undefined ? current : { ...current, fields: { ...current.fields, [name]: next } })
         }
+        if (name === 'evidence') {
+          const cited = open?.view.document.evidence ?? []
+          // These are buttons, not one control: they stay outside a label so each keeps its own accessible name.
+          return <div key={name} className={css.field}>
+            <span className={css.fieldLabel}>{label}</span>
+            {cited.length === 0
+              ? <p className={css.hint}>{t('record.evidenceNone')}</p>
+              : <span className={css.toolbar}>
+                {cited.map((entry) => {
+                  const selected = citedEvidence(value).includes(entry.id)
+                  return <Button key={entry.id} variant={selected ? 'primary' : 'outline'} size="sm"
+                    aria-pressed={selected}
+                    onClick={() => { onChange(toggleEvidence(value, entry.id)) }}>
+                    {`${entry.id} · ${entry.ref}`}
+                  </Button>
+                })}
+              </span>}
+            <span className={css.fieldHint}>{t('record.evidenceHint')}</span>
+          </div>
+        }
         if (name === 'note' || name === 'body') {
           return <Field key={name} label={label}>
             <textarea className={css.textarea} rows={4} value={value} onChange={(event) => { onChange(event.target.value) }} />
           </Field>
         }
-        return <Field key={name} label={label} hint={name === 'evidence' ? t('record.evidenceHint') : undefined}>
+        return <Field key={name} label={label}>
           <Input value={value} onChange={(event) => { onChange(event.target.value) }} />
         </Field>
       })}
@@ -500,9 +591,23 @@ export function CaseWorkbench(props: CaseWorkbenchProps): ReactNode {
       <p className={css.rowMeta}>{pendingDelete?.id}</p>
     </Modal>
 
-    <Modal open={report !== undefined} onClose={() => { setReport(undefined) }}
+    <Modal open={pendingCaseDelete} onClose={() => { setPendingCaseDelete(false) }}
+      closeLabel={t('cancel')} title={t('security.deleteCaseTitle')} className={css.dialog as string}
+      footer={<>
+        <Button variant="outline" onClick={() => { setPendingCaseDelete(false) }}>{t('cancel')}</Button>
+        <Button variant="primary" disabled={busy} onClick={() => { void deleteCase() }}>{t('delete')}</Button>
+      </>}>
+      <p className={css.intro}>{t('security.deleteCaseBody', { slug: open?.slug ?? '' })}</p>
+    </Modal>
+
+    <Modal open={report !== undefined} onClose={() => { setReport(undefined); setCopied(false) }}
       closeLabel={t('close')} title={t('security.reportTitle')} className={css.reportDialog as string}
-      footer={<Button variant="outline" onClick={() => { setReport(undefined) }}>{t('close')}</Button>}>
+      footer={<>
+        <Button variant="ghost" onClick={() => { void copyReport() }}>
+          {copied ? t('security.copied') : t('security.copyReport')}
+        </Button>
+        <Button variant="outline" onClick={() => { setReport(undefined); setCopied(false) }}>{t('close')}</Button>
+      </>}>
       <pre className={css.report}>{report ?? ''}</pre>
     </Modal>
   </section>

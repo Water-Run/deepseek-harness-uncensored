@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyCaseMutation,
+  assertCaseIdentity,
   caseSummaryOf,
   emptyCase,
   normalizeCase,
@@ -148,6 +149,32 @@ describe('case mutation', () => {
     applyCaseMutation(file, { op: 'objective', objective: 'Trace the parser' }, NOW)
     const text = serializeCase(file)
     expect(JSON.parse(text)).toMatchObject({ analyst: 'me', objective: 'Trace the parser', version: 1 })
+  })
+})
+
+describe('case identity and references', () => {
+  it('refuses a ledger whose declared kind or slug disagrees with its address', () => {
+    const file = ledger()
+    expect(assertCaseIdentity(file, 'security', 'acme', 'case.json')).toBe(file)
+    expect(codeOf(() => assertCaseIdentity(file, 'reverse', 'acme', 'case.json'))).toBe('mismatch')
+    expect(codeOf(() => assertCaseIdentity(file, 'security', 'other', 'case.json'))).toBe('mismatch')
+  })
+
+  it('refuses to delete evidence a finding still cites', () => {
+    const file = ledger()
+    applyCaseMutation(file, { op: 'append', collection: 'evidence', record: { kind: 'http', ref: 'GET /api', note: '' } }, NOW)
+    applyCaseMutation(file, {
+      op: 'append', collection: 'findings',
+      record: { title: 'x', severity: 'high', target: '', cvss: '', evidence: ['E-0001'], note: '', status: 'open' },
+    }, NOW)
+    expect(codeOf(() => applyCaseMutation(file, { op: 'delete', collection: 'evidence', id: 'E-0001' }, NOW))).toBe('referenced')
+    expect(normalizeCase(file.raw, 'case.json').document.evidence).toHaveLength(1)
+  })
+
+  it('deletes evidence no finding cites', () => {
+    const file = ledger()
+    applyCaseMutation(file, { op: 'append', collection: 'evidence', record: { kind: 'http', ref: 'GET /api', note: '' } }, NOW)
+    expect(applyCaseMutation(file, { op: 'delete', collection: 'evidence', id: 'E-0001' }, NOW).evidence).toEqual([])
   })
 })
 

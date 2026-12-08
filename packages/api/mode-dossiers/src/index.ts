@@ -27,6 +27,7 @@ import type {
   CaseProblemEntry,
   CaseSummary,
   DossierCaseCreateRequest,
+  DossierCaseDeleteRequest,
   DossierCaseMutationRequest,
   DossierCaseRequest,
   DossierCaseView,
@@ -47,6 +48,7 @@ import type {
 } from './types.ts'
 import {
   applyCaseMutation,
+  assertCaseIdentity,
   casePath,
   caseRoot,
   caseSummaryOf,
@@ -103,6 +105,12 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'mode-dossier/unsupported-version': { readonly code: string }
     /** The file changed after it was opened, so the pending edit was not applied. */
     'mode-dossier/conflict': { readonly code: string }
+    /** A case with the requested directory name already exists. */
+    'mode-dossier/already-exists': { readonly code: string }
+    /** A ledger's declared kind or slug disagrees with the directory it lives in. */
+    'mode-dossier/mismatch': { readonly code: string }
+    /** Another record still cites this one, so it was not removed. */
+    'mode-dossier/referenced': { readonly code: string }
   }
 }
 
@@ -121,6 +129,9 @@ const FAILURE_CODE = {
   corrupt: 'mode-dossier/corrupt',
   conflict: 'mode-dossier/conflict',
   'unsupported-version': 'mode-dossier/unsupported-version',
+  'already-exists': 'mode-dossier/already-exists',
+  mismatch: 'mode-dossier/mismatch',
+  referenced: 'mode-dossier/referenced',
 } as const satisfies Record<DossierProblemCode, string>
 
 /** Deployment limits on what one request reads or lists. */
@@ -276,25 +287,26 @@ export class ModeDossiers extends TypertRemoteService {
     const root = await fs.resolve(path, { signal })
     const directory = await resolveInside(fs, root, path, caseRoot(kind), signal)
     const info = await fs.stat(directory, signal)
-    if (info === undefined) return { cases: [], broken: [] }
+    if (info === undefined) return { cases: [], broken: [], truncated: false }
     if (info.type !== 'directory') throw new DossierProblemError('unreadable', `${caseRoot(kind)} is not a directory`)
-    const entries = await fs.listDir(directory, signal)
+    const entries = (await fs.listDir(directory, signal)).filter(child => child.type === 'directory')
+    const truncated = entries.length > this.config.maxCases
     const cases: CaseSummary[] = []
     const broken: CaseProblemEntry[] = []
-    for (const entry of entries.filter(child => child.type === 'directory').slice(0, this.config.maxCases)) {
+    for (const entry of entries.slice(0, this.config.maxCases)) {
       const label = casePath(kind, entry.name)
       const target = await resolveInside(fs, root, path, label, signal)
       const text = await readTextIfPresent(fs, target, signal)
       if (text === undefined) continue
       try {
-        cases.push(caseSummaryOf(parseCase(text, label), kind))
+        cases.push(caseSummaryOf(assertCaseIdentity(parseCase(text, label), kind, entry.name, label), kind))
       } catch (error: unknown) {
         const reported = problemOf(error)
         broken.push({ slug: entry.name, problem: { code: reported.code, detail: reported.message } })
       }
     }
     cases.sort((left, right) => right.updatedAt.localeCompare(left.updatedAt) || left.slug.localeCompare(right.slug))
-    return { cases, broken }
+    return { cases, broken, truncated }
   }
 
   /** Load one case ledger with the version a write must echo. */
@@ -307,7 +319,7 @@ export class ModeDossiers extends TypertRemoteService {
     if (text === undefined || info === undefined) {
       throw new DossierProblemError('workspace-missing', `No case at ${label}.`)
     }
-    return { file: parseCase(text, label), target, version: info.version }
+    return { file: assertCaseIdentity(parseCase(text, label), kind, slug, label), target, version: info.version }
   }
 
   /** Render one loaded ledger for the wire. */
@@ -330,8 +342,8 @@ export class ModeDossiers extends TypertRemoteService {
   @Remote('inventory')
   async inventory(request: DossierScopeRequest, signal: AbortSignal): Promise<DossierInventory> {
     const empty: DossierInventory = {
-      security: { cases: [], broken: [] },
-      reverse: { cases: [], broken: [] },
+      security: { cases: [], broken: [], truncated: false },
+      reverse: { cases: [], broken: [], truncated: false },
       writing: { entries: [], unregistered: [], selected: [] },
       tools: toolStatuses(),
     }
@@ -347,7 +359,7 @@ export class ModeDossiers extends TypertRemoteService {
         return await this.caseList(scope.path, kind, signal)
       } catch (error: unknown) {
         const reported = problemOf(error)
-        return { cases: [], broken: [], problem: { code: reported.code, detail: reported.message } }
+        return { cases: [], broken: [], truncated: false, problem: { code: reported.code, detail: reported.message } }
       }
     }
     let writing: StoryListing
@@ -396,7 +408,7 @@ export class ModeDossiers extends TypertRemoteService {
       const label = casePath(request.kind, slug)
       const target = await resolveInside(this.ctx.fs, scope.root, scope.path, label, signal)
       const existing = await this.ctx.fs.stat(target, signal)
-      if (existing !== undefined) throw new DossierProblemError('corrupt', `${label} already exists.`)
+      if (existing !== undefined) throw new DossierProblemError('already-exists', `${label} already exists; choose another case name`)
       const document = emptyCase(request.kind, slug, request.objective, nowIso())
       await this.ctx.fs.writeText(target, `${JSON.stringify(document, null, 2)}\n`, { kind: 'createIfAbsent' }, signal)
       return this.viewOf(await this.loadCase(scope.path, request.kind, slug, signal), request.kind)
@@ -422,6 +434,30 @@ export class ModeDossiers extends TypertRemoteService {
       applyCaseMutation(loaded.file, request.mutation, nowIso())
       await this.ctx.fs.writeText(loaded.target, serializeCase(loaded.file), { kind: 'replaceIfVersion', version: loaded.version }, signal)
       return this.viewOf(await this.loadCase(scope.path, request.kind, request.slug, signal), request.kind)
+    } catch (error: unknown) {
+      this.fail(error)
+    }
+  }
+
+  /**
+   * Remove one case ledger under its version guard.
+   *
+   * Only `case.json` is removed: the directory keeps the samples, evidence
+   * files, and notes the engagement collected beside it.
+   * @param request - case identity and the version the removal was decided against.
+   * @param signal - caller cancellation.
+   * @returns the removed case's directory name.
+   */
+  @Remote('deleteCase')
+  async deleteCase(request: DossierCaseDeleteRequest, signal: AbortSignal): Promise<{ readonly slug: string }> {
+    try {
+      const scope = await this.scope(request.workspaceId, signal)
+      const loaded = await this.loadCase(scope.path, request.kind, request.slug, signal)
+      if (String(loaded.version) !== request.expectedVersion) {
+        throw new DossierProblemError('conflict', `${casePath(request.kind, request.slug)} changed since it was opened; reload it before deleting.`)
+      }
+      await this.ctx.fs.deleteFile(loaded.target, { version: loaded.version }, signal)
+      return { slug: request.slug }
     } catch (error: unknown) {
       this.fail(error)
     }

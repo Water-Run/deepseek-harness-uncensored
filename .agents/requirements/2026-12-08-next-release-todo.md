@@ -74,7 +74,7 @@
 - [ ] 写作 persona（`presets/writing.patch.yml`）与 `assets/writing` 的 writing-craft／voice／scene 手册提高文学质感：场景优先、具体胜抽象、对白带潜台词、句子长度随张力，压制总结式结尾与情绪概述。
 - [ ] 重录受影响的无密钥快照（`pnpm run test:snapshot:record`），`test:snapshot` 通过；两端 SDK 期望输出同提交更新。
 - [ ] 带 key 的真实会话各一次，记录改动前后的工具调用次数与成稿对比。
-- [ ] 删 `README.md` 第 74 行、第 115 行的 `![实验性]` 徽章，保留第 33 行的徽章说明；核对用户手册与其他页面没有掉队表述。
+- [x] 删 `README.md` 第 74 行、第 115 行的 `![实验性]` 徽章，保留第 33 行的徽章说明；核对用户手册与其他页面没有掉队表述。两枚徽章已删；`发布稿/项目介绍.md` 第 17、19 行的「实验性的」定语一并去掉（第 23 行「实验性的设定集」属写作资料，未动）；`docs/user/guide/dshu.md` 与 `website/` 无掉队表述。同轮加固案件记录：Host 新增 `deleteCase` 与 `already-exists`／`mismatch`／`referenced` 三个失败码、列表 `truncated` 标记、以目录名为寻址权威；客户端新增案件删除确认、新建名称预校验、发现证据点选、报告复制、冲突后重读保留已输入内容；`casefile.mjs` 改最大后缀编号、`init` 不覆盖、slug 拒绝 `.`／`..`、证据 kind 读 `--kind`、写入前检测并发外部修改。
 
 ## 四、旁问与会话面板按钮对换
 

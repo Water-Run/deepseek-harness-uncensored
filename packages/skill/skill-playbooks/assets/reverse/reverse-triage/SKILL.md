@@ -86,7 +86,7 @@ Open the case and store the inventory:
 
 ```bash
 node ../../shared/scripts/casefile.mjs init --kind reverse --slug SAMPLE-SLUG --objective "understand FEATURE"
-node ../../shared/scripts/casefile.mjs evidence add --slug SAMPLE-SLUG --type hash --ref sha256:HASH --note "original sample"
+node ../../shared/scripts/casefile.mjs evidence add --slug SAMPLE-SLUG --kind hash --ref sha256:HASH --note "original sample"
 ```
 
 Every later conclusion cites that hash. Two samples with the same name are different artifacts.
