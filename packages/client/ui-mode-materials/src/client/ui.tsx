@@ -16,11 +16,14 @@ export function Field({ label, hint, children }: {
   readonly hint?: string | undefined
   readonly children: ReactNode
 }): ReactNode {
-  return <label className={css.field}>
-    <span className={css.fieldLabel}>{label}</span>
-    {children}
+  // The hint stays outside the label so it never joins the control's accessible name.
+  return <div className={css.field}>
+    <label className={css.fieldRow}>
+      <span className={css.fieldLabel}>{label}</span>
+      {children}
+    </label>
     {hint === undefined ? null : <span className={css.fieldHint}>{hint}</span>}
-  </label>
+  </div>
 }
 
 /** A reported storage condition, localized by its code. */
@@ -46,7 +49,7 @@ export function FailureNote({ failure, t, onRetry }: {
 }
 
 /** One modal frame with a Cancel/Confirm footer. */
-export function FormModal({ open, title, children, confirmLabel, cancelLabel, busy, confirmDisabled, onConfirm, onClose }: {
+export function FormModal({ open, title, children, confirmLabel, cancelLabel, busy, confirmDisabled, onConfirm, onClose, className }: {
   readonly open: boolean
   readonly title: string
   readonly children: ReactNode
@@ -56,9 +59,11 @@ export function FormModal({ open, title, children, confirmLabel, cancelLabel, bu
   readonly confirmDisabled: boolean
   readonly onConfirm: () => void
   readonly onClose: () => void
+  /** Optional dialog width class; the default width fits a short form. */
+  readonly className?: string | undefined
 }): ReactNode {
   return <Modal open={open} onClose={busy ? () => {} : onClose} closeLabel={cancelLabel} title={title}
-    className={css.dialog as string}
+    className={className === undefined ? css.dialog as string : `${css.dialog} ${className}`}
     footer={<>
       <Button variant="outline" onClick={onClose} disabled={busy}>{cancelLabel}</Button>
       <Button variant="primary" onClick={onConfirm} disabled={busy || confirmDisabled}>

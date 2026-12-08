@@ -65,9 +65,9 @@ interface Surface {
 }
 
 /** Build one panel's props with the actions a test asserts on. */
-function surface(modeId: string | undefined, loaded: DossierInventory | undefined, workspaceId = 'w1'): Surface {
+function surface(modeId: string | undefined, loaded: DossierInventory | undefined, workspaceId: string | null = 'w1'): Surface {
   const store = createSnapshotStore<MaterialsState>({
-    workspaceId, phase: 'ready', inventory: loaded, error: undefined,
+    workspaceId: workspaceId ?? undefined, phase: 'ready', inventory: loaded, error: undefined,
   })
   const operations = {
     load: vi.fn(async () => {}),
@@ -237,4 +237,173 @@ it('reports unconnected reverse tools and inventories a sample', async () => {
   await waitFor(() => { expect(operations.inspectSample).toHaveBeenCalledWith({ workspaceId: 'w1' as WorkspaceSnapshot['items'][number]['workspaceId'], path: 'samples/toy.bin' }) })
   expect(await screen.findByText('abc123')).toBeTruthy()
   expect(screen.getByText('elf')).toBeTruthy()
+})
+
+it('reads a material and switches the reader between rendered and source', async () => {
+  const listing: StoryListing = {
+    entries: [{
+      path: 'story/style/voice.md', title: 'Voice', section: 'style', selected: false, registered: true, missing: false, bytes: 12,
+    }],
+    unregistered: [],
+    selected: [],
+  }
+  const { props, operations } = surface('writing', inventory({ writing: listing }))
+  render(<WritingMaterials {...props} />)
+  const row = document.querySelector<HTMLElement>('[data-material-path="story/style/voice.md"]')
+  if (row === null) throw new Error('material row missing')
+  fireEvent.click(within(row).getByRole('button', { name: /Voice/ }))
+  await waitFor(() => {
+    expect(operations.readStory).toHaveBeenCalledWith({ workspaceId: 'w1', path: 'story/style/voice.md' })
+  })
+  const reader = await screen.findByRole('dialog')
+  expect((await within(reader).findByText('line one')).tagName).toBe('P')
+  fireEvent.click(within(reader).getByRole('tab', { name: en['writing.source'] }))
+  expect(within(reader).getByText('line one').tagName).toBe('PRE')
+  fireEvent.click(within(reader).getByRole('tab', { name: en['writing.rendered'] }))
+  expect(within(reader).getByText('line one').tagName).toBe('P')
+})
+
+it('edits the document the reader already loaded', async () => {
+  const listing: StoryListing = {
+    entries: [{
+      path: 'story/style/voice.md', title: 'Voice', section: 'style', selected: false, registered: true, missing: false, bytes: 12,
+    }],
+    unregistered: [],
+    selected: [],
+  }
+  const { props, operations } = surface('writing', inventory({ writing: listing }))
+  render(<WritingMaterials {...props} />)
+  const row = document.querySelector<HTMLElement>('[data-material-path="story/style/voice.md"]')
+  if (row === null) throw new Error('material row missing')
+  fireEvent.click(within(row).getByRole('button', { name: /Voice/ }))
+  const reader = await screen.findByRole('dialog')
+  fireEvent.click(within(reader).getByRole('button', { name: en.edit }))
+  expect(await screen.findByDisplayValue('line one')).toBeTruthy()
+  expect(operations.readStory).toHaveBeenCalledOnce()
+})
+
+it('previews and splits the body it edits, and marks unsaved text', async () => {
+  const listing: StoryListing = {
+    entries: [{
+      path: 'story/style/voice.md', title: 'Voice', section: 'style', selected: false, registered: true, missing: false, bytes: 12,
+    }],
+    unregistered: [],
+    selected: [],
+  }
+  const { props } = surface('writing', inventory({ writing: listing }))
+  render(<WritingMaterials {...props} />)
+  const row = document.querySelector<HTMLElement>('[data-material-path="story/style/voice.md"]')
+  if (row === null) throw new Error('material row missing')
+  fireEvent.click(within(row).getByRole('button', { name: en.edit }))
+  const textarea = await screen.findByDisplayValue('line one')
+  fireEvent.change(textarea, { target: { value: '# Title' } })
+  expect(screen.getByText(en.unsaved)).toBeTruthy()
+  const dialog = screen.getByRole('dialog')
+  fireEvent.click(within(dialog).getByRole('tab', { name: en['writing.preview'] }))
+  expect(within(dialog).getByRole('heading', { name: 'Title' })).toBeTruthy()
+  expect(within(dialog).queryByDisplayValue('# Title')).toBeNull()
+  fireEvent.click(within(dialog).getByRole('tab', { name: en['writing.split'] }))
+  expect(within(dialog).getByDisplayValue('# Title')).toBeTruthy()
+  expect(within(dialog).getByRole('heading', { name: 'Title' })).toBeTruthy()
+  fireEvent.click(within(dialog).getByRole('tab', { name: en.edit }))
+  expect(within(dialog).queryByRole('heading', { name: 'Title' })).toBeNull()
+})
+
+it('selects every usable material of a section at once', async () => {
+  const listing: StoryListing = {
+    entries: [
+      { path: 'story/style/voice.md', title: 'Voice', section: 'style', selected: true, registered: true, missing: false, bytes: 12 },
+      { path: 'story/style/tone.md', title: 'Tone', section: 'style', selected: false, registered: true, missing: false, bytes: 8 },
+    ],
+    unregistered: [],
+    selected: ['story/style/voice.md'],
+  }
+  const { props, operations } = surface('writing', inventory({ writing: listing }))
+  render(<WritingMaterials {...props} />)
+  fireEvent.click(screen.getByRole('button', { name: en['writing.useAll'] }))
+  await waitFor(() => {
+    expect(operations.selectStory).toHaveBeenCalledWith({
+      workspaceId: 'w1', selected: ['story/style/voice.md', 'story/style/tone.md'],
+    })
+  })
+})
+
+it('clears a section whose materials are all in use', async () => {
+  const listing: StoryListing = {
+    entries: [
+      { path: 'story/style/voice.md', title: 'Voice', section: 'style', selected: true, registered: true, missing: false, bytes: 12 },
+      { path: 'story/style/tone.md', title: 'Tone', section: 'style', selected: true, registered: true, missing: false, bytes: 8 },
+    ],
+    unregistered: [],
+    selected: ['story/style/voice.md', 'story/style/tone.md'],
+  }
+  const { props, operations } = surface('writing', inventory({ writing: listing }))
+  render(<WritingMaterials {...props} />)
+  fireEvent.click(screen.getByRole('button', { name: en['writing.stopAll'] }))
+  await waitFor(() => { expect(operations.selectStory).toHaveBeenCalledWith({ workspaceId: 'w1', selected: [] }) })
+})
+
+it('creates a material from an empty section with that section preselected', async () => {
+  const { props, operations } = surface('writing', inventory())
+  render(<WritingMaterials {...props} />)
+  fireEvent.click(screen.getByRole('button', { name: en['writing.newBible'] }))
+  const dialog = screen.getByRole('dialog')
+  expect(within(dialog).getByText('story/bible/')).toBeTruthy()
+  fireEvent.change(within(dialog).getByLabelText(en['writing.name']), { target: { value: 'cast' } })
+  expect(within(dialog).getByText('story/bible/cast.md')).toBeTruthy()
+  fireEvent.click(within(dialog).getByRole('tab', { name: en['writing.preview'] }))
+  expect(within(dialog).getByText(en['writing.emptyBody'])).toBeTruthy()
+  fireEvent.click(within(dialog).getByRole('tab', { name: en.edit }))
+  fireEvent.change(within(dialog).getByLabelText(en['writing.content']), { target: { value: '# Cast' } })
+  fireEvent.click(within(dialog).getByRole('button', { name: en.save }))
+  await waitFor(() => {
+    expect(operations.createStory).toHaveBeenCalledWith({
+      workspaceId: 'w1', section: 'bible', name: 'cast', title: '', markdown: '# Cast',
+    })
+  })
+})
+
+it('keeps a missing material out of the selection and says why', () => {
+  const listing: StoryListing = {
+    entries: [{
+      path: 'story/bible/cast.md', title: 'Cast', section: 'bible', selected: false, registered: true, missing: true,
+    }],
+    unregistered: [],
+    selected: [],
+  }
+  const { props } = surface('writing', inventory({ writing: listing }))
+  render(<WritingMaterials {...props} />)
+  const row = document.querySelector<HTMLElement>('[data-material-path="story/bible/cast.md"]')
+  if (row === null) throw new Error('material row missing')
+  const box = within(row).getByRole('checkbox', { name: en['writing.select'] })
+  expect(box.hasAttribute('disabled')).toBe(true)
+  expect(box.closest('label')?.getAttribute('title')).toBe(en['writing.missingHint'])
+  expect(within(row).getByRole('button', { name: /Cast/ }).hasAttribute('disabled')).toBe(true)
+  expect(screen.getByText(en['writing.missing'])).toBeTruthy()
+  // A section with nothing usable offers no group control.
+  expect(screen.queryByRole('button', { name: en['writing.useAll'] })).toBeNull()
+})
+
+it('adopts a document the registry does not record yet', async () => {
+  const listing: StoryListing = {
+    entries: [],
+    unregistered: [{
+      path: 'story/bible/cast.md', title: 'Cast', section: 'bible', selected: false, registered: false, missing: false,
+    }],
+    selected: [],
+  }
+  const { props, operations } = surface('writing', inventory({ writing: listing }))
+  render(<WritingMaterials {...props} />)
+  fireEvent.click(screen.getByRole('button', { name: en['writing.adopt'] }))
+  await waitFor(() => {
+    expect(operations.adoptStory).toHaveBeenCalledWith({ workspaceId: 'w1', path: 'story/bible/cast.md' })
+  })
+})
+
+it('offers no material actions before a workspace is selected', () => {
+  const { props } = surface('writing', inventory(), null)
+  render(<WritingMaterials {...props} />)
+  expect(screen.getByRole('button', { name: en['writing.new'] }).hasAttribute('disabled')).toBe(true)
+  expect(screen.getByRole('button', { name: en['writing.newStyle'] }).hasAttribute('disabled')).toBe(true)
+  expect(screen.getByRole('button', { name: en['writing.newBible'] }).hasAttribute('disabled')).toBe(true)
 })

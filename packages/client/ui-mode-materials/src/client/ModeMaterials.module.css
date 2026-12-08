@@ -245,6 +245,168 @@
   margin-left: auto;
 }
 
+/* A material row: its selection first, then the document, then its actions. */
+.materialRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke);
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-settings-card-fill);
+}
+
+/* A selected material carries the mode accent on its edge and a faint fill. */
+.materialRowSelected {
+  border-color: color-mix(in srgb, var(--dsh-mode-accent) 40%, var(--dsw-alias-settings-card-stroke));
+  background: color-mix(in srgb, var(--dsh-mode-accent) 6%, var(--dsw-alias-settings-card-fill));
+}
+
+/* The row's checkbox keeps its accessible label; the row itself shows the
+   selection through the control and the selected state. */
+.rowSelect {
+  flex: none;
+}
+
+.rowSelect span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* An empty section: a dashed card offering the one action it needs. */
+.emptyGroup {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 0.5px dashed var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-lg);
+}
+
+.emptyGroup > p {
+  flex: 1 1 200px;
+}
+
+/* The body an editor works on: its label row, then source, preview, or both. */
+.bodyField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bodyHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.viewSwitch {
+  flex: none;
+}
+
+.bodyPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Split view: the source on the left, the rendered document on the right. */
+.bodyPanel[data-view='split'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+.preview {
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  min-width: 0;
+  max-height: min(52vh, 480px);
+  overflow: auto;
+  padding: 12px 14px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+/* The reader: its path and view switch, then the document itself. */
+.readerHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin-bottom: 10px;
+}
+
+.readerPath {
+  min-width: 0;
+  font-size: 12px;
+}
+
+.readerBody {
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  min-width: 0;
+  max-height: min(60vh, 560px);
+  overflow: auto;
+  padding: 14px 16px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.source {
+  margin: 0;
+  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.dialogPath {
+  font-size: 12px;
+}
+
+/* The new-material dialog's two name fields, then where the file will land. */
+.newFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+.pathPreview {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.pathCode {
+  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11.5px;
+  color: var(--dsw-alias-label-secondary);
+  overflow-wrap: anywhere;
+}
+
 .card {
   display: flex;
   flex-direction: column;
@@ -279,6 +441,13 @@
 }
 
 .field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fieldRow {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -453,6 +622,16 @@
 @media (max-width: 480px) {
   .row {
     align-items: stretch;
+  }
+
+  .materialRow {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .bodyPanel[data-view='split'],
+  .newFields {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .rowActions {

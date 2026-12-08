@@ -51,11 +51,16 @@ export type ModeMaterialsKey =
   | 'reverse.sampleResult' | 'reverse.hash' | 'reverse.format' | 'reverse.formatUnknown'
   | 'reverse.entropy' | 'reverse.strings' | 'reverse.stringsTruncated' | 'reverse.sampleEmpty'
   | 'writing.title' | 'writing.intro' | 'writing.selection' | 'writing.selectionHint'
-  | 'writing.selectedCount' | 'writing.style' | 'writing.bible' | 'writing.empty' | 'writing.unregistered'
+  | 'writing.style' | 'writing.bible' | 'writing.unregistered'
   | 'writing.adopt' | 'writing.new' | 'writing.newTitle' | 'writing.name' | 'writing.section'
   | 'writing.titleField' | 'writing.content' | 'writing.select' | 'writing.deselect'
   | 'writing.deleteTitle' | 'writing.deleteBody' | 'writing.missing' | 'writing.bytes'
   | 'writing.saved' | 'writing.injectionNote'
+  | 'writing.selectedSummary' | 'writing.useAll' | 'writing.stopAll' | 'writing.newStyle' | 'writing.newBible'
+  | 'writing.emptyStyle' | 'writing.emptyBible' | 'writing.openHint' | 'writing.missingHint'
+  | 'writing.viewLabel' | 'writing.editorView' | 'writing.rendered' | 'writing.source' | 'writing.preview' | 'writing.split'
+  | 'writing.emptyBody' | 'writing.nameHint' | 'writing.pathPreview'
+  | 'writing.codeLabel' | 'writing.codeCopy' | 'writing.codeCopied' | 'writing.codeWrap' | 'writing.codeUnwrap' | 'writing.footnotes'
   | 'field.value' | 'field.label' | 'field.note' | 'field.kind' | 'field.ref' | 'field.title'
   | 'field.severity' | 'field.target' | 'field.cvss' | 'field.evidence' | 'field.status' | 'field.body'
   | 'record.add' | 'record.edit' | 'record.deleteTitle' | 'record.deleteBody' | 'record.evidenceHint'
@@ -181,10 +186,8 @@ export const en: Record<ModeMaterialsKey, string> = {
   'writing.intro': 'Style cards and canon live in story/style and story/bible. Selected materials are sent with every writing request.',
   'writing.selection': 'Materials used by writing requests',
   'writing.selectionHint': 'Clearing a selection or deleting a record never deletes the source document.',
-  'writing.selectedCount': '{count} selected',
   'writing.style': 'Style cards',
   'writing.bible': 'Story bible',
-  'writing.empty': 'This workspace has no writing material yet.',
   'writing.unregistered': 'Documents outside the registry',
   'writing.adopt': 'Add to registry',
   'writing.new': 'New material',
@@ -201,6 +204,30 @@ export const en: Record<ModeMaterialsKey, string> = {
   'writing.bytes': '{count} bytes',
   'writing.saved': 'Saved',
   'writing.injectionNote': 'Only checked materials enter writing requests; the other files in story/ are never sent.',
+  'writing.selectedSummary': '{selected} of {total} in use',
+  'writing.useAll': 'Use all',
+  'writing.stopAll': 'Stop using all',
+  'writing.newStyle': 'New style card',
+  'writing.newBible': 'New bible entry',
+  'writing.emptyStyle': 'No style cards yet. Add one to shape the voice of every request.',
+  'writing.emptyBible': 'No bible entries yet. Add one to keep characters, places and rules consistent.',
+  'writing.openHint': 'Read this material',
+  'writing.missingHint': 'The source document is missing, so this material cannot be used.',
+  'writing.viewLabel': 'Document view',
+  'writing.editorView': 'Editor view',
+  'writing.rendered': 'Rendered',
+  'writing.source': 'Source',
+  'writing.preview': 'Preview',
+  'writing.split': 'Split',
+  'writing.emptyBody': 'This document has no content yet.',
+  'writing.nameHint': 'Letters, digits, dot, underscore and hyphen.',
+  'writing.pathPreview': 'Saved as',
+  'writing.codeLabel': 'Code',
+  'writing.codeCopy': 'Copy code',
+  'writing.codeCopied': 'Code copied',
+  'writing.codeWrap': 'Wrap lines',
+  'writing.codeUnwrap': 'Keep line breaks',
+  'writing.footnotes': 'Footnotes',
 
   'field.value': 'Value',
   'field.label': 'Label',
@@ -343,10 +370,8 @@ export const zh: Record<ModeMaterialsKey, string> = {
   'writing.intro': '文风卡与设定保存在 story/style 与 story/bible。选中的资料会随每次写作请求发送。',
   'writing.selection': '写作请求使用的资料',
   'writing.selectionHint': '取消选择或删除记录都不会删除源文件。',
-  'writing.selectedCount': '已选择 {count} 份',
   'writing.style': '文风卡',
   'writing.bible': '设定集',
-  'writing.empty': '这个工作区还没有写作资料。',
   'writing.unregistered': '未纳入的资料',
   'writing.adopt': '纳入列表',
   'writing.new': '新建资料',
@@ -363,6 +388,30 @@ export const zh: Record<ModeMaterialsKey, string> = {
   'writing.bytes': '{count} 字节',
   'writing.saved': '已保存',
   'writing.injectionNote': '只有勾选的资料会进入写作请求；story/ 下未选中的文件不会被发送。',
+  'writing.selectedSummary': '已启用 {selected}/{total} 份',
+  'writing.useAll': '全部使用',
+  'writing.stopAll': '全部停用',
+  'writing.newStyle': '新建文风卡',
+  'writing.newBible': '新建设定',
+  'writing.emptyStyle': '还没有文风卡。新建一份，为每次写作请求定下语气',
+  'writing.emptyBible': '还没有设定。新建一份，让人物、地点与规则保持一致',
+  'writing.openHint': '阅读这份资料',
+  'writing.missingHint': '源文件不存在，这份资料无法用于写作',
+  'writing.viewLabel': '正文视图',
+  'writing.editorView': '编辑视图',
+  'writing.rendered': '渲染',
+  'writing.source': '源代码',
+  'writing.preview': '预览',
+  'writing.split': '分栏',
+  'writing.emptyBody': '这份资料还没有正文',
+  'writing.nameHint': '可用字母、数字、点、下划线与连字符',
+  'writing.pathPreview': '保存为',
+  'writing.codeLabel': '代码',
+  'writing.codeCopy': '复制代码',
+  'writing.codeCopied': '代码已复制',
+  'writing.codeWrap': '自动换行',
+  'writing.codeUnwrap': '保持原行',
+  'writing.footnotes': '脚注',
 
   'field.value': '值',
   'field.label': '标签',

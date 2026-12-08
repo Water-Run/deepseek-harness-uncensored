@@ -37,9 +37,13 @@ The workspace bar shows the loaded directory path. Before a workspace is selecte
 |---|---|---|
 | `SecurityMaterials` | `security` | Case list, a new-case dialog, the open ledger with objective, targets, evidence, findings and notes, and the rendered report |
 | `ReverseMaterials` | `reverse` | The same case workbench for `.reverse/`, the tool status this Host actually reaches, and a read-only sample inventory form |
-| `WritingMaterials` | `writing` | `story/style` and `story/bible` materials, the selection writing requests receive, adoption of unregistered documents, and a content editor |
+| `WritingMaterials` | `writing` | `story/style` and `story/bible` materials, a reader and an editor for their Markdown, the selection writing requests receive, and adoption of unregistered documents |
 
 The scope bar names the workspace the panels manage, its Host path, and the entry that opens the directory picker. With no workspace, or with a workspace whose directory disappeared, the panel states the condition instead of writing anywhere.
+
+### Reading and editing a material
+
+Each row opens its document in a reader that renders the Markdown or shows the source; the editor keeps the same switch over the text it edits, with source, preview and split views. A section header selects or clears every usable material of that section at once, and an empty section offers its own new-material action.
 
 ### Editing and conflicts
 
@@ -71,7 +75,7 @@ This package edits the files that the Host service uses. `@deepseek-ai/dsh-api-m
 - The target-protection and proxy panels own their respective rules and connection settings.
 - The Reverse panel uses bundled REA by default, persists revision-checked settings, and checks a temporary connection. Optional executable overrides are collapsed under Custom runtime. Tool search lists the checked catalog; optional engine paths remain distinct from actual analysis readiness.
 - The inventory is reloaded on demand and after each save; there is no filesystem watcher, so a change made by another process appears after the next reload.
-- The selection editor is a checkbox per material; there is no drag ordering, and the Host renders materials in registry order.
+- The selection is a checkbox per material plus one control per section; there is no drag ordering, and the Host renders materials in registry order.
 
 <a id="dev-note"></a>
 ## Dev Note
