@@ -225,6 +225,9 @@ export class LocalSubprocessRuntime extends SubprocessRuntime {
     let handle: LocalSubprocessHandle
     const internals: SpawnInternals = { ...this.internals, onSpillFailure: this.reportSpillFailure }
     if (containmentMode === 'fallback') {
+      if (spec.requireStrongContainment === true) {
+        throw new SubprocessError('Temporary sandbox elevation requires an operating-system managed process tree.', 'SUBPROCESS_SPAWN_FAILED')
+      }
       handle = spawnSubprocess(spec, internals)
     } else {
       const binding = prepareManagedProcessBinding(internals)

@@ -184,7 +184,7 @@ export class RemoteProcesses {
       const terminal = await this.ctx.subprocess.spawnTerminal({
         argv: request.argv, cwd,
         env: Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined)),
-        graceMs: request.graceMs, ...request.terminal,
+        graceMs: request.graceMs, envBase: request.envBase, ...request.terminal,
         signal: record.controller.signal,
       })
       record.terminal = terminal
@@ -203,6 +203,7 @@ export class RemoteProcesses {
     }
     const stdio = request.stdio as NonNullable<Request['stdio']>
     const spec: SubprocessSpawnSpec = { argv: request.argv, cwd, env, graceMs: request.graceMs, signal: record.controller.signal,
+      envBase: request.envBase, requireStrongContainment: request.requireStrongContainment,
       stdio: { stdin: stdio.stdin, stdout: 'pipe', stderr: 'pipe', ...(stdio.control === undefined ? {} : { control: stdio.control }) },
     }
     const ordinary = this.ctx.subprocess.spawn(spec)

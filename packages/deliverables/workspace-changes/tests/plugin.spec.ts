@@ -12,6 +12,9 @@ import * as WorkspaceChanges from '../src/index.ts'
 import { changes, endTurn, git, mutate, scratchDir, settle, startTurn, toolCall } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
+// One snapshot turn starts dozens of git processes; Windows process start alone exceeds the default budget.
+vi.setConfig({ testTimeout: 20_000 })
+
 const cleanups: Array<() => Promise<unknown>> = []
 afterEach(async () => {
   for (const cleanup of cleanups.reverse()) await cleanup()

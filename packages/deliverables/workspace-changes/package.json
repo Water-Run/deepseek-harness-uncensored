@@ -34,7 +34,8 @@
     "lib/types/**/*.d.ts",
     "lib/types/**/*.d.ts.map",
     "lib/**/*.js.map",
-    "src"
+    "src",
+    "snapshot-metadata"
   ],
   "dependencies": {
     "@deepseek-ai/schemastery": "workspace:~",

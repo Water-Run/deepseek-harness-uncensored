@@ -1,7 +1,7 @@
 /** Turns recorded in the checkout the Session works in: a worktree entered through the working-directory service. */
 import { mkdir, realpath, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { unsupportedInbox, unsupportedModel } from '@deepseek-ai/dsh-agent-loop-testkit'
@@ -15,6 +15,9 @@ import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import WorkingDirectoryService from '@deepseek-ai/dsh-working-directory'
 import * as WorkspaceChanges from '../src/index.ts'
 import { changes, endTurn, git, mutate, scratchDir, settle, startTurn, toolCall } from './support.ts'
+
+// One snapshot turn starts dozens of git processes; Windows process start alone exceeds the default budget.
+vi.setConfig({ testTimeout: 20_000 })
 
 const cleanups: Array<() => Promise<unknown>> = []
 afterEach(async () => {

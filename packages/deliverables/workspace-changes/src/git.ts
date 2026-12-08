@@ -1,6 +1,8 @@
 /** Git working-tree snapshots, tree diffs, and ignore checks through the subprocess capability. */
 import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { devNull } from 'node:os'
 import { join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import type { SubprocessRuntime } from '@deepseek-ai/dsh-subprocess'
 import { parseNumstat, type NumstatEntry } from './numstat.ts'
 import { canonicalPath, isInside, toPosix } from './paths.ts'
@@ -9,6 +11,8 @@ import { canonicalPath, isInside, toPosix } from './paths.ts'
 const TERMINATE_GRACE_MS = 2_000
 /** Retained stderr tail for diagnostics. */
 const STDERR_TAIL_BYTES = 16 * 1024
+/** Git for Windows rejects the `\\.\nul` form Node reports; it accepts the reserved `NUL` name. */
+const NULL_DEVICE = process.platform === 'win32' ? 'NUL' : devNull
 
 /** Settled git command facts; a nonzero exit is a result, not an exception. */
 export interface GitRunResult {
@@ -56,7 +60,7 @@ export class GitRunner {
     const timeout = AbortSignal.timeout(this.limits.timeoutMs)
     const signal = AbortSignal.any([options.signal, timeout])
     const handle = this.subprocess.spawn({
-      argv: [this.executable, ...args],
+      argv: [this.executable, '-c', 'core.fsmonitor=false', ...args],
       cwd: options.cwd,
       stdio: {
         stdin: options.stdin === undefined ? 'ignore' : { data: options.stdin },
@@ -65,8 +69,9 @@ export class GitRunner {
       },
       graceMs: TERMINATE_GRACE_MS,
       signal,
-      // The subprocess credential scrub removes ambient GIT_CONFIG_KEY_n entries.
-      env: { GIT_CONFIG_COUNT: '0', GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C', ...options.env },
+      envBase: 'minimal',
+      env: { GIT_CONFIG_GLOBAL: NULL_DEVICE, GIT_CONFIG_NOSYSTEM: '1', GIT_ATTR_NOSYSTEM: '1',
+        GIT_NO_LAZY_FETCH: '1', GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C', ...options.env },
     })
     const outcome = await handle.done
     if (signal.aborted) {
@@ -127,16 +132,27 @@ function isMissing(error: unknown): boolean {
 export async function locateGitWorkspace(
   git: GitRunner, cwd: string, scratch: () => Promise<string>, signal: AbortSignal,
 ): Promise<GitWorkspace | null> {
-  const found = await git.run(['rev-parse', '--show-toplevel', '--absolute-git-dir', '--git-path', 'objects'], { cwd, signal })
+  const found = await git.run(['rev-parse', '--show-toplevel', '--absolute-git-dir', '--git-path', 'objects',
+    '--git-path', 'info/exclude', '--show-object-format'], { cwd, signal })
   if (found.exitCode === 128 && /not a git repository/i.test(found.stderr)) return null
-  const lines = ok(found, 'git rev-parse').stdout.split('\n').map(line => resolve(cwd, line))
-  const [root, gitDir, repositoryObjects] = lines as [string, string, string]
+  const [rootPath, gitPath, objectsPath, excludePath, format] = ok(found, 'git rev-parse').stdout.trimEnd().split('\n')
+  if (rootPath === undefined || gitPath === undefined || objectsPath === undefined || excludePath === undefined
+    || (format !== 'sha1' && format !== 'sha256')) {
+    throw new Error('git rev-parse did not return a supported repository layout')
+  }
+  const [root, gitDir, repositoryObjects, repositoryExcludes] = [rootPath, gitPath, objectsPath, excludePath]
+    .map(line => resolve(cwd, line)) as [string, string, string, string]
   // git reports the canonical root; compare the private directory in the same spelling.
   const directory = await canonicalPath(await scratch())
   const objects = join(directory, 'objects')
+  // 元数据随 Harness 安装提供。把配置放进临时目录会让同用户的工作区进程改写它。
+  const configDir = fileURLToPath(new URL(`../snapshot-metadata/${format}/`, import.meta.url))
+  if (isInside(root, configDir)) throw new Error('workspace snapshots require Git metadata outside the working tree')
   await mkdir(objects, { recursive: true })
   const excludes = isInside(root, directory) ? [toPosix(relative(root, directory))] : []
-  const env = { GIT_OBJECT_DIRECTORY: objects, GIT_ALTERNATE_OBJECT_DIRECTORIES: repositoryObjects }
+  const env = { GIT_DIR: configDir, GIT_WORK_TREE: root,
+    GIT_OBJECT_DIRECTORY: objects, GIT_ALTERNATE_OBJECT_DIRECTORIES: repositoryObjects,
+    GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.excludesFile', GIT_CONFIG_VALUE_0: repositoryExcludes }
   return { root, gitDir, scratch: directory, env, excludes }
 }
 
@@ -249,7 +265,8 @@ export async function diffTrees(
  * @returns slash-separated gitlink paths relative to the repository root.
  */
 export async function gitlinkPaths(git: GitRunner, workspace: GitWorkspace, signal: AbortSignal): Promise<Set<string>> {
-  const result = ok(await git.run(['ls-files', '-z', '--stage'], { cwd: workspace.root, env: workspace.env, signal }), 'git ls-files')
+  const env = { ...workspace.env, GIT_INDEX_FILE: join(workspace.gitDir, 'index') }
+  const result = ok(await git.run(['ls-files', '-z', '--stage'], { cwd: workspace.root, env, signal }), 'git ls-files')
   const links = new Set<string>()
   for (const entry of result.stdout.split('\0')) {
     if (entry.startsWith('160000 ')) links.add(entry.slice(entry.indexOf('\t') + 1))
@@ -272,7 +289,8 @@ export async function ignoredPaths(
 ): Promise<Set<string>> {
   if (paths.length === 0) return new Set()
   const result = await git.run(['check-ignore', '-z', '--stdin'], {
-    cwd: workspace.root, env: workspace.env, stdin: `${paths.join('\0')}\0`, signal,
+    cwd: workspace.root, env: { ...workspace.env, GIT_INDEX_FILE: join(workspace.gitDir, 'index') },
+    stdin: `${paths.join('\0')}\0`, signal,
   })
   if (result.exitCode === 1) return new Set()
   return new Set(ok(result, 'git check-ignore').stdout.split('\0').filter(path => path !== ''))

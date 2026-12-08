@@ -10,6 +10,9 @@ import SessionStore, { type SessionId } from '@deepseek-ai/dsh-session'
 import { git, scratchDir, startTurn, toolCall } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
+// One snapshot turn starts dozens of git processes; Windows process start alone exceeds the default budget.
+vi.setConfig({ testTimeout: 20_000 })
+
 /** An object directory factory under a scratch root. */
 const objectsIn = (root: string) => () => Promise.resolve(join(root, 'objects'))
 
@@ -61,6 +64,18 @@ describe('GitRunner', () => {
 })
 
 describe('snapshots and diffs', () => {
+  it('reads snapshot configuration only from the installation metadata', async () => {
+    const cwd = await scratchDir('dsh-git-config-', cleanups)
+    git(cwd, 'init', '-q')
+    git(cwd, 'config', 'user.name', 'workspace-config')
+    const { git: runnerGit } = await runner()
+    const signal = new AbortController().signal
+    const workspace = await locateGitWorkspace(runnerGit, cwd, objectsIn(await scratchDir('dsh-git-store-', cleanups)), signal)
+    expect(workspace).not.toBeNull()
+    expect(await runnerGit.run(['config', '--get', 'user.name'], { cwd, env: workspace!.env, signal }))
+      .toMatchObject({ exitCode: 1, stdout: '' })
+  })
+
   it('snapshots a repository whose index holds unmerged entries without touching that index', async () => {
     const cwd = await scratchDir('dsh-git-conflict-', cleanups)
     git(cwd, 'init', '-q', '-b', 'main')

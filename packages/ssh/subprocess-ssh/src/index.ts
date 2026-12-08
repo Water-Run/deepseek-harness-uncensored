@@ -294,7 +294,7 @@ export class SshSubprocessRuntime extends SubprocessRuntime {
   private async createTerminal(spec: SubprocessTerminalSpawnSpec, signal: AbortSignal): Promise<SubprocessTerminalHandle> {
     const ssh = resolveSshExecution(this.ctx.ssh)
     const prepared = await ssh.request('process.prepare', {
-      argv: spec.argv, cwd: spec.cwd, env: environment(spec.env), graceMs: spec.graceMs,
+      argv: spec.argv, cwd: spec.cwd, env: environment(spec.env), envBase: spec.envBase, graceMs: spec.graceMs,
       terminal: { rows: spec.rows, cols: spec.cols, terminalType: spec.terminalType, shellActivity: spec.shellActivity },
     }, preparedSchema, signal)
     const id = prepared.id

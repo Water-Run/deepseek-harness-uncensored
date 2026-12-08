@@ -248,6 +248,20 @@ describe('spawnSubprocess', () => {
     expect(result.stdout.text).toBe('callers-choice\n')
   })
 
+  it('passes only basic and explicit entries to a minimal shell environment', () => {
+    vi.stubEnv('DATABASE_URL', 'fixture-database')
+    vi.stubEnv('SSH_AUTH_SOCK', 'fixture-agent')
+    try {
+      const env = childEnv({ FIXTURE_EXPLICIT: 'enabled' }, 'minimal')
+      expect(env).not.toHaveProperty('DATABASE_URL')
+      expect(env).not.toHaveProperty('SSH_AUTH_SOCK')
+      expect(env).toHaveProperty('FIXTURE_EXPLICIT', 'enabled')
+      expect(Object.keys(env).some(key => key.toUpperCase() === 'PATH')).toBe(true)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it.skipIf(process.platform === 'win32')('runs in the requested cwd', async () => {
     const result = await finish(spawnSubprocess(spec('pwd', { cwd: '/tmp' })))
     expect(result.stdout.text.trim()).toMatch(/\/tmp$/)
