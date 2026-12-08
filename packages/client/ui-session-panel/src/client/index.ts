@@ -59,8 +59,8 @@ export function apply(ctx: ClientContext): void {
   ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
     name: 'conversation.session.header.utilities',
     id: 'session-panel',
-    // The first utility: left of change requests, sharing, and the schedule catalog.
-    order: -10,
+    // The last utility: right of the side-question launcher, change requests, sharing, and the schedule catalog.
+    order: 100,
     locale: NS,
     children: {
       'conversation.session.panel.indicator': { kind: 'list', scope: 'session', inline: true },

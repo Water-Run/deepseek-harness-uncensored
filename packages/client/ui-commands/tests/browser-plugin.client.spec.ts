@@ -51,7 +51,10 @@ async function bench() {
   ctx.provide('remote.commands', commandsRemote)
   await ctx.plugin(SlotRegistry).await()
   ctx.slots.register({
-    name: 'root', children: { 'conversation.input.overlay': { kind: 'list', scope: 'session' } },
+    name: 'root', children: {
+      'conversation.input.overlay': { kind: 'list', scope: 'session' },
+      'conversation.session.header.utilities': { kind: 'list', scope: 'session' },
+    },
   } as never, (() => null) as never)
   ctx.provide('locale', new LocaleRuntime(ctx))
   const fiber = ctx.plugin({ inject: [...inject], apply })
@@ -229,6 +232,8 @@ describe('apply', () => {
     const source = sources.get('/ command')!
     const rows = await source.candidates({ sessionId: sid('s1') }, { query: '', position: 'leading', drilled: false, signal: new AbortController().signal })
     expect(rows.map(row => row.name)).toEqual(expect.arrayContaining(['side', 'btw']))
+    const launcher = ctx.slots.entries('conversation.session.header.utilities').find(entry => entry.options.id === 'side-question')
+    expect(launcher?.options.order).toBe(-10)
     await fiber.dispose()
     expect(sources.size).toBe(0)
   })

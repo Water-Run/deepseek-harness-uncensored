@@ -58,12 +58,12 @@ describe('ui-session-panel browser half', () => {
     expect(inject).toEqual(['slots', 'locale', 'remote', 'uiResponsive'])
   })
 
-  it('registers the fold control and row details Factories, the toggle first among the header utilities, the panel in the Chat aside, the Environment section, and the project row', async () => {
+  it('registers the fold control and row details Factories, the toggle last among the header utilities, the panel in the Chat aside, the Environment section, and the project row', async () => {
     const { ctx } = await bench()
     expect(ctx.slots.snapshot('factory:conversation.session.panel.fold')).toHaveLength(1)
     expect(ctx.slots.snapshot('factory:conversation.session.panel.details')).toHaveLength(1)
     const toggle = ctx.slots.entries('conversation.session.header.utilities').find(entry => entry.options.id === 'session-panel')
-    expect(toggle?.options.order).toBe(-10)
+    expect(toggle?.options.order).toBe(100)
     expect(ctx.slots.entries('conversation.chat.aside')).toHaveLength(1)
     const section = ctx.slots.entries('conversation.session.panel.section').find(entry => entry.options.id === 'environment')
     expect(section?.options.order).toBe(0)

@@ -78,8 +78,8 @@
 
 ## 四、旁问与会话面板按钮对换
 
-- [ ] 对换 `conversation.session.header.utilities` 里 `side-question`（100）与 `session-panel`（-10）的 order，其余项相对顺序不变。
-- [ ] 改两处「The first utility」注释与相关断言（`ui-session-panel`、`ui-commands`）。
+- [x] 对换 `conversation.session.header.utilities` 里 `side-question`（100）与 `session-panel`（-10）的 order，其余项相对顺序不变：`side-question` 为 -10、`session-panel` 为 100，共享（-7）与计划任务目录（-5）不动；`ui-session-panel` 与 `ui-commands` 两个包的测试全通过。
+- [x] 改两处「The first utility」注释与相关断言（`ui-session-panel`、`ui-commands`）：`ui-session-panel` 的注释与 order 断言写最后一位，`ui-commands` 的注释与 order 断言写第一位；两个包的中英 README 同步并重录双语配对。
 - [ ] 宽屏与窄屏各看一次，窄屏隐藏逻辑不受影响。
 
 ## 五、PR #44 剩余项
