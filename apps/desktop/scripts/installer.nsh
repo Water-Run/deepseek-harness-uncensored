@@ -74,8 +74,7 @@ ManifestDPIAware true
   File "/oname=$PLUGINSDIR\brand-2x.bmp" "${INSTALLER_BUILD_DIR}\brand-2x.bmp"
   File "/oname=$PLUGINSDIR\brand-dark.bmp" "${INSTALLER_BUILD_DIR}\brand-dark.bmp"
   File "/oname=$PLUGINSDIR\brand-dark-2x.bmp" "${INSTALLER_BUILD_DIR}\brand-dark-2x.bmp"
-  File "/oname=$PLUGINSDIR\tile-blue.png" "${INSTALLER_BUILD_DIR}\tile-blue.png"
-  File "/oname=$PLUGINSDIR\tile-dark.png" "${INSTALLER_BUILD_DIR}\tile-dark.png"
+  File "/oname=$PLUGINSDIR\tile-story.png" "${INSTALLER_BUILD_DIR}\tile-story.png"
   File "/oname=$PLUGINSDIR\window-frame.dll" "${INSTALLER_BUILD_DIR}\window-frame.dll"
   Call InstallerRequireCurrentVersion
   ${If} ${Silent}

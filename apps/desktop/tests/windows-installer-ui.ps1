@@ -240,7 +240,7 @@ public static class InstallerCapture {
         return text.ToString();
     }
 
-    public static int BrandProgress(IntPtr tile) { return GetProp(tile, "HarnessInstaller.BrandProgress").ToInt32(); }
+    public static int BrandFrame(IntPtr window) { return GetProp(window, "HarnessInstaller.BrandFrame").ToInt32(); }
 
     // The URL text lives in the process that owns the link; the property holds its address there.
     public static string LinkUrl(int process, IntPtr link) {
@@ -266,9 +266,14 @@ public static class InstallerCapture {
     // Painted controls take client coordinates in 96-DPI logical pixels; the window width carries the scale.
     public static void ClickAt(IntPtr window, int logicalX, int logicalY, int logicalWidth) {
         Rect client;
+        // A window can be found a moment before its client area is ready; wait until it can be clicked.
+        for (int attempt = 0; attempt < 40; attempt++) {
+            if (GetClientRect(window, out client) && client.Right - client.Left > 0) break;
+            System.Threading.Thread.Sleep(50);
+        }
         if (!GetClientRect(window, out client)) throw new InvalidOperationException("Could not read client bounds");
         int width = client.Right - client.Left;
-        if (width <= 0) throw new InvalidOperationException("Window has no client area");
+        if (width <= 0) throw new InvalidOperationException("Window has no client area (window=" + IsWindow(window) + ", visible=" + IsWindowVisible(window) + ")");
         int x = (int)Math.Round(logicalX * (double)width / logicalWidth);
         int y = (int)Math.Round(logicalY * (double)width / logicalWidth);
         IntPtr position = (IntPtr)((y << 16) | (x & 0xFFFF));

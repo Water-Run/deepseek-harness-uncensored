@@ -92,7 +92,7 @@ try {
         const prefix = theme === 'dark' ? 'INSTALLER_DARK_CONTROL' : 'INSTALLER_CONTROL'
         const args = [join(output, 'ui', brand), String(dpi), theme,
           captionColor(`${prefix}_HOVER`), captionColor(`${prefix}_PRESSED`),
-          join(output, 'ui', 'tile-blue.png'), join(output, 'ui', 'tile-dark.png')]
+          join(output, 'ui', 'tile-story.png'), '12', '72', 'Explore the Unknown, More Freely']
         let result
         try {
           result = await execute(renderTest, args, childOptions)

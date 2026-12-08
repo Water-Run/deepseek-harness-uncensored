@@ -72,9 +72,13 @@ function Dismiss([Diagnostics.Process]$Process, [string]$Text) {
 function Finish-Setup([Diagnostics.Process]$Process, [bool]$Launch, [string]$Theme, [string]$Bounds) {
     $timer = [Diagnostics.Stopwatch]::StartNew()
     $previous = 0
+    $previousFrame = 0
     $window = [InstallerCapture]::Find($Process.Id)
     while ([InstallerCapture]::FindButton($Process.Id, $copy.INSTALLER_FINISH) -eq [IntPtr]::Zero) {
         if ($Process.HasExited -or $timer.Elapsed.TotalSeconds -gt 30) { throw 'Installer did not complete' }
+        $frame = [InstallerCapture]::BrandFrame($window)
+        if ($frame -lt $previousFrame) { throw 'Brand story went backwards' }
+        $previousFrame = $frame
         $visible = [InstallerCapture]::VisibleText($Process.Id)
         if ($visible.Contains('msctls_progress32') -ne $expected.nativeProgressVisible) { throw 'Stock green progress bar is visible' }
         if ($visible -match 'HarnessInstallerProgress[^\r\n]*?(\d+)%') {
@@ -86,6 +90,8 @@ function Finish-Setup([Diagnostics.Process]$Process, [bool]$Launch, [string]$The
         Start-Sleep -Milliseconds 25
     }
     if ([InstallerCapture]::GetProp($window, 'HarnessInstaller.CompletedPercent').ToInt32() -ne 100) { throw 'Finish page replaced an incomplete progress bar' }
+    # The story strip has 72 frames; the finished logo is the last one.
+    if ([InstallerCapture]::BrandFrame($window) -ne 71) { throw 'Brand story did not reach the finished logo' }
     $checkbox = Wait-Control $Process $copy.INSTALLER_LAUNCH -Button
     $state = [InstallerCapture]::SendMessage($checkbox, 0xF0, [IntPtr]::Zero, [IntPtr]::Zero).ToInt32()
     if ($state -ne $expected.launchCheckboxState) { throw 'Unexpected launch checkbox default' }
@@ -151,16 +157,15 @@ try {
         $tile = [InstallerCapture]::FindClass($window, 'HarnessInstallerBrand')
         if ($tile -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 20 }
     }
-    $previousDarkening = 0
-    $timer.Restart()
-    while ([InstallerCapture]::BrandProgress($tile) -lt 1000) {
-        $darkening = [InstallerCapture]::BrandProgress($tile)
-        if ($darkening -lt $previousDarkening) { throw 'Brand tile darkening went backwards' }
-        $previousDarkening = $darkening
-        if ($timer.Elapsed.TotalSeconds -gt 10) { throw 'Brand tile did not finish darkening' }
-        Start-Sleep -Milliseconds 25
-    }
-    $results.Add('welcome-presents-repository-link-and-darkened-tile')
+    # The welcome tile carries the finished DSHU logo, so its field is dark and never the DeepSeek blue.
+    $tileShot = Join-Path $OutputDirectory 'welcome-tile.png'
+    [void][InstallerCapture]::SaveNative($tile, $tileShot, $false)
+    $tileImage = [Drawing.Bitmap]::new($tileShot)
+    try {
+        $field = $tileImage.GetPixel([int]($tileImage.Width * 30 / 104), [int]($tileImage.Height * 20 / 104))
+        if ($field.B -gt 90 -or $field.R -gt 90) { throw "Welcome tile is not the dark DSHU logo: $($field.R),$($field.G),$($field.B)" }
+    } finally { $tileImage.Dispose() }
+    $results.Add('welcome-presents-repository-link-and-brand-tile')
     Click-Control $process $copy.INSTALLER_CHOOSE_PATH
     $edit = Wait-Control $process $installPath
     [void][InstallerCapture]::Save($window, (Join-Path $OutputDirectory 'light-path.png'))
@@ -239,7 +244,7 @@ try {
     Click-Control $process $copy.INSTALLER_INSTALL
     $prompt = [InstallerCapture]::WaitForClass($process.Id, 'HarnessInstallerClosePrompt', 20000)
     if ([InstallerCapture]::GetProp($prompt, 'HarnessInstaller.PromptPhase').ToInt32() -ne 0) { throw 'Close prompt did not ask first' }
-    [InstallerCapture]::ClickAt($prompt, 216, 168, 460)
+    [InstallerCapture]::ClickAt($prompt, 212, 192, 480)
     [InstallerCapture]::WaitForClosed($prompt, 10000)
     if ($app.HasExited) { throw 'Cancelling the prompt closed the running application' }
     if (Get-ChildItem -LiteralPath $OutputDirectory -Directory -Filter 'Installed App.new-*') { throw 'Cancelled prompt staged payload files' }
@@ -249,7 +254,7 @@ try {
     $results.Add('running-app-prompt-cancel-keeps-application')
     Click-Control $process $copy.INSTALLER_INSTALL
     $prompt = [InstallerCapture]::WaitForClass($process.Id, 'HarnessInstallerClosePrompt', 20000)
-    [InstallerCapture]::ClickAt($prompt, 354, 168, 460)
+    [InstallerCapture]::ClickAt($prompt, 364, 192, 480)
     $timer = [Diagnostics.Stopwatch]::StartNew()
     while (-not $app.HasExited) {
         if ($timer.Elapsed.TotalSeconds -gt 40) { throw 'Close prompt did not close the running application' }

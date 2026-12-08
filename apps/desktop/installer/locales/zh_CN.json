@@ -44,7 +44,8 @@
     "INSTALLER_UNINSTALL_TITLE": "卸载 DSHU — {productName}",
     "INSTALLER_IDENTITY": "独立安装，可与官方版 DeepSeek Harness Uncensored 并存",
     "INSTALLER_REPOSITORY": "GitHub 仓库",
-    "INSTALLER_COMPLETE": "DSHU 已安装完成"
+    "INSTALLER_COMPLETE": "DSHU 已安装完成",
+    "INSTALLER_SLOGAN": "更自由的探索未至之境"
   },
   "uninstaller": {
     "edition": "DSHU",

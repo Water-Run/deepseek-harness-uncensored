@@ -44,7 +44,8 @@
     "INSTALLER_UNINSTALL_TITLE": "アンインストール DSHU — {productName}",
     "INSTALLER_IDENTITY": "公式 DeepSeek Harness Uncensored と併用できる独立したアプリです",
     "INSTALLER_REPOSITORY": "GitHub リポジトリ",
-    "INSTALLER_COMPLETE": "DSHU のインストールが完了しました"
+    "INSTALLER_COMPLETE": "DSHU のインストールが完了しました",
+    "INSTALLER_SLOGAN": "未知への挑戦"
   },
   "uninstaller": {
     "edition": "DSHU",

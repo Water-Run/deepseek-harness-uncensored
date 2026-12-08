@@ -6,6 +6,14 @@
 !define INSTALLER_TILE_X 248
 !define INSTALLER_TILE_Y 174
 !define INSTALLER_TILE_SIZE 104
+; The story strip's grid; keep in step with scripts/render-installer-animation.ts.
+!define INSTALLER_TILE_COLUMNS 12
+!define INSTALLER_TILE_FRAMES 72
+; The slogan line under the brand strip; keep in step with installer/brand.h.
+!define INSTALLER_SLOGAN_X 48
+!define INSTALLER_SLOGAN_Y 410
+!define INSTALLER_SLOGAN_WIDTH 504
+!define INSTALLER_SLOGAN_HEIGHT 26
 !define INSTALLER_LINK_X 48
 !define INSTALLER_LINK_Y 404
 !define INSTALLER_LINK_WIDTH 504

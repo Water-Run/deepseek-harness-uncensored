@@ -86,18 +86,20 @@ Function InstallerCreate
         ${NSD_SetStretchedImage} $4 "$PLUGINSDIR\$5-2x.bmp" $InstallerImage
     ${EndIf}
 
-    ; The tile darkens from the DeepSeek blue once on the welcome page and stays black afterwards.
-    StrCpy $5 1000
-    StrCpy $6 0
-    ${If} $InstallerPhase == "welcome"
-        StrCpy $5 0
-        StrCpy $6 1400
-    ${EndIf}
-    System::Call '$PLUGINSDIR\window-frame.dll::InstallerShowBrandTile(p $InstallerDialog, w "$PLUGINSDIR\tile-blue.png", w "$PLUGINSDIR\tile-dark.png", i ${INSTALLER_TILE_X}, i ${INSTALLER_TILE_Y}, i ${INSTALLER_TILE_SIZE}, i $InstallerDpi, i r5, i 1000, i r6) p.r4 ?c'
+    ; The tile shows the finished DSHU logo; the story strip plays on the progress page.
+    System::Call '$PLUGINSDIR\window-frame.dll::InstallerShowBrandTile(p $InstallerDialog, w "$PLUGINSDIR\tile-story.png", i ${INSTALLER_TILE_COLUMNS}, i ${INSTALLER_TILE_FRAMES}, i ${INSTALLER_TILE_X}, i ${INSTALLER_TILE_Y}, i ${INSTALLER_TILE_SIZE}, i $InstallerDpi) p.r4 ?c'
     ${If} $4 == 0
         MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"
         SetErrorLevel 2
         Quit
+    ${EndIf}
+    ${If} $InstallerPhase == "success"
+        System::Call '$PLUGINSDIR\window-frame.dll::InstallerShowBrandSlogan(p $InstallerDialog, w "$(INSTALLER_SLOGAN)", i ${INSTALLER_SLOGAN_X}, i ${INSTALLER_SLOGAN_Y}, i ${INSTALLER_SLOGAN_WIDTH}, i ${INSTALLER_SLOGAN_HEIGHT}, i $InstallerDpi, i $InstallerDark) p.r4 ?c'
+        ${If} $4 == 0
+            MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"
+            SetErrorLevel 2
+            Quit
+        ${EndIf}
     ${EndIf}
 
     ${NSD_CreateLabel} 0 0 0 0 "$(INSTALLER_IDENTITY)"

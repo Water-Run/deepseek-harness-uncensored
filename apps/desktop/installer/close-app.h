@@ -89,12 +89,18 @@ inline void Terminate(const std::vector<DWORD>& ids) {
     }
 }
 
-constexpr int kWidth = 460;
-constexpr int kHeight = 216;
+constexpr int kWidth = 480;
+constexpr int kHeight = 240;
 constexpr int kPadding = 28;
+// The heading and the detail each have room for a second line; longer product names and locales wrap.
+constexpr int kHeadingTop = 24;
+constexpr int kHeadingHeight = 56;
+constexpr int kDetailTop = 88;
+constexpr int kDetailHeight = 56;
+constexpr int kBarTop = 152;
 constexpr ui::REAL kButtonHeight = 40;
-constexpr ui::REAL kCloseWidth = 156;
-constexpr ui::REAL kCancelWidth = 96;
+constexpr ui::REAL kCloseWidth = 176;
+constexpr ui::REAL kCancelWidth = 104;
 constexpr ui::REAL kButtonGap = 12;
 
 enum Phase { Ask, Closing, Failed };
@@ -185,20 +191,20 @@ inline void Paint(HWND window, Prompt* prompt) {
         ui::SolidBrush background(Gdiplus::Color(palette.background));
         graphics.FillRectangle(&background, 0, 0, kWidth, kHeight);
         ui::Fonts fonts;
-        ui::DrawText(graphics, prompt->heading, fonts.title, ui::RectF(kPadding, 26, kWidth - 2 * kPadding, 30), palette.ink);
+        ui::DrawText(graphics, prompt->heading, fonts.title, ui::RectF(kPadding, kHeadingTop, kWidth - 2 * kPadding, kHeadingHeight), palette.ink);
         const std::wstring& detail = prompt->phase == Closing ? prompt->closing
             : prompt->phase == Failed ? prompt->failed : prompt->detail;
-        ui::DrawText(graphics, detail, fonts.body, ui::RectF(kPadding, 64, kWidth - 2 * kPadding, 56), palette.secondary);
+        ui::DrawText(graphics, detail, fonts.body, ui::RectF(kPadding, kDetailTop, kWidth - 2 * kPadding, kDetailHeight), palette.secondary);
         if (prompt->phase == Closing) {
             // The application decides how long its shutdown takes; a moving segment shows that the wait is live.
             const ui::REAL track = kWidth - 2 * kPadding;
             const ui::REAL segment = track * 0.3f;
             const double travel = static_cast<double>(GetTickCount64() - prompt->started) / 1400.0;
             const ui::REAL offset = static_cast<ui::REAL>(travel - std::floor(travel)) * (track + segment) - segment;
-            ui::FillRoundRect(graphics, ui::RectF(kPadding, 132, track, 4), 2, palette.track);
+            ui::FillRoundRect(graphics, ui::RectF(kPadding, kBarTop, track, 4), 2, palette.track);
             const Gdiplus::GraphicsState state = graphics.Save();
-            graphics.SetClip(ui::RectF(kPadding, 132, track, 4), Gdiplus::CombineModeReplace);
-            ui::FillRoundRect(graphics, ui::RectF(kPadding + offset, 132, segment, 4), 2, palette.ink);
+            graphics.SetClip(ui::RectF(kPadding, kBarTop, track, 4), Gdiplus::CombineModeReplace);
+            ui::FillRoundRect(graphics, ui::RectF(kPadding + offset, kBarTop, segment, 4), 2, palette.ink);
             graphics.Restore(state);
         }
         if (prompt->phase == Failed) {
@@ -329,7 +335,8 @@ inline int Run(HWND owner, LPCWSTR executable, LPCWSTR text, bool dark, UINT dpi
     // The window owns the prompt from here; WM_NCDESTROY releases it.
     Prompt* state = prompt.release();
     state->owned = true;
-    if (FAILED(ui::ApplyDwmFrame(window)) || !SetWindowSubclass(window, ui::FrameProc, 1, 0)) {
+    // The subclass has to remove the caption before the frame change recalculates the client area.
+    if (!SetWindowSubclass(window, ui::FrameProc, 1, 0) || FAILED(ui::ApplyDwmFrame(window))) {
         DestroyWindow(window);
         return 0;
     }

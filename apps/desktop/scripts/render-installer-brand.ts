@@ -3,12 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import sharp from 'sharp'
-
-/** Replace one attribute of the canonical icon; a silent miss would ship the wrong appearance. */
-function replaceOnce(source: string, from: string, to: string): string {
-  if (!source.includes(from)) throw new Error(`installer artwork: icon.svg no longer contains ${from}`)
-  return source.replace(from, to)
-}
+import { renderInstallerStory } from './render-installer-animation.ts'
 
 /**
  * Compose the installer brand strip. The tile above the wordmark is drawn by the native page, so the
@@ -29,22 +24,6 @@ export async function renderInstallerBrand(appearance: 'light' | 'dark', scale: 
 <text x="300" y="179" font-size="18" fill="${secondary}">DeepSeek Harness Uncensored</text>
 </g></svg>`
   return sharp(Buffer.from(artwork), { density: 72 * scale }).resize(width * scale, height * scale).png().toBuffer()
-}
-
-/**
- * Compose one appearance of the animated tile. Both appearances share the icon's geometry, so the
- * native page can blend them pixel by pixel.
- * @param icon - Repository-owned application SVG.
- * @param appearance - The DeepSeek blue the tile darkens from, or the product tile it darkens into.
- * @returns A 208 by 208 PNG with transparent corners.
- */
-export async function renderInstallerTile(icon: Buffer, appearance: 'blue' | 'dark'): Promise<Buffer> {
-  const blue = appearance === 'blue'
-  const artwork = replaceOnce(replaceOnce(replaceOnce(icon.toString('utf8'),
-    'stop-color="#1c202b"', `stop-color="${blue ? '#5e80ff' : '#1c202b'}"`),
-  'stop-color="#080a0f"', `stop-color="${blue ? '#2b47d6' : '#080a0f'}"`),
-  'stroke="#303644"', `stroke="${blue ? '#7c95ff' : '#303644'}"`)
-  return sharp(Buffer.from(artwork), { density: 72 }).resize(208, 208).png().toBuffer()
 }
 
 /**
@@ -88,8 +67,7 @@ async function main(): Promise<void> {
       await writeFile(new URL(name, assets), await renderInstallerBrand(appearance, scale))
     }
   }
-  await writeFile(new URL('tile-blue.png', assets), await renderInstallerTile(icon, 'blue'))
-  await writeFile(new URL('tile-dark.png', assets), await renderInstallerTile(icon, 'dark'))
+  await writeFile(new URL('tile-story.png', assets), await renderInstallerStory(icon))
   await writeFile(new URL('whale.png', assets), await renderInstallerWhale(icon))
   await writeFile(new URL('uninstaller-sidebar.png', assets), await renderUninstallerSidebar(icon))
   console.log(`DSHU installer artwork: ${fileURLToPath(assets)}`)

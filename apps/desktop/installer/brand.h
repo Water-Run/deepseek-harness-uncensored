@@ -1,182 +1,150 @@
-// The installer tile: the DeepSeek blue gradient darkens into the product's black tile along a soft diagonal front.
+// The installer tile: a frame strip that the native pages draw one frame of.
 #pragma once
 #include <windows.h>
 #include <gdiplus.h>
 #include <algorithm>
 #include <cmath>
-#include <cstring>
 #include <memory>
-#include <vector>
+#include <string>
 #include "ui.h"
 
 namespace brand {
 
-// Width of the transition band as a share of the tile's diagonal.
-constexpr double kSoftness = 0.5;
-// Brightness added where the two appearances meet, as a share of full white.
-constexpr double kSheen = 0.09;
-
 /**
- * The blue and black tiles share one geometry; each frame blends them per pixel so the darkening
- * sweeps from the top-left corner to the bottom-right corner with a gradient edge.
+ * Installation progress in percent paired with the story frame shown there. The generator's story
+ * phases use the same points: the alert fills the preparing stage, the chase and the dyeing ride
+ * the extraction, and the impact lands when extraction completes.
  */
-class Darken {
+struct Breakpoint {
+    double progress;
+    double frame;
+};
+constexpr Breakpoint kBreakpoints[] = {{0, 0}, {2, 12}, {94, 64}, {100, 71}};
+constexpr int kBreakpointCount = static_cast<int>(sizeof(kBreakpoints) / sizeof(kBreakpoints[0]));
+/** Frames of the generated strip the breakpoints were authored for. */
+constexpr int kStoryFrames = 72;
+/** First frame of the landing, where the dyed glyph lands on the logo. */
+constexpr double kImpactFrame = 64;
+
+// The slogan line both pages show under the brand strip, in 96-DPI logical pixels.
+constexpr ui::REAL kSloganX = 48;
+constexpr ui::REAL kSloganY = 410;
+constexpr ui::REAL kSloganWidth = 504;
+constexpr ui::REAL kSloganHeight = 26;
+
+/** A PNG grid of equally sized frames; one frame is drawn into the tile rectangle. */
+class Sequence {
 public:
-    Darken() = default;
-    Darken(const Darken&) = delete;
-    Darken& operator=(const Darken&) = delete;
+    Sequence() = default;
+    Sequence(const Sequence&) = delete;
+    Sequence& operator=(const Sequence&) = delete;
 
     /**
-     * Load both tiles from files. A missing tile falls back to the other one.
-     * @param lightPath - Tile in the DeepSeek blue gradient.
-     * @param darkPath - Tile in the product's black gradient.
-     * @returns Whether at least one tile was loaded.
+     * Load a frame strip.
+     * @param path - PNG grid of equally sized frames.
+     * @param columns - Frames per row.
+     * @param frames - Frames in the strip.
+     * @returns Whether the strip matched the declared grid.
      */
-    bool Load(LPCWSTR lightPath, LPCWSTR darkPath) {
-        std::unique_ptr<Gdiplus::Bitmap> light(lightPath ? Gdiplus::Bitmap::FromFile(lightPath) : nullptr);
-        std::unique_ptr<Gdiplus::Bitmap> dark(darkPath ? Gdiplus::Bitmap::FromFile(darkPath) : nullptr);
-        const bool hasLight = light && light->GetLastStatus() == Gdiplus::Ok;
-        const bool hasDark = dark && dark->GetLastStatus() == Gdiplus::Ok;
-        if (!hasLight && !hasDark) return false;
-        // A missing tile falls back to the other one, which then stands in for both appearances.
-        Gdiplus::Bitmap* lightSource = hasLight ? light.get() : dark.get();
-        Gdiplus::Bitmap* darkSource = hasDark ? dark.get() : light.get();
-        const int width = static_cast<int>(lightSource->GetWidth()), height = static_cast<int>(lightSource->GetHeight());
-        if (width <= 0 || height <= 0 || static_cast<int>(darkSource->GetWidth()) != width ||
-            static_cast<int>(darkSource->GetHeight()) != height) return false;
-        const Gdiplus::Rect bounds(0, 0, width, height);
-        std::unique_ptr<Gdiplus::Bitmap> lightPre(lightSource->Clone(bounds, PixelFormat32bppPARGB));
-        std::unique_ptr<Gdiplus::Bitmap> darkPre(darkSource->Clone(bounds, PixelFormat32bppPARGB));
-        const size_t bytes = static_cast<size_t>(width) * height * 4;
-        std::vector<BYTE> lightPixels(bytes), darkPixels(bytes);
-        if (!lightPre || !darkPre || !Read(*lightPre, lightPixels) || !Read(*darkPre, darkPixels)) return false;
-        std::vector<BYTE> output(bytes);
-        auto composed = std::make_unique<Gdiplus::Bitmap>(width, height, width * 4, PixelFormat32bppPARGB, output.data());
-        if (!composed || composed->GetLastStatus() != Gdiplus::Ok) return false;
-        light_ = std::move(lightPixels);
-        dark_ = std::move(darkPixels);
-        pixels_ = std::move(output);
-        composed_ = std::move(composed);
-        width_ = width;
-        height_ = height;
-        Compose(0);
+    bool Load(LPCWSTR path, int columns, int frames) {
+        if (!path || columns <= 0 || frames <= 0) return false;
+        std::unique_ptr<Gdiplus::Bitmap> strip(Gdiplus::Bitmap::FromFile(path));
+        if (!strip || strip->GetLastStatus() != Gdiplus::Ok) return false;
+        const int rows = (frames + columns - 1) / columns;
+        const int width = static_cast<int>(strip->GetWidth());
+        const int height = static_cast<int>(strip->GetHeight());
+        if (width % columns != 0 || height % rows != 0 || width / columns <= 0 || height / rows <= 0) return false;
+        strip_ = std::move(strip);
+        columns_ = columns;
+        frames_ = frames;
+        width_ = width / columns;
+        height_ = height / rows;
         return true;
     }
 
-    /** @returns Whether a composed tile is available. */
-    bool Ready() const { return composed_ != nullptr; }
-    /** @returns The tile width in source pixels. */
-    int Width() const { return width_; }
-    /** @returns The tile height in source pixels. */
-    int Height() const { return height_; }
+    /** @returns Whether a strip is available. */
+    bool Ready() const { return strip_ != nullptr; }
+    /** @returns The frame count. */
+    int Frames() const { return frames_; }
 
     /**
-     * @param progress - Darkening progress from 0 (blue) to 1 (black).
-     * @param x - Pixel column.
-     * @param y - Pixel row.
-     * @param width - Tile width in pixels.
-     * @param height - Tile height in pixels.
-     * @returns How far this pixel has darkened, from 0 to 1.
+     * @param graphics - Destination graphics.
+     * @param destination - Rectangle in the graphics' current units.
+     * @param frame - Frame index; out-of-range values clamp to the strip.
      */
-    static double Share(double progress, int x, int y, int width, int height) {
-        const double along = static_cast<double>(x + y) / std::max(1, width + height - 2);
-        const double edge = (std::clamp(progress, 0.0, 1.0) * (1 + kSoftness) - along) / kSoftness;
-        const double clamped = std::clamp(edge, 0.0, 1.0);
-        return clamped * clamped * (3 - 2 * clamped);
-    }
-
-    /** @param progress - Darkening progress from 0 (blue) to 1 (black). */
-    void Compose(double progress) {
-        if (!composed_) return;
-        const double value = std::clamp(progress, 0.0, 1.0);
-        const size_t stride = static_cast<size_t>(width_) * 4;
-        for (int y = 0; y < height_; ++y) {
-            const BYTE* light = light_.data() + static_cast<size_t>(y) * stride;
-            const BYTE* dark = dark_.data() + static_cast<size_t>(y) * stride;
-            BYTE* out = pixels_.data() + static_cast<size_t>(y) * stride;
-            for (int x = 0; x < width_; ++x, light += 4, dark += 4, out += 4) {
-                const double share = Share(value, x, y, width_, height_);
-                const double sheen = kSheen * 4 * share * (1 - share);
-                for (int channel = 0; channel < 3; ++channel) {
-                    const double blended = light[channel] + (dark[channel] - light[channel]) * share + sheen * light[3];
-                    out[channel] = static_cast<BYTE>(std::lround(std::min(255.0, blended)));
-                }
-                out[3] = static_cast<BYTE>(std::lround(light[3] + (dark[3] - light[3]) * share));
-            }
-        }
-    }
-
-    /** @param graphics - Destination graphics. @param destination - Rectangle in the graphics' current units. */
-    void Draw(Gdiplus::Graphics& graphics, const ui::RectF& destination) const {
-        if (!composed_) return;
+    void Draw(Gdiplus::Graphics& graphics, const ui::RectF& destination, int frame) const {
+        if (!strip_) return;
+        const int index = std::clamp(frame, 0, frames_ - 1);
         Gdiplus::ImageAttributes attributes;
         attributes.SetWrapMode(Gdiplus::WrapModeTileFlipXY);
-        graphics.DrawImage(composed_.get(), destination, 0, 0, static_cast<ui::REAL>(width_), static_cast<ui::REAL>(height_),
+        graphics.DrawImage(strip_.get(), destination,
+                           static_cast<ui::REAL>((index % columns_) * width_),
+                           static_cast<ui::REAL>((index / columns_) * height_),
+                           static_cast<ui::REAL>(width_), static_cast<ui::REAL>(height_),
                            Gdiplus::UnitPixel, &attributes);
     }
 
 private:
-    static bool Read(Gdiplus::Bitmap& bitmap, std::vector<BYTE>& pixels) {
-        const int width = bitmap.GetWidth(), height = bitmap.GetHeight();
-        Gdiplus::Rect bounds(0, 0, width, height);
-        Gdiplus::BitmapData data{};
-        if (bitmap.LockBits(&bounds, Gdiplus::ImageLockModeRead, PixelFormat32bppPARGB, &data) != Gdiplus::Ok) return false;
-        const size_t stride = static_cast<size_t>(width) * 4;
-        for (int y = 0; y < height; ++y) {
-            std::memcpy(pixels.data() + static_cast<size_t>(y) * stride,
-                        static_cast<const BYTE*>(data.Scan0) + static_cast<ptrdiff_t>(y) * data.Stride, stride);
-        }
-        bitmap.UnlockBits(&data);
-        return true;
-    }
-
-    std::vector<BYTE> light_, dark_, pixels_;
-    std::unique_ptr<Gdiplus::Bitmap> composed_;
-    int width_ = 0, height_ = 0;
+    std::unique_ptr<Gdiplus::Bitmap> strip_;
+    int columns_ = 0, frames_ = 0, width_ = 0, height_ = 0;
 };
 
-/** @param time - Linear time from 0 to 1. @returns The eased position of the darkening front. */
-inline double Ease(double time) {
-    const double t = std::clamp(time, 0.0, 1.0);
-    return t < 0.5 ? 4 * t * t * t : 1 - std::pow(-2 * t + 2, 3) / 2;
+/**
+ * @param progress - Installation progress from 0 to 100.
+ * @param frames - Frames in the strip.
+ * @returns The story frame the installation has reached; the story never runs ahead of the work.
+ */
+inline double StoryFrame(double progress, int frames) {
+    if (frames <= 1) return 0;
+    const double last = static_cast<double>(frames - 1);
+    const double value = std::clamp(progress, 0.0, 100.0);
+    double frame = kBreakpoints[kBreakpointCount - 1].frame;
+    for (int index = 1; index < kBreakpointCount; ++index) {
+        const Breakpoint& to = kBreakpoints[index];
+        if (value > to.progress) continue;
+        const Breakpoint& from = kBreakpoints[index - 1];
+        const double share = (value - from.progress) / (to.progress - from.progress);
+        frame = from.frame + (to.frame - from.frame) * std::clamp(share, 0.0, 1.0);
+        break;
+    }
+    return std::clamp(frame * last / (kStoryFrames - 1), 0.0, last);
+}
+
+/** @param frames - Frames in the strip. @returns The first landing frame of that strip. */
+inline double ImpactFrame(int frames) {
+    return frames <= 1 ? 0 : kImpactFrame * (frames - 1) / (kStoryFrames - 1);
+}
+
+/**
+ * Draw the slogan under the brand strip.
+ * @param reveal - Appearance from 0 (hidden) to 1 (settled); the line rises while it fades in.
+ */
+inline void DrawSlogan(Gdiplus::Graphics& graphics, ui::Fonts& fonts, const ui::Palette& palette,
+                       const std::wstring& text, const ui::RectF& bounds, double reveal) {
+    if (text.empty() || reveal <= 0) return;
+    const double eased = std::clamp(reveal, 0.0, 1.0);
+    const double smooth = eased * eased * (3 - 2 * eased);
+    const ui::RectF shifted(bounds.X, bounds.Y + static_cast<ui::REAL>((1 - smooth) * 10), bounds.Width, bounds.Height);
+    ui::DrawText(graphics, text, fonts.heading, shifted, ui::WithAlpha(palette.ink, static_cast<int>(std::lround(255 * smooth))),
+                 Gdiplus::StringAlignmentCenter, Gdiplus::StringAlignmentCenter);
 }
 
 constexpr wchar_t kTileClass[] = L"HarnessInstallerBrand";
 
 struct Tile {
-    // Declared first so the composed tile is released before the scope shuts GDI+ down.
+    // Declared first so the strip is released before the scope shuts GDI+ down.
     ui::GdiplusScope gdiplus;
-    Darken darken;
-    UINT dpi;
-    double from;
-    double to;
-    UINT duration;
-    ULONGLONG started;
+    Sequence sequence;
 };
-
-inline void PaintTileProgress(HWND window, Tile* tile, double progress) {
-    tile->darken.Compose(progress);
-    SetPropW(window, L"HarnessInstaller.BrandProgress", reinterpret_cast<HANDLE>(static_cast<INT_PTR>(std::lround(progress * 1000))));
-    InvalidateRect(window, nullptr, FALSE);
-}
 
 inline LRESULT CALLBACK TileProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
     auto* tile = reinterpret_cast<Tile*>(GetWindowLongPtrW(window, GWLP_USERDATA));
     if (message == WM_CREATE) {
         tile = static_cast<Tile*>(reinterpret_cast<CREATESTRUCTW*>(lparam)->lpCreateParams);
         SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(tile));
-        tile->started = GetTickCount64();
-        PaintTileProgress(window, tile, tile->duration > 0 ? tile->from : tile->to);
-        if (tile->duration > 0) SetTimer(window, 1, 16, nullptr);
         return 0;
     }
     if (message == WM_ERASEBKGND) return 1;
-    if (message == WM_TIMER && tile) {
-        const double time = static_cast<double>(GetTickCount64() - tile->started) / tile->duration;
-        if (time >= 1) KillTimer(window, 1);
-        PaintTileProgress(window, tile, tile->from + (tile->to - tile->from) * Ease(time));
-        return 0;
-    }
     if (message == WM_PAINT && tile) {
         PAINTSTRUCT paint{};
         HDC dc = BeginPaint(window, &paint);
@@ -186,38 +154,70 @@ inline LRESULT CALLBACK TileProc(HWND window, UINT message, WPARAM wparam, LPARA
             graphics.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
             RECT client{};
             GetClientRect(window, &client);
-            tile->darken.Draw(graphics, ui::RectF(0, 0, static_cast<ui::REAL>(client.right), static_cast<ui::REAL>(client.bottom)));
+            tile->sequence.Draw(graphics, ui::RectF(0, 0, static_cast<ui::REAL>(client.right), static_cast<ui::REAL>(client.bottom)),
+                                tile->sequence.Frames() - 1);
         }
         EndPaint(window, &paint);
         return 0;
     }
-    if (message == WM_NCDESTROY) {
-        KillTimer(window, 1);
-        RemovePropW(window, L"HarnessInstaller.BrandProgress");
-        delete tile;
+    if (message == WM_NCDESTROY) delete tile;
+    return DefWindowProcW(window, message, wparam, lparam);
+}
+
+constexpr wchar_t kSloganClass[] = L"HarnessInstallerSlogan";
+
+struct Slogan {
+    // Declared first so the fonts are released before the scope shuts GDI+ down.
+    ui::GdiplusScope gdiplus;
+    ui::Fonts fonts;
+    ui::Palette palette;
+    std::wstring text;
+};
+
+inline LRESULT CALLBACK SloganProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
+    auto* slogan = reinterpret_cast<Slogan*>(GetWindowLongPtrW(window, GWLP_USERDATA));
+    if (message == WM_CREATE) {
+        slogan = static_cast<Slogan*>(reinterpret_cast<CREATESTRUCTW*>(lparam)->lpCreateParams);
+        SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(slogan));
+        return 0;
     }
+    if (message == WM_ERASEBKGND) return 1;
+    if (message == WM_PAINT && slogan) {
+        PAINTSTRUCT paint{};
+        HDC dc = BeginPaint(window, &paint);
+        {
+            Gdiplus::Graphics graphics(dc);
+            graphics.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
+            RECT client{};
+            GetClientRect(window, &client);
+            const ui::RectF bounds(0, 0, static_cast<ui::REAL>(client.right), static_cast<ui::REAL>(client.bottom));
+            Gdiplus::SolidBrush background(Gdiplus::Color(slogan->palette.background));
+            graphics.FillRectangle(&background, bounds);
+            DrawSlogan(graphics, slogan->fonts, slogan->palette, slogan->text, bounds, 1);
+        }
+        EndPaint(window, &paint);
+        return 0;
+    }
+    if (message == WM_NCDESTROY) delete slogan;
     return DefWindowProcW(window, message, wparam, lparam);
 }
 
 }  // namespace brand
 
 /**
- * Show the animated tile over a page. The tile keeps its window for the page's lifetime and leaves
- * it at the destination appearance.
+ * Show the finished logo over a page. The tile keeps its window for the page's lifetime.
  * @param parent - Page window that owns the tile.
- * @param light - File path of the blue tile.
- * @param dark - File path of the black tile.
+ * @param strip - File path of the story strip.
+ * @param columns - Frames per row of the strip.
+ * @param frames - Frames in the strip; the last one is the finished logo.
  * @param x - Left edge in 96-DPI logical pixels.
  * @param y - Top edge in 96-DPI logical pixels.
  * @param size - Edge length in 96-DPI logical pixels.
  * @param dpi - DPI of the owning window.
- * @param fromPermille - Starting darkening progress from 0 (blue) to 1000 (black).
- * @param toPermille - Final darkening progress from 0 (blue) to 1000 (black).
- * @param durationMs - Animation length; zero shows the final appearance immediately.
- * @returns The tile window, or null when neither tile could be loaded.
+ * @returns The tile window, or null when the strip could not be loaded.
  */
-extern "C" __declspec(dllexport) HWND __cdecl InstallerShowBrandTile(HWND parent, LPCWSTR light, LPCWSTR dark,
-        int x, int y, int size, UINT dpi, int fromPermille, int toPermille, UINT durationMs) {
+extern "C" __declspec(dllexport) HWND __cdecl InstallerShowBrandTile(HWND parent, LPCWSTR strip, int columns, int frames,
+        int x, int y, int size, UINT dpi) {
     HINSTANCE module = GetModuleHandleW(nullptr);
     WNDCLASSW type = {};
     type.lpfnWndProc = brand::TileProc;
@@ -226,15 +226,45 @@ extern "C" __declspec(dllexport) HWND __cdecl InstallerShowBrandTile(HWND parent
     type.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     RegisterClassW(&type);
     auto tile = std::make_unique<brand::Tile>();
-    if (!tile->gdiplus.Ready() || !tile->darken.Load(light, dark)) return nullptr;
-    tile->dpi = dpi;
-    tile->from = std::clamp(fromPermille, 0, 1000) / 1000.0;
-    tile->to = std::clamp(toPermille, 0, 1000) / 1000.0;
-    tile->duration = durationMs;
+    if (!tile->gdiplus.Ready() || !tile->sequence.Load(strip, columns, frames)) return nullptr;
     const int edge = MulDiv(size, dpi, 96);
     HWND window = CreateWindowExW(0, brand::kTileClass, L"", WS_CHILD | WS_VISIBLE,
         MulDiv(x, dpi, 96), MulDiv(y, dpi, 96), edge, edge, parent, nullptr, module, tile.get());
     if (!window) return nullptr;
     tile.release();
+    return window;
+}
+
+/**
+ * Show the settled slogan line over a page.
+ * @param parent - Page window that owns the line.
+ * @param text - Slogan text.
+ * @param x - Left edge in 96-DPI logical pixels.
+ * @param y - Top edge in 96-DPI logical pixels.
+ * @param width - Width in 96-DPI logical pixels.
+ * @param height - Height in 96-DPI logical pixels.
+ * @param dpi - DPI of the owning window.
+ * @param dark - Whether the page uses the dark appearance.
+ * @returns The slogan window, or null when it could not be created.
+ */
+extern "C" __declspec(dllexport) HWND __cdecl InstallerShowBrandSlogan(HWND parent, LPCWSTR text, int x, int y,
+        int width, int height, UINT dpi, BOOL dark) {
+    if (!text || !*text) return nullptr;
+    HINSTANCE module = GetModuleHandleW(nullptr);
+    WNDCLASSW type = {};
+    type.lpfnWndProc = brand::SloganProc;
+    type.hInstance = module;
+    type.lpszClassName = brand::kSloganClass;
+    type.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+    RegisterClassW(&type);
+    auto slogan = std::make_unique<brand::Slogan>();
+    if (!slogan->gdiplus.Ready()) return nullptr;
+    slogan->palette = ui::ResolvePalette(dark != FALSE);
+    slogan->text = text;
+    HWND window = CreateWindowExW(0, brand::kSloganClass, L"", WS_CHILD | WS_VISIBLE,
+        MulDiv(x, dpi, 96), MulDiv(y, dpi, 96), MulDiv(width, dpi, 96), MulDiv(height, dpi, 96),
+        parent, nullptr, module, slogan.get());
+    if (!window) return nullptr;
+    slogan.release();
     return window;
 }

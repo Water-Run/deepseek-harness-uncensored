@@ -7,7 +7,7 @@
     "completion-preserves-window-position",
     "welcome-ready-before-first-show",
     "welcome-presented-on-first-show",
-    "welcome-presents-repository-link-and-darkened-tile",
+    "welcome-presents-repository-link-and-brand-tile",
     "successful-install-paints-100-before-finish",
     "locked-directory-shows-error-and-copy-control-and-preserves-installation",
     "registered-directory-with-trailing-separators",

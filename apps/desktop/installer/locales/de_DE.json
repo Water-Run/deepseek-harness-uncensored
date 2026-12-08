@@ -44,7 +44,8 @@
     "INSTALLER_UNINSTALL_TITLE": "Deinstallieren DSHU — {productName}",
     "INSTALLER_IDENTITY": "Eigenständige Installation neben dem offiziellen DeepSeek Harness Uncensored",
     "INSTALLER_REPOSITORY": "GitHub-Repository",
-    "INSTALLER_COMPLETE": "DSHU ist installiert"
+    "INSTALLER_COMPLETE": "DSHU ist installiert",
+    "INSTALLER_SLOGAN": "Ins Unbekannte"
   },
   "uninstaller": {
     "edition": "DSHU",

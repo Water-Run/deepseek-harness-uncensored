@@ -50,7 +50,10 @@
 
 ## 二、安装器与卸载器收尾
 
-- [ ] Windows x64 出真包（`blue`），确认 `$PLUGINSDIR` 里有 `tile-blue.png`、`tile-dark.png`、`whale.png`、`window-frame.dll`。
+- [x] 进度页黑化动画：白底黑鲸的 DSH 图标被墨迹三次进攻、三次被顶回，第四次从四周合围染成黑底白鲸的 DSHU 图标；终帧直接取 `icon.svg` 自身的矩形与渐变，鲸鱼全程不动，边缘带软边渐变、投影、高光与涟漪。动画按安装进度推进，欢迎页与完成页静态显示终帧，进度到 96% 时浮现 Slogan。`pnpm --dir apps/desktop run test:installer` 上一轮 8 语言全通过；最终条带重跑时 zh_CN 的目录失败对话框标题读取偶发失败一次，与条带无关，待复跑确认。
+- [x] 运行中提示弹窗：先装 `ui::FrameProc` 再套 DWM 边框，客户区不再被系统标题栏吃掉；标题与说明各留两行，按钮不再溢出，冒烟脚本的点击坐标同步。
+
+- [ ] Windows x64 出真包（`blue`），确认 `$PLUGINSDIR` 里有 `tile-story.png`、`whale.png`、`window-frame.dll`。
 - [ ] 真机跑 `pnpm run verify:desktop-sandbox -- -Installer <exe>` 通过；上一次是 2026-12-02 的旧界面安装器。
 - [ ] 从 `2026.12.07.0` 覆盖升级、同版重装、跨目录替换各一次，快捷方式、卸载登记、协议注册都对。
 - [ ] 静默更新 `--updated` 与 `/KEEP_APP_DATA` 的数据保留各一次；静默发现应用在跑时退出码 2。
