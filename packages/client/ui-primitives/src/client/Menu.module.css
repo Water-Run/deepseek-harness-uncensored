@@ -3,8 +3,16 @@
   display: inline-flex;
 }
 
-.search { padding: 6px 6px 10px; flex: none; border-bottom: 0.5px solid var(--dsw-alias-border-l2); margin-bottom: 4px; }
-.search > span { width: 100%; min-width: 0; box-sizing: border-box; }
+/* The rows region is the flex item that gives way inside a capped card: the
+   pinned footer stays visible and `.viewport` scrolls instead of the card
+   overflowing. Without an explicit shrink floor the wrapper keeps its content
+   height and the card spills past its max-height. */
+.searchRows {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
 
 /* Compact translucent dropdown card shared by feature menus. */
 .list,

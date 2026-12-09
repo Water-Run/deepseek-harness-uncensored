@@ -617,7 +617,6 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
         <SearchField
           inputRef={searchRef}
           rootRef={searchFieldRef}
-          className={css.search}
           role="searchbox"
           aria-label={search.label}
           placeholder={search.label}
