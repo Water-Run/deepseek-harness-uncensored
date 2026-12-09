@@ -16,7 +16,14 @@ export function desktopAboutDetails(manifest: unknown, version: string, messages
     ? record.dshUncensored as Record<string, unknown> : {}
   const purge = typeof fork.purge === 'object' && fork.purge !== null ? fork.purge as Record<string, unknown> : {}
   const rea = typeof fork.rea === 'object' && fork.rea !== null ? fork.rea as Record<string, unknown> : {}
+  const seep = typeof fork.seep === 'object' && fork.seep !== null ? fork.seep as Record<string, unknown> : {}
   const text = (value: unknown) => typeof value === 'string' && value !== '' ? value : messages.aboutUnknown
+  const count = (value: unknown, fallback: string | undefined): string => {
+    const selected = typeof value === 'number' || typeof value === 'string' ? value : fallback
+    if (typeof selected === 'number' && Number.isInteger(selected) && selected >= 0) return String(selected)
+    if (typeof selected === 'string' && /^\d+$/u.test(selected)) return selected
+    return messages.aboutUnknown
+  }
   return formatDesktopMessage(messages.aboutDetails, {
     fork: displayProductVersion(text(record.dshDisplayVersion ?? fork.version ?? process.env.DSH_CLIENT_FORK_VERSION ?? version)),
     upstream: text(fork.upstreamVersion ?? process.env.DSH_CLIENT_UPSTREAM_VERSION),
@@ -32,5 +39,11 @@ export function desktopAboutDetails(manifest: unknown, version: string, messages
     reaCommit: text(rea.commit ?? process.env.DSH_CLIENT_REA_COMMIT),
     reaDate: text(rea.commitTime ?? process.env.DSH_CLIENT_REA_DATE),
     reaRepository: text(rea.repository ?? process.env.DSH_CLIENT_REA_REPOSITORY),
+    seepCommit: text(seep.commit ?? process.env.DSH_CLIENT_SEEP_COMMIT),
+    seepDate: text(seep.commitTime ?? process.env.DSH_CLIENT_SEEP_DATE),
+    seepRepository: text(seep.repository ?? process.env.DSH_CLIENT_SEEP_REPOSITORY),
+    seepArticles: count(seep.knowledgeBaseArticles, process.env.DSH_CLIENT_SEEP_ARTICLES),
+    seepNotes: count(seep.softseepNotes, process.env.DSH_CLIENT_SEEP_NOTES),
+    seepReferences: count(seep.exeReverseReferences, process.env.DSH_CLIENT_SEEP_REFERENCES),
   })
 }

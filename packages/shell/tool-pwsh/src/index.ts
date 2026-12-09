@@ -159,7 +159,10 @@ function pwshDescription(windowsSandbox: boolean): string {
     + 'On Windows a force-killed command settles as `[exit code: 1]` without a signal marker — treat it as an interruption, not a command failure. '
     + 'Provide `description` before `command` in the arguments. '
     + 'Before any delete or move, verify that the resolved absolute target path is the intended one; never run it against a computed path you have not checked. '
-    + 'Do not assign to automatic variables such as `$HOME`; variable names are case-insensitive, so `$home` is the same read-only variable. '
+    + 'Do not assign to automatic variables such as `$HOME`, `$args`, `$input`, `$this`, `$Matches`, `$PSScriptRoot`, `$PSCmdlet`, `$MyInvocation`, `$PROFILE`, or `$PSCommandPath`; names are case-insensitive, including scope prefixes, `[string]` casts, arrays, and `Set-Variable`. '
+    + 'Every command sets `$ErrorActionPreference` to `Stop` before preflight and the source, so a failed assignment ends the command before a later statement such as `Remove-Item` runs. '
+    + 'The same assignment, or a `$HOME` deletion, is also rejected when nested in `ssh`, `ssh.exe`, `pwsh -Command`, `powershell -Command`, or `Invoke-Expression`. '
+    + '`pwsh` or `powershell -EncodedCommand` and `-enc` are rejected because the encoded payload cannot be checked. '
     + 'Commands may run under a file sandbox; a blocked file operation is reported as `[sandbox: file access denied under <mode> mode]`, a policy denial: do not retry another way.'
   if (!windowsSandbox) return base
   // The language-mode and named-pipe contracts below are Windows-restricted-token

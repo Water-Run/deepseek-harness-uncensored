@@ -57,6 +57,9 @@ export function AboutDialog({ t, close, open = true }: { t: AccountMenuProps['t'
   const reaCommit = process.env.DSH_CLIENT_REA_COMMIT
   const hasPurgeMetadata = process.env.DSH_CLIENT_PURGE_VERSION !== undefined
   const hasReaMetadata = process.env.DSH_CLIENT_REA_VERSION !== undefined
+  const seepRepository = process.env.DSH_CLIENT_SEEP_REPOSITORY
+  const seepCommit = process.env.DSH_CLIENT_SEEP_COMMIT
+  const hasSeepMetadata = seepCommit !== undefined
   const [notice, setNotice] = useState<ReleaseNotice>({ phase: 'checking' })
   const [check, setCheck] = useState(0)
   const [now, setNow] = useState(Date.now)
@@ -120,7 +123,7 @@ export function AboutDialog({ t, close, open = true }: { t: AccountMenuProps['t'
             <dt>{t('commitDate')}</dt><dd>{formatWhen(process.env.DSH_CLIENT_COMMIT_DATE, t('unknownBuild'), t)}</dd>
           </dl>
         </section>
-        {(hasPurgeMetadata || hasReaMetadata) && <div className={css.dependencies}>
+        {(hasPurgeMetadata || hasReaMetadata || hasSeepMetadata) && <div className={css.dependencies}>
           {hasPurgeMetadata && <section className={css.group}>
             <h3>{t('aboutPurge')}</h3>
             <dl className={css.metadata}>
@@ -140,6 +143,19 @@ export function AboutDialog({ t, close, open = true }: { t: AccountMenuProps['t'
               <dt>{t('commitDate')}</dt><dd>{formatWhen(process.env.DSH_CLIENT_REA_DATE, t('unknownBuild'), t)}</dd>
             </dl>
             <p className={css.dependencyNote}>{t('aboutReaEngines')}</p>
+          </section>}
+          {hasSeepMetadata && <section className={css.seepGroup}>
+            <h3>{t('aboutSeep')}</h3>
+            <dl className={css.metadata}>
+              <dt>{t('buildCommit')}</dt><dd>{seepRepository === undefined || seepCommit === undefined ? t('unknownBuild')
+                : <a href={`${seepRepository}/commit/${seepCommit}`} target="_blank" rel="noreferrer">{seepCommit.slice(0, 12)}</a>}</dd>
+              <dt>{t('commitDate')}</dt><dd>{formatWhen(process.env.DSH_CLIENT_SEEP_DATE, t('unknownBuild'), t)}</dd>
+            </dl>
+            <p className={css.dependencyNote}>{t('aboutSeepNote', {
+              articles: recorded(process.env.DSH_CLIENT_SEEP_ARTICLES, t('unknownBuild')),
+              notes: recorded(process.env.DSH_CLIENT_SEEP_NOTES, t('unknownBuild')),
+              references: recorded(process.env.DSH_CLIENT_SEEP_REFERENCES, t('unknownBuild')),
+            })}</p>
           </section>}
         </div>}
       </div>

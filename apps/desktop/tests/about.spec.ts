@@ -27,10 +27,26 @@ it('keeps author and REA source information available before the product rendere
   const result = desktopAboutDetails({ dshBuildTime: '2026-11-02T07:00:00Z', dshUncensored: {
     version: '0.1.0', upstreamVersion: '0.2.2-alpha.2',
     rea: { version: '6.8.0', commit: '160d821ac9a0', commitTime: '2026-10-25T08:35:15Z', repository: 'https://github.com/morluto/rea' },
+    seep: {
+      commit: '8d28320793ed566b04634259217769cb9d5945de', commitTime: '2026-12-07T20:46:19+08:00',
+      repository: 'https://github.com/angusdevgo/Seep-Reverse-Lab',
+      knowledgeBaseArticles: 294, softseepNotes: 10, exeReverseReferences: 39,
+    },
   } }, '0.1.0', zh)
-  for (const text of ['WaterRun', 'REA 6.8.0', '160d821ac9a0', 'https://github.com/morluto/rea', '2026-11-02T07:00:00Z']) {
+  for (const text of ['WaterRun', 'REA 6.8.0', '160d821ac9a0', 'https://github.com/morluto/rea', '2026-11-02T07:00:00Z',
+    '8d28320793ed566b04634259217769cb9d5945de', '知识库 294 篇', '不含 MCP 服务']) {
     expect(result).toContain(text)
   }
+})
+
+it('reads Seep counts from the client build environment when the manifest omits them', () => {
+  vi.stubEnv('DSH_CLIENT_SEEP_COMMIT', '8d28320793ed566b04634259217769cb9d5945de')
+  vi.stubEnv('DSH_CLIENT_SEEP_ARTICLES', '294')
+  vi.stubEnv('DSH_CLIENT_SEEP_NOTES', '10')
+  vi.stubEnv('DSH_CLIENT_SEEP_REFERENCES', '39')
+  const result = desktopAboutDetails({}, '0.2.1', zh)
+  expect(result).toContain('8d28320793ed566b04634259217769cb9d5945de')
+  expect(result).toContain('知识库 294 篇')
 })
 
 it('identifies missing build facts instead of presenting invented version data', () => {

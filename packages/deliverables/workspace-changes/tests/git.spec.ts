@@ -49,6 +49,15 @@ describe('GitRunner', () => {
     }
   })
 
+  it('closes the global git config with the device name Git accepts', async () => {
+    const cwd = await scratchDir('dsh-git-nul-', cleanups)
+    const { git: command } = await runner()
+    const result = await command.run(['config', '--global', '--get', 'user.name'], { cwd, signal })
+    expect(result.exitCode, result.stderr).toBe(1)
+    expect(result.stdout).toBe('')
+    expect(result.stderr).not.toContain('Invalid argument')
+  })
+
   it('reports timeouts and external aborts as failures', async () => {
     const cwd = await scratchDir('dsh-git-runner-', cleanups)
     const { git: slow } = await runner({ timeoutMs: 1, outputMaxBytes: 1024 })

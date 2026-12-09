@@ -37,7 +37,9 @@ const FORK_BUILD_KEYS = ['DSH_CLIENT_FORK_VERSION', 'DSH_CLIENT_UPSTREAM_VERSION
   'DSH_CLIENT_SOURCE_COMMIT', 'DSH_CLIENT_COMMIT_DATE',
   'DSH_CLIENT_BUILD_TIME', 'DSH_CLIENT_PURGE_COMMIT', 'DSH_CLIENT_PURGE_DATE',
   'DSH_CLIENT_PURGE_REPO', 'DSH_CLIENT_PURGE_VERSION',
-  'DSH_CLIENT_REA_VERSION', 'DSH_CLIENT_REA_COMMIT', 'DSH_CLIENT_REA_DATE', 'DSH_CLIENT_REA_REPOSITORY'] as const
+  'DSH_CLIENT_REA_VERSION', 'DSH_CLIENT_REA_COMMIT', 'DSH_CLIENT_REA_DATE', 'DSH_CLIENT_REA_REPOSITORY',
+  'DSH_CLIENT_SEEP_COMMIT', 'DSH_CLIENT_SEEP_DATE', 'DSH_CLIENT_SEEP_REPOSITORY',
+  'DSH_CLIENT_SEEP_ARTICLES', 'DSH_CLIENT_SEEP_NOTES', 'DSH_CLIENT_SEEP_REFERENCES'] as const
 
 /** Product-owned fork labels; repositories without product.json retain their selected build identity. */
 function forkBuildEnvironment(root: string, environment: NodeJS.ProcessEnv): ClientBuildEnvironment {
@@ -83,6 +85,25 @@ function forkBuildEnvironment(root: string, environment: NodeJS.ProcessEnv): Cli
     Object.assign(rea, { DSH_CLIENT_REA_VERSION: product.rea.version, DSH_CLIENT_REA_COMMIT: product.rea.commit,
       DSH_CLIENT_REA_DATE: product.rea.commitTime, DSH_CLIENT_REA_REPOSITORY: product.rea.repository })
   }
+  const seep: Record<string, string> = {}
+  if (product.seep !== undefined) {
+    const articles = product.seep
+    if (!isObject(articles) || typeof articles.commit !== 'string' || !/^[a-f0-9]{40}$/u.test(articles.commit)
+      || typeof articles.commitTime !== 'string' || !Number.isFinite(Date.parse(articles.commitTime))
+      || typeof articles.repository !== 'string' || !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/u.test(articles.repository)
+      || !isNonNegativeInteger(articles.knowledgeBaseArticles) || !isNonNegativeInteger(articles.softseepNotes)
+      || !isNonNegativeInteger(articles.exeReverseReferences)) {
+      throw new Error('product.json must record the Seep commit, commitTime, GitHub repository and article counts')
+    }
+    Object.assign(seep, {
+      DSH_CLIENT_SEEP_COMMIT: articles.commit,
+      DSH_CLIENT_SEEP_DATE: articles.commitTime,
+      DSH_CLIENT_SEEP_REPOSITORY: articles.repository,
+      DSH_CLIENT_SEEP_ARTICLES: String(articles.knowledgeBaseArticles),
+      DSH_CLIENT_SEEP_NOTES: String(articles.softseepNotes),
+      DSH_CLIENT_SEEP_REFERENCES: String(articles.exeReverseReferences),
+    })
+  }
   const desktop: unknown = JSON.parse(readFileSync(resolve(root, 'apps/desktop/package.json'), 'utf8'))
   const cli: unknown = JSON.parse(readFileSync(resolve(root, 'apps/cli/package.json'), 'utf8'))
   if (!isObject(desktop) || desktop.version !== product.version || !isObject(cli) || cli.dshProductVersion !== product.version) {
@@ -99,6 +120,7 @@ function forkBuildEnvironment(root: string, environment: NodeJS.ProcessEnv): Cli
   return {
     ...OFFICIAL_CLIENT_BUILD_ENVIRONMENT,
     ...rea,
+    ...seep,
     DSH_CLIENT_FORK_VERSION: displayProductVersion(environment.DSH_DESKTOP_BUILD_VERSION ?? product.version),
     DSH_CLIENT_UPSTREAM_VERSION: product.upstreamVersion,
     ...(upstreamCommit === undefined ? {} : { DSH_CLIENT_UPSTREAM_COMMIT: upstreamCommit }),
@@ -485,6 +507,10 @@ function parseClientBuildRecord(value: unknown): ClientBuildRecord {
       sha256: value.artifacts.sha256,
     },
   }
+}
+
+function isNonNegativeInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

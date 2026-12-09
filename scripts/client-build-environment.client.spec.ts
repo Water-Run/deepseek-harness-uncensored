@@ -109,6 +109,23 @@ describe('client build environment', () => {
     write(join(root, 'product.json'), JSON.stringify({ ...product, rea: { ...rea, commit: 'invalid' } }))
     expect(() => officialClientBuildEnvironment(root)).toThrow('full commit')
   })
+  it('publishes Seep reference-text counts and rejects an incomplete record', () => {
+    const root = repositoryFixture()
+    const seep = {
+      repository: 'https://github.com/angusdevgo/Seep-Reverse-Lab', commit: COMMIT_HASH,
+      commitTime: '2026-12-07T12:46:19.000Z', knowledgeBaseArticles: 294, softseepNotes: 10, exeReverseReferences: 39,
+    }
+    write(join(root, 'product.json'), JSON.stringify({ version: '0.1.0', upstreamVersion: '1.2.3', seep }))
+    write(join(root, 'apps/desktop/package.json'), JSON.stringify({ version: '0.1.0' }))
+    write(join(root, 'apps/cli/package.json'), JSON.stringify({ dshProductVersion: '0.1.0' }))
+    expect(officialClientBuildEnvironment(root)).toMatchObject({
+      DSH_CLIENT_SEEP_COMMIT: COMMIT_HASH, DSH_CLIENT_SEEP_DATE: seep.commitTime,
+      DSH_CLIENT_SEEP_REPOSITORY: seep.repository, DSH_CLIENT_SEEP_ARTICLES: '294',
+      DSH_CLIENT_SEEP_NOTES: '10', DSH_CLIENT_SEEP_REFERENCES: '39',
+    })
+    write(join(root, 'product.json'), JSON.stringify({ version: '0.1.0', upstreamVersion: '1.2.3', seep: { ...seep, knowledgeBaseArticles: -1 } }))
+    expect(() => officialClientBuildEnvironment(root)).toThrow('article counts')
+  })
   it('preserves a supplied fork build timestamp and rejects invalid values', () => {
     const root = repositoryFixture()
     write(join(root, 'product.json'), JSON.stringify({ version: '0.1.0', upstreamVersion: '1.2.3-rc.4',

@@ -193,7 +193,8 @@ export class PwshLocalExecutor extends ShellExecutor {
    * `dsh-bash-local`'s `executeArgv` hook; see
    * `@deepseek-ai/dsh-pwsh-sandbox`).
    * Preflight reads the exact final process argument without changing how PowerShell evaluates the command.
-   * Unhandled PowerShell errors stop the command before later statements can use an incomplete result.
+   * The wrapper order is the UTF-8 preamble, then `$ErrorActionPreference = 'Stop'`, then preflight, then the source command.
+   * Stop turns a failed read-only assignment into a terminating error before a later statement such as `Remove-Item` can run.
    */
   protected argv(spec: ShellExecSpec): string[] {
     const command = `${ENCODING_PREAMBLE}$ErrorActionPreference = 'Stop'; `

@@ -67,6 +67,7 @@
 .sourceGroup, .dependencies { margin-top: 19px; padding-top: 17px; border-top: 1px solid var(--dsw-alias-border-l2); }
 .dependencies { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
 .group { min-width: 0; }
+.seepGroup { grid-column: 1 / -1; min-width: 0; }
 .metadata { display: grid; align-content: start; gap: 2px; font-size: 13px; line-height: 1.4; margin: 0; }
 .metadata dt { font-size: 11px; color: var(--dsw-alias-label-secondary); }
 .metadata dt:not(:first-child) { margin-top: 7px; }

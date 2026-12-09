@@ -39,14 +39,14 @@
 
 ## 一、删除保护（先做）
 
-- [ ] 核对 `packages/shell/pwsh-local/src/index.ts` 的默认注入顺序：`$ErrorActionPreference = 'Stop'` 在源命令与 preflight 之前，事故语句不得执行到 `Remove-Item`。
-- [ ] 写事故回归用例：`$home = 'C:\…'; Remove-Item -Recurse -Force $home` 在赋值处终止，`Remove-Item` 不执行。
-- [ ] 扩 `command-preflight.ts` 的自动变量表到 PSScriptAnalyzer `PSAvoidAssignmentToAutomaticVariable` 覆盖集（补 `$args`、`$input`、`$this`、`$Matches`、`$PSScriptRoot`、`$PSCmdlet`、`$MyInvocation`、`$PROFILE`、`$PSCommandPath`），大小写不敏感、支持 scope 前缀、`[string]` 转换、数组与 `Set-Variable`。
-- [ ] 加嵌套载荷文本规则：命令文本同时出现自动变量赋值片段与二次解释动词（`ssh`、`pwsh -Command`、`Invoke-Expression`），或出现 `$HOME` 与删除动词即拒绝，消息沿用两个既有前缀。
-- [ ] 补两条用例：嵌套赋值、嵌套删除，pwsh 7 与 `powershell.exe` 都拒绝；既有用例 `literal $HOME = text` 仍允许。
-- [ ] 生成脚本正则按模板字面量转义（`\\$`、`\\b`、`\\s`），并用一条反斜杠敏感用例证明规则没有静默失效。
-- [ ] 文档：`packages/shell/pwsh-local/README.zh.md` 与英文版、`tool-pwsh` 工具描述写清三层与默认注入的 `$ErrorActionPreference`。
-- [ ] 落实操作约束：任何清理脚本不得用 `$home`、`$host` 等自动变量命名路径，不得把递归删除写进跨机或二次解释的命令字符串。
+- [x] 核对 `packages/shell/pwsh-local/src/index.ts` 的默认注入顺序：`$ErrorActionPreference = 'Stop'` 在源命令与 preflight 之前，事故语句不得执行到 `Remove-Item`。argv 断言确认 `Stop` 位于源命令之前。
+- [x] 写事故回归用例：`$home = 'C:\…'; Remove-Item -Recurse -Force $home` 在赋值处终止，`Remove-Item` 不执行。用例的删除目标是临时哨兵文件，不是 `$home`，pwsh 7 与 `powershell.exe` 都在赋值消息处退出且哨兵仍在。
+- [x] 扩 `command-preflight.ts` 的自动变量表到 PSScriptAnalyzer `PSAvoidAssignmentToAutomaticVariable` 覆盖集（补 `$args`、`$input`、`$this`、`$Matches`、`$PSScriptRoot`、`$PSCmdlet`、`$MyInvocation`、`$PROFILE`、`$PSCommandPath`），大小写不敏感、支持 scope 前缀、`[string]` 转换、数组与 `Set-Variable`。
+- [x] 加嵌套载荷文本规则：只对用户命令做判断，不扫描后来拼进同一条 `-Command` 的预检脚本。命令文本同时出现自动变量赋值片段与二次解释动词（`ssh`、`ssh.exe`、`pwsh -Command`、`powershell -Command`、`Invoke-Expression`），或在同一二次解释文本里出现 `$HOME` 与删除动词即拒绝；`pwsh`／`powershell` 的 `-EncodedCommand` 与 `-enc` 因载荷不可读而拒绝。消息沿用两个既有前缀，赋值优先于删除。直接的较窄 `Remove-Item "$HOME/…"` 仍按原 AST 规则放行。
+- [x] 补两条用例：嵌套赋值、嵌套删除，pwsh 7 与 `powershell.exe` 都拒绝；既有用例 `literal $HOME = text` 仍允许。
+- [x] 嵌套判断放在 JavaScript 正则字面量里，避免模板字符串把 `\b` 吃成退格。单测证明 `ssh` 拒绝、`mysshhost` 不拒绝，且较窄 `$HOME` 删除即使预检脚本自身含有 `return $HOME` 与 `Remove-Item` 也不会被当成嵌套载荷。`ssh host '$home = ''C:\build\marker'''` 被拒绝，不含 `$` 的 `home =` 仍允许。`executor.spec.ts` 在 `--testTimeout 20000` 下 112 通过、1 跳过，pwsh 7 与 Windows PowerShell 5.1 都覆盖。
+- [x] 文档：`packages/shell/pwsh-local/README.zh.md` 与英文版、`tool-pwsh` 工具描述写清三层与默认注入的 `$ErrorActionPreference`。工具目录与三份已录工具 schema、Windows 子智能体系统提示里的同一句已改写。
+- [x] 落实操作约束：任何清理脚本不得用 `$home`、`$host` 等自动变量命名路径，不得把递归删除写进跨机或二次解释的命令字符串。约束写进 pwsh-local 中英 README；本轮用例的删除目标是临时哨兵，不是自动变量。
 
 ## 二、安装器与卸载器收尾
 
@@ -61,8 +61,8 @@
 - [ ] 卸载三页（确认、进度、完成）在真机上走一遍，确认卸载界面没有删除数据选项，`/DELETE_APP_DATA=1` 仍只走命令行。
 - [ ] 视觉矩阵：8 语言 × 明暗 × 100%/200% DPI，欢迎页仓库链接与品牌方块渐变正确。
 - [ ] 把 `--uninstall-only` 的卸载检查并进默认验证，或写进[远端打包手册](2026-12-07-remote-packaging-runbook.md)当必做步骤。
-- [ ] 改 `docs/user/guide/dshu.md:230` 的「卸载时留意数据清理选项」为新数据语义表述，中英同步。
-- [ ] 发行稿加一行界面重做。
+- [x] 改 `docs/user/guide/dshu.md:230` 的「卸载时留意数据清理选项」为新数据语义表述，中英同步。该手册只有中文一页，已写成：卸载界面不提供删除数据选项，数据目录默认保留，只有命令行 `/DELETE_APP_DATA=1` 会删除。
+- [x] 发行稿加一行界面重做。写在 `发布稿/Release-下一版.md`，与未签名、覆盖安装的说明放在同一则草稿里。
 - [ ] MiniMax 新安装/卸载程序维持只登记，评估口径写进台账等对方给实现。
 
 ## 三、提示词与去实验性
@@ -96,8 +96,8 @@
 - [x] 接收 `tsconfig.base.json` 去重与 `subagent/activation-policy.spec.ts` 过期文案修正。
 - [ ] 暂缓：工作区写入外置子进程（`fs-local` 的 mutation runner 与 `fs-sandbox` 委托）及 shell/terminal 最小环境。Windows 受限令牌拒绝写入工作区里已存在的文件，`fs-sandbox` 4 条用例实测失败；先修 ACL 传播与代理变量策略，再单独立项。
 - [ ] 三条本机回归未跑（依赖安装版与真实 key）：full-access 下 pwsh/bash 正常且提权不报 `SUBPROCESS_SPAWN_FAILED`；workspace-write 写删改名正常、缺依赖报预期错误；shell 里 `HTTP_PROXY`/`HTTPS_PROXY` 可见。
-- [ ] 复核两处 Windows 补丁的长期形态：`GIT_CONFIG_GLOBAL` 用 `NUL`、快照集成用例超时放宽到 20 秒（随 `2f39658ac9` 合入）。
-- [ ] 本机已知失败与 PR 无关：`tool-fs` 的 `file-operations.spec.ts` 3 条、`subagent` 的 `out-of-process.spec.ts` cwd 2 条在合并前即失败；`terminal-bash` 的 proxy 与 `pwsh-local` 的 executor 在满载时按 5 秒超时偶发失败。
+- [x] 复核两处 Windows 补丁的长期形态：`GIT_CONFIG_GLOBAL` 用 `NUL`、快照集成用例超时放宽到 20 秒（随 `2f39658ac9` 合入）。2026-12-09 在本机确认 Git for Windows 对 `\\.\nul` 返回 128（`unable to access '\\.\nul': Invalid argument`），对 `NUL` 返回 0。`GitRunner` 仍按平台选择 `NUL` 或 `os.devNull`，并新增用例锁定 `git config --global` 不读到用户全局配置、也不出现 `Invalid argument`。四个快照文件的 `vi.setConfig({ testTimeout: 20_000 })` 保留：一条快照会拉起几十个 git 进程，Windows 进程启动超过默认 5 秒。
+- [x] 本机已知失败与 PR 无关：2026-12-09 复跑，`packages/fs/tool-fs/tests/file-operations.spec.ts` 仍是 3 失败（`cordis.filter` 为空、`ctx.tools.get` 为空），`packages/subagent/subagent/tests/out-of-process.spec.ts` 的 cwd 2 条仍失败（抛出普通 `Error`，用例期望 `SubagentError`／`INVALID_CWD`）。这些失败不在 PR #44 的改动面上。`pwsh-local` 的 executor 本轮以 20 秒超时整文件通过；`terminal-bash` 的 proxy 未在本轮复跑。
 
 ## 六、新对话缺省模式三档
 
@@ -127,6 +127,7 @@
 - [x] 工具 `kb_search`／`kb_read`：Node 实现，首次调用建索引，上限进 Config。
 - [x] 登记齐全：`tsconfig.base.json`、`tsconfig.host.json`、`web-app` 依赖、`scripts/release/families.ts`、`PRODUCT_ROWS`、README 中英、locale、`THIRD_PARTY_NOTICES.md`、`product.json`、逆向预设 `customSkillDirs`。
 - [x] 验收：锁与检索排序单测（本包 25 条 + 产品行 6 条全绿）、`verify:dshu-product-rows` 通过。
+- [x] 关于页与用户说明：应用内关于对话框和桌面关于文本在有 Seep 记录时列出提交，并写明随包的是参考文本（知识库、softseep、exe-reverse 的篇数与 GPL-3.0／MIT），不含 MCP 服务、jadx、apktool、radare2 或 JRE。`product.json` 的 `seep` 经 `client-build-environment` 写入 `DSH_CLIENT_SEEP_*`。`docs/user/guide/dshu.md` 写明这些文本只挂逆向预设，用 `kb_search`／`kb_read` 检索。未打开实机关于窗口核对亮暗主题。
 - [ ] 打包步骤 `runtime:declared-entries`（随完整桌面打包执行；本包条目已由 `verify:dshu-product-rows` 的 `assessRuntimeEntry` 确认 `lib/index.js` 在 `files` 内）。
 - [ ] 出包后回复 #29 的下一半。
 
@@ -165,7 +166,7 @@
 - [ ] 发布后 `node scripts/acceptance/verify-release.mjs --tag v<版本>` 全 PASS。
 - [ ] 哈希回填发行稿与发布记录。
 - [ ] 清理未跟踪项：`packages/` 下 96 个（94 个 `packages/**/src` 编译残渣；另有 `packages/deliverables/workspace-changes/snapshot-metadata/sha1/index` 与 `packages/guard/refusal-retry/README.i18n.yaml`，先判定是漏提交还是残渣），以及 `.tmp/`、`.tp-work/`、`.zcode/` 三个工作目录。
-- [ ] `发布稿/Release-下一版.md` 重写成新版草稿（现仍是 `2026.12.07.0` 正文）。
+- [x] `发布稿/Release-下一版.md` 重写成新版草稿（现仍是 `2026.12.07.0` 正文）。草稿改为发版当天取号，并写入安装器界面重做、删除保护，以及尚未进包的 Daybreak 与 PR #44。
 
 上一版遗留的核对项已移到零.3，与本节同批完成。
 

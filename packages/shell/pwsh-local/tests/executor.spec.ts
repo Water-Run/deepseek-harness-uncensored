@@ -15,7 +15,7 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import { PwshLocalExecutor, ENCODING_PREAMBLE, candidatePwshPaths, resolvePwshPath } from '@deepseek-ai/dsh-pwsh-local'
+import { PwshLocalExecutor, ENCODING_PREAMBLE, candidatePwshPaths, pwshCommandPreflight, resolvePwshPath } from '@deepseek-ai/dsh-pwsh-local'
 import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
 import SubprocessRuntime from '@deepseek-ai/dsh-subprocess'
 import type { SubprocessHandle, SubprocessOutcome, SubprocessOutputReader, SubprocessSpawnSpec } from '@deepseek-ai/dsh-subprocess'
@@ -240,9 +240,34 @@ describe('spawn construction (pure, every platform)', () => {
     expect(argv.slice(0, 5)).toEqual([expect.any(String), '-NoLogo', '-NoProfile', '-NonInteractive', '-Command'])
     expect(argv).toHaveLength(6)
     expect(argv[5]?.startsWith(`${ENCODING_PREAMBLE}$ErrorActionPreference = 'Stop'; if (`)).toBe(true)
+    expect(argv[5]?.indexOf('$ErrorActionPreference = \'Stop\'')).toBeLessThan(argv[5]?.indexOf('Write-Output 你好') ?? -1)
     expect(argv[5]?.endsWith('; Write-Output 你好')).toBe(true)
     expect(ENCODING_PREAMBLE).toContain('[Console]::OutputEncoding')
     expect(ENCODING_PREAMBLE).toContain('$OutputEncoding')
+  })
+
+  it('judges nested payloads from the user command only', () => {
+    const narrower = pwshCommandPreflight('Remove-Item -LiteralPath "$HOME/dsh-cleanup-fixture" -Recurse')
+    expect(narrower).toContain('return $HOME')
+    expect(narrower).toContain('Remove-Item')
+    expect(narrower).not.toContain('nested command')
+
+    const assignment = pwshCommandPreflight("ssh host '$home = 1'")
+    expect(assignment).toBe("& { param([string]$dshSource); throw 'Cannot assign to read-only PowerShell variable in a nested command. Use a different variable name.' }")
+    expect(assignment).not.toContain('\u0008')
+
+    expect(pwshCommandPreflight("mysshhost '$home = 1'")).not.toContain('nested command')
+    expect(pwshCommandPreflight("ssh.exe host 'rm -Recurse $HOME'")).toContain("throw 'Recursive removal targets a protected directory in a nested command.")
+    expect(pwshCommandPreflight('PWSH.EXE -ENCODEDCOMMAND ZQ==')).toContain('Cannot assign to read-only PowerShell variable in a nested command.')
+    expect(pwshCommandPreflight('powershell.exe -enc ZQ==')).toContain('Cannot assign to read-only PowerShell variable in a nested command.')
+    expect(pwshCommandPreflight('pwsh -Encoding utf8')).not.toContain('nested command')
+    const both = pwshCommandPreflight("iex '$home = 1; Remove-Item $HOME'")
+    expect(both).toContain('Cannot assign to read-only PowerShell variable in a nested command.')
+    expect(both).not.toContain('Recursive removal')
+    expect(pwshCommandPreflight("iex \"Set-Variable -Name PROFILE -Value 'x'\"")).toContain('Cannot assign to read-only PowerShell variable in a nested command.')
+    expect(pwshCommandPreflight("powershell -Command '$args = 1'")).toContain('nested command')
+    expect(pwshCommandPreflight("ssh host 'home = 1'")).not.toContain('nested command')
+    expect(pwshCommandPreflight("ssh host 'Remove-Item C:\\build\\marker'")).not.toContain('nested command')
   })
 
   it.skipIf(!hasPwsh)('preserves runtime errors when the shell restricts AST access', async () => {
@@ -496,6 +521,79 @@ describe.skipIf(!hasPwsh)('PwshLocalExecutor.run', () => {
     expect(result.exitCode).toBe(0)
     expect(lf(result.stdout.text)).toBe('literal $HOME = text\nindex\n')
   })
+
+  it.each([...assignmentEngines])('stops a read-only $home assignment before a later removal (%s)', async (pwshPath) => {
+    const { bash } = await setup({ pwshPath })
+    const marker = mkdtempSync(join(tmpdir(), 'dsh-pwsh-incident-'))
+    tempDirs.push(marker)
+    const sentinel = join(marker, 'sentinel.txt')
+    writeFileSync(sentinel, 'keep')
+    const quoted = sentinel.replaceAll('\'', '\'\'')
+    // The removal target is this temp sentinel, never $home, so a guard regression cannot delete the profile.
+    const command = `$home = '${quoted}'; Remove-Item -LiteralPath '${quoted}' -Force; Write-Output 'later statement ran'`
+    const result = await run(bash, bash.resolve({ command }))
+    expect(result.exitCode).toBe(1)
+    expect(result.stderr.text).toMatch(/^Cannot assign to read-only PowerShell variable /)
+    expect(result.stdout.text).not.toContain('later statement ran')
+    expect(existsSync(sentinel)).toBe(true)
+  }, 15_000)
+
+  const automaticAssignments = [
+    '$args = 1',
+    '$input = \'x\'',
+    '[string]${script:PSScriptRoot} = \'x\'',
+    '$this,$PSScriptRoot = 1, 2',
+    '${script:Matches} = $null',
+    '$PSCmdlet = $null',
+    '$MyInvocation = $null',
+    'Set-Variable -Name PROFILE -Value \'x\'',
+    'Set-Variable -Name @(\'scratch\',\'MyInvocation\') -Value 1',
+    'sv -Name \'global:PSCommandPath\' -Value \'x\'',
+    'set -Name args -Value 1',
+  ]
+  const automaticAssignmentCases = [...assignmentEngines]
+    .flatMap(pwshPath => automaticAssignments.map(assignment => [pwshPath, assignment] as const))
+
+  it.each(automaticAssignmentCases)('rejects automatic assignments before the first statement (%s, %s)', async (pwshPath, assignment) => {
+    const { bash } = await setup({ pwshPath })
+    const command = `Write-Output 'first'; if ($false) { ${assignment} }; Write-Output 'last'`
+    const result = await run(bash, bash.resolve({ command }))
+    expect(result.exitCode).toBe(1)
+    expect(result.stdout.text).toBe('')
+    expect(result.stderr.text).toMatch(/^Cannot assign to read-only PowerShell variable /)
+  }, 15_000)
+
+  const nestedPayloads = [
+    'ssh host \'$home = \'\'C:\\build\\marker\'\'\'',
+    'pwsh -Command \'$args = 1\'',
+    'Invoke-Expression \'$PROFILE = \'\'C:\\build\'\'\'',
+    'ssh host \'Remove-Item -Recurse -Force $HOME\'',
+    'ssh.exe host \'Remove-Item -Recurse $HOME\'',
+    'powershell.exe -EncodedCommand ZQBjAGgAbwA=',
+    'pwsh -enc ZQBjAGgAbwA=',
+  ]
+  const nestedPayloadCases = [...assignmentEngines]
+    .flatMap(pwshPath => nestedPayloads.map(payload => [pwshPath, payload] as const))
+
+  it.each(nestedPayloadCases)('rejects a nested assignment or deletion (%s, %s)', async (pwshPath, payload) => {
+    const { bash } = await setup({ pwshPath })
+    const command = `Write-Output 'first'; if ($false) { ${payload} }; Write-Output 'last'`
+    const result = await run(bash, bash.resolve({ command }))
+    expect(result.exitCode).toBe(1)
+    expect(result.stdout.text).toBe('')
+    const removal = payload.includes('Remove-Item')
+    expect(result.stderr.text).toMatch(removal
+      ? /^Recursive removal targets a protected directory/
+      : /^Cannot assign to read-only PowerShell variable /)
+  }, 15_000)
+
+  it.each([...assignmentEngines])('allows a nested command that does not assign an automatic variable (%s)', async (pwshPath) => {
+    const { bash } = await setup({ pwshPath })
+    const command = 'Write-Output \'first\'; if ($false) { ssh host \'home = \'\'C:\\build\\marker\'\'\' }; Write-Output \'last\''
+    const result = await run(bash, bash.resolve({ command }))
+    expect(result.exitCode).toBe(0)
+    expect(lf(result.stdout.text)).toBe('first\nlast\n')
+  }, 15_000)
 
   const removalTargets = [
     'Remove-Item -LiteralPath $HOME -Recurse',
