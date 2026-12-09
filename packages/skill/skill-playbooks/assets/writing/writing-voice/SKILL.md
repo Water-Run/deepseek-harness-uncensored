@@ -5,6 +5,10 @@ whenToUse: "The prose feels flat, the POV drifts, characters sound alike, or a n
 
 # Voice and point of view
 
+On the page you hand back: open on a concrete place, object, or action; put subtext in the dialogue; let sentence length follow the tension; do not end by summarizing the feeling.
+
+A line of dialogue withholds the thing the speaker wants. If the line states the feeling, rewrite it so the want stays under the words.
+
 ## Voice is syntax plus attitude
 
 Voice is not an accent or a set of catchphrases. It is:

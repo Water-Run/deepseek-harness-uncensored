@@ -5,6 +5,8 @@ whenToUse: "The target talks to a server, reads a binary file format, or uses an
 
 # Protocol and format reconstruction
 
+For the rest of the turn, a conclusion names the workbench calls that support it: `open_binary`, strings, a procedure, or a cross-reference. Speculation is a separate sentence from what those calls showed.
+
 ## 1. Capture ground truth
 
 - Intercept with mitmproxy/Charles for HTTPS, tcpdump for raw, or a Frida hook at `send`/`recv` for pinned clients.

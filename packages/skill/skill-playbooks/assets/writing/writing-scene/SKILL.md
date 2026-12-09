@@ -5,6 +5,10 @@ whenToUse: "Writing a new scene or chapter, fixing a scene that feels static, or
 
 # Scene craft
 
+On the page you hand back: open on a concrete place, object, or action; put subtext in the dialogue; let sentence length follow the tension; do not end by summarizing the feeling.
+
+Sentence length changes inside the scene: longer while the characters approach, shorter at the impact. The last line is an image, a spoken line, or a decision.
+
 ## Before the first line
 
 Answer privately:

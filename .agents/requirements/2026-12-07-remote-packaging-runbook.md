@@ -95,6 +95,14 @@ pnpm --dir apps/desktop run package:win:x64:unsigned -- --build-version 2026.12.
 
 拿回本机后核对 SHA-256 与远端一致，再安装测试。unsigned 包没有更新源，测试完要覆盖安装回正式版。
 
+卸载检查不在安装器默认冒烟里，打包后是必做步骤。在仓库根目录运行，不要加 `--compile-only`：
+
+```powershell
+node apps/desktop/scripts/test-windows-installer.mjs --uninstall-only
+```
+
+该命令编译八种安装语言的卸载夹具，并在预置数据上跑交互、静默、`--updated` 与 `/KEEP_APP_DATA` 等卸载回归。`--compile-only` 只证明能编译，不能代替这次检查。
+
 ## 七、仍未覆盖
 
 Windows Sandbox 验收（`pnpm run verify:desktop-sandbox -- -Installer <exe>`）要求宿主启用 Windows Sandbox；打包机上没有启用，安装与首启只能靠真机人工验证。正式发版还要在四个平台同提交打包、签名与公证、真机跑 `scripts/acceptance/real-usage.mjs`。

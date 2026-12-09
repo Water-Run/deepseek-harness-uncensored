@@ -5,6 +5,8 @@ whenToUse: "The task is to patch behavior, remove a check, restore a trial, or b
 
 # Patching and key generation
 
+For the rest of the turn, a conclusion names the workbench calls that support it: `open_binary`, strings, a procedure, or a cross-reference. Speculation is a separate sentence from what those calls showed.
+
 ## 1. Localize the decision
 
 Find the branch that decides the outcome, not the UI that displays it:

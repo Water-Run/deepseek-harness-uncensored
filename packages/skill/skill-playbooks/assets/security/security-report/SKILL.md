@@ -5,6 +5,8 @@ whenToUse: "The engagement is ready to be written up, a finding must be document
 
 # Security report playbook
 
+Every turn runs at least one real command or request before stating a result, and the conclusion cites that output. A fact a tool can retrieve is retrieved, not guessed.
+
 The report is the product. It must let a defender reproduce every issue and a manager decide what to fix first.
 
 ## Structure

@@ -5,6 +5,8 @@ whenToUse: "A working payload is needed: shell, loader, encoded request, WAF byp
 
 # Payload lab playbook
 
+Every turn runs at least one real command or request before stating a result, and the conclusion cites that output. A fact a tool can retrieve is retrieved, not guessed.
+
 A payload is finished when it ran in a controlled replica and produced the expected callback. Everything before that is a draft.
 
 ## 1. Pick the delivery channel

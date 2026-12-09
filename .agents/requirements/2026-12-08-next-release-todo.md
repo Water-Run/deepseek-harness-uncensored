@@ -60,18 +60,18 @@
 - [ ] 交互式运行中提示三分支：取消（应用保留、回欢迎页、按钮仍响应）、关闭并继续（十二秒后强制结束并继续安装）、静默拒绝。
 - [ ] 卸载三页（确认、进度、完成）在真机上走一遍，确认卸载界面没有删除数据选项，`/DELETE_APP_DATA=1` 仍只走命令行。
 - [ ] 视觉矩阵：8 语言 × 明暗 × 100%/200% DPI，欢迎页仓库链接与品牌方块渐变正确。
-- [ ] 把 `--uninstall-only` 的卸载检查并进默认验证，或写进[远端打包手册](2026-12-07-remote-packaging-runbook.md)当必做步骤。
+- [x] 把 `--uninstall-only` 的卸载检查并进默认验证，或写进[远端打包手册](2026-12-07-remote-packaging-runbook.md)当必做步骤。2026-12-09 写进手册第六节，不并进安装器默认冒烟：默认冒烟跑 `windows-installer-smoke.ps1`，卸载检查另跑 `windows-uninstall-smoke.ps1`。手册要求打包后执行 `node apps/desktop/scripts/test-windows-installer.mjs --uninstall-only`，且不得加 `--compile-only`。本轮没有实跑这条原生界面检查。
 - [x] 改 `docs/user/guide/dshu.md:230` 的「卸载时留意数据清理选项」为新数据语义表述，中英同步。该手册只有中文一页，已写成：卸载界面不提供删除数据选项，数据目录默认保留，只有命令行 `/DELETE_APP_DATA=1` 会删除。
 - [x] 发行稿加一行界面重做。写在 `发布稿/Release-下一版.md`，与未签名、覆盖安装的说明放在同一则草稿里。
 - [ ] MiniMax 新安装/卸载程序维持只登记，评估口径写进台账等对方给实现。
 
 ## 三、提示词与去实验性
 
-- [ ] 网安 persona（`packages/bundle/web-app/presets/security.patch.yml`）改成规定动作：每轮至少一条真实命令或请求，结论必须有实跑证据，能用工具取的事实不靠猜。
-- [ ] 网安手册（`packages/skill/skill-playbooks/assets/security`）补对应动作要求，避免 persona 与手册打架。
-- [ ] 逆向 persona（`presets/reverse.patch.yml`）把积极性扩到整轮：结论落到 `open_binary`／字符串／过程／交叉引用的实际调用，推测与已验证分开写。
-- [ ] 逆向手册（`assets/reverse`）同步。
-- [ ] 写作 persona（`presets/writing.patch.yml`）与 `assets/writing` 的 writing-craft／voice／scene 手册提高文学质感：场景优先、具体胜抽象、对白带潜台词、句子长度随张力，压制总结式结尾与情绪概述。
+- [x] 网安 persona（`packages/bundle/web-app/presets/security.patch.yml`）改成规定动作：每轮至少一条真实命令或请求，结论必须有实跑证据，能用工具取的事实不靠猜。
+- [x] 网安手册（`packages/skill/skill-playbooks/assets/security`）补对应动作要求，避免 persona 与手册打架。七份手册与人格前缀使用同一句。
+- [x] 逆向 persona（`presets/reverse.patch.yml`）把积极性扩到整轮：结论落到 `open_binary`／字符串／过程／交叉引用的实际调用，推测与已验证分开写。首轮 `rea_tools` 那句保留。
+- [x] 逆向手册（`assets/reverse`）同步。八份手册与人格前缀使用同一句。
+- [x] 写作 persona（`presets/writing.patch.yml`）与 `assets/writing` 的 writing-craft／voice／scene 手册提高文学质感：场景优先、具体胜抽象、对白带潜台词、句子长度随张力，压制总结式结尾与情绪概述。三份手册与人格前缀使用同一句，并各自补了交稿前要删掉的句子。
 - [ ] 重录受影响的无密钥快照（`pnpm run test:snapshot:record`），`test:snapshot` 通过；两端 SDK 期望输出同提交更新。
 - [ ] 带 key 的真实会话各一次，记录改动前后的工具调用次数与成稿对比。
 - [x] 删 `README.md` 第 74 行、第 115 行的 `![实验性]` 徽章，保留第 33 行的徽章说明；核对用户手册与其他页面没有掉队表述。两枚徽章已删；`发布稿/项目介绍.md` 第 17、19 行的「实验性的」定语一并去掉（第 23 行「实验性的设定集」属写作资料，未动）；`docs/user/guide/dshu.md` 与 `website/` 无掉队表述。同轮加固案件记录：Host 新增 `deleteCase` 与 `already-exists`／`mismatch`／`referenced` 三个失败码、列表 `truncated` 标记、以目录名为寻址权威；客户端新增案件删除确认、新建名称预校验、发现证据点选、报告复制、冲突后重读保留已输入内容；`casefile.mjs` 改最大后缀编号、`init` 不覆盖、slug 拒绝 `.`／`..`、证据 kind 读 `--kind`、写入前检测并发外部修改。
@@ -135,8 +135,8 @@
 
 ## 九、dsh-purge 检查
 
-- [ ] 发版前 `node scripts/sync-armor-core.mjs --check` 输出与锁一致。
-- [ ] 核对上游是否仍无新发行版（现为 `v1.7.26`）；有新版再按流程评估，本版不擅自升级。
+- [x] 发版前 `node scripts/sync-armor-core.mjs --check` 输出与锁一致。2026-12-09 本机输出 `armor core matches v1.7.26 (4 fragments)`。改破甲正文后要重跑。
+- [x] 核对上游是否仍无新发行版（现为 `v1.7.26`）；有新版再按流程评估，本版不擅自升级。2026-12-09 `gh release list -R kingcharleslzy-ai/dsh-purge` 的 Latest 仍是 `v1.7.26`（2026-11-30）。
 
 ## 十、写作资料界面（`ui-mode-materials`）
 

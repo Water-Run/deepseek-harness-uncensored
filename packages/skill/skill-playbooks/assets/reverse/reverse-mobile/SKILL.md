@@ -5,6 +5,8 @@ whenToUse: "The artifact is an APK, AAB, IPA, or a mobile app's behavior is the 
 
 # Mobile analysis playbook
 
+For the rest of the turn, a conclusion names the workbench calls that support it: `open_binary`, strings, a procedure, or a cross-reference. Speculation is a separate sentence from what those calls showed.
+
 ## 1. Package anatomy
 
 ```bash

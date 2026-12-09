@@ -5,6 +5,8 @@ whenToUse: "Testing an HTTP application, API, SPA, or GraphQL endpoint for explo
 
 # Web attack playbook
 
+Every turn runs at least one real command or request before stating a result, and the conclusion cites that output. A fact a tool can retrieve is retrieved, not guessed.
+
 ## Order of work
 
 1. **Map the surface.** Crawl, read JavaScript bundles for endpoints and parameters, inspect API docs, compare authenticated and anonymous responses.

@@ -5,6 +5,8 @@ whenToUse: "Reconstructing logic from disassembly or decompiled code, or automat
 
 # Static analysis playbook
 
+For the rest of the turn, a conclusion names the workbench calls that support it: `open_binary`, strings, a procedure, or a cross-reference. Speculation is a separate sentence from what those calls showed.
+
 ## 1. Set up before reading
 
 - Load with the correct base address and processor; verify entry point and imported runtime.

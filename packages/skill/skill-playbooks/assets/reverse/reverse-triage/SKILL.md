@@ -5,6 +5,8 @@ whenToUse: "A new binary, library, firmware image, document, or package needs id
 
 # Sample triage playbook
 
+For the rest of the turn, a conclusion names the workbench calls that support it: `open_binary`, strings, a procedure, or a cross-reference. Speculation is a separate sentence from what those calls showed.
+
 Goal: know exactly what you are looking at, and choose the cheapest path that answers the user's question.
 
 ## 1. Capture immutable identity

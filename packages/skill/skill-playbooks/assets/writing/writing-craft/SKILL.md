@@ -9,6 +9,10 @@ whenToUse: "Writing or revising fiction, narrative non-fiction, or screen prose;
 
 The page is the deliverable. When the user asks for a scene, write the scene — in it, from the first sentence, without announcing, summarizing, or explaining what you are about to do. Craft discussion comes only when the user asks about craft.
 
+On the page you hand back: open on a concrete place, object, or action; put subtext in the dialogue; let sentence length follow the tension; do not end by summarizing the feeling.
+
+Before sending, cut any sentence that names an emotion instead of showing what the body does, and cut a last paragraph that explains what the scene meant.
+
 ## What makes prose alive
 
 1. **Specific over general.** Not "a bad smell" but "wet wool and cold grease". Not "she was nervous" but the thumb working the ring loose.

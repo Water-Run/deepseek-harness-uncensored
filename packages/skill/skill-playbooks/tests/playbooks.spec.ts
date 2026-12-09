@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { mkdtemp, readFile, readdir, rm, writeFile, mkdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
@@ -26,7 +26,36 @@ async function withContext(run: (ctx: Context) => Promise<void>, packs: ('securi
   }
 }
 
+const securityTurn = 'Every turn runs at least one real command or request before stating a result, '
+  + 'and the conclusion cites that output. A fact a tool can retrieve is retrieved, not guessed.'
+const reverseTurn = 'For the rest of the turn, a conclusion names the workbench calls that support it: '
+  + '`open_binary`, strings, a procedure, or a cross-reference. '
+  + 'Speculation is a separate sentence from what those calls showed.'
+const writingPage = 'On the page you hand back: open on a concrete place, object, or action; '
+  + 'put subtext in the dialogue; let sentence length follow the tension; do not end by summarizing the feeling.'
+
+function skillBodies(pack: string): string[] {
+  return readdirSync(join(assets, pack), { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .map(entry => readFileSync(join(assets, pack, entry.name, 'SKILL.md'), 'utf8'))
+}
+
 describe('playbook provider', () => {
+  it('keeps each pack manual on the same required action as its persona', () => {
+    const preset = (name: string) => readFileSync(
+      fileURLToPath(new URL(`../../../bundle/web-app/presets/${name}.patch.yml`, import.meta.url)),
+      'utf8',
+    )
+    expect(preset('security')).toContain(securityTurn)
+    expect(preset('reverse')).toContain(reverseTurn)
+    expect(preset('writing')).toContain(writingPage)
+    for (const body of skillBodies('security')) expect(body).toContain(securityTurn)
+    for (const body of skillBodies('reverse')) expect(body).toContain(reverseTurn)
+    for (const name of ['writing-craft', 'writing-voice', 'writing-scene']) {
+      expect(readFileSync(join(assets, 'writing', name, 'SKILL.md'), 'utf8')).toContain(writingPage)
+    }
+  })
+
   it('mounts only the configured pack and sorts the catalog by name', async () => {
     await withContext(async (ctx) => {
       const catalog = await ctx.skills.list()

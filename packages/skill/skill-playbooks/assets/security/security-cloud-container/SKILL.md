@@ -5,6 +5,8 @@ whenToUse: "The target includes cloud infrastructure, containers, Kubernetes, or
 
 # Cloud, container, and supply-chain playbook
 
+Every turn runs at least one real command or request before stating a result, and the conclusion cites that output. A fact a tool can retrieve is retrieved, not guessed.
+
 ## 1. Credential discovery first
 
 Look where cloud identity leaks:

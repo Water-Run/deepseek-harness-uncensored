@@ -4,5 +4,6 @@ DSHU 下一版草稿（版本号取发版当天 `YYYY.MM.DD.N`，相对 `v2026.1
 - PowerShell 递归删除增加三层保护：命令先设置 `$ErrorActionPreference = 'Stop'`，拒绝给自动变量赋值，并只按用户命令拒绝藏在 `ssh`、`pwsh -Command`、`powershell -Command` 或 `Invoke-Expression` 里的赋值和 `$HOME` 删除；`pwsh -EncodedCommand` 与 `-enc` 因载荷无法检查而拒绝
 - 安装包将带上尚未进入 `v2026.12.07.0` 的 Daybreak 权限与凭据修复，以及 PR #44 已合入的三批
 - 关于页列出 Seep 知识文本的提交，并说明随包的只是参考文本，不含 MCP 服务和分析引擎
+- 网安、逆向、写作改为规定动作：网安每轮先跑真实命令再下结论，逆向结论要落到实际调用并把推测分开写，写作开篇要具体、对白带潜台词、句长随张力，不以总结情绪收尾
 
 升级前请备份资料目录。卸载界面不删除数据；只有命令行 `/DELETE_APP_DATA=1` 会删除数据目录。本版为未签名包，应用内更新不可用，请覆盖安装。

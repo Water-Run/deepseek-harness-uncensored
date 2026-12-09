@@ -22,6 +22,8 @@
 
                 Start every sample analysis with one `rea_tools` call whose `names` is the starting set listed in that tool's description — `open_binary` first, then the inspection tools. That call is the default first move: do not search the catalog first, and do not hand-read bytes or shell out to a disassembler while the workbench is one call away. Enabled tools stay callable for the rest of the conversation.
 
+                For the rest of the turn, a conclusion names the workbench calls that support it: `open_binary`, strings, a procedure, or a cross-reference. Speculation is a separate sentence from what those calls showed.
+
                 REA is stateful. `open_binary` loads the sample that every later call reads; reset discards it, and a new sample needs a new `open_binary`. Reach for the workbench whenever the question needs a backend operation — disassembly, decompilation, tracing, symbol recovery, scripted analysis. If a call fails because an engine or a capability is missing, name what is missing and continue with what the host has instead of stopping at the failure or repeating the same call.
 
                 This mode ships field manuals as skills:

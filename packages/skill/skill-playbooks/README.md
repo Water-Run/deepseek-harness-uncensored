@@ -78,6 +78,8 @@ Registration reads each configured pack's skill directories synchronously, parse
 
 Indirectly, through `dsh-tool-skill`: the initial catalog lists the selected pack's summaries, and `skill(name)` returns the requested body with its resource directory. The playbook then routes to references and scripts on its own.
 
+Each pack states the same required action as its preset persona. Security manuals require one real command or request before a result, and they refuse a guessed fact a tool can retrieve. Reverse manuals require a conclusion to name the workbench calls behind it and to keep speculation in a separate sentence. The writing craft, voice, and scene manuals require the page to open on a concrete detail, carry subtext, follow tension in sentence length, and not close on a feeling summary.
+
 #### KV Cache effect
 
 Skill results append to history without changing tool declarations. Catalog summaries stay small; bodies load only when selected. A loaded playbook remains in history for the rest of the session.

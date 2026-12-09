@@ -5,6 +5,8 @@ whenToUse: "The behavior cannot be read statically, the sample is packed, or the
 
 # Dynamic analysis playbook
 
+For the rest of the turn, a conclusion names the workbench calls that support it: `open_binary`, strings, a procedure, or a cross-reference. Speculation is a separate sentence from what those calls showed.
+
 ## 1. Build the observation harness first
 
 - Disposable VM or container snapshot, host-only network plus a fake gateway, DNS sinkhole, and a capture point.
