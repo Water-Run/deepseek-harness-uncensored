@@ -91,7 +91,7 @@
 - [x] 合入 `session-reference` 所有者校验：被委托 principal 不能引用会话、拿不到候选列表。
 - [x] 合入 `settings-controller` 密钥脱敏：回执只报是否已配置，写回保留未提交字段。
 - [x] 合入 MCP OAuth 只认配置的服务器 origin，其余要 `oauth.additionalOrigins`。
-- [x] 合入 git 快照批：系统/全局 git 配置关闭、`core.fsmonitor` 关闭、索引固定、随包 `snapshot-metadata/<sha1|sha256>`，补 sha256 仓库支持；打包产物是否带 `snapshot-metadata` 在十-3 复核。
+- [x] 合入 git 快照批：系统/全局 git 配置关闭、`core.fsmonitor` 关闭、索引固定、随包 `snapshot-metadata/<sha1|sha256>`，补 sha256 仓库支持；打包产物是否带 `snapshot-metadata` 在十二-3 复核。
 - [x] 合入网络入口与凭据：桌面主进程图片只读公网地址、会话代理客户端带租约凭据、配对按 IP 保留名额。
 - [x] 接收 `tsconfig.base.json` 去重与 `subagent/activation-policy.spec.ts` 过期文案修正。
 - [ ] 暂缓：工作区写入外置子进程（`fs-local` 的 mutation runner 与 `fs-sandbox` 委托）及 shell/terminal 最小环境。Windows 受限令牌拒绝写入工作区里已存在的文件，`fs-sandbox` 4 条用例实测失败；先修 ACL 传播与代理变量策略，再单独立项。
@@ -137,7 +137,25 @@
 - [ ] 发版前 `node scripts/sync-armor-core.mjs --check` 输出与锁一致。
 - [ ] 核对上游是否仍无新发行版（现为 `v1.7.26`）；有新版再按流程评估，本版不擅自升级。
 
-## 十、发版
+## 十、写作资料界面（`ui-mode-materials`）
+
+- [x] 行改为「复选框 + 标题按钮 + 路径 + 操作」：点标题打开阅读器，选中行带模式色描边与淡底，缺失文件禁用并说明原因。
+- [x] 分组头显示数量与组级「全部使用／全部停用」；空分组改虚线卡片，自带该类别的新建入口。
+- [x] 新增阅读器对话框：渲染／源代码切换（`MarkdownText` 与原文），空正文给出提示，可直接转入编辑。
+- [x] 编辑器正文加「编辑／预览／分栏」三视图，未保存时显示标记；新建对话框类别改分段控件，文件名带规则提示与 `story/<类别>/<名称>.md` 落盘路径预览。
+- [x] 工具条改为「已启用 n/m 份」，新建按钮带加号图标；`Field` 的提示文字移出 `<label>`，不再进入控件可访问名。
+- [x] 新文案全部进 `locales.ts`（en + zh），README 中英同步并重录配对；新增 9 条行为测试，本包 20 条全绿，typecheck 5 门、oxlint、`verify-client-ui-i18n` 均通过。
+- [ ] 应用内实看：亮／暗主题、窄窗（≤480px）下的行与分栏布局、缺失文件与空分组状态各看一次（需应用运行）。
+
+## 十一、客户端工作区选择器搜索框
+
+应用里的工作区搜索是坏的：选择器顶部只剩一个居中的放大镜，没有占位文字、点不进输入框，打字也看不出在过滤（2026-12-09 截图）。根因在 `packages/client/ui-primitives/src/client/Menu.module.css` 的两条历史遗留规则：`SearchField` 的根节点是 `div`，`Menu` 把 `.search` 与组件自己的 `.field` 同时挂在这个根上，于是 `.search > span` 命中的是放大镜 `<span class="leading">`；它的特异性 `(0,1,1)` 高于 `.leading` 的 `(0,1,0)`，图标被撑成整行宽，`flex: 1` 的输入框只剩 0 宽。同一文件还缺 `Menu.tsx` 引用的 `.searchRows`：行区没有收缩下限，工作区多到卡片封顶时内容会顶出卡片而不是在固定 footer 下方滚动。
+
+- [x] 删掉 `.search` 与 `.search > span`，`Menu` 不再给搜索框根节点传 `className`，`SearchField` 去掉同名形参；搜索框内部尺寸继续由 `SearchField.module.css` 负责（该组件只被 `Menu` 使用，未从包入口导出，删形参不影响外部）。补 `.searchRows` 的 `flex: 1 1 auto` 与 `min-height: 0`，卡片封顶时 `.viewport` 在固定 footer 下滚动。
+- [x] CSS 源级回归 `packages/client/ui-primitives/tests/search-field-styles.client.spec.ts`：`Menu.module.css` 不得对搜索槽位的后代写任何选择器，`.leading` 保持 14px、`.input` 保持 `flex: 1`／`width: 0`，`.searchRows` 保持可收缩。判定对 `HEAD` 版样式跑同一段逻辑会命中 `.search` 与 `.search > span`，规则有效。`vitest` 三个文件 22 条用例通过（含工作区选择器 18 条），`tsc -b packages/client/ui-primitives/tsconfig.json` 与 oxlint 通过。
+- [ ] 应用内实看（需重打包，或 `pnpm run dev:web` 起本地服务）：输入 `yy` 只剩 `yy-subsystems`，清空恢复全量，无匹配落「没有匹配的工作区」，方向键、Esc 与选中后的焦点归位不变；工作区多到封顶时行区在「添加工作区…」上方滚动；顺带看 `ui-tool` 里带搜索的菜单行（`search-row.tsx`、`GenericToolCard.tsx`）同样恢复。
+
+## 十二、发版
 
 - [ ] 版本号取发版当天 `YYYY.MM.DD.N`，改 `product.json`，UTF-8 文件 + `git commit -F`。
 - [ ] `pnpm run clean` 后干净树 `pnpm run build` 11 门全绿。
@@ -151,17 +169,7 @@
 
 上一版遗留的核对项已移到零.3，与本节同批完成。
 
-## 十一、写作资料界面（`ui-mode-materials`）
-
-- [x] 行改为「复选框 + 标题按钮 + 路径 + 操作」：点标题打开阅读器，选中行带模式色描边与淡底，缺失文件禁用并说明原因。
-- [x] 分组头显示数量与组级「全部使用／全部停用」；空分组改虚线卡片，自带该类别的新建入口。
-- [x] 新增阅读器对话框：渲染／源代码切换（`MarkdownText` 与原文），空正文给出提示，可直接转入编辑。
-- [x] 编辑器正文加「编辑／预览／分栏」三视图，未保存时显示标记；新建对话框类别改分段控件，文件名带规则提示与 `story/<类别>/<名称>.md` 落盘路径预览。
-- [x] 工具条改为「已启用 n/m 份」，新建按钮带加号图标；`Field` 的提示文字移出 `<label>`，不再进入控件可访问名。
-- [x] 新文案全部进 `locales.ts`（en + zh），README 中英同步并重录配对；新增 9 条行为测试，本包 20 条全绿，typecheck 5 门、oxlint、`verify-client-ui-i18n` 均通过。
-- [ ] 应用内实看：亮／暗主题、窄窗（≤480px）下的行与分栏布局、缺失文件与空分组状态各看一次（需应用运行）。
-
-## 十二、范围外（本版不做，防止被当成已交付）
+## 十三、范围外（本版不做，防止被当成已交付）
 
 - 内核整树合并：只按第七节逐项引入 `alpha.4` 的变更项。
 - PR #44 暂缓的工作区写入外置子进程与 shell/terminal 最小环境（见第五节）。
