@@ -31,7 +31,7 @@ The Header entry uses the More button owned by [`ui-conversation`](../ui-convers
 
 ### What to expect
 
-File, folder, and link menu actions copy the selected text through the same clipboard control as the workspace. The control displays a confirmation after a successful write and a failure notice if the browser denies it.
+File, folder, and link menu actions copy the selected text through the same clipboard control as the workspace. The control displays a confirmation after a successful write and a failure notice if the browser denies it. On a plain HTTP page without the asynchronous Clipboard API, the menu copies during the selecting gesture.
 
 The Session Header places **Open in** in a separated group after download and before feedback. Session-row More, row right-click, and title right-click place it after Copy session ID and before Archive. Even one application stays in a submenu. The file-tree and document headers retain their 24px-high, 9px-radius icon-only split buttons. Their tooltips name the default application or reveal action, and their menus retain the default marker. All application icons fall back to a native-open glyph when loading fails. The file-tree opener targets its owner-supplied `absolutePath` and shares application choice and launch occupancy with Session menus. Directory choices persist in `dsh.open-in-app.choice` only after successful launches; unavailable choices fall back to the first eligible application. A busy directory launch disables both the submenu parent and all application rows.
 

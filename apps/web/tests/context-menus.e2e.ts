@@ -65,6 +65,54 @@ it('copies the selected folder path from a script-isolated menu provider', async
   expect(await realpath(await page.evaluate(() => navigator.clipboard.readText()))).toBe(await realpath(selected))
 }, 120_000)
 
+it('copies link and file addresses on plain HTTP and restores keyboard focus', async () => {
+  const remoteAuthority = 'clipboard.test'
+  const scaffold = await launchWebScaffold({
+    remoteAuthority,
+    openInAppEnvironment: createLaunchEnvironmentSnapshot([{ source: 'process', values: {} }]),
+    extraOverlayPath: ['context-menus.overlay.yml', 'pin-browse-picker.overlay.yml']
+      .map(file => fileURLToPath(new URL(file, import.meta.url))),
+  })
+  onTestFinished(() => scaffold.close())
+  const filename = join(scaffold.workspaceCwd, 'first.txt')
+  await writeFile(filename, 'Clipboard fixture\n')
+  await seedSession(scaffold, fixture('Clipboard'), 'clipboard-http')
+  const secureOrigin = new URL(scaffold.baseUrl)
+  secureOrigin.hostname = '127.0.0.1'
+  // Pin both fixture hosts to a direct connection, even on machines with a system proxy.
+  const proxy = { server: secureOrigin.origin, bypass: `${remoteAuthority},127.0.0.1` }
+  const browser = await chromium.launch({ proxy, args: [`--host-resolver-rules=MAP ${remoteAuthority} 127.0.0.1`] })
+  onTestFinished(() => browser.close())
+  const context = await browser.newContext({ locale: 'en-US', proxy })
+  const page = await context.newPage()
+  const errors = watchConsole(page)
+  const reader = await context.newPage()
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: secureOrigin.origin })
+  await reader.route(secureOrigin.href, route => route.fulfill({ contentType: 'text/html', body: '<title>Clipboard reader</title>' }))
+  await reader.goto(secureOrigin.href)
+  await reader.evaluate(() => navigator.clipboard.writeText('before copy'))
+  await page.bringToFront()
+  await page.goto(scaffold.authenticatedUrl)
+  expect(await page.evaluate(() => [window.isSecureContext, typeof navigator.clipboard])).toEqual([false, 'undefined'])
+  await page.getByRole('treeitem').first().click()
+  await page.locator('[data-row-key="session:clipboard-http"]').click()
+  for (const [role, name, action, expected] of [
+    ['link', 'Website', 'Copy link address', 'https://example.com/path?q=1#fragment'],
+    ['button', 'First file', 'Copy file path', await realpath(filename)],
+  ] as const) {
+    const trigger = page.getByRole(role, { name, exact: true })
+    await trigger.focus()
+    await trigger.click({ button: 'right' })
+    await page.getByRole('menuitem', { name: action, exact: true }).click()
+    await expect.poll(() => trigger.evaluate(element => document.activeElement === element)).toBe(true)
+    await reader.bringToFront()
+    const copied = await reader.evaluate(() => navigator.clipboard.readText())
+    expect(role === 'button' ? await realpath(copied) : copied).toBe(expected)
+    await page.bringToFront()
+  }
+  expect(errors.pageErrors).toEqual([])
+}, 120_000)
+
 describe.each(['MacIntel', 'Win32', 'Linux x86_64'])('web context menus on %s', (platform) => {
   let scaffold: WebScaffold, browser: Browser, page: Page
   let tripwire: ReturnType<typeof watchConsole>
