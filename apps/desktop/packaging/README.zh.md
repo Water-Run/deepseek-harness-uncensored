@@ -279,6 +279,8 @@ NSIS 在安装阶段清理临时解压目录，完成后才显示完成页或自
 
 ## Desktop 运行时准备
 
+`runtime:declared-entries` 阶段检查已复制到生产运行时的 Seep 包。包、入口、参考文件或许可证缺失都会停止打包。该阶段按照源码锁文件核对资源摘要，并输出已验证的提交与上游文件数。[Seep 包检查](../../../packages/skill/seep-knowledge/README.zh.md)
+
 私有 Desktop Host 将三个分支内的实验浏览器提供方列为运行时依赖，确保本地包覆盖和代理接入使用 DSHU 实现。随包提供模块不会挂载提供方或下载 Chromium；由 profile 选择提供方与已安装的浏览器。
 
 Electron 归档使用精确锁定的 Electron npm 包内 `checksums.json` 验证。缓存文件有效时无需重新向 GitHub 请求校验清单；目标校验值缺失或格式错误会停止准备，损坏缓存会在解压前被拒绝。没有缓存时仍需下载归档。
@@ -318,6 +320,8 @@ macOS 产物准备和保留包检查使用 `DeepSeek Harness Uncensored.app`、`
 Windows 以不带版本后缀的产品名称显示已安装应用，版本保留在单独的版本字段中。Desktop 的 `package.json` 中的 `author.name` 提供安装包发布者和可执行文件公司名称，与签名证书相互独立。Windows 和 macOS 的版权文本仍使用产品名称。重新构建的安装包在安装或升级时写入新元数据；既有安装在此之前保留原值。
 
 一起保留生成的安装包、版本和打包记录。安装前检查签名与运行时验证结果，再按[已安装更新验收流程](../tests/installed-update/README.zh.md)记录安装后启动及升级证据。[Desktop 测试记录](../tests/README.zh.md)维护验证限制；工作流成功本身不代表 production preset、新工作站或已安装升级验收通过。
+
+<a id="windows-sandbox-acceptance"></a>
 
 ## Windows 沙盒验收
 

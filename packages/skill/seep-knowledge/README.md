@@ -50,7 +50,7 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
 | `softseep` | 10 methodology notes |
 | `exe-reverse` | 39 PE and Windows reverse-engineering references |
 
-`seep-knowledge.lock.json` records the upstream repository, the pinned commit, and one SHA-256 per vendored file; `node scripts/sync-seep-knowledge.mjs --check` re-verifies every digest without network access, and `--ref <ref>` re-pins the corpus from upstream. The script never deletes a file: a file that upstream dropped is reported as stale and fails `--check` until a person removes it.
+`seep-knowledge.lock.json` pins the upstream commit and SHA-256 of each article and license. Run `node scripts/sync-seep-knowledge.mjs --check` to verify these digests, the three article counts in `product.json`, and the files under `assets/` offline. Desktop packaging repeats the check on the copied package, including its lock and the DSHU entry skill. Missing, additional, linked, or modified assets fail the check. After updating the pin with `--ref <ref>`, review stale files and update the product identity and counts.
 
 ### What the entry skill adds
 
@@ -75,6 +75,8 @@ The first call reads every vendored Markdown file into one in-memory array and t
 A query is split on whitespace and every term must match a hit, in the file name, the level-one heading, or the body. Each term contributes `10` for a file-name match, `8` for a title match, and one point per body occurrence, so a file named after the technique outranks one that merely mentions it. Ties break by path, which keeps the order stable across runs.
 
 ### Path safety
+
+The index reads regular Markdown files from ordinary directories. A symbolic link or Windows junction at the asset root, at a corpus root, or inside a corpus directory stops indexing. [Custom directory migration](../../../docs/upgrade-guide/v0.2.3-alpha.3/seep-asset-directories/guide.md)
 
 `scope` and `path` are normalized before use: absolute paths, `..`, `.`, empty segments, and drive letters are rejected, and `kb_read` accepts only an exact indexed `.md` path. A miss names up to five closest indexed paths, so the model can correct a typo without a second search.
 

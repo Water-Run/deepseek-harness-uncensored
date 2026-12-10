@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.3-alpha.3/seep-asset-directories/guide.md
+/:
+  en: ccd87a99caef8b37
+  zh: 616766cd2d1b93bd
+/use-ordinary-directories-for-seep-reference-text:
+  en: 18e03b54697da7cc
+  zh: 3cea9a0f15e42b88
+/use-ordinary-directories-for-seep-reference-text/change:
+  en: aa8d7f6d024dc13c
+  zh: 93f4c1d7003a6306
+/use-ordinary-directories-for-seep-reference-text/migration:
+  en: 6fcbc3143022b171
+  zh: 452318ae3f4c68fb

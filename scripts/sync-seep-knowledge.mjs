@@ -20,7 +20,7 @@
  */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, posix, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -30,14 +30,15 @@ const lockPath = join(packageRoot, 'seep-knowledge.lock.json')
 const REPOSITORY = 'https://github.com/angusdevgo/Seep-Reverse-Lab'
 const API = 'https://api.github.com/repos/angusdevgo/Seep-Reverse-Lab'
 const EXTENSION = '.md'
+const ENTRY_SKILL = 'assets/skills/seep-knowledge/SKILL.md'
 /** Parallel raw downloads; the upstream tree is small enough that this stays polite. */
 const DOWNLOAD_CONCURRENCY = 8
 
 /** Vendored directories: upstream path, local directory, and whether nested folders are taken. */
 const ROOTS = [
-  { upstream: 'Tool/mcp/Tool/reverselab/kb', local: 'assets/kb', recursive: true },
-  { upstream: 'Tool/skill/softseep/references', local: 'assets/softseep', recursive: false },
-  { upstream: 'Tool/skill/exe-reverse/references', local: 'assets/exe-reverse', recursive: false },
+  { upstream: 'Tool/mcp/Tool/reverselab/kb', local: 'assets/kb', recursive: true, countKey: 'knowledgeBaseArticles' },
+  { upstream: 'Tool/skill/softseep/references', local: 'assets/softseep', recursive: false, countKey: 'softseepNotes' },
+  { upstream: 'Tool/skill/exe-reverse/references', local: 'assets/exe-reverse', recursive: false, countKey: 'exeReverseReferences' },
 ]
 
 /** Upstream license texts kept beside the vendored content. */
@@ -46,17 +47,6 @@ const LICENSES = [
   { upstream: 'Tool/mcp/Tool/reverselab/LICENSE', local: 'assets/licenses/reverselab-kb-GPL-3.0.txt' },
   { upstream: 'Tool/skill/exe-reverse/LICENSE', local: 'assets/licenses/exe-reverse-MIT.txt' },
 ]
-
-const args = new Map()
-const argv = process.argv.slice(2)
-for (let index = 0; index < argv.length; index += 1) {
-  const token = argv[index]
-  if (!token.startsWith('--')) continue
-  const [key, inline] = token.slice(2).split('=')
-  if (inline !== undefined) { args.set(key, inline); continue }
-  const next = argv[index + 1]
-  if (next !== undefined && !next.startsWith('--')) { args.set(key, next); index += 1 } else args.set(key, 'true')
-}
 
 /** Digest one file's bytes for the lock. */
 function digest(bytes) {
@@ -79,6 +69,7 @@ function listMarkdown(directory, recursive) {
 
 /** Map one upstream path to its local path, or undefined when the path is not vendored. */
 function localPathFor(upstreamPath) {
+  if (upstreamPath.includes('\\') || upstreamPath.includes(':') || upstreamPath.split('/').some(part => !part || part === '.' || part === '..')) return undefined
   const license = LICENSES.find(entry => entry.upstream === upstreamPath)
   if (license !== undefined) return license.local
   for (const entry of ROOTS) {
@@ -183,36 +174,91 @@ function writeVendored(ref, upstream) {
   }
 }
 
-/** Compare the vendored tree with the lock. */
-function runCheck() {
-  const lock = JSON.parse(readFileSync(lockPath, 'utf8'))
-  const expected = new Map()
-  for (const entry of Object.values(lock.files ?? {})) expected.set(entry.local, entry.sha256)
-  for (const entry of lock.licenses ?? []) expected.set(entry.local, entry.sha256)
-  const drifted = []
-  for (const [local, sha256] of [...expected].sort(([left], [right]) => left.localeCompare(right))) {
-    const path = join(packageRoot, local)
-    if (!existsSync(path)) { drifted.push(`${local}: missing`); continue }
-    const actual = digest(readFileSync(path))
-    if (actual !== sha256) drifted.push(`${local}: ${sha256} -> ${actual}`)
+/** Read a regular package file through ordinary directories only. */
+function regularFile(directory, local) {
+  const parts = local.split('/')
+  let path = directory
+  for (const part of parts) {
+    if (!lstatSync(path, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`Seep: missing or linked directory ${path}`)
+    path = join(path, part)
   }
-  const extra = []
-  for (const entry of ROOTS) {
-    for (const relative of listMarkdown(join(packageRoot, entry.local), entry.recursive)) {
-      const local = posix.join(entry.local, relative)
-      if (!expected.has(local)) extra.push(local)
-    }
-  }
-  if (drifted.length > 0 || extra.length > 0) {
-    process.stderr.write(`seep knowledge drift against ${lock.ref ?? 'the lock'} (${lock.commit ?? 'unknown commit'}):\n${[...drifted, ...extra.map(local => `${local}: not in the lock`)].join('\n')}\n`)
-    process.exitCode = 1
-    return
-  }
-  process.stdout.write(`seep knowledge matches ${lock.ref} (${lock.commit}) with ${expected.size} file(s)\n`)
+  if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) throw new Error(`Seep: missing or non-regular file ${path}`)
+  return readFileSync(path)
 }
 
-if (args.has('ref')) {
-  const ref = args.get('ref')
-  const sources = args.get('sources')
-  writeVendored(ref, sources === undefined ? await fetchUpstream(ref) : readSources(resolve(sources)))
-} else runCheck()
+/**
+ * Verify a source or materialized package against the checkout used for the build.
+ * @param {string} directory - Seep package directory to inspect.
+ * @param {string} [repository] - Checkout containing product.json and the trusted source lock.
+ * @returns {{commit: string, files: number}} Pinned commit and number of verified upstream files.
+ */
+export function verifySeepKnowledgeAssets(directory, repository = root) {
+  const source = join(repository, 'packages', 'skill', 'seep-knowledge')
+  const lockName = 'seep-knowledge.lock.json'
+  const pinned = regularFile(source, lockName)
+  if (!regularFile(directory, lockName).equals(pinned)) throw new Error('Seep: package lock differs from the source lock')
+  const lock = JSON.parse(pinned.toString('utf8'))
+  const { seep } = JSON.parse(readFileSync(join(repository, 'product.json'), 'utf8'))
+  if (lock.repository !== REPOSITORY || !/^[a-f0-9]{40}$/u.test(lock.commit)
+    || ['repository', 'ref', 'commit', 'commitTime'].some(key => lock[key] !== seep?.[key])) {
+    throw new Error('Seep: source lock differs from the identity in product.json')
+  }
+  const manifestName = JSON.parse(regularFile(directory, 'package.json').toString('utf8')).name
+  if (manifestName !== '@deepseek-ai/dsh-skill-seep-knowledge') throw new Error(`Seep: unexpected package name ${manifestName}`)
+  const expected = new Map()
+  for (const [upstream, entry] of Object.entries(lock.files)) {
+    const local = localPathFor(upstream)
+    if (!local || entry.local !== local || !/^[a-f0-9]{64}$/u.test(entry.sha256) || expected.has(local)) {
+      throw new Error(`Seep: invalid source lock entry ${upstream}`)
+    }
+    expected.set(local, entry.sha256)
+  }
+  if (lock.roots.length !== ROOTS.length || lock.licenses.length !== LICENSES.length) throw new Error('Seep: unexpected root or license declarations')
+  for (const spec of ROOTS) {
+    const count = [...expected.keys()].filter(local => local.startsWith(spec.local + '/')).length
+    const record = lock.roots.find(entry => entry.local === spec.local)
+    if (!count || count !== record?.files || record.upstream !== spec.upstream || record.recursive !== spec.recursive
+      || count !== seep[spec.countKey]) throw new Error(`Seep: inconsistent corpus record for ${spec.local}`)
+  }
+  for (const { upstream, local } of LICENSES) {
+    const record = lock.licenses.find(entry => entry.upstream === upstream)
+    if (!expected.has(local) || record?.local !== local || record.sha256 !== expected.get(local)) throw new Error(`Seep: invalid license record for ${local}`)
+  }
+  const files = expected.size
+  expected.set(ENTRY_SKILL, digest(regularFile(source, ENTRY_SKILL)))
+  function checkDirectory(local) {
+    const path = join(directory, local)
+    if (!lstatSync(path, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`Seep: missing or linked directory ${path}`)
+    for (const entry of readdirSync(path, { withFileTypes: true })) {
+      const child = posix.join(local, entry.name)
+      if (entry.isDirectory()) { checkDirectory(child); continue }
+      if (!entry.isFile() || !expected.has(child)) throw new Error(`Seep: unexpected asset ${child}`)
+      if (digest(readFileSync(join(directory, child))) !== expected.get(child)) throw new Error(`Seep: digest mismatch for ${child}`)
+      expected.delete(child)
+    }
+  }
+  checkDirectory('assets')
+  if (expected.size) throw new Error(`Seep: missing assets: ${[...expected.keys()].join(', ')}`)
+  return { commit: lock.commit, files }
+}
+
+if (import.meta.main) {
+  const args = new Map()
+  const argv = process.argv.slice(2)
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index]
+    if (!token.startsWith('--')) continue
+    const [key, inline] = token.slice(2).split('=')
+    if (inline !== undefined) { args.set(key, inline); continue }
+    const next = argv[index + 1]
+    if (next !== undefined && !next.startsWith('--')) { args.set(key, next); index += 1 } else args.set(key, 'true')
+  }
+  if (args.has('ref')) {
+    const ref = args.get('ref')
+    const sources = args.get('sources')
+    writeVendored(ref, sources === undefined ? await fetchUpstream(ref) : readSources(resolve(sources)))
+  } else {
+    const result = verifySeepKnowledgeAssets(packageRoot)
+    process.stdout.write(`seep knowledge matches the source lock (${result.commit}) with ${result.files} upstream file(s) and the entry skill\n`)
+  }
+}

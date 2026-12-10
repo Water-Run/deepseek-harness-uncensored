@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -11,7 +11,7 @@ import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 
 import * as tool from '../src/index.ts'
 import type { Config as SeepConfig } from '../src/index.ts'
@@ -146,6 +146,17 @@ describe('vendored corpus lock', () => {
 })
 
 describe('knowledge index', () => {
+  it('refuses linked asset roots, corpus roots and directory entries before reading articles', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'seep-links-'))
+    onTestFinished(() => rm(root, { recursive: true, force: true }))
+    const linkKind = process.platform === 'win32' ? 'junction' : 'dir'
+    await symlink(fixtureRoot, join(root, 'assets-link'), linkKind)
+    expect(() => loadArticles(join(root, 'assets-link'))).toThrow('directory without a link')
+    await symlink(join(fixtureRoot, 'kb'), join(root, 'kb'), linkKind)
+    expect(() => loadArticles(root)).toThrow('directory without a link')
+    expect(() => listMarkdown(root)).toThrow('linked corpus entry')
+  })
+
   it('lists Markdown recursively in stable order and skips other files', () => {
     expect(listMarkdown(join(fixtureRoot, 'kb'))).toEqual(['alpha/one.md', 'bare.md', 'two.md'])
   })

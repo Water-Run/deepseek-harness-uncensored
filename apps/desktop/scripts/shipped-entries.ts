@@ -7,8 +7,9 @@
  * only, ships `src/` without `lib/`; the Host then logs `failed to import` for it and any
  * service it provides stays absent. Checking the copied tree catches that before packaging.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { verifySeepKnowledgeAssets } from '../../../scripts/sync-seep-knowledge.mjs'
 
 /** Package whose entry is declared in the manifest. */
 interface DeclaredEntry {
@@ -55,12 +56,22 @@ export function missingDeclaredEntries(runtimeRoot: string): readonly DeclaredEn
 }
 
 /**
- * Fail with one line per package whose declared runtime entry is missing.
+ * Verify the materialized runtime entries and the required Seep text package against the build checkout.
  * @param runtimeRoot - Prepared desktop runtime directory.
  */
 export function verifyDeclaredEntries(runtimeRoot: string): void {
   const missing = missingDeclaredEntries(runtimeRoot)
-  if (missing.length === 0) return
-  const detail = missing.map(item => `${item.name} -> ${item.entry}`).join(', ')
-  throw new Error(`desktop runtime: declared entry missing for ${detail}`)
+  if (missing.length) {
+    const detail = missing.map(item => `${item.name} -> ${item.entry}`).join(', ')
+    throw new Error(`desktop runtime: declared entry missing for ${detail}`)
+  }
+  const seep = join(runtimeRoot, 'node_modules', '@deepseek-ai', 'dsh-skill-seep-knowledge')
+  const result = verifySeepKnowledgeAssets(seep)
+  const manifest = JSON.parse(readFileSync(join(seep, 'package.json'), 'utf8')) as Record<string, unknown>
+  if (declaredEntry(manifest)?.replace(/^\.\//u, '') !== 'lib/index.js'
+    || !lstatSync(join(seep, 'lib'), { throwIfNoEntry: false })?.isDirectory()
+    || !lstatSync(join(seep, 'lib/index.js'), { throwIfNoEntry: false })?.isFile()) {
+    throw new Error('desktop runtime: Seep must declare and ship lib/index.js')
+  }
+  console.log(`desktop runtime: verified Seep ${result.commit}, ${result.files} upstream files and the entry skill`)
 }

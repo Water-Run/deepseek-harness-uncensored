@@ -50,7 +50,7 @@ kind: "package-reference"
 | `softseep` | 10 篇方法论笔记 |
 | `exe-reverse` | 39 篇 PE 与 Windows 逆向参考 |
 
-`seep-knowledge.lock.json` 记录上游仓库、钉住的提交，以及每个随包文件的 SHA-256；`node scripts/sync-seep-knowledge.mjs --check` 无需联网即可复核每个摘要，`--ref <ref>` 则从上游重新钉住整个语料。该脚本从不删除文件：上游已移除的文件会被报告为 stale，并让 `--check` 失败，直到有人手工清理。
+`seep-knowledge.lock.json` 记录上游提交以及每篇文章、每份许可证的 SHA-256。运行 `node scripts/sync-seep-knowledge.mjs --check` 可离线核对这些摘要、`product.json` 中的三组篇数和 `assets/` 下的文件。桌面打包会对复制后的包再次核验，包括锁文件和 DSHU 入口技能。缺失、多余、链接或内容变动的资源都会使检查失败。用 `--ref <ref>` 更新固定版本后，核对残留文件并同步产品标识与篇数。
 
 ### 入口技能补充了什么
 
@@ -75,6 +75,8 @@ kind: "package-reference"
 查询按空白拆分，每个词都必须在命中文章的文件名、一级标题或正文中出现。每个词命中文件名计 `10` 分、命中标题计 `8` 分，正文每出现一次计 1 分，因此以该技术命名的文件会排在只是提到它的文件之前。同分按路径排序，保证跨次运行顺序稳定。
 
 ### 路径安全
+
+索引从普通目录读取常规 Markdown 文件。资源根、语料根或语料目录内出现符号链接或 Windows 目录联接时，索引会停止。[自定义目录迁移说明](../../../docs/upgrade-guide/v0.2.3-alpha.3/seep-asset-directories/guide.zh.md)
 
 `scope` 与 `path` 在使用前都会归一化：绝对路径、`..`、`.`、空段与盘符一律拒绝，`kb_read` 只接受索引内精确的 `.md` 路径。未命中时会给出最多五个最接近的索引路径，让模型不必再检索一次就能纠正笔误。
 

@@ -1,5 +1,5 @@
 /** Vendored Seep knowledge text: lazy index, ranked search, and single-article reads. @module */
-import { readFileSync, readdirSync } from 'node:fs'
+import { lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 /** Vendored roots, named by the first segment of every article path. */
@@ -33,19 +33,24 @@ export interface Hit {
 }
 
 /**
- * List the Markdown files under one directory as sorted POSIX paths relative to it.
+ * List regular Markdown files under an ordinary directory. A linked entry is a corpus configuration error.
  * @param directory - absolute directory to walk.
  * @returns the Markdown paths, sorted, relative to `directory`.
  */
 export function listMarkdown(directory: string): string[] {
+  if (!lstatSync(directory).isDirectory()) throw new Error(`Seep: expected a directory without a link at ${directory}`)
   const found: string[] = []
   const entries = readdirSync(directory, { withFileTypes: true }).sort((left, right) => left.name.localeCompare(right.name))
   for (const entry of entries) {
+    if (entry.isSymbolicLink()) throw new Error(`Seep: linked corpus entry at ${join(directory, entry.name)}`)
     if (entry.isDirectory()) {
       found.push(...listMarkdown(join(directory, entry.name)).map(path => `${entry.name}/${path}`))
       continue
     }
-    if (entry.name.endsWith('.md')) found.push(entry.name)
+    if (entry.name.endsWith('.md')) {
+      if (!entry.isFile()) throw new Error(`Seep: expected a regular article at ${join(directory, entry.name)}`)
+      found.push(entry.name)
+    }
   }
   return found
 }
@@ -64,6 +69,7 @@ function titleOf(text: string, relative: string): string {
  * @returns one article per vendored Markdown file, in root and path order.
  */
 export function loadArticles(assetRoot: string): Article[] {
+  if (!lstatSync(assetRoot).isDirectory()) throw new Error(`Seep: expected a directory without a link at ${assetRoot}`)
   const articles: Article[] = []
   for (const root of KNOWLEDGE_ROOTS) {
     const directory = join(assetRoot, root)

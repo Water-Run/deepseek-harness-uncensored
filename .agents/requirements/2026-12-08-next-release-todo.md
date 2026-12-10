@@ -130,7 +130,8 @@
 - [x] 登记齐全：`tsconfig.base.json`、`tsconfig.host.json`、`web-app` 依赖、`scripts/release/families.ts`、`PRODUCT_ROWS`、README 中英、locale、`THIRD_PARTY_NOTICES.md`、`product.json`、逆向预设 `customSkillDirs`。
 - [x] 验收：锁与检索排序单测（本包 25 条 + 产品行 6 条全绿）、`verify:dshu-product-rows` 通过。
 - [x] 关于页与用户说明：应用内关于对话框和桌面关于文本在有 Seep 记录时列出提交，并写明随包的是参考文本（知识库、softseep、exe-reverse 的篇数与 GPL-3.0／MIT），不含 MCP 服务、jadx、apktool、radare2 或 JRE。`product.json` 的 `seep` 经 `client-build-environment` 写入 `DSH_CLIENT_SEEP_*`。`docs/user/guide/dshu.md` 写明这些文本只挂逆向预设，用 `kb_search`／`kb_read` 检索。未打开实机关于窗口核对亮暗主题。
-- [ ] 打包步骤 `runtime:declared-entries`（随完整桌面打包执行；本包条目已由 `verify:dshu-product-rows` 的 `assessRuntimeEntry` 确认 `lib/index.js` 在 `files` 内）。
+- [x] 2026-12-10 包级验收通过。按发布打包器使用的 `pnpm pack` 生成真实 tgz，将其单独解包后运行桌面 `verifyDeclaredEntries`，核实 `lib/index.js`、343 篇文本、3 份许可证、入口技能及锁文件。该检查包共 364 个常规文件，1,862,781 字节，SHA-256 为 `e4d422fd41ca6a2709ddfa951ec4b82ada79e995cef96d393d3bbfc77cbbe25f`。旧 Windows 运行时整包缺失，已验证新检查会拒绝。自定义资料目录的链接处理见[迁移说明](../../docs/upgrade-guide/v0.2.3-alpha.3/seep-asset-directories/guide.zh.md)。
+- [ ] 在下一版完整桌面候选包的打包日志中取得 `runtime:declared-entries` 通过回执，核对 Seep 上游提交与文件数。最近的本机 Windows 完整候选早于 Seep 合入。
 - [ ] 出包后回复 #29 的下一半。
 
 实现记录：上游许可证为混合，知识库与 softseep 随仓库为 GPL-3.0、exe-reverse 为 MIT，包 `license` 取 `GPL-3.0-or-later` 并列入 `verify-dsh-package-licenses.ts` 的 `FORK_MODULES`；工具插件与入口技能只挂逆向预设 `reverse.patch.yml`，不进全局 bundle；同步脚本不删文件，stale 由 `--check` 报错。

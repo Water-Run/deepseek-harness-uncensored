@@ -279,6 +279,8 @@ NSIS removes its temporary extraction tree during installation, before the compl
 
 ## Desktop runtime preparation
 
+The `runtime:declared-entries` stage checks the Seep package in the copied production runtime. A missing package, entry, reference file or license stops packaging. The stage checks asset digests against the source lock and records the verified commit and upstream file count. [Seep package checks](../../../packages/skill/seep-knowledge/README.md)
+
 The private Desktop Host includes the three forked experimental browser providers as runtime dependencies so their package overrides and proxy integration remain local to DSHU. Shipping these modules does not mount a provider or download Chromium; profiles select the provider and an installed browser.
 
 Electron archives are verified against `checksums.json` from the exact locked Electron npm package. Valid cached archives require no GitHub checksum request; missing or malformed target checksums stop preparation, and corrupt cached files are rejected before extraction. A cache miss still requires downloading the archive.
@@ -318,6 +320,8 @@ Unsigned local packing verifies the source commit, product metadata, build profi
 Windows lists the installed application by product name without a version suffix; the version remains in the separate version field. Desktop's `package.json` `author.name` supplies the installer publisher and executable company name, independently of the signing certificate. Windows and macOS retain product-name copyright text. Installation or upgrade with a rebuilt installer applies the new metadata; existing installations retain their previous values until then.
 
 Keep the generated installer, its version and packaging records together. Review signatures and runtime checks before installation, then follow the [installed-update qualification procedure](../tests/installed-update/README.md) for installed launch and upgrade evidence. The [Desktop test record](../tests/README.md) owns verification limits; a successful workflow alone does not establish production preset, new-workstation or installed-upgrade acceptance.
+
+<a id="windows-sandbox-acceptance"></a>
 
 ## Windows sandbox acceptance
 
