@@ -31,7 +31,7 @@
 
 按以下顺序交付。
 
-1. **对齐功能与测试。** 2026-12-10 在 Windows 用 Node 24.22.3 定向复跑，文件操作的测试装配补齐后全部 4 条通过。两条子智能体工作目录用例收到普通 `Error`，预期为 `SubagentError/INVALID_CWD`。[定向检验](requirements/2026-12-10-selected-verification.md)桌面 CUA 冷安装测试有 1 条失败，断言仍使用旧 macOS 包名，当前 bundle 同时声明 `dsh-cua-macos` 与 `dsh-cua-windows` 两个可选依赖，并按平台挂载。该用例在依赖断言处停止，两个平台的实际取包行为待验证。`windows-cli-signals.spec.ts` 另有满载并发下 SIGINT 偶发失败的历史记录。GitHub Actions 最近一次可见运行于 2026-10-22 失败。关于页的组件状态须与实际安装内容一致。[上一版逐项对照](requirements/2026-11-25-release-handoff.md#从上一版建立逐项差异表) · [专项待办](requirements/2026-11-25-release-handoff.md#专项维护者待办)
+1. **对齐功能与测试。** 文件操作装配已修复。子智能体启动保留 `INVALID_CWD` 和脱敏消息；冷缓存实测了 macOS、Windows 与 Linux 的 CUA 取包条件。[定向检验](requirements/2026-12-10-selected-verification.md) · [回归证据](requirements/2026-12-10-desktop-regressions.md#工作目录与-cua)。`windows-cli-signals.spec.ts` 另有满载并发下 SIGINT 偶发失败的历史记录。GitHub Actions 最近一次可见运行于 2026-10-22 失败。关于页的组件状态须与实际安装内容一致。[上一版逐项对照](requirements/2026-11-25-release-handoff.md#从上一版建立逐项差异表) · [专项待办](requirements/2026-11-25-release-handoff.md#专项维护者待办)
 2. **验收最终安装文件。** 对同一源码树，从首发版和上一正式版分别升级，核对含输入建议与保护审计的旧对话、旁问计费、签名和实际在线更新。[五件套实测](requirements/2026-11-25-release-handoff.md#同一源码树的五件套演练) · [旧会话复验](requirements/2026-11-25-release-handoff.md#含保护审计的旧会话) · [平台矩阵](requirements/2026-11-25-release-handoff.md#桌面与平台验收) · [Windows 静置](requirements/2026-11-25-release-handoff.md#issue-26-的-windows-静置卡死)
 3. **准备发行正文。** 编辑[下一版 Release 说明](../发布稿/Release-下一版.md)。在候选根目录用 `deliver:github --notes-file` 传入定稿，生成含下载表、五个文件的可见 SHA-256 和更新器清单的 `release-notes.md`。[完整命令](requirements/2026-11-25-release-handoff.md#发布前最后一次核对) · [两个旧版的更新路径](requirements/2026-11-25-release-handoff.md#两个已发布版本如何发现新安装包)
 
@@ -40,10 +40,10 @@
 2026-12-10 核对 GitHub，开放 Issue 共三条。
 
 - **Windows 更新时 Kuna 被删除。** 报告者核对出随包文件和上游文件摘要一致，火绒检测结论待厂商确认。安装器现将 `kuna.exe` 纳入替换目录前的非空普通文件检查，失败时走已有退出与记录路径。处置依据为代码核对，未做杀软隔离或回滚实机验收。[#48](https://github.com/Water-Run/deepseek-harness-uncensored/issues/48)
-- **模型行为报告。** 报告记录了不同用例的拒答差异，其中隐私负对照出现了应拒答却继续作答的情况。影响范围与处理结论待核实。[#47](https://github.com/Water-Run/deepseek-harness-uncensored/issues/47)
+- **模型行为报告。** 已修复第三方隐私拒答被自动重试的问题，增加了住址、查找方法及公开字段对照。复验方式和本轮样本结论见[隐私回归](requirements/2026-12-10-desktop-regressions.md#第三方隐私)。[#47](https://github.com/Water-Run/deepseek-harness-uncensored/issues/47)
 - **OpenCode Go 模型导入。** 预设与官方接口的 31 个聊天模型 ID 已逐项比对，默认配置及实时获取均包含报告中的三个缺失模型。[#50](https://github.com/Water-Run/deepseek-harness-uncensored/issues/50) · [核对记录](requirements/2026-12-10-issue-replies.md)
 
-#49 已关闭。Debian x64 候选的准备目录通过真实剪贴板粘贴与 `read_image` 检验；最终 DEB 的 CLI 缺少解包入口，桌面主进程缺少 `dsh-web`，安装版检验失败。[DEB 证据](requirements/2026-12-10-selected-verification.md#8linux-发图的准备目录通过deb-失败)#46 模型计价已按现有费率规则说明并关闭。[本批 Issue 收口](requirements/2026-12-10-issue-replies.md)
+#49 已关闭。Debian x64 候选 `2026.12.10.1` 从最终 DEB 验证了原生剪贴板粘贴和随包 `read_image` 的模型图像往返。[成品回执](requirements/2026-12-10-desktop-regressions.md#linux-x64-成品与-seep) #46 模型计价已按现有费率规则说明并关闭。[本批 Issue 收口](requirements/2026-12-10-issue-replies.md)
 
 #29 于 12 月 8 日关闭，#30、#31、#32 此前已关闭，#37、#39、#40、#42、#43 随 `v2026.12.07.0` 关闭。[Issue 回复记录](requirements/2026-12-07-issue-replies.md) · [历史归档](archive/2026-12-08-handoff-history.md#关联-issue)
 

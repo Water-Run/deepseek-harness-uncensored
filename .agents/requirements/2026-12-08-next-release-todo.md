@@ -57,7 +57,7 @@
 - [x] 运行中提示弹窗：先装 `ui::FrameProc` 再套 DWM 边框，客户区不再被系统标题栏吃掉；标题与说明各留两行，按钮不再溢出，冒烟脚本的点击坐标同步。
 
 - [x] Windows x64 出未签名真包并核对 `$PLUGINSDIR`：主安装器里有 `tile-story.png`（877454 字节）与 `window-frame.dll`，卸载器里有 `whale.png`（3394 字节）与 `window-frame.dll`；`blue` 的说法随 `tile-blue.png` 移除作废。本机默认工具集 14.51.36231 缺 x64 Spectre 库，出包须带 `MSVCPreviewEnabled=true` 选 14.52.36629。
-- [ ] 真机跑 `pnpm run verify:desktop-sandbox -- -Installer <exe>` 通过；上一次是 2026-12-02 的旧界面安装器。2026-12-08 用新包实跑：安装、启动器、进程、窗口、响应、窗口内容、无启动失败面全 PASS，`shell-text` 失败——装出的应用启动即崩，主进程报 `Cannot find package '@deepseek-ai/dsh-web'`（`app.asar` 顶层缺 `dsh-web` 与 `dsh-http-proxy` 两个 peer 依赖），与安装器改动无关；证据在 `apps/desktop/.desktop-build/packaging-runs/2026-12-08T07-06-32.151Z-X4bh5g/sandbox-acceptance/9c83f538-7a09-40d4-8a40-76479b131a66/`。
+- [x] Windows Sandbox 实装候选 `2026.12.10.1`，8 个步骤全部通过，首次启动出现可响应的本地化工作区。旧候选缺失 `@deepseek-ai/dsh-web` 的失败记录保留在[原检验](2026-12-10-selected-verification.md)。[修复后 EXE 的 SHA-256 与沙箱回执](2026-12-10-desktop-regressions.md#windows-x64-成品)
 - [ ] 从 `2026.12.07.0` 覆盖升级、同版重装、跨目录替换各一次，快捷方式、卸载登记、协议注册都对。
 - [ ] 静默更新 `--updated` 与 `/KEEP_APP_DATA` 的数据保留各一次；静默发现应用在跑时退出码 2。
 - [ ] 交互式运行中提示三分支：取消（应用保留、回欢迎页、按钮仍响应）、关闭并继续（十二秒后强制结束并继续安装）、静默拒绝。
@@ -132,7 +132,7 @@
 - [x] 关于页与用户说明：应用内关于对话框和桌面关于文本在有 Seep 记录时列出提交，并写明随包的是参考文本（知识库、softseep、exe-reverse 的篇数与 GPL-3.0／MIT），不含 MCP 服务、jadx、apktool、radare2 或 JRE。`product.json` 的 `seep` 经 `client-build-environment` 写入 `DSH_CLIENT_SEEP_*`。`docs/user/guide/dshu.md` 写明这些文本只挂逆向预设，用 `kb_search`／`kb_read` 检索。未打开实机关于窗口核对亮暗主题。
 - [x] 2026-12-10 包级验收通过。按发布打包器使用的 `pnpm pack` 生成真实 tgz，将其单独解包后运行桌面 `verifyDeclaredEntries`，核实 `lib/index.js`、343 篇文本、3 份许可证、入口技能及锁文件。补充同步说明后的检查包共 364 个常规文件，1,863,026 字节，SHA-256 为 `9f3cd8a185eac2cb5ae1dbb8353cab0d7c12bf3a21886337c617c900f7b654f6`。逐文件复核确认仅 README 双语文档与配对记录有变化。旧 Windows 运行时整包缺失，已验证新检查会拒绝。自定义资料目录的链接处理见[迁移说明](../../docs/upgrade-guide/v0.2.3-alpha.3/seep-asset-directories/guide.zh.md)。
 - [x] 本地同步按指定 ref 的 Git 对象读取。隔离测试覆盖检出提交与选定标签不同、工作区含未提交或未跟踪文件、上游文件树截断、文章链接、缺少许可证和目标目录联接。同步、资料索引、桌面包检查与产品挂载检查共 54 项通过。
-- [ ] 在下一版完整桌面候选包的打包日志中取得 `runtime:declared-entries` 通过回执，核对 Seep 上游提交与文件数。最近的本机 Windows 完整候选早于 Seep 合入。
+- [x] Debian x64 完整候选 `2026.12.10.1` 的 `runtime:declared-entries` 通过，核实 Seep 上游提交、346 个文件与入口技能。[打包回执](2026-12-10-desktop-regressions.md#linux-x64-成品与-seep)
 - [ ] 出包后回复 #29 的下一半。
 
 实现记录：上游许可证为混合，知识库与 softseep 随仓库为 GPL-3.0、exe-reverse 为 MIT，包 `license` 取 `GPL-3.0-or-later` 并列入 `verify-dsh-package-licenses.ts` 的 `FORK_MODULES`；工具插件与入口技能只挂逆向预设 `reverse.patch.yml`，不进全局 bundle；同步脚本不删文件，stale 由 `--check` 报错。
@@ -162,7 +162,7 @@
 
 ## 十二、发版
 
-- [ ] 发版前基础功能 smoke：四平台出包都必须有 `runtime:smoke` 阶段的 PASS 回执，该阶段现在覆盖附件往返（图片归一化、模型请求版本、原样文件）与 Office 转换；Linux 出包缺这条即视为 #49 未验证。
+- [ ] 发版前在最终候选提交运行 `pnpm run verify:release-regressions --receipt <新文件.json>`，并收齐四平台出包的 `runtime:smoke` PASS 回执（附件往返与 Office 转换）。将最终 DEB 的原生剪贴板、图像往返和最终 EXE 的 Sandbox 回执与对应文件 SHA-256 一并留存。[成品验收命令](2026-12-07-remote-packaging-runbook.md#六产物与验收)
 - [ ] 版本号取发版当天 `YYYY.MM.DD.N`，改 `product.json`，UTF-8 文件 + `git commit -F`。
 - [ ] `pnpm run clean` 后干净树 `pnpm run build` 11 门全绿。
 - [ ] 四平台五包从同一提交出（`blue`、`red`、waterrun 跳板机、`dgxspark`、`yymacstudio`），每处打包内部跑 `runtime:declared-entries`。
@@ -170,7 +170,7 @@
 - [ ] `deliver` → `deliver:github --notes-file 发布稿/Release-<版本>.md` → 只传 `upload-files.txt`。
 - [ ] 发布后 `node scripts/acceptance/verify-release.mjs --tag v<版本>` 全 PASS。
 - [ ] 哈希回填发行稿与发布记录。
-- [ ] 核对未跟踪文件的归属。2026-12-10，`git ls-files --others --exclude-standard -- packages` 列出 167 个文件，其中 165 个是 `src/` 下的 JS、类型声明或对应的 map。另需核对 `packages/deliverables/workspace-changes/snapshot-metadata/sha1/index`、`packages/guard/refusal-retry/README.i18n.yaml`、三个工作目录（`.tmp/`、`.tp-work/`、`.zcode/`）及 `scripts/armor-probe/issue-2026-12-09-armor-failures.md`。清理前确认哪些需要保留。
+- [ ] 核对未跟踪文件的归属。2026-12-10，`git ls-files --others --exclude-standard -- packages` 列出 166 个文件，其中 165 个是 `src/` 下的 JS、类型声明或对应的 map。另需核对 `packages/deliverables/workspace-changes/snapshot-metadata/sha1/index`、三个工作目录（`.tmp/`、`.tp-work/`、`.zcode/`）及 `scripts/armor-probe/issue-2026-12-09-armor-failures.md`。清理前确认哪些需要保留。
 - [x] `发布稿/Release-下一版.md` 重写成新版草稿（现仍是 `2026.12.07.0` 正文）。草稿改为发版当天取号，并写入安装器界面重做、删除保护，以及尚未进包的 Daybreak 与 PR #44。
 
 上一版遗留的核对项已移到零.3，与本节同批完成。
