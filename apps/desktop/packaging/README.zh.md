@@ -149,6 +149,8 @@ pnpm run package:desktop:linux:x64:unsigned --check
 pnpm run package:desktop:linux:x64:unsigned --build-version auto
 ```
 
+在 Debian 上运行 `python3 scripts/acceptance/linux-media.py <package.deb> --results <directory>` 验收最终 DEB 的图片处理。需要 Xvfb、xclip、dpkg、Python 3.11 或更高版本，以及 Pillow 和 Playwright 的 Python 包。脚本把 DEB 解到临时目录，在独立 X 显示中粘贴 PNG，并验证随包 CLI 把图像传到本机模拟模型接口。回执记录 DEB 的 SHA-256 和粘贴前后的缩略图数量。
+
 命令在 `apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/runs/<run-id>/` 生成 deb 和 tar.gz。追加 `--dir` 时停在 `linux-unpacked`。可执行文件和桌面入口使用 `deepseek-harness-uncensored`；运行时、CLI 和资料身份与官方 DSH 分开。目录 smoke 检查打包运行时，不代表安装、桌面集成、升级和移除通过。
 
 Linux 完整打包在记录成功前用 `linux-unpacked` 核对最终 tar.gz 和 Debian 包。检查读取两个归档内的桌面程序、`resources/app.asar` 和 CLI 启动器，比对三者的 SHA-256，并核对两个启动文件的执行权限。Debian 包的 XZ 载荷由构建使用的 7-Zip 流式解压。

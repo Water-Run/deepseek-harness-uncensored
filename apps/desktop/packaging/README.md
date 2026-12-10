@@ -149,6 +149,8 @@ pnpm run package:desktop:linux:x64:unsigned --check
 pnpm run package:desktop:linux:x64:unsigned --build-version auto
 ```
 
+Qualify image handling against the final DEB with `python3 scripts/acceptance/linux-media.py <package.deb> --results <directory>` on Debian. Install Xvfb, xclip, dpkg, Python 3.11 or newer, Pillow and the Playwright Python package. The check extracts the DEB into a temporary directory, pastes a PNG in a private X display and verifies that the packaged CLI returns its pixels to a loopback model endpoint. The receipt includes the DEB SHA-256 and thumbnail counts.
+
 The command produces deb and tar.gz artifacts under `apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/runs/<run-id>/`. Add `--dir` to stop at `linux-unpacked`. The executable and desktop entry use `deepseek-harness-uncensored`; runtime, CLI and profile identities remain separate from official DSH. Directory smoke checks the packaged runtime, not installation, desktop integration, upgrades or removal.
 
 Full Linux packaging verifies both the final tar.gz and the Debian package against `linux-unpacked` before recording success. It reads the Desktop executable, `resources/app.asar`, and the CLI launcher from each archive, compares their SHA-256 digests with the assembled files, and checks executable permissions for the two launch files. It reuses the build's 7-Zip executable to stream XZ-compressed Debian payloads.
