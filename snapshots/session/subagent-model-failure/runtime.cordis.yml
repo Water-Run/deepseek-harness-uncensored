@@ -1,0 +1,6 @@
+- id: uncensored-armor
+  disabled: true
+- id: refusal-retry
+  disabled: true
+- id: tool-working-directory
+  disabled: true
