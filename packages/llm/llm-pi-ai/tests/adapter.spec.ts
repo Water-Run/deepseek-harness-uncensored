@@ -214,6 +214,18 @@ describe('PiAiAdapter provider routing', () => {
     expect(server.headers[1]).not.toHaveProperty('x-opencode-session')
   })
 
+  it('dispatches a Go chat model absent from pi-ai with the Go session header', async () => {
+    const server = await mockServer([{ events: textEvents }])
+    const ctx = new Context()
+    await ctx.plugin(LlmRuntime)
+    ctx.llm.registerAdapter(['opencode-go'], adapterOf({
+      'opencode-go': { apiKeyEnv: 'PI_TEST_KEY', baseURL: `${server.url}/v1`, models: [{ id: 'new-go-chat' }] },
+    }))
+    await assemble(ctx, { provider: 'opencode-go', model: 'new-go-chat', messages: [], sessionId: 'new-go-session' as never })
+    expect(server.paths).toEqual(['/v1/chat/completions'])
+    expect(server.headers[0]?.['x-opencode-session']).toBe('new-go-session')
+  })
+
   it('uses a dynamic request effort and reports unsupported efforts before network I/O', async () => {
     const server = await mockServer([{ events: textEvents }, { events: textEvents }])
     const ctx = await harness(server.url, { reasoning: 'max' })

@@ -2,7 +2,8 @@
  * Answering "which models can this provider serve?" for the configuration
  * surface's "fetch available models" action.
  *
- * A route the installed pi-ai catalog ships is answered **from that catalog**,
+ * OpenCode Go publishes an unauthenticated, typed model directory. Its preset
+ * discovers chat models there. Other installed pi-ai routes are answered from their catalog,
  * with no network call at all: pi-ai's registry is the authoritative list for
  * its own providers, and it carries the capacities a listing endpoint would
  * not disclose. Only a route the catalog does not describe — a gateway, a
@@ -28,6 +29,7 @@ import { INVALID_CREDENTIAL_CODE, LlmError } from '@deepseek-ai/dsh-llm'
 import type { LlmDiscoveredModel, LlmModelDiscoveryOperation } from '@deepseek-ai/dsh-llm'
 import { attributionHeaders } from '@deepseek-ai/dsh-llm'
 import { catalogModels } from './catalog.ts'
+import { OPENCODE_GO_LIST_BASE } from './opencode-go-catalog.ts'
 
 /**
  * Protocols whose model listing this module can read. OpenAI protocols use
@@ -80,6 +82,8 @@ interface ListingTopProvider {
 /** One entry of a supported `GET /models` reply. */
 interface ListingEntry {
   id?: unknown
+  type?: unknown
+  modalities?: { input?: unknown } | null
   /** Common gateway extensions; absent from the official listings. */
   name?: unknown
   display_name?: unknown
@@ -189,7 +193,7 @@ async function readBounded(response: Response, url: string): Promise<string> {
  * a working endpoint's catalog. Missing names fall back to the adopted id so
  * the Web form receives a complete human-readable row.
  */
-function readListing(body: unknown): LlmDiscoveredModel[] {
+function readListing(body: unknown, goChat = false): LlmDiscoveredModel[] {
   const listing = body as { data?: unknown; models?: unknown } | null
   const data = listing?.data
   let listed: { readonly key?: string; readonly raw: unknown }[]
@@ -212,6 +216,7 @@ function readListing(body: unknown): LlmDiscoveredModel[] {
   const models: LlmDiscoveredModel[] = []
   for (const { key, raw } of listed) {
     const entry = raw as ListingEntry | null
+    if (goChat && entry?.type !== 'chat') continue
     const id = label(key, entry?.id)
     if (id === undefined) continue
     const name = label(entry?.name, entry?.display_name, entry?.displayName) ?? id
@@ -233,6 +238,9 @@ function readListing(body: unknown): LlmDiscoveredModel[] {
     models.push({
       id,
       name,
+      ...goChat && Array.isArray(entry?.modalities?.input) ? {
+        inputModalities: entry.modalities.input.some((value: unknown) => typeof value === 'string' && value.startsWith('image/')) ? ['text', 'image'] : ['text'],
+      } : {},
       ...contextWindow === undefined ? {} : { contextWindow },
       ...maxTokens === undefined ? {} : { maxTokens },
     })
@@ -324,9 +332,10 @@ export async function discoverModels(
   request: LlmModelDiscoveryOperation,
   storedProfile?: () => StoredModelDiscoveryProfile | undefined,
 ): Promise<readonly LlmDiscoveredModel[]> {
-  // A catalog route already has its answer, and a better one: the installed
-  // entries carry context windows and output caps no listing endpoint reports.
-  if (request.provider !== undefined) {
+  // Go's public directory reports chat capabilities without requiring an account key.
+  const goListing = request.provider === 'opencode-go' && (!request.baseURL
+    || /^https:\/\/opencode\.ai\/(?:inference|zen)\/go(?:\/(?:openai\/)?v1)?\/?$/u.test(request.baseURL))
+  if (request.provider !== undefined && !goListing) {
     const installed = catalogModels(request.provider)
     if (installed.size > 0) {
       return [...installed.values()].map(model => ({
@@ -338,7 +347,8 @@ export async function discoverModels(
       }))
     }
   }
-  if (request.baseURL === undefined || request.baseURL.length === 0) {
+  const baseURL = goListing ? OPENCODE_GO_LIST_BASE : request.baseURL
+  if (baseURL === undefined || baseURL.length === 0) {
     throw new LlmError(
       `pi-ai ships no catalog for provider "${request.provider ?? ''}", so its models can only come from its`
       + " endpoint; set a baseURL, or enter this provider's models by hand",
@@ -351,21 +361,21 @@ export async function discoverModels(
   // the action from the case it exists for. The cost is a misdirected message
   // when the endpoint speaks something else (an Anthropic gateway answers 401,
   // which reads as a credential problem), and hand-entry remains the way out.
-  const api = request.api ?? 'openai-completions'
+  const api = goListing ? 'openai-completions' : request.api ?? 'openai-completions'
   if (!LISTABLE_PROTOCOLS.has(api)) {
     throw new LlmError(
       `pi-ai protocol "${api}" has no model listing this build can read; enter this provider's models by hand`,
       'DISCOVERY_UNSUPPORTED',
     )
   }
-  const url = listingUrl(request.baseURL, api)
+  const url = listingUrl(baseURL, api)
   // A key typed into the form wins: it may replace the stored key that is
   // failing. The stored profile is asked past the catalog and protocol checks,
   // and its credential resolver remains lazy so a typed key cannot fail over a
   // stored credential it supersedes. A route may still authenticate through a
   // deployment-owned Authorization header when neither key exists.
-  const stored = storedProfile?.()
-  const supplied = request.apiKey ?? await stored?.resolveApiKey()
+  const stored = goListing ? undefined : storedProfile?.()
+  const supplied = goListing ? undefined : request.apiKey ?? await stored?.resolveApiKey()
   const apiKey = supplied === undefined ? undefined : usableProbeKey(supplied)
   let response: Response
   try {
@@ -415,5 +425,5 @@ export async function discoverModels(
   } catch (error: unknown) {
     throw new LlmError(`${url} did not answer with JSON`, 'DISCOVERY_FAILED', { cause: error })
   }
-  return api === 'google-generative-ai' ? readGeminiListing(body) : readListing(body)
+  return api === 'google-generative-ai' ? readGeminiListing(body) : readListing(body, goListing)
 }

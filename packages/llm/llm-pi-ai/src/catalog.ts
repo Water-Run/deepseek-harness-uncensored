@@ -13,6 +13,7 @@
  */
 
 import { builtinProviders, getAllBuiltinModels, getBuiltinModels } from '@earendil-works/pi-ai/providers/all'
+import { OPENCODE_GO_CHAT_BASE, OPENCODE_GO_MODELS } from './opencode-go-catalog.ts'
 import type { BuiltinProvider } from '@earendil-works/pi-ai/providers/all'
 import type {
   AnthropicMessagesCompat,
@@ -217,7 +218,17 @@ export function catalogProviderIds(): readonly string[] {
 export function catalogModels(provider: string): Map<string, Model<Api>> {
   if (!catalogProviders().has(provider)) return new Map()
   const models = getBuiltinModels(provider as BuiltinProvider) as Model<Api>[]
-  return new Map(models.map(model => [model.id, model]))
+  const entries = new Map(models.map(model => [model.id, model]))
+  if (provider === 'opencode-go') {
+    for (const row of OPENCODE_GO_MODELS) {
+      const native = entries.get(row.id)
+      entries.set(row.id, {
+        provider, api: 'openai-completions', baseUrl: OPENCODE_GO_CHAT_BASE, cost: NO_COST,
+        ...native, ...row, input: [...row.input],
+      })
+    }
+  }
+  return entries
 }
 
 /**
@@ -895,9 +906,13 @@ export function resolveRouteModels(
   // An override becomes the catalog entry's configuration, so everything a
   // models entry may declare — capacities, efforts, compat — resolves through
   // the same path with the same diagnostics and request-default semantics.
+  // Keep explicitly overridden Go models from older installations addressable.
+  const inheritedIds = provider === 'opencode-go'
+    ? new Set([...OPENCODE_GO_MODELS.map(row => row.id), ...Object.keys(overrides).filter(id => defaults.has(id))])
+    : defaults.keys()
   const entries: readonly PiAiModelProfile[] = configured.length > 0
     ? configured
-    : [...defaults.values()].map(model => ({ id: model.id, ...overrides[model.id] }))
+    : [...inheritedIds].map(id => ({ id, ...overrides[id] }))
   if (entries.length === 0) {
     invalid(provider, 'resolves no models; the installed catalog does not describe this route, so its models'
       + ' must be listed in configuration')
@@ -915,12 +930,12 @@ export function resolveRouteModels(
     if (seen.has(entry.id)) invalid(provider, `lists model "${entry.id}" more than once`)
     seen.add(entry.id)
     const base = defaults.get(entry.id)
-    const api = request.api ?? base?.api ?? routeApi
+    const api = request.api ?? base?.api ?? (provider === 'opencode-go' ? 'openai-completions' : routeApi)
     if (api === undefined) {
       invalid(provider, `model "${entry.id}" needs an api; the installed catalog does not describe it, so set the`
         + ' route\'s api to the wire protocol its endpoint speaks')
     }
-    const baseUrl = request.baseURL ?? base?.baseUrl ?? providerBaseUrl
+    const baseUrl = request.baseURL ?? base?.baseUrl ?? (provider === 'opencode-go' && api === 'openai-completions' ? OPENCODE_GO_CHAT_BASE : providerBaseUrl)
     if (baseUrl === undefined) {
       invalid(provider, `model "${entry.id}" needs a baseURL; the installed catalog does not describe this route`)
     }

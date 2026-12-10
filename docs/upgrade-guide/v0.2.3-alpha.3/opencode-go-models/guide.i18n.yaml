@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.3-alpha.3/opencode-go-models/guide.md
+/:
+  en: ad85d5168f1320c4
+  zh: 8f501ae5a288ee77
+/refresh-opencode-go-chat-models:
+  en: 122058118686517c
+  zh: d65ad24bc7e2add8
+/refresh-opencode-go-chat-models/change:
+  en: 83fba870935d6cfa
+  zh: 6b9aeef9cec490fb
+/refresh-opencode-go-chat-models/migration:
+  en: feae07b8c87112c8
+  zh: d1748eb3c804314d

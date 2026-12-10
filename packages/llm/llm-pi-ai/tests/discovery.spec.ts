@@ -7,6 +7,7 @@ import LlmRuntime, { userAgent } from '@deepseek-ai/dsh-llm'
 import * as LlmPiAi from '@deepseek-ai/dsh-llm-pi-ai'
 import { getBuiltinModels } from '@earendil-works/pi-ai/providers/all'
 import { discoverModels } from '../src/discovery.ts'
+import { Config, resolveProfiles } from '../src/config.ts'
 
 const servers: Server[] = []
 /** Credential variables a test set, cleared so the next one starts unset. */
@@ -74,6 +75,37 @@ async function harness(): Promise<Context> {
 }
 
 describe('catalog-route model discovery', () => {
+  it('fetches the current Go chat directory without sending credentials or private headers', async () => {
+    const stored = vi.fn(() => ({ headers: { 'x-private': 'private' }, resolveApiKey: () => Promise.resolve('stored') }))
+    const fetcher = vi.fn((_url: string, _options: RequestInit) => Promise.resolve(Response.json({ data: [
+      { id: 'new-go-chat', name: 'New Go Chat', type: 'chat', limit: { context: 64000, output: 8192 }, modalities: { input: ['text', 'image/png'] } },
+      { id: 'embed', type: 'embedding' }, { id: 'decide', type: 'decision' },
+    ] })))
+    vi.stubGlobal('fetch', fetcher)
+    expect(await discoverModels({ provider: 'opencode-go', apiKey: 'typed' }, stored)).toEqual([
+      { id: 'new-go-chat', name: 'New Go Chat', contextWindow: 64000, maxTokens: 8192, inputModalities: ['text', 'image'] },
+    ])
+    const [url, options] = fetcher.mock.calls[0]!
+    expect(url).toBe('https://opencode.ai/inference/go/v1/models')
+    expect(new Headers(options.headers).has('authorization')).toBe(false)
+    expect(new Headers(options.headers).has('x-private')).toBe(false)
+    expect(stored).not.toHaveBeenCalled()
+  })
+
+  it('serves the three reported models offline and routes a newly imported Go chat model', () => {
+    const resolveGo = (models?: { id: string }[]) => {
+      const config = Config({ providers: { 'opencode-go': models === undefined ? {} : { models } } })
+      return resolveProfiles(structuredClone(config.providers.get())).get('opencode-go')!.piProvider!.getModels()
+    }
+    const defaults = resolveGo().map(model => model.id)
+    expect(defaults).toEqual(expect.arrayContaining(['glm-5.4', 'kimi-k3.1-pro', 'qwen4-max']))
+    expect(defaults).not.toContain('text-embedding-3-small')
+    expect(defaults).not.toContain('jev-1.14')
+    expect(resolveGo([{ id: 'new-go-chat' }])).toMatchObject([
+      { id: 'new-go-chat', api: 'openai-completions', baseUrl: 'https://opencode.ai/inference/go/openai/v1' },
+    ])
+  })
+
   it('includes the installed model input types for vision models', async () => {
     const ctx = await harness()
     const models = await ctx.llm.discoverModels('llm-pi-ai', { provider: 'openai' })
