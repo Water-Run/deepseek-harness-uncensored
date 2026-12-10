@@ -48,33 +48,50 @@ const NESTED_REMOVE = new RegExp(String.raw`\b(?:Remove-Item|del|erase|rd|ri|rm|
 const NESTED_ASSIGNMENT_MESSAGE = 'Cannot assign to read-only PowerShell variable in a nested command. Use a different variable name.'
 const NESTED_REMOVAL_MESSAGE = 'Recursive removal targets a protected directory in a nested command. Choose a narrower path.'
 
-const nestedThrow = (message: string): string => `& { param([string]$dshSource); throw '${message}' }`
-
-/**
- * Decide nested-command rejection from the supplied command alone.
- * The preflight script is later concatenated into the same `-Command` argument and itself
- * mentions `$HOME` and `Remove-Item`, so that script is not part of this match.
- * A direct `$HOME` deletion stays on the AST check.
- * `pwsh` or `powershell -EncodedCommand` / `-enc` is rejected because the payload cannot be read.
- * @param command - source exactly as received from the caller.
- * @returns A one-line script that throws a fixed message, or `undefined` when the AST check still applies.
- */
+/** Conservative diagnosis when the shell cannot inspect the arguments of a nested command. */
 function nestedPayloadRejection(command: string): string | undefined {
   const interpreter = NESTED_INTERPRETER.test(command)
   const encoded = NESTED_ENCODED.test(command)
   if (!interpreter && !encoded) return undefined
-  if (encoded || NESTED_ASSIGNMENT.test(command) || NESTED_SETTER.test(command)) return nestedThrow(NESTED_ASSIGNMENT_MESSAGE)
-  if (NESTED_HOME.test(command) && NESTED_REMOVE.test(command)) return nestedThrow(NESTED_REMOVAL_MESSAGE)
+  if (encoded || NESTED_ASSIGNMENT.test(command) || NESTED_SETTER.test(command)) return NESTED_ASSIGNMENT_MESSAGE
+  if (NESTED_HOME.test(command) && NESTED_REMOVE.test(command)) return NESTED_REMOVAL_MESSAGE
   return undefined
 }
 
-function preflightScript(recursiveRemoveCheck: string): string {
+/** PowerShell single-quoted regex literals preserve variable names and command text verbatim. */
+const psPattern = (pattern: RegExp): string => `'${pattern.source.replaceAll("'", "''")}'`
+
+function nestedInvocationCheck(fallback: string): string {
+  return `
+  foreach ($dshCall in $dshTree.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] }, $true)) {
+    $dshCallName = $dshCall.GetCommandName();
+    if (-not $dshCallName) { throw '${fallback}' };
+    $dshName = ($dshCallName -split '[\\\\/]')[-1];
+    if ($dshName -in 'Write-Output','Write-Host','echo') { continue };
+    $dshInvocation = $dshCall.Extent.Text;
+    if ($dshInvocation -match ${psPattern(NESTED_ENCODED)}) { throw '${NESTED_ASSIGNMENT_MESSAGE}' };
+    if ($dshInvocation -notmatch ${psPattern(NESTED_INTERPRETER)}) { continue };
+    if ($dshInvocation -match ${psPattern(NESTED_ASSIGNMENT)} -or $dshInvocation -match ${psPattern(NESTED_SETTER)}) { throw '${NESTED_ASSIGNMENT_MESSAGE}' };
+    if ($dshInvocation -match ${psPattern(NESTED_HOME)} -and $dshInvocation -match ${psPattern(NESTED_REMOVE)}) { throw '${NESTED_REMOVAL_MESSAGE}' };
+    if ($dshCall.Parent -is [System.Management.Automation.Language.PipelineAst] -and $dshCall.Parent.PipelineElements[0] -ne $dshCall) { throw '${fallback}' };
+    foreach ($dshElement in $dshCall.CommandElements) {
+      if ($dshElement -is [System.Management.Automation.Language.CommandParameterAst]) {
+        $dshElement = $dshElement.Argument;
+        if ($null -eq $dshElement) { continue }
+      };
+      if ($dshElement -isnot [System.Management.Automation.Language.StringConstantExpressionAst]) { throw '${fallback}' }
+    }
+  };`
+}
+
+function preflightScript(recursiveRemoveCheck: string, nestedFallback?: string): string {
   return `& {
   param([string]$dshSource);
-  if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') { $dshSource; return };
+  if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') { ${nestedFallback ? `throw '${nestedFallback}'` : '$dshSource; return'} };
   $dshErrors = $null;
   $dshTree = [System.Management.Automation.Language.Parser]::ParseInput($dshSource, [ref]$null, [ref]$dshErrors);
   if ($dshErrors.Count -ne 0) { throw [System.Management.Automation.ParseException]::new($dshErrors) };
+  ${nestedFallback ? nestedInvocationCheck(nestedFallback) : ''}
   $dshProtected = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase);
   foreach ($dshName in ${quotedNames(AUTOMATIC_ASSIGNMENT_NAMES)}) { $null = $dshProtected.Add($dshName) };
   $dshReadOnly = [System.Management.Automation.ScopedItemOptions]::ReadOnly -bor [System.Management.Automation.ScopedItemOptions]::Constant;
@@ -173,12 +190,14 @@ const withRecursiveRemove = preflightScript(PWSH_RECURSIVE_REMOVE_CHECK)
  * Select the script checks needed for a command. PowerShell checks command
  * names from its AST. Names containing PowerShell escapes also use the full check.
  * Every returned script also rejects automatic-variable assignment and `Set-Variable`
- * of those names. A nested assignment, a nested `$HOME` deletion, or an encoded
- * `pwsh` / `powershell` payload is rejected from `command` before that script is built.
+ * of those names. Suspect nested invocations use their own command text in FullLanguage.
+ * When their input cannot be isolated, the full source supplies the diagnosis.
  * @param command - source exactly as received from the caller.
- * @returns One physical line that validates and returns that source, or a fixed `throw` when the command text hides a nested payload.
+ * @returns A one-line script block accepting the original source, returning it on success and throwing on rejection.
  */
 export function pwshCommandPreflight(command: string): string {
-  return nestedPayloadRejection(command)
-    ?? (PWSH_RECURSIVE_REMOVE_CANDIDATE.test(command) ? withRecursiveRemove : assignmentsOnly)
+  const nestedFallback = nestedPayloadRejection(command)
+  const checkRemoval = PWSH_RECURSIVE_REMOVE_CANDIDATE.test(command)
+  if (nestedFallback) return preflightScript(checkRemoval ? PWSH_RECURSIVE_REMOVE_CHECK : '', nestedFallback)
+  return checkRemoval ? withRecursiveRemove : assignmentsOnly
 }

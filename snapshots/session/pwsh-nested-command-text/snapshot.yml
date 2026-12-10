@@ -1,0 +1,8 @@
+version: 1
+scenario: pwsh-nested-command-text
+profile: headless
+composition: pwsh
+recording: authored
+header:
+  class: pwsh-stop-on-error
+platform: pwsh

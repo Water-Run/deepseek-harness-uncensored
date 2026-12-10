@@ -239,7 +239,7 @@ describe('spawn construction (pure, every platform)', () => {
     const { argv } = subprocess.specs[0]!
     expect(argv.slice(0, 5)).toEqual([expect.any(String), '-NoLogo', '-NoProfile', '-NonInteractive', '-Command'])
     expect(argv).toHaveLength(6)
-    expect(argv[5]?.startsWith(`${ENCODING_PREAMBLE}$ErrorActionPreference = 'Stop'; if (`)).toBe(true)
+    expect(argv[5]?.startsWith(`${ENCODING_PREAMBLE}$ErrorActionPreference = 'Stop'; `)).toBe(true)
     expect(argv[5]?.indexOf('$ErrorActionPreference = \'Stop\'')).toBeLessThan(argv[5]?.indexOf('Write-Output 你好') ?? -1)
     expect(argv[5]?.endsWith('; Write-Output 你好')).toBe(true)
     expect(ENCODING_PREAMBLE).toContain('[Console]::OutputEncoding')
@@ -253,7 +253,7 @@ describe('spawn construction (pure, every platform)', () => {
     expect(narrower).not.toContain('nested command')
 
     const assignment = pwshCommandPreflight("ssh host '$home = 1'")
-    expect(assignment).toBe("& { param([string]$dshSource); throw 'Cannot assign to read-only PowerShell variable in a nested command. Use a different variable name.' }")
+    expect(assignment).toContain('Cannot assign to read-only PowerShell variable in a nested command.')
     expect(assignment).not.toContain('\u0008')
 
     expect(pwshCommandPreflight("mysshhost '$home = 1'")).not.toContain('nested command')
@@ -263,7 +263,6 @@ describe('spawn construction (pure, every platform)', () => {
     expect(pwshCommandPreflight('pwsh -Encoding utf8')).not.toContain('nested command')
     const both = pwshCommandPreflight("iex '$home = 1; Remove-Item $HOME'")
     expect(both).toContain('Cannot assign to read-only PowerShell variable in a nested command.')
-    expect(both).not.toContain('Recursive removal')
     expect(pwshCommandPreflight("iex \"Set-Variable -Name PROFILE -Value 'x'\"")).toContain('Cannot assign to read-only PowerShell variable in a nested command.')
     expect(pwshCommandPreflight("powershell -Command '$args = 1'")).toContain('nested command')
     expect(pwshCommandPreflight("ssh host 'home = 1'")).not.toContain('nested command')
@@ -286,6 +285,22 @@ describe('spawn construction (pure, every platform)', () => {
     expect(result.status).toBe(1)
     expect(lf(result.stdout)).toBe('before assignment\n')
     expect(result.stderr).toMatch(/hOmE/iu)
+  })
+
+  it.skipIf(!hasPwsh)('rejects a nested protected assignment even when AST inspection is restricted', async () => {
+    const ctx = createContext()
+    const subprocess = new CapturingSubprocessRuntime(ctx)
+    await ctx.plugin(PwshLocalExecutor)
+    await run(ctx.shell, ctx.shell.resolve({
+      command: "Write-Output 'started'; if ($false) { ssh fixture '$home = 1' }",
+    }))
+    const result = spawnSync(resolvePwshPath(), [
+      '-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
+      `$ExecutionContext.SessionState.LanguageMode = 'ConstrainedLanguage'; ${subprocess.specs[0]!.argv[5]}`,
+    ], { encoding: 'utf8' })
+    expect(result.status).toBe(1)
+    expect(result.stdout).toBe('')
+    expect(result.stderr).toContain('Cannot assign to read-only PowerShell variable')
   })
 
   it('reports both unread stderr and an asynchronous provider rejection exactly once', async () => {
@@ -572,6 +587,41 @@ describe.skipIf(!hasPwsh)('PwshLocalExecutor.run', () => {
     'powershell.exe -EncodedCommand ZQBjAGgAbwA=',
     'pwsh -enc ZQBjAGgAbwA=',
   ]
+
+  it.each([...assignmentEngines])('keeps documentation and independent literal calls separate from nested payloads (%s)', async (pwshPath) => {
+    const { bash } = await setup({ pwshPath })
+    const fixture = mkdtempSync(join(tmpdir(), 'dsh-pwsh-ordinary-'))
+    tempDirs.push(fixture)
+    const temporaryFile = join(fixture, 'ordinary.txt')
+    writeFileSync(temporaryFile, 'temporary')
+    const command = [
+      "# ssh fixture '$home = 1'",
+      "Write-Output 'example: pwsh -enc example'",
+      "Write-Output '说明 📁 $HOME = text'",
+      `& '${pwshPath.replaceAll("'", "''")}' -NoProfile -NonInteractive -Command 'Write-Output ready'`,
+      `Remove-Item -LiteralPath '${temporaryFile.replaceAll("'", "''")}'`,
+    ].join('\n')
+    const result = await run(bash, bash.resolve({ command }))
+    expect(result.exitCode).toBe(0)
+    expect(lf(result.stdout.text)).toBe('example: pwsh -enc example\n说明 📁 $HOME = text\nready\n')
+    expect(existsSync(temporaryFile)).toBe(false)
+  })
+
+  it.each([...assignmentEngines])('rejects a script supplied to a nested invocation before dispatch (%s)', async (pwshPath) => {
+    const { bash } = await setup({ pwshPath })
+    const fixture = mkdtempSync(join(tmpdir(), 'dsh-pwsh-dispatch-'))
+    tempDirs.push(fixture)
+    const dispatched = join(fixture, 'dispatched.txt')
+    const command = [
+      `function ssh { Set-Content -LiteralPath '${dispatched.replaceAll("'", "''")}' -Value called }`,
+      "$scriptText = '$home = 1'",
+      'ssh fixture $scriptText',
+    ].join('\n')
+    const result = await run(bash, bash.resolve({ command }))
+    expect(result.exitCode).toBe(1)
+    expect(result.stderr.text).toContain('Cannot assign to read-only PowerShell variable in a nested command.')
+    expect(existsSync(dispatched)).toBe(false)
+  })
   const nestedPayloadCases = [...assignmentEngines]
     .flatMap(pwshPath => nestedPayloads.map(payload => [pwshPath, payload] as const))
 

@@ -8,6 +8,10 @@
 - id: subprocess
   name: '@deepseek-ai/dsh-subprocess-local'
 
+- id: tool-fs
+  config:
+    applyPatch: true
+
 - id: bash-sandbox
   name: '@deepseek-ai/dsh-bash-sandbox'
   disabled: true

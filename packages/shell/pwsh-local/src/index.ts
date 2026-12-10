@@ -192,15 +192,19 @@ export class PwshLocalExecutor extends ShellExecutor {
    * confining subclass wraps through `ctx.sandbox.confine` (the pwsh twin of
    * `dsh-bash-local`'s `executeArgv` hook; see
    * `@deepseek-ai/dsh-pwsh-sandbox`).
-   * Preflight reads the exact final process argument without changing how PowerShell evaluates the command.
+   * Preflight reads only the user source at the end of the final process argument.
    * The wrapper order is the UTF-8 preamble, then `$ErrorActionPreference = 'Stop'`, then preflight, then the source command.
    * Stop turns a failed read-only assignment into a terminating error before a later statement such as `Remove-Item` can run.
    */
   protected argv(spec: ShellExecSpec): string[] {
+    // Both .NET strings and JavaScript strings count UTF-16 code units. Taking the suffix
+    // avoids quoting a second copy of the user's command into the Windows command line.
+    const lastArg = '[Environment]::GetCommandLineArgs()[-1]'
+    const fullLanguage = "$ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage'"
     const command = `${ENCODING_PREAMBLE}$ErrorActionPreference = 'Stop'; `
-      + "if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { "
-      + `try { $null = ${pwshCommandPreflight(spec.command)} ([Environment]::GetCommandLineArgs()[-1]) }`
-      + ` catch { [Console]::Error.Write($_.Exception.Message + [char]10); exit 1 } }; ${spec.command}`
+      + `try { $null = ${pwshCommandPreflight(spec.command)} $(if (${fullLanguage}) { `
+      + `${lastArg}.Substring(${lastArg}.Length - ${spec.command.length}) }) } `
+      + `catch { if (${fullLanguage}) { [Console]::Error.Write($_.Exception.Message + [char]10); exit 1 }; throw }; ${spec.command}`
     return [this.pwshPath, '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', command]
   }
 
