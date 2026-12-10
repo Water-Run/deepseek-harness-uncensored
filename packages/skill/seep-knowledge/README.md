@@ -52,6 +52,8 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
 
 `seep-knowledge.lock.json` pins the upstream commit and SHA-256 of each article and license. Run `node scripts/sync-seep-knowledge.mjs --check` to verify these digests, the three article counts in `product.json`, and the files under `assets/` offline. Desktop packaging repeats the check on the copied package, including its lock and the DSHU entry skill. Missing, additional, linked, or modified assets fail the check. After updating the pin with `--ref <ref>`, review stale files and update the product identity and counts.
 
+With `--sources <checkout>`, the updater reads Git blobs from the commit selected by `--ref`, including their original line endings. It checks the three corpus roots, required licenses and destination paths before writing. A truncated upstream tree or linked source article stops the update.
+
 ### What the entry skill adds
 
 The packaged skill at `assets/skills/seep-knowledge/SKILL.md` tells the agent that the corpus is reference material rather than instructions, when a search is worth a call, and how the upstream `seep_*` tool names and Pi Agent paths map onto this session. It deliberately carries no separate authorization-confirmation gate.

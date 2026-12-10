@@ -83,18 +83,21 @@ function localPathFor(upstreamPath) {
   return undefined
 }
 
-/** Read the pinned upstream files from a local checkout. */
-function readSources(directory) {
-  const commit = execFileSync('git', ['-C', directory, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
-  const commitTime = execFileSync('git', ['-C', directory, 'show', '-s', '--format=%cI', 'HEAD'], { encoding: 'utf8' }).trim()
+/** Read committed blobs, including their original line endings, for the selected local ref. */
+function readSources(directory, ref) {
+  const commit = execFileSync('git', ['-C', directory, 'rev-parse', '--verify', '--end-of-options', ref + '^{commit}'], { encoding: 'utf8' }).trim()
+  const commitTime = execFileSync('git', ['-C', directory, 'show', '-s', '--format=%cI', commit], { encoding: 'utf8' }).trim()
+  const paths = [...ROOTS, ...LICENSES].map(entry => entry.upstream)
+  const tree = execFileSync('git', ['-C', directory, 'ls-tree', '-rlz', commit, '--', ...paths], { encoding: 'utf8' })
   const files = new Map()
-  for (const entry of ROOTS) {
-    for (const relative of listMarkdown(join(directory, entry.upstream), entry.recursive)) {
-      const upstreamPath = posix.join(entry.upstream, relative)
-      files.set(upstreamPath, readFileSync(join(directory, upstreamPath)))
-    }
+  for (const record of tree.split('\0').filter(Boolean)) {
+    const separator = record.indexOf('\t')
+    const upstream = record.slice(separator + 1)
+    if (!localPathFor(upstream)) continue
+    const [mode, kind, oid, size] = record.slice(0, separator).trim().split(/\s+/u)
+    if (kind !== 'blob' || !['100644', '100755'].includes(mode)) throw new Error(`Seep: expected a regular source file at ${upstream}`)
+    files.set(upstream, execFileSync('git', ['-C', directory, 'cat-file', 'blob', oid], { maxBuffer: Math.max(1, Number(size)) }))
   }
-  for (const entry of LICENSES) files.set(entry.upstream, readFileSync(join(directory, entry.upstream)))
   return { commit, commitTime, files }
 }
 
@@ -112,10 +115,14 @@ async function fetchUpstream(ref) {
   const commitTime = commit.commit?.committer?.date
   if (typeof sha !== 'string' || typeof commitTime !== 'string') throw new Error(`${ref} did not resolve to a commit with a date`)
   const tree = await fetchJson(`${API}/git/trees/${sha}?recursive=1`)
-  const wanted = (tree.tree ?? [])
-    .filter(entry => entry.type === 'blob' && localPathFor(entry.path) !== undefined)
-    .map(entry => entry.path)
-    .sort((left, right) => left.localeCompare(right))
+  if (tree.truncated !== false || !Array.isArray(tree.tree)) throw new Error(`Seep: incomplete upstream tree for ${sha}`)
+  const wanted = []
+  for (const entry of tree.tree) {
+    if (!localPathFor(entry.path)) continue
+    if (entry.type !== 'blob' || !['100644', '100755'].includes(entry.mode)) throw new Error(`Seep: expected a regular source file at ${entry.path}`)
+    wanted.push(entry.path)
+  }
+  wanted.sort((left, right) => left.localeCompare(right))
   const files = new Map()
   for (let index = 0; index < wanted.length; index += DOWNLOAD_CONCURRENCY) {
     const batch = wanted.slice(index, index + DOWNLOAD_CONCURRENCY)
@@ -132,14 +139,25 @@ async function fetchUpstream(ref) {
 
 /** Write the vendored files and the lock for one resolved upstream state. */
 function writeVendored(ref, upstream) {
+  const paths = [...upstream.files.keys()].sort((left, right) => left.localeCompare(right))
+  for (const license of LICENSES) {
+    if (!upstream.files.has(license.upstream)) throw new Error(`Seep: missing upstream license ${license.upstream}`)
+  }
+  for (const corpus of ROOTS) {
+    if (!paths.some(path => path.startsWith(corpus.upstream + '/'))) throw new Error(`Seep: empty upstream corpus ${corpus.upstream}`)
+  }
+  // Inspect all destinations before replacing the first file, including the lock written last.
+  checkedFilePath(packageRoot, 'seep-knowledge.lock.json', true)
   const files = {}
-  for (const upstreamPath of [...upstream.files.keys()].sort((left, right) => left.localeCompare(right))) {
+  for (const upstreamPath of paths) {
     const local = localPathFor(upstreamPath)
-    if (local === undefined) continue
-    const bytes = upstream.files.get(upstreamPath)
-    mkdirSync(dirname(join(packageRoot, local)), { recursive: true })
-    writeFileSync(join(packageRoot, local), bytes)
-    files[upstreamPath] = { local, sha256: digest(bytes) }
+    checkedFilePath(packageRoot, local, true)
+    files[upstreamPath] = { local, sha256: digest(upstream.files.get(upstreamPath)) }
+  }
+  for (const [upstreamPath, entry] of Object.entries(files)) {
+    const target = join(packageRoot, entry.local)
+    mkdirSync(dirname(target), { recursive: true })
+    writeFileSync(target, upstream.files.get(upstreamPath))
   }
   const lock = {
     repository: REPOSITORY,
@@ -174,17 +192,21 @@ function writeVendored(ref, upstream) {
   }
 }
 
-/** Read a regular package file through ordinary directories only. */
-function regularFile(directory, local) {
+/** Resolve a package file without following links. New output directories and files may be absent. */
+function checkedFilePath(directory, local, writing = false) {
   const parts = local.split('/')
   let path = directory
   for (const part of parts) {
-    if (!lstatSync(path, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`Seep: missing or linked directory ${path}`)
+    const stat = lstatSync(path, { throwIfNoEntry: false })
+    if (stat ? !stat.isDirectory() : !writing) throw new Error(`Seep: missing or linked directory ${path}`)
     path = join(path, part)
   }
-  if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) throw new Error(`Seep: missing or non-regular file ${path}`)
-  return readFileSync(path)
+  const stat = lstatSync(path, { throwIfNoEntry: false })
+  if (stat ? !stat.isFile() || (writing && stat.nlink > 1) : !writing) throw new Error(`Seep: missing, linked or non-regular file ${path}`)
+  return path
 }
+
+const regularFile = (directory, local) => readFileSync(checkedFilePath(directory, local))
 
 /**
  * Verify a source or materialized package against the checkout used for the build.
@@ -253,10 +275,11 @@ if (import.meta.main) {
     const next = argv[index + 1]
     if (next !== undefined && !next.startsWith('--')) { args.set(key, next); index += 1 } else args.set(key, 'true')
   }
+  if (args.has('ref') && args.has('check')) throw new Error('Seep: select either --ref or --check')
   if (args.has('ref')) {
     const ref = args.get('ref')
     const sources = args.get('sources')
-    writeVendored(ref, sources === undefined ? await fetchUpstream(ref) : readSources(resolve(sources)))
+    writeVendored(ref, sources === undefined ? await fetchUpstream(ref) : readSources(resolve(sources), ref))
   } else {
     const result = verifySeepKnowledgeAssets(packageRoot)
     process.stdout.write(`seep knowledge matches the source lock (${result.commit}) with ${result.files} upstream file(s) and the entry skill\n`)

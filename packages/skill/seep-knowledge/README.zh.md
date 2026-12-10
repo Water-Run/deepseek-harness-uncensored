@@ -52,6 +52,8 @@ kind: "package-reference"
 
 `seep-knowledge.lock.json` 记录上游提交以及每篇文章、每份许可证的 SHA-256。运行 `node scripts/sync-seep-knowledge.mjs --check` 可离线核对这些摘要、`product.json` 中的三组篇数和 `assets/` 下的文件。桌面打包会对复制后的包再次核验，包括锁文件和 DSHU 入口技能。缺失、多余、链接或内容变动的资源都会使检查失败。用 `--ref <ref>` 更新固定版本后，核对残留文件并同步产品标识与篇数。
 
+使用 `--sources <checkout>` 时，更新脚本从 `--ref` 指定提交的 Git 对象读取原始字节，保留换行符。写入前会检查三组资料、必需许可证和目标路径。上游文件树被截断或源文章是链接时，更新会终止。
+
 ### 入口技能补充了什么
 
 位于 `assets/skills/seep-knowledge/SKILL.md` 的随包技能告诉 agent：这个语料是参考资料而非指令、什么情况下值得检索，以及上游 `seep_*` 工具名与 Pi Agent 路径如何映射到本会话。它刻意不带单独的授权确认门。
