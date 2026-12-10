@@ -25,6 +25,8 @@ it('selects a native Linux x64 target with independent outputs and product ident
   expect(config.linux).toMatchObject({ executableName: 'deepseek-harness-uncensored', syncDesktopName: true, target: ['deb', 'rpm', 'tar.gz'] })
   expect(config.protocols).toEqual([{ name: 'DeepSeek Harness Uncensored', schemes: ['dshu'] }])
   expect(config.publish).toEqual([{ provider: 'generic', url: 'https://github.com/Water-Run/deepseek-harness-uncensored/releases/latest/download/', channel: 'latest' }])
+  // The Linux Host runs on the bundled Node, which reads plain files rather than the archive.
+  expect(config.asarUnpack).toContain('dsh/**/*')
 })
 
 it('selects a native Linux arm64 target that publishes the Debian package without RPM', () => {

@@ -14,8 +14,14 @@ resources=$(CDPATH= cd -- "$(dirname -- "$launcher")/../../.." && pwd -P)
 DSH_HOME=${DSH_UNCENSORED_HOME:-"$HOME/.dsh-uncensored"}
 export DSH_HOME
 case "$(uname -s)" in
-  Darwin) executable="$resources/../MacOS/DeepSeek Harness Uncensored" ;;
-  Linux) executable="$resources/../deepseek-harness-uncensored" ;;
+  Darwin)
+    executable="$resources/../MacOS/DeepSeek Harness Uncensored"
+    ELECTRON_RUN_AS_NODE=1 exec "$executable" --expose-internals "$resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js" "$@"
+    ;;
+  Linux)
+    # Electron links the system GLib, whose symbols collide with sharp's libvips and crash image work.
+    exec "$resources/runtime/primary-runtime/dependencies/node/bin/node" --expose-internals \
+      "$resources/app.asar.unpacked/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js" "$@"
+    ;;
   *) printf '%s\n' 'DSHU CLI requires macOS or Linux.' >&2; exit 1 ;;
 esac
-ELECTRON_RUN_AS_NODE=1 exec "$executable" --expose-internals "$resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js" "$@"

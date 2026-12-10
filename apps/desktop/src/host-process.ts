@@ -1,4 +1,4 @@
-/** Electron Node-mode child lifecycle for the shared Web application. */
+/** Host child lifecycle for the shared Web application. */
 
 import { spawn, type ChildProcess, type Serializable } from 'node:child_process'
 import { DesktopParentAuthentication } from './parent-authentication.ts'
@@ -212,7 +212,7 @@ export interface DesktopHostProcessOptions {
   readonly channels?: readonly DesktopHostChannel[]
 }
 
-/** One Web backend running under the Electron executable in Node mode. */
+/** One Web backend running under this launch's Host Node executable. */
 export class DesktopHostProcess {
   readonly #authentication = new DesktopParentAuthentication()
   private runId: PluginOperationRunId | undefined
@@ -240,7 +240,7 @@ export class DesktopHostProcess {
   }>()
 
   /**
-   * @param node - Absolute Electron executable in Node mode.
+   * @param node - Absolute Node executable chosen by `runtime-resources.ts`: Electron in Node mode, or the bundled standalone Node.
    * @param runtimeDir - Immutable packages carried by the current application.
    * @param projectDir - Desktop plugin profile and child working directory.
    * @param options - Launch configuration and listeners for this child.

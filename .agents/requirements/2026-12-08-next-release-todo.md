@@ -36,6 +36,7 @@
 - [ ] `node scripts/acceptance/verify-release.mjs --tag v2026.12.07.0` 全 PASS，并把哈希回填到发行稿与发布记录；`发布稿/` 下没有 `Release-2026.12.07.0.md`，回填前先定落点。
 - [ ] Kuna 在实包上对 x86-64 PE 出伪代码（真机、带 key）。
 - [ ] Issue 收口：`gh issue list -R Water-Run/deepseek-harness-uncensored --state open` 在 2026-12-08 返回空，#29 已于当日关闭；知识层出包后按评论补充说明，不再走关闭流程。
+- [x] 新收两条 issue 已按 2026-12-10 处理：#49（Linux 粘贴图片 SIGSEGV）改为 Linux 安装版用随包独立 Node 启动 Host（运行时随之解包到 `app.asar.unpacked`，CLI 同步），并把附件往返并入打包 smoke；#46（`deepseek1017` 不显示价格）判定为非缺陷，追加说明后关闭。根因、改动与验证见[Issue 收口](2026-12-10-issue-replies.md)。Linux 真机粘贴与 `read_image` 待下一版安装包复验。
 
 ## 一、删除保护（先做）
 
@@ -158,6 +159,7 @@
 
 ## 十二、发版
 
+- [ ] 发版前基础功能 smoke：四平台出包都必须有 `runtime:smoke` 阶段的 PASS 回执，该阶段现在覆盖附件往返（图片归一化、模型请求版本、原样文件）与 Office 转换；Linux 出包缺这条即视为 #49 未验证。
 - [ ] 版本号取发版当天 `YYYY.MM.DD.N`，改 `product.json`，UTF-8 文件 + `git commit -F`。
 - [ ] `pnpm run clean` 后干净树 `pnpm run build` 11 门全绿。
 - [ ] 四平台五包从同一提交出（`blue`、`red`、waterrun 跳板机、`dgxspark`、`yymacstudio`），每处打包内部跑 `runtime:declared-entries`。

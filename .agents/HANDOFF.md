@@ -37,7 +37,7 @@
 
 ### 关联 Issue
 
-`gh issue list -R Water-Run/deepseek-harness-uncensored --state open` 在 2026-12-08 返回空：#29 于当日关闭，#30、#31、#32 此前已关闭，#37、#39、#40、#42、#43 随 `v2026.12.07.0` 关闭。逐条根因、修复提交与回复草稿见[Issue 回复记录](requirements/2026-12-07-issue-replies.md)，关闭前的状态表见[历史归档](archive/2026-12-08-handoff-history.md#关联-issue)。
+`gh issue list -R Water-Run/deepseek-harness-uncensored --state open` 在 2026-12-08 返回空：#29 于当日关闭，#30、#31、#32 此前已关闭，#37、#39、#40、#42、#43 随 `v2026.12.07.0` 关闭。逐条根因、修复提交与回复草稿见[Issue 回复记录](requirements/2026-12-07-issue-replies.md)，关闭前的状态表见[历史归档](archive/2026-12-08-handoff-history.md#关联-issue)。2026-12-10 收到 #49（Linux 粘贴图片崩溃）与 #46（模型计价），处理与回复见[本批 Issue 收口](requirements/2026-12-10-issue-replies.md)：前者随下一版的 Linux 包复验，后者判定为非缺陷。
 
 下一版出包后按实际复验版本在对应 issue 追加评论；#29 的知识层一半随本版交付。
 

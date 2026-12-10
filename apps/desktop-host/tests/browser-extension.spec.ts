@@ -24,6 +24,13 @@ it('uses the physical extension directory for an archived Desktop runtime', () =
   expect(stagehandExtensionEnvironment(f.runtime)).toEqual({ STAGEHAND_EXTENSION_DIRECTORY_PATH: f.directory })
 })
 
+it('uses the same physical extension directory for an unpacked Linux runtime', () => {
+  const f = fixture()
+  writeFileSync(f.manifest, '{}')
+  expect(stagehandExtensionEnvironment(join(f.root, 'app.asar.unpacked', 'dsh')))
+    .toEqual({ STAGEHAND_EXTENSION_DIRECTORY_PATH: f.directory })
+})
+
 it('rejects a missing physical manifest instead of returning an ASAR path', () => {
   const f = fixture()
   expect(() => stagehandExtensionEnvironment(f.runtime)).toThrow()

@@ -3,7 +3,7 @@
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { fileURLToPath } from 'node:url'
@@ -11,11 +11,73 @@ import { assessPrimaryModes } from '../../../scripts/dshu-primary-modes.ts'
 import { readPrimaryRuntime, workspaceDependencyPaths } from '../../../packages/skill/tool-workspace-dependencies/src/index.ts'
 import { DesktopHostProcess } from '../src/host-process.ts'
 import { createPluginProfile } from '../src/project-manager.ts'
+import { desktopHostNode } from '../src/runtime-resources.ts'
 import type { DesktopRuntimeDescriptor } from '../src/runtime-tree.ts'
 import { z } from 'zod'
 import { displayProductVersion } from '@deepseek-ai/dsh-product-version/bootstrap'
 
 const OFFICE_SKILLS = ['office', 'office-docx', 'office-pptx', 'office-xlsx']
+/** Edge of the opaque PNG the attachment probe stores, in pixels. */
+export const ATTACHMENT_PROBE_IMAGE_EDGE = 96
+/** Edge of the model-request version the attachment probe derives, in pixels; below the source edge, so encoding runs. */
+export const ATTACHMENT_PROBE_REQUEST_EDGE = 32
+/** Verbatim file body the attachment probe stores and reads back. */
+export const ATTACHMENT_PROBE_FILE_TEXT = 'desktop runtime attachment smoke\n'
+
+/** Attachment round-trip facts the packaged smoke plugin reports. */
+export interface AttachmentProbeResult {
+  readonly image: {
+    readonly mediaType: string
+    readonly width: number
+    readonly height: number
+    readonly storedBytes: number
+    readonly request: {
+      readonly mediaType: string
+      readonly width: number
+      readonly height: number
+      readonly depth: string
+      readonly space: string
+    }
+  }
+  readonly file: { readonly bytes: number; readonly text: string }
+}
+
+/**
+ * Resolve the runtime directory the Host process reads.
+ *
+ * A packaged Linux application carries the dsh runtime unpacked beside `app.asar`,
+ * because its Host runs under the bundled Node, which reads plain files only. The
+ * prepared directory and every other target keep the directory they were given.
+ * @param runtimeDir - Runtime directory as the assembled application names it.
+ * @param platform - Target platform of the runtime being smoked.
+ * @returns The directory whose files the Host process reads.
+ */
+export function hostRuntimeDirectory(runtimeDir: string, platform: NodeJS.Platform): string {
+  const parent = dirname(runtimeDir)
+  if (platform !== 'linux' || basename(parent) !== 'app.asar') return runtimeDir
+  return join(dirname(parent), 'app.asar.unpacked', basename(runtimeDir))
+}
+
+/**
+ * Require the packaged Host to normalize a PNG, derive a smaller model-request
+ * version from it, and round-trip a verbatim file. Decoding and re-encoding run
+ * in the Host's sharp, which is where the Linux Electron GLib conflict crashed
+ * the process (Water-Run/deepseek-harness-uncensored#49).
+ * @param result - Facts reported by the attachment probe route.
+ * @throws Error naming the complete probe result when any step is missing or wrong.
+ */
+export function assertAttachmentProbe(result: AttachmentProbeResult): void {
+  const { image, file } = result
+  const bytes = Buffer.byteLength(ATTACHMENT_PROBE_FILE_TEXT)
+  if (image.mediaType !== 'image/png' || image.width !== ATTACHMENT_PROBE_IMAGE_EDGE
+    || image.height !== ATTACHMENT_PROBE_IMAGE_EDGE || image.storedBytes === 0
+    || image.request.width !== ATTACHMENT_PROBE_REQUEST_EDGE || image.request.height !== ATTACHMENT_PROBE_REQUEST_EDGE
+    || (image.request.mediaType !== 'image/jpeg' && image.request.mediaType !== 'image/webp')
+    || image.request.depth !== 'uchar' || image.request.space !== 'srgb'
+    || file.bytes !== bytes || file.text !== ATTACHMENT_PROBE_FILE_TEXT) {
+    throw new Error(`desktop runtime: image or file attachment round-trip failed: ${JSON.stringify(result)}`)
+  }
+}
 
 /**
  * Require each bundled Office skill to be listed and loaded with a nonempty body.
@@ -41,6 +103,7 @@ export function assertOfficeSkillsLoadable(results: ReadonlyArray<{ readonly nam
 export async function smokeDesktopRuntime(
   root: string, node: string, runtime: DesktopRuntimeDescriptor, environment: NodeJS.ProcessEnv, resourcesRuntime: string,
 ): Promise<void> {
+  const runtimeDir = hostRuntimeDirectory(root, runtime.platform)
   const home = mkdtempSync(join(tmpdir(), 'dsh-desktop-smoke-'))
   const userDirectory = join(home, 'user')
   const harnessHome = join(userDirectory, '.dsh-uncensored')
@@ -54,7 +117,7 @@ export async function smokeDesktopRuntime(
     pnpm_config_store_dir: join(home, 'store'), pnpm_config_enable_global_virtual_store: 'false',
     pnpm_config_update_notifier: 'false',
   }
-  const host = new DesktopHostProcess(node, root, profile, {
+  const host = new DesktopHostProcess(desktopHostNode(runtime.platform, node, join(resourcesRuntime, 'primary-runtime')), runtimeDir, profile, {
     environment: hostEnvironment, primaryRuntime: join(resourcesRuntime, 'primary-runtime'),
     packageManager: { pnpm: join(resourcesRuntime, 'primary-runtime', 'dependencies', 'pnpm', 'bin', 'pnpm.mjs'), nodeBin: join(resourcesRuntime, 'bin') },
   })
@@ -79,7 +142,7 @@ export function apply(ctx) {
 `)
     writeFileSync(join(installedPlugin, 'bundle.yml'), `- insert:\n    - id: ${installedName}\n      name: ${installedName}\n      inject: [webServer]\n`)
     appendFileSync(join(profile, 'pnpm-workspace.yaml'), 'offline: true\nupdateNotifier: false\n')
-    const cli = join(root, 'node_modules', '@deepseek-ai', 'dsh-desktop-host', 'lib', 'cli.js')
+    const cli = join(runtimeDir, 'node_modules', '@deepseek-ai', 'dsh-desktop-host', 'lib', 'cli.js')
     const version = await promisify(execFile)(node, ['--expose-internals', cli, '--version'], {
       cwd: home, env: { ...hostEnvironment, ELECTRON_RUN_AS_NODE: '1' }, timeout: 30_000, windowsHide: true,
     })
@@ -107,6 +170,7 @@ export function apply(ctx) {
     { env: environment, timeout: 120_000, windowsHide: true })
     const inputs = ['docx', 'xlsx', 'pptx'].map(extension => ({ extension,
       bytes: readFileSync(join(home, `input.${extension}`)).toString('base64') }))
+    const image = readFileSync(fileURLToPath(new URL('../tests/fixtures/smoke-image.png', import.meta.url))).toString('base64')
     const cordis = runtime.sharedPackages.find(entry => entry.name === '@deepseek-ai/cordis')
     if (cordis === undefined) throw new Error('desktop runtime: missing shared Cordis package')
     writeFileSync(join(plugin, 'package.json'), JSON.stringify({
@@ -135,6 +199,27 @@ export function apply(ctx) {
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/desktop-smoke-distribution',
     handler(_request, response) {
       response.end(JSON.stringify({ nativeAnalysis: ctx.get('rea') !== undefined }))
+    } }))
+  ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/desktop-smoke-attachments',
+    async handler(_request, response) {
+      try {
+        const [ref] = await ctx.attachments.saveImages([{
+          data: Buffer.from(${JSON.stringify(image)}, 'base64'), mediaType: 'image/png', name: 'smoke.png',
+        }])
+        const stored = await ctx.attachments.readImage(ref)
+        const request = await ctx.attachments.readImageRequest(ref, {
+          width: ${ATTACHMENT_PROBE_REQUEST_EDGE}, height: ${ATTACHMENT_PROBE_REQUEST_EDGE},
+          maxImageBytes: 4 * 1024 * 1024, imageTargetBytes: 2 * 1024 * 1024,
+        })
+        const saved = await ctx.attachments.saveFile({ data: Buffer.from(${JSON.stringify(ATTACHMENT_PROBE_FILE_TEXT)}), name: 'smoke.txt' })
+        const chunks = []
+        for await (const chunk of ctx.attachments.readFileStream(saved)) chunks.push(Buffer.from(chunk))
+        response.end(JSON.stringify({
+          image: { mediaType: ref.mediaType, width: ref.width, height: ref.height, storedBytes: stored.data.byteLength,
+            request: { mediaType: request.mediaType, width: request.width, height: request.height, depth: request.depth, space: request.space } },
+          file: { bytes: saved.bytes, text: Buffer.concat(chunks).toString('utf8') },
+        }))
+      } catch (error) { response.statusCode = 500; response.end(inspect(error, { depth: 5 })) }
     } }))
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/desktop-smoke-install',
     async handler(_request, response) {
@@ -202,7 +287,7 @@ export function apply(ctx) {
   }
 }
 `)
-    writeFileSync(join(plugin, 'bundle.yml'), '- insert:\n    - id: desktop-runtime-smoke-plugin\n      name: desktop-runtime-smoke-plugin\n      inject: [webServer, officeKit, skills, pluginManager, agentPresets]\n')
+    writeFileSync(join(plugin, 'bundle.yml'), '- insert:\n    - id: desktop-runtime-smoke-plugin\n      name: desktop-runtime-smoke-plugin\n      inject: [webServer, officeKit, skills, pluginManager, agentPresets, attachments]\n')
     cpSync(plugin, join(profile, 'node_modules', pluginName), { recursive: true })
     const manifest = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8')) as {
       dependencies?: Record<string, string>
@@ -249,6 +334,17 @@ export function apply(ctx) {
     const distribution = await fetch(new URL('/desktop-smoke-distribution', ready.url), { headers: { cookie }, signal: AbortSignal.timeout(30000) })
     if (!distribution.ok) throw new Error('desktop runtime: distribution inspection failed')
     z.object({ nativeAnalysis: z.literal(true) }).parse(await distribution.json())
+    const attachments = await fetch(new URL('/desktop-smoke-attachments', ready.url), {
+      headers: { cookie }, signal: AbortSignal.timeout(120_000),
+    })
+    if (!attachments.ok) throw new Error(`desktop runtime: attachment round-trip failed: ${await attachments.text()}`)
+    const probe = z.object({
+      image: z.object({ mediaType: z.string(), width: z.number(), height: z.number(), storedBytes: z.number(),
+        request: z.object({ mediaType: z.string(), width: z.number(), height: z.number(), depth: z.string(), space: z.string() }) }),
+      file: z.object({ bytes: z.number(), text: z.string() }),
+    }).parse(await attachments.json())
+    assertAttachmentProbe(probe)
+    console.log('desktop runtime: image normalization, request image and file attachment round-trip passed')
     const installation = await fetch(new URL('/desktop-smoke-install', ready.url), {
       headers: { cookie }, signal: AbortSignal.timeout(120_000),
     })

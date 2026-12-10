@@ -561,6 +561,16 @@ describe('desktop main startup', () => {
     })
   })
 
+  it('launches the Host with the bundled standalone Node on packaged Linux', async () => {
+    harness.app.isPackaged = true
+    vi.stubGlobal('process', { ...process, platform: 'linux', arch: 'x64', resourcesPath: 'desktop-test-resources' })
+    await readyForUpdate()
+    expect(harness.hosts[0]!.node)
+      .toBe(join('desktop-test-resources', 'runtime', 'primary-runtime', 'dependencies', 'node', 'bin', 'node'))
+    // The bundled Node reads plain files, so that target carries the runtime beside the archive.
+    expect(harness.hosts[0]!.runtime).toBe(join('desktop-test-resources', 'app.asar.unpacked', 'dsh'))
+  })
+
   it.each(['nightly', 'latest', 'retired'])('uses the packaged feed with a saved %s preference', async (channel) => {
     const directory = join(harness.app.getPath('userData'), 'desktop')
     mkdirSync(directory, { recursive: true })
