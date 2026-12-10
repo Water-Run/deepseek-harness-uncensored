@@ -1,6 +1,6 @@
 # DSHU 引入上游 alpha.4 的审阅清单
 
-上游比较区间为 `dsh-v0.2.3-alpha.3`（`841f76d3c5`）至 `dsh-v0.2.3-alpha.4`（`da0d984253`），初筛时的 DSHU 基线为 `be9c4f86b2`。当前主线标为 alpha.4，按项引入六项行为变更和两项配套说明。12 项跳过，另有 592 项待后续分诊。已发布的 DSHU `2026.12.07.0` 使用 alpha.3。[引入与跳过的提交](source.json) · [上游发行说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.4)
+上游比较区间为 `dsh-v0.2.3-alpha.3`（`841f76d3c5`）至 `dsh-v0.2.3-alpha.4`（`da0d984253`），初筛时的 DSHU 基线为 `be9c4f86b2`。当前主线标为 alpha.4，按项引入六项行为变更和两项配套说明。12 项跳过，其余 592 项已完成分诊，建议引入 25 项、跳过 100 项、待定 467 项。[下一批选择与逐项清单](triage/README.md)。已发布的 DSHU `2026.12.07.0` 使用 alpha.3。[引入与跳过的提交](source.json) · [上游发行说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.4)
 
 ## 本轮引入
 
