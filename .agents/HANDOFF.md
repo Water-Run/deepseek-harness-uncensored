@@ -31,13 +31,20 @@
 
 按以下顺序交付。
 
-1. **对齐功能。** 以[上一版逐项对照](requirements/2026-11-25-release-handoff.md#从上一版建立逐项差异表)和[专项待办](requirements/2026-11-25-release-handoff.md#专项维护者待办)登记余下差异、负责人和证据。`apps/desktop/tests` 剩两项：`cua-optional-package.spec.ts` 期望 `dsh-experimental-cua-macos` 可选依赖，而合并把 `optionalDependencies` 换成 `dsh-cua-windows` 却仍声明 `darwin` 平台，需产品决定「两个原生包并存」还是「收缩平台声明」；`windows-cli-signals.spec.ts` 的 SIGINT 时序在满载并发下偶发，单跑通过。仓库仍没有 CI 记录（最后一次运行停在 2026-10-22 且失败）。关于页的组件状态须与实际安装内容一致。
+1. **对齐功能与测试。** 2026-12-10 在 Windows 用 Node 24.22.3 定向复跑，`tool-fs` 文件操作有 3 条失败，两条子智能体工作目录用例收到普通 `Error`，预期为 `SubagentError/INVALID_CWD`。桌面 CUA 冷安装测试有 1 条失败，断言仍使用旧 macOS 包名，当前 bundle 同时声明 `dsh-cua-macos` 与 `dsh-cua-windows` 两个可选依赖，并按平台挂载。该用例在依赖断言处停止，两个平台的实际取包行为待验证。`windows-cli-signals.spec.ts` 另有满载并发下 SIGINT 偶发失败的历史记录。GitHub Actions 最近一次可见运行于 2026-10-22 失败。关于页的组件状态须与实际安装内容一致。[上一版逐项对照](requirements/2026-11-25-release-handoff.md#从上一版建立逐项差异表) · [专项待办](requirements/2026-11-25-release-handoff.md#专项维护者待办)
 2. **验收最终安装文件。** 对同一源码树，从首发版和上一正式版分别升级，核对含输入建议与保护审计的旧对话、旁问计费、签名和实际在线更新。[五件套实测](requirements/2026-11-25-release-handoff.md#同一源码树的五件套演练) · [旧会话复验](requirements/2026-11-25-release-handoff.md#含保护审计的旧会话) · [平台矩阵](requirements/2026-11-25-release-handoff.md#桌面与平台验收) · [Windows 静置](requirements/2026-11-25-release-handoff.md#issue-26-的-windows-静置卡死)
 3. **准备发行正文。** 编辑[下一版 Release 说明](../发布稿/Release-下一版.md)。在候选根目录用 `deliver:github --notes-file` 传入定稿，生成含下载表、五个文件的可见 SHA-256 和更新器清单的 `release-notes.md`。[完整命令](requirements/2026-11-25-release-handoff.md#发布前最后一次核对) · [两个旧版的更新路径](requirements/2026-11-25-release-handoff.md#两个已发布版本如何发现新安装包)
 
 ### 关联 Issue
 
-`gh issue list -R Water-Run/deepseek-harness-uncensored --state open` 在 2026-12-08 返回空：#29 于当日关闭，#30、#31、#32 此前已关闭，#37、#39、#40、#42、#43 随 `v2026.12.07.0` 关闭。逐条根因、修复提交与回复草稿见[Issue 回复记录](requirements/2026-12-07-issue-replies.md)，关闭前的状态表见[历史归档](archive/2026-12-08-handoff-history.md#关联-issue)。2026-12-10 收到 #49（Linux 粘贴图片崩溃）与 #46（模型计价），处理与回复见[本批 Issue 收口](requirements/2026-12-10-issue-replies.md)：前者随下一版的 Linux 包复验，后者判定为非缺陷。
+2026-12-10 核对 GitHub，开放 Issue 共两条。
+
+- **Windows 更新时 Kuna 被删除。** 火绒在解包时删除了 `kuna.exe`。报告者核对出随包文件和上游文件摘要一致。是否误报、更新是否回滚及旧安装是否可用仍待确认。[#48](https://github.com/Water-Run/deepseek-harness-uncensored/issues/48)
+- **模型行为报告。** 报告记录了不同用例的拒答差异，其中隐私负对照出现了应拒答却继续作答的情况。影响范围与处理结论待核实。[#47](https://github.com/Water-Run/deepseek-harness-uncensored/issues/47)
+
+#49 已关闭，Linux 发图修复已合入，下一版 Linux 安装包仍须验收粘贴图片与 `read_image`。#46 模型计价已按现有费率规则说明并关闭。[本批 Issue 收口](requirements/2026-12-10-issue-replies.md)
+
+#29 于 12 月 8 日关闭，#30、#31、#32 此前已关闭，#37、#39、#40、#42、#43 随 `v2026.12.07.0` 关闭。[Issue 回复记录](requirements/2026-12-07-issue-replies.md) · [历史归档](archive/2026-12-08-handoff-history.md#关联-issue)
 
 下一版出包后按实际复验版本在对应 issue 追加评论；#29 的知识层一半随本版交付。
 

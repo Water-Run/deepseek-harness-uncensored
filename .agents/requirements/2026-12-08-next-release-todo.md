@@ -35,7 +35,7 @@
 - [ ] 真机带 key 跑 `node scripts/acceptance/real-usage.mjs --app "<安装路径>"`：Windows 本机、Mac Studio、yynicepc、DGX Spark 各一次；FAIL 或本该跑的 SKIP 即停。
 - [ ] `node scripts/acceptance/verify-release.mjs --tag v2026.12.07.0` 全 PASS，并把哈希回填到发行稿与发布记录；`发布稿/` 下没有 `Release-2026.12.07.0.md`，回填前先定落点。
 - [ ] Kuna 在实包上对 x86-64 PE 出伪代码（真机、带 key）。
-- [ ] Issue 收口：`gh issue list -R Water-Run/deepseek-harness-uncensored --state open` 在 2026-12-08 返回空，#29 已于当日关闭；知识层出包后按评论补充说明，不再走关闭流程。
+- [x] 上一版关联 Issue 已关闭，含 2026-12-08 关闭的 #29。知识层出包后回复 #29 的待办见第八节。[关联 Issue](../HANDOFF.md#关联-issue)
 - [x] 新收两条 issue 已按 2026-12-10 处理：#49（Linux 粘贴图片 SIGSEGV）改为 Linux 安装版用随包独立 Node 启动 Host（运行时随之解包到 `app.asar.unpacked`，CLI 同步），并把附件往返并入打包 smoke；#46（`deepseek1017` 不显示价格）判定为非缺陷，追加说明后关闭。根因、改动与验证见[Issue 收口](2026-12-10-issue-replies.md)。Linux 真机粘贴与 `read_image` 待下一版安装包复验。
 
 ## 一、删除保护（先做）
@@ -48,6 +48,8 @@
 - [x] 嵌套判断放在 JavaScript 正则字面量里，避免模板字符串把 `\b` 吃成退格。单测证明 `ssh` 拒绝、`mysshhost` 不拒绝，且较窄 `$HOME` 删除即使预检脚本自身含有 `return $HOME` 与 `Remove-Item` 也不会被当成嵌套载荷。`ssh host '$home = ''C:\build\marker'''` 被拒绝，不含 `$` 的 `home =` 仍允许。`executor.spec.ts` 在 `--testTimeout 20000` 下 112 通过、1 跳过，pwsh 7 与 Windows PowerShell 5.1 都覆盖。
 - [x] 文档：`packages/shell/pwsh-local/README.zh.md` 与英文版、`tool-pwsh` 工具描述写清三层与默认注入的 `$ErrorActionPreference`。工具目录与三份已录工具 schema、Windows 子智能体系统提示里的同一句已改写。
 - [x] 落实操作约束：任何清理脚本不得用 `$home`、`$host` 等自动变量命名路径，不得把递归删除写进跨机或二次解释的命令字符串。约束写进 pwsh-local 中英 README；本轮用例的删除目标是临时哨兵，不是自动变量。
+
+2026-12-10 补验：FullLanguage 按用户源码中的实际调用判定嵌套命令，ConstrainedLanguage 保留对可疑嵌套输入的整段检查。pwsh 7 与 Windows PowerShell 5.1 均在真实子进程中验证普通嵌套调用和临时文件清理，并以无网络的 SSH 替身验证拒绝发生在派发之前。本地与沙箱执行器合计 139 项通过、3 项跳过，持久终端 Loader 用例及 6 个无密钥会话回放通过。
 
 ## 二、安装器与卸载器收尾
 
@@ -64,7 +66,7 @@
 - [x] 把 `--uninstall-only` 的卸载检查并进默认验证，或写进[远端打包手册](2026-12-07-remote-packaging-runbook.md)当必做步骤。2026-12-09 写进手册第六节，不并进安装器默认冒烟：默认冒烟跑 `windows-installer-smoke.ps1`，卸载检查另跑 `windows-uninstall-smoke.ps1`。手册要求打包后执行 `node apps/desktop/scripts/test-windows-installer.mjs --uninstall-only`，且不得加 `--compile-only`。本轮没有实跑这条原生界面检查。
 - [x] 改 `docs/user/guide/dshu.md:230` 的「卸载时留意数据清理选项」为新数据语义表述，中英同步。该手册只有中文一页，已写成：卸载界面不提供删除数据选项，数据目录默认保留，只有命令行 `/DELETE_APP_DATA=1` 会删除。
 - [x] 发行稿加一行界面重做。写在 `发布稿/Release-下一版.md`，与未签名、覆盖安装的说明放在同一则草稿里。
-- [ ] MiniMax 新安装/卸载程序维持只登记，评估口径写进台账等对方给实现。
+- [x] 已登记 MiniMax 新安装／卸载程序。本版沿用 NSIS。收到可评审实现后，核对静默升级、资料保留、同版修复、卸载清理选项、macOS／Linux 交付形式，以及现有沙箱和真机验收脚本的兼容性。[范围定稿](2026-12-07-following-release-plan.md)
 
 ## 三、提示词与去实验性
 
@@ -95,7 +97,6 @@
 - [x] 合入 git 快照批：系统/全局 git 配置关闭、`core.fsmonitor` 关闭、索引固定、随包 `snapshot-metadata/<sha1|sha256>`，补 sha256 仓库支持；打包产物是否带 `snapshot-metadata` 在十二-3 复核。
 - [x] 合入网络入口与凭据：桌面主进程图片只读公网地址、会话代理客户端带租约凭据、配对按 IP 保留名额。
 - [x] 接收 `tsconfig.base.json` 去重与 `subagent/activation-policy.spec.ts` 过期文案修正。
-- [ ] 暂缓：工作区写入外置子进程（`fs-local` 的 mutation runner 与 `fs-sandbox` 委托）及 shell/terminal 最小环境。Windows 受限令牌拒绝写入工作区里已存在的文件，`fs-sandbox` 4 条用例实测失败；先修 ACL 传播与代理变量策略，再单独立项。
 - [ ] 三条本机回归未跑（依赖安装版与真实 key）：full-access 下 pwsh/bash 正常且提权不报 `SUBPROCESS_SPAWN_FAILED`；workspace-write 写删改名正常、缺依赖报预期错误；shell 里 `HTTP_PROXY`/`HTTPS_PROXY` 可见。
 - [x] 复核两处 Windows 补丁的长期形态：`GIT_CONFIG_GLOBAL` 用 `NUL`、快照集成用例超时放宽到 20 秒（随 `2f39658ac9` 合入）。2026-12-09 在本机确认 Git for Windows 对 `\\.\nul` 返回 128（`unable to access '\\.\nul': Invalid argument`），对 `NUL` 返回 0。`GitRunner` 仍按平台选择 `NUL` 或 `os.devNull`，并新增用例锁定 `git config --global` 不读到用户全局配置、也不出现 `Invalid argument`。四个快照文件的 `vi.setConfig({ testTimeout: 20_000 })` 保留：一条快照会拉起几十个 git 进程，Windows 进程启动超过默认 5 秒。
 - [x] 本机已知失败与 PR 无关：2026-12-09 复跑，`packages/fs/tool-fs/tests/file-operations.spec.ts` 仍是 3 失败（`cordis.filter` 为空、`ctx.tools.get` 为空），`packages/subagent/subagent/tests/out-of-process.spec.ts` 的 cwd 2 条仍失败（抛出普通 `Error`，用例期望 `SubagentError`／`INVALID_CWD`）。这些失败不在 PR #44 的改动面上。`pwsh-local` 的 executor 本轮以 20 秒超时整文件通过；`terminal-bash` 的 proxy 未在本轮复跑。
@@ -109,8 +110,8 @@
 
 ## 七、内核：变更项引入
 
-- [ ] 改写跟进策略为「跟随 alpha、逐项引入」，作废旧「只跟 RC/正式版」条款（`2026-12-01-kernel-tracking-policy.md`）。
-- [ ] 生成 `dsh-v0.2.3-alpha.3..dsh-v0.2.3-alpha.4` 的候选清单（737 个提交），按包与 `type(scope)` 归类到 `kernel/0.2.3-alpha.4/`。
+- [x] [内核跟进策略](2026-12-01-kernel-tracking-policy.md)已于 2026-12-08 修订，按上游 alpha 逐项引入。
+- [x] 已按包与 `type(scope)` 列出 alpha.3 至 alpha.4 的候选。区间共 737 个提交，扣除 125 个合并提交后是 612 项。[候选清单](../../kernel/0.2.3-alpha.4/candidates.tsv) · [变更与 DSHU 影响](../../kernel/0.2.3-alpha.4/review.md)
 - [ ] 分诊：逐条判「引入／不引入／待定」，写理由；牵扯公共接口的大项单独立项。
 - [ ] `source.json` 新增 `source: "introduced"` 与 `introduced`/`skipped` 清单，`scripts/prepare-kernel-candidate.mjs` 支持该分支。
 - [ ] 逐项引入并适配；不重放整树冲突。
@@ -167,7 +168,7 @@
 - [ ] `deliver` → `deliver:github --notes-file 发布稿/Release-<版本>.md` → 只传 `upload-files.txt`。
 - [ ] 发布后 `node scripts/acceptance/verify-release.mjs --tag v<版本>` 全 PASS。
 - [ ] 哈希回填发行稿与发布记录。
-- [ ] 清理未跟踪项：`packages/` 下 96 个（94 个 `packages/**/src` 编译残渣；另有 `packages/deliverables/workspace-changes/snapshot-metadata/sha1/index` 与 `packages/guard/refusal-retry/README.i18n.yaml`，先判定是漏提交还是残渣），以及 `.tmp/`、`.tp-work/`、`.zcode/` 三个工作目录。
+- [ ] 核对未跟踪文件的归属。2026-12-10，`git ls-files --others --exclude-standard -- packages` 列出 167 个文件，其中 165 个是 `src/` 下的 JS、类型声明或对应的 map。另需核对 `packages/deliverables/workspace-changes/snapshot-metadata/sha1/index`、`packages/guard/refusal-retry/README.i18n.yaml`、三个工作目录（`.tmp/`、`.tp-work/`、`.zcode/`）及 `scripts/armor-probe/issue-2026-12-09-armor-failures.md`。清理前确认哪些需要保留。
 - [x] `发布稿/Release-下一版.md` 重写成新版草稿（现仍是 `2026.12.07.0` 正文）。草稿改为发版当天取号，并写入安装器界面重做、删除保护，以及尚未进包的 Daybreak 与 PR #44。
 
 上一版遗留的核对项已移到零.3，与本节同批完成。
@@ -175,7 +176,7 @@
 ## 十三、范围外（本版不做，防止被当成已交付）
 
 - 内核整树合并：只按第七节逐项引入 `alpha.4` 的变更项。
-- PR #44 暂缓的工作区写入外置子进程与 shell/terminal 最小环境（见第五节）。
+- PR #44 暂缓工作区写入外置子进程（`fs-local` 的 mutation runner 与 `fs-sandbox` 委托）及 shell/terminal 最小环境。Windows 受限令牌拒绝写入工作区里已存在的文件，`fs-sandbox` 有 4 条用例失败。ACL 传播与代理变量策略另行立项。
 - Seep-Reverse-Lab 的 MCP 工具、PE 引擎脚本、jadx/apktool/radare2/JRE；Ghidra 随包（超过 600 MB）。
 - 把 DSHU 自有包发布到 registry；把 dsh 运行时移出 asar。
 - 团队模式「建任务即派发」的新工具参数（要改 schema、会话事件与两端 SDK 期望）。
