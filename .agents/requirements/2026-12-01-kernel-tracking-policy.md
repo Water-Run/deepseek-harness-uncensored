@@ -22,5 +22,5 @@
 
 ## 当前基线
 
-- 产品树基线：`0.2.3-alpha.3`，见 `kernel/0.2.3-alpha.3/source.json` 与 `product.json` 的 `upstreamVersion` / `upstreamCommit`。
-- 下一个目标为 `0.2.3-alpha.4`（上游 tag `dsh-v0.2.3-alpha.4`，提交 `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`，2026-12-05 发布）。[下一版范围定稿](2026-12-07-following-release-plan.md) · [变更与 DSHU 影响](../../kernel/0.2.3-alpha.4/review.md)
+- 当前主线按项适配 `0.2.3-alpha.4`。`product.json` 的上游提交指向标签，`kernel/0.2.3-alpha.4/source.json` 记录实际引入项与对应的 DSHU 提交。
+- 六项行为变更、两项配套说明及其验收见[适配记录](../../kernel/0.2.3-alpha.4/review.md)。

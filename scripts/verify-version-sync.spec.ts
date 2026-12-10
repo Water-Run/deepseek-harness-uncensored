@@ -103,6 +103,29 @@ describe('version synchronization', () => {
 })
 
 describe('verify-version-sync command', () => {
+  it('checks the DSHU desktop and CLI product identities separately from their kernel pin', () => {
+    const root = repository({
+      'package.json': '1.0.0', 'packages/core/fixture/package.json': '1.0.0',
+      'apps/cli/package.json': '1.0.0', 'apps/desktop/package.json': '2026.12.07.0',
+    })
+    const write = (path: string, data: object) => writeFileSync(join(root, path), JSON.stringify(data))
+    const product = '2026.12.07.0'
+    try {
+      write('product.json', { version: product, upstreamVersion: '1.0.0' })
+      write('apps/cli/package.json', { version: '1.0.0', dshProductVersion: product })
+      expect(runVersionCheck(root).ok).toBe(true)
+      write('apps/desktop/package.json', { version: '1.0.0' })
+      expect(runVersionCheck(root).ok).toBe(false)
+      write('apps/desktop/package.json', { version: product })
+      write('apps/cli/package.json', { version: '1.0.0' })
+      expect(runVersionCheck(root).ok).toBe(false)
+      write('apps/cli/package.json', { version: '1.0.0', dshProductVersion: product })
+      write('product.json', { version: product, upstreamVersion: 'stale' })
+      expect(runVersionCheck(root).ok).toBe(false)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
   it('exits 0 on a synchronized tree and 1 with the mismatch named', () => {
     const good = repository({ 'package.json': '1.0.0', 'packages/core/session/package.json': '1.0.0', 'apps/web/package.json': '1.0.0' })
     const bad = repository({ 'package.json': '2.0.0', 'packages/core/session/package.json': '1.0.0', 'apps/web/package.json': '2.0.0' })

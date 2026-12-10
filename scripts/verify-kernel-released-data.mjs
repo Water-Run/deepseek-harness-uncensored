@@ -43,10 +43,11 @@ if (verifyMain) {
   const pins = [join(kernel, 'source.json'), join(rootDirectory, 'kernel', product.upstreamVersion, 'source.json')]
   const manifests = await Promise.all(pins.map(async path => JSON.parse(await readFile(path, 'utf8'))))
   const sourceCommit = git(rootDirectory, 'rev-parse', 'HEAD')
-  const manifest = manifests.find(candidate => candidate.source === 'merged' ? sourceCommit === base : candidate.base === base)
+  const productTree = candidate => candidate.source === 'merged' || candidate.source === 'introduced'
+  const manifest = manifests.find(candidate => productTree(candidate) ? sourceCommit === base : candidate.base === base)
   assert(manifest, 'Reader must be a kernel pinned by this checkout')
   if (manifest.source === 'merged') git(reader, 'merge-base', '--is-ancestor', manifest.base, base)
-  verifiedTree = manifest.source === 'merged' ? git(reader, 'rev-parse', base + '^{tree}') : manifest.tree
+  verifiedTree = productTree(manifest) ? git(reader, 'rev-parse', base + '^{tree}') : manifest.tree
   git(reader, 'diff', '--cached', '--quiet', verifiedTree, '--')
 }
 for (const root of [writer, reader]) git(root, 'diff', '--quiet')

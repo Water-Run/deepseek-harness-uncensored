@@ -1,7 +1,6 @@
 /**
- * Check that every released manifest carries the root version. A release synchronization bumps
- * them together, so a mismatch means a merge combined two version lines: a pull request that bumps
- * versions merged onto a master that added a package, for instance.
+ * Check kernel package versions against the root manifest. In a DSHU tree,
+ * product.json pins that kernel and supplies the independent desktop and CLI display version.
  *
  * The released manifests are the ones the release tooling rewrites, `packages/<group>/<package>`
  * and `apps/<application>`. Reading them needs no installed dependency, so the check runs before an
@@ -30,6 +29,8 @@ export interface VersionOutcome {
 export interface VersionReport {
   readonly rootVersion: string | undefined
   readonly manifests: ManifestVersion[]
+  /** DSHU's desktop and CLI display the independent product version. */
+  readonly product?: { readonly version: string | undefined; readonly manifests: ManifestVersion[] }
 }
 
 /** Where released manifests live: the package groups and the applications. */
@@ -100,13 +101,14 @@ function entries(path: string, label: string): string[] {
 /**
  * Read the version one `package.json` declares.
  * @param path - Absolute path of the manifest.
+ * @param key - Version field to check.
  * @returns The declared version, or `undefined` when it declares none.
  */
-function versionOf(path: string): string | undefined {
+function versionOf(path: string, key = 'version'): string | undefined {
   try {
     const manifest: unknown = JSON.parse(readFileSync(path, 'utf8'))
     if (typeof manifest !== 'object' || manifest === null) return undefined
-    const version: unknown = (manifest as { version?: unknown }).version
+    const version: unknown = (manifest as Record<string, unknown>)[key]
     return typeof version === 'string' ? version : undefined
   } catch (error) {
     throw new Error(`cannot read ${path}: ${messageOf(error)}`)
@@ -155,7 +157,22 @@ export function mismatchedVersions(rootVersion: string, manifests: readonly Mani
 export function readVersions(root: string): VersionReport {
   const rootVersion = versionOf(join(root, 'package.json'))
   const manifests = releasedManifests(root).map(path => ({ path, version: versionOf(join(root, path)) }))
-  return { rootVersion, manifests }
+  const productPath = join(root, 'product.json')
+  if (!isFile(productPath)) return { rootVersion, manifests }
+  const desktop = 'apps/desktop/package.json'
+  const cli = 'apps/cli/package.json'
+  return {
+    rootVersion,
+    manifests: [...manifests.filter(entry => entry.path !== desktop),
+      { path: 'product.json#upstreamVersion', version: versionOf(productPath, 'upstreamVersion') }],
+    product: {
+      version: versionOf(productPath),
+      manifests: [
+        { path: desktop, version: versionOf(join(root, desktop)) },
+        { path: cli + '#dshProductVersion', version: versionOf(join(root, cli), 'dshProductVersion') },
+      ],
+    },
+  }
 }
 
 /**
@@ -165,8 +182,9 @@ export function readVersions(root: string): VersionReport {
  * @returns Whether the tree is synchronized.
  */
 export function versionsSynchronized(report: VersionReport): boolean {
-  const { rootVersion, manifests } = report
+  const { rootVersion, manifests, product } = report
   return rootVersion !== undefined && manifests.length > 0 && mismatchedVersions(rootVersion, manifests).length === 0
+    && (product === undefined || (product.version !== undefined && mismatchedVersions(product.version, product.manifests).length === 0))
 }
 
 /**
@@ -175,14 +193,19 @@ export function versionsSynchronized(report: VersionReport): boolean {
  * @returns One line when the tree is consistent, otherwise a header and one line per mismatched manifest.
  */
 export function describeVersions(report: VersionReport): string[] {
-  const { rootVersion, manifests } = report
+  const { rootVersion, manifests, product } = report
   if (rootVersion === undefined) return ['the root package.json declares no version']
   const mismatched = mismatchedVersions(rootVersion, manifests)
-  if (mismatched.length === 0) return [`${manifests.length} released manifest(s) carry ${rootVersion}`]
-  return [
+  const subject = product === undefined ? 'released manifest(s)' : 'kernel version declarations'
+  const lines = mismatched.length === 0 ? [`${manifests.length} ${subject} carry ${rootVersion}`] : [
     `${mismatched.length} of ${manifests.length} released manifest(s) do not carry the root version ${rootVersion}:`,
     ...mismatched.map(manifest => `  ${manifest.path}: ${manifest.version ?? 'no version'}`),
   ]
+  if (product === undefined) return lines
+  if (product.version === undefined) return [...lines, 'product.json declares no product version']
+  const wrong = mismatchedVersions(product.version, product.manifests)
+  return [...lines, ...(wrong.length ? wrong.map(entry => `${entry.path}: expected product version ${product.version}, got ${entry.version}`)
+    : [`Desktop and CLI product versions match ${product.version}`])]
 }
 
 /**

@@ -25,7 +25,7 @@
 
 `main` 上已合入但未进任何安装包、随下一版首次交付的提交：Daybreak 权限与凭据修复 `3238e1c297`、PR #44 三批 `9adf5d6a92`／`2f39658ac9`／`1bb3252ff4`（PR 以 `1140cdd7a9` 合并，暂缓项未引入）、安装器与卸载器界面重做 `7680331fb2`、README 与 `product.json` 同步 `e1e8b386b2`。逐条见台账零.2。
 
-仍未交付：真实目标保护（`packages/guard/target-protection` 只有源码，没有 bundle 挂载行）、PTC Python 运行时与个性化推荐。源码身份见 `kernel/0.2.3-alpha.3/source.json` 与 `product.json`。
+仍未交付：真实目标保护（`packages/guard/target-protection` 只有源码，没有 bundle 挂载行）、PTC Python 运行时与个性化推荐。源码身份见 `kernel/0.2.3-alpha.4/source.json` 与 `product.json`。
 
 打包机归属：Windows x64 在 `blue`（`192.168.10.104`），Linux x64 的 DEB 在 `red`（Debian 13），RPM 在 waterrun 跳板机本身（Rocky Linux，`ssh -p 22222 waterrun@evader84.picp.io`），Linux arm64 在 `dgxspark`，macOS arm64 在 `yymacstudio`；步骤见[远端打包手册](requirements/2026-12-07-remote-packaging-runbook.md)。
 

@@ -1,0 +1,99 @@
+{
+  "source": "introduced",
+  "tag": "dsh-v0.2.3-alpha.4",
+  "upstream": "https://github.com/deepseek-ai/deepseek-harness.git",
+  "base": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+  "previousBase": "841f76d3c51966375ebed9b25512ebce4ac02079",
+  "introduced": [
+    {
+      "commit": "557e6d85a4cbcc2fe037af923d4fa84d92a40032",
+      "downstream": "375abfeed38e51f84c4db4a03cce5a6b284cbe84",
+      "reason": "流式 GET 和 HEAD 省略请求体。"
+    },
+    {
+      "commit": "7de67a6fad4bc29047bf9e5acf004dbdb07edf13",
+      "downstream": "aec63fc115818d6cde00673152eea184c2009b23",
+      "reason": "为无效工具参数保留可识别的错误码和有界重试。"
+    },
+    {
+      "commit": "2bd08162f3f2b2fd38cd9d7f8e4618524dac7697",
+      "downstream": "aec63fc115818d6cde00673152eea184c2009b23",
+      "reason": "同步上游对参数错误消息的后续说明。"
+    },
+    {
+      "commit": "3dfc4d53e5c5e9fc79c01dde4ff992ef669bf29d",
+      "downstream": "e55bcfeff5e889f25004fbf9a127e6e7f4f584bd",
+      "reason": "在父会话报告子智能体停止原因，并保留脱敏诊断。"
+    },
+    {
+      "commit": "8eacb684a5d3af5c9083bd262d3987fc64f9b4f3",
+      "downstream": "45abf2704b789131ef84e401ef42055511512c75",
+      "reason": "为缺少文本的取消原因生成对应派发阶段的诊断。"
+    },
+    {
+      "commit": "cc38976f78d8e5bdf0993e5f2b36cb5ba9807318",
+      "downstream": "45abf2704b789131ef84e401ef42055511512c75",
+      "reason": "同步上游对无消息对象判定的后续说明。"
+    },
+    {
+      "commit": "bd00924c79edd9c255a321a6e3be9ddb0ac53877",
+      "downstream": "75061edd63956e6625afefc41c98e2c1663324c3",
+      "reason": "新的 WebSocket 连接就绪后再恢复远端订阅。"
+    },
+    {
+      "commit": "07136a14334a7054d3a75a6c4f29a9ab03e1b014",
+      "downstream": "fd040f9095e1bf5299604732734be8678eebb0df",
+      "reason": "沿用 DSHU 已有的菜单复制实现，补充真实 HTTP、焦点和拒绝写入回归。"
+    }
+  ],
+  "skipped": [
+    {
+      "commit": "48c3410362098b3ce66fee4cb412d8b3715ede66",
+      "reason": "沿用 DSHU 的代码评审、CI 与发布流程。"
+    },
+    {
+      "commit": "3b235488958e3edd876aa7855b42e36c99b13766",
+      "reason": "沿用 DSHU 的代码评审、CI 与发布流程。"
+    },
+    {
+      "commit": "057e0589398e828e80131c6dd205d1584c891811",
+      "reason": "沿用 DSHU 的代码评审、CI 与发布流程。"
+    },
+    {
+      "commit": "e5fde0cdcfb0c7aaac1946511be5a59c34c747e2",
+      "reason": "沿用 DSHU 的代码评审、CI 与发布流程。"
+    },
+    {
+      "commit": "5950d2b7b10103159c553da6f1535443116af430",
+      "reason": "沿用 DSHU 的代码评审、CI 与发布流程。"
+    },
+    {
+      "commit": "a2b277c7ed96e927f6b87326dfc64c828ad11753",
+      "reason": "沿用 DSHU 的代码评审、CI 与发布流程。"
+    },
+    {
+      "commit": "6833384af162af252ac155a026b75cb26b8f1bc2",
+      "reason": "沿用 DSHU 的代码评审、CI 与发布流程。"
+    },
+    {
+      "commit": "5d82f1ee19ff1e52ddf7bc8a1ff8c353de17304d",
+      "reason": "沿用 DSHU 的代码评审、CI 与发布流程。"
+    },
+    {
+      "commit": "76c1e1ae9d0bf9df1943a91acaac00eb9cc3f6f3",
+      "reason": "沿用 DSHU 的代码评审、CI 与发布流程。"
+    },
+    {
+      "commit": "2e2278a7859b309f84cd9514d8da8fb4898af2e8",
+      "reason": "沿用 DSHU 的代码评审、CI 与发布流程。"
+    },
+    {
+      "commit": "56bc271e1b1b7577b9ecfcf279662b43ffbf7115",
+      "reason": "本轮沿用现有 vendor 依赖版本。"
+    },
+    {
+      "commit": "086c2aa5f394717b2e3e16d8503266623ffd4cb4",
+      "reason": "DSHU 独立同步内核包版本，并保留桌面产品日期版号。"
+    }
+  ]
+}

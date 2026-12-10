@@ -112,13 +112,13 @@
 
 - [x] [内核跟进策略](2026-12-01-kernel-tracking-policy.md)已于 2026-12-08 修订，按上游 alpha 逐项引入。
 - [x] 已按包与 `type(scope)` 列出 alpha.3 至 alpha.4 的候选。区间共 737 个提交，扣除 125 个合并提交后是 612 项。[候选清单](../../kernel/0.2.3-alpha.4/candidates.tsv) · [变更与 DSHU 影响](../../kernel/0.2.3-alpha.4/review.md)
-- [ ] 分诊：逐条判「引入／不引入／待定」，写理由；牵扯公共接口的大项单独立项。
-- [ ] `source.json` 新增 `source: "introduced"` 与 `introduced`/`skipped` 清单，`scripts/prepare-kernel-candidate.mjs` 支持该分支。
-- [ ] 逐项引入并适配；不重放整树冲突。
-- [ ] 升级 `product.json` 的 `upstreamVersion`/`upstreamCommit`，`pnpm run build` 11 门通过。
-- [ ] 四模式与破甲正文复核，`verify:dshu-primary-modes`、`verify:dshu-product-rows` 通过。
-- [ ] 会话格式与 SDK：`SESSION_FORMAT_VERSION`、格式记录、TS/Python 期望输出同提交更新。
-- [ ] 复检：上游已发布修复里是否命中 DSHU 已知缺陷，结论写进本台账。
+- [ ] 继续分诊余下 592 项，并对涉及公共接口的大项单独立项。本批引入六项行为、两项说明，跳过 12 项；逐项决定见[机器可读记录](../../kernel/0.2.3-alpha.4/source.json)。
+- [x] 候选准备与已发布数据校验支持 `source: "introduced"`，按 DSHU 提交选树。已覆盖独立上游分支、重复条目、未提交清单及构建身份不符。
+- [x] 已逐项适配六项行为并分别推送。复制菜单沿用已有实现，补真实 HTTP 原生剪贴板回归。[六项记录](../../kernel/0.2.3-alpha.4/review.md#本轮引入)
+- [x] 根、CLI 和工作区共 448 份内核清单同步 alpha.4，`product.json` 指向 `da0d984253`。桌面和 CLI 的产品版本仍为 `2026.12.07.0`。
+- [x] `verify:dshu-primary-modes`、`verify:dshu-product-rows` 及锁定提示词片段校验通过。
+- [x] Session 格式仍为 4。父子会话回放已适配 DSHU，JSONL／SQLite 的迁移及旧数据读取、TS 和 Python SDK 定向检查通过。
+- [x] 本批六项与现有缺陷已对照。子智能体停止诊断与已修复的工作目录错误分属不同阶段；复制菜单已有等价实现。之前的 Windows 缺包及 Linux 图片问题另有成品回执。
 
 ## 八、Seep 知识层（#29 下半）
 

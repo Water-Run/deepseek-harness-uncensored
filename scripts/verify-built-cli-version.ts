@@ -3,8 +3,11 @@ import { displayProductVersion } from '@deepseek-ai/dsh-product-version/bootstra
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { runVersionCheck } from './verify-version-sync.ts'
 
 const root = process.argv[2] ?? resolve(import.meta.dirname, '..')
+const versions = runVersionCheck(root)
+if (!versions.ok) throw new Error(versions.lines.join('\n'))
 const product: unknown = JSON.parse(readFileSync(resolve(root, 'product.json'), 'utf8'))
 if (typeof product !== 'object' || product === null || !('version' in product) || typeof product.version !== 'string'
   || product.version.trim() === '') {

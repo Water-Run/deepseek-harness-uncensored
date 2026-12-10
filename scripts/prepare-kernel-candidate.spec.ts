@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, it, onTestFinished } from 'vitest'
 
-it('materializes and verifies the committed product and rejects mismatched build metadata', () => {
+it.each(['merged', 'introduced'])('materializes and verifies a %s kernel and rejects mismatched build metadata', (selection) => {
   const directory = mkdtempSync(join(tmpdir(), 'dshu-merged-kernel-'))
   onTestFinished(() => rmSync(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }))
   const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '', GIT_CONFIG_PARAMETERS: undefined }
@@ -14,14 +14,22 @@ it('materializes and verifies the committed product and rejects mismatched build
   const write = (path: string, data: object) => writeFileSync(path, JSON.stringify(data) + '\n')
   git('init', '--quiet', '--initial-branch=main')
   git('commit', '--quiet', '--allow-empty', '-m', 'upstream')
+  const previous = git('rev-parse', 'HEAD')
+  if (selection === 'introduced') {
+    git('checkout', '--quiet', '-b', 'upstream')
+    git('commit', '--quiet', '--allow-empty', '-m', 'selective upstream fix')
+  }
   const base = git('rev-parse', 'HEAD')
+  if (selection === 'introduced') git('checkout', '--quiet', 'main')
   const version = '0.2.3-alpha.3'
   mkdirSync(join(directory, 'scripts'))
   const script = join(directory, 'scripts', 'prepare-kernel-candidate.mjs')
   copyFileSync(resolve(import.meta.dirname, 'prepare-kernel-candidate.mjs'), script)
   mkdirSync(join(directory, 'kernel', version), { recursive: true })
   const pin = join(directory, 'kernel', version, 'source.json')
-  const source = { source: 'merged', tag: 'dsh-v' + version, base }
+  const source = { source: selection, tag: 'dsh-v' + version, base, ...(selection === 'introduced' ? {
+    introduced: [{ commit: base, downstream: previous, reason: 'Selected fix' }], skipped: [],
+  } : {}) }
   write(pin, source)
   write(join(directory, 'product.json'), { version: '2026.11.30.0', upstreamVersion: version, upstreamCommit: base })
   writeFileSync(join(directory, '.gitignore'), '.dsh-build/\n.artifacts/\n')
@@ -42,6 +50,14 @@ it('materializes and verifies the committed product and rejects mismatched build
   expect(run('--verify-build', dest).status).toBe(0)
   write(record, { environment: { ...environment, DSH_CLIENT_SOURCE_COMMIT: base } })
   expect(run('--verify-build', dest).stderr).toContain('DSH_CLIENT_SOURCE_COMMIT')
+  if (selection === 'introduced') {
+    write(pin, { ...source, introduced: [{ commit: base, reason: 'Unknown DSHU commit' }] })
+    expect(run(dest).stderr).toContain('identify its DSHU commit')
+    write(pin, { ...source, skipped: [{ commit: base, reason: 'Duplicate decision' }] })
+    expect(run(dest).stderr).toContain('duplicate selective kernel entry')
+    write(pin, { ...source, skipped: [{ commit: previous, reason: 'Uncommitted decision' }] })
+    expect(run(dest).stderr).toContain('Commit the selective kernel pin')
+  }
   write(pin, { ...source, base: commit })
   expect(run('--verify-build', dest).stderr).toContain('kernel pin and product metadata disagree')
 }, 30_000)

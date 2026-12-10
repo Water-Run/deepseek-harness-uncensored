@@ -21,18 +21,39 @@ function git(cwd, ...args) {
 }
 
 const merged = manifest.source === 'merged'
-if (manifest.source !== undefined && !merged) throw new Error('Unknown kernel source selection')
+const introduced = manifest.source === 'introduced'
+const productTree = merged || introduced
+if (manifest.source !== undefined && !productTree) throw new Error('Unknown kernel source selection')
+if (introduced) {
+  if (!Array.isArray(manifest.introduced) || !manifest.introduced.length || !Array.isArray(manifest.skipped)) {
+    throw new Error('A selective kernel pin needs introduced and skipped commit lists')
+  }
+  if (manifest.introduced.some(entry => typeof entry?.downstream !== 'string' || !/^[a-f0-9]{40}$/u.test(entry.downstream))) {
+    throw new Error('Each introduced kernel entry must identify its DSHU commit')
+  }
+  const commits = new Set()
+  for (const entry of [...manifest.introduced, ...manifest.skipped]) {
+    if (typeof entry?.commit !== 'string' || !/^[a-f0-9]{40}$/u.test(entry.commit)
+      || typeof entry.reason !== 'string' || !entry.reason.trim() || commits.has(entry.commit)) {
+      throw new Error('Invalid or duplicate selective kernel entry')
+    }
+    commits.add(entry.commit)
+  }
+}
 if (manifest.base !== product.upstreamCommit || manifest.tag !== 'dsh-v' + product.upstreamVersion) {
   throw new Error('The kernel pin and product metadata disagree')
 }
-const sourceCommit = merged ? git(root, 'rev-parse', 'HEAD') : manifest.base
-const tree = merged ? git(root, 'rev-parse', sourceCommit + '^{tree}') : manifest.tree
-if (merged) {
+const sourceCommit = productTree ? git(root, 'rev-parse', 'HEAD') : manifest.base
+const tree = productTree ? git(root, 'rev-parse', sourceCommit + '^{tree}') : manifest.tree
+if (productTree) {
   const committed = JSON.parse(git(root, 'show', sourceCommit + ':product.json'))
   if (committed.upstreamCommit !== manifest.base || committed.upstreamVersion !== product.upstreamVersion) {
     throw new Error('Commit the selected kernel metadata before materializing the product')
   }
-  git(root, 'merge-base', '--is-ancestor', manifest.base, sourceCommit)
+  if (merged) git(root, 'merge-base', '--is-ancestor', manifest.base, sourceCommit)
+  else if (JSON.stringify(JSON.parse(git(root, 'show', `${sourceCommit}:kernel/${product.upstreamVersion}/source.json`))) !== JSON.stringify(manifest)) {
+    throw new Error('Commit the selective kernel pin before materializing the product')
+  }
 }
 const destination = resolve((verifyBuild ? args[1] : args[0]) ?? resolve(root, '.artifacts', 'kernel-' + tree.slice(0, 12)))
 
@@ -45,9 +66,9 @@ if (verifyBuild) {
   }
   const expected = {
     DSH_CLIENT_VERSION: manifest.tag.replace(/^dsh-v/u, ''),
-    DSH_CLIENT_FORK_VERSION: merged ? read('product.json').version : read('apps/cli/package.json').dshuVersion,
+    DSH_CLIENT_FORK_VERSION: productTree ? read('product.json').version : read('apps/cli/package.json').dshuVersion,
     DSH_CLIENT_UPSTREAM_COMMIT: manifest.base,
-    ...merged ? { DSH_CLIENT_SOURCE_COMMIT: sourceCommit, DSH_CLIENT_UPSTREAM_VERSION: product.upstreamVersion }
+    ...productTree ? { DSH_CLIENT_SOURCE_COMMIT: sourceCommit, DSH_CLIENT_UPSTREAM_VERSION: product.upstreamVersion }
       : { DSH_CLIENT_UPSTREAM_DATE: git(destination, 'show', '-s', '--format=%cI', manifest.base), DSH_CLIENT_CANDIDATE_TREE: tree },
   }
   const { environment } = read('.dsh-build/client-build-environment.json')
@@ -61,9 +82,9 @@ if (verifyBuild) {
 }
 
 if (existsSync(destination)) throw new Error('Choose a new destination. Existing directory: ' + destination)
-if (merged) {
+if (productTree) {
   git(root, '-c', 'core.longpaths=true', 'worktree', 'add', '--quiet', '--detach', destination, sourceCommit)
-  if (git(destination, 'write-tree') !== tree) throw new Error('Materialized checkout differs from the merged source tree')
+  if (git(destination, 'write-tree') !== tree) throw new Error('Materialized checkout differs from the selected product tree')
   process.stdout.write(destination + '\n' + tree + '\n')
   process.exit(0)
 }
