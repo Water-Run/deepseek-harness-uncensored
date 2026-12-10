@@ -279,6 +279,8 @@ NSIS 在安装阶段清理临时解压目录，完成后才显示完成页或自
 
 ## Desktop 运行时准备
 
+成品冒烟检查从最终 `app.asar` 内解析 Electron 桌面主进程的必需依赖和 peer 依赖。Linux 归档验收还会逐文件核对封存的 `dsh/` 清单，要求随包 Node 启动 CLI 和 Host 使用的 `app.asar.unpacked/dsh/` 中存在全部文件。准备阶段的冒烟通过后仍须执行这两项成品检查。
+
 `runtime:declared-entries` 阶段检查已复制到生产运行时的 Seep 包。包、入口、参考文件或许可证缺失都会停止打包。该阶段按照源码锁文件核对资源摘要，并输出已验证的提交与上游文件数。[Seep 包检查](../../../packages/skill/seep-knowledge/README.zh.md)
 
 私有 Desktop Host 将三个分支内的实验浏览器提供方列为运行时依赖，确保本地包覆盖和代理接入使用 DSHU 实现。随包提供模块不会挂载提供方或下载 Chromium；由 profile 选择提供方与已安装的浏览器。

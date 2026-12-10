@@ -50,6 +50,17 @@ it('retains npm dependencies whose names overlap Node built-ins', async () => {
     .toEqual([buffer, events, entry].sort())
 })
 
+it('resolves shell peers inside the shipped tree even when the checkout has a copy', async () => {
+  const { staging, pkg } = await fixture()
+  const entry = await pkg('fetch', { peerDependencies: { web: '1', loader: '1' }, peerDependenciesMeta: { loader: { optional: true } } })
+  await pkg('web', {}, dirname(staging))
+  await pkg('loader', {}, dirname(staging))
+  const target = { platform: 'win32', arch: 'x64' }
+  await expect(runtimePackageDirectories(staging, [entry], target)).rejects.toThrow('outside the deployed closure')
+  const peer = await pkg('web')
+  expect(await runtimePackageDirectories(staging, [entry], target)).toEqual([entry, peer].sort())
+})
+
 it('rejects absent required and incomplete optional packages instead of packaging a partial runtime', async () => {
   const { staging, pkg } = await fixture()
   const entry = await pkg('rea-agents', { dependencies: { missing: '1' } })

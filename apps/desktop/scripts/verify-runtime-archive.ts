@@ -39,6 +39,9 @@ export async function verifyRuntimeArchive(archivePath: string, expected: Deskto
       return
     }
     const name = join('dsh', ...path.split('/'))
+    if (expected.platform === 'linux' && node.unpacked !== true) {
+      throw new Error(`desktop runtime: Linux Host requires an unpacked file: ${name}`)
+    }
     const physical = node.unpacked === true ? await lstat(join(`${archivePath}.unpacked`, name)) : undefined
     if (physical !== undefined && !physical.isFile()) throw new Error(`desktop runtime: unexpected unpacked entry ${path}`)
     if (node.unpacked === true) unpacked.add(join(`${archivePath}.unpacked`, name))

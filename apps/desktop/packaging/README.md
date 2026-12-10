@@ -279,6 +279,8 @@ NSIS removes its temporary extraction tree during installation, before the compl
 
 ## Desktop runtime preparation
 
+The packaged smoke checks the Electron shell's required dependencies and peers inside the final `app.asar`. The Linux archive check also requires every file in its sealed `dsh/` inventory to be present under `app.asar.unpacked/dsh/`, where the bundled Node starts the CLI and Host. A passing preparation smoke alone cannot satisfy either check.
+
 The `runtime:declared-entries` stage checks the Seep package in the copied production runtime. A missing package, entry, reference file or license stops packaging. The stage checks asset digests against the source lock and records the verified commit and upstream file count. [Seep package checks](../../../packages/skill/seep-knowledge/README.md)
 
 The private Desktop Host includes the three forked experimental browser providers as runtime dependencies so their package overrides and proxy integration remain local to DSHU. Shipping these modules does not mount a provider or download Chromium; profiles select the provider and an installed browser.

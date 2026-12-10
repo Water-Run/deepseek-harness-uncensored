@@ -16,10 +16,13 @@ export async function runtimePackageDirectories(staging, entries, target, exclud
   const root = await realpath(staging)
   const packages = new Set()
   const ignored = new Set(excluded)
+  function insideRoot(directory) {
+    const suffix = relative(root, directory)
+    return !isAbsolute(suffix) && suffix !== '..' && !suffix.startsWith(`..${sep}`)
+  }
   async function visit(directory) {
     const physical = await realpath(directory)
-    const suffix = relative(root, physical)
-    if (isAbsolute(suffix) || suffix === '..' || suffix.startsWith(`..${sep}`)) {
+    if (!insideRoot(physical)) {
       throw new Error(`Runtime dependency is outside the deployed closure: ${directory}`)
     }
     if (packages.has(physical)) return
@@ -39,6 +42,7 @@ export async function runtimePackageDirectories(staging, entries, target, exclud
         throw new Error(`Runtime dependency ${name} required by ${manifest.name} is missing.`)
       }
       if (optional) {
+        if (!insideRoot(dependency)) continue
         const metadata = JSON.parse(await readFile(join(dependency, 'package.json'), 'utf8'))
         if (!supports(metadata.os, target.platform) || !supports(metadata.cpu, target.arch)) continue
       }

@@ -319,18 +319,31 @@ it.each([false, true])('runs bundled REA dependencies outside ASAR with external
   expect(result.stdout.trim()).toBe('bundled-rea-ready')
 })
 
-async function seal(input: Awaited<ReturnType<typeof fixture>>): Promise<DesktopRuntimeDescriptor> {
+async function seal(input: Awaited<ReturnType<typeof fixture>>, platform: NodeJS.Platform = 'win32'): Promise<DesktopRuntimeDescriptor> {
   const descriptor: DesktopRuntimeDescriptor = {
     schemaVersion: 1,
     release: { schemaVersion: 2, version: '1.0.0', engineVersion: '1.0.0', hostProtocolVersion: DESKTOP_HOST_PROTOCOL_VERSION,
       nodeVersion: process.versions.node, pnpmVersion: '11.7.0' },
-    platform: process.platform, arch: process.arch,
+    platform, arch: process.arch,
     sharedPackages: [{ name: 'foo', version: '1.0.0', path: 'node_modules/foo' }],
     files: inventoryDesktopRuntime(input.source),
   }
   await writeFile(join(input.source, 'desktop-runtime.json'), `${JSON.stringify(descriptor, undefined, 2)}\n`)
   return descriptor
 }
+
+it('requires the Linux runtime to be readable by plain Node after the actual ASAR file mapping', async () => {
+  const input = await fixture(false)
+  const expected = await seal(input, 'linux')
+  const archive = join(input.resources, 'app.asar')
+  await packageFixture(input)
+  await expect(verifyRuntimeArchive(archive, expected)).rejects.toThrow('Linux Host requires an unpacked file')
+  const config = createElectronBuilderConfig({ DSH_DESKTOP_UNSIGNED: '1' }, 'linux', 'x64')
+  input.config.asarUnpack = [...config.asarUnpack]
+  await packageFixture(input)
+  await expect(verifyRuntimeArchive(archive, expected)).resolves.toBeUndefined()
+  expect(await readFile(join(archive + '.unpacked', 'dsh', 'node_modules', 'office-codec', 'cli.js'), 'utf8')).toBe('export {}')
+})
 
 it('verifies archived bytes against the preparation descriptor', async () => {
   const input = await fixture(false)

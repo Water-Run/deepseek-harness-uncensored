@@ -782,9 +782,18 @@ importers:
       '@deepseek-ai/dsh-error':
         specifier: workspace:*
         version: link:../../packages/util/error
+      '@deepseek-ai/dsh-http-proxy':
+        specifier: workspace:*
+        version: link:../../packages/util/http-proxy
       '@deepseek-ai/dsh-product-version':
         specifier: workspace:*
         version: link:../../packages/util/product-version
+      '@deepseek-ai/dsh-timeout':
+        specifier: workspace:*
+        version: link:../../packages/util/timeout
+      '@deepseek-ai/dsh-web':
+        specifier: workspace:*
+        version: link:../../packages/web/web
       '@deepseek-ai/dsh-web-fetch-http':
         specifier: workspace:*
         version: link:../../packages/web/web-fetch-http
