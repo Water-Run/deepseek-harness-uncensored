@@ -43,6 +43,8 @@ pnpm dsh web
 
 组合包支持 macOS 和原生 Windows DSH Host，不在 WSL 中启用 Windows Computer Use。原生提供方作为可选依赖提供，各 Host 只加载对应平台的提供方；共享 CUA 和 Client 包仍随安装提供。其他 Host 默认不在插件列表和模型推荐中展示此组合包，并在保存设置前拒绝启用。profile 显式安装的依赖和已保存的选择仍保留管理入口。已选中的组合包会在启动时跳过并报告原因，仍可取消选择；已保存的用户设置保留。其他操作系统上的浏览器可以连接受支持的 DSH Host。
 
+macOS 包声明 Darwin 平台。Windows 包声明 Windows 和 Linux，因此 pnpm 在 Linux 目标上也可下载该包；组合仅在原生 Windows Host 上挂载 Windows 提供方。
+
 准备失败时，已保存的选择保留，CUA 操作不可用。刷新或重新打开插件页查看组件诊断，修复后重启 DSH。
 
 显式启用会进行只读权限检查，可能启动 helper，但不会打开系统授权弹窗。[权限页面](../cua/README.zh.md) 提供系统申请入口、设置跳转和自动检测。任务访问应用前会单独询问用户。应用授权保存在按 profile 隔离的存储域中。会话授权跨 turn、连接、DSH 重启和 Computer Use 启停保留，只在原对话中生效。可以在同一页面撤销授权。

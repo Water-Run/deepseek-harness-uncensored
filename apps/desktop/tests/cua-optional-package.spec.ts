@@ -9,12 +9,13 @@ import { expect, it, onTestFinished } from 'vitest'
 import { pnpmCommand } from '../../../scripts/release/process.ts'
 
 const repository = resolve(import.meta.dirname, '../../..')
-const providerName = '@deepseek-ai/dsh-experimental-cua-macos'
+const macProvider = '@deepseek-ai/dsh-cua-macos'
+const windowsProvider = '@deepseek-ai/dsh-cua-windows'
 const bundleName = '@deepseek-ai/dsh-cua-bundle'
 const readManifest = async (path: string): Promise<Record<string, unknown>> =>
   JSON.parse(await readFile(join(repository, path, 'package.json'), 'utf8')) as Record<string, unknown>
 
-it('fetches the macOS optional tarball only for Darwin, with an empty cache for every target', async () => {
+it('fetches the matching optional CUA tarballs with an empty cache for every target', async () => {
   const root = await mkdtemp(join(tmpdir(), 'cua-cold-install-'))
   onTestFinished(() => rm(root, { recursive: true, force: true }))
   const userconfig = join(root, 'npmrc')
@@ -36,42 +37,51 @@ it('fetches the macOS optional tarball only for Darwin, with an empty cache for 
   }
   const cli = await readManifest('apps/cli')
   const bundle = await readManifest('packages/experimental/cua-bundle')
-  const native = await readManifest('packages/experimental/cua-macos')
+  const mac = await readManifest('packages/experimental/cua-macos')
+  const windows = await readManifest('packages/experimental/cua-windows')
   expect(cli.dependencies).toHaveProperty(bundleName)
-  expect(bundle.dependencies).not.toHaveProperty(providerName)
-  expect(bundle.optionalDependencies).toEqual({ [providerName]: 'workspace:*' })
-  expect(native.os).toEqual(['darwin'])
+  expect(mac.name).toBe(macProvider)
+  expect(windows.name).toBe(windowsProvider)
+  for (const provider of [macProvider, windowsProvider]) expect(bundle.dependencies).not.toHaveProperty(provider)
+  expect(bundle.optionalDependencies).toEqual({ [macProvider]: 'workspace:*', [windowsProvider]: 'workspace:*' })
+  expect(mac.os).toEqual(['darwin'])
+  expect(windows.os).toEqual(['win32', 'linux'])
   const version = '1.0.0'
   const bundleDependencies = Object.fromEntries(Object.keys(bundle.dependencies as Record<string, string>).map(name => [name, version]))
   const manifests = [
     { name: cli.name, version, dependencies: { [bundleName]: version } },
-    { name: bundleName, version, dependencies: bundleDependencies, optionalDependencies: { [providerName]: version } },
+    { name: bundleName, version, dependencies: bundleDependencies,
+      optionalDependencies: { [macProvider]: version, [windowsProvider]: version } },
     ...Object.keys(bundleDependencies).map(name => ({ name, version })),
-    { name: providerName, version, os: native.os, files: native.files },
+    { name: macProvider, version, os: mac.os, files: mac.files },
+    { name: windowsProvider, version, os: windows.os, files: windows.files },
   ]
   const generation = 'a'.repeat(64)
-  const nativePayload = `native/bin/darwin-arm64/${generation}/DSH Computer Use.app/Contents/MacOS/dsh-cua-native`
+  const macPayload = `native/bin/darwin-arm64/${generation}/DSH Computer Use.app/Contents/MacOS/dsh-cua-native`
+  const windowsPayload = 'native/bin/win-x64/dsh-cua-windows.exe'
   const packages = new Map<string, { manifest: Record<string, unknown>; bytes: Buffer }>()
   for (const manifest of manifests) {
     const name = String(manifest.name)
     const directory = join(root, name.replace('@deepseek-ai/', ''))
     await mkdir(directory)
     await writeFile(join(directory, 'package.json'), JSON.stringify(manifest))
-    if (name === providerName) {
-      await mkdir(join(directory, nativePayload, '..'), { recursive: true })
+    const payload = name === macProvider ? macPayload : name === windowsProvider ? windowsPayload : undefined
+    if (payload !== undefined) {
+      await mkdir(join(directory, payload, '..'), { recursive: true })
+      const source = name === macProvider ? 'cua-macos' : 'cua-windows'
       for (const file of ['.gitignore', '.npmignore']) {
-        await writeFile(join(directory, 'native', file), await readFile(join(repository, 'packages/experimental/cua-macos/native', file)))
+        await writeFile(join(directory, 'native', file), await readFile(join(repository, 'packages/experimental', source, 'native', file)))
       }
-      await writeFile(join(directory, 'native/bin/darwin-arm64/current.json'), JSON.stringify({ bundle: generation }))
-      await writeFile(join(directory, nativePayload), 'inert native payload')
+      if (name === macProvider) await writeFile(join(directory, 'native/bin/darwin-arm64/current.json'), JSON.stringify({ bundle: generation }))
+      await writeFile(join(directory, payload), 'inert native payload')
     }
     await command(['pack', '--out', 'package.tgz'], directory)
     const bytes = await readFile(join(directory, 'package.tgz'))
     packages.set(name, { manifest, bytes })
-    if (name === providerName) {
+    if (payload !== undefined) {
       const result = await execa('tar', ['-tzf', join(directory, 'package.tgz')])
-      expect(result.stdout).toContain('package/native/bin/darwin-arm64/current.json')
-      expect(result.stdout).toContain(`package/${nativePayload}`)
+      if (name === macProvider) expect(result.stdout).toContain('package/native/bin/darwin-arm64/current.json')
+      expect(result.stdout).toContain(`package/${payload}`)
     }
   }
   const requests: string[] = []
@@ -86,7 +96,7 @@ it('fetches the macOS optional tarball only for Darwin, with an empty cache for 
     if (tarball) { response.end(entry.bytes); return }
     const manifest = { ...entry.manifest }
     // pnpm also infers macOS from this package name; an explicit any overrides that inference.
-    if (unrestricted && name === providerName) manifest.os = ['any']
+    if (unrestricted && name === macProvider) manifest.os = ['any']
     response.setHeader('Content-Type', 'application/json')
     response.end(JSON.stringify({ name, 'dist-tags': { latest: version }, versions: {
       [version]: { ...manifest, dist: {
@@ -109,7 +119,7 @@ it('fetches the macOS optional tarball only for Darwin, with an empty cache for 
     await writeFile(join(project, 'package.json'), JSON.stringify({ private: true, dependencies: { [String(cli.name)]: version } }))
     await writeFile(join(project, 'pnpm-workspace.yaml'), [
       'autoInstallPeers: false', 'supportedArchitectures:', `  os: [${unrestricted ? 'linux' : target}]`,
-      '  cpu: [arm64]', 'minimumReleaseAge: 0', '',
+      `  cpu: [${target === 'darwin' ? 'arm64' : 'x64'}]`, 'minimumReleaseAge: 0', '',
     ].join('\n'))
     requests.length = 0
     const output = await command([
@@ -119,7 +129,9 @@ it('fetches the macOS optional tarball only for Darwin, with an empty cache for 
     ], project)
     expect(requests).toContain(`/${bundleName}.tgz`)
     expect(requests).toContain('/@deepseek-ai/dsh-cua.tgz')
-    expect(requests.includes(`/${providerName}.tgz`), `${target}: ${JSON.stringify(requests)}\n${output}`)
+    expect(requests.includes(`/${macProvider}.tgz`), `${target}: ${JSON.stringify(requests)}\n${output}`)
       .toBe(target === 'darwin' || unrestricted)
+    expect(requests.includes(`/${windowsProvider}.tgz`), `${target}: ${JSON.stringify(requests)}\n${output}`)
+      .toBe(target !== 'darwin')
   }
 }, 120_000)
