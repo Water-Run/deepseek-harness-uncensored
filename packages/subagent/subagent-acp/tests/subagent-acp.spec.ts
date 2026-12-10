@@ -497,7 +497,10 @@ describe('cwd resolution', () => {
     try {
       const ctx = await setup({})
       await expect(startExternalActivation(ctx, 'acp', { ...request('p'), cwd: join(root, 'missing') }))
-        .rejects.toThrow(`subagent-acp: ${expectedFailure('stage: initialize; category: configuration')}`)
+        .rejects.toMatchObject({
+          name: 'SubagentError', code: 'INVALID_CWD',
+          message: `subagent-acp: ${expectedFailure('stage: initialize; category: configuration')}`,
+        })
     } finally {
       rmSync(root, { recursive: true, force: true })
     }

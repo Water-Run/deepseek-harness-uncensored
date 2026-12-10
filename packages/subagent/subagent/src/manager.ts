@@ -463,6 +463,12 @@ export class SubagentManager {
     const path = joinAgentPath(this.pathOf(parent, ancestry.root), reservation?.name)
     try {
       return await this.startExternalNamed(spec, start, ancestry, reservation, path)
+    } catch (error: unknown) {
+      // External providers keep local paths in the cause and expose a sanitized startup message.
+      if (error instanceof Error && !(error instanceof SubagentError) && error.cause instanceof SubagentError && error.cause.code === 'INVALID_CWD') {
+        throw new SubagentError(error.message, 'INVALID_CWD', { cause: error })
+      }
+      throw error
     } finally {
       reservation?.release()
     }
