@@ -24,7 +24,7 @@
 - `tsc -b apps/desktop/tsconfig.host.json` 通过；改动文件的 oxlint 0 错误。`linux-packaging.spec.ts` 断言 Linux 的 `asarUnpack` 含 `dsh/**/*` 而 Windows 不含；`cli-launcher.spec.ts` 按平台覆盖两条启动器路径。
 - 附件探测的期望值在本机对真实 `attachment-local` 跑过一遍：`image/png 96×96 → image/webp 32×32, depth uchar, space srgb`，文件 33 字节原样读回。
 - 真机跑过 `smokePreparedRuntime`：对 `2026.1208.0` 的 win-x64 预备运行时执行完整打包 smoke（CLI、预加载、Host、模式、附件、Office 全部阶段），输出 `SMOKE PASSED`。
-- 未验证：Linux 真机安装包上的粘贴与 `read_image`。本机是 Windows，GLib 冲突只在 Linux 出现；下一版 Linux 包出包时 `runtime:smoke` 会先跑一次，装好后仍需真机粘一张图确认。
+- 12 月 10 日在 Debian x64 实测，同次构建的准备目录可以粘贴和读取图片，最终 DEB 却在首启与 CLI 入口加载时失败。安装版尚未通过。[DEB 与准备目录的对照](2026-12-10-selected-verification.md#8linux-发图的准备目录通过deb-失败)
 
 ## #46 模型名称为 deepseek1017 时不显示价格
 

@@ -1,7 +1,11 @@
+- id: session-projections
+  name: cordis:session-projections
 - id: prompt
   name: cordis:system-prompt
 - id: tools
   name: cordis:tools
+- id: native-tools
+  name: cordis:native-tools
 - id: filesystem
   name: cordis:fs-local
 - id: working-directory

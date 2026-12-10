@@ -83,7 +83,7 @@
 
 - [x] 对换 `conversation.session.header.utilities` 里 `side-question`（100）与 `session-panel`（-10）的 order，其余项相对顺序不变：`side-question` 为 -10、`session-panel` 为 100，共享（-7）与计划任务目录（-5）不动；`ui-session-panel` 与 `ui-commands` 两个包的测试全通过。
 - [x] 改两处「The first utility」注释与相关断言（`ui-session-panel`、`ui-commands`）：`ui-session-panel` 的注释与 order 断言写最后一位，`ui-commands` 的注释与 order 断言写第一位；两个包的中英 README 同步并重录双语配对。
-- [ ] 宽屏与窄屏各看一次，窄屏隐藏逻辑不受影响。
+- [x] 已在 1440、390 px 核对按钮顺序、宽度和点击命中。[标题栏检验](2026-12-10-selected-verification.md#9四项客户端检验通过)
 
 ## 五、PR #44 剩余项
 
@@ -97,16 +97,16 @@
 - [x] 合入 git 快照批：系统/全局 git 配置关闭、`core.fsmonitor` 关闭、索引固定、随包 `snapshot-metadata/<sha1|sha256>`，补 sha256 仓库支持；打包产物是否带 `snapshot-metadata` 在十二-3 复核。
 - [x] 合入网络入口与凭据：桌面主进程图片只读公网地址、会话代理客户端带租约凭据、配对按 IP 保留名额。
 - [x] 接收 `tsconfig.base.json` 去重与 `subagent/activation-policy.spec.ts` 过期文案修正。
-- [ ] 三条本机回归未跑（依赖安装版与真实 key）：full-access 下 pwsh/bash 正常且提权不报 `SUBPROCESS_SPAWN_FAILED`；workspace-write 写删改名正常、缺依赖报预期错误；shell 里 `HTTP_PROXY`/`HTTPS_PROXY` 可见。
+- [x] 在 Windows Sandbox 安装 12 月 8 日候选并带真实 key 复验。完整访问的 PowerShell、Git Bash 及显式权限请求成功，工作区写入、删除、改名和代理变量可见性通过。分别缺少 sandbox 和 subprocess 时，启动以状态 1 结束并点名缺少的服务。[安装版回执](2026-12-10-selected-verification.md#11pr-44-windows-安装版回归)
 - [x] 复核两处 Windows 补丁的长期形态：`GIT_CONFIG_GLOBAL` 用 `NUL`、快照集成用例超时放宽到 20 秒（随 `2f39658ac9` 合入）。2026-12-09 在本机确认 Git for Windows 对 `\\.\nul` 返回 128（`unable to access '\\.\nul': Invalid argument`），对 `NUL` 返回 0。`GitRunner` 仍按平台选择 `NUL` 或 `os.devNull`，并新增用例锁定 `git config --global` 不读到用户全局配置、也不出现 `Invalid argument`。四个快照文件的 `vi.setConfig({ testTimeout: 20_000 })` 保留：一条快照会拉起几十个 git 进程，Windows 进程启动超过默认 5 秒。
-- [x] 本机已知失败与 PR 无关：2026-12-09 复跑，`packages/fs/tool-fs/tests/file-operations.spec.ts` 仍是 3 失败（`cordis.filter` 为空、`ctx.tools.get` 为空），`packages/subagent/subagent/tests/out-of-process.spec.ts` 的 cwd 2 条仍失败（抛出普通 `Error`，用例期望 `SubagentError`／`INVALID_CWD`）。这些失败不在 PR #44 的改动面上。`pwsh-local` 的 executor 本轮以 20 秒超时整文件通过；`terminal-bash` 的 proxy 未在本轮复跑。
+- [x] 复查独立失败。文件操作原有 3 条失败已定位到测试装配，补齐后 4 条均通过。子智能体工作目录的 2 条错误类型断言仍失败。[定向检验](2026-12-10-selected-verification.md)
 
 ## 六、新对话缺省模式三档
 
 - [x] 定设置项与存储位置（模式配置里，与「允许已有会话切换模式」并列），默认「始终缺省」。
 - [x] Host 侧实现继承来源：最近一次成功对话（有用户消息、未删除），排除空会话、子智能体与派生会话，项目内按工作区。
 - [x] 三档进 `docs/config-catalog.md` 生成范围，文案走 locale、中英同步。
-- [ ] 验收：三档 × 同工作区／跨工作区各建两次新对话；空会话与已删除会话不作来源；设置切换立即生效。
+- [x] 三档设置经 Web 界面切换，两个项目每档各创建两次，共 12 个不同新会话。验证即时生效及空会话、已删除会话排除。[新会话模式检验](2026-12-10-selected-verification.md#9四项客户端检验通过)
 
 ## 七、内核：变更项引入
 
@@ -150,7 +150,7 @@
 - [x] 编辑器正文加「编辑／预览／分栏」三视图，未保存时显示标记；新建对话框类别改分段控件，文件名带规则提示与 `story/<类别>/<名称>.md` 落盘路径预览。
 - [x] 工具条改为「已启用 n/m 份」，新建按钮带加号图标；`Field` 的提示文字移出 `<label>`，不再进入控件可访问名。
 - [x] 新文案全部进 `locales.ts`（en + zh），README 中英同步并重录配对；新增 9 条行为测试，本包 20 条全绿，typecheck 5 门、oxlint、`verify-client-ui-i18n` 均通过。
-- [ ] 应用内实看：亮／暗主题、窄窗（≤480px）下的行与分栏布局、缺失文件与空分组状态各看一次（需应用运行）。
+- [x] 在 1440 和 390 px 的实际 Web 应用检查亮、暗主题，覆盖阅读器、编辑分栏、缺失文件及空分组。[写作资料检验](2026-12-10-selected-verification.md#9四项客户端检验通过)
 
 ## 十一、客户端工作区选择器搜索框
 
@@ -158,7 +158,7 @@
 
 - [x] 删掉 `.search` 与 `.search > span`，`Menu` 不再给搜索框根节点传 `className`，`SearchField` 去掉同名形参；搜索框内部尺寸继续由 `SearchField.module.css` 负责（该组件只被 `Menu` 使用，未从包入口导出，删形参不影响外部）。补 `.searchRows` 的 `flex: 1 1 auto` 与 `min-height: 0`，卡片封顶时 `.viewport` 在固定 footer 下滚动。
 - [x] CSS 源级回归 `packages/client/ui-primitives/tests/search-field-styles.client.spec.ts`：`Menu.module.css` 不得对搜索槽位的后代写任何选择器，`.leading` 保持 14px、`.input` 保持 `flex: 1`／`width: 0`，`.searchRows` 保持可收缩。判定对 `HEAD` 版样式跑同一段逻辑会命中 `.search` 与 `.search > span`，规则有效。`vitest` 三个文件 22 条用例通过（含工作区选择器 18 条），`tsc -b packages/client/ui-primitives/tsconfig.json` 与 oxlint 通过。
-- [ ] 应用内实看（需重打包，或 `pnpm run dev:web` 起本地服务）：输入 `yy` 只剩 `yy-subsystems`，清空恢复全量，无匹配落「没有匹配的工作区」，方向键、Esc 与选中后的焦点归位不变；工作区多到封顶时行区在「添加工作区…」上方滚动；顺带看 `ui-tool` 里带搜索的菜单行（`search-row.tsx`、`GenericToolCard.tsx`）同样恢复。
+- [x] 实际 Web 应用验证过滤、清空、中文无匹配提示、方向键、Esc 和焦点归位。长列表滚动时添加入口固定；Grep 工具行可展开查看匹配。[工作区检验](2026-12-10-selected-verification.md#9四项客户端检验通过)
 
 ## 十二、发版
 

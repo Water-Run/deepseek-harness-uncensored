@@ -5,6 +5,8 @@ import Loader from '@deepseek-ai/cordis-plugin-loader'
 import Include from '@deepseek-ai/cordis-plugin-include'
 import { provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
@@ -30,6 +32,7 @@ async function harness() {
   await ctx.plugin(Loader)
   Object.assign(ctx.loader.builtins, {
     include: Include, tools: ToolRuntime, 'system-prompt': SystemPrompt, 'fs-local': LocalFileSystem,
+    'native-tools': NativeToolRegistry, 'session-projections': SessionProjectionRegistry,
     'working-directory-fixture': { apply: provideWorkingDirectoryFixture }, 'tool-fs': ToolFs,
   })
   await ctx.loader.create({ name: 'cordis:include', config: { path: pathToFileURL(config).href } })
@@ -75,7 +78,11 @@ it('returns structured errors while keeping an occupied destination unchanged', 
 it('leaves the new operations disabled by default', async () => {
   const ctx = new Context(); contexts.push(ctx)
   provideWorkingDirectoryFixture(ctx)
-  await ctx.plugin(SystemPrompt); await ctx.plugin(ToolRuntime); await ctx.plugin(LocalFileSystem)
+  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.plugin(SystemPrompt)
+  await ctx.plugin(ToolRuntime)
+  await ctx.plugin(NativeToolRegistry)
+  await ctx.plugin(LocalFileSystem)
   await ctx.plugin(ToolFs)
   expect(ctx.tools.get('remove_file')).toBeUndefined()
   expect(ctx.tools.get('rename_file')).toBeUndefined()
