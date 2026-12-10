@@ -30,6 +30,9 @@ try {
   [System.IO.File]::WriteAllText((Join-Path $payload 'new-only.txt'), 'new only')
   [IO.Directory]::CreateDirectory((Join-Path $payload 'resources')) | Out-Null
   [IO.File]::WriteAllText((Join-Path $payload 'resources/app.asar'), 'new runtime')
+  $fixtureKuna = Join-Path $payload 'resources/runtime/primary-runtime/dependencies/kuna/bin'
+  [IO.Directory]::CreateDirectory($fixtureKuna) | Out-Null
+  [IO.File]::WriteAllText((Join-Path $fixtureKuna 'kuna.exe'), 'fixture dependency')
   $deepPayload = Join-Path $payload (('nested-' * 20) + '\asset-' + ('x' * 60) + '.txt')
   [IO.Directory]::CreateDirectory((Split-Path $deepPayload -Parent)) | Out-Null
   [IO.File]::WriteAllText($deepPayload, 'long path asset')

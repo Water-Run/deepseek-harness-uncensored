@@ -36,6 +36,9 @@ const output = await mkdtemp(join(outputRoot, 'run-'))
 const payload = join(output, 'payload')
 await mkdir(join(payload, 'resources'), { recursive: true })
 await writeFile(join(payload, 'resources', 'app.asar'), 'Installer smoke fixture runtime\n')
+const kunaBin = join(payload, 'resources/runtime/primary-runtime/dependencies/kuna/bin')
+await mkdir(kunaBin, { recursive: true })
+await writeFile(join(kunaBin, 'kuna.exe'), 'Installer smoke fixture dependency\n')
 const previousEnvironment = { ...process.env }
 const signingEnvironment = process.argv.includes('--signed') ? loadDesktopPackageEnvironment('win32') : {}
 const signingRun = process.argv.includes('--signed')

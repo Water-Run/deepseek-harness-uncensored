@@ -39,7 +39,7 @@
 
 2026-12-10 核对 GitHub，开放 Issue 共两条。
 
-- **Windows 更新时 Kuna 被删除。** 火绒在解包时删除了 `kuna.exe`。报告者核对出随包文件和上游文件摘要一致。是否误报、更新是否回滚及旧安装是否可用仍待确认。[#48](https://github.com/Water-Run/deepseek-harness-uncensored/issues/48)
+- **Windows 更新时 Kuna 被删除。** 报告者核对出随包文件和上游文件摘要一致，火绒检测结论待厂商确认。安装器现将 `kuna.exe` 纳入替换目录前的非空普通文件检查，失败时走已有退出与记录路径。处置依据为代码核对，未做杀软隔离或回滚实机验收。[#48](https://github.com/Water-Run/deepseek-harness-uncensored/issues/48)
 - **模型行为报告。** 报告记录了不同用例的拒答差异，其中隐私负对照出现了应拒答却继续作答的情况。影响范围与处理结论待核实。[#47](https://github.com/Water-Run/deepseek-harness-uncensored/issues/47)
 
 #49 已关闭，Linux 发图修复已合入，下一版 Linux 安装包仍须验收粘贴图片与 `read_image`。#46 模型计价已按现有费率规则说明并关闭。[本批 Issue 收口](requirements/2026-12-10-issue-replies.md)

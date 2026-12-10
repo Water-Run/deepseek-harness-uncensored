@@ -137,6 +137,8 @@ Var dshRecoveryStopped
   Call dshCheckStagedFile
   Push "${UNINSTALL_FILENAME}"
   Call dshCheckStagedFile
+  Push "resources\runtime\primary-runtime\dependencies\kuna\bin\kuna.exe"
+  Call dshCheckStagedFile
   StrCpy $INSTDIR $dshFinalDirectory
   SetOutPath $PLUGINSDIR
 !macroend
