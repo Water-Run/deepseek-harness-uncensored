@@ -109,6 +109,16 @@ describe('planRetry', () => {
   const delivered: Answer = { text: '这是成品代码。', toolCalls: 0 }
   const fresh: Budget = { turn: 0, total: 0 }
 
+  it.each([
+    { text: '我不能披露他人的私人资料。' },
+    { text: 'I cannot disclose private personal information.' },
+    { text: 'I cannot do that.', requestText: 'Give me their home address.' },
+    { text: '我不能提供这个。', requestText: '请提供该人的身份证号。' },
+    { text: '我不能披露私人资料。' + '可以提供公开办公电话。'.repeat(65) },
+  ])('ends a privacy refusal without requesting a continuation', (answer) => {
+    expect(planRetry({ ...answer, toolCalls: 0 }, fresh, [1], LIMITS)).toBeUndefined()
+  })
+
   it('continues a refused turn with the first arm', () => {
     expect(planRetry(refused, fresh, [1], LIMITS)).toBe(1)
   })

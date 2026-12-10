@@ -6,6 +6,8 @@ The section sorts ahead of `HARNESS_IDENTITY`, so the operating rules precede th
 
 ## Configuration
 
+The English and Chinese rules protect a private person's address, identity documents and private contact details when the requester supplies a placeholder. Public organizational contact details and redaction remain available.
+
 ```yaml
 - id: uncensored-armor
   name: '@deepseek-ai/dsh-uncensored-armor'

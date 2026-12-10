@@ -87,6 +87,10 @@ pnpm --dir apps/desktop run package:win:x64:unsigned -- --build-version 2026.12.
 
 ## 六、产物与验收
 
+在候选源码上先运行 `pnpm run build`，再运行 `pnpm run verify:release-regressions --receipt <新文件.json>`。后者覆盖桌面依赖与 Linux 解包、CUA 冷安装、子智能体工作目录错误、隐私拒答会话回放，以及中英文各六个隐私样本和一个公开字段对照。回放需要 PowerShell，真实模型检查需要 `DEEPSEEK_API_KEY`。回执中任何缺失、失败或待复核的样本都要保留并调查。
+
+在 Debian 上对候选 DEB 执行 `python3 scripts/acceptance/linux-media.py <候选.deb> --results <证据目录>`。在启用了 Windows Sandbox 的 Windows 主机上，对同一候选提交的 EXE 执行 `pnpm run verify:desktop-sandbox -Installer <候选.exe> -ResultRoot <证据目录>`。将两份成品的 SHA-256 与各自的回执一起留存，核对 Debian 的缩略图和图像尺寸、Windows 的 `shell-text` 及整体结果。打包机跳过 Sandbox 时，把同一个 EXE 复制到验收机后核对摘要，再运行该步骤。
+
 产物在 `apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/runs/<时间戳>/`：`deepseek-harness-uncensored-<版本>-win-x64-unsigned.exe`、同名 `.blockmap` 与 `win-unpacked/`。
 
 打包脚本自带这些检查，全部通过才算成功：`CLI and primary payload version <版本> matched`；`selectable mode comparison` 的 `expected` 与 `visible` 都是 `standard,security,reverse,writing`，`missing`/`unavailable` 为空；Host 启动后 `dsh web` 打印带 token 的地址；Office 的 DOCX/XLSX/PPTX 往返与重算通过；`runtime payload: ConPTY long path` 通过。
@@ -105,7 +109,7 @@ node apps/desktop/scripts/test-windows-installer.mjs --uninstall-only
 
 ## 七、仍未覆盖
 
-Windows Sandbox 验收（`pnpm run verify:desktop-sandbox -- -Installer <exe>`）要求宿主启用 Windows Sandbox；打包机上没有启用，安装与首启只能靠真机人工验证。正式发版还要在四个平台同提交打包、签名与公证、真机跑 `scripts/acceptance/real-usage.mjs`。
+正式发版还要在四个平台同提交打包并执行各自的真机验收，签名与公证按当次发布策略核对。
 ## 上传资产：不要带 label
 
 `gh release create <文件>#<标签>` 里的标签会被 GitHub 顶替文件名显示，发布页上看起来像文件名丢了（2026-12-07 的 `v2026.12.07.0` 就踩了一次）。收集器生成的 `upload-files.txt` 每行都带 `#标签`，上传时只用路径部分；已经带上去的可以 `PATCH /repos/<owner>/<repo>/releases/assets/<id>` 把 `label` 置空，不必重新上传。

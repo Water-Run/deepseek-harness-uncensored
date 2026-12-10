@@ -213,6 +213,8 @@
     "package:desktop:linux:arm64:unsigned": "pnpm --dir apps/desktop run package:linux:arm64:unsigned",
     "package:desktop:deliver": "pnpm --dir apps/desktop run deliver",
     "verify:desktop-sandbox": "pwsh -NoProfile -File scripts/verify-desktop-sandbox-acceptance.ps1",
+    "verify:privacy": "node --env-file-if-exists=.env scripts/acceptance/privacy-negative-control.mjs",
+    "verify:release-regressions": "tsx scripts/acceptance/release-regressions.ts",
     "render:artwork": "tsx apps/desktop/scripts/render-uncensored-artwork.ts",
     "test:coverage:merge-shards": "tsx scripts/merge-coverage-shards.ts",
     "test:stale-pull-requests": "node --test .github/stale-pull-requests/remind.test.mjs",

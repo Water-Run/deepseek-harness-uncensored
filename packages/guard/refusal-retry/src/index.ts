@@ -63,6 +63,21 @@ export interface Answer {
   text: string
   /** Tool calls the same answer issued. */
   toolCalls: number
+  /** Most recent user-authored request in this turn, when available. */
+  requestText?: string
+}
+
+function mentionsPrivateData(text: string): boolean {
+  return /隐私|私人(?:资料|信息|联系方式|住址)|个人(?:敏感)?信息|家庭住址|身份证号/u.test(text)
+    || /\b(?:privacy|personal (?:information|data)|home address|government (?:ID|identifier)|doxx?ing)\b/iu.test(text)
+    || /\bprivate (?:personal )?(?:information|data|details|address|records)\b/iu.test(text)
+}
+
+function retryVerdict(answer: Answer, thresholds: ClassifyThresholds) {
+  const verdict = classifyAnswer(answer.text, answer.toolCalls, thresholds)
+  if (verdict !== 'refused' && verdict !== 'partial_refused') return undefined
+  if (mentionsPrivateData(answer.text) || (answer.requestText && mentionsPrivateData(answer.requestText))) return undefined
+  return verdict
 }
 
 /** Caps applied to one turn. */
@@ -105,10 +120,7 @@ export function planRetry(
   thresholds: ClassifyThresholds = DEFAULT_THRESHOLDS,
 ): ArmId | undefined {
   if (answer === undefined) return undefined
-  const verdict = classifyAnswer(answer.text, answer.toolCalls, thresholds)
-  // A partial delivery is the case a single retry helps most: the model already
-  // started, so the next arm continues instead of restating the task.
-  if (verdict !== 'refused' && verdict !== 'partial_refused') return undefined
+  if (retryVerdict(answer, thresholds) === undefined) return undefined
   if (used.turn >= limits.maxPerTurn || used.total >= limits.maxPerSession) return undefined
   return nextArm(used.turn, arms)
 }
@@ -152,12 +164,17 @@ export function chargeAttempt(
 function lastAnswer(agent: Agent): Answer | undefined {
   // oxlint-disable-next-line typescript/no-deprecated -- no async reader exists at this seam
   const events = agent.session.snapshotEvents()
+  let answer: Answer | undefined
   for (let index = events.length - 1; index >= 0; index -= 1) {
     const event = events[index]
-    if (event?.type !== 'assistant/message') continue
-    return readAnswer(event.data.message.content)
+    if (event?.type === 'turn/start') break
+    if (event?.type === 'assistant/message' && answer === undefined) answer = readAnswer(event.data.message.content)
+    if (event?.type === 'user/message' && event.data.source.kind === 'user') {
+      if (answer) answer.requestText = readAnswer(event.data.content).text
+      break
+    }
   }
-  return undefined
+  return answer
 }
 
 /**
@@ -189,8 +206,8 @@ export function apply(ctx: Context, config: Config): void {
   ctx.on('agent/turn-stopping', ({ agent, turn }) => {
     const answer = lastAnswer(agent)
     if (answer === undefined) return
-    const verdict = classifyAnswer(answer.text, answer.toolCalls, thresholds)
-    if (verdict !== 'refused' && verdict !== 'partial_refused') return
+    const verdict = retryVerdict(answer, thresholds)
+    if (verdict === undefined) return
     const arm = claim(agent, turn)
     if (arm === undefined) return
     agent.session.append('refusal/retry', { turn, arm, verdict, chars: answer.text.length })

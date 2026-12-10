@@ -1,10 +1,14 @@
 # @deepseek-ai/dsh-refusal-retry
 
+English | [中文](README.zh.md)
+
 A turn-level guard. When a turn is about to stop on a final answer that opens with a refusal, the guard continues the same turn with the next configured arm instead of letting the refusal stand as the answer.
 
 It reads the last `assistant/message` of the session, classifies it, and — for a refusal that issued no tool call — appends `refusal/retry` and steers a labelled continuation through `agent.steer`. The turn therefore keeps one identity: no extra turn boundary, no second user prompt in the transcript.
 
 ## Configuration
+
+When the visible answer or the latest user request in that turn contains a recognized privacy term, such as “home address”, a refusal ends the turn without recording or charging a retry.
 
 ```yaml
 - id: refusal-retry
