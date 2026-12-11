@@ -53,7 +53,7 @@
 
 `v2026.12.07.0` 于 2026-12-07 发布：12 个资产，正文含五行说明、安装表与 SHA-256 校验块。tag 指向 `6b294b52`；Windows 包构建于 `723b3cee`，与其余四个只差文档。Linux x64 的 DEB 与 RPM 来自同一次 Rocky 打包（更新索引里的摘要必须与上传文件一致）。2026-12-11 已执行 `verify-release.mjs --tag v2026.12.07.0` 9/9 PASS，并回填 [Release-2026.12.07.0.md](../发布稿/Release-2026.12.07.0.md)。
 
-`main` 的 `product.json` 仍是 `2026.12.07.0`，下一版按发版当天改版本号。
+`main` 的 `product.json`、`apps/desktop/package.json` 与 `apps/cli/package.json` 已升至 `2026.12.11.0`（`README.md` 正式版徽标待正式发布后同步）。
 
 ## 恢复与历史
 

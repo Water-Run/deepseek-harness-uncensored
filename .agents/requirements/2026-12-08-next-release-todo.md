@@ -14,7 +14,7 @@
 | 版本身份 | DSHU `2026.12.07.0`、DSH `0.2.3-alpha.3`、REA `7.0.0`（274 工具）、Kuna `1.1000`、dsh-purge `1.7.26` |
 | 已交付 | REA 7.0.0 与随包 Kuna、dsh-purge 1.7.26、#40/#42 插件列表同步、#39 团队模式子智能体、#37/#31 无界面导出 |
 
-`main` 的 `product.json` 仍是 `2026.12.07.0`，本版按发版当天改版本号。
+`main` 的 `product.json`、`apps/desktop/package.json` 与 `apps/cli/package.json` 已升至 `2026.12.11.0`（`README.md` 徽标待发布后同步）。
 
 ### `main` 上已合入但未进任何安装包（本版随包交付）
 
@@ -160,7 +160,7 @@
 ## 十二、发版
 
 - [ ] 发版前在最终候选提交运行 `pnpm run verify:release-regressions --receipt <新文件.json>`，并收齐四平台出包的 `runtime:smoke` PASS 回执（附件往返与 Office 转换）。将最终 DEB 的原生剪贴板、图像往返和最终 EXE 的 Sandbox 回执与对应文件 SHA-256 一并留存。[成品验收命令](2026-12-07-remote-packaging-runbook.md#六产物与验收)
-- [ ] 版本号取发版当天 `YYYY.MM.DD.N`，改 `product.json`，UTF-8 文件 + `git commit -F`。
+- [x] 版本号取发版当天 `YYYY.MM.DD.N`，改 `product.json`、`apps/desktop/package.json` 与 `apps/cli/package.json` 至 `2026.12.11.0`，UTF-8 文件 + `git commit -F`。
 - [ ] `pnpm run clean` 后干净树 `pnpm run build` 11 门全绿。
 - [ ] 四平台五包从同一提交出（`blue`、`red`、waterrun 跳板机、`dgxspark`、`yymacstudio`），每处打包内部跑 `runtime:declared-entries`。
 - [ ] 每台真机带 key 跑 `node scripts/acceptance/real-usage.mjs --app "<安装路径>"`，FAIL 或本该跑的 SKIP 即停。
