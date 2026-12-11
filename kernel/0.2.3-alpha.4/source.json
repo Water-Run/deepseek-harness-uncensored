@@ -44,6 +44,131 @@
       "commit": "07136a14334a7054d3a75a6c4f29a9ab03e1b014",
       "downstream": "fd040f9095e1bf5299604732734be8678eebb0df",
       "reason": "沿用 DSHU 已有的菜单复制实现，补充真实 HTTP、焦点和拒绝写入回归。"
+    },
+    {
+      "commit": "be00e43bb6cbba82a0e320705f9e5d3f097a8489",
+      "downstream": "69174a744517280dd84545da83cded0d44e5f37e",
+      "reason": "I01：限制 dsh_session_log 仅发往 deepseek.com 及显式配置主机。"
+    },
+    {
+      "commit": "91efa0b9197808bdb9063643f5237429748c7bdc",
+      "downstream": "bdc64c8fe8fb5f30bcde5af6d4bdd1e8ce00c37f",
+      "reason": "I02：按索引执行 V4 重试关系校验并补重试密集基准。"
+    },
+    {
+      "commit": "e729f269dc5c9b97d219a9597b39175f99b1d146",
+      "downstream": "958971b13c1b71eba905e828a581deaf3cd0e61e",
+      "reason": "I03：提交问题回答时移除选项的推荐展示后缀。"
+    },
+    {
+      "commit": "1b4325a7251c919dfb9f6b91743182aa60981799",
+      "downstream": "958971b13c1b71eba905e828a581deaf3cd0e61e",
+      "reason": "I03：基础标签与其他选项重名时保留推荐后缀以示区分。"
+    },
+    {
+      "commit": "a3cbd7a177566c2550f4577989b8719466b46bac",
+      "downstream": "958971b13c1b71eba905e828a581deaf3cd0e61e",
+      "reason": "I04：初始系统提示仅排在所属轮次开头，保持早期无请求轮次顺序。"
+    },
+    {
+      "commit": "50685772326d84b2a74462b0ebd7a22428b028cf",
+      "downstream": "958971b13c1b71eba905e828a581deaf3cd0e61e",
+      "reason": "I04：为轨迹轮次测试使用具体节点类型，去除 unknown 转换。"
+    },
+    {
+      "commit": "5bee419dee47d23dc8c38cfc8e01a059fbc8ba59",
+      "downstream": "c559214a080f538463528590fdc6136412f3432f",
+      "reason": "I05：补送侧栏终端模拟器漏发的输入法已提交文本。"
+    },
+    {
+      "commit": "0601f94e2de7bbbfac91b93cb48d7cb8e1cc4949",
+      "downstream": "9b40e9169644bf8612c2503321ba805dfa3635a5",
+      "reason": "I06：JSONL 首次列举复用根目录编码检查遍历。"
+    },
+    {
+      "commit": "bd5ce1da190ce65165d0ee42b54fe8b2b972451f",
+      "downstream": "9b40e9169644bf8612c2503321ba805dfa3635a5",
+      "reason": "I07：新增 base64ToBytes 并在历史图片缓存构造 Blob 时省去二次复制。"
+    },
+    {
+      "commit": "9118739fecb32573b5d5a4cf8247da3fc573c4a9",
+      "downstream": "9b40e9169644bf8612c2503321ba805dfa3635a5",
+      "reason": "I07：补充历史图片 base64 解码基准与校准说明。"
+    },
+    {
+      "commit": "4fbbe5638d8f42502422487ec5f93047c2853618",
+      "downstream": "9b40e9169644bf8612c2503321ba805dfa3635a5",
+      "reason": "I08：WorkspaceRegistry 索引会话头时对相同 cwd 去重并限并发解析。"
+    },
+    {
+      "commit": "ce46c0b2a6fb36eb76eb4ee58dbc0108570595f2",
+      "downstream": "9b40e9169644bf8612c2503321ba805dfa3635a5",
+      "reason": "I08：增加工作区注册表启动文件系统 I/O 基准。"
+    },
+    {
+      "commit": "68ea779ba9a39f1602afa382b00d2dca1421bb94",
+      "downstream": "9b40e9169644bf8612c2503321ba805dfa3635a5",
+      "reason": "I08：通过显式入口索引无 cwd 的会话头。"
+    },
+    {
+      "commit": "06bedd9e5bc23d8323dc1387962af3fe9df313b7",
+      "downstream": "9b40e9169644bf8612c2503321ba805dfa3635a5",
+      "reason": "I08：校准工作区启动基准的文件系统调用计数范围。"
+    },
+    {
+      "commit": "c1babfd51bda58c9843e0fd4f34794864bc7584c",
+      "downstream": "02b86d2bb7c4db3e44a5f7f31620e0a6c7175396",
+      "reason": "I09：HMR 仅从正在求值或已求值模块读取插件导出。"
+    },
+    {
+      "commit": "6e89a03b98bdd967cf7eef07b8e253b749bb3b9d",
+      "downstream": "02b86d2bb7c4db3e44a5f7f31620e0a6c7175396",
+      "reason": "I09：补充无模块比较时驱逐未求值模块的回归。"
+    },
+    {
+      "commit": "6a9ee3fcd509e39446c45b285748c3b19f420d8e",
+      "downstream": "cf72077dd2cc69bf2644235b1fdd6372d5443126",
+      "reason": "I10：保留用户在引用旁键入的换行并补充预览引用样例。"
+    },
+    {
+      "commit": "db18a5ac2ac6872cf855b21d9398932a405c54d0",
+      "downstream": "cf72077dd2cc69bf2644235b1fdd6372d5443126",
+      "reason": "I11：选区末端仅多出消息外空白时裁剪回原消息容器。"
+    },
+    {
+      "commit": "05bea92ae6daeb88ab502e70a2be102466221869",
+      "downstream": "cf72077dd2cc69bf2644235b1fdd6372d5443126",
+      "reason": "I11：补充引用选区终点裁剪规则的双语文档。"
+    },
+    {
+      "commit": "9fc8e05bbe044a8e2ad4d06cb70561edf9e2e3b4",
+      "downstream": "cf72077dd2cc69bf2644235b1fdd6372d5443126",
+      "reason": "I11：主动关闭裁剪选区的引用操作后保持关闭。"
+    },
+    {
+      "commit": "bf599bb5f9eec72dac0a8c5cd755b98596ca1efb",
+      "downstream": "02b86d2bb7c4db3e44a5f7f31620e0a6c7175396",
+      "reason": "I12：installFailLoud 列出可达的嵌套 cause 与 AggregateError 栈。"
+    },
+    {
+      "commit": "e7a35cd896026b3d22400a85dd0008898428349d",
+      "downstream": "02b86d2bb7c4db3e44a5f7f31620e0a6c7175396",
+      "reason": "I12：将带标签摘要置于 stderr 尾部并按 UTF-8 字节限制栈输出。"
+    },
+    {
+      "commit": "c4a48a693fb041117ba79c4c66f09923e953800c",
+      "downstream": "670020a9bf8252f3a1c743b024310dee1424f72b",
+      "reason": "I13：浏览器空闲期预热代码高亮引擎，缺少空闲回调时保留定时器回退。"
+    },
+    {
+      "commit": "9b428966d8d95ac59662adcbf6235d539d21d9dd",
+      "downstream": "670020a9bf8252f3a1c743b024310dee1424f72b",
+      "reason": "I14：补全 SubagentResult.diagnostic 中失败与用户主动停止的文档说明。"
+    },
+    {
+      "commit": "20f97f35f8a1aad63163505d6556b1867ea83b3a",
+      "downstream": "670020a9bf8252f3a1c743b024310dee1424f72b",
+      "reason": "I15：窄窗打开态抽屉使用 transform: none，避免固定定位侧栏底部菜单被裁切。"
     }
   ],
   "skipped": [
