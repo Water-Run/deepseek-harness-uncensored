@@ -116,40 +116,66 @@ export function AboutDialog({ t, close, open = true }: { t: AccountMenuProps['t'
             <a href={`${REPOSITORY}/blob/${sourceRevision}/THIRD_PARTY_NOTICES.md`} target="_blank" rel="noreferrer">{t('aboutThirdParty')}</a>
           </div>
         </section>
-        <section className={css.sourceGroup}>
-          <h3>{t('aboutSectionSource')}</h3>
-          <dl className={css.metadata}>
-            <dt>{t('buildCommit')}</dt><dd>{sourceRevision === 'main' ? t('unknownBuild') : <a href={`${REPOSITORY}/commit/${sourceRevision}`} target="_blank" rel="noreferrer">{sourceRevision.slice(0, 12)}</a>}{process.env.DSH_CLIENT_GIT_DIRTY === 'true' && <span className={css.modified}>{t('modifiedBuild')}</span>}</dd>
-            <dt>{t('commitDate')}</dt><dd>{formatWhen(process.env.DSH_CLIENT_COMMIT_DATE, t('unknownBuild'), t)}</dd>
-          </dl>
-        </section>
-        {(hasPurgeMetadata || hasReaMetadata || hasSeepMetadata) && <div className={css.dependencies}>
-          {hasPurgeMetadata && <section className={css.group}>
+        <div className={css.matrix}>
+          <section className={css.cell}>
+            <h3>{t('aboutSectionSource')}</h3>
+            <dl className={css.metadata}>
+              <div className={css.primaryMeta}>
+                <dt className={css.srOnly}>{t('buildCommit')}</dt>
+                <dd className={css.commit}>{sourceRevision === 'main' ? t('unknownBuild') : <a href={`${REPOSITORY}/commit/${sourceRevision}`} target="_blank" rel="noreferrer">{sourceRevision.slice(0, 12)}</a>}{process.env.DSH_CLIENT_GIT_DIRTY === 'true' && <span className={css.modified}>{t('modifiedBuild')}</span>}</dd>
+              </div>
+              <div className={css.metaRow}>
+                <dt className={css.srOnly}>{t('commitDate')}</dt>
+                <dd className={css.date}>{formatWhen(process.env.DSH_CLIENT_COMMIT_DATE, t('unknownBuild'), t)}</dd>
+              </div>
+            </dl>
+          </section>
+          {hasPurgeMetadata && <section className={css.cell}>
             <h3>{t('aboutPurge')}</h3>
             <dl className={css.metadata}>
-              <dt>{t('purgeVersion')}</dt><dd>{recorded(process.env.DSH_CLIENT_PURGE_VERSION, t('unknownBuild'))}</dd>
-              <dt>{t('purgeCommit')}</dt><dd>{process.env.DSH_CLIENT_PURGE_COMMIT === undefined ? t('unknownBuild') : <a href={`${PURGE_REPOSITORY}/commit/${process.env.DSH_CLIENT_PURGE_COMMIT}`} target="_blank" rel="noreferrer">{process.env.DSH_CLIENT_PURGE_COMMIT.slice(0, 12)}</a>}</dd>
-              <dt>{t('purgeDate')}</dt><dd>{formatWhen(process.env.DSH_CLIENT_PURGE_DATE, t('unknownBuild'), t)}</dd>
+              <div className={css.primaryMeta}>
+                <dt className={css.srOnly}>{t('purgeVersion')}</dt>
+                <dd className={css.badge}>{recorded(process.env.DSH_CLIENT_PURGE_VERSION, t('unknownBuild'))}</dd>
+                <dt className={css.srOnly}>{t('purgeCommit')}</dt>
+                <dd className={css.commit}>{process.env.DSH_CLIENT_PURGE_COMMIT === undefined ? t('unknownBuild') : <a href={`${PURGE_REPOSITORY}/commit/${process.env.DSH_CLIENT_PURGE_COMMIT}`} target="_blank" rel="noreferrer">{process.env.DSH_CLIENT_PURGE_COMMIT.slice(0, 12)}</a>}</dd>
+              </div>
+              <div className={css.metaRow}>
+                <dt className={css.srOnly}>{t('purgeDate')}</dt>
+                <dd className={css.date}>{formatWhen(process.env.DSH_CLIENT_PURGE_DATE, t('unknownBuild'), t)}</dd>
+              </div>
             </dl>
           </section>}
-          {hasReaMetadata && <section className={css.group}>
+          {hasReaMetadata && <section className={css.cell}>
             <h3>{t('aboutRea')}</h3>
-            <div className={css.dependencyHeading}><a href={reaRepository} target="_blank" rel="noreferrer">{t('aboutReaVersion', {
-              version: recorded(process.env.DSH_CLIENT_REA_VERSION, t('unknownBuild')),
-            })}</a>{reaRepository !== undefined && <GitHubIcon />}</div>
             <dl className={css.metadata}>
-              <dt>{t('buildCommit')}</dt><dd>{reaRepository === undefined || reaCommit === undefined ? t('unknownBuild')
-                : <a href={`${reaRepository}/commit/${reaCommit}`} target="_blank" rel="noreferrer">{reaCommit.slice(0, 12)}</a>}</dd>
-              <dt>{t('commitDate')}</dt><dd>{formatWhen(process.env.DSH_CLIENT_REA_DATE, t('unknownBuild'), t)}</dd>
+              <div className={css.primaryMeta}>
+                <dt className={css.srOnly}>{t('aboutSectionVersion')}</dt>
+                <dd className={css.dependencyHeading}><a href={reaRepository} target="_blank" rel="noreferrer">{t('aboutReaVersion', {
+                  version: recorded(process.env.DSH_CLIENT_REA_VERSION, t('unknownBuild')),
+                })}</a>{reaRepository !== undefined && <GitHubIcon />}</dd>
+                <dt className={css.srOnly}>{t('buildCommit')}</dt>
+                <dd className={css.commitSecondary}>{reaRepository === undefined || reaCommit === undefined ? t('unknownBuild')
+                  : <a href={`${reaRepository}/commit/${reaCommit}`} target="_blank" rel="noreferrer">{reaCommit.slice(0, 12)}</a>}</dd>
+              </div>
+              <div className={css.metaRow}>
+                <dt className={css.srOnly}>{t('commitDate')}</dt>
+                <dd className={css.date}>{formatWhen(process.env.DSH_CLIENT_REA_DATE, t('unknownBuild'), t)}</dd>
+              </div>
             </dl>
             <p className={css.dependencyNote}>{t('aboutReaEngines')}</p>
           </section>}
-          {hasSeepMetadata && <section className={css.seepGroup}>
+          {hasSeepMetadata && <section className={css.cell}>
             <h3>{t('aboutSeep')}</h3>
             <dl className={css.metadata}>
-              <dt>{t('buildCommit')}</dt><dd>{seepRepository === undefined || seepCommit === undefined ? t('unknownBuild')
-                : <a href={`${seepRepository}/commit/${seepCommit}`} target="_blank" rel="noreferrer">{seepCommit.slice(0, 12)}</a>}</dd>
-              <dt>{t('commitDate')}</dt><dd>{formatWhen(process.env.DSH_CLIENT_SEEP_DATE, t('unknownBuild'), t)}</dd>
+              <div className={css.primaryMeta}>
+                <dt className={css.srOnly}>{t('buildCommit')}</dt>
+                <dd className={css.commit}>{seepRepository === undefined ? t('unknownBuild')
+                  : <a href={`${seepRepository}/commit/${seepCommit}`} target="_blank" rel="noreferrer">{seepCommit.slice(0, 12)}</a>}</dd>
+              </div>
+              <div className={css.metaRow}>
+                <dt className={css.srOnly}>{t('commitDate')}</dt>
+                <dd className={css.date}>{formatWhen(process.env.DSH_CLIENT_SEEP_DATE, t('unknownBuild'), t)}</dd>
+              </div>
             </dl>
             <p className={css.dependencyNote}>{t('aboutSeepNote', {
               articles: recorded(process.env.DSH_CLIENT_SEEP_ARTICLES, t('unknownBuild')),
@@ -157,7 +183,7 @@ export function AboutDialog({ t, close, open = true }: { t: AccountMenuProps['t'
               references: recorded(process.env.DSH_CLIENT_SEEP_REFERENCES, t('unknownBuild')),
             })}</p>
           </section>}
-        </div>}
+        </div>
       </div>
     </div>
   </Modal>

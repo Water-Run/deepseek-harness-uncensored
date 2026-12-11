@@ -36,6 +36,7 @@ it.each([
       }] })
     })
     const consoleWatch = watchConsole(page)
+    await scaffold.ctx.settings.update('ui-theme', { preference: 'light' })
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.getByRole('button', { name: labels.account, exact: true }).click()
     await page.getByRole('menuitem', { name: labels.about, exact: true }).click()
