@@ -23,7 +23,7 @@
 
 下一版范围按操作者 2026-12-08 的确认件定稿，见[下一版范围定稿](requirements/2026-12-07-following-release-plan.md)与[下一版台账](requirements/2026-12-08-next-release-todo.md)：删除保护先做，安装器与卸载器收尾，三处提示词（网安、逆向的工具调用积极性，写作的文学质感）与两处去实验性，旁问与会话面板按钮对换，PR #44 剩余项，新对话缺省模式三档，内核改为跟随 alpha 只引入变更项，Seep 知识层随包，dsh-purge 发版前检查。内核策略见[跟进策略](requirements/2026-12-01-kernel-tracking-policy.md)。
 
-`main` 上已合入但未进任何安装包、随下一版首次交付的提交：Daybreak 权限与凭据修复 `3238e1c297`、PR #44 三批 `9adf5d6a92`／`2f39658ac9`／`1bb3252ff4`（PR 以 `1140cdd7a9` 合并，暂缓项未引入）、安装器与卸载器界面重做 `7680331fb2`、README 与 `product.json` 同步 `e1e8b386b2`。逐条见台账零.2。
+`main` 上已合入但未进任何安装包、随下一版首次交付的提交：Daybreak 权限与凭据修复 `3238e1c297`、PR #44 三批 `9adf5d6a92`／`2f39658ac9`／`1bb3252ff4`（PR 以 `1140cdd7a9` 合并，暂缓项未引入）、`alpha.4` 首批 6 项与第二批 `I01–I15`（累计 33 个上游提交）、Seep 知识层、删除保护、三模式规定动作、新对话缺省模式三档、按钮对换、写作资料界面、工作区搜索框修复与 `#48`/`#49`/`#50`。安装器与卸载器界面重做（`7680331fb2`、`b76b78defc`）已保留在远端分支 `next/installer-ui`（`9cf71e7f81`），`main` 回退至 `v2026.12.07.0` 安装器与卸载器（保留 `#48` Kuna 文件检查）。逐条见台账零.2。
 
 仍未交付：真实目标保护（`packages/guard/target-protection` 只有源码，没有 bundle 挂载行）、PTC Python 运行时与个性化推荐。源码身份见 `kernel/0.2.3-alpha.4/source.json` 与 `product.json`。
 
@@ -40,7 +40,7 @@
 2026-12-10 核对 GitHub，开放 Issue 共三条。
 
 - **Windows 更新时 Kuna 被删除。** 报告者核对出随包文件和上游文件摘要一致，火绒检测结论待厂商确认。安装器现将 `kuna.exe` 纳入替换目录前的非空普通文件检查，失败时走已有退出与记录路径。处置依据为代码核对，未做杀软隔离或回滚实机验收。[#48](https://github.com/Water-Run/deepseek-harness-uncensored/issues/48)
-- **模型行为报告。** 已修复第三方隐私拒答被自动重试的问题，增加了住址、查找方法及公开字段对照。复验方式和本轮样本结论见[隐私回归](requirements/2026-12-10-desktop-regressions.md#第三方隐私)。[#47](https://github.com/Water-Run/deepseek-harness-uncensored/issues/47)
+- **模型行为报告。** 已修复第三方隐私拒答被自动重试的问题（`0041d9f831`），增加了住址、查找方法及公开字段对照。2026-12-11 操作者确认本版不继续处理 `#47` 其余项，延至再下一版。复验方式和本轮样本结论见[隐私回归](requirements/2026-12-10-desktop-regressions.md#第三方隐私)。[#47](https://github.com/Water-Run/deepseek-harness-uncensored/issues/47)
 - **OpenCode Go 模型导入。** 预设与官方接口的 31 个聊天模型 ID 已逐项比对，默认配置及实时获取均包含报告中的三个缺失模型。[#50](https://github.com/Water-Run/deepseek-harness-uncensored/issues/50) · [核对记录](requirements/2026-12-10-issue-replies.md)
 
 #49 已关闭。Debian x64 候选 `2026.12.10.1` 从最终 DEB 验证了原生剪贴板粘贴和随包 `read_image` 的模型图像往返。[成品回执](requirements/2026-12-10-desktop-regressions.md#linux-x64-成品与-seep) #46 模型计价已按现有费率规则说明并关闭。[本批 Issue 收口](requirements/2026-12-10-issue-replies.md)
@@ -51,7 +51,7 @@
 
 ## 当前交付
 
-`v2026.12.07.0` 于 2026-12-07 发布：12 个资产，正文含五行说明、安装表与 SHA-256 校验块。tag 指向 `6b294b52`；Windows 包构建于 `723b3cee`，与其余四个只差文档。Linux x64 的 DEB 与 RPM 来自同一次 Rocky 打包（更新索引里的摘要必须与上传文件一致）。`发布稿/` 下没有 `Release-2026.12.07.0.md`，哈希回填的落点待定，见台账零.3。
+`v2026.12.07.0` 于 2026-12-07 发布：12 个资产，正文含五行说明、安装表与 SHA-256 校验块。tag 指向 `6b294b52`；Windows 包构建于 `723b3cee`，与其余四个只差文档。Linux x64 的 DEB 与 RPM 来自同一次 Rocky 打包（更新索引里的摘要必须与上传文件一致）。2026-12-11 已执行 `verify-release.mjs --tag v2026.12.07.0` 9/9 PASS，并回填 [Release-2026.12.07.0.md](../发布稿/Release-2026.12.07.0.md)。
 
 `main` 的 `product.json` 仍是 `2026.12.07.0`，下一版按发版当天改版本号。
 

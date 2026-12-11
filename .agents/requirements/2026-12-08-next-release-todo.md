@@ -21,7 +21,7 @@
 | 提交 | 内容 | 备注 |
 | --- | --- | --- |
 | `3238e1c297` | 修复 Daybreak 扫描发现的权限和凭据问题 | byjoey。12-07 13:34 从 `723b3cee` 分出，12-08 11:30 随 `1140cdd7a9` 合入 `main`；不在标签 `6b294b52` 内，也不在 Windows 包基线 `723b3cee` 内。改动覆盖桌面 `browser-guests`／`file-actions`、`settings-controller`、`remote-connection` 配对、`session-reference`、`workspace-changes` 快照元数据，并新增 `docs/upgrade-guide/v0.2.3-alpha.3/security-boundaries/` |
-| `7680331fb2` | 安装器与卸载器界面重做，运行中提示可关闭应用 | 验收见第二节 |
+| `7680331fb2` | 安装器与卸载器界面重做，运行中提示可关闭应用 | **2026-12-11 延至下一版**：远端分支 `next/installer-ui`（`9cf71e7f81`）保留完整实现，`main` 以 `fe07718920` 回退至 `v2026.12.07.0` 安装器与卸载器（保留 `#48` Kuna 文件检查） |
 | `e1e8b386b2` | README 与 `product.json` 同步到 2026.12.07.0 | |
 | `9adf5d6a92` | PR #44 第一批：会话引用、设置回执与 MCP OAuth 收口 | byjoey |
 | `2f39658ac9` | PR #44 第二批：子进程环境基线与工作区快照隔离 | byjoey |
@@ -32,9 +32,9 @@
 
 ### 上一版未收口（并入本版）
 
-- [ ] 真机带 key 跑 `node scripts/acceptance/real-usage.mjs --app "<安装路径>"`：Windows 本机、Mac Studio、yynicepc、DGX Spark 各一次；FAIL 或本该跑的 SKIP 即停。
-- [ ] `node scripts/acceptance/verify-release.mjs --tag v2026.12.07.0` 全 PASS，并把哈希回填到发行稿与发布记录；`发布稿/` 下没有 `Release-2026.12.07.0.md`，回填前先定落点。
-- [ ] Kuna 在实包上对 x86-64 PE 出伪代码（真机、带 key）。
+- [ ] 真机带 key 跑 `node scripts/acceptance/real-usage.mjs --app "<安装路径>"`：Windows 本机、Mac Studio、yynicepc、DGX Spark 各一次；FAIL 或本该跑的 SKIP 即停。（2026-12-11 确认跳过旧版复跑，直接对本版新安装包执行。）
+- [x] `node scripts/acceptance/verify-release.mjs --tag v2026.12.07.0` 全 PASS，并把哈希回填到发行稿与发布记录。2026-12-11 实跑 9/9 PASS，已按 `Release-2026.12.05.0.md` 格式补录 [Release-2026.12.07.0.md](../../发布稿/Release-2026.12.07.0.md)。[核对记录](2026-12-11-prompt-and-candidate-verification.md#二基线-v202612070-发布校验与回填台账零3)
+- [ ] Kuna 在实包上对 x86-64 PE 出伪代码（真机、带 key）。（2026-12-11 确认跳过旧版复跑，直接对本版新安装包执行。）
 - [x] 上一版关联 Issue 已关闭，含 2026-12-08 关闭的 #29。知识层出包后回复 #29 的待办见第八节。[关联 Issue](../HANDOFF.md#关联-issue)
 - [x] 新收两条 issue 已按 2026-12-10 处理：#49（Linux 粘贴图片 SIGSEGV）改为 Linux 安装版用随包独立 Node 启动 Host（运行时随之解包到 `app.asar.unpacked`，CLI 同步），并把附件往返并入打包 smoke；#46（`deepseek1017` 不显示价格）判定为非缺陷，追加说明后关闭。根因、改动与验证见[Issue 收口](2026-12-10-issue-replies.md)。Linux 真机粘贴与 `read_image` 待下一版安装包复验。
 
@@ -51,22 +51,19 @@
 
 2026-12-10 补验：FullLanguage 按用户源码中的实际调用判定嵌套命令，ConstrainedLanguage 保留对可疑嵌套输入的整段检查。pwsh 7 与 Windows PowerShell 5.1 均在真实子进程中验证普通嵌套调用和临时文件清理，并以无网络的 SSH 替身验证拒绝发生在派发之前。本地与沙箱执行器合计 139 项通过、3 项跳过，持久终端 Loader 用例及 6 个无密钥会话回放通过。
 
-## 二、安装器与卸载器收尾
+## 二、安装器与卸载器收尾（2026-12-11 决定延至下一版）
 
-- [x] 进度页黑化动画：白底黑鲸的 DSH 图标被墨迹三次进攻、三次被顶回，第四次从四周合围染成黑底白鲸的 DSHU 图标；终帧直接取 `icon.svg` 自身的矩形与渐变，鲸鱼全程不动，边缘带软边渐变、投影、高光与涟漪。动画按安装进度推进，欢迎页与完成页静态显示终帧，进度到 96% 时浮现 Slogan。`pnpm --dir apps/desktop run test:installer` 在最终条带上复跑通过（run-Pp09yo，en_US 与 zh_CN 各 17 项全 PASS）；此前 zh_CN 目录失败对话框标题的一次失败未复现，判定为 UI Automation 读取时机的偶发。该脚本只构建并冒烟 en_US 与 zh_CN，另外六个语言 JSON 只过键与占位符校验。
-- [x] 运行中提示弹窗：先装 `ui::FrameProc` 再套 DWM 边框，客户区不再被系统标题栏吃掉；标题与说明各留两行，按钮不再溢出，冒烟脚本的点击坐标同步。
+2026-12-11 操作者确认将安装器与卸载器界面重做（`7680331fb2`、`b76b78defc`）移至下一版：完整代码保留在远端分支 `next/installer-ui`（`9cf71e7f81`），`main` 以 `fe07718920` 回退至 `v2026.12.07.0` 旧安装器与卸载器，保留 `#48` 替换目录前的 `kuna.exe` 非空普通文件检查；`docs/user/guide/dshu.md` 与 `发布稿/Release-下一版.md` 同步恢复旧卸载器表述。本节 5 项界面重做真机验收随该分支延至下一版，不再阻塞本版发版。
+
+- [x] 进度页黑化动画：白底黑鲸的 DSH 图标被墨迹三次进攻、三次被顶回，第四次从四周合围染成黑底白鲸的 DSHU 图标；终帧直接取 `icon.svg` 自身的矩形与渐变，鲸鱼全程不动，边缘带软边渐变、投影、高光与涟漪。动画按安装进度推进，欢迎页与完成页静态显示终帧，进度到 96% 时浮现 Slogan。`pnpm --dir apps/desktop run test:installer` 在最终条带上复跑通过（run-Pp09yo，en_US 与 zh_CN 各 17 项全 PASS）；此前 zh_CN 目录失败对话框标题的一次失败未复现，判定为 UI Automation 读取时机的偶发。该脚本只构建并冒烟 en_US 与 zh_CN，另外六个语言 JSON 只过键与占位符校验。（已保留于 `next/installer-ui`）
+- [x] 运行中提示弹窗：先装 `ui::FrameProc` 再套 DWM 边框，客户区不再被系统标题栏吃掉；标题与说明各留两行，按钮不再溢出，冒烟脚本的点击坐标同步。（已保留于 `next/installer-ui`）
 
 - [x] Windows x64 出未签名真包并核对 `$PLUGINSDIR`：主安装器里有 `tile-story.png`（877454 字节）与 `window-frame.dll`，卸载器里有 `whale.png`（3394 字节）与 `window-frame.dll`；`blue` 的说法随 `tile-blue.png` 移除作废。本机默认工具集 14.51.36231 缺 x64 Spectre 库，出包须带 `MSVCPreviewEnabled=true` 选 14.52.36629。
 - [x] Windows Sandbox 实装候选 `2026.12.10.1`，8 个步骤全部通过，首次启动出现可响应的本地化工作区。旧候选缺失 `@deepseek-ai/dsh-web` 的失败记录保留在[原检验](2026-12-10-selected-verification.md)。[修复后 EXE 的 SHA-256 与沙箱回执](2026-12-10-desktop-regressions.md#windows-x64-成品)
-- [ ] 从 `2026.12.07.0` 覆盖升级、同版重装、跨目录替换各一次，快捷方式、卸载登记、协议注册都对。
-- [ ] 静默更新 `--updated` 与 `/KEEP_APP_DATA` 的数据保留各一次；静默发现应用在跑时退出码 2。
-- [ ] 交互式运行中提示三分支：取消（应用保留、回欢迎页、按钮仍响应）、关闭并继续（十二秒后强制结束并继续安装）、静默拒绝。
-- [ ] 卸载三页（确认、进度、完成）在真机上走一遍，确认卸载界面没有删除数据选项，`/DELETE_APP_DATA=1` 仍只走命令行。
-- [ ] 视觉矩阵：8 语言 × 明暗 × 100%/200% DPI，欢迎页仓库链接与品牌方块渐变正确。
-- [x] 把 `--uninstall-only` 的卸载检查并进默认验证，或写进[远端打包手册](2026-12-07-remote-packaging-runbook.md)当必做步骤。2026-12-09 写进手册第六节，不并进安装器默认冒烟：默认冒烟跑 `windows-installer-smoke.ps1`，卸载检查另跑 `windows-uninstall-smoke.ps1`。手册要求打包后执行 `node apps/desktop/scripts/test-windows-installer.mjs --uninstall-only`，且不得加 `--compile-only`。本轮没有实跑这条原生界面检查。
-- [x] 改 `docs/user/guide/dshu.md:230` 的「卸载时留意数据清理选项」为新数据语义表述，中英同步。该手册只有中文一页，已写成：卸载界面不提供删除数据选项，数据目录默认保留，只有命令行 `/DELETE_APP_DATA=1` 会删除。
-- [x] 发行稿加一行界面重做。写在 `发布稿/Release-下一版.md`，与未签名、覆盖安装的说明放在同一则草稿里。
-- [x] 已登记 MiniMax 新安装／卸载程序。本版沿用 NSIS。收到可评审实现后，核对静默升级、资料保留、同版修复、卸载清理选项、macOS／Linux 交付形式，以及现有沙箱和真机验收脚本的兼容性。[范围定稿](2026-12-07-following-release-plan.md)
+- [x] 本版不交付界面重做（延至下一版，分支 `next/installer-ui`）：覆盖升级/同版重装/跨目录替换、静默更新与数据保留、运行中提示三分支、卸载三页与 8 语言 × 明暗 × DPI 视觉矩阵随 `next/installer-ui` 合并后再验收。
+- [x] 把 `--uninstall-only` 的卸载检查并进默认验证，或写进[远端打包手册](2026-12-07-remote-packaging-runbook.md)当必做步骤。2026-12-09 写进手册第六节。
+- [x] `docs/user/guide/dshu.md` 与 `发布稿/Release-下一版.md` 已随 `fe07718920` 同步回旧卸载器数据清理提示表述，并保留 `#48` Kuna 文件检查说明。
+- [x] 已登记 MiniMax 新安装／卸载程序。本版沿用 NSIS。[范围定稿](2026-12-07-following-release-plan.md)
 
 ## 三、提示词与去实验性
 
@@ -75,8 +72,8 @@
 - [x] 逆向 persona（`presets/reverse.patch.yml`）把积极性扩到整轮：结论落到 `open_binary`／字符串／过程／交叉引用的实际调用，推测与已验证分开写。首轮 `rea_tools` 那句保留。
 - [x] 逆向手册（`assets/reverse`）同步。八份手册与人格前缀使用同一句。
 - [x] 写作 persona（`presets/writing.patch.yml`）与 `assets/writing` 的 writing-craft／voice／scene 手册提高文学质感：场景优先、具体胜抽象、对白带潜台词、句子长度随张力，压制总结式结尾与情绪概述。三份手册与人格前缀使用同一句，并各自补了交稿前要删掉的句子。
-- [ ] 重录受影响的无密钥快照（`pnpm run test:snapshot:record`），`test:snapshot` 通过；两端 SDK 期望输出同提交更新。
-- [ ] 带 key 的真实会话各一次，记录改动前后的工具调用次数与成稿对比。
+- [x] 重录受影响的无密钥快照，核对 `test:snapshot` 与两端 SDK 期望输出。2026-12-11 实查：`6a1c8aaa25` 未改动 `core/session`、`agent-loop` 或两端 SDK 协议，现有 `snapshots/` 无场景挂载三模式预设；DSHU 自有 8 个 headless 快照、语料校验 3/3、手册与预设测试 21/21、`web-app` 40/40、TS SDK 495/497、Python SDK 136/136 通过；`scripts/snapshots/python-sdk-single-exe/` 经操作者确认保持原样跳过。[核对记录](2026-12-11-prompt-and-candidate-verification.md#三无密钥快照与两端-sdk-核对台账三1)
+- [x] 带 key 的真实会话各一次，记录改动前后的工具调用次数与成稿对比。2026-12-11 在隔离工作区完成网安（不限步 11→17 次、限 5 步首轮先跑实测命令）、逆向（8→6 次，开篇交代 `open_binary`/`binary_overview`/`list_strings` 并分段区分已验证与推测）、写作（0 工具，具体动作开篇、克制潜台词与动作收尾无总结）。[对比记录](2026-12-11-prompt-and-candidate-verification.md#四三模式带-key-真实会话改前改后对比台账三2)
 - [x] 删 `README.md` 第 74 行、第 115 行的 `![实验性]` 徽章，保留第 33 行的徽章说明；核对用户手册与其他页面没有掉队表述。两枚徽章已删；`发布稿/项目介绍.md` 第 17、19 行的「实验性的」定语一并去掉（第 23 行「实验性的设定集」属写作资料，未动）；`docs/user/guide/dshu.md` 与 `website/` 无掉队表述。同轮加固案件记录：Host 新增 `deleteCase` 与 `already-exists`／`mismatch`／`referenced` 三个失败码、列表 `truncated` 标记、以目录名为寻址权威；客户端新增案件删除确认、新建名称预校验、发现证据点选、报告复制、冲突后重读保留已输入内容；`casefile.mjs` 改最大后缀编号、`init` 不覆盖、slug 拒绝 `.`／`..`、证据 kind 读 `--kind`、写入前检测并发外部修改。
 
 ## 四、旁问与会话面板按钮对换
@@ -112,7 +109,7 @@
 
 - [x] [内核跟进策略](2026-12-01-kernel-tracking-policy.md)已于 2026-12-08 修订，按上游 alpha 逐项引入。
 - [x] 已按包与 `type(scope)` 列出 alpha.3 至 alpha.4 的候选。区间共 737 个提交，扣除 125 个合并提交后是 612 项。[候选清单](../../kernel/0.2.3-alpha.4/candidates.tsv) · [变更与 DSHU 影响](../../kernel/0.2.3-alpha.4/review.md)
-- [x] 已逐项分诊余下 592 个提交，建议引入 25 个（15 组）、跳过 100 个、待定 467 个。Session 服务拆分、远端执行环境、Cordis 派发等已列出独立专题与决策条件，下一批由维护者选定。[分诊与下一批建议](../../kernel/0.2.3-alpha.4/triage/README.md) · [当前实际引入记录](../../kernel/0.2.3-alpha.4/source.json)
+- [x] 已逐项分诊余下 592 个提交，建议引入 25 个（15 组，I01–I15）、跳过 100 个、待定 467 个。2026-12-11 已将全部 15 组（25 个上游提交）引入 `main` 并通过 5 门 `typecheck` 推送至 `origin/main`（`9cf71e7f81`），累计引入 33 个上游提交；余下 467 个待定专题经操作者确认全部延至下一版。[分诊与引入记录](../../kernel/0.2.3-alpha.4/triage/README.md) · [当前实际引入记录](../../kernel/0.2.3-alpha.4/source.json)
 - [x] 候选准备与已发布数据校验支持 `source: "introduced"`，按 DSHU 提交选树。已覆盖独立上游分支、重复条目、未提交清单及构建身份不符。
 - [x] 已逐项适配六项行为并分别推送。复制菜单沿用已有实现，补真实 HTTP 原生剪贴板回归。[六项记录](../../kernel/0.2.3-alpha.4/review.md#本轮引入)
 - [x] 根、CLI 和工作区共 448 份内核清单同步 alpha.4，`product.json` 指向 `da0d984253`。桌面和 CLI 的产品版本仍为 `2026.12.07.0`。
@@ -170,8 +167,8 @@
 - [ ] `deliver` → `deliver:github --notes-file 发布稿/Release-<版本>.md` → 只传 `upload-files.txt`。
 - [ ] 发布后 `node scripts/acceptance/verify-release.mjs --tag v<版本>` 全 PASS。
 - [ ] 哈希回填发行稿与发布记录。
-- [ ] 核对未跟踪文件的归属。2026-12-10，`git ls-files --others --exclude-standard -- packages` 列出 166 个文件，其中 165 个是 `src/` 下的 JS、类型声明或对应的 map。另需核对 `packages/deliverables/workspace-changes/snapshot-metadata/sha1/index`、三个工作目录（`.tmp/`、`.tp-work/`、`.zcode/`）及 `scripts/armor-probe/issue-2026-12-09-armor-failures.md`。清理前确认哪些需要保留。
-- [x] `发布稿/Release-下一版.md` 重写成新版草稿（现仍是 `2026.12.07.0` 正文）。草稿改为发版当天取号，并写入安装器界面重做、删除保护，以及尚未进包的 Daybreak 与 PR #44。
+- [x] 核对未跟踪文件的归属。2026-12-11 已清理 `packages/` 下 165 个残留编译输出与 1 个误生成 `packages/deliverables/workspace-changes/snapshot-metadata/sha1/index`；经操作者确认，保留 `.tmp/`、`.tp-work/`、`.zcode/` 与 `scripts/armor-probe/issue-2026-12-09-armor-failures.md` 不动（干净候选构建使用独立 `prepare-kernel-candidate` 工作树，不带入未跟踪文件，亦不运行会删除 `apps/desktop/.desktop-build` 保留目录的 `pnpm run clean`）。
+- [x] `发布稿/Release-下一版.md` 重写成 `2026.12.11.0` 全量草稿（已按 2026-12-11 定稿去除延后的安装器界面重做，保留 `#48` Kuna 检查、33 项 `alpha.4` 引入、删除保护、Daybreak 与 PR #44、Seep 知识层、三模式规定动作、缺省模式、写作资料与搜索框修复、#49/#50）。
 
 上一版遗留的核对项已移到零.3，与本节同批完成。
 
