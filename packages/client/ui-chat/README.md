@@ -208,7 +208,7 @@ Active-Turn highlighting is approximate: `readVisibleTurn` binary-searches the f
 
 -----
 
-The Chat view detects selection and context-menu gestures on business nodes marked with `data-text-interaction-source`. Both selection endpoints must resolve to the same source container. Displayed user content and settled Assistant text or reasoning participate; tools, injected context, streaming or interrupted Assistant text, and Markdown controls do not.
+The Chat view detects selection and context-menu gestures on business nodes marked with `data-text-interaction-source`. Both selection endpoints must resolve to the same source container. A selection that ends after its container, with only whitespace text in between, as triple-clicking the last paragraph produces, ends at the container instead. Displayed user content and settled Assistant text or reasoning participate; tools, injected context, streaming or interrupted Assistant text, and Markdown controls do not.
 
 Text rendered in another same-origin document can be quoted when its nodes belong to the Chat interaction area. The quote retains visible paragraph and line breaks and separates table cells with tabs. Pointer and Shift selections become available after the gesture ends.
 

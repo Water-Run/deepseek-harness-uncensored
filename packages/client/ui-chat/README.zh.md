@@ -208,7 +208,7 @@ Chat 会在历史前插与 renderer 重新挂载时恢复语义锚点，并且�
 
 -----
 
-Chat view 在标记了 `data-text-interaction-source` 的业务节点上检测选区和右键手势。选区两端必须定位到同一个来源容器。已展示的用户内容和已完成的 Assistant 文本或 reasoning 参与交互；Tool、注入上下文、流式或中断的 Assistant 文本以及 Markdown 控件不参与。
+Chat view 在标记了 `data-text-interaction-source` 的业务节点上检测选区和右键手势。选区两端必须定位到同一个来源容器。终点落在容器之后、且两者之间只有空白文本的选区（例如三击最后一段）按终点在容器末尾处理。已展示的用户内容和已完成的 Assistant 文本或 reasoning 参与交互；Tool、注入上下文、流式或中断的 Assistant 文本以及 Markdown 控件不参与。
 
 来自另一个同源文档的节点进入当前聊天交互区域后，也可以引用其中的文字。引用保留可见的段落和换行，表格单元格之间用制表符分隔。鼠标拖选或按住 Shift 选择时，松开后才提供引用操作。
 
