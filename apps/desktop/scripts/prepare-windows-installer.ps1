@@ -93,8 +93,4 @@ foreach ($asset in @('brand', 'brand-2x', 'brand-dark', 'brand-dark-2x', 'uninst
         } finally { $bitmap.Dispose() }
     } finally { $image.Dispose() }
 }
-# The native pages read these PNG assets with GDI+, so they ship as published.
-foreach ($asset in @('tile-story', 'whale')) {
-    Copy-Item -LiteralPath (Join-Path $installerRoot "assets/$asset.png") -Destination (Join-Path $output "$asset.png") -Force
-}
 Write-Output "Prepared native installer resources: $output"

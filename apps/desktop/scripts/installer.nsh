@@ -3,15 +3,10 @@
 !include "FileFunc.nsh"
 !define INSTALLER_SOURCE_DIR "${__FILEDIR__}\..\installer"
 !define /ifndef INSTALLER_BUILD_DIR "${__FILEDIR__}\..\.desktop-build\targets\win-x64\installer-ui"
-!define DSHU_REPOSITORY_URL "https://github.com/Water-Run/deepseek-harness-uncensored"
 
 ManifestDPIAware true
 !ifndef BUILD_UNINSTALLER
   !define MUI_CUSTOMFUNCTION_GUIINIT InstallerGuiInit
-  !define DSHU_CLOSE_TITLE "$(INSTALLER_PRODUCT_TITLE)"
-!else
-  !define MUI_CUSTOMFUNCTION_UNGUIINIT un.UninstallerGuiInit
-  !define DSHU_CLOSE_TITLE "$(INSTALLER_UNINSTALL_TITLE)"
 !endif
 
 !macro customHeader
@@ -74,7 +69,6 @@ ManifestDPIAware true
   File "/oname=$PLUGINSDIR\brand-2x.bmp" "${INSTALLER_BUILD_DIR}\brand-2x.bmp"
   File "/oname=$PLUGINSDIR\brand-dark.bmp" "${INSTALLER_BUILD_DIR}\brand-dark.bmp"
   File "/oname=$PLUGINSDIR\brand-dark-2x.bmp" "${INSTALLER_BUILD_DIR}\brand-dark-2x.bmp"
-  File "/oname=$PLUGINSDIR\tile-story.png" "${INSTALLER_BUILD_DIR}\tile-story.png"
   File "/oname=$PLUGINSDIR\window-frame.dll" "${INSTALLER_BUILD_DIR}\window-frame.dll"
   Call InstallerRequireCurrentVersion
   ${If} ${Silent}
@@ -82,9 +76,8 @@ ManifestDPIAware true
   ${AndIf} ${isForceRun}
     !insertmacro ShowRestartBanner
   ${EndIf}
+  Call InstallerCheckAppRunning
   ${If} ${Silent}
-    ; An interactive run checks the application when the welcome page is left.
-    Call InstallerCheckAppRunning
     Call InstallerPreflight
     ${If} $InstallerError != ""
       SetErrorLevel 2
@@ -94,11 +87,6 @@ ManifestDPIAware true
 !macroend
 
 !macro customInstallMode
-  !ifdef BUILD_UNINSTALLER
-    ; The stock progress page is created after this page; the native page covers it.
-    SetAutoClose true
-    Call un.ShowProgress
-  !endif
   ; Preserve the directory selected on the custom welcome page.
   StrCpy $installMode CurrentUser
   SetShellVarContext current
@@ -107,34 +95,6 @@ ManifestDPIAware true
 
 !macro customWelcomePage
   Page custom InstallerWelcome InstallerWelcomeLeave
-!macroend
-
-!macro customUnInit
-  InitPluginsDir
-  ; A silent run checks the application before this point, which already loaded and locked the helper.
-  IfFileExists "$PLUGINSDIR\window-frame.dll" +2 0
-  File "/oname=$PLUGINSDIR\window-frame.dll" "${INSTALLER_BUILD_DIR}\window-frame.dll"
-  File "/oname=$PLUGINSDIR\whale.png" "${INSTALLER_BUILD_DIR}\whale.png"
-  ${GetParameters} $0
-  ${GetOptions} $0 "/THEME=" $1
-  ${IfNot} ${Errors}
-    ${If} $1 != "light"
-    ${AndIf} $1 != "dark"
-    ${AndIf} $1 != "auto"
-      MessageBox MB_OK|MB_ICONEXCLAMATION "$(INSTALLER_THEME_ERROR)" /SD IDOK
-      SetErrorLevel 2
-      Quit
-    ${EndIf}
-  ${EndIf}
-  Call un.ResolveTheme
-!macroend
-
-!macro customUnWelcomePage
-  UninstPage custom un.ConfirmPage
-!macroend
-
-!macro customUninstallPage
-  UninstPage custom un.FinishPage
 !macroend
 
 !macro customUnInstall
@@ -223,42 +183,34 @@ ManifestDPIAware true
   Pop $0
 !macroend
 
-; A running application blocks the operation: a silent run refuses, an interactive one offers to close it.
-; $R1 reports whether the caller may continue.
 !macro customCheckAppRunning
   !ifdef BUILD_UNINSTALLER
-    ; un.onInit reaches this before customUnInit; the uninstall pages reach it with the helper already loaded.
     InitPluginsDir
-    IfFileExists "$PLUGINSDIR\window-frame.dll" +2 0
     File "/oname=$PLUGINSDIR\window-frame.dll" "${INSTALLER_BUILD_DIR}\window-frame.dll"
   !endif
-  StrCpy $R1 1
   System::Call '$PLUGINSDIR\window-frame.dll::InstallerFindProcess(w "$INSTDIR\${APP_EXECUTABLE_FILENAME}") i.R0 ?c'
   ${If} $R0 == 0
     ${If} ${isUpdated}
-      ; An update lets the application close itself before anything else.
-      StrCpy $R2 0
+      StrCpy $R1 0
       ${DoWhile} $R0 == 0
         Sleep 250
         System::Call '$PLUGINSDIR\window-frame.dll::InstallerFindProcess(w "$INSTDIR\${APP_EXECUTABLE_FILENAME}") i.R0 ?c'
-        IntOp $R2 $R2 + 1
-        ${If} $R2 >= 40
+        IntOp $R1 $R1 + 1
+        ${If} $R1 >= 40
           ${ExitDo}
         ${EndIf}
       ${Loop}
+    ${EndIf}
+    ${If} $R0 == 0
+      MessageBox MB_OK|MB_ICONINFORMATION "$(INSTALLER_RUNNING)" /SD IDOK
+      SetErrorLevel 2
+      Quit
     ${EndIf}
   ${EndIf}
   ${If} $R0 < 0
     MessageBox MB_OK|MB_ICONEXCLAMATION "$(INSTALLER_UI_ERROR)" /SD IDOK
     SetErrorLevel 2
     Quit
-  ${EndIf}
-  ${If} $R0 == 0
-    ${If} ${Silent}
-      SetErrorLevel 2
-      Quit
-    ${EndIf}
-    System::Call '$PLUGINSDIR\window-frame.dll::InstallerPromptCloseApp(p $HWNDPARENT, w "$INSTDIR\${APP_EXECUTABLE_FILENAME}", w "${DSHU_CLOSE_TITLE}$\n$(INSTALLER_CLOSE_HEADING)$\n$(INSTALLER_CLOSE_DETAIL)$\n$(INSTALLER_CLOSE_CONFIRM)$\n$(INSTALLER_CLOSE_CANCEL)$\n$(INSTALLER_CLOSE_CLOSING)$\n$(INSTALLER_CLOSE_FAILED)", i $InstallerDark, i $InstallerDpi) i.R1 ?c'
   ${EndIf}
 !macroend
 

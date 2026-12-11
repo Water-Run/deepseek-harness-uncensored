@@ -14,10 +14,23 @@
 #include <wrl/client.h>
 #include <new>
 #include <algorithm>
-#include <memory>
 #include <string_view>
+static HRESULT ApplyInstallerDwmFrame(HWND window) {
+    // DWM retains native transitions; WM_NCCALCSIZE removes the visible caption.
+    SetWindowLongW(window, GWL_STYLE, GetWindowLongW(window, GWL_STYLE) | WS_THICKFRAME | WS_CAPTION);
+    const DWMNCRENDERINGPOLICY policy = DWMNCRP_ENABLED;
+    HRESULT result = DwmSetWindowAttribute(window, DWMWA_NCRENDERING_POLICY, &policy, sizeof(policy));
+    if (FAILED(result)) return result;
+    const DWORD rounded = 2;
+    // Windows 10 does not support the Windows 11 corner preference.
+    DwmSetWindowAttribute(window, 33, &rounded, sizeof(rounded));
+    const MARGINS margins = {1, 1, 1, 1};
+    result = DwmExtendFrameIntoClientArea(window, &margins);
+    SetWindowPos(window, nullptr, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+    return result;
+}
 
-#include "ui.h"
 #include "restart-banner.h"
 #include "restart-status.h"
 #include "progress.h"
@@ -25,10 +38,6 @@
 #include "extract-report.h"
 #include "directory-report.h"
 #include "uninstall-data.h"
-#include "brand.h"
-#include "link.h"
-#include "close-app.h"
-#include "uninstaller-ui.h"
 
 using namespace Gdiplus;
 
@@ -258,116 +267,121 @@ extern "C" __declspec(dllexport) DWORD __cdecl UninstallRemoveEmptyParents(LPCWS
 // Match the affected executable, not another user's or directory's same-named application.
 // Returns 0 while running, 1 when absent, and -1 if the process list cannot be read.
 extern "C" __declspec(dllexport) int __cdecl InstallerFindProcess(LPCWSTR executable) {
-    const close_app::ProcessQuery query = close_app::Find(executable);
-    if (query.failed) return -1;
-    return query.ids.empty() ? 1 : 0;
+    WCHAR target[32768];
+    DWORD length = GetLongPathNameW(executable, target, ARRAYSIZE(target));
+    LPCWSTR expected = length > 0 && length < ARRAYSIZE(target) ? target : executable;
+    LPCWSTR filename = wcsrchr(expected, L'\\');
+    filename = filename ? filename + 1 : expected;
+    HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snapshot == INVALID_HANDLE_VALUE) return -1;
+    PROCESSENTRY32W entry = {};
+    entry.dwSize = sizeof(entry);
+    int result = 1;
+    BOOL present = Process32FirstW(snapshot, &entry);
+    while (present) {
+        if (_wcsicmp(entry.szExeFile, filename) == 0) {
+            HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, entry.th32ProcessID);
+            if (process) {
+                WCHAR path[32768];
+                DWORD count = ARRAYSIZE(path);
+                if (QueryFullProcessImageNameW(process, 0, path, &count) && _wcsicmp(path, expected) == 0) result = 0;
+                CloseHandle(process);
+                if (result == 0) break;
+            }
+        }
+        present = Process32NextW(snapshot, &entry);
+    }
+    if (!present && GetLastError() != ERROR_NO_MORE_FILES) result = -1;
+    CloseHandle(snapshot);
+    return result;
 }
 
 struct ProgressPage {
-    // Declared first so every GDI+ member below is released before the scope shuts GDI+ down.
-    ui::GdiplusScope gdiplus;
     InstallProgress progress{GetTickCount64()};
-    ui::Fonts fonts;
-    ui::Palette palette;
-    UINT dpi = 96;
-    ui::Surface surface;
-    brand::Sequence story;
-    std::unique_ptr<Image> brand;
-    std::wstring slogan;
-    ULONGLONG started = GetTickCount64();
-    ULONGLONG lastPaint = 0;
-    ULONGLONG sloganStarted = 0;
-    // The story frame on screen; it follows the installation and never runs ahead of it.
-    double frame = 0;
-    UINT pressedCommand = 0;
-    UINT hoveredCommand = 0;
-    WCHAR captions[5][128] = {};
+    bool dark;
+    UINT dpi;
+    ULONG_PTR gdiplus;
+    Image* brand;
+    Bitmap* buffer;
+    HDC bufferDc;
+    HBITMAP bufferBitmap;
+    HGDIOBJ previousBitmap;
+    UINT pressedCommand;
+    UINT hoveredCommand;
+    ARGB controlHover;
+    ARGB controlPressed;
+    WCHAR captions[5][128];
+
+    ~ProgressPage() {
+        delete buffer;
+        delete brand;
+        if (previousBitmap) SelectObject(bufferDc, previousBitmap);
+        if (bufferBitmap) DeleteObject(bufferBitmap);
+        if (bufferDc) DeleteDC(bufferDc);
+        if (gdiplus) GdiplusShutdown(gdiplus);
+    }
 };
 
-// The brand strip carries the wordmark; the tile above it plays the installation's own story.
-static void PaintProgressPage(HWND window, ProgressPage* page, ULONGLONG now) {
-    Graphics graphics(page->surface.Target());
-    graphics.ScaleTransform(page->dpi / 96.0f, page->dpi / 96.0f);
-    ui::Prepare(graphics);
-    graphics.SetInterpolationMode(InterpolationModeHighQualityBicubic);
-    ui::Fonts& fonts = page->fonts;
-    const ui::Palette& palette = page->palette;
-    SolidBrush background(Color(palette.background));
-    graphics.FillRectangle(&background, 0, 0, 600, 600);
-    if (page->brand) {
-        ImageAttributes attributes;
-        attributes.SetWrapMode(WrapModeTileFlipXY);
-        graphics.DrawImage(page->brand.get(), Rect(0, 174, 600, 196), 0, 0,
-                           page->brand->GetWidth(), page->brand->GetHeight(), UnitPixel, &attributes);
+// NSIS shows its page after MUI's SHOW callback; keep its controls off screen.
+static LRESULT CALLBACK HiddenPageProc(HWND window, UINT message, WPARAM wparam,
+                                      LPARAM lparam, UINT_PTR id, DWORD_PTR) {
+    if (message == WM_WINDOWPOSCHANGING) {
+        auto* position = reinterpret_cast<WINDOWPOS*>(lparam);
+        position->flags = (position->flags & ~SWP_SHOWWINDOW) | SWP_HIDEWINDOW;
     }
-    const double fraction = page->progress.value / 100.0;
-    const double seconds = static_cast<double>(now - page->started) / 1000.0;
-    const double landing = brand::ImpactFrame(page->story.Frames());
-    const double impact = std::clamp((page->frame - landing) / 3.0, 0.0, 1.0);
-    const bool landingNow = page->frame >= landing && page->frame < landing + 4;
-    const ui::RectF tile(248, 174, 104, 104);
-    const REAL centerX = tile.X + tile.Width / 2;
-    const REAL centerY = tile.Y + tile.Height / 2;
-    // Ink motes drift into the tile while the story runs and vanish when the glyph lands.
-    if (page->frame < landing) {
-        const double fade = std::clamp((landing - page->frame) / 6.0, 0.0, 1.0);
-        for (int index = 0; index < 14; ++index) {
-            const double angle = index * 2.399963;
-            const double phase = std::fmod(seconds * (0.16 + 0.03 * (index % 5)) + index * 0.137, 1.0);
-            const double radius = 250 - 190 * phase;
-            const REAL size = static_cast<REAL>(1.6 + (index % 4) * 0.7);
-            const REAL x = static_cast<REAL>(centerX + std::cos(angle) * radius * 1.5);
-            const REAL y = static_cast<REAL>(centerY + std::sin(angle) * radius * 0.9);
-            const int alpha = static_cast<int>(std::lround(std::sin(phase * 3.14159265358979) * 0.32 * fade * 255));
-            SolidBrush mote(Color(ui::WithAlpha(palette.ink, alpha)));
-            graphics.FillEllipse(&mote, x - size / 2, y - size / 2, size, size);
+    if (message == WM_NCDESTROY) RemoveWindowSubclass(window, HiddenPageProc, id);
+    return DefSubclassProc(window, message, wparam, lparam);
+}
+
+static void FillProgress(Graphics& graphics, Brush& brush, REAL width) {
+    if (width <= 0) return;
+    if (width < 4) { graphics.FillRectangle(&brush, 64.0f, 482.0f, width, 6.0f); return; }
+    GraphicsPath path;
+    path.AddArc(64.0f, 482.0f, 4.0f, 4.0f, 180.0f, 90.0f);
+    path.AddArc(64.0f + width - 4, 482.0f, 4.0f, 4.0f, 270.0f, 90.0f);
+    path.AddArc(64.0f + width - 4, 484.0f, 4.0f, 4.0f, 0.0f, 90.0f);
+    path.AddArc(64.0f, 484.0f, 4.0f, 4.0f, 90.0f, 90.0f);
+    path.CloseFigure();
+    graphics.FillPath(&brush, &path);
+}
+
+static UINT CaptionCommand(const ProgressPage& page, LPARAM position) {
+    const int x = static_cast<short>(LOWORD(position));
+    const int y = static_cast<short>(HIWORD(position));
+    if (y < 0 || y >= MulDiv(48, page.dpi, 96) || x < MulDiv(504, page.dpi, 96) || x >= MulDiv(600, page.dpi, 96)) return 0;
+    return x >= MulDiv(548, page.dpi, 96) ? SC_CLOSE : SC_MINIMIZE;
+}
+
+static void PaintCaptionButtons(Graphics& graphics, const ProgressPage& page) {
+    SolidBrush background(page.dark ? Color(255, 21, 21, 23) : Color(255, 255, 255, 255));
+    graphics.FillRectangle(&background, 504, 0, 96, 48);
+    SolidBrush ink(page.dark ? Color(255, 255, 255, 255) : Color(255, 15, 17, 21));
+    FontFamily family(L"Microsoft YaHei UI");
+    Font font(&family, 16, FontStyleRegular, UnitPixel);
+    StringFormat centered;
+    centered.SetAlignment(StringAlignmentCenter);
+    centered.SetLineAlignment(StringAlignmentCenter);
+    for (UINT command : {SC_MINIMIZE, SC_CLOSE}) {
+        const int x = command == SC_MINIMIZE ? 504 : 548;
+        if (page.hoveredCommand == command && (!page.pressedCommand || page.pressedCommand == command)) {
+            const bool pressed = page.pressedCommand == command;
+            SolidBrush fill(Color(pressed ? page.controlPressed : page.controlHover));
+            GraphicsPath path;
+            path.AddArc(x, 8, 20, 20, 180, 90);
+            path.AddArc(x + 20, 8, 20, 20, 270, 90);
+            path.AddArc(x + 20, 20, 20, 20, 0, 90);
+            path.AddArc(x, 20, 20, 20, 90, 90);
+            path.CloseFigure();
+            graphics.FillPath(&fill, &path);
         }
+        graphics.DrawString(command == SC_MINIMIZE ? L"\x2212" : L"\x00d7", -1,
+            &font, RectF(static_cast<REAL>(x), 8, 40, 32), &centered, &ink);
     }
-    // The landing shockwave crosses the whole page behind the tile.
-    if (landingNow && impact < 1) {
-        const REAL radius = static_cast<REAL>(60 + 560 * impact);
-        Pen ring(Color(ui::WithAlpha(palette.ink, static_cast<int>(std::lround(72 * (1 - impact))))), 3);
-        graphics.DrawEllipse(&ring, centerX - radius, centerY - radius, radius * 2, radius * 2);
-    }
-    ui::RectF drawn = tile;
-    if (landingNow) {
-        const REAL shake = static_cast<REAL>(4 * (1 - impact));
-        drawn.X += static_cast<REAL>(std::sin(page->frame * 2.4) * shake);
-        drawn.Y += static_cast<REAL>(std::cos(page->frame * 3.1) * shake);
-    }
-    page->story.Draw(graphics, drawn, static_cast<int>(std::lround(page->frame)));
-    ui::PaintCaptionButtons(graphics, palette, 600, palette.background, palette.ink,
-                            page->hoveredCommand, page->pressedCommand);
-    const ui::RectF bar(64, 482, 472, 6);
-    ui::PaintBar(graphics, bar, palette.track, palette.ink, fraction);
-    // A soft highlight keeps travelling along the filled part of the bar.
-    const REAL filled = static_cast<REAL>(std::clamp(fraction, 0.0, 1.0)) * bar.Width;
-    if (filled > 12) {
-        const GraphicsState state = graphics.Save();
-        graphics.SetClip(ui::RectF(bar.X, bar.Y, std::max(filled, bar.Height), bar.Height));
-        const REAL sweep = static_cast<REAL>(std::fmod(seconds * 0.7, 1.0)) * (filled + 80) - 80;
-        LinearGradientBrush sheen(ui::RectF(bar.X + sweep, bar.Y, 80, bar.Height),
-                                  Color(ui::WithAlpha(palette.background, 0)), Color(ui::WithAlpha(palette.background, 0)),
-                                  LinearGradientModeHorizontal);
-        const Color stops[3] = {Color(ui::WithAlpha(palette.background, 0)), Color(ui::WithAlpha(palette.background, 120)),
-                                Color(ui::WithAlpha(palette.background, 0))};
-        const REAL positions[3] = {0.0f, 0.5f, 1.0f};
-        sheen.SetInterpolationColors(stops, positions, 3);
-        graphics.FillRectangle(&sheen, static_cast<REAL>(bar.X + sweep), static_cast<REAL>(bar.Y),
-                               static_cast<REAL>(80), static_cast<REAL>(bar.Height));
-        graphics.Restore(state);
-    }
-    const int percent = static_cast<int>(page->progress.value);
-    WCHAR caption[160] = {};
-    wsprintfW(caption, page->captions[page->progress.CaptionStage()], percent);
-    SetWindowTextW(window, caption);
-    ui::DrawText(graphics, caption, fonts.body, ui::RectF(48, 512, 504, 22), palette.ink,
-                 StringAlignmentCenter, StringAlignmentCenter);
-    if (page->sloganStarted) {
-        brand::DrawSlogan(graphics, fonts, palette, page->slogan,
-                          ui::RectF(brand::kSloganX, brand::kSloganY, brand::kSloganWidth, brand::kSloganHeight),
-                          static_cast<double>(now - page->sloganStarted) / 900.0);
-    }
+}
+
+static void InvalidateCaptionButtons(HWND window, const ProgressPage& page) {
+    RECT bounds{MulDiv(504, page.dpi, 96), 0, MulDiv(600, page.dpi, 96), MulDiv(48, page.dpi, 96)};
+    InvalidateRect(window, &bounds, FALSE);
 }
 
 static LRESULT CALLBACK ProgressProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
@@ -382,29 +396,26 @@ static LRESULT CALLBACK ProgressProc(HWND window, UINT message, WPARAM wparam, L
     if (message == WM_MOUSEMOVE && page) {
         TRACKMOUSEEVENT tracking{sizeof(tracking), TME_LEAVE, window, 0};
         TrackMouseEvent(&tracking);
-        const UINT hovered = ui::CaptionCommand(600, page->dpi, lparam);
+        const UINT hovered = CaptionCommand(*page, lparam);
         if (page->hoveredCommand != hovered) {
             page->hoveredCommand = hovered;
-            const RECT bounds = ui::CaptionBounds(600, page->dpi);
-            InvalidateRect(window, &bounds, FALSE);
+            InvalidateCaptionButtons(window, *page);
         }
         return 0;
     }
     if (message == WM_MOUSELEAVE && page) {
         page->hoveredCommand = 0;
-        const RECT bounds = ui::CaptionBounds(600, page->dpi);
-        InvalidateRect(window, &bounds, FALSE);
+        InvalidateCaptionButtons(window, *page);
         return 0;
     }
     if (message == WM_LBUTTONDOWN && page) {
         const int x = static_cast<short>(LOWORD(lparam));
         const int y = static_cast<short>(HIWORD(lparam));
-        page->pressedCommand = ui::CaptionCommand(600, page->dpi, lparam);
+        page->pressedCommand = CaptionCommand(*page, lparam);
         if (page->pressedCommand) {
             page->hoveredCommand = page->pressedCommand;
             SetCapture(window);
-            const RECT bounds = ui::CaptionBounds(600, page->dpi);
-            InvalidateRect(window, &bounds, FALSE);
+            InvalidateCaptionButtons(window, *page);
         }
         else if (x >= 0 && x < MulDiv(504, page->dpi, 96) && y >= 0 && y < MulDiv(48, page->dpi, 96)) {
             HWND parent = GetParent(window);
@@ -415,10 +426,9 @@ static LRESULT CALLBACK ProgressProc(HWND window, UINT message, WPARAM wparam, L
     if (message == WM_LBUTTONUP && page) {
         const UINT command = page->pressedCommand;
         page->pressedCommand = 0;
-        page->hoveredCommand = ui::CaptionCommand(600, page->dpi, lparam);
-        const RECT bounds = ui::CaptionBounds(600, page->dpi);
-        InvalidateRect(window, &bounds, FALSE);
-        const bool activate = command && GetCapture() == window && ui::CaptionCommand(600, page->dpi, lparam) == command;
+        page->hoveredCommand = CaptionCommand(*page, lparam);
+        InvalidateCaptionButtons(window, *page);
+        const bool activate = command && GetCapture() == window && CaptionCommand(*page, lparam) == command;
         if (GetCapture() == window) ReleaseCapture();
         if (activate) {
             if (command == SC_CLOSE) PostMessageW(GetParent(window), WM_CLOSE, 0, 0);
@@ -428,8 +438,7 @@ static LRESULT CALLBACK ProgressProc(HWND window, UINT message, WPARAM wparam, L
     }
     if ((message == WM_CAPTURECHANGED || message == WM_CANCELMODE) && page) {
         page->pressedCommand = 0;
-        const RECT bounds = ui::CaptionBounds(600, page->dpi);
-        InvalidateRect(window, &bounds, FALSE);
+        InvalidateCaptionButtons(window, *page);
         if (message == WM_CANCELMODE && GetCapture() == window) ReleaseCapture();
         return 0;
     }
@@ -438,21 +447,36 @@ static LRESULT CALLBACK ProgressProc(HWND window, UINT message, WPARAM wparam, L
         const bool printing = message == WM_PRINTCLIENT;
         HDC dc = printing ? reinterpret_cast<HDC>(wparam) : BeginPaint(window, &paint);
         if (printing) GetClientRect(window, &paint.rcPaint);
-        const int stage = static_cast<int>(reinterpret_cast<INT_PTR>(GetPropW(GetParent(window), L"HarnessInstaller.Stage")));
-        const double fraction = reinterpret_cast<UINT_PTR>(GetPropW(GetParent(window), L"HarnessInstaller.ExtractProgress")) / 100.0;
-        const ULONGLONG now = GetTickCount64();
-        page->progress.Advance(stage, fraction, now);
-        // The story follows the installation; a jump in progress spreads over the next paints.
-        const double target = brand::StoryFrame(page->progress.value, page->story.Frames());
-        const double elapsed = page->lastPaint ? static_cast<double>(now - page->lastPaint) : 16.0;
-        page->lastPaint = now;
-        page->frame = std::min(target, page->frame + std::max(1.0, elapsed * 0.25));
-        if (!page->sloganStarted && page->progress.value >= 96) page->sloganStarted = now;
-        PaintProgressPage(window, page, now);
-        page->surface.Present(dc, paint.rcPaint);
+        {
+            Graphics graphics(page->buffer);
+            graphics.ScaleTransform(page->dpi / 96.0f, page->dpi / 96.0f);
+            graphics.SetSmoothingMode(SmoothingModeAntiAlias);
+            graphics.SetPixelOffsetMode(PixelOffsetModeHalf);
+            PaintCaptionButtons(graphics, *page);
+            SolidBrush background(page->dark ? Color(255, 21, 21, 23) : Color(255, 255, 255, 255));
+            graphics.FillRectangle(&background, 48, 480, 504, 56);
+            const int stage = static_cast<int>(reinterpret_cast<INT_PTR>(GetPropW(GetParent(window), L"HarnessInstaller.Stage")));
+            const double fraction = reinterpret_cast<UINT_PTR>(GetPropW(GetParent(window), L"HarnessInstaller.ExtractProgress")) / 100.0;
+            page->progress.Advance(stage, fraction, GetTickCount64());
+            const int percent = static_cast<int>(page->progress.value);
+            SolidBrush track(page->dark ? Color(255, 97, 102, 107) : Color(255, 233, 236, 242));
+            SolidBrush ink(page->dark ? Color(255, 255, 255, 255) : Color(255, 15, 17, 21));
+            FillProgress(graphics, track, 472.0f);
+            FillProgress(graphics, ink, 472.0f * static_cast<REAL>(page->progress.value) / 100);
+            FontFamily family(L"Microsoft YaHei UI");
+            Font font(&family, 14, FontStyleRegular, UnitPixel);
+            StringFormat centered;
+            centered.SetAlignment(StringAlignmentCenter);
+            centered.SetLineAlignment(StringAlignmentCenter);
+            WCHAR caption[160];
+            wsprintfW(caption, page->captions[page->progress.CaptionStage()], percent);
+            SetWindowTextW(window, caption);
+            graphics.DrawString(caption, -1, &font, RectF(48, 512, 504, 22), &centered, &ink);
+        }
+        BitBlt(dc, paint.rcPaint.left, paint.rcPaint.top,
+               paint.rcPaint.right - paint.rcPaint.left, paint.rcPaint.bottom - paint.rcPaint.top,
+               page->bufferDc, paint.rcPaint.left, paint.rcPaint.top, SRCCOPY);
         if (!printing) EndPaint(window, &paint);
-        SetPropW(GetParent(window), L"HarnessInstaller.BrandFrame",
-                 reinterpret_cast<HANDLE>(static_cast<INT_PTR>(std::lround(page->frame))));
         if (page->progress.value == 100) SetPropW(GetParent(window), L"HarnessInstaller.CompletedPercent", reinterpret_cast<HANDLE>(100));
         return 0;
     }
@@ -466,8 +490,7 @@ static LRESULT CALLBACK ProgressProc(HWND window, UINT message, WPARAM wparam, L
 // Runs on the NSIS UI thread; the stock installation section runs on its worker.
 // Caption colors are opaque ARGB from NSIS; failure preserves the stock page's visibility.
 extern "C" __declspec(dllexport) HWND __cdecl InstallerShowProgress(HWND parent, HWND source,
-        BOOL dark, UINT dpi, ARGB controlHover, ARGB controlPressed, const WCHAR* brand, const WCHAR* strip,
-        int columns, int frames, const WCHAR* slogan, const WCHAR* preparing, const WCHAR* extracting,
+        BOOL dark, UINT dpi, ARGB controlHover, ARGB controlPressed, const WCHAR* brand, const WCHAR* preparing, const WCHAR* extracting,
         const WCHAR* copying, const WCHAR* registering, const WCHAR* cleaning) {
     HINSTANCE module = GetModuleHandleW(nullptr);
     WNDCLASSW type = {};
@@ -476,30 +499,57 @@ extern "C" __declspec(dllexport) HWND __cdecl InstallerShowProgress(HWND parent,
     type.lpszClassName = L"HarnessInstallerProgress";
     type.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     RegisterClassW(&type);
-    auto page = std::make_unique<ProgressPage>();
-    if (!page->gdiplus.Ready()) return nullptr;
-    page->palette = ui::ResolvePalette(dark != FALSE);
-    page->palette.controlHover = controlHover;
-    page->palette.controlPressed = controlPressed;
+    auto* page = new (std::nothrow) ProgressPage{};
+    if (!page) return nullptr;
+    GdiplusStartupInput startup;
+    if (GdiplusStartup(&page->gdiplus, &startup, nullptr) != Ok) { delete page; return nullptr; }
+    page->dark = dark != FALSE;
     page->dpi = dpi;
+    page->controlHover = controlHover;
+    page->controlPressed = controlPressed;
     const WCHAR* captions[] = {preparing, extracting, copying, registering, cleaning};
-    for (int index = 0; index < 5; ++index) lstrcpynW(page->captions[index], captions[index], 128);
-    page->brand.reset(brand ? Image::FromFile(brand) : nullptr);
-    if (!page->brand || page->brand->GetLastStatus() != Ok) return nullptr;
-    if (!page->story.Load(strip, columns, frames)) return nullptr;
-    page->slogan = slogan ? slogan : L"";
+    for (int i = 0; i < 5; ++i) lstrcpynW(page->captions[i], captions[i], 128);
+    page->brand = new Image(brand);
+    if (!page->brand || page->brand->GetLastStatus() != Ok) {
+        delete page; return nullptr;
+    }
     const int size = MulDiv(600, dpi, 96);
-    if (!page->surface.Create(size, size)) return nullptr;
+    BITMAPINFO info = {};
+    info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    info.bmiHeader.biWidth = size;
+    info.bmiHeader.biHeight = -size;
+    info.bmiHeader.biPlanes = 1;
+    info.bmiHeader.biBitCount = 32;
+    info.bmiHeader.biCompression = BI_RGB;
+    void* pixels = nullptr;
+    page->bufferDc = CreateCompatibleDC(nullptr);
+    page->bufferBitmap = CreateDIBSection(nullptr, &info, DIB_RGB_COLORS, &pixels, nullptr, 0);
+    if (!page->bufferDc || !page->bufferBitmap) { delete page; return nullptr; }
+    page->previousBitmap = SelectObject(page->bufferDc, page->bufferBitmap);
+    if (!page->previousBitmap) { delete page; return nullptr; }
+    // Opaque pixels are shared by GDI+ drawing and the window's GDI blit.
+    page->buffer = new Bitmap(size, size, size * 4, PixelFormat32bppPARGB, static_cast<BYTE*>(pixels));
+    if (!page->buffer || page->buffer->GetLastStatus() != Ok) { delete page; return nullptr; }
+    {
+        // Static artwork stays in the buffer for this page's lifetime.
+        Graphics graphics(page->buffer);
+        graphics.ScaleTransform(dpi / 96.0f, dpi / 96.0f);
+        graphics.Clear(page->dark ? Color(255, 21, 21, 23) : Color(255, 255, 255, 255));
+        graphics.SetSmoothingMode(SmoothingModeAntiAlias);
+        graphics.SetInterpolationMode(InterpolationModeHighQualityBicubic);
+        graphics.SetPixelOffsetMode(PixelOffsetModeHalf);
+        graphics.DrawImage(page->brand, Rect(0, 174, 600, 196));
+        PaintCaptionButtons(graphics, *page);
+    }
+    delete page->brand;
+    page->brand = nullptr;
     HWND window = CreateWindowExW(0, type.lpszClassName, L"", WS_CHILD,
-        0, 0, size, size, parent, nullptr, module, page.get());
-    if (!window) return nullptr;
-    // The window owns the page from here; WM_NCDESTROY releases it.
-    page.release();
+        0, 0, MulDiv(600, dpi, 96), MulDiv(600, dpi, 96), parent, nullptr, module, page);
+    if (!window) { delete page; return nullptr; }
     // Keep the stock page available until the replacement is fully constructed.
     HWND stockPage = GetParent(source);
-    if (!ui::KeepPageHidden(stockPage)) {
-        DestroyWindow(window);
-        return nullptr;
+    if (!SetWindowSubclass(stockPage, HiddenPageProc, 1, 0)) {
+        DestroyWindow(window); return nullptr;
     }
     ShowWindow(stockPage, SW_HIDE);
     ShowWindow(window, SW_SHOW);
@@ -530,21 +580,35 @@ extern "C" __declspec(dllexport) BOOL __cdecl InstallerFinishProgress(HWND windo
     return TRUE;
 }
 
+static LRESULT CALLBACK FrameProc(HWND window, UINT message, WPARAM wparam,
+                                 LPARAM lparam, UINT_PTR id, DWORD_PTR) {
+    if (message == WM_NCCALCSIZE && wparam) return 0;
+    // Activation must not repaint the standard frame over the custom client area.
+    if (message == WM_NCACTIVATE) return DefSubclassProc(window, message, wparam, -1);
+    if (message == WM_NCHITTEST) {
+        const LRESULT hit = DefSubclassProc(window, message, wparam, lparam);
+        // The installer has a fixed size; its page provides the drag area.
+        return hit >= HTLEFT && hit <= HTBOTTOMRIGHT ? HTCLIENT : hit;
+    }
+    if (message == WM_NCDESTROY) RemoveWindowSubclass(window, FrameProc, id);
+    return DefSubclassProc(window, message, wparam, lparam);
+}
+
 extern "C" __declspec(dllexport) HRESULT __cdecl InstallerApplyFrame(HWND window) {
     // NSIS may release its DLL reference before the window receives WM_NCDESTROY.
     HMODULE module = nullptr;
     if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN | GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
-                           reinterpret_cast<LPCWSTR>(&ui::FrameProc), &module)) return E_FAIL;
-    if (!SetWindowSubclass(window, ui::FrameProc, 1, 0)) return E_FAIL;
+                           reinterpret_cast<LPCWSTR>(&FrameProc), &module)) return E_FAIL;
+    if (!SetWindowSubclass(window, FrameProc, 1, 0)) return E_FAIL;
     const int stockControls[] = {1, 2, 3, 1028, 1256, 1034, 1035, 1036, 1037, 1038, 1039};
     for (int id : stockControls) {
         HWND child = GetDlgItem(window, id);
         if (child) {
-            if (!ui::KeepPageHidden(child)) return E_FAIL;
+            if (!SetWindowSubclass(child, HiddenPageProc, 1, 0)) return E_FAIL;
             ShowWindow(child, SW_HIDE);
         }
     }
-    return ui::ApplyDwmFrame(window);
+    return ApplyInstallerDwmFrame(window);
 }
 
 // Present the first interactive page after resource preparation without keeping the installer topmost.

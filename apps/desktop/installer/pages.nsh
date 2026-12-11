@@ -86,35 +86,12 @@ Function InstallerCreate
         ${NSD_SetStretchedImage} $4 "$PLUGINSDIR\$5-2x.bmp" $InstallerImage
     ${EndIf}
 
-    ; The tile shows the finished DSHU logo; the story strip plays on the progress page.
-    System::Call '$PLUGINSDIR\window-frame.dll::InstallerShowBrandTile(p $InstallerDialog, w "$PLUGINSDIR\tile-story.png", i ${INSTALLER_TILE_COLUMNS}, i ${INSTALLER_TILE_FRAMES}, i ${INSTALLER_TILE_X}, i ${INSTALLER_TILE_Y}, i ${INSTALLER_TILE_SIZE}, i $InstallerDpi) p.r4 ?c'
-    ${If} $4 == 0
-        MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"
-        SetErrorLevel 2
-        Quit
-    ${EndIf}
-    ${If} $InstallerPhase == "success"
-        System::Call '$PLUGINSDIR\window-frame.dll::InstallerShowBrandSlogan(p $InstallerDialog, w "$(INSTALLER_SLOGAN)", i ${INSTALLER_SLOGAN_X}, i ${INSTALLER_SLOGAN_Y}, i ${INSTALLER_SLOGAN_WIDTH}, i ${INSTALLER_SLOGAN_HEIGHT}, i $InstallerDpi, i $InstallerDark) p.r4 ?c'
-        ${If} $4 == 0
-            MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"
-            SetErrorLevel 2
-            Quit
-        ${EndIf}
-    ${EndIf}
-
     ${NSD_CreateLabel} 0 0 0 0 "$(INSTALLER_IDENTITY)"
     Pop $InstallerIdentity
-    !insertmacro InstallerPlace $InstallerIdentity 48 378 504 24
+    !insertmacro InstallerPlace $InstallerIdentity 48 386 504 28
     ${NSD_AddStyle} $InstallerIdentity ${SS_CENTER}|${SS_CENTERIMAGE}
     SendMessage $InstallerIdentity ${WM_SETFONT} $InstallerSmallFont 1
     !insertmacro InstallerControlColors $InstallerIdentity
-
-    System::Call '$PLUGINSDIR\window-frame.dll::InstallerCreateLink(p $InstallerDialog, w "$(INSTALLER_REPOSITORY)", w "${DSHU_REPOSITORY_URL}", i ${INSTALLER_LINK_X}, i ${INSTALLER_LINK_Y}, i ${INSTALLER_LINK_WIDTH}, i ${INSTALLER_LINK_HEIGHT}, i $InstallerDark, i $InstallerDpi, i 1) p.r4 ?c'
-    ${If} $4 == 0
-        MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"
-        SetErrorLevel 2
-        Quit
-    ${EndIf}
 
     ${NSD_CreateLabel} 0 0 0 0 ""
     Pop $InstallerStatus
@@ -248,10 +225,6 @@ Function InstallerWelcomeLeave
     Call InstallerPreflight
     ${If} $InstallerError != ""
         MessageBox MB_OK|MB_ICONEXCLAMATION "$InstallerError"
-        Abort
-    ${EndIf}
-    Call InstallerCheckAppRunning
-    ${If} $R1 != 1
         Abort
     ${EndIf}
 FunctionEnd

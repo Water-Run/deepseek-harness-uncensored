@@ -16,12 +16,7 @@
     "INSTALLER_UI_ERROR": "Le programme d'installation n'a pas pu initialiser sa fenêtre. Fermez-le et réessayez.",
     "INSTALLER_THEME_ERROR": "Utilisez /THEME=auto, /THEME=light ou /THEME=dark.",
     "INSTALLER_FAILED": "L'installation n'est pas terminée. Fermez ce programme d'installation et réessayez. Si le problème persiste, téléchargez à nouveau le programme d'installation.",
-    "INSTALLER_CLOSE_HEADING": "DeepSeek Harness Uncensored est en cours d'exécution",
-    "INSTALLER_CLOSE_DETAIL": "Fermez-le pour continuer, ou annulez pour continuer à utiliser l'application.",
-    "INSTALLER_CLOSE_CONFIRM": "Fermer et continuer",
-    "INSTALLER_CLOSE_CANCEL": "Annuler",
-    "INSTALLER_CLOSE_CLOSING": "Fermeture de DeepSeek Harness Uncensored…",
-    "INSTALLER_CLOSE_FAILED": "Impossible de fermer DeepSeek Harness Uncensored. Quittez-le depuis la barre d'état système, puis réessayez.",
+    "INSTALLER_RUNNING": "DeepSeek Harness Uncensored est en cours d'exécution. Quittez-le de la barre d'état système et réessayez.",
     "INSTALLER_DIRECTORY_FAILED": "Le répertoire d'installation n'a pas pu être remplacé.",
     "INSTALLER_DIRECTORY_HINT": "Vérifiez l'accès au répertoire d'installation et fermez les programmes à l'aide de ses fichiers, puis réexécutez le programme d'installation. Copiez les détails de l'erreur si le problème persiste.",
     "INSTALLER_DIRECTORY_RESTORE_HINT": "L'installation précédente n'a pas pu être restaurée. Conservez le répertoire de sauvegarde indiqué dans les détails de l'erreur et contactez l'assistance avant de procéder à une nouvelle installation.",
@@ -43,22 +38,10 @@
     "INSTALLER_PRODUCT_TITLE": "DSHU — {productName}",
     "INSTALLER_UNINSTALL_TITLE": "Désinstaller DSHU — {productName}",
     "INSTALLER_IDENTITY": "Installation indépendante compatible avec DeepSeek Harness Uncensored officiel",
-    "INSTALLER_REPOSITORY": "Dépôt GitHub",
-    "INSTALLER_COMPLETE": "DSHU est installé",
-    "INSTALLER_SLOGAN": "Dans l'inconnu"
+    "INSTALLER_COMPLETE": "DSHU est installé"
   },
   "uninstaller": {
-    "edition": "DSHU",
-    "product": "{productName}",
-    "versionLabel": "Version Uncensored",
-    "confirmTitle": "Désinstaller {productName} ?",
-    "confirmBody": "L'application sera supprimée de cet ordinateur. Votre profil et vos paramètres sont conservés, sauf si vous exécutez le désinstalleur avec /DELETE_APP_DATA=1.",
-    "confirmPrimary": "Désinstaller",
-    "cancel": "Annuler",
-    "progressTitle": "Désinstallation",
-    "progressStatus": "Suppression des fichiers… %d%%",
-    "finishTitle": "Désinstallation terminée",
-    "finishBody": "{productName} a été supprimé de cet ordinateur.",
-    "close": "Fermer"
+    "welcome": "Bienvenue",
+    "finished": "a été supprimé"
   }
 }

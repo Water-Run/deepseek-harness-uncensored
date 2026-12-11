@@ -16,12 +16,7 @@
     "INSTALLER_UI_ERROR": "El instalador no pudo inicializar su ventana. Ciérralo y vuelve a intentarlo.",
     "INSTALLER_THEME_ERROR": "Utilice /THEME=auto, /THEME=light o /THEME=dark.",
     "INSTALLER_FAILED": "La instalación no terminó. Cierre este instalador y vuelva a intentarlo. Si el problema persiste, descargue el instalador nuevamente.",
-    "INSTALLER_CLOSE_HEADING": "DeepSeek Harness Uncensored se está ejecutando",
-    "INSTALLER_CLOSE_DETAIL": "Ciérrelo para continuar, o cancele para seguir trabajando en la aplicación.",
-    "INSTALLER_CLOSE_CONFIRM": "Cerrar y continuar",
-    "INSTALLER_CLOSE_CANCEL": "Cancelar",
-    "INSTALLER_CLOSE_CLOSING": "Cerrando DeepSeek Harness Uncensored…",
-    "INSTALLER_CLOSE_FAILED": "No se pudo cerrar DeepSeek Harness Uncensored. Salga de la bandeja del sistema y vuelva a intentarlo.",
+    "INSTALLER_RUNNING": "DeepSeek Harness Uncensored se está ejecutando. Salga de la bandeja del sistema y vuelva a intentarlo.",
     "INSTALLER_DIRECTORY_FAILED": "No se pudo reemplazar el directorio de instalación.",
     "INSTALLER_DIRECTORY_HINT": "Verifique el acceso al directorio de instalación y cierre los programas usando sus archivos, luego ejecute el instalador nuevamente. Copie los detalles del error si el problema persiste.",
     "INSTALLER_DIRECTORY_RESTORE_HINT": "No se pudo restaurar la instalación anterior. Mantenga el directorio de respaldo que se muestra en los detalles del error y comuníquese con el soporte antes de volver a instalar.",
@@ -43,22 +38,10 @@
     "INSTALLER_PRODUCT_TITLE": "DSHU — {productName}",
     "INSTALLER_UNINSTALL_TITLE": "Desinstalar DSHU — {productName}",
     "INSTALLER_IDENTITY": "Instalación independiente junto a DeepSeek Harness Uncensored oficial",
-    "INSTALLER_REPOSITORY": "Repositorio de GitHub",
-    "INSTALLER_COMPLETE": "DSHU está instalado",
-    "INSTALLER_SLOGAN": "Hacia lo desconocido"
+    "INSTALLER_COMPLETE": "DSHU está instalado"
   },
   "uninstaller": {
-    "edition": "DSHU",
-    "product": "{productName}",
-    "versionLabel": "Versión Uncensored",
-    "confirmTitle": "¿Desinstalar {productName}?",
-    "confirmBody": "Se eliminará la aplicación de este equipo. Su perfil y sus ajustes se conservan, salvo que ejecute el desinstalador con /DELETE_APP_DATA=1.",
-    "confirmPrimary": "Desinstalar",
-    "cancel": "Cancelar",
-    "progressTitle": "Desinstalando",
-    "progressStatus": "Eliminando archivos… %d%%",
-    "finishTitle": "Desinstalación completada",
-    "finishBody": "{productName} se ha eliminado de este equipo.",
-    "close": "Cerrar"
+    "welcome": "Bienvenido",
+    "finished": "ha sido desinstalado"
   }
 }

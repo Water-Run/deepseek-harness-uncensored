@@ -9,8 +9,7 @@
 
 extern "C" __declspec(dllimport) HRESULT __cdecl InstallerApplyFrame(HWND window);
 extern "C" __declspec(dllimport) HWND __cdecl InstallerShowProgress(HWND parent, HWND source,
-    BOOL dark, UINT dpi, DWORD controlHover, DWORD controlPressed, const WCHAR* brand, const WCHAR* strip,
-    int columns, int frames, const WCHAR* slogan, const WCHAR* preparing, const WCHAR* extracting,
+    BOOL dark, UINT dpi, DWORD controlHover, DWORD controlPressed, const WCHAR* brand, const WCHAR* preparing, const WCHAR* extracting,
     const WCHAR* copying, const WCHAR* registering, const WCHAR* cleaning);
 extern "C" __declspec(dllimport) BOOL __cdecl InstallerFinishProgress(HWND window);
 
@@ -20,13 +19,10 @@ static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wparam, LPA
 }
 
 int wmain(int argc, wchar_t** argv) {
-    if (argc < 10) {
-        std::fprintf(stderr, "Usage: render-test.exe <brand.bmp> <dpi> <light|dark> <hover-argb> <pressed-argb> <tile-story.png> <columns> <frames> <slogan> [interactive-title]\n");
+    if (argc < 6) {
+        std::fprintf(stderr, "Usage: render-test.exe <brand.bmp> <dpi> <light|dark> <hover-argb> <pressed-argb> [interactive-title]\n");
         return 1;
     }
-    const int columns = _wtoi(argv[7]);
-    const int frames = _wtoi(argv[8]);
-    if (columns <= 0 || frames <= 0) return 2;
     const int dpi = _wtoi(argv[2]);
     if (dpi < 96 || dpi > 384) return 2;
     const bool dark = wcscmp(argv[3], L"dark") == 0;
@@ -36,7 +32,7 @@ int wmain(int argc, wchar_t** argv) {
     if (!*argv[4] || *end || (hoverArgb >> 24) != 255) return 2;
     const DWORD pressedArgb = wcstoul(argv[5], &end, 0);
     if (!*argv[5] || *end || (pressedArgb >> 24) != 255) return 2;
-    const bool interactive = argc > 10;
+    const bool interactive = argc > 6;
     SetProcessDPIAware();
     WNDCLASSW type = {};
     type.lpfnWndProc = WindowProc;
@@ -44,7 +40,7 @@ int wmain(int argc, wchar_t** argv) {
     type.lpszClassName = L"HarnessInstallerRenderTest";
     type.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     if (!RegisterClassW(&type)) return 3;
-    HWND window = CreateWindowW(type.lpszClassName, interactive ? argv[10] : L"Installer rendering test",
+    HWND window = CreateWindowW(type.lpszClassName, interactive ? argv[6] : L"Installer rendering test",
         WS_POPUP | WS_SYSMENU | WS_MINIMIZEBOX, 100, 100, MulDiv(600, dpi, 96), MulDiv(600, dpi, 96),
         nullptr, nullptr, type.hInstance, nullptr);
     if (!window || FAILED(InstallerApplyFrame(window))) return 4;
@@ -53,8 +49,7 @@ int wmain(int argc, wchar_t** argv) {
     SetPropW(window, L"HarnessInstaller.Stage", reinterpret_cast<HANDLE>(1));
     SetPropW(window, L"HarnessInstaller.ExtractProgress", reinterpret_cast<HANDLE>(50));
     const auto createProgress = [&]() {
-        return InstallerShowProgress(window, source, dark, static_cast<UINT>(dpi), hoverArgb, pressedArgb, argv[1], argv[6],
-            columns, frames, argv[9],
+        return InstallerShowProgress(window, source, dark, static_cast<UINT>(dpi), hoverArgb, pressedArgb, argv[1],
             L"Preparing %d%%", L"Extracting %d%%", L"Copying %d%%", L"Registering %d%%", L"Cleaning %d%%");
     };
     ShowWindow(window, SW_SHOWNOACTIVATE);
@@ -64,8 +59,7 @@ int wmain(int argc, wchar_t** argv) {
         ClientToScreen(window, &point);
         clientFrame = SendMessageW(window, WM_NCHITTEST, 0, MAKELPARAM(point.x, point.y)) == HTCLIENT && clientFrame;
     }
-    HWND failed = InstallerShowProgress(window, source, dark, static_cast<UINT>(dpi), hoverArgb, pressedArgb, L"", argv[6],
-        columns, frames, argv[9],
+    HWND failed = InstallerShowProgress(window, source, dark, static_cast<UINT>(dpi), hoverArgb, pressedArgb, L"",
         L"Preparing %d%%", L"Extracting %d%%", L"Copying %d%%", L"Registering %d%%", L"Cleaning %d%%");
     ShowWindow(stock, SW_SHOW);
     const bool failurePreservesStock = !failed && IsWindowVisible(stock);
@@ -203,8 +197,7 @@ int wmain(int argc, wchar_t** argv) {
         dpi, dark, frameCount, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN), GetForegroundWindow() == window,
         total / samples.size(), samples[samples.size() / 2], samples[samples.size() * 95 / 100], samples.back());
     const bool completed = InstallerFinishProgress(progress) &&
-        GetPropW(window, L"HarnessInstaller.CompletedPercent") == reinterpret_cast<HANDLE>(100) &&
-        GetPropW(window, L"HarnessInstaller.BrandFrame") == reinterpret_cast<HANDLE>(frames - 1);
+        GetPropW(window, L"HarnessInstaller.CompletedPercent") == reinterpret_cast<HANDLE>(100);
     WCHAR caption[160] = {};
     GetWindowTextW(progress, caption, ARRAYSIZE(caption));
     const bool finalCaption = wcscmp(caption, L"Extracting 100%") == 0;

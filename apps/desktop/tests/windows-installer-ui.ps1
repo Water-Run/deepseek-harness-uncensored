@@ -20,7 +20,6 @@ public static class InstallerCapture {
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr window, StringBuilder text, int count);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect rect);
-    [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr window, out Rect rect);
     [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr window, int command);
     [DllImport("user32.dll")] static extern bool RedrawWindow(IntPtr window, IntPtr rect, IntPtr region, uint flags);
@@ -37,9 +36,6 @@ public static class InstallerCapture {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder text, int count);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wparam, string text);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool SetWindowText(IntPtr window, string text);
-    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint access, bool inherit, int process);
-    [DllImport("kernel32.dll")] static extern bool ReadProcessMemory(IntPtr process, IntPtr address, byte[] buffer, int size, out IntPtr read);
-    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
     [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wparam, IntPtr lparam);
     [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left, Top, Right, Bottom; }
 
@@ -173,113 +169,6 @@ public static class InstallerCapture {
 
     public static void Click(IntPtr control) {
         if (!PostMessage(control, 0xF5, IntPtr.Zero, IntPtr.Zero)) throw new InvalidOperationException("Could not click native button");
-    }
-
-    public static IntPtr FindProcessClass(int process, string name) {
-        IntPtr result = IntPtr.Zero;
-        EnumWindows(delegate(IntPtr window, IntPtr data) {
-            uint owner;
-            GetWindowThreadProcessId(window, out owner);
-            if (owner != process) return true;
-            var kind = new StringBuilder(128);
-            GetClassName(window, kind, kind.Capacity);
-            if (kind.ToString() == name) { result = window; return false; }
-            IntPtr child = FindClass(window, name);
-            if (child != IntPtr.Zero) { result = child; return false; }
-            return true;
-        }, IntPtr.Zero);
-        return result;
-    }
-
-    public static IntPtr WaitForClass(int process, string name, int timeoutMs) {
-        var timer = System.Diagnostics.Stopwatch.StartNew();
-        while (timer.ElapsedMilliseconds < timeoutMs) {
-            IntPtr found = FindProcessClass(process, name);
-            if (found != IntPtr.Zero) return found;
-            System.Threading.Thread.Sleep(25);
-        }
-        throw new TimeoutException("Window class did not appear: " + name);
-    }
-
-    public static void WaitForClosed(IntPtr window, int timeoutMs) {
-        var timer = System.Diagnostics.Stopwatch.StartNew();
-        while (IsWindow(window)) {
-            if (timer.ElapsedMilliseconds > timeoutMs) throw new TimeoutException("Window did not close");
-            System.Threading.Thread.Sleep(25);
-        }
-    }
-
-    public static IntPtr FindProcessDialog(int process) {
-        IntPtr result = IntPtr.Zero;
-        EnumWindows(delegate(IntPtr window, IntPtr data) {
-            uint owner;
-            GetWindowThreadProcessId(window, out owner);
-            if (owner != process || !IsWindowVisible(window)) return true;
-            var kind = new StringBuilder(128);
-            GetClassName(window, kind, kind.Capacity);
-            if (kind.ToString() == "#32770") { result = window; return false; }
-            return true;
-        }, IntPtr.Zero);
-        return result;
-    }
-
-    public static bool VisibleClass(IntPtr parent, string name) {
-        bool visible = false;
-        EnumChildWindows(parent, delegate(IntPtr child, IntPtr unused) {
-            var kind = new StringBuilder(128);
-            GetClassName(child, kind, kind.Capacity);
-            if (kind.ToString() == name && IsWindowVisible(child)) { visible = true; return false; }
-            return true;
-        }, IntPtr.Zero);
-        return visible;
-    }
-
-    public static string Text(IntPtr window) {
-        var text = new StringBuilder(512);
-        GetWindowText(window, text, text.Capacity);
-        return text.ToString();
-    }
-
-    public static int BrandFrame(IntPtr window) { return GetProp(window, "HarnessInstaller.BrandFrame").ToInt32(); }
-
-    // The URL text lives in the process that owns the link; the property holds its address there.
-    public static string LinkUrl(int process, IntPtr link) {
-        IntPtr address = GetProp(link, "HarnessInstaller.LinkUrl");
-        if (address == IntPtr.Zero) return null;
-        IntPtr handle = OpenProcess(0x0010 | 0x0400, false, process);
-        if (handle == IntPtr.Zero) return null;
-        try {
-            var text = new StringBuilder();
-            var chunk = new byte[2];
-            for (int index = 0; index < 4096; index++) {
-                IntPtr read;
-                if (!ReadProcessMemory(handle, new IntPtr(address.ToInt64() + index * 2), chunk, 2, out read)
-                    || read.ToInt32() != 2) return null;
-                char character = (char)(chunk[0] | (chunk[1] << 8));
-                if (character == '\0') break;
-                text.Append(character);
-            }
-            return text.ToString();
-        } finally { CloseHandle(handle); }
-    }
-
-    // Painted controls take client coordinates in 96-DPI logical pixels; the window width carries the scale.
-    public static void ClickAt(IntPtr window, int logicalX, int logicalY, int logicalWidth) {
-        Rect client;
-        // A window can be found a moment before its client area is ready; wait until it can be clicked.
-        for (int attempt = 0; attempt < 40; attempt++) {
-            if (GetClientRect(window, out client) && client.Right - client.Left > 0) break;
-            System.Threading.Thread.Sleep(50);
-        }
-        if (!GetClientRect(window, out client)) throw new InvalidOperationException("Could not read client bounds");
-        int width = client.Right - client.Left;
-        if (width <= 0) throw new InvalidOperationException("Window has no client area (window=" + IsWindow(window) + ", visible=" + IsWindowVisible(window) + ")");
-        int x = (int)Math.Round(logicalX * (double)width / logicalWidth);
-        int y = (int)Math.Round(logicalY * (double)width / logicalWidth);
-        IntPtr position = (IntPtr)((y << 16) | (x & 0xFFFF));
-        if (!PostMessage(window, 0x0200, IntPtr.Zero, position) || !PostMessage(window, 0x0201, IntPtr.Zero, position)
-            || !PostMessage(window, 0x0202, IntPtr.Zero, position))
-            throw new InvalidOperationException("Could not click painted control");
     }
 
     public static IntPtr Find(int process) {

@@ -41,7 +41,7 @@ export function readInstallerLocales(directory = defaultDirectory) {
   }
   const english = locales.find(locale => locale.id === 'en_US')
   if (!english || Object.keys(english.strings).length === 0) throw new Error('installer locales: missing English strings')
-  if (Object.keys(english.uninstaller).sort().join(',') !== 'cancel,close,confirmBody,confirmPrimary,confirmTitle,edition,finishBody,finishTitle,product,progressStatus,progressTitle,versionLabel') throw new Error('installer locales: expected the uninstaller page text')
+  if (Object.keys(english.uninstaller).sort().join(',') !== 'finished,welcome') throw new Error('installer locales: expected uninstaller welcome and finished text')
   const languages = new Set()
   for (const locale of locales) {
     if (languages.has(locale.nsisLanguage)) throw new Error(`${locale.id}: duplicate NSIS language ${locale.nsisLanguage}`)
@@ -64,21 +64,10 @@ export function readInstallerLocales(directory = defaultDirectory) {
  * @param {ReturnType<typeof readInstallerLocales>} locales - Resources for all languages or one isolated native-test build.
  * @returns {string} UTF-8 NSIS source; only {productName} expands to the build-owned PRODUCT_NAME macro.
  */
-/**
- * List every language string of one resource, naming the uninstaller keys the way NSIS declares them.
- * @param {{strings: Record<string, string>, uninstaller: Record<string, string>}} locale - One language resource.
- * @returns {[string, string][]} Language string names paired with their text.
- */
-function installerEntries(locale) {
-  const uninstaller = Object.entries(locale.uninstaller).map(([key, text]) =>
-    [`UNINSTALLER_${key.replace(/([a-z0-9])([A-Z])/gu, '$1_$2').toUpperCase()}`, text])
-  return [...Object.entries(locale.strings), ...uninstaller]
-}
-
 export function renderInstallerStrings(locales) {
   const escape = (/** @type {string} */ text) => text.replace(/\$|"|\r|\n/gu, character => ({ '$': '$$', '"': '$\\"', '\r': '$\\r', '\n': '$\\n' })[character])
   return '; Generated from installer/locales/*.json.\n' + locales.map(locale =>
-    `!ifdef LANG_${locale.nsisLanguage}\n` + installerEntries(locale).map(([key, text]) =>
+    `!ifdef LANG_${locale.nsisLanguage}\n` + Object.entries(locale.strings).map(([key, text]) =>
       `LangString ${key} \${LANG_${locale.nsisLanguage}} "${escape(text).replaceAll('{productName}', '${PRODUCT_NAME}')}"\n`).join('') + '!endif\n').join('')
 }
 

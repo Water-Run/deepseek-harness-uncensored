@@ -2,22 +2,6 @@
 !define INSTALLER_WINDOW_SIZE 600
 !define INSTALLER_BRAND_Y 174
 !define INSTALLER_BRAND_HEIGHT 196
-; The progress page paints the tile at the same logical rectangle in window-frame.cpp.
-!define INSTALLER_TILE_X 248
-!define INSTALLER_TILE_Y 174
-!define INSTALLER_TILE_SIZE 104
-; The story strip's grid; keep in step with scripts/render-installer-animation.ts.
-!define INSTALLER_TILE_COLUMNS 12
-!define INSTALLER_TILE_FRAMES 72
-; The slogan line under the brand strip; keep in step with installer/brand.h.
-!define INSTALLER_SLOGAN_X 48
-!define INSTALLER_SLOGAN_Y 410
-!define INSTALLER_SLOGAN_WIDTH 504
-!define INSTALLER_SLOGAN_HEIGHT 26
-!define INSTALLER_LINK_X 48
-!define INSTALLER_LINK_Y 404
-!define INSTALLER_LINK_WIDTH 504
-!define INSTALLER_LINK_HEIGHT 24
 !define INSTALLER_BUTTON_X 240
 !define INSTALLER_BUTTON_Y 490
 !define INSTALLER_BUTTON_WIDTH 120
@@ -45,7 +29,6 @@
 !define INSTALLER_TEXT_COLORREF 0x15110F
 
 Var InstallerTheme
-Var InstallerDark
 Var InstallerBgHex
 Var InstallerTextHex
 Var InstallerBgArgb
@@ -83,7 +66,6 @@ Function InstallerResolveTheme
         ${EndIf}
     ${EndIf}
     ${If} $InstallerTheme == "dark"
-        StrCpy $InstallerDark 1
         StrCpy $InstallerBgHex "151517"
         StrCpy $InstallerTextHex "FFFFFF"
         StrCpy $InstallerBgArgb 0xFF151517
@@ -98,7 +80,6 @@ Function InstallerResolveTheme
         StrCpy $InstallerButtonText 0x15110F
         StrCpy $InstallerBorder 0xFF61666B
     ${Else}
-        StrCpy $InstallerDark 0
         StrCpy $InstallerBgHex "FFFFFF"
         StrCpy $InstallerTextHex "0F1115"
         StrCpy $InstallerBgArgb 0xFFFFFFFF
