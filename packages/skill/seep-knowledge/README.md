@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-skill-seep-knowledge` ships the vendored Seep reverse-engineering knowledge text and exposes it to the agent as two tools. `kb_search` ranks the 294 knowledge-base articles, 10 softseep methodology notes, and 39 exe-reverse references against the terms you already have; `kb_read` returns one article in full. The bundled entry skill maps the upstream `seep_*` tool names and Pi Agent paths onto this session's workbench and built-in tools, and adds no authorization gate of its own. Only text ships: no upstream scripts, MCP server, or disassembler dependency.
+`dsh-skill-seep-knowledge` ships the vendored Seep reverse-engineering knowledge text and exposes it to the agent as two tools. `kb_search` ranks the 293 knowledge-base articles, 10 softseep methodology notes, and 39 exe-reverse references against the terms you already have; `kb_read` returns one article in full. The bundled entry skill maps the upstream `seep_*` tool names and Pi Agent paths onto this session's workbench and built-in tools, and adds no authorization gate of its own. Only text ships: no upstream scripts, MCP server, or disassembler dependency.
 
 ## Table of Contents
 
@@ -46,7 +46,7 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
 
 | Root | Contents |
 |---|---|
-| `kb` | 294 knowledge-base articles, including the `re_pattern_*` notes and the field-journal series |
+| `kb` | 293 knowledge-base articles, including the `re_pattern_*` notes and the field-journal series |
 | `softseep` | 10 methodology notes |
 | `exe-reverse` | 39 PE and Windows reverse-engineering references |
 

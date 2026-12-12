@@ -124,7 +124,7 @@
 
 - [x] 新包 `packages/skill/seep-knowledge` 与 `seep-knowledge.lock.json`（上游提交 + 逐文件 sha256）。
 - [x] `scripts/sync-seep-knowledge.mjs` 提供 `--check`/`--ref`，做法同 `sync-armor-core.mjs`。
-- [x] 收入纯文本：知识库 294 篇、`re_pattern`、softseep 方法论 10 篇、exe-reverse 39 篇（MIT）；不收脚本、MCP 服务、jadx/apktool/radare2/JRE。
+- [x] 收入纯文本：知识库 293 篇、`re_pattern`、softseep 方法论 10 篇、exe-reverse 39 篇（MIT）；不收脚本、MCP 服务、jadx/apktool/radare2/JRE。
 - [x] 自写入口技能：跳过上游 G-Auth 授权确认，把 `seep_*` 与 Pi 路径映射到 REA 与本仓工具。
 - [x] 工具 `kb_search`／`kb_read`：Node 实现，首次调用建索引，上限进 Config。
 - [x] 登记齐全：`tsconfig.base.json`、`tsconfig.host.json`、`web-app` 依赖、`scripts/release/families.ts`、`PRODUCT_ROWS`、README 中英、locale、`THIRD_PARTY_NOTICES.md`、`product.json`、逆向预设 `customSkillDirs`。

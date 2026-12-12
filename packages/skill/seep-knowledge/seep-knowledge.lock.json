@@ -8,7 +8,7 @@
       "upstream": "Tool/mcp/Tool/reverselab/kb",
       "local": "assets/kb",
       "recursive": true,
-      "files": 294
+      "files": 293
     },
     {
       "upstream": "Tool/skill/softseep/references",
@@ -668,10 +668,6 @@
     "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/24-database/02-sqli-advanced.md": {
       "local": "assets/kb/ctf-website/techniques/24-database/02-sqli-advanced.md",
       "sha256": "09a5a3309f4b37e79e902106c6a55c83bf70b17ebf67de0bb6544b59c2b923c1"
-    },
-    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/24-database/03-nosql-injection.md": {
-      "local": "assets/kb/ctf-website/techniques/24-database/03-nosql-injection.md",
-      "sha256": "12317049cd39aa3a56dc4dc9ad3e2fbd4300fb1e95d162c53f65b37aa37d6716"
     },
     "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/24-database/04-config-exposure.md": {
       "local": "assets/kb/ctf-website/techniques/24-database/04-config-exposure.md",

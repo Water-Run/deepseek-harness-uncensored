@@ -24,9 +24,7 @@ it('omits development artifacts while preserving executable modules, assets and 
     'fs-ext/build/fs_ext.vcxproj', 'fs-ext/build/fs_ext.vcxproj.filters',
     'node-pty/prebuilds/win32-arm64/conpty.node',
     'tr46/lib/.gitkeep',
-    '@deepseek-ai/dsh-workspace-changes/snapshot-metadata/sha512/refs/.gitkeep',
-    '@deepseek-ai/dsh-workspace-changes/snapshot-metadata/sha1/.gitkeep',
-    'example/snapshot-metadata/sha1/refs/.gitkeep',
+    '@deepseek-ai/dsh-workspace-changes/snapshot-metadata/sha1/refs/.gitkeep',
     'node-pty/prebuilds/linux-x64/pty.node', 'node-pty/prebuilds/darwin-x64/pty.node',
     'node-pty/prebuilds/win32-x64/conpty.pdb',
     '@koromix/koffi-win32-x64/win32_x64/koffi.lib',
@@ -38,8 +36,8 @@ it('omits development artifacts while preserving executable modules, assets and 
     '.modules.yaml', '.pnpm-workspace-state-v1.json', '.bin/tool', '.pnpm/cache',
   ]
   const retained = [
-    '@deepseek-ai/dsh-workspace-changes/snapshot-metadata/sha1/refs/.gitkeep',
-    '@deepseek-ai/dsh-workspace-changes/snapshot-metadata/sha256/refs/.gitkeep',
+    '@deepseek-ai/dsh-workspace-changes/snapshot-metadata/sha1/refs/.keep',
+    '@deepseek-ai/dsh-workspace-changes/snapshot-metadata/sha256/refs/.keep',
     'example/index.js', 'example/index.cjs', 'example/index.mjs', 'example/worker.js',
     'example/source.ts', 'example/src/entry.ts', 'example/test/runtime-fixture.json',
     'example/locale.json', 'example/data.map', 'example/module.wasm',

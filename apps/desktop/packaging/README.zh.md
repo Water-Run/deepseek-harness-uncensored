@@ -243,7 +243,7 @@ Windows 前置检查和 `--check` 先用 `vswhere` 定位 Visual Studio，再在
 
 Desktop 在本地打包工作区包，并通过目标捆绑的 Node 和 pnpm 安装外部依赖。[Desktop 文件策略](../scripts/runtime-file-policy.ts)随后在签名和完整性封装前过滤不可变的 `resources/app.asar/dsh/node_modules` 副本。它排除普通的 `.gitkeep` 占位文件、TypeScript 声明、已识别的 JavaScript/CSS/TypeScript source map、TypeScript 构建缓存、Domino 测试目录及 Yarn 开发元数据、选定的原生编译器输出和其他平台的 node-pty 预构建文件。非 Windows 目标还会排除 `node-pty/third_party/conpty`；Windows 目标保留该目录。它保留运行时 JavaScript、目标平台的原生模块及其 DLL/EXE 辅助文件、WASM、未知资源、许可证和 notices。依赖清单在完整性封装前经过 electron-builder 的元数据清理，确保归档保持已记录的字节。该策略不修改 npm tarball、捆绑的包管理器或用户安装的插件文件。
 
-`@deepseek-ai/dsh-workspace-changes` 中两份 `snapshot-metadata/*/refs/.gitkeep` 保留 Git 需要的目录。桌面包把两套元数据解包到 `app.asar` 旁。[成品冒烟检查](../scripts/verify-snapshot-metadata.ts) 使用独立索引和对象目录调用 Git，核对 SHA-1 和 SHA-256 空树的对象 ID。
+`@deepseek-ai/dsh-workspace-changes` 中两份 `snapshot-metadata/*/refs/.keep` 保留 Git 需要的目录。桌面包把两套元数据解包到 `app.asar` 旁。[成品冒烟检查](../scripts/verify-snapshot-metadata.ts) 使用独立索引和对象目录调用 Git，核对 SHA-1 和 SHA-256 空树的对象 ID。
 
 [Electron 外壳文件清单](../scripts/electron-builder-config.mjs)从单独收集的 `resources/app.asar/node_modules` 依赖中排除已识别的 JavaScript/CSS/TypeScript source map 和 TypeScript 构建缓存。这些排除规则保留运行时代码、原生模块、WASM、数据文件（包括普通 `.map` 资源）、许可证和 notices；[外壳归档测试](../tests/shell-file-selection.spec.ts)检查保留文件的字节和排除项。
 

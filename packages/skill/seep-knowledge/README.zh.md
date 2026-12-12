@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-`dsh-skill-seep-knowledge` 随包收入 Seep 逆向工程知识文本，并以两个工具暴露给 agent。`kb_search` 用你手头已有的术语，对 294 篇知识库文章、10 篇 softseep 方法论笔记与 39 篇 exe-reverse 参考做排序检索；`kb_read` 完整返回其中一篇。随包入口技能把上游 `seep_*` 工具名与 Pi Agent 路径映射到本会话的工作台与内置工具，且不自带任何授权确认门。只随包文本：不带上游脚本、MCP 服务或反编译器依赖。
+`dsh-skill-seep-knowledge` 随包收入 Seep 逆向工程知识文本，并以两个工具暴露给 agent。`kb_search` 用你手头已有的术语，对 293 篇知识库文章、10 篇 softseep 方法论笔记与 39 篇 exe-reverse 参考做排序检索；`kb_read` 完整返回其中一篇。随包入口技能把上游 `seep_*` 工具名与 Pi Agent 路径映射到本会话的工作台与内置工具，且不自带任何授权确认门。只随包文本：不带上游脚本、MCP 服务或反编译器依赖。
 
 ## 目录
 
@@ -46,7 +46,7 @@ kind: "package-reference"
 
 | 根 | 内容 |
 |---|---|
-| `kb` | 294 篇知识库文章，含 `re_pattern_*` 系列与 field-journal 系列 |
+| `kb` | 293 篇知识库文章，含 `re_pattern_*` 系列与 field-journal 系列 |
 | `softseep` | 10 篇方法论笔记 |
 | `exe-reverse` | 39 篇 PE 与 Windows 逆向参考 |
 

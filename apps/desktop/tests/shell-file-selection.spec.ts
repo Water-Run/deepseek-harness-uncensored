@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { Packager, type Configuration, type PlatformSpecificBuildOptions } from 'app-builder-lib'
 import { readAsar } from 'app-builder-lib/out/asar/asar.js'
-import { getFileMatchers, type FileMatcher } from 'app-builder-lib/out/fileMatcher.js'
+import { excludedNames, getFileMatchers, type FileMatcher } from 'app-builder-lib/out/fileMatcher.js'
 import { MacPackager } from 'app-builder-lib/out/macPackager.js'
 import { PM } from 'app-builder-lib/out/node-module-collector/index.js'
 import type { PlatformPackager } from 'app-builder-lib/out/platformPackager.js'
@@ -137,7 +137,8 @@ it.each(['win32', 'darwin', 'linux'] as const)('lets external Git use both %s sn
   const files: string[] = []
   const metadata = new Map<string, Stats>()
   for (const format of ['sha1', 'sha256']) {
-    for (const name of ['config', 'HEAD', 'refs/.gitkeep']) {
+    for (const name of ['config', 'HEAD', 'refs/.keep']) {
+      expect(excludedNames.split(',')).not.toContain(name.split('/').at(-1))
       const entry = `@deepseek-ai/dsh-workspace-changes/snapshot-metadata/${format}/${name}`
       if (desktopRuntimeFileExclusion(entry, { platform, arch: 'x64' }, `${platform}-x64`)) continue
       const file = join(appDir, 'dsh', 'node_modules', entry)

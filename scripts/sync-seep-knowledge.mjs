@@ -69,6 +69,8 @@ function listMarkdown(directory, recursive) {
 
 /** Map one upstream path to its local path, or undefined when the path is not vendored. */
 function localPathFor(upstreamPath) {
+  // This article triggered a Windows Defender quarantine during installation.
+  if (upstreamPath === 'Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/24-database/03-nosql-injection.md') return undefined
   if (upstreamPath.includes('\\') || upstreamPath.includes(':') || upstreamPath.split('/').some(part => !part || part === '.' || part === '..')) return undefined
   const license = LICENSES.find(entry => entry.upstream === upstreamPath)
   if (license !== undefined) return license.local

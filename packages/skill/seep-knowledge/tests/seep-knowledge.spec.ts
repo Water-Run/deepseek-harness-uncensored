@@ -111,7 +111,7 @@ describe('vendored corpus lock', () => {
     expect(lock.ref).toBe('main')
     expect(lock.commit).toMatch(/^[0-9a-f]{40}$/u)
     const entries = Object.entries(lock.files)
-    expect(entries).toHaveLength(346)
+    expect(entries).toHaveLength(345)
     for (const [upstream, entry] of entries) {
       const bytes = await readFile(join(packageRoot, entry.local))
       expect(createHash('sha256').update(bytes).digest('hex'), upstream).toBe(entry.sha256)
