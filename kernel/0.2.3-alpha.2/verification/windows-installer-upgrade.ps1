@@ -73,14 +73,15 @@ function Assert-Preserved($Expected, [string]$RegisteredVersion) {
 
 Invoke-Setup $PreviousInstaller '/S' 0
 $previous = Get-Installation
-if ($previous.Version -cne $PreviousVersion -or $previous.ExecutableVersion -cne $PreviousVersion) {
-    throw "Previous installation differs from $PreviousVersion"
+# Electron can omit leading zeros in the executable's numeric product version.
+if ($previous.Version -cne $PreviousVersion -or [version]$previous.ExecutableVersion -ne [version]$PreviousVersion) {
+    throw "Expected $PreviousVersion, found registration $($previous.Version) and executable $($previous.ExecutableVersion)"
 }
 $compressions = @('none', 'zstd')
 foreach ($compression in $compressions) { Invoke-Composer $previous 'write' $compression }
 Invoke-Setup $CandidateInstaller '--updated /S' 0
 $candidate = Get-Installation
-if ($candidate.Version -cne $CandidateVersion -or $candidate.ExecutableVersion -cne $CandidateVersion -or
+if ($candidate.Version -cne $CandidateVersion -or [version]$candidate.ExecutableVersion -ne [version]$CandidateVersion -or
     $candidate.Location -ne $previous.Location -or $candidate.AsarHash -eq $previous.AsarHash) {
     throw "Expected $CandidateVersion in the original installation with the new app.asar"
 }

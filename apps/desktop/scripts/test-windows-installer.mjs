@@ -1,5 +1,6 @@
 /** Builds an isolated native payload through the production NSIS configuration and exercises its UI. */
 import { displayProductVersion } from '@deepseek-ai/dsh-product-version/bootstrap'
+import { createElectronBuilderConfig } from './electron-builder-config.mjs'
 import { readInstallerLocales, renderInstallerStrings } from './installer-locales.mjs'
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
@@ -55,7 +56,6 @@ try {
   Object.assign(process.env, {
     DSH_DESKTOP_APP_ID: `com.deepseek.harness.installertest.n${id}`,
     DSH_DESKTOP_TARGET_PLATFORM: 'win32', DSH_DESKTOP_TARGET_ARCH: 'x64',
-    DSH_DESKTOP_BUILD_VERSION: version,
     DSH_DESKTOP_UNSIGNED: '1', CSC_IDENTITY_AUTO_DISCOVERY: 'false', ELECTRON_BUILDER_7Z_FILTER: 'BCJ',
     DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN: signingEnvironment.DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN
       ?? 'https://test.example.com',
@@ -63,7 +63,6 @@ try {
       ?? JSON.stringify({ allowedAuthOrigins: ['https://login.example.com'] }),
     ...signingRun ? { DSH_DESKTOP_PACKAGING_RUN_DIR: signingRun.directory } : {},
   })
-  const { createElectronBuilderConfig } = await import('../electron-builder.config.mjs')
   const childOptions = { env: scrubWindowsSigningEnvironment(process.env), windowsHide: true, maxBuffer: 8 * 1024 * 1024 }
   await execute('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
     join(appRoot, 'scripts', 'prepare-windows-installer.ps1'), '-OutputDirectory', join(output, 'ui'), '-CompileProgressOnly'], childOptions)
@@ -131,7 +130,7 @@ SectionEnd
   }
   for (const locale of readInstallerLocales()) {
     const language = locale.id
-    const config = createElectronBuilderConfig()
+    const config = createElectronBuilderConfig(process.env, 'win32', 'x64', payload, version)
     if (sign) {
       config.win.forceCodeSigning = true
       config.win.signtoolOptions.sign = sign

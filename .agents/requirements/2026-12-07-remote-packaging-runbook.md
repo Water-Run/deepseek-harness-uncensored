@@ -106,7 +106,7 @@ pnpm --dir apps/desktop run package:win:x64:unsigned -- --build-version 2026.12.
 node apps/desktop/scripts/test-windows-installer.mjs --uninstall-only
 ```
 
-该命令编译八种安装语言的卸载夹具，并在预置数据上跑交互、静默、`--updated` 与 `/KEEP_APP_DATA` 等卸载回归。`--compile-only` 只证明能编译，不能代替这次检查。
+该命令编译中英文安装器的卸载夹具，并在预置数据上跑交互、静默、`--updated` 与 `/KEEP_APP_DATA` 等卸载回归。`--compile-only` 只证明能编译，不能代替这次检查。
 
 ## 七、仍未覆盖
 
