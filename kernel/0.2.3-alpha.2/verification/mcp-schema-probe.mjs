@@ -28,7 +28,18 @@ const archive = installed ? installedArchive() : undefined
 const bundled = name => source(join(archive, 'dsh', 'node_modules', '@deepseek-ai', name, 'lib', 'index.js'))
 const { projectToolUpdates, createUserMessage, createDeveloperMessage } = installed
   ? await bundled('dsh-llm') : await source('packages/llm/llm/src/index.ts')
-const { Session } = installed ? await bundled('dsh-session') : await source('packages/core/session/src/index.ts')
+const definitions = installed ? await bundled('dsh-session') : await source('packages/core/session/src/index.ts')
+async function probeSession(id, previous) {
+  if (definitions.Session) {
+    return previous
+      ? definitions.Session.fromRestore(id, previous.snapshotEvents(), previous.header, 0, 'shared-frozen')
+      : definitions.Session.create(id)
+  }
+  const { ArraySessionData } = installed ? await bundled('dsh-session-data') : await source('packages/core/session-data/src/index.ts')
+  const { Session } = installed ? await bundled('dsh-session-store') : await source('packages/core/session-store/src/index.ts')
+  const log = definitions.checkSessionLog(id, previous?.header, previous?.snapshotEvents(), 0, previous ? 'shared-frozen' : 'snapshot')
+  return Session.fromData(new ArraySessionData(log), { mode: previous ? 'restore' : 'create' })
+}
 const surrogate = '^[^\\uD800-\\uDFFF]*$'
 const nul = '^[^\\x00]*$'
 const labelSchemas = {
@@ -118,7 +129,7 @@ function wire(session, tools, mode) {
 function input(session, text) {
   session.append('user/message', createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text }] }), { surfaceOp: 'append' })
 }
-const session = Session.create('mcp-schema-probe')
+const session = await probeSession('mcp-schema-probe')
 session.append('turn/start', { turn: 1 })
 session.append('step/start', { turn: 1, step: 1 })
 session.append('request/header', { reason: 'initial', header: { config, tools: [clock, lookup] } })
@@ -130,7 +141,7 @@ if (live && (await request('original-session', original)).status !== 400) {
 }
 session.append('step/end', { turn: 1, step: 1 })
 session.append('turn/end', { turn: 1, reason: { kind: 'error', error: { code: 'INVALID_REQUEST', status: 400, message: 'Invalid tool schema' } } })
-const restored = Session.fromRestore(session.id, session.snapshotEvents(), session.header, 0, 'shared-frozen')
+const restored = await probeSession(session.id, session)
 restored.append('turn/start', { turn: 2 })
 restored.append('step/start', { turn: 2, step: 1 })
 restored.append('request/header', { reason: 'resume', header: { config, tools: [clock] } })
@@ -152,7 +163,7 @@ for (const mode of [undefined, 'addition-only', 'in-history']) {
 }
 
 const list = { ...clock, name: 'mcp__notes__list', description: 'List note labels.' }
-const named = Session.create('mcp-schema-named-rejection')
+const named = await probeSession('mcp-schema-named-rejection')
 named.append('turn/start', { turn: 1 })
 named.append('step/start', { turn: 1, step: 1 })
 named.append('request/header', { reason: 'initial', header: { config, tools: [clock, list, lookup] } })
@@ -169,7 +180,7 @@ named.append('step/end', { turn: 1, step: 1 })
 named.append('turn/end', { turn: 1, reason: { kind: 'error', error: {
   code: 'INVALID_REQUEST', status: 400, message: `Invalid schema for function '${name}': invalid pattern`,
 } } })
-const reopened = Session.fromRestore(named.id, named.snapshotEvents(), named.header, 0, 'shared-frozen')
+const reopened = await probeSession(named.id, named)
 reopened.append('turn/start', { turn: 2 })
 reopened.append('step/start', { turn: 2, step: 1 })
 const refreshedClock = { ...clock, parameters: { properties: {}, type: 'object' } }
@@ -183,7 +194,7 @@ if (!history.includes(list.name) || history.includes(name) || !history.includes(
 }
 console.log(JSON.stringify({ scenario: 'named-rejection', runtime: installed ? 'installed' : 'source', retained: recovered.tools.map(tool => tool.name) }))
 
-const other = Session.create('mcp-schema-independent-notebook')
+const other = await probeSession('mcp-schema-independent-notebook')
 other.append('turn/start', { turn: 1 })
 other.append('step/start', { turn: 1, step: 1 })
 other.append('request/header', { reason: 'initial', header: { config, tools: [clock, list, lookup] } })

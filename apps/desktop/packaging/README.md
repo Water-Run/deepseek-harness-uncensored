@@ -113,6 +113,8 @@ This checkout has no active macOS packaging workflow or registered runner commit
 
 ## Unsigned Windows test installer
 
+The installer keeps the Windows computer-use executable and its companion files outside ASAR. On an upgrade, verify that the installed reader can reopen and extend both plain and zstd-compressed V4 sessions with their original prediction and audit events.
+
 On Windows x64, use the complete unsigned packaging command for local installation testing:
 
 ```sh

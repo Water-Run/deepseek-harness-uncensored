@@ -86,13 +86,13 @@ export function createElectronBuilderConfig(
     `**/node_modules/@deepseek-ai/libreoffice-kit-${resolvedPlatform}-${resolvedArch}/**/*`,
     // LaunchServices opens the Computer Use helper as an application, so every file of its bundles stays on disk.
     // Both architectures ship: they form one notarized payload whose manifest staging verifies as a whole.
-    // The ASAR matcher sees the source below .desktop-build/targets/<target>/dsh.
-    // Standalone Linux Node reads every file of this tree from app.asar.unpacked.
-    ...(resolvedPlatform === 'linux' ? ['**/dsh/**/*'] : [])]
     '**/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/**/*',
     // Windows starts the Computer Use helper from its publish directory, where the executable reads the
     // configuration files beside it from disk. ASAR entries are invisible to that process.
-    '**/node_modules/@deepseek-ai/dsh-cua-windows/native/bin/**/*']
+    '**/node_modules/@deepseek-ai/dsh-cua-windows/native/bin/**/*',
+    // Standalone Linux Node reads the whole dsh tree from app.asar.unpacked.
+    ...(resolvedPlatform === 'linux' ? ['**/dsh/**/*'] : []),
+  ]
   const windowsSigner = packagesWindows && !unsigned
     ? createWindowsTokenSigner({
         certificateFile: env.DSH_DESKTOP_WINDOWS_CER_FILE,

@@ -19,10 +19,22 @@ const archive = standalone
 const packages = join(archive, 'dsh', 'node_modules')
 const bundled = name => import(pathToFileURL(join(packages, name, 'lib', 'index.js')).href)
 const { Context } = await bundled('@deepseek-ai/cordis')
-const { Session } = await bundled('@deepseek-ai/dsh-session')
+const definitions = await bundled('@deepseek-ai/dsh-session')
 const { createUserMessage } = await bundled('@deepseek-ai/dsh-llm')
 const jsonl = await bundled('@deepseek-ai/dsh-session-persistence-jsonl')
 const id = 'composer-upgrade'
+// Run the writer and the reader with the API of their own installation.
+async function openFixture(handle, events) {
+  if (definitions.Session) {
+    return handle
+      ? definitions.Session.fromRestore(id, events, handle.header, handle.inheritedEventCount, 'detached')
+      : definitions.Session.create(id)
+  }
+  const { ArraySessionData } = await bundled('@deepseek-ai/dsh-session-data')
+  const { Session } = await bundled('@deepseek-ai/dsh-session-store')
+  const log = definitions.checkSessionLog(id, handle?.header, events, handle?.inheritedEventCount, handle ? 'detached' : 'snapshot')
+  return Session.fromData(new ArraySessionData(log), { mode: handle ? 'restore' : 'create' })
+}
 const first = 'Save the word ORCHID.'
 const next = 'Use the word in a poem.'
 const receipt = join(directory, 'prediction-events.json')
@@ -40,7 +52,7 @@ try {
     assert.deepEqual(auditEvents.map(event => [event.type, event.data.phase]), [
       ['input/prediction', 'request'], ['input/prediction', 'result'],
     ])
-    const session = Session.create(id)
+    const session = await openFixture()
     session.append('turn/start', { turn: 1 })
     session.append('user/message', userMessage(first), { surfaceOp: 'append' })
     if (protectionSample) {
@@ -80,7 +92,7 @@ try {
       const { events } = await handle.read()
       assert.deepEqual(predictions(events), JSON.parse(await readFile(receipt, 'utf8')))
       if (protectionSample) assert.deepEqual(protectionEvents(events), JSON.parse(await readFile(protectionReceipt, 'utf8')))
-      const session = Session.fromRestore(id, events, handle.header, handle.inheritedEventCount, 'detached')
+      const session = await openFixture(handle, events)
       const texts = phase === 'continue' ? [first] : [first, next]
       assert.deepEqual(session.deriveMessages().map(message => message.content), texts.map(text => [{ type: 'text', text }]))
       if (phase === 'continue') {
