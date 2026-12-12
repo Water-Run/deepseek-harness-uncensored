@@ -139,8 +139,8 @@
 
 ## 九、dsh-purge 检查
 
-- [x] 发版前 `node scripts/sync-armor-core.mjs --check` 输出与锁一致。2026-12-09 本机输出 `armor core matches v1.7.26 (4 fragments)`。改破甲正文后要重跑。
-- [x] 核对上游是否仍无新发行版（现为 `v1.7.26`）；有新版再按流程评估，本版不擅自升级。2026-12-09 `gh release list -R kingcharleslzy-ai/dsh-purge` 的 Latest 仍是 `v1.7.26`（2026-11-30）。
+- [x] 2026-12-12 运行 `node scripts/sync-armor-core.mjs --check`，4 个片段均与锁定的 `v1.7.26` 一致。
+- [x] 2026-12-12 核对[上游最新发行版](https://github.com/kingcharleslzy-ai/dsh-purge/releases/latest)，仍为 11 月 30 日的 `v1.7.26`。Community 压缩包的 SHA-256 与本仓库锁定值一致，保留现有版本。
 
 ## 十、写作资料界面（`ui-mode-materials`）
 
