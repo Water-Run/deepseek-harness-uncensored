@@ -43,7 +43,7 @@ import { VIEWER_READ_ONLY_CODE } from '../viewer-channel.ts'
 import type { ForkRecord, ForkRegistry } from './fork-registry.ts'
 import { isExpired, type ForkShareState, type ViewerSessionMode } from './fork-policy.ts'
 import type { ViewerPluginAccess } from '../share-api-types.ts'
-import type { ShareablePluginCatalog, ViewerPluginPolicy } from './viewer-capability-types.ts'
+import type { ShareableEndpointOffer, ViewerPluginPolicy } from './viewer-capability-types.ts'
 import type { ShareViewerPrincipal } from './viewer-principal.ts'
 
 /** The two write actions a reader may take on a Session. */
@@ -80,13 +80,16 @@ export interface ViewerAccessFacts {
    */
   readonly workspaces: () => readonly Pick<Workspace, 'id' | 'sessionIds'>[]
   /**
-   * The endpoints plugins currently offer for share viewers, grouped by declaring plugin.
+   * The endpoints installed plugins currently offer for share viewers, grouped by registering plugin.
    *
-   * Read on every binding computation and never captured, so a declaration and its disposal decide the
-   * reader's next call. This is an offer, not a grant: the share's own selection decides what it exposes.
-   * @returns The declared endpoints, empty when no plugin declares any.
+   * Read on every binding computation of a share that exposes plugin methods and never captured, so a
+   * registration and its withdrawal decide the reader's next call. It answers from memory without reading
+   * the disk, because every decision, every `allows()` filter, and every forwarded event computes bindings
+   * ([read path](../../../../../.agents/notes/implemented/architecture/2026-11-28-liveshare-viewer-offer-read-path.md)).
+   * This is an offer, not a grant: the share's own selection decides what it exposes.
+   * @returns The offered endpoints, empty while no plugin offers any.
    */
-  readonly offeredPlugins: () => readonly ShareablePluginCatalog[]
+  readonly offeredEndpoints: () => readonly ShareableEndpointOffer[]
 }
 
 /** What a condition on a Session binding receives. */
@@ -103,10 +106,10 @@ const VIEWER_GLOBAL_ROLE: RemoteAccessRole<'global'> = {
     'commands/list',
     'llm/listConfigurableProviders',
     'llm/listProviders',
-    'session/canOpenWorkspacePath',
+    'desktopFiles/canOpen',
     'session/control',
     'session/list',
-    'session/modelCatalog',
+    'models/catalog',
     'workspace/follow',
   ],
 }
@@ -236,11 +239,10 @@ assertSameViewerActions(
  * @returns The actions this share may expose, in a stable order.
  */
 function exposedEndpoints(
-  offered: readonly ShareablePluginCatalog[],
-  access: ViewerPluginAccess,
+  offered: readonly ShareableEndpointOffer[],
+  access: Exclude<ViewerPluginAccess, 'none'>,
   policies: readonly ViewerPluginPolicy[],
 ): RemoteAccessEndpoint[] {
-  if (access === 'none') return []
   const classification: Readonly<Record<string, ViewerEndpointClass | undefined>> = VIEWER_ENDPOINT_CLASSES
   const eligible = (endpoint: RemoteAccessEndpoint): boolean =>
     !POLICY_DECIDED_ACTIONS.has(endpoint) && classification[endpoint] !== 'owner-only'
@@ -513,12 +515,12 @@ export function createViewerAccessPolicy(facts: ViewerAccessFacts): RemoteAccess
       }
       // Exposed endpoints ride the resources the reader can already see, and they are appended after
       // every binding above, so a share that exposes none keeps its previous binding order byte for byte.
-      // Both sides are read here, on every computation: the platform catalog and this share's own
+      // Both sides are read here, on every computation: the platform offer and this share's own
       // policies, so either withdrawing a name decides the reader's next call while a snapshot recomputes.
-      const offered = facts.offeredPlugins()
+      // A share that exposes no plugin method does not read the offer at all.
       const access = share.viewerPluginAccess ?? 'none'
       const selected = share.viewerPlugins ?? []
-      const exposed = exposedEndpoints(offered, access, selected)
+      const exposed = access === 'none' ? [] : exposedEndpoints(facts.offeredEndpoints(), access, selected)
       if (exposed.length > 0) {
         bindings.push(
           { role: declarationRole('liveshare:viewer-method-global', 'global', exposed), resource: { kind: 'global' } },

@@ -8,7 +8,7 @@ import { SessionId } from '@deepseek-ai/dsh-session'
 import { MenuRegistry } from '@deepseek-ai/dsh-client-ui-context-menu/src/client/registry.ts'
 import type { ContextMenus, ContextMenuTarget } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
-import type { SessionWorkspacePathApplication } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { NativeFileApplication } from '@deepseek-ai/dsh-api-remotes/client'
 import type { FileActionSource, FileSaveResult } from '@deepseek-ai/dsh-client-ui-file-actions/client'
 import { OpenInAppPathController } from '../src/client/open-path.ts'
 import { OpenInAppController } from '../src/client/controller.ts'
@@ -17,7 +17,7 @@ import { registerContextMenus } from '../src/client/context-menus.tsx'
 import type { OpenInAppToastSource } from '../src/client/open-toast.tsx'
 
 const sessionId = SessionId('menu-actions')
-type Applications = readonly SessionWorkspacePathApplication[]
+type Applications = readonly NativeFileApplication[]
 /** Let settled Remote answers finish their queued continuations. */
 const settle = () => new Promise<void>((resolve) => { setTimeout(resolve, 0) })
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
@@ -30,12 +30,12 @@ async function boot() {
   vi.stubGlobal('navigator', { clipboard: { writeText } })
   const registry = new MenuRegistry(failure)
   const remote = {
-    session: {
-      canOpenWorkspacePath: vi.fn(async () => ({ ok: true as const, value: true })),
-      workspacePathApplications: vi.fn(async (_request: { path: string }, _signal?: AbortSignal): Promise<RemoteResult<Applications>> => ({
+    desktopFiles: {
+      canOpen: vi.fn(async () => ({ ok: true as const, value: true })),
+      applications: vi.fn(async (_request: { path: string }, _signal?: AbortSignal): Promise<RemoteResult<Applications>> => ({
         ok: true, value: [{ id: 'preview', name: 'Preview', default: true, icon: 'data:image/png;base64,a' }],
       })),
-      openWorkspacePath: vi.fn(async () => ({ ok: true as const, value: undefined })),
+      open: vi.fn(async () => ({ ok: true as const, value: undefined })),
     },
     workspaceFiles: {
       stat: vi.fn(async (_sessionId: SessionId, path: string) => ({ ok: true as const, value: { absolutePath: path.startsWith('/') ? path : `/workspace/${path}` } })),
@@ -46,7 +46,7 @@ async function boot() {
     .mockResolvedValue({ status: 'saved', path: '/downloads/file.svg' })
   const copyImage = vi.fn<(source: FileActionSource) => Promise<void>>().mockResolvedValue()
   const fileActions = { save, copyImage, canSaveAs: true }
-  const sessions = createSnapshotStore({ byId: { [sessionId]: { cwd: '/workspace' } } })
+  const sessions = createSnapshotStore({ projectionsBySession: {}, byId: { [sessionId]: { cwd: '/workspace' } } })
   const sidebar = { openResourceIn: vi.fn(), openTabIn: vi.fn() }
   const browserTab = vi.fn(() => ({}))
   const directoryFetch = vi.fn(async () => new Response(JSON.stringify({ apps: ['vscode', 'finder'] })))
@@ -106,10 +106,10 @@ it('routes file actions through an explicit host, the line, native association a
     { destination: 'float', params: { line: 24 } })
   const opened = await h.choose(file, 'open-in-app.file/open')
   expect(opened?.icon).toEqual({ key: 'open-in-app.application', src: 'data:image/png;base64,a' })
-  expect(h.remote.session.openWorkspacePath).toHaveBeenCalledWith({ path: '/workspace/file.svg', application: 'preview' })
+  expect(h.remote.desktopFiles.open).toHaveBeenCalledWith({ path: '/workspace/file.svg', application: 'preview' })
   await vi.waitFor(() => { expect(h.report).toHaveBeenLastCalledWith({ kind: 'opened' }) })
   await h.choose(file, 'open-in-app.file/reveal')
-  expect(h.remote.session.openWorkspacePath).toHaveBeenCalledWith({ path: '/workspace/file.svg', action: 'reveal' })
+  expect(h.remote.desktopFiles.open).toHaveBeenCalledWith({ path: '/workspace/file.svg', action: 'reveal' })
   await vi.waitFor(() => { expect(h.report).toHaveBeenLastCalledWith({ kind: 'revealed' }) })
   await h.choose(file, 'file-actions.file/copyImage')
   await vi.waitFor(() => { expect(h.notify).toHaveBeenCalledWith('menu.copied', true) })
@@ -120,7 +120,7 @@ it('routes file actions through an explicit host, the line, native association a
   await h.choose(file, 'file-actions.file/saveAs')
   await vi.waitFor(() => { expect(h.notify).toHaveBeenCalledWith('menu.saved', true, expect.objectContaining({ label: 'menu.reveal' })) })
   const simple = { kind: 'file', value: { sessionId: SessionId('absent'), path: '/file.unknown' } } as const
-  h.remote.session.workspacePathApplications.mockResolvedValueOnce({ ok: true, value: [] })
+  h.remote.desktopFiles.applications.mockResolvedValueOnce({ ok: true, value: [] })
   const menu = await h.resolve(simple)
   // The Host's empty answer arrives within the first-answer wait, so the row opens disabled.
   await vi.waitFor(() => { expect(menu.source.getSnapshot().find(item => item.id.endsWith('/open'))?.disabled).toBe(true) })
@@ -129,7 +129,7 @@ it('routes file actions through an explicit host, the line, native association a
     .toEqual(['file-actions.file/saveAs'])
   menu.select('open-in-app.file/sidebar')
   expect(h.sidebar.openResourceIn).toHaveBeenLastCalledWith(SessionId('absent'), expect.any(String), { destination: 'sidebar' })
-  h.remote.session.workspacePathApplications.mockResolvedValueOnce({ ok: true, value: [] })
+  h.remote.desktopFiles.applications.mockResolvedValueOnce({ ok: true, value: [] })
   const floating = await h.resolve(simple)
   expect(floating.source.getSnapshot().find(item => item.id.endsWith('/open'))?.disabled).toBe(true)
   floating.select('open-in-app.file/float')
@@ -139,7 +139,7 @@ it('routes file actions through an explicit host, the line, native association a
 it('names the application when the first answer of a file type arrives within the wait', async () => {
   const h = await boot()
   // The answer arrives a macrotask later, after a resolution that did not wait would have published its rows.
-  h.remote.session.workspacePathApplications.mockImplementationOnce(() => new Promise((answer) => {
+  h.remote.desktopFiles.applications.mockImplementationOnce(() => new Promise((answer) => {
     setTimeout(() => { answer({ ok: true, value: [{ id: 'preview', name: 'Preview', default: true, icon: null }] }) }, 10)
   }))
   const menu = h.registry.resolve({ kind: 'file', value: { sessionId, path: 'notes.txt' } })
@@ -157,7 +157,7 @@ it('waits for the first answer of a file type at most 300 ms, and a dismissal en
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   onTestFinished(() => { vi.useRealTimers() })
   const h = await boot()
-  h.remote.session.workspacePathApplications.mockImplementation(() => new Promise(() => {}))
+  h.remote.desktopFiles.applications.mockImplementation(() => new Promise(() => {}))
   const menu = h.registry.resolve({ kind: 'file', value: { sessionId, path: 'notes.txt' } })
   let ready = false
   void menu.ready.then(() => { ready = true })
@@ -179,7 +179,7 @@ it('waits for the first answer of a file type at most 300 ms, and a dismissal en
 it('opens file menus after the first-answer wait and changes only the application row in place', async () => {
   const h = await boot()
   const answers: ((answer: RemoteResult<Applications>) => void)[] = []
-  h.remote.session.workspacePathApplications.mockImplementation(() => new Promise((answer) => { answers.push(answer) }))
+  h.remote.desktopFiles.applications.mockImplementation(() => new Promise((answer) => { answers.push(answer) }))
   const file = { kind: 'file', value: { sessionId, path: 'notes.txt' } } as const
   const menu = await h.resolve(file)
   const rows = () => menu.source.getSnapshot().filter(item => item.id.startsWith('open-in-app.file/'))
@@ -199,7 +199,7 @@ it('opens file menus after the first-answer wait and changes only the applicatio
   expect(published.every(count => count === 5)).toBe(true)
   menu.select('open-in-app.file/open')
   await vi.waitFor(() => {
-    expect(h.remote.session.openWorkspacePath).toHaveBeenLastCalledWith({ path: '/workspace/notes.txt', application: '/Applications/Sublime Text.app' })
+    expect(h.remote.desktopFiles.open).toHaveBeenLastCalledWith({ path: '/workspace/notes.txt', application: '/Applications/Sublime Text.app' })
   })
   // Another file of the same type shows the recorded answer at once and asks the Host again.
   const other = await h.resolve({ kind: 'file', value: { sessionId, path: 'todo.txt' } })
@@ -215,7 +215,7 @@ it('opens file menus after the first-answer wait and changes only the applicatio
 it('opens through the OS association until the Host first answers, including after failed queries', async () => {
   const h = await boot()
   let refuse = () => {}
-  h.remote.session.workspacePathApplications.mockImplementationOnce(() => new Promise((answer) => {
+  h.remote.desktopFiles.applications.mockImplementationOnce(() => new Promise((answer) => {
     refuse = () => { answer({ ok: false } as never) }
   }))
   const menu = await h.resolve({ kind: 'file', value: { sessionId, path: 'notes.md' } })
@@ -226,7 +226,7 @@ it('opens through the OS association until the Host first answers, including aft
   expect(h.paths.cachedApplications('/workspace/notes.md')).toBeUndefined()
   expect(application()).toMatchObject({ label: 'menu.defaultApp', disabled: false })
   menu.select('open-in-app.file/open')
-  await vi.waitFor(() => { expect(h.remote.session.openWorkspacePath).toHaveBeenLastCalledWith({ path: '/workspace/notes.md' }) })
+  await vi.waitFor(() => { expect(h.remote.desktopFiles.open).toHaveBeenLastCalledWith({ path: '/workspace/notes.md' }) })
   await vi.waitFor(() => { expect(h.report).toHaveBeenLastCalledWith({ kind: 'opened' }) })
 })
 
@@ -268,11 +268,11 @@ it('re-resolves an open file menu only when its own file type answers differentl
   await h.paths.applications('/workspace/other.md', new AbortController().signal)
   expect(h.paths.cachedApplications('/workspace/other.md')).toHaveLength(1)
   expect(menu.source.getSnapshot()).toBe(shown)
-  h.remote.session.workspacePathApplications.mockResolvedValueOnce({ ok: true, value: [] })
+  h.remote.desktopFiles.applications.mockResolvedValueOnce({ ok: true, value: [] })
   await h.paths.applications('/workspace/todo.txt', new AbortController().signal)
   const changed = menu.source.getSnapshot()
   expect(changed.find(item => item.id === 'open-in-app.file/open')).toMatchObject({ label: 'menu.defaultApp', disabled: true })
-  h.remote.session.workspacePathApplications.mockResolvedValueOnce({ ok: true, value: [] })
+  h.remote.desktopFiles.applications.mockResolvedValueOnce({ ok: true, value: [] })
   await h.paths.applications('/workspace/other.md', new AbortController().signal)
   expect(menu.source.getSnapshot()).toBe(changed)
   menu.dispose()
@@ -288,15 +288,15 @@ it('keeps copy-path available on failed metadata and reports native action failu
   expect(h.writeText).toHaveBeenCalledWith('/workspace/file.svg')
   h.remote.workspaceFiles.stat.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'))
   expect((await h.resolve(file)).source.getSnapshot().find(item => item.id.endsWith('/sidebar'))?.disabled).toBe(true)
-  h.remote.session.openWorkspacePath.mockResolvedValueOnce({ ok: false } as never)
+  h.remote.desktopFiles.open.mockResolvedValueOnce({ ok: false } as never)
   await h.choose(file, 'open-in-app.file/reveal')
   await vi.waitFor(() => { expect(h.report).toHaveBeenLastCalledWith({ kind: 'failed', failure: 'revealError' }) })
   await vi.waitFor(() => { expect(h.paths.cachedApplications('/workspace/file.svg')).toHaveLength(1) })
   // A failed query keeps the recorded answer.
-  h.remote.session.workspacePathApplications.mockResolvedValueOnce({ ok: false } as never)
+  h.remote.desktopFiles.applications.mockResolvedValueOnce({ ok: false } as never)
   const kept = await h.resolve(file)
   await vi.waitFor(() => {
-    expect(h.remote.session.workspacePathApplications.mock.settledResults.every(result => result.type !== 'incomplete')).toBe(true)
+    expect(h.remote.desktopFiles.applications.mock.settledResults.every(result => result.type !== 'incomplete')).toBe(true)
   })
   await settle()
   expect(h.paths.cachedApplications('/workspace/file.svg')).toHaveLength(1)
@@ -304,12 +304,12 @@ it('keeps copy-path available on failed metadata and reports native action failu
   kept.dispose()
   h.paths.desktop.set(false)
   h.fileActions.canSaveAs = false
-  const queried = h.remote.session.workspacePathApplications.mock.calls.length
+  const queried = h.remote.desktopFiles.applications.mock.calls.length
   const web = await h.resolve(file)
   expect(web.source.getSnapshot().some(item => item.id.endsWith('/saveAs'))).toBe(false)
   expect(web.source.getSnapshot().filter(item => ['/open', '/reveal'].some(suffix => item.id.endsWith(suffix)))
     .every(item => item.disabled)).toBe(true)
-  expect(h.remote.session.workspacePathApplications).toHaveBeenCalledTimes(queried)
+  expect(h.remote.desktopFiles.applications).toHaveBeenCalledTimes(queried)
 })
 
 it('reports a denied clipboard write when copying a folder path', async () => {
@@ -383,14 +383,14 @@ it('uses original image reads and keeps menu reveal on the original after saving
   h.remote.workspaceFiles.readBytes.mockResolvedValueOnce({ ok: false } as never)
   await expect(source.read!(new AbortController().signal)).rejects.toThrow('Original image unavailable')
   await h.choose(local, 'open-in-app.image/reveal')
-  expect(h.remote.session.openWorkspacePath).toHaveBeenCalledWith({ path: '/workspace/file.svg', action: 'reveal' })
+  expect(h.remote.desktopFiles.open).toHaveBeenCalledWith({ path: '/workspace/file.svg', action: 'reveal' })
   await h.choose(local, 'file-actions.image/saveAs')
   const menu = await h.resolve(local)
   expect(menu.source.getSnapshot().filter(item => item.id.endsWith('/reveal'))).toMatchObject([
     { id: 'open-in-app.image/reveal', disabled: false },
   ])
   menu.select('open-in-app.image/reveal')
-  await vi.waitFor(() => { expect(h.remote.session.openWorkspacePath).toHaveBeenLastCalledWith({ path: '/workspace/file.svg', action: 'reveal' }) })
+  await vi.waitFor(() => { expect(h.remote.desktopFiles.open).toHaveBeenLastCalledWith({ path: '/workspace/file.svg', action: 'reveal' }) })
   const unknown = { kind: 'image', value: { sessionId, path: 'file.unknown', url: 'data:image/png;base64,eA==' } } as const
   await h.choose(unknown, 'file-actions.image/saveAs')
   expect((await h.fileActions.save.mock.calls.at(-1)![0].read!(new AbortController().signal)).type).toBe('')
@@ -418,13 +418,13 @@ it.each(['darwin', 'win32'])('captures each completed destination in its %s toas
     actions.push(action)
   }
   await actions[0]!.run()
-  expect(h.remote.session.openWorkspacePath).toHaveBeenLastCalledWith({ path: '/downloads/original.png', action: 'reveal' }, expect.any(AbortSignal))
+  expect(h.remote.desktopFiles.open).toHaveBeenLastCalledWith({ path: '/downloads/original.png', action: 'reveal' }, expect.any(AbortSignal))
   await actions[1]!.run()
-  expect(h.remote.session.openWorkspacePath).toHaveBeenLastCalledWith({ path: '/elsewhere/renamed.png', action: 'reveal' }, expect.any(AbortSignal))
+  expect(h.remote.desktopFiles.open).toHaveBeenLastCalledWith({ path: '/elsewhere/renamed.png', action: 'reveal' }, expect.any(AbortSignal))
   expect((await h.resolve(image)).source.getSnapshot().filter(item => item.id.endsWith('/reveal'))).toMatchObject([
     { id: 'open-in-app.image/reveal', disabled: true },
   ])
-  h.remote.session.openWorkspacePath.mockResolvedValueOnce({ ok: false } as never)
+  h.remote.desktopFiles.open.mockResolvedValueOnce({ ok: false } as never)
   await expect(actions[1]!.run()).rejects.toThrow('File location unavailable')
   expect(actions[1]!.failureLabel).toBe('path.revealError')
 })
@@ -435,10 +435,10 @@ it('offers only folder reveal and path copy, retaining the captured directory', 
   const menu = await h.resolve(target)
   expect(menu.source.getSnapshot().map(item => item.id)).toEqual(['open-in-app.directory/reveal', 'open-in-app.directory/copyPath'])
   expect(h.remote.workspaceFiles.stat).not.toHaveBeenCalled()
-  h.sessions.set({ byId: { [sessionId]: { cwd: '/changed' } } })
+  h.sessions.set({ projectionsBySession: {}, byId: { [sessionId]: { cwd: '/changed' } } })
   menu.select('open-in-app.directory/reveal')
-  await vi.waitFor(() => { expect(h.remote.session.openWorkspacePath).toHaveBeenCalledWith({ path: '/workspace/src', action: 'reveal' }) })
-  h.sessions.set({ byId: { [sessionId]: { cwd: '/workspace' } } })
+  await vi.waitFor(() => { expect(h.remote.desktopFiles.open).toHaveBeenCalledWith({ path: '/workspace/src', action: 'reveal' }) })
+  h.sessions.set({ projectionsBySession: {}, byId: { [sessionId]: { cwd: '/workspace' } } })
   await h.choose(target, 'open-in-app.directory/copyPath')
   expect(h.writeText).toHaveBeenLastCalledWith('/workspace/src')
   h.paths.desktop.set(false)

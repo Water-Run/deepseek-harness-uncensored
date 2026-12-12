@@ -116,6 +116,6 @@
     "@deepseek-ai/dsh-spend-limit": "workspace:*",
     "@deepseek-ai/dsh-action-cards": "workspace:*",
     "@deepseek-ai/dsh-plugin-recommendations": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-session-status": "workspace:*"
+    "@deepseek-ai/dsh-session-store": "workspace:*"
   }
 }

@@ -1,3 +1,4 @@
+import { publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 /**
  * Endpoint and credential of the Search and Fetch APIs: each capability's billing chooses its DeepSeek credential, by
  * default following the conversation, unless it has its own base URL or key reference, and readiness answers what the
@@ -11,7 +12,8 @@ import type { DeepSeekAccount } from '@deepseek-ai/dsh-deepseek-account'
 import { DSH_LAUNCH_ENVIRONMENT_KEY, createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
 import type {} from '@deepseek-ai/dsh-llm-deepseek-api-key'
 import { activeDeepSeekApiKeyOptions } from '@deepseek-ai/dsh-llm-deepseek-api-key/src/route.ts'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import WebRuntime from '@deepseek-ai/dsh-web'
 import * as webApiPlugin from '@deepseek-ai/dsh-web-deepseek-api'
@@ -112,7 +114,7 @@ let sessions = 0
 async function operate(ctx: Context, operation: Operation, route?: string): Promise<unknown> {
   const run = () => operation === 'search' ? ctx.web.search({ query: 'q' }) : ctx.web.fetch({ url: 'https://example.test/' })
   if (route === undefined) return await run()
-  const session = ctx.sessions.create(SessionId(`web-api-${String(sessions++)}`))
+  const session = publishMemorySession(ctx, SessionId(`web-api-${String(sessions++)}`))
   session.append('turn/start', { turn: 1 })
   session.append('request/context', { provider: route, model: 'test-model' })
   return await ctx.agents.withInitiator({ session } as Agent, run)

@@ -1,7 +1,9 @@
+import { prepareMemorySession, publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 /** MySQL verifies admissions before TCP and releases active handshakes on policy changes. */
 import { Context } from '@deepseek-ai/cordis'
 import Credentials from '@deepseek-ai/dsh-credentials-local'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { createServer, type Socket } from 'node:net'
@@ -181,7 +183,7 @@ it('closes the MySQL handshake when the initiating audit Session closes', async 
   await ctx.credentials.set(credentialRef(binding.passwordRef), 'owned fixture password')
   await ctx.plugin(MysqlAudit, { databases: [binding] })
   const id = SessionId('mysql-audit-closing')
-  const source = ctx.sessions.prepare(id), detach = ctx.sessions.enter(source)
+  const source = prepareMemorySession(ctx, id), detach = ctx.sessions.enter(source)
   onTestFinished(detach)
   ctx.sessions.announce(source)
   const check = ctx.targetProtection.checkConnection.bind(ctx.targetProtection)
@@ -195,7 +197,7 @@ it('closes the MySQL handshake when the initiating audit Session closes', async 
   try {
     await Promise.race([accepted, result.then(() => { throw new Error('Missing MySQL handshake barrier') })])
     detach()
-    const replacement = ctx.sessions.create(id)
+    const replacement = publishMemorySession(ctx, id)
     expect(operationSignal?.aborted).toBe(true)
     await expect(result).resolves.toMatchObject({ code: 'MYSQL_CANCELLED' })
     await closed

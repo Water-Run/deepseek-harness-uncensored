@@ -1,6 +1,10 @@
+import { brandString } from '@deepseek-ai/dsh-brand'
+import { publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { Context } from '@deepseek-ai/cordis'
+import { createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { createMessage } from '@deepseek-ai/dsh-llm'
-import SessionStore, { SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
+import { type SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HistoryController } from '../src/history/controller.ts'
 import { WebController } from '../src/web/controller.ts'
@@ -20,7 +24,7 @@ async function fixture() {
   installSessionReadTestServices(ctx)
   const history = new HistoryController(ctx)
   const web = new WebController(ctx, history, (observation) => { observation[Symbol.dispose]() })
-  const session = ctx.sessions.create(SessionId('history-target'), { meta: { cwd: '/history-test' } })
+  const session = await createLiveSession(ctx, { id: brandString<SessionId>('history-target'), meta: { cwd: '/history-test' } })
   const abort = new AbortController()
   aborters.push(abort)
   const address = { kind: 'session' as const, sessionId: session.id }
@@ -34,7 +38,7 @@ describe('HistoryController passive reads', () => {
     vi.spyOn(f.ctx.sessionProjections, 'onEventChanged').mockReturnValue(dispose)
     const events = f.history.observeEvent({ address: f.address }, f.abort.signal)[Symbol.asyncIterator]()
     const projections = f.history.observeProjections({ sessionId: f.session.id }, f.abort.signal)[Symbol.asyncIterator]()
-    const other = f.history.observeEvent({ address: { kind: 'session', sessionId: SessionId('other-session') } }, f.abort.signal)[Symbol.asyncIterator]()
+    const other = f.history.observeEvent({ address: { kind: 'session', sessionId: brandString<SessionId>('other-session') } }, f.abort.signal)[Symbol.asyncIterator]()
     await events.next()
     await projections.next()
     await other.next()
@@ -42,7 +46,7 @@ describe('HistoryController passive reads', () => {
     f.history.closeSessions([f.session.id])
     expect(await Promise.all(pending)).toEqual([{ done: true, value: undefined }, { done: true, value: undefined }])
     expect(dispose).toHaveBeenCalledOnce()
-    const session = f.ctx.sessions.create(SessionId('other-session'), { meta: { cwd: '/other' } })
+    const session = publishMemorySession(f.ctx, brandString<SessionId>('other-session'), { meta: { cwd: '/other' } })
     session.append('turn/start', { turn: 1 })
     expect(await other.next()).toMatchObject({ done: false, value: { type: 'event', event: { type: 'turn/start' } } })
     f.abort.abort()
@@ -197,7 +201,7 @@ describe('HistoryController passive reads', () => {
   it('maps missing subagent Follow reads through the Address error', async () => {
     const f = await fixture()
     const stream = f.web.follow({ address: {
-      kind: 'subagent', parentSessionId: f.session.id, childSessionId: SessionId('missing-child'), mode: 'continuable',
+      kind: 'subagent', parentSessionId: f.session.id, childSessionId: brandString<SessionId>('missing-child'), mode: 'continuable',
     } }, f.abort.signal)[Symbol.asyncIterator]()
     await expect(stream.next()).rejects.toMatchObject({ code: 'subagent/not-found' })
   })

@@ -30,12 +30,12 @@
   "files": [
     "locale/*.json",
     "lib/index.js",
+    "snapshot-metadata",
     "lib/types/**/*.js",
     "lib/types/**/*.d.ts",
     "lib/types/**/*.d.ts.map",
     "lib/**/*.js.map",
-    "src",
-    "snapshot-metadata"
+    "src"
   ],
   "dependencies": {
     "@deepseek-ai/schemastery": "workspace:~",
@@ -72,6 +72,8 @@
     "@deepseek-ai/dsh-session-projection": "workspace:*",
     "@deepseek-ai/dsh-tool-testkit": "workspace:*",
     "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/dsh-working-directory": "workspace:*"
+    "@deepseek-ai/dsh-working-directory": "workspace:*",
+    "@deepseek-ai/dsh-session-store": "workspace:*",
+    "@deepseek-ai/dsh-session-data-persisted": "workspace:*"
   }
 }

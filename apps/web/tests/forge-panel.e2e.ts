@@ -7,7 +7,8 @@ import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import type {} from '@deepseek-ai/dsh-experimental-forge-session'
-import { pluginRecordOf, type SessionEvent } from '@deepseek-ai/dsh-session'
+import { type SessionEvent } from '@deepseek-ai/dsh-session'
+import { pluginRecordOf } from '@deepseek-ai/dsh-session-store'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { initialShortcutConfig, type DesktopShortcutInput, type ShortcutRevision } from '@deepseek-ai/dsh-client-shortcuts/protocol'
 import { abbreviateHomePath } from '@deepseek-ai/dsh-util-workspace-path'
@@ -17,7 +18,11 @@ import {
   captureStableAria, compareOrRefreshGolden, fixtureUserPrompts, launchWebScaffold, readPersistedEvents, watchConsole,
   webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { configureConversationReplay, connectFreshWorkspaceZh, saveFailureShot, writeComposerDraft, ZH_BROWSER_LOCALE } from './support.ts'
+import {
+  configureConversationReplay, connectFreshWorkspaceZh,
+  dismissSessionPanel, hideSessionPanel, saveFailureShot, sessionPanelToggle, showSessionPanel,
+  writeComposerDraft, ZH_BROWSER_LOCALE,
+} from './support.ts'
 
 declare global {
   interface Window {
@@ -26,6 +31,8 @@ declare global {
 }
 
 const BUNDLE = fileURLToPath(new URL('../../../packages/experimental/forge-bundle', import.meta.url))
+/** A plugin that uses the forge extension API: a Host lens, line annotations, and every forge slot. */
+const EXTENSION = fileURLToPath(new URL('./fixtures/plugins/fixture-forge-extension', import.meta.url))
 const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/lifecycle-chrome/session.v4.jsonl', import.meta.url))
 const EXPECTED = fileURLToPath(new URL('./expected/forge-panel', import.meta.url))
 const MODE = webSnapshotMode()
@@ -75,9 +82,9 @@ const state = existsSync(statePath) ? JSON.parse(readFileSync(statePath, 'utf8')
 const save = () => { writeFileSync(statePath, JSON.stringify(state)) }
 if (args[0] === 'pr' && args[1] === 'view' && args[2] === '7') {
   const fields = args[args.indexOf('--json') + 1]
-  process.stdout.write(JSON.stringify(fields === 'url'
-    ? { url: 'https://github.com/octo/demo/pull/7' }
-    : { number: 7, title: 'Add the pull request panel' }))
+  const url = 'https://github.com/octo/demo/pull/7'
+  process.stdout.write(fields !== 'url' ? JSON.stringify({ number: 7, title: 'Add the pull request panel' })
+    : args.includes('--jq') ? url + '\\n' : JSON.stringify({ url }))
   process.exit(0)
 }
 if (args[0] === 'pr' && args[1] === 'ready' && args[2] === '9') {
@@ -104,6 +111,11 @@ if (args[0] === 'api' && args[4] === 'POST' && ['repos/octo/demo/pulls/7/comment
 }
 const BASE = 'e'.repeat(40)
 const heads = () => ({ 7: 'a'.repeat(40), 9: state.head ?? 'b'.repeat(40) })
+// Every branch of the fixture forks at the base commit itself.
+if (args[0] === 'api' && args.includes('.merge_base_commit.sha')) {
+  process.stdout.write(BASE + '\\n')
+  process.exit(0)
+}
 if (args[0] === 'api' && args.includes('Accept: application/vnd.github.diff')) {
   const [, range] = args.at(-1).split('/compare/')
   const chosen = existsSync(join(here, 'compare.json')) ? JSON.parse(readFileSync(join(here, 'compare.json'), 'utf8'))[range] : undefined
@@ -136,6 +148,13 @@ if (args[0] === 'api' && args[3] === '-H' && args[4] === 'Accept: application/vn
     process.exit(1)
   }
   process.stdout.write(text)
+  process.exit(0)
+}
+if (args[0] === 'api' && args[3] === '--method' && args[4] === 'POST' && args[5] === 'repos/octo/demo/issues/7/comments') {
+  const { body } = JSON.parse(readFileSync(0, 'utf8'))
+  state.comments = [...state.comments ?? [], { body, at: new Date().toISOString() }]
+  save()
+  process.stdout.write(JSON.stringify({ id: 1000 + state.comments.length, html_url: 'https://github.com/octo/demo/pull/7#issuecomment-1' }))
   process.exit(0)
 }
 if (args[0] === 'api' && args[3] === '--method' && args[4] === 'POST' && args[5].startsWith('repos/octo/demo/actions/')) {
@@ -181,6 +200,10 @@ if (args[0] === 'api' && args[1] === 'graphql' && args.includes('--input')) {
     }
     state.updated = variables.input.updateMethod
     payload = { clientMutationId: null }
+  } else if (field === 'enablePullRequestAutoMerge' || field === 'disablePullRequestAutoMerge') {
+    // The automatic merge of pull request 7, which later status reads report.
+    state.autoMerge = field === 'enablePullRequestAutoMerge' ? variables.input.mergeMethod : null
+    payload = { clientMutationId: null }
   } else if (field === 'addPullRequestReview') {
     current.pending = { id: 'review-1', commit: variables.commit, threads: [] }
     for (const thread of variables.threads ?? []) current.pending.threads.push(draft(thread))
@@ -225,6 +248,52 @@ if (args[0] === 'api' && args[1] === 'graphql') {
   })
   const overview = existsSync(join(here, 'overview.json')) ? JSON.parse(readFileSync(join(here, 'overview.json'), 'utf8')) : {}
   const none = { totalCount: 0, nodes: [] }
+  if (query.includes('bodyHTML')) {
+    process.stdout.write(JSON.stringify({ data: { repository: { pullRequest: {
+      body: 'Adds the panel.', bodyHTML: '<p>Adds the panel.</p>', createdAt: '2026-10-08T00:00:00Z', labels: none,
+    } } } }))
+    process.exit(0)
+  }
+  if (query.includes('timelineItems(')) {
+    const account = login => ({ __typename: 'User', login, avatarUrl: null })
+    const commit = (oid, messageHeadline) => ({ __typename: 'PullRequestCommit',
+      commit: { oid: oid.repeat(40), messageHeadline, committedDate: '2026-10-08T01:00:00Z', author: { user: account('octo') } } })
+    const comment = (body, createdAt, login) => ({ __typename: 'IssueComment', createdAt, body, author: account(login),
+      url: 'https://github.com/octo/demo/pull/7#issuecomment-1' })
+    process.stdout.write(JSON.stringify({ data: { repository: { isArchived: false, viewerPermission: 'WRITE', pullRequest: {
+      locked: false, merged: false, timelineItems: { pageInfo: { hasPreviousPage: false }, nodes: [
+        commit('1', 'Add the panel'), commit('2', 'Fix the build'),
+        { __typename: 'ReviewRequestedEvent', createdAt: '2026-10-08T02:00:00Z', actor: account('octo'), requestedReviewer: { login: 'mona' } },
+        { __typename: 'PullRequestReview', createdAt: '2026-10-08T03:00:00Z', submittedAt: '2026-10-08T03:00:00Z', body: '', state: 'APPROVED',
+          url: 'https://github.com/octo/demo/pull/7#pullrequestreview-1', author: account('mona'), comments: { totalCount: 0 } },
+        comment('Looks **good** to me.', '2026-10-08T04:00:00Z', 'mona'),
+        ...(state.comments ?? []).map(posted => comment(posted.body, posted.at, 'octocat')),
+      ] },
+    } } } }))
+    process.exit(0)
+  }
+  if (query.includes('search(type: ISSUE')) {
+    // The review page's lists and their count, which only a case that writes lists.json shows.
+    if (!existsSync(join(here, 'lists.json'))) {
+      process.stderr.write('no lists fixture\\n')
+      process.exit(1)
+    }
+    const lists = JSON.parse(readFileSync(join(here, 'lists.json'), 'utf8'))
+    if (query.includes('review: search(')) {
+      process.stdout.write(JSON.stringify({ data: { review: { issueCount: lists['review-requested'].length },
+        authored: { issueCount: lists.authored.length }, involved: { issueCount: lists.involved.length } } }))
+      process.exit(0)
+    }
+    const q = args.find(arg => arg.startsWith('q=')).slice(2)
+    const filter = q.includes('involves:@me') ? 'involved' : q.includes('review-requested:@me') ? 'review-requested' : 'authored'
+    const row = number => ({ __typename: 'PullRequest', number, title: 'Pull request ' + number, url: 'https://github.com/octo/demo/pull/' + number, isDraft: false,
+      updatedAt: new Date(Date.now() - 5 * 60000).toISOString(), headRefOid: 'a'.repeat(40), reviewDecision: null,
+      repository: { name: 'demo', owner: { login: 'octo' } }, author: { __typename: 'User', login: 'octo', avatarUrl: null },
+      commits: { nodes: [{ commit: { statusCheckRollup: { state: 'SUCCESS' } } }] }, viewerLatestReview: null,
+      viewerLatestReviewRequest: filter === 'review-requested' ? { requestedReviewer: { __typename: 'User' } } : null })
+    process.stdout.write(JSON.stringify({ data: { viewer: { login: VIEWER }, search: { issueCount: lists[filter].length, nodes: lists[filter].map(row) } } }))
+    process.exit(0)
+  }
   const requested = (state.requested ?? []).map(login => ({ asCodeOwner: false, requestedReviewer: { __typename: 'User', login, avatarUrl: null } }))
   const requests = overview.reviewRequests ?? none
   const reviewing = { totalCount: requests.totalCount + requested.length, nodes: [...requests.nodes, ...requested] }
@@ -239,6 +308,9 @@ if (args[0] === 'api' && args[1] === 'graphql') {
         nodes: Array.from({ length: 100 }, (_, i) => check('lint', 'FAILURE', '2026-10-08T00:00:42Z', i + 1)),
       } } } }] },
       viewerCanUpdateBranch: (overview.viewerCanUpdateBranch ?? false) && state.updated === undefined, canBeRebased: overview.canBeRebased ?? false,
+      viewerCanEnableAutoMerge: (overview.autoMergeAllowed ?? false) && (state.autoMerge ?? null) === null,
+      viewerCanDisableAutoMerge: (state.autoMerge ?? null) !== null, isMergeQueueEnabled: false,
+      autoMergeRequest: (state.autoMerge ?? null) === null ? null : { mergeMethod: state.autoMerge, enabledBy: { login: VIEWER } },
       reviewRequests: reviewing, latestReviews: overview.latestReviews ?? none, latestOpinionatedReviews: overview.latestOpinionatedReviews ?? none,
       closingIssuesReferences: overview.closingIssues ?? none,
       ...overview.mergeable === undefined ? {} : { mergeable: overview.mergeable },
@@ -253,6 +325,7 @@ if (args[0] === 'api' && args[1] === 'graphql') {
         pageInfo: { hasNextPage: false, endCursor: null }, nodes: [check('lint', 'SUCCESS', '2026-10-09T00:00:42Z')],
       } } } }] },
       viewerCanUpdateBranch: false, canBeRebased: true, reviewRequests: none, latestReviews: none, latestOpinionatedReviews: none,
+      viewerCanEnableAutoMerge: false, viewerCanDisableAutoMerge: false, isMergeQueueEnabled: false, autoMergeRequest: null,
       closingIssuesReferences: none,
     },
   }
@@ -317,7 +390,7 @@ if (args[0] === 'api' && args[1] === 'graphql') {
     }).filter(thread => thread.comments.nodes.length > 0)
     const pendingComments = threads.flatMap(thread => thread.comments.nodes).filter(comment => comment.state === 'PENDING').length
     process.stdout.write(JSON.stringify({ data: { viewer: { login: VIEWER }, repository: { isArchived: false, viewerPermission: 'WRITE',
-      pullRequest: { id: 'pull-' + number, headRefOid: pulls[number].headRefOid, locked: false,
+      pullRequest: { id: 'pull-' + number, headRefOid: pulls[number].headRefOid, locked: false, viewerDidAuthor: false,
         reviews: { nodes: current.pending === null ? [] : [{ id: current.pending.id, viewerDidAuthor: true, comments: { totalCount: pendingComments } }] },
         reviewThreads: page(threads) } } } }))
     process.exit(0)
@@ -468,14 +541,55 @@ interface PanelLaunch {
 }
 
 /**
+ * A GitLab CLI double for the review page's lists on gitlab.com: user `lin` is asked to review merge request 12 of the
+ * nested-group project `group/sub/app`, updated three minutes before each read, and has no other merge request.
+ */
+const GLAB = `#!/usr/bin/env node
+import { readFileSync } from 'node:fs'
+const args = process.argv.slice(2)
+if (args[0] === 'api' && args[1] === 'graphql') {
+  const { query, variables } = JSON.parse(readFileSync(0, 'utf8'))
+  const row = { iid: '12', title: 'Fix the gateway timeout', webUrl: 'https://gitlab.com/group/sub/app/-/merge_requests/12', draft: false,
+    updatedAt: new Date(Date.now() - 3 * 60000).toISOString(), diffHeadSha: 'c'.repeat(40), approved: false,
+    author: { username: 'mona', avatarUrl: null, bot: false }, project: { fullPath: 'group/sub/app' }, headPipeline: { status: 'SUCCESS' },
+    reviewers: { nodes: [{ username: 'lin', mergeRequestInteraction: { reviewState: 'UNREVIEWED' } }] } }
+  const page = nodes => ({ count: nodes.length, nodes })
+  const listed = variables.project === null || variables.project === 'group/sub/app' ? [row] : []
+  const user = query.includes('awaited:') ? { awaited: { count: 1 }, authored: { count: 0 }, reviewed: { count: 0 }, assigned: { count: 0 } }
+    : query.includes('reviewed:') ? { reviewed: page([]), assigned: page([]) }
+      : query.includes('list: reviewRequestedMergeRequests') ? { list: page(listed) }
+        : query.includes('list: authoredMergeRequests') ? { list: page([]) } : {}
+  process.stdout.write(JSON.stringify({ data: { currentUser: { username: 'lin', ...user } } }))
+  process.exit(0)
+}
+if (args[0] === 'api') {
+  process.stdout.write(JSON.stringify({ username: 'lin' }))
+  process.exit(0)
+}
+process.stderr.write('unexpected glab call\\n')
+process.exit(1)
+`
+
+/**
  * Launch the bundle against a GitHub checkout of `main` and `release` and open the New Session screen of that workspace.
  * @param failureShot - name of the screenshot saved when the test fails.
- * @param scenario - normal conversation, a restoration follow-up, or a numbered PR lookup.
- * @param options - desktop transport, checkout branch, browser input, sandbox runner availability, and diff output limit.
+ * @param scenario - normal conversation, a restoration follow-up, or a numbered PR lookup through `bash` or a PTC program.
+ * @param options - desktop transport, checkout branch, browser input, sandbox runner availability, diff output limit,
+ * whether the extension fixture plugin loads, the pull requests each review page list of github.com holds, and whether
+ * the GitLab provider runs {@link GLAB} instead of the machine's GitLab CLI.
  * @returns the scaffold, page, and checkout.
  */
-async function launchPanel(failureShot: string, scenario: 'normal' | 'follow-up' | 'reference' = 'normal',
-  options: { desktop?: 'darwin' | 'win32'; branch?: string; hasTouch?: boolean; missingSandbox?: boolean; maxDiffBytes?: number } = {}): Promise<PanelLaunch> {
+async function launchPanel(failureShot: string, scenario: 'normal' | 'follow-up' | 'reference' | 'ptc-reference' = 'normal',
+  options: {
+    desktop?: 'darwin' | 'win32'
+    branch?: string
+    hasTouch?: boolean
+    missingSandbox?: boolean
+    maxDiffBytes?: number
+    extension?: boolean
+    lists?: Readonly<Record<'review-requested' | 'authored' | 'involved', readonly number[]>>
+    glab?: boolean
+  } = {}): Promise<PanelLaunch> {
   const { desktop } = options
   const resources: { scaffold?: WebScaffold; browser?: Browser } = {}
   const root = await mkdtemp(join(tmpdir(), 'dsh-forge-panel-'))
@@ -489,20 +603,31 @@ async function launchPanel(failureShot: string, scenario: 'normal' | 'follow-up'
   const gh = join(root, 'gh')
   await writeFile(gh, GH)
   await chmod(gh, 0o755)
+  if (options.lists !== undefined) await writeFile(join(root, 'lists.json'), JSON.stringify(options.lists))
+  const glab = join(root, 'glab')
+  if (options.glab === true) {
+    await writeFile(glab, GLAB)
+    await chmod(glab, 0o755)
+  }
   await writeFile(join(root, 'pr-7.diff'), PR7_DIFF)
   await writeFile(join(root, 'pr-9.diff'), PR9_DIFF)
   const panelText = `${Array.from({ length: 20 }, (_, index) => panelLine(index + 1, 'new')).join('\n')}\n`
   await writeFile(join(root, 'contents.json'), JSON.stringify({ [`src/panel.ts@${HEAD7}`]: panelText }))
   const overlay = join(root, 'forge.patch.yml')
   await writeFile(overlay, `- id: forge-github\n  config: ${JSON.stringify({ ghCommand: gh })}\n`
+    + (options.glab === true ? `- id: forge-gitlab\n  config: ${JSON.stringify({ glabCommand: glab })}\n` : '')
     + (options.maxDiffBytes === undefined ? '' : `- id: forge-panel\n  config: ${JSON.stringify({ maxDiffBytes: options.maxDiffBytes })}\n`)
-    + (options.missingSandbox ? `- id: permission\n  config: { defaultPreset: workspace-write }\n- id: sandbox\n  config: ${JSON.stringify({ runnerCommand: [join(root, 'missing-sandbox')], runnerFailureSignatures: ['sandbox startup failed'] })}\n` : ''))
+    + (options.missingSandbox ? `- id: sandbox\n  config: ${JSON.stringify({ runnerCommand: [join(root, 'missing-sandbox')], runnerFailureSignatures: ['sandbox startup failed'] })}\n` : ''))
   const override = join(root, 'replay.override.json')
   // The borrowed scenario records one model call, so index 1 appends the reply to the follow-up.
   if (scenario === 'follow-up') await writeFile(override, JSON.stringify({ patches: [{ at: 1, entry: { kind: 'chunks', chunks: textReply(FOLLOW_UP_REPLY) } }] }))
-  if (scenario === 'reference') {
+  const reference = scenario === 'reference' || scenario === 'ptc-reference'
+  if (reference) {
     const command = `PATH=${JSON.stringify(`.fixture-bin:${process.env.PATH ?? ''}`)} gh pr view 7 --repo octo/demo --json number,title 2>&1 | head -200`
-    const call = { type: 'tool-call', id: 'view-pr', name: 'bash', arguments: JSON.stringify({ command, description: 'View PR metadata' }) }
+    const bash = { command, description: 'View PR metadata' }
+    const call = { type: 'tool-call', id: 'view-pr', ...scenario === 'reference'
+      ? { name: 'bash', arguments: JSON.stringify(bash) }
+      : { name: 'run_code', arguments: JSON.stringify({ code: `await tools.bash(${JSON.stringify(bash)})`, description: 'View PR metadata' }) } }
     await writeFile(override, JSON.stringify({ patches: [
       { at: 0, entry: { kind: 'chunks', chunks: [
         { type: 'block-start', index: 0, blockType: 'tool-call' },
@@ -513,7 +638,7 @@ async function launchPanel(failureShot: string, scenario: 'normal' | 'follow-up'
     ] }))
   }
   const scaffold = await launchWebScaffold({
-    profile: { packages: [{ dir: BUNDLE, enabled: true }] },
+    profile: { packages: [{ dir: BUNDLE, enabled: true }, ...options.extension === true ? [{ dir: EXTENSION, enabled: true }] : []] },
     extraOverlayPath: overlay,
     replayFixture: FIXTURE,
     ...scenario !== 'normal' ? { replayOverride: override } : {},
@@ -535,7 +660,7 @@ async function launchPanel(failureShot: string, scenario: 'normal' | 'follow-up'
   await git(project, 'branch', 'release')
   await git(project, 'commit', '--quiet', '--allow-empty', '-m', 'main only')
   if (options.branch !== undefined) await git(project, 'checkout', '--quiet', '-b', options.branch)
-  if (scenario === 'reference') {
+  if (reference) {
     // The model's confined command must own the CLI double's writable call log.
     const modelBin = join(project, '.fixture-bin')
     await mkdir(modelBin)
@@ -574,6 +699,11 @@ async function launchPanel(failureShot: string, scenario: 'normal' | 'follow-up'
   onTestFailed(async () => { await saveFailureShot(page, failureShot) })
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
   await connectFreshWorkspaceZh(page, scaffold.workspaceCwd)
+  if (scenario === 'ptc-reference') {
+    const [agent] = scaffold.ctx.agents.list()
+    if (agent === undefined) throw new Error('The connected workspace has no blank Session')
+    await scaffold.ctx.agentPresets.select(agent, 'ptc')
+  }
   return { scaffold, page, root, project, tripwire }
 }
 
@@ -620,6 +750,45 @@ async function sendPrompt(page: Page, scaffold: WebScaffold): Promise<{ readonly
   return { prompt, settled }
 }
 
+/**
+ * Choose an item from the More menu of a change request card.
+ * @param page - the page under test.
+ * @param change - the card.
+ * @param name - the card's name in the menu button, such as `#7`.
+ * @param item - the item to choose.
+ */
+async function chooseCardAction(page: Page, change: Locator, name: string, item: string): Promise<void> {
+  await change.getByRole('button', { name: `${name} 的操作`, exact: true }).click()
+  await page.getByRole('menuitem', { name: item, exact: true }).click()
+}
+
+/**
+ * A Session panel row as the panel's row rules lay it out: its height, how far
+ * the centers of its icon and menu columns sit from its start and end edges
+ * (null for a part that takes no room), and the part a press reaches at its
+ * start edge and on its trailing part.
+ */
+function panelRowLayout(row: Locator) {
+  return row.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    const rectOf = (part: string): DOMRect | null => {
+      const rect = element.querySelector(`[data-row-part="${part}"]`)?.getBoundingClientRect()
+      return rect === undefined || rect.width === 0 ? null : rect
+    }
+    const partAt = (x: number, y: number): string | null =>
+      document.elementFromPoint(x, y)?.closest('[data-row-part]')?.getAttribute('data-row-part') ?? null
+    const [icon, trailing, menu] = [rectOf('icon'), rectOf('trailing'), rectOf('menu')]
+    return {
+      marked: element.hasAttribute('data-session-panel-row'),
+      height: box.height,
+      iconCenter: icon === null ? null : icon.left + icon.width / 2 - box.left,
+      menuCenter: menu === null ? null : box.right - (menu.left + menu.width / 2),
+      startPress: partAt(box.left + 2, box.top + 2),
+      trailingPress: trailing === null ? null : partAt(trailing.left + trailing.width / 2, trailing.top + trailing.height / 2),
+    }
+  })
+}
+
 function worktreeRecords(events: readonly SessionEvent[]): unknown[] {
   return events.flatMap((event) => {
     const record = pluginRecordOf(event)
@@ -637,9 +806,15 @@ it.skipIf(MODE === 'record')('reads local Git with full access when the sandbox 
   const { settled } = await sendPrompt(page, scaffold)
   const sessionId = await settled
   await page.getByText('LIGHTHOUSE', { exact: true }).waitFor()
-  await page.locator('[data-forge-header]').click()
-  const panel = page.locator('[data-forge-panel]')
-  await panel.getByText('无法读取 Git 信息', { exact: true }).waitFor({ timeout: 20_000 })
+  const panel = await showSessionPanel(page)
+  const failed = panel.locator('[data-forge-checkout][data-failed]')
+  await failed.getByText('无法读取 Git 信息', { exact: true }).waitFor({ timeout: 20_000 })
+  // The failure's reason shows from the info button, also on a press as touch screens need; another press hides it.
+  const reason = failed.getByRole('button', { name: '查看原因', exact: true })
+  await reason.click()
+  await expect.poll(async () => (await page.getByRole('tooltip').textContent())?.trim().length ?? 0).toBeGreaterThan(0)
+  await reason.click()
+  await expect.poll(() => page.getByRole('tooltip').count()).toBe(0)
 
   const permission = page.locator('button[aria-label^="访问模式"]').first()
   await permission.click()
@@ -647,16 +822,23 @@ it.skipIf(MODE === 'record')('reads local Git with full access when the sandbox 
   const confirmation = page.getByRole('dialog', { name: '确认启用完全权限？' })
   await confirmation.getByRole('checkbox', { name: '我已了解风险，并愿意继续' }).check()
   await confirmation.getByRole('button', { name: '启用完全权限' }).click()
+  await showSessionPanel(page)
   const local = page.locator('[data-forge-local]')
-  await local.getByRole('button', { name: '查看本会话的变更：1 个文件，新增 1 行，删除 0 行', exact: true }).waitFor({ timeout: 20_000 })
+  await local.getByRole('button', { name: '本地变更 · 1 个文件，新增 1 行，删除 0 行', exact: true }).waitFor({ timeout: 20_000 })
   await compareOrRefreshGolden(join(EXPECTED, 'full-access.expected.md'), await captureStableAria(page, '[data-forge-local]', scaffold.workspaceCwd), MODE)
-  await local.getByRole('button', { name: '查看本会话的变更：1 个文件，新增 1 行，删除 0 行', exact: true }).click()
+  // The panel lays the row out by its marks: one 28px line with the icon and the More button on the panel columns.
+  // The body is the row's button, so a press at the row's edge reaches it, while the diff size stays above it.
+  expect(await panelRowLayout(local)).toEqual({ marked: true, height: 28, iconCenter: 14, menuCenter: 14, startPress: 'body', trailingPress: 'trailing' })
+  // This composition registers no directory menu entries: the checkout row's menu takes no room, and its body is not a button.
+  expect(await panelRowLayout(panel.locator('[data-forge-checkout]')))
+    .toEqual({ marked: true, height: 28, iconCenter: 14, menuCenter: null, startPress: null, trailingPress: 'trailing' })
+  await local.getByRole('button', { name: '本地变更 · 1 个文件，新增 1 行，删除 0 行', exact: true }).click()
   await page.locator('[data-forge-diff-file="README.md"]').getByText('changed', { exact: true }).waitFor()
 
   await permission.click()
   await page.getByRole('menuitem', { name: '工作区内修改', exact: true }).click()
-  if (!await panel.isVisible()) await page.locator('[data-forge-header]').click()
-  await panel.getByText('无法读取 Git 信息', { exact: true }).waitFor({ timeout: 20_000 })
+  await showSessionPanel(page)
+  await failed.getByText('无法读取 Git 信息', { exact: true }).waitFor({ timeout: 20_000 })
   await expect.poll(async () => (await readPersistedEvents(scaffold, sessionId))
     .filter(event => event.type === 'sandbox/mode').map(event => event.data.mode).slice(-2))
     .toEqual(['danger-full-access', 'workspace-write'])
@@ -672,8 +854,8 @@ it.skipIf(MODE === 'record')('reports incomplete filter configuration and retrie
   const { settled } = await sendPrompt(page, scaffold)
   await settled
   await page.getByText('LIGHTHOUSE', { exact: true }).waitFor()
-  await page.locator('[data-forge-header]').click()
-  const openChanges = page.locator('[data-forge-local]').getByRole('button', { name: '查看本会话的变更：1 个文件，新增 1 行，删除 0 行', exact: true })
+  await showSessionPanel(page)
+  const openChanges = page.locator('[data-forge-local]').getByRole('button', { name: '本地变更 · 1 个文件，新增 1 行，删除 0 行', exact: true })
   await openChanges.waitFor({ timeout: 20_000 })
   const key = `filter.${'long'.repeat(200)}.clean`
   await git(project, 'config', key, 'cat')
@@ -691,21 +873,269 @@ it.skipIf(MODE === 'record')('reports incomplete filter configuration and retrie
   expect(tripwire.warnings).toEqual([])
 })
 
-it.skipIf(MODE === 'record')('automatically shows a numbered PR when gh JSON omits its URL', async () => {
-  const { scaffold, page, project, tripwire } = await launchPanel('web-e2e-forge-numbered-reference', 'reference')
+it.skipIf(MODE === 'record')('lists the change requests of a GitHub and a GitLab host on the Code review page and narrows them to one host or project', async () => {
+  const { scaffold, page, tripwire } = await launchPanel('web-e2e-forge-review-lists', 'normal', {
+    glab: true, lists: { 'review-requested': [7], 'authored': [], 'involved': [] },
+  })
+  // The scaffold expects its recorded model call to be consumed, so the borrowed conversation runs first.
   const { settled } = await sendPrompt(page, scaffold)
-  const sessionId = await settled
-  const events = await readPersistedEvents(scaffold, sessionId)
-  const request = events.find(event => event.type === 'request/header')
-  expect(request?.data.header.tools?.filter(tool => tool.name === 'create_worktree')).toHaveLength(1)
-  const toolOutput = events.flatMap(event => event.type === 'tool/result'
-    ? event.data.message.content.flatMap(block => block.type === 'text' ? [block.text] : []) : []).join('\n')
-  expect(toolOutput).toContain('Add the pull request panel')
-  const header = page.locator('[data-forge-header]')
-  await expect.poll(() => header.getAttribute('aria-label'), { timeout: 20_000 }).toBe('本会话的变更请求需要处理')
-  await header.click()
+  await settled
+  const entry = page.getByRole('navigation', { name: '全局面板' }).getByRole('button', { name: '代码评审', exact: true })
+  // The navigation entry counts the requests of both hosts.
+  await page.getByRole('button', { name: '代码评审', exact: true, description: '2 个变更请求等你评审' }).waitFor()
+  await entry.click()
+  const list = page.locator('[data-forge-review-list]')
+  const requested = list.locator('[data-forge-review-section="review-requested"]')
+  const items = requested.locator('[data-forge-review-item]')
+  const shown = async (): Promise<(string | null)[]> => await items.evaluateAll(rows => rows.map(row => row.textContent))
+  const MERGE = 'https://gitlab.com/group/sub/app/-/merge_requests/12'
+
+  // Both hosts' change requests show together, most recently updated first, each on a card without a closing issue.
+  await list.locator(`[data-forge-review-item="${MERGE}"]`).waitFor()
+  await list.locator(`[data-forge-review-item="${PULL}"]`).waitFor()
+  await expect.poll(shown).toEqual([
+    expect.stringMatching(/^Fix the gateway timeoutapp#12·mona\d+分钟$/), expect.stringMatching(/^Pull request 7demo#7·octo\d+分钟$/),
+  ])
+  expect(await requested.getByRole('button', { name: /待我评审/ }).textContent()).toBe('待我评审2')
+  expect(await list.locator('[data-forge-review-failure]').count()).toBe(0)
+
+  // The repository submenu offers each host with its repositories below it; a host narrows the lists on the page.
+  await list.getByRole('button', { name: '筛选', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^仓库/ }).click()
+  const offered = page.getByRole('menu').last().getByRole('menuitem')
+  await expect.poll(async () => await offered.allTextContents()).toEqual(['全部仓库', 'github.com', 'octo/demo', 'gitlab.com', 'group/sub/app'])
+  await offered.filter({ hasText: 'gitlab.com' }).click()
+  // One repository is left in the lists, so its name leaves the card.
+  await expect.poll(shown).toEqual([expect.stringMatching(/^Fix the gateway timeout#12·mona\d+分钟$/)])
+  expect(await requested.getByRole('button', { name: /待我评审/ }).textContent()).toBe('待我评审1')
+
+  // A project in a nested group is one choice, read on its own host only: GitHub is not asked for it, so no host fails.
+  await list.getByRole('button', { name: '筛选', exact: true }).click()
+  expect(await page.getByRole('menuitem', { name: /^仓库/ }).textContent()).toBe('仓库gitlab.com')
+  await page.getByRole('menuitem', { name: /^仓库/ }).click()
+  await page.getByRole('menu').last().getByRole('menuitem', { name: 'group/sub/app', exact: true }).click()
+  await expect.poll(shown).toEqual([expect.stringMatching(/^Fix the gateway timeout#12·mona\d+分钟$/)])
+  expect(await list.locator('[data-forge-review-item]').count()).toBe(1)
+  expect(await list.locator('[data-forge-review-failure]').count()).toBe(0)
+  expect(tripwire.pageErrors).toEqual([])
+  expect(tripwire.warnings).toEqual([])
+})
+
+it.skipIf(MODE === 'record')('shows the activity of a pull request on the Code review page and adds a comment to it', async () => {
+  const { scaffold, page, root, tripwire } = await launchPanel('web-e2e-forge-review-activity', 'normal', {
+    lists: { 'review-requested': [7], 'authored': [], 'involved': [] },
+  })
+  await writeReviewFixture(root)
+  // The scaffold expects its recorded model call to be consumed, so the borrowed conversation runs first.
+  const { settled } = await sendPrompt(page, scaffold)
+  await settled
+  await page.getByRole('navigation', { name: '全局面板' }).getByRole('button', { name: '代码评审', exact: true }).click()
+  await page.locator(`[data-forge-review-item="${PULL}"]`).click()
+  const detail = page.locator(`[data-forge-review-detail="${PULL}"]`)
+  const activity = detail.getByRole('region', { name: '动态', exact: true })
+
+  // Commits fold into one line; the review request, the approval, and the comment follow in the code host's order.
+  const lines = async (): Promise<string[]> => await activity.locator('[data-forge-review-line]')
+    .evaluateAll(rows => rows.map(row => (row.textContent ?? '').replace(/\d+ ?(天|个月|年)前.*$/, '')))
+  await expect.poll(lines).toEqual(['2 次提交', 'octo 请求 mona 评审', 'mona 批准了这些更改'])
+  const comments = activity.locator('[data-forge-review-comment]')
+  await expect.poll(async () => await comments.count()).toBe(1)
+  expect(await comments.first().locator('strong').textContent()).toBe('good')
+  // A comment's text has the ink of its author's name, not the dimmer ink of its time.
+  const ink = async (selector: string): Promise<string> =>
+    await comments.first().locator(selector).first().evaluate(element => getComputedStyle(element).color)
+  expect(await ink('[data-markdown-variant="compact"] p')).toBe(await ink('b'))
+  expect(await ink('[data-markdown-variant="compact"] strong')).toBe(await ink('b'))
+  await activity.getByRole('button', { name: '2 次提交', exact: true }).click()
+  await expect.poll(lines).toEqual(['2 次提交', 'Add the panel', 'Fix the build', 'octo 请求 mona 评审', 'mona 批准了这些更改'])
+
+  // A comment goes to the pull request's conversation in one request and then shows at the end of the activity.
+  const field = activity.getByRole('textbox', { name: '留下评论', exact: true })
+  const send = activity.getByRole('button', { name: '评论', exact: true })
+  expect(await send.isDisabled()).toBe(true)
+  await field.fill('Thanks for the fix')
+  await send.click()
+  await expect.poll(async () => await comments.count()).toBe(2)
+  expect(await comments.last().textContent()).toContain('Thanks for the fix')
+  expect(await field.inputValue()).toBe('')
+  const calls = (await readFile(join(root, 'calls.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line) as string[])
+  expect(calls.filter(call => call[4] === 'POST'))
+    .toEqual([['api', '--hostname', 'github.com', '--method', 'POST', 'repos/octo/demo/issues/7/comments', '--input', '-']])
+
+  // A commit's line opens the changes tab with that commit chosen, which shows the commit's files alone.
+  await activity.getByRole('button', { name: 'Fix the build, 在变更中查看', exact: true }).click()
+  await expect.poll(async () => await detail.getByRole('tab', { name: /^变更/ }).getAttribute('aria-selected')).toBe('true')
+  const view = detail.locator('[data-forge-changes="change"]')
+  await view.getByRole('button', { name: '查看的提交：2222222', exact: true }).waitFor()
+  await expect.poll(() => shownPaths(view), { timeout: 20_000 }).toEqual(['locale/zh.json', 'src/panel.spec.ts'])
+  expect(tripwire.pageErrors).toEqual([])
+  expect(tripwire.warnings).toEqual([])
+})
+
+it.skipIf(MODE === 'record')('names the page where its list does not show and clears the macOS window controls on the Code review page', async () => {
+  const { scaffold, page, tripwire } = await launchPanel('web-e2e-forge-review-chrome', 'normal', {
+    lists: { 'review-requested': [7], 'authored': [], 'involved': [] },
+  })
+  // The scaffold expects its recorded model call to be consumed, so the borrowed conversation runs first.
+  const { settled } = await sendPrompt(page, scaffold)
+  await settled
+  await page.getByRole('navigation', { name: '全局面板' }).getByRole('button', { name: '代码评审', exact: true }).click()
+  await page.locator(`[data-forge-review-item="${PULL}"]`).click()
+  const detail = page.locator(`[data-forge-review-detail="${PULL}"]`)
+  await detail.getByRole('heading', { level: 1, name: 'Add the pull request panel' }).waitFor()
+  const heading = page.locator('[data-forge-review-list]').getByRole('heading', { level: 2, name: '代码评审', exact: true })
+  const box = async (target: Locator): Promise<{ x: number; y: number; width: number; height: number }> => {
+    const found = await target.boundingBox()
+    if (found === null) throw new Error('the control is not drawn')
+    return found
+  }
+  const middle = async (target: Locator): Promise<number> => { const { y, height } = await box(target); return y + height / 2 }
+
+  // While the list shows, its heading names the page and the toggle is the list mark alone; hidden, the toggle names
+  // the page, and its accessible name is that drawn name followed by its action.
+  const hide = detail.getByRole('button', { name: '隐藏列表', exact: true })
+  expect(await hide.locator('[data-forge-list-panel]').count()).toBe(1)
+  expect(await hide.getByText('代码评审', { exact: true }).count()).toBe(0)
+  await hide.click()
+  const show = detail.getByRole('button', { name: '代码评审 显示列表', exact: true })
+  expect(await show.getByText('代码评审', { exact: true }).isVisible()).toBe(true)
+  expect(await heading.isVisible()).toBe(false)
+
+  // The desktop shell marks the root, and the frame reads the mark as it draws. With the sidebar folded it keeps its
+  // two controls beside the window's traffic lights, over the page's top-left corner: the detail bar starts after them.
+  await page.evaluate(() => { document.documentElement.dataset.platform = 'darwin' })
+  await page.locator('[data-sidebar-toggle]').click()
+  const seat = page.locator('[data-shell-leading]')
+  await seat.waitFor()
+  const band = await box(seat)
+  const clearance = Number.parseFloat(await page.locator('[data-sidebar-collapsed]')
+    .evaluate(frame => getComputedStyle(frame).getPropertyValue('--dsh-frame-leading-clearance')))
+  expect(clearance).toBeGreaterThanOrEqual(band.x + band.width)
+  // The sidebar folds over a moment; the bar's first control comes to rest where the band ends.
+  await expect.poll(async () => (await box(show)).x).toBe(clearance)
+  expect(await middle(show)).toBe(await middle(seat))
+
+  // With the list shown, its column starts below the band's row, and both top rows stay on the line of the controls.
+  await show.click()
+  expect((await box(heading)).y).toBeGreaterThanOrEqual(band.y + band.height)
+  expect(await middle(hide)).toBe(await middle(seat))
+  const refresh = page.locator('[data-forge-review-list]').getByRole('button', { name: '刷新状态', exact: true })
+  expect(await middle(refresh)).toBe(await middle(seat) + 48)
+
+  // Once the sidebar shows again nothing covers the corner, and the list column starts at the top.
+  await page.locator('[data-sidebar-opener]').click()
+  await seat.waitFor({ state: 'detached' })
+  await expect.poll(async () => await middle(refresh)).toBe(25)
+  expect(tripwire.pageErrors).toEqual([])
+  expect(tripwire.warnings).toEqual([])
+})
+
+it.skipIf(MODE === 'record')('keeps the link actions in the detail header, folds them when it is narrow, and turns the automatic merge on and off', async () => {
+  const { scaffold, page, root, tripwire } = await launchPanel('web-e2e-forge-review-header', 'normal', {
+    lists: { 'review-requested': [7], 'authored': [], 'involved': [] },
+  })
+  // Pull request 7 is blocked by its checks and its review; the repository lets the viewer turn the automatic merge on.
+  await writeFile(join(root, 'overview.json'), JSON.stringify({ viewerPermission: 'WRITE', autoMergeAllowed: true }))
+  // The scaffold expects its recorded model call to be consumed, so the borrowed conversation runs first.
+  const { settled } = await sendPrompt(page, scaffold)
+  await settled
+  await page.getByRole('navigation', { name: '全局面板' }).getByRole('button', { name: '代码评审', exact: true }).click()
+  await page.locator(`[data-forge-review-item="${PULL}"]`).click()
+  const detail = page.locator(`[data-forge-review-detail="${PULL}"]`)
+  await detail.getByRole('heading', { level: 1, name: 'Add the pull request panel' }).waitFor()
+
+  // The three link actions show as buttons, the first with the code host's name; the menu that folds them is hidden.
+  const links = detail.locator('[data-forge-review-actions]')
+  const more = detail.getByRole('button', { name: '更多操作', exact: true })
+  expect(await links.getByRole('button').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label'))))
+    .toEqual(['在 GitHub 中打开', '复制链接', '刷新状态'])
+  expect(await more.isVisible()).toBe(false)
+
+  // The status column's two action lines span their blocks like a check's line, so each highlights across its block.
+  const lineWidth = async (line: string): Promise<number | undefined> => (await detail.locator(line).first().boundingBox())?.width
+  await detail.locator('[data-forge-review-request]').waitFor()
+  const checkLine = await lineWidth('[data-forge-check-item]')
+  expect(checkLine).toBeGreaterThan(200)
+  expect(await lineWidth('[data-forge-review-rerun]')).toBe(checkLine)
+  expect(await lineWidth('[data-forge-review-request]')).toBe(checkLine)
+
+  // The automatic merge: on for the head the page shows, then the state with its cancellation.
+  await detail.getByRole('button', { name: '自动合并', exact: true }).click()
+  await page.getByRole('menu').getByText('满足合并条件后，将 #7 合并到 main', { exact: true }).waitFor()
+  await page.getByRole('menuitem', { name: '启用自动合并', exact: true }).click()
+  const enabled = detail.getByRole('button', { name: '已启用自动合并', exact: true })
+  await enabled.waitFor()
+  await enabled.click()
+  await page.getByRole('menu').getByText(/由 lin 启用/).waitFor()
+  await page.getByRole('menuitem', { name: '取消自动合并', exact: true }).click()
+  await detail.getByRole('button', { name: '自动合并', exact: true }).waitFor()
+  const mutations = (await readFile(join(root, 'mutations.jsonl'), 'utf8')).trim().split('\n').map((line): unknown => JSON.parse(line))
+  expect(mutations).toEqual([
+    { field: 'enablePullRequestAutoMerge', variables: { input: { pullRequestId: 'pull-7', mergeMethod: 'SQUASH', expectedHeadOid: HEAD7 } } },
+    { field: 'disablePullRequestAutoMerge', variables: { input: { pullRequestId: 'pull-7' } } },
+  ])
+
+  // A narrow detail folds the three link actions into the menu and keeps the merge action beside it on one row.
+  await page.setViewportSize({ width: 700, height: 900 })
+  await more.waitFor()
+  expect(await links.isVisible()).toBe(false)
+  // The sidebar leaves the page a frame after the window narrows; until then the detail is narrower and its bar has two rows.
+  await expect.poll(async () => (await detail.locator('header > div').first().boundingBox())?.height).toBe(32)
+  await more.click()
+  expect(await page.getByRole('menu').getByRole('menuitem').allTextContents()).toEqual(['在 GitHub 中打开', '复制变更请求链接', '刷新状态'])
+  expect(tripwire.pageErrors).toEqual([])
+  expect(tripwire.warnings).toEqual([])
+})
+
+it.skipIf(MODE === 'record')('adds a host on the GitLab row of the Plugins page, which the provider serves without a restart', async () => {
+  const { scaffold, page, tripwire } = await launchPanel('web-e2e-forge-hosts')
+  // The scaffold expects its recorded model call to be consumed, so the borrowed conversation runs first.
+  const { settled } = await sendPrompt(page, scaffold)
+  await settled
+  const merge = 'https://gitlab.example.test/group/app/-/merge_requests/3'
+  expect(scaffold.ctx.forge.changeRequestFromUrl(merge)).toBeUndefined()
+  await page.getByRole('navigation', { name: '全局面板' }).getByRole('button', { name: '插件', exact: true }).click()
+  await page.locator('[data-plugin-panel]').getByText('变更请求与工作树', { exact: true }).first().click()
+  await page.getByRole('button', { name: '配置 GitLab 变更请求', exact: true }).click()
+  const hosts = page.getByRole('list', { name: '主机', exact: true })
+  await hosts.locator('[data-forge-host="gitlab.com"]').waitFor()
+  const input = page.getByRole('textbox', { name: '要添加的主机', exact: true })
+
+  // The GitHub row serves github.com, and a host has one provider.
+  await input.fill('github.com')
+  await input.press('Enter')
+  await page.getByRole('alert').filter({ hasText: 'github.com 已由 GitHub 组件使用' }).waitFor()
+  expect(await hosts.getByRole('listitem').count()).toBe(1)
+
+  await input.fill(merge)
+  await input.press('Enter')
+  const added = hosts.locator('[data-forge-host="gitlab.example.test"]')
+  const unsaved = added.getByText('未保存', { exact: true })
+  await unsaved.waitFor()
+  expect(scaffold.ctx.forge.changeRequestFromUrl(merge)).toBeUndefined()
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  // The sign-in state that takes the mark's place depends on the GitLab CLI of the machine, so only the mark's removal is expected.
+  await unsaved.waitFor({ state: 'detached' })
+
+  expect(scaffold.ctx.forge.changeRequestFromUrl(merge)).toEqual({
+    repository: { forge: 'gitlab', host: 'gitlab.example.test', owner: 'group', name: 'app' }, number: 3,
+  })
+  expect(scaffold.ctx.forge.changeRequestFromUrl('https://gitlab.com/group/app/-/merge_requests/3')).toBeDefined()
+  expect(scaffold.ctx.forge.changeRequestFromUrl(PULL)).toBeDefined()
+  expect(await readFile(scaffold.ctx.settings.documentPath, 'utf8')).toMatch(/- id: forge-gitlab\n(?: .*\n)* +hosts:\n +- gitlab\.com\n +- gitlab\.example\.test\n/)
+  expect(tripwire.pageErrors).toEqual([])
+  expect(tripwire.warnings).toEqual([])
+})
+
+/**
+ * Expect the panel to show PR 7, which the model viewed by number without its URL in the output, and the lookup that resolved it.
+ * @param launch - the panel launched for a reference scenario.
+ * @param sessionId - Session whose binding records are read.
+ */
+async function expectNumberedReference({ scaffold, page, project, tripwire }: PanelLaunch, sessionId: SessionId): Promise<void> {
+  await showSessionPanel(page)
   const change = page.locator(`[data-forge-change="${PULL}"]`)
-  await change.getByRole('link', { name: 'Add the pull request panel', exact: true }).waitFor({ timeout: 20_000 })
+  await change.locator('[data-forge-opens]').filter({ hasText: 'Add the pull request panel' }).waitFor({ timeout: 20_000 })
   await change.getByText('等待评审', { exact: true }).waitFor()
   await compareOrRefreshGolden(join(EXPECTED, 'reference.expected.md'),
     await captureStableAria(page, `[data-forge-change="${PULL}"]`, scaffold.workspaceCwd), MODE)
@@ -718,9 +1148,35 @@ it.skipIf(MODE === 'record')('automatically shows a numbered PR when gh JSON omi
     })
   }).toEqual([{ action: 'reference', url: PULL }])
   const calls = (await readFile(join(project, '.fixture-bin', 'calls.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line) as string[])
-  expect(calls).toContainEqual(['pr', 'view', '7', '--repo', 'octo/demo', '--json', 'url'])
+  expect(calls).toContainEqual(['pr', 'view', '7', '--repo', 'octo/demo', '--json', 'url', '--jq', '.url'])
   expect(tripwire.pageErrors).toEqual([])
   expect(tripwire.warnings).toEqual([])
+}
+
+it.skipIf(MODE === 'record')('automatically shows a numbered PR when gh JSON omits its URL', async () => {
+  const launch = await launchPanel('web-e2e-forge-numbered-reference', 'reference')
+  const { settled } = await sendPrompt(launch.page, launch.scaffold)
+  const sessionId = await settled
+  const events = await readPersistedEvents(launch.scaffold, sessionId)
+  const request = events.find(event => event.type === 'request/header')
+  expect(request?.data.header.tools?.filter(tool => tool.name === 'enter_worktree')).toHaveLength(1)
+  const toolOutput = events.flatMap(event => event.type === 'tool/result'
+    ? event.data.message.content.flatMap(block => block.type === 'text' ? [block.text] : []) : []).join('\n')
+  expect(toolOutput).toContain('Add the pull request panel')
+  await expectNumberedReference(launch, sessionId)
+})
+
+it.skipIf(MODE === 'record')('automatically shows a numbered PR that a PTC program views when gh JSON omits its URL', async () => {
+  const launch = await launchPanel('web-e2e-forge-ptc-reference', 'ptc-reference')
+  const { settled } = await sendPrompt(launch.page, launch.scaffold)
+  const sessionId = await settled
+  const events = await readPersistedEvents(launch.scaffold, sessionId)
+  expect(events.find(event => event.type === 'request/header')?.data.header.tools?.map(tool => tool.name)).toEqual(['run_code'])
+  expect(events.flatMap(event => event.type === 'tool/call' ? [event.data.name] : [])).toEqual(['run_code'])
+  const dispatches = events.flatMap(event => event.type === 'tool/ptc-dispatch' ? [event.data] : [])
+  expect(dispatches.map(dispatch => [dispatch.name, dispatch.isError])).toEqual([['bash', false]])
+  expect(dispatches[0]?.content.flatMap(block => block.type === 'text' ? [block.text] : []).join('\n')).toContain('Add the pull request panel')
+  await expectNumberedReference(launch, sessionId)
 })
 
 it.skipIf(MODE === 'record')('starts a Session in a worktree before its first message, follows its change request, and restores the removed worktree', async () => {
@@ -742,8 +1198,8 @@ it.skipIf(MODE === 'record')('starts a Session in a worktree before its first me
   expect(await git(directory, 'rev-parse', 'HEAD')).toBe(baseCommit)
   const events = await readPersistedEvents(scaffold, sessionId)
   expect(worktreeRecords(events)).toEqual([
-    { action: 'request', from: 'main' },
-    { action: 'request', from: 'release' },
+    { action: 'request', from: 'refs/heads/main' },
+    { action: 'request', from: 'refs/heads/release' },
     { created: { path: directory, branch, baseCommit, repositoryRoot: project } },
   ])
   // The worktree existed before the turn, so the first model request carried its directory notice.
@@ -758,10 +1214,10 @@ it.skipIf(MODE === 'record')('starts a Session in a worktree before its first me
   expect(notice).toBeLessThan(events.findIndex(event => event.type === 'assistant/message'))
 
   // A change request bound the way a `gh pr create` result binds one.
+  // The panel docked beside the conversation above; the Session row reports the change request with it hidden.
+  await dismissSessionPanel(page)
   scaffold.ctx.forgeSession.track(session, PULL)
-  const header = page.locator('[data-forge-header]')
-  await expect.poll(() => header.getAttribute('aria-label'), { timeout: 20_000 }).toBe('本会话的变更请求需要处理')
-  expect(await header.getAttribute('aria-pressed')).toBe('false')
+  expect(await sessionPanelToggle(page).getAttribute('aria-expanded')).toBe('false')
 
   // The Session row marks the worktree and its change request's state, and its hover card names both.
   const row = page.locator(`[data-row-key="session:${sessionId}"]`)
@@ -779,9 +1235,10 @@ it.skipIf(MODE === 'record')('starts a Session in a worktree before its first me
     await captureStableAria(page, '[data-forge-session-hover]', scaffold.workspaceCwd, { replacements: [[branch, 'dsh-{{worktree}}']] }), MODE)
   await page.mouse.move(0, 0)
   await rowHover.waitFor({ state: 'detached' })
-  await header.click()
-  await expect.poll(() => header.getAttribute('aria-pressed')).toBe('true')
-  const panel = page.locator('[data-forge-panel]')
+  // The Host's sign-in probe has answered once the panel state names a readiness, so a later probe would come from showing the panel.
+  for await (const state of scaffold.ctx.forgePanel.follow(session, AbortSignal.timeout(20_000))) if (state.readiness !== null) break
+  const probes = (await readFile(join(root, 'calls.jsonl'), 'utf8')).split('\n').filter(line => line.startsWith('["auth"')).length
+  const panel = await showSessionPanel(page)
   const checkout = panel.locator('[data-forge-checkout]')
   const checkoutName = checkout.getByText(branch, { exact: true })
   await checkoutName.waitFor({ timeout: 20_000 })
@@ -790,15 +1247,19 @@ it.skipIf(MODE === 'record')('starts a Session in a worktree before its first me
   await page.getByRole('tooltip').filter({ hasText: `工作树（基于 release）：${abbreviateHomePath(directory, homedir())}` }).waitFor()
   await page.mouse.move(0, 0)
   const change = panel.locator(`[data-forge-change="${PULL}"]`)
-  const title = change.getByRole('link', { name: 'Add the pull request panel', exact: true })
+  const title = change.locator('[data-forge-opens]').filter({ hasText: 'Add the pull request panel' })
   await title.waitFor({ timeout: 20_000 })
   // The only open change request starts expanded.
   await change.getByText('等待评审', { exact: true }).waitFor()
   // The random branch suffix can read as a duration, so the branch is replaced before the capture normalizes durations.
   await compareOrRefreshGolden(join(EXPECTED, 'panel.expected.md'),
-    await captureStableAria(page, '[data-forge-panel]', scaffold.workspaceCwd, { replacements: [[branch, 'dsh-{{worktree}}']] }), MODE)
+    await captureStableAria(page, '[data-session-panel]', scaffold.workspaceCwd, {
+      replacements: [[branch, 'dsh-{{worktree}}'], [abbreviateHomePath(scaffold.workspaceCwd, homedir()), '{{cwd}}']],
+    }), MODE)
   const beforeChecks = (await readFile(join(root, 'calls.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line) as string[])
   expect(beforeChecks.some(args => args.includes('id=rollup-7'))).toBe(false)
+  // Showing the panel revisited it on the Host, which probes sign-in again only while the host is not ready.
+  expect(beforeChecks.filter(args => args[0] === 'auth')).toHaveLength(probes)
   const checksRow = change.getByRole('button', { name: /^检查/ })
   await checksRow.click()
   const checks = page.getByRole('menu')
@@ -815,18 +1276,18 @@ it.skipIf(MODE === 'record')('starts a Session in a worktree before its first me
     const record = pluginRecordOf(event)
     return record?.type === 'plugin:forge-session/binding' ? [record.data] : []
   })
-  await change.getByRole('button', { name: '从本会话移除 #7', exact: true }).click()
+  await chooseCardAction(page, change, '#7', '从本会话移除')
   await change.waitFor({ state: 'detached' })
-  await panel.getByText('本会话还没有变更请求', { exact: true }).waitFor()
+  await panel.locator('[data-session-panel-section="change-requests"]').waitFor({ state: 'hidden' })
   await page.getByRole('alert').filter({ hasText: '已从本会话移除 #7' }).getByRole('button', { name: '撤销', exact: true }).click()
+  await showSessionPanel(page)
   await title.waitFor({ timeout: 20_000 })
   await expect.poll(bindings).toEqual([{ action: 'track', url: PULL }, { action: 'dismiss', url: PULL }, { action: 'track', url: PULL }])
 
   const calls = (await readFile(join(root, 'calls.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line) as string[])
   expect(calls).toContainEqual(['auth', 'status', '--hostname', 'github.com'])
   expect(calls.some(args => args[0] === 'api' && args[1] === 'graphql' && args.includes('--hostname'))).toBe(true)
-  await header.click()
-  await expect.poll(() => header.getAttribute('aria-pressed')).toBe('false')
+  await hideSessionPanel(page)
 
   // Removing the worktree outside the Session holds the next message in the inbox until the worktree is restored.
   await git(project, 'worktree', 'remove', '--force', directory)
@@ -839,6 +1300,7 @@ it.skipIf(MODE === 'record')('starts a Session in a worktree before its first me
   const missing = page.locator('[data-forge-missing]')
   await missing.getByText(`可以在原位置恢复分支 ${branch} 的工作树。删除前未提交的修改无法恢复`, { exact: true }).waitFor()
   await missing.getByText('恢复工作树或在项目目录继续后，消息会接着发送', { exact: true }).waitFor()
+  await showSessionPanel(page)
   await expect.poll(() => checkout.getAttribute('data-missing')).toBe('')
   const turns = async (): Promise<number> => (await readPersistedEvents(scaffold, sessionId)).filter(event => event.type === 'turn/start').length
   expect(await turns()).toBe(1)
@@ -847,11 +1309,48 @@ it.skipIf(MODE === 'record')('starts a Session in a worktree before its first me
   await page.getByRole('alert').filter({ hasText: '工作树已恢复' }).waitFor()
   expect(await git(directory, 'rev-parse', '--abbrev-ref', 'HEAD')).toBe(branch)
   expect(await git(directory, 'rev-parse', 'HEAD')).toBe(baseCommit)
+  await showSessionPanel(page)
   await expect.poll(() => checkout.getAttribute('data-missing')).toBeNull()
   // The waiting message goes on in the restored worktree.
   await page.getByText(FOLLOW_UP_REPLY, { exact: true }).waitFor({ timeout: 20_000 })
   expect(await turns()).toBe(2)
   expect(scaffold.ctx.workingDirectory.get(session)).toBe(directory)
+  expect(tripwire.pageErrors).toEqual([])
+  expect(tripwire.warnings).toEqual([])
+})
+
+it.skipIf(MODE === 'record')('creates the requested worktree for the first message, not for the notice an access mode change queues before it', async () => {
+  const { scaffold, page, project, tripwire } = await requestReleaseWorktree('web-e2e-forge-panel-access-mode')
+  await page.locator('button[aria-label^="访问模式"]').first().click()
+  await page.getByRole('menuitem', { name: '完全权限', exact: true }).click()
+  const confirmation = page.getByRole('dialog', { name: '确认启用完全权限？' })
+  await confirmation.getByRole('checkbox', { name: '我已了解风险，并愿意继续' }).check()
+  await confirmation.getByRole('button', { name: '启用完全权限' }).click()
+  await page.locator('button[aria-label="访问模式，当前：完全权限"]').waitFor()
+  // The switch queues its approval notice for the next step, which opens no turn. A hold would run as maintenance of
+  // the Agent until the worktree exists, and the Session would then work in it.
+  const noticed = () => scaffold.ctx.agents.list()
+    .find(candidate => candidate.inbox.nextStep.some(message => message.source.kind === 'user-approval'))
+  await expect.poll(() => noticed() !== undefined).toBe(true)
+  const agent = noticed()
+  if (agent === undefined) throw new Error('The access mode change must queue its notice')
+  await agent.runMaintenance(() => Promise.resolve())
+  expect(scaffold.ctx.workingDirectory.get(agent.session)).toBe(project)
+
+  const { settled } = await sendPrompt(page, scaffold)
+  const sessionId = await settled
+  await page.getByText('LIGHTHOUSE', { exact: true }).waitFor()
+  expect(sessionId).toBe(agent.session.id)
+
+  // The prompt opens the first turn, and its hold creates the worktree.
+  const events = await readPersistedEvents(scaffold, sessionId)
+  const queued = (target: 'next-step' | 'next-turn', kind: string): number => events.findIndex(event => event.type === 'agent/inbox/spliced'
+    && event.data.target === target && event.data.inserted.some(message => message.source.kind === kind))
+  const created = events.findIndex(event => pluginRecordOf(event)?.type === 'plugin:worktree/created')
+  expect(queued('next-step', 'user-approval')).toBeGreaterThan(-1)
+  expect(queued('next-turn', 'user')).toBeGreaterThan(queued('next-step', 'user-approval'))
+  expect(created).toBeGreaterThan(queued('next-turn', 'user'))
+  expect(created).toBeLessThan(events.findIndex(event => event.type === 'turn/start'))
   expect(tripwire.pageErrors).toEqual([])
   expect(tripwire.warnings).toEqual([])
 })
@@ -880,11 +1379,12 @@ it.skipIf(MODE === 'record')('keeps the first message waiting when the worktree 
   if (session === undefined) throw new Error('The Session must stay loaded')
   expect(scaffold.ctx.workingDirectory.get(session)).toBe(project)
   const events = await readPersistedEvents(scaffold, sessionId)
-  expect(worktreeRecords(events)).toEqual([{ action: 'request', from: 'main' }, { action: 'request', from: 'release' }, { action: 'cancel' }])
+  expect(worktreeRecords(events)).toEqual([
+    { action: 'request', from: 'refs/heads/main' }, { action: 'request', from: 'refs/heads/release' }, { action: 'cancel' },
+  ])
   expect(events.filter(event => event.type === 'turn/start')).toHaveLength(1)
   expect(events.some(event => event.type === 'user/message' && event.data.source.kind === 'working-directory')).toBe(false)
-  await page.locator('[data-forge-header]').click({ timeout: 20_000 })
-  const checkout = page.locator('[data-forge-panel] [data-forge-checkout]')
+  const checkout = (await showSessionPanel(page)).locator('[data-forge-checkout]')
   const checkoutName = checkout.getByText('main', { exact: true })
   await checkoutName.waitFor({ timeout: 20_000 })
   await checkout.getByText('项目目录', { exact: true }).waitFor()
@@ -903,14 +1403,12 @@ it.skipIf(MODE === 'record')('marks a draft change request ready for review and 
   if (session === undefined) throw new Error('The Session must stay loaded')
 
   scaffold.ctx.forgeSession.track(session, DRAFT)
-  const header = page.locator('[data-forge-header]')
-  await expect.poll(() => header.getAttribute('aria-label'), { timeout: 20_000 }).toBe('本会话的变更请求')
-  await header.click()
+  await showSessionPanel(page)
   const change = page.locator(`[data-forge-change="${DRAFT}"]`)
-  await change.getByRole('link', { name: 'Add the merge button', exact: true }).waitFor({ timeout: 20_000 })
+  await change.locator('[data-forge-opens]').filter({ hasText: 'Add the merge button' }).waitFor({ timeout: 20_000 })
 
-  // The only open change request starts expanded, so its action is in view.
-  await change.getByRole('button', { name: '标记为可评审', exact: true }).click()
+  // The only open change request starts expanded, so its Merge action shows once it is ready.
+  await chooseCardAction(page, change, '#9', '标记为可评审')
   await page.getByRole('alert').filter({ hasText: '已将 #9 标记为可评审' }).waitFor()
   const merge = change.getByRole('button', { name: '合并', exact: true })
   await merge.waitFor({ timeout: 20_000 })
@@ -963,22 +1461,14 @@ it.skipIf(MODE === 'record')('shows the local changes of the Session by scope an
   await page.getByText('LIGHTHOUSE', { exact: true }).waitFor()
   const session = scaffold.ctx.sessions.get(sessionId)
   if (session === undefined) throw new Error('The Session must stay loaded')
-  const header = page.locator('[data-forge-header]')
-  await page.getByRole('button', { name: '打开右侧边栏', exact: true }).click()
-  const guide = page.locator('[data-sidebar-right-guide]')
-  await guide.getByRole('button', { name: /^代码审查和变更/ }).waitFor()
-  await compareOrRefreshGolden(join(EXPECTED, 'review-guide.expected.md'),
-    await captureStableAria(page, '[data-sidebar-right-guide-entry="forge-panel"]', scaffold.workspaceCwd), MODE)
-  await guide.getByRole('button', { name: /^代码审查和变更/ }).click()
-  // The New Session screen inspected the checkout before these changes, which came from outside the Session.
-  await page.locator('[data-forge-panel]').getByRole('button', { name: '刷新状态', exact: true }).click()
+  // The New Session screen inspected the checkout before these changes, which came from outside the Session;
+  // opening the panel inspects it again.
+  await showSessionPanel(page)
   const card = page.locator('[data-forge-local]')
-  await card.getByText('HEAD → origin/main', { exact: true }).waitFor({ timeout: 20_000 })
-  await card.getByRole('button', { name: '查看本会话的变更：4 个文件，新增 4 行，删除 1 行', exact: true }).click()
+  await card.getByRole('button', { name: '本地变更 · 4 个文件，新增 4 行，删除 1 行', exact: true }).click({ timeout: 20_000 })
 
   const local = page.locator('[data-forge-changes="local"]')
   await local.getByRole('button', { name: '基准分支：origin/main', exact: true }).waitFor({ timeout: 20_000 })
-  await local.getByText('包含未提交的修改', { exact: true }).waitFor()
   const files = local.locator('[data-forge-diff-file]')
   await expect.poll(() => files.evaluateAll(sections => sections.map(section => section.getAttribute('data-forge-diff-file'))), { timeout: 20_000 })
     .toEqual(['src/app.ts', 'src/extra.ts', 'README.md', 'notes.md'])
@@ -1016,6 +1506,14 @@ it.skipIf(MODE === 'record')('shows the local changes of the Session by scope an
     await captureStableAria(page, '[data-composer-input]', scaffold.workspaceCwd), MODE)
   expect((await readPersistedEvents(scaffold, sessionId)).some(event => event.type === 'user/message'
     && event.data.content.some(block => block.type === 'text' && block.text.includes('## User Comment')))).toBe(false)
+  // Removing a reference card leaves its quote in the composer, and the notice's Undo puts the card back at its line.
+  const extra = local.locator('[data-forge-diff-file="src/extra.ts"]')
+  await extra.getByRole('button', { name: '评论 R1 的操作', exact: true }).click()
+  await page.getByRole('menuitem', { name: '移除', exact: true }).click()
+  await expect.poll(() => extra.locator('[data-forge-review-thread]').count()).toBe(0)
+  expect(await page.locator('[data-composer-input]').first().innerText()).toContain('请检查这项修改')
+  await page.getByRole('alert').filter({ hasText: '已移除' }).getByRole('button', { name: '撤销', exact: true }).click()
+  await extra.locator('[data-forge-review-thread="agent"]').getByText('请检查这项修改', { exact: true }).waitFor()
   const reviewed = scaffold.whenTurnSettled()
   await page.locator('[data-composer-input]').first().press('Enter')
   await reviewed
@@ -1030,9 +1528,9 @@ it.skipIf(MODE === 'record')('shows the local changes of the Session by scope an
   const bases = page.locator('[data-forge-base-menu]')
   await bases.getByRole('menuitem', { name: 'topic', exact: true }).waitFor({ timeout: 20_000 })
   await compareOrRefreshGolden(join(EXPECTED, 'base-menu.expected.md'), await captureStableAria(page, '[data-forge-base-menu]', scaffold.workspaceCwd), MODE)
-  await bases.getByRole('textbox', { name: '搜索分支' }).fill('TOP')
+  await page.getByRole('searchbox', { name: '搜索分支' }).fill('TOP')
   await expect.poll(() => bases.getByRole('menuitem').allTextContents()).toEqual(['topic'])
-  await bases.getByRole('textbox', { name: '搜索分支' }).press('Enter')
+  await page.getByRole('searchbox', { name: '搜索分支' }).press('Enter')
   await local.getByRole('button', { name: '基准分支：topic', exact: true }).waitFor()
   await expect.poll(() => files.evaluateAll(sections => sections.map(section => section.getAttribute('data-forge-diff-file'))), { timeout: 20_000 })
     .toEqual(['src/extra.ts', 'README.md', 'notes.md'])
@@ -1045,19 +1543,23 @@ it.skipIf(MODE === 'record')('shows the local changes of the Session by scope an
 
   // A change request bound the way a `gh pr create` result binds one.
   scaffold.ctx.forgeSession.track(session, PULL)
-  await expect.poll(() => header.getAttribute('aria-pressed'), { timeout: 20_000 }).toBe('false')
-  await header.click()
+  await showSessionPanel(page)
   const change = page.locator(`[data-forge-change="${PULL}"]`)
-  await change.getByRole('link', { name: 'Add the pull request panel', exact: true }).waitFor({ timeout: 20_000 })
-  await card.getByRole('button', { name: '查看本会话的变更：4 个文件，新增 4 行，删除 1 行', exact: true }).waitFor()
-  expect(await card.getByRole('button', { name: '创建变更请求', exact: true }).count()).toBe(0)
-  await compareOrRefreshGolden(join(EXPECTED, 'local-and-pr.expected.md'),
-    await captureStableAria(page, '[data-forge-panel]', scaffold.workspaceCwd), MODE)
-  await card.getByRole('button', { name: '查看本会话的变更：4 个文件，新增 4 行，删除 1 行', exact: true }).click()
+  await change.locator('[data-forge-opens]').filter({ hasText: 'Add the pull request panel' }).waitFor({ timeout: 20_000 })
+  await card.getByRole('button', { name: '本地变更 · 4 个文件，新增 4 行，删除 1 行', exact: true }).waitFor()
+  // The open change request of the checked-out branch replaces the offer to create one.
+  await card.getByRole('button', { name: '本地变更操作', exact: true }).click()
+  await page.getByRole('menuitem', { name: '查看变更', exact: true }).waitFor()
+  expect(await page.getByRole('menuitem', { name: '创建变更请求', exact: true }).count()).toBe(0)
+  await card.getByRole('button', { name: '本地变更操作', exact: true }).click()
+  await compareOrRefreshGolden(join(EXPECTED, 'local-and-pr.expected.md'), await captureStableAria(page, '[data-session-panel]', scaffold.workspaceCwd, {
+    replacements: [[abbreviateHomePath(scaffold.workspaceCwd, homedir()), '{{cwd}}']],
+  }), MODE)
+  await card.getByRole('button', { name: '本地变更 · 4 个文件，新增 4 行，删除 1 行', exact: true }).click()
   await local.getByText('暂存区与 HEAD 比较', { exact: true }).waitFor()
-  await expect.poll(() => header.getAttribute('aria-pressed')).toBe('false')
-  await header.click()
-  await change.getByRole('button', { name: '查看 #7 的变更：新增 128 行，删除 14 行', exact: true }).click()
+  await showSessionPanel(page)
+  // A press on the card's line opens the changes, as its Changes row and its View changes item do.
+  await change.locator('[data-forge-opens="changes"]').click()
   const view = page.locator('[data-forge-changes="change"]')
   const panelFile = view.locator('[data-forge-diff-file="src/panel.ts"]')
   const title = await view.getByText('Add the pull request panel', { exact: true }).boundingBox()
@@ -1256,7 +1758,7 @@ it.skipIf(MODE === 'record')('shows the local changes of the Session by scope an
   await page.setViewportSize({ width: 1680, height: 1000 })
   await page.locator('[data-dockkit-tab]').filter({ hasText: '#7 的变更' }).locator('[data-dockkit-tab-close]').click()
   await expect.poll(() => view.count()).toBe(0)
-  if (await header.getAttribute('aria-pressed') !== 'true') await header.click()
+  await showSessionPanel(page)
   await change.getByRole('button', { name: '查看 #7 的变更：新增 128 行，删除 14 行', exact: true }).click()
   await panelFile.getByRole('button', { name: '6 行未变更', exact: true }).waitFor()
   expect(await panelFile.locator('[data-forge-review-thread]').count()).toBe(0)
@@ -1268,8 +1770,7 @@ it.skipIf(MODE === 'record')('shows the local changes of the Session by scope an
 
   // Pull request 9 changes 301 files, more than the pull request diff endpoint accepts; the compare read shows every file.
   scaffold.ctx.forgeSession.track(session, DRAFT)
-  await expect.poll(() => header.getAttribute('aria-pressed'), { timeout: 20_000 }).toBe('false')
-  await header.click()
+  await showSessionPanel(page)
   const draft = page.locator(`[data-forge-change="${DRAFT}"]`)
   await draft.getByRole('button', { name: '展开 #9', exact: true }).click()
   await draft.getByRole('button', { name: '查看 #9 的变更：新增 30 行，删除 2 行', exact: true }).click({ timeout: 20_000 })
@@ -1286,12 +1787,12 @@ it.skipIf(MODE === 'record')('shows the local changes of the Session by scope an
   scaffold.ctx.forge.refresh({ repository: { forge: 'github', host: 'github.com', owner: 'octo', name: 'demo' }, number: 9 })
   await expect.poll(() => scaffold.ctx.forge.latest({ repository: { forge: 'github', host: 'github.com', owner: 'octo', name: 'demo' }, number: 9 }),
     { timeout: 20_000 }).toMatchObject({ snapshot: { headSha: 'd'.repeat(40) } })
-  if (await header.getAttribute('aria-pressed') !== 'true') await header.click()
+  await showSessionPanel(page)
   const expand = draft.getByRole('button', { name: '展开 #9', exact: true })
   if (await expand.count() > 0) await expand.click()
   await draft.getByRole('button', { name: '查看 #9 的变更：新增 30 行，删除 2 行', exact: true }).click({ timeout: 20_000 })
   await wide.getByRole('status').filter({ hasText: '变更太大，无法在这里显示' }).waitFor({ timeout: 20_000 })
-  await wide.getByRole('button', { name: '在浏览器中查看', exact: true }).waitFor()
+  await wide.getByRole('button', { name: '在 GitHub 中查看', exact: true }).waitFor()
   expect(await wide.getByRole('button', { name: '重试', exact: true }).count()).toBe(0)
 
   const calls = (await readFile(join(root, 'calls.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line) as string[])
@@ -1311,6 +1812,94 @@ it.skipIf(MODE === 'record')('shows the local changes of the Session by scope an
 })
 
 
+it.skipIf(MODE === 'record')('stages, unstages, and restores files of the local changes, and undoes a staged file from its notice', async () => {
+  const { scaffold, page, project, tripwire } = await launchPanel('web-e2e-forge-panel-local-writes', 'normal', { branch: 'feat' })
+  await writeFile(join(project, 'README.md'), 'line 1\nline 2\n')
+  await git(project, 'commit', '--quiet', '-am', 'readme')
+  await git(project, 'update-ref', 'refs/remotes/origin/main', 'HEAD')
+  await git(project, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main')
+  // One edit of the README is staged before the view opens, a later one is not, and a new file is untracked.
+  await writeFile(join(project, 'README.md'), 'line 1\nline 2\nstaged\n')
+  await git(project, 'add', 'README.md')
+  await writeFile(join(project, 'README.md'), 'line 1\nline 2\nstaged\nlater\n')
+  await writeFile(join(project, 'notes.md'), 'note\n')
+
+  const { settled } = await sendPrompt(page, scaffold)
+  await settled
+  await page.getByText('LIGHTHOUSE', { exact: true }).waitFor()
+  await showSessionPanel(page)
+  await page.locator('[data-forge-local]').getByRole('button', { name: /^本地变更 · / }).click({ timeout: 20_000 })
+  const local = page.locator('[data-forge-changes="local"]')
+  const files = local.locator('[data-forge-diff-file]')
+  const listed = (): Promise<(string | null)[]> => files.evaluateAll(sections => sections.map(section => section.getAttribute('data-forge-diff-file')))
+  // The branch line keeps the first entry's status column, which the helper would trim. A plain `git status` holds the
+  // index lock while it refreshes the index, and a write of the view that needs the lock at that moment fails.
+  const status = async (): Promise<string[]> => (await git(project, '--no-optional-locks', 'status', '--short', '--branch')).split('\n').slice(1)
+  const scope = async (from: string, to: string): Promise<void> => {
+    await local.getByRole('button', { name: from, exact: true }).click()
+    await page.getByRole('menuitem', { name: to, exact: true }).click()
+  }
+
+  // The branch scope offers no write: staging there would leave the shown changes as they are.
+  await expect.poll(listed, { timeout: 20_000 }).toEqual(['README.md', 'notes.md'])
+  expect(await local.locator('[data-forge-write]').count()).toBe(0)
+
+  await scope('分支', '未暂存')
+  await local.getByRole('button', { name: '暂存 README.md', exact: true }).click({ timeout: 20_000 })
+  const staged = page.getByRole('alert').filter({ hasText: '已暂存 README.md' })
+  await staged.waitFor()
+  // A settled write and a scope change each read the scope again through the Host, which runs Git several times; the
+  // list waits for that read as long as for the first one.
+  await expect.poll(listed, { timeout: 20_000 }).toEqual(['notes.md'])
+  expect(await status()).toEqual(['M  README.md', '?? notes.md'])
+  // Undoing returns the index to the edit staged before the write, not to HEAD. The view reads the scope again only
+  // after the Host answers the undo, so a listed README means Git has written the index.
+  await staged.getByRole('button', { name: '撤销', exact: true }).click()
+  await expect.poll(listed, { timeout: 20_000 }).toEqual(['README.md', 'notes.md'])
+  expect(await status()).toEqual(['MM README.md', '?? notes.md'])
+  expect(await git(project, 'show', ':README.md')).toBe('line 1\nline 2\nstaged')
+
+  await local.getByRole('button', { name: '全部暂存', exact: true }).click()
+  await page.getByRole('alert').filter({ hasText: '已暂存 2 个文件' }).waitFor()
+  await local.getByText('没有变更', { exact: true }).waitFor()
+  expect(await status()).toEqual(['M  README.md', 'A  notes.md'])
+
+  await scope('未暂存', '已暂存')
+  await expect.poll(listed, { timeout: 20_000 }).toEqual(['README.md', 'notes.md'])
+  await local.getByRole('button', { name: '取消暂存 notes.md', exact: true }).click()
+  await page.getByRole('alert').filter({ hasText: '已取消暂存 notes.md' }).waitFor()
+  await expect.poll(status).toEqual(['M  README.md', '?? notes.md'])
+
+  await scope('已暂存', '未暂存')
+  await expect.poll(listed, { timeout: 20_000 }).toEqual(['notes.md'])
+  // A narrow pane shows a file's writes only under the pointer, keeps the viewed mark and the menu in place, and offers
+  // the writes in the menu.
+  await page.setViewportSize({ width: 360, height: 780 })
+  const notes = local.locator('[data-forge-diff-file="notes.md"]')
+  const writes = notes.locator('[data-forge-file-actions]')
+  const width = async (): Promise<number> => (await writes.evaluate(element => element.getBoundingClientRect().width))
+  const marked = async (): Promise<number | undefined> => (await notes.getByRole('checkbox', { name: '将 notes.md 标记为已审阅', exact: true }).boundingBox())?.x
+  await expect.poll(width).toBe(0)
+  const markAt = await marked()
+  await notes.locator('[data-forge-file-label]').hover()
+  await expect.poll(width).toBe(56)
+  expect(await marked()).toBe(markAt)
+  await page.mouse.move(0, 0)
+  await expect.poll(width).toBe(0)
+  await notes.getByRole('button', { name: 'notes.md 的更多操作', exact: true }).click()
+  await expect.poll(() => page.getByRole('menuitem').allTextContents()).toEqual(['复制路径', '在侧边栏打开整个文件', '暂存文件', '还原文件…'])
+  await page.getByRole('menuitem', { name: '还原文件…', exact: true }).click()
+  const asked = page.getByRole('dialog', { name: '还原文件？', exact: true })
+  await asked.getByText('notes.md 是未跟踪的新文件，还原会删除它。此操作无法撤销。', { exact: true }).waitFor()
+  await asked.getByRole('button', { name: '还原', exact: true }).click()
+  await page.getByRole('alert').filter({ hasText: '已删除 notes.md' }).waitFor()
+  await local.getByText('没有变更', { exact: true }).waitFor()
+  expect(existsSync(join(project, 'notes.md'))).toBe(false)
+  expect(await status()).toEqual(['M  README.md'])
+  expect(tripwire.pageErrors).toEqual([])
+  expect(tripwire.warnings).toEqual([])
+})
+
 it.skipIf(MODE === 'record')('retains a wrapped code line and tree width across tab and Session switches', async () => {
   const { page, scaffold, root, tripwire } = await launchPanel('web-e2e-forge-reading-position')
   const paths = ['src/before-0.ts', 'src/before-1.ts', 'src/before-2.ts', 'src/server.ts', 'src/after.ts']
@@ -1327,8 +1916,11 @@ it.skipIf(MODE === 'record')('retains a wrapped code line and tree width across 
   scaffold.ctx.forgeSession.track(session, PULL)
   // Keep the file tree and the Session sidebar visible together on every platform.
   await page.setViewportSize({ width: 2400, height: 700 })
-  await page.locator('[data-forge-header]').click()
+  await showSessionPanel(page)
   await page.locator(`[data-forge-change="${PULL}"]`).getByRole('button', { name: /查看 #7 的变更/ }).click()
+  // A start page beside the changes tab is the other tab the switches below show.
+  await page.getByRole('button', { name: '新标签页', exact: true }).first().click()
+  await page.getByRole('tab').filter({ hasText: '#7 的变更' }).click()
   const view = page.locator('[data-forge-changes="change"]')
   const scroll = view.locator('[data-forge-changes-scroll]')
   const file = view.locator('[data-forge-diff-file="src/server.ts"]')
@@ -1367,7 +1959,7 @@ it.skipIf(MODE === 'record')('retains a wrapped code line and tree width across 
     expect(position.line).toBe('300')
     expect(position.offset).toBe(-7)
     for (const destination of ['tab', 'session', 'tab', 'session']) {
-      if (destination === 'tab') await page.getByRole('tab').filter({ hasText: '变更请求' }).click()
+      if (destination === 'tab') await page.getByRole('tab').filter({ hasText: '开始' }).click()
       else await page.getByRole('button', { name: '新建会话', exact: true }).last().click()
       await expect.poll(() => view.isVisible()).toBe(false)
       await layout()
@@ -1395,9 +1987,8 @@ it.skipIf(MODE === 'record')('uses horizontal arrows to navigate files while pre
   }
   const { settled } = await sendPrompt(page, scaffold)
   await settled
-  await page.locator('[data-forge-header]').click()
-  await page.locator('[data-forge-panel]').getByRole('button', { name: '刷新状态', exact: true }).click()
-  await page.locator('[data-forge-local]').getByRole('button', { name: /查看本会话的变更：3 个文件/ }).click()
+  await showSessionPanel(page)
+  await page.locator('[data-forge-local]').getByRole('button', { name: /本地变更 · 3 个文件/ }).click()
   const view = page.locator('[data-forge-changes="local"]')
   const scroll = view.getByRole('region', { name: '全部 3 个文件', exact: true })
   await scroll.waitFor()
@@ -1426,8 +2017,10 @@ it.skipIf(MODE === 'record')('uses horizontal arrows to navigate files while pre
   expect(await scroll.evaluate(element => document.activeElement === element)).toBe(true)
   await page.keyboard.press('ArrowRight')
   await expect.poll(() => tree.getByRole('button', { name: 'README.md', exact: true }).getAttribute('aria-current')).toBe('true')
-  // The last file draws its lines after the jump, and scroll anchoring adjusts the position at the next layout.
+  // The last file draws its lines after the jump, with a row for the lines after its last hunk until the Host answers the
+  // read of its text. The row leaves then, and scroll anchoring adjusts the position at the next layout.
   await c.locator('[data-review-code]').first().waitFor()
+  await expect.poll(() => c.locator('[data-forge-diff-gap]').count(), { timeout: 20_000 }).toBe(0)
   await scroll.evaluate(() => new Promise<void>((resolve) => {
     requestAnimationFrame(() => { requestAnimationFrame(() => { resolve() }) })
   }))
@@ -1475,9 +2068,8 @@ it.skipIf(MODE === 'record')('opens a comment from the hover plus in one press w
   await writeFile(join(project, 'notes.txt'), ['keep 1', 'keep 2', 'keep 4', 'keep 5', 'added', 'keep 6'].map(line => `${line}\n`).join(''))
   const { settled } = await sendPrompt(page, scaffold)
   await settled
-  await page.locator('[data-forge-header]').click()
-  await page.locator('[data-forge-panel]').getByRole('button', { name: '刷新状态', exact: true }).click()
-  await page.locator('[data-forge-local]').getByRole('button', { name: /查看本会话的变更/ }).click()
+  await showSessionPanel(page)
+  await page.locator('[data-forge-local]').getByRole('button', { name: /^本地变更 · / }).click()
   const view = page.locator('[data-forge-changes="local"]')
   const file = view.locator('[data-forge-diff-file="README.md"]')
   const number = (name: string) => file.getByRole('button', { name: `选择第 ${name} 行`, exact: true })
@@ -1490,6 +2082,9 @@ it.skipIf(MODE === 'record')('opens a comment from the hover plus in one press w
     return { start: { x, y: start.y + start.height / 2 }, end: { x, y: end.y + end.height / 2 } }
   }
   await number('R3').waitFor()
+  // The strip after README.md's last hunk leaves once the file's text was read for highlighting, which moves the rows
+  // of notes.txt below it up; the positions this test measures for a drag hold only after that.
+  await file.locator('[data-forge-diff-gap]').waitFor({ state: 'detached', timeout: 20_000 })
 
   // The plus appears only on the hovered side of the hovered row, for the code as for the line number.
   expect(await plus('R3').isVisible()).toBe(false)
@@ -1578,9 +2173,11 @@ it.skipIf(MODE === 'record')('keeps tall branch and changed-file menus aligned w
   await base.click()
   const menu = page.getByRole('menu')
   await menu.getByRole('menuitem', { name: 'worktree/long-menu-regression-44', exact: true }).waitFor()
+  // The searchable menu puts its `menu` role on the rows below the search field, inside the card.
+  const baseCard = page.locator('[data-menu-popup]')
   await expect.poll(async () => {
     const trigger = await base.boundingBox()
-    const card = await menu.boundingBox()
+    const card = await baseCard.boundingBox()
     return trigger === null || card === null ? Infinity : Math.abs(trigger.x + trigger.width - card.x - card.width)
   }).toBeLessThan(1)
   await page.keyboard.press('Escape')
@@ -1596,10 +2193,8 @@ it.skipIf(MODE === 'record')('keeps tall branch and changed-file menus aligned w
   await git(project, 'commit', '--quiet', '-m', 'long file list')
   const { settled } = await sendPrompt(page, scaffold)
   await settled
-  await page.locator('[data-forge-header]').click()
-  const panel = page.locator('[data-forge-panel]')
-  await panel.getByRole('button', { name: '刷新状态', exact: true }).click()
-  await panel.getByRole('button', { name: /^查看本会话的变更：60 个文件/ }).click()
+  const panel = await showSessionPanel(page)
+  await panel.getByRole('button', { name: /^本地变更 · 60 个文件/ }).click()
   const changes = page.locator('[data-forge-changes="local"]')
   const files = changes.getByRole('button', { name: '全部 60 个文件', exact: true })
   await files.click()
@@ -1625,7 +2220,7 @@ it.skipIf(MODE === 'record')('keeps tall branch and changed-file menus aligned w
   expect(tripwire.warnings).toEqual([])
 })
 
-it.skipIf(MODE === 'record')('aligns localized status rows by their glyphs and keeps long file lists inside one vertical scroller', async () => {
+it.skipIf(MODE === 'record')('aligns localized status rows by their glyphs in the Session panel at every width', async () => {
   const { scaffold, page, project, tripwire } = await launchPanel('web-e2e-forge-layout')
   await page.locator('[data-forge-current-branch]').waitFor()
   await compareOrRefreshGolden(join(EXPECTED, 'worktree-option.expected.md'),
@@ -1643,33 +2238,13 @@ it.skipIf(MODE === 'record')('aligns localized status rows by their glyphs and k
   const session = scaffold.ctx.sessions.get(await settled)
   if (session === undefined) throw new Error('The Session must stay loaded')
   scaffold.ctx.forgeSession.track(session, PULL)
-  await page.locator('[data-forge-header]').click()
-  const panel = page.locator('[data-forge-panel]')
-  await panel.getByRole('button', { name: '刷新状态', exact: true }).click()
-  const local = panel.locator('[data-forge-local]')
-  await local.locator('button[aria-expanded]').click()
-  await expect.poll(() => local.locator('li').count(), { timeout: 20_000 }).toBe(60)
-  for (const width of [1280, 390]) {
-    await page.setViewportSize({ width, height: 700 })
-    const outerScrollers = await panel.evaluate((element) => {
-      const scrollers: string[] = []
-      for (let ancestor = element.parentElement; ancestor !== null; ancestor = ancestor.parentElement) {
-        if (/auto|scroll/.test(getComputedStyle(ancestor).overflowY) && ancestor.scrollHeight > ancestor.clientHeight + 1) {
-          scrollers.push(ancestor.className)
-        }
-      }
-      return scrollers
-    })
-    expect(outerScrollers).toEqual([])
-    expect(await panel.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true)
-    await local.locator('li').last().scrollIntoViewIfNeeded()
-    expect(await local.locator('li').last().isVisible()).toBe(true)
-  }
-  await local.locator('button[aria-expanded]').click()
+  const panel = await showSessionPanel(page)
+  await panel.locator('[data-forge-local]').getByRole('button', { name: /^本地变更 · 60 个文件/ }).waitFor({ timeout: 20_000 })
   const change = panel.locator(`[data-forge-change="${PULL}"]`)
   for (const [locale, labels] of [
     ['zh', ['检查', '评审', '合并', '变更']],
     ['en', ['Checks', 'Review', 'Merge', 'Changes']],
+    ['de', ['Prüfungen', 'Review', 'Zusammenführen', 'Änderungen']],
   ] as const) {
     await scaffold.ctx.settings.update('locale', { preference: locale })
     await change.getByText(labels[0], { exact: true }).waitFor()
@@ -1679,6 +2254,8 @@ it.skipIf(MODE === 'record')('aligns localized status rows by their glyphs and k
     }
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 700 })
+      // A narrower window can hide the panel, which then opens over the conversation.
+      await showSessionPanel(page)
       await expect.poll(() => change.evaluate(element => element.getBoundingClientRect().right)).toBeLessThanOrEqual(width)
       // Each row names its fact for assistive technology only; the row starts with its glyph.
       const rowOf = (label: string) => change.getByText(label, { exact: true }).locator('xpath=../..')
@@ -1701,9 +2278,9 @@ it.skipIf(MODE === 'record')('aligns localized status rows by their glyphs and k
             width: document.documentElement.clientWidth,
           }
         })
+        // The glyph starts 30px into the card, where the card's title starts.
         expect(geometry.iconInset).toBe(8)
-        expect(geometry.rowInset).toBeGreaterThanOrEqual(6)
-        expect(geometry.rowInset).toBeLessThanOrEqual(7)
+        expect(geometry.rowInset).toBe(22)
         offsets.add(geometry.valueOffset)
         expect(geometry.gap).toBeGreaterThanOrEqual(8)
         expect(geometry.right).toBeLessThanOrEqual(geometry.width)
@@ -1723,7 +2300,7 @@ it.skipIf(MODE === 'record')('keeps long branch details accessible by touch and 
   const chip = option.locator('[data-forge-current-branch]')
   await chip.waitFor()
   await page.getByRole('button', { name: '收起侧边栏', exact: true }).click()
-  for (const [locale, label] of [['zh', `当前分支：${branch}`], ['en', `Current branch: ${branch}`]] as const) {
+  for (const [locale, label] of [['zh', `当前分支：${branch}`], ['en', `Current branch: ${branch}`], ['de', `Aktueller Branch: ${branch}`]] as const) {
     await scaffold.ctx.settings.update('locale', { preference: locale })
     await option.getByRole('button', { name: label, exact: true }).waitFor()
     for (const width of [390, 600, 601, 700, 1280]) {
@@ -1781,9 +2358,8 @@ it.skipIf(MODE === 'record').each(['darwin', 'win32'] as const)('closes diff men
   await writeFile(join(project, 'README.md'), 'review this change\n')
   const { settled } = await sendPrompt(page, scaffold)
   const sessionId = await settled
-  await page.locator('[data-forge-header]').click()
-  await page.locator('[data-forge-panel]').getByRole('button', { name: '刷新状态', exact: true }).click()
-  await page.locator('[data-forge-local]').getByRole('button', { name: /查看本会话的变更：1 个文件/ }).click()
+  await showSessionPanel(page)
+  await page.locator('[data-forge-local]').getByRole('button', { name: /本地变更 · 1 个文件/ }).click()
   const view = page.locator('[data-forge-changes="local"]')
   await view.locator('[data-forge-diff-file="README.md"]').waitFor()
   for (const name of ['分支', '全部 1 个文件', 'README.md 的更多操作']) {
@@ -1802,6 +2378,27 @@ it.skipIf(MODE === 'record').each(['darwin', 'win32'] as const)('closes diff men
   expect(tripwire.warnings).toEqual([])
 })
 
+it.skipIf(MODE === 'record')('takes the status panel of a change request away with its retained tab when a shortcut hides the tab', async () => {
+  const { page, scaffold, tripwire } = await launchPanel('web-e2e-forge-status-hidden', 'normal', { desktop: 'darwin' })
+  const { view, sessionId } = await openReview(page, scaffold)
+  const status = view.getByRole('button', { name: '状态', exact: true })
+  await status.click()
+  const panel = page.locator('[data-forge-change-status-menu]')
+  await panel.locator('[data-forge-review-merge]').waitFor()
+  // The shortcut starts a new Session without a press that the panel's own listener could close it on.
+  await page.evaluate(() => { window.forgeKeyboard.deliver({
+    kind: 'keyboard', frameName: '', revision: window.forgeKeyboard.revision, code: 'KeyN',
+    meta: true, control: false, alt: false, shift: false, repeat: false,
+  }) })
+  await expect.poll(() => view.isVisible()).toBe(false)
+  // The hidden tab stays mounted, but its panel is gone from the document, not only out of sight.
+  await expect.poll(() => panel.count()).toBe(0)
+  await page.locator(`[data-row-key="session:${sessionId}"]`).click()
+  await view.waitFor()
+  await expect.poll(() => status.getAttribute('aria-expanded')).toBe('false')
+  expect(await panel.count()).toBe(0)
+  expect(tripwire.pageErrors).toEqual([])
+})
 
 it.skipIf(MODE === 'record')('archives a clean UI worktree and restores its retained branch', async () => {
   const { scaffold, page, project, tripwire } = await requestReleaseWorktree('web-e2e-forge-archive')
@@ -1826,6 +2423,9 @@ it.skipIf(MODE === 'record')('archives a clean UI worktree and restores its reta
   await page.getByRole('menuitem', { name: '全部对话（显示已归档）', exact: true }).click()
   await row.hover()
   await row.getByRole('button', { name: '取消归档', exact: true }).click()
+  // Unarchiving completes on the Host after the press. Until the Session list receives the change, the row describes
+  // itself as not openable, and a click on it shows that notice instead of opening the Session.
+  await expect.poll(() => row.getAttribute('aria-description'), { timeout: 20_000 }).toBeNull()
   await row.click()
   const missing = page.locator('[data-forge-missing]')
   await missing.getByRole('button', { name: '恢复工作树', exact: true }).waitFor({ timeout: 20_000 })
@@ -1852,7 +2452,7 @@ it.skipIf(MODE === 'record').each([120, 4000])('types a review comment beside %i
   const session = scaffold.ctx.sessions.get(sessionId)
   if (session === undefined) throw new Error('Session must stay loaded')
   scaffold.ctx.forgeSession.track(session, PULL)
-  await page.locator('[data-forge-header]').click()
+  await showSessionPanel(page)
   const change = page.locator(`[data-forge-change="${PULL}"]`)
   await change.getByRole('button', { name: '查看 #7 的变更：新增 128 行，删除 14 行', exact: true }).click()
   const file = page.locator('[data-forge-diff-file="src/typing.ts"]')
@@ -1901,7 +2501,7 @@ async function openReview(page: Page, scaffold: WebScaffold): Promise<{ readonly
   const session = scaffold.ctx.sessions.get(sessionId)
   if (session === undefined) throw new Error('Session must stay loaded')
   scaffold.ctx.forgeSession.track(session, PULL)
-  await page.locator('[data-forge-header]').click()
+  await showSessionPanel(page)
   await page.locator(`[data-forge-change="${PULL}"]`).getByRole('button', { name: '查看 #7 的变更：新增 128 行，删除 14 行', exact: true }).click()
   await page.getByRole('button', { name: '全屏', exact: true }).click()
   const view = page.locator('[data-forge-changes="change"]')
@@ -1914,6 +2514,65 @@ async function shownPaths(view: ReturnType<Page['locator']>): Promise<(string | 
   return await view.locator('[data-forge-diff-file]').evaluateAll(sections => sections.map(section => section.getAttribute('data-forge-diff-file')))
 }
 
+it.skipIf(MODE === 'record')('lets a plugin filter the changes by its lens, annotate lines and files, and act from the toolbar, comment form, and card', async () => {
+  const { scaffold, page, root, tripwire } = await launchPanel('web-e2e-forge-extension', 'normal', { extension: true })
+  await writeReviewFixture(root)
+  // The plugin's lens keeps the export lines; past line 9 the head's src/panel.ts has none, so its second hunk folds.
+  const contents = JSON.parse(await readFile(join(root, 'contents.json'), 'utf8')) as Record<string, string>
+  contents[`src/panel.ts@${HEAD7}`] = `${Array.from({ length: 20 }, (_, index) => index < 9 ? panelLine(index + 1, 'new')
+    : panelLine(index + 1, 'new').replace(/^export /, '')).join('\n')}\n`
+  await writeFile(join(root, 'contents.json'), JSON.stringify(contents))
+  const { settled } = await sendPrompt(page, scaffold)
+  const session = scaffold.ctx.sessions.get(await settled)
+  if (session === undefined) throw new Error('Session must stay loaded')
+  scaffold.ctx.forgeSession.track(session, PULL)
+  await showSessionPanel(page)
+
+  // The card button the plugin adds opens the changes view with its lens chosen.
+  await page.locator(`[data-forge-change="${PULL}"]`).getByRole('button', { name: '打开导出视图', exact: true }).click()
+  await page.getByRole('button', { name: '全屏', exact: true }).click()
+  const view = page.locator('[data-forge-changes="change"]')
+  const lens = view.locator('[data-forge-filter-lens]')
+  await expect.poll(() => lens.getAttribute('data-forge-filter-lens'), { timeout: 20_000 }).toBe('fixture/exports')
+  await expect.poll(() => shownPaths(view), { timeout: 20_000 }).toEqual(['src/panel.ts'])
+  await expect.poll(() => lens.textContent()).toBe('导出1')
+  const panel = view.locator('[data-forge-diff-file="src/panel.ts"]')
+  const fold = panel.locator('[data-forge-lens-fold]')
+  await expect.poll(() => fold.textContent()).toBe('另有 1 处与「导出」无关的改动已折叠展开')
+  await fold.click()
+  await expect.poll(() => fold.count()).toBe(0)
+  await panel.locator('[data-review-code][data-new-line="15"]').waitFor()
+  await compareOrRefreshGolden(join(EXPECTED, 'extension-lens.expected.md'),
+    await captureStableAria(page, '[data-forge-changes="change"]', scaffold.workspaceCwd), MODE)
+
+  await lens.click()
+  await page.getByRole('menuitem', { name: '不使用透镜', exact: true }).click()
+  await expect.poll(() => shownPaths(view)).toHaveLength(6)
+
+  // The comment form's plugin button pins the comment as a line note; the toolbar toggle hides and shows the notes.
+  await panel.getByRole('button', { name: '选择第 R2 行', exact: true }).click()
+  await panel.getByRole('button', { name: '添加评论', exact: true }).click()
+  await panel.getByRole('textbox', { name: '留下评论…', exact: true }).fill('Check the quoted value')
+  await panel.getByRole('button', { name: '钉为笔记', exact: true }).click()
+  const note = panel.locator('[data-forge-annotation^="fixture-notes/"]')
+  await expect.poll(() => note.textContent()).toBe('笔记Check the quoted value移除')
+  const toggle = view.locator('[data-fixture-notes-toggle]')
+  await expect.poll(() => toggle.textContent()).toBe('笔记 1')
+  await toggle.click()
+  await expect.poll(() => note.count()).toBe(0)
+  await toggle.click()
+  await expect.poll(() => note.count()).toBe(1)
+
+  // The file menu's plugin row pins a note on the whole file.
+  const docs = view.locator('[data-forge-diff-file="docs/panel.md"]')
+  await docs.getByRole('button', { name: 'panel.md 的更多操作', exact: true }).click()
+  await page.getByRole('menuitem', { name: '钉上文件笔记', exact: true }).click()
+  await expect.poll(() => docs.locator('[data-forge-annotation^="fixture-notes/"]').textContent()).toBe('笔记已看过此文件移除')
+  await compareOrRefreshGolden(join(EXPECTED, 'extension-annotations.expected.md'),
+    await captureStableAria(page, '[data-forge-changes="change"]', scaffold.workspaceCwd), MODE)
+  expect(tripwire.pageErrors).toEqual([])
+})
+
 it.skipIf(MODE === 'record')('reviews a change request by layer, hides test files, marks files viewed, and views chosen commits', async () => {
   const { scaffold, page, root, tripwire } = await launchPanel('web-e2e-forge-review-layers')
   await writeReviewFixture(root)
@@ -1921,9 +2580,11 @@ it.skipIf(MODE === 'record')('reviews a change request by layer, hides test file
   const lens = view.getByRole('radiogroup', { name: '分层透镜', exact: true })
   const tree = view.getByRole('navigation')
   await expect.poll(() => lens.getByRole('radio').allTextContents()).toEqual(['全部6', '接口1', '实现2', '测试3'])
-  // The lens spans the file tree with the filter field's insets, and its divider continues the tree's border.
+  // The lens spans the file tree with the filter field's insets, and its divider continues the tree's border. The radio group
+  // sits in the element that measures it, inside the toolbar cell above the tree.
   const [lensBox, fieldBox, cellBox, treeBox] = await Promise.all([
-    lens.boundingBox(), tree.locator('input').locator('xpath=..').boundingBox(), lens.locator('xpath=..').boundingBox(), tree.locator('xpath=..').boundingBox(),
+    lens.boundingBox(), tree.locator('input').locator('xpath=..').boundingBox(), lens.locator('xpath=../..').boundingBox(),
+    tree.locator('xpath=..').boundingBox(),
   ])
   if (lensBox === null || fieldBox === null || cellBox === null || treeBox === null) throw new Error('Lens and tree must be visible')
   expect([lensBox.x, lensBox.x + lensBox.width]).toEqual([fieldBox.x, fieldBox.x + fieldBox.width])
@@ -1962,7 +2623,8 @@ it.skipIf(MODE === 'record')('reviews a change request by layer, hides test file
     .toEqual(['all', '1'.repeat(40), '2'.repeat(40), HEAD7])
   await menu.locator(`[data-forge-commit="${'2'.repeat(40)}"]`).click()
   await expect.poll(() => shownPaths(view), { timeout: 20_000 }).toEqual(['locale/zh.json', 'src/panel.spec.ts'])
-  expect(await view.getByRole('button', { name: '提交评审', exact: true }).isDisabled()).toBe(true)
+  // A review addresses the head whatever commits show, so it stays available beside chosen ones.
+  expect(await view.getByRole('button', { name: '提交评审', exact: true }).isDisabled()).toBe(false)
   await view.getByRole('button', { name: '查看的提交：2222222', exact: true }).click()
   await page.locator(`[data-forge-commit="${HEAD7}"]`).click({ modifiers: ['Shift'] })
   await view.getByRole('button', { name: `查看的提交：2222222…${HEAD7.slice(0, 7)}`, exact: true }).waitFor()
@@ -1997,11 +2659,9 @@ it.skipIf(MODE === 'record')('keeps local viewed marks across reloads, clears a 
   await writeFile(join(project, 'notes.md'), 'note\n')
   const { settled } = await sendPrompt(page, scaffold)
   await settled
-  await page.getByRole('button', { name: '打开右侧边栏', exact: true }).click()
-  await page.locator('[data-sidebar-right-guide]').getByRole('button', { name: /^代码审查和变更/ }).click()
-  await page.locator('[data-forge-panel]').getByRole('button', { name: '刷新状态', exact: true }).click()
+  await showSessionPanel(page)
   const card = page.locator('[data-forge-local]')
-  await card.getByRole('button', { name: /^查看本会话的变更：3 个文件/ }).click({ timeout: 20_000 })
+  await card.getByRole('button', { name: /^本地变更 · 3 个文件/ }).click({ timeout: 20_000 })
   const local = page.locator('[data-forge-changes="local"]')
   const app = local.locator('[data-forge-diff-file="src/app.ts"]')
   await app.getByRole('checkbox', { name: '将 app.ts 标记为已审阅', exact: true }).check({ timeout: 20_000 })
@@ -2048,6 +2708,15 @@ function threadNode(
   }
 }
 
+/** Whether the middle of a thread's card is inside the scrolling files region of its changes view. */
+async function threadCentered(panel: Locator, id: string): Promise<boolean> {
+  return await panel.locator(`[data-forge-thread="${id}"]`).evaluate((card) => {
+    const viewport = card.closest('[data-forge-changes-scroll]')!.getBoundingClientRect()
+    const box = card.getBoundingClientRect()
+    return box.top + box.height / 2 > viewport.top && box.top + box.height / 2 < viewport.bottom
+  })
+}
+
 /** Threads of pull request 7: on new line 2, on old line 15, resolved on new line 15, outdated, and on the whole of `docs/panel.md`. */
 const THREADS = [
   threadNode('on-line', { line: 2, originalLine: 2 }, ['Why **two**?', 'It reads better.']),
@@ -2079,16 +2748,15 @@ it.skipIf(MODE === 'record')('overlays the review threads of a change request an
   await view.locator('[data-forge-diff-file="docs/panel.md"] [data-forge-thread="whole-file"]').getByText('文件级讨论', { exact: true }).waitFor()
   const count = panel.getByRole('button', { name: 'panel.ts 有 3 条未解决的讨论，跳到下一条', exact: true })
   await count.waitFor()
-  await view.getByRole('navigation').getByTitle('3 条未解决的讨论', { exact: true }).waitFor()
+  // The tree names the count in a tooltip once the pointer rests on it.
+  await view.getByRole('navigation').getByRole('button', { name: 'src/panel.ts', exact: true }).getByText('3', { exact: true }).hover()
+  await page.getByRole('tooltip').getByText('3 条未解决的讨论', { exact: true }).waitFor()
+  await page.mouse.move(1, 1)
   await compareOrRefreshGolden(join(EXPECTED, 'review-threads.expected.md'),
     await captureStableAria(page, '[data-forge-diff-file="src/panel.ts"]', scaffold.workspaceCwd), MODE)
 
   // The count steps through the file's unresolved threads in display order: R2, L15, then the outdated one.
-  const centered = async (id: string): Promise<boolean> => await panel.locator(`[data-forge-thread="${id}"]`).evaluate((card) => {
-    const viewport = card.closest('[data-forge-changes-scroll]')!.getBoundingClientRect()
-    const box = card.getBoundingClientRect()
-    return box.top + box.height / 2 > viewport.top && box.top + box.height / 2 < viewport.bottom
-  })
+  const centered = async (id: string): Promise<boolean> => await threadCentered(panel, id)
   for (const id of ['on-line', 'old-side', 'outdated']) {
     await count.click()
     await expect.poll(() => centered(id)).toBe(true)
@@ -2108,10 +2776,43 @@ it.skipIf(MODE === 'record')('overlays the review threads of a change request an
   await expect.poll(() => list.locator('[data-forge-thread-item]').count()).toBe(5)
   await compareOrRefreshGolden(join(EXPECTED, 'review-thread-list.expected.md'),
     await captureStableAria(page, '[data-forge-thread-list]', scaffold.workspaceCwd), MODE)
-  // A view narrower than 480px gives the list the files' whole width and closes it before opening a thread.
-  await view.evaluate((element) => { element.style.width = '420px'; element.style.flex = 'none' })
+
+  // An outdated thread opens from the list in the changes up to the commit it was written on, which the change request no
+  // longer lists: the host compares the base with that commit by name, and the thread sits on the line it was written on.
+  const written = 'f'.repeat(40)
+  await writeFile(join(root, 'compare.json'), JSON.stringify({ [`${'e'.repeat(40)}...${written}`]: [
+    'diff --git a/src/panel.ts b/src/panel.ts', '--- a/src/panel.ts', '+++ b/src/panel.ts', '@@ -7,3 +7,4 @@',
+    ' export const n7 = 7', ' export const n8 = 8', '+export const moved = \'here\'', ' export const n9 = 9', '',
+  ].join('\n') }))
+  const commits = view.getByRole('button', { name: /^查看的提交：/ })
+  await list.locator('[data-forge-thread-item="outdated"]').click()
+  await expect.poll(() => commits.getAttribute('data-forge-commits')).toBe(`..${written}`)
+  const outdated = panel.locator('[data-forge-thread="outdated"]')
+  // These changes only add lines, so the file draws one column and the card follows its row directly.
+  await expect.poll(() => outdated.evaluate(card => card.previousElementSibling?.querySelector('[data-new-line]')?.textContent))
+    .toBe('export const moved = \'here\'')
+  expect(await outdated.innerText()).toContain('R9 · 在 fffffff 上')
+  expect(await panel.locator('[data-forge-outdated-threads]').count()).toBe(0)
+  // The list stayed through the read, and a review can still be submitted beside these changes.
+  expect(await list.locator('[data-forge-thread-item]').count()).toBe(5)
+  expect(await list.locator('[data-forge-thread-item="on-line"]').innerText()).toContain('不在所选提交中')
+  expect(await view.getByRole('button', { name: /^提交评审/ }).isEnabled()).toBe(true)
+  expect((await readFile(join(root, 'calls.jsonl'), 'utf8')).split('\n').filter(call => call.includes(written)).map(call => (JSON.parse(call) as string[]).at(-1)))
+    .toEqual(expect.arrayContaining([`repos/octo/demo/compare/${'e'.repeat(40)}...${written}?page=2&per_page=1`, `repos/octo/demo/compare/${'e'.repeat(40)}...${written}`]))
+  // The picker names the commit and leads back to every commit.
+  expect(await commits.innerText()).toBe('fffffff')
+  await commits.click()
+  expect(await page.getByRole('menuitem').allInnerTexts()).toEqual(expect.arrayContaining([expect.stringContaining('讨论所在的提交')]))
+  await page.getByRole('menuitem', { name: /^全部提交/ }).click()
+  await expect.poll(() => commits.getAttribute('data-forge-commits')).toBe('')
+  await onLine.getByText('two', { exact: true }).waitFor()
+  await panel.locator('[data-forge-outdated-threads]').waitFor()
+
+  // A view narrower than 760px, which shows no file tree, gives the list the files' whole width and closes it before
+  // opening a thread; at 700px the list floated over half of the files while the limit was 480px.
+  await view.evaluate((element) => { element.style.width = '700px'; element.style.flex = 'none' })
   await expect.poll(() => list.evaluate(element => [getComputedStyle(element).position, element.getBoundingClientRect().width]))
-    .toEqual(['absolute', 420])
+    .toEqual(['absolute', 700])
   await list.locator('[data-forge-thread-item="on-line"]').click()
   await list.waitFor({ state: 'detached' })
   await view.evaluate((element) => { element.style.width = ''; element.style.flex = '' })
@@ -2131,6 +2832,49 @@ it.skipIf(MODE === 'record')('overlays the review threads of a change request an
   const reads = calls.filter(args => args.some(arg => arg.startsWith('query=') && arg.includes('viewer { login }')))
   expect(reads.length).toBeGreaterThan(0)
   expect(reads[0]).toEqual(expect.arrayContaining(['owner=octo', 'name=demo', 'number=7', 'first=100']))
+  expect(tripwire.pageErrors).toEqual([])
+})
+
+it.skipIf(MODE === 'record')('marks a thread lost when the host has no commit for it, and opens it in its file\'s outdated section', async () => {
+  const { scaffold, page, root, tripwire } = await launchPanel('web-e2e-forge-lost-threads')
+  // GitHub names a commit for the first thread that its compare API no longer finds, and recorded none for the second.
+  const unreadable = '9'.repeat(40)
+  await writeFile(join(root, 'threads.json'), JSON.stringify([
+    threadNode('unreadable', { isOutdated: true, originalLine: 9 }, ['This line moved.'], unreadable),
+    threadNode('unrecorded', { isOutdated: true }, ['Written before the branch was rewritten.']),
+  ]))
+  await page.clock.setFixedTime(Date.parse('2026-10-09T02:00:00Z'))
+  const { view } = await openReview(page, scaffold)
+  const panel = view.locator('[data-forge-diff-file="src/panel.ts"]')
+  const section = panel.locator('[data-forge-outdated-threads]')
+  await section.getByText('2 条讨论已过期：所在代码已被后续提交修改', { exact: true }).waitFor({ timeout: 20_000 })
+  const headers = (): Promise<string[]> => section.locator('[data-forge-thread]').evaluateAll(cards => cards.map(card => (card.firstElementChild as HTMLElement).innerText.replaceAll('\n', ' ')))
+  // A thread without a recorded commit is lost from the first read; it is a line thread, so its card is not headed as a file thread.
+  expect(await headers()).toEqual(['原在 R9 · 在 9999999 上 已过期 查看当时的文件', '已失效'])
+
+  await view.getByRole('button', { name: '讨论列表，共 2 个', exact: true }).click()
+  const list = view.getByRole('complementary', { name: '讨论列表，共 2 个' })
+  const item = (id: string): Locator => list.locator(`[data-forge-thread-item="${id}"]`)
+  expect([await item('unreadable').innerText(), await item('unrecorded').innerText()].map(text => text.split('\n').at(-1))).toEqual(['已过期', '已失效'])
+
+  // The host answers that it has no such commit: the view is back on all commits with a notice in place of a failed read,
+  // and the thread, now lost, is centered in the outdated section.
+  const commits = view.getByRole('button', { name: /^查看的提交：/ })
+  const compared = async (): Promise<number> => (await readFile(join(root, 'calls.jsonl'), 'utf8')).split('\n')
+    .filter(call => call.includes(`/compare/${'e'.repeat(40)}...${unreadable}`)).length
+  await item('unreadable').click()
+  await page.getByText('找不到这条讨论所在的提交 9999999', { exact: true }).waitFor()
+  await expect.poll(() => item('unreadable').innerText().then(text => text.split('\n').at(-1))).toBe('已失效')
+  expect([await commits.getAttribute('data-forge-commits'), await view.getByText('无法读取变更', { exact: true }).count()]).toEqual(['', 0])
+  expect(await headers()).toEqual(['原在 R9 · 在 9999999 上 已失效', '已失效'])
+  const centered = async (id: string): Promise<boolean> => await threadCentered(panel, id)
+  await expect.poll(() => centered('unreadable')).toBe(true)
+  // One merge base read and one comparison named the commit; opening either lost thread asks the host for nothing more.
+  expect(await compared()).toBe(2)
+  await item('unreadable').click()
+  await item('unrecorded').click()
+  await expect.poll(() => centered('unrecorded')).toBe(true)
+  expect([await commits.getAttribute('data-forge-commits'), await compared()]).toEqual(['', 2])
   expect(tripwire.pageErrors).toEqual([])
 })
 
@@ -2214,10 +2958,8 @@ it.skipIf(MODE === 'record')('keeps a narrow file header\'s viewed mark and menu
   await git(project, 'commit', '--quiet', '-am', 'Rename the module')
   const { settled } = await sendPrompt(page, scaffold)
   await settled
-  await page.getByRole('button', { name: '打开右侧边栏', exact: true }).click()
-  await page.locator('[data-sidebar-right-guide]').getByRole('button', { name: /^代码审查和变更/ }).click()
-  await page.locator('[data-forge-panel]').getByRole('button', { name: '刷新状态', exact: true }).click()
-  await page.locator('[data-forge-local]').getByRole('button', { name: /^查看本会话的变更/ }).click({ timeout: 20_000 })
+  await showSessionPanel(page)
+  await page.locator('[data-forge-local]').getByRole('button', { name: /^本地变更 · / }).click({ timeout: 20_000 })
   const local = page.locator('[data-forge-changes="local"]')
   const name = 'renamed-review-module-with-an-even-longer-name.ts'
   const file = local.locator(`[data-forge-diff-file="${to}"]`)
@@ -2240,6 +2982,14 @@ it.skipIf(MODE === 'record')('keeps a narrow file header\'s viewed mark and menu
   expect(labelBox.width).toBeGreaterThan(40)
   await label.hover()
   await page.getByRole('tooltip').filter({ hasText: `${from} → ${to}` }).waitFor()
+  // At this width the rename badge draws as its letter, whole, and repeats its words under the pointer.
+  const badge = file.locator('[data-forge-file-badge]')
+  expect(await badge.evaluate((element) => {
+    const [words, letter] = Array.from(element.children) as HTMLElement[]
+    return { letter: letter!.innerText, wordsWidth: words!.getBoundingClientRect().width, cut: element.scrollWidth > element.clientWidth }
+  })).toEqual({ letter: 'R', wordsWidth: 1, cut: false })
+  await badge.hover()
+  await page.getByRole('tooltip').filter({ hasText: '由 original-review-module-with-a-long-name.ts 重命名' }).waitFor()
   await viewed.check()
   await expect.poll(() => file.getAttribute('data-viewed')).toBe('viewed')
   expect(tripwire.pageErrors).toEqual([])
@@ -2276,6 +3026,17 @@ it.skipIf(MODE === 'record')('reads and saves the viewed files of a change reque
   await expect.poll(() => panel.getAttribute('data-viewed')).toBe('changed')
   await panel.getByText('有新改动', { exact: true }).waitFor()
   await expect.poll(() => progress.getAttribute('aria-valuetext')).toBe('已审阅 1 / 6')
+  /** How many times the viewed marks and the review threads were read from the code host so far. */
+  const reviewReads = async (): Promise<{ readonly marks: number; readonly threads: number }> => {
+    const queries = (await readFile(join(root, 'calls.jsonl'), 'utf8')).split('\n').filter(line => line.length > 0)
+      .map(line => (JSON.parse(line) as string[]).find(arg => arg.startsWith('query=')) ?? '')
+    return {
+      marks: queries.filter(query => query.includes('files(first: $first')).length,
+      threads: queries.filter(query => query.includes('reviewThreads(first: $first')).length,
+    }
+  }
+  await expect.poll(reviewReads, { timeout: 20_000 }).toEqual({ marks: 1, threads: 1 })
+  const readsBefore = await reviewReads()
 
   await manifest.getByRole('checkbox', { name: '将 package.json 标记为已审阅', exact: true }).check()
   await expect.poll(() => manifest.getAttribute('data-viewed')).toBe('viewed')
@@ -2285,6 +3046,9 @@ it.skipIf(MODE === 'record')('reads and saves the viewed files of a change reque
   await expect.poll(() => docs.getAttribute('data-viewed')).toBe('unviewed')
   await expect.poll(async () => (JSON.parse(await readFile(join(root, 'state.json'), 'utf8')) as { readonly viewed?: Record<string, string> }).viewed)
     .toEqual({ 'package.json': 'VIEWED', 'docs/panel.md': 'UNVIEWED' })
+  // The Host applies each saved mark to the marks it keeps and keeps the threads, so neither is read again.
+  await expect.poll(() => docs.getAttribute('data-viewed')).toBe('unviewed')
+  expect(await reviewReads()).toEqual(readsBefore)
 
   // A refused mark returns to what GitHub keeps and says why.
   await writeFile(join(root, 'viewed.refused'), 'Resource not accessible by integration')
@@ -2372,10 +3136,10 @@ it.skipIf(MODE === 'record')('summarizes checks, reviewers, and the merge state 
   const session = scaffold.ctx.sessions.get(await settled)
   if (session === undefined) throw new Error('Session must stay loaded')
   scaffold.ctx.forgeSession.track(session, PULL)
-  await page.locator('[data-forge-header]').click()
+  await showSessionPanel(page)
   const card = page.locator(`[data-forge-change="${PULL}"]`)
   // The card chooses its default expansion once its first status arrives, which names the title.
-  await card.getByRole('link', { name: 'Add the pull request panel', exact: true }).waitFor({ timeout: 20_000 })
+  await card.locator('[data-forge-opens]').filter({ hasText: 'Add the pull request panel' }).waitFor({ timeout: 20_000 })
   if (await card.getAttribute('data-expanded') === null) await card.getByRole('button', { name: '展开 #7', exact: true }).click()
   const checks = card.locator('[data-forge-checks]')
   await expect.poll(() => checks.textContent(), { timeout: 20_000 }).toBe('检查3 项失败 · 1 项进行中')
@@ -2442,43 +3206,51 @@ async function openLocalChanges(failureShot: string): Promise<PanelLaunch & { re
   await writeFile(join(project, 'notes.md'), 'note\n')
   const { settled } = await sendPrompt(page, scaffold)
   await settled
-  await page.locator('[data-forge-header]').click()
-  await page.locator('[data-forge-panel]').getByRole('button', { name: '刷新状态', exact: true }).click()
-  await page.locator('[data-forge-local]').getByRole('button', { name: /查看本会话的变更/ }).click()
+  await showSessionPanel(page)
+  await page.locator('[data-forge-local]').getByRole('button', { name: /^本地变更 · / }).click({ timeout: 20_000 })
   const view = page.locator('[data-forge-changes="local"]')
   await view.locator('[data-forge-diff-file="README.md"]').waitFor()
   await page.getByRole('button', { name: '全屏', exact: true }).click()
   return { ...launch, view }
 }
 
-it.skipIf(MODE === 'record')('keeps the changes toolbar and header on one line, folding view controls into the More menu as they narrow', async () => {
+it.skipIf(MODE === 'record')('keeps the changes toolbar and header on one line, folding view controls into the More menu and the header\'s controls into their compact forms as they narrow', async () => {
   const { page, view, tripwire } = await openLocalChanges('web-e2e-forge-toolbar-fold')
   const toolbar = view.locator('[data-fold]')
   const more = toolbar.getByRole('button', { name: '更多视图选项', exact: true })
   const create = view.getByRole('button', { name: '创建变更请求', exact: true })
+  const commits = view.getByRole('button', { name: /^查看的提交：/ })
   const layout = () => toolbar.evaluate((row) => {
     const header = row.closest('[data-forge-changes]')!.firstElementChild!
     return { fold: row.getAttribute('data-fold'), overflow: row.scrollWidth - row.clientWidth, height: row.getBoundingClientRect().height,
-      header: header.getBoundingClientRect().height }
+      header: header.getBoundingClientRect().height, headerFold: header.getAttribute('data-header-fold'),
+      headerOverflow: header.scrollWidth - header.clientWidth,
+      // Every text the header cuts: its branch names are short enough here to stay whole at each width.
+      cut: [...header.querySelectorAll('*')].filter(part => part.children.length === 0 && part.clientWidth > 0 && part.scrollWidth > part.clientWidth)
+        .map(part => part.textContent) }
   })
-  // The button keeps a fixed height when its label wraps, so the label's own height tells one line from two.
-  const labelHeight = () => create.evaluate((button) => {
-    const range = document.createRange()
-    range.selectNodeContents(button)
-    return Math.round(range.getBoundingClientRect().height)
-  })
-  const lineHeight = await labelHeight()
   const seen: string[] = []
+  const headerSeen: string[] = []
   for (const width of [1680, 700, 560, 390, 340]) {
     await page.setViewportSize({ width, height: 800 })
     await expect.poll(async () => (await layout()).overflow).toBeLessThanOrEqual(0)
-    const { fold, height, header } = await layout()
-    // One 28px control row inside the toolbar's padding, and the header keeps its single-line height.
+    const { fold, height, header, headerFold, headerOverflow, cut } = await layout()
+    // One 28px control row inside the toolbar's padding. The header keeps its single-line height with nothing past its
+    // edge and no text cut short.
     expect([width, height]).toEqual([width, 38])
-    expect([width, header]).toEqual([width, 44])
-    expect([width, await labelHeight()]).toEqual([width, lineHeight])
+    expect([width, header, headerOverflow, cut]).toEqual([width, 44, 0, []])
     seen.push(`${width}:${fold}`)
+    headerSeen.push(`${width}:${headerFold}`)
   }
+  // The header folds on its own measure: the button draws as its icon first, and the narrowest view also leaves out the
+  // arrow and the commit picker, which shows every commit.
+  expect(headerSeen).toEqual(['1680:0', '700:0', '560:0', '390:1', '340:3'])
+  expect([await create.evaluate(button => button.getBoundingClientRect().width), await commits.isVisible()]).toEqual([28, false])
+  await page.setViewportSize({ width: 390, height: 800 })
+  await expect.poll(() => view.locator('[data-header-fold]').getAttribute('data-header-fold')).toBe('1')
+  expect([await create.evaluate(button => button.getBoundingClientRect().width), await commits.isVisible()]).toEqual([28, true])
+  await page.setViewportSize({ width: 340, height: 800 })
+  await expect.poll(async () => (await layout()).overflow).toBeLessThanOrEqual(0)
   expect(seen[0]).toBe('1680:0')
   expect(seen.at(-1)).toBe('340:3')
   expect(await more.isVisible()).toBe(true)
@@ -2489,6 +3261,14 @@ it.skipIf(MODE === 'record')('keeps the changes toolbar and header on one line, 
   expect(await toolbar.getByRole('button', { name: '左右对比', exact: true }).isVisible()).toBe(false)
   expect(await toolbar.getByRole('switch', { name: '隐藏测试文件', exact: true }).isVisible()).toBe(false)
   expect(await toolbar.locator('[data-forge-progress="compact"]').innerText()).toBe('0/2')
+  // Where the viewed mark has no label, an untracked new file's badge is the letter editors mark it with; a press shows its words.
+  const badge = view.locator('[data-forge-diff-file="notes.md"] [data-forge-file-badge]')
+  const drawn = (): Promise<string[]> => badge.evaluate(element => Array.from(element.children, part =>
+    getComputedStyle(part).display === 'none' || part.getBoundingClientRect().width <= 1 ? '' : (part as HTMLElement).innerText))
+  expect(await drawn()).toEqual(['', 'U'])
+  await badge.click()
+  await page.getByRole('tooltip').filter({ hasText: '新文件 · 未提交' }).waitFor()
+  await page.keyboard.press('Escape')
   await more.click()
   const menu = page.getByRole('menu')
   expect(await menu.getByRole('menuitem').allTextContents()).toEqual(['全部折叠', '左右对比', '自动换行', '隐藏测试文件'])
@@ -2499,6 +3279,7 @@ it.skipIf(MODE === 'record')('keeps the changes toolbar and header on one line, 
   expect(await page.getByRole('menu').count()).toBe(0)
   await page.setViewportSize({ width: 1680, height: 800 })
   await expect.poll(() => toolbar.getAttribute('data-fold')).toBe('0')
+  expect(await drawn()).toEqual(['新文件 · 未提交', ''])
   expect(await more.isVisible()).toBe(false)
   expect(await toolbar.getByRole('button', { name: '左右对比', exact: true }).getAttribute('aria-pressed')).toBe('false')
   expect(tripwire.pageErrors).toEqual([])
@@ -2533,5 +3314,78 @@ it.skipIf(MODE === 'record')('writes a left and a right comment at once, each in
   await left.getByRole('button', { name: '取消', exact: true }).click()
   expect(await left.count()).toBe(0)
   expect(await right.getByRole('textbox').inputValue()).toBe('右侧的评论')
+  expect(tripwire.pageErrors).toEqual([])
+})
+
+it.skipIf(MODE === 'record')('opens the local changes of a clean checkout and shows other branches: a worktree\'s with every scope, another\'s from its commits', async () => {
+  const { scaffold, page, project, root, tripwire } = await launchPanel('web-e2e-forge-head-picker')
+  await git(project, 'update-ref', 'refs/remotes/origin/main', 'HEAD')
+  await git(project, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main')
+  await git(project, 'checkout', '--quiet', '-b', 'topic')
+  await writeFile(join(project, 'topic.md'), 'topic\n')
+  await git(project, 'add', 'topic.md')
+  await git(project, 'commit', '--quiet', '-m', 'topic')
+  await git(project, 'checkout', '--quiet', 'main')
+  // A worktree of the repository holds `cache` with one committed, one modified, and one untracked file.
+  const cache = join(root, 'cache-tree')
+  await git(project, 'worktree', 'add', '--quiet', '-b', 'cache', cache)
+  await writeFile(join(cache, 'cache.md'), 'cache\n')
+  await git(cache, 'add', 'cache.md')
+  await git(cache, 'commit', '--quiet', '-m', 'cache')
+  await writeFile(join(cache, 'cache.md'), 'cache\nedited\n')
+  await writeFile(join(cache, 'draft.md'), 'draft\n')
+  const { settled } = await sendPrompt(page, scaffold)
+  await settled
+  await showSessionPanel(page)
+
+  // The Session's own checkout changes nothing, and its row still opens the view.
+  const row = page.locator('[data-forge-local]')
+  const open = row.getByRole('button', { name: '本地变更 · 0 个文件，新增 0 行，删除 0 行', exact: true })
+  await open.waitFor({ timeout: 20_000 })
+  expect(await row.locator('[data-row-part="trailing"]').textContent()).toBe('+0−0')
+  await open.click()
+  const view = page.locator('[data-forge-changes="local"]')
+  const head = view.locator('[data-forge-head]')
+  await expect.poll(async () => [await head.innerText(), await head.getAttribute('data-forge-head')], { timeout: 20_000 }).toEqual(['main', ''])
+  expect(await shownPaths(view)).toEqual([])
+
+  await head.click()
+  const menu = page.locator('[data-forge-head-menu]')
+  await menu.getByRole('menuitem', { name: 'topic', exact: true }).waitFor()
+  expect(await menu.getByRole('group').evaluateAll(groups => groups.map(group => group.getAttribute('aria-label')))).toEqual(['当前会话', '本地分支', '远程分支'])
+  // The branch a worktree has checked out carries the mark; the Session's checked-out branch is its own row.
+  // Branches committed within one second list in either order.
+  expect((await menu.getByRole('menuitem').allTextContents()).sort()).toEqual(['cache工作树', 'main当前会话', 'origin/main', 'release', 'topic'])
+  await page.getByRole('searchbox', { name: '搜索分支', exact: true }).fill('top')
+  await expect.poll(async () => await menu.getByRole('menuitem').allTextContents()).toEqual(['topic'])
+  await menu.getByRole('menuitem', { name: 'topic', exact: true }).click()
+  await view.locator('[data-forge-diff-file="topic.md"]').waitFor()
+  // No worktree has `topic`, so its committed content shows in the branch scope alone.
+  expect(await shownPaths(view)).toEqual(['topic.md'])
+  expect(await head.getAttribute('data-forge-head')).toBe('refs/heads/topic')
+  expect(await view.locator('[data-forge-scope]').count()).toBe(0)
+  // Without a chosen base, another branch is compared with the Session's own branch.
+  expect(await view.locator('[data-forge-base]').innerText()).toBe('main')
+
+  // `cache` is read in its worktree: the branch scope counts the uncommitted files, and the other scopes apply.
+  await head.click()
+  await menu.getByRole('menuitem', { name: /^cache/ }).click()
+  await view.locator('[data-forge-diff-file="draft.md"]').waitFor()
+  expect(await shownPaths(view)).toEqual(['cache.md', 'draft.md'])
+  expect(await head.getAttribute('data-forge-head')).toBe('refs/heads/cache')
+  expect(await view.locator('[data-forge-base]').innerText()).toBe('main')
+  await view.getByRole('button', { name: '分支', exact: true }).click()
+  await page.getByRole('menuitem', { name: '未暂存', exact: true }).click()
+  await view.locator('[data-forge-diff-file="draft.md"]').waitFor()
+  expect(await shownPaths(view)).toEqual(['cache.md', 'draft.md'])
+  // The one line edited in the worktree after the commit.
+  expect(await view.locator('[data-forge-diff-file="cache.md"]').innerText()).toContain('+1\n−0')
+  // Another worktree is read-only.
+  expect(await view.locator('[data-forge-write], [data-forge-write-all]').count()).toBe(0)
+
+  await head.click()
+  await menu.getByRole('menuitem', { name: /^main/ }).click()
+  await expect.poll(async () => await head.getAttribute('data-forge-head')).toBe('')
+  expect(await view.locator('[data-forge-scope]').count()).toBe(1)
   expect(tripwire.pageErrors).toEqual([])
 })

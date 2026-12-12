@@ -1,12 +1,13 @@
+import { detachedSession, restoredSession, publishMemorySession, type MemoryLogOptions } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { Context, LoggerLevel } from '@deepseek-ai/cordis'
-import SessionStore, {
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import {
   SESSION_FORMAT_VERSION,
   Session,
   type SessionId,
   SessionLogOffset,
   SessionSeq,
-  type CreateSessionOptions,
   type SessionEvent,
   type SessionHeader,
 } from '@deepseek-ai/dsh-session'
@@ -30,7 +31,7 @@ afterEach(async () => {
 async function harness(
   id: string,
   seed?: readonly SessionEvent[],
-  creation?: Omit<CreateSessionOptions, 'seed'>,
+  creation?: Omit<MemoryLogOptions, 'seed'>,
 ): Promise<{
   ctx: Context
   session: Session
@@ -45,7 +46,7 @@ async function harness(
   const options = seed === undefined
     ? undefined
     : { seed, ...creation }
-  const session = ctx.sessions.create(brandString<SessionId>(id), options)
+  const session = publishMemorySession(ctx, brandString<SessionId>(id), options)
   return { ctx, session, disposeUpload: () => upload.dispose() }
 }
 
@@ -211,7 +212,7 @@ describe('incremental DeepSeek session-log upload', () => {
     await ctx.plugin(SessionStore)
     await ctx.plugin(DeepSeekLlmApiExtensionRegistry)
     await ctx.plugin(SessionLogDeepSeek, { enabled: false })
-    const session = ctx.sessions.create(brandString<SessionId>('explicit-off'))
+    const session = publishMemorySession(ctx, brandString<SessionId>('explicit-off'))
     session.append('turn/start', { turn: 1 })
 
     const prepared = await ctx.deepseekLlmApiExtensions.prepare({
@@ -285,7 +286,7 @@ describe('incremental DeepSeek session-log upload', () => {
       data: { sessionId: id, throughSeq: 0, sessionFormatVersion: 3 },
     })
     const artifact = reader.finish()
-    const session = Session.fromRestore(id, artifact.events as SessionEvent[],
+    const session = restoredSession(id, artifact.events as SessionEvent[],
       artifact.header as unknown as SessionHeader, SessionLogOffset(artifact.inheritedEventCount), 'detached')
     const { ctx } = await harness('delivery-migration-owner')
     ctx.effect(() => ctx.sessions.enter(session))
@@ -367,7 +368,7 @@ describe('incremental DeepSeek session-log upload', () => {
   })
 
   it('rejects a missing event below the captured Session length', () => {
-    const session = Session.create(brandString<SessionId>('missing-event'))
+    const session = detachedSession(brandString<SessionId>('missing-event'))
     session.append('turn/start', { turn: 1 })
     vi.spyOn(session, 'eventAt').mockReturnValue(undefined)
 
@@ -688,7 +689,7 @@ describe('incremental DeepSeek session-log upload', () => {
         sessionFormatVersion: SESSION_FORMAT_VERSION,
       },
     }] as unknown as SessionEvent[]
-    const session = Session.create(brandString<SessionId>('malformed'), malformed)
+    const session = detachedSession(brandString<SessionId>('malformed'), malformed)
     expect(() => SessionLogDeepSeek.acceptedThrough(session)).toThrow(/malformed acceptance watermark/)
   })
 

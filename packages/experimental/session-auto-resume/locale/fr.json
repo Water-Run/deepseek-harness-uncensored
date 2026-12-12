@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Reprise automatique des sessions",
+    "description": "Après un redémarrage, choisissez les sessions à reprendre. Chacune lance un tour qui peut entraîner des frais.",
+    "detail": "docs/DETAIL.md"
+  }
+}

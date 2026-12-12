@@ -15,7 +15,10 @@ import z from '@deepseek-ai/schemastery'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-command-feedback'
 import type {} from '@deepseek-ai/dsh-message-feedback'
-import { Session, type SessionEvent } from '@deepseek-ai/dsh-session'
+import type { Session as SessionInterface, SessionEvent } from '@deepseek-ai/dsh-session'
+import { Session } from '@deepseek-ai/dsh-session-store'
+import { checkSessionLog } from '@deepseek-ai/dsh-session'
+import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
 import {
   SessionTelemetryBackend,
   SessionTelemetryCoordinator,
@@ -57,7 +60,7 @@ const DISABLED_FEEDBACK_WARNING = 'OpenTelemetry session upload is DISABLED; thi
 const NON_CANONICAL_EVENT_WARNING = 'session telemetry ignored an event absent from the canonical session log'
 
 /** Only this Session's explicit feedback authorizes replay; fork seeds do not. */
-function isFeedback(session: Session, event: SessionEvent): boolean {
+function isFeedback(session: SessionInterface, event: SessionEvent): boolean {
   if (event.seq < session.inheritedEventCount) return false
   switch (event.type) {
     case 'feedback/record': return true
@@ -372,11 +375,11 @@ export class OpenTelemetrySessionBackend extends SessionTelemetryBackend {
       const snapshot = structuredClone(inspection)
       const committed = snapshot.events.at(-1)
       if (committed === undefined) return
-      const session = Session.fromRestore(
-        snapshot.meta.id, snapshot.events, snapshot.meta, snapshot.inheritedEventCount,
-        'detached', ctx.sessions.messageProjections,
-      )
-      // fromRestore appends a lifecycle marker that this submission did not commit.
+      const log = checkSessionLog(snapshot.meta.id, snapshot.meta, snapshot.events, snapshot.inheritedEventCount, 'detached')
+      const session = Session.fromData(new ArraySessionData(log), {
+        mode: 'restore', projections: ctx.sessions.messageProjections,
+      })
+      // The restore marker belongs to the detached view and was never committed to the feedback log.
       if (isFeedback(session, committed)) coordinator.captureSession(session, committed.seq)
     })
     if (batcher !== undefined) {

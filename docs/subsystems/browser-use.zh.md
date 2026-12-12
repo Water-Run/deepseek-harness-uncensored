@@ -54,6 +54,12 @@ Owns one optional provider registration in the shared browser-use service.
 
 ```ts cordis-catalog
 /**
+ * Resolve deployment enforcement before acquiring any browser, Worker or MCP connection.
+ * @returns A permission lease, or undefined for this explicitly unguarded registry.
+ */
+acquireExecution(): BrowserExecutionLease | undefined
+
+/**
  * Reserve the sole provider slot until the contribution is disposed.
  * A second registration fails even when it repeats the current name. Providers
  * must stop their tools and await owned work before releasing this registration.
@@ -62,6 +68,8 @@ Owns one optional provider registration in the shared browser-use service.
  */
 register(name: BrowserUseProviderName): () => Promise<void>
 ```
+
+Types: [BrowserExecutionLease](../../packages/browser-use/browser-use/README.zh.md)
 
 Source: [`packages/browser-use/browser-use/src/index.ts`](../../packages/browser-use/browser-use/src/index.ts)
 <!-- END GENERATED cordis-surface -->

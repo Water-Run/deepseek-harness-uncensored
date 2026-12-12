@@ -10,12 +10,15 @@ import { currentSessionMessageProjections } from '@deepseek-ai/dsh-session-forma
 import { Context, Service } from '@deepseek-ai/cordis'
 import {
   type Session,
-  validateSessionLog,
   SessionSeq,
   snapshotSessionEvent,
   type SessionId,
   type SessionSeq as SessionSeqType,
 } from '@deepseek-ai/dsh-session'
+import { validateSessionLog } from '@deepseek-ai/dsh-session-store'
+import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
+import type { SessionListMetadata } from './types.ts'
+import { sessionListMetadataDefinition } from './list-metadata.ts'
 import { foldSessionTitle } from '@deepseek-ai/dsh-session-title'
 import type { SessionTitleSnapshot } from '@deepseek-ai/dsh-session-title'
 import type {
@@ -99,7 +102,8 @@ declare module '@deepseek-ai/cordis' {
  * generations, and query execution on the same `ctx.sessionQuery` service.
  */
 export abstract class SessionQueryEngine extends Service {
-  static inject = ['sessions']
+  static inject = ['sessions', 'sessionProjections']
+  private _listMetadata!: ProjectionHandle<SessionListMetadata>
 
   private readonly _readWindowMax: number
   private readonly _corpus: SessionCorpus
@@ -132,6 +136,20 @@ export abstract class SessionQueryEngine extends Service {
     }
     this._corpus = new SessionCorpus(ctx, persistedReadConcurrency)
     this._observations = new SessionObservationReader(ctx, preparedSessionCacheSize)
+  }
+
+  /** Register the Session-list metadata projection for this service's lifetime. */
+  protected async [Service.init](): Promise<void> {
+    this._listMetadata = await this.ctx.sessionProjections.register(sessionListMetadataDefinition)
+  }
+
+  /**
+   * Read the metadata that summarizes one live or prepared Session in a Session list.
+   * @param session - live or prepared Session to summarize.
+   * @returns whether the Session has no turn, and its latest human-authored prompt time.
+   */
+  getListMetadata(session: Session): SessionListMetadata {
+    return this._listMetadata.stateOf(session)
   }
 
   /**

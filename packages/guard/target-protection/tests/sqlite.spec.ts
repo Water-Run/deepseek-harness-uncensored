@@ -1,3 +1,4 @@
+import { prepareMemorySession, publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 /** Real SQL engine authorization, rollback, cancellation and owner revocation. @module */
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { Context } from '@deepseek-ai/cordis'
@@ -21,7 +22,8 @@ import SandboxPolicy from '@deepseek-ai/dsh-sandbox-policy'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import * as SqliteAgent from '../src/sqlite-agent.ts'
 import SessionProjections from '@deepseek-ai/dsh-session-projection'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import { LocalSubprocessRuntime } from '@deepseek-ai/dsh-subprocess-local'
 import type { SubprocessHandle } from '@deepseek-ai/dsh-subprocess'
 import { canonicalLocalPath } from '../src/file-identity.ts'
@@ -105,7 +107,7 @@ it.skipIf(!supported)('rolls back a write when another database name is linked b
 
 it.skipIf(!supported)('cancels the bound SQLite batch when its audit Session closes before commit', async () => {
   const h = await harness('test', {}, true), id = SessionId('closing-sqlite-owner')
-  const session = h.ctx.sessions.prepare(id), detach = h.ctx.sessions.enter(session)
+  const session = prepareMemorySession(h.ctx, id), detach = h.ctx.sessions.enter(session)
   onTestFinished(detach)
   h.ctx.sessions.announce(session)
   const entered = Promise.withResolvers<AbortSignal>(), release = Promise.withResolvers<undefined>()
@@ -125,7 +127,7 @@ it.skipIf(!supported)('cancels the bound SQLite batch when its audit Session clo
   const outcome = Promise.allSettled([run(() => h.query("UPDATE data SET value='pending'"))])
   const signal = await entered.promise
   detach()
-  const replacement = h.ctx.sessions.create(id)
+  const replacement = publishMemorySession(h.ctx, id)
   try { expect(signal.aborted).toBe(true) }
   finally { release.resolve(undefined); await outcome }
   expect(await outcome).toMatchObject([{ status: 'rejected', reason: { code: 'SQLITE_CANCELLED' } }])

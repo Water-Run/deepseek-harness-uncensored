@@ -248,12 +248,12 @@ describe('web e2e: seeded history renders through cold resume', () => {
     })
     await scaffold.ctx.settings.update('ui-chat', { transcriptView: 'standard', collapseTiming: 'completion' })
     // Application registrations belong to the host desktop, not to the recorded Session.
-    const controller = scaffold.ctx.get('sessionController')
-    if (controller === undefined) throw new Error('seeded-history requires Session Controller')
-    const nativeQuery: unknown = Reflect.get(controller, 'fileApplications')
+    const desktop = scaffold.ctx.get('desktopFiles')
+    if (desktop === undefined) throw new Error('seeded-history requires desktop file actions')
+    const nativeQuery: unknown = Reflect.get(desktop, 'fileApplications')
     if (typeof nativeQuery !== 'function') throw new Error('seeded-history requires the native file-association adapter')
-    Reflect.set(controller, 'fileApplications', async () => [])
-    scaffold.ctx.effect(() => () => { Reflect.set(controller, 'fileApplications', nativeQuery) }, 'seeded-history: native association fixture')
+    Reflect.set(desktop, 'fileApplications', async () => [])
+    scaffold.ctx.effect(() => () => { Reflect.set(desktop, 'fileApplications', nativeQuery) }, 'seeded-history: native association fixture')
     // Composer recording uses a child workspace; seedSession owns the scaffold root.
     const sessionCwd = MODE === 'record' ? join(scaffold.workspaceCwd, 'workspace') : scaffold.workspaceCwd
     await mkdir(sessionCwd, { recursive: true })

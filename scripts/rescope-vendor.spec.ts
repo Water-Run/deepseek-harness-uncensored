@@ -113,13 +113,14 @@ describe('product identifiers', () => {
     'apps/cli/tests/optional-bundle-transitions.e2e.ts',
     'apps/web/tests/agent-preset-selection.e2e.ts',
     'apps/web/tests/creator-persona.e2e.ts',
-    'apps/web/tests/developer-tools-settings.e2e.ts',
     'docs/tool-catalog.md',
     'docs/tool-catalog.zh.md',
     'docs/upgrade-guide/v0.2.0-rc.2/schedule-bundle-retired/guide.md',
     'docs/upgrade-guide/v0.2.0-rc.2/schedule-bundle-retired/guide.zh.md',
     'docs/upgrade-guide/v0.2.1-alpha.1/subagent-preset-composition/guide.md',
     'docs/upgrade-guide/v0.2.1-alpha.1/subagent-preset-composition/guide.zh.md',
+    'docs/upgrade-guide/v0.2.3-alpha.2/apply-patch-default-on/guide.md',
+    'docs/upgrade-guide/v0.2.3-alpha.2/apply-patch-default-on/guide.zh.md',
     'docs/upgrade-guide/v0.2.2-alpha.2/fs-observation-policy-default-off/guide.md',
     'docs/upgrade-guide/v0.2.2-alpha.2/fs-observation-policy-default-off/guide.zh.md',
     'docs/upgrade-guide/v0.2.2-rc.1/subagent-interrupt-default/guide.md',
@@ -268,3 +269,16 @@ describe('product identifiers', () => {
     expectRoundTrip(file, text, scoped, scoped === text ? 0 : 1)
   })
 })
+
+it('preserves the Cordis keyword and framework metadata but rewrites vendor dependencies', () => {
+  const manifest = { keywords: ['cordis'], cordis: { service: {} }, dependencies: { cordis: 'workspace:~' } }
+  const result = rescopeText(JSON.stringify(manifest, null, 2), 'vendor/http/package.json')
+  expect(JSON.parse(result.text)).toEqual({ ...manifest, dependencies: { '@deepseek-ai/cordis': 'workspace:~' } })
+})
+
+it.each(['packages/extensions/cordis-host-runner/src/inspect-providers.ts', 'kernel/0.2.3-alpha.2/verification/installed-writing-playbooks.mjs'])(
+  'distinguishes product names from module specifiers in %s', (file) => {
+    const product = "bundle('cordis'); events.filter(name => name.startsWith('cordis/'))"
+    expect(rescopeText("import 'cordis'\n" + product, file).text).toBe("import '@deepseek-ai/cordis'\n" + product)
+  },
+)

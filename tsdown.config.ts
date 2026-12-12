@@ -29,7 +29,7 @@ export default defineConfig(({ env }) => {
     const configPath = join(dir, 'tsdown.config.ts')
     if (!existsSync(configPath)) return false
     const text = readFileSync(configPath, 'utf8')
-    return text.includes('staticLinked(') || text.includes('clientShell(')
+    return text.includes('staticLinked(') || text.includes('clientShell(') || text.includes('clientLibrary(')
   }
   const emitted = (workspace: string): boolean => {
     const dir = resolve(workspace)

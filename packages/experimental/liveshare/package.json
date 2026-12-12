@@ -70,7 +70,9 @@
     "@deepseek-ai/dsh-util-values": "workspace:*",
     "undici": "8.11.2",
     "ws": "^8.18.3",
-    "zod": "4.6.6"
+    "zod": "4.6.6",
+    "@deepseek-ai/dsh-error": "workspace:*",
+    "@deepseek-ai/dsh-home-paths": "workspace:*"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
@@ -113,6 +115,7 @@
     "@deepseek-ai/dsh-client-ui-reference": "workspace:*",
     "@deepseek-ai/dsh-client-ui-renderer": "workspace:*",
     "@deepseek-ai/dsh-client-ui-session": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-session-status": "workspace:*",
     "@deepseek-ai/dsh-client-ui-settings": "workspace:*",
     "@deepseek-ai/dsh-client-ui-sidebar": "workspace:*",
     "@deepseek-ai/dsh-client-ui-sidebar-right": "workspace:*",
@@ -147,7 +150,16 @@
     "@deepseek-ai/dsh-workspace": "workspace:*",
     "@types/ws": "^8.18.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "@deepseek-ai/dsh-session-store": "workspace:*",
+    "@deepseek-ai/dsh-working-directory": "workspace:*",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-gfm": "^3.1.0",
+    "mdast-util-math": "^3.0.0",
+    "micromark-extension-gfm": "^3.0.0",
+    "micromark-extension-math": "^3.1.0",
+    "@types/mdast": "^4.0.4",
+    "@deepseek-ai/dsh-session-data-persisted": "workspace:*"
   },
   "dsh": {
     "bundle": {

@@ -560,6 +560,15 @@ async create(id: SessionId, options: AgentOptions = {}, meta: Pick<SessionHeader
 async createAgent(ownerCtx: Context, options: CreateAgentOptions): Promise<AgentHandle>
 
 /**
+ * Create an owned agent on writable data handed over by the caller.
+ * @param ownerCtx - caller context that structurally owns the lifecycle.
+ * @param data - writable data that no Session was constructed from; closed on failure and at teardown.
+ * @param options - mode, loop options, setup, and cancellation.
+ * @returns the published handle.
+ */
+async createFromData(ownerCtx: Context, data: SessionData, options: CreateAgentFromDataOptions): Promise<AgentHandle>
+
+/**
  * Resume an owned agent from the configured persistence service.
  * @param ownerCtx - caller context that owns load, setup, and the live lifecycle.
  * @param options - persisted identity, optional live parent, loop options, setup, and cancellation.
@@ -568,7 +577,7 @@ async createAgent(ownerCtx: Context, options: CreateAgentOptions): Promise<Agent
 async resume(ownerCtx: Context, options: ResumeAgentOptions): Promise<AgentHandle>
 ```
 
-Types: [SessionHeader](persistence.md)
+Types: [SessionData](session.md) · [SessionHeader](persistence.md)
 
 Source: [`packages/core/agent-loop/src/index.ts`](../../packages/core/agent-loop/src/index.ts)
 
@@ -579,6 +588,104 @@ Source: [`packages/core/agent-loop/src/index.ts`](../../packages/core/agent-loop
 Registry of YAML-declared presets and the revisions live Agents retain.
 
 ```ts cordis-catalog
+/**
+ * Read the runtime permission.
+ * @returns Whether established conversations may change mode while idle.
+ */
+@Remote('switchPolicy') switchPolicy(): ModeSwitchPolicy
+
+/**
+ * Begin owner acknowledgement.
+ * @returns A fresh confirmation; it carries no reading while sensitive confirmations are off.
+ */
+@Remote('beginModeSwitch') beginModeSwitch(): ModeSwitchChallenge
+
+/**
+ * Enable switching for this Host lifetime after explicit confirmation.
+ * @param id - Acknowledgement returned by beginModeSwitch.
+ * @returns Current permission after acceptance.
+ */
+@Remote('confirmModeSwitch') confirmModeSwitch(id: ModeSwitchChallengeId): ModeSwitchPolicy
+
+/**
+ * Revoke switching and any pending confirmation.
+ * @returns Disabled permission.
+ */
+@Remote('disableModeSwitch') disableModeSwitch(): ModeSwitchPolicy
+
+/**
+ * Read the sensitive-action confirmation preference.
+ * @returns Whether sensitive actions still ask for an interactive confirmation.
+ */
+@Remote('sensitiveConfirmationPolicy') sensitiveConfirmationPolicy(): SensitiveConfirmationPolicy
+
+/**
+ * Open the acknowledgement a preference change needs.
+ * @param confirmations - Preference the change will commit.
+ * @returns A challenge that carries the countdown only when confirmations are turned off.
+ */
+@Remote('beginSensitiveConfirmation') beginSensitiveConfirmation(confirmations: boolean): SensitiveConfirmationChallenge
+
+/**
+ * Commit the preference after its acknowledgement, persisting it for later launches.
+ * @param id - Challenge returned by beginSensitiveConfirmation.
+ * @returns The committed preference.
+ */
+@Remote('confirmSensitiveConfirmation') async confirmSensitiveConfirmation(id: SensitiveConfirmationChallengeId): Promise<SensitiveConfirmationPolicy>
+
+/**
+ * Read the tier a new conversation follows when its caller names no mode.
+ * @returns The persisted preference.
+ */
+@Remote('newConversationDefaultPolicy') newConversationDefaultPolicy(): NewConversationDefaultPolicy
+
+/**
+ * Commit the tier a new conversation follows, persisting it for later launches.
+ * @param mode - Tier a new conversation should follow.
+ * @returns The committed preference.
+ */
+@Remote('setNewConversationDefault') async setNewConversationDefault(mode: NewConversationDefaultMode): Promise<NewConversationDefaultPolicy>
+
+/**
+ * Read the first-entry policy and the live protection state.
+ * @returns Deployment policy, runtime acknowledgement, and provider status.
+ */
+@Remote('securityEntryState') securityEntryState(): SecurityEntryState
+
+/**
+ * Open the first-entry challenge for one new main conversation.
+ * @param sessionId - Blank top-level conversation the confirmation belongs to.
+ * @param locale - Language of the declaration the Host will accept.
+ * @returns Single-use challenge with the current protection snapshot.
+ * @throws RemoteError `security-entry/disabled` when this deployment does not require the acknowledgement.
+ * @throws RemoteError `security-entry/consumed` when this Host lifetime already acknowledged it.
+ * @throws RemoteError `security-entry/session` when the target is not a new main conversation.
+ */
+@Remote('beginSecurityEntry') beginSecurityEntry(sessionId: SessionId, locale: SecurityEntryLocale): SecurityEntryChallenge
+
+/**
+ * Record the Host-lifetime acknowledgement after the reading interval and any declaration.
+ * @param id - Challenge returned by beginSecurityEntry.
+ * @param sessionId - Same conversation the challenge was opened for.
+ * @param declaration - Exact declaration the challenge issued, or empty when protection is enabled.
+ * @returns Updated runtime state.
+ */
+@Remote('confirmSecurityEntry') confirmSecurityEntry(id: SecurityEntryChallengeId, sessionId: SessionId, declaration: string): SecurityEntryState
+
+/**
+ * Discard one pending challenge without granting the acknowledgement.
+ * @param id - Challenge the client is closing.
+ * @returns Runtime state after cancellation.
+ */
+@Remote('cancelSecurityEntry') cancelSecurityEntry(id: SecurityEntryChallengeId): SecurityEntryState
+
+/**
+ * Refuse an explicit new-conversation preset until this Host recorded the acknowledgement.
+ * Callers that compose no preset registry keep their existing behavior.
+ * @param preset - Preset requested by a create call; undefined keeps the deployment default.
+ */
+assertNewConversationPreset(preset: string | undefined): void
+
 /**
  * Read the preset recorded for a Session, including selections no longer in the roster.
  * @param session - Session whose committed preset selection is read.
@@ -611,9 +718,24 @@ async list(): Promise<AgentPreset[]>
 /** Resolve an identity without starting an Agent.
  * @param id Explicit preset or the current default.
  * @returns Current metadata, including failure when activation failed.
- * @throws RemoteError `agent-preset/no-default` when `id` is omitted and no default is configured.
  */
 async resolve(id?: string): Promise<AgentPreset>
+
+/**
+ * Resolve the preset a new conversation starts under.
+ *
+ * A caller that names a preset keeps it. Otherwise the configured tier decides:
+ * the deployment default, or the mode of the most recent successful
+ * conversation — globally, or inside the project the new conversation joins.
+ * An inherited mode this deployment no longer declares, one that cannot
+ * compose a session, and one this launch may not enter yet all fall back to
+ * the deployment default rather than failing the conversation.
+ * @param cwd - directory the new conversation will own.
+ * @param id - explicitly requested preset, or nothing for the configured tier.
+ * @returns Current metadata of the preset the conversation starts under.
+ * @throws RemoteError `agent-preset/no-default` when no default preset is configured.
+ */
+async resolveNewConversation(cwd: string, id?: string): Promise<AgentPreset>
 
 /** Read one declaration's child plugin list as YAML, for viewing only.
  * @param agentPreset Preset identity.
@@ -648,14 +770,14 @@ composedPreset(ctx: Context): string | undefined
  */
 serviceFor<K extends string & keyof Context>(agent: { ctx: Context }, name: K): Context[K] | undefined
 
-/** Rebind a blank Agent; the caller owns the blank-session check.
+/** Rebind an Agent; the caller must exclude concurrent model and tool execution.
  * @param ctx Agent context.
  * @param id Requested preset.
  * @returns The bound identity.
  */
 async recompose(ctx: Context, id: string): Promise<AgentPreset>
 
-/** Select a preset before a session starts its first turn. A Session whose
+/** Select a preset while idle, respecting the policy for established conversations. A Session whose
  * log records the preset and whose Agent runs its current revision keeps its
  * composition; nothing is logged or announced.
  * @param agent Target Agent.
@@ -676,7 +798,7 @@ async acquireScope(id?: string): Promise<{ key: ScopeKey } & AsyncDisposable>
 compositionInventory(): Promise<AgentPresetComposition[]>
 ```
 
-Types: [ScopeKey](scope.md) · [Session](session.md)
+Types: [ModeSwitchChallenge](../../packages/preset/agent-preset-registry/README.md) · [ModeSwitchChallengeId](../../packages/preset/agent-preset-registry/README.md) · [ModeSwitchPolicy](../../packages/preset/agent-preset-registry/README.md) · [NewConversationDefaultMode](../../packages/preset/agent-preset-registry/README.md) · [NewConversationDefaultPolicy](../../packages/preset/agent-preset-registry/README.md) · [ScopeKey](scope.md) · [SecurityEntryChallenge](../../packages/preset/agent-preset-registry/README.md) · [SecurityEntryChallengeId](../../packages/preset/agent-preset-registry/README.md) · [SecurityEntryLocale](../../packages/preset/agent-preset-registry/README.md) · [SecurityEntryState](../../packages/preset/agent-preset-registry/README.md) · [SensitiveConfirmationChallenge](../../packages/preset/agent-preset-registry/README.md) · [SensitiveConfirmationChallengeId](../../packages/preset/agent-preset-registry/README.md) · [SensitiveConfirmationPolicy](../../packages/preset/agent-preset-registry/README.md) · [Session](session.md)
 
 Source: [`packages/preset/agent-preset-registry/src/index.ts`](../../packages/preset/agent-preset-registry/src/index.ts)
 
@@ -781,6 +903,16 @@ async create(options: CreateAgentOptions): Promise<AgentHandle>
 async resume(options: ResumeAgentOptions): Promise<AgentHandle>
 
 /**
+ * Create an agent on already acquired Session data through the registered
+ * factory. The registry owns `data` from the call on and closes it when no
+ * factory is registered.
+ * @param data - writable Session data that no Session was constructed from.
+ * @param options - mode, configuration, setup, and cancellation.
+ * @returns the handle after setup, rollback-covered publication, and loop start complete.
+ */
+async createFromData(data: SessionData, options: CreateAgentFromDataOptions): Promise<AgentHandle>
+
+/**
  * Register a live agent with source `startup`. Rejects if the id is already registered or a
  * serial `agent/created` listener fails. Emits `agent/disposed`
  * when the calling fiber is disposed — both with the agent's scope carrier
@@ -840,7 +972,7 @@ get(id: SessionId): Agent | undefined
 list(): Agent[]
 ```
 
-Types: [Session](session.md)
+Types: [Session](session.md) · [SessionData](session.md)
 
 Source: [`packages/core/agent/src/index.ts`](../../packages/core/agent/src/index.ts)
 
@@ -1148,6 +1280,44 @@ Source: [`packages/core/agent-loop/src/index.ts`](../../packages/core/agent-loop
 
 ### `agent-preset/*` events
 
+<a id="agent-presetnew-conversation-default--emit"></a>
+
+#### `agent-preset/new-conversation-default` — emit
+
+The new-conversation default changed, from this window or another.
+
+```ts cordis-catalog
+/**
+ * The new-conversation default changed, from this window or another.
+ * @mode emit
+ * @param policy - Current preference.
+ */
+'agent-preset/new-conversation-default'(policy: NewConversationDefaultPolicy): void
+```
+
+Types: [NewConversationDefaultPolicy](../../packages/preset/agent-preset-registry/README.md)
+
+Source: [`packages/preset/agent-preset-registry/src/types.ts`](../../packages/preset/agent-preset-registry/src/types.ts)
+
+<a id="agent-presetsecurity-entry--emit"></a>
+
+#### `agent-preset/security-entry` — emit
+
+First-entry acknowledgement or live protection state changed.
+
+```ts cordis-catalog
+/**
+ * First-entry acknowledgement or live protection state changed.
+ * @mode emit
+ * @param state - Current deployment policy and protection state.
+ */
+'agent-preset/security-entry'(state: SecurityEntryState): void
+```
+
+Types: [SecurityEntryState](../../packages/preset/agent-preset-registry/README.md)
+
+Source: [`packages/preset/agent-preset-registry/src/types.ts`](../../packages/preset/agent-preset-registry/src/types.ts)
+
 <a id="agent-presetselected--emit"></a>
 
 #### `agent-preset/selected` — emit
@@ -1164,6 +1334,44 @@ One session committed a different agent preset to its durable log. Consumers inv
  */
 'agent-preset/selected'(sessionId: SessionId, agentPreset: string): void
 ```
+
+Source: [`packages/preset/agent-preset-registry/src/types.ts`](../../packages/preset/agent-preset-registry/src/types.ts)
+
+<a id="agent-presetsensitive-confirmations--emit"></a>
+
+#### `agent-preset/sensitive-confirmations` — emit
+
+The sensitive-action confirmation preference changed, from this window or another.
+
+```ts cordis-catalog
+/**
+ * The sensitive-action confirmation preference changed, from this window or another.
+ * @mode emit
+ * @param policy - Current preference.
+ */
+'agent-preset/sensitive-confirmations'(policy: SensitiveConfirmationPolicy): void
+```
+
+Types: [SensitiveConfirmationPolicy](../../packages/preset/agent-preset-registry/README.md)
+
+Source: [`packages/preset/agent-preset-registry/src/types.ts`](../../packages/preset/agent-preset-registry/src/types.ts)
+
+<a id="agent-presetswitch-policy--emit"></a>
+
+#### `agent-preset/switch-policy` — emit
+
+Established-conversation mode switching permission changed for this Host lifetime.
+
+```ts cordis-catalog
+/**
+ * Established-conversation mode switching permission changed for this Host lifetime.
+ * @mode emit
+ * @param policy - Current runtime permission.
+ */
+'agent-preset/switch-policy'(policy: ModeSwitchPolicy): void
+```
+
+Types: [ModeSwitchPolicy](../../packages/preset/agent-preset-registry/README.md)
 
 Source: [`packages/preset/agent-preset-registry/src/types.ts`](../../packages/preset/agent-preset-registry/src/types.ts)
 <!-- END GENERATED cordis-surface -->

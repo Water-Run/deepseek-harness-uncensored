@@ -25,6 +25,7 @@ import { TextPreview } from './TextPreview.tsx'
 import type { TextPreviewInjected } from './TextPreview.tsx'
 import { TextTitle } from './TextTitle.tsx'
 import { TEXTPREVIEW_ID, textDefinition } from './definition.ts'
+import { FILES_PAGE_KIND } from './directory-handoff.ts'
 import { textFace } from './face.ts'
 import { createReadPage } from './rpc.ts'
 import { createTextStore } from './store.ts'
@@ -103,6 +104,11 @@ export function apply(ctx: ClientContext): void {
     ctx.resources,
   )
   const source = { getSnapshot: previews.getSnapshot, subscribe: previews.subscribe }
+  const directorySource = {
+    getSnapshot: () => ctx.sidebarRightTabs.get(FILES_PAGE_KIND) !== undefined,
+    subscribe: (listener: () => void) => ctx.sidebarRightTabs.subscribe(listener),
+  }
+  const hooks = { documentPreviews: source, directoryPreviews: directorySource }
   ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
     {
       name: 'sidebar.right.pane.tab', key: TEXTPREVIEW_ID, locale: NS, store,
@@ -114,7 +120,7 @@ export function apply(ctx: ClientContext): void {
       },
       inject: (sessionId, actions): TextPreviewInjected => ({
         ...face(sessionId, actions),
-        hooks: { documentPreviews: source },
+        hooks,
       }),
     },
     TextPreview,

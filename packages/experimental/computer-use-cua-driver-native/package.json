@@ -70,7 +70,9 @@
     "@deepseek-ai/dsh-tool-testkit": "workspace:*",
     "@deepseek-ai/dsh-tools": "workspace:*",
     "@deepseek-ai/dsh-error": "workspace:*",
-    "@deepseek-ai/dsh-target-protection": "workspace:*"
+    "@deepseek-ai/dsh-target-protection": "workspace:*",
+    "@deepseek-ai/dsh-session-store": "workspace:*",
+    "@deepseek-ai/dsh-session-data-persisted": "workspace:*"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-target-protection": {

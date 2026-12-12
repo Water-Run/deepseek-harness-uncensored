@@ -11,14 +11,12 @@ const primaryRuntime = 'Desktop always ships the primary runtime and selects it 
 const presetRegistry = 'Desktop mounts each Session agent from an agent preset selected through the registry; the SDK composes its agent rows directly, so its base row stays disabled.'
 const teamDelegation = 'Desktop selects Team mode only while a delegation tool is visible to the root; the SDK leaves delegationTools unset, so a composition that restricts those tools keeps its Team tools.'
 const sdkTransport = 'The SDK serves JSON-RPC over stdio instead of a Web server; the rows contribute no model context.'
-const memory = 'The Desktop standard preset enables persistent cross-conversation memory. SDK sessions keep their caller-selected context.'
+const memory = 'Desktop mounts the optional memory consumer, whose tools stay hidden until the user enables memory. SDK sessions keep their caller-selected context.'
 const interrupt = 'The Desktop standard preset offers interruption of a delegated task. The SDK keeps the base follow-up controls.'
 
 /** Every accepted difference; an entry that no longer matches an observed difference fails the comparison. */
 export const parityExceptions: readonly ParityException[] = [
   { kind: 'config', key: 'memory-agent', side: 'desktop', reason: memory },
-  { kind: 'tool', key: 'memory_search', side: 'desktop', reason: memory },
-  { kind: 'tool', key: 'memory_write', side: 'desktop', reason: memory },
   { kind: 'config', key: 'tool-subagent-control:/config/interrupt', reason: interrupt },
   { kind: 'tool', key: 'interrupt_agent', side: 'desktop', reason: interrupt },
   { kind: 'config', key: 'tool-result-pruner:/disabled', reason: 'The SDK retains full tool results. The Desktop standard preset prunes oversized results during compaction.' },

@@ -1,3 +1,4 @@
+import { publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 /** The tier a new conversation's initial mode follows, and the sources it may inherit from. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { performance } from 'node:perf_hooks'
@@ -159,7 +160,7 @@ describe('the mode a new conversation starts under', () => {
   it('reads a live conversation through the projection registry', async () => {
     const ctx = await setup({ newConversationDefault: 'last-conversation' })
     await ctx.sessionProjections.register(factsUnit)
-    const session = ctx.sessions.create(brandString<SessionId>('live'), {
+    const session = publishMemorySession(ctx, brandString<SessionId>('live'), {
       meta: { cwd: '/p', agentPreset: 'writing', createdAt: 1 },
     })
     session.append('turn/start', { turn: 1 })

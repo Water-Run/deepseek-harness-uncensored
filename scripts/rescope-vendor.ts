@@ -78,6 +78,15 @@ interface GenericSkip {
 }
 
 const GENERIC_SKIPS: readonly GenericSkip[] = [
+  // Event names, preset ids and the installed vendor directory are independent of npm package scope.
+  { file: 'docs/subsystems/extensions.md', upstream: ['cordis'] },
+  { file: 'docs/subsystems/extensions.zh.md', upstream: ['cordis'] },
+  { file: 'docs/upgrade-guide/v0.2.3-alpha.2/apply-patch-default-on/guide.md', upstream: ['cordis'] },
+  { file: 'docs/upgrade-guide/v0.2.3-alpha.2/apply-patch-default-on/guide.zh.md', upstream: ['cordis'] },
+  { file: 'kernel/0.2.3-alpha.2/verification/installed-writing-playbooks.mjs', upstream: ['cordis'] },
+  { file: 'kernel/0.2.3-alpha.2/verification/windows-retained-writing.mjs', upstream: ['cordis'] },
+  { file: 'packages/extensions/cordis-host-runner/src/api-catalog.ts', upstream: ['cordis'] },
+  { file: 'packages/extensions/cordis-host-runner/src/inspect-providers.ts', upstream: ['cordis'] },
   // Preset IDs and Inspector event names retain the product identifier `cordis`.
   { file: 'apps/cli/tests/optional-bundle-transitions.e2e.ts', upstream: ['cordis'] },
   { file: 'apps/web/tests/agent-preset-selection.e2e.ts', upstream: ['cordis'] },
@@ -86,7 +95,6 @@ const GENERIC_SKIPS: readonly GenericSkip[] = [
   { file: 'docs/event-producer-consumer.zh.md', upstream: ['cordis'] },
   { file: 'docs/upgrade-guide/v0.2.2-rc.1/subagent-interrupt-default/guide.md', upstream: ['cordis'] },
   { file: 'docs/upgrade-guide/v0.2.2-rc.1/subagent-interrupt-default/guide.zh.md', upstream: ['cordis'] },
-  { file: 'apps/web/tests/developer-tools-settings.e2e.ts', upstream: ['cordis'] },
   { file: 'scripts/gen-tool-catalog.ts', upstream: ['cordis'] },
   { file: 'packages/client/ui-agent-preset/src/client/CreatePluginMenuItem.tsx', upstream: ['cordis'] },
   { file: 'packages/client/ui-agent-preset/tests/components.client.spec.tsx', upstream: ['cordis'] },
@@ -127,7 +135,6 @@ const GENERIC_SKIPS: readonly GenericSkip[] = [
   // Preset selection, reminder policy and UI copy use the same product id.
   { file: 'apps/cli/tests/optional-bundle-transitions.e2e.ts', upstream: ['cordis'] },
   { file: 'apps/web/tests/agent-preset-selection.e2e.ts', upstream: ['cordis'] },
-  { file: 'apps/web/tests/developer-tools-settings.e2e.ts', upstream: ['cordis'] },
   { file: 'docs/tool-catalog.md', upstream: ['cordis'] },
   { file: 'docs/tool-catalog.zh.md', upstream: ['cordis'] },
   { file: 'docs/upgrade-guide/v0.2.2-alpha.2/fs-observation-policy-default-off/guide.md', upstream: ['cordis'] },
@@ -298,7 +305,7 @@ const EXACT_EDITS: readonly ExactEdit[] = [
     id: 'root-agents-vendored-name-contract',
     file: 'AGENTS.md',
     find: 'vendored packages keep upstream names and are `private: true`. `cordis` is a peerDependency (+ dev) of every harness package.',
-    replace: 'vendor is [rescoped](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.4/docs/rescope.md) and `private: true`. Harness packages declare `@deepseek-ai/cordis` in `peerDependencies`/`devDependencies`.',
+    replace: 'vendor is [rescoped](docs/rescope.md) and published. Harness packages declare `@deepseek-ai/cordis` in `peerDependencies`/`devDependencies`.',
     expect: 1,
   },
   {
@@ -323,9 +330,9 @@ const VENDORED_LIBRARY = /^@deepseek-ai\\/(?:(?:cosmokit|schemastery)(?:\\/|$)|c
   {
     id: 'client-purity-vendored-libraries-predicate',
     file: 'packages/client/tsdown.client.ts',
-    find: '        if (INLINE_SAFE.test(source) || GENERATED_REMOTE.test(source)) return null // wire contribution: inline is the point',
-    replace: `        if (VENDORED_LIBRARY.test(source)) return null // vendored library: inline, no shared identity
-        if (INLINE_SAFE.test(source) || GENERATED_REMOTE.test(source)) return null // wire contribution: inline is the point`,
+    find: '        if (INLINE_SAFE.test(source) || GENERATED_REMOTE.test(source) || DSHU_CLIENT_INLINE_EXTRA.some(name => source === `@deepseek-ai/dsh-${name}` || source.startsWith(`@deepseek-ai/dsh-${name}/`))) return null // wire contribution or DSHU allowlisted library: inline is the point',
+    replace: '        if (VENDORED_LIBRARY.test(source)) return null // vendored library: inline, no shared identity\n'
+      + '        if (INLINE_SAFE.test(source) || GENERATED_REMOTE.test(source) || DSHU_CLIENT_INLINE_EXTRA.some(name => source === `@deepseek-ai/dsh-${name}` || source.startsWith(`@deepseek-ai/dsh-${name}/`))) return null // wire contribution or DSHU allowlisted library: inline is the point',
     expect: 1,
   },
   {
@@ -562,6 +569,7 @@ function rewriteModules(text: string, file: string, all: readonly Pattern[], sou
 function rewrite(text: string, file: string, all: readonly Pattern[]): { text: string; lines: number } {
   const markdown = file.endsWith('.md')
   const prose = markdown && file.startsWith('docs/')
+  const vendorManifest = file.startsWith('vendor/') && file.endsWith('/package.json')
   const original = text.split('\n')
   let source = text
   if (!markdown && /\.(ts|tsx|js|mjs|cjs|tpl)$/.test(file)) source = rewriteModules(text, file, all)
@@ -589,6 +597,8 @@ function rewrite(text: string, file: string, all: readonly Pattern[]): { text: s
       }
       if (fenceStart === undefined && !prose) continue
     }
+    // The upstream plugin metadata field and keyword identify the framework, independently of the npm dependency.
+    if (vendorManifest && /^(?:  "cordis": \{|    "cordis",?)$/.test(line)) continue
     out[index] = rewriteLine(line, file, all, /\.ya?ml$/.test(file) || (fenceStart !== undefined && (language === 'yaml' || language === 'yml')))
   }
   if (fenceStart !== undefined) finishFence(out.length)

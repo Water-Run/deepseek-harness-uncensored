@@ -1,6 +1,8 @@
+import { publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 /** Actual loopback egress verifies policy before HTTP or tunnel bytes reach a target. @module */
 import { Context } from '@deepseek-ai/cordis'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import { SessionChainProxy, type ChainOptions } from '@deepseek-ai/dsh-security-proxy-local'
 import { WebError } from '@deepseek-ai/dsh-web'
 import type { HttpFetchDestination } from '@deepseek-ai/dsh-web-fetch-http'
@@ -72,7 +74,7 @@ async function fixture(audit = false) {
   await writeFile(hosts, '127.0.0.1 target.test\n127.0.0.2 production.test\n127.0.0.1 alias.test\n')
   await ctx.plugin(SessionStore)
   const owner = await ctx.plugin({ inject: ['sessions'], apply(scope: Context) {
-    scope.sessions.create(SessionId('native-gateway-fixture'))
+    publishMemorySession(scope, SessionId('native-gateway-fixture'))
   } })
   await ctx.plugin(TargetProtection, { path: join(root, 'rules.sqlite'), hostsFile: hosts,
     ...audit ? { auditPath: join(root, 'audit.sqlite') } : {} })

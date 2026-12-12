@@ -18,7 +18,7 @@ pnpm --filter @deepseek-ai/dsh-web-frontend exec playwright install --with-deps 
 
 每个场景都要求整个客户端组合全部激活。产品启动只对必需名单外的未激活 entry 告警，但 `watchConsole` 绊线、[真实 Host 冒烟](smoke-real.e2e.ts)与[组装 jsdom 启动](assembled-boot.ts)把 `web boot: warning` 视为失败。没有任何场景选项放宽这一点：产品组合中出现未激活插件就是需要修复的缺陷。
 
-录制会话场景使用 `newConversationReplayPage`，在客户端启动前关闭输入预测，因为这些模型脚本只包含对话回复。其他浏览器验证继续通过 `newEnglishPage` 使用产品默认项。creation-recommendations 场景以 `behavior-update` 保留当前格式的输入；Web scaffold 将当前主 Session 与 `writer.expected.jsonl` 比较，录制或刷新时也不覆盖保留的输入。
+[组装 jsdom 启动](assembled-boot.ts) 用本进程的 React 运行构建好的客户端 bundle：其模拟的外壳预置只登记产品外壳预置的模块（Cordis、Zod、`client-store`），helper 会在 `ui-react` row 的位置挂载客户端测试运行时的测试提供者 row（[`react-test-provider.ts`](../../../packages/test-support/client-runtime/src/assembly/react-test-provider.ts)），因此 `@testing-library/react` 与应用共用同一个 React。浏览器场景不加改动地启动产品组合，因而运行在 `ui-react` 提供的 React 上。
 
 ## 完成状态观察
 
@@ -48,6 +48,6 @@ import 一个 Client 包——无论值还是类型——都会把它的 TypeScr
 
 当某个场景需要 Client 持有的常量或纯函数时，改为在此处镜像一份，并紧挨着一条注释掉的 import 点明源模块。这样漂移会表现为选择器未命中或镜像值陈旧——是响亮的失败，绝不会是静默通过。`scaffold.ts` 按此规则镜像 welcome-notice 的 namespace、确认字段、版本和被断言的中文文案。
 
-built-client harness 是例外。`assembled-boot.ts` import `AppWebEntry`、boot manifest（元数据清单）类型与 `RemoteMock`；`assembled-remote.ts` import Client test runtime 的默认响应与 `RemoteMock`。这些包是显式的工程引用，用于通过测试持有的 carrier 启动真实 shell。chat 场景仍在 `support.ts` 中镜像 `conversationContextKey`，而不 import 其 Client owner。
+built-client harness 是例外。`assembled-boot.ts` import `AppWebEntry`、boot manifest（元数据清单）类型、`RemoteMock` 与 Client test runtime 的测试版 React 提供者；`assembled-remote.ts` import Client test runtime 的默认响应与 `RemoteMock`。这些包是显式的工程引用，用于通过测试持有的 carrier 启动真实 shell。chat 场景仍在 `support.ts` 中镜像 `conversationContextKey`，而不 import 其 Client owner。
 
 没有任何机制强制这条规则；靠 review 守住它。

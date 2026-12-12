@@ -31,7 +31,7 @@ const resolveText: ComponentProps<typeof ModelSelect>['resolveText'] = text => t
 
 const reasoning = {
   efforts: [
-    { id: 'off', name: 'Off' },
+    { id: 'low', name: 'Low' },
     { id: 'high', name: 'High' },
     { id: 'max', name: 'Max', description: 'Largest budget' },
   ],
@@ -229,7 +229,7 @@ describe('ModelSelect reasoning effort', () => {
     fireEvent.click(trigger)
     fireEvent.click(screen.getByRole('menuitem', { name: /推理等级/ }))
     expect(screen.getAllByRole('menuitemradio').map(item => item.textContent))
-      .toEqual(['Off', 'High', 'Max'])
+      .toEqual(['Low', 'High', 'Max'])
     expect(screen.queryByText('Largest budget')).toBeNull()
 
     fireEvent.click(screen.getByRole('menuitemradio', { name: /Max/ }))
@@ -272,6 +272,64 @@ describe('ModelSelect reasoning effort', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: /推理等级/ }))
     expect(screen.getAllByRole('menuitemradio').map(item => item.textContent))
       .toEqual(['Default', 'Standard'])
+  })
+
+  const withOff = (provider: string, defaultEffort: string): ModelDirectoryState['groups'] => [{
+    id: provider,
+    name: 'Provider',
+    models: [{
+      id: 'model',
+      name: 'Model',
+      reasoning: {
+        efforts: [{ id: 'off', name: 'Off' }, { id: 'low', name: 'Low' }, { id: 'high', name: 'High' }],
+        defaultEffort,
+      },
+    }],
+  }]
+
+  it.each([
+    { provider: 'deepseek-official', defaultEffort: 'high', rows: ['Off', 'Low', 'High'] },
+    { provider: 'deepseek-account', defaultEffort: 'high', rows: ['Off', 'Low', 'High'] },
+    { provider: 'deepseek-official', defaultEffort: 'off', rows: ['Off', 'Low', 'High'] },
+    { provider: 'gateway', defaultEffort: 'high', rows: ['Off', 'Low', 'High'] },
+  ])('lists $rows for $provider with the model default $defaultEffort', ({ provider, defaultEffort, rows }) => {
+    const directory = createSnapshotStore(state({
+      groups: withOff(provider, defaultEffort),
+      current: { provider, model: 'model' },
+    }))
+    render(<ModelSelect renderSlot={renderLabel}
+      locked={false}
+      available
+      directory={directory}
+      load={vi.fn()} resolveText={resolveText}
+      select={vi.fn().mockResolvedValue({ ok: true, value: undefined })}
+      t={t}
+    />)
+
+    fireEvent.click(screen.getByRole('button', { name: /^选择模型/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /推理等级/ }))
+    expect(screen.getAllByRole('menuitemradio').map(item => item.textContent)).toEqual(rows)
+  })
+
+  it('keeps a saved off selection available on a DeepSeek route', () => {
+    const directory = createSnapshotStore(state({
+      groups: withOff('deepseek-official', 'high'),
+      current: { provider: 'deepseek-official', model: 'model', reasoningEffort: 'off' },
+    }))
+    render(<ModelSelect renderSlot={renderLabel}
+      locked={false}
+      available
+      directory={directory}
+      load={vi.fn()} resolveText={resolveText}
+      select={vi.fn().mockResolvedValue({ ok: true, value: undefined })}
+      t={t}
+    />)
+
+    fireEvent.click(screen.getByRole('button', { name: '选择模型，当前 Model，推理等级 Off' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /推理等级/ }))
+    const rows = screen.getAllByRole('menuitemradio')
+    expect(rows.map(item => item.textContent)).toEqual(['Off', 'Low', 'High'])
+    expect(rows.map(item => item.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false'])
   })
 
   it('opens model choices without exposing a saved route absent from the catalog', () => {
@@ -603,7 +661,7 @@ describe('ModelSelect keyboard walk', () => {
 
     fireEvent.click(screen.getByRole('menuitem', { name: /推理等级/ }))
     const rows = screen.getAllByRole('menuitemradio')
-    expect(rows.map(row => row.textContent)).toEqual(['Off', 'High', 'Max'])
+    expect(rows.map(row => row.textContent)).toEqual(['Low', 'High', 'Max'])
     // The pane opens on its checked row, so walking starts from High.
     fireEvent.keyDown(rows[1]!, { key: 'ArrowDown' })
     expect(document.activeElement).toBe(rows[2])

@@ -82,6 +82,13 @@ Account login, credentials, and client-safe Remote operations.
 @Remote async reportNotificationEvent(id: AccountNotificationId, event: AccountNotificationEvent, client: AccountClientMetadata): Promise<boolean>
 
 /**
+ * Remove an inference-rejected token only while it still matches the stored login.
+ * @param token - token captured by the rejected inference request.
+ * @returns after matching credentials are removed and the expiry notification is emitted.
+ */
+async rejectToken(token: string): Promise<void>
+
+/**
  * Read existing login identity without creating a device or returning credentials.
  * @returns optional device/account identifiers and the provider's OS version string.
  */
@@ -93,6 +100,13 @@ async getDeviceIdentity(): Promise<{ deviceId?: string; userId?: AccountUserId; 
  * @returns a Host-only snapshot, or null while signed out or when the credential changed during the read.
  */
 async getPlatformSession(): Promise<PlatformSession | null>
+
+/**
+ * Resolve a credential only for the inference origin allowed by the provider.
+ * @param url - actual request destination or API base URL.
+ * @returns stored token, or undefined for other origins or a signed-out account.
+ */
+async resolveToken(url: string): Promise<string | undefined>
 
 /**
  * Release the account credential for one request to `url` as the request

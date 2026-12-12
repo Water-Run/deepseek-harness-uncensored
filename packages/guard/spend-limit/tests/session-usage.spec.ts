@@ -1,6 +1,8 @@
+import { publishMemorySession, forkMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import SessionStore, { SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import { RetryId } from '@deepseek-ai/dsh-llm-retry'
 import { sessionSpendUsage } from '../src/session-usage.ts'
@@ -72,7 +74,7 @@ it('publishes the recorded billing revision in session summaries', async () => {
     await ctx.plugin(SessionStore)
     await ctx.plugin(SessionProjections)
     await ctx.plugin(LlmRuntime)
-    const session = ctx.sessions.create()
+    const session = publishMemorySession(ctx)
     const earlier = session.append('assistant/attempt', attempt(0).data)
     const plugin = await ctx.plugin(spending, { path: ':memory:', pollMs: 1000, rates: DEFAULT_RATES })
     const projection = ctx.sessionProjections
@@ -102,12 +104,12 @@ it('charges only the grandchild after two real forks and keeps the inherited rou
   const ctx = new Context()
   try {
     await ctx.plugin(SessionStore)
-    const root = ctx.sessions.create()
+    const root = publishMemorySession(ctx)
     root.append('request/header', header(0).data)
     root.append('assistant/attempt', attempt(1).data)
-    const parent = ctx.sessions.fork(root)
+    const parent = forkMemorySession(ctx, root)
     parent.append('assistant/attempt', attempt(0, 2).data)
-    const child = ctx.sessions.fork(parent)
+    const child = forkMemorySession(ctx, parent)
     child.append('assistant/attempt', attempt(0, 3).data)
     const usage = sessionSpendUsage(child.snapshotEvents(), DEFAULT_RATES, child.inheritedEventCount)
     expect(usage).toMatchObject({ total: 0.00036, requests: 1, unpricedRequests: 0 })
@@ -128,19 +130,19 @@ it('counts every native side generation once and preserves the separate cost of 
     await ctx.plugin(BillingSessionQuery)
     await ctx.plugin(LlmRuntime)
     await ctx.plugin(spending, { path: ':memory:', pollMs: 1000, rates: DEFAULT_RATES })
-    const root = ctx.sessions.create()
+    const root = publishMemorySession(ctx)
     root.append('request/header', header(0).data)
     root.append('assistant/attempt', attempt(1).data)
 
     const seed = root.snapshotEvents()
-    const side = ctx.sessions.create(sideIdentity(root.id), {
+    const side = publishMemorySession(ctx, sideIdentity(root.id), {
       seed, inheritedEventCount: SessionLogOffset(seed.length), meta: { isSeeded: true, parentSession: root.id },
     })
     side.append('assistant/attempt', attempt(1).data)
-    const cleared = ctx.sessions.create(sideIdentity(root.id, 1), { meta: { parentSession: root.id } })
+    const cleared = publishMemorySession(ctx, sideIdentity(root.id, 1), { meta: { parentSession: root.id } })
     cleared.append('request/header', header(0).data)
     cleared.append('assistant/attempt', attempt(1).data)
-    const fork = ctx.sessions.fork(root)
+    const fork = forkMemorySession(ctx, root)
     fork.append('assistant/attempt', attempt(1).data)
 
     const total = await ctx.spendLimit.sessionUsage(root.id)

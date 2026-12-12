@@ -23,7 +23,7 @@ export const remoteDefaultResponses: RemoteTable = {
     // ui-settings `mirror.ensure()` at apply and again on `connection/reset`.
     'settings/describe': ok({ writable: true, hasDocument: false, namespaces: [] }),
     // ui-model-selection `ModelDirectoryResolver` constructor.
-    'session/modelCatalog': ok({
+    'models/catalog': ok({
       default: { provider: 'deepseek-official', model: 'deepseek-v4-flash' },
       routableProviders: [],
       groups: [],

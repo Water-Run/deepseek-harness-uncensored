@@ -1,3 +1,4 @@
+import { detachedSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 /** Real Loader, PTY and HTTP proxy composition for security terminal egress. */
 import { mkdtemp, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -9,7 +10,7 @@ import Loader from '@deepseek-ai/cordis-plugin-loader'
 import Include from '@deepseek-ai/cordis-plugin-include'
 import AgentRegistry, { type Agent } from '@deepseek-ai/dsh-agent'
 import { unsupportedModel, unsupportedInbox, provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { Session, SessionId, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
+import { SessionId, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import TerminalSessionService, { TerminalSessionId } from '@deepseek-ai/dsh-terminal'
 import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
@@ -23,7 +24,7 @@ function owner(ctx: Context, id: string, preset: string, cwd: string): Agent {
   const sessionId = SessionId(id)
   return {
     id: sessionId, options: {}, status: 'idle', ctx: ctx.plugin(() => {}).ctx,
-    session: Session.create(sessionId, [], {
+    session: detachedSession(sessionId, [], {
       version: SESSION_FORMAT_VERSION, id: sessionId, createdAt: 0, isSeeded: false, agentPreset: preset, cwd,
     }),
     model: unsupportedModel(), inbox: unsupportedInbox(),
@@ -32,7 +33,8 @@ function owner(ctx: Context, id: string, preset: string, cwd: string): Agent {
   }
 }
 
-it('routes a security-owned persistent terminal and retains its captured response', async () => {
+// This integration opens a PTY and waits up to 15 seconds for its HTTP round trip.
+it('routes a security-owned persistent terminal and retains its captured response', { timeout: 25_000 }, async () => {
   const root = await mkdtemp(join(tmpdir(), 'dshu-terminal-proxy-'))
   const ctx = new Context()
   const resources: {
@@ -76,7 +78,8 @@ it('routes a security-owned persistent terminal and retains its captured respons
   await writeFile(script, `import http from 'node:http';
 const upstream=new URL(process.env.HTTP_PROXY);
 const target=process.argv[2];
-http.get({hostname:upstream.hostname,port:upstream.port,path:target,headers:{host:new URL(target).host}},res=>{
+const auth='Basic '+Buffer.from(upstream.username+':'+upstream.password).toString('base64');
+http.get({hostname:upstream.hostname,port:upstream.port,path:target,headers:{host:new URL(target).host,'proxy-authorization':auth}},res=>{
 let text='';res.on('data',part=>text+=part);res.on('end',()=>console.log('TERMINAL_PROXY_COMPLETE '+res.statusCode+' '+text));
 }).on('error',error=>{console.error(error);process.exitCode=1});\n`)
   const quote = (value: string): string => process.platform === 'win32'

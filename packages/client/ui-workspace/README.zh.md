@@ -11,6 +11,8 @@ kind: "package-reference"
 
 ## 概述
 
+批量归档在确认时显示工作区内全部未归档会话的数量，包括当前筛选隐藏的会话。若有任务仍在运行，或待归档的会话发生变化，Host 不写入任何变更。
+
 永久删除菜单读取当前会话的 `session/delete` 权限，授权用户可见入口。Host 独立校验每次请求。确认状态独立于发起操作的列表行，确认后插件通过 `ctx.sessions.delete()` 提交删除。
 
 本包让用户浏览分组或扁平的 Session 列表、为新 Session 选择 Workspace，并通过添加、重命名、重排序、搜索、fork、归档和删除 Workspace 来管理 Workspace 与 Session；Session 行菜单及其悬停按钮是可由客户端插件扩展的 slot 列表。待处理交互显示为警告点，subagent 来源的 Session 则保持隐藏。旁问正在工作时，所属行显示虚线加载环。处于空闲状态且未归档、其 Session 有活动定时任务的 Session 行会显示时钟标记，其悬浮卡片会列出这些任务。规范化后仍有差异的文件夹路径会保留为独立 Workspace。添加 Workspace 需要组合目录选择器；没有目录选择器时，添加操作不可用。
@@ -282,7 +284,7 @@ Workspace 与 Session 悬浮卡片会复制对应行被截断的值：激活 Wor
 
 -----
 
-客户端 `workspace/archive-notice` 瀑布为现有归档提示提供本地化的后续文本与色调。已接纳的后台操作失败时，`workspace/archive-followup-failed` 替换该提示；已宣告的后续工作未执行即结束时，`workspace/archive-followup-settled` 恢复普通提示；两者都保留撤销和归档筛选操作。
+客户端 `workspace/archive-notice` 瀑布为现有归档提示提供本地化的后续文本与色调。已接纳的后台操作失败时，`workspace/archive-followup-failed` 替换该提示；已宣告的后续工作未执行即结束时，`workspace/archive-followup-settled` 恢复普通提示；两者都保留撤销和归档筛选操作。「归档所有会话」只提示归档数量，随后以本次归档的 id 发出 `workspace/sessions-archived`；监听方通过 `workspace/archive-followup-failed` 按会话报告后续失败。
 
 <a id="model-experience"></a>
 ## 模型体验

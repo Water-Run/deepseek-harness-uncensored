@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.3-alpha.4/cua-system-input-default/guide.md
+/:
+  en: f2cb505cf18575df
+  zh: cca0411ac91dee5d
+/explicit-system-input-requires-opt-in:
+  en: 4f43f9edea6e86d5
+  zh: d36cb19b3397fbcd
+/explicit-system-input-requires-opt-in/change:
+  en: 0454b4be619e443d
+  zh: b4d601b6a761bd9a
+/explicit-system-input-requires-opt-in/migration:
+  en: ff2f4dc4d157a57f
+  zh: 225b3449041bfbf8

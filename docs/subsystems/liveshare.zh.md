@@ -90,7 +90,7 @@ The Gateway decides each call through remote access, so a `share-viewer` Peer is
 @Remote('addSessions') addSessions(request: AddShareSessionsRequest): Promise<ShareSessions>
 
 /**
- * List this host's shares, refreshing titles and Liveshare server authority when this host owns the state.
+ * Refresh titles and Liveshare server authority, then list this host's shares.
  * @returns Every share this host publishes.
  */
 @Remote('list') list(): Promise<OwnerShareList>
@@ -98,7 +98,7 @@ The Gateway decides each call through remote access, so a `share-viewer` Peer is
 /**
  * Reconnect an unexpired owner share at its original address. An online share needs no registration.
  * @param request - Share whose existing link is to be reconnected.
- * @returns Completion when connected; rejects if the share is gone, expired, or cannot reconnect.
+ * @returns Completion when connected; rejects if the share is gone or cannot reconnect.
  */
 @Remote('reconnect') reconnect(request: ReconnectShareRequest): Promise<void>
 
@@ -163,8 +163,8 @@ The Gateway decides each call through remote access, so a `share-viewer` Peer is
 @Remote('testRelay') testRelay(): Promise<RelayConnectivityView>
 
 /**
- * Ask the Liveshare server whether this host may publish one Session's share.
- * @param request - Session the check names.
+ * Register one throwaway share to check whether this host may publish.
+ * @param request - Session the throwaway registration names.
  * @returns The Liveshare server's decision about this host's credential.
  */
 @Remote('testPublish') testPublish(request: TestPublishRequest): Promise<RelayPublishView>

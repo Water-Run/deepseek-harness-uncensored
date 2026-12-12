@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Automatische Sitzungsfortsetzung",
+    "description": "Prüfe nach einem Neustart unterbrochene Sitzungen. Jede ausgewählte Sitzung startet einen neuen Durchlauf, für den Kosten anfallen können.",
+    "detail": "docs/DETAIL.md"
+  }
+}

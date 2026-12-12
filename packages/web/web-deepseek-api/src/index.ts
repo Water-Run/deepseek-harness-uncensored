@@ -30,6 +30,7 @@ import {
 } from '@deepseek-ai/dsh-llm-deepseek-account'
 import type {} from '@deepseek-ai/dsh-llm-deepseek-api-key'
 import type { Session } from '@deepseek-ai/dsh-session'
+import { errorMessage } from '@deepseek-ai/dsh-error'
 import type {} from '@deepseek-ai/dsh-web'
 import { DeepSeekFetchApiProvider } from './fetch.ts'
 import {
@@ -348,11 +349,6 @@ function missingMessage(capability: Capability, rule: Rule, keyRef: CredentialRe
     /* v8 ignore next -- the switch is exhaustive. */
     default: return assertNever(rule)
   }
-}
-
-/** The message of a thrown value. */
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
 }
 
 /**

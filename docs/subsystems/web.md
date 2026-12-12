@@ -157,6 +157,138 @@ The HTTP provider does not restrict destination addresses: `web_fetch` reaches l
 
 Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
 
+<a id="ctxsecurityproxy--securityproxyruntime-abstract-seam"></a>
+
+### `ctx.securityProxy` — `SecurityProxyRuntime` (abstract seam)
+
+The egress seam. Implementations are Host-local: they own one configured upstream, one loopback chain proxy, and one bounded capture store.
+
+```ts cordis-catalog
+/**
+ * Decide whether one tool execution is routed through the security proxy.
+ * A call with no Agent is never covered, and a session whose recorded preset
+ * is not `security` is never covered regardless of what the tool reports.
+ * @param agent - the Agent executing the tool call, when the caller has one.
+ * @param tool - the model-facing tool name, used for traffic attribution.
+ * @returns the route when covered, otherwise `undefined`.
+ */
+abstract route(agent: Agent | undefined, tool: string): SecurityProxyRoute | undefined
+
+/**
+ * Environment entries a child process needs to send its traffic through this
+ * proxy. The caller merges them into that one execution's environment; nothing
+ * here mutates the Host process or the operating system.
+ * @param agent - the Agent executing the tool call.
+ * @param tool - the model-facing tool name, used for traffic attribution.
+ * @returns The overlay for one spawn, or `undefined` when not covered. An inspected listener may supply its public certificate as
+ * `DSH_SECURITY_PROXY_CA_PEM` for explicit client trust.
+ */
+abstract environment(agent: Agent | undefined, tool: string): Promise<Readonly<Record<string, string>> | undefined>
+
+/**
+ * Retain the configured upstream and capture writer for a native enforcement gateway.
+ * This Host-only operation exposes credentials; it is never a Remote method.
+ * @param agent - Actual executing Agent; omission and uncovered modes acquire nothing.
+ * @param tool - Tool attribution bound to every captured exchange.
+ * @param stop - Stop and join the delegated process range and gateway when ownership is withdrawn.
+ * @param signal - Caller cancellation, retained for the entire lease.
+ * @param admission - Optional startup-only cancellation; omission uses the caller lifetime alone.
+ * @returns A lease for enabled Security mode, otherwise undefined. Covered admission failures reject without fallback.
+ */
+abstract openEgress( agent: Agent | undefined, tool: string, stop: () => Promise<void>, signal: AbortSignal, admission?: AbortSignal, ): Promise<SecurityProxyEgressLease | undefined>
+
+/**
+ * Resolve the sidebar browser's loopback proxy from the actual owning Agent.
+ * @param agent - Conversation resolved by the Host's Agent resource loader.
+ * @returns 该会话的回环代理地址和凭据。会话未启用代理时返回 undefined。
+ */
+abstract browserEnvironment(agent: Agent): Promise<string | undefined>
+
+/**
+ * Read the public certificate for the sidebar listener issued to this conversation.
+ * @param agent - Conversation resolved by the Host's Agent resource loader.
+ * @param server - Previously issued loopback proxy URL, which must still belong to the conversation.
+ * @returns The listener's public PEM certificate, or null for opaque CONNECT.
+ */
+abstract browserTrust(agent: Agent, server: string): Promise<string | null>
+
+/**
+ * Retrieve one HTTP(S) target through the configured upstream, recording the
+ * exchange at the controlled Client layer. TLS verification stays at the
+ * Node defaults for both the proxy hop and the origin.
+ * @param agent - the Agent executing the tool call.
+ * @param url - the absolute HTTP(S) target.
+ * @param signal - caller cancellation.
+ * @returns the decoded response, bounded by the provider's normal limits.
+ * @throws {@link import('@deepseek-ai/dsh-web').WebError} when not covered or retrieval fails.
+ */
+abstract fetchTarget(agent: Agent | undefined, url: string, signal: AbortSignal): Promise<WebFetchResult>
+
+/**
+ * Read the settings and status the surface renders.
+ * @returns current state.
+ */
+abstract get(): Promise<SecurityProxyState>
+
+/**
+ * Merge one settings change; the provider persists it before resolving.
+ * @param patch - owner-edited fields.
+ * @returns state after the write.
+ */
+abstract configure(patch: SecurityProxySettingsPatch): Promise<SecurityProxyState>
+
+/**
+ * Store or remove the upstream password in the credential provider.
+ * @param password - the new secret, or null to remove the record.
+ * @returns state after the write.
+ */
+abstract setPassword(password: string | null): Promise<SecurityProxyState>
+
+/**
+ * Run one real proxy-path check and publish its result.
+ * @returns the check outcome and the state after it.
+ */
+abstract test(): Promise<SecurityProxyTestResult>
+
+/**
+ * List retained flows, newest first.
+ * @param query - optional session, kind, text, and limit filters.
+ * @returns matching rows and the capture counters.
+ */
+abstract list(query: SecurityProxyFlowQuery): Promise<SecurityProxyFlowsResult>
+
+/**
+ * Read one flow's stored detail.
+ * @param id - flow identity.
+ * @returns the detail, or null when pruned or unknown.
+ */
+abstract detail(id: string): Promise<SecurityProxyFlowDetail | null>
+
+/**
+ * Export all retained records matching the filters as one redacted JSON snapshot.
+ * @param query - Session, kind and text filters; list pagination does not apply.
+ * @returns Complete snapshot; exceeding the deployment byte budget rejects without a partial export.
+ */
+abstract exportCapture(query: SecurityProxyExportQuery): Promise<SecurityProxyCaptureExport>
+
+/**
+ * Drop every retained flow.
+ * @returns the capture counters after clearing.
+ */
+abstract clear(): Promise<SecurityProxyCaptureStats>
+
+/**
+ * Pause or resume capture without changing routing.
+ * @param paused - whether new flows are refused.
+ * @returns state after the change.
+ */
+abstract pause(paused: boolean): Promise<SecurityProxyState>
+```
+
+Types: [Agent](core.md) · [SecurityProxyCaptureExport](../../packages/guard/security-proxy/README.md) · [SecurityProxyCaptureStats](../../packages/guard/security-proxy/README.md) · [SecurityProxyEgressLease](../../packages/guard/security-proxy/README.md) · [SecurityProxyExportQuery](../../packages/guard/security-proxy/README.md) · [SecurityProxyFlowDetail](../../packages/guard/security-proxy/README.md) · [SecurityProxyFlowQuery](../../packages/guard/security-proxy/README.md) · [SecurityProxyFlowsResult](../../packages/guard/security-proxy/README.md) · [SecurityProxyRoute](../../packages/guard/security-proxy/README.md) · [SecurityProxySettingsPatch](../../packages/guard/security-proxy/README.md) · [SecurityProxyState](../../packages/guard/security-proxy/README.md) · [SecurityProxyTestResult](../../packages/guard/security-proxy/README.md)
+
+Source: [`packages/guard/security-proxy/src/index.ts`](../../packages/guard/security-proxy/src/index.ts)
+
 <a id="ctxweb--webruntime"></a>
 
 ### `ctx.web` — `WebRuntime`
@@ -245,9 +377,71 @@ async fetchReady(llmProvider?: string): Promise<boolean>
 
 Source: [`packages/web/web/src/index.ts`](../../packages/web/web/src/index.ts)
 
+<a id="security-proxy-events"></a>
+
+### `security-proxy/*` events
+
+<a id="security-proxytransport-changed--emit"></a>
+
+#### `security-proxy/transport-changed` — emit
+
+The independent browser proxy configuration has changed; open guests must reconnect.
+
+```ts cordis-catalog
+/**
+ * The independent browser proxy configuration has changed; open guests must reconnect.
+ * @mode emit
+ */
+'security-proxy/transport-changed'(): void
+```
+
+Source: [`packages/guard/security-proxy/src/types.ts`](../../packages/guard/security-proxy/src/types.ts)
+
+<a id="security-proxywarning--emit"></a>
+
+#### `security-proxy/warning` — emit
+
+One security-mode tool call ran while the independent proxy was off, at most once per session. The Client renders the reminder; it changes no proxy state.
+
+```ts cordis-catalog
+/**
+ * One security-mode tool call ran while the independent proxy was off, at
+ * most once per session. The Client renders the reminder; it changes no
+ * proxy state.
+ * @mode emit
+ * @param sessionId - the conversation whose call triggered the reminder.
+ */
+'security-proxy/warning'(sessionId: SessionId): void
+```
+
+Types: [SessionId](core.md)
+
+Source: [`packages/guard/security-proxy/src/types.ts`](../../packages/guard/security-proxy/src/types.ts)
+
 <a id="web-events"></a>
 
 ### `web/*` events
+
+<a id="webdeepseek-search-request--waterfall"></a>
+
+#### `web/deepseek-search-request` — waterfall
+
+Admit and observe the provider-specific paid search exchange.
+
+```ts cordis-catalog
+/**
+ * Admit and observe the provider-specific paid search exchange.
+ * @mode waterfall
+ * @param request - Logged, credential-free request.
+ * @param signal - Caller cancellation.
+ * @param next - Next observer or the HTTP exchange.
+ */
+'web/deepseek-search-request'(request: DeepSeekSearchLlmRequest, signal: AbortSignal | undefined, next: () => Promise<AnthropicResponse>): Promise<AnthropicResponse>
+```
+
+Types: [AnthropicResponse](../../packages/web/web-search-deepseek/README.md) · [DeepSeekSearchLlmRequest](../../packages/web/web-search-deepseek/README.md)
+
+Source: [`packages/web/web-search-deepseek/src/index.ts`](../../packages/web/web-search-deepseek/src/index.ts)
 
 <a id="webproviders-changed--emit"></a>
 
@@ -268,4 +462,29 @@ The set of registered search or fetch providers changed: one provider registered
 ```
 
 Source: [`packages/web/web/src/types.ts`](../../packages/web/web/src/types.ts)
+
+<a id="web-fetch-events"></a>
+
+### `web-fetch/*` events
+
+<a id="web-fetchauthorize--serial"></a>
+
+#### `web-fetch/authorize` — serial
+
+Veto one HTTP hop before its DNS lookup or connection. No listener means no deployment policy. Proxy destinations without literal-connect binding have unknown addresses; null never means an empty destination list.
+
+```ts cordis-catalog
+/**
+ * Veto one HTTP hop before its DNS lookup or connection. No listener means no deployment policy.
+ * Proxy destinations without literal-connect binding have unknown addresses; null never means an empty destination list.
+ * @param destination - Immutable logical authority and connection-address facts.
+ * @param signal - Request deadline and cancellation.
+ * @mode serial
+ */
+'web-fetch/authorize'(destination: HttpFetchDestination, signal: AbortSignal): HttpFetchRejection | undefined | Promise<HttpFetchRejection | undefined>
+```
+
+Types: [HttpFetchDestination](../../packages/web/web-fetch-http/README.md) · [HttpFetchRejection](../../packages/web/web-fetch-http/README.md)
+
+Source: [`packages/web/web-fetch-http/src/authorization.ts`](../../packages/web/web-fetch-http/src/authorization.ts)
 <!-- END GENERATED cordis-surface -->

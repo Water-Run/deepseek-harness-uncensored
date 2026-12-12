@@ -41,6 +41,7 @@ const fixtureBuild = displayProductVersion(fixtureProductVersion)
 const fixtureRuntimeBuild = runtimeProductVersion(fixtureProductVersion)
 const fixtureBuildPattern = fixtureBuild.replaceAll('.', '\\.')
 
+
 // Keep the real orchestration and manifest reads; this suite owns no release directories or subprocesses.
 vi.mock('node:fs', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs')>()

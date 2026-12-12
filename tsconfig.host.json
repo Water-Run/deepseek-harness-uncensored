@@ -5,6 +5,10 @@
     "rewriteRelativeImportExtensions": false
   },
   "include": [
+    "apps/web/tests/session-auto-resume.e2e.ts",
+    "apps/web/tests/synthetic-session.ts",
+    "apps/web/tests/sidechat-session-panel.e2e.ts",
+    "apps/web/tests/environment-directory-browser.e2e.ts",
     "apps/desktop-publisher/src/**/*.ts",
     "apps/desktop-publisher/tests/**/*.ts",
     "apps/web/tests/quote-foreign-document.e2e.ts",
@@ -42,6 +46,22 @@
     "scripts/client-bundle-purity.spec.ts"
   ],
   "references": [
+    { "path": "./packages/experimental/im-connector" },
+    { "path": "./packages/experimental/im-connector-lark" },
+    { "path": "./packages/experimental/im-connector-qq" },
+    { "path": "./packages/experimental/client-ui-im-connector/tsconfig.host.json" },
+    { "path": "./packages/experimental/client-ui-environment/tsconfig.host.json" },
+    { "path": "./packages/client/ui-tool/tsconfig.host.json" },
+    { "path": "./packages/client/ui-user-questions/tsconfig.host.json" },
+    { "path": "./packages/util/bwrap" },
+    { "path": "./packages/util/file-operations" },
+    { "path": "./packages/core/session-data" },
+    { "path": "./packages/core/session-store" },
+    { "path": "./packages/session/session-data-persisted" },
+    { "path": "./packages/experimental/session-auto-resume/tsconfig.host.json" },
+    { "path": "./packages/experimental/tool-environment" },
+    { "path": "./packages/experimental/client-ui-sidechat/tsconfig.host.json" },
+    { "path": "./packages/fs/fs-env" },
     {
       "path": "./packages/core/tool-registry-native"
     },
@@ -865,7 +885,7 @@
       "path": "./packages/host/directory-picker"
     },
     {
-      "path": "./packages/host/directory-picker-auto"
+      "path": "./packages/host/directory-picker-auto/tsconfig.host.json"
     },
     {
       "path": "./packages/host/directory-picker-browse"

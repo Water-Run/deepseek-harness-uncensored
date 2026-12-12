@@ -9,8 +9,8 @@
   en: 066f9812e4654a0e
   zh: 856d14e1884d4efe
 /tool-schema-catalog/tool-package-map:
-  en: 33ed054fe77b85bf
-  zh: 0f5b6c52ea523466
+  en: 3c08ace4a5756226
+  zh: e653ea6f2fd8cb34
 /tool-schema-catalog/deepseek-ai-dsh-im:
   en: 707c35f0d3451baa
   zh: 707c35f0d3451baa
@@ -135,7 +135,7 @@
   en: b222fc05f3f8ee4a
   zh: b222fc05f3f8ee4a
 /tool-schema-catalog/deepseek-ai-dsh-tool-pwsh/pwsh:
-  en: 00489572a7e8cb3e
+  en: 444248376eac44d2
   zh: c0ecb3909392ee89
 /tool-schema-catalog/deepseek-ai-dsh-tool-cordis:
   en: 76c7c62f9029b6f5
@@ -186,8 +186,20 @@
   en: 3ba734ba7852cdd5
   zh: c6ce31ff2c195520
 /tool-schema-catalog/deepseek-ai-dsh-tool-fs-search/grep:
-  en: 6e1f7da62cc9a35b
-  zh: 594817b0befeea86
+  en: 6c84f445bc7a75b8
+  zh: 2f74fb5b82a63577
+/tool-schema-catalog/deepseek-ai-dsh-tool-working-directory:
+  en: 1bdc4627ca4fff29
+  zh: 1bdc4627ca4fff29
+/tool-schema-catalog/deepseek-ai-dsh-tool-working-directory/working-directory:
+  en: 1ea7151fb48a76f3
+  zh: cf8fd74373ac3f2a
+/tool-schema-catalog/deepseek-ai-dsh-tool-environment:
+  en: 10cf9c335bd582d6
+  zh: 10cf9c335bd582d6
+/tool-schema-catalog/deepseek-ai-dsh-tool-environment/change-host:
+  en: 3b7cafcb7ce7af83
+  zh: c14d35e0ecdb6bb3
 /tool-schema-catalog/deepseek-ai-dsh-tool-terminal:
   en: 77501c1b592b6a88
   zh: 77501c1b592b6a88

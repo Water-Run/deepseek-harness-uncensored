@@ -5,24 +5,14 @@ import { entryListProblem } from '../src/index.ts'
 import { currentKey, harness, declare, contribution, agentOn, liveRegistries, plugin } from './harness.ts'
 import { omitsGeneratedPage } from '../../../settings/settings/tests/live-config.ts'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import AgentPresets from '../src/index.ts'
-import type { Context } from '@deepseek-ai/cordis'
-import { SessionId } from '@deepseek-ai/dsh-session'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { MockAdapter, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
-import { performance } from 'node:perf_hooks'
-import type { PeerId, RemoteInvocation } from '@deepseek-ai/dsh-typert-protocol'
-
-declare module '@deepseek-ai/dsh-typert-protocol' {
-  interface PrincipalMap { 'mode-viewer-test': { kind: 'mode-viewer-test' } }
-}
-
-function enableSwitch(ctx: Context): void {
-  const challenge = ctx.agentPresets.beginModeSwitch()
-  const clock = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + challenge.waitMs)
-  try { ctx.agentPresets.confirmModeSwitch(challenge.id) } finally { clock.mockRestore() }
-}
+import { Context } from '@deepseek-ai/cordis'
+import { type SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import { createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 
 const contexts: Context[] = []
 afterEach(async () => { for (const ctx of contexts.splice(0)) await ctx.fiber.dispose() })
@@ -189,7 +179,7 @@ describe('declarative preset revisions', () => {
     enableSwitch(ctx)
     const adapter = new MockAdapter([textResponse('first'), textResponse('second')])
     ctx.llm.registerAdapter(['mock'], adapter)
-    const { agent } = await ctx.agents.create({ sessionId: SessionId('switch-prompt-race'),
+    const { agent } = await ctx.agents.create({ sessionId: brandString<SessionId>('switch-prompt-race'),
       agentOptions: { provider: 'mock', model: 'mock' },
       setup: async (scope) => { await ctx.agentPresets.mount(scope, 'standard') },
     })
@@ -360,8 +350,29 @@ it('ignores a retired modeSelectionEnabled field in the user patch', async () =>
   expect(live.entry.options.config).toMatchObject({ selectedDefault: 'minimal', modeSelectionEnabled: false })
 })
 
+it('mounts without a default and fails only a caller that names no preset', async () => {
+  const ctx = new Context()
+  contexts.push(ctx)
+  await ctx.plugin(Loader)
+  await ctx.plugin(PersistedSessionDataService)
+  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.plugin(SessionStore)
+  await ctx.plugin(AgentRegistry)
+  await ctx.plugin(AgentPresets, {})
+
+  expect(ctx.agentPresets.defaultId).toBeUndefined()
+  expect(await ctx.agentPresets.list()).toEqual([])
+  const session = await createLiveSession(ctx, { id: brandString<SessionId>('no-default'), meta: { agentPreset: 'recorded' } })
+  expect(ctx.agentPresets.presetForSession(session)).toBe('recorded')
+  for (const request of [() => ctx.agentPresets.resolve(), () => ctx.agentPresets.acquireScope()]) {
+    await expect(request()).rejects.toMatchObject({ code: 'agent-preset/no-default', details: { available: [] } })
+  }
+  await expect(ctx.agentPresets.resolve('named')).rejects.toMatchObject({ code: 'agent-preset/not-found' })
+})
+
 it('keeps its own instance off the generated Settings pages', () => omitsGeneratedPage(async (ctx) => {
   await ctx.plugin(Loader)
+  await ctx.plugin(PersistedSessionDataService)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(AgentRegistry)
   return ctx.plugin(AgentPresets, { default: 'standard' })

@@ -1,4 +1,4 @@
-/** Workspace rename and removal dialogs, keyed by their captured request. */
+/** Workspace rename, archive and removal dialogs, keyed by their captured request. */
 import { useEffect, useRef, useState } from 'react'
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
@@ -74,6 +74,23 @@ export function WorkspaceDialogs({ request, workspaces, renameWorkspace, deleteW
       setDeleting(false)
       setDeleteError(reason instanceof Error ? reason.message : String(reason))
     })
+  }
+
+  if (request.action === 'archive') {
+    const confirm = () => {
+      settleWorkspaceAction()
+      request.confirm()
+    }
+    return (
+      <Modal open onClose={settleWorkspaceAction} closeLabel={t('close')} title={t('menu.archiveAllSessions')}
+        description={t('archive.confirmAll', { name: request.displayTitle, count: request.count })}
+        footer={(
+          <>
+            <Button variant="outline" onClick={settleWorkspaceAction}>{t('cancel')}</Button>
+            <Button variant="primary" onClick={confirm}>{t('menu.archiveAllSessions')}</Button>
+          </>
+        )} />
+    )
   }
 
   return <>

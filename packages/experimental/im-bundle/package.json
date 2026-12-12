@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-im-bundle",
-  "description": "Connect Feishu/Lark chats to one shared agent session.",
+  "description": "Experimental IM automation: Feishu/Lark and QQ bots created from the plugin page, each with its own agent session",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
@@ -20,9 +20,13 @@
     },
     "./src/*": "./src/*",
     "./package.json": "./package.json",
-    "./cordis.patch.yml": "./cordis.patch.yml"
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json"
   },
   "files": [
+    "icon.svg",
+    "locale/*.json",
+    "docs",
     "lib/index.js",
     "cordis.patch.yml",
     "lib/types/**/*.d.ts",
@@ -45,7 +49,6 @@
     "@deepseek-ai/dsh-commands": "workspace:*",
     "@deepseek-ai/dsh-fs-local": "workspace:*",
     "@deepseek-ai/dsh-llm": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
     "@deepseek-ai/dsh-session-persistence-jsonl": "workspace:*",
     "@deepseek-ai/dsh-session-projection": "workspace:*",
     "@deepseek-ai/dsh-storage": "workspace:*",
@@ -54,7 +57,9 @@
     "@deepseek-ai/dsh-tool-registry-native": "workspace:*",
     "@deepseek-ai/dsh-tools": "workspace:*",
     "@deepseek-ai/dsh-working-directory": "workspace:*",
-    "js-yaml": "^4.1.1"
+    "js-yaml": "^4.1.1",
+    "@deepseek-ai/dsh-session-store": "workspace:*",
+    "@deepseek-ai/dsh-session-data-persisted": "workspace:*"
   },
   "dependencies": {
     "@deepseek-ai/cordis-plugin-http": "workspace:~",
@@ -63,11 +68,16 @@
     "@deepseek-ai/cordis-plugin-im-adapter-lark": "workspace:~",
     "@deepseek-ai/cordis-plugin-im-adapter-qq": "workspace:~",
     "@deepseek-ai/dsh-im": "workspace:*",
-    "@deepseek-ai/dsh-im-session-commands": "workspace:*"
+    "@deepseek-ai/dsh-im-session-commands": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-im-connector": "workspace:*",
+    "@deepseek-ai/dsh-im-connector": "workspace:*",
+    "@deepseek-ai/dsh-im-connector-lark": "workspace:*",
+    "@deepseek-ai/dsh-im-connector-qq": "workspace:*"
   },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
-  }
+  },
+  "icon": "./icon.svg"
 }

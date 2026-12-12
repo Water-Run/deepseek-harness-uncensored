@@ -1,3 +1,4 @@
+import { brandString } from '@deepseek-ai/dsh-brand'
 /**
  * A fork child's limit driven through the real tool runtime, the real local filesystem, and the
  * shipped `read`/`write` tools.
@@ -21,12 +22,11 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import { MemorySessionDataService, createUnpublishedSession, provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { createScope, type Scope } from '@deepseek-ai/dsh-scope'
-import { SESSION_FORMAT_VERSION, Session, SessionId } from '@deepseek-ai/dsh-session'
+import { SESSION_FORMAT_VERSION, type SessionId } from '@deepseek-ai/dsh-session'
 import type { FsTarget } from '@deepseek-ai/dsh-fs'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
@@ -40,6 +40,7 @@ import { forkToolGuard, installChildEnforcement, type ForkToolExecution } from '
 import { READ_ONLY_FORK_CEILING } from '../src/host/fork-policy.ts'
 import { describeSharedTool } from '../src/host/shared-tools.ts'
 import { executeOneTool } from './tool-call.ts'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 
 const childSessionId = 'child-1'
@@ -50,9 +51,9 @@ const testToolSignal = new AbortController().signal
 type ChildAgent = Agent & { readonly ctx: Context }
 
 /** A session-scoped Agent stand-in the real tool runtime can drive without an AgentLoop. */
-function standInAgent(id: SessionId, cwd: string): Omit<Agent, 'ctx'> {
-  const session = Session.create(id, [], {
-    version: SESSION_FORMAT_VERSION, id, createdAt: 0, cwd, isSeeded: false,
+async function standInAgent(id: SessionId, cwd: string): Promise<Omit<Agent, 'ctx'>> {
+  const session = await createUnpublishedSession(ctx, {
+    id, seed: [], header: { version: SESSION_FORMAT_VERSION, id, createdAt: 0, cwd, isSeeded: false },
   })
   const unsupported = (): never => { throw new Error('this test Agent does not support Inbox mutations') }
   return {
@@ -137,6 +138,7 @@ beforeEach(async () => {
 
   ctx = new Context()
   provideWorkingDirectoryFixture(ctx, root)
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
@@ -144,7 +146,7 @@ beforeEach(async () => {
   await ctx.plugin(LocalFileSystem, { cwd: root })
   await ctx.plugin(ToolFs)
 
-  const key: Omit<ChildAgent, 'ctx'> = standInAgent(SessionId(childSessionId), root)
+  const key: Omit<ChildAgent, 'ctx'> = await standInAgent(brandString<SessionId>(childSessionId), root)
   let minted: Scope | undefined
   await ctx.plugin(Object.assign(
     (inner: Context) => { minted = createScope(inner, key) },
@@ -457,7 +459,7 @@ describe('fork child tool execution', () => {
   it('sandboxes a viewer-started turn while its layer is mounted', async () => {
     // A shared Session: a viewer-started turn reads only inside the granted workspace and can use nothing
     // this host did not install. Removing the layer is what restores the Session's own tools.
-    const key = standInAgent(SessionId('session-shared-live'), root)
+    const key = await standInAgent(brandString<SessionId>('session-shared-live'), root)
     let sharedScope!: Scope
     await ctx.plugin(Object.assign(
       (inner: Context) => { sharedScope = createScope(inner, key) },
@@ -586,7 +588,7 @@ describe('fork child tool execution', () => {
   it('leaves an owner-started turn on the deployment’s own tools', async () => {
     // The layer belongs to the Session, but the share bounds only the turns a viewer starts: the owner
     // keeps the deployment's shell and its unbounded filesystem tools while every share is active.
-    const key = standInAgent(SessionId('session-owner-turn'), root)
+    const key = await standInAgent(brandString<SessionId>('session-owner-turn'), root)
     let sharedScope!: Scope
     await ctx.plugin(Object.assign(
       (inner: Context) => { sharedScope = createScope(inner, key) },
@@ -666,7 +668,7 @@ describe('fork child tool execution', () => {
   })
 
   it('refuses write and edit on a view-tier shared Session', async () => {
-    const key = standInAgent(SessionId('session-view-live'), root)
+    const key = await standInAgent(brandString<SessionId>('session-view-live'), root)
     let viewScope!: Scope
     await ctx.plugin(Object.assign(
       (inner: Context) => { viewScope = createScope(inner, key) },
@@ -730,7 +732,7 @@ describe('fork child tool execution', () => {
       childScope: writer,
       grantedRoot: granted,
       cwd: root,
-      resolvePolicy: () => ({ mode: 'workspace-write', workspaceRoot: root, sessionId: SessionId(writer.id) }),
+      resolvePolicy: () => ({ mode: 'workspace-write', workspaceRoot: root, sessionId: brandString<SessionId>(writer.id) }),
       fs: ctx.fs,
       tools: ctx.tools,
       forks,
@@ -779,7 +781,7 @@ describe('fork child tool execution', () => {
       childScope: writer,
       grantedRoot: granted,
       cwd: root,
-      resolvePolicy: () => ({ mode: 'workspace-write', workspaceRoot: root, sessionId: SessionId('child-editor') }),
+      resolvePolicy: () => ({ mode: 'workspace-write', workspaceRoot: root, sessionId: brandString<SessionId>('child-editor') }),
       fs: ctx.fs,
       tools: ctx.tools,
       forks,
@@ -850,7 +852,7 @@ describe('fork child tool execution', () => {
       childScope: layeredChild,
       grantedRoot: granted,
       cwd: root,
-      resolvePolicy: () => ({ mode: 'workspace-write', workspaceRoot: root, sessionId: SessionId(layeredChild.id) }),
+      resolvePolicy: () => ({ mode: 'workspace-write', workspaceRoot: root, sessionId: brandString<SessionId>(layeredChild.id) }),
       fs: ctx.fs,
       tools: ctx.tools,
       forks,

@@ -70,7 +70,10 @@
     "@types/picomatch": "^4.0.3",
     "@types/readable-stream": "^4.0.24",
     "chokidar": "5.0.0",
-    "@sqlite.org/sqlite-wasm": "3.54.1-build1"
+    "@sqlite.org/sqlite-wasm": "3.54.1-build1",
+    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
+    "@deepseek-ai/dsh-session-store": "workspace:*",
+    "@deepseek-ai/dsh-session-data-persisted": "workspace:*"
   },
   "files": [
     "lib/index.js",

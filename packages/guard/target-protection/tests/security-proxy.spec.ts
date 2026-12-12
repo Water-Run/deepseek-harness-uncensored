@@ -1,3 +1,4 @@
+import { detachedSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 /** Guarded proxy execution against real listeners and a real Loader composition. @module */
 import { createServer, request as httpRequest, type IncomingMessage, type ServerResponse, type Server } from 'node:http'
 import { createServer as createSecureServer, type ServerOptions as SecureServerOptions } from 'node:https'
@@ -12,7 +13,7 @@ import { Context } from '@deepseek-ai/cordis'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
 import Include from '@deepseek-ai/cordis-plugin-include'
 import * as Credentials from '@deepseek-ai/dsh-credentials-local'
-import { Session, SessionId, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
+import { SessionId, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { execFile } from 'node:child_process'
@@ -32,7 +33,7 @@ afterEach(() => { vi.restoreAllMocks() })
 
 function subject(): Agent {
   const id = SessionId('guarded-proxy-fixture')
-  return { id, session: Session.create(id, [], {
+  return { id, session: detachedSession(id, [], {
     id, version: SESSION_FORMAT_VERSION, createdAt: 1, isSeeded: false, agentPreset: 'security',
   }) } as Agent
 }

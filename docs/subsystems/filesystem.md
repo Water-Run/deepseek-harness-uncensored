@@ -417,6 +417,30 @@ Abstract filesystem provider. Targets must preserve identity across aliases; rea
 
 ```ts cordis-catalog
 /**
+ * Delete one regular file, never a directory or a symbolic-link entry.
+ * @param target - Resolved file; providers reject a final symbolic link in either path representation.
+ * @param expected - Required observed source version; stale sources remain untouched.
+ * @param signal - Cancels before the deletion syscall; committed deletion remains successful.
+ * @param sandboxPolicy - Per-call mutation policy; omission uses the provider default.
+ * @returns Completion after deletion; unsupported providers reject without effects.
+ */
+removeFile( target: FsTarget, expected: { version: FsVersion }, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<void>
+
+/**
+ * Move one regular file to an absent destination on the same filesystem, without overwriting.
+ * Local providers publish an exclusive hard link before unlinking the source. If source removal
+ * fails after publication, FS_PARTIAL_MUTATION reports that both names may remain; inspect both
+ * paths before retrying. Directories, final symbolic links and cross-filesystem moves are refused.
+ * @param source - Resolved source file.
+ * @param destination - Resolved absent destination; its parent must already exist.
+ * @param expected - Required observed source version; checks are serialized with provider mutations.
+ * @param signal - Cancels before publication; after publication the committed move finishes source removal.
+ * @param sandboxPolicy - Per-call policy applied to both paths; omission uses the provider default.
+ * @returns Completion after both names have reached the requested state.
+ */
+renameFile( source: FsTarget, destination: FsTarget, expected: { version: FsVersion }, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<void>
+
+/**
  * Observe one file or a directory's direct entries in this provider's execution world.
  * @param target - resolved file or directory, including an absent path to observe for creation.
  * @param changed - invalidation callback; errors can be reported during or after initialization.
@@ -668,6 +692,8 @@ Single-slot decision for FileSystem.deleteFile; the first returned guard wins. C
  * Calling next() delegates to an unconditional deletion.
  * @param target - the resolved source about to be removed.
  * @param actor - the opaque tool-execution context used to select observed state.
+ *   When it is a tool execution whose `environment` is set, the target
+ *   belongs to that environment's files, not `ctx.fs`.
  * @mode waterfall
  */
 'fs/delete-intent'(target: FsTarget, actor: object | undefined, next: () => { version: FsVersion } | undefined | Promise<{ version: FsVersion } | undefined>): Promise<{ version: FsVersion } | undefined>
@@ -687,6 +713,8 @@ Single-slot decision for the next FileSystem.editText. Calling `next()` yields a
  * `next()` yields an unconditional edit; the first returned guard wins.
  * @param target - the resolved target about to be edited.
  * @param actor - the opaque tool-execution context the decider keys off.
+ *   When it is a tool execution whose `environment` is set, the target
+ *   belongs to that environment's files, not `ctx.fs`.
  * @mode waterfall
  */
 'fs/edit-intent'(target: FsTarget, actor: object | undefined, next: () => { version: FsVersion } | undefined | Promise<{ version: FsVersion } | undefined>): Promise<{ version: FsVersion } | undefined>
@@ -708,6 +736,8 @@ Record an authoritative positive or negative observation. Listeners must be sync
  * @param target - the target whose presence or absence was observed.
  * @param observation - present with its version, or confirmed absent.
  * @param actor - the observing tool-execution context; undefined records nothing useful.
+ *   When it is a tool execution whose `environment` is set, the target
+ *   belongs to that environment's files, not `ctx.fs`.
  * @mode emit
  */
 'fs/observed'(target: FsTarget, observation: FsObservation, actor: object | undefined): void
@@ -728,6 +758,8 @@ Single-slot decision for the next FileSystem.writeText. Calling `next()` yields 
  * that returns an intent owns the decision rather than composing with peers.
  * @param target - the resolved target about to be written.
  * @param actor - the opaque tool-execution context the decider keys off.
+ *   When it is a tool execution whose `environment` is set, the target
+ *   belongs to that environment's files, not `ctx.fs`.
  * @mode waterfall
  */
 'fs/write-intent'(target: FsTarget, actor: object | undefined, next: () => FsWriteIntent | undefined | Promise<FsWriteIntent | undefined>): Promise<FsWriteIntent | undefined>

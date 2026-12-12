@@ -78,8 +78,8 @@ async function bench(locale: 'zh' | 'en' = 'zh') {
   let catalogFailure = false
   let groups = GROUPS
   let selectionFailure: RemoteError<'session/writer-held'> | undefined
-  const sessionRemote = {
-    modelCatalog: () => {
+  const modelsRemote = {
+    catalog: () => {
       calls.models += 1
       if (catalogFailure) return Promise.reject(new Error('catalog offline'))
       return Promise.resolve({
@@ -92,6 +92,8 @@ async function bench(locale: 'zh' | 'en' = 'zh') {
         },
       })
     },
+  }
+  const sessionRemote = {
     selectModel: (payload: { sessionId: SessionId; provider: string; model: string; reasoningEffort?: string }) => {
       calls.select += 1
       if (selectionFailure !== undefined) return Promise.resolve({ ok: false as const, error: selectionFailure })
@@ -106,8 +108,12 @@ async function bench(locale: 'zh' | 'en' = 'zh') {
       return Promise.resolve({ ok: true as const, value: { selected } })
     },
   }
-  const remote = Object.assign(new TestRemote(ctx), { session: sessionRemote })
+  const subagents = { selectModelByUser: vi.fn() }
+  const remote = Object.assign(new TestRemote(ctx), { session: sessionRemote, models: modelsRemote, subagents })
+  ctx.reflect.provide('remote.subagents', subagents)
+  ctx.provide('uiResponsive', {})
   ctx.reflect.provide('remote.session', sessionRemote)
+  ctx.reflect.provide('remote.models', modelsRemote)
   const blocks = new Map<SessionId, { reason: string } | undefined>()
   ctx.provide('conversation', {
     blocks: {
@@ -152,7 +158,7 @@ async function bench(locale: 'zh' | 'en' = 'zh') {
     scope: (id: SessionId) => scopes.get(id),
     binding: (id: SessionId) => bindings.get(id),
     subagentAddress: (id: SessionId) => addressed.has(id)
-      ? { parentSessionId: sid('parent'), childSessionId: id, mode: 'continuable' as const }
+      ? { parentSessionId: sid('parent'), childSessionId: id, mode: 'one-shot' as const }
       : undefined,
   })
   const track = vi.fn()
@@ -542,7 +548,7 @@ describe('ui-model-selection dual entry', () => {
     expect(() => b.seat().inject!(sid('ghost'))).toThrow(/resolved no scope/)
   })
 
-  it('withholds both model entries from addressed subagent sessions without Agent-bound RPCs', async () => {
+  it('withholds both model entries from one-shot subagents', async () => {
     const b = await bench()
     b.mint('child')
     b.address(sid('child'))

@@ -183,7 +183,8 @@ posixScenario('minimal agent preset', () => {
     const groupControl = group.locator('[data-process-activity]')
     await groupControl.waitFor({ timeout: 15_000 })
     await expect.poll(() => groupControl.getAttribute('aria-expanded')).toBe('false')
-    const row = group.locator('[data-sample="bash"]').first()
+    const call = group.locator('[data-sample="bash"]').first()
+    const row = call.locator('[data-disclosure-row]')
     expect(await row.isVisible()).toBe(false)
     await groupControl.click()
     await expect.poll(() => groupControl.getAttribute('aria-expanded')).toBe('true')
@@ -192,7 +193,6 @@ posixScenario('minimal agent preset', () => {
     await row.click()
 
     await expect.poll(() => row.getAttribute('aria-expanded')).toBe('true')
-    const call = row.locator('xpath=..')
     await call.getByText('IN', { exact: true }).waitFor()
     await call.getByText('OUT', { exact: true }).waitFor()
     await call.getByText('MINIMAL_BASH_CARD_OK\n[Command finished with exit code 0]', { exact: true }).waitFor()

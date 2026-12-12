@@ -47,7 +47,9 @@
     "@deepseek-ai/dsh-session-projection": "workspace:*"
   },
   "peerDependenciesMeta": {
-    "@deepseek-ai/dsh-rea": { "optional": true }
+    "@deepseek-ai/dsh-rea": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
@@ -64,7 +66,9 @@
     "@deepseek-ai/dsh-settings": "workspace:*",
     "@deepseek-ai/dsh-api-remote-access": "workspace:*",
     "@deepseek-ai/dsh-typert-registry": "workspace:*",
-    "@deepseek-ai/dsh-session-projection": "workspace:*"
+    "@deepseek-ai/dsh-session-projection": "workspace:*",
+    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
+    "@deepseek-ai/dsh-session-store": "workspace:*"
   },
   "files": [
     "locale/*.json",

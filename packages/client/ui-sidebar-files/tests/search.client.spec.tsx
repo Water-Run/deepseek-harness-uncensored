@@ -149,7 +149,7 @@ describe('the search bar', () => {
     expect(h.instance.getSnapshot().byPane[PANE]?.tree?.expanded).toEqual([ROOT, `${ROOT}/src`])
     act(() => { fireEvent.click(src()) })
     fireEvent.click(body(h).querySelector<HTMLElement>(`[data-files-path="${ROOT}/src/a.ts"] > div > button`)!)
-    expect(h.onOpen).toHaveBeenLastCalledWith(A)
+    expect(h.onOpen).toHaveBeenLastCalledWith(sessionFileAddress(SESSION, `${ROOT}/src/a.ts`))
   })
 
   it('draws the tree again as it was — expansion, scroll, and the current file — once the query is cleared', async () => {

@@ -256,6 +256,36 @@ Host service backing the generated `ctx.remote.credentials` namespace. It carrie
 
 Source: [`packages/api/settings-controller/src/credentials.ts`](../../packages/api/settings-controller/src/credentials.ts)
 
+<a id="ctxuncensoredbalance--balanceremote"></a>
+
+### `ctx.uncensoredBalance` — `BalanceRemote`
+
+Authenticated application access to local history and fresh balance queries.
+
+```ts cordis-catalog
+/**
+ * Read balance observations under the current account and sampling preferences.
+ * @param client - Platform request metadata.
+ * @param view - Full retained history for settings or a compact sidebar time window.
+ * @returns Sanitized current state and local sampling history.
+ */
+@Remote get(client: AccountClientMetadata, view?: 'history' | BalanceSidebarRange): Promise<BalanceSnapshot>
+
+/**
+ * Remove stored samples for the current account.
+ * @param client - Platform request metadata.
+ * @param request - Cleanup mode and its bound.
+ * @param view - History detail requested by the active client view.
+ * @param expectedHistory - Opaque tag of the account history the user reviewed.
+ * @returns The remaining history.
+ */
+@Remote clear(client: AccountClientMetadata, request: BalanceCleanupRequest, view?: 'history' | BalanceSidebarRange, expectedHistory?: BalanceHistoryTag): Promise<BalanceCleanupSnapshot>
+```
+
+Types: [AccountClientMetadata](account.zh.md) · [BalanceCleanupRequest](../../packages/credentials/balance/README.md) · [BalanceCleanupSnapshot](../../packages/credentials/balance/README.md) · [BalanceHistoryTag](../../packages/credentials/balance/README.md) · [BalanceSidebarRange](../../packages/credentials/balance/README.md) · [BalanceSnapshot](../../packages/credentials/balance/README.md)
+
+Source: [`packages/credentials/balance/src/index.ts`](../../packages/credentials/balance/src/index.ts)
+
 <a id="authorization-events"></a>
 
 ### `authorization/*` events

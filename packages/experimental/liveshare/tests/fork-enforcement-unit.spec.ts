@@ -126,6 +126,15 @@ describe('confined fork tools', () => {
       .rejects.toThrow('no longer holds permission')
   })
 
+  it('registers replacements that run only in the local environment', () => {
+    const read = { ...deploymentTool('read'), environment: 'bound' as const }
+    const h = harness({ read })
+    installForkEnforcement(h.target as never, h.failure)
+    const confined = h.registered.get('read')!
+    expect(confined).not.toBe(read)
+    expect(confined).not.toHaveProperty('environment')
+  })
+
   it('refuses a read it could not register and keeps the registration error', () => {
     const read = deploymentTool('read')
     const h = harness({ read, registerThrows: 'read' })

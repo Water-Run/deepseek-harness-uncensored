@@ -36,7 +36,7 @@
       "path": "../ui-sidebar-right"
     },
     {
-      "path": "../ui-tool"
+      "path": "../ui-tool/tsconfig.client.json"
     },
     {
       "path": "../ui-workspace"

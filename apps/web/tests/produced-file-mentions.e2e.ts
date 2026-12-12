@@ -4,8 +4,10 @@ import { join } from 'node:path'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
-import { ToolCallId, createAssistantMessage, createToolResultMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
-import { SESSION_FORMAT_VERSION, Session, SessionId } from '@deepseek-ai/dsh-session'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import { type ToolCallId, createAssistantMessage, createToolResultMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
+import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
+import { openSyntheticSession } from './synthetic-session.ts'
 import type {} from '@deepseek-ai/dsh-session-title'
 import {
   launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
@@ -25,8 +27,9 @@ function text(value: string): { type: 'text'; text: string }[] {
 const WRITES = ['site/report.html', 'a/style.css', 'b/style.css', 'report.txt']
 
 /** Build a settled write turn whose closing prose mentions files in inline code. */
-function mentionFixture(): string {
-  const session = Session.create(SessionId('produced-file-mentions-source'))
+async function mentionFixture(): Promise<string> {
+  await using fixture = await openSyntheticSession('produced-file-mentions-source')
+  const { session } = fixture
   const eventTimeOrigin = new Date().setHours(12, 0, 0, 0)
   session.append('turn/start', { turn: 1 })
   const user = session.append('user/message', createUserMessage({
@@ -41,7 +44,7 @@ function mentionFixture(): string {
   session.append('step/start', { turn: 1, step: 1 })
   const calls = WRITES.map((path, index) => ({
     path,
-    callId: ToolCallId(`file-mention-${String(index)}`),
+    callId: brandString<ToolCallId>(`file-mention-${String(index)}`),
     args: JSON.stringify({ file_path: path, content: `content of ${path}\n` }),
   }))
   session.append('assistant/message', {
@@ -79,7 +82,7 @@ function mentionFixture(): string {
     }, { surfaceOp: 'append', sourceEventSeqs: [source.seq] })
   }
   session.append('working-directory/change', { cwd: '{{cwd}}' })
-  session.append('deliverables/presented', { turn: 1, callId: ToolCallId('present-child'), files: [{ path: '{{cwd}}/child/report.txt' }] })
+  session.append('deliverables/presented', { turn: 1, callId: brandString<ToolCallId>('present-child'), files: [{ path: '{{cwd}}/child/report.txt' }] })
   session.append('step/end', { turn: 1, step: 1 })
   session.append('step/start', { turn: 1, step: 2 })
   session.append('assistant/message', {
@@ -130,7 +133,7 @@ describe('web e2e: inline-code mentions of produced files', () => {
     await mkdir(join(scaffold.workspaceCwd, 'child'))
     await writeFile(join(scaffold.workspaceCwd, 'report.txt'), 'ROOT FILE')
     await writeFile(join(scaffold.workspaceCwd, 'child/report.txt'), 'CHILD FILE')
-    await seedSession(scaffold, mentionFixture(), SEED_ID)
+    await seedSession(scaffold, await mentionFixture(), SEED_ID)
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
     tripwire = watchConsole(page)

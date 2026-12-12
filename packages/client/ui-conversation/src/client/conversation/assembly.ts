@@ -61,6 +61,13 @@ export interface ConversationBinding {
   target<Target extends Extract<keyof ConversationViewSnapshotMap, string>>(
     target: Target,
   ): ObservableSnapshot<ConversationViewSnapshotMap[Target] | undefined>
+  /**
+   * Keep the loaded rows before the Session's latest inherited `session/end-seed` marker out of the
+   * assembled window, or let them back in; `snapshot.inheritedHistoryFolded` reports whether rows are withheld.
+   * Changing the fold re-assembles the loaded window; pages loaded afterwards are not cut.
+   * @param folded - whether inherited history stays out of the window.
+   */
+  setInheritedHistoryFolded(folded: boolean): void
 }
 
 class BoundConversation implements ConversationBinding {
@@ -70,10 +77,13 @@ class BoundConversation implements ConversationBinding {
   private readonly targetSources = new Map<string, ObservableSnapshot<unknown>>()
   private revision = -1
   private frame: number | undefined
+  private foldInherited = false
+  /** Whether the last cut withheld rows; the Chat offers no older pages only then. */
+  private inheritedHidden = false
   private disposeFeed: () => void = () => {}
 
   constructor(
-    feed: SessionEventSource,
+    private readonly feed: SessionEventSource,
     private readonly assembler: ConversationNodeAssembler,
   ) {
     this.viewStore = assembler
@@ -108,7 +118,16 @@ class BoundConversation implements ConversationBinding {
     this.publishing(() => this.assembler.activateTarget(target))
   }
 
-  rebuild(): void { this.publish(this.assembler.rebuildRegistry()) }
+  setInheritedHistoryFolded(folded: boolean): void {
+    if (folded === this.foldInherited) return
+    this.foldInherited = folded
+    this.replace(this.feed.getSnapshot())
+    if (this.snapshot.getSnapshot().inheritedHistoryFolded !== this.inheritedHidden) this.snapshot.set(this.currentSnapshot())
+  }
+
+  rebuild(): void {
+    this.publish(this.assembler.rebuildRegistry())
+  }
 
   dispose(): void {
     this.cancelFrame()
@@ -116,8 +135,19 @@ class BoundConversation implements ConversationBinding {
   }
 
   private replace(window: SessionEventWindow): void {
+    const visible = this.cut(window)
     this.revision = window.revision
-    this.publish(this.assembler.replaceWindow(window.entries, window.hasMore))
+    this.publish(this.assembler.replaceWindow(visible.entries, visible.hasMore))
+  }
+
+  /** The window the assembler folds: with the fold on, rows before the latest loaded inherited marker leave it as older history. */
+  private cut(window: SessionEventWindow): Pick<SessionEventWindow, 'entries' | 'hasMore' | 'revision'> {
+    const marker = this.foldInherited
+      ? window.entries.findLast(entry => entry.event.type === 'session/end-seed' && entry.event.data.inherited === true)?.event.seq
+      : undefined
+    const entries = marker === undefined ? window.entries : window.entries.filter(entry => entry.event.seq >= marker)
+    this.inheritedHidden = entries.length < window.entries.length
+    return { entries, hasMore: window.hasMore || this.inheritedHidden, revision: window.revision }
   }
 
   private accept(window: SessionEventWindow): void {
@@ -200,6 +230,7 @@ class BoundConversation implements ConversationBinding {
     return {
       views: this.viewStore,
       activeTargets: this.assembler.activityTargets(),
+      inheritedHistoryFolded: this.inheritedHidden,
     }
   }
 }

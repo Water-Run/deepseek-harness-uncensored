@@ -13,9 +13,13 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { createScope } from '@deepseek-ai/dsh-scope'
-import { FsTargetKey, FsVersion, type FsEditOutcome, type FsTarget, type FsWriteOutcome } from '@deepseek-ai/dsh-fs'
-import type { PreToolDecision, ToolDefinition } from '@deepseek-ai/dsh-tools'
-import { SessionId } from '@deepseek-ai/dsh-session'
+import type { FsTargetKey, FsEditOutcome, FsTarget, FsWriteOutcome } from '@deepseek-ai/dsh-fs'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import ToolRuntime, { type PreToolDecision, type ToolDefinition, type ToolRegistry } from '@deepseek-ai/dsh-tools'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import type { SessionId } from '@deepseek-ai/dsh-session'
 import {
   installForkEnforcement,
   installForkEnforcementForAgent,
@@ -115,7 +119,7 @@ const pathOf = (target: FsTarget): string => target.displayPath
 
 /** A host filesystem whose resolution knows one granted root. */
 const fs: ForkEnforcementFs = {
-  resolve: (path: string): Promise<FsTarget> => Promise.resolve({ targetKey: FsTargetKey(path), displayPath: path }),
+  resolve: (path: string): Promise<FsTarget> => Promise.resolve({ targetKey: brandString<FsTargetKey>(path), displayPath: path }),
   contains: (parent: FsTarget, candidate: FsTarget): boolean => pathOf(candidate).startsWith(pathOf(parent)),
   processPath: (target: FsTarget): string => pathOf(target),
   // The write the bounded write tool delegates to once containment holds; the fake writes the candidate itself.
@@ -304,9 +308,9 @@ describe('fork enforcement wiring', () => {
       childSessionId: child,
       childContext: ctx,
       childScope,
-      grantedRoot: { targetKey: FsTargetKey(grantedRoot), displayPath: grantedRoot },
+      grantedRoot: { targetKey: brandString<FsTargetKey>(grantedRoot), displayPath: grantedRoot },
       cwd: grantedRoot,
-      resolvePolicy: () => ({ mode: 'workspace-write', workspaceRoot: grantedRoot, sessionId: SessionId(child) }),
+      resolvePolicy: () => ({ mode: 'workspace-write', workspaceRoot: grantedRoot, sessionId: brandString<SessionId>(child) }),
       fs,
       tools: trusted,
       forks,
@@ -409,6 +413,40 @@ describe('fork enforcement wiring', () => {
     await ctx.fiber.dispose()
   })
 
+  it('refuses a shared session as tool-unavailable when its root offers only a program entry', async () => {
+    const ctx = new Context()
+    await ctx.plugin(PersistedSessionDataService)
+    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    ctx.tools.register(readDefinition)
+    const program: ToolDefinition = { ...readDefinition, name: 'program' }
+    const root: ToolRegistry = {
+      register: () => () => {},
+      include: () => () => {},
+      get: name => name === program.name ? program : undefined,
+      getAll: () => [program],
+    }
+    ctx.tools.setRoot(root)
+    let scoped!: Context
+    await ctx.plugin(Object.assign((inner: Context) => { scoped = createScope(inner, childScope).ctx }, { inject: ['tools'] }))
+    const installation = installSourceSessionAccess({
+      sessionId: 'session-program-root',
+      context: scoped,
+      scope: childScope,
+      grantedRoot: { targetKey: brandString<FsTargetKey>(grantedRoot), displayPath: grantedRoot },
+      cwd: grantedRoot,
+      resolvePolicy: () => ({ mode: 'workspace-write', workspaceRoot: grantedRoot, sessionId: brandString<SessionId>('session-program-root') }),
+      fs,
+      tools: ctx.tools,
+      describe: describeTool,
+    })
+    // The root view answers with the program entry only, so the deployment read is not found.
+    expect(installation.refusal).toBe('tool-unavailable')
+    installation.dispose()
+    await ctx.fiber.dispose()
+  })
+
   it('installs the guard alone, and says so, when the deployment has no read tool for a shared session', () => {
     const { ctx, captured } = childContext()
     ctx.tools.get = () => undefined
@@ -416,9 +454,9 @@ describe('fork enforcement wiring', () => {
       sessionId: 'session-shared',
       context: ctx,
       scope: childScope,
-      grantedRoot: { targetKey: FsTargetKey(grantedRoot), displayPath: grantedRoot },
+      grantedRoot: { targetKey: brandString<FsTargetKey>(grantedRoot), displayPath: grantedRoot },
       cwd: grantedRoot,
-      resolvePolicy: () => ({ mode: 'workspace-write', workspaceRoot: grantedRoot, sessionId: SessionId('session-shared') }),
+      resolvePolicy: () => ({ mode: 'workspace-write', workspaceRoot: grantedRoot, sessionId: brandString<SessionId>('session-shared') }),
       fs,
       tools: { get: () => undefined },
       describe: describeTool,
@@ -447,9 +485,9 @@ describe('fork enforcement wiring', () => {
       sessionId: 'session-shared',
       context: ctx,
       scope: childScope,
-      grantedRoot: { targetKey: FsTargetKey(grantedRoot), displayPath: grantedRoot },
+      grantedRoot: { targetKey: brandString<FsTargetKey>(grantedRoot), displayPath: grantedRoot },
       cwd: grantedRoot,
-      resolvePolicy: () => ({ mode: 'workspace-write', workspaceRoot: grantedRoot, sessionId: SessionId('session-shared') }),
+      resolvePolicy: () => ({ mode: 'workspace-write', workspaceRoot: grantedRoot, sessionId: brandString<SessionId>('session-shared') }),
       fs,
       tools: { get: () => readDefinition },
       describe: describeTool,
@@ -469,9 +507,9 @@ describe('fork enforcement wiring', () => {
       childSessionId: child,
       childContext: ctx,
       childScope,
-      grantedRoot: { targetKey: FsTargetKey(grantedRoot), displayPath: grantedRoot },
+      grantedRoot: { targetKey: brandString<FsTargetKey>(grantedRoot), displayPath: grantedRoot },
       cwd: grantedRoot,
-      resolvePolicy: () => ({ mode: 'workspace-write', workspaceRoot: grantedRoot, sessionId: SessionId(child) }),
+      resolvePolicy: () => ({ mode: 'workspace-write', workspaceRoot: grantedRoot, sessionId: brandString<SessionId>(child) }),
       fs,
       tools: trusted,
       forks: await registry(),
@@ -529,9 +567,9 @@ describe('fork enforcement wiring', () => {
       childSessionId: child,
       childContext: ctx,
       childScope,
-      grantedRoot: { targetKey: FsTargetKey(grantedRoot), displayPath: grantedRoot },
+      grantedRoot: { targetKey: brandString<FsTargetKey>(grantedRoot), displayPath: grantedRoot },
       cwd: grantedRoot,
-      resolvePolicy: () => ({ mode: 'workspace-write', workspaceRoot: grantedRoot, sessionId: SessionId(child) }),
+      resolvePolicy: () => ({ mode: 'workspace-write', workspaceRoot: grantedRoot, sessionId: brandString<SessionId>(child) }),
       fs,
       tools: trusted,
       forks,

@@ -10,7 +10,7 @@ Desktop analytics follows the [product collection policy](../../client/product-a
 
 ## Summary
 
-`@deepseek-ai/dsh-api-session-controller` owns the Host `ctx.sessionController` service and the generated Client `session`, `skills`, and `fileReferences` Remote namespaces. It serves Session lifecycle and history, the Host-generation model catalog, human background-job kill, workspace-path opening, user-invocable skill discovery, and Agent-scoped file references. Use it through API Gateway when a Client needs operations addressed by a Session.
+`@deepseek-ai/dsh-api-session-controller` owns the Host `ctx.sessionController` service and the generated Client `session` and `skills` Remote namespaces. It serves Session lifecycle and history, human background-job kill, and user-invocable skill discovery. Use it through API Gateway when a Client needs operations addressed by a Session. For Agent-scoped file references, use [`dsh-file-reference`](../../context/file-reference/README.md).
 
 ## Table of Contents
 
@@ -123,7 +123,6 @@ A successful `selectModel` response acknowledges the recorded Session selection 
 
 | Field | Default | Meaning |
 |---|---:|---|
-| `nativeOpen` | platform-detected | Whether Session workspace paths can be handed to a native desktop opener |
 | `listWorkSliceMs` | `16` | Positive integral list-work time slice in milliseconds; checks occur between complete rows |
 | `sideContextBytes` | `65536` | Maximum UTF-8 bytes of completed main updates supplied to each side-question request |
 | `btwContextBytes` | `8192` | Maximum UTF-8 bytes of the live progress snapshot supplied to each quick question |

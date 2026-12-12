@@ -1,7 +1,9 @@
+import { publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { afterEach, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { readFile } from 'node:fs/promises'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import { createUserMessage, type GenerateOptions, type StreamChunk } from '@deepseek-ai/dsh-llm'
 import { predictionContext, predictionInstruction, predictionSurface, PredictionRequests, requestPrediction } from '../src/prediction.ts'
 import { sideIdentity } from '../src/aside-context.ts'
@@ -14,7 +16,7 @@ afterEach(async () => { for (const ctx of contexts.splice(0)) await ctx.fiber.di
 async function fixture() {
   const ctx = new Context(); contexts.push(ctx)
   await ctx.plugin(SessionStore)
-  const session = ctx.sessions.create(parent)
+  const session = publishMemorySession(ctx, parent)
   session.append('turn/start', { turn: 1 })
   session.append('user/message', createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'Main request' }] }), { surfaceOp: 'append' })
   session.append('step/start', { turn: 1, step: 1 })

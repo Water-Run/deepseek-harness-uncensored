@@ -20,7 +20,8 @@ export interface AccountStubOptions {
  */
 export function accountStub(options: AccountStubOptions): DeepSeekAccount {
   const signedOut = options.signedOut ?? new AbortController().signal
-  const stub: Pick<DeepSeekAccount, 'resolveRequestCredential'> = {
+  const stub: Pick<DeepSeekAccount, 'resolveRequestCredential' | 'registerRunningTaskReport'> = {
+    registerRunningTaskReport: () => () => {},
     async resolveRequestCredential(url) {
       const token = await options.token(url)
       if (token === undefined || token.length === 0) return undefined

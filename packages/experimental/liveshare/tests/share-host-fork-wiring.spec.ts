@@ -1,3 +1,4 @@
+import { brandString } from '@deepseek-ai/dsh-brand'
 // @vitest-environment node
 /**
  * The share host's reader wiring for a session that is driven rather than only read: the record it
@@ -9,11 +10,12 @@
  */
 
 import { Context } from '@deepseek-ai/cordis'
+import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { Peer } from '@deepseek-ai/dsh-client-connection'
 import RemoteAccessService from '@deepseek-ai/dsh-api-remote-access'
 import { randomUUID } from 'node:crypto'
 import { createScope } from '@deepseek-ai/dsh-scope'
-import { Session, SessionId, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
+import { type Session, type SessionId, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -85,15 +87,24 @@ async function host(options: HostOptions = {}) {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
   await ctx.plugin(RemoteAccessService)
-  const sessionOf = (id: string) => Session.create(SessionId(id), [], {
-    version: SESSION_FORMAT_VERSION, id: SessionId(id), cwd: root, createdAt: 0, isSeeded: false,
-  })
-  const sessions = new Map<string, Session>()
+  await ctx.plugin(MemorySessionDataService)
+  const fixtureSession = (rawId: string) => {
+    const id = brandString<SessionId>(rawId)
+    return createUnpublishedSession(ctx, {
+      id, header: { version: SESSION_FORMAT_VERSION, id, cwd: root, createdAt: 0, isSeeded: false },
+    })
+  }
+  /** The shared source, the recorded cold child, and the child id the scripted Gateway answers a fork with. */
+  const sessions = new Map<string, Session>([
+    ['source', await fixtureSession('source')],
+    ['child-1', await fixtureSession('child-1')],
+    ['fork-child', await fixtureSession('fork-child')],
+  ])
   const scopes = new Map<string, Context>()
   const scopeListeners = new Map<string, Map<string, (...args: never[]) => unknown>>()
   const live = (id: string) => {
-    let session = sessions.get(id)
-    if (session === undefined) { session = sessionOf(id); sessions.set(id, session) }
+    const session = sessions.get(id)
+    if (session === undefined) throw new Error(`No fixture Session was declared for "${id}"`)
     let scope = scopes.get(id)
     if (scope === undefined) {
       scope = createScope(ctx, {}).ctx
@@ -107,7 +118,7 @@ async function host(options: HostOptions = {}) {
       scopeListeners.set(id, listeners)
       scopes.set(id, scope)
     }
-    return { id: SessionId(id), session, ctx: scope, cancel: () => {} }
+    return { id: brandString<SessionId>(id), session, ctx: scope, cancel: () => {} }
   }
   let registrations = 0
   // The deployment's own definitions are what a confined replacement wraps; keeping them apart from the
@@ -150,7 +161,7 @@ async function host(options: HostOptions = {}) {
     writeText: async () => ({ version: 1, operation: 'create' as const }),
   } as never)
   ctx.provide('sandboxPolicy', {
-    resolve: () => ({ mode: 'workspace-write', workspaceRoot: root, sessionId: SessionId('source') }),
+    resolve: () => ({ mode: 'workspace-write', workspaceRoot: root, sessionId: brandString<SessionId>('source') }),
   } as never)
   ctx.provide('typert', { lookups: { get: (key: string) => key === 'agent'
     ? { resolve: async (id: string) => live(id) }

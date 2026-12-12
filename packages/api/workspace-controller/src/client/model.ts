@@ -7,6 +7,8 @@ import type { RemoteFailure, RemoteResult, TypertClientRemote } from '@deepseek-
 import type {
   WorkspaceArchiveSessionRequest,
   WorkspaceArchiveValue,
+  WorkspaceArchiveAllSessionsRequest,
+  WorkspaceArchiveAllSessionsValue,
   WorkspaceBaseline,
   WorkspaceCreateRequest,
   WorkspaceCreateValue,
@@ -219,6 +221,29 @@ export class ClientWorkspaceModel implements WorkspaceFollowSink {
     const result = await this.remote.unarchiveSession({ sessionId })
     if (result.ok && requestSeq === this.archiveRequestSeq) {
       this.installArchived(result.value.archivedSessionIds)
+    }
+    return result
+  }
+
+  /**
+   * Archive every unarchived Session of one Workspace and install the returned
+   * complete archive set. A reply superseded by a later archive request or a
+   * pushed set installs nothing.
+   * @param workspaceId - Workspace whose Sessions are archived.
+   * @param expected - Unarchived Session ids at confirmation time.
+   * @returns generated Remote result.
+   */
+  async archiveAllSessions(
+    workspaceId: WorkspaceArchiveAllSessionsRequest['workspaceId'],
+    expected?: WorkspaceArchiveAllSessionsRequest['expected'],
+  ): Promise<RemoteResult<WorkspaceArchiveAllSessionsValue>> {
+    const requestSeq = ++this.archiveRequestSeq
+    const result = await this.remote.archiveAllSessions({ workspaceId, ...expected === undefined ? {} : { expected } })
+    if (result.ok && requestSeq === this.archiveRequestSeq) {
+      this.installArchived(result.value.archivedSessionIds)
+      // The Host drops the archived Sessions' pins in the same durable write.
+      const archived = new Set(result.value.newlyArchivedSessionIds)
+      this.installPinned(this.pinnedSessionIds.filter(id => !archived.has(id)))
     }
     return result
   }

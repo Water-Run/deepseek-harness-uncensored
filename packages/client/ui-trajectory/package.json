@@ -82,7 +82,9 @@
     "@tanstack/react-virtual": "3.14.10",
     "diff": "^9.0.0",
     "@deepseek-ai/dsh-api-gateway": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*"
+    "@deepseek-ai/dsh-tools": "workspace:*",
+    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
+    "@deepseek-ai/dsh-brand": "workspace:*"
   },
   "files": [
     "locale/*.json",

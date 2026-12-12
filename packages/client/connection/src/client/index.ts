@@ -210,7 +210,8 @@ function watchBrowserNetwork(controller: ConnectionController, transport: Client
   const browser = (globalThis as { readonly window?: BrowserNetworkTarget }).window
   const initiallyAvailable = browser?.navigator?.onLine
   // The desktop's loopback Host and the page's worker Host remain reachable without a network adapter.
-  if (transport?.ownsHost === true || browser === undefined || initiallyAvailable === undefined) return () => {}
+  if (!controller.followsBrowserNetwork || transport?.ownsHost === true
+    || browser === undefined || initiallyAvailable === undefined) return () => {}
   const online = (): void => { controller.setNetworkAvailable(true) }
   const offline = (): void => { controller.setNetworkAvailable(false) }
   controller.setNetworkAvailable(initiallyAvailable)

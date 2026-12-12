@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Retomada automática de sessões",
+    "description": "Após reiniciar, escolha as sessões interrompidas a retomar. Cada sessão escolhida inicia um novo turno e pode gerar cobranças.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,3 +1,4 @@
+import { detachedSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 /** Capability-only interpreter behavior using real private Workers. @module */
 import { executeModelToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { Context } from '@deepseek-ai/cordis'
@@ -8,7 +9,7 @@ import { mountAgentLoopTestDependencies, provideWorkingDirectoryFixture } from '
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { ToolStep } from '@deepseek-ai/dsh-tools/pipeline'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { Worker } from 'node:worker_threads'
@@ -42,7 +43,7 @@ async function harness(config: PtcConfig = {}, tools = false) {
 /** Mint an Agent identity whose scope the PTC root declares programs for. */
 function stepAgent(ctx: Context): Agent {
   const id = SessionId('ptc-consumer')
-  return { ctx, id, session: Session.create(id) } as Agent
+  return { ctx, id, session: detachedSession(id) } as Agent
 }
 
 it('runs useful JavaScript and async bindings with JSON output under active protection', async () => {

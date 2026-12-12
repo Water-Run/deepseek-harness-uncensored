@@ -11,6 +11,8 @@ Desktop product events use the optional [product analytics service](../product-a
 
 ## Summary
 
+Archive all sessions asks for confirmation with the count of all unarchived Sessions, including those hidden by the filter. The Host writes nothing if work is running or the confirmed membership changed.
+
 The permanent-delete menu reads `session/delete` access for the current Session. The action is available to authorized viewers. The Host independently validates each request. The confirmation stays available independently of the originating row. Confirming calls `ctx.sessions.delete()`.
 
 This package lets users browse grouped or flat Session lists, choose a Workspace for a new Session, and manage Workspaces and Sessions through add, rename, reorder, search, fork, archive, and Workspace deletion; the Session row menu and its hover buttons are slot lists that client plugins extend. Pending interactions appear as warning dots, and subagent-origin Sessions remain hidden. A side conversation that is working marks its parent row with a dashed loader. An idle, unarchived Session row with active scheduled tasks shows a clock mark, and its hover card lists those tasks. Canonically distinct folder paths remain separate Workspaces. Adding a Workspace requires a composed directory picker; without one, adding is unavailable.
@@ -281,7 +283,7 @@ These pages cover the sidebar host, the hero surface, and the picking backends.
 
 -----
 
-The client `workspace/archive-notice` waterfall supplies localized follow-up text and tone for the existing archive notice. `workspace/archive-followup-failed` replaces that notice after an admitted background operation fails, and `workspace/archive-followup-settled` returns to the plain notice when an announced follow-up ended without acting; both preserve undo and the archive filter action.
+The client `workspace/archive-notice` waterfall supplies localized follow-up text and tone for the existing archive notice. `workspace/archive-followup-failed` replaces that notice after an admitted background operation fails, and `workspace/archive-followup-settled` returns to the plain notice when an announced follow-up ended without acting; both preserve undo and the archive filter action. Archive all sessions shows only its count and then emits `workspace/sessions-archived` with the archived ids; a listener reports per-Session follow-up failures through `workspace/archive-followup-failed`.
 
 <a id="model-experience"></a>
 ## Model Experience

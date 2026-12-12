@@ -105,7 +105,7 @@ async function service(childCreator = creator): Promise<{ read: ReturnType<typeo
     sourceConfined: () => false,
     forks,
     workspaces: () => [],
-    offeredPlugins: () => [],
+    offeredEndpoints: () => [],
   }
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())

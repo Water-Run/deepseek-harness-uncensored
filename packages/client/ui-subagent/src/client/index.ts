@@ -1,6 +1,10 @@
 /** Web subagent catalog, navigation, and addressed-session composer owner. */
+import { createElement, type ReactNode } from 'react'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client'
+import { IconAgentPresetOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { SessionActivity } from '@deepseek-ai/dsh-client-ui-session-panel/client'
+import type {} from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { ComposerChainProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import { SubagentCatalogAction, SubagentHeaderLineage, type SubagentCatalogInjected, type SubagentCatalogActionInjected } from './SubagentHeaderLineage.tsx'
@@ -44,12 +48,52 @@ function selectReadOnlySubagent(owner: ComposerChainProps): SubagentReadOnlyMatc
   return null
 }
 
+/** 16px subagent glyph rendered in the Session island's keyed activity icon slot. */
+function SubagentActivityIcon(): ReactNode {
+  return createElement(IconAgentPresetOutlineRegular, { size: 16 })
+}
+
 /**
  * Client plugin body: register the subagent catalog and read-only composer seats.
  * @param ctx - client root context.
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-subagent: dictionaries')
+  const t = ctx.locale.bind(NS)
+  ctx.inject(['sessionActivities', 'uiSession', 'uiSession.sessionStatus'], (scope) => {
+    scope.effect(() => scope.sessionActivities.registerSource({
+      id: 'subagents',
+      title: () => t('section.title'),
+      observe: (sessionId) => {
+        let cachedList: ReturnType<typeof ctx.sessions.list.getSnapshot> | undefined
+        let cachedStatus: ReturnType<typeof scope.uiSession.sessionStatus.getSnapshot> | undefined
+        let cached: readonly SessionActivity[] = []
+        return {
+          getSnapshot: () => {
+            const list = ctx.sessions.list.getSnapshot()
+            const status = scope.uiSession.sessionStatus.getSnapshot()
+            if (list !== cachedList || status !== cachedStatus) {
+              cachedList = list
+              cachedStatus = status
+              const members = list.projectionsBySession[sessionId]?.values.subagentCatalog ?? []
+              cached = members.filter(entry => entry.mode !== 'external').map((entry): SessionActivity => {
+                const summary = list.byId[entry.id]
+                if (status.get(entry.id)?.running ?? summary?.running) return { id: entry.id, status: 'running' }
+                return { id: entry.id, status: summary?.projectionValues?.subagentTiming?.lastTurnCompleted ? 'done' : 'inactive' }
+              })
+            }
+            return cached
+          },
+          subscribe: (listener) => {
+            const offs = [ctx.sessions.list.subscribe(listener), scope.uiSession.sessionStatus.subscribe(listener)]
+            return () => {
+              for (const off of offs) off()
+            }
+          },
+        }
+      },
+    }), 'ui-subagent: activity source')
+  })
   ctx.inject(['resources', 'sidebarRightTabs'], (scope) => {
     registerSidebarChat(scope, ctx.locale.bind(NS))
   })
@@ -84,6 +128,13 @@ export function apply(ctx: ClientContext): void {
     getSnapshot: () => ctx.slots.entries('conversation.session.header.actions.subagent.footer').length > 0,
     subscribe: (listener: () => void) => ctx.slots.subscribe('conversation.session.header.actions.subagent.footer', listener),
   }
+  ctx.slots.inject(
+    'conversation.session.panel.activity.icon',
+    () => ctx.slots.register({
+      name: 'conversation.session.panel.activity.icon',
+      key: 'subagents',
+    }, SubagentActivityIcon),
+  )
   ctx.slots.inject(
     'conversation.session.header.lineage',
     () => ctx.slots.register({

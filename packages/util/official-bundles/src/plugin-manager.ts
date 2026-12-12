@@ -53,6 +53,7 @@ export const EXTENSION_BUNDLES: readonly string[] = [
  * which includes every eligible bundle, ranks them last in this order.
  */
 export const MORE_BUNDLES: readonly string[] = [
+  '@deepseek-ai/dsh-client-ui-environment',
   '@deepseek-ai/dsh-experimental-inspector-profile',
   '@deepseek-ai/dsh-cua-bundle',
   '@deepseek-ai/dsh-timeline',
@@ -63,6 +64,9 @@ export const MORE_BUNDLES: readonly string[] = [
   '@deepseek-ai/dsh-experimental-ralph-bundle',
   '@deepseek-ai/dsh-deepseek-chat-import',
   '@deepseek-ai/dsh-office-frame-forwarding-bundle',
+  '@deepseek-ai/dsh-session-auto-resume',
+  '@deepseek-ai/dsh-im-bundle',
+  '@deepseek-ai/dsh-client-ui-sidechat',
   '@deepseek-ai/dsh-subagent-codex',
   '@deepseek-ai/dsh-subagent-claude-code',
 ]
@@ -87,6 +91,10 @@ export const EXPERIMENTAL_BUNDLES: ReadonlySet<string> = new Set([
   '@deepseek-ai/dsh-experimental-plugin-market-bundle',
   '@deepseek-ai/dsh-experimental-liveshare',
   '@deepseek-ai/dsh-deepseek-chat-import',
+  '@deepseek-ai/dsh-session-auto-resume',
+  '@deepseek-ai/dsh-im-bundle',
+  '@deepseek-ai/dsh-client-ui-sidechat',
   '@deepseek-ai/dsh-client-ui-connectors',
+  '@deepseek-ai/dsh-client-ui-environment',
   '@deepseek-ai/dsh-office-frame-forwarding-bundle',
 ])

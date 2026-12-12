@@ -47,6 +47,7 @@ async function bench(access: ClientAccessState, options: { ungroupedSession?: Se
     inject: ['slots'],
     apply(ctx) {
       ctx.provide('remoteAccess', {
+        whenAccess: () => () => {},
         source: (kind: TypertResourceKind, id: string, action: string) => access.resource(kind, id, action),
       })
       ctx.slots.provideRoot({ keyedHooks: { remoteAccess: action => access.global(action) } })

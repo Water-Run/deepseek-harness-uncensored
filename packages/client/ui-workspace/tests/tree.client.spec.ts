@@ -108,7 +108,8 @@ describe('session mode markers', () => {
     const clearedSide = { ...summary(`session-side-${'a'.repeat(64)}-2`, 5), parentId: parent.id }
     const quick = { ...summary('session-btw-12345678-1234-4567-8234-123456789abc', 4), parentId: parent.id }
     const fork = { ...summary('independent-fork', 2), parentId: parent.id }
-    const sessions = withMain(list(parent, side, clearedSide, quick, fork), quick.id)
+    const branch = { ...summary('side-branch', 6), parentId: parent.id, origin: 'side' as const }
+    const sessions = withMain(list(parent, side, clearedSide, quick, fork, branch), quick.id)
     expect(visibleSessionIds(sessions, noArchive, 'default')).toEqual([parent.id, fork.id])
     expect(visibleSessionIds(sessions, noArchive, 'show')).toEqual([parent.id, fork.id])
   })

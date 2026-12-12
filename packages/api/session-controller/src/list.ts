@@ -6,13 +6,12 @@ import { scheduler } from 'node:timers/promises'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 import type { ImageAttachmentLimits } from '@deepseek-ai/dsh-attachment'
-import type { Session, SessionEvent, SessionHeader, SessionId, SessionOrigin } from '@deepseek-ai/dsh-session'
-import type { ProjectionHandle, ProjectionSnapshot } from '@deepseek-ai/dsh-session-projection'
+import type { Session, SessionHeader, SessionId, SessionOrigin } from '@deepseek-ai/dsh-session'
+import type { ProjectionSnapshot } from '@deepseek-ai/dsh-session-projection'
 import type {} from '@deepseek-ai/dsh-session-projection-cache'
 import { SessionQueryError, type SessionRecord, type SessionSearchCursor } from '@deepseek-ai/dsh-session-query'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import { z } from 'zod'
-import { sideGeneration } from './aside-identity.ts'
 import {
   SESSION_SEARCH_RESULT_LIMIT,
   SESSION_SEARCH_SNIPPET_MAX_CODE_POINTS,
@@ -26,16 +25,6 @@ const SEARCH_PROVIDER_CALL_LIMIT = 100
 const SESSION_SEARCH_QUERY_MAX_CHARS = 500
 const MESSAGE_TYPES = new Set(['user/message', 'assistant/message'])
 
-const sessionListMetadataSchema: z.ZodType<SessionListMetadata> = z.object({
-  blank: z.boolean(),
-  lastPromptAt: z.number().nullable(),
-  lastTurnFailed: z.boolean().optional(),
-  side: z.object({
-    generation: z.number().int().nonnegative(), fromSeq: z.number().int().nonnegative(), asked: z.boolean(),
-    result: z.object({ seq: z.number().int().nonnegative(), interrupted: z.boolean() }).optional(),
-  }).optional(),
-})
-
 const imageLimitsSchema = z.object({
   maxImageBytes: z.number().int().positive(),
   maxImagesPerMessage: z.number().int().positive(),
@@ -44,32 +33,6 @@ const imageLimitsSchema = z.object({
   maxImageDimension: z.number().int().positive(),
   mediaTypes: z.array(z.string()),
 }) as unknown as z.ZodType<ImageAttachmentLimits>
-
-/**
- * Advance the Session-list metadata projection by one committed event.
- * @param state - metadata before the event.
- * @param event - next committed Session event.
- * @returns the original or advanced metadata value.
- */
-export function applySessionListMetadata(
-  state: SessionListMetadata,
-  event: SessionEvent,
-): SessionListMetadata {
-  const blank = state.blank && event.type !== 'turn/start'
-  const lastPromptAt = event.type === 'user/message' && event.data.source.kind === 'user'
-    ? event.time
-    : state.lastPromptAt
-  const lastTurnFailed = event.type === 'turn/end' ? event.data.reason.kind === 'error'
-    : event.type === 'turn/start' ? false : state.lastTurnFailed
-  let side = state.side
-  if (side && event.seq >= side.fromSeq) {
-    if (!side.asked && event.type === 'user/message' && event.data.source.kind === 'user') side = { ...side, asked: true }
-    if (event.type === 'turn/end') side = { ...side, result: { seq: event.seq, interrupted: event.data.reason.kind !== 'completed' } }
-  }
-  return blank === state.blank && lastPromptAt === state.lastPromptAt && lastTurnFailed === state.lastTurnFailed && side === state.side
-    ? state
-    : { blank, lastPromptAt, ...(lastTurnFailed === undefined ? {} : { lastTurnFailed }), ...(side && { side }) }
-}
 
 /**
  * Return the longest prefix containing at most `maximum` Unicode code points.
@@ -90,8 +53,6 @@ export function truncateUnicodeCodePoints(value: string, maximum: number): strin
 
 /** Owns list projection registration, bounded cold summaries, and authorized search. */
 export class ApiSessionList {
-  private listMetadata!: ProjectionHandle<SessionListMetadata>
-
   /**
    * @param ctx - Host context carrying Session, query, persistence, and projection services.
    * @param workSliceMs - Resolved positive integral list-work budget in milliseconds.
@@ -103,17 +64,6 @@ export class ApiSessionList {
    * @returns when all required registrations are ready.
    */
   async initialize(): Promise<void> {
-    this.listMetadata = await this.ctx.sessionProjections.register<'sessionListMetadata', SessionListMetadata>({
-      key: 'sessionListMetadata',
-      stateSchema: sessionListMetadataSchema,
-      init: (header, fromSeq) => {
-        const generation = header.parentSession === undefined ? undefined : sideGeneration(header.id, header.parentSession)
-        return { blank: true, lastPromptAt: null, ...(generation === undefined ? {} : { side: { generation, fromSeq, asked: false } }) }
-      },
-      apply: applySessionListMetadata,
-      wire: { viewSchema: sessionListMetadataSchema, view: state => state },
-      stateVersion: 3,
-    })
     await this.ctx.sessionProjections.register<'imageLimits', null>({
       key: 'imageLimits',
       stateSchema: z.null(),
@@ -140,7 +90,7 @@ export class ApiSessionList {
    * @returns current list metadata and available projections.
    */
   summaryFor(session: Session): SessionSummary {
-    const metadata = this.listMetadata.stateOf(session)
+    const metadata = this.ctx.sessionQuery.getListMetadata(session)
     const projections = this.projectionsFor(session.header, session)
     return {
       sessionId: session.id,
@@ -231,7 +181,7 @@ export class ApiSessionList {
       const visible = await provider.listSessions(signal)
       signal.throwIfAborted()
       const visibleIds = new Set(visible
-        .filter(record => record.header.cwd !== undefined)
+        .filter(record => record.header.cwd !== undefined && record.header.origin !== 'subagent' && record.header.origin !== 'side')
         .map(record => record.header.id))
       if (visibleIds.size === 0) return { items: [], hasMore: false }
       const authorized: SessionSearchItem[] = []

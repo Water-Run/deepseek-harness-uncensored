@@ -34,6 +34,8 @@ import { PDF_BODY_ID } from '../src/client/pdf/index.ts'
 import { CodeBody } from '../src/client/code/CodeBody.tsx'
 import { en, ja, zh, es, fr, de, ru, pt } from '../src/client/locales.ts'
 import type { textFace } from '../src/client/face.ts'
+import type { TextPreviewInjected } from '../src/client/TextPreview.tsx'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { TextStore } from '../src/client/store.ts'
 import { FILE, SESSION, TAB_ID, byteResult, createResources, page } from './fixtures.client.ts'
 
@@ -169,5 +171,28 @@ describe('ui-sidebar-documentpreview apply', () => {
     face.reloadAll(TAB_ID, FILE, controller.signal, 'v2')
     await expect.poll(() => instance.getSnapshot().byTab[TAB_ID]?.failure).toMatchObject({ code: 'workspace-file/not-found', message: 'File missing' })
     expect(instance.getSnapshot().byTab[TAB_ID]?.complete).toBeUndefined()
+  })
+
+  it('publishes whether the file browser is registered to take a directory', async () => {
+    const { tabs, registered } = await boot()
+    const registration = registered.find(entry => entry.component === TextPreview)
+    if (registration === undefined) throw new Error('missing preview registration')
+    const instance = (registration.store as TextStore).create()
+    const inject = registration.inject as (sessionId: SessionId, actions: typeof instance.actions) => TextPreviewInjected
+    const { directoryPreviews } = inject(SESSION, instance.actions).hooks
+    // Every panel reads one source, so the renderer binds one hook for all of them.
+    expect(inject('s-other' as SessionId, instance.actions).hooks.directoryPreviews).toBe(directoryPreviews)
+    const changes = vi.fn()
+    const unsubscribe = directoryPreviews.subscribe(changes)
+    // Nothing registers the page yet, so the preview keeps the folder and its failure line.
+    expect(directoryPreviews.getSnapshot()).toBe(false)
+    const unregister = tabs.register({ id: 'test-file-browser', kind: 'files', priority: 'builtin', title: () => 'Files' })
+    expect(directoryPreviews.getSnapshot()).toBe(true)
+    expect(changes).toHaveBeenCalledTimes(1)
+    // A page that goes takes the handoff with it, and a mounted preview hears of it.
+    unregister()
+    expect(directoryPreviews.getSnapshot()).toBe(false)
+    expect(changes).toHaveBeenCalledTimes(2)
+    unsubscribe()
   })
 })

@@ -738,6 +738,7 @@ interface ToolOutputMap {
       denied: boolean;
       enforcement?: string;
       runnerFailed?: boolean;
+      remote?: boolean;
     };
   };
   cordis_inspect: JsonValue;

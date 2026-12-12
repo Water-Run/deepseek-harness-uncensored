@@ -81,10 +81,15 @@ async function bench(initialSettings?: ChatSettings, withBrowserRegistry = true,
   }
   if (withBrowserRegistry) runtime.ctx.provide('sidebarRightTabs', sidebarRightTabs as never)
   runtime.ctx.provide('resources', { register: vi.fn(() => () => {}) } as never)
-  const openWorkspacePath = vi.fn<ClientRemote['session']['openWorkspacePath']>(
+  const open = vi.fn<ClientRemote['desktopFiles']['open']>(
     () => Promise.resolve({ ok: true, value: { opened: true } }),
   )
-  runtime.remote.provideNamespaces({ session: { openWorkspacePath } })
+  const events = vi.fn<ClientRemote['session']['events']>(async ({ throughSeq }) => ({
+    ok: true, value: { cursor: 42, hasMore: false, records: [{ type: 'event', event: {
+      type: 'compaction/summary', seq: throughSeq ?? 42, time: 0, data: { summary: [{ type: 'text', text: '# Summary' }] },
+    } }] },
+  }))
+  runtime.remote.provideNamespaces({ desktopFiles: { open }, session: { events } })
   const openSession = vi.fn<(id: SessionId) => void>()
   const forkSession = vi.fn<UiWorkspace['forkSession']>((sessionId, onCreated, options) => {
     const { open: _open, ...request } = options ?? {}
@@ -146,8 +151,9 @@ async function bench(initialSettings?: ChatSettings, withBrowserRegistry = true,
       const preference: object = row.inject!()
       return preference as LinkOpeningRowInjected
     },
-    runtime, chat, chatSettings, browserAvailable, connectionState,
-    layout, openWorkspacePath, sidebarRight, sidebarRightTabs, session, chatViewApi, chatFlowApi, rootReference, openSession, forkSession,
+    events, runtime, chat, chatSettings, browserAvailable,
+    connectionState, layout, open, sidebarRight, sidebarRightTabs, session,
+    chatViewApi, chatFlowApi, rootReference, openSession, forkSession,
   }
 }
 
@@ -306,7 +312,7 @@ describe('Chat inject API', () => {
     const { injected } = b.chatViewApi(b.rootReference)
     await injected.openFile('src/a.ts')
     expect(b.sidebarRight.openResource).toHaveBeenCalledWith('dsh-resource://file/session/root-1//proj/src/a.ts')
-    expect(b.openWorkspacePath).not.toHaveBeenCalled()
+    expect(b.open).not.toHaveBeenCalled()
 
     // Both spellings identify the same file tab.
     await injected.openFile('/proj/src/a.ts')

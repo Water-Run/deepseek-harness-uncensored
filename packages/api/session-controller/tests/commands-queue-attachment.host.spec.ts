@@ -1,3 +1,4 @@
+import { brandString } from '@deepseek-ai/dsh-brand'
 import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
@@ -8,16 +9,17 @@ import { AttachmentError, AttachmentId } from '@deepseek-ai/dsh-attachment'
 import type { ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import { createUserMessage, MessageId } from '@deepseek-ai/dsh-llm'
 import type { ContextFormed } from '@deepseek-ai/dsh-llm'
-import SessionStore, {
-  Session, SessionId, SessionLogOffset,
+import {
+  type SessionId, SessionLogOffset,
 } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import type { UserMessage } from '@deepseek-ai/dsh-session'
 import { snapshotSubagentDescriptor, SUBAGENT_DESCRIPTOR_VERSION } from '@deepseek-ai/dsh-subagent'
 import { subagentIdentityProjectionDefinition } from '@deepseek-ai/dsh-subagent/src/projection.ts'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiSessionAgentController } from '../src/agent.ts'
 import { SessionCommandController } from '../src/commands.ts'
-import { unsupportedModel, createInboxStub } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { MemorySessionDataService, unsupportedModel, createInboxStub, createLiveSession, createUnpublishedSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { installSessionReadTestServices } from './test-remote.ts'
 
 declare module '@deepseek-ai/dsh-llm' {
@@ -39,13 +41,14 @@ async function commandHarness(
 }> {
   const ctx = new Context()
   await ctx.plugin(SessionStore)
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(AgentRegistry)
   await ctx.plugin(TypertRegistry)
   installSessionReadTestServices(ctx)
   await ctx.sessionProjections.register(subagentIdentityProjectionDefinition)
-  const sessionId = SessionId('commands-session')
-  const ancestor = Session.create(SessionId('ancestor'))
+  const sessionId = brandString<SessionId>('commands-session')
+  const ancestor = await createUnpublishedSession(ctx, { id: brandString<SessionId>('ancestor') })
   ancestor.append('subagent/descriptor', snapshotSubagentDescriptor({
     mode: 'continuable', provider: 'test', label: 'ancestor',
   }))
@@ -56,13 +59,14 @@ async function commandHarness(
   const lineage = childMode === 'seeded-continuable' || childMode === 'seed-only'
     ? ancestor.snapshotEvents()
     : undefined
-  const session = ctx.sessions.create(sessionId, {
+  const session = await createLiveSession(ctx, {
+    id: sessionId,
     ...lineage === undefined ? {} : { seed: lineage, inheritedEventCount: SessionLogOffset(lineage.length) },
     meta: {
       cwd: '/workspace',
       ...(childMode === undefined ? {} : {
         origin: 'subagent' as const,
-        parentSession: SessionId('offline-parent'),
+        parentSession: brandString<SessionId>('offline-parent'),
       }),
       ...lineage === undefined ? {} : { isSeeded: true },
     },
@@ -144,6 +148,7 @@ describe('Session queue commands', () => {
   it('preserves the cold Agent resolver rejection', async () => {
     const ctx = new Context()
     await ctx.plugin(SessionStore)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(AgentRegistry)
     const error = new RemoteError('session/agent-busy', 'owned by a child', { reason: 'subagent-owned' })
@@ -152,7 +157,7 @@ describe('Session queue commands', () => {
     } as unknown as ApiSessionAgentController, '/workspace')
     try {
       await expect(controller.updateQueue({
-        sessionId: SessionId('cold-child'), itemId: MessageId('pending'), action: { kind: 'remove' },
+        sessionId: brandString<SessionId>('cold-child'), itemId: MessageId('pending'), action: { kind: 'remove' },
       })).rejects.toBe(error)
     } finally {
       await ctx.fiber.dispose()
@@ -189,7 +194,7 @@ describe('Session queue commands', () => {
     }
     expect(inbox.nextTurn[0]?.content).toEqual([{ type: 'text', text: 'queued' }])
     await expectFailure(Promise.resolve().then(() => controller.updateQueue({
-      sessionId: SessionId('missing'), itemId: queued.id, action: { kind: 'remove' },
+      sessionId: brandString<SessionId>('missing'), itemId: queued.id, action: { kind: 'remove' },
     })), 'session/queue-item-not-found')
     await expectFailure(Promise.resolve().then(() => controller.updateQueue({
       sessionId: agent.id, itemId: MessageId('missing'), action: { kind: 'remove' },
@@ -241,7 +246,7 @@ describe('Session queue commands', () => {
     })
 
     await expectFailure(Promise.resolve().then(() => controller.cancel({
-      sessionId: SessionId('missing'),
+      sessionId: brandString<SessionId>('missing'),
     })), 'session/not-found')
     expect(controller.cancel({ sessionId: agent.id })).toEqual({ accepted: true })
     expect(cancel).toHaveBeenCalledWith({ kind: 'user' }, { keepInbox: true })
@@ -341,7 +346,7 @@ describe('Session attachment reads', () => {
     const snapshot = vi.spyOn(agent.session, 'snapshotEvents').mockImplementation(failHistory)
     const observe = vi.spyOn(ctx.sessionQuery, 'observeSession').mockImplementation(failHistory)
     try {
-      await expect(controller.attachment({ sessionId: SessionId(id), attachment: ref }))
+      await expect(controller.attachment({ sessionId: brandString<SessionId>(id), attachment: ref }))
         .resolves.toEqual({ attachment: ref, data: 'AQI=' })
       expect(readImage).toHaveBeenCalledExactlyOnceWith(ref)
       expect(get).not.toHaveBeenCalled()
@@ -365,7 +370,7 @@ describe('Session attachment reads', () => {
     const controller = new SessionCommandController(ctx, new ApiSessionAgentController(ctx, { sideContextBytes: 65536, btwContextBytes: 8192 }), '/workspace')
     try {
       await expect(controller.attachment({
-        sessionId: SessionId('unopened'),
+        sessionId: brandString<SessionId>('unopened'),
         attachment: { attachmentId: AttachmentId('requested'), mediaType: 'image/png', bytes: 1, width: 1, height: 1 },
       }))
         .rejects.toMatchObject({ code: 'session/attachment-invalid', details: { reason } })
@@ -380,7 +385,7 @@ describe('Session attachment reads', () => {
     const controller = new SessionCommandController(ctx, new ApiSessionAgentController(ctx, { sideContextBytes: 65536, btwContextBytes: 8192 }), '/workspace')
     try {
       await expect(controller.attachment({
-        sessionId: SessionId('unopened'),
+        sessionId: brandString<SessionId>('unopened'),
         attachment: { attachmentId: AttachmentId('requested'), mediaType: 'image/png', bytes: 1, width: 1, height: 1 },
       }))
         .rejects.toMatchObject({ code: 'gateway/internal', message: 'Unable to read image attachment.', details: {} })

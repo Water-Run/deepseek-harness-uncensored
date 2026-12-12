@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Reanudación automática de sesiones",
+    "description": "Revisa las sesiones interrumpidas tras reiniciar. Cada sesión que decidas continuar inicia un turno y puede generar cargos.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -4,8 +4,12 @@
  * and the human kill all go through the `jobs` client service; this plugin
  * holds no transport state of its own.
  */
+import { createElement, type ReactNode } from 'react'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { JobId } from '@deepseek-ai/dsh-jobs/brand'
+import { IconLayersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { SessionActivity, SessionActivityStatus } from '@deepseek-ai/dsh-client-ui-session-panel/client'
+import type { JobView } from '@deepseek-ai/dsh-api-job-controller/client'
 import { JobListAction } from './JobListAction.tsx'
 import type { JobListInjected } from './JobListAction.tsx'
 import type {} from '@deepseek-ai/dsh-api-job-controller/client'
@@ -26,12 +30,71 @@ export type { JobListActionProps, JobListInjected } from './JobListAction.tsx'
 /** Required services: the jobs rosters, observations, and kill, the slot registry, and dictionaries. */
 export const inject = ['jobs', 'slots', 'locale']
 
+/** Empty job-row list reused when a Session has no rows entry yet. */
+const NO_ROWS: readonly JobView[] = []
+
+/**
+ * The Session activity status of each job status. A killed job ended on
+ * request, and a completed job ended on its own whatever its exit code; both
+ * are `done`.
+ */
+const ACTIVITY_STATUS: Record<JobView['status'], SessionActivityStatus> = {
+  running: 'running',
+  stopping: 'stopping',
+  completed: 'done',
+  killed: 'done',
+  failed: 'failed',
+}
+
+/** 16px background-jobs glyph rendered in the Session island's keyed activity icon slot. */
+function JobsActivityIcon(): ReactNode {
+  return createElement(IconLayersOutlineRegular, { size: 16 })
+}
+
 /**
  * Client plugin body: register the dictionaries and the header action.
  * @param ctx - client root context.
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-jobs: dictionaries')
+  const t = ctx.locale.bind(NS)
+  const jobs = ctx.jobs
+  ctx.inject(['sessionActivities'], (scope) => {
+    scope.effect(() => scope.sessionActivities.registerSource({
+      id: 'background-jobs',
+      title: () => t('list.aria'),
+      // The section may not be mounted while the source is observed, so subscribing
+      // keeps the Session's roster stream open itself; the client service counts watchers.
+      observe: (sessionId) => {
+        const key = String(sessionId)
+        let cachedRows: readonly JobView[] | undefined
+        let cached: readonly SessionActivity[] = []
+        return {
+          getSnapshot: () => {
+            const rows = jobs.state.getSnapshot().rows[key] ?? NO_ROWS
+            if (rows !== cachedRows) {
+              cachedRows = rows
+              cached = rows.map(job => ({ id: String(job.id), status: ACTIVITY_STATUS[job.status] }))
+            }
+            return cached
+          },
+          subscribe: (listener) => {
+            const offs = [jobs.state.subscribe(listener), jobs.watchRows(sessionId)]
+            return () => {
+              for (const off of offs) off()
+            }
+          },
+        }
+      },
+    }), 'ui-jobs: activity source')
+  })
+  ctx.slots.inject(
+    'conversation.session.panel.activity.icon',
+    () => ctx.slots.register({
+      name: 'conversation.session.panel.activity.icon',
+      key: 'background-jobs',
+    }, JobsActivityIcon),
+  )
   ctx.slots.inject(
     'conversation.session.header.actions',
     () => ctx.slots.register({

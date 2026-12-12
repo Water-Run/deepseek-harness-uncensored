@@ -139,6 +139,15 @@ Agent Teams service backed by the exact live Lead Session log.
 isEnabled(caller: Agent): boolean
 
 /**
+ * Whether the caller's root can select Team mode under `delegationTools`.
+ * @param caller - exact live root or descendant.
+ * @returns whether Team mode can be selected for the caller's root; false while no tool registry is selected for it.
+ * @throws SubagentError UNAUTHORIZED for a child without a live root, and ToolCompositionError when a delegation
+ *   tool name resolves to several definitions.
+ */
+canDelegate(caller: Agent): boolean
+
+/**
  * Save a root Session's Team selection without stopping children or deleting tasks.
  * The selection takes effect before awaiting persistence. The Team tool provider updates the
  * tree's tools from the logged selection; prompt providers read the selection when evaluated. Task mutations
@@ -147,8 +156,9 @@ isEnabled(caller: Agent): boolean
  * @param enabled - selected Team mode.
  * @param signal - cancellation checked before changing the selection.
  * @returns fulfillment after the selection flushes.
- * @throws when called by a descendant or persistence fails. An appended selection remains active;
- * retrying the same selection flushes without a duplicate event.
+ * @throws when called by a descendant or persistence fails, and `team/delegation-required` when enabling a root
+ *   with no visible `delegationTools` tool. An appended selection remains active; retrying the same selection
+ *   flushes without a duplicate event.
  */
 @Remote async setEnabled(agent: Agent, enabled: boolean, signal?: AbortSignal): Promise<void>
 

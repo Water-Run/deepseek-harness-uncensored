@@ -1,3 +1,4 @@
+import { publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 /** Actual browser MCP processes and mandatory browser-provider admission. @module */
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { Context } from '@deepseek-ai/cordis'
@@ -58,7 +59,7 @@ it('refuses MCP browser startup before its discovery process is allocated', asyn
 it('attributes browser startup refusals to each owning Session before a tool call exists', async () => {
   const h = await harness(true)
   const ids = [SessionId('startup-main'), SessionId('startup-side')]
-  for (const id of ids) h.ctx.sessions.create(id)
+  for (const id of ids) publishMemorySession(h.ctx, id)
   const outcomes = await Promise.all(ids.map(id => h.ctx.targetProtection.bindAuditSession(id)(() => h.mount())
     .then(() => 'started', (error: unknown) => {
       if (error instanceof HarnessError) return error.code

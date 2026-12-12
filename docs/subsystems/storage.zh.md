@@ -177,6 +177,33 @@ type DomainChanged = DomainChangedPut | DomainChangedDeleted
 
 Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.zh.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
 
+<a id="ctxsqlitedatabase--sqlitedatabase"></a>
+
+### `ctx.sqliteDatabase` — `SqliteDatabase`
+
+Optional structured database executor; no raw SQL can attach another file or control commit.
+
+```ts cordis-catalog
+/**
+ * Return owner-configured names without file or credential paths.
+ * @returns Configured database names.
+ */
+names(): string[]
+
+/**
+ * Execute an atomic batch against one configured database with engine-level authorization.
+ * @param name - Owner-configured database name.
+ * @param request - One or more parameterized statements; transaction and cross-file control are unsupported.
+ * @param signal - Caller cancellation, combined with the bound audit Session before commit authorization.
+ * @returns Bounded rows after confirmed commit; unknown outcomes reject and must not be replayed automatically.
+ */
+async execute(name: string, request: SqliteRequest, signal: AbortSignal): Promise<SqliteResult>
+```
+
+Types: [SqliteRequest](../../packages/guard/target-protection/README.zh.md) · [SqliteResult](../../packages/guard/target-protection/README.zh.md)
+
+Source: [`packages/guard/target-protection/src/sqlite.ts`](../../packages/guard/target-protection/src/sqlite.ts)
+
 <a id="ctxstorage--storage"></a>
 
 ### `ctx.storage` — `Storage`

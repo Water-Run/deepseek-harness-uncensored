@@ -138,7 +138,7 @@ Shared owner reading records; no reading operation changes model history.
  * Update one Session; read positions advance only through Client-observed completions.
  * @param sessionId - Session identity.
  * @param action - Explicit reminder change or automatic read-position acknowledgement.
- * @throws RemoteError when closing, the Session is missing, or its metadata cannot be read.
+ * @throws RemoteError when access is denied, the service is closing, or Session metadata is missing or unreadable.
  */
 @Remote async mark(sessionId: SessionId, action: SessionReadAction): Promise<void>
 

@@ -108,7 +108,7 @@ describe('Python SDK dsh profile keyless smoke', () => {
       cwd: repoRoot,
       env: {
         ...launch.env,
-        DSH_HOME: join(root, '.dsh'),
+        DSH_UNCENSORED_HOME: join(root, '.dsh'), DSH_HOME: join(root, '.dsh'),
         DSH_PERMISSION_MODE: 'danger-full-access',
         DSH_TELEMETRY_DISABLED: '1',
         DSH_TOOLS_MODE: ptc ? 'native' : 'ptc',
@@ -189,9 +189,10 @@ describe('Python SDK dsh profile keyless smoke', () => {
       const toolNames = tools.map(tool => tool.name)
       expect(modelRequests[0]?.output_config).toEqual({ effort: 'max' })
       expect(modelRequests[0]?.max_tokens).toBe(1234)
-      const expectedTools = ['read', 'write', 'edit', 'apply_patch', 'web_fetch', 'web_search', 'subagent', 'subagent_fork',
+      const expectedTools = ['read', 'write', 'edit', 'web_fetch', 'web_search', 'subagent', 'subagent_fork',
         'present', 'ask_user_question', 'schedule_create', 'schedule_edit', 'schedule_list', 'schedule_view', 'plugin_manager']
       const requestText = JSON.stringify(modelRequests[0])
+      expect(toolNames).not.toContain('apply_patch')
       if (ptc) {
         expect(toolNames).toEqual(['run_code'])
         for (const tool of expectedTools) expect(requestText.includes(`${tool}:`), tool).toBe(true)
@@ -319,7 +320,7 @@ describe('Python SDK dsh profile keyless smoke', () => {
       cwd: repoRoot,
       env: {
         ...launch.env,
-        DSH_HOME: join(root, '.dsh'),
+        DSH_UNCENSORED_HOME: join(root, '.dsh'), DSH_HOME: join(root, '.dsh'),
         DSH_SYSTEM_PROMPT: 'Minimal allowlist prompt.',
         DEEPSEEK_API_KEY: 'keyless-smoke-no-call',
         DEEPSEEK_BASE_URL: `http://127.0.0.1:${address.port}`,
@@ -376,6 +377,7 @@ describe('Python SDK dsh profile keyless smoke', () => {
         process.platform === 'win32' ? 'pwsh' : 'bash',
         ...(optOut ? [] : ['read_image']),
         ...(editorEnabled ? ['str_replace_editor'] : []),
+        'working_directory',
       ])
       expect(modelRequests).toHaveLength(editorEnabled ? 3 : imageEnabled ? 2 : 1)
       if (imageEnabled) {
@@ -440,7 +442,7 @@ describe('Python SDK dsh profile keyless smoke', () => {
       ...launch.args, '--profile', 'sdk', '--patch', patch,
     ], {
       cwd: repoRoot,
-      env: { ...launch.env, DSH_HOME: home, DSH_TELEMETRY_DISABLED: '1', DEEPSEEK_API_KEY: 'keyless-no-call' },
+      env: { ...launch.env, DSH_UNCENSORED_HOME: home, DSH_HOME: home, DSH_TELEMETRY_DISABLED: '1', DEEPSEEK_API_KEY: 'keyless-no-call' },
       stdin: 'pipe',
       stripFinalNewline: false,
       timeout: 25_000,
@@ -496,7 +498,7 @@ describe('Python SDK dsh profile keyless smoke', () => {
       cwd: repoRoot,
       env: {
         ...launch.env,
-        DSH_HOME: join(root, '.dsh'),
+        DSH_UNCENSORED_HOME: join(root, '.dsh'), DSH_HOME: join(root, '.dsh'),
         DSH_TELEMETRY_DISABLED: '1',
         DEEPSEEK_API_KEY: 'keyless-smoke-no-call',
         DEEPSEEK_BASE_URL: `http://127.0.0.1:${address.port}`,
@@ -562,7 +564,7 @@ describe('Python SDK dsh profile keyless smoke', () => {
         cwd: repoRoot,
         env: {
           ...launch.env,
-          DSH_HOME: join(root, '.dsh'),
+          DSH_UNCENSORED_HOME: join(root, '.dsh'), DSH_HOME: join(root, '.dsh'),
           DEEPSEEK_API_KEY: 'keyless-smoke-no-call',
           DSH_MAX_TOKENS_AS_SUCCESS: 'sometimes',
         },
@@ -617,6 +619,7 @@ it.each(['unset', 'empty', 'full', 'python-only', 'python-only-patched', 'wrong-
   const toolUses = [
     ...enabled ? [{ type: 'tool_use', id: 'workspace-dependencies', name: 'load_workspace_dependencies', input: {} } as const] : [],
     { type: 'tool_use', id: 'office', name: 'skill', input: { name: 'office' } } as const,
+    { type: 'tool_use', id: 'word', name: 'skill', input: { name: 'office-docx' } } as const,
   ]
   const server = createServer((request, response) => {
     let body = ''
@@ -643,7 +646,7 @@ it.each(['unset', 'empty', 'full', 'python-only', 'python-only-patched', 'wrong-
   const officeLaunch = resolveExampleLaunch({
     srcBin: fileURLToPath(new URL('../../../src/bin.ts', import.meta.url)), mode: 'lib',
     configArgs: ['--profile', 'sdk', '--patch', cliPatch],
-    env: { DSH_HOME: home, DSH_PRIMARY_RUNTIME: mode === 'unset' ? undefined : mode === 'empty' ? '' : source + '/',
+    env: { DSH_UNCENSORED_HOME: home, DSH_HOME: home, DSH_PRIMARY_RUNTIME: mode === 'unset' ? undefined : mode === 'empty' ? '' : source + '/',
       DSH_PERMISSION_MODE: 'danger-full-access', DSH_TELEMETRY_DISABLED: '1',
       DEEPSEEK_API_KEY: 'local-fixture', DEEPSEEK_BASE_URL: `http://127.0.0.1:${address.port}` },
   })
@@ -677,16 +680,19 @@ it.each(['unset', 'empty', 'full', 'python-only', 'python-only-patched', 'wrong-
   // Loading an Office skill declares the Office tools from the following request.
   expect(lastNames.filter(name => name.startsWith('document_')).sort()).toEqual(officeTools)
   expect(names).not.toContain('render_document')
-  expect(JSON.stringify(requests[0]!.messages)).not.toMatch(/office-(?:docx|pptx|xlsx)/u)
+  const catalog = JSON.stringify(requests[0]!.messages)
+  for (const format of ['office-docx', 'office-pptx', 'office-xlsx']) expect(catalog).toContain(format)
   expect(requests).toHaveLength(toolUses.length + 1)
   const messages = requests.at(-1)!.messages as { content: { type: string; tool_use_id?: string; content?: unknown }[] }[]
   const skill = JSON.stringify(messages.flatMap(message => message.content).find(block => block.tool_use_id === 'office'))
+  const word = JSON.stringify(messages.flatMap(message => message.content).find(block => block.tool_use_id === 'word'))
   const skillDirectory = join(mode === 'python-only-patched' ? patchedSkills : packagedSkills, 'office').split(sep).join('/')
   expect(skill).toContain(JSON.stringify(`Base directory for this skill: ${skillDirectory}`).slice(1, -1))
-  expect(skill).toContain('# Office tasks')
-  expect(skill).toContain('## Python environment')
-  expect(skill.includes('Otherwise call `load_workspace_dependencies`')).toBe(enabled)
-  expect(skill.includes('`python3` or `python` on PATH')).toBe(!enabled)
+  expect(skill).toContain('# Office task routing')
+  expect(word).toContain('# Word documents')
+  expect(word).toContain('## Python environment')
+  expect(word.includes('Otherwise call `load_workspace_dependencies`')).toBe(enabled)
+  expect(word.includes('`python3` or `python` on PATH')).toBe(!enabled)
   if (mode === 'wrong-type') {
     const messages = requests[1]!.messages as { content: { type: string; tool_use_id?: string; content?: unknown }[] }[]
     const result = messages.flatMap(message => message.content).find(block => block.tool_use_id === 'workspace-dependencies')
@@ -743,7 +749,7 @@ it.each(['standard', 'ptc'] as const)('lists and loads the packaged dsh-doc skil
   const launch = resolveExampleLaunch({
     srcBin: fileURLToPath(new URL('../../../src/bin.ts', import.meta.url)), mode: 'lib',
     configArgs: ['--profile', 'sdk', ...mode === 'ptc' ? ['--patch', join(repoRoot, 'apps/cli/config/examples/ptc.yml')] : []],
-    env: { DSH_HOME: join(root, 'home'), DSH_PRIMARY_RUNTIME: '', DSH_PERMISSION_MODE: 'danger-full-access', DSH_TELEMETRY_DISABLED: '1',
+    env: { DSH_UNCENSORED_HOME: join(root, 'home'), DSH_HOME: join(root, 'home'), DSH_PRIMARY_RUNTIME: '', DSH_PERMISSION_MODE: 'danger-full-access', DSH_TELEMETRY_DISABLED: '1',
       DEEPSEEK_API_KEY: 'local-fixture', DEEPSEEK_BASE_URL: `http://127.0.0.1:${address.port}` },
   })
   const child = execa(launch.command, launch.args, { cwd: repoRoot, env: launch.env, timeout: 60_000, reject: false })
@@ -773,7 +779,7 @@ it.each(['standard', 'ptc'] as const)('lists and loads the packaged dsh-doc skil
   else {
     const messages = requests[1]!.messages as { content: { tool_use_id?: string }[] }[]
     const loaded = JSON.stringify(messages.flatMap(message => message.content).find(block => block.tool_use_id === 'dsh-doc'))
-    const directory = join(repoRoot, 'packages/preset/agent-preset/skills/dsh-doc').split(sep).join('/')
+    const directory = join(repoRoot, 'packages/preset/agent-preset/skills/dsh-doc')
     expect(loaded).toContain(JSON.stringify(`Base directory for this skill: ${directory}`).slice(1, -1))
     expect(loaded).toContain('# DeepSeek Harness documentation')
   }
@@ -807,7 +813,7 @@ it('inspects the Host runtime through cordis_inspect in the SDK profile', async 
   const launch = resolveExampleLaunch({
     srcBin: fileURLToPath(new URL('../../../src/bin.ts', import.meta.url)), mode: 'lib',
     configArgs: ['--profile', 'sdk'],
-    env: { DSH_HOME: join(root, 'home'), DSH_PRIMARY_RUNTIME: '', DSH_PERMISSION_MODE: 'danger-full-access', DSH_TELEMETRY_DISABLED: '1',
+    env: { DSH_UNCENSORED_HOME: join(root, 'home'), DSH_HOME: join(root, 'home'), DSH_PRIMARY_RUNTIME: '', DSH_PERMISSION_MODE: 'danger-full-access', DSH_TELEMETRY_DISABLED: '1',
       DEEPSEEK_API_KEY: 'local-fixture', DEEPSEEK_BASE_URL: `http://127.0.0.1:${address.port}` },
   })
   const child = execa(launch.command, launch.args, { cwd: repoRoot, env: launch.env, timeout: 60_000, reject: false })

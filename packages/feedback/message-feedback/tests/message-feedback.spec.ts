@@ -1,8 +1,9 @@
+import { detachedSession, publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import type { MessageId } from '@deepseek-ai/dsh-llm/types'
-import { Session, type SessionId, SessionLogOffset, SessionSeq, type SessionEvent } from '@deepseek-ai/dsh-session'
+import { type SessionId, SessionLogOffset, SessionSeq, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { remoteMethods } from '@deepseek-ai/dsh-typert-protocol'
 import MessageFeedbackService from '../src/index.ts'
 import type {
@@ -81,7 +82,7 @@ describe('MessageFeedbackService public contract', () => {
 
     const pending = ctx.messageFeedback.list({ sessionId })
     await listed.promise
-    ctx.sessions.create(sessionId, { meta: { createdAt: 1_700_000_000_001 } })
+    publishMemorySession(ctx, sessionId, { meta: { createdAt: 1_700_000_000_001 } })
     release.resolve(undefined)
 
     await expect(pending).resolves.toEqual({ ok: true, value: { items: [] } })
@@ -469,7 +470,7 @@ describe('MessageFeedbackService item concurrency', () => {
       ifVersion: null,
     }))
 
-    const replacement = Session.create(
+    const replacement = detachedSession(
       old.session.id,
       old.session.snapshotEvents(),
       { ...old.session.header, createdAt: 20, cwd: '/new' },
@@ -581,7 +582,7 @@ describe('canonical message feedback history', () => {
     const parentItem = expectItem(await ctx.messageFeedback.put({ sessionId: parent.session.id, messageId, rating: 'positive', ifVersion: null }))
     const seed = persistence.durable.get(parent.session.id)!.events
     const childId = brandString<SessionId>('feedback-child')
-    const child = Session.create(childId, seed, {
+    const child = detachedSession(childId, seed, {
       ...parent.session.header, id: childId, isSeeded: true, parentSession: parent.session.id,
     }, SessionLogOffset(seed.length))
     persistence.persist(child)
@@ -593,7 +594,7 @@ describe('canonical message feedback history', () => {
 
   it('flushes live feedback with the target and retries durability without a duplicate event', async () => {
     const { ctx, persistence } = await harness()
-    const session = ctx.sessions.create(brandString<SessionId>('live-log'))
+    const session = publishMemorySession(ctx, brandString<SessionId>('live-log'))
     const fixture = appendMessageFixture(session)
     const before = session.snapshotEvents().length
     const failure = new Error('disk unavailable')
@@ -617,7 +618,7 @@ describe('canonical message feedback history', () => {
   it.each(['missing-tail', 'different-tail', 'different-lifecycle'] as const)(
     'rejects a live checkpoint with %s and closes its verification handle', async (kind) => {
       const { ctx, persistence } = await harness()
-      const session = ctx.sessions.create(brandString<SessionId>('mismatched-checkpoint'))
+      const session = publishMemorySession(ctx, brandString<SessionId>('mismatched-checkpoint'))
       const fixture = appendMessageFixture(session)
       ctx.on('session/flush', () => {
         const events = [...session.snapshotEvents()]
@@ -635,7 +636,7 @@ describe('canonical message feedback history', () => {
 
   it('verifies an empty live no-op and captures its checkpoint before concurrent appends', async () => {
     const { ctx, persistence } = await harness()
-    const session = ctx.sessions.create(brandString<SessionId>('checkpoint-prefix'))
+    const session = publishMemorySession(ctx, brandString<SessionId>('checkpoint-prefix'))
     ctx.on('session/flush', () => { persistence.persist(session) })
     await expect(ctx.messageFeedback.delete({ sessionId: session.id, messageId: 'absent' as MessageId, ifVersion: staleVersion() }))
       .resolves.toEqual({ ok: true, value: { absent: true } })
@@ -649,7 +650,7 @@ describe('canonical message feedback history', () => {
 
   it('rejects an unowned durability checkpoint and closes cold handles on failures', async () => {
     const { ctx, persistence } = await harness()
-    const live = ctx.sessions.create(brandString<SessionId>('no-flush-owner'))
+    const live = publishMemorySession(ctx, brandString<SessionId>('no-flush-owner'))
     const fixture = appendMessageFixture(live)
     await expect(ctx.messageFeedback.put({ sessionId: live.id, messageId: fixture.assistantMessageIds[0], rating: 'positive', ifVersion: null }))
       .rejects.toThrow(/no durability listener participated/u)

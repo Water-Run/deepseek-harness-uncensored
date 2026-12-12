@@ -301,6 +301,26 @@ register(server: string, provider: McpResourceProvider): () => void
 
 Source: [`packages/mcp/mcp-resources/src/index.ts`](../../packages/mcp/mcp-resources/src/index.ts)
 
+<a id="ctxrea--reaservice"></a>
+
+### `ctx.rea` — `ReaService`
+
+Root owner; changing configuration closes old connections before replacement.
+
+```ts cordis-catalog
+/**
+ * Launch one connection, rolling back on cancellation or startup failure.
+ * @param cwd - Absolute workspace or temporary probe directory.
+ * @param signal - Cancellation of connection acquisition.
+ * @returns Connection and disposer; caller must release it with its own lifetime.
+ */
+async connect(cwd: string, signal: AbortSignal): Promise<{ connection: ReaConnection; dispose: () => Promise<void> }>
+```
+
+Types: [ReaConnection](../../packages/mcp/rea/README.zh.md)
+
+Source: [`packages/mcp/rea/src/index.ts`](../../packages/mcp/rea/src/index.ts)
+
 <a id="mcp-manager-events"></a>
 
 ### `mcp-manager/*` events

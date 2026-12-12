@@ -1,3 +1,4 @@
+import { detachedSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -8,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { createUserMessage, LlmAdapter, ToolCallId } from '@deepseek-ai/dsh-llm'
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import { agentEvents, type Agent } from '@deepseek-ai/dsh-agent'
 import * as scope from '../src/scope.ts'
@@ -332,7 +333,7 @@ describe('memory through the real loop', () => {
     expect(request.data.scope).toEqual(h.ctx.memory.list()[0]?.scope)
     expect(h.ctx.memory.extractionStatuses()).toEqual([{ sessionId: first.id, label: '项目的发布分支是 main，请长期保留这一事实',
       turn: 1, phase: 'completed', saved: 1 }])
-    const replayed = Session.create(first.id, JSON.parse(JSON.stringify(first.session.snapshotEvents())) as SessionEvent[],
+    const replayed = detachedSession(first.id, JSON.parse(JSON.stringify(first.session.snapshotEvents())) as SessionEvent[],
       first.session.header, first.session.inheritedEventCount)
     const projection = await h.ctx.sessionProjections.register(extractionProjection(h.ctx.memory.extractionOptions().inputBytes))
     expect(projection.stateOf(replayed)).toMatchObject({ phase: 'completed', saved: 1 })
@@ -434,7 +435,7 @@ describe('memory through the real loop', () => {
     await waitForIdle(h.ctx, agent)
     for (let i = 0; i < 5001; i++) agent.session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
     const projection = await h.ctx.sessionProjections.register(extractionProjection(h.ctx.memory.extractionOptions().inputBytes))
-    const replayed = Session.create(agent.id, [...agent.session.snapshotEvents()], agent.session.header, agent.session.inheritedEventCount)
+    const replayed = detachedSession(agent.id, [...agent.session.snapshotEvents()], agent.session.header, agent.session.inheritedEventCount)
     expect(projection.stateOf(replayed).injectedVersions).toEqual({ [h.ctx.memory.records()[0]!.id]: 1 })
     send(agent, '再说一次回答使用什么语言？')
     await waitForIdle(h.ctx, agent)

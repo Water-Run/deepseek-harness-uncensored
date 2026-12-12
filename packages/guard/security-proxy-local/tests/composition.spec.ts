@@ -1,3 +1,4 @@
+import { detachedSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -8,7 +9,7 @@ import { Context } from '@deepseek-ai/cordis'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
 import Include from '@deepseek-ai/cordis-plugin-include'
 import * as credentials from '@deepseek-ai/dsh-credentials-local'
-import { Session, SESSION_FORMAT_VERSION, SessionId } from '@deepseek-ai/dsh-session'
+import { SESSION_FORMAT_VERSION, SessionId } from '@deepseek-ai/dsh-session'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { PeerId, RemoteInvocation } from '@deepseek-ai/dsh-typert-protocol'
 import type {} from '@deepseek-ai/dsh-security-proxy'
@@ -22,7 +23,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
 /** A real Session carrying the recorded preset, wrapped as the Agent a tool execution passes. */
 function subject(id: string, preset = 'security'): Agent {
   const sessionId = SessionId(id)
-  const session = Session.create(sessionId, [], {
+  const session = detachedSession(sessionId, [], {
     version: SESSION_FORMAT_VERSION,
     id: sessionId,
     createdAt: 1,

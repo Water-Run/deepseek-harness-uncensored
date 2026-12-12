@@ -1,8 +1,9 @@
+import { detachedSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 /** Admission attribution through concurrent production AgentLoop drivers and durable Sessions. @module */
 import { Context } from '@deepseek-ai/cordis'
 import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { LlmAdapter, ToolCallId, createUserMessage, type GenerateOptions, type StreamChunk } from '@deepseek-ai/dsh-llm'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
@@ -86,7 +87,7 @@ it('attributes overlapping main, side, btw and subagent work to their own Sessio
     const reader = await ctx.sessionPersistence.open(agent.id, 'read')
     try {
       const disk = await reader.read()
-      const restored = Session.create(agent.id, disk.events)
+      const restored = detachedSession(agent.id, disk.events)
       expect(restored.snapshotEvents().filter(event => event.type === 'target/admission')).toEqual(records)
     } finally { await reader.close() }
   }

@@ -46,6 +46,13 @@ declare module '@deepseek-ai/dsh-api-session-controller/client' {
 declare module '@deepseek-ai/cordis' {
   interface Events {
     /**
+     * Claim the empty /side command. Text and images always go to the built-in question panel.
+     * @param sessionId - Main Session in the composer.
+     * @returns true when the listener handles the gesture.
+     * @mode bail
+     */
+    'command/side-empty'(sessionId: SessionId): true | undefined
+    /**
      * This browser client completed one admitted Host command execution.
      * Other clients receive the durable command nodes but never this local
      * submission acknowledgment.

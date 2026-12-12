@@ -9,22 +9,15 @@ function provideRenderer(ctx: Context, mount: (container: HTMLElement) => () => 
 }
 
 describe('mountClient', () => {
-  it('connects the renderer teardown callback to the bootstrap module owner', async () => {
+  it('unmounts a renderer once when its registration ends before the root context', async () => {
     const ctx = new Context()
-    const release = vi.fn()
-    const prepare = vi.fn(() => () => {})
-    const onTeardown = vi.fn(() => release)
-    ctx.provide('modules', { entries: { onTeardown } })
-    const mount = vi.fn((_container: HTMLElement, register?: (callback: () => () => void) => () => void) => {
-      const stop = register?.(prepare)
-      return () => { stop?.() }
-    })
-    try {
-      provideRenderer(ctx, mount)
-      await mountClient(ctx, document.createElement('div'))
-      expect(onTeardown).toHaveBeenCalledExactlyOnceWith(prepare)
-    } finally { await ctx.fiber.dispose() }
-    expect(release).toHaveBeenCalledOnce()
+    const unmount = vi.fn()
+    const renderer = provideRenderer(ctx, () => unmount)
+    await mountClient(ctx, document.createElement('div'))
+    await renderer.dispose()
+    expect(unmount).toHaveBeenCalledOnce()
+    await ctx.fiber.dispose()
+    expect(unmount).toHaveBeenCalledOnce()
   })
 
   it('mounts into the container and unmounts when the tree is disposed', async () => {

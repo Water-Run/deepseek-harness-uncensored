@@ -40,6 +40,7 @@ function SidechatChatView({ renderSlot }: ConversationViewsProps) {
 }
 
 /** A side conversation never shows the Hero, so its Workspace picker is never offered; a pick resolves without adoption. */
+const ignoreWorkspacePick = () => Promise.resolve()
 
 /**
  * Render the shared Conversation content, Chat view and composer, with the child's Session scope.
@@ -47,7 +48,7 @@ function SidechatChatView({ renderSlot }: ConversationViewsProps) {
  */
 export function SidechatConversation({ useSession, renderFactorySlot }: PropsRuntime<'sidechat.conversation'> & PropsRenderFactories) {
   const phase = useSession(session => session.openState === 'loading' ? 'settling' : 'active')
-  return renderFactorySlot('conversation.content', { variant: 'embedded', phase, hero: false }, {
+  return renderFactorySlot('conversation.content', { variant: 'embedded', phase, hero: false, onWorkspaceSelected: ignoreWorkspacePick }, {
     slots: { views: SidechatChatView },
   })
 }

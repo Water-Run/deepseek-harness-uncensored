@@ -334,10 +334,16 @@ export function registerAsides(ctx: Context): void {
     }), 'conversation: /btw')
     scope.effect(() => scope.commandUi.register({ name: 'side',
       label: () => t('aside.side'), description: () => t('aside.sideDescription'), icon: AsideIcon,
-      available: session => session.sessionId === scope.sidebarRight.mounted.getSnapshot(),
+      available: session => session.sessionId === scope.sidebarRight.mounted.getSnapshot()
+        || scope.sessions.list.getSnapshot().byId[session.sessionId]?.origin === 'side',
       ui: { kind: 'input', attachments: true, hint: () => t('aside.placeholder'),
-        runEmpty: () => { if (!closed) scope.sidebarRight.openTab('aside') }, submit: async (session, question, attachments = []) => {
-          if (closed) return { kind: 'error', text: t('aside.submitFailed') }
+        runEmpty: ({ sessionId }) => {
+          if (!closed && scope.bail('command/side-empty', sessionId) !== true) scope.sidebarRight.openTab('aside')
+        },
+        submit: async (session, question, attachments = []) => {
+          if (closed || session.sessionId !== scope.sidebarRight.mounted.getSnapshot()) {
+            return { kind: 'error', text: t('aside.submitFailed') }
+          }
           const images = attachments.filter(part => part.type === 'image')
           if (images.length !== attachments.length) return { kind: 'error', text: t('aside.imageOnly') }
           scope.sidebarRight.openTab('aside')

@@ -1,8 +1,10 @@
+import { prepareMemorySession, publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 /** Remote request outcomes retain their audit owner without claiming a rollback. @module */
 import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { HarnessError } from '@deepseek-ai/dsh-llm'
-import Sessions, { SessionId } from '@deepseek-ai/dsh-session'
+import Sessions from '@deepseek-ai/dsh-session-store'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -30,7 +32,7 @@ async function fixture() {
 }
 
 it('records real refusals and returned results with readable targets and captured Session', async () => {
-  const h = await fixture(), first = h.ctx.sessions.create(SessionId('remote-first')), second = h.ctx.sessions.create(SessionId('remote-second'))
+  const h = await fixture(), first = publishMemorySession(h.ctx, SessionId('remote-first')), second = publishMemorySession(h.ctx, SessionId('remote-second'))
   const identity = ['ssh', 'private-host.example', 22, '/private/file.txt']
   const entered = Promise.withResolvers<undefined>(), release = Promise.withResolvers<undefined>()
   onTestFinished(() => { release.resolve(undefined) })
@@ -103,7 +105,7 @@ it('does not perform file effects when the preceding connection admission cannot
 
 it('keeps a withdrawn Session outcome out of its replacement', async () => {
   const h = await fixture(), id = SessionId('remote-replaced')
-  const source = h.ctx.sessions.prepare(id), detach = h.ctx.sessions.enter(source)
+  const source = prepareMemorySession(h.ctx, id), detach = h.ctx.sessions.enter(source)
   onTestFinished(detach)
   h.ctx.sessions.announce(source)
   const entered = Promise.withResolvers<undefined>(), release = Promise.withResolvers<undefined>()
@@ -115,7 +117,7 @@ it('keeps a withdrawn Session outcome out of its replacement', async () => {
   const rejected = expect(request).rejects.toMatchObject({ code: 'TARGET_AUDIT_UNCONFIRMED' })
   await entered.promise
   detach()
-  const replacement = h.ctx.sessions.create(id)
+  const replacement = publishMemorySession(h.ctx, id)
   release.resolve(undefined)
   await rejected
   expect(h.protection.auditHistory().entries[0]).toMatchObject({ decision: 'cancelled', source: { sessionId: id } })

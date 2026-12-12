@@ -134,7 +134,7 @@ Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnp
 
 ### `ctx.fileReferences` — `FileReferenceService` (abstract seam)
 
-Host capability for cancellable file-reference discovery.
+Host capability for cancellable file-reference discovery. The seam owns the `fileReferences` Remote namespace, so every provider exports it.
 
 ```ts cordis-catalog
 /**
@@ -145,32 +145,20 @@ Host capability for cancellable file-reference discovery.
  * @returns deterministic path-only candidates.
  */
 abstract list( agent: Agent, query: string, signal: AbortSignal, ): Promise<FileReferenceCandidate[]>
+
+/**
+ * Remote face of {@link FileReferenceService.list}, exported as `fileReferences/list`.
+ * @param agent - target agent resolved from the Session identity on the wire.
+ * @param query - path text following `@` or `@"`.
+ * @param signal - caller cancellation.
+ * @returns deterministic path-only candidates from the active provider.
+ */
+@Remote('list') remoteList( agent: Agent, query: string, signal: AbortSignal, ): Promise<FileReferenceCandidate[]>
 ```
 
 Types: [Agent](core.md)
 
 Source: [`packages/context/file-reference/src/index.ts`](../../packages/context/file-reference/src/index.ts)
-
-<a id="ctxsessionfilereferences--sessionfilereferences"></a>
-
-### `ctx.sessionFileReferences` — `SessionFileReferences`
-
-Host Remote adapter over the composed file-reference provider.
-
-```ts cordis-catalog
-/**
- * List file and directory candidates for one Agent's working directory.
- * @param agent - target Agent resolved from the Session identity on the wire.
- * @param query - path text following `@` or `@"`.
- * @param signal - caller cancellation.
- * @returns deterministic path-only candidates from the composed provider.
- */
-@Remote list( agent: Agent, query: string, signal: AbortSignal, ): Promise<FileReferenceCandidate[]>
-```
-
-Types: [Agent](core.md)
-
-Source: [`packages/api/session-controller/src/file-references.ts`](../../packages/api/session-controller/src/file-references.ts)
 
 <a id="ctxsessionreferenceresolver--sessionreferenceresolver"></a>
 
@@ -185,12 +173,7 @@ Exact-read consumer that prepares immutable cross-session message context.
  * Discovery runs at keystroke rate, so titles and subagent labels only ever
  * come from projection reads; sessions without either fall back to their id.
  *
- * The list names every Session the session index holds, whatever identity the
- * caller acts for; it is not narrowed to Sessions that caller else can read.
- * A share viewer therefore learns the id, title, and working-directory path of
- * each Session on the owner Host, and {@link prepare} reads the snapshot of a
- * cited Session without asking who cited it. That exposure is a recorded
- * LiveShare limitation, not a grant: narrowing the list is deferred.
+ * 供宿主内部列出会话。Remote 入口只向宿主所有者开放候选。
  * @param agent - target agent; self is excluded and its cwd drives ranking.
  * @param query - optional search text: label and display title match
  * fuzzily, session id and working directory as substrings. Matches keep the

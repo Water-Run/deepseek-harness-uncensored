@@ -1,3 +1,4 @@
+import { publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 /** Dossier storage over a real filesystem: cases, writing materials, samples. */
 
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
@@ -232,7 +233,7 @@ describe('writing materials', () => {
   it('reissues selected material after compaction and records clearing and reselecting it', async () => {
     const { service, workspace, ctx } = await open('dsh-story-')
     ctx.provide('agentPresets', { composedPreset: () => 'writing' } as never)
-    const session = ctx.sessions.create(undefined, { meta: { cwd: workspace } })
+    const session = publishMemorySession(ctx, undefined, { meta: { cwd: workspace } })
     const agent = { ctx, session, id: session.id } as Agent
     const events: SessionEvent[] = []
     ctx.on('session/event', (_session, event) => { events.push(event) })
@@ -266,7 +267,7 @@ describe('writing materials', () => {
     const reopened = await openHarness('dsh-story-reopen-')
     try {
       reopened.ctx.provide('agentPresets', { composedPreset: () => 'writing' } as never)
-      const replay = reopened.ctx.sessions.create(session.id, { meta: { cwd: workspace }, seed: structuredClone(events) })
+      const replay = publishMemorySession(reopened.ctx, session.id, { meta: { cwd: workspace }, seed: structuredClone(events) })
       const [withdrawal] = await step({ ctx: reopened.ctx, session: replay, id: replay.id } as Agent)
       expect(withdrawal?.content[0]).toMatchObject({ text: expect.stringContaining('Disregard earlier writing-material instructions') })
     } finally {

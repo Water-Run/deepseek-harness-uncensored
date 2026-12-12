@@ -1,9 +1,11 @@
+import { publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { getEventListeners } from 'node:events'
 import { Context } from '@deepseek-ai/cordis'
 import { agentEvents, type Agent, type PreStepDecision } from '@deepseek-ai/dsh-agent'
 import { createToolResultMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { LlmAttemptId, ToolCallId } from '@deepseek-ai/dsh-llm/types'
-import SessionStore, { type SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { type SessionId } from '@deepseek-ai/dsh-session'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { WorkflowRunId } from '@deepseek-ai/dsh-workflow/types'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
@@ -32,9 +34,9 @@ async function harness(direct = false) {
   const fiber = ctx.plugin(fixture, { ...config, ...direct ? { direct: { prompt: config.prompt, callId: 'direct-child' } } : {} })
   await fiber
   cleanups.push(() => fiber.dispose())
-  const parent = ctx.sessions.create(brandString<SessionId>(config.parentSessionId))
-  const other = ctx.sessions.create(brandString<SessionId>('other-parent'))
-  const session = ctx.sessions.create(brandString<SessionId>('workflow-child'), { meta: { parentSession: parent.id } })
+  const parent = publishMemorySession(ctx, brandString<SessionId>(config.parentSessionId))
+  const other = publishMemorySession(ctx, brandString<SessionId>('other-parent'))
+  const session = publishMemorySession(ctx, brandString<SessionId>('workflow-child'), { meta: { parentSession: parent.id } })
   // The dispatcher needs only the subject identity; the fixture reads its Session.
   const agent = { id: session.id, session } as Agent
   const controller = new AbortController()
@@ -147,7 +149,7 @@ describe('advanced Python snapshot workflow ordering', () => {
       : difference === 'turn' ? { turn: 2 }
         : difference === 'step' ? { step: 2 } : {}
     if (difference === 'parent') {
-      const session = h.ctx.sessions.create(brandString<SessionId>('unrelated-child'), { meta: { parentSession: h.other.id } })
+      const session = publishMemorySession(h.ctx, brandString<SessionId>('unrelated-child'), { meta: { parentSession: h.other.id } })
       Object.assign(h.agent, { session })
     }
     expect(await h.step(overrides)).toBe(h.decision)

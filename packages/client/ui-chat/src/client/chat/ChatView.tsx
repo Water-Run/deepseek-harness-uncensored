@@ -80,6 +80,8 @@ export function ChatView({
         ...(target.path === undefined ? {} : { path: resolveFilePath(target.path) }) } }
     }
   }), [getTriggerProps, resolveFilePath, sessionId])
+  const inheritedFolded = useConversation(snapshot => snapshot.inheritedHistoryFolded === true)
+  const hasMore = useSession(s => s.hasMore) && !inheritedFolded
   const sourceOrder = useChat(s => s.order)
   const nodeStore = useChat(s => s.nodes)
   const order = useMemo(() => fromSeq === undefined || fromSeq === 0 ? sourceOrder
@@ -99,11 +101,12 @@ export function ChatView({
   // Turn enters, leaves, or changes its preview.
   const turnNavigationItems = useChat(s => s.navigation.items())
   // Host-computed whole-log outline; the merge is view-layer only (the
-  // conversation snapshot never carries projection values).
+  // conversation snapshot never carries projection values). A folded
+  // Conversation keeps the whole-log outline out: it points into the withheld history.
   const turnOutline = useProjection('turnOutline')
   const railItems = useMemo(
-    () => mergeTurnRailItems(turnNavigationItems, turnOutline),
-    [turnNavigationItems, turnOutline],
+    () => mergeTurnRailItems(turnNavigationItems, inheritedFolded ? undefined : turnOutline),
+    [turnNavigationItems, turnOutline, inheritedFolded],
   )
   const inbox = useProjection('inbox') as InboxState | undefined
   // Workspace root off the session list row: path summaries display relative to it.
@@ -143,7 +146,6 @@ export function ChatView({
   }, [running, deferCompletedTurns])
   const openState = useSession(s => s.openState)
   const openError = useSession(s => s.openError)
-  const hasMore = useSession(s => s.hasMore)
   const loadingOlder = useSession(s => s.loadingOlder)
   const historyLoadStatus = useSession(s => s.historyLoadStatus)
   const historyWasPartial = useSession(s => s.historyWasPartial)
@@ -261,7 +263,12 @@ export function ChatView({
                 {t('chat.loadError', { message: openError.message, code: openError.code })}
               </div>
             )}
-            {(hasMore || historyWasPartial) && (
+            {inheritedFolded && (
+              <div className={css.inheritedHistory} role="separator" aria-label={t('message.inheritedHistory')}>
+                {t('message.inheritedHistory')}
+              </div>
+            )}
+            {!inheritedFolded && (hasMore || historyWasPartial) && (
               <div className={css.older} ref={scroll.historyEdgeRef} data-chat-history={historyLoadStatus}>
                 <button type="button" disabled={!hasMore}
                   onClick={scroll.loadEarlier}>

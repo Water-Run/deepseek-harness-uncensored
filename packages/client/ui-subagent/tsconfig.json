@@ -64,6 +64,9 @@
     },
     {
       "path": "../../team/agent-team"
+    },
+    {
+      "path": "../ui-session-panel"
     }
   ]
 }

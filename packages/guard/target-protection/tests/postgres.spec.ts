@@ -1,8 +1,10 @@
+import { prepareMemorySession, publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 /** Real TLS and PostgreSQL startup messages with deterministic request barriers. @module */
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { Context } from '@deepseek-ai/cordis'
 import Credentials from '@deepseek-ai/dsh-credentials-local'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import { createServer, type Socket } from 'node:net'
 import { TLSSocket, createSecureContext } from 'node:tls'
@@ -392,7 +394,7 @@ it('withholds a completed PostgreSQL audit when its audit Session closes during 
   const h = await harness({ hold: false, resourceMapping: true, identity: ['fixture', 'fixture', '18.4', 'on'] })
   await h.ctx.plugin(SessionStore)
   const id = SessionId('postgres-audit-closing')
-  const source = h.ctx.sessions.prepare(id), detach = h.ctx.sessions.enter(source)
+  const source = prepareMemorySession(h.ctx, id), detach = h.ctx.sessions.enter(source)
   onTestFinished(detach)
   h.ctx.sessions.announce(source)
   const closing = Promise.withResolvers<undefined>(), finish = Promise.withResolvers<undefined>()
@@ -403,7 +405,7 @@ it('withholds a completed PostgreSQL audit when its audit Session closes during 
   try {
     await Promise.race([closing.promise, result.then(() => { throw new Error('Missing PostgreSQL cleanup barrier') })])
     detach()
-    const replacement = h.ctx.sessions.create(id)
+    const replacement = publishMemorySession(h.ctx, id)
     finish.resolve(undefined)
     await expect(result).resolves.toMatchObject({ code: 'POSTGRES_CANCELLED' })
     expect(replacement.snapshotEvents()).toEqual([])

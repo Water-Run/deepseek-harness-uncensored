@@ -16,9 +16,6 @@ export interface ProductPackagePolicy {
  * Optional integrations may be reached by an optional bundle without becoming default capabilities.
  */
 export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolicy>> = {
-  'packages/context/uncensored-armor': { category: 'declarations', reason: 'Private declarations retained for historical source compatibility.' },
-  'packages/guard/refusal-retry': { category: 'declarations', reason: 'Private declarations describe producer metadata in historical Sessions.' },
-  'packages/mcp/rea': { category: 'declarations', reason: 'Private type information for existing mode settings and recorded resources.' },
   'packages/guard/security-proxy': { category: 'declarations', reason: 'Declares the egress service consumed by its Host provider and policy clients.' },
   'packages/session-query/tool-session-list': { category: 'optional', reason: 'Explicitly grants model callers read access to runtime Workspace and Session metadata.' },
   'packages/host/authentication-desktop': { category: 'optional', reason: 'Mounted by the private Desktop Host with its parent-process credential, outside default Web profiles.' },

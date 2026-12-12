@@ -1,6 +1,8 @@
+import { prepareMemorySession, publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 /** Queued admission ownership, Session replacement and scope teardown. @module */
 import { Context } from '@deepseek-ai/cordis'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -23,8 +25,8 @@ async function fixture() {
 }
 
 it('keeps queued concurrent requests bound to their exact Sessions without an initiating Agent', async () => {
-  const h = await fixture(), a = h.ctx.sessions.create(SessionId('queued-main'))
-  const b = h.ctx.sessions.create(SessionId('queued-side'), { meta: { parentSession: a.id } })
+  const h = await fixture(), a = publishMemorySession(h.ctx, SessionId('queued-main'))
+  const b = publishMemorySession(h.ctx, SessionId('queued-side'), { meta: { parentSession: a.id } })
   const runA = h.protection.bindAuditSession(a.id), runB = h.protection.bindAuditSession(b.id)
   const entered = Promise.withResolvers<boolean>(), release = Promise.withResolvers<boolean>()
   h.cleanup.push(() => { release.resolve(true) })
@@ -52,7 +54,7 @@ it('keeps queued concurrent requests bound to their exact Sessions without an in
 
 it('rejects a closed binding and cancels a pending admission without poisoning unrelated audit writes', async () => {
   const h = await fixture(), id = SessionId('replaced-owner')
-  const source = h.ctx.sessions.prepare(id), detach = h.ctx.sessions.enter(source)
+  const source = prepareMemorySession(h.ctx, id), detach = h.ctx.sessions.enter(source)
   h.cleanup.push(detach)
   h.ctx.sessions.announce(source)
   const run = h.protection.bindAuditSession(id), path = join(h.root, 'pending')
@@ -67,7 +69,7 @@ it('rejects a closed binding and cancels a pending admission without poisoning u
   const rejected = expect(request).rejects.toMatchObject({ code: 'unavailable' })
   await entered.promise
   detach()
-  const replacement = h.ctx.sessions.create(id)
+  const replacement = publishMemorySession(h.ctx, id)
   release.resolve(true)
   await rejected
   expect(h.protection.auditHistory()).toMatchObject({ state: 'ready', entries: [{
@@ -84,7 +86,7 @@ it('rejects a closed binding and cancels a pending admission without poisoning u
 })
 
 it('retains audit storage through the complete bound request cleanup during withdrawal', async () => {
-  const h = await fixture(), session = h.ctx.sessions.create(SessionId('queued-cleanup'))
+  const h = await fixture(), session = publishMemorySession(h.ctx, SessionId('queued-cleanup'))
   const entered = Promise.withResolvers<boolean>(), release = Promise.withResolvers<boolean>()
   h.cleanup.push(() => { release.resolve(true) })
   const lifetime = h.protection.executionSignal()

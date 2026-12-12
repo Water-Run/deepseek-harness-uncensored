@@ -310,24 +310,23 @@ describe('connection client apply', () => {
     }
   })
 
-  it('keeps the locally owned Host connected across offline startup and network changes', async () => {
+  it('keeps connecting while the browser reports offline when recovery does not follow the browser network', async () => {
+    vi.useFakeTimers()
     const browser = new BrowserNetworkProbe()
-    browser.setOnline(false)
+    browser.navigator.onLine = false
     vi.stubGlobal('window', browser)
-    vi.stubGlobal('location', { hostname: 'app' })
-    vi.stubGlobal('__DSH_TRANSPORT__', { ownsHost: true })
-    const handle = await mount()
-    installGeneration(handle)
+    ;(globalThis as Win).location = { hostname: 'export.example' }
+    const handle = await mount({ followBrowserNetwork: false })
+    const probe = installGeneration(handle)
     const loop = handle.start({})
     try {
-      await vi.waitFor(() => { expect(handle.state.getSnapshot()).toBe('connected') })
-      const generation = handle.generation.getSnapshot()
-      browser.setOnline(true)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(handle.state.getSnapshot()).toBe('connected')
       browser.setOnline(false)
       expect(handle.state.getSnapshot()).toBe('connected')
-      expect(handle.generation.getSnapshot()).toBe(generation)
     } finally {
       loop.stop()
+      probe.end()
     }
   })
 

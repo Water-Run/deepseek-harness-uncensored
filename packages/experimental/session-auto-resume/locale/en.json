@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Session auto-resume",
+    "description": "Review interrupted sessions after a restart. Each session you choose to continue starts a new turn and may incur model charges.",
+    "detail": "docs/DETAIL.md"
+  }
+}

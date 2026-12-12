@@ -51,7 +51,7 @@ export function registerSessionMenus(ctx: Context, actions: Actions): void {
     id: 'rename', label: t('rename'), icon: { key: 'workspace.rename' }, commandId: 'session.rename' as ShortcutCommandId,
     run: () => { actions.requestSessionRename(target.sessionId, target.displayTitle) },
   }] : [])
-  ctx.inject(['sessionReading', 'uiSession'], (scope) => {
+  ctx.inject(['sessionReading', 'uiSession', 'uiSession.sessionStatus'], (scope) => {
     const reading = scope.sessionReading
     const statuses = scope.uiSession.sessionStatus
     const action = 'sessionStatus/mark'

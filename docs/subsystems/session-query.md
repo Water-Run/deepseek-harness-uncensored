@@ -389,12 +389,30 @@ Exact reads, filters, and traces are backend-independent concrete behavior. A ba
 getListMetadata(session: Session): SessionListMetadata
 
 /**
+ * Remove derived state after permanent deletion. Index-backed providers also purge their index in an override.
+ * Existing observation leases retain their immutable cut until their callers release them.
+ * @param ids - Deleted Session identities.
+ * @returns Completion after prepared observations are invalidated.
+ */
+forgetSessions(ids: readonly SessionId[]): Promise<void>
+
+/**
  * Observe one exact live or prepared Session without a persistence listing preflight.
  * @param sessionId - logical Session identity.
  * @param options - cancellation and projection selection for this read.
  * @returns a caller-owned observation lease.
  */
 observeSession( sessionId: SessionId, options: SessionObservationOptions = {}, ): Promise<SessionObservation>
+
+/**
+ * Inspect domain-owned state without attaching or resuming a cold Session.
+ * The getter runs synchronously after preparation and must not mutate or retain the Session.
+ * @param sessionId - logical Session identity.
+ * @param read - domain getter returning detached data.
+ * @param signal - preparation cancellation.
+ * @returns the getter's value at the current live or prepared cut.
+ */
+inspectSession<T>(sessionId: SessionId, read: (session: Session) => T, signal?: AbortSignal): Promise<T>
 
 /**
  * Search the live-preferred logical corpus and group by session.
@@ -418,6 +436,13 @@ abstract searchEvents( request: SessionEventSearchRequest, exec?: SessionSearchE
  * @returns deterministic newest-first cloned session records.
  */
 listSessions(signal?: AbortSignal): Promise<SessionRecord[]>
+
+/**
+ * Find the published native side conversations owned by a parent, including cleared generations.
+ * @param parent - Owning conversation identity.
+ * @returns Unique child identities from the live-preferred catalog.
+ */
+async listSideSessions(parent: SessionId): Promise<SessionId[]>
 
 /**
  * Read and replay-validate one complete logical session log without making it live.

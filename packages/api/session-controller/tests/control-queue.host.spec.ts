@@ -1,3 +1,4 @@
+import { brandString } from '@deepseek-ai/dsh-brand'
 import { Context } from '@deepseek-ai/cordis'
 import type { Agent, Inbox, InboxState } from '@deepseek-ai/dsh-agent'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
@@ -7,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { SessionControlController } from '../src/control.ts'
 import type { SessionControlFrame } from '../src/types.ts'
 import {
+  createLiveSession,
   mountAgentLoopTestDependencies,
   mountAgentLoopTestHarness,
 } from '@deepseek-ai/dsh-agent-loop-testkit'
@@ -125,7 +127,7 @@ describe('Session control Inbox projection', () => {
   it('projects inbox state for live and cold sessions', async () => {
     const { ctx, control, inbox } = await harness()
     inbox.append('next-turn', message('queued'))
-    const cold = ctx.sessions.create(SessionId('cold-session'))
+    const cold = await createLiveSession(ctx, { id: brandString<SessionId>('cold-session') })
 
     const abort = new AbortController()
     const iterator = control.control(abort.signal)[Symbol.asyncIterator]()
@@ -165,7 +167,7 @@ describe('Session control Inbox projection', () => {
     const abort = new AbortController()
     const iterator = control.control(abort.signal)[Symbol.asyncIterator]()
     await iterator.next()
-    const session = ctx.sessions.create(SessionId('unattached-inbox'))
+    const session = await createLiveSession(ctx, { id: brandString<SessionId>('unattached-inbox') })
     const pending = message('unattached')
     session.append('agent/inbox/spliced', {
       target: 'next-turn', start: 0, inserted: [pending],

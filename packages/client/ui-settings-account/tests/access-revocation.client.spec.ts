@@ -73,7 +73,7 @@ it('withdraws every account surface and the account stream on revocation, and re
     },
     remote: {
       $on: () => () => {},
-      session: { initializeDefaultModel: async () => ({ ok: true, value: undefined }) },
+      models: { initializeDefaultModel: async () => ({ ok: true, value: undefined }) },
       account: {
         getProfile: async () => ({ ok: true, value: null }), getBalance: async () => ({ ok: true, value: null }),
         getNotifications: async () => ({ ok: true, value: null }),
@@ -155,7 +155,7 @@ it('drops reads a revoked grant started, and the next grant shows no account sec
     },
     remote: {
       $on: () => () => {},
-      session: { initializeDefaultModel: async () => ({ ok: true, value: undefined }) },
+      models: { initializeDefaultModel: async () => ({ ok: true, value: undefined }) },
       account: {
         getProfile: async () => await profile.promise, getBalance: async () => ({ ok: true, value: null }),
         getNotifications: async () => ({ ok: true, value: null }),
@@ -252,7 +252,7 @@ function revocationHarness(scripts: StreamScript[]) {
     },
     remote: {
       $on: () => () => {},
-      session: { initializeDefaultModel: async () => ({ ok: true, value: undefined }) },
+      models: { initializeDefaultModel: async () => ({ ok: true, value: undefined }) },
       account: {
         getProfile, getBalance: async () => ({ ok: true, value: null }), getNotifications, startSignIn,
       },
