@@ -17,9 +17,14 @@ afterEach(() => { vi.resetAllMocks() })
 
 const environment = { 'ProgramFiles(x86)': 'fixture-programs', VCToolsVersion: '14.52.fixture', MSVCPreviewEnabled: 'true' }
 
-function commands(native: (project: string, options: ExecFileOptions, args: readonly string[]) => Promise<void>): void {
+function commands(native: (project: string, options: ExecFileOptions, args: readonly string[]) => Promise<void>, sdk = '10.0.401'): void {
   execute.mockImplementation(async (file, args, options) => {
     if (file === 'tar') return { stdout: 'probe.txt\n', stderr: '' }
+    if (file === 'dotnet') {
+      expect(args).toEqual(['--version'])
+      expect(options.env).toBe(environment)
+      return { stdout: sdk, stderr: '' }
+    }
     if (basename(file) === 'vswhere.exe') return { stdout: 'fixture-visual-studio\n', stderr: '' }
     expect(basename(file)).toBe('MSBuild.exe')
     const project = args[0]
@@ -65,13 +70,20 @@ it.each(['MSB8040: matching Spectre libraries are missing', 'MSB8036: requested 
   },
 )
 
-it('stops after Visual Studio discovery fails', async () => {
+it.each(['9.0.203', ''])('reports an unusable Windows helper SDK (%s)', async (version) => {
+  commands(async () => {}, version)
+  await expect(requireDesktopToolchain('win32', environment)).rejects.toThrow('requires .NET SDK 10')
+})
+
+it('reports a missing dotnet command alongside Visual Studio discovery failures', async () => {
   execute.mockImplementation(async (file) => {
     if (file === 'tar') return { stdout: 'probe.txt', stderr: '' }
+    if (file === 'dotnet') throw new Error('dotnet not found')
     expect(basename(file)).toBe('vswhere.exe')
     throw new Error('Visual Studio discovery failed')
   })
   expect(await probeDesktopToolchain('win32', environment)).toEqual([
+    { tool: 'dotnet', detail: expect.stringContaining('dotnet not found') },
     { tool: 'vswhere', detail: 'Visual Studio discovery failed' },
   ])
 })

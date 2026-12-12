@@ -21,6 +21,8 @@ Prepare a private test application and fresh test distribution namespace, then l
 
 ## Prepare materials
 
+The bootstrap isolates the test pair’s user data, harness home and update journals. Application preparation records the exact files and hashes for both builds. Package verification checks the frozen inputs and validates signed files without launching the installer.
+
 From the repository root with dependencies installed, allocate a run with two increasing derived test versions. This writes only an ignored local manifest; it does not build, sign, upload, install, or read credentials.
 
 The examples use base version `0.1.6-alpha.1`. Before creating new material, substitute the actual base, Asia/Shanghai date, and unused index according to the [release version rules](../../packaging/README.md#release-versions).

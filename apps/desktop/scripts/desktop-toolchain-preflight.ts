@@ -75,6 +75,18 @@ async function probeWindowsRuntimeToolchain(installation: string, environment: N
 
 async function probeWindowsToolchain(environment: NodeJS.ProcessEnv): Promise<DesktopToolchainProbeFailure[]> {
   const failures: DesktopToolchainProbeFailure[] = []
+  // The Windows helper targets .NET Framework 4.8 with C# 14. A runtime alone cannot publish it.
+  const requirement = 'The Windows computer-use helper requires .NET SDK 10 or later on PATH.'
+  try {
+    const { stdout } = await run('dotnet', ['--version'], { env: environment, windowsHide: true, timeout: 30_000 })
+    const version = stdout.trim()
+    const major = /^(\d+)\.\d+\.\d+(?:-\S+)?$/u.exec(version)?.[1]
+    if (major === undefined || Number(major) < 10) {
+      failures.push({ tool: 'dotnet', detail: `${requirement} Selected SDK: ${JSON.stringify(version)}.` })
+    }
+  } catch (error) {
+    failures.push({ tool: 'dotnet', detail: `${requirement} ${error instanceof Error ? error.message : String(error)}` })
+  }
   const programFiles = environment['ProgramFiles(x86)']
   const vswhere = programFiles === undefined
     ? undefined

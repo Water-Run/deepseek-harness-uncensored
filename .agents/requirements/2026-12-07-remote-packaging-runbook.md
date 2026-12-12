@@ -26,6 +26,7 @@ Windows x64 与 Linux x64 的 DEB 从本机直连；Linux x64 的 RPM 在 waterr
 | pnpm | 11.28.5，与仓库 `packageManager` 一致 | `npm i -g pnpm@11.28.5` 后 `pnpm -v` |
 | git | 任意近期版本 | `git --version` |
 | VS 2022 BuildTools | MSVC v143 14.44 工具集 + **Spectre 缓解库** | 见第二节 |
+| .NET SDK | 10 或更高版本，用于编译 Windows 电脑操作辅助程序 | `dotnet --version` |
 | 磁盘 | 至少 120 GB 空闲（依赖 + 载荷 + 安装包） | `(Get-PSDrive C).Free/1GB` |
 
 `.env.windows` 必须存在，`package-target.ts` 在读取打包设置时直接报错退出。unsigned 包用仓库里的示例值即可（应用 ID、更新源与 npm registry），不需要证书字段；证书字段缺失时 electron-builder 输出 `no code signing certificate configured, signing is skipped`。
