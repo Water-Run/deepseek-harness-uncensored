@@ -90,6 +90,7 @@ export function createElectronBuilderConfig(
     // Windows starts the Computer Use helper from its publish directory, where the executable reads the
     // configuration files beside it from disk. ASAR entries are invisible to that process.
     '**/node_modules/@deepseek-ai/dsh-cua-windows/native/bin/**/*',
+    '**/node_modules/@deepseek-ai/dsh-workspace-changes/snapshot-metadata/**/*',
     // Standalone Linux Node reads the whole dsh tree from app.asar.unpacked.
     ...(resolvedPlatform === 'linux' ? ['**/dsh/**/*'] : []),
   ]

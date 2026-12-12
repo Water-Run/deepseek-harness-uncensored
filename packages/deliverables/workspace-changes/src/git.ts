@@ -116,6 +116,17 @@ function isMissing(error: unknown): boolean {
 }
 
 /**
+ * Resolve the installed metadata directory visible to an external Git process.
+ * @param moduleUrl - URL of the workspace-changes module.
+ * @param format - Object format of the user's repository.
+ * @returns The on-disk Git directory for private snapshots.
+ */
+export function snapshotGitDirectory(moduleUrl: string, format: 'sha1' | 'sha256'): string {
+  const directory = fileURLToPath(new URL(`../snapshot-metadata/${format}/`, moduleUrl))
+  return directory.replace(/([\\/])app\.asar(?=[\\/]dsh[\\/]node_modules[\\/])/u, '$1app.asar.unpacked')
+}
+
+/**
  * Locate the repository enclosing a working directory and prepare the private
  * directory its snapshots write to. The repository's own object store is
  * attached read-only as an alternate, so snapshots read committed content from
@@ -146,7 +157,7 @@ export async function locateGitWorkspace(
   const directory = await canonicalPath(await scratch())
   const objects = join(directory, 'objects')
   // 元数据随 Harness 安装提供。把配置放进临时目录会让同用户的工作区进程改写它。
-  const configDir = fileURLToPath(new URL(`../snapshot-metadata/${format}/`, import.meta.url))
+  const configDir = snapshotGitDirectory(import.meta.url, format)
   if (isInside(root, configDir)) throw new Error('workspace snapshots require Git metadata outside the working tree')
   await mkdir(objects, { recursive: true })
   const excludes = isInside(root, directory) ? [toPosix(relative(root, directory))] : []

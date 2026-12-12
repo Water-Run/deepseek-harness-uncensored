@@ -54,6 +54,8 @@ intent 监听器在策略准入后、提供方修改前捕获 `apply_patch` 的�
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
+Git 根据仓库格式读取随包安装的 `snapshot-metadata/sha1` 或 `snapshot-metadata/sha256` 目录。Git 在 Electron 进程外运行，因此桌面版从 `app.asar.unpacked` 定位这两套元数据。即使还没有快照，每套目录也必须包含 `HEAD`、`config` 和 `refs/`。
+
 <details>
 <summary>实现细节——点击展开</summary>
 

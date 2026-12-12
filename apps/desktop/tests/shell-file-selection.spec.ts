@@ -13,7 +13,9 @@ import type { ResolvedFileSet } from 'app-builder-lib/out/util/appFileCopier.js'
 import { WinPackager } from 'app-builder-lib/out/winPackager.js'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { createElectronBuilderConfig } from '../scripts/electron-builder-config.mjs'
+import { desktopRuntimeFileExclusion } from '../scripts/runtime-file-policy.ts'
 import { sharedTextureAddonNames } from '../scripts/verify-shared-texture.mjs'
+import { verifySnapshotMetadata } from '../scripts/verify-snapshot-metadata.ts'
 
 const require = createRequire(import.meta.url)
 // The locked builder exports these packaging operations without declarations.
@@ -111,6 +113,63 @@ it.each([
   for (const [file, contents] of originals) expect(await readFile(file)).toEqual(contents)
 })
 
+async function packRuntimeFiles(root: string, unpack: ReturnType<FileMatcher['createFilter']>, files: string[], metadata: Map<string, Stats>) {
+  const resources = join(root, 'resources')
+  const destination = join(resources, 'app')
+  const consoleLog = console.log
+  try {
+    await new AsarPackager({ info: { getWorkspaceRoot: async () => root } }, {
+      defaultDestination: destination, resourcePath: resources, options: { smartUnpack: false }, unpackPattern: unpack,
+    }).pack([{ src: join(root, 'app'), destination, files, metadata }])
+  } finally { console.log = consoleLog }
+}
+
+it.each(['win32', 'darwin', 'linux'] as const)('lets external Git use both %s snapshot directories after ASAR packing', async (platform) => {
+  const root = await mkdtemp(join(tmpdir(), 'desktop-git-'))
+  onTestFinished(() => rm(root, { recursive: true, force: true }))
+  const appDir = join(root, 'app')
+  const resources = join(root, 'resources')
+  const destination = join(resources, 'app')
+  await mkdir(resources)
+  const config = createElectronBuilderConfig({ DSH_DESKTOP_UNSIGNED: '1' }, platform, 'x64')
+  const options = { defaultSrc: appDir, globalOutDir: root, customBuildOptions: {}, macroExpander: (value: string) => value }
+  const unpack = getFileMatchers({ asarUnpack: config.asarUnpack }, 'asarUnpack', destination, options)![0]!.createFilter()
+  const files: string[] = []
+  const metadata = new Map<string, Stats>()
+  for (const format of ['sha1', 'sha256']) {
+    for (const name of ['config', 'HEAD', 'refs/.gitkeep']) {
+      const entry = `@deepseek-ai/dsh-workspace-changes/snapshot-metadata/${format}/${name}`
+      if (desktopRuntimeFileExclusion(entry, { platform, arch: 'x64' }, `${platform}-x64`)) continue
+      const file = join(appDir, 'dsh', 'node_modules', entry)
+      const source = join(import.meta.dirname, '../../../packages/deliverables/workspace-changes/snapshot-metadata', format, name)
+      await mkdir(dirname(file), { recursive: true })
+      await writeFile(file, await readFile(source))
+      files.push(file)
+      metadata.set(file, await lstat(file))
+    }
+  }
+  await packRuntimeFiles(root, unpack, files, metadata)
+  verifySnapshotMetadata(join(resources, 'app.asar.unpacked', 'dsh'), root)
+  const invalid = await mkdtemp(join(root, 'invalid-'))
+  expect(() => verifySnapshotMetadata(join(resources, 'app.asar', 'dsh'), invalid)).toThrow(/git/i)
+})
+
+it('rejects missing refs and a SHA-1 config in the SHA-256 slot', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'desktop-git-incomplete-'))
+  onTestFinished(() => rm(root, { recursive: true, force: true }))
+  const base = join(root, 'node_modules/@deepseek-ai/dsh-workspace-changes/snapshot-metadata')
+  const sha1 = join(import.meta.dirname, '../../../packages/deliverables/workspace-changes/snapshot-metadata/sha1')
+  for (const format of ['sha1', 'sha256']) {
+    await mkdir(join(base, format), { recursive: true })
+    for (const name of ['HEAD', 'config']) await writeFile(join(base, format, name), await readFile(join(sha1, name)))
+  }
+  const incomplete = await mkdtemp(join(root, 'incomplete-'))
+  expect(() => verifySnapshotMetadata(root, incomplete)).toThrow(/not a git repository/i)
+  for (const format of ['sha1', 'sha256']) await mkdir(join(base, format, 'refs'))
+  const mismatch = await mkdtemp(join(root, 'mismatch-'))
+  expect(() => verifySnapshotMetadata(root, mismatch)).toThrow(/did not produce a sha256 tree/u)
+})
+
 it.each([
   ['darwin', 'arm64'], ['darwin', 'x64'],
 ] as const)('ships every %s/%s texture addon at its unpacked runtime path', async (platform, arch) => {
@@ -150,12 +209,7 @@ it.each([
     files.push(file)
     metadata.set(file, stat)
   }
-  const consoleLog = console.log
-  try {
-    await new AsarPackager({ info: { getWorkspaceRoot: async () => root } }, {
-      defaultDestination: destination, resourcePath: resources, options: { smartUnpack: false }, unpackPattern: unpack,
-    }).pack([{ src: appDir, destination, files, metadata }])
-  } finally { console.log = consoleLog }
+  await packRuntimeFiles(root, unpack, files, metadata)
   const archive = await readAsar(join(resources, 'app.asar'))
   for (const path of paths) {
     expect(archive.getFile(join(...path.split('/'))).unpacked).toBe(true)

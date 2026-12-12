@@ -6,7 +6,7 @@
 
 ## 本版 TODO（1 项选型、9 项交付待办）
 
-候选版本为 `2026.12.12.0`。[alpha.4 内核核查](../kernel/0.2.3-alpha.4/integration.md)记录实际范围与剩余验收。[简版 Release 说明](../发布稿/Release-下一版.md)和[30 项产品核查](../发布稿/更新核查-2026.12.12.0.md)与内核清单分列。下表只统计[发布台账](requirements/2026-12-08-next-release-todo.md)的待办，真机验收统一记在第十二节。本轮还需冻结候选提交并逐包验收。
+候选版本为 `2026.12.12.0`。**暂停发布**。[首批五包的 Git 快照检查](../kernel/0.2.3-alpha.4/integration.md#四平台成品检查)未通过，修复后需重新打包验收。见[简版 Release 说明](../发布稿/Release-下一版.md)、[31 项产品核查](../发布稿/更新核查-2026.12.12.0.md)与[提交核查](../发布稿/提交核查-2026.12.12.0.md)。下表统计[发布台账](requirements/2026-12-08-next-release-todo.md)的待办，真机验收记在第十二节。
 
 [提示词、快照与旧版校验](requirements/2026-12-11-prompt-and-candidate-verification.md) · [12 月 10 日候选回执](requirements/2026-12-10-desktop-regressions.md) · [关联 Issue](HANDOFF.md#关联-issue)
 

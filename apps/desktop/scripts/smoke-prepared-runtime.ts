@@ -10,6 +10,7 @@ import type { DesktopRuntimeDescriptor } from '../src/runtime-tree.ts'
 import { scrubWindowsSigningEnvironment } from './windows-sign.mjs'
 import { smokeDesktopRuntime } from './smoke-runtime.ts'
 import { verifyRuntimeArchive } from './verify-runtime-archive.ts'
+import { verifySnapshotMetadata } from './verify-snapshot-metadata.ts'
 
 /**
  * Exercise real runtime files and Host composition, including an ASAR root when packaged.
@@ -27,7 +28,11 @@ export async function smokePreparedRuntime(
     NARB_NATIVE_CACHE_DIR: cache, NARB_DISABLE_NATIVE_CACHE: '0' }
   try {
     const archive = runtimeArchivePath(root)
-    if (archive !== undefined) await verifyRuntimeArchive(archive, descriptor)
+    if (archive !== undefined) {
+      await verifyRuntimeArchive(archive, descriptor)
+      verifySnapshotMetadata(join(`${archive}.unpacked`, 'dsh'), cache)
+      process.stdout.write('desktop runtime: Git snapshot trees passed for SHA-1 and SHA-256\n')
+    }
     const { stdout } = await promisify(execFile)(node, [
       '--expose-internals', resolve(import.meta.dirname, '../tests/fixtures/runtime-payload-smoke.mjs'), root, resourcesRuntime,
     ], { timeout: 120_000, windowsHide: true,

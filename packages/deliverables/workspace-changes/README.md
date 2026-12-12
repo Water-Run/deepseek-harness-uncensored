@@ -54,6 +54,8 @@ The intent listeners capture every add, update, delete, and move target of `appl
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
+Git reads the installed `snapshot-metadata/sha1` or `snapshot-metadata/sha256` directory. Desktop resolves it under `app.asar.unpacked` because Git runs outside Electron. Each directory needs its own `HEAD`, `config` and `refs/`, even before the first snapshot.
+
 <details>
 <summary>Implementation internals — click to expand</summary>
 

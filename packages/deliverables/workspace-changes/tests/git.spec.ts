@@ -1,10 +1,11 @@
 /** Git command bounds, snapshot recovery, and diff failure reporting. */
 import { chmod, mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
-import { GitRunner, blobText, diffTrees, ignoredPaths, locateGitWorkspace, snapshotTree, treeBlob } from '../src/git.ts'
+import { GitRunner, blobText, diffTrees, ignoredPaths, locateGitWorkspace, snapshotGitDirectory, snapshotTree, treeBlob } from '../src/git.ts'
 import { TurnRecorder } from '../src/recorder.ts'
 import { type SessionId } from '@deepseek-ai/dsh-session'
 import SessionStore from '@deepseek-ai/dsh-session-store'
@@ -34,6 +35,16 @@ async function runner(limits = { timeoutMs: 30_000, outputMaxBytes: 1024 * 1024 
 }
 
 const signal = new AbortController().signal
+
+it.each(['sha1', 'sha256'] as const)('resolves %s snapshot metadata for external Git in packaged and ordinary installations', (format) => {
+  const root = join(process.cwd(), 'resources')
+  const scope = join('dsh', 'node_modules', '@deepseek-ai', 'dsh-workspace-changes')
+  for (const location of ['app.asar', 'app.asar.unpacked', 'ordinary']) {
+    const url = pathToFileURL(join(root, location, scope, 'lib', 'index.js'))
+    const physical = location === 'app.asar' ? 'app.asar.unpacked' : location
+    expect(snapshotGitDirectory(url.href, format)).toBe(join(root, physical, scope, 'snapshot-metadata', format, '/'))
+  }
+})
 
 describe('GitRunner', () => {
   it('ignores ambient indexed Git configuration after the credential scrub', async () => {
