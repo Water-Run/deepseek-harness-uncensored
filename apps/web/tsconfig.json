@@ -28,6 +28,7 @@
     "tests/session-auto-resume.e2e.ts",
     "tests/synthetic-session.ts",
     "tests/sidechat-session-panel.e2e.ts",
+    "tests/session-panel-workspace.e2e.ts",
     "tests/environment-directory-browser.e2e.ts",
     "tests/device-pairing.e2e.ts",
     "tests/pairing-completion.e2e.ts",

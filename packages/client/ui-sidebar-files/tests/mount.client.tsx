@@ -143,8 +143,12 @@ function harness(placement: Placement, controller: AbortController, book: Worksp
     openTab: vi.fn<SidebarRightTabActions['openTab']>(),
     close: vi.fn<SidebarRightTabActions['close']>(),
   }
-  const sessionsAt = (cwd: string | null): SessionListState =>
-    ({ projectionsBySession: {}, byId: cwd === null ? {} : { [SESSION]: { cwd } } } as unknown as SessionListState)
+  const sessionsAt = (cwd: string | null): SessionListState => ({
+    phase: 'ready', projectionsBySession: {}, ids: cwd === null ? [] : [SESSION],
+    byId: cwd === null ? {} : {
+      [SESSION]: { id: SESSION, displayTitle: SESSION, cwd, running: false, blank: false, updatedAt: 0, retainedBy: {} },
+    },
+  })
   const useTabInfo = (): SidebarRightTabInfo => ({
     sidebar: { expanded: true, fullscreen: false },
     panel: { id: PANE, isFloating: placement.isFloating ?? false },
@@ -291,7 +295,7 @@ function factoryProps(
  * @returns the page's declared props.
  */
 function bodyProps(shared: object): FilesBodyProps {
-  return shared as unknown as FilesBodyProps
+  return shared as FilesBodyProps
 }
 
 /**

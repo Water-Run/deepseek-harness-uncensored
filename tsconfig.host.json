@@ -8,6 +8,7 @@
     "apps/web/tests/session-auto-resume.e2e.ts",
     "apps/web/tests/synthetic-session.ts",
     "apps/web/tests/sidechat-session-panel.e2e.ts",
+    "apps/web/tests/session-panel-workspace.e2e.ts",
     "apps/web/tests/environment-directory-browser.e2e.ts",
     "apps/desktop-publisher/src/**/*.ts",
     "apps/desktop-publisher/tests/**/*.ts",

@@ -21,9 +21,9 @@
 
 线上基准为 `v2026.12.07.0`（12 个附件，五个安装包全 unsigned）：DSHU `2026.12.07.0`、DSH `0.2.3-alpha.3`、REA `7.0.0`（274 项工具）、Kuna `1.1000`、dsh-purge Community `1.7.26`。tag 指向 `6b294b52`；Windows 包构建于 `723b3cee`，与其余四个只差文档。
 
-当前候选见[发布台账](requirements/2026-12-08-next-release-todo.md)与[逐项更新核查](../发布稿/更新核查-2026.12.12.0.md)。本版重新核对 [alpha.4 的可选功能和迁移](../kernel/0.2.3-alpha.4/triage/selection.md)，待选定后实施。安装器界面和 #47 剩余项按[12 月 11 日的决定](requirements/2026-12-11-prompt-and-candidate-verification.md)延期。
+当前候选见[发布台账](requirements/2026-12-08-next-release-todo.md)与[逐项更新核查](../发布稿/更新核查-2026.12.12.0.md)。本版按[alpha.4 引入记录](../kernel/0.2.3-alpha.4/integration.md)完成 24 组功能和 5 组迁移的源码适配，8 组暂缓。安装器界面和 #47 剩余项按[12 月 11 日的决定](requirements/2026-12-11-prompt-and-candidate-verification.md)延期。
 
-`main` 上已合入但未进任何安装包、随下一版首次交付的提交：Daybreak 权限与凭据修复 `3238e1c297`、PR #44 三批 `9adf5d6a92`／`2f39658ac9`／`1bb3252ff4`（PR 以 `1140cdd7a9` 合并，暂缓项未引入）、`alpha.4` 首批 6 项与第二批 `I01–I15`（累计 33 个上游提交）、Seep 知识层、删除保护、三模式规定动作、新对话缺省模式三档、按钮对换、写作资料界面、工作区搜索框修复与 `#48`/`#49`/`#50`。安装器与卸载器界面重做（`7680331fb2`、`b76b78defc`）已保留在远端分支 `next/installer-ui`（`9cf71e7f81`），`main` 回退至 `v2026.12.07.0` 安装器与卸载器（保留 `#48` Kuna 文件检查）。逐条见台账零.2。
+`main` 上已合入但未进任何安装包、随下一版首次交付的提交：Daybreak 权限与凭据修复 `3238e1c297`、PR #44 三批 `9adf5d6a92`／`2f39658ac9`／`1bb3252ff4`（PR 以 `1140cdd7a9` 合并，暂缓项未引入）、`alpha.4` 首批 6 项与第二批 `I01–I15`（首两轮 33 个上游提交）及第三轮 29 组适配、Seep 知识层、删除保护、三模式规定动作、新对话缺省模式三档、按钮对换、写作资料界面、工作区搜索框修复与 `#48`/`#49`/`#50`。安装器与卸载器界面重做（`7680331fb2`、`b76b78defc`）已保留在远端分支 `next/installer-ui`（`9cf71e7f81`），`main` 回退至 `v2026.12.07.0` 安装器与卸载器（保留 `#48` Kuna 文件检查）。逐条见台账零.2。
 
 仍未交付：真实目标保护（`packages/guard/target-protection` 只有源码，没有 bundle 挂载行）、PTC Python 运行时与个性化推荐。源码身份见 `kernel/0.2.3-alpha.4/source.json` 与 `product.json`。
 
