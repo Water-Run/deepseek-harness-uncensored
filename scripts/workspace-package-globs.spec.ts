@@ -4,7 +4,23 @@ import { tmpdir } from 'node:os'
 import { join, win32 } from 'node:path'
 import { build } from 'tsdown'
 import { expect, it, onTestFinished } from 'vitest'
-import { isPrivateDeclarationPackage, workspacePackageGlobs } from './workspace-package-globs.ts'
+import { bundleWorkspaces, hasHostBundleInput, isPrivateDeclarationPackage, workspacePackageGlobs } from './workspace-package-globs.ts'
+
+it('selects nested IM workspaces and conditional fetch entries, excluding declaration-only output', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-conditional-deps-'))
+  onTestFinished(() => rm(root, { recursive: true, force: true }))
+  for (const [name, entry] of [
+    ['vendor/im/adapter-qq', 'index.js'], ['vendor/fetch-file', 'node.js'],
+    ['vendor/browser', 'browser.js'], ['packages/core/types', 'index.d.ts'],
+  ] as const) {
+    const directory = join(root, name)
+    await mkdir(join(directory, 'lib/types'), { recursive: true })
+    await writeFile(join(directory, 'package.json'), '{}')
+    await writeFile(join(directory, 'lib/types', entry), 'export {}\n')
+  }
+  const selected = bundleWorkspaces(root).filter(dir => hasHostBundleInput(join(root, dir)))
+  expect(selected.sort()).toEqual(['vendor/browser', 'vendor/fetch-file', 'vendor/im/adapter-qq'])
+})
 
 it('excludes a private declaration package only when both its exports and compiler have no runtime output', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'dsh-declaration-package-'))

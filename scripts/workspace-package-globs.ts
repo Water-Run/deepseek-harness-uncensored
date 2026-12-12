@@ -1,5 +1,5 @@
 /** Convert discovered package manifests into portable bundler workspace patterns. */
-import { readFileSync } from 'node:fs'
+import { existsSync, globSync, readFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import ts from 'typescript'
 
@@ -10,6 +10,24 @@ import ts from 'typescript'
  */
 export function workspacePackageGlobs(manifests: readonly string[]): string[] {
   return manifests.map(path => posix.dirname(path.replaceAll('\\', '/')))
+}
+
+/**
+ * Discover all package directories compiled by the workspace bundler.
+ * @param root - Workspace root.
+ * @returns Portable directory patterns including the nested IM workspaces.
+ */
+export function bundleWorkspaces(root: string): string[] {
+  return workspacePackageGlobs(globSync(['vendor/*/package.json', 'vendor/im/*/package.json', 'packages/*/*/package.json'], { cwd: root }))
+}
+
+/**
+ * Check the compiler inputs of the default Host bundle and packages with conditional entry points.
+ * @param directory - Package root after Host compilation.
+ * @returns Whether the package has an emitted entry for tsdown.
+ */
+export function hasHostBundleInput(directory: string): boolean {
+  return ['index', 'startup', 'node', 'browser'].some(name => existsSync(join(directory, 'lib/types', name + '.js')))
 }
 
 /**

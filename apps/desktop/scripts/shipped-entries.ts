@@ -17,20 +17,21 @@ interface DeclaredEntry {
   readonly entry: string
 }
 
-/** Resolve the runtime entry a manifest declares, relative to its package root. */
-function declaredEntry(manifest: Record<string, unknown>): string | undefined {
+/** Resolve the runtime entries of a package, including separate Node and browser implementations. */
+function declaredEntries(manifest: Record<string, unknown>): string[] {
   const exportsField = manifest.exports
-  if (typeof exportsField === 'string') return exportsField
+  if (typeof exportsField === 'string') return [exportsField]
   if (exportsField !== null && typeof exportsField === 'object') {
     const root = (exportsField as Record<string, unknown>)['.']
-    if (typeof root === 'string') return root
+    if (typeof root === 'string') return [root]
     if (root !== null && typeof root === 'object') {
       const conditions = root as Record<string, unknown>
-      if (typeof conditions.default === 'string') return conditions.default
-      if (typeof conditions.import === 'string') return conditions.import
+      const entries = [conditions.node, conditions.import, conditions.browser, conditions.default]
+        .filter((path): path is string => typeof path === 'string')
+      if (entries.length) return [...new Set(entries)]
     }
   }
-  return typeof manifest.main === 'string' ? manifest.main : undefined
+  return typeof manifest.main === 'string' ? [manifest.main] : []
 }
 
 /**
@@ -48,9 +49,9 @@ export function missingDeclaredEntries(runtimeRoot: string): readonly DeclaredEn
     const manifestPath = join(directory, 'package.json')
     if (!existsSync(manifestPath)) continue
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>
-    const entry = declaredEntry(manifest)
-    if (entry === undefined) continue
-    if (!existsSync(join(directory, entry.replace(/^\.\//u, '')))) missing.push({ name, entry })
+    for (const entry of declaredEntries(manifest)) {
+      if (!statSync(join(directory, entry), { throwIfNoEntry: false })?.isFile()) missing.push({ name, entry })
+    }
   }
   return missing
 }
@@ -68,7 +69,8 @@ export function verifyDeclaredEntries(runtimeRoot: string): void {
   const seep = join(runtimeRoot, 'node_modules', '@deepseek-ai', 'dsh-skill-seep-knowledge')
   const result = verifySeepKnowledgeAssets(seep)
   const manifest = JSON.parse(readFileSync(join(seep, 'package.json'), 'utf8')) as Record<string, unknown>
-  if (declaredEntry(manifest)?.replace(/^\.\//u, '') !== 'lib/index.js'
+  const entries = declaredEntries(manifest)
+  if (entries.length !== 1 || entries[0]?.replace(/^\.\//u, '') !== 'lib/index.js'
     || !lstatSync(join(seep, 'lib'), { throwIfNoEntry: false })?.isDirectory()
     || !lstatSync(join(seep, 'lib/index.js'), { throwIfNoEntry: false })?.isFile()) {
     throw new Error('desktop runtime: Seep must declare and ship lib/index.js')

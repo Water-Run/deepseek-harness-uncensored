@@ -1,8 +1,8 @@
-import { existsSync, globSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { defineConfig } from 'tsdown'
 import { decoratorPlugin } from './packages/typert/generator/lib/types/tsdown-plugin.js'
-import { isPrivateDeclarationPackage, workspacePackageGlobs } from './scripts/workspace-package-globs.ts'
+import { bundleWorkspaces, hasHostBundleInput, isPrivateDeclarationPackage } from './scripts/workspace-package-globs.ts'
 
 function isBuildFaceClient(value: unknown): boolean {
   if (value === undefined || value === 'host') return false
@@ -38,10 +38,9 @@ export default defineConfig(({ env }) => {
       return existsSync(join(dir, 'lib/types/client/index.js'))
         || (existsSync(join(dir, 'lib/types/index.js')) && staticLinkedLibrary(dir))
     }
-    return ['lib/types/index.js', 'lib/types/startup.js'].some(candidate => existsSync(join(dir, candidate)))
+    return hasHostBundleInput(dir)
   }
-  const packages = workspacePackageGlobs(globSync(['vendor/*/package.json', 'packages/*/*/package.json'], { cwd: import.meta.dirname }))
-    .filter(emitted)
+  const packages = bundleWorkspaces(import.meta.dirname).filter(emitted)
   return {
     workspace: [...packages, 'apps/cli', ...client ? [] : ['apps/desktop-host']],
     entry: client ? '' : ['lib/types/{index,startup}.js'],

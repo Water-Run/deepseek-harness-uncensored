@@ -47,6 +47,19 @@ describe('shipped runtime entries', () => {
     expect(missingDeclaredEntries(runtimeWith({ exports: { './package.json': './package.json' } }, undefined))).toEqual([])
   })
 
+  it('checks both fetch implementations and rejects a directory in place of a module', () => {
+    const manifest = { exports: { '.': { node: './lib/node.js', default: './lib/browser.js' } } }
+    const root = runtimeWith(manifest, 'lib/browser.js')
+    expect(missingDeclaredEntries(root)).toEqual([{ name: 'sample', entry: './lib/node.js' }])
+    const node = join(root, 'node_modules', '@deepseek-ai', 'sample', 'lib/node.js')
+    writeFileSync(node, 'export {}\n')
+    expect(missingDeclaredEntries(root)).toEqual([])
+    unlinkSync(node)
+    mkdirSync(node)
+    expect(missingDeclaredEntries(root)).toEqual([{ name: 'sample', entry: './lib/node.js' }])
+    expect(missingDeclaredEntries(runtimeWith(manifest, 'lib/node.js'))).toEqual([{ name: 'sample', entry: './lib/browser.js' }])
+  })
+
   it('rejects a runtime that omits the entire Seep package', () => {
     expect(() => verifyDeclaredEntries(runtimeWith({ main: 'index.js' }, 'index.js'))).toThrow(/Seep: .*directory/u)
   })
