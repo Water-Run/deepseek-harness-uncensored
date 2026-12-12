@@ -14,7 +14,11 @@ DSHU uses [its own GitHub Releases](https://github.com/Water-Run/deepseek-harnes
 
 Use the [packaging commands](../packaging/README.md) to prepare and verify local artifacts. Retain the source commit, product and engine versions, build time, hashes and qualification result with each deliverable. Unsigned inspection builds remain distinct from signed releases; changing the filename does not qualify an artifact.
 
-Follow the [desktop release staging instructions](../README.md#updates) to combine the edited notes, download table and installer checksums. Read the [release failure review](../../../.agents/requirements/2026-12-06-release-failure-review.md) first: it lists the checks a hand-made release skips, and `node scripts/acceptance/verify-release.mjs --tag v<version>` confirms the published tag conforms. The upload list names the five public installers. Mark the public release as Latest. New clients read the release body and asset records to download a complete installer from its tag. The release notes explain the one-time manual upgrade for older clients.
+For a public release, collect the five installers with `deliver`. Pass the macOS ZIP, its `.zip.blockmap` and the Windows `.exe.blockmap` as three `--auxiliary <published-name>=<source>` entries and the four `latest*.yml` files individually with `--feed`. The Linux x64 index must describe the exact DEB and RPM you plan to upload.
+
+`deliver:github --from <collection> --out <new-directory> --notes-file <draft>` verifies all 12 files before exposing the upload directory. Use the generated `release-notes.md` as the body and upload only the paths in `upload-files.txt` relative to that directory. The notes list five installer checksums. The seven update files also appear in the upload list. The legacy `--bridge` option selects the same complete set.
+
+After publishing, run `node scripts/acceptance/verify-release.mjs --tag v<version> --from <collection>` from the repository root. The collection enables a digest comparison for all 12 files and the macOS ZIP check against the index. Verify update discovery, download and installation separately on each supported platform. See the [release failure review](../../../.agents/requirements/2026-12-06-release-failure-review.md).
 
 ## Retired upstream tools
 

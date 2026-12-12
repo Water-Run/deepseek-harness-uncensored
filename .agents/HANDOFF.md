@@ -13,7 +13,7 @@
 - Linux x64：DEB、RPM
 - Linux arm64：DEB
 
-还要同步上传各平台更新索引（`latest.yml`、`latest-mac.yml`、`latest-linux.yml`、`latest-linux-arm64.yml`），Release 正文列出全部附件的名称、大小与 SHA-256。任一平台附件或测试回执缺失时，Release 不得标为正式版或 Latest。
+同步上传 macOS 更新 ZIP、Windows EXE 与 macOS ZIP 的两份 blockmap 及四份更新索引。正文列出五个安装包与 SHA-256，收集目录保留全部 12 个文件的大小和摘要。任一平台附件或测试回执缺失时，Release 不得标为正式版或 Latest。
 
 打包/测试主机：Windows x64 用 `blue`（`192.168.10.104`），Linux x64 的 DEB 用 yynicepc（x86_64 Debian，`ssh red` 或 `ssh -p 26022 yynicepc@evader84.picp.io`），Linux x64 的 RPM 用 waterrun 跳板机本身（Rocky Linux，`ssh -p 22222 waterrun@evader84.picp.io`）；Mac Studio（跳板后 `ssh yymacstudio`）与 DGX Spark（跳板后 `ssh dgxspark`）。验收命令与平台矩阵见[发布交接文档](requirements/2026-11-25-release-handoff.md#全平台发布门槛)。
 
@@ -21,7 +21,7 @@
 
 线上基准为 `v2026.12.07.0`（12 个附件，五个安装包全 unsigned）：DSHU `2026.12.07.0`、DSH `0.2.3-alpha.3`、REA `7.0.0`（274 项工具）、Kuna `1.1000`、dsh-purge Community `1.7.26`。tag 指向 `6b294b52`；Windows 包构建于 `723b3cee`，与其余四个只差文档。
 
-下一版范围按操作者 2026-12-08 的确认件定稿，见[下一版范围定稿](requirements/2026-12-07-following-release-plan.md)与[下一版台账](requirements/2026-12-08-next-release-todo.md)：删除保护先做，安装器与卸载器收尾，三处提示词（网安、逆向的工具调用积极性，写作的文学质感）与两处去实验性，旁问与会话面板按钮对换，PR #44 剩余项，新对话缺省模式三档，内核改为跟随 alpha 只引入变更项，Seep 知识层随包，dsh-purge 发版前检查。内核策略见[跟进策略](requirements/2026-12-01-kernel-tracking-policy.md)。
+当前候选见[发布台账](requirements/2026-12-08-next-release-todo.md)与[逐项更新核查](../发布稿/更新核查-2026.12.12.0.md)。本版重新核对 [alpha.4 的可选功能和迁移](../kernel/0.2.3-alpha.4/triage/selection.md)，待选定后实施。安装器界面和 #47 剩余项按[12 月 11 日的决定](requirements/2026-12-11-prompt-and-candidate-verification.md)延期。
 
 `main` 上已合入但未进任何安装包、随下一版首次交付的提交：Daybreak 权限与凭据修复 `3238e1c297`、PR #44 三批 `9adf5d6a92`／`2f39658ac9`／`1bb3252ff4`（PR 以 `1140cdd7a9` 合并，暂缓项未引入）、`alpha.4` 首批 6 项与第二批 `I01–I15`（累计 33 个上游提交）、Seep 知识层、删除保护、三模式规定动作、新对话缺省模式三档、按钮对换、写作资料界面、工作区搜索框修复与 `#48`/`#49`/`#50`。安装器与卸载器界面重做（`7680331fb2`、`b76b78defc`）已保留在远端分支 `next/installer-ui`（`9cf71e7f81`），`main` 回退至 `v2026.12.07.0` 安装器与卸载器（保留 `#48` Kuna 文件检查）。逐条见台账零.2。
 
@@ -33,11 +33,11 @@
 
 1. **对齐功能与测试。** 文件操作装配已修复。子智能体启动保留 `INVALID_CWD` 和脱敏消息；冷缓存实测了 macOS、Windows 与 Linux 的 CUA 取包条件。[定向检验](requirements/2026-12-10-selected-verification.md) · [回归证据](requirements/2026-12-10-desktop-regressions.md#工作目录与-cua)。`windows-cli-signals.spec.ts` 另有满载并发下 SIGINT 偶发失败的历史记录。GitHub Actions 最近一次可见运行于 2026-10-22 失败。关于页的组件状态须与实际安装内容一致。[上一版逐项对照](requirements/2026-11-25-release-handoff.md#从上一版建立逐项差异表) · [专项待办](requirements/2026-11-25-release-handoff.md#专项维护者待办)
 2. **验收最终安装文件。** 对同一源码树，从首发版和上一正式版分别升级，核对含输入建议与保护审计的旧对话、旁问计费、签名和实际在线更新。[五件套实测](requirements/2026-11-25-release-handoff.md#同一源码树的五件套演练) · [旧会话复验](requirements/2026-11-25-release-handoff.md#含保护审计的旧会话) · [平台矩阵](requirements/2026-11-25-release-handoff.md#桌面与平台验收) · [Windows 静置](requirements/2026-11-25-release-handoff.md#issue-26-的-windows-静置卡死)
-3. **准备发行正文。** 编辑[下一版 Release 说明](../发布稿/Release-下一版.md)。在候选根目录用 `deliver:github --notes-file` 传入定稿，生成含下载表、五个文件的可见 SHA-256 和更新器清单的 `release-notes.md`。[完整命令](requirements/2026-11-25-release-handoff.md#发布前最后一次核对) · [两个旧版的更新路径](requirements/2026-11-25-release-handoff.md#两个已发布版本如何发现新安装包)
+3. **准备发行正文。** 编辑[下一版 Release 说明](../发布稿/Release-下一版.md)。在候选根目录用 `deliver:github --notes-file` 传入定稿，生成含下载表、五个文件的可见 SHA-256 和更新器清单的 `release-notes.md`。[收集和暂存](../apps/desktop/publishing/README.zh.md) · [两个旧版的更新路径](requirements/2026-11-25-release-handoff.md#两个已发布版本如何发现新安装包)
 
 ### 关联 Issue
 
-2026-12-10 核对 GitHub，开放 Issue 共三条。
+2026-12-12 核对 GitHub，开放 Issue 共三条。
 
 - **Windows 更新时 Kuna 被删除。** 报告者核对出随包文件和上游文件摘要一致，火绒检测结论待厂商确认。安装器现将 `kuna.exe` 纳入替换目录前的非空普通文件检查，失败时走已有退出与记录路径。处置依据为代码核对，未做杀软隔离或回滚实机验收。[#48](https://github.com/Water-Run/deepseek-harness-uncensored/issues/48)
 - **模型行为报告。** 已修复第三方隐私拒答被自动重试的问题（`0041d9f831`），增加了住址、查找方法及公开字段对照。2026-12-11 操作者确认本版不继续处理 `#47` 其余项，延至再下一版。复验方式和本轮样本结论见[隐私回归](requirements/2026-12-10-desktop-regressions.md#第三方隐私)。[#47](https://github.com/Water-Run/deepseek-harness-uncensored/issues/47)
@@ -53,7 +53,7 @@
 
 `v2026.12.07.0` 于 2026-12-07 发布：12 个资产，正文含五行说明、安装表与 SHA-256 校验块。tag 指向 `6b294b52`；Windows 包构建于 `723b3cee`，与其余四个只差文档。Linux x64 的 DEB 与 RPM 来自同一次 Rocky 打包（更新索引里的摘要必须与上传文件一致）。2026-12-11 已执行 `verify-release.mjs --tag v2026.12.07.0` 9/9 PASS，并回填 [Release-2026.12.07.0.md](../发布稿/Release-2026.12.07.0.md)。
 
-`main` 的 `product.json`、`apps/desktop/package.json` 与 `apps/cli/package.json` 已升至 `2026.12.11.0`（`README.md` 正式版徽标待正式发布后同步）。
+工作区产品版本为 `2026.12.12.0`（`README.md` 正式版徽标待正式发布后同步）。
 
 ## 恢复与历史
 

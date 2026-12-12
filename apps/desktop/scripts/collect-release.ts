@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import yaml from 'js-yaml'
 import { z } from 'zod'
+import { blockmaps } from './release-layout.ts'
 import { writeStoredZip } from './release-zip.ts'
 
 /** Installer container a collected artifact uses. */
@@ -200,7 +201,7 @@ export interface CollectReleaseOptions {
    * Each file is published as its own release asset; it never goes inside a platform archive.
    */
   readonly feeds?: readonly string[]
-  /** Extra assets an update feed names but that are not installers, as `published-name=source`. */
+  /** Update ZIP and installer/ZIP blockmaps, as `published-name=source`. */
   readonly auxiliary?: readonly { readonly name: string; readonly path: string }[]
 }
 
@@ -268,9 +269,10 @@ export async function collectRelease(options: CollectReleaseOptions): Promise<re
 
   const extras = (options.auxiliary ?? []).map(entry => entry.name)
   const publicNames = [...artifacts.map(artifact => artifact.name), ...extras, ...(options.feeds ?? []).map(path => basename(path))]
-  if (extras.some(name => !/^[A-Za-z0-9][A-Za-z0-9._-]*\.zip$/u.test(name)) ||
+  const mapNames = blockmaps.map(suffix => `DSHU-${version}-${suffix}`)
+  if (extras.some(name => !/^[A-Za-z0-9][A-Za-z0-9._-]*\.zip$/u.test(name) && !mapNames.includes(name)) ||
       new Set(publicNames.map(name => name.toLowerCase())).size !== publicNames.length) {
-    throw new Error('release collect: expected distinct installer, update ZIP and index filenames')
+    throw new Error('release collect: expected distinct installer, update ZIP, blockmap and index filenames')
   }
   await mkdir(out, { recursive: true })
   const existing = new Set(await readdir(out))
@@ -364,6 +366,7 @@ export async function collectRelease(options: CollectReleaseOptions): Promise<re
 
 async function main(): Promise<void> {
   const { values } = parseArgs({
+    args: process.argv.slice(process.argv[2] === '--' ? 3 : 2),
     allowPositionals: false,
     options: {
       version: { type: 'string' },

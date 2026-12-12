@@ -49,7 +49,7 @@
 
 - **现象**：上面第 5 条只要装一次、点一次「新建会话」就能发现，却在发布之后由用户发现。
 - **现在的规则**：[真机验收清单](2026-12-06-real-usage-acceptance.md) 与 `scripts/acceptance/real-usage.mjs`。发布前必须在一台真机上跑完：安装 → 启动 → 四模式可选 → 新建会话 → 发一条消息有回复 → 破甲请求不被拒 → 重启后会话接续 → 菜单检查更新命中本版。
-- **硬性要求**：模型回复与破甲两项需要 `DEEPSEEK_API_KEY`，没有 key 时脚本报 SKIP；**SKIP 不能当成通过**。
+- **硬性要求**：当前脚本的模型回复与登录审计两项需要 `DEEPSEEK_API_KEY`，没有 key 时脚本报 SKIP；**SKIP 不能当成通过**。
 
 ### 7. 提交信息里出现乱码
 
@@ -65,9 +65,9 @@
 2. 各平台打包：`package:desktop:win:x64:unsigned`、`linux:x64`、`linux:arm64`、`mac:arm64`。打包内部会跑 `runtime:declared-entries`。
 3. 每台真机跑 `node scripts/acceptance/real-usage.mjs --app "<安装路径>"`，有 key 时带上 `DEEPSEEK_API_KEY`；出现 FAIL 或本该跑的 SKIP 就停。
 4. 收集：`pnpm --dir apps/desktop run deliver -- --version <版本> --out <目录> --artifact … --feed … --auxiliary …`（文件改名与 `latest*.yml` 改写都在这一步）。
-5. 暂存：`pnpm --dir apps/desktop run deliver:github -- --from <目录> --out <目录> --notes-file 发布稿/Release-<版本>.md`，得到 `installers/`、`upload-files.txt` 和带校验表的正文。
+5. 按[桌面发布说明](../../apps/desktop/publishing/README.zh.md)暂存本次 12 个附件，定稿使用 `发布稿/Release-下一版.md`，生成带校验表的正文与 `upload-files.txt`。
 6. 上传：只上传 `upload-files.txt` 列出的资产；不要手工改名、不要手工加文件。
-7. 发布后立刻跑 `node scripts/acceptance/verify-release.mjs --tag v<版本>`，全 PASS 才算发布完成。
+7. 发布后立刻跑 `node scripts/acceptance/verify-release.mjs --tag v<版本> --from <收集目录>`，全 PASS 才算发布完成。
 8. 把最终哈希回填到 `发布稿/Release-<版本>.md` 与 `.agents/requirements/` 的发布记录里。
 
 ## 自动化落点

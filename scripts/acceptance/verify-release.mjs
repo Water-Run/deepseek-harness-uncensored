@@ -2,25 +2,27 @@
 /**
  * Verify a published DSHU release against the updater's contract.
  *
- * The updater reads the release title, the canonical `DSHU-<version>-<platform>-<arch>`
- * asset names and one `<!-- dshu-installers-v1 ... -->` checksum table in the body; the
- * Linux feed uses `linux-x64` / `linux-arm64` instead of a platform-arch pair. A release
- * that misses any of these installs fine from a browser but cannot update itself, and a
- * release published by hand drifts from the collector's naming without any signal.
+ * Use --from with the original collection to compare every GitHub digest, including
+ * the auxiliary files, before accepting the release. Without it only the five installer
+ * receipts, index contents, and public file metadata are available.
  *
  * Usage:
- *   node scripts/acceptance/verify-release.mjs --tag v2026.12.05.0 [--repo Water-Run/deepseek-harness-uncensored]
+ *   node scripts/acceptance/verify-release.mjs --tag v2026.12.12.0 [--from <collected>] [--repo Water-Run/deepseek-harness-uncensored]
  *
  * Environment:
  *   GITHUB_TOKEN  Optional; without it `gh` must be authenticated.
  */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { createReadStream, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { blockmaps, exactNames, feeds, installers, manifestSchema, verifyReleaseFeed, verifyVisibleHashes } from '../../apps/desktop/scripts/release-layout.ts'
 import { parseArgs } from 'node:util'
 
 const { values } = parseArgs({
   options: {
     tag: { type: 'string' },
+    from: { type: 'string' },
     repo: { type: 'string', default: 'Water-Run/deepseek-harness-uncensored' },
   },
 })
@@ -59,79 +61,71 @@ else fail('release title', `${JSON.stringify(data.title)} should be "DSHU ${disp
 if (!data.draft && !data.prerelease) pass('release published', 'draft=false, prerelease=false')
 else fail('release published', `draft=${data.draft}, prerelease=${data.prerelease}`)
 
-// 2. The asset set is exactly what the collector would publish: five installers, the two
-//    blockmaps an update names, and the four channel files.
-const installers = [
-  `DSHU-${display}-win-x64.exe`,
-  `DSHU-${display}-mac-arm64.dmg`,
-  `DSHU-${display}-linux-x64.deb`,
-  `DSHU-${display}-linux-x64.rpm`,
-  `DSHU-${display}-linux-arm64.deb`,
-]
-const extras = [
-  `DSHU-${display}-mac-arm64.zip`,
-  `DSHU-${display}-mac-arm64.zip.blockmap`,
-  `DSHU-${display}-win-x64.exe.blockmap`,
-  'latest.yml',
-  'latest-mac.yml',
-  'latest-linux.yml',
-  'latest-linux-arm64.yml',
-]
-const expected = [...installers, ...extras].sort()
-const actual = data.assets.map(asset => asset.name).sort()
-const unexpected = actual.filter(name => !expected.includes(name))
-const missing = expected.filter(name => !actual.includes(name))
-if (unexpected.length === 0 && missing.length === 0) pass('asset set', `${actual.length} assets`)
-else fail('asset set', `unexpected: ${unexpected.join(', ') || 'none'}; missing: ${missing.join(', ') || 'none'}`)
-const notUploaded = data.assets.filter(asset => asset.state !== 'uploaded').map(asset => asset.name)
-if (notUploaded.length === 0) pass('assets uploaded', `${data.assets.length} complete`)
-else fail('assets uploaded', notUploaded.join(', '))
+const name = suffix => `DSHU-${display}-${suffix}`
+const installerNames = installers.map(([suffix]) => name(suffix))
+const zip = name('mac-arm64.zip')
+const expected = [...installerNames, zip, ...blockmaps.map(name), ...Object.keys(feeds)]
+const assets = new Map(data.assets.map(asset => [asset.name, asset]))
+exactNames(data.assets.map(asset => asset.name), expected, 'assets')
+pass('asset set', `${assets.size} assets`)
+const incomplete = data.assets.filter(asset => asset.state !== 'uploaded' || !(asset.size > 0) || !/^sha256:[0-9a-f]{64}$/u.test(asset.digest))
+if (incomplete.length) fail('assets uploaded', incomplete.map(asset => asset.name).join(', '))
+else pass('assets uploaded', `${assets.size} complete`)
 
-// 3. Body carries exactly one checksum table whose entries match the published installers.
 const markers = [...data.body.matchAll(/^<!-- dshu-installers-v1 (.+) -->$/gmu)]
-if (markers.length !== 1) {
-  fail('checksum table', `${markers.length} markers in the body`)
-} else {
-  const receipts = JSON.parse(markers[0][1])
-  const drift = []
-  for (const name of installers) {
-    const asset = data.assets.find(item => item.name === name)
-    const receipt = receipts.find(item => item.name === name)
-    if (asset === undefined || receipt === undefined) {
-      drift.push(`${name}: ${asset === undefined ? 'no asset' : 'no receipt'}`)
-      continue
-    }
-    if (asset.size !== receipt.size) drift.push(`${name}: size ${asset.size} vs ${receipt.size}`)
-    if (asset.digest !== `sha256:${receipt.sha256}`) drift.push(`${name}: digest ${asset.digest} vs receipt ${receipt.sha256}`)
-    if (!/^[A-Za-z0-9+/]{85}[AQgw]==$/u.test(receipt.sha512)) drift.push(`${name}: malformed sha512`)
+if (markers.length !== 1) throw new Error('Expected one installer checksum table in the release body')
+const receipts = JSON.parse(markers[0][1])
+exactNames(receipts.map(item => item.name), installerNames, 'installer checksums')
+const files = new Map()
+for (const file of receipts) {
+  const asset = assets.get(file.name)
+  if (asset.size !== file.size || asset.digest !== 'sha256:' + file.sha256 || !/^[A-Za-z0-9+/]{85}[AQgw]==$/u.test(file.sha512)) {
+    throw new Error(`Installer checksum or size mismatch for ${file.name}`)
   }
-  if (drift.length === 0) pass('checksum table matches assets', `${receipts.length} receipts`)
-  else fail('checksum table matches assets', drift.join('; '))
+  files.set(file.name, file)
 }
+verifyVisibleHashes(data.body, receipts)
+pass('checksum table matches assets', `${receipts.length} receipts`)
 
-// 4. Every channel file names published assets and agrees with their digests.
-const channelFiles = ['latest.yml', 'latest-mac.yml', 'latest-linux.yml', 'latest-linux-arm64.yml']
-for (const channel of channelFiles) {
-  if (!expected.includes(channel)) continue
-  let text
+const updateZip = { size: assets.get(zip).size }
+if (values.from) {
+  const manifest = manifestSchema.parse(JSON.parse(readFileSync(join(values.from, 'RELEASE-MANIFEST.json'), 'utf8')))
+  if (manifest.version !== display) throw new Error('Collection version differs from release tag')
+  const local = [...manifest.artifacts, ...manifest.auxiliary, ...manifest.feeds]
+  exactNames(local.map(entry => entry.name), expected, 'local collection')
+  for (const entry of local) {
+    const asset = assets.get(entry.name)
+    if (asset.size !== entry.bytes || asset.digest !== 'sha256:' + entry.sha256.toLowerCase()) {
+      throw new Error('Published asset differs from the collection: ' + entry.name)
+    }
+  }
+  const sha256 = createHash('sha256'), sha512 = createHash('sha512')
+  for await (const bytes of createReadStream(join(values.from, zip))) {
+    sha256.update(bytes)
+    sha512.update(bytes)
+  }
+  if ('sha256:' + sha256.digest('hex') !== assets.get(zip).digest) throw new Error('The local update ZIP has changed')
+  updateZip.sha512 = sha512.digest('base64')
+  pass('published assets match the local collection', values.from)
+} else {
+  console.log('NOTE  No --from directory: local blockmap and ZIP digests were not compared.')
+}
+files.set(zip, updateZip)
+for (const channel of Object.keys(feeds)) {
   try {
-    text = execFileSync('gh', ['api', '-H', 'Accept: application/octet-stream', `repos/${repo}/releases/assets/${data.assets.find(asset => asset.name === channel).id}`], {
-      encoding: 'utf8',
+    const asset = assets.get(channel)
+    const buffer = execFileSync('gh', ['api', '-H', 'Accept: application/octet-stream', `repos/${repo}/releases/assets/${asset.id}`], {
       env: { ...process.env, GH_PAGER: '' },
     })
+    if (buffer.length !== asset.size || 'sha256:' + createHash('sha256').update(buffer).digest('hex') !== asset.digest) {
+      throw new Error('Downloaded update index differs from GitHub metadata')
+    }
+    const downloads = verifyReleaseFeed(display, channel, buffer.toString('utf8'), files)
+    pass(`channel ${channel}`, downloads.join(', '))
   } catch (error) {
-    // Asset download uses a different host; a channel file the updater cannot read is a failure.
-    fail(`channel ${channel}`, `download failed: ${error instanceof Error ? error.message.split('\n')[0] : String(error)}`)
-    continue
+    fail(`channel ${channel}`, error instanceof Error ? error.message : String(error))
   }
-  const referenced = [...text.matchAll(/url: (\S+)/gu)].map(match => match[1])
-  const unresolved = referenced.filter(name => !actual.includes(name))
-  if (unresolved.length === 0 && referenced.length > 0) pass(`channel ${channel}`, referenced.join(', '))
-  else fail(`channel ${channel}`, unresolved.length > 0 ? `names unpublished assets: ${unresolved.join(', ')}` : 'no files listed')
 }
 
-console.log(`\n${failures.length === 0 ? 'release conforms to the updater contract' : `${failures.length} check(s) failed`}`)
+console.log(`\n${failures.length === 0 ? 'published release checks passed' : `${failures.length} check(s) failed`}`)
 process.exitCode = failures.length === 0 ? 0 : 1
-
-// Keep the crypto import meaningful for callers that extend this script with local digests.
-void createHash

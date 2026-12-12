@@ -16,13 +16,13 @@ Windows x64 与 Linux x64 的 DEB 从本机直连；Linux x64 的 RPM 在 waterr
 
 ## 交付形态：unsigned
 
-本轮四个平台一律出 unsigned 包，和上一版保持一致：不配签名证书、不做公证。因此安装包名带 `-unsigned`，应用内更新源不可用；发布资产的改名仍由收集器完成。真机验收照常做，不检查签名。
+本轮四个平台一律出 unsigned 包，和上一版保持一致：不配签名证书、不做公证。构建文件名带 `-unsigned`，公开附件由收集器改名。打包配置保留更新源，能否发现、下载及安装需分平台实测。未完成实测前只指引用户手动覆盖安装。
 
 ## 一、打包机前置
 
 | 依赖 | 要求 | 检查方法 |
 | --- | --- | --- |
-| Node | 20 以上（实测 24.19.0，engines 只告警） | `node -v` |
+| Node | 按根清单使用 `^24.22.3` 或 `>=26.13.1` | `node -v` |
 | pnpm | 11.28.5，与仓库 `packageManager` 一致 | `npm i -g pnpm@11.28.5` 后 `pnpm -v` |
 | git | 任意近期版本 | `git --version` |
 | VS 2022 BuildTools | MSVC v143 14.44 工具集 + **Spectre 缓解库** | 见第二节 |
@@ -97,7 +97,7 @@ pnpm --dir apps/desktop run package:win:x64:unsigned -- --build-version 2026.12.
 
 包内另外要核对的交付物：`resources/runtime/cli/export-headless.js`、`resources/runtime/cli/bin/export-headless.cmd`、`resources/runtime/cli/bin/dsh-uncensored.cmd` 都存在。
 
-拿回本机后核对 SHA-256 与远端一致，再安装测试。unsigned 包没有更新源，测试完要覆盖安装回正式版。
+拿回本机后核对 SHA-256 与远端一致，再安装测试。按[真机验收](2026-12-06-real-usage-acceptance.md)逐包记录七项结果，测试完覆盖安装回正式版。
 
 卸载检查不在安装器默认冒烟里，打包后是必做步骤。在仓库根目录运行，不要加 `--compile-only`：
 
@@ -110,6 +110,9 @@ node apps/desktop/scripts/test-windows-installer.mjs --uninstall-only
 ## 七、仍未覆盖
 
 正式发版还要在四个平台同提交打包并执行各自的真机验收，签名与公证按当次发布策略核对。
-## 上传资产：不要带 label
 
-`gh release create <文件>#<标签>` 里的标签会被 GitHub 顶替文件名显示，发布页上看起来像文件名丢了（2026-12-07 的 `v2026.12.07.0` 就踩了一次）。收集器生成的 `upload-files.txt` 每行都带 `#标签`，上传时只用路径部分；已经带上去的可以 `PATCH /repos/<owner>/<repo>/releases/assets/<id>` 把 `label` 置空，不必重新上传。
+## 八、上传清单与更新索引
+
+按[桌面发布说明](../../apps/desktop/publishing/README.zh.md)收集 12 件。三份辅助文件命名为 `DSHU-<版本>-mac-arm64.zip`、`DSHU-<版本>-mac-arm64.zip.blockmap`、`DSHU-<版本>-win-x64.exe.blockmap`。Linux x64 两个安装包共用一个索引，分机出包时核对两条记录的大小与 SHA-512。索引不匹配时停止，重新取得与两份成品一致的索引。
+
+上传清单的每行是相对路径。不要追加 `#标签`，GitHub 会用标签替代显示文件名。发布后校验时传入原收集目录，以同时核对 ZIP 与两份 blockmap。

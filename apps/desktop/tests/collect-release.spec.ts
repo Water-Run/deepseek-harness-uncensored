@@ -27,6 +27,23 @@ it('matches the macOS index to its own source ZIP across architectures', async (
   await expect(collectRelease({ version: VERSION, out, artifacts: [{ target: 'mac-../../outside-arm64', path }] })).rejects.toThrow('unsupported target')
 })
 
+it('collects the Windows and macOS blockmaps only under their release names', async () => {
+  const root = await workspace()
+  const path = join(root, 'setup.exe')
+  await writeFile(path, payload('exe'))
+  const auxiliary = []
+  for (const suffix of ['win-x64.exe.blockmap', 'mac-arm64.zip.blockmap']) {
+    const source = join(root, suffix)
+    await writeFile(source, suffix)
+    auxiliary.push({ name: `DSHU-${VERSION}-${suffix}`, path: source })
+  }
+  const options = { version: VERSION, out: join(root, 'collected'), artifacts: [{ target: 'win-x64', path }] }
+  await expect(collectRelease({ ...options, auxiliary: [{ name: 'extra.blockmap', path }] })).rejects.toThrow('distinct')
+  await collectRelease({ ...options, auxiliary })
+  const sums = await readFile(join(options.out, 'SHA256SUMS.txt'), 'utf8')
+  for (const item of auxiliary) expect(sums).toContain('  ' + item.name + '\n')
+})
+
 function payload(kind: 'deb' | 'dmg' | 'exe' | 'rpm' | 'tar.gz'): Buffer {
   switch (kind) {
     case 'exe': return Buffer.concat([Buffer.from('MZ', 'latin1'), Buffer.alloc(64)])
