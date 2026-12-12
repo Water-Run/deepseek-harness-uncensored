@@ -347,16 +347,18 @@ describe('web e2e: Markdown file links', () => {
     const column = page.locator('[data-rightbar-col]')
     const directory = join(scaffold.workspaceCwd, 'src')
     // The page opens in the preview's place, with the folder expanded and marked.
-    const row = column.locator(`[data-files-path="${directory}"]`)
+    // The tree joins each entry with "/" even on Windows. The preview below reports the native Host path.
+    const fileRow = (relative: string) => column.locator(`[data-files-path=${JSON.stringify(scaffold.workspaceCwd + '/' + relative)}]`)
+    const row = fileRow('src')
     await row.waitFor()
     expect(await column.locator('[data-dockkit-tab-title]').allTextContents()).toEqual(['Files'])
     expect(await column.locator('[data-textpreview-failed]').count()).toBe(0)
     expect(await row.getByRole('button', { name: 'src', exact: true }).getAttribute('aria-expanded')).toBe('true')
     expect(await row.locator('[aria-current="true"]').count()).toBe(1)
     // The whole workspace stays browsable: the sibling folder is one row away.
-    expect(await column.locator(`[data-files-path="${join(scaffold.workspaceCwd, 'other')}"]`).count()).toBe(1)
+    expect(await fileRow('other').count()).toBe(1)
 
-    await column.locator(`[data-files-path="${join(directory, 'example.txt')}"] button`).first().click()
+    await fileRow('src/example.txt').locator('button').first().click()
     await expect.poll(() => page.locator('[data-rightbar-col] [data-textpreview-path]').textContent()).toBe(join(directory, 'example.txt'))
     await expect.poll(() => column.locator('[data-textpreview-line="1"]').textContent()).toBe('source line 1\n')
     expect(await column.locator('[data-dockkit-tab-title]').allTextContents()).toEqual(['Files', 'example.txt'])

@@ -45,8 +45,11 @@ it('classifies the current workspace and shares only runtime patch bytes', () =>
   const repository = resolve(import.meta.dirname, '../../..')
   const before = readFileSync(join(repository, 'pnpm-lock.yaml'))
   const plan = prepareRuntimePatches(project, repository)
-  expect(plan.patches.map(entry => entry.spec)).toEqual(['@earendil-works/pi-ai@1.8.0', 'node-pty@1.2.0-beta.15', 'rea-agents@7.0.0', 'ws@8.21.3'])
-  expect(plan.workspaceOnly).toHaveLength(10)
+  expect(plan.patches.map(entry => entry.spec)).toEqual([
+    '@earendil-works/pi-ai@1.8.0', 'mdast-util-gfm-autolink-literal@2.0.1', 'micromark-extension-gfm-autolink-literal@2.1.0',
+    'node-pty@1.2.0-beta.15', 'rea-agents@7.0.0', 'ws@8.21.3',
+  ])
+  expect(plan.workspaceOnly).toHaveLength(8)
   expect(plan.workspaceOnly).not.toContain('rea-agents')
   expect(plan.workspaceOnly).toContain('@botiverse/oar')
   expect(plan.workspaceOnly).toContain('lexical')
@@ -55,12 +58,14 @@ it('classifies the current workspace and shares only runtime patch bytes', () =>
   expect(settings.overrides['@earendil-works/pi-ai@^1.8.0']).toBe('1.8.0')
   expect(settings.overrides['@microsoft/mxc-sdk@1.0.1>node-pty']).toBe('1.2.0-beta.15')
   expect(readFileSync(join(repository, 'pnpm-lock.yaml'))).toEqual(before)
-  writeFileSync(join(project, 'pnpm-lock.yaml'), yaml.dump({
+  const runtimeLock = {
     patchedDependencies: Object.fromEntries(plan.patches.map(entry => [entry.spec, entry.hash])),
-    packages: {
-      ...Object.fromEntries(plan.patches.map(entry => [entry.spec, {}])),
-      '@botiverse/oar@0.67.0': {},
-    },
+    packages: Object.fromEntries(plan.patches.map(entry => [entry.spec, {}])),
+  }
+  writeFileSync(join(project, 'pnpm-lock.yaml'), yaml.dump(runtimeLock))
+  expect(() => { verifyRuntimePatches(project, plan) }).not.toThrow()
+  writeFileSync(join(project, 'pnpm-lock.yaml'), yaml.dump({
+    ...runtimeLock, packages: { ...runtimeLock.packages, '@botiverse/oar@0.67.0': {} },
   }))
   expect(() => { verifyRuntimePatches(project, plan) })
     .toThrow('workspace-only dependency entered the runtime: @botiverse/oar@0.67.0')
