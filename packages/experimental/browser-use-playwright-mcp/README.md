@@ -100,6 +100,7 @@ The integration retains the pinned server's browser and tool restrictions.
 - Chromium only; Firefox and WebKit are not selectable.
 - Startup failure or cancellation rejects Session creation or resume and triggers client cleanup. A disconnected client is not retried; after fixing the cause, create a new Session or unload and resume the existing one.
 - Attachment exclusivity is local to this provider instance. Other processes and browser users can still modify the same pages.
+- While the independent proxy is enabled for a security conversation, this provider starts no browser and its tools are unavailable; turn the proxy off to use it.
 - The shared resource-server inventory can show inherited server names; it does not grant access to another Session's browser.
 - Cancellation does not undo navigation, clicks, or other actions already delivered to the browser.
 - Tool schemas follow the pinned experimental dependency and carry no DSH stability promise.

@@ -150,7 +150,7 @@ async function checkBrowserProviders() {
     assert.equal(typeof module.apply, 'function', `Missing packaged browser provider: ${name}`)
   }
   const proxy = await import(pathToFileURL(requireRuntime.resolve('@deepseek-ai/dsh-experimental-browser-use-runtime/proxy')).href)
-  assert.equal(typeof proxy.resolveBrowserProxy, 'function')
+  assert.equal(typeof proxy.refuseProxiedBrowser, 'function')
   const archive = dirname(root)
   const extension = join(basename(archive) === 'app.asar' ? join(`${archive}.unpacked`, 'dsh') : root,
     'node_modules', '@browserbasehq', 'stagehand', 'dist', 'extension')

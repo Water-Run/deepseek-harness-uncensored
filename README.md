@@ -97,7 +97,8 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 <details>
 <summary>独立代理与目标保护的覆盖范围</summary>
 
-- **代理范围**：只在网安模式生效，覆盖受控网页抓取、遵守代理变量的命令与终端、桌面侧栏浏览器，以及以 `launch` 方式启动的 Playwright MCP、Chrome DevTools MCP 和 Stagehand。
+- **代理范围**：只在网安模式生效，覆盖受控网页抓取、遵守代理变量的命令与终端、桌面侧栏浏览器，以及接收代理变量的 ACP、Codex、Claude Code 和 DSH SDK 子进程。
+- **不经代理**：MCP 服务器在所有模式下都使用应用自身的网络路径。独立代理对网安会话生效期间，Playwright MCP、Chrome DevTools MCP 和 Stagehand 不启动浏览器并拒绝调用，因为它们的浏览器无法使用会话代理；代理开启前启动的进程保留原有网络路径，直到结束。
 - **流量正文**：没被拦截的 HTTPS 隧道只记录连接信息；[进阶目标保护](packages/guard/target-protection/README.zh.md)可以为指定工具开启 HTTP/1.1 检查并记录正文。
 - **保护规则**：通过[可选保护配置](apps/cli/config/examples/target-protection.yml)接入，已覆盖的执行后端会在真正执行前拦截并留下审计记录。
 - **尚未覆盖**：入站隔离、其他协议和部分远端资源还在做，开关打开不代表这些场景已经受保护。

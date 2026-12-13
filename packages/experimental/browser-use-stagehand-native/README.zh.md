@@ -157,6 +157,7 @@ stagehand_act, stagehand_observe, and stagehand_extract use the separately confi
 - **取消**——原生推理不接受 abort signal。SDK 关闭会等待活动工作；清理成功后，下次工具调用可重新连接并保留浏览器。取消不撤销浏览器输入，也不保证原生模型请求停止。
 - **现有浏览器访问**——用户也可修改已连接的浏览器；占用机制只协调 DSH Session。
 - **清理失败**——SDK 工作未能结束时，保留附加浏览器的占用，因为原生扩展中的工作可能继续。启动浏览器的最终清理可在 Chromium 和 Worker 都终止后释放占用，即使 SDK 工作未正常结束。Worker、自有进程或配置目录清理失败时保留占用；选择其他 Provider 前应重启宿主。
+- **独立代理**——独立代理对网安会话生效期间，本提供方不启动浏览器，每次工具调用都以 `BROWSER_PROXY_UNROUTED` 失败；关闭独立代理后才能使用。
 - **DSH 模型集成**——暂缓 Session 模型路由、DSH 凭据复用、底层推理请求/响应捕获，以及与 DSH Session 用量计量的集成。返回的工具数据和 SDK 元数据仍可回放。
 
 <a id="dev-note"></a>

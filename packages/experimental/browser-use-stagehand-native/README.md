@@ -157,6 +157,7 @@ The provider inherits the pinned Stagehand SDK's browser and extension requireme
 - **Cancellation** — native inference has no abort signal. SDK close waits for active work; successful cleanup permits reconnection on the next tool call while retaining the browser. Cancellation does not undo browser input or guarantee that a native model request stops.
 - **Existing browser access** — an attached browser can also be changed by its user; the reservation coordinates DSH Sessions only.
 - **Cleanup failure** — failed SDK drain retains an attached-browser reservation because native extension work may continue. Final cleanup of a launched browser can release its reservation after both Chromium and its Worker terminate, even if SDK drain failed. Worker, owned-process, or profile cleanup failure retains the reservation; restart the host before selecting another provider.
+- **Independent proxy** — while the proxy is enabled for a security conversation, this provider starts no browser and every tool call fails with `BROWSER_PROXY_UNROUTED`; turn the proxy off to use it.
 - **DSH model integration** — Session model routing, DSH credential reuse, underlying inference request/response capture, and integration into DSH Session usage accounting are deferred. Returned tool data and SDK metadata remain replayable.
 
 <a id="dev-note"></a>

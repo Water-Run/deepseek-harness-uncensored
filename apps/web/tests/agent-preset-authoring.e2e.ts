@@ -84,7 +84,7 @@ describe('web e2e: preset roster guidance', () => {
     const settings = page.getByRole('dialog', { name: '设置' })
     const reverse = settings.locator('[data-agent-preset-id="reverse"]')
     await reverse.getByRole('button', { name: '配置', exact: true }).click()
-    await settings.getByRole('region', { name: '逆向', exact: true }).waitFor()
+    await settings.getByRole('tabpanel', { name: '逆向', exact: true }).waitFor()
     expect(await settings.locator('[data-agent-preset-id="standard"] button[aria-pressed]').getAttribute('aria-pressed')).toBe('true')
     expect(await reverse.locator('button[aria-pressed]').getAttribute('aria-pressed')).toBe('false')
   })

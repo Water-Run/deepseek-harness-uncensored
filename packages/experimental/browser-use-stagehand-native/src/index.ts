@@ -8,6 +8,7 @@ import Schema from '@deepseek-ai/schemastery'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { BrowserUseProviderName } from '@deepseek-ai/dsh-browser-use/types'
 import { SessionResources } from '@deepseek-ai/dsh-experimental-browser-use-runtime'
+import { refuseProxiedBrowser } from '@deepseek-ai/dsh-experimental-browser-use-runtime/proxy'
 import { createMcpToolDefinition } from '@deepseek-ai/dsh-mcp-client'
 import { z } from 'zod'
 import { browserInputs, stagehandModelSchema } from './native.ts'
@@ -101,8 +102,10 @@ export function apply(ctx: Context, input: Config): void {
     const resources = new SessionResources<BrowserResource>(ctx, {
       label: 'stagehand-native',
       exclusive: config.mode === 'attach',
-      async open(_agent, signal) {
+      async open(agent, signal) {
         signal.throwIfAborted()
+        // A conversation on the independent proxy starts no browser it cannot route through.
+        await refuseProxiedBrowser(ctx, agent, 'stagehand-native')
         const chromium = config.mode === 'launch' ? await launchChromium(config, signal) : undefined
         const connect = (connectionSignal: AbortSignal) => openBrowserWorker({
           mode: 'attach', model: config.model, headless: config.headless,

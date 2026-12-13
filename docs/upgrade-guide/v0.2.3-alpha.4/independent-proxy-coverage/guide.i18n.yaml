@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.3-alpha.4/independent-proxy-coverage/guide.md
+/:
+  en: d49839ab2ed1cb1a
+  zh: c113e6bae6a3ea01
+/independent-proxy-stops-claiming-mcp-and-browser-coverage:
+  en: f72d8d549d9adae8
+  zh: f296bdbe9a876c11
+/independent-proxy-stops-claiming-mcp-and-browser-coverage/change:
+  en: bd0261684b81f28a
+  zh: c20efac1e1a524a7
+/independent-proxy-stops-claiming-mcp-and-browser-coverage/migration:
+  en: 7dcc6bb1df3d424c
+  zh: d02a326c1dc6b53c

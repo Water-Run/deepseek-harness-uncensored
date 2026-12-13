@@ -10,6 +10,7 @@ import type { McpConnectionStatusHandle } from '@deepseek-ai/dsh-mcp-client'
 import { createScope } from '@deepseek-ai/dsh-scope'
 import type { Scope } from '@deepseek-ai/dsh-scope'
 import { BrowserSessionError, SessionResources } from './index.ts'
+import { browserProxyCovered, refuseProxiedBrowser } from './proxy.ts'
 import type {} from '@deepseek-ai/dsh-browser-use'
 import { ToolContextUnavailableError, ToolRegistryUnavailableError } from '@deepseek-ai/dsh-tools'
 import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
@@ -158,6 +159,8 @@ export function mountSessionMcp(ctx: Context, options: SessionMcpOptions): void 
       label: options.name,
       exclusive: options.exclusive,
       async open(agent, signal) {
+        // A conversation on the independent proxy starts no browser server it cannot route through.
+        await refuseProxiedBrowser(ctx, agent, options.name)
         const scope = createScope(ctx, agent)
         let cancellation: Promise<void> | undefined
         const cancel = (): void => { cancellation = scope.dispose() }
@@ -211,12 +214,15 @@ export function mountSessionMcp(ctx: Context, options: SessionMcpOptions): void 
     }
   }, `${options.name}.sessions`)
   ctx.on('agent/created', async ({ agent, signal }) => {
-    const state: ClientState = { status: resources.available(agent) ? 'ready' : 'blocked' }
+    const available = resources.available(agent)
+    const state: ClientState = { status: available ? 'ready' : 'blocked' }
     agent.ctx.effect(() => async () => {
       clients.delete(agent)
       await state.mask?.dispose()
     }, `${options.name}.activation`)
-    if (state.status === 'blocked') {
+    // A conversation on the independent proxy continues without browser tools instead of starting an unrouted server.
+    if (!available || await browserProxyCovered(ctx, agent, options.name)) {
+      state.status = 'blocked'
       clients.set(agent, state)
       refreshBlockedMasks()
       return
@@ -232,6 +238,8 @@ export function mountSessionMcp(ctx: Context, options: SessionMcpOptions): void 
     if (!exec.name.startsWith(toolPrefix) && !ownResource) return next()
     const agent = exec.agent
     if (agent === undefined) throw new ToolContextUnavailableError(`${options.name}: browser tools require a calling Agent`)
+    // The proxy can be enabled after a Session started; every call decides again.
+    await refuseProxiedBrowser(ctx, agent, options.name)
     if (clients.get(agent)?.status !== 'ready') {
       throw new BrowserSessionError(`${options.name}: browser tool belongs to another Session`, 'BROWSER_FOREIGN_SESSION')
     }
