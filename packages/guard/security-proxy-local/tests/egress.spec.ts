@@ -156,6 +156,14 @@ it('waits for a native delegate before completing a proxy configuration change',
   expect((await h.engine.state()).status).toBe('off')
 })
 
+it('reports a disabled proxy as off when one of its native routes fails to close', async () => {
+  const h = await fixture(), failed = new Error('range closure unknown')
+  await h.engine.openEgress(subject(), 'native', async () => { throw failed }, new AbortController().signal)
+  h.expectFailedCleanup()
+  await expect(h.engine.configure({ enabled: false })).rejects.toThrow('routes failed to close')
+  expect(await h.engine.state()).toMatchObject({ status: 'off', failure: null, settings: { enabled: false } })
+})
+
 it('reports an unconfirmed stop and refuses new native delegation without discarding its dependencies', async () => {
   const h = await fixture(), failed = new Error('range closure unknown')
   const lease = await h.engine.openEgress(subject(), 'native', async () => { throw failed }, new AbortController().signal)

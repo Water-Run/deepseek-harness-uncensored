@@ -51,7 +51,7 @@ The owner-only `exportCapture` Remote method returns a versioned `dshu-security-
 | Piece | Owner | Boundary |
 |---|---|---|
 | Settings document | `settings.ts` | Atomic temp-then-rename write, validated on load and on every patch; a malformed document keeps defaults and reports why. |
-| Capture store | `capture.ts` | Ring buffer with flow-count, body-byte, and retention caps. Masks recognized secrets in headers, URL fields and JSON/form bodies at append. |
+| Capture store | `capture.ts` | Ring buffer with flow-count, body-byte, and retention caps. Headers, target URLs and bodies are stored exactly as observed, credentials included; details and JSON exports carry the same bytes. |
 | Upstream transport | `upstream.ts` | `ProxyAgent` over the configured `http:`/`https:` URL; CONNECT is a verified `node:http(s)` request. TLS verification is never relaxed. Bytes received with the CONNECT response headers are preserved for the tunnel consumer. |
 | Per-session chain proxy | `chain.ts` | Loopback-only listener: plain HTTP is forwarded and captured in full; CONNECT is tunnelled and recorded as metadata only. |
 | Engine | `engine.ts` | Owns the dispatcher, listeners, status machine, controlled fetch, and the once-per-conversation reminder. |
@@ -105,7 +105,7 @@ No effect: routing changes no request content.
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Coverage** — `web_fetch`, proxy-aware commands and terminals, the Desktop sidebar, and newly launched Playwright MCP, Chrome DevTools MCP and Stagehand browsers are routed. The owner's sidebar endpoint uses the Host-resolved Agent; affected tabs reconnect after transport or mode changes. Ordinary MCP tool and resource requests use the session relay over Streamable HTTP or proxy variables with stdio. New ACP, Codex, Claude Code and DSH SDK delegates receive the parent session's proxy variables. Startup discovery, Web iframes and external browser attachments use their own routes. Recreate experimental browser activations after changing the route. Stagehand extension requests follow its browser proxy; the application model route stays separate.
+- **Coverage** — `web_fetch`, proxy-aware commands and terminals, and the Desktop sidebar are routed; new ACP, Codex, Claude Code and DSH SDK delegates receive the parent session's proxy variables. The owner's sidebar endpoint uses the Host-resolved Agent; affected tabs reconnect after transport or mode changes. No MCP server is routed: ordinary MCP tool and resource requests use the application's network path in every mode. Playwright MCP, Chrome DevTools MCP and Stagehand start no browser and refuse their calls while the proxy is enabled for a security conversation, because their browsers cannot present the listener's credentials. A process that started while the proxy was off keeps its original network path until it ends. Startup discovery, Web iframes and the application model route stay separate.
 - **No interception** — HTTPS bodies carried by child processes stay sealed. Only the plaintext this application writes is captured.
 - Each loopback listener requires its own Basic proxy credentials for HTTP and CONNECT. Use the full proxy URL issued for the Session. The credentials stay on the local hop and are removed before forwarding or capture.
 - **Record lifetime** — flows live in memory only and are lost on restart. Retention is capped by count, body bytes, and age.

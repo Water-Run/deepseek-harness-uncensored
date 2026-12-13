@@ -51,7 +51,7 @@ kind: "package-reference"
 | 部分 | 归属 | 边界 |
 |---|---|---|
 | 设置文档 | `settings.ts` | 先写临时文件再原子重命名，加载与每次修改都校验；文档损坏时保留默认值并说明原因。 |
-| 捕获存储 | `capture.ts` | 限制记录条数、正文字节和保留时长的环形缓冲。写入时遮盖已识别的头部、URL 字段及 JSON/表单密钥。 |
+| 捕获存储 | `capture.ts` | 限制记录条数、正文字节和保留时长的环形缓冲。请求头、目标 URL 与正文按传输所见原样入库（包括其中的凭据），详情与 JSON 导出使用相同的字节。 |
 | 上游传输 | `upstream.ts` | 使用配置的 `http:`/`https:` 地址构造 `ProxyAgent`；CONNECT 是通过校验的 `node:http(s)` 请求，TLS 验证从不放宽。与 CONNECT 响应头一起收到的首批数据保留给隧道消费者。 |
 | 每会话链式代理 | `chain.ts` | 仅监听回环：明文 HTTP 完整转发并捕获；CONNECT 只建立隧道并记录元信息。 |
 | 引擎 | `engine.ts` | 拥有 dispatcher、监听、状态机、受控抓取，以及每对话一次的提醒。 |
@@ -105,7 +105,7 @@ kind: "package-reference"
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **覆盖范围** —— 接入 `web_fetch`、遵守代理变量的命令和终端、桌面侧栏，以及新启动的 Playwright MCP、Chrome DevTools MCP 和 Stagehand。所有者的侧栏端点由 Host 解析实际 Agent，路由或模式变化后受影响的标签会重连。普通 MCP 工具与资源请求通过 Streamable HTTP 或 stdio 代理变量接入会话代理。新启动的 ACP、Codex、Claude Code 和 DSH SDK 委派接收父会话代理变量。启动发现、Web 内嵌页和外部浏览器附加连接走各自的路由。修改路由后须重建实验浏览器会话。Stagehand 扩展请求随浏览器代理，应用模型路由独立。
+- **覆盖范围** —— 接入 `web_fetch`、遵守代理变量的命令和终端与桌面侧栏；新启动的 ACP、Codex、Claude Code 和 DSH SDK 委派接收父会话代理变量。所有者的侧栏端点由 Host 解析实际 Agent，路由或模式变化后受影响的标签会重连。没有任何 MCP 服务器经代理接入：普通 MCP 工具与资源请求在所有模式下都使用应用自身的网络路径。独立代理对网安会话生效期间，Playwright MCP、Chrome DevTools MCP 和 Stagehand 不启动浏览器并拒绝其调用，因为它们的浏览器无法出示监听器凭据。代理关闭期间启动的进程保留原有网络路径，直到结束。启动发现、Web 内嵌页和应用模型路由相互独立。
 - **不做拦截** —— 子进程承载的 HTTPS 正文保持加密。只有本应用自己写出的明文会被捕获。
 - 每条会话代理要求客户端在 HTTP 和 CONNECT 请求中带上该监听器的 Basic 代理凭据。客户端须使用会话返回的完整代理地址。凭据在本机校验，转发和记录时都会移除。
 - **记录生命周期** —— 流量只存在内存中，重启即丢失。保留受条数、正文字节与时间三重限制。

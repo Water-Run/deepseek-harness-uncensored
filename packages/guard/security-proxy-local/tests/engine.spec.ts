@@ -11,6 +11,7 @@ import { WebError } from '@deepseek-ai/dsh-web'
 import { CaptureStore } from '../src/capture.ts'
 import { SecurityProxyEngine, type EgressSubject, type EngineOptions } from '../src/engine.ts'
 import { SettingsStore } from '../src/settings.ts'
+import type { Upstream } from '../src/upstream.ts'
 import { SessionChainProxy } from '../src/chain.ts'
 import { startLocalProxy, startLocalTarget, startTcpEcho, type LocalProxy, type LocalTarget, type LocalTcpTarget } from './support/local-proxy.ts'
 
@@ -47,7 +48,10 @@ afterEach(async () => {
 })
 
 /** Build the engine over real loopback servers. */
-async function build(patch: Partial<EngineOptions> = {}): Promise<Harness> {
+async function build(
+  patch: Partial<EngineOptions> = {},
+  create: (options: EngineOptions) => SecurityProxyEngine = options => new SecurityProxyEngine(options),
+): Promise<Harness> {
   const upstream = await startLocalProxy()
   const target = await startLocalTarget()
   const echo = await startTcpEcho()
@@ -55,7 +59,7 @@ async function build(patch: Partial<EngineOptions> = {}): Promise<Harness> {
   const store = await SettingsStore.open(join(root ?? tmpdir(), 'security-proxy.json'))
   const warnings: string[] = []
   const presets = new Map<string, string>([['sess-a', 'security'], ['sess-b', 'standard']])
-  const engine = new SecurityProxyEngine({
+  const engine = create({
     store,
     capture,
     vault: { present: async () => true, resolve: async () => 'secret', save: async () => undefined },
@@ -245,6 +249,41 @@ describe('covered retrieval', () => {
 })
 
 describe('connection check', () => {
+  it('advances the check time only when a check completes', async () => {
+    let clock = 1_000, hold = false
+    class HeldEngine extends SecurityProxyEngine {
+      readonly probing = Promise.withResolvers<undefined>()
+      protected override async probe(_upstream: Upstream, signal: AbortSignal): Promise<number> {
+        this.probing.resolve(undefined)
+        if (hold) {
+          await new Promise<void>((_resolve, reject) => {
+            signal.addEventListener('abort', () => { reject(signal.reason) }, { once: true })
+          })
+        }
+        return 1
+      }
+    }
+    let engine!: HeldEngine
+    const h = await build({ now: () => clock }, (options) => { engine = new HeldEngine(options); return engine })
+    const completed = (await h.engine.state()).checkedAt
+    hold = true; clock = 2_000
+    const interrupted = h.engine.test()
+    await engine.probing.promise
+    await h.engine.configure({ enabled: false })
+    await expect(interrupted).rejects.toBeDefined()
+    expect((await h.engine.state()).checkedAt).toBe(completed)
+    hold = false; clock = 3_000
+    await h.engine.configure({ enabled: true })
+    expect((await h.engine.state())).toMatchObject({ status: 'ready', checkedAt: 3_000 })
+  })
+
+  it('leaves a disabled proxy without a failure after a check', async () => {
+    const h = await build()
+    await h.engine.configure({ enabled: false })
+    expect(await h.engine.test()).toMatchObject({ ok: false, failure: 'invalid-config', detail: null })
+    expect(await h.engine.state()).toMatchObject({ status: 'off', failure: null, detail: null })
+  })
+
   it('requires a real CONNECT through the upstream', async () => {
     const h = await build()
     expect(h.upstream.tunnels.length).toBeGreaterThan(0)

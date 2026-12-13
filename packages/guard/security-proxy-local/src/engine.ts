@@ -120,7 +120,7 @@ const COVERAGE: readonly SecurityProxyCoverage[] = [
   { id: 'web_fetch', code: 'captured' },
   { id: 'shell', code: 'partial' },
   { id: 'browser', code: 'partial' },
-  { id: 'mcp', code: 'partial' },
+  { id: 'mcp', code: 'uncovered' },
   { id: 'delegates', code: 'partial' },
   { id: 'model_api', code: 'uncovered' },
 ]
@@ -281,18 +281,27 @@ export class SecurityProxyEngine {
   }
 
   private async runTest(signal: AbortSignal): Promise<SecurityProxyTestResult> {
-    const settings = this.options.store.value
-    this.checkedAtValue = this.now()
-    this.statusValue = settings.enabled ? 'connecting' : 'off'
     const started = performance.now()
+    if (!this.options.store.value.enabled) {
+      // A disabled proxy has nothing to probe; its published state carries no failure.
+      return {
+        ok: false,
+        durationMs: Math.round(performance.now() - started),
+        failure: 'invalid-config',
+        detail: null,
+        state: await this.state(),
+      }
+    }
+    this.statusValue = 'connecting'
     try {
       const { upstream } = await this.ensureTransport()
       const latency = await this.probe(upstream, signal)
       signal.throwIfAborted()
+      this.checkedAtValue = this.now()
       this.latencyValue = latency
       this.failureValue = null
       this.detailValue = null
-      this.statusValue = settings.enabled ? 'ready' : 'off'
+      this.statusValue = 'ready'
       return {
         ok: true,
         durationMs: Math.round(performance.now() - started),
@@ -302,11 +311,12 @@ export class SecurityProxyEngine {
       }
     } catch (error: unknown) {
       signal.throwIfAborted()
+      this.checkedAtValue = this.now()
       const failure = classifyFailure(error)
       this.failureValue = failure
       this.detailValue = describeFailure(error)
       this.latencyValue = null
-      this.statusValue = settings.enabled ? 'failed' : 'off'
+      this.statusValue = 'failed'
       return {
         ok: false,
         durationMs: Math.round(performance.now() - started),
@@ -338,15 +348,20 @@ export class SecurityProxyEngine {
       || previous.authEnabled !== next.authEnabled
       || previous.username !== next.username
     if (!transportChanged) return await this.state()
-    await this.resetTransport()
-    if (!next.enabled) {
-      this.statusValue = 'off'
-      this.failureValue = null
-      this.detailValue = null
-      return await this.state()
+    // The committed settings decide the published status before routes close; a failed close keeps that decision.
+    this.statusValue = next.enabled ? 'connecting' : 'off'
+    this.failureValue = null
+    this.detailValue = null
+    try { await this.resetTransport() }
+    catch (error) {
+      if (next.enabled) {
+        this.statusValue = 'failed'
+        this.failureValue = 'unknown'
+        this.detailValue = describeFailure(error)
+      }
+      throw error
     }
-    this.statusValue = 'connecting'
-    await this.test()
+    if (next.enabled) await this.test()
     return await this.state()
   }
 
