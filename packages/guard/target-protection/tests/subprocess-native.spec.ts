@@ -149,6 +149,13 @@ it('resolves private paths and the scrubbed environment before starting the brok
   expect(handle.collected.stdout?.readFrom(0).text).toBe('owned output')
 })
 
+
+/** `Proxy-Authorization` value carrying a listener endpoint's embedded credential. */
+function authorization(endpoint: string): string {
+  const { username, password } = new URL(endpoint)
+  return 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64')
+}
+
 it.each(['disabled', 'gateway'] as const)('publishes %s process coverage only for the mounted provider', async (network) => {
   const h = await fixture({ network }, false)
   expect(h.ctx.get('targetProtectedSubprocess')).toBeUndefined()
@@ -183,7 +190,8 @@ it('captures the scoped command owner before native preparation and ignores envi
   const processFixture = await h.started(), environment = await processFixture.ready
   const url = `http://127.0.0.1:${port}/`
   await new Promise<void>((accept, reject) => {
-    const call = request(environment.HTTP_PROXY!, { path: url, headers: { host: `127.0.0.1:${port}` } }, (response) => {
+    const call = request(environment.HTTP_PROXY!, { path: url,
+      headers: { host: `127.0.0.1:${port}`, 'proxy-authorization': authorization(environment.HTTP_PROXY!) } }, (response) => {
       response.resume()
       response.on('error', reject)
       response.once('end', () => { expect(response.statusCode).toBe(200); accept() })
@@ -271,9 +279,12 @@ it('releases preparation resources if native startup fails', async () => {
 it('binds a private gateway and releases it with the native range', async () => {
   const h = await fixture({ network: 'gateway' }), handle = h.ctx.subprocess.spawn(h.spec())
   const process = await h.started(), environment = await process.ready
-  expect(environment.HTTP_PROXY).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/u)
+  const listener = new URL(environment.HTTP_PROXY!)
+  expect(`${listener.protocol}//${listener.hostname}:${listener.port}`).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/u)
+  expect(listener.username).toBe('dsh')
+  expect(listener.password).not.toBe('')
   expect(environment.HTTPS_PROXY).toBe(environment.HTTP_PROXY)
-  expect((await process.config).proxyUrl).toBe(environment.HTTP_PROXY)
+  expect((await process.config).proxyUrl).toBe(`http://127.0.0.1:${listener.port}`)
   await process.finish(); await handle.done; await handle.waitForExit()
   expect(await readdir(h.privateRoot)).toEqual([])
 })
@@ -359,7 +370,7 @@ it('rejects executable lookup when its policy changes after authorization', asyn
 it('accepts a credential-free IPv6 upstream without forwarding an ambient proxy', async () => {
   const h = await fixture({ network: 'gateway', proxy: { protocol: 'http', host: '::1', port: 8888 } })
   const handle = h.ctx.subprocess.spawn(h.spec()), process = await h.started()
-  expect((await process.ready).HTTP_PROXY).toMatch(/^http:\/\/127\.0\.0\.1:/u)
+  expect((await process.ready).HTTP_PROXY).toMatch(/^http:\/\/dsh:[\w-]+@127\.0\.0\.1:\d+$/u)
   await process.finish(); await handle.done; await handle.waitForExit()
 })
 

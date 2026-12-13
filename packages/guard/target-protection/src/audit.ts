@@ -8,6 +8,12 @@ import { brandString, type Branded } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { TargetProtectionError } from './errors.ts'
 
+/** The enabled audit store could not be opened; admission cannot start without it. */
+function auditOpenFailure(error: unknown): unknown {
+  if (error instanceof TargetProtectionError) return error
+  return new TargetProtectionError('unavailable', 'The target audit store could not be opened.', { cause: error })
+}
+
 const applicationId = 0x44535441
 const schemaVersion = 2
 const sessionIdSchema: z.ZodType<SessionId, string> = z.string().min(1).transform(value => brandString<SessionId>(value))
@@ -71,6 +77,11 @@ export class TargetAuditStore {
    * @returns An owned audit database with its stable fingerprint key.
    */
   static async open(path: string, busyTimeoutMs: number, limit: number): Promise<TargetAuditStore> {
+    try { return await TargetAuditStore.openStore(path, busyTimeoutMs, limit) }
+    catch (error) { throw auditOpenFailure(error) }
+  }
+
+  private static async openStore(path: string, busyTimeoutMs: number, limit: number): Promise<TargetAuditStore> {
     await mkdir(dirname(path), { recursive: true, mode: 0o700 })
     try { const file = await open(path, 'wx', 0o600); await file.close() }
     catch (error) { if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) throw error }

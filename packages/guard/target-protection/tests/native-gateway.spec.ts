@@ -27,6 +27,12 @@ vi.mock('node:net', async (original) => {
 
 afterEach(() => { vi.restoreAllMocks(); vi.mocked(connect).mockReset() })
 
+/** `Proxy-Authorization` value carrying a listener endpoint's embedded credential. */
+function authorization(endpoint: string): string {
+  const { username, password } = new URL(endpoint)
+  return 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64')
+}
+
 function rule(overrides: Partial<TargetRule> = {}): TargetRule {
   return { id: '4df071d9-85dd-40a2-adc0-016e30534528' as TargetRuleId, name: 'private test', enabled: true,
     kind: 'server', environment: 'test', protection: 'full', match: 'host', address: 'target.test', ...overrides }
@@ -96,7 +102,7 @@ async function fixture(audit = false) {
   const http = (gateway: NativeGateway, path = '/', body = '', authority = `target.test:${port}`, absolute = url + path) =>
     new Promise<{ status: number; body: string; location?: string }>((resolve, reject) => {
       const req = request(gateway.url, { method: body ? 'POST' : 'GET', path: absolute,
-        headers: { host: authority }, signal: AbortSignal.timeout(10_000) }, (response) => {
+        headers: { host: authority, 'proxy-authorization': authorization(gateway.endpoint) }, signal: AbortSignal.timeout(10_000) }, (response) => {
         const chunks: Buffer[] = []
         response.on('data', (chunk: Buffer) => { chunks.push(chunk) })
         response.on('error', reject)
@@ -107,7 +113,8 @@ async function fixture(audit = false) {
     })
   const tunnel = (gateway: NativeGateway, authority = `target.test:${port}`) =>
     new Promise<{ status: number; socket: Socket }>((resolve, reject) => {
-      const req = request(gateway.url, { method: 'CONNECT', path: authority, signal: AbortSignal.timeout(10_000) })
+      const req = request(gateway.url, { method: 'CONNECT', path: authority,
+        headers: { 'proxy-authorization': authorization(gateway.endpoint) }, signal: AbortSignal.timeout(10_000) })
       req.on('error', reject)
       req.once('connect', (response, socket) => { own(socket); resolve({ status: response.statusCode ?? 0, socket }) })
       req.end()
@@ -122,7 +129,8 @@ it('keeps native HTTP bodies bound to their Session and cancels transfer after t
   const gateway = await h.start({ auditExecution: borrowed.bindAuditSession(SessionId('native-gateway-fixture')) })
   const received = Promise.withResolvers<boolean>(), disconnected = Promise.withResolvers<boolean>()
   let ended = false
-  const client = request(gateway.url, { path: h.url + '/hold', headers: { host: `target.test:${h.port}` },
+  const client = request(gateway.url, { path: h.url + '/hold',
+    headers: { host: `target.test:${h.port}`, 'proxy-authorization': authorization(gateway.endpoint) },
     signal: AbortSignal.timeout(10_000) }, (response) => {
     response.on('data', () => { received.resolve(true) })
     response.on('end', () => { ended = true })
@@ -224,6 +232,22 @@ it.skipIf(typeof tls.setDefaultCACertificates !== 'function')('inspects real HTT
   expect(requests).toBe(2)
   await gateway.close()
   expect(h.flows.filter(flow => flow.kind === 'http' && flow.outcome === 'complete')).toHaveLength(2)
+})
+
+it('refuses a caller without the listener credential before any target connection', async () => {
+  const h = await fixture(), gateway = await h.start()
+  const anonymous = (method: 'GET' | 'CONNECT') => new Promise<number>((resolve, reject) => {
+    const path = method === 'CONNECT' ? `target.test:${h.port}` : h.url
+    const req = request(gateway.url, { method, path, signal: AbortSignal.timeout(10_000) })
+    req.on('error', reject)
+    req.once('response', (response) => { response.resume(); response.once('end', () => { resolve(response.statusCode ?? 0) }) })
+    req.once('connect', (response, socket) => { socket.destroy(); resolve(response.statusCode ?? 0) })
+    req.end()
+  })
+  expect(await anonymous('GET')).toBe(407)
+  expect(await anonymous('CONNECT')).toBe(407)
+  expect(h.connections()).toBe(0)
+  expect(h.flows).toEqual([])
 })
 
 it('does not retain traffic when its generic process owner supplies no capture sink', async () => {

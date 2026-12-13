@@ -176,11 +176,19 @@ export default class TargetFileSystem extends SandboxedFileSystem {
   private async* readStream(
     source: AsyncIterator<string>, checked: FsTarget, revision: number, signal: AbortSignal, close: () => Promise<void>,
   ): AsyncGenerator<string, void, void> {
+    const identity = this.processPath(checked)
     try {
       while (true) {
         this.assertReadRevision(revision, signal)
         const next = await this.run(() => Promise.resolve(source.next()))
-        if (!next.done) await this.admitted(checked, 'read', signal)
+        if (!next.done) {
+          // The opening decision is this stream's single admission record; each chunk is checked again without another.
+          const continued = await this.protection.continueLocalFile(identity, 'read', signal)
+          signal.throwIfAborted()
+          if (!continued.decision.allowed) {
+            throw new HarnessError('Target protection refused this file operation.', continued.decision.code)
+          }
+        }
         this.assertReadRevision(revision, signal)
         if (next.done) return
         yield next.value

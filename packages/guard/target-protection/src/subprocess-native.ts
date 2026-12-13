@@ -248,8 +248,8 @@ export default class NativeTargetSubprocess extends LocalSubprocessRuntime {
       }
       Object.assign(environment, { TEMP: directory, TMP: directory, TMPDIR: directory, HOME: directory,
         USERPROFILE: directory, LOCALAPPDATA: directory })
-      if (gateway !== undefined) Object.assign(environment, { HTTP_PROXY: gateway.url, HTTPS_PROXY: gateway.url,
-        http_proxy: gateway.url, https_proxy: gateway.url, NO_PROXY: '', no_proxy: '', NODE_USE_ENV_PROXY: '1' })
+      if (gateway !== undefined) Object.assign(environment, { HTTP_PROXY: gateway.endpoint, HTTPS_PROXY: gateway.endpoint,
+        http_proxy: gateway.endpoint, https_proxy: gateway.endpoint, NO_PROXY: '', no_proxy: '', NODE_USE_ENV_PROXY: '1' })
       if (gateway?.certificate !== undefined) {
         const certificatePath = join(directory, 'https-ca.pem')
         await writeFile(certificatePath, gateway.certificate, { flag: 'wx', mode: 0o600 })

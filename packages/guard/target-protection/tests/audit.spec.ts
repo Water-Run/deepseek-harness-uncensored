@@ -5,7 +5,7 @@ import SandboxPolicy from '@deepseek-ai/dsh-sandbox-policy'
 import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import Web from '@deepseek-ai/dsh-web'
 import { createServer } from 'node:http'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -13,6 +13,7 @@ import { expect, it, onTestFinished } from 'vitest'
 import Protection from '../src/index.ts'
 import Files from '../src/fs.ts'
 import * as Http from '../src/http.ts'
+import { TargetAuditStore } from '../src/audit.ts'
 import type { TargetRuleId } from '../src/types.ts'
 
 async function fixture(limit = 10) {
@@ -111,4 +112,17 @@ it('upgrades a version-one audit store without replacing its records or target f
   const inspect = new DatabaseSync(h.auditPath, { readOnly: true })
   try { expect(inspect.prepare('PRAGMA user_version').get()).toMatchObject({ user_version: 2 }) }
   finally { inspect.close() }
+})
+
+it('reports an unreadable audit database as a typed failure and leaves a foreign database untouched', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dshu-target-audit-open-'))
+  onTestFinished(() => rm(root, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 }))
+  const garbage = join(root, 'garbage.sqlite'), foreign = join(root, 'foreign.sqlite')
+  await writeFile(garbage, 'not a sqlite database at all')
+  const other = new DatabaseSync(foreign)
+  other.exec('CREATE TABLE item(id INTEGER)'); other.close()
+  await expect(TargetAuditStore.open(garbage, 10, 10)).rejects.toMatchObject({ code: 'unavailable' })
+  await expect(TargetAuditStore.open(foreign, 10, 10)).rejects.toMatchObject({ code: 'unrecognized-store' })
+  expect(await readFile(garbage, 'utf8')).toBe('not a sqlite database at all')
+  expect((await readFile(foreign)).byteLength).toBeGreaterThan(0)
 })

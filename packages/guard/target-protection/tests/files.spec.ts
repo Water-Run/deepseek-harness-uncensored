@@ -31,14 +31,15 @@ function rule(path: string, overrides: Partial<TargetRule> = {}): TargetRule {
   return { id: brandString<TargetRuleId>(randomUUID()), name: 'owned fixture resource', enabled: true, kind: 'database',
     environment: 'production', protection: 'full', match: 'path', address: path, ...overrides }
 }
-async function harness() {
+async function harness(audit = false) {
   const root = await mkdtemp(join(tmpdir(), 'dshu-target-files-')); roots.push(root)
   const workspace = join(root, 'workspace'); await mkdir(workspace)
   const ctx = new Context(); contexts.push(ctx)
   await ctx.plugin(SessionProjections)
   await ctx.plugin(SandboxPolicy, { mode: 'danger-full-access', workspaceRoot: workspace })
   const store = join(root, 'owner', 'targets.sqlite')
-  const policy = await ctx.plugin(TargetProtection, { path: store, hostsFile: '' })
+  const policy = await ctx.plugin(TargetProtection, { path: store, hostsFile: '',
+    ...audit ? { auditPath: join(root, 'owner', 'audit.sqlite') } : {} })
   await ctx.plugin(TargetFileSystem, { cwd: workspace })
   const configure = async (rules: TargetRule[]) => {
     const before = await ctx.targetProtection.snapshot()
@@ -584,4 +585,46 @@ it('retains the rule store until a committed rename finishes native cleanup duri
   expect(await readFile(destination.targetKey, 'utf8')).toBe('retain')
   await expect(readFile(source.targetKey)).rejects.toMatchObject({ code: 'ENOENT' })
   await expect(h.fs.removeFile(destination, expected)).rejects.toBeDefined()
+})
+
+it('writes one admission record for a multi-chunk text stream', async () => {
+  const h = await harness(true), path = join(h.workspace, 'streamed.txt')
+  await writeFile(path, 'fixture')
+  let reads = 0
+  vi.spyOn(LocalFileSystem.prototype, 'streamText').mockResolvedValue({
+    [Symbol.asyncIterator]: () => ({
+      next: async () => ++reads <= 3 ? { done: false as const, value: 'chunk' } : { done: true as const, value: undefined },
+    }),
+  })
+  const chunks: string[] = []
+  for await (const chunk of await h.fs.streamText(target(path))) chunks.push(chunk)
+  expect(chunks).toEqual(['chunk', 'chunk', 'chunk'])
+  const records = h.ctx.targetProtection.auditHistory().entries
+    .filter(entry => entry.operation === 'file' && entry.effect === 'read')
+  expect(records).toHaveLength(1)
+  expect(records[0]).toMatchObject({ phase: 'execution', decision: 'allow' })
+})
+
+it.skipIf(process.platform !== 'win32')('withholds later chunks and records the refusal when a streamed file acquires a protected name', async () => {
+  const h = await harness(true), production = join(h.workspace, 'production'), path = join(h.workspace, 'streamed.txt')
+  await mkdir(production); await writeFile(path, 'fixture')
+  await h.configure([rule(production)])
+  let reads = 0
+  const close = vi.fn(async () => ({ done: true as const, value: undefined }))
+  vi.spyOn(LocalFileSystem.prototype, 'streamText').mockResolvedValue({
+    [Symbol.asyncIterator]: () => ({
+      next: async () => {
+        if (++reads === 2) await link(path, join(production, 'alias.txt'))
+        return reads <= 3 ? { done: false as const, value: 'chunk' } : { done: true as const, value: undefined }
+      },
+      return: close,
+    }),
+  })
+  const reader = (await h.fs.streamText(target(path)))[Symbol.asyncIterator]()
+  expect(await reader.next()).toEqual({ done: false, value: 'chunk' })
+  await expect(reader.next()).rejects.toMatchObject({ code: 'TARGET_FULLY_PROTECTED' })
+  expect(close).toHaveBeenCalledOnce()
+  const records = h.ctx.targetProtection.auditHistory().entries
+    .filter(entry => entry.operation === 'file' && entry.effect === 'read')
+  expect(records.map(entry => entry.decision)).toEqual(['deny', 'allow'])
 })

@@ -17,8 +17,11 @@ import { compileNativeFilePolicy } from '../src/native-file-policy.ts'
 import { createNativeHostExecution, type NativeHostExecution } from '../src/native-host.ts'
 import { launchNativeBroker } from '../src/native-launch.ts'
 import { startNativeGateway } from '../src/native-gateway.ts'
+import { COVERAGE_TEST_TIMEOUT_ENV, coverageTestTimeoutOptions } from '../../../../scripts/coverage-partitions.ts'
 
 const supported = process.platform === 'win32' && probe().tier === 'base-container'
+// The contained child has its own 20-second budget; native allocation and joined teardown also consume time.
+const nativeTimeout = Math.max(60000, coverageTestTimeoutOptions(process.env[COVERAGE_TEST_TIMEOUT_ENV]).testTimeout ?? 0)
 
 it.skipIf(!supported)('enforces proxy-only native egress while preserving test access and production refusal', async () => {
   const root = await mkdtemp(join(tmpdir(), 'dshu-native-egress-')), ctx = new Context()
@@ -63,8 +66,9 @@ it.skipIf(!supported)('enforces proxy-only native egress while preserving test a
   }, new AbortController().signal)
   const source = `const http=require('node:http'),net=require('node:net');
 const ports=${JSON.stringify(ports)};
+const listener=new URL(process.env.HTTP_PROXY),credential='Basic '+Buffer.from(listener.username+':'+listener.password).toString('base64');
 async function via(port){return new Promise((resolve,reject)=>{const req=http.request(process.env.HTTP_PROXY,
-{path:'http://127.0.0.1:'+port+'/',headers:{host:'127.0.0.1:'+port}},res=>{let body='';res.on('data',x=>body+=x);res.on('error',reject);
+{path:'http://127.0.0.1:'+port+'/',headers:{host:'127.0.0.1:'+port,'proxy-authorization':credential}},res=>{let body='';res.on('data',x=>body+=x);res.on('error',reject);
 res.on('end',()=>resolve({status:res.statusCode,body}))});req.on('error',reject);req.end()})}
 async function bypass(port){return new Promise(resolve=>{const socket=net.connect(port,'127.0.0.1');
 socket.on('connect',()=>{socket.destroy();resolve('CONNECTED')});socket.on('error',error=>{socket.destroy();resolve(error.code)})})}
@@ -86,7 +90,7 @@ process.stdout.write(JSON.stringify(result))})().catch(error=>{process.stderr.wr
       return { carrier: launchNativeBroker(request.graceMs, signal),
         environment: { SystemRoot: process.env.SystemRoot ?? '', WINDIR: process.env.WINDIR ?? '',
           SystemDrive: process.env.SystemDrive ?? '', TEMP: temporary, TMP: temporary, USERPROFILE: temporary,
-          LOCALAPPDATA: temporary, HTTP_PROXY: gateway.url },
+          LOCALAPPDATA: temporary, HTTP_PROXY: gateway.endpoint },
         config: { cwd: work, temporaryRoot: temporary, files: { readonlyPaths: files.readonlyPaths, readwritePaths: files.readwritePaths,
           deniedPaths: files.deniedPaths, enumeratePaths: files.enumeratePaths },
         proxyUrl: gateway.url, startupTimeoutMs: 10_000, timeoutMs: 20_000 },
@@ -105,4 +109,4 @@ process.stdout.write(JSON.stringify(result))})().catch(error=>{process.stderr.wr
   expect(reports).toEqual([])
   const changed = await ctx.targetProtection.configure({ mainlandEnabled: false, rules: [] }, snapshot.revision)
   expect(changed.revision).toBe(snapshot.revision + 1)
-})
+}, nativeTimeout)

@@ -39,7 +39,10 @@ export interface NativeGatewayOptions {
 
 /** Owned listener; the native process range must close before its owner releases this gateway. */
 export interface NativeGateway {
+  /** Credential-free listener address for the containment policy; it never enters the contained environment. */
   readonly url: string
+  /** Listener address with this execution's proxy credential; it reaches only the contained process environment. */
+  readonly endpoint: string
   /** Public execution CA when HTTPS inspection is selected; never contains a private key. */
   readonly certificate?: string
   /** Close admission, cancel in-flight checks and join sockets before releasing the policy owner. */
@@ -166,7 +169,8 @@ export async function startNativeGateway(
       capture: options.capture, paused: options.capturePaused, timeoutMs: options.requestTimeoutMs,
     })
     combined.throwIfAborted()
-    return { url: `http://127.0.0.1:${proxy.port}`, ...https === undefined ? {} : { certificate: https.certificate }, close }
+    return { url: `http://127.0.0.1:${proxy.port}`, endpoint: proxy.endpoint,
+      ...https === undefined ? {} : { certificate: https.certificate }, close }
   } catch (error) { initialized.resolve(undefined); await close(); throw error }
   finally { initialized.resolve(undefined) }
 }

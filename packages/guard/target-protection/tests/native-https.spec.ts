@@ -15,6 +15,12 @@ vi.mock('selfsigned', async (original) => {
   return { ...actual, generate: vi.fn(actual.generate) }
 })
 
+/** `Proxy-Authorization` value carrying a listener endpoint's embedded credential. */
+function authorization(endpoint: string): string {
+  const { username, password } = new URL(endpoint)
+  return 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64')
+}
+
 const defaults: NativeHttpsOptions = { maxCertificates: 8, certificateLifetimeMs: 60000, handshakeTimeoutMs: 2000, requestTimeoutMs: 3000 }
 
 it('refuses a parsed request without a target', () => {
@@ -56,7 +62,8 @@ async function fixture(options: Partial<NativeHttpsOptions> = {}) {
     expect(opaque).toBe(0)
   })
   const tunnel = (authority = 'target.test:443') => new Promise<Socket>((resolve, reject) => {
-    const req = request(`http://127.0.0.1:${proxy.port}`, { method: 'CONNECT', path: authority, signal: AbortSignal.timeout(10000) })
+    const req = request(`http://127.0.0.1:${proxy.port}`, { method: 'CONNECT', path: authority,
+      headers: { 'proxy-authorization': authorization(proxy.endpoint) }, signal: AbortSignal.timeout(10000) })
     req.on('error', reject)
     req.once('connect', (response, socket) => {
       own(socket)
