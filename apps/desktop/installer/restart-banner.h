@@ -103,7 +103,7 @@ static void InstallerStyleRestartBanner(HWND window, LPCWSTR text,
         ~(WS_EX_DLGMODALFRAME | WS_EX_WINDOWEDGE));
     const BOOL dark = background != RGB(255, 255, 255);
     DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof(dark));
-    ApplyInstallerDwmFrame(window);
+    ui::ApplyDwmFrame(window);
     RECT client{}, outer{};
     GetClientRect(window, &client);
     GetWindowRect(window, &outer);

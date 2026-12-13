@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { STORY_COLUMNS, STORY_FRAMES, TILE_FRAME } from '../scripts/render-installer-animation.ts'
 
 const desktop = join(import.meta.dirname, '..')
 const root = join(desktop, '..', '..')
@@ -22,10 +23,10 @@ const BRAND_ARTWORK: Readonly<Record<string, string>> = {
   'apps/desktop/resources/icon-windows.ico': '3ec1d4992b144d64b9438d33b2f2722b5f4f7926d962fc8d400b87ba409b0012',
   'apps/desktop/resources/icon-macos.png': '0641756b013b6a12a5367da29af702b0857cb345b1832e98c7447dfc48470067',
   'apps/desktop/resources/tray-windows.ico': '27e57d2d3c4ca1c60728a7beaaaa662889394e4aec996aa7e2854bd1f29d6132',
-  'apps/desktop/installer/assets/brand.png': 'c698b182ed5979a2c6c70ebdfcc9d9d5fb73fb45b988a4919f214db0d9c6e4db',
-  'apps/desktop/installer/assets/brand-dark.png': '0a1aec982bf79fdc43b4545606a5df85b7907cf9345be99435c04e4227692714',
-  'apps/desktop/installer/assets/brand-2x.png': 'c4b78d153e3722877f124260edf564f98a937fab659c4dc356e531ec1c3ee2f6',
-  'apps/desktop/installer/assets/brand-dark-2x.png': '3cffb17d797ebb7d15ce4ecc9d5af5a281841f42add1982bb1658fd573a4aeaf',
+  'apps/desktop/installer/assets/brand.png': '1cb996dcb66b1de6437bb7f5c975cfc10800bd89eb973263ac6c8a529f1e600a',
+  'apps/desktop/installer/assets/brand-dark.png': '3e5a7b99f430de745ee2e3b86e3fdc4578405408c221d2a37f8a15b6905bc86d',
+  'apps/desktop/installer/assets/brand-2x.png': 'e1aeec779e42f9a0b0eb3b469acb0e43f14262cb502613f7627922fc3ccd2622',
+  'apps/desktop/installer/assets/brand-dark-2x.png': '49f71c57ea4cd8396dfd736b604996755b768a8accde21cf58fa57b928fd5831',
   'apps/desktop/installer/assets/uninstaller-sidebar.png': '20bea1f1a3d556a5c58b873d6aa1bbfde5ecf89ce5d6da16b71634c0d79423a7',
   'apps/desktop/renderer/assets/welcome-brand.svg': 'd0a8c5d9abc0a4278dd220f64e3dcc47fef203c330b8db3ac57aa76c3ae49726',
   'apps/web/public/apple-touch-icon.png': '48da1ecb7b761fe74555377a24fdefedef0b54f6b980500cc604a6253fc300d4',
@@ -67,6 +68,14 @@ describe('brand artwork', () => {
       const actual = createHash('sha256').update(bytes).digest('hex')
       expect(actual, relative).toBe(want)
     }
+  })
+
+  it('ships the installer story strip at the generated grid', () => {
+    const rows = Math.ceil(STORY_FRAMES / STORY_COLUMNS)
+    expect(pngSize('apps/desktop/installer/assets/tile-story.png')).toEqual({
+      width: STORY_COLUMNS * TILE_FRAME,
+      height: rows * TILE_FRAME,
+    })
   })
 
   it('ships installer wordmarks at the reviewed size', () => {

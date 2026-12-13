@@ -6,11 +6,15 @@ param([Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$P
     [Parameter(Mandatory)][string]$Version,
     [switch]$SilentOnly)
 $ErrorActionPreference = 'Stop'
-$copy = (Get-Content (Join-Path $PSScriptRoot "../installer/locales/$Language.json") -Encoding UTF8 -Raw | ConvertFrom-Json).uninstaller
+$repositoryUrl = 'https://github.com/Water-Run/deepseek-harness-uncensored'
+$rawCopy = (Get-Content (Join-Path $PSScriptRoot "../installer/locales/$Language.json") -Encoding UTF8 -Raw | ConvertFrom-Json).uninstaller
+$copy = @{}
+foreach ($property in $rawCopy.PSObject.Properties) { $copy[$property.Name] = $property.Value.Replace('{productName}', $ProductName) }
 $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
 if (-not $SilentOnly) {
     . (Join-Path $PSScriptRoot 'windows-installer-ui.ps1')
     [InstallerCapture]::Initialize()
+    [InstallerCapture]::ProductName = $ProductName
 }
 $expected = Get-Content (Join-Path $PSScriptRoot 'expected/windows-uninstall.json') -Raw | ConvertFrom-Json
 $nsisNoticeName = 'nsis-installer-COPYING.txt'
@@ -39,16 +43,6 @@ $previousHome = [Environment]::GetEnvironmentVariable('DSH_UNCENSORED_HOME', 'Pr
 $previousOfficialHome = [Environment]::GetEnvironmentVariable('DSH_HOME', 'Process')
 $officialHomePath = Join-Path $OutputDirectory 'Official Home'
 $aliasPath = Join-Path $OutputDirectory 'Home Alias'
-function Wait-Text([string]$Text) {
-    $timer = [Diagnostics.Stopwatch]::StartNew()
-    do {
-        $control = [InstallerCapture]::FindText($process.Id, $Text)
-        if ($control -ne [IntPtr]::Zero) { return $control }
-        if ($process.HasExited) { throw "Uninstaller exited: $($process.ExitCode)" }
-        Start-Sleep -Milliseconds 25
-    } while ($timer.Elapsed.TotalSeconds -lt 20)
-    throw "Missing '$Text': $([InstallerCapture]::VisibleText($process.Id))"
-}
 function Wait-Exit {
     if (-not $process.WaitForExit(30000)) { $process.Kill(); $process.WaitForExit(); throw 'Uninstaller timed out' }
     if ($process.ExitCode -ne 0) { throw "Uninstall failed: $($process.ExitCode)" }
@@ -117,10 +111,18 @@ function Assert-VersionGuard {
     $sentinel = Join-Path $installPath 'preserve-on-rejection.txt'
     [IO.File]::WriteAllText($sentinel, 'installed files')
     $report = Join-Path $cachePath 'installer-logs\version-check.log'
+    # The candidate follows the packaged product version, so the rejections bracket it instead of fixed dates.
+    $candidate = [regex]::Match($Version, '^(\d{4})\.(\d{2})\.(\d{2})\.(\d+)$')
+    if (-not $candidate.Success) { throw "Unexpected fixture version: $Version" }
+    $year = $candidate.Groups[1].Value
+    $month = $candidate.Groups[2].Value
+    $day = $candidate.Groups[3].Value
+    $monthDay = [int]$month * 100 + [int]$day
+    $laterSequence = [int]$candidate.Groups[4].Value + 1
     $cases = @(
-        @{ Name = 'later day'; Installed = '2026.11.25.0'; Options = ''; Reason = 'downgrade' },
-        @{ Name = 'later build in runtime format'; Installed = '2026.1124.10'; Options = '--updated /currentuser'; Reason = 'downgrade' },
-        @{ Name = 'later build in display format'; Installed = '2026.11.24.10'; Options = ''; Reason = 'downgrade' },
+        @{ Name = 'later day'; Installed = "$([int]$year + 1).01.01.0"; Options = ''; Reason = 'downgrade' },
+        @{ Name = 'later build in runtime format'; Installed = "$year.$monthDay.$laterSequence"; Options = '--updated /currentuser'; Reason = 'downgrade' },
+        @{ Name = 'later build in display format'; Installed = "$year.$month.$day.$laterSequence"; Options = ''; Reason = 'downgrade' },
         @{ Name = 'invalid version'; Installed = '2026.02.30.1'; Options = ''; Reason = 'invalid-version' },
         @{ Name = 'missing version'; Installed = ''; Options = ''; Reason = 'invalid-version' }
     )
@@ -142,12 +144,13 @@ function Assert-VersionGuard {
         }
         Set-ItemProperty -LiteralPath $entryKey -Name DisplayVersion -Value '0.1.0-test.20261111.8'
         Invoke-SilentSetup 0 '--updated /currentuser'
-        Set-ItemProperty -LiteralPath $entryKey -Name DisplayVersion -Value '2026.11.23.0'
+        $earlier = "$year.01.01.0"
+        Set-ItemProperty -LiteralPath $entryKey -Name DisplayVersion -Value $earlier
         Invoke-SilentSetup 0 '--updated'
         if ((Get-ItemPropertyValue -LiteralPath $entryKey -Name DisplayVersion) -cne $Version) {
-            throw 'Silent update from 2026.11.23.0 did not register the candidate'
+            throw "Silent update from $earlier did not register the candidate"
         }
-        Write-Output "passed: silent update from 2026.11.23.0 to $Version"
+        Write-Output "passed: silent update from $earlier to $Version"
 
         $program = Join-Path $installPath ($ProductName + '.exe')
         $notice = Join-Path $installPath $nsisNoticeName
@@ -319,14 +322,37 @@ try {
         }
         $process = Start-Process -FilePath $uninstallCommand -ArgumentList $arguments -PassThru -WindowStyle ($(if ($mode -eq 'interactive') { 'Normal' } else { 'Hidden' }))
         if ($mode -eq 'interactive') {
-            $welcomeText = $copy.welcome
-            $welcome = Wait-Text $welcomeText
-            $window = [InstallerCapture]::TopLevel($welcome)
-            [void][InstallerCapture]::SaveNative($window, (Join-Path $OutputDirectory 'uninstall-welcome.png'), $false)
-            [InstallerCapture]::Click([InstallerCapture]::GetDlgItem($window, 1))
-            $finishedText = $copy.finished
-            [void](Wait-Text $finishedText)
-            [InstallerCapture]::Click([InstallerCapture]::GetDlgItem($window, 1))
+            $page = [IntPtr]::Zero
+            $timer = [Diagnostics.Stopwatch]::StartNew()
+            while ($page -eq [IntPtr]::Zero) {
+                if ($timer.Elapsed.TotalSeconds -gt 20) { throw 'Uninstall confirmation page did not appear' }
+                $candidate = [InstallerCapture]::FindProcessClass($process.Id, 'HarnessUninstallerPage')
+                if ($candidate -ne [IntPtr]::Zero -and [InstallerCapture]::Text($candidate) -ceq $copy.confirmTitle) { $page = $candidate }
+                Start-Sleep -Milliseconds 20
+            }
+            $window = [InstallerCapture]::TopLevel($page)
+            [void][InstallerCapture]::SaveNative($window, (Join-Path $OutputDirectory 'uninstall-confirm.png'), $false)
+            [InstallerCapture]::ClickAt($page, 448, 388, 540)
+            $timer = [Diagnostics.Stopwatch]::StartNew()
+            $finish = [IntPtr]::Zero
+            while ($finish -eq [IntPtr]::Zero) {
+                if ($timer.Elapsed.TotalSeconds -gt 30) { throw 'Uninstall finish page did not appear' }
+                if ([InstallerCapture]::VisibleClass($window, '#32770')) { throw 'Stock uninstall page became visible' }
+                $current = [InstallerCapture]::FindProcessClass($process.Id, 'HarnessUninstallerPage')
+                if ($current -ne [IntPtr]::Zero -and [InstallerCapture]::Text($current) -ceq $copy.finishTitle) { $finish = $current }
+                Start-Sleep -Milliseconds 20
+            }
+            # The page window is enumerable while its controls are still being created.
+            $url = $null
+            $timer.Restart()
+            while ($url -cne $repositoryUrl) {
+                if ($timer.Elapsed.TotalSeconds -gt 10) { throw "Uninstall finish page repository link is missing or wrong: $url" }
+                $link = [InstallerCapture]::FindClass($finish, 'HarnessInstallerLink')
+                $url = if ($link -eq [IntPtr]::Zero) { $null } else { [InstallerCapture]::LinkUrl($process.Id, $link) }
+                Start-Sleep -Milliseconds 20
+            }
+            [void][InstallerCapture]::SaveNative($window, (Join-Path $OutputDirectory 'uninstall-finish.png'), $false)
+            [InstallerCapture]::ClickAt($finish, 448, 388, 540)
         }
         Wait-Exit
         if ($null -ne $shortcutIdentityError) { throw $shortcutIdentityError }
