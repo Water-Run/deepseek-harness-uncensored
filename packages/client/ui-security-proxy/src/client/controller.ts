@@ -15,7 +15,12 @@ import type {
 } from '@deepseek-ai/dsh-security-proxy/types'
 
 /** Feedback kinds this surface shows after a write. */
-export type SecurityProxyFeedback = 'saved' | 'saveFailed' | 'passwordSaved' | 'passwordFailed'
+/** Feedback kinds this surface shows after a write or a refused single-step request. */
+export type SecurityProxyFeedback =
+  'saved' | 'saveFailed' | 'passwordSaved' | 'passwordFailed' | 'testFailed' | 'clearFailed'
+
+/** Newest records the on-screen list requests; Export JSON is not bounded by it. */
+export const FLOW_LIST_LIMIT = 200
 
 /** Filter the list applies; `all` keeps every kind. */
 export interface SecurityProxyFilter {
@@ -74,6 +79,8 @@ export class SecurityProxyController {
   private captureRevision = 0
   private latestCapture: SecurityProxyCaptureStats | undefined
   private sequence = 0
+  /** Settings writes that landed; a check started before one cannot replace their result. */
+  private committed = 0
   private write: Promise<void> | undefined
   private readonly writes = new Set<Promise<void>>()
   private readonly exports = new Set<Promise<void>>()
@@ -127,6 +134,7 @@ export class SecurityProxyController {
     const state = await this.port.configure(patch)
     if (!this.isCurrent(connection)) return 'saved'
     this.revision += 1
+    this.committed += 1
     this.acceptState(state, captureRevision)
     this.refreshFlows()
     return 'saved'
@@ -142,6 +150,7 @@ export class SecurityProxyController {
     const state = await this.port.setPassword(password)
     if (!this.isCurrent(connection)) return 'passwordSaved'
     this.revision += 1
+    this.committed += 1
     this.acceptState(state, captureRevision)
     return 'passwordSaved'
   }, 'passwordSaved')
@@ -154,15 +163,18 @@ export class SecurityProxyController {
     if (this.closed || this.state.getSnapshot().testing) return false
     const captureRevision = this.captureRevision
     const connection = this.state.getSnapshot().connectionRevision
+    const committed = this.committed
     this.patch({ testing: true })
     try {
       const result = await this.port.test()
       if (!this.isCurrent(connection)) return false
-      this.revision += 1
-      this.acceptState(result.state, captureRevision)
+      if (committed === this.committed) {
+        this.revision += 1
+        this.acceptState(result.state, captureRevision)
+      }
       return result.ok
     } catch {
-      if (this.isCurrent(connection)) this.patch({ failed: true })
+      if (this.isCurrent(connection)) this.patch({ feedback: { id: ++this.sequence, code: 'testFailed', success: false } })
       return false
     } finally {
       if (this.isCurrent(connection)) this.patch({ testing: false })
@@ -175,6 +187,7 @@ export class SecurityProxyController {
     const state = await this.port.pause(paused)
     if (!this.isCurrent(connection)) return 'saved'
     this.revision += 1
+    this.committed += 1
     this.acceptState(state, captureRevision)
     return 'saved'
   }, 'saved')
@@ -201,7 +214,7 @@ export class SecurityProxyController {
         state: current === null ? null : { ...current, capture },
       })
     } catch {
-      if (this.isCurrent(connection)) this.patch({ flowsFailed: true })
+      if (this.isCurrent(connection)) this.patch({ feedback: { id: ++this.sequence, code: 'clearFailed', success: false } })
     }
   }
 
@@ -384,6 +397,6 @@ function queryOf(filter: SecurityProxyFilter): SecurityProxyFlowQuery {
   return {
     ...filter.text === '' ? {} : { text: filter.text },
     ...filter.kind === 'all' ? {} : { kind: filter.kind },
-    limit: 200,
+    limit: FLOW_LIST_LIMIT,
   }
 }

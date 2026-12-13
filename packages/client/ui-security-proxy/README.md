@@ -29,7 +29,7 @@ The Web app loads it as a browser row; nothing else to install. The area registe
 
 Target settings stay unread until the panel is opened. Reconnecting refreshes only previously used settings and discards replies from the departed connection. The Target protection panel uses the [optional guarded Web profile](../../guard/target-protection/README.md#use-this-package). An application owner can configure mainland protection, add and edit production or test rules, manage aliases, and view the active revision and country data. Check for update refreshes the managed data independently of the rule draft. The panel reports the guarded web fetch and independent proxy mounts separately. If either route is withdrawn, the panel refreshes its status, retains the draft and disables saving. Edits remain drafts until Save rules. A conflict or connection change keeps the draft visible and prevents it from replacing the current Host rules.
 
-Admission audit starts collapsed. Opening it loads the latest 100 records, and Host status changes refresh the open panel. Collapsing it suspends automatic reads. Filter by decision or search a target, fingerprint, rule ID or reason code. Each record expands to show the rule revision, check stage and complete identifiers. A failed refresh preserves the previously read page. Reconnecting clears the previous Host's records. An unavailable audit writer has a persistent notice.
+Admission audit starts collapsed. Opening it loads the latest 100 records, and Host status changes refresh the open panel. Collapsing it suspends automatic reads. Filter by decision, or search a target, fingerprint, peer, rule ID, reason code or conversation. Each record expands to show the rule revision, check stage and complete identifiers. A failed refresh preserves the previously read page. Reconnecting clears the previous Host's records. An unavailable audit writer has a persistent notice.
 
 The local execution rows display the Host's mounted file provider and its command/terminal policy. Admission checks, native gateway egress and native execution with networking disabled have distinct labels. Native commands still check platform support and target rules when launched. Older Hosts that omit execution status show only their reported HTTP routes.
 
@@ -37,9 +37,9 @@ SSH and database coverage is collapsed by default. SSH reports verified connecti
 
 The shell coverage row includes one-shot commands and persistent shell terminals. They require applications to honor proxy environment variables; captured HTTP and opaque HTTPS tunnels retain their distinct labels.
 
-Native desktop pages appear as Sidebar browser in the traffic list. Web iframes and attached external browsers do not use this proxy.
+Native desktop pages appear as Sidebar browser in the traffic list; desktop tabs reconnect after proxy or mode changes. Web iframes do not use this proxy. Playwright MCP, Chrome DevTools MCP and Stagehand start no browser and refuse their calls while the independent proxy is enabled for a security conversation, because their browsers cannot use the session proxy.
 
-The MCP coverage row describes session-routed HTTP tools and resources and proxy variables for stdio servers. The application route handles startup discovery.
+The MCP coverage row is Not routed: no MCP server connects through the independent proxy in any mode, and its connections use the application's network path.
 
 The external delegate row covers proxy-aware child processes launched by ACP, Codex, Claude Code, and DSH SDK providers.
 
@@ -51,7 +51,7 @@ The external delegate row covers proxy-aware child processes launched by ACP, Co
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-`controller.ts` owns the section's reads and writes. Settings reads, filtered lists and details have independent generations; only the current request publishes data or errors. Closing a detail or clearing capture invalidates its pending replies. A successful clear also preserves the cleared counters when an earlier settings reply arrives, and an accepted list refreshes the displayed capture counters. Settings writes use one serialized slot. `SecurityProxySection.tsx` renders from that store through the injected `hooks` compartment; local component state holds only the unsaved draft and the password field.
+`controller.ts` owns the section's reads and writes. Settings reads, filtered lists and details have independent generations; only the current request publishes data or errors. Closing a detail or clearing capture invalidates its pending replies. A successful clear also preserves the cleared counters when an earlier settings reply arrives, and an accepted list refreshes the displayed capture counters. Settings writes use one serialized slot. `SecurityProxySection.tsx` renders from that store through the injected `hooks` compartment; local component state holds only the unsaved draft, the password field and the clear-capture confirmation.
 
 A failed list read retains available settings and records; a failed clear retains the displayed records and detail. Saving settings confirms that write independently of the following traffic refresh.
 
@@ -87,7 +87,7 @@ No effect.
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Export scope** — JSON contains matching records still retained by the Host, including stored headers, bounded bodies and tunnel metadata. It does not recover expired records or import into another Host.
+- **Export scope** — JSON contains matching records still retained by the Host, including stored headers, bounded bodies and tunnel metadata, exactly as captured and with the credentials they carry. It does not recover expired records or import into another Host.
 - **Memory-only records** — a restart clears the list with the Host's capture store.
 - **Seat dependency** — the area registers into `settings.mode.materials`, the seat the mode settings page renders; it paints only while the selected mode is `security`.
 - **Reminder display** — the persistent banner needs a connected GUI; it does not alter command-line execution or proxy routing.
@@ -98,6 +98,6 @@ No effect.
 <details>
 <summary>Working context for maintainers — click to expand</summary>
 
-The section deliberately keeps no polling loop: a settings page is read when opened and refreshed on demand, and each write returns the committed state, so the surface never shows a value the Host did not confirm.
+The section deliberately keeps no polling loop: settings are read when the client connects, when the panel opens and when a security conversation mounts its reminder, and each write returns the committed state, so the surface never shows a value the Host did not confirm.
 
 </details>

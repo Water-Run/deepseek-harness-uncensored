@@ -191,3 +191,40 @@ it('refreshes a Host change received during save without losing its success feed
   expect(screen.getByText(en['target.saved'])).toBeTruthy()
   expect(get).toHaveBeenCalledTimes(2)
 })
+
+it('keeps the rule draft and reports a completed country update', async () => {
+  const value = { ...snapshot(), countryUpdateAvailable: true as const }
+  const updateCountry = vi.fn<TargetSettingsRemote['updateCountry']>(async () => ({ ok: true, value: snapshot(4) }))
+  mount({ get: async () => ({ ok: true, value }), configure: vi.fn(), updateCountry })
+  fireEvent.click(await screen.findByRole('switch', { name: en['target.mainland'] }))
+  fireEvent.click(screen.getByRole('button', { name: en['target.countryUpdate'] }))
+  await screen.findByText(en['target.countryChecked'])
+  expect(screen.getByText(en['target.unsaved'])).toBeTruthy()
+  expect(screen.getByText('Rule revision 4')).toBeTruthy()
+  expect(updateCountry).toHaveBeenCalledOnce()
+})
+
+it('clears saved feedback and the displayed rules when the Host settings become unavailable', async () => {
+  const get = vi.fn<TargetSettingsRemote['get']>().mockResolvedValueOnce({ ok: true, value: snapshot(4) })
+    .mockResolvedValueOnce({ ok: false, error: new RemoteError('gateway/invocation-unavailable', 'unavailable', { endpoint: 'fixture' }) })
+  const { controller } = mount({ get, configure: async () => ({ ok: true, value: snapshot(5) }) })
+  fireEvent.click(await screen.findByRole('switch', { name: en['target.mainland'] }))
+  fireEvent.click(screen.getByRole('button', { name: en['target.save'] }))
+  await screen.findByText(en['target.saved'])
+  act(() => { controller.refresh() })
+  await screen.findByText(en['target.failure.notMounted'])
+  expect(screen.queryByText(en['target.saved'])).toBeNull()
+  expect(screen.queryByText('Rule revision 5')).toBeNull()
+  expect(controller.state.getSnapshot()).toMatchObject({ value: null, saved: false, loading: false })
+})
+
+it('saves against an older Host that reports no route status', async () => {
+  const { routes: _routes, ...value } = snapshot()
+  const configure = vi.fn<TargetSettingsRemote['configure']>(async () => ({ ok: true, value: snapshot(5) }))
+  mount({ get: async () => ({ ok: true, value }), configure })
+  fireEvent.click(await screen.findByRole('switch', { name: en['target.mainland'] }))
+  expect(screen.queryByText(en['target.routesRequired'])).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: en['target.save'] }))
+  await screen.findByText(en['target.saved'])
+  expect(configure).toHaveBeenCalledOnce()
+})

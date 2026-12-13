@@ -125,7 +125,7 @@ export class TargetSettingsController {
       }
       const failure = classify(result.error.code)
       this.patch({ failure, loading: false, saving: false, updatingCountry: false,
-        ...(failure === 'notMounted' || failure === 'denied' ? { value: null } : {}) })
+        ...(failure === 'notMounted' || failure === 'denied' ? { value: null, saved: false, countryChecked: false } : {}) })
     } catch (_error) {
       if (epoch === this.epoch) this.patch({ failure: 'failed', loading: false, saving: false, updatingCountry: false })
     } finally {

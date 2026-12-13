@@ -49,7 +49,7 @@ const STATE: SecurityProxyState = {
     { id: 'web_fetch', code: 'captured' },
     { id: 'shell', code: 'partial' },
     { id: 'browser', code: 'partial' },
-    { id: 'mcp', code: 'partial' },
+    { id: 'mcp', code: 'uncovered' },
     { id: 'delegates', code: 'partial' },
     { id: 'model_api', code: 'uncovered' },
   ],
@@ -250,7 +250,8 @@ describe('traffic request ownership', () => {
       controller.load(); await remoteTurn()
       await controller.openFlow(FLOW.id)
       await controller.clear()
-      expect(controller.state.getSnapshot()).toMatchObject({ flows: [FLOW], detail: DETAIL, flowsFailed: true })
+      expect(controller.state.getSnapshot()).toMatchObject({ flows: [FLOW], detail: DETAIL, flowsFailed: false,
+        feedback: { code: 'clearFailed', success: false } })
     } finally { await controller.dispose() }
   })
 
@@ -560,12 +561,13 @@ describe('settings surface', () => {
     expect(screen.getByText(en['securityProxy.title'])).toBeTruthy()
     expect(screen.getByText(en['securityProxy.status.ready'])).toBeTruthy()
     expect(screen.getByText(en['securityProxy.coverage.captured'])).toBeTruthy()
-    expect(screen.getAllByText(en['securityProxy.coverage.uncovered'])).toHaveLength(1)
+    expect(screen.getAllByText(en['securityProxy.coverage.uncovered'])).toHaveLength(2)
     expect(screen.getByText(en['securityProxy.coverage.browserHint'])).toBeTruthy()
     expect(screen.getByText(en['securityProxy.coverage.mcpHint'])).toBeTruthy()
     expect(screen.getByText(en['securityProxy.coverage.delegatesHint'])).toBeTruthy()
     expect(screen.getAllByText('web_fetch').length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: `GET ${FLOW.target}` })).toBeTruthy()
+    expect(screen.getByText(en['securityProxy.capture.plainHint'])).toBeTruthy()
   })
 
   it('writes the enable switch and opens a flow detail', async () => {
@@ -650,3 +652,97 @@ describe('proxy-off reminder', () => {
 // type imported so the spec fails if the Remote surface loses a method.
 export type PortCheck = keyof SecurityProxyPort
 export const PORT_METHODS: readonly PortCheck[] = ['get', 'configure', 'setPassword', 'test', 'list', 'detail', 'exportCapture', 'clear', 'pause']
+
+describe('connection check and refused single-step requests', () => {
+  it('reports a refused check as feedback while the loaded settings stay', async () => {
+    const controller = new SecurityProxyController(proxyPort({ test: async () => { throw new Error('offline') } }))
+    try {
+      controller.load(); await remoteTurn()
+      expect(await controller.test()).toBe(false)
+      expect(controller.state.getSnapshot()).toMatchObject({ state: STATE, loading: false, failed: false, testing: false,
+        feedback: { code: 'testFailed', success: false } })
+    } finally { await controller.dispose() }
+  })
+
+  it('does not let a check overwrite settings that a write replaced meanwhile', async () => {
+    const pending = Promise.withResolvers<Awaited<ReturnType<SecurityProxyPort['test']>>>()
+    const disabled = { ...STATE, settings: { ...SETTINGS, enabled: false }, latencyMs: 44 }
+    const controller = new SecurityProxyController(proxyPort({ test: () => pending.promise, configure: async () => disabled }))
+    try {
+      controller.load(); await remoteTurn()
+      const checking = controller.test()
+      expect(await controller.configure({ enabled: false })).toBe(true)
+      pending.resolve({ ok: true, durationMs: 1, failure: null, detail: null, state: { ...STATE, latencyMs: 99 } })
+      expect(await checking).toBe(true)
+      expect(controller.state.getSnapshot().state).toMatchObject({ settings: { enabled: false }, latencyMs: 44 })
+    } finally { await controller.dispose() }
+  })
+
+  it('adopts a check result that a plain refresh overlapped', async () => {
+    const pending = Promise.withResolvers<Awaited<ReturnType<SecurityProxyPort['test']>>>()
+    const controller = new SecurityProxyController(proxyPort({ test: () => pending.promise }))
+    try {
+      controller.load(); await remoteTurn()
+      const checking = controller.test()
+      controller.load(); await remoteTurn()
+      pending.resolve({ ok: true, durationMs: 1, failure: null, detail: null, state: { ...STATE, latencyMs: 99 } })
+      expect(await checking).toBe(true)
+      expect(controller.state.getSnapshot().state).toMatchObject({ latencyMs: 99 })
+    } finally { await controller.dispose() }
+  })
+})
+
+describe('settings surface controls', () => {
+  it('shows no status for a failed exchange instead of the tunnel note', () => {
+    const failed: SecurityProxyFlowSummary = { ...FLOW, status: null, outcome: 'error', durationMs: null, responseBytes: 0 }
+    const tunnel: SecurityProxyFlowSummary = { ...FLOW, id: 'tunnel-1', kind: 'tunnel', method: 'CONNECT', status: null }
+    renderSection({ ...READY, flows: [failed, tunnel] })
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+    expect(rows.map(row => within(row).getAllByRole('cell')[4]?.textContent)).toEqual(['—', '—'])
+    expect(screen.queryByText(en['securityProxy.detail.tunnel'])).toBeNull()
+  })
+
+  it('keeps every settings switch unavailable while a connection check runs', () => {
+    renderSection({ ...READY, testing: true })
+    for (const name of [en['securityProxy.enabled'], en['securityProxy.auth'], en['securityProxy.warnWhenDisabled']]) {
+      expect(screen.getAllByRole('switch', { name })[0]?.hasAttribute('disabled')).toBe(true)
+    }
+  })
+
+  it('keeps password and capture controls unavailable while a write is in flight', () => {
+    renderSection({ ...READY, saving: true, state: { ...STATE, settings: { ...SETTINGS, authEnabled: true, hasPassword: true } } })
+    expect(screen.getByPlaceholderText(en['securityProxy.passwordPlaceholder']).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: en['securityProxy.clearPassword'] }).hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('button', { name: en['securityProxy.capture.pause'] }).hasAttribute('disabled')).toBe(true)
+  })
+
+  it('retires the typed password when proxy authentication is switched off', () => {
+    const state = { ...READY, state: { ...STATE, settings: { ...SETTINGS, authEnabled: true } } }
+    const { store } = renderSection(state)
+    const field = (): HTMLElement => screen.getByPlaceholderText(en['securityProxy.passwordPlaceholder'])
+    fireEvent.change(field(), { target: { value: 'secret' } })
+    act(() => { store.set({ ...state, state: { ...state.state, settings: SETTINGS } }) })
+    act(() => { store.set(state) })
+    expect(field().getAttribute('value')).toBe('')
+  })
+
+  it('labels the settings retry and holds the check while the address draft is unsaved', () => {
+    renderSection({ ...READY, state: null, failed: true })
+    expect(screen.getByRole('button', { name: en['securityProxy.retry'] })).toBeTruthy()
+    cleanup()
+    renderSection(READY)
+    const check = screen.getByRole('button', { name: en['securityProxy.test'] })
+    expect(check.hasAttribute('disabled')).toBe(false)
+    fireEvent.change(screen.getByRole('textbox', { name: en['securityProxy.host'] }), { target: { value: 'edited' } })
+    expect(check.hasAttribute('disabled')).toBe(true)
+  })
+
+  it('notes when the list reaches its on-screen limit and marks a pending read', () => {
+    const flows = Array.from({ length: 200 }, (_, index): SecurityProxyFlowSummary => ({ ...FLOW, id: `flow-${index}` }))
+    renderSection({ ...READY, flows })
+    expect(screen.getByText(en['securityProxy.capture.capped'])).toBeTruthy()
+    cleanup()
+    renderSection({ ...READY, flowsLoading: true })
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
+  })
+})

@@ -23,6 +23,12 @@ const tones = { allow: 'success', deny: 'danger', cancelled: 'warning', error: '
   TargetAuditEntry['decision'], TagTone
 >
 
+/** Text one record's search matches: its target, fingerprints, peers, reason code, rule IDs and conversation. */
+function searchable(entry: TargetAuditEntry): string {
+  return [entry.target, entry.fingerprint, entry.peerFingerprint, entry.peers, entry.code, ...entry.ruleIds,
+    entry.source?.sessionId, entry.source?.parentSessionId].filter(Boolean).join(' ').toLowerCase()
+}
+
 function AuditEntry({ entry, t }: { entry: TargetAuditEntry; t: TargetAuditSectionProps['t'] }) {
   const [open, setOpen] = useState(false)
   const timestamp = new Intl.DateTimeFormat(undefined, {
@@ -78,7 +84,7 @@ export function TargetAuditSection({ modeId, useTargetAudit, load, setVisible, t
   const history = view.history
   const search = text.trim().toLowerCase()
   const entries = history?.entries.filter(entry => (decision === 'all' || entry.decision === decision)
-    && (search === '' || JSON.stringify(entry).toLowerCase().includes(search))) ?? []
+    && (search === '' || searchable(entry).includes(search))) ?? []
   return <section className={shared.section} aria-label={t('audit.title')} aria-busy={view.loading}>
     <div className={css.head}>
       <div><h3 className={shared.title}>{t('audit.title')}</h3><p className={shared.intro}>{t('audit.hint')}</p></div>

@@ -9,7 +9,9 @@ import type {
   SecurityProxySettingsPatch,
   SecurityProxyState,
 } from '@deepseek-ai/dsh-security-proxy/types'
-import type { SecurityProxyFeedback, SecurityProxyFilter, SecurityProxyViewState } from './controller.ts'
+import {
+  FLOW_LIST_LIMIT, type SecurityProxyFeedback, type SecurityProxyFilter, type SecurityProxyViewState,
+} from './controller.ts'
 import css from './SecurityProxySection.module.css'
 
 /** Actions and shared state the section receives. */
@@ -83,6 +85,10 @@ export function SecurityProxySection(props: SecurityProxySectionProps) {
     setConfirmClear(false)
   }, [view.connectionRevision])
 
+  const authEnabled = view.state?.settings.authEnabled === true
+  // The typed password belongs to one authentication setting; switching it off retires that draft.
+  useEffect(() => { if (!authEnabled) setPasswordDraft('') }, [authEnabled])
+
   useEffect(() => { if (modeId === 'security') load() }, [load, modeId])
 
   // Every mode material panel stays mounted so moving between configuration
@@ -117,7 +123,7 @@ export function SecurityProxySection(props: SecurityProxySectionProps) {
   }
   if (view.failed && state === null) {
     return <section className={css.section}><p role="alert">{t('securityProxy.failure.unknown')}</p>
-      <Button size="sm" onClick={load}>{t('securityProxy.test')}</Button></section>
+      <Button size="sm" onClick={load}>{t('securityProxy.retry')}</Button></section>
   }
 
   return <section className={css.section} aria-labelledby={`${feedbackId}-title`}>
@@ -132,7 +138,7 @@ export function SecurityProxySection(props: SecurityProxySectionProps) {
       <Switch
         label={t('securityProxy.enabled')}
         checked={settings?.enabled ?? false}
-        disabled={view.saving}
+        disabled={busy}
         onChange={(value) => { void configure({ enabled: value }) }}
       />
     </div>
@@ -175,7 +181,7 @@ export function SecurityProxySection(props: SecurityProxySectionProps) {
         <span>{t('securityProxy.auth')}</span>
         <p className={css.hint}>{t('securityProxy.authHint')}</p>
       </div>
-      <Switch label={t('securityProxy.auth')} checked={settings?.authEnabled ?? false} disabled={view.saving}
+      <Switch label={t('securityProxy.auth')} checked={settings?.authEnabled ?? false} disabled={busy}
         onChange={(value) => { void configure({ authEnabled: value }) }} />
     </div>
     {settings?.authEnabled === true && <div className={css.grid}>
@@ -186,14 +192,14 @@ export function SecurityProxySection(props: SecurityProxySectionProps) {
       </label>
       <label className={css.field}>
         <span>{settings.hasPassword ? t('securityProxy.passwordConfigured') : t('securityProxy.password')}</span>
-        <Input value={password} type="password" autoComplete="new-password" placeholder={t('securityProxy.passwordPlaceholder')}
+        <Input value={password} type="password" autoComplete="new-password" disabled={busy} placeholder={t('securityProxy.passwordPlaceholder')}
           onChange={(event) => { setPasswordDraft(event.target.value) }} />
       </label>
       <div className={css.actions}>
-        <Button size="sm" disabled={password === ''} onClick={() => { void setPassword(password).then((ok) => { if (ok) setPasswordDraft('') }) }}>
+        <Button size="sm" disabled={busy || password === ''} onClick={() => { void setPassword(password).then((ok) => { if (ok) setPasswordDraft('') }) }}>
           {t('securityProxy.savePassword')}
         </Button>
-        <Button size="sm" variant="outline" disabled={!settings.hasPassword}
+        <Button size="sm" variant="outline" disabled={busy || !settings.hasPassword}
           onClick={() => { void setPassword(null) }}>{t('securityProxy.clearPassword')}</Button>
       </div>
     </div>}
@@ -201,7 +207,7 @@ export function SecurityProxySection(props: SecurityProxySectionProps) {
     {invalid && dirty && <p role="alert" className={css.error}>{t('securityProxy.invalid')}</p>}
     <div className={css.actions}>
       <Button size="sm" disabled={busy || !dirty || invalid} onClick={save}>{view.saving ? t('securityProxy.saving') : t('securityProxy.save')}</Button>
-      <Button size="sm" variant="outline" disabled={busy || (settings?.enabled !== true && state?.checkedAt === null)} onClick={() => { void test() }}>
+      <Button size="sm" variant="outline" disabled={busy || dirty || invalid || (settings?.enabled !== true && state?.checkedAt === null)} onClick={() => { void test() }}>
         {view.testing ? t('securityProxy.testing') : t('securityProxy.test')}
       </Button>
     </div>
@@ -211,7 +217,7 @@ export function SecurityProxySection(props: SecurityProxySectionProps) {
         <span>{t('securityProxy.warnWhenDisabled')}</span>
         <p className={css.hint}>{t('securityProxy.warnHint')}</p>
       </div>
-      <Switch label={t('securityProxy.warnWhenDisabled')} checked={settings?.warnWhenDisabled ?? false} disabled={view.saving}
+      <Switch label={t('securityProxy.warnWhenDisabled')} checked={settings?.warnWhenDisabled ?? false} disabled={busy}
         onChange={(value) => { void configure({ warnWhenDisabled: value }) }} />
     </div>
 
@@ -228,9 +234,10 @@ export function SecurityProxySection(props: SecurityProxySectionProps) {
           })}
         </span>
       </div>
+      <p className={css.hint}>{t('securityProxy.capture.plainHint')}</p>
       <div className={css.actions}>
         <Button size="sm" variant="outline" onClick={refreshFlows}>{t('securityProxy.capture.refresh')}</Button>
-        <Button size="sm" variant="outline" onClick={() => { void pause(settings?.capturePaused !== true) }}>
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => { void pause(settings?.capturePaused !== true) }}>
           {settings?.capturePaused === true ? t('securityProxy.capture.resume') : t('securityProxy.capture.pause')}
         </Button>
         <Button size="sm" variant="outline" onClick={() => { setConfirmClear(true) }}>{t('securityProxy.capture.clear')}</Button>
@@ -250,9 +257,10 @@ export function SecurityProxySection(props: SecurityProxySectionProps) {
             { value: 'http', label: t('securityProxy.capture.kindHttp') }, { value: 'tunnel', label: t('securityProxy.capture.kindTunnel') }]} />
       </div>
       {view.flowsFailed ? <p role="alert" className={css.error}>{t('securityProxy.capture.failed')}</p> : null}
+      {view.flows.length >= FLOW_LIST_LIMIT && <p className={css.hint}>{t('securityProxy.capture.capped')}</p>}
       {view.flows.length === 0
         ? <p className={css.empty}>{t('securityProxy.capture.empty')}</p>
-        : <div className={css.tableWrap}>
+        : <div className={css.tableWrap} aria-busy={view.flowsLoading}>
           <table className={css.table}>
             <thead>
               <tr>
@@ -277,7 +285,7 @@ export function SecurityProxySection(props: SecurityProxySectionProps) {
                     {flow.method} {flow.target}
                   </button>
                 </td>
-                <td>{flow.status === null ? (flow.kind === 'tunnel' ? '—' : t('securityProxy.detail.tunnel')) : flow.status}</td>
+                <td>{flow.status ?? '—'}</td>
                 <td>{durationText(flow.durationMs, t)}</td>
                 <td>{sizeText(flow)}</td>
               </tr>)}
@@ -304,12 +312,15 @@ export function SecurityProxySection(props: SecurityProxySectionProps) {
 }
 
 /** Map one feedback kind to its localized copy key. */
-function feedbackText(code: SecurityProxyFeedback): 'securityProxy.saved' | 'securityProxy.saveFailed' | 'securityProxy.passwordSaved' | 'securityProxy.passwordFailed' {
+function feedbackText(code: SecurityProxyFeedback): 'securityProxy.saved' | 'securityProxy.saveFailed'
+  | 'securityProxy.passwordSaved' | 'securityProxy.passwordFailed' | 'securityProxy.testFailed' | 'securityProxy.clearFailed' {
   switch (code) {
     case 'saved': return 'securityProxy.saved'
     case 'saveFailed': return 'securityProxy.saveFailed'
     case 'passwordSaved': return 'securityProxy.passwordSaved'
     case 'passwordFailed': return 'securityProxy.passwordFailed'
+    case 'testFailed': return 'securityProxy.testFailed'
+    case 'clearFailed': return 'securityProxy.clearFailed'
   }
 }
 
@@ -329,7 +340,7 @@ function Coverage({ state, t }: { state: SecurityProxyState | null; t: SecurityP
     </ul>
     {rows.some(row => row.id === 'browser' && row.code !== 'uncovered')
       && <p className={css.hint}>{t('securityProxy.coverage.browserHint')}</p>}
-    {rows.some(row => row.id === 'mcp' && row.code === 'partial')
+    {rows.some(row => row.id === 'mcp' && row.code === 'uncovered')
       && <p className={css.hint}>{t('securityProxy.coverage.mcpHint')}</p>}
     {rows.some(row => row.id === 'delegates' && row.code === 'partial')
       && <p className={css.hint}>{t('securityProxy.coverage.delegatesHint')}</p>}

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { responsiveHooks, allowAllAccess, bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import type { TargetAuditHistory, TargetAuditId } from '@deepseek-ai/dsh-target-protection/settings'
+import type { TargetAuditEntry, TargetAuditHistory, TargetAuditId } from '@deepseek-ai/dsh-target-protection/settings'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { RemoteError, type RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -109,4 +109,45 @@ it('drops old-connection replies and clears records when access is withdrawn', a
   controller.load()
   await waitFor(() => { expect(controller.state.getSnapshot()).toMatchObject({ history: null, failure: 'denied' }) })
   controller.dispose()
+})
+
+it('searches record values rather than field names and completes records with missing identity', async () => {
+  const entry: TargetAuditEntry = { ...history().entries[0]!, revision: null, decision: 'allow', code: null, target: null,
+    peers: null, source: undefined, matchedRules: 3 }
+  mount(async () => ({ ok: true, value: { state: 'ready', entries: [entry] } }))
+  fireEvent.click(screen.getByRole('button', { name: en['audit.open'] }))
+  await screen.findByText(en['audit.revisionUnknown'])
+  const search = screen.getByRole('textbox', { name: en['audit.search'] })
+  for (const field of ['fingerprint', 'ruleIds', 'target', 'matchedRules']) {
+    fireEvent.change(search, { target: { value: field } })
+    expect(screen.getByText(en['audit.empty'])).toBeTruthy()
+  }
+  fireEvent.change(search, { target: { value: 'b7777777' } })
+  fireEvent.click(await screen.findByRole('button', { name: en['audit.details'] }))
+  expect(screen.getByText(en['audit.sourceUnknown'])).toBeTruthy()
+  expect(screen.getByText('b'.repeat(64))).toBeTruthy()
+  expect(screen.getByText('3 matched rules')).toBeTruthy()
+  expect(screen.getByText('Showing 1 of 3 matched rule IDs')).toBeTruthy()
+})
+
+it('filters by decision and reveals further records on request', async () => {
+  const entries: TargetAuditEntry[] = Array.from({ length: 12 }, (_, index) => ({ ...history().entries[0]!,
+    id: String(index + 1) as TargetAuditId, decision: index % 2 === 0 ? 'deny' : 'allow', code: index % 2 === 0 ? 'TARGET_FULLY_PROTECTED' : null,
+    target: `network 10.0.0.${index} 8443` }))
+  mount(async () => ({ ok: true, value: { state: 'ready', entries } }))
+  fireEvent.click(screen.getByRole('button', { name: en['audit.open'] }))
+  await screen.findAllByText(en['audit.operation.http'])
+  expect(screen.getAllByRole('listitem')).toHaveLength(10)
+  fireEvent.click(screen.getByRole('button', { name: en['audit.more'] }))
+  expect(screen.getAllByRole('listitem')).toHaveLength(12)
+  fireEvent.click(screen.getByRole('button', { name: en['audit.filter'] }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: en['audit.decision.allow'] }))
+  expect(screen.getAllByRole('listitem')).toHaveLength(6)
+  expect(screen.queryByText(en['audit.reason.TARGET_FULLY_PROTECTED'])).toBeNull()
+})
+
+it('reports a read that throws before answering as a failed read', async () => {
+  const controller = new TargetAuditController((): Promise<RemoteResult<TargetAuditHistory>> => { throw new Error('no longer mounted') })
+  controller.setVisible(true)
+  await waitFor(() => { expect(controller.state.getSnapshot()).toEqual({ history: null, loading: false, failure: 'failed' }) })
 })

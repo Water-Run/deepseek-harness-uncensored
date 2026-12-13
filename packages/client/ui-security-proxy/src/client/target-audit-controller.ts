@@ -52,7 +52,7 @@ export class TargetAuditController {
     this.refreshPending = false
     const epoch = ++this.epoch
     this.patch({ loading: true, failure: null })
-    void this.read().then((result) => {
+    void this.start().then((result) => {
       if (!this.canPublish(epoch)) return
       if (result.ok) { this.patch({ history: result.value, loading: false }); return }
       const code: string = result.error.code
@@ -64,6 +64,11 @@ export class TargetAuditController {
     }, (_error: unknown) => {
       if (this.canPublish(epoch)) this.patch({ loading: false, failure: 'failed' })
     })
+  }
+
+  /** Start one read; a port that throws before answering settles as a rejected read. */
+  private start(): Promise<RemoteResult<TargetAuditHistory>> {
+    try { return this.read() } catch (error) { return Promise.reject(error) }
   }
 
   /** Drop the departed Host's records and refresh only while the audit is visible. */
