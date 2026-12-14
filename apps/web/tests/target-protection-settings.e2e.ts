@@ -12,6 +12,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import { createWebConnectionRpc } from '@deepseek-ai/dsh-client-connection/src/client/rpc.ts'
 import type { TargetRuleId } from '@deepseek-ai/dsh-target-protection/types'
 import type {} from '@deepseek-ai/dsh-target-protection/settings'
+import { BUNDLED_COUNTRY_SOURCE } from '../../../packages/guard/target-protection/src/country-source.ts'
 import { launchWebScaffold } from './scaffold.ts'
 import { newEnglishPage, openSettings } from './support.ts'
 
@@ -283,7 +284,7 @@ it('switches the guarded rows of the default product on and off from the Securit
 it('reissues the real first-entry challenge as the optional protection changes', async () => {
   // Pin only country-data age. The reading interval uses a real monotonic clock.
   const realNow = Date.now
-  const start = realNow(), validAt = Date.parse('2026-10-07T00:00:00Z')
+  const start = realNow(), validAt = Date.parse(BUNDLED_COUNTRY_SOURCE.buildTime) + 86_400_000
   const clock = vi.spyOn(Date, 'now').mockImplementation(() => validAt + realNow() - start)
   try {
     const scaffold = await launchWebScaffold({ firstUse: true, preservePresetRegistryConfig: true,
