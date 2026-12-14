@@ -23,6 +23,7 @@ const BRAND_ARTWORK: Readonly<Record<string, string>> = {
   'apps/desktop/resources/icon-windows.ico': '3ec1d4992b144d64b9438d33b2f2722b5f4f7926d962fc8d400b87ba409b0012',
   'apps/desktop/resources/icon-macos.png': '0641756b013b6a12a5367da29af702b0857cb345b1832e98c7447dfc48470067',
   'apps/desktop/resources/tray-windows.ico': '27e57d2d3c4ca1c60728a7beaaaa662889394e4aec996aa7e2854bd1f29d6132',
+  'apps/desktop/resources/tray-linux.png': 'd56dc1c6afd03b85ff03d2a0ce9799ecc81e565dc25db62652e554cb6f7fc579',
   'apps/desktop/installer/assets/brand.png': '1cb996dcb66b1de6437bb7f5c975cfc10800bd89eb973263ac6c8a529f1e600a',
   'apps/desktop/installer/assets/brand-dark.png': '3e5a7b99f430de745ee2e3b86e3fdc4578405408c221d2a37f8a15b6905bc86d',
   'apps/desktop/installer/assets/brand-2x.png': 'e1aeec779e42f9a0b0eb3b469acb0e43f14262cb502613f7627922fc3ccd2622',

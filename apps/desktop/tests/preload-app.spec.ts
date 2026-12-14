@@ -158,7 +158,7 @@ it('reports host paths of picked files only to the local application document', 
 })
 
 it.each(['dsh-app://app/', 'dsh-app://shell/plugin-manager.html', 'https://example.com/'])(
-  'installs Windows appearance only for the application document (%s)', async (url) => {
+  'installs custom caption appearance only for the application document (%s)', async (url) => {
     vi.stubGlobal('location', new URL(url))
     await import('../src/preload-app.ts')
     expect(syncWindowsAppearance).toHaveBeenCalledTimes(url === 'dsh-app://app/' ? 1 : 0)

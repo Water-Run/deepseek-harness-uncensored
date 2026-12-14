@@ -35,6 +35,9 @@ export function welcomeWindowOptions(platform: NodeJS.Platform, locale: DesktopL
       titleBarStyle: 'hidden',
       titleBarOverlay: { color: '#00000000', symbolColor: '#0F1115', height: 42 },
       backgroundMaterial: 'acrylic',
+    } as const : platform === 'linux' ? {
+      titleBarStyle: 'hidden',
+      titleBarOverlay: { color: '#FFFFFF', symbolColor: '#0F1115', height: 42 },
     } as const : {}),
     webPreferences: {
       preload: fileURLToPath(new URL('./preload-welcome.cjs', import.meta.url)),

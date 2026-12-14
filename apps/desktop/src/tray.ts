@@ -1,4 +1,4 @@
-/** Windows system tray: the always-present way back to a hidden window and the explicit quit entry. */
+/** Desktop system tray: the always-present way back to a hidden window and the explicit quit entry. */
 
 import { Menu, nativeImage, Tray } from 'electron'
 import type { DesktopLocale } from './locale.ts'
@@ -6,7 +6,7 @@ import type { DesktopSessionItem } from '@deepseek-ai/dsh-api-session-controller
 
 /** Main-process actions the tray triggers; both run the same paths as the window and application menu. */
 export interface DesktopTrayOptions {
-  /** Multi-size ICO rendered by `scripts/render-tray-icon.ts`; Windows picks the bitmap for the display scale. */
+  /** Tray bitmap rendered by `scripts/render-tray-icon.ts`: a multi-size ICO on Windows or a PNG on Linux. */
   readonly iconPath: string
   readonly locale: () => DesktopLocale
   /** Show and focus the primary window. */

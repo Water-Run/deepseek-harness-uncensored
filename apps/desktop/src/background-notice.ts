@@ -1,4 +1,4 @@
-/** One-time Windows confirmation before hiding the application in the tray. */
+/** One-time Windows and Linux confirmation before hiding the application in the tray. */
 
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
