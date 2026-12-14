@@ -2066,8 +2066,11 @@ class FaceAnalyzer {
         })
       }
     }
+    // A service may re-export its public types. Importing the service in a Client would also merge its Host Context.
+    const typeModule = packageExportSpecifier(registration.name, './types')
     const selected = candidates.sort((left, right) =>
-      left.specifier.localeCompare(right.specifier) || left.name.localeCompare(right.name))[0]
+      Number(right.specifier === typeModule) - Number(left.specifier === typeModule)
+      || left.specifier.localeCompare(right.specifier) || left.name.localeCompare(right.name))[0]
     if (selected === undefined) {
       this.fail(site, `Remote boundary type ${symbol.name} must be exported from a public non-root type subpath`)
     }

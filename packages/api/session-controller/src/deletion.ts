@@ -266,7 +266,7 @@ export class SessionDeletionController {
     if (ids.length === 0) return
     const failures: unknown[] = []
     try {
-      const steps = [
+      const steps: Array<() => void | Promise<void>> = [
         () => this.ctx.sessionQuery.forgetSessions(ids),
         () => this.ctx.get('sessionProjectionCache')?.forgetSessions(ids),
         () => this.ctx.workspaceRegistry.forgetSessions(ids),

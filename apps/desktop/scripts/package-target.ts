@@ -641,6 +641,7 @@ export async function packageTarget(
     // whose renderer never reaches the shell still passes them. Install the
     // artifact in a disposable Windows Sandbox and require a usable window.
     if (target.platform === 'win32' && !invocation.directory && !invocation.skipAcceptance) {
+      if (!run) throw new Error('desktop package: sandbox acceptance requires a supervised run')
       const sandbox = join(environment.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsSandbox.exe')
       if (!existsSync(sandbox)) {
         recordPackagingEvent(run.directory, { type: 'windows-sandbox-acceptance', status: 'skipped',

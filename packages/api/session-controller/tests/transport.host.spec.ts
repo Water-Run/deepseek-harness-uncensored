@@ -86,7 +86,6 @@ function controllers(
   web: WebController
 } {
   roots.add(ctx[Context.root])
-  installSessionReadTestServices(ctx)
   const history = new HistoryController(ctx)
   return { history, web: new WebController(ctx, history, promote) }
 }
@@ -94,7 +93,7 @@ function controllers(
 async function setup(): Promise<{ ctx: Context; history: HistoryController; web: WebController }> {
   const ctx = new Context()
   await ctx.plugin(SessionStore)
-  installSessionReadTestServices(ctx)
+  await installSessionReadTestServices(ctx)
   await ctx.sessionProjections.register(subagentIdentityProjectionDefinition)
   return { ctx, ...controllers(ctx) }
 }
@@ -130,7 +129,7 @@ describe('Session history and Web follow', () => {
   it('ends active followers when the owning Controller unloads', async () => {
     const ctx = new Context()
     await ctx.plugin(SessionStore)
-    installSessionReadTestServices(ctx)
+    await installSessionReadTestServices(ctx)
     let web!: WebController
     const owner = ctx.plugin(Object.assign(
       (inner: Context) => {
@@ -239,6 +238,7 @@ describe('Session history and Web follow', () => {
     }
     const observed = deferred<SessionObservation>()
     ctx.provide('sessionQuery', { observeSession: () => observed.promise } as never)
+    await installSessionReadTestServices(ctx)
     const { web } = controllers(ctx, vi.fn())
     const abort = new AbortController()
     const iterator = web.follow({ address: { kind: 'session', sessionId } }, abort.signal)
@@ -274,7 +274,7 @@ describe('Session history and Web follow', () => {
   it('bridges the unpublished end-seed boundary when a cold source attaches', async () => {
     const ctx = new Context()
     await ctx.plugin(SessionStore)
-    installSessionReadTestServices(ctx)
+    await installSessionReadTestServices(ctx)
     let web!: WebController
     let agentCtx!: Context
     await ctx.plugin(Object.assign(
@@ -399,6 +399,7 @@ describe('Session history and Web follow', () => {
         retain: vi.fn(), [Symbol.dispose]: vi.fn(),
       } satisfies SessionObservation),
     } as never)
+    await installSessionReadTestServices(ctx)
     const { web } = controllers(ctx, vi.fn())
     const abort = new AbortController()
     const iterator = web.follow({ address: { kind: 'session', sessionId } }, abort.signal)
@@ -431,6 +432,7 @@ describe('Session history and Web follow', () => {
     }
     ctx.provide('sessionQuery', { observeSession: () => Promise.resolve(source) } as never)
     const promote = vi.fn()
+    await installSessionReadTestServices(ctx)
     const { web } = controllers(ctx, promote)
     const abort = new AbortController()
     const iterator = web.follow({ address: { kind: 'session', sessionId } }, abort.signal)[Symbol.asyncIterator]()
@@ -468,6 +470,7 @@ describe('Session history and Web follow', () => {
     }
     ctx.provide('sessionQuery', { observeSession: () => Promise.resolve(source) } as never)
     const promote = vi.fn((observation: SessionObservation) => { observation[Symbol.dispose]() })
+    await installSessionReadTestServices(ctx)
     const { web } = controllers(ctx, promote)
     const iterator = web.follow({ address: { kind: 'session', sessionId }, activate: true }, signal())
       [Symbol.asyncIterator]()
@@ -497,6 +500,7 @@ describe('Session history and Web follow', () => {
     ctx.provide('sessionQuery', {
       observeSession: () => Promise.resolve(source),
     } as never)
+    await installSessionReadTestServices(ctx)
     const { web } = controllers(ctx, () => { throw new Error('activation failed') })
     const iterator = web.follow({ address: { kind: 'session', sessionId }, activate: true }, signal())
       [Symbol.asyncIterator]()
@@ -774,6 +778,7 @@ describe('Session history and Web follow', () => {
         retain: vi.fn(), [Symbol.dispose]: vi.fn(),
       } as unknown as SessionObservation),
     } as never)
+    await installSessionReadTestServices(ctx)
     const { history } = controllers(ctx, vi.fn())
 
     await expect(history.events({

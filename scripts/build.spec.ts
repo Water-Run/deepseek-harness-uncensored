@@ -84,7 +84,7 @@ describe('repository build steps', () => {
     { stdout: '0.2.3-alpha.2', exitCode: 1, diagnostic: 'printed "0.2.3-alpha.2", expected "2026.11.28.0"' },
   ])('checks the built CLI product version when it prints "$stdout"', ({ stdout, exitCode, diagnostic }) => {
     const fixture = mkdtempSync(join(tmpdir(), 'dshu-cli-version-'))
-    onTestFinished(() => rmSync(fixture, { recursive: true, force: true }))
+    onTestFinished(() => { rmSync(fixture, { recursive: true, force: true }) })
     const lib = join(fixture, 'apps', 'cli', 'lib')
     mkdirSync(lib, { recursive: true })
     writeFileSync(join(fixture, 'product.json'), JSON.stringify({ version: '2026.1128.0' }))

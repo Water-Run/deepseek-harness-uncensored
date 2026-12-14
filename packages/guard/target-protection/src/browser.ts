@@ -36,7 +36,7 @@ export default class TargetBrowserUse extends BrowserUseRegistry {
     }), 'browserUse.guard()')
     const registration = super.register(name)
     return async () => {
-      try { await registration() } finally { unguard() }
+      try { await registration() } finally { await unguard() }
     }
   }
 

@@ -1,6 +1,6 @@
 /** Connection-scoped reads of the owner's persisted protection audit. @module */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { TargetAuditHistory } from '@deepseek-ai/dsh-target-protection/settings'
+import type { TargetAuditHistory } from '@deepseek-ai/dsh-target-protection/types'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 
 /** Read status and the latest accepted audit page. */

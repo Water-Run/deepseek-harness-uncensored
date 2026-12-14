@@ -33,9 +33,10 @@ afterEach(() => { vi.restoreAllMocks() })
 
 function subject(): Agent {
   const id = SessionId('guarded-proxy-fixture')
-  return { id, session: detachedSession(id, [], {
+  const owner: Pick<Agent, 'id' | 'session'> = { id, session: detachedSession(id, [], {
     id, version: SESSION_FORMAT_VERSION, createdAt: 1, isSeeded: false, agentPreset: 'security',
-  }) } as Agent
+  }) }
+  return owner as Agent
 }
 
 function production(overrides: Partial<TargetRule> = {}): TargetRule {

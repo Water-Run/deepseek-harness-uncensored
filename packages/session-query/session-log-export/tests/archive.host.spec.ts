@@ -108,6 +108,7 @@ async function buildApi(
   descendants: SessionLineageNode[] = [],
   services: {
     query?: boolean
+    compressionLevel?: SessionLogExport.SessionLogCompressionLevel
     persistence?: boolean | 'throw'
     attachments?: boolean | ((ref: ImageAttachmentRef, signal?: AbortSignal) => Promise<ReturnType<typeof storedImage>>)
     readFileStream?: (ref: FileAttachmentRef, signal?: AbortSignal) => AsyncIterable<Uint8Array>

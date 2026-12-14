@@ -983,6 +983,7 @@ describe('PythonPtcRuntime — programs and bindings', () => {
         'import os',
         'return {',
         '    "tmpdir": os.environ.get("TMPDIR"),',
+        '    "startupLocale": os.environ.get("LC_ALL"),',
         '    "path": os.environ.get("PATH"),',
         '    "home": os.environ.get("HOME"),',
         '    "token": os.environ.get("DEEPSEEK_API_KEY"),',
@@ -991,7 +992,7 @@ describe('PythonPtcRuntime — programs and bindings', () => {
       bindings: [],
     }))
     expect(result.error).toBeUndefined()
-    expect(result.value).toEqual({ tmpdir: tmpdir(), path: null, home: null, token: null })
+    expect(result.value).toEqual({ tmpdir: tmpdir(), startupLocale: null, path: null, home: null, token: null })
     expect(result.logs).toEqual([])
   })
 

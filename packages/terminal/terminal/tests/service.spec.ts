@@ -161,7 +161,7 @@ describe('TerminalSessionService backend registry', () => {
 
 describe('TerminalSessionService ownership and lifecycle', () => {
   it('enters the exact terminal owner while an unrelated Agent initiates backend startup', async () => {
-    const ctx = await harness(), owner = stubAgent(ctx, 'terminal-owner'), other = stubAgent(ctx, 'request-initiator')
+    const ctx = await harness(), owner = await stubAgent(ctx, 'terminal-owner'), other = await stubAgent(ctx, 'request-initiator')
     try {
       await ctx.agents.register(owner)
       await ctx.agents.register(other)

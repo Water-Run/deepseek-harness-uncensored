@@ -14,6 +14,20 @@ import SessionStore from '@deepseek-ai/dsh-session-store'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 
+import { createUserMessage } from '@deepseek-ai/dsh-llm'
+import { MockAdapter, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
+import type { PeerId, RemoteInvocation } from '@deepseek-ai/dsh-typert-protocol'
+
+function enableSwitch(ctx: Context): void {
+  const challenge = ctx.agentPresets.beginModeSwitch()
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + challenge.waitMs)
+  try { ctx.agentPresets.confirmModeSwitch(challenge.id) } finally { clock.mockRestore() }
+}
+
+declare module '@deepseek-ai/dsh-typert-protocol' {
+  interface PrincipalMap { 'mode-viewer-test': { kind: 'mode-viewer-test' } }
+}
+
 const contexts: Context[] = []
 afterEach(async () => { for (const ctx of contexts.splice(0)) await ctx.fiber.dispose() })
 async function setup() { const ctx = await harness(); contexts.push(ctx); return ctx }

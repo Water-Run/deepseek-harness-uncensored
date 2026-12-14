@@ -125,7 +125,13 @@ it.skipIf(!process.env.DEEPSEEK_API_KEY || !runtime)('exports PDF with document_
         .map(call => (JSON.parse(call.arguments) as { command: string }).command).join('\n')
       expect(office.some(call => call.name === 'document_convert' && call.args.format === 'pdf'), diagnostic).toBe(true)
       expect(office.some(call => call.name === 'document_render'), diagnostic).toBe(false)
-      expectNoRenderContext(events)
+      const officeCtx = new Context()
+      try {
+        await officeCtx.plugin(MemorySessionDataService)
+        await expectNoRenderContext(officeCtx, events)
+      } finally {
+        await officeCtx.fiber.dispose()
+      }
       expect(commands, diagnostic).not.toMatch(/pypdf|PyPDF2|\bfitz\b|pdfminer|pdfplumber|pdfinfo|pdftotext/iu)
       expect((await readFile(join(cwd, 'result.pdf'))).subarray(0, 5).toString()).toBe('%PDF-')
       expect(await readFile(join(cwd, 'input.docx'))).toEqual(original)

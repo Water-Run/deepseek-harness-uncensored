@@ -16,7 +16,7 @@ export interface DesktopElectronBuilderConfig {
     { readonly from: string, readonly to: 'dsh', readonly filter: readonly ['**/*'] },
     { readonly from: string, readonly to: 'dsh/node_modules', readonly filter: readonly ['**/*'] },
   ]
-  readonly extraMetadata: { readonly name: 'deepseek-harness-uncensored'; readonly dshDesktopAppId: string; readonly dshDisplayVersion: string; readonly shortVersionWindows?: string }
+  readonly extraMetadata: { readonly name: 'deepseek-harness-uncensored'; readonly dshDesktopAppId: string; readonly dshDisplayVersion: string; readonly dshDesktopUpdateChannel: string; readonly shortVersionWindows?: string }
   readonly asarUnpack: readonly string[]
   readonly extraResources: readonly [
     { readonly from: string, readonly to: 'runtime' },
@@ -81,6 +81,7 @@ export interface DesktopElectronBuilderConfig {
  * @param hostPlatform - Build-host platform used when no explicit target is present.
  * @param hostArch - Build-host architecture used when no explicit target is present.
  * @param preparedRuntime - Optional isolated dsh runtime directory; omitted uses target-owned resources.
+ * @param preparedRuntimeVersion - Version declared by an isolated qualification runtime.
  * @returns electron-builder configuration.
  */
 export function createElectronBuilderConfig(
@@ -88,6 +89,7 @@ export function createElectronBuilderConfig(
   hostPlatform?: NodeJS.Platform,
   hostArch?: string,
   preparedRuntime?: string,
+  preparedRuntimeVersion?: string,
 ): DesktopElectronBuilderConfig
 
 declare const electronBuilderConfig: DesktopElectronBuilderConfig

@@ -1104,9 +1104,9 @@ describe('tokenizeSessionFixtureCwd', () => {
       JSON.stringify({ type: 'session', id: 's', cwd: '{{cwd}}' }),
       JSON.stringify({ type: 'example', data: [message(cwd), message(sibling)] }),
     ].join('\n')
-    const [header, row] = tokenizeSessionFixtureCwd(raw, cwd).split('\n').map(line => JSON.parse(line))
-    expect(header.cwd).toBe('{{cwd}}')
-    expect(row.data).toEqual([message('{{cwd}}'), message(sibling)])
+    const [header, row] = tokenizeSessionFixtureCwd(raw, cwd).split('\n').map(line => JSON.parse(line) as Record<string, unknown>)
+    expect(header?.cwd).toBe('{{cwd}}')
+    expect(row?.data).toEqual([message('{{cwd}}'), message(sibling)])
   })
 
   it('rejects a log without a session cwd', () => {

@@ -160,13 +160,13 @@ const ATTEMPTS: ReadonlyArray<{ readonly from: number; readonly to: number; read
 export function readTileArtwork(icon: Buffer): TileArtwork {
   const source = icon.toString('utf8')
   const glyph = /<path d="([^"]+)" transform="([^"]+)" fill="#fff"\/>/u.exec(source)
-  if (!glyph) throw new Error('installer animation: icon.svg no longer exposes the whale glyph path')
+  if (!glyph?.[1] || !glyph[2]) throw new Error('installer animation: icon.svg no longer exposes the whale glyph path')
   const rectPattern = '<rect x="([\\d.]+)" y="([\\d.]+)" width="([\\d.]+)" height="([\\d.]+)" '
     + 'rx="([\\d.]+)" fill="url\\(#tile\\)" stroke="(#[0-9a-fA-F]{6})" stroke-width="([\\d.]+)"\\/>'
   const rect = new RegExp(rectPattern, 'u').exec(source)
-  if (!rect) throw new Error('installer animation: icon.svg no longer exposes the tile rectangle')
+  if (!rect?.[6]) throw new Error('installer animation: icon.svg no longer exposes the tile rectangle')
   const stops = [...source.matchAll(/<stop[^>]*stop-color="(#[0-9a-fA-F]{6})"/gu)].map(match => match[1])
-  if (stops.length !== 2) throw new Error('installer animation: icon.svg no longer exposes a two-stop tile gradient')
+  if (stops.length !== 2 || !stops[0] || !stops[1]) throw new Error('installer animation: icon.svg no longer exposes a two-stop tile gradient')
   return {
     glyph: glyph[1],
     transform: glyph[2],
@@ -297,8 +297,8 @@ export function inkCoverage(artwork: TileArtwork, blobs: readonly InkBlob[]): nu
  */
 export function assertStoryCoverage(artwork: TileArtwork, states: readonly State[]): void {
   const coverage = states.map(state => inkCoverage(artwork, state.ink))
-  if (coverage[0] <= 0.003) throw new Error('installer animation: the first frame shows no ink at all')
-  const repelled = coverage.filter((value, index) => index > 0 && value < coverage[index - 1]).length
+  if (coverage[0] === undefined || coverage[0] <= 0.003) throw new Error('installer animation: the first frame shows no ink at all')
+  const repelled = coverage.filter((value, index) => index > 0 && value < coverage[index - 1]!).length
   if (repelled < 3) throw new Error(`installer animation: the white only pushes back ${repelled} times`)
   coverage.forEach((value, index) => {
     if (index >= DYE_END && value < 1) {
@@ -457,7 +457,9 @@ async function sheet(
 /** Write review sheets; the shipped strip comes from render-installer-brand.ts. */
 async function main(): Promise<void> {
   const preview = process.argv.indexOf('--preview')
-  const directory = resolve(preview >= 0 ? process.argv[preview + 1] : '.artifacts/installer-animation')
+  const destination = preview >= 0 ? process.argv[preview + 1] : '.artifacts/installer-animation'
+  if (!destination) throw new Error('installer animation: --preview requires a directory')
+  const directory = resolve(destination)
   const { readFile } = await import('node:fs/promises')
   const artwork = readTileArtwork(await readFile(new URL('../resources/icon.svg', import.meta.url)))
   const story = Array.from({ length: STORY_FRAMES }, (_, index) => storyState(index))
@@ -472,7 +474,7 @@ async function main(): Promise<void> {
   await writeFile(resolve(directory, 'storyboard.png'),
     await sheet(artwork, story, STORY_COLUMNS, 156, index => `#${index}`))
   await writeFile(resolve(directory, 'keyframes.png'),
-    await sheet(artwork, key.map(index => story[index]), 4, 320, index => `#${key[index]}`))
+    await sheet(artwork, key.map(index => story[index]!), 4, 320, index => `#${key[index]}`))
   console.log(`installer animation review sheets: ${directory}`)
 }
 

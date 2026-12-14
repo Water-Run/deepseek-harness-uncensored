@@ -83,7 +83,7 @@ describe('mandatory update policy', () => {
     const next = Promise.withResolvers<Response>()
     const request = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json(blocked ? force : clear))
       .mockReturnValueOnce(old.promise).mockReturnValueOnce(next.promise)
-    const publish = vi.fn()
+    const publish = vi.fn<(state: DesktopPolicyState) => void>()
     const policy = new DesktopMandatoryUpdatePolicy(resolveDesktopPolicyConfig(deployment)!,
       { ...identity, get channel() { return channel } }, publish, request, () => client)
     instances.push(policy)

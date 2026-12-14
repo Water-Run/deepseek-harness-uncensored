@@ -18,7 +18,9 @@ import { getHeapStatistics } from 'node:v8'
 import type { Duplex } from 'node:stream'
 import { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import { PtcRuntime, DUNDER_MEMBER, PORTABLE_RESERVED_WORDS, RESERVED_BINDING_GLOBALS, RESERVED_ERROR_MEMBERS } from '@deepseek-ai/dsh-ptc-runtime'
+import {
+  PtcRuntime, DUNDER_MEMBER, PORTABLE_RESERVED_WORDS, PORTABLE_RESERVED_GLOBALS, PORTABLE_RESERVED_ERROR_MEMBERS, RESERVED_BINDING_GLOBALS,
+} from '@deepseek-ai/dsh-ptc-runtime'
 import type { PtcBindingErrorClass, PtcBindingFunction, PtcJsonValue, PtcRunFailure, PtcRunRequest, PtcRunResult, PtcRunSandbox, PtcRunSpec } from '@deepseek-ai/dsh-ptc-runtime'
 import { snapshotJsonValue } from '@deepseek-ai/dsh-util-values'
 import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
@@ -123,7 +125,7 @@ const RESERVED_NAMES = PORTABLE_RESERVED_WORDS
  * valid on all — colliding with an owned slot would be silently overwritten
  * (or overwrite builtins), so the seam rejects them up front.
  */
-const RUNTIME_OWNED_GLOBALS = RESERVED_BINDING_GLOBALS
+const RUNTIME_OWNED_GLOBALS = new Set([...RESERVED_BINDING_GLOBALS, ...PORTABLE_RESERVED_GLOBALS])
 
 /**
  * The seam's shared error-member exclusions (`RESERVED_ERROR_MEMBERS` +
@@ -133,7 +135,7 @@ const RUNTIME_OWNED_GLOBALS = RESERVED_BINDING_GLOBALS
  * the very rejection it was meant to carry; the exact set is an interpreter
  * version detail, hence the dunder-wide rule at the seam.
  */
-const EXCEPTION_RESERVED_MEMBERS = RESERVED_ERROR_MEMBERS
+const EXCEPTION_RESERVED_MEMBERS = PORTABLE_RESERVED_ERROR_MEMBERS
 
 const DUNDER = DUNDER_MEMBER
 
@@ -441,7 +443,8 @@ const PYTHON_PROBE_TIMEOUT_MS = 5_000
 
 /** The only host environment fact exposed to the child. */
 function pythonEnvironment(): NodeJS.ProcessEnv {
-  return { TMPDIR: tmpdir() }
+  // The C locale keeps glibc's locale archive out of the interpreter's address-space budget.
+  return { TMPDIR: tmpdir(), ...process.platform === 'linux' ? { LC_ALL: 'C' } : {} }
 }
 
 /** Fail load unless `bin` is a responsive CPython 3.10+ interpreter. */
@@ -990,7 +993,7 @@ export class PythonPtcRuntime extends PtcRuntime {
    * @param request - Resolved authority, cwd, provider deadline, program, and bindings.
    * @returns Captured output, confinement facts, and the program outcome.
    */
-  async run(request: PtcRunSpec): Promise<PtcRunResult> {
+  async run(request: PtcRunSpec): Promise<PtcRunResult & { readonly logs: readonly string[] }> {
     if (request.sandboxPolicy === undefined) throw new Error('dsh-ptc-runtime-python: run requires a resolved sandbox policy')
     if (request.timeoutMs !== this.config.maxWallMs) throw new Error('dsh-ptc-runtime-python: unsupported execution timeout')
     if (!isAbsolute(request.cwd)) throw new Error('dsh-ptc-runtime-python: cwd must be absolute')
@@ -1158,7 +1161,7 @@ export class PythonPtcRuntime extends PtcRuntime {
     sandbox: PtcRunSandbox,
     confined: ConfinedArgv | undefined,
     complete: () => void,
-  ): Promise<PtcRunResult> {
+  ): Promise<PtcRunResult & { readonly logs: readonly string[] }> {
     let child: ChildProcessWithoutNullStreams
     let proto: Duplex | null
     try {
@@ -1181,7 +1184,7 @@ export class PythonPtcRuntime extends PtcRuntime {
       } })
     }
 
-    return new Promise<PtcRunResult>((resolve) => {
+    return new Promise<PtcRunResult & { readonly logs: readonly string[] }>((resolve) => {
       let settled = false
       const logs: string[] = []
       // An unterminated line flushed with the `open` flag: the next log frame

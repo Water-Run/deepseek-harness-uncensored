@@ -120,7 +120,7 @@ export function apply(ctx: ClientContext): void {
       if (sessions.binding(sessionId) === undefined) {
         throw new Error(`skill catalog requires a retained session "${sessionId}"`)
       }
-      return sessions.using(sessionId, { source: 'skillCatalog', signal: abort.signal }, async (reference) => {
+      return await sessions.using(sessionId, { source: 'skillCatalog', signal: abort.signal }, async (reference) => {
         abort.signal.throwIfAborted()
         const state = reference.binding.session.getSnapshot()
         if (state.openState !== 'open') {

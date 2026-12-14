@@ -79,7 +79,11 @@ function configuredOrigin(value: string): string {
   return url.origin
 }
 
-/** @param value - 即将访问的 OAuth 地址。 @param origins - 由配置确定的源。 */
+/**
+ * Reject OAuth requests outside the configured server origins.
+ * @param value - Destination URL for the request.
+ * @param origins - Origins allowed for this server.
+ */
 export function assertOAuthOrigin(value: string | URL, origins: ReadonlySet<string>): void {
   assertOAuthUrl(value)
   if (!origins.has(new URL(value).origin)) {
@@ -117,7 +121,11 @@ export class McpOAuthCredentials {
 
   private readonly additionalOrigins: readonly string[]
 
-  /** @param serverUrl - 显式配置的 MCP 服务地址。 @returns 允许访问的源。 */
+  /**
+   * Combine the MCP server origin with its configured OAuth origins.
+   * @param serverUrl - Configured MCP server URL.
+   * @returns Origins allowed during authorization.
+   */
   origins(serverUrl: string): ReadonlySet<string> {
     return new Set([new URL(serverUrl).origin, ...this.additionalOrigins])
   }

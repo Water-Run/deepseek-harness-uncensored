@@ -355,7 +355,7 @@ describe('playbook scripts', () => {
         })
         let stderr = ''
         child.stderr.setEncoding('utf8')
-        child.stderr.on('data', (chunk) => { stderr += chunk })
+        child.stderr.on('data', (chunk: Buffer) => { stderr += chunk.toString() })
         const finished = new Promise<number>((resolve) => { child.on('close', (code) => { resolve(code ?? 1) }) })
 
         const deadline = Date.now() + 20000

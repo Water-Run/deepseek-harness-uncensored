@@ -17,6 +17,7 @@ import type {
   SessionRecord,
 } from '@deepseek-ai/dsh-session-query'
 import type { ToolRunContext } from '@deepseek-ai/dsh-tools'
+import { titleText, visitDescendants, type AuthorizedDescendant, type CompleteTitleMap, type TitleView } from './display.ts'
 import { serviceBoundary } from './service-boundary.ts'
 
 interface Caller {
@@ -26,30 +27,10 @@ interface Caller {
   readonly boundary: TurnBoundaryProjection
 }
 
-interface TitleView {
-  readonly text: string
-  readonly unavailableCode?: string
-}
-
-interface CompleteTitleMap extends ReadonlyMap<SessionIdValue, TitleView> {
-  get(id: SessionIdValue): TitleView
-}
-
-interface AuthorizedDescendant {
-  readonly record: SessionRecord
-  readonly descendants: Array<AuthorizedDescendant | null>
-}
-
 interface DescendantProjectionFrame {
   readonly node: SessionLineageNode
   readonly target: Array<AuthorizedDescendant | null>
   readonly next: DescendantProjectionFrame | undefined
-}
-
-interface DescendantVisit {
-  readonly node: AuthorizedDescendant | null
-  readonly depth: number
-  readonly next: DescendantVisit | undefined
 }
 
 function callerOf(exec: ToolRunContext, ctx: Context): Caller {
@@ -203,40 +184,12 @@ function authorizeDescendants(
   return result
 }
 
-function * visitDescendants(
-  nodes: readonly (AuthorizedDescendant | null)[],
-): Generator<DescendantVisit> {
-  let pending: DescendantVisit | undefined
-  for (const node of [...nodes].reverse()) {
-    pending = { node, depth: 0, next: pending }
-  }
-  while (pending !== undefined) {
-    const current = pending
-    pending = current.next
-    yield current
-    if (current.node === null) continue
-    for (const child of [...current.node.descendants].reverse()) {
-      pending = {
-        node: child,
-        depth: current.depth + 1,
-        next: pending,
-      }
-    }
-  }
-}
-
 function descendantIds(nodes: readonly (AuthorizedDescendant | null)[]): SessionIdValue[] {
   const ids: SessionIdValue[] = []
   for (const { node } of visitDescendants(nodes)) {
     if (node !== null) ids.push(node.record.header.id)
   }
   return ids
-}
-
-function titleText(view: TitleView): string {
-  return view.unavailableCode === undefined
-    ? view.text
-    : `${view.text} (title unavailable: ${view.unavailableCode})`
 }
 
 /** Workspace-scoped caller authorization, title access, and lineage projection. */

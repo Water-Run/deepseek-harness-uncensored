@@ -1,5 +1,6 @@
 /** Shared model configuration and context assertions for real Office workflows. */
 import type { Context } from '@deepseek-ai/cordis'
+import type { ImageBlock } from '@deepseek-ai/dsh-llm'
 import { expect } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { type SessionId, type SessionEvent } from '@deepseek-ai/dsh-session'
@@ -65,4 +66,17 @@ export async function expectNoRenderContext(ctx: Context, events: readonly Sessi
   expect(calls.filter(call => call.name === 'document_render'), JSON.stringify(calls)).toEqual([])
   const messages = (await createUnpublishedSession(ctx, { id: brandString<SessionId>('office-context'), seed: events })).deriveMessages()
   expect(JSON.stringify(messages)).not.toMatch(/Render the saved deliverable/)
+}
+
+/**
+ * Collect images displayed during an Office task.
+ * @param events - Recorded task events.
+ * @returns Images in successful tool results and PTC additional context, excluding private dispatch output.
+ */
+export function officeImages(events: readonly SessionEvent[]): ImageBlock[] {
+  return events.flatMap((event) => {
+    const content = event.type === 'tool/result' && !event.data.message.isError ? event.data.message.content
+      : event.type === 'user/message' && event.data.source.kind === 'ptc-mode' ? event.data.content : []
+    return content.filter(block => block.type === 'image')
+  })
 }

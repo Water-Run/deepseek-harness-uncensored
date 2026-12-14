@@ -59,6 +59,14 @@ afterEach(() => {
 })
 
 describe('Remote model generation', { timeout: 60_000 }, () => {
+  it('prefers the types entry when an earlier implementation subpath also exports the request', () => {
+    const root = copyFixture()
+    editFile(root, 'packages/remote/package.json', source => source.replace('"./types":', '"./api": "./src/index.ts", "./types":'))
+    const [artifact] = new WorkspaceTypertGenerator(root).generate()
+    expect(artifact?.remote?.dts).toContain("from '@fixture/remote/types'")
+    expect(artifact?.remote?.dts).not.toContain("from '@fixture/remote/api'")
+  })
+
   it('projects ordinary unary binary results and metadata without copying or freezing bytes', async () => {
     const root = copyFixture()
     editFile(root, 'packages/remote/src/types.ts', source => `${source}\nexport type BinaryFile<Data extends Uint8Array = Uint8Array> = {\n  readonly data: Data\n} & { readonly size: number }\n`)

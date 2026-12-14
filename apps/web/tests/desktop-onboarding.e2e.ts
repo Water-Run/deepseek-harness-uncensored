@@ -429,7 +429,7 @@ describe.skipIf(MODE === 'record')('web e2e: App-only desktop onboarding', () =>
       observer.observe(root, { attributes: true, attributeFilter: ['inert'] })
       const painted = new Promise<void>((resolve) => {
         matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => {
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+          requestAnimationFrame(() => { requestAnimationFrame(() => { resolve() }) })
         }, { once: true })
       })
       return async () => {

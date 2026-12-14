@@ -732,7 +732,7 @@ describe('desktop main startup', () => {
     about()
     await vi.advanceTimersByTimeAsync(0)
     expect(harness.dialog.showMessageBox).toHaveBeenCalledWith(expect.objectContaining({
-      detail: expect.stringContaining(`DSH upstream commit ${upstreamCommit}`),
+      detail: expect.stringContaining(`DSH upstream commit ${upstreamCommit}`) as string,
     }))
   })
 
@@ -1766,16 +1766,13 @@ describe('desktop main startup', () => {
   })
 
   it.each(['workspace', 'welcome'] as const)('starts cleanup from a Windows session end in the %s window', async (screen) => {
-    let host: (typeof harness.hosts)[number]
-    if (screen === 'workspace') host = await readyWorkspace()
-    else {
-      await import('../src/main.ts')
-      await harness.preparing.promise
-      harness.prepared.resolve()
-      await harness.hostStarted.promise
-      host = harness.hosts[0]!
-      host.fetch.mockResolvedValue(Response.json({ hasApiKey: false, localePreference: null }))
-      host.ready.resolve()
+    const host = await readyWorkspace()
+    if (screen === 'welcome') {
+      // The native window now handles account recovery only, after a real sign-out transition.
+      const links = { usageUrl: 'https://platform.deepseek.com/usage', topUpUrl: 'https://platform.deepseek.com/top_up' }
+      host.fetch.mockImplementation(async () => Response.json({ hasApiKey: false, loggedIn: false, localePreference: null }))
+      harness.publishAccount({ status: 'credential-stored', attempt: null, links })
+      harness.publishAccount({ status: 'signed-out', attempt: null, links })
       await vi.advanceTimersByTimeAsync(0)
     }
     const window = screen === 'workspace' ? harness.windows[0]! : harness.windows.at(-1)!
@@ -2569,7 +2566,7 @@ describe('desktop main startup', () => {
     const deliveryError = new Error('Object has been destroyed')
     contents.send.mockImplementation((channel, ...args) => {
       if (channel === DESKTOP_IPC.updatesPresentation) throw deliveryError
-      return send(channel, ...args)
+      send(channel, ...args)
     })
     try {
       expect(() => harness.publishUpdate({ phase: 'error', version: '1.0.1-nightly.1',

@@ -633,7 +633,7 @@ describe.skipIf(MODE === 'record')('web e2e: rich-text quotes', () => {
       const draftQuotes = page.locator('[data-composer-quote] [data-quote-preview]')
       await expect.poll(() => draftQuotes.count()).toBe(2)
       await crossQuoteGap(page, draftQuotes.last(), texts[1]!, 'above')
-      const beforeOffset = scaffold.ctx.agents.get(brandString<SessionId>(SESSION_ID))!.session.seq
+      const beforeOffset = scaffold.ctx.agents.get(SessionId(SESSION_ID))!.session.seq
       const settled = scaffold.whenTurnSettled()
       await page.getByRole('button', { name: 'Send message' }).click()
       const settledSessionId = await settled

@@ -93,7 +93,7 @@ The exhaustive semantics live in the [PTC runtime subsystem reference](../../../
 
 ### Binding exclusions
 
-The runtime exports `RESERVED_BINDING_WORDS`, `RESERVED_BINDING_GLOBALS`, and `RESERVED_ERROR_MEMBERS` for binding validation; see [`src/index.ts`](src/index.ts) for the exact sets.
+See [the runtime exports](src/index.ts) for the JavaScript binding checks. Providers that share names across interpreters can import `PORTABLE_RESERVED_WORDS`, `PORTABLE_RESERVED_GLOBALS`, `PORTABLE_RESERVED_ERROR_MEMBERS` and `DUNDER_MEMBER` to check language keywords, runtime globals and exception members.
 
 ### Source map
 

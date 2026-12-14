@@ -1,5 +1,5 @@
 /** Mount lifecycle and document geometry; rendering failure never stops content-view synchronization. */
-import { useEffect, useLayoutEffect, useRef, type MutableRefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import type { FrameContentView } from '@deepseek-ai/dsh-frame-forwarding/client'
 import type { FrameConnectionId } from '@deepseek-ai/dsh-frame-forwarding/types'
 import type { OfficeConnection, OfficeDocumentActions } from './connection.ts'
@@ -31,13 +31,13 @@ interface Props {
   failed: boolean
   visible: boolean
   zoom: number
-  viewport: MutableRefObject<HTMLDivElement | null>
-  documentElement: MutableRefObject<HTMLDivElement | null>
-  previewLayer: MutableRefObject<HTMLDivElement | null>
-  rows: MutableRefObject<HTMLDivElement | null>
-  columns: MutableRefObject<HTMLDivElement | null>
-  contentView: MutableRefObject<FrameContentView | undefined>
-  controls: MutableRefObject<DocumentSurfaceControls | undefined>
+  viewport: RefObject<HTMLDivElement | null>
+  documentElement: RefObject<HTMLDivElement | null>
+  previewLayer: RefObject<HTMLDivElement | null>
+  rows: RefObject<HTMLDivElement | null>
+  columns: RefObject<HTMLDivElement | null>
+  contentView: RefObject<FrameContentView | undefined>
+  controls: RefObject<DocumentSurfaceControls | undefined>
   send: Pick<OfficeDocumentActions, 'viewport' | 'values' | 'playback' | 'pagePreview'>
   paint(value: Omit<OfficePaintRequest, 'frame'>, generation: number): Promise<void>
   failure(error: unknown): void

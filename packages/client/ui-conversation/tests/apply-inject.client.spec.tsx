@@ -619,7 +619,7 @@ describe('Conversation inject API', () => {
 
   it('consumes the attachment-loss notice on reload and clears it on back-forward restoration', async () => {
     const key = `dsh.composer-draft-attachments-unloaded.${ROOT}`
-    onTestFinished(() => window.sessionStorage.removeItem(key))
+    onTestFinished(() => { window.sessionStorage.removeItem(key) })
     const original = await bench()
     expect(original.composerApi(ROOT).addFiles?.([new File(['draft'], 'draft.txt')])).toBeNull()
 

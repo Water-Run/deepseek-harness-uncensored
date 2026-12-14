@@ -83,7 +83,7 @@ it('reports a missing dotnet command alongside Visual Studio discovery failures'
     throw new Error('Visual Studio discovery failed')
   })
   expect(await probeDesktopToolchain('win32', environment)).toEqual([
-    { tool: 'dotnet', detail: expect.stringContaining('dotnet not found') },
+    { tool: 'dotnet', detail: expect.stringContaining('dotnet not found') as string },
     { tool: 'vswhere', detail: 'Visual Studio discovery failed' },
   ])
 })

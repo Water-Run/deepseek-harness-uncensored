@@ -217,7 +217,7 @@ describe('SessionController subagent catalog', () => {
     await ctx.plugin(PersistedSessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(AgentRegistry)
-    installSessionReadTestServices(ctx)
+    await installSessionReadTestServices(ctx)
     const controller = await createSessionTestController(ctx, defaults)
     const session = await createLiveSession(ctx, { id: PARENT, meta: { cwd: '/workspace' } })
     const expected = ctx.sessionProjections.snapshot(session)

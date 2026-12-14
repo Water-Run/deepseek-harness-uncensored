@@ -114,7 +114,7 @@ export function apply(ctx: ClientContext): void {
           if (sessions.binding(sessionId) !== binding) {
             throw new Error(`ui-goal: session "${sessionId}" is unavailable`)
           }
-          return sessions.using(sessionId, { source: 'goalActivation' }, async (reference) => {
+          return await sessions.using(sessionId, { source: 'goalActivation' }, async (reference) => {
             const state = reference.binding.session.getSnapshot()
             if (state.openState !== 'open') {
               throw state.openError ?? new Error(`session "${sessionId}" is not open`)

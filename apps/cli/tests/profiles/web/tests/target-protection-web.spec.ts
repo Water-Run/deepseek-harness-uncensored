@@ -12,7 +12,7 @@ const overlayPath = fileURLToPath(new URL('../../../../config/examples/target-pr
 
 it('uses guarded local fetching exclusively for the bundled Web providers under target protection', () => {
   const home = mkdtempSync(join(tmpdir(), 'dsh-target-protection-web-'))
-  onTestFinished(() => rmSync(home, { recursive: true, force: true }))
+  onTestFinished(() => { rmSync(home, { recursive: true, force: true }) })
   const profile = loadProfile('dsh', 'web', installAnchor, home)
   const base = [...profile.layers.map(layer => layer.patches), profile.patches]
   const warnings: string[] = []

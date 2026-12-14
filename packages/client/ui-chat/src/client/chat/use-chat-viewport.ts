@@ -1,5 +1,5 @@
 /** Turn-aware DOM scrolling and geometry, without history-loading or follow policy. */
-import { useLayoutEffect, useRef, useState, type MutableRefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { ChatScrollPosition } from '../contract/slots.ts'
 import type { ChatSnapshot } from '../contract/snapshot.ts'
 import { createFlowMotion, type InputFoldBox, type InputFoldDriver } from './flow-motion.ts'
@@ -1116,8 +1116,8 @@ export class ChatViewport {
  */
 export function useChatViewport(): {
   viewport: ChatViewport
-  listRef: MutableRefObject<HTMLDivElement | null>
-  columnRef: MutableRefObject<HTMLDivElement | null>
+  listRef: RefObject<HTMLDivElement | null>
+  columnRef: RefObject<HTMLDivElement | null>
 } {
   const listRef = useRef<HTMLDivElement | null>(null)
   const columnRef = useRef<HTMLDivElement | null>(null)

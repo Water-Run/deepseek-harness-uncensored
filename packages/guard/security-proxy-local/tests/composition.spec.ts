@@ -30,7 +30,8 @@ function subject(id: string, preset = 'security'): Agent {
     isSeeded: false,
     agentPreset: preset,
   })
-  return { id: sessionId, session } as Agent
+  const owner: Pick<Agent, 'id' | 'session'> = { id: sessionId, session }
+  return owner as Agent
 }
 
 let root: string | undefined

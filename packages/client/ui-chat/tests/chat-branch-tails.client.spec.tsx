@@ -926,7 +926,7 @@ describe('MessageItem arms', () => {
   it('cancels a summary read when its row closes and lets the reader retry an unavailable summary', async () => {
     const loadCompactionSummary = vi.fn<(seq: number, signal: AbortSignal) => Promise<string | null>>()
       .mockImplementationOnce(async (_seq, signal) => {
-        await new Promise<void>((resolve) => { signal.addEventListener('abort', () => resolve(), { once: true }) })
+        await new Promise<void>((resolve) => { signal.addEventListener('abort', () => { resolve() }, { once: true }) })
         return 'Cancelled result'
       })
       .mockResolvedValueOnce(null)

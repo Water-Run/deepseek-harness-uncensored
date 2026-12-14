@@ -354,47 +354,47 @@ describe('terminal-design type chain', () => {
       void fp.renderSlot('chain.tools', {})
 
       const keyed: PropsRenderSlots<'chain.tools' | 'chain.keyed-context'> = null as never
-      keyed.renderSlot('chain.tools', {}, { entryKey: 'custom-tool', fallback: null })
-      keyed.renderSlot('chain.keyed-context', { count: 1 }, { entryKey: 'first', hookContext: 'sample' })
+      void keyed.renderSlot('chain.tools', {}, { entryKey: 'custom-tool', fallback: null })
+      void keyed.renderSlot('chain.keyed-context', { count: 1 }, { entryKey: 'first', hookContext: 'sample' })
       // Known gap (follow-up): tightening keyed dispatch needs the whole SlotEntryDef + RenderSlotInputs port.
-      keyed.renderSlot('chain.tools', {})
+      void keyed.renderSlot('chain.tools', {})
       // Known gap (follow-up): tightening keyed dispatch needs the whole SlotEntryDef + RenderSlotInputs port.
-      keyed.renderSlot('chain.tools', {}, { fallback: null })
+      void keyed.renderSlot('chain.tools', {}, { fallback: null })
       // Known gap (follow-up): tightening keyed dispatch needs the whole SlotEntryDef + RenderSlotInputs port.
-      keyed.renderSlot('chain.keyed-context', { count: 1 }, { hookContext: 'sample' })
+      void keyed.renderSlot('chain.keyed-context', { count: 1 }, { hookContext: 'sample' })
       // @ts-expect-error key-specific owner props must match the chosen key
-      keyed.renderSlot('chain.keyed-context', { count: 1 }, { entryKey: 'second', hookContext: 'sample' })
+      void keyed.renderSlot('chain.keyed-context', { count: 1 }, { entryKey: 'second', hookContext: 'sample' })
       const mixed: PropsRenderSlots<'chain.tools' | 'chain.frame'> = null as never
-      mixed.renderSlot('chain.frame', {})
-      mixed.renderSlot(mixedKey, {}, { entryKey: 'custom-tool' })
+      void mixed.renderSlot('chain.frame', {})
+      void mixed.renderSlot(mixedKey, {}, { entryKey: 'custom-tool' })
       // Known gap (follow-up): tightening keyed dispatch needs the whole SlotEntryDef + RenderSlotInputs port.
-      mixed.renderSlot(mixedKey, {})
+      void mixed.renderSlot(mixedKey, {})
 
       const ordinary: PropsRenderSlots<'chain.side' | 'chain.frame' | 'chain.variant'> = null as never
-      ordinary.renderSlot(choices.ordinary, { collapsed: false, width: 280 })
-      ordinary.renderSlot('chain.variant', { name: 'named' })
-      ordinary.renderSlot('chain.variant', { id: 1 })
+      void ordinary.renderSlot(choices.ordinary, { collapsed: false, width: 280 })
+      void ordinary.renderSlot('chain.variant', { name: 'named' })
+      void ordinary.renderSlot('chain.variant', { id: 1 })
       // Known gap (follow-up): tightening keyed dispatch needs the whole SlotEntryDef + RenderSlotInputs port.
-      ordinary.renderSlot(choices.ordinary, {})
-      keyed.renderSlot('chain.keyed-context', { count: 1, label: 'both' }, { entryKey: choices.entry, hookContext: 'sample' })
+      void ordinary.renderSlot(choices.ordinary, {})
+      void keyed.renderSlot('chain.keyed-context', { count: 1, label: 'both' }, { entryKey: choices.entry, hookContext: 'sample' })
       // Known gap (follow-up): tightening keyed dispatch needs the whole SlotEntryDef + RenderSlotInputs port.
-      keyed.renderSlot('chain.keyed-context', { count: 1 }, { entryKey: choices.entry, hookContext: 'sample' })
+      void keyed.renderSlot('chain.keyed-context', { count: 1 }, { entryKey: choices.entry, hookContext: 'sample' })
       const dispatch: KeyedRenderSlotArgs<'chain.keyed-context'> = choices.entry === 'first'
         ? ['chain.keyed-context', { count: 1 }, { entryKey: 'first', hookContext: 'sample' }]
         : ['chain.keyed-context', { label: 'second' }, { entryKey: 'second', hookContext: 'sample' }]
-      keyed.renderSlot(...dispatch)
+      void keyed.renderSlot(...dispatch)
       const contextualKeyed: PropsRenderSlots<'chain.context' | 'chain.keyed-context'> = null as never
-      contextualKeyed.renderSlot(choices.keyed, { count: 1 }, { entryKey: 'first', hookContext: 'sample' })
+      void contextualKeyed.renderSlot(choices.keyed, { count: 1 }, { entryKey: 'first', hookContext: 'sample' })
       // Known gap (follow-up): tightening keyed dispatch needs the whole SlotEntryDef + RenderSlotInputs port.
-      contextualKeyed.renderSlot(choices.keyed, {}, { entryKey: 'other', hookContext: 'sample' })
+      void contextualKeyed.renderSlot(choices.keyed, {}, { entryKey: 'other', hookContext: 'sample' })
       const contexts: PropsRenderSlots<'chain.context' | 'chain.numeric-context'> = null as never
-      contexts.renderSlot('chain.numeric-context', {}, { hookContext: 1 })
+      void contexts.renderSlot('chain.numeric-context', {}, { hookContext: 1 })
       // Known gap (follow-up): tightening keyed dispatch needs the whole SlotEntryDef + RenderSlotInputs port.
-      contexts.renderSlot(choices.contextual, {}, { hookContext: 'sample' })
+      void contexts.renderSlot(choices.contextual, {}, { hookContext: 'sample' })
       const chains: PropsRenderSlots<'chain.takeover' | 'chain.default-takeover'> = null as never
-      chains.renderSlotChain(choices.chain, { items: [] })
+      void chains.renderSlotChain(choices.chain, { items: [] })
       // Known gap (follow-up): tightening keyed dispatch needs the whole SlotEntryDef + RenderSlotInputs port.
-      chains.renderSlotChain(choices.chain, {})
+      void chains.renderSlotChain(choices.chain, {})
 
       // Contextual hooks preserve both the business key and value type.
       // @ts-expect-error unknown Turn-data key

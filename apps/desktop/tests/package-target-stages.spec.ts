@@ -348,7 +348,7 @@ it('records an incomplete Electron cleanup without failing otherwise verified pa
   await packageTarget(parseDesktopPackageInvocation(['win-x64'], 'win32', 'x64'), environment, run)
   expect(recordPackagingEvent).toHaveBeenCalledWith(run.directory, {
     type: 'electron-cleanup', directory: resolve(run.directory, 'electron', 'win-x64'), status: 'retained',
-    error: expect.stringContaining(locked.message),
+    error: expect.stringContaining(locked.message) as string,
   })
   expect(writeFileSync).toHaveBeenCalledOnce()
 })

@@ -932,7 +932,7 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     }
     const entries: WebEntryUrl[] = []
     ctx.emit(ctx.webServer, 'webserver/entry-url', baseUrl, entries)
-    const entry = entries.find(item => item.open === true)
+    const entry = entries.find(item => item.open)
     if (entry === undefined) throw new Error('web e2e scaffold: the host did not provide a browser entry URL')
     authenticatedUrl = entry.url
     // Chromium resolves *.localhost itself; Node may not. Both scaffold

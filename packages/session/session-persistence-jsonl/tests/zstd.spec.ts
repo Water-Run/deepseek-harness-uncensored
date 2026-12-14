@@ -830,7 +830,7 @@ describe('JsonlSessionPersistence: default Zstandard encoding', () => {
       .rejects.toThrow(/empty or header-less Zstandard session log/)
     await expect(ctx.sessionPersistence.stat(brandString<SessionId>('partial-only'))).rejects.toMatchObject({
       name: 'SessionPersistenceCorruptionError',
-      message: expect.stringContaining(logPath(root, undefined, brandString<SessionId>('partial-only'), 'zstd')),
+      message: expect.stringContaining(logPath(root, undefined, brandString<SessionId>('partial-only'), 'zstd')) as string,
     })
     await expect(ctx.sessionPersistence.open(brandString<SessionId>('empty-header'), 'read'))
       .rejects.toThrow(/first frame is not exactly one header line/)
@@ -856,7 +856,7 @@ describe('JsonlSessionPersistence: encoding selection', () => {
 
     const later = await mount(root, compression)
     expect(await later.sessionPersistence.stat(header.id)).toMatchObject({ header })
-    expect(await later.sessionPersistence.list()).toEqual([expect.objectContaining({ header: expect.objectContaining(header) })])
+    expect(await later.sessionPersistence.list()).toMatchObject([{ header }])
     const read = await later.sessionPersistence.open(header.id, 'read')
     try { expect((await read.read()).events).toEqual(oneTurnLog()) }
     finally { await read.close() }

@@ -34,7 +34,10 @@ export async function verifyWindowsUpdateInstaller(updater: AppUpdater): Promise
       const signatureFailure = await internal.verifySignature(file)
       if (signatureFailure !== null) throw new Error(signatureFailure)
       const hash = createHash('sha512')
-      for await (const chunk of handle.createReadStream({ autoClose: false })) hash.update(chunk)
+      for await (const chunk of handle.createReadStream({ autoClose: false })) {
+        if (!Buffer.isBuffer(chunk)) throw new Error('desktop update: expected binary installer data')
+        hash.update(chunk)
+      }
       if (hash.digest('base64') !== expectedHash) throw new Error('desktop update: pending installer SHA-512 mismatch')
       const after = await stat(file, { bigint: true })
       if (before.dev !== after.dev || before.ino !== after.ino || before.size !== after.size

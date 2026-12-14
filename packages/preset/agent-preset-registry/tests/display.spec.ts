@@ -4,8 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { presetDisplayText } from '../src/display.ts'
-import type { BuiltInPresetCopyKey } from '../src/types.ts'
+import { type BuiltInPresetCopyKey, presetDisplayText } from '../src/display.ts'
 
 const t = (key: BuiltInPresetCopyKey): string => `t:${key}`
 

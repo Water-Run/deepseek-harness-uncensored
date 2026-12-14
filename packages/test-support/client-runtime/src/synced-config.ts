@@ -17,7 +17,7 @@ export type SyncedConfigValues<C> = Partial<{
  * @returns a Synced Config object carrying one stable reference per field.
  */
 export function syncedConfig<C>(values: SyncedConfigValues<C> = {}): SyncedConfig<C> {
-  const view: object = Object.create(null)
+  const view: object = Object.create(null) as object
   for (const [key, value] of Object.entries(values)) {
     Object.defineProperty(view, key, {
       enumerable: true,

@@ -1,6 +1,6 @@
 /** Versioned rule settings requests for the mode panel. @module */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { TargetProtectionAssembly, TargetProtectionSettingsState, TargetProtectionSettingsUpdate } from '@deepseek-ai/dsh-target-protection/settings'
+import type { TargetProtectionAssembly, TargetProtectionSettingsState, TargetProtectionSettingsUpdate } from '@deepseek-ai/dsh-target-protection/types'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 
 /** Error and readiness states displayed beside the owner's unsaved edits. */

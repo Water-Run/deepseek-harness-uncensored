@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { responsiveHooks, allowAllAccess, bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import type { TargetAuditEntry, TargetAuditHistory, TargetAuditId } from '@deepseek-ai/dsh-target-protection/settings'
+import type { TargetAuditEntry, TargetAuditHistory, TargetAuditId } from '@deepseek-ai/dsh-target-protection/types'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { RemoteError, type RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import { afterEach, expect, it, vi } from 'vitest'

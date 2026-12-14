@@ -174,7 +174,7 @@ export class BalanceEngine {
       if (identity === null) return { status: 'signed-out', source, account: null, samples }
       failure = 'storage'
       samples = this.options.read(identity.key) ?? []
-      if (source === 'local') return this.snapshot(identity, source, samples.length === 0 ? 'empty' : 'ready', samples)
+      if (source === 'local') return await this.snapshot(identity, source, samples.length === 0 ? 'empty' : 'ready', samples)
       failure = 'request'
       const wallets = await identity.query(AbortSignal.any([this.lifetime.signal, AbortSignal.timeout(this.options.timeoutMs)]))
       this.lifetime.signal.throwIfAborted()
@@ -185,7 +185,7 @@ export class BalanceEngine {
       failure = 'storage'
       this.lifetime.signal.throwIfAborted()
       await this.options.write(identity.key, next)
-      return this.snapshot(identity, source, 'ready', next)
+      return await this.snapshot(identity, source, 'ready', next)
     } catch (_error) {
       return identity === null ? { status: 'unavailable', source, account: null, samples: [], error: failure }
         : this.snapshot(identity, source, 'unavailable', samples, failure)

@@ -154,7 +154,7 @@ async function main(): Promise<void> {
     if (!existsSync(join(DSH_OUTPUT_ROOT, 'node_modules', '@deepseek-ai', `libreoffice-kit-${officeEngine}`, 'prebuilds.json'))) {
       throw new Error(`desktop runtime: missing required LibreOffice engine ${officeEngine}`)
     }
-    await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'runtime:declared-entries', () => verifyDeclaredEntries(DSH_OUTPUT_ROOT))
+    await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'runtime:declared-entries', async () => { verifyDeclaredEntries(DSH_OUTPUT_ROOT) })
     if (target.platform === 'win32') verifyWindowsCuaHelper(DSH_OUTPUT_ROOT, target.arch)
     // Declared native addons are compiled and checked against their build records before macOS signing rewrites them;
     // the runtime descriptor seals the signed files.

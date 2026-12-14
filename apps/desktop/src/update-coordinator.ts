@@ -19,7 +19,7 @@ import { launchWindowsUpdateInstaller } from './updates/electron-updater/launch-
 import { verifyWindowsUpdatePublisher } from './updates/electron-updater/windows-publisher.ts'
 
 const { NsisUpdater } = electronUpdater
-const autoUpdater = process.platform === 'darwin' && electronUpdater.MacUpdater ? new DmgMacUpdater() : electronUpdater.autoUpdater
+const autoUpdater = process.platform === 'darwin' ? new DmgMacUpdater() : electronUpdater.autoUpdater
 
 interface WindowsUpdateHandoff {
   launch(file: string): Promise<void>

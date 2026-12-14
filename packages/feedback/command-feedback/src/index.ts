@@ -17,7 +17,6 @@ import type { Session } from '@deepseek-ai/dsh-session'
 import { getOrCreateAnonymousUserId } from '@deepseek-ai/dsh-anonymous-user-id'
 import { TypertRemoteService, Remote } from '@deepseek-ai/dsh-typert-protocol'
 import type {
-  FeedbackCategory,
   FeedbackRecord,
   SessionFeedbackRecordRequest,
   SessionFeedbackRecordResult,
@@ -25,19 +24,7 @@ import type {
 
 export type * from './types.ts'
 
-/**
- * Every feedback category in the order product surfaces present them; each
- * surface owns its localized labels.
- */
-export const FEEDBACK_CATEGORIES = [
-  'task-result',
-  'instruction-following',
-  'product-interaction',
-  'service-stability',
-  'resource-cost',
-  'security-privacy-permission',
-  'other',
-] as const satisfies readonly FeedbackCategory[]
+export { FEEDBACK_CATEGORIES } from './categories.ts'
 
 export const name = 'command-feedback'
 export const inject = ['commands']

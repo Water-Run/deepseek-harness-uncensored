@@ -74,9 +74,13 @@ export const PTC_RUNTIME_ERROR_CODES = [
 /** One {@link PtcRuntimeError} code. */
 export type PtcRuntimeErrorCode = typeof PTC_RUNTIME_ERROR_CODES[number]
 
-/** Contract misuse a {@link PtcRuntime} rejects; `code` is one of {@link PTC_RUNTIME_ERROR_CODES}. */
-export { DUNDER_MEMBER, PORTABLE_RESERVED_WORDS, validatePtcBindings } from './validate-bindings.ts'
+export {
+  DUNDER_MEMBER, PORTABLE_RESERVED_WORDS, validatePtcBindings,
+  RESERVED_BINDING_GLOBALS as PORTABLE_RESERVED_GLOBALS,
+  RESERVED_ERROR_MEMBERS as PORTABLE_RESERVED_ERROR_MEMBERS,
+} from './validate-bindings.ts'
 
+/** Contract misuse a {@link PtcRuntime} rejects. */
 export class PtcRuntimeError extends HarnessError {
   override readonly code: PtcRuntimeErrorCode
 

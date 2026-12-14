@@ -10,7 +10,7 @@ import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { openSyntheticSession } from './synthetic-session.ts'
 import type {} from '@deepseek-ai/dsh-session-title'
 import { launchWebScaffold, seedSession, watchConsole, type WebScaffold } from './scaffold.ts'
-import { saveFailureShot } from './support.ts'
+import { newEnglishPage, saveFailureShot } from './support.ts'
 
 const GIF = Buffer.from('R0lGODdhMAAgAIEAAEtu5gAAAAAAAAAAACwAAAAAMAAgAEAIQQABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmQEBADs=', 'base64')
 async function menuLabels(menu: Locator): Promise<string[]> {
@@ -46,7 +46,7 @@ it('copies the selected folder path from a script-isolated menu provider', async
   onTestFinished(() => scaffold.close())
   const selected = join(scaffold.workspaceCwd, 'folder')
   await mkdir(selected)
-  await seedSession(scaffold, fixture('Folder menu'), 'isolated-file-menu')
+  await seedSession(scaffold, await fixture('Folder menu'), 'isolated-file-menu')
   const browser = await chromium.launch()
   onTestFinished(() => browser.close())
   const page = await newEnglishPage(browser)
@@ -78,7 +78,7 @@ it('copies link and file addresses on plain HTTP and restores keyboard focus', a
   onTestFinished(() => scaffold.close())
   const filename = join(scaffold.workspaceCwd, 'first.txt')
   await writeFile(filename, 'Clipboard fixture\n')
-  await seedSession(scaffold, fixture('Clipboard'), 'clipboard-http')
+  await seedSession(scaffold, await fixture('Clipboard'), 'clipboard-http')
   const secureOrigin = new URL(scaffold.baseUrl)
   secureOrigin.hostname = '127.0.0.1'
   // Pin both fixture hosts to a direct connection, even on machines with a system proxy.

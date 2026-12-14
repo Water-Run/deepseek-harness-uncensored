@@ -3,6 +3,7 @@ import type {} from '@deepseek-ai/cordis-plugin-loader'
 import type { Context } from '@deepseek-ai/cordis'
 import { ACCOUNT_QUOTA_EXCEEDED_CODE, APP_IDENTITY, LlmError, QUOTA_EXCEEDED_CODE } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-deepseek-account'
+import type {} from '@deepseek-ai/dsh-deepseek-auth'
 import { launchEnvironmentOf } from '@deepseek-ai/dsh-launch-environment'
 import {
   catalogModelInfo, createModelListingCache, refuseListedModel, registerDeepSeekProvider, requestModelListing, resolveAdapterOptions,
@@ -29,6 +30,10 @@ export function apply(ctx: Context, config: Config): void {
   const environment = launchEnvironmentOf(ctx)
   const settings = () => resolveAccountOptions(plainAccountOptions(config), environment)
   settings()
+  ctx.inject(['deepseekAuth'], (scope) => {
+    scope.effect(() => scope.deepseekAuth.connect('account', PROVIDER, () => ({ baseURL: settings().protocol.baseURL })),
+      'llm-deepseek-account: account deployment')
+  })
   const supported = resolveAdapterOptions({}).models
   installAccountTaskCancellation(ctx, PROVIDER)
   const resolveAuth = async (connection: ResolvedDeepSeekOptions): Promise<DeepSeekRequestAuth> => {
@@ -38,7 +43,8 @@ export function apply(ctx: Context, config: Config): void {
       headers: credential.headers,
       revoked: credential.revoked,
       onRequestError: async (error) => {
-        if (credential.revoked.aborted) {
+        const revoked = () => credential.revoked.aborted
+        if (revoked()) {
           // In-flight requests can outlive the route's sign-out listener during a profile reload.
           cancelAccountTasks(ctx, PROVIDER)
           return new LlmError(
@@ -53,7 +59,7 @@ export function apply(ctx: Context, config: Config): void {
         if (error.failure.status !== 401) return error
         const rejected = new LlmError(error.message, 'ACCOUNT_TOKEN_INVALID', { ...error.failure, cause: error })
         await credential.reject()
-        if (credential.revoked.aborted) cancelAccountTasks(ctx, PROVIDER)
+        if (revoked()) cancelAccountTasks(ctx, PROVIDER)
         return rejected
       },
     }

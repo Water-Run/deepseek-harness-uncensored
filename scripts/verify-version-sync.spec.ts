@@ -108,7 +108,7 @@ describe('verify-version-sync command', () => {
       'package.json': '1.0.0', 'packages/core/fixture/package.json': '1.0.0',
       'apps/cli/package.json': '1.0.0', 'apps/desktop/package.json': '2026.12.07.0',
     })
-    const write = (path: string, data: object) => writeFileSync(join(root, path), JSON.stringify(data))
+    const write = (path: string, data: object) => { writeFileSync(join(root, path), JSON.stringify(data)) }
     const product = '2026.12.07.0'
     try {
       write('product.json', { version: product, upstreamVersion: '1.0.0' })

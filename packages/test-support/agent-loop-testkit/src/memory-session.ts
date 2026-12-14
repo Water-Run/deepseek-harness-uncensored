@@ -77,7 +77,7 @@ export function publishMemorySession(ctx: Context, id = SessionId(randomUUID()),
   try {
     ctx.sessions.announce(session)
   } catch (error) {
-    detach()
+    void detach().catch((failure: unknown) => { ctx.logger.warn('Memory Session cleanup failed', failure) })
     throw error
   }
   return session

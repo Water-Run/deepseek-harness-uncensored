@@ -826,7 +826,7 @@ describe('ModelsSection', () => {
     expect(cards).toContainEqual(['deepseek-official', true, false, 'llm-deepseek'])
     // The footer seat renders once below the rows and the add controls, with the section's close affordance.
     expect(renderSlot.mock.calls.filter(call => call[0] === 'settings.models.footer')).toEqual([
-      ['settings.models.footer', { close: expect.any(Function) }],
+      ['settings.models.footer', { close: expect.any(Function) as () => void }],
     ])
   })
 

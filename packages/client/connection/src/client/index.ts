@@ -350,7 +350,7 @@ export function apply(ctx: Context, config?: SyncedConfig<ConnectionConfig>): vo
   const transport = globals.__DSH_TRANSPORT__
   installConnection(ctx, {
     ...(transport === undefined ? {} : { transport }),
-    recovery: resolveConnectionConfig(config?.recovery?.get()),
+    recovery: resolveConnectionConfig(config?.recovery.get()),
     ...(pageLocation === undefined ? {} : { location: pageLocation }),
   })
 }

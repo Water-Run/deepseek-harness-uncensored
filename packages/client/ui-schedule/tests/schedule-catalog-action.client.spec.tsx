@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import type { SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { ScheduleRecord, ScheduleCatalogEntry } from '@deepseek-ai/dsh-schedule/client'
-import { ScheduleId } from '@deepseek-ai/dsh-schedule'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import type { ScheduleId } from '@deepseek-ai/dsh-schedule/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import {
   formatScheduleAbsolute,
@@ -60,7 +61,7 @@ function record(
 ): ScheduleRecord {
   const prompt = options.prompt ?? id
   const common = {
-    id: ScheduleId(id),
+    id: brandString<ScheduleId>(id),
     kind,
     title: options.title ?? prompt,
     prompt,
@@ -95,7 +96,7 @@ function entry(id: string, scheduledAt: number, options: { prompt?: string; titl
   const prompt = options.prompt ?? id
   const instant = new Date(scheduledAt).toISOString()
   return { kind: 'rrule',
-    id: ScheduleId(id), title: options.title ?? prompt, prompt, scheduledAt: instant,
+    id: brandString<ScheduleId>(id), title: options.title ?? prompt, prompt, scheduledAt: instant,
     rrule: options.rrule ?? `DTSTART;TZID=UTC:${instant.replace(/[-:]|\.\d{3}Z$/g, '')}\nRRULE:FREQ=DAILY;COUNT=1`,
     target: { kind: 'session', sessionId: SESSION }, involvedSessionIds: [SESSION], status: 'active',
     createdAt: CREATED, updatedAt: CREATED,

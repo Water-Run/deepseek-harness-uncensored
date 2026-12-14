@@ -225,7 +225,7 @@ describe('writing materials', () => {
       expect(text).toMatch(/\[truncated\]$/u)
     }
     const path = join(workspace, 'story/materials.json')
-    const registry = JSON.parse(await readFile(path, 'utf8'))
+    const registry: Record<string, unknown> = JSON.parse(await readFile(path, 'utf8')) as Record<string, unknown>
     await writeFile(path, JSON.stringify({ ...registry, selected: ['notes.md'] }))
     await expect(writingMaterialsText(ctx.fs, workspace, 'writing', 4096, signal())).rejects.toThrow('unregistered')
   })
@@ -249,8 +249,8 @@ describe('writing materials', () => {
     await service.createStory({ workspaceId: WORKSPACE_ID, section: 'bible', name: 'canon',
       title: 'Canon', markdown: 'CANON' }, signal())
     const [first] = await step()
-    expect(first?.content[0]).toMatchObject({ text: expect.stringContaining('VOICE') })
-    expect(first?.content[0]).toMatchObject({ text: expect.stringContaining('CANON') })
+    expect(first?.content[0]).toMatchObject({ text: expect.stringContaining('VOICE') as string })
+    expect(first?.content[0]).toMatchObject({ text: expect.stringContaining('CANON') as string })
     const admitted = session.append('user/message', first!, { surfaceOp: 'append' })
     expect(await step()).toEqual([])
     session.append('user/message', createUserMessage({ content: [{ type: 'text', text: 'Summary' }], source: { kind: 'user' } }), {
@@ -269,7 +269,7 @@ describe('writing materials', () => {
       reopened.ctx.provide('agentPresets', { composedPreset: () => 'writing' } as never)
       const replay = publishMemorySession(reopened.ctx, session.id, { meta: { cwd: workspace }, seed: structuredClone(events) })
       const [withdrawal] = await step({ ctx: reopened.ctx, session: replay, id: replay.id } as Agent)
-      expect(withdrawal?.content[0]).toMatchObject({ text: expect.stringContaining('Disregard earlier writing-material instructions') })
+      expect(withdrawal?.content[0]).toMatchObject({ text: expect.stringContaining('Disregard earlier writing-material instructions') as string })
     } finally {
       await reopened.dispose()
     }
@@ -286,8 +286,8 @@ describe('writing materials', () => {
     expect(await step()).toEqual([])
     await service.selectStory({ workspaceId: WORKSPACE_ID, selected: [card.path] }, signal())
     const [restored] = await step()
-    expect(restored?.content[0]).toMatchObject({ text: expect.stringContaining('VOICE') })
-    expect(restored?.content[0]).not.toMatchObject({ text: expect.stringContaining('CANON') })
+    expect(restored?.content[0]).toMatchObject({ text: expect.stringContaining('VOICE') as string })
+    expect(restored?.content[0]).not.toMatchObject({ text: expect.stringContaining('CANON') as string })
   })
   it('creates, selects, adopts, and removes records without deleting documents', async () => {
     const { service, workspace } = await open('dsh-dossiers-')

@@ -16,7 +16,7 @@ const upstreamFiles = [
 
 function fixture(omit?: string) {
   const root = mkdtempSync(join(tmpdir(), 'seep-sync-'))
-  onTestFinished(() => rmSync(root, { recursive: true, force: true }))
+  onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
   const source = join(root, 'upstream')
   const pkg = join(root, 'packages', 'skill', 'seep-knowledge')
   const script = join(root, 'scripts', 'sync-seep-knowledge.mjs')

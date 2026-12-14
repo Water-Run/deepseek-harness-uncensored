@@ -51,7 +51,9 @@ afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: 
 describe('Official bundle catalog generation', () => {
   it('accepts an unchanged CRLF checkout without rewriting it and rejects changed metadata', () => {
     const root = fixture()
-    const canonical = renderOfficialBundleCatalog(generateOfficialBundleCatalog(root))
+    const canonical = renderOfficialBundleCatalog(
+      generateOfficialBundleCatalog(root), generateOfficialBundleCatalog(root, CONNECTOR_BUNDLES),
+    )
     const checkedOut = canonical.replaceAll('\n', '\r\n')
     write(root, output, checkedOut)
     expect(() => { syncOfficialBundleCatalog(root, true) }).not.toThrow()

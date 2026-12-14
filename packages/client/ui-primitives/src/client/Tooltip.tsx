@@ -1,7 +1,7 @@
 /** Anchor-preserving tooltips; an optional body portal escapes clipping containers and stacking contexts that cap the bubble's z-index. */
 
 import { cloneElement, createContext, useCallback, useContext, useEffect, useId, useRef, useState, version } from 'react'
-import type { FocusEventHandler, MouseEventHandler, MutableRefObject, PointerEventHandler, ReactElement, Ref, RefCallback } from 'react'
+import type { FocusEventHandler, MouseEventHandler, RefObject, PointerEventHandler, ReactElement, Ref, RefCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { ShortcutKeys } from './ShortcutKeys.tsx'
 import { placeTooltip, type TooltipSide } from './tooltip-placement.ts'
@@ -40,7 +40,7 @@ const REF_IN_PROPS = Number.parseInt(version, 10) >= 19
  * An anchor's own ref in the form the merged ref assigns through: `RefObject` declares
  * `current` readonly, while the object React's `useRef` creates keeps it writable.
  */
-type AnchorRef = RefCallback<HTMLElement> | MutableRefObject<HTMLElement | null> | null | undefined
+type AnchorRef = RefCallback<HTMLElement> | RefObject<HTMLElement | null> | null | undefined
 
 /** Read the ref the anchor element was created with. */
 function anchorRef(anchor: ReactElement<AnchorProps>): AnchorRef {

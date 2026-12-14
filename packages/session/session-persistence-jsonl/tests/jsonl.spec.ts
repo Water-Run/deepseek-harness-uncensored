@@ -2749,7 +2749,7 @@ describe('JsonlSessionPersistence: edge cases', () => {
       await writeFile(path, content)
       await expect(ctx.sessionPersistence.stat(sessionId)).rejects.toMatchObject({
         name: 'SessionPersistenceCorruptionError',
-        message: expect.stringContaining(path),
+        message: expect.stringContaining(path) as string,
       })
       expect(await readFile(path, 'utf8')).toBe(content)
     }

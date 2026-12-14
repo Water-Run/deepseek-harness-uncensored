@@ -33,8 +33,8 @@ it('renders the budget heading with billing actions, balance, and limits without
   const { scroll, renderSlot } = mount(new BudgetFocus())
   expect(screen.getByRole('region', { name: en['budget.title'] })).toBeTruthy()
   expect(renderSlot).toHaveBeenCalledWith('settings.budget.account', {})
-  expect(renderSlot).toHaveBeenCalledWith('settings.budget.item', { close: expect.any(Function) }, { only: 'balance' })
-  expect(renderSlot).toHaveBeenCalledWith('settings.budget.item', { close: expect.any(Function) }, { only: 'spending' })
+  expect(renderSlot).toHaveBeenCalledWith('settings.budget.item', { close: expect.any(Function) as () => void }, { only: 'balance' })
+  expect(renderSlot).toHaveBeenCalledWith('settings.budget.item', { close: expect.any(Function) as () => void }, { only: 'spending' })
   expect(scroll).not.toHaveBeenCalled()
 })
 

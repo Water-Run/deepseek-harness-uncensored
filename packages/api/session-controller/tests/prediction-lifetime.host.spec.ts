@@ -30,7 +30,7 @@ it('releases the main observation after a side prediction finishes, including it
       const observation = await observe(id, options)
       if (id !== parent.id) return observation
       return {
-        source: observation.source, header: observation.header, events: observation.events,
+        data: observation.data, source: observation.source, header: observation.header, events: observation.events,
         cursor: observation.cursor, inheritedEventCount: observation.inheritedEventCount,
         ...observation.projections === undefined ? {} : { projections: observation.projections },
         retain: () => observation.retain(),

@@ -36,7 +36,7 @@ kind: "package-reference"
 
 `targetProtectionSettings.assembly` 报告当前服务与切换限制。`enable` 和 `disable` 限应用所有者调用。开关只移除当前配置中由它添加且未被修改的服务。通过启动参数加载的配置仍由该参数管理。
 
-`getWithBindings` 仅向应用所有者返回当前可用的规则选择器。SSH 只列出已验证端点，SQLite 返回规范化路径，PostgreSQL 和 MySQL 返回主机、端口及数据库名。此操作不连接数据库，不返回用户名、密码或密钥引用。导入的规则保存当时的选择器，连接地址变化后需核对更新。
+`getWithBindings` 仅向应用所有者返回当前可用的规则选择器。SSH 只列出已验证端点，SQLite 返回规范化路径，PostgreSQL 和 MySQL 返回主机、端口及数据库名。此操作不连接数据库，不返回用户名、密码或密钥引用。导入的规则保存当时的选择器，连接地址变化后需核对更新。客户端从 `@deepseek-ai/dsh-target-protection/types` 导入设置、绑定选择器和审计记录的类型。
 
 `./settings` 向已认证的应用所有者提供 `targetProtectionSettings.get` 和 `configure`。`get` 返回已提交规则、版本、两个受控 HTTP 入口的挂载状态及 DB-IP 署名和数据时效。挂载状态表示使用该入口时会执行检查。独立代理的开关仍由代理设置控制。两个入口均挂载后才可保存规则。`configure` 接收完整的 `preferences` 和 `expectedRevision`，提交前拒绝过期编辑或断开的所有者。所有者开启境内保护后，规则库可读取、两条受控 HTTP 路由均就绪且地区数据有效时，网安确认才显示已启用。规则库读取失败时，网安确认显示不可用，设置页收到对应的规则库错误。规则提交后，已打开的首次确认失效。
 

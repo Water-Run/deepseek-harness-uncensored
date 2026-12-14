@@ -113,7 +113,7 @@ function BalanceDetails({ data, refreshing = false, sidebarDays, t }: { sidebarD
     if (width <= 0) return
     dragRef.current = { pointerId: event.pointerId, startX: event.clientX, width, window: { start, end } }
     setDragging(true)
-    event.currentTarget.setPointerCapture?.(event.pointerId)
+    if ('setPointerCapture' in event.currentTarget) event.currentTarget.setPointerCapture(event.pointerId)
   }
   const moveWindowDrag = (event: ReactPointerEvent<HTMLSpanElement>): void => {
     const drag = dragRef.current
@@ -126,7 +126,7 @@ function BalanceDetails({ data, refreshing = false, sidebarDays, t }: { sidebarD
     if (drag === undefined || drag.pointerId !== event.pointerId) return
     dragRef.current = undefined
     setDragging(false)
-    event.currentTarget.releasePointerCapture?.(event.pointerId)
+    if ('releasePointerCapture' in event.currentTarget) event.currentTarget.releasePointerCapture(event.pointerId)
   }
   const change = splitSubCent(formatBalanceDetail(new Big(samples.at(-1)?.exactValue ?? 0).minus(samples[0]?.exactValue ?? 0).toString(), currency === 'CNY' ? '¥' : '$'))
   return <div className={css.details}>

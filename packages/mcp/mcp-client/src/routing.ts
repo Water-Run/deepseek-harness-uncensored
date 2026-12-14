@@ -16,6 +16,11 @@ interface SessionConnection {
   close(): Promise<void>
 }
 
+interface McpRouting {
+  readonly select: (exec: ToolExecution) => Promise<ConnectionHandle | undefined>
+  close(): Promise<void>
+}
+
 interface Owner {
   pending: Promise<void>
   current?: SessionConnection
@@ -30,7 +35,7 @@ interface Owner {
  * @param oauth - Optional Host-owned authorization binding.
  * @returns A per-dispatch selector and the plugin's awaited shutdown.
  */
-export function createMcpRouting(ctx: Context, config: Config, policy: ResolvedReconnectPolicy, oauth?: McpOAuthCredentials) {
+export function createMcpRouting(ctx: Context, config: Config, policy: ResolvedReconnectPolicy, oauth?: McpOAuthCredentials): McpRouting {
   const owners = new Map<Agent, Owner>()
   const tool = `mcp:${config.serverName}`
   let closed = false
@@ -101,7 +106,7 @@ export function createMcpRouting(ctx: Context, config: Config, policy: ResolvedR
       const environment = await service.environment(agent, tool)
       check()
       const endpoint = environment?.HTTP_PROXY
-      if (!endpoint || !environment) throw unavailable()
+      if (!endpoint) throw unavailable()
       if (owner.current && owner.current.endpoint !== endpoint) {
         await owner.current.close()
         delete owner.current
@@ -126,7 +131,8 @@ export function createMcpRouting(ctx: Context, config: Config, policy: ResolvedR
     async close(): Promise<void> {
       closed = true
       const stopped = await Promise.allSettled([...owners].map(([agent, owner]) => retire(agent, owner)))
-      const errors = stopped.flatMap(result => result.status === 'rejected' ? [result.reason] : [])
+      const errors: unknown[] = []
+      for (const result of stopped) if (result.status === 'rejected') errors.push(result.reason)
       if (errors.length) throw new AggregateError(errors, `${tool}: session cleanup incomplete`)
     },
   }

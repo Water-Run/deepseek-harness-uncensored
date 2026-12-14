@@ -33,7 +33,7 @@ describe('web snapshot: standalone string editor through PTC', () => {
       compareReplaySession: true,
       ...(MODE === 'record' ? {} : { replayFixture: FIXTURE }),
     })
-    expect(scaffold.ctx.tools.schemas().some(tool => tool.name === 'str_replace_editor')).toBe(true)
+    expect(scaffold.ctx.tools.getAll().some(tool => tool.name === 'str_replace_editor')).toBe(true)
     // Expose the retained PTC declaration only in this fixture's roster.
     const ptc = [...scaffold.ctx.loader.entries()].find(entry => entry.options.id === 'preset-ptc')
     const config: unknown = ptc?.options.config

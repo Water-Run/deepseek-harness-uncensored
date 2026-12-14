@@ -7,7 +7,7 @@ the completion), and posts a terminal :class:`DoneMessage`. The program calls
 host functions through the ``tools`` (or other namespace) proxy, whose attribute
 and subscript access return awaitables that ride binding messages over fd 3.
 
-This module runs under ``python3 -I`` with only ``TMPDIR`` in its environment.
+The model program inherits only the host's ``TMPDIR`` under ``python3 -I``.
 The trusted stdin loader supplies this module and its ``protocol`` dependency.
 """
 
@@ -26,6 +26,10 @@ import sys
 import threading
 import traceback
 from decimal import Context, Decimal
+
+# Linux uses a fixed startup locale only to bound glibc's bootstrap memory.
+if sys.platform == 'linux':
+    os.environ.pop('LC_ALL', None)
 
 # The float encoder must NOT depend on the process-global decimal context: a
 # legitimate program may set `getcontext().prec = 2` (silently rounding the

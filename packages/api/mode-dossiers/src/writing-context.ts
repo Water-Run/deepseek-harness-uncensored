@@ -62,7 +62,8 @@ async function extendRequest(
   next: () => Promise<PreStepDecision>,
 ): Promise<PreStepDecision> {
   const decision = await next()
-  if (decision.kind === 'reject' || signal.aborted || contextBytes === 0) return decision
+  const cancelled = () => signal.aborted
+  if (decision.kind === 'reject' || cancelled() || contextBytes === 0) return decision
   if (ctx.get('agentPresets')?.composedPreset(agent.ctx) !== WRITING_PRESET) return decision
   const rootPath = agent.session.header.cwd ?? ctx.get('sandboxPolicy')?.workspaceRoot
   if (rootPath === undefined) return decision
@@ -74,7 +75,7 @@ async function extendRequest(
     ctx.logger.warn('mode-dossiers: writing materials could not be read: %o', error)
     return decision
   }
-  if (signal.aborted) return decision
+  if (cancelled()) return decision
   const previous = agent.session.deriveMessages().findLast(message => message.role === 'user' && message.source.kind === 'mode-dossiers')
   if (!text && !admitted.stateOf(agent.session)) return decision
   const current = text || 'No writing materials are currently selected. Disregard earlier writing-material instructions.'

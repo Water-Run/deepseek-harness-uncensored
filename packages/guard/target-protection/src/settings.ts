@@ -5,16 +5,22 @@ import { TargetProtectionError } from '@deepseek-ai/dsh-target-protection'
 import type { ConfigEditor, RowInsert, RowSwitch } from '@deepseek-ai/dsh-config-editor'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import type TargetProtection from './index.ts'
-import type { TargetAuditHistory } from './audit.ts'
 import type { CountryDatabaseStatus } from './country.ts'
 import type {} from './country-provider.ts'
 import type {} from './index.ts'
 import type {} from './sqlite.ts'
 import type {} from './postgres.ts'
 import type {} from './mysql.ts'
-import type { TargetBinding, TargetPreferences, TargetSnapshot, TargetSshCoverage } from './types.ts'
+import type {
+  TargetAuditHistory, TargetSnapshot, TargetProtectedProcessMode, TargetProtectionAssembly, TargetProtectionAssemblyProblem,
+  TargetProtectionExecution, TargetProtectionRoutes, TargetProtectionSettingsState, TargetProtectionSettingsUpdate,
+} from './types.ts'
 
-export type { TargetAuditHistory, TargetAuditRecord, TargetAuditEntry, TargetAuditId } from './audit.ts'
+export type {
+  TargetAuditHistory, TargetAuditRecord, TargetAuditEntry, TargetAuditId, TargetProtectedProcessMode,
+  TargetProtectionAssembly, TargetProtectionAssemblyProblem, TargetProtectionExecution, TargetProtectionRoutes,
+  TargetProtectionSettingsState, TargetProtectionSettingsUpdate,
+} from './types.ts'
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
@@ -29,86 +35,6 @@ declare module '@deepseek-ai/cordis' {
     /** Authenticated application owner's rule settings. */
     targetProtectionSettings: TargetProtectionSettings
   }
-}
-
-declare module '@deepseek-ai/dsh-typert-protocol' {
-  interface RemoteErrorDetailsMap {
-    /** Rule settings require a live authenticated application owner. */
-    'target-protection/owner-required': Record<string, never>
-    'target-protection/invalid': Record<string, never>
-    'target-protection/conflict': Record<string, never>
-    'target-protection/busy': Record<string, never>
-    'target-protection/unavailable': Record<string, never>
-    'target-protection/not-mounted': Record<string, never>
-    'target-protection/assembly-failed': Record<string, never>
-    'target-protection/unsupported-version': Record<string, never>
-    'target-protection/unrecognized-store': Record<string, never>
-    'target-protection/country-update-failed': Record<string, never>
-  }
-}
-
-/** Current durable rules and the live enforcement and country-data status. */
-export interface TargetProtectionSettingsState {
-  snapshot: TargetSnapshot
-  /** Returned only when the owner requests binding selectors for a new rule. */
-  bindings?: readonly TargetBinding[]
-  /** Older Hosts only report counts. */
-  bindingImportAvailable?: true
-  protection: SecurityProtectionStatus
-  country: CountryDatabaseStatus | null
-  /** Mounted guarded routes. Older Hosts omit this information. */
-  routes?: TargetProtectionRoutes
-  /** Guarded executor coverage. Older Hosts omit this information. */
-  execution?: TargetProtectionExecution
-  /** Available only for a provider with a managed DB-IP cache. */
-  countryUpdateAvailable?: true
-}
-
-/** Which optional HTTP enforcement providers the Host has mounted. */
-export interface TargetProtectionRoutes {
-  readonly webFetch: boolean
-  readonly independentProxy: boolean
-}
-
-/** Mounted process policy, independent of whether any target rules are enabled. */
-export type TargetProtectedProcessMode = 'missing' | 'admission-only' | 'native-gateway' | 'native-offline'
-
-/** Mounted execution providers and verified SSH connections with mandatory target-rule checks. */
-export interface TargetProtectionExecution {
-  readonly files: boolean
-  readonly processes: TargetProtectedProcessMode
-  /** Verified connections, absent on older Hosts. */
-  readonly ssh?: TargetSshCoverage
-  /** Loaded binding counts; null means the provider is absent. */
-  readonly databases?: {
-    readonly sqlite: number | null
-    readonly postgres: number | null
-    readonly mysql: number | null
-  }
-}
-
-/** Replace all rules only against the revision the owner edited. */
-export interface TargetProtectionSettingsUpdate {
-  preferences: TargetPreferences
-  expectedRevision: number
-}
-
-/** Which guarded rows this profile mounts, and what keeps the guarded assembly from being switched on. */
-export interface TargetProtectionAssembly {
-  /** `on` when every guarded row is mounted, `off` when none is, and `partial` when some are. */
-  readonly state: 'on' | 'off' | 'partial'
-  /** Reasons why the owner cannot switch these providers from settings. */
-  readonly problems: readonly TargetProtectionAssemblyProblem[]
-}
-
-/** One row that keeps the guarded assembly from being switched on. */
-export interface TargetProtectionAssemblyProblem {
-  /** Loader entry id of the row. */
-  readonly row: string
-  /** `missing`: the profile does not mount the row. `off`: the row is switched off. `added`: a guarded row is mounted
-   * while others are not. `fetch-provider`: web fetch does not use the local HTTP provider the guarded one replaces.
-   * `editor`: no configuration editor. `custom`: managed elsewhere. `inactive`: a provider did not start. */
-  readonly problem: 'missing' | 'off' | 'added' | 'fetch-provider' | 'editor' | 'custom' | 'inactive'
 }
 
 /** Ordinary rows that cannot enforce target rules; the guarded assembly switches them off. */

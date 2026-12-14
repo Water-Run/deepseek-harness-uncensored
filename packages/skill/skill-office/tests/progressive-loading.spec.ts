@@ -29,7 +29,8 @@ class SkillProgram extends PtcRuntime {
   readonly isolation = 'fixture'
   resolve(request: PtcRunRequest): PtcRunSpec { return { ...request, cwd: process.cwd(), timeoutMs: 120_000 } }
   async run(request: PtcRunSpec) {
-    return { logs: [], value: await request.bindings[0]!.functions.skill!({ name: request.program }) }
+    const value = await request.bindings[0]!.functions.skill!({ name: request.program })
+    return { output: [{ type: 'text' as const, text: JSON.stringify(value) }] }
   }
 }
 
@@ -124,7 +125,7 @@ it.each(['native', 'ptc'] as const)('accepts loaded format skills without a rend
   const { agent } = await setup(mode, ['office', 'office-docx', 'office-pptx', 'office-xlsx'])
   await send(agent, 'Edit the Office files without visual inspection.')
   const events = agent.session.snapshotEvents()
-  expect(JSON.stringify(events)).toContain('# Office tasks')
+  expect(JSON.stringify(events)).toContain('Office task routing')
   const officeCtx = new Context()
   contexts.push(officeCtx)
   await officeCtx.plugin(MemorySessionDataService)

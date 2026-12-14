@@ -14,6 +14,18 @@
     "types": ["node"]
   },
   "include": [
+    // These built Web checks import the browser test runtime and its Client Context.
+    "apps/web/tests/desktop-boot.spec.ts",
+    "apps/web/tests/assembled-*.ts",
+    "apps/web/tests/built-boot.expected.e2e.ts",
+    "apps/web/tests/command-image-envelope.expected.e2e.ts",
+    "apps/web/tests/home-path-tilde.expected.e2e.ts",
+    "apps/web/tests/image-display.expected.e2e.ts",
+    "apps/web/tests/max-tokens-notice.expected.e2e.ts",
+    "apps/web/tests/search-card.expected.e2e.ts",
+    "apps/web/tests/submission-echo.e2e.ts",
+    "apps/web/tests/todo-row.expected.e2e.ts",
+    "apps/web/tests/trajectory-image-display.expected.e2e.ts",
     // The native/renderer keyboard fixture imports only these Cordis-free Desktop modules.
     "apps/desktop/tests/keyboard.spec.ts",
     "apps/desktop/src/keyboard.ts",

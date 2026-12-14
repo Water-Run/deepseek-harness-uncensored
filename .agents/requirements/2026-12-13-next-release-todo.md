@@ -2,6 +2,8 @@
 
 本台账对应[下一版范围定稿](2026-12-13-next-release-plan.md)，自已发布正式版 [v2026.12.12.2](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.12.2)（`313cfad626`）起跟踪下一正式版的开发、验证与发版。上一正式版完整记录见[上版台账](2026-12-08-next-release-todo.md)。
 
+[12 月 14 日缺口清单](2026-12-14-release-gaps.md)列出 `rc.1` 与 `rc.2` 的差异及建议顺序。下文保留原定升级目标，选定版本后更新。
+
 ## 零、基线与分支收束
 
 ### 已发布基线：`v2026.12.12.2`
@@ -31,7 +33,7 @@
 - [ ] 出本版 Windows x64 真实安装包后，在本机运行 `pnpm run verify:desktop-sandbox -- -Installer <exe>`，确认安装与首次启动工作区可用。
 - [ ] 完成实机安装／升级／卸载矩阵：从 `v2026.12.12.2` 与 `v2026.12.07.0` 覆盖升级、同版重装、跨目录替换、静默更新（`--updated`／`/KEEP_APP_DATA`）、运行中提示三分支（取消后安装按钮仍响应、关闭并继续、静默退出码 2）、交互式与静默卸载。
 - [ ] 完成视觉抽检矩阵：8 语言 × 明暗主题 × 100%/200% DPI，确认文案、布局与关闭按钮状态正常。
-- [ ] 发版前在 `发布稿/Release-下一版.md` 补录安装器与卸载器界面重做说明。
+- [x] 在 `发布稿/Release-下一版.md` 补录安装器与卸载器界面重做说明。
 
 ## 二、摘掉剩余「实验性」标记（独立代理与目标保护转正）
 
@@ -65,6 +67,12 @@
 - [x] 检查 390 像素竖屏和窄横屏、减少动态效果、无密钥直接进入、刷新不重复以及旧版完成记录。
 - [ ] 在下一版跨平台安装测试中复验全新安装与覆盖升级的首次启动。
 
+### 2.5 工程和兼容性
+
+- [x] 恢复 Host 测试、脚本和 Client 装配测试的类型检查。修正 Remote 声明的导入路径、重复编译产物和旧测试接口。
+- [x] 按当前账号授权服务接入网页搜索，核对自定义端点、凭据撤销与登录入口。
+- [x] 在 Fedora 上复验实验性 Python 运行时。固定 Linux 启动时的语言环境并在执行程序前移除该变量，保留既有的内存限制，255 项测试通过。
+
 ## 三、dsh-purge 核心升级至 v1.7.33
 
 - [ ] 审计上游 `v1.7.26...v1.7.33`（66 提交、123 文件，提交 `01891c7b6af36c143a4575eab9321e1a667e3f9d`）全部相关改动，重点核查 `lib/patches/shared.mjs`、`lib/boost.js`、`lib/patches/new-tools.mjs`、`lib/patches/opt-in.mjs`、`lib/continue-retry.js`、`scripts/check-prompt-030.mjs`、`test/liangshen-prompt.test.mjs` 与补丁 `#18`（重复调用提醒判定），记录吸收项与不吸收项。
@@ -74,7 +82,8 @@
 
 ## 四、内核升级至 DeepSeek Harness 0.3.0-rc.1
 
-- [ ] 拉取上游 `dsh-v0.3.0-rc.1`（`bb6cdc38265d7e445b9ae6e18ff025cc918a9b87`，领先 `0.2.3-alpha.4` 共 765 提交），生成 `kernel/0.3.0-rc.1/candidates.tsv` 与 `review.md`。
+- [x] 拉取上游 `dsh-v0.3.0-rc.1` 和 `dsh-v0.3.0-rc.2`，核对提交差异和会话格式版本。
+- [ ] 确定目标标签，为对应 `kernel/<版本>/` 生成 `candidates.tsv` 与 `review.md`。
 - [ ] 完成变更分诊与引入方式决策（按[内核跟进策略](2026-12-01-kernel-tracking-policy.md)判定逐项引入或整树迁移例外），严禁 merge 上游历史进 fork `main`。
 - [ ] 排查并解决重点冲突：上游实验性 `client-ui-sidechat`（`/side`）与 DSHU 旁问 `/side` 的命令／插槽／事件冲突；`SESSION_FORMAT_VERSION`／`SessionEventMap`／SQLite `SCHEMA_VERSION` 变更与升级指南；`dsh-purge v1.7.33` 的 0.3.0 提示词兼容性。
 - [ ] 适配 DSHU 全部核心定制（四模式、破甲、REA 7.0.0 与 Kuna、Seep、旁问／随问、余额／限额、跨对话记忆、输入预测、无界面导出、PowerShell 防误删、独立代理与目标保护）。

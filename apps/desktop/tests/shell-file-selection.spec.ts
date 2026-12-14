@@ -133,7 +133,7 @@ it.each(['win32', 'darwin', 'linux'] as const)('lets external Git use both %s sn
   await mkdir(resources)
   const config = createElectronBuilderConfig({ DSH_DESKTOP_UNSIGNED: '1' }, platform, 'x64')
   const options = { defaultSrc: appDir, globalOutDir: root, customBuildOptions: {}, macroExpander: (value: string) => value }
-  const unpack = getFileMatchers({ asarUnpack: config.asarUnpack }, 'asarUnpack', destination, options)![0]!.createFilter()
+  const unpack = getFileMatchers({ asarUnpack: [...config.asarUnpack] }, 'asarUnpack', destination, options)![0]!.createFilter()
   const files: string[] = []
   const metadata = new Map<string, Stats>()
   for (const format of ['sha1', 'sha256']) {
@@ -152,7 +152,7 @@ it.each(['win32', 'darwin', 'linux'] as const)('lets external Git use both %s sn
   await packRuntimeFiles(root, unpack, files, metadata)
   verifySnapshotMetadata(join(resources, 'app.asar.unpacked', 'dsh'), root)
   const invalid = await mkdtemp(join(root, 'invalid-'))
-  expect(() => verifySnapshotMetadata(join(resources, 'app.asar', 'dsh'), invalid)).toThrow(/git/i)
+  expect(() => { verifySnapshotMetadata(join(resources, 'app.asar', 'dsh'), invalid) }).toThrow(/git/i)
 })
 
 it('rejects missing refs and a SHA-1 config in the SHA-256 slot', async () => {
@@ -165,10 +165,10 @@ it('rejects missing refs and a SHA-1 config in the SHA-256 slot', async () => {
     for (const name of ['HEAD', 'config']) await writeFile(join(base, format, name), await readFile(join(sha1, name)))
   }
   const incomplete = await mkdtemp(join(root, 'incomplete-'))
-  expect(() => verifySnapshotMetadata(root, incomplete)).toThrow(/not a git repository/i)
+  expect(() => { verifySnapshotMetadata(root, incomplete) }).toThrow(/not a git repository/i)
   for (const format of ['sha1', 'sha256']) await mkdir(join(base, format, 'refs'))
   const mismatch = await mkdtemp(join(root, 'mismatch-'))
-  expect(() => verifySnapshotMetadata(root, mismatch)).toThrow(/did not produce a sha256 tree/u)
+  expect(() => { verifySnapshotMetadata(root, mismatch) }).toThrow(/did not produce a sha256 tree/u)
 })
 
 it.each([

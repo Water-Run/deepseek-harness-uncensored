@@ -1,4 +1,8 @@
 /** Owner rules and executor-supplied target identities. @module */
+import type { CountryDatabaseStatus } from './country.ts'
+import type { SecurityProtectionStatus } from '@deepseek-ai/dsh-agent-preset-registry/types'
+import type {} from '@deepseek-ai/dsh-typert-protocol'
+export type { TargetAuditHistory, TargetAuditRecord, TargetAuditEntry, TargetAuditId } from './audit.ts'
 import type { Branded } from '@deepseek-ai/dsh-brand'
 
 declare module '@deepseek-ai/cordis' {
@@ -99,3 +103,83 @@ export type TargetDenialCode = 'TARGET_FULLY_PROTECTED' | 'TARGET_READ_ONLY' | '
 /** Deterministic result; a test exception cannot replace a production denial. */
 export type TargetDecision = { allowed: true; ruleIds: readonly TargetRuleId[] }
   | { allowed: false; code: TargetDenialCode; ruleIds: readonly TargetRuleId[] }
+
+declare module '@deepseek-ai/dsh-typert-protocol' {
+  interface RemoteErrorDetailsMap {
+    /** Rule settings require a live authenticated application owner. */
+    'target-protection/owner-required': Record<string, never>
+    'target-protection/invalid': Record<string, never>
+    'target-protection/conflict': Record<string, never>
+    'target-protection/busy': Record<string, never>
+    'target-protection/unavailable': Record<string, never>
+    'target-protection/not-mounted': Record<string, never>
+    'target-protection/assembly-failed': Record<string, never>
+    'target-protection/unsupported-version': Record<string, never>
+    'target-protection/unrecognized-store': Record<string, never>
+    'target-protection/country-update-failed': Record<string, never>
+  }
+}
+
+/** Current durable rules and the live enforcement and country-data status. */
+export interface TargetProtectionSettingsState {
+  snapshot: TargetSnapshot
+  /** Returned only when the owner requests binding selectors for a new rule. */
+  bindings?: readonly TargetBinding[]
+  /** Older Hosts only report counts. */
+  bindingImportAvailable?: true
+  protection: SecurityProtectionStatus
+  country: CountryDatabaseStatus | null
+  /** Mounted guarded routes. Older Hosts omit this information. */
+  routes?: TargetProtectionRoutes
+  /** Guarded executor coverage. Older Hosts omit this information. */
+  execution?: TargetProtectionExecution
+  /** Available only for a provider with a managed DB-IP cache. */
+  countryUpdateAvailable?: true
+}
+
+/** Which optional HTTP enforcement providers the Host has mounted. */
+export interface TargetProtectionRoutes {
+  readonly webFetch: boolean
+  readonly independentProxy: boolean
+}
+
+/** Mounted process policy, independent of whether any target rules are enabled. */
+export type TargetProtectedProcessMode = 'missing' | 'admission-only' | 'native-gateway' | 'native-offline'
+
+/** Mounted execution providers and verified SSH connections with mandatory target-rule checks. */
+export interface TargetProtectionExecution {
+  readonly files: boolean
+  readonly processes: TargetProtectedProcessMode
+  /** Verified connections, absent on older Hosts. */
+  readonly ssh?: TargetSshCoverage
+  /** Loaded binding counts; null means the provider is absent. */
+  readonly databases?: {
+    readonly sqlite: number | null
+    readonly postgres: number | null
+    readonly mysql: number | null
+  }
+}
+
+/** Replace all rules only against the revision the owner edited. */
+export interface TargetProtectionSettingsUpdate {
+  preferences: TargetPreferences
+  expectedRevision: number
+}
+
+/** Which guarded rows this profile mounts, and what keeps the guarded assembly from being switched on. */
+export interface TargetProtectionAssembly {
+  /** `on` when every guarded row is mounted, `off` when none is, and `partial` when some are. */
+  readonly state: 'on' | 'off' | 'partial'
+  /** Reasons why the owner cannot switch these providers from settings. */
+  readonly problems: readonly TargetProtectionAssemblyProblem[]
+}
+
+/** One row that keeps the guarded assembly from being switched on. */
+export interface TargetProtectionAssemblyProblem {
+  /** Loader entry id of the row. */
+  readonly row: string
+  /** `missing`: the profile does not mount the row. `off`: the row is switched off. `added`: a guarded row is mounted
+   * while others are not. `fetch-provider`: web fetch does not use the local HTTP provider the guarded one replaces.
+   * `editor`: no configuration editor. `custom`: managed elsewhere. `inactive`: a provider did not start. */
+  readonly problem: 'missing' | 'off' | 'added' | 'fetch-provider' | 'editor' | 'custom' | 'inactive'
+}

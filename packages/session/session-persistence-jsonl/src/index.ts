@@ -446,6 +446,12 @@ export class JsonlSessionPersistence extends SessionPersistence {
 
   override get supportsDeletion(): boolean { return true }
 
+  /**
+   * Serialize catalog changes across processes sharing this JSONL root.
+   * @param id - Session reported on lock contention.
+   * @param operation - Catalog mutation to run under the lock.
+   * @returns The result after releasing the lock.
+   */
   override withCatalogMutation<T>(id: SessionId, operation: () => Promise<T>): Promise<T> {
     return withCatalogMutation(this.root, id, operation)
   }
@@ -1363,7 +1369,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
     expectedId?: SessionId,
     signal?: AbortSignal,
   ): Promise<GenerationHeader | undefined> {
-    function malformedHeader(cause: unknown): undefined {
+    function malformedHeader(cause: unknown): GenerationHeader | undefined {
       if (expectedId === undefined) return undefined
       throw new SessionPersistenceCorruptionError(
         `session "${expectedId}": stored log has a malformed header (raw log: ${selected.sourcePath})`,

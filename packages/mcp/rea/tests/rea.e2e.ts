@@ -29,7 +29,7 @@ const kunaTarget = process.env['DSH_REA_TEST_KUNA_TARGET']
 function evidence(result: ToolResult): Record<string, unknown> {
   const part = result.content.find((block): block is { type: 'text'; text: string } => block.type === 'text')
   if (part === undefined) throw new Error('The analysis tool returned no text part')
-  return JSON.parse(part.text)
+  return JSON.parse(part.text) as Record<string, unknown>
 }
 
 /** Mount the shipped consumer around one REA service; every returned call fails its test on a tool error. */
@@ -102,7 +102,7 @@ it.skipIf(nodePath === undefined || kunaPath === undefined || kunaTarget === und
       // No provider is set: automatic selection must name Kuna as the only usable engine.
       const overview = evidence(await call('mcp__rea__binary_overview', {}))
       expect(overview.analysis_profile).toMatchObject({ parameters: { upstream_analysis_profile: { provider: { id: 'kuna' } } } })
-      expect(overview.normalized_result).toMatchObject({ procedure_count: expect.any(Number) })
+      expect(overview.normalized_result).toMatchObject({ procedure_count: expect.any(Number) as number })
       const pseudoCode = evidence(await call('mcp__rea__procedure_pseudo_code', { procedure: 'dshu_frida_value' }))
       expect(pseudoCode.provider_selection).toMatchObject({ selection_source: 'auto-single-candidate' })
       expect(String(pseudoCode.normalized_result)).toMatch(/\bdshu_frida_value\(void\)\s*\{\s*return \w+;\s*\}/u)

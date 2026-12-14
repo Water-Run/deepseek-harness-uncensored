@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { SessionFormatEventCollector } from '@deepseek-ai/dsh-session-format'
 import type { SessionFormatEvent, SessionFormatJsonObject } from '@deepseek-ai/dsh-session-format'
 import { sessionFormatCatalog } from '@deepseek-ai/dsh-session-format-catalog'
-import { releasedV2SessionFormatCodec, releasedV3SessionFormatCodec } from '@deepseek-ai/dsh-session-format-v2-to-v3'
+import { releasedV2SessionFormatCodec } from '@deepseek-ai/dsh-session-format-v2-to-v3'
 import { assertReleasedV4Header, assertV4RowAdmission, releasedV4SessionFormatCodec, restoreReleasedV4Artifact } from '../src/index.ts'
 
 const header = { version: 4, id: 'parent', createdAt: 1, isSeeded: false, delegationDepth: 0 }
@@ -153,7 +153,7 @@ describe('V4 framing and restoration', () => {
 
   it('restores fingerprint-only, named and unresolved targets from released audit logs', () => {
     const path = new URL('../../../../kernel/0.2.3-alpha.2/verification/released-protection-audit.json', import.meta.url)
-    const fixture: { auditEvents: { type: string; data: SessionFormatJsonObject }[] } = JSON.parse(readFileSync(path, 'utf8'))
+    const fixture = JSON.parse(readFileSync(path, 'utf8')) as { auditEvents: { type: string; data: SessionFormatJsonObject }[] }
     const rows = fixture.auditEvents.map((event, seq) => ({ ...event, seq, time: 1 }))
     const reader = sessionFormatCatalog.createRestore(releasedV4SessionFormatCodec.encodeHeader(header, 0), {
       recovery: 'strict', validation: 'current',
@@ -163,7 +163,7 @@ describe('V4 framing and restoration', () => {
     expect(events).toEqual(rows)
     expect(events[0]?.data).not.toHaveProperty('target')
     expect(events[0]?.data).not.toHaveProperty('peers')
-    expect(events[1]?.data).toMatchObject({ target: expect.any(String), peers: expect.any(String) })
+    expect(events[1]?.data).toMatchObject({ target: expect.any(String) as string, peers: expect.any(String) as string })
     expect(events[2]?.data).toMatchObject({ target: null, peers: null })
   })
 

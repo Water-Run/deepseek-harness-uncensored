@@ -13,12 +13,8 @@ import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type {} from '@deepseek-ai/dsh-agent'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
-import type { CredentialRef } from '@deepseek-ai/dsh-credentials'
-import type {} from '@deepseek-ai/dsh-deepseek-account'
+import type { DeepSeekAuthRequest } from '@deepseek-ai/dsh-deepseek-auth'
 import { launchEnvironmentOf } from '@deepseek-ai/dsh-launch-environment'
-import {
-  deepSeekApiKeyConfigured, rejectDeepSeekAccountToken, resolveDeepSeekAccountToken, resolveDeepSeekApiKey,
-} from '@deepseek-ai/dsh-llm-deepseek'
 import { resolveAdapterOptions } from '@deepseek-ai/dsh-llm-deepseek-api-key'
 import type {} from '@deepseek-ai/dsh-session'
 import { WebError } from '@deepseek-ai/dsh-web'
@@ -62,7 +58,7 @@ export type { DeepSeekSearchLlmRequest, DeepSeekSearchProviderOptions } from './
 export const name = 'web-search-deepseek'
 
 /** The web seam this provider registers into. */
-export const inject = ['web']
+export const inject = ['web', 'deepseekAuth']
 
 const DEFAULT_API_KEY_ENV = 'DEEPSEEK_API_KEY'
 
@@ -101,7 +97,6 @@ export const Config = z.object({
 const SEARCH_BASE_URL_ENV = 'DEEPSEEK_SEARCH_BASE_URL'
 
 /** Provider route id `dsh-llm-deepseek-account` registers; `request/context` events record it per Session. */
-const ACCOUNT_PROVIDER = 'deepseek-account'
 const API_KEY_PROVIDER = 'deepseek-official'
 const SEARCH_DEFAULT_ORIGIN = new URL(DEEPSEEK_DEFAULT_BASE_URL).origin
 
@@ -109,7 +104,13 @@ const SEARCH_DEFAULT_ORIGIN = new URL(DEEPSEEK_DEFAULT_BASE_URL).origin
 export const WEB_SEARCH_DEEPSEEK_SETTINGS_NAMESPACE = 'web-search-deepseek'
 
 /** Options for one search, with the key reference the readiness check reads. */
-type SearchOptions = DeepSeekSearchProviderOptions & { readonly apiKeyEnv: CredentialRef; readonly keyError?: WebError }
+type SearchOptions = DeepSeekSearchProviderOptions & {
+  /**
+   * The request a search to `endpoint` makes for a model request on `route`, or `undefined` when the literal key is
+   * the only credential it can send.
+   */
+  readonly authRequest: (route: string | undefined, endpoint: string) => DeepSeekAuthRequest | undefined
+}
 
 /**
  * Project one resolved section into the options the provider serves its next
@@ -155,13 +156,32 @@ function resolveOptions(
         'WEB_PROVIDER_MISCONFIGURED', { cause })
     }
   }
+  const authRequest = (provider: string | undefined, endpoint: string): DeepSeekAuthRequest | undefined => {
+    // The account sign-in pays only for a conversation on the account route, and only through that route.
+    const accountConversation = ctx.deepseekAuth.routeKind(provider) === 'account'
+    if ((literalApiKey !== undefined || keyError !== undefined) && !accountConversation) return undefined
+    return {
+      consumer: name,
+      // A literal key is this provider's own credential, so beside it only the account sign-in is asked for.
+      accepts: literalApiKey === undefined && keyError === undefined ? ['account', 'api-key'] : ['account'],
+      billing: accountConversation ? 'auto' : 'api-key',
+      route: provider,
+      destination: { url: endpoint },
+      // The referenced key is this provider's own too: it goes to the search endpoint, whatever the API-key route uses.
+      connections: { 'api-key': { baseURL, reference: apiKeyEnv } },
+      // Official DeepSeek expects `x-api-key`; an Anthropic-compatible proxy may expect `Authorization: Bearer`.
+      apiKeyHeaders: ['x-api-key', 'authorization'],
+    }
+  }
   return {
     ...literalApiKey === undefined ? {} : { apiKey: literalApiKey },
-    resolveAccountToken: endpoint => route === ACCOUNT_PROVIDER
-      ? resolveDeepSeekAccountToken(ctx, endpoint) : Promise.resolve(undefined),
-    rejectAccountToken: token => rejectDeepSeekAccountToken(ctx, token),
-    resolveApiKey: () => keyError === undefined ? resolveDeepSeekApiKey(ctx, apiKeyEnv) : Promise.reject(keyError),
-    ...keyError === undefined ? {} : { keyError },
+    authRequest,
+    authorize: async (endpoint, signal) => {
+      const request = authRequest(route, endpoint)
+      const released = request && await ctx.deepseekAuth.authorize(request, signal)
+      if (!released && keyError) throw keyError
+      return released
+    },
     apiKeyEnv,
     baseURL,
     model: config.model,
@@ -194,17 +214,14 @@ async function searchConfigured(
 ): Promise<boolean> {
   const endpoint = messagesSearchEndpoint(options.baseURL)
   if (endpoint === undefined) return false
-  const account = ctx.get('deepseekAccount')
-  if (route === ACCOUNT_PROVIDER && account !== undefined) {
-    let token: string | undefined
-    try { token = await account.resolveToken(endpoint) }
-    catch (_unreadableGrant) { return false /* The search fails on this read before it tries the API key. */ }
-    if (token !== undefined && token.length > 0) return true
+  const request = options.authRequest(route, endpoint)
+  for (const candidate of request === undefined ? [] : ctx.deepseekAuth.candidates(request)) {
+    // The search stops at a route whose settings do not resolve before it reads any credential.
+    if ('unresolved' in candidate) return false
+    try { if (await candidate.configured()) return true }
+    catch (_unreadableCredential) { return false /* The search fails on this read before it tries the next credential. */ }
   }
-  if (options.apiKey !== undefined) return true
-  if (options.keyError !== undefined) return false
-  try { return await deepSeekApiKeyConfigured(ctx, options.apiKeyEnv) }
-  catch (_unreadableStore) { return false /* A store that cannot be read supplies no key to the search either. */ }
+  return options.apiKey !== undefined
 }
 
 /**

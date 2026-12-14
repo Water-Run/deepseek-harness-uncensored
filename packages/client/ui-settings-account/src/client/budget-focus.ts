@@ -14,7 +14,10 @@ export class BudgetFocus {
   /** Record one request; the next budget render that calls {@link take} scrolls. */
   readonly request = (): void => { this.requests.set(this.requests.getSnapshot() + 1) }
 
-  /** @returns whether an unconsumed request exists; consuming it clears it. */
+  /**
+   * Consume all pending requests in a single render.
+   * @returns Whether the budget block should scroll into view.
+   */
   readonly take = (): boolean => {
     const pending = this.requests.getSnapshot()
     if (pending === this.handled) return false

@@ -65,8 +65,9 @@ describe.skipIf(!existsSync(builtHost))('built Desktop Host Office resources', (
       writeFileSync(join(paths.profile, 'cordis.patch.yml'), '- id: webserver\n  config:\n    host: 127.0.0.1\n    port: 0\n')
       installSkillProbe(paths.profile)
       const primaryRuntime = mode === 'relative-source' ? 'runtime/primary-runtime' : join(runtime, 'primary-runtime')
-      host = new DesktopHostProcess(process.execPath, project, paths.profile, undefined,
-        process.env, (error) => { failures.push(error) }, primaryRuntime)
+      host = new DesktopHostProcess(process.execPath, project, paths.profile, {
+        onFailure: (error) => { failures.push(error) }, primaryRuntime,
+      })
       const { url } = await host.start()
       // The authenticated URL exchanges its token for a session cookie by redirecting.
       const response = await fetch(url, { redirect: 'manual' })

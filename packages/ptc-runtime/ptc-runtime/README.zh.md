@@ -93,7 +93,7 @@ binding-global 与 error-class 名称必须匹配 `[A-Za-z_$][A-Za-z0-9_$]*`，�
 
 ### 绑定排除规则
 
-运行时导出 `RESERVED_BINDING_WORDS`、`RESERVED_BINDING_GLOBALS` 与 `RESERVED_ERROR_MEMBERS`，用于绑定验证；确切集合见 [`src/index.ts`](src/index.ts)。
+JavaScript 绑定检查见[运行时导出](src/index.ts)。跨解释器共享名称的提供方可以导入 `PORTABLE_RESERVED_WORDS`、`PORTABLE_RESERVED_GLOBALS`、`PORTABLE_RESERVED_ERROR_MEMBERS` 和 `DUNDER_MEMBER` 检查语言关键字、运行时全局名称与异常成员。
 
 ### 源码地图
 

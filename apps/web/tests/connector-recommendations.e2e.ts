@@ -36,7 +36,7 @@ describe('official connector recommendation for a task that needs the app', () =
     root = await mkdtemp(join(tmpdir(), 'connector-recommendations-web-'))
     const overlay = join(root, 'cordis.patch.yml')
     await writeFile(overlay, `- id: plugin-manager\n  config: ${JSON.stringify({ pnpmCommand: process.execPath })}\n`)
-    scaffold = await launchWebScaffold({ replayFixture: fixture, compareReplaySession: true, actionCards: true, extraOverlayPath: overlay })
+    scaffold = await launchWebScaffold({ replayFixture: fixture, compareReplaySession: true, extraOverlayPath: overlay })
     // The model-visible catalog lists the Connectors tab bundle and the connectors; other shipped plugins vary by Host.
     // Keep the real inventory read so the profile changes the card makes appear in what it lists.
     const listBundles = scaffold.ctx.pluginManager.listBundles.bind(scaffold.ctx.pluginManager)

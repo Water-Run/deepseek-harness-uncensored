@@ -15,7 +15,7 @@ import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { newEnglishPage, saveFailureShot, sessionPanelToggle, showSessionPanel } from './support.ts'
 
 const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v3.jsonl', import.meta.url))
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/background-job-list', import.meta.url))
@@ -104,7 +104,9 @@ describe.skipIf(MODE === 'record')('web e2e: background job list', () => {
     expect(await trigger.locator('[data-state="ongoing"]').count()).toBe(1)
     expect(await trigger.locator('[data-icon="dsw-icon-chevron-down-outline-regular"]').count()).toBe(0)
     await trigger.hover()
-    const list = page.getByRole('list', { name: 'Background jobs' })
+    const toggle = sessionPanelToggle(page)
+    const section = (await showSessionPanel(page)).locator('[data-session-panel-section="background-jobs"]')
+    const list = section.getByRole('list')
     const row = list.getByRole('listitem').first()
     await row.waitFor({ timeout: 15_000 })
     await expect.poll(() => row.textContent()).toContain(COMMAND)

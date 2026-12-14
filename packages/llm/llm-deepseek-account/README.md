@@ -77,6 +77,8 @@ A failed request the shared transport classifies as `QUOTA` is rewritten to `ACC
 
 ### Authenticated model requests
 
+When `ctx.deepseekAuth` is available, this plugin registers the account route with its current Messages `baseURL`. Consumers such as Web search use that origin to decide whether an account credential can be requested.
+
 #### What the model sees
 
 Requests on `deepseek-account` add no model-visible text from this plugin; the shared Messages transport serializes requests.

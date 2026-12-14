@@ -483,7 +483,7 @@ describe('capture controls', () => {
         outcome: 'error',
         responseBytes: chunk.byteLength,
         responseBody: null,
-        responseHeaders: expect.arrayContaining([{ name: 'set-cookie', value: 'session=fixture' }]),
+        responseHeaders: expect.arrayContaining([{ name: 'set-cookie', value: 'session=fixture' }]) as { name: string; value: string }[],
       })
     } finally {
       fail.resolve(true)

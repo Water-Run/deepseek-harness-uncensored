@@ -540,12 +540,14 @@ describe('ui-workspace apply', () => {
     b.setSessions(sessionState([summary('deleted', 2), ...fallback ? [summary('other', 1)] : []]))
     await b.ctx.plugin({ inject: [...inject], apply }).await()
     b.ctx.uiWorkspace.openSession(sid('deleted'))
-    const current = b.retain.mock.results.at(-1)!.value
+    const current = b.retain.mock.results.at(-1)
+    if (current?.type !== 'return') throw new Error('Missing retained Session')
+    const release = vi.spyOn(current.value, 'release')
     b.selectPanel.mockClear()
 
     const navigation = new AbortController()
     vi.spyOn(b.ctx.layout, 'beginNavigation').mockReturnValueOnce(navigation.signal)
-    b.selectPanel.mockImplementation(() => navigation.abort())
+    b.selectPanel.mockImplementation(() => { navigation.abort() })
     const create = Promise.withResolvers<SessionId>()
     const request = vi.spyOn(b.ctx.sessions, 'create').mockReturnValueOnce(create.promise)
     const opening = b.ctx.uiWorkspace.openWorkspace(null)
@@ -556,7 +558,7 @@ describe('ui-workspace apply', () => {
     create.resolve(sid('created'))
     await opening
     expect(panelChangesDuringDeletion).toBe(0)
-    expect(current.release).toHaveBeenCalledOnce()
+    expect(release).toHaveBeenCalledOnce()
     expect(selectionAfterDeletion).toBe(fallback ? 'other' : 'deleted')
     expect(request).toHaveBeenCalledOnce()
     expect(b.retain).toHaveBeenLastCalledWith('created', { source: 'mainView' })

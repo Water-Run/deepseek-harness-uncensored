@@ -161,7 +161,7 @@ describe('chargeAttempt', () => {
   })
 
   it('keeps the session cap across turns', () => {
-    let ledger: ReturnType<typeof chargeAttempt>['ledger']
+    let ledger: NonNullable<ReturnType<typeof chargeAttempt>>['ledger'] | undefined
     for (let turn = 0; turn < 10; turn += 1) {
       for (let attempt = 0; attempt < LIMITS.maxPerTurn; attempt += 1) {
         const decision = chargeAttempt(ledger, turn, LIMITS, [1])

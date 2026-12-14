@@ -814,7 +814,7 @@ export class ClientSessions implements ISessions {
     this.scopeDrops.add(drop)
     void drop.then(
       () => { this.scopeDrops.delete(drop) },
-      (error) => {
+      (error: unknown) => {
         this.scopeDrops.delete(drop)
         console.error('[session-controller] Session teardown failed', error)
       },

@@ -7,6 +7,7 @@ import type { IpcMainInvokeEvent } from 'electron'
 import { afterEach, expect, it, vi } from 'vitest'
 import { installFileActions } from '../src/file-actions.ts'
 import { DESKTOP_IPC } from '../src/ipc.ts'
+import { Response as NetworkResponse } from 'undici'
 import { requestPinned } from '@deepseek-ai/dsh-web-fetch-http'
 
 const electron = vi.hoisted(() => ({
@@ -216,7 +217,7 @@ it('rejects redirects to the application Host', async () => {
   const handler = (name: string) => electron.ipcMain.handle.mock.calls.find(([channel]) => channel === name)![1] as
     (event: IpcMainInvokeEvent, value: unknown) => Promise<unknown>
   const fetchImage = vi.mocked(requestPinned).mockResolvedValue({
-    response: new Response(null, { status: 302, headers: { location: 'http://localhost:19321/api/private' } }),
+    response: new NetworkResponse(null, { status: 302, headers: { location: 'http://localhost:19321/api/private' } }),
     close: async () => {},
   })
   const event = {} as IpcMainInvokeEvent

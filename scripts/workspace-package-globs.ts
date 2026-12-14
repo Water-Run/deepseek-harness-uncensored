@@ -36,13 +36,18 @@ export function hasHostBundleInput(directory: string): boolean {
  * @param manifest - Parsed manifest when the caller already has it.
  * @returns Whether this package has no runtime entry to bundle or publish.
  */
-export function isPrivateDeclarationPackage(directory: string, manifest: { private?: boolean; exports?: Record<string, unknown> } =
-  JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8'))): boolean {
+export function isPrivateDeclarationPackage(
+  directory: string, manifest: { private?: boolean; exports?: Record<string, unknown> }
+    = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')) as { private?: boolean; exports?: Record<string, unknown> },
+): boolean {
   if (manifest.private !== true || !manifest.exports) return false
   const entries = Object.entries(manifest.exports).filter(([key]) => key !== './package.json')
   if (entries.length === 0 || !entries.every(([, entry]) =>
     entry !== null && typeof entry === 'object' && 'types' in entry
     && typeof entry.types === 'string' && Object.keys(entry).length === 1)) return false
-  const config = ts.readConfigFile(join(directory, 'tsconfig.json'), ts.sys.readFile)
-  return config.error === undefined && config.config?.compilerOptions?.emitDeclarationOnly === true
+  const config = ts.readConfigFile(join(directory, 'tsconfig.json'), file => ts.sys.readFile(file))
+  const raw: unknown = config.config
+  if (config.error || typeof raw !== 'object' || !raw || !('compilerOptions' in raw)) return false
+  const options = raw.compilerOptions
+  return typeof options === 'object' && options !== null && 'emitDeclarationOnly' in options && options.emitDeclarationOnly === true
 }

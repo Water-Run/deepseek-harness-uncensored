@@ -43,7 +43,8 @@ async function harness(config: PtcConfig = {}, tools = false) {
 /** Mint an Agent identity whose scope the PTC root declares programs for. */
 function stepAgent(ctx: Context): Agent {
   const id = SessionId('ptc-consumer')
-  return { ctx, id, session: detachedSession(id) } as Agent
+  const owner: Pick<Agent, 'id' | 'session' | 'ctx'> = { ctx, id, session: detachedSession(id) }
+  return owner as Agent
 }
 
 it('runs useful JavaScript and async bindings with JSON output under active protection', async () => {

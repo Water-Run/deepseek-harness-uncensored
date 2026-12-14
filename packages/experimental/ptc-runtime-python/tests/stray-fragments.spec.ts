@@ -75,7 +75,7 @@ it.each([
       bindings: [],
     }))
     expect(result.error).toBeUndefined()
-    expect(result.logs.at(-1)).toBe(logTruncationMarker(3072))
+    expect(result.logs?.at(-1)).toBe(logTruncationMarker(3072))
     // Each raw byte decodes to U+FFFD (three UTF-8 bytes), so a 3072-byte
     // budget flushes near 1024 raw bytes. Charging raw or structural widths
     // instead retains over 2048 bytes before flushing these payloads.

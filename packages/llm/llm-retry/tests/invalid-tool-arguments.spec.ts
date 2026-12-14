@@ -51,7 +51,7 @@ async function messagesServer(responses: object[][]): Promise<{ url: string; req
     })
   })
   await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve) })
-  cleanups.push(() => new Promise((resolve, reject) => { server.close(error => error ? reject(error) : resolve()) }))
+  cleanups.push(() => new Promise((resolve, reject) => { server.close((error) => { if (error) reject(error); else resolve() }) }))
   return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, requests }
 }
 

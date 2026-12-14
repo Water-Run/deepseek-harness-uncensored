@@ -19,6 +19,8 @@
 
 ## 下一正式版
 
+先看[当前缺口清单](requirements/2026-12-14-release-gaps.md)。下列升级目标沿用 12 月 13 日的计划。`rc.2` 是待评估的候选版本。
+
 下一版范围已于 2026-12-13 定稿，全仓分支已收束为仅存 `main`，详见[范围定稿](requirements/2026-12-13-next-release-plan.md)与[本版台账](requirements/2026-12-13-next-release-todo.md)。核心内容包括：
 
 - **新安装器与卸载器**：此前保留在 `next/installer-ui` 的完整实现已恢复进 `main`（保留 `#48` Kuna 文件检查与 `8882036e13` 版本比较修正），待本版出包后完成 `verify:desktop-sandbox` 与实机／视觉矩阵验收。
@@ -26,7 +28,7 @@
 - **`dsh-purge` 核心升级至 `v1.7.33`**：审计上游 `v1.7.26...v1.7.33`（含 0.3.0 提示词适配检查与补丁 `#18` 判定），同步锁、元数据、夹具与验证。
 - **内核升级至 DeepSeek Harness `0.3.0-rc.1`**：拉取并分诊 `dsh-v0.3.0-rc.1`（领先 `0.2.3-alpha.4` 共 765 提交），排查上游 `client-ui-sidechat` `/side` 冲突及会话格式／SDK 变更。
 
-当前源码树尚处于升级前基线：已发布安装包为 `2026.12.12.2`，工作区 `product.json` 仍为 `2026.12.12.0`，内核为 DeepSeek Harness `0.2.3-alpha.4`，REA `7.0.0`、Kuna `1.1000` 和 dsh-purge Community `1.7.26` 待按台账升级。
+当前源码树尚处于升级前基线：已发布安装包为 `2026.12.12.2`，工作区 `product.json` 仍为 `2026.12.12.0`，内核为 DeepSeek Harness `0.2.3-alpha.4`，REA 为 `7.0.0`，Kuna 为 `1.1000`，dsh-purge Community 为 `1.7.26`。
 
 上版覆盖 24 组功能和 5 组迁移，8 组暂缓。见[内核核查](../kernel/0.2.3-alpha.4/integration.md)和[逐项核查](../发布稿/更新核查-2026.12.12.0.md)。#47 其余反馈仍延后，不自动纳入本版。
 

@@ -1,3 +1,5 @@
+import { Context } from '@deepseek-ai/cordis'
+import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 /** Real-agent Excel validation through the shipped headless profile; requires a built primary runtime. */
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -186,7 +188,13 @@ else:
         expect(reads.length).toBeLessThanOrEqual(1)
       }
     } else {
-      expectNoRenderContext(events)
+      const officeCtx = new Context()
+      try {
+        await officeCtx.plugin(MemorySessionDataService)
+        await expectNoRenderContext(officeCtx, events)
+      } finally {
+        await officeCtx.fiber.dispose()
+      }
       expect(officeCalls(events).some(call => call.name === 'document_render')).toBe(false)
       expect(commands).not.toMatch(/(?<![\w/.-])(?:render|convert)(?![\w/.-])|\.pdf\b|\.png\b/iu)
       const answer = events.findLast(event => event.type === 'assistant/message')

@@ -1,6 +1,6 @@
 /** Browser-safe request, result, and lifecycle vocabulary for the Session Remote service. */
 
-import type { SessionListMetadata as BaseSessionListMetadata } from '@deepseek-ai/dsh-session-query'
+import type { SessionListMetadata as BaseSessionListMetadata } from '@deepseek-ai/dsh-session-query/types'
 import type {} from '@deepseek-ai/dsh-agent/types'
 import type {
   ImageAttachmentLimits, ImageAttachmentRef, ImageMediaType,

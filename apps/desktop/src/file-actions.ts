@@ -161,7 +161,8 @@ export function installFileActions(
       const signal = AbortSignal.any([lifetime.signal, AbortSignal.timeout(timeoutMs)])
       for (let redirects = 0; ; redirects++) {
         const addresses = await resolvePublicAddresses(url.hostname, signal)
-        const { response, close } = await requestPinned(url, addresses, {}, signal)
+        const pinned = await requestPinned(url, addresses, {}, signal)
+        const { response } = pinned
         try {
           if ([301, 302, 303, 307, 308].includes(response.status)) {
             const location = response.headers.get('location')
@@ -178,6 +179,7 @@ export function installFileActions(
             for (;;) {
               const chunk = await reader.read()
               if (chunk.done) break
+              if (!(chunk.value instanceof Uint8Array)) throw new Error('Invalid original image data')
               size += chunk.value.byteLength
               if (size > maxBytes) throw new Error('Original image exceeds the download limit')
               chunks.push(chunk.value)
@@ -187,7 +189,7 @@ export function installFileActions(
           lifetime.signal.throwIfAborted()
           return { bytes: new Uint8Array(Buffer.concat(chunks)), mediaType: response.headers.get('content-type') ?? '' }
         } finally {
-          try { await response.body?.cancel() } finally { await close() }
+          try { await response.body?.cancel() } finally { await pinned.close() }
         }
       }
     } finally {

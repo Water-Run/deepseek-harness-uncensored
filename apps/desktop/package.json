@@ -65,6 +65,7 @@
     "@deepseek-ai/dsh-error": "workspace:*"
   },
   "devDependencies": {
+    "undici": "8.11.2",
     "@deepseek-ai/dsh-app-boot": "workspace:*",
     "@deepseek-ai/dsh-client-ui-settings-general": "workspace:*",
     "@deepseek-ai/dsh-client-ui-sidebar-browser": "workspace:*",

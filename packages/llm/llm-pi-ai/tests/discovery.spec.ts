@@ -95,7 +95,7 @@ describe('catalog-route model discovery', () => {
   it('serves the three reported models offline and routes a newly imported Go chat model', () => {
     const resolveGo = (models?: { id: string }[]) => {
       const config = Config({ providers: { 'opencode-go': models === undefined ? {} : { models } } })
-      return resolveProfiles(structuredClone(config.providers.get())).get('opencode-go')!.piProvider!.getModels()
+      return resolveProfiles(structuredClone(config.providers.get()) as import('../src/config.ts').Options['providers']).get('opencode-go')!.piProvider!.getModels()
     }
     const defaults = resolveGo().map(model => model.id)
     expect(defaults).toEqual(expect.arrayContaining(['glm-5.4', 'kimi-k3.1-pro', 'qwen4-max']))

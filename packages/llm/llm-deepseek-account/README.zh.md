@@ -77,6 +77,8 @@ kind: "package-reference"
 
 ### 已鉴权的模型请求
 
+存在 `ctx.deepseekAuth` 时，插件用当前 Messages 的 `baseURL` 登记账号路由。网页搜索等调用方根据该地址的源判断能否请求账号凭据。
+
 #### What the model sees
 
 `deepseek-account` 请求不包含本插件添加的模型可见文本；请求由共享 Messages 传输序列化。

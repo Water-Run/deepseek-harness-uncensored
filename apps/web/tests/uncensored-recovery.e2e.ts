@@ -2,7 +2,7 @@
 import { fileURLToPath } from 'node:url'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import { SpendLedger, DEFAULT_PREFERENCES } from '@deepseek-ai/dsh-spend-limit/src/ledger.ts'
+import { SpendLedger, DEFAULT_PREFERENCES } from '../../../packages/guard/spend-limit/src/ledger.ts'
 import { chromium } from 'playwright'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { launchWebScaffold, selectedSessionFixture } from './scaffold.ts'

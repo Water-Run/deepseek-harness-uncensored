@@ -1,5 +1,5 @@
 /** Read-only selection operations bound to one mounted native document. */
-import type { ReactNode, KeyboardEvent, MouseEvent, MutableRefObject } from 'react'
+import type { ReactNode, KeyboardEvent, MouseEvent, RefObject } from 'react'
 import type { Props } from './View.tsx'
 import type { OfficeDocumentActions } from './connection.ts'
 import type { FrameContentView } from '@deepseek-ai/dsh-frame-forwarding/client'
@@ -16,7 +16,7 @@ export interface OfficeInteractionContext {
   t: Props['t']
   request: Pick<OfficeDocumentActions, 'command' | 'input' | 'selection' | 'presentation'>
   send: Pick<OfficeDocumentActions, 'command' | 'input' | 'selection' | 'presentation'>
-  inputQueue: MutableRefObject<OfficeInput>
+  inputQueue: RefObject<OfficeInput>
   busy: boolean
   action(this: void, operation: () => Promise<unknown>): void
   failAction(this: void, error: unknown): void
@@ -24,8 +24,8 @@ export interface OfficeInteractionContext {
   playing: boolean
   /** @returns Latest mapping submitted to FF, or undefined before the document mount is measured. */
   contentView(this: void): FrameContentView | undefined
-  settling: MutableRefObject<boolean>
-  playbackTransition: MutableRefObject<'starting' | 'stopping' | undefined>
+  settling: RefObject<boolean>
+  playbackTransition: RefObject<'starting' | 'stopping' | undefined>
 }
 /** Transient selection handlers and overlay. */
 export interface OfficeInteraction {

@@ -7,11 +7,11 @@ import { expect, it, onTestFinished } from 'vitest'
 
 it.each(['merged', 'introduced'])('materializes and verifies a %s kernel and rejects mismatched build metadata', (selection) => {
   const directory = mkdtempSync(join(tmpdir(), 'dshu-merged-kernel-'))
-  onTestFinished(() => rmSync(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }))
+  onTestFinished(() => { rmSync(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }) })
   const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '', GIT_CONFIG_PARAMETERS: undefined }
   const git = (...args: string[]) => execFileSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgSign=false',
     '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', ...args], { cwd: directory, env, encoding: 'utf8' }).trim()
-  const write = (path: string, data: object) => writeFileSync(path, JSON.stringify(data) + '\n')
+  const write = (path: string, data: object) => { writeFileSync(path, JSON.stringify(data) + '\n') }
   git('init', '--quiet', '--initial-branch=main')
   git('commit', '--quiet', '--allow-empty', '-m', 'upstream')
   const previous = git('rev-parse', 'HEAD')

@@ -11,7 +11,7 @@ import {
   acknowledgeReloadConnectionLoss, captureExpandedTurnProcessAria, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
   launchWebScaffold, recordFixture, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, expandOwningTurnProcess, newConversationReplayPage, openSettings, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, expandOwningTurnProcess, expandProgramCalls, newConversationReplayPage, openSettings, saveFailureShot } from './support.ts'
 
 const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/ptc-round/session.v3.jsonl', import.meta.url))
 const UI_EXPECTED = fileURLToPath(new URL('../../../snapshots/web/ptc-round/ui.expected.md', import.meta.url))
@@ -227,7 +227,7 @@ describe('web e2e: PTC mode round renders nested sub-calls', () => {
   })
 
   it.skipIf(MODE === 'record')('matches the expanded conversation aria golden with stable anchors', async () => {
-    onTestFailed(() => saveFailureShot(page, `web-e2e-ptc-aria-${executionMode}`))
+    onTestFailed(() => saveFailureShot(page, 'web-e2e-ptc-aria'))
     await expandOwningTurnProcess(page, page.locator('[data-program-call]').first())
     await expandProgramCalls(page)
     const row = page.locator('[data-subcalls] [data-sample="bash"] [data-disclosure-row]').first()
