@@ -917,6 +917,19 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'Fulfillment after Loader reconciliation completes.',
         throws: ['When the entry is gone, or no `insert` item of the profile patch lists the row: a bundle or a higher layer adds it. After a rejected reconciliation the file gets its prior content back, and the Loader is reconciled with the prior patches.'],
       },
+      {
+        signature: 'ownsSwitch(change: RowSwitch): boolean',
+        description: 'Check whether the profile still owns an unmodified set of replacements.',
+        parameters: [{ name: 'change', description: 'Ordinary rows and their replacements.' }],
+        returns: 'Whether restoring these providers can remove exactly the items the switch added.',
+      },
+      {
+        signature: 'async switchRows(change: RowSwitch, action: \'apply\' | \'restore\'): Promise<void>',
+        description: 'Exchange providers under one profile lock. Stop conflicting providers in memory and persist only the verified result.',
+        parameters: [{ name: 'change', description: 'Ordinary rows and their replacements.' }, { name: 'action', description: 'Apply the replacements or restore the original providers.' }],
+        returns: 'Fulfillment after activation and one atomic profile write.',
+        throws: ['When the rows changed, an overlay conflicts, activation fails or the profile cannot be saved.'],
+      },
     ],
   },
   {
@@ -4603,7 +4616,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: 'abstract exportCapture(query: SecurityProxyExportQuery): Promise<SecurityProxyCaptureExport>',
-        description: 'Export all retained records matching the filters as one redacted JSON snapshot.',
+        description: 'Export all retained records matching the filters as one JSON snapshot with the stored headers, URLs and bodies.',
         parameters: [{ name: 'query', description: 'Session, kind and text filters; list pagination does not apply.' }],
         returns: 'Complete snapshot; exceeding the deployment byte budget rejects without a partial export.',
       },
@@ -6142,6 +6155,13 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'The checked canonical path, current revision and decision; unavailable identity rejects.',
       },
       {
+        signature: 'async continueLocalFile(path: string, operation: LocalTargetOperation, signal: AbortSignal): Promise<LocalFileAdmission>',
+        description: 'Recheck an already-admitted local operation while its stream continues. The opening decision remains the stream\'s single admission record; a later refusal is recorded and returned, and a closed conversation or a failed audit writer stops the operation.',
+        parameters: [{ name: 'path', description: 'Absolute path the opening admission returned.' }, { name: 'operation', description: 'The admitted operation.' }, { name: 'signal', description: 'Stream lifetime, including policy-change cancellation.' }],
+        returns: 'The current revision and decision for the same file.',
+        throws: ['When the service lifetime ended, the conversation closed or the audit writer failed.'],
+      },
+      {
         signature: 'async snapshot(): Promise<TargetSnapshot>',
         description: 'Read current committed settings; shutdown never supplies empty defaults.',
         parameters: [],
@@ -6226,8 +6246,8 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
   },
   {
     key: 'targetProtectionSettings',
-    summary: 'Connect durable rules and verified transport readiness to owner settings and Security entry.',
-    description: 'Connect durable rules and verified transport readiness to owner settings and Security entry.',
+    summary: 'Connect durable rules and verified transport readiness to owner settings and Security entry, and switch the guarded execution rows of this profile on and off for the owner.',
+    description: 'Connect durable rules and verified transport readiness to owner settings and Security entry, and switch the guarded execution rows of this profile on and off for the owner.',
     methods: [
       {
         signature: '@Remote get(): TargetProtectionSettingsState',
@@ -6253,6 +6273,26 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Check the official DB-IP release and apply a verified newer country database for this Host.',
         parameters: [],
         returns: 'Live protection and country data status after the check.',
+      },
+      {
+        signature: '@Remote assembly(): TargetProtectionAssembly',
+        description: 'Report which guarded rows this profile mounts and what keeps the assembly from being switched on.',
+        parameters: [],
+        returns: 'The assembly state and its blocking rows.',
+      },
+      {
+        signature: '@Remote async enable(): Promise<TargetProtectionAssembly>',
+        description: 'Activate guarded providers with the saved rules, initially empty.',
+        parameters: [],
+        returns: 'The verified provider state.',
+        throws: ['When this profile cannot switch or another switch is pending.'],
+      },
+      {
+        signature: '@Remote async disable(): Promise<TargetProtectionAssembly>',
+        description: 'Restore the ordinary providers without deleting saved rules or audit records.',
+        parameters: [],
+        returns: 'The verified provider state.',
+        throws: ['When another switch is pending or the profile no longer owns the replacement rows.'],
       },
     ],
   },
@@ -12663,6 +12703,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type ReviewVerdict = \'approved\' | \'changes-requested\' | \'commented\' | \'dismissed\';',
   },
   {
+    name: 'RowInsert',
+    declaration: 'export interface RowInsert {\n    readonly id: string;\n    readonly name: string;\n    readonly config: Record<string, unknown>;\n    readonly off?: true;\n}',
+  },
+  {
+    name: 'RowSwitch',
+    declaration: 'export interface RowSwitch {\n    readonly off: readonly {\n        id: string;\n        name: string;\n    }[];\n    readonly insert: readonly RowInsert[];\n}',
+  },
+  {
     name: 'RpcId',
     declaration: 'export type RpcId = Branded<\'rpc-id\'>;',
   },
@@ -14553,6 +14601,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'TargetProtectedProcessMode',
     declaration: 'export type TargetProtectedProcessMode = \'missing\' | \'admission-only\' | \'native-gateway\' | \'native-offline\';',
+  },
+  {
+    name: 'TargetProtectionAssembly',
+    declaration: 'export interface TargetProtectionAssembly {\n    readonly state: \'on\' | \'off\' | \'partial\';\n    readonly problems: readonly TargetProtectionAssemblyProblem[];\n}',
+  },
+  {
+    name: 'TargetProtectionAssemblyProblem',
+    declaration: 'export interface TargetProtectionAssemblyProblem {\n    readonly row: string;\n    readonly problem: \'missing\' | \'off\' | \'added\' | \'fetch-provider\' | \'editor\' | \'custom\' | \'inactive\';\n}',
   },
   {
     name: 'TargetProtectionExecution',

@@ -1,8 +1,8 @@
 - id: security-proxy
   disabled: true
-- id: tool-executor-native
+- id: tool-registry-native
   disabled: true
-- id: tool-executor-ptc
+- id: tool-registry-ptc
   disabled: false
 - id: ptc-runtime
   disabled: true
@@ -22,3 +22,7 @@
         cwd: !!js process.cwd()
     - id: ptc-target-fixture
       name: '../../../packages/guard/target-protection/tests/snapshot-ptc.ts'
+- id: tool-bash
+  disabled: true
+- id: tool-pwsh
+  disabled: true

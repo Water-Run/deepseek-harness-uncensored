@@ -101,7 +101,7 @@ export function TargetAuditSection({ modeId, useTargetAudit, load, setVisible, t
         <span>{t(`audit.state.${history.state}`)}</span>
       </div>}
       {history?.state === 'unavailable' && <p className={shared.error} role="alert">{t('audit.unavailable')}</p>}
-      {view.failure !== null && <p className={shared.error} role="status">{t(`audit.failure.${view.failure}`)}</p>}
+      {view.failure !== null && <p className={view.failure === 'notMounted' ? shared.hint : shared.error} role="status">{t(`audit.failure.${view.failure}`)}</p>}
       {view.loading && history === null ? <div className={css.skeleton} aria-busy="true"><i /><i /><i /></div>
         : history !== null && <>
           {history.entries.length > 0 && <div className={css.filters}>

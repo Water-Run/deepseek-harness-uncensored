@@ -14,6 +14,10 @@ import Protection from '../src/index.ts'
 import * as ProtectedProxy from '../src/security-proxy.ts'
 import type { TargetRule, TargetRuleId } from '../src/types.ts'
 
+function authorization(relay: URL): string {
+  return 'Basic ' + Buffer.from(`${relay.username}:${relay.password}`).toString('base64')
+}
+
 /** Cordis fixture name. */
 export const name = 'private-proxy-snapshot'
 /** The profile owns tool execution; this fixture mounts private credentials. */
@@ -98,7 +102,7 @@ export async function apply(ctx: Context): Promise<void> {
           const tunneled = await new Promise<string>((resolve, reject) => {
             const signal = AbortSignal.any([exec.signal, AbortSignal.timeout(5_000)])
             const socket = connect({ host: relay.hostname, port: Number(relay.port), signal }, () => {
-              socket.write(`CONNECT ${authority} HTTP/1.1\r\nHost: ${authority}\r\n\r\n${payload}`)
+              socket.write(`CONNECT ${authority} HTTP/1.1\r\nHost: ${authority}\r\nProxy-Authorization: ${authorization(relay)}\r\n\r\n${payload}`)
             })
             const chunks: Buffer[] = []
             socket.on('data', (chunk: Buffer) => { chunks.push(chunk) })
@@ -128,6 +132,7 @@ export async function apply(ctx: Context): Promise<void> {
           const relay = new URL(environment.HTTPS_PROXY)
           const status = await new Promise<number | undefined>((resolve, reject) => {
             const call = request({ host: relay.hostname, port: Number(relay.port), method: 'CONNECT', path: `127.0.0.1:${port}`,
+              headers: { 'proxy-authorization': authorization(relay) },
               signal: AbortSignal.any([exec.signal, AbortSignal.timeout(5_000)]) })
             call.once('error', reject)
             call.once('connect', (response, socket) => { socket.destroy(); resolve(response.statusCode) })

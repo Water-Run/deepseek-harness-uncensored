@@ -1,5 +1,5 @@
 /** Owner settings change the actual network rule registry and report verified route availability. @module */
-import { Context } from '@deepseek-ai/cordis'
+import { Context, FiberState } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import Credentials from '@deepseek-ai/dsh-credentials-local'
 import type { PeerId, RemoteInvocation } from '@deepseek-ai/dsh-typert-protocol'
@@ -24,6 +24,39 @@ import * as Proxy from '../src/security-proxy.ts'
 import Country from '../src/country-provider.ts'
 import { BUNDLED_COUNTRY_SOURCE } from '../src/country-source.ts'
 import type { TargetRuleId } from '../src/types.ts'
+import type { RowSwitch } from '@deepseek-ai/dsh-config-editor'
+import type {} from '@deepseek-ai/dsh-config-editor'
+
+/** The ordinary rows the guarded assembly switches off, and the ids of the rows it adds. */
+const ORDINARY = [
+  { id: 'web-search-deepseek', name: '@deepseek-ai/dsh-web-search-deepseek' },
+  { id: 'web-deepseek-api', name: '@deepseek-ai/dsh-web-deepseek-api' },
+  { id: 'web-fetch-http', name: '@deepseek-ai/dsh-web-fetch-http' },
+  { id: 'security-proxy', name: '@deepseek-ai/dsh-security-proxy-local' },
+  { id: 'fs-sandbox', name: '@deepseek-ai/dsh-fs-sandbox' },
+  { id: 'subprocess', name: '@deepseek-ai/dsh-subprocess-local' },
+  { id: 'ptc-runtime', name: '@deepseek-ai/dsh-ptc-runtime-node' },
+  { id: 'rea', name: '@deepseek-ai/dsh-rea' },
+  { id: 'cordis-host-runner', name: '@deepseek-ai/dsh-cordis-host-runner' },
+  { id: 'plugin-manager', name: '@deepseek-ai/dsh-plugin-manager' },
+]
+const UNGUARDED = ORDINARY.map(row => row.id)
+const GUARDED = [
+  { id: 'target-protection', name: '@deepseek-ai/dsh-target-protection', config: {
+    path: { __jsExpr: "dshHomePath('storages', 'target-protection.sqlite')" },
+    auditPath: { __jsExpr: "dshHomePath('storages', 'target-audit.sqlite')" } } },
+  { id: 'target-protection-country', name: '@deepseek-ai/dsh-target-protection/country',
+    config: { cacheDirectory: { __jsExpr: "dshHomePath('storages', 'target-country')" } } },
+  { id: 'target-protected-http', name: '@deepseek-ai/dsh-target-protection/http', config: {} },
+  { id: 'target-protected-security-proxy', name: '@deepseek-ai/dsh-target-protection/security-proxy',
+    config: { path: { __jsExpr: "dshHomePath('storages', 'security-proxy.json')" } } },
+  { id: 'target-protected-fs', name: '@deepseek-ai/dsh-target-protection/fs', config: {} },
+  { id: 'target-protected-subprocess', name: '@deepseek-ai/dsh-target-protection/subprocess', config: {} },
+  { id: 'target-protected-ptc', name: '@deepseek-ai/dsh-target-protection/ptc', config: {} },
+  { id: 'target-protected-rea', name: '@deepseek-ai/dsh-target-protection/rea', config: {}, off: true as const },
+  { id: 'target-protected-cordis', name: '@deepseek-ai/dsh-target-protection/cordis', config: {} },
+  { id: 'target-protected-plugin-manager', name: '@deepseek-ai/dsh-target-protection/plugin-manager', config: {} },
+]
 
 it('exposes owner-only, revisioned rules and tracks the actual guarded providers', async () => {
   const root = await mkdtemp(join(tmpdir(), 'dshu-target-settings-'))
@@ -183,4 +216,106 @@ it('exposes owner-only, revisioned rules and tracks the actual guarded providers
     if (server.listening) await new Promise<void>((accept) => { server.close(() => { accept() }) })
     await rm(root, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 })
   }
+})
+
+function assemblyInvocation(ctx: Context, method: string): RemoteInvocation {
+  return {
+    request: { namespace: 'targetProtectionSettings', method, args: {} }, service: 'targetProtectionSettings',
+    peer: { id: brandString<PeerId>('assembly-owner'), ctx, principal: { kind: 'owner' }, interactions: 'none',
+      signal: new AbortController().signal, dispose: async () => {} },
+    signal: new AbortController().signal, uplink: async function *<In>(): AsyncIterable<In> {},
+  }
+}
+
+it('mounts without the guarded registry and switches the profile rows for the owner', async () => {
+  const ctx = new Context()
+  try {
+    const rows = new Map<string, boolean>([...UNGUARDED, 'web'].map(id => [id, false]))
+    let fetchProvider = 'http'
+    let managed = true
+    const names = new Map([...ORDINARY, ...GUARDED].map(row => [row.id, row.name]))
+    const switchRows = vi.fn(async (change: RowSwitch, action: 'apply' | 'restore') => {
+      for (const { id } of change.off) rows.set(id, action === 'apply')
+      for (const row of change.insert) {
+        if (action === 'apply') rows.set(row.id, row.off === true)
+        else rows.delete(row.id)
+      }
+    })
+    const editor: Pick<Context['configEditor'], 'entries' | 'ownsSwitch' | 'switchRows'> = {
+      entries: () => [...rows].map(([id, disabled]) => ({
+        options: { id, name: names.get(id), ...id === 'web' ? { config: { fetchProvider } } : {} },
+        disabled, fiber: { state: FiberState.ACTIVE },
+      })) as ReturnType<Context['configEditor']['entries']>,
+      ownsSwitch: () => managed,
+      switchRows,
+    }
+    ctx.provide('configEditor', editor as Context['configEditor'])
+    await ctx.plugin(Settings)
+    expect(ctx.get('securityProtection')).toBeUndefined()
+    const owner = ctx.extend({ invocation: assemblyInvocation(ctx, 'enable') }).targetProtectionSettings
+    expect(() => owner.get()).toThrow(expect.objectContaining({ code: 'target-protection/not-mounted' }))
+    expect(owner.assembly()).toEqual({ state: 'off', problems: [] })
+    const pending = owner.enable()
+    await expect(owner.disable()).rejects.toMatchObject({ code: 'target-protection/busy' })
+    expect(await pending).toEqual({ state: 'on', problems: [] })
+    expect(switchRows).toHaveBeenCalledWith({ off: ORDINARY, insert: GUARDED }, 'apply')
+    expect(await owner.enable()).toEqual({ state: 'on', problems: [] })
+    managed = false
+    expect(owner.assembly()).toEqual({ state: 'on', problems: [{ row: 'target-protection', problem: 'custom' }] })
+    await expect(owner.disable()).rejects.toMatchObject({ code: 'target-protection/assembly-failed' })
+    managed = true
+    rows.set('target-protected-fs', true)
+    expect(owner.assembly()).toEqual({ state: 'partial', problems: [{ row: 'target-protected-fs', problem: 'inactive' }] })
+    rows.set('target-protected-fs', false)
+    names.set('target-protected-fs', 'other')
+    expect(owner.assembly().state).toBe('partial')
+    names.set('target-protected-fs', '@deepseek-ai/dsh-target-protection/fs')
+    switchRows.mockRejectedValueOnce('no profile lock')
+    await expect(owner.disable()).rejects.toMatchObject({ code: 'target-protection/assembly-failed', message: 'no profile lock' })
+    expect(owner.assembly().state).toBe('on')
+    expect(await owner.disable()).toEqual({ state: 'off', problems: [] })
+    expect(await owner.disable()).toEqual({ state: 'off', problems: [] })
+    expect(switchRows).toHaveBeenCalledTimes(3)
+    expect(switchRows).toHaveBeenLastCalledWith({ off: ORDINARY, insert: GUARDED }, 'restore')
+    rows.delete('fs-sandbox'); rows.set('subprocess', true); fetchProvider = 'deepseek'
+    const blocked = { state: 'off', problems: [
+      { row: 'fs-sandbox', problem: 'missing' }, { row: 'subprocess', problem: 'off' }, { row: 'web', problem: 'fetch-provider' },
+    ] }
+    expect(owner.assembly()).toEqual(blocked)
+    await expect(owner.enable()).rejects.toMatchObject({ code: 'target-protection/assembly-failed',
+      message: 'Target protection cannot be switched: fs-sandbox (missing), subprocess (off), web (fetch-provider)' })
+    expect(switchRows).toHaveBeenCalledTimes(3)
+    rows.set('target-protected-fs', true); rows.set('target-protected-rea', false)
+    expect(owner.assembly()).toEqual({ state: 'partial', problems: [
+      { row: 'fs-sandbox', problem: 'missing' }, { row: 'subprocess', problem: 'off' },
+      { row: 'target-protected-fs', problem: 'added' }, { row: 'target-protected-rea', problem: 'added' },
+      { row: 'web', problem: 'fetch-provider' },
+    ] })
+    await expect(owner.disable()).rejects.toMatchObject({ code: 'target-protection/assembly-failed' })
+    expect(switchRows).toHaveBeenCalledTimes(3)
+    names.set('rea', 'other')
+    expect(owner.assembly().problems).toContainEqual({ row: 'rea', problem: 'custom' })
+    names.set('rea', '@deepseek-ai/dsh-rea')
+    rows.clear(); for (const id of [...UNGUARDED, 'web']) rows.set(id, false)
+    fetchProvider = 'http'
+    switchRows.mockRejectedValueOnce(new Error('Configuration entry "rea" is not switched on'))
+    await expect(owner.enable()).rejects.toMatchObject({ code: 'target-protection/assembly-failed',
+      message: 'Configuration entry "rea" is not switched on' })
+    expect(() => ctx.targetProtectionSettings.assembly()).toThrow(expect.objectContaining({ code: 'target-protection/owner-required' }))
+    await expect(ctx.targetProtectionSettings.enable()).rejects.toMatchObject({ code: 'target-protection/owner-required' })
+    await expect(ctx.targetProtectionSettings.disable()).rejects.toMatchObject({ code: 'target-protection/owner-required' })
+  } finally { await ctx.fiber.dispose() }
+})
+
+it('reports a Host without a configuration editor and refuses to switch it', async () => {
+  const ctx = new Context()
+  try {
+    await ctx.plugin(Settings)
+    const owner = ctx.extend({ invocation: assemblyInvocation(ctx, 'enable') }).targetProtectionSettings
+    const unswitchable = { state: 'off', problems: [{ row: 'config-editor', problem: 'editor' }] }
+    expect(owner.assembly()).toEqual(unswitchable)
+    const refused = { code: 'target-protection/assembly-failed', message: 'Target protection cannot be switched: config-editor (editor)' }
+    await expect(owner.enable()).rejects.toMatchObject(refused)
+    await expect(owner.disable()).rejects.toMatchObject(refused)
+  } finally { await ctx.fiber.dispose() }
 })

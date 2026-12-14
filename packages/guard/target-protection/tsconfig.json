@@ -18,6 +18,7 @@
     { "path": "../../util/values" },
     { "path": "../../extensions/cordis-host-runner" },
     { "path": "../../boot/plugin-manager" },
+    { "path": "../../boot/config-editor" },
     { "path": "../../typert/protocol" },
     { "path": "../../browser-use/browser-use" },
     { "path": "../../credentials/credentials" },

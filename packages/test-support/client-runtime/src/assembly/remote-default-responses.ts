@@ -62,8 +62,10 @@ export const remoteDefaultResponses: RemoteTable = {
       paused: false, pending: 0, waiting: 0, pausedSessions: [], nextExpiry: null, updatedAt: 0,
     }),
     'spending/sessionUsage': ok({ total: 0, requests: 0, unpricedRequests: 0, points: [] }),
-    // ui-agent-preset reads owner target preferences without enabling protection.
-    'targetProtectionSettings/get': ok({ revision: 0, preferences: { mainlandEnabled: false, rules: [] } }),
+    // The Security settings panel can report an off profile before any guarded providers start.
+    'targetProtectionSettings/get': { ok: false,
+      error: { code: 'target-protection/not-mounted', message: 'Target protection is off.', details: {} } },
+    'targetProtectionSettings/assembly': ok({ state: 'off', problems: [] }),
     // cordis-client-runner `ClientCordisInspectRegistry.sync` at apply and on `connection/reset`.
     'dynamicCordisRunner/syncInspectManifest': ok(null),
     // ui-cordis inventory at apply and on `connection/reset`.

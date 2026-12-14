@@ -27,20 +27,22 @@
 
 ## 二、摘掉所有剩余「实验性」标记（独立代理与目标保护转正）
 
-按操作者 2026-12-13 确认，本项参照上一版对网安案件记录与逆向分析案件的处理方式（`c5bf363cd8`），完善并固化 `README.md` 中剩余两项带 `![实验性]` 徽章的 DSHU 功能，达到正式交付标准后摘掉所有剩余「实验性」标记，不动上游 `packages/experimental/*` 实验性插件。
+按操作者 2026-12-13 确认，本项参照上一版对网安案件记录与逆向分析案件的处理方式（`c5bf363cd8`），完善并固化 `README.md` 中剩余两项带 `![实验性]` 徽章的 DSHU 功能，达到正式交付标准后摘掉所有剩余「实验性」标记，保留上游 `packages/experimental/*` 插件的实验性分类。
 
 ### 2.1 独立代理转正
 
 归属包：`packages/guard/security-proxy`、`packages/guard/security-proxy-local`、`packages/client/ui-security-proxy`。
 
 - 默认继续保持关闭。审计并补齐桌面联动、代理连接检查、凭据读写与清理、流量筛选／详情／JSON 导出／清空竞态、重连与切换 Host 状态清理以及未开启独立代理时的顶部提醒横幅。
-- 以真实代理服务做端到端复验：HTTP 与 HTTPS CONNECT 隧道、受控网页抓取、遵守代理变量的命令与终端、桌面侧栏浏览器及 `launch` 模式 MCP 工具、筛选与脱敏 JSON 导出，并核对模型请求／登录／余额查询不经目标代理。
+- 以真实代理服务做端到端复验：HTTP 与 HTTPS CONNECT 隧道、受控网页抓取、遵守代理变量的命令与终端、桌面侧栏浏览器、`launch` 模式 MCP 的路由边界、筛选与原文 JSON 导出，并核对模型请求／登录／余额查询不经目标代理。
+
+2026-12-14 确认独立代理用于用户自行调试。详情与 JSON 导出保留捕获的原始内容，包括 URL、请求头、响应头、正文和其中的业务凭据。超出采集上限时标明截断。普通 CONNECT 隧道只记录元数据。MCP 服务器沿用应用网络，不能使用会话代理的浏览器提供方在代理生效时拒绝启动与调用。
 
 ### 2.2 目标保护转正
 
 归属包：`packages/guard/target-protection`、`packages/client/ui-security-proxy`、`native/target-guard`、`apps/cli/config/examples/target-protection.yml` 及相关 Host/Remote/桌面装配。
 
-- 明确产品装配与默认关闭边界：当前 `packages/guard/target-protection` 只有源码与可选 overlay（`apps/cli/config/examples/target-protection.yml`），默认 `web-app` 组合尚未挂载。评估并落地默认关闭、用户可按需启用的正式装配形态，确保未启用时不改变普通用户默认行为，启用后执行覆盖状态、规则版本冲突、审计失败拦阻与 DB-IP Lite 数据更新校验全部如实呈现。
+- 明确产品装配与默认关闭边界：默认 `web-app` 常驻所有者设置入口，确认启用后才装配受控服务。保留自定义配置 `apps/cli/config/examples/target-protection.yml`，确保未启用时不改变普通用户默认行为，启用后执行覆盖状态、规则版本冲突、审计失败拦阻与 DB-IP Lite 数据更新校验全部如实呈现。
 - 核验并补齐本机文件、受控 HTTP、受控独立代理、受限子进程、SSH 与数据库绑定及准入审计面板的缺口；对协议或平台边界（如入站、非 HTTP 透明协议或未接入后端）保持清晰、如实的说明与 UI 提示，不夸大覆盖面。
 
 ### 2.3 标记与文档收口

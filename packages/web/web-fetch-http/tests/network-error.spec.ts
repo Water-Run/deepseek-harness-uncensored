@@ -1,19 +1,13 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { HttpFetchProvider } from '@deepseek-ai/dsh-web-fetch-http'
 
-const failure = vi.hoisted((): { value: unknown } => ({ value: undefined }))
-
-vi.mock('undici', () => ({
-  fetch: async () => { throw failure.value },
-}))
-
-const provider = new HttpFetchProvider({
+const limits = {
   maxResponseBytes: 1_000,
   maxBodyChars: 1_000,
   timeoutMs: 5_000,
   maxRedirects: 0,
   userAgent: 'test-agent/1.0',
-})
+}
 
 /** A Node-style system error carrying `code`. */
 function systemError(message: string, code: string): Error {
@@ -26,7 +20,7 @@ function fetchFailed(cause: unknown): TypeError {
 }
 
 async function rejectionFor(error: unknown): Promise<{ code: string; message: string }> {
-  failure.value = error
+  const provider = new HttpFetchProvider(limits, async () => { throw error })
   const rejection = await provider.fetch({ url: 'http://origin.test/' }).then(() => undefined, (thrown: unknown) => thrown)
   expect(rejection).toBeInstanceOf(Error)
   const { code, message } = rejection as Error & { code: string }

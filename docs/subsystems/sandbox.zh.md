@@ -492,6 +492,18 @@ checkUnconfined(): TargetDecision
 checkLocalFile(path: string, operation: LocalTargetOperation, signal: AbortSignal): Promise<LocalFileAdmission>
 
 /**
+ * Recheck an already-admitted local operation while its stream continues. The opening decision remains the
+ * stream's single admission record; a later refusal is recorded and returned, and a closed conversation or a
+ * failed audit writer stops the operation.
+ * @param path - Absolute path the opening admission returned.
+ * @param operation - The admitted operation.
+ * @param signal - Stream lifetime, including policy-change cancellation.
+ * @returns The current revision and decision for the same file.
+ * @throws When the service lifetime ended, the conversation closed or the audit writer failed.
+ */
+async continueLocalFile(path: string, operation: LocalTargetOperation, signal: AbortSignal): Promise<LocalFileAdmission>
+
+/**
  * Read current committed settings; shutdown never supplies empty defaults.
  * @returns The latest durable revision and rule values.
  */

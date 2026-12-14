@@ -6,7 +6,7 @@ import { Context, FiberState, Service } from '@deepseek-ai/cordis'
 import { parseEntryYaml, type PatchOptions } from '@deepseek-ai/cordis-plugin-include'
 import type { Entry, EntryOptions } from '@deepseek-ai/cordis-plugin-loader'
 import type {} from '@deepseek-ai/dsh-hmr'
-import { composeEntries, loadProfileDirectory, readProfilePatches, reconcileProfilePatches } from '@deepseek-ai/dsh-app-boot'
+import { composeEntries, loadOptionalPatches, loadProfileDirectory, readProfilePatches, reconcileProfilePatches } from '@deepseek-ai/dsh-app-boot'
 import { withFileLock, writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
 import { isMap, isNode, isSeq, parseDocument, Scalar, visit, type Document, type YAMLSeq } from 'yaml'
 
@@ -16,6 +16,27 @@ declare module '@deepseek-ai/cordis' {
     configEditor: ConfigEditor
   }
 }
+
+/** Providers exchanged together by {@link ConfigEditor.switchRows}. */
+export interface RowSwitch {
+  /** Ordinary rows, including their module names to prevent replacing unrelated providers. */
+  readonly off: readonly { id: string; name: string }[]
+  /** Replacements in start order. */
+  readonly insert: readonly RowInsert[]
+}
+
+/** A row the profile patch adds. */
+export interface RowInsert {
+  readonly id: string
+  readonly name: string
+  /** The row's complete raw config. */
+  readonly config: Record<string, unknown>
+  /** Add the row switched off. */
+  readonly off?: true
+}
+
+/** A row as the profile patch's insert list holds it. */
+type InsertedRow = { id: string; name: string; config: Record<string, unknown>; disabled?: true }
 
 function flatten(rows: EntryOptions[]): EntryOptions[] {
   return rows.flatMap(row => [row, ...row.group && Array.isArray(row.config) ? flatten(row.config as EntryOptions[]) : []])
@@ -31,6 +52,51 @@ function deleteItem(document: Document, items: YAMLSeq, index: number): void {
   if (isNode(next)) next.commentBefore = next.commentBefore ? `${comment}\n${next.commentBefore}` : comment
   else if (items.items.length === 0) items.commentBefore = comment
   else document.comment = document.comment ? `${comment}\n${document.comment}` : comment
+}
+
+/** Append one row to the trailing insert item, or add a new insert item for it. */
+function appendRow(document: Document, items: YAMLSeq, row: InsertedRow): void {
+  const last = items.items.at(-1)
+  const list = isMap(last) && !last.has('id') && last.get('insert')
+  if (isSeq(list)) list.add(document.createNode(row))
+  else document.add(document.createNode({ insert: [row] }))
+}
+
+/** Remove one row the profile patch lists directly, together with the profile patch's override items for that row. */
+function removeRow(document: Document, items: YAMLSeq, id: string): void {
+  let inserted = false
+  for (let index = items.items.length - 1; index >= 0; index--) {
+    const item = items.items[index]
+    const list = isMap(item) && item.get('insert')
+    if (isSeq(list)) {
+      const position = list.items.findIndex(row => isMap(row) && row.get('id') === id)
+      if (position < 0) continue
+      inserted = true
+      list.items.splice(position, 1)
+      if (list.items.length === 0) deleteItem(document, items, index)
+    } else if (isMap(item) && item.get('id') === id) deleteItem(document, items, index)
+  }
+  if (!inserted) throw new Error(`Configuration entry "${id}" is not a row this profile adds`)
+}
+
+function insertedRow({ id, name, config, off }: RowInsert): InsertedRow {
+  return { id, name, config, ...off ? { disabled: true } : {} }
+}
+
+/** Only undo our own standalone disables and unedited inserts. Keep earlier overrides intact. */
+function switchIndices(patches: PatchOptions[], change: RowSwitch): number[] | undefined {
+  const indices: number[] = []
+  for (const row of change.off) {
+    const index = patches.findLastIndex(patch => patch.id === row.id && patch.disabled !== undefined)
+    if (!isDeepStrictEqual(patches[index], { id: row.id, name: row.name, disabled: true })) return
+    indices.push(index)
+  }
+  const inserted = patches.flatMap(patch => patch.insert ?? [])
+  for (const row of change.insert) {
+    if (patches.some(patch => patch.id === row.id)) return
+    if (!isDeepStrictEqual(inserted.filter(item => item.id === row.id), [insertedRow(row)])) return
+  }
+  return indices
 }
 
 /** Persist complete raw configs and profile rows, and apply them through the normal Loader path. */
@@ -138,11 +204,7 @@ export class ConfigEditor extends Service {
         throw new Error(`Configuration entry "${row.id}" already exists`)
       }
       await this.commit(beforePatches, new Map([[row.id, row.config]]), (document, items) => {
-        const node = { id: row.id, name: row.name, config: row.config }
-        const last = items.items.at(-1)
-        const list = isMap(last) && !last.has('id') && last.get('insert')
-        if (isSeq(list)) list.add(document.createNode(node))
-        else document.add(document.createNode({ insert: [node] }))
+        appendRow(document, items, { id: row.id, name: row.name, config: row.config })
       })
     })
   }
@@ -158,23 +220,94 @@ export class ConfigEditor extends Service {
   async remove(entry: Entry): Promise<void> {
     await this.exclusive(async () => {
       const beforePatches = await this.synchronize(entry)
-      const id = entry.options.id
-      await this.commit(beforePatches, new Map(), (document, items) => {
-        let inserted = false
-        for (let index = items.items.length - 1; index >= 0; index--) {
-          const item = items.items[index]
-          const list = isMap(item) && item.get('insert')
-          if (isSeq(list)) {
-            const position = list.items.findIndex(row => isMap(row) && row.get('id') === id)
-            if (position < 0) continue
-            inserted = true
-            list.items.splice(position, 1)
-            if (list.items.length === 0) deleteItem(document, items, index)
-          } else if (isMap(item) && item.get('id') === id) deleteItem(document, items, index)
-        }
-        if (!inserted) throw new Error(`Configuration entry "${id}" is not a row this profile adds`)
-      })
+      await this.commit(beforePatches, new Map(), (document, items) => { removeRow(document, items, entry.options.id) })
     })
+  }
+
+  /** Check whether the profile still owns an unmodified set of replacements.
+   * @param change - Ordinary rows and their replacements.
+   * @returns Whether restoring these providers can remove exactly the items the switch added.
+   */
+  ownsSwitch(change: RowSwitch): boolean {
+    return switchIndices(loadOptionalPatches('dsh', this.documentPath) ?? [], change) !== undefined
+  }
+
+  /** Exchange providers under one profile lock. Stop conflicting providers in memory and persist only the verified result.
+   * @param change - Ordinary rows and their replacements.
+   * @param action - Apply the replacements or restore the original providers.
+   * @returns Fulfillment after activation and one atomic profile write.
+   * @throws When the rows changed, an overlay conflicts, activation fails or the profile cannot be saved.
+   */
+  async switchRows(change: RowSwitch, action: 'apply' | 'restore'): Promise<void> {
+    await this.exclusive(async () => {
+      const before = readProfilePatches('dsh', this.ownerContext.profileContext)
+      await this.reconcile(before)
+      const restore = action === 'restore'
+      const { off, insert } = change
+      const rows = new Map(this.entries().map(entry => [entry.options.id, entry]))
+      const indices = restore ? switchIndices(loadOptionalPatches('dsh', this.documentPath) ?? [], change) : []
+      if (!indices) throw new Error('The profile does not own these replacements or their configuration changed')
+      for (const { id, name } of off) {
+        const entry = rows.get(id)
+        if (entry?.options.name !== name || entry.disabled !== restore) throw new Error(`Configuration entry "${id}" changed`)
+      }
+      const composed = flatten(composeEntries([before]))
+      for (const row of insert) {
+        if (restore ? rows.get(row.id)?.options.name !== row.name : composed.some(item => item.id === row.id)) {
+          throw new Error(`Configuration entry "${row.id}" changed`)
+        }
+      }
+      const expected = new Map(restore ? [] : insert.map(row => [row.id, row.config] as const))
+      await this.commit(before, expected, (document, items) => {
+        if (restore) {
+          for (const index of indices.sort((a, b) => b - a)) deleteItem(document, items, index)
+          for (const { id } of insert) removeRow(document, items, id)
+        } else {
+          for (const row of off) document.add(document.createNode({ id: row.id, name: row.name, disabled: true }))
+          for (const row of insert) appendRow(document, items, insertedRow(row))
+        }
+      }, { change, restore })
+    })
+  }
+
+  /** The Loader starts earlier rows before dropping later ones that own the same services. Stop replacements
+   * in memory first, in either the forward direction or the rollback. Never save the stopped generation. */
+  private async exchange(
+    before: PatchOptions[], after: PatchOptions[], text: string, change: RowSwitch, restore: boolean,
+  ): Promise<void> {
+    const ordinary = change.off.map(row => row.id)
+    const guarded = change.insert.filter(row => !row.off).map(row => row.id)
+    const required = restore ? ordinary : guarded
+    const quiet = restore ? [] : [...ordinary, ...change.insert.filter(row => row.off).map(row => row.id)]
+    const previous = (restore ? guarded : ordinary).filter(id => this.rows(id).some(entry => entry.fiber?.state === FiberState.ACTIVE))
+    const stop = (patches: PatchOptions[]) => this.reconcile([...patches, ...guarded.map(id => ({ id, disabled: true }))])
+    try {
+      if (restore) await stop(before)
+      await this.reconcile(after, required)
+      for (const id of required) {
+        if (!this.rows(id).some(entry => entry.fiber?.state === FiberState.ACTIVE)) {
+          throw new Error(`Configuration entry "${id}" is inactive after switching providers`)
+        }
+      }
+      for (const id of quiet) {
+        const rows = this.rows(id)
+        if (rows.length !== 1 || !rows[0]?.disabled) {
+          throw new Error(`Configuration entry "${id}" is switched on by a home patch or command-line overlay`)
+        }
+      }
+      await writeFileAtomic(this.documentPath, text, { mode: 0o600 })
+    } catch (error) {
+      if (!restore) {
+        try { await stop(after) }
+        catch (stopError) { this.ownerContext.logger.warn('Failed to stop rejected providers before restoring the profile', stopError) }
+      }
+      try { await this.reconcile(before, previous) }
+      catch (restart) {
+        this.ownerContext.logger.warn('Previous providers failed to restart', restart)
+        throw new AggregateError([error, restart], 'Could not restart the previous providers. Restart the application.')
+      }
+      throw error
+    }
   }
 
   private async replaceConfig(entry: Entry, change: Parameters<ConfigEditor['edit']>[1], requireActive: boolean): Promise<void> {
@@ -231,6 +364,12 @@ export class ConfigEditor extends Service {
     await reconcileProfilePatches(this.ownerContext[Context.root], patches, 'dsh', requiredIds)
   }
 
+  /** Loader entries of the profile tree that carry one row id. */
+  private rows(id: string): Entry[] {
+    return [...this.ownerContext.loader.entries()]
+      .filter(entry => entry.parent.tree.ctx.fiber.entry?.id === 'include' && entry.options.id === id)
+  }
+
   /** Rewrite the profile patch, refuse a config that a higher layer overrides, and reconcile the Loader. After a
    * rejected reconciliation the file has its prior content, the Loader is reconciled with the prior patches, and the
    * caller receives the rejection of its own write. When the prior patches do not reconcile either, that second
@@ -239,11 +378,13 @@ export class ConfigEditor extends Service {
    * @param beforePatches Composed patches to restore after a rejected reconciliation.
    * @param expected Config each written row must have in the composed profile; these rows are required to start.
    * @param rewrite Edit the parsed profile patch in place.
+   * @param exchange - Provider replacements verified in memory before the atomic write.
    */
   private async commit(
     beforePatches: PatchOptions[],
     expected: ReadonlyMap<string, Record<string, unknown>>,
     rewrite: (document: Document, items: YAMLSeq) => void,
+    exchange?: { change: RowSwitch; restore: boolean },
   ): Promise<void> {
     const path = this.documentPath
     let before: string
@@ -274,6 +415,7 @@ export class ConfigEditor extends Service {
         throw new Error(`Configuration for "${id}" is overridden by a home patch or command-line overlay`)
       }
     }
+    if (exchange) return this.exchange(beforePatches, patches, String(document), exchange.change, exchange.restore)
     await writeFileAtomic(path, String(document), { mode: 0o600 })
     try {
       await this.reconcile(patches, [...expected.keys()])

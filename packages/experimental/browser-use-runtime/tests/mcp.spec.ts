@@ -748,8 +748,8 @@ describe('independent proxy', () => {
   /** A security proxy whose settings the test changes between calls; it issues no listener. */
   function provideProxy(ctx: Context, enabled: boolean) {
     const settings = { enabled }
-    const proxy = {
-      get: vi.fn(async () => ({ settings: { enabled: settings.enabled } })),
+    const proxy: Pick<Context['securityProxy'], 'get' | 'route'> = {
+      get: vi.fn(async () => ({ settings: { enabled: settings.enabled } } as Awaited<ReturnType<Context['securityProxy']['get']>>)),
       route: vi.fn(() => ({ sessionId: brandString<SessionId>('first'), preset: 'security', tool: 'browser-fixture' })),
     }
     ctx.provide('securityProxy', proxy as Context['securityProxy'])

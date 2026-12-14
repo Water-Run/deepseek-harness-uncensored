@@ -9,3 +9,6 @@ header:
   pin: true
   systemPromptSource: web-fetch
   toolSchemasSource: web-fetch
+sessionFormat:
+  version: 4
+  coverage: [behavior-update]

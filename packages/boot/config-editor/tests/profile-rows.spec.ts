@@ -202,3 +202,85 @@ it('keeps the file header when an edit resets the first override to the inherite
   await ctx.configEditor.edit(row('base'), (_current, inherited) => inherited)
   expect(read()).toBe(TEMPLATE)
 })
+
+const base = { id: 'base', name: PROBE }
+const added = { id: 'added', name: PROBE, config: { label: 'one' } }
+const change = { off: [base], insert: [added, { id: 'spare', name: PROBE, config: {}, off: true as const }] }
+
+it('saves only the verified providers and restores the original overrides without an intermediate file', async () => {
+  const patch = `${HEADER}- id: base\n  name: cordis:probe\n  disabled: false\n  config:\n    label: profile\n`
+  const { ctx, starts, row, read } = await editorProfile({ bundle: [{ ...base, config: {} }], patch })
+  const seen: string[] = []
+  ctx.on('app-boot/config-reload', () => { seen.push(read()) })
+  const editor = ctx.configEditor
+  expect(editor.ownsSwitch(change)).toBe(false)
+  await editor.switchRows(change, 'apply')
+  const enabled = read()
+  expect(enabled).toContain(`${patch}- id: base\n  name: cordis:probe\n  disabled: true\n`)
+  expect(new Set(seen)).toEqual(new Set([patch]))
+  expect(editor.ownsSwitch(change)).toBe(true)
+  expect(editor.entries().map(entry => [entry.options.id, entry.disabled]))
+    .toEqual([['base', true], ['added', false], ['spare', true]])
+  seen.length = 0
+  await editor.switchRows(change, 'restore')
+  expect(new Set(seen)).toEqual(new Set([enabled]))
+  expect(read()).toBe(patch)
+  expect(row('base').fiber?.state).toBe(FiberState.ACTIVE)
+  expect(starts).toEqual([{ label: 'profile' }, { label: 'one' }, { label: 'profile' }])
+})
+
+it('rejects missing, disabled, conflicting and foreign providers before writing', async () => {
+  const { ctx, read } = await editorProfile({ bundle: [{ ...base, config: {} }, { id: 'other', name: PROBE, disabled: true }] })
+  const editor = ctx.configEditor
+  for (const row of [{ ...base, id: 'missing' }, { ...base, id: 'other' }, { ...base, name: WAITING }]) {
+    await expect(editor.switchRows({ ...change, off: [row] }, 'apply')).rejects.toThrow('changed')
+  }
+  await expect(editor.switchRows({ ...change, insert: [{ ...added, id: 'other' }] }, 'apply')).rejects.toThrow('changed')
+  await expect(editor.switchRows(change, 'restore')).rejects.toThrow('does not own')
+  expect(read()).toBe(TEMPLATE)
+})
+
+it('preserves later edits to inserted providers and refuses to remove them', async () => {
+  const { ctx, row, read } = await editorProfile({ bundle: [{ ...base, config: {} }] })
+  const editor = ctx.configEditor
+  await editor.switchRows(change, 'apply')
+  expect(editor.ownsSwitch({ ...change, insert: [{ ...added, config: {} }] })).toBe(false)
+  await editor.editRow(row('added'), () => ({ label: 'new' }))
+  const edited = read()
+  expect(editor.ownsSwitch(change)).toBe(false)
+  await expect(editor.switchRows(change, 'restore')).rejects.toThrow('does not own')
+  expect(read()).toBe(edited)
+})
+
+it.each([
+  ['base', 'false', 'switched on'],
+  ['spare', 'false', 'switched on'],
+  ['added', 'true', 'inactive'],
+])('refuses an overlay that overrides the requested state of %s', async (id, disabled, message) => {
+  const { ctx, read, row } = await editorProfile({ bundle: [{ ...base, config: {} }], home: `- id: ${id}\n  disabled: ${disabled}\n` })
+  await expect(ctx.configEditor.switchRows(change, 'apply')).rejects.toThrow(message)
+  expect(read()).toBe(TEMPLATE)
+  expect(row('base').fiber?.state).toBe(FiberState.ACTIVE)
+  expect(ctx.configEditor.entries().map(entry => entry.options.id)).toEqual(['base'])
+})
+
+it('restores the ordinary providers when a replacement fails to start', async () => {
+  const { ctx, read, row } = await editorProfile({ bundle: [{ ...base, config: {} }] })
+  await expect(ctx.configEditor.switchRows({ ...change, insert: [{ ...added, config: { fail: 'refused to start' } }] }, 'apply'))
+    .rejects.toThrow('added (cordis:probe): Error: refused to start')
+  expect(read()).toBe(TEMPLATE)
+  expect(row('base').fiber?.state).toBe(FiberState.ACTIVE)
+  expect(ctx.configEditor.entries().map(entry => entry.options.id)).toEqual(['base'])
+})
+
+it('restarts the replacements and keeps the prior file when the original provider cannot start', async () => {
+  const { ctx, read, row } = await editorProfile({ bundle: [{ ...base, config: {} }] })
+  await ctx.configEditor.switchRows(change, 'apply')
+  writeFileSync(ctx.profileContext.patchPath, `- id: base\n  config:\n    fail: ordinary unavailable\n${read()}`)
+  const enabled = read()
+  expect(ctx.configEditor.ownsSwitch(change)).toBe(true)
+  await expect(ctx.configEditor.switchRows(change, 'restore')).rejects.toThrow('ordinary unavailable')
+  expect(row('added').fiber?.state).toBe(FiberState.ACTIVE)
+  expect(row('base').disabled).toBe(true)
+  expect(read()).toBe(enabled)
+})

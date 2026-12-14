@@ -37,6 +37,8 @@ const result = route === undefined
 
 `route` takes the executing `Agent`, never a mode argument: the provider reads the session's durable preset record. A call without an Agent, or from a session whose recorded preset is not `security`, is never covered.
 
+The owner's flow details and JSON export contain the same retained headers, URLs, bodies and truncation flags. They can contain application credentials. The configured upstream password and the local listener's authentication are separate from target traffic.
+
 The provider registers as `ctx.securityProxy`. `browserEnvironment` resolves the sidebar's local endpoint from the owning Agent; only the application owner can request it through the Remote service.
 
 Native enforcement calls the Host-only `openEgress` with the actual Agent, a stop-and-join callback and its execution lifetime. Enabled Security mode receives the configured upstream and bounded capture writer; an uncovered call acquires nothing. Startup cancellation can be supplied separately and is detached when the lease is published. The consumer reports release after its process range and gateway close, or reports a cleanup failure that retains dependencies and refuses further native delegation. Upstream credentials and raw capture inputs are exported only from the Host entry, not the Client-safe payload module or Remote methods.

@@ -60,7 +60,7 @@ it('attributes browser startup refusals to each owning Session before a tool cal
   const h = await harness(true)
   const ids = [SessionId('startup-main'), SessionId('startup-side')]
   for (const id of ids) publishMemorySession(h.ctx, id)
-  const outcomes = await Promise.all(ids.map(id => h.ctx.targetProtection.bindAuditSession(id)(() => h.mount())
+  const outcomes = await Promise.all(ids.map(id => h.ctx.targetProtection.bindAuditSession(id)(async () => h.mount())
     .then(() => 'started', (error: unknown) => {
       if (error instanceof HarnessError) return error.code
       throw error
@@ -134,4 +134,17 @@ it.each(['launch', 'attach'] as const)('refuses native Stagehand %s before Chrom
     ...mode === 'launch' ? { executablePath: process.execPath } : { cdpEndpoint: `http://127.0.0.1:${String(address.port)}` },
   })).rejects.toMatchObject({ code: 'TARGET_EXECUTION_UNCONFINED' })
   expect(connections).toBe(0)
+})
+
+it('withdraws Stagehand tools when protection starts after registration', async () => {
+  const h = await harness()
+  await h.configure(false)
+  const provider = await h.ctx.plugin(Stagehand, { mode: 'attach', cdpEndpoint: 'http://127.0.0.1:1',
+    model: { modelName: 'openai/gpt-4.1-mini', apiKey: 'unused-fixture-key' } })
+  const agent = await h.runtime.create(SessionId('protected-stagehand'))
+  await h.configure(true)
+  const result = await executeToolFixture(h.ctx, { agent, name: 'stagehand_tabs', arguments: { action: 'list' },
+    callId: ToolCallId('protected-tabs'), signal: new AbortController().signal })
+  expect(result).toMatchObject({ isError: true, error: { info: { code: 'TARGET_EXECUTION_UNCONFINED' } } })
+  await provider.dispose()
 })

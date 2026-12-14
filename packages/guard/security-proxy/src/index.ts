@@ -55,7 +55,7 @@ export interface SecurityProxyRoute {
   readonly tool: string
 }
 
-/** Host-only raw exchange; the proxy owner assigns identity and redacts it before storage. */
+/** Host-only exchange. The proxy owner assigns an ID and applies the configured body limit. */
 export type SecurityProxyCaptureInput = Omit<SecurityProxyFlowDetail,
   'id' | 'requestHeaders' | 'responseHeaders' | 'bodyTruncated' | 'bodyLimits'> & {
     readonly requestHeaders: readonly (readonly [string, string])[]
@@ -82,7 +82,7 @@ export interface SecurityProxyEgressLease {
   readonly signal: AbortSignal
   readonly capture: {
     /** @param input - Observed exchange; conversation and tool attribution are overwritten by the owner.
-     * @returns The redacted stored flow, or undefined while capture is paused. */
+     * @returns The stored flow with its capture limits, or undefined while capture is paused. */
     append(input: SecurityProxyCaptureInput): SecurityProxyFlowDetail | undefined
   }
   /** @returns Whether the user currently pauses capture, without changing forwarding. */
@@ -209,7 +209,7 @@ export abstract class SecurityProxyRuntime extends Service {
   abstract detail(id: string): Promise<SecurityProxyFlowDetail | null>
 
   /**
-   * Export all retained records matching the filters as one redacted JSON snapshot.
+   * Export all retained records matching the filters as one JSON snapshot with the stored headers, URLs and bodies.
    * @param query - Session, kind and text filters; list pagination does not apply.
    * @returns Complete snapshot; exceeding the deployment byte budget rejects without a partial export.
    */

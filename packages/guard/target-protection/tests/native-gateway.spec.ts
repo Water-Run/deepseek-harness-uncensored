@@ -384,7 +384,7 @@ it('keeps an early cleanup owner pending until a delayed listener is acquired an
     resume.resolve(undefined)
     await Promise.all([refused, closing])
     expect(late).toBeDefined()
-    await expect(h.http({ url: `http://127.0.0.1:${late!.port}`, close: () => late!.close() })).rejects.toThrow()
+    await expect(h.http({ url: `http://127.0.0.1:${late!.port}`, endpoint: late!.endpoint, close: () => late!.close() })).rejects.toThrow()
     await h.configure([], false)
   } finally { resume.resolve(undefined); await Promise.allSettled([creating, owner?.close()]); await late?.close() }
 })

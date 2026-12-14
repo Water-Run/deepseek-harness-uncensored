@@ -1,7 +1,7 @@
 /** Owner editing and actual persistence through the Web settings surface. @module */
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { DatabaseSync } from 'node:sqlite'
@@ -76,8 +76,7 @@ it('shows configured database counts and unready SSH in expanded narrow coverage
         await openSettings(page, 'en')
         const settings = page.getByRole('dialog', { name: 'Settings' })
         await settings.getByRole('button', { name: 'Modes', exact: true }).click()
-        await settings.getByRole('button', { name: 'Modes with configuration' }).click()
-        await page.getByRole('menuitem', { name: /^Security/ }).click()
+        await settings.getByRole('tabpanel', { name: 'Security', exact: true }).waitFor()
         const target = settings.getByRole('region', { name: 'Target protection', exact: true })
         await target.getByText('SSH and databases', { exact: true }).click()
         await target.getByText('Configured bindings · 1', { exact: true }).first().waitFor()
@@ -116,8 +115,7 @@ it.skipIf(process.platform !== 'win32').each(['gateway', 'disabled'] as const)(
           await openSettings(page, 'en')
           const settings = page.getByRole('dialog', { name: 'Settings' })
           await settings.getByRole('button', { name: 'Modes', exact: true }).click()
-          await settings.getByRole('button', { name: 'Modes with configuration' }).click()
-          await page.getByRole('menuitem', { name: /^Security/ }).click()
+          await settings.getByRole('tabpanel', { name: 'Security', exact: true }).waitFor()
           const target = settings.getByRole('region', { name: 'Target protection', exact: true })
           await target.getByText(network === 'gateway' ? 'Native confinement · gateway' : 'Native confinement · network disabled', { exact: true }).waitFor()
           await page.setViewportSize({ width: 390, height: 844 })
@@ -138,11 +136,8 @@ it('saves a real production rule and fits the editor at the narrow settings widt
       await openSettings(page, 'en')
       const settings = page.getByRole('dialog', { name: 'Settings' })
       await settings.getByRole('button', { name: 'Modes', exact: true }).click()
+      await settings.getByRole('tabpanel', { name: 'Security', exact: true }).waitFor()
       const target = settings.getByRole('region', { name: 'Target protection', exact: true })
-      if (!await target.isVisible()) {
-        await settings.getByRole('button', { name: 'Modes with configuration' }).click()
-        await page.getByRole('menuitem', { name: /^Security/ }).click()
-      }
       await target.getByText('Rule revision 1').waitFor()
       expect(await target.getByText('Mounted', { exact: true }).count()).toBe(3)
       await target.getByText('Guarded local files', { exact: true }).waitFor()
@@ -191,8 +186,8 @@ it('saves a real production rule and fits the editor at the narrow settings widt
       const refusal = audit.getByRole('listitem').filter({ hasText: 'Fully protected target' }).first()
       await refusal.getByRole('button', { name: 'Decision details' }).click()
       const recorded = scaffold.ctx.targetProtection.auditHistory().entries.find(entry => entry.code === 'TARGET_FULLY_PROTECTED')
-      if (recorded?.fingerprint == null) throw new Error('Missing persisted production refusal')
-      await audit.getByText(recorded.fingerprint, { exact: true }).waitFor()
+      if (recorded?.target == null || recorded.fingerprint == null) throw new Error('Missing persisted production refusal')
+      await audit.getByText(recorded.target, { exact: true }).waitFor()
       await audit.getByText(initiator.agent.id, { exact: true }).waitFor()
       const auditWriter = new DatabaseSync(join(scaffold.harnessHome, 'storages', 'target-audit.sqlite'))
       try {
@@ -201,8 +196,86 @@ it('saves a real production rule and fits the editor at the narrow settings widt
           'metadata', new AbortController().signal)).rejects.toMatchObject({ code: 'unavailable' })
       } finally { auditWriter.close() }
       await audit.getByText('Recording unavailable', { exact: true }).waitFor()
-      await audit.getByText(recorded.fingerprint, { exact: true }).waitFor()
+      await audit.getByText(recorded.target, { exact: true }).waitFor()
       expect(await audit.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
+    } finally { await browser.close() }
+  } finally { await scaffold.close() }
+})
+
+it('switches the guarded rows of the default product on and off from the Security settings', async () => {
+  const scaffold = await launchWebScaffold({ extraOverlayPath: [picker], extraInstallAnchors: [cliManifest] })
+  try {
+    const patchPath = join(scaffold.harnessHome, 'profiles', 'scaffold', 'cordis.patch.yml')
+    const before = await readFile(patchPath, 'utf8')
+    // The guarded rows in composition order; REA is inserted switched off.
+    const GUARDED = ['target-protection', 'target-protection-country', 'target-protected-http', 'target-protected-security-proxy',
+      'target-protected-fs', 'target-protected-subprocess', 'target-protected-ptc', 'target-protected-rea', 'target-protected-cordis',
+      'target-protected-plugin-manager']
+    const ORDINARY = ['web-fetch-http', 'security-proxy', 'subprocess']
+    const mounted = (): string[] => scaffold.ctx.configEditor.entries()
+      .filter(entry => !entry.disabled).map(entry => entry.options.id).filter(id => GUARDED.includes(id))
+    const enabledRows = (): boolean[] => scaffold.ctx.configEditor.entries()
+      .filter(entry => ORDINARY.includes(entry.options.id)).map(entry => !entry.disabled)
+    expect(mounted()).toEqual([])
+    expect(enabledRows()).toEqual([true, true, true])
+    expect(scaffold.ctx.get('targetProtection') === undefined).toBe(true)
+    const ordinaryProxy = scaffold.ctx.get('securityProxy')
+    const browser = await chromium.launch()
+    try {
+      const page = await newEnglishPage(browser)
+      await page.goto(scaffold.authenticatedUrl)
+      await openSettings(page, 'en')
+      const settings = page.getByRole('dialog', { name: 'Settings' })
+      await settings.getByRole('button', { name: 'Modes', exact: true }).click()
+      await settings.getByRole('tabpanel', { name: 'Security', exact: true }).waitFor()
+      const target = settings.getByRole('region', { name: 'Target protection', exact: true })
+      const proxy = settings.getByRole('region', { name: 'Security proxy', exact: true })
+      const turnOn = target.getByRole('button', { name: 'Turn on target protection', exact: true })
+      await proxy.waitFor()
+      expect(await turnOn.isEnabled()).toBe(true)
+      expect(await target.textContent()).not.toContain('is not part of this profile')
+      await turnOn.click()
+      await target.getByText('Turning it on ends running commands and terminals in every conversation on this Host.', { exact: true }).waitFor()
+      expect(scaffold.ctx.get('targetProtection') === undefined).toBe(true)
+      await target.getByRole('button', { name: 'Turn on', exact: true }).click()
+      await target.getByText('Rule revision 1', { exact: true }).waitFor()
+      expect(scaffold.ctx.get('targetProtection') !== undefined).toBe(true)
+      expect(scaffold.ctx.get('targetProtectedHttp')).toBe(true)
+      expect(scaffold.ctx.get('targetProtectedProxy')).toBe(true)
+      expect((await scaffold.ctx.targetProtection.snapshot()).preferences).toEqual({ mainlandEnabled: false, rules: [] })
+      // The guarded proxy serves the same Remote namespace, so the proxy settings stay and change hands.
+      const guardedProxy = scaffold.ctx.get('securityProxy')
+      expect(guardedProxy !== ordinaryProxy).toBe(true)
+      await proxy.waitFor()
+      expect(await target.getByText('Mounted', { exact: true }).count()).toBe(3)
+      const enabled = await readFile(patchPath, 'utf8')
+      expect(enabled).not.toBe(before)
+      expect(mounted()).toEqual(GUARDED.filter(id => id !== 'target-protected-rea'))
+      expect(enabledRows()).toEqual([false, false, false])
+      for (const id of GUARDED) expect(enabled).toContain(`id: ${id}\n`)
+      const rule = { id: brandString<TargetRuleId>(randomUUID()), name: 'Saved host', enabled: true,
+        kind: 'server', environment: 'production', protection: 'full', match: 'host', address: 'protected.example.test' } as const
+      await scaffold.ctx.targetProtection.configure({ mainlandEnabled: false, rules: [rule] }, 1)
+      await target.getByText('Rule revision 2', { exact: true }).waitFor()
+      await target.getByRole('button', { name: 'Turn off target protection', exact: true }).click()
+      await target.getByText('Turning it off stops enforcement and restores the usual tools. Saved rules and audit records are kept.', { exact: true }).waitFor()
+      await target.getByRole('button', { name: 'Turn off', exact: true }).click()
+      await expect.poll(() => scaffold.ctx.get('targetProtection') === undefined).toBe(true)
+      expect(scaffold.ctx.get('securityProxy') !== guardedProxy).toBe(true)
+      await proxy.waitFor()
+      await turnOn.waitFor()
+      expect(mounted()).toEqual([])
+      expect(enabledRows()).toEqual([true, true, true])
+      expect(await readFile(patchPath, 'utf8')).toBe(before)
+      await page.setViewportSize({ width: 390, height: 844 })
+      expect(await target.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
+      await turnOn.click()
+      await target.getByRole('button', { name: 'Turn on', exact: true }).click()
+      await target.getByText('Rule revision 2', { exact: true }).waitFor()
+      await target.getByText('Saved host', { exact: true }).waitFor()
+      expect(await scaffold.ctx.targetProtection.checkConnection(rule.address, 443, undefined, 'endpoint', 'mutate',
+        new AbortController().signal)).toMatchObject({ allowed: false, code: 'TARGET_FULLY_PROTECTED' })
+      expect(scaffold.ctx.targetProtection.auditHistory().entries.some(entry => entry.code === 'TARGET_FULLY_PROTECTED')).toBe(true)
     } finally { await browser.close() }
   } finally { await scaffold.close() }
 })

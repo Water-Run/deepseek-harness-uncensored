@@ -48,7 +48,7 @@ it('publishes a validated update, cancels old decisions and reopens the last val
   const old = ctx.targetCountryData.status()
   const signal = new AbortController().signal
   const updated = await ctx.targetCountryData.update(signal)
-  expect(request).toHaveBeenCalledWith('https://download.db-ip.com/free/dbip-country-lite-2026-10.mmdb.gz',
+  expect(request).toHaveBeenCalledWith(BUNDLED_COUNTRY_SOURCE.url,
     expect.objectContaining({ redirect: 'error' }))
   expect(updated).toMatchObject({ state: 'ready', builtAt: new Date(fresh).toISOString(), bundled: false })
   expect(updated.sha256).not.toBe(old.sha256)

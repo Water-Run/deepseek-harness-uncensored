@@ -1,7 +1,7 @@
 /** Keyless recorded-session fixture for native MCP admission. @module */
 import { Context } from '@deepseek-ai/cordis'
-import { defineTool, default as ToolRuntime } from '@deepseek-ai/dsh-tools'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import { defineTool } from '@deepseek-ai/dsh-tools'
+import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -27,8 +27,7 @@ export function apply(ctx: Context): void {
       const owner = new Context()
       try {
         exec.signal.throwIfAborted()
-        await owner.plugin(SystemPrompt)
-        await owner.plugin(ToolRuntime)
+        await mountAgentLoopTestDependencies(owner)
         await owner.plugin(TargetProtection, { path: ':memory:', hostsFile: '' })
         await owner.targetProtection.configure({ mainlandEnabled: true, rules: [] }, 1)
         await assert.rejects(Promise.resolve(owner.plugin(ProtectedMcp, {

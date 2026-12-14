@@ -92,6 +92,7 @@ export function TargetRuleEditor({ rule, existing, onApply, onClose, t }: {
   const aliasSelectors = aliases.map(value => selectorOf(value, kind, environment))
   const valid = name.trim() !== '' && selector !== undefined && aliasSelectors.every(value => value !== undefined)
   const apply = (): void => {
+    /* v8 ignore next -- Apply stays disabled while the draft is invalid. */
     if (!valid) return
     onApply({ id: rule.id, name: name.trim(), kind, environment, protection, enabled, ...selector,
       ...(aliasSelectors.length > 0 ? { aliases: aliasSelectors } : {}) })

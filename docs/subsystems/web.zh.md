@@ -265,7 +265,7 @@ abstract list(query: SecurityProxyFlowQuery): Promise<SecurityProxyFlowsResult>
 abstract detail(id: string): Promise<SecurityProxyFlowDetail | null>
 
 /**
- * Export all retained records matching the filters as one redacted JSON snapshot.
+ * Export all retained records matching the filters as one JSON snapshot with the stored headers, URLs and bodies.
  * @param query - Session, kind and text filters; list pagination does not apply.
  * @returns Complete snapshot; exceeding the deployment byte budget rejects without a partial export.
  */

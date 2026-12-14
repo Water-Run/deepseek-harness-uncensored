@@ -36,6 +36,8 @@ Callers that manage rows have three more operations. `insert()` appends a row to
 
 A row that `insert()` or `editRow()` writes must be active afterwards unless it is switched off. When the row fails to start or waits for a service, the call rejects with the activation diagnostic, and the file gets its prior content back.
 
+`switchRows(change, action)` exchanges providers under the profile lock. `apply` checks each ID and module name in `change.off` and adds separate disables and the replacements in `change.insert`. `restore` stops those replacements in memory before restarting the original providers. `ownsSwitch(change)` checks that the profile still owns the disables and unmodified replacements. Both directions verify activation before one atomic write. If activation or writing fails, the editor tries to restart the previous providers. Restart the application if recovery also fails.
+
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
@@ -73,6 +75,7 @@ Consumers that change request prefixes determine cache effects.
 - Only uniquely addressed entries owned by the profile’s root Include are editable.
 - `remove()` accepts only a row that an `insert` item of the profile patch lists directly. A row inside an inserted group, and a row that a bundle or a higher layer adds, cannot be removed. Removing an inserted group leaves the profile patch items that target its nested rows or insert rows into it; those items no longer apply.
 - `insert()` and `editRow()` cannot store a config for a row that waits for a service, because a written row that is switched on must be active afterwards.
+- The Loader starts the rows a write switches on before it removes the rows that write deletes. A row that provides the service name of a removed row therefore cannot return in the same write: the caller removes the old row in one write and switches the new row on in the next.
 - After a rejected write, the editor reconciles the prior patches. When that reconciliation is rejected too, the editor logs its rejection as a warning, the rows it names stay inactive, and the caller receives only the rejection of its own write.
 
 <a id="dev-note"></a>

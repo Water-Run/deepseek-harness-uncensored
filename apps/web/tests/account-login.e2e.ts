@@ -10,6 +10,10 @@ import { fileURLToPath } from 'node:url'
 import { chromium, type Browser } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed, onTestFinished } from 'vitest'
 import { compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
+import type {} from '@deepseek-ai/dsh-deepseek-account'
+import { credentialRef } from '@deepseek-ai/dsh-credentials'
+import { BlockAssembler, createUserMessage } from '@deepseek-ai/dsh-llm'
+import { startLocalProxy, startTcpEcho } from '../../../packages/guard/security-proxy-local/tests/support/local-proxy.ts'
 import { saveFailureShot } from './support.ts'
 
 const OVERLAY_TEMPLATE = fileURLToPath(new URL('./fixtures/account-login/cordis.patch.yml', import.meta.url))
@@ -31,6 +35,21 @@ async function mockPlatform() {
     const reply = (payload: unknown): void => {
       res.writeHead(200, { 'content-type': 'application/json' })
       res.end(JSON.stringify({ code: 0, data: { biz_code: 0, biz_data: payload } }))
+    }
+    if (req.method === 'POST' && url.pathname.endsWith('/messages')) {
+      req.resume()
+      const events = [
+        { type: 'message_start', message: { id: 'route', type: 'message', role: 'assistant', model: 'probe', content: [],
+          usage: { input_tokens: 1, output_tokens: 0 } } },
+        { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
+        { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'model reached' } },
+        { type: 'content_block_stop', index: 0 },
+        { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 1 } },
+        { type: 'message_stop' },
+      ]
+      res.writeHead(200, { 'content-type': 'text/event-stream' })
+      res.end(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''))
+      return
     }
     if (url.pathname === '/dsh/authorize') {
       pages.push(url.href)
@@ -153,7 +172,7 @@ describe.skipIf(MODE === 'record')('web e2e: DeepSeek account sign-in in a plain
     const capture = async (stage: string): Promise<void> => {
       await expect.poll(platform.notificationLists).toBe(expectedLists)
       const sidebar = menu.locator('[data-avatar-status]')
-      const account = page.getByRole('region', { name: 'Account', exact: true })
+      const account = page.getByRole('region', { name: 'Account', exact: true }).filter({ has: page.locator('[data-avatar-status]') })
       const mounted = await account.count() > 0
       const settingsStatus = mounted
         ? await account.locator('[data-avatar-status]').getAttribute('data-avatar-status') : 'unmounted'
@@ -167,7 +186,7 @@ describe.skipIf(MODE === 'record')('web e2e: DeepSeek account sign-in in a plain
     await page.getByRole('menuitem', { name: 'Settings', exact: true }).click()
     await page.getByRole('dialog', { name: 'Settings', exact: true }).getByRole('button', { name: 'Models', exact: true }).click()
     const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
-    const account = settings.getByRole('region', { name: 'Account', exact: true })
+    const account = settings.getByRole('region', { name: 'Account', exact: true }).filter({ has: page.locator('[data-avatar-status]') })
     await expect.poll(platform.avatarRequests).toBe(2)
     await account.locator('[data-avatar-status="failed"]').waitFor()
     expect(await menu.locator('img').count()).toBe(0)
@@ -218,3 +237,50 @@ describe.skipIf(MODE === 'record')('web e2e: DeepSeek account sign-in in a plain
     await context.close()
   }, 90_000)
 })
+
+it.skipIf(MODE === 'record')('keeps sign-in, balance and model requests outside the Security proxy', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-routing-'))
+  onTestFinished(() => rm(root, { recursive: true, force: true }))
+  const platform = await mockPlatform()
+  onTestFinished(() => platform.close())
+  const echo = await startTcpEcho()
+  onTestFinished(() => echo.close())
+  const probe = `127.0.0.1:${echo.port}`
+  const upstream = await startLocalProxy({ origins: new Set(), tunnels: new Set([probe]) })
+  onTestFinished(() => upstream.close())
+  const patch = join(root, 'routing.yml')
+  const account = (await readFile(OVERLAY_TEMPLATE, 'utf8')).replaceAll('{{origin}}', platform.origin)
+  await writeFile(patch, `${account}\n- id: security-proxy\n  config:\n    path: ${JSON.stringify(join(root, 'proxy.json'))}
+    testHost: 127.0.0.1
+    testPort: ${echo.port}
+`)
+  const host = await launchWebScaffold({ extraOverlayPath: patch, deepSeekMissingCredential: true })
+  onTestFinished(() => host.close())
+  const { securityProxy, deepseekAccount, settings, credentials, llm } = host.ctx
+  const configured = await securityProxy.configure({ enabled: true, host: '127.0.0.1', port: upstream.port })
+  expect(configured.status).toBe('ready')
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const page = await browser.newPage({ locale: 'en-US' })
+  await page.goto(host.authenticatedUrl)
+  const menu = page.getByRole('button', { name: 'Account menu', exact: true })
+  await menu.click()
+  await page.getByRole('menuitem', { name: 'Sign in', exact: true }).click()
+  await expect.poll(() => menu.textContent(), { timeout: 30_000 }).toBe('Web User')
+  expect(await deepseekAccount.getBalance({ version: '1.2.3', locale: 'en', timezoneOffsetSeconds: 0 }))
+    .toMatchObject({ status: 'ready', value: [{ currency: 'CNY', balance: '1.00' }] })
+
+  const ref = credentialRef('DSH_TEST_ROUTING_KEY')
+  const model = { provider: 'deepseek-official', model: 'probe' }
+  await settings.mutate('llm-deepseek', [{ op: 'set', path: [], value: {
+    apiKeyEnv: ref, baseURL: `${platform.origin}/configured`, models: [{ id: model.model }],
+  } }])
+  await credentials.set(ref, 'loopback-only')
+  const assembler = new BlockAssembler()
+  const user = createUserMessage({ content: [{ type: 'text', text: 'Check the fixture' }], source: { kind: 'user' } })
+  for await (const chunk of llm.stream({ ...model, messages: [user] })) assembler.push(chunk)
+  expect(assembler.message(model).content).toContainEqual({ type: 'text', text: 'model reached' })
+  expect(upstream.tunnels).toEqual([{ authority: probe }])
+  expect(upstream.requests).toEqual([])
+  expect((await securityProxy.list({})).flows).toEqual([])
+}, 90_000)

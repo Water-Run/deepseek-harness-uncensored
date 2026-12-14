@@ -4,3 +4,7 @@
 - insert:
     - id: rea-protection-probe
       name: '../../../packages/guard/target-protection/tests/snapshot-rea.ts'
+- id: tool-bash
+  disabled: true
+- id: tool-pwsh
+  disabled: true

@@ -49,7 +49,7 @@ it.skipIf(electron === undefined)('isolates an actual desktop browser from ordin
       if (!route.ok || typeof route.value !== 'string') throw new Error(`Security proxy route failed: ${JSON.stringify(route)}`)
       const ordinary = await rpc.call('/api', 'securityProxy/browserEnvironment', { args: { agentId: ordinaryId } }, AbortSignal.timeout(20000))
       expect(ordinary).toEqual({ ok: true, value: undefined })
-      const secure = `${target.url}?security`
+      const secure = `${target.url}?security&token=debug-fixture`
       const normal = `${target.url}?ordinary`
       const input = join(root, 'browser.json')
       await writeFile(input, JSON.stringify({ userData: root, control: control.url, ordinary: normal, secure,
@@ -61,7 +61,12 @@ it.skipIf(electron === undefined)('isolates an actual desktop browser from ordin
       expect(upstream.requests.some(row => row.url === normal || row.url === control!.url)).toBe(false)
       const flow = (await host.ctx.securityProxy.list({})).flows.find(row => row.target === secure)
       expect(flow).toMatchObject({ sessionId: securityId, tool: 'sidebar_browser', status: 200 })
-      expect((await host.ctx.securityProxy.detail(flow!.id))?.responseBody).toBe('sidebar fixture body')
+      const detail = await host.ctx.securityProxy.detail(flow!.id)
+      expect(detail).toMatchObject({ target: secure, responseBody: 'sidebar fixture body', bodyTruncated: false })
+      const exported = await rpc.call('/api', 'securityProxy/exportCapture', {
+        args: { query: { sessionId: securityId, text: 'token=debug-fixture' } },
+      }, AbortSignal.timeout(20000))
+      expect(exported).toMatchObject({ ok: true, value: { format: 'dshu-security-proxy-capture', filtered: true, flows: [detail] } })
     } finally {
       try { await scaffold?.close() }
       finally {

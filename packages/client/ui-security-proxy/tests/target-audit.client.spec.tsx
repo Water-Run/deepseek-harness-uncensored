@@ -31,6 +31,18 @@ function mount(read: () => Promise<RemoteResult<TargetAuditHistory>>) {
   return controller
 }
 
+it('clears records when the owner switches protection off', async () => {
+  const read = vi.fn<ConstructorParameters<typeof TargetAuditController>[0]>()
+    .mockResolvedValueOnce({ ok: true, value: history() })
+    .mockResolvedValueOnce({ ok: false, error: new RemoteError('target-protection/not-mounted', 'off', {}) })
+  mount(read)
+  fireEvent.click(screen.getByRole('button', { name: en['audit.open'] }))
+  await screen.findByRole('listitem')
+  fireEvent.click(screen.getByRole('button', { name: en['audit.refresh'] }))
+  await screen.findByText(en['audit.failure.notMounted'])
+  expect(screen.queryByRole('listitem')).toBeNull()
+})
+
 it('loads on expansion and exposes the complete record', async () => {
   const read = vi.fn(async (): Promise<RemoteResult<TargetAuditHistory>> => ({ ok: true, value: history() }))
   mount(read)

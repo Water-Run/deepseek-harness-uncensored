@@ -203,7 +203,23 @@ async insert(row: { id: string; name: string; config: Record<string, unknown> })
  * with the prior patches.
  */
 async remove(entry: Entry): Promise<void>
+
+/** Check whether the profile still owns an unmodified set of replacements.
+ * @param change - Ordinary rows and their replacements.
+ * @returns Whether restoring these providers can remove exactly the items the switch added.
+ */
+ownsSwitch(change: RowSwitch): boolean
+
+/** Exchange providers under one profile lock. Stop conflicting providers in memory and persist only the verified result.
+ * @param change - Ordinary rows and their replacements.
+ * @param action - Apply the replacements or restore the original providers.
+ * @returns Fulfillment after activation and one atomic profile write.
+ * @throws When the rows changed, an overlay conflicts, activation fails or the profile cannot be saved.
+ */
+async switchRows(change: RowSwitch, action: 'apply' | 'restore'): Promise<void>
 ```
+
+Types: [RowSwitch](../../packages/boot/config-editor/README.md)
 
 Source: [`packages/boot/config-editor/src/index.ts`](../../packages/boot/config-editor/src/index.ts)
 

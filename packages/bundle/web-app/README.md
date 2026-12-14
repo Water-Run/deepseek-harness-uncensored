@@ -31,6 +31,8 @@ Run `dsh --profile web` for browser chat, model and settings management, and ses
 
 The Uncensored selector offers Default, Security, Reverse engineering and Writing. Hidden PTC and Minimal definitions retain historical tools for existing Sessions, including the adjacent `code` to `ptc` format migration. Minimal uses persistent Bash on POSIX and persistent PowerShell on Windows, with image reading and compaction.
 
+Security settings include the [independent proxy](../../client/ui-security-proxy/README.md) and [target protection](../../guard/target-protection/README.md). Both default to off. The bundle keeps `target-protection-settings` and its Typert definitions available across provider changes. The owner confirms the switch to guarded providers for the active profile.
+
 Start the GUI, open your browser, and start talking to the agent. The flags fine-tune the invocation.
 
 [Agent Teams UI](../../client/ui-agent-team/README.md) loads with this bundle. Enable it per Session in the model and reasoning menu; shared tasks open below the member tree from the Subagent control.

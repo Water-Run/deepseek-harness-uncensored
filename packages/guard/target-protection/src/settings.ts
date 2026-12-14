@@ -1,8 +1,10 @@
 /** Owner Remote operations and live status for guarded execution providers. @module */
-import type { Context } from '@deepseek-ai/cordis'
+import { FiberState, type Context } from '@deepseek-ai/cordis'
 import type { SecurityProtectionCapability, SecurityProtectionStatus } from '@deepseek-ai/dsh-agent-preset-registry/types'
 import { TargetProtectionError } from '@deepseek-ai/dsh-target-protection'
+import type { ConfigEditor, RowInsert, RowSwitch } from '@deepseek-ai/dsh-config-editor'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import type TargetProtection from './index.ts'
 import type { TargetAuditHistory } from './audit.ts'
 import type { CountryDatabaseStatus } from './country.ts'
 import type {} from './country-provider.ts'
@@ -37,6 +39,8 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'target-protection/conflict': Record<string, never>
     'target-protection/busy': Record<string, never>
     'target-protection/unavailable': Record<string, never>
+    'target-protection/not-mounted': Record<string, never>
+    'target-protection/assembly-failed': Record<string, never>
     'target-protection/unsupported-version': Record<string, never>
     'target-protection/unrecognized-store': Record<string, never>
     'target-protection/country-update-failed': Record<string, never>
@@ -85,6 +89,62 @@ export interface TargetProtectionSettingsUpdate {
   expectedRevision: number
 }
 
+/** Which guarded rows this profile mounts, and what keeps the guarded assembly from being switched on. */
+export interface TargetProtectionAssembly {
+  /** `on` when every guarded row is mounted, `off` when none is, and `partial` when some are. */
+  readonly state: 'on' | 'off' | 'partial'
+  /** Reasons why the owner cannot switch these providers from settings. */
+  readonly problems: readonly TargetProtectionAssemblyProblem[]
+}
+
+/** One row that keeps the guarded assembly from being switched on. */
+export interface TargetProtectionAssemblyProblem {
+  /** Loader entry id of the row. */
+  readonly row: string
+  /** `missing`: the profile does not mount the row. `off`: the row is switched off. `added`: a guarded row is mounted
+   * while others are not. `fetch-provider`: web fetch does not use the local HTTP provider the guarded one replaces.
+   * `editor`: no configuration editor. `custom`: managed elsewhere. `inactive`: a provider did not start. */
+  readonly problem: 'missing' | 'off' | 'added' | 'fetch-provider' | 'editor' | 'custom' | 'inactive'
+}
+
+/** Ordinary rows that cannot enforce target rules; the guarded assembly switches them off. */
+const UNGUARDED_ROWS = [
+  { id: 'web-search-deepseek', name: '@deepseek-ai/dsh-web-search-deepseek' },
+  { id: 'web-deepseek-api', name: '@deepseek-ai/dsh-web-deepseek-api' },
+  { id: 'web-fetch-http', name: '@deepseek-ai/dsh-web-fetch-http' },
+  { id: 'security-proxy', name: '@deepseek-ai/dsh-security-proxy-local' },
+  { id: 'fs-sandbox', name: '@deepseek-ai/dsh-fs-sandbox' },
+  { id: 'subprocess', name: '@deepseek-ai/dsh-subprocess-local' },
+  { id: 'ptc-runtime', name: '@deepseek-ai/dsh-ptc-runtime-node' },
+  { id: 'rea', name: '@deepseek-ai/dsh-rea' },
+  { id: 'cordis-host-runner', name: '@deepseek-ai/dsh-cordis-host-runner' },
+  { id: 'plugin-manager', name: '@deepseek-ai/dsh-plugin-manager' },
+]
+
+/** Rows the guarded assembly adds to the profile, in composition order. */
+const GUARDED_ROWS: readonly RowInsert[] = [
+  { id: 'target-protection', name: '@deepseek-ai/dsh-target-protection', config: {
+    path: { __jsExpr: "dshHomePath('storages', 'target-protection.sqlite')" },
+    auditPath: { __jsExpr: "dshHomePath('storages', 'target-audit.sqlite')" } } },
+  { id: 'target-protection-country', name: '@deepseek-ai/dsh-target-protection/country',
+    config: { cacheDirectory: { __jsExpr: "dshHomePath('storages', 'target-country')" } } },
+  { id: 'target-protected-http', name: '@deepseek-ai/dsh-target-protection/http', config: {} },
+  { id: 'target-protected-security-proxy', name: '@deepseek-ai/dsh-target-protection/security-proxy',
+    config: { path: { __jsExpr: "dshHomePath('storages', 'security-proxy.json')" } } },
+  { id: 'target-protected-fs', name: '@deepseek-ai/dsh-target-protection/fs', config: {} },
+  { id: 'target-protected-subprocess', name: '@deepseek-ai/dsh-target-protection/subprocess', config: {} },
+  { id: 'target-protected-ptc', name: '@deepseek-ai/dsh-target-protection/ptc', config: {} },
+  { id: 'target-protected-rea', name: '@deepseek-ai/dsh-target-protection/rea', config: {}, off: true },
+  { id: 'target-protected-cordis', name: '@deepseek-ai/dsh-target-protection/cordis', config: {} },
+  { id: 'target-protected-plugin-manager', name: '@deepseek-ai/dsh-target-protection/plugin-manager', config: {} },
+]
+
+const PROVIDERS: RowSwitch = { off: UNGUARDED_ROWS, insert: GUARDED_ROWS }
+
+/** The row that selects the web fetch provider, and the local provider the guarded one replaces. */
+const WEB_ROW = 'web'
+const LOCAL_FETCH_PROVIDER = 'http'
+
 const statusServices = new Set([
   'targetProtection', 'targetCountryData', 'targetProtectedHttp', 'targetProtectedProxy', 'securityProtection',
   'targetProtectedFiles', 'targetProtectedSubprocess',
@@ -97,13 +157,24 @@ function ownerRuleError(error: unknown): unknown {
     : error
 }
 
-/** Connect durable rules and verified transport readiness to owner settings and Security entry. */
+/** The refusal of a switch that rows of this profile block. */
+function assemblyRefused(problems: readonly TargetProtectionAssemblyProblem[]): RemoteError {
+  const rows = problems.map(problem => `${problem.row} (${problem.problem})`).join(', ')
+  return new RemoteError('target-protection/assembly-failed', `Target protection cannot be switched: ${rows}`, {})
+}
+
+function reason(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+/** Connect durable rules and verified transport readiness to owner settings and Security entry, and switch the guarded
+ * execution rows of this profile on and off for the owner. */
 export default class TargetProtectionSettings extends TypertRemoteService {
-  static inject = ['targetProtection']
+  private switching = false
   private statusRevision = 0
   private statusIdentity = ''
 
-  /** @param ctx - Profile with the durable target registry and optional guarded transports. */
+  /** @param ctx - Profile whose guarded rows this provider switches; the registry and guarded transports are optional. */
   constructor(ctx: Context) {
     super(ctx, 'targetProtectionSettings')
     const changed = () => {
@@ -112,11 +183,22 @@ export default class TargetProtectionSettings extends TypertRemoteService {
       try { ctx.emit('target-protection/status-changed') }
       catch (error) { ctx.logger.warn('A target settings observer failed.', error) }
     }
-    ctx.on('target-protection/changed', changed)
-    ctx.on('target-country/changed', changed)
-    ctx.on('target-protection/execution-changed', changed)
     ctx.on('internal/service', (name) => { if (statusServices.has(name)) changed() })
-    ctx.provide('securityProtection', { read: () => this.currentProtection() })
+    ctx.inject(['targetProtection'], (scope) => {
+      scope.on('target-protection/changed', changed)
+      scope.on('target-country/changed', changed)
+      scope.on('target-protection/execution-changed', changed)
+      scope.provide('securityProtection', { read: () => this.currentProtection() })
+    })
+  }
+
+  /** The mounted guarded registry.
+   * @throws {@link RemoteError} `target-protection/not-mounted` while the guarded rows are switched off.
+   */
+  private registry(): TargetProtection {
+    const registry = this.ctx.get('targetProtection')
+    if (registry === undefined) throw new RemoteError('target-protection/not-mounted', 'Target protection is switched off for this profile.', {})
+    return registry
   }
 
   private ownerSignal(): AbortSignal {
@@ -199,7 +281,7 @@ export default class TargetProtectionSettings extends TypertRemoteService {
   @Remote
   auditHistory(): TargetAuditHistory {
     this.ownerSignal()
-    try { return this.ctx.targetProtection.auditHistory() }
+    try { return this.registry().auditHistory() }
     catch (error) { throw ownerRuleError(error) }
   }
 
@@ -210,7 +292,7 @@ export default class TargetProtectionSettings extends TypertRemoteService {
   }
 
   private currentState(): TargetProtectionSettingsState {
-    try { return this.state(this.ctx.targetProtection.currentSnapshot()) }
+    try { return this.state(this.registry().currentSnapshot()) }
     catch (error) { throw ownerRuleError(error) }
   }
 
@@ -225,7 +307,7 @@ export default class TargetProtectionSettings extends TypertRemoteService {
     const routes = this.routes()
     if (!routes.webFetch || !routes.independentProxy) throw new RemoteError('target-protection/unavailable', 'The guarded HTTP routes are unavailable.', {})
     try {
-      const snapshot = await this.ctx.targetProtection.configure(update.preferences, update.expectedRevision, signal)
+      const snapshot = await this.registry().configure(update.preferences, update.expectedRevision, signal)
       return this.state(snapshot)
     } catch (error) { throw ownerRuleError(error) }
   }
@@ -249,5 +331,87 @@ export default class TargetProtectionSettings extends TypertRemoteService {
       throw error
     }
     return this.currentState()
+  }
+
+  /** Judge the guarded assembly from the rows this profile mounts.
+   * @param editor - This profile's configuration editor.
+   * @returns Which guarded rows are mounted, and each row that keeps the assembly from being switched on.
+   */
+  private judge(editor: ConfigEditor): TargetProtectionAssembly {
+    const entries = editor.entries()
+    const rows = new Map(entries.map(entry => [entry.options.id, entry]))
+    const mounted = GUARDED_ROWS.filter(row => rows.has(row.id))
+    const problems: TargetProtectionAssemblyProblem[] = []
+    if (mounted.length === GUARDED_ROWS.length) {
+      for (const { id, name, off } of mounted) {
+        const entry = rows.get(id)
+        if (entry?.options.name !== name) problems.push({ row: id, problem: 'custom' })
+        else if (off ? !entry.disabled : entry.disabled || entry.fiber?.state !== FiberState.ACTIVE) {
+          problems.push({ row: id, problem: 'inactive' })
+        }
+      }
+      const state = problems.length > 0 ? 'partial' : 'on'
+      if (!editor.ownsSwitch(PROVIDERS)) problems.push({ row: 'target-protection', problem: 'custom' })
+      return { state, problems }
+    }
+    const state = mounted.length === 0 ? 'off' : 'partial'
+    for (const { id, name } of UNGUARDED_ROWS) {
+      const entry = rows.get(id)
+      if (!entry) problems.push({ row: id, problem: 'missing' })
+      else if (entry.options.name !== name) problems.push({ row: id, problem: 'custom' })
+      else if (entry.disabled) problems.push({ row: id, problem: 'off' })
+    }
+    problems.push(...mounted.map(row => ({ row: row.id, problem: 'added' as const })))
+    const web = entries.find(entry => entry.options.id === WEB_ROW)?.options.config as { fetchProvider?: unknown } | undefined
+    if (web?.fetchProvider !== LOCAL_FETCH_PROVIDER) problems.push({ row: WEB_ROW, problem: 'fetch-provider' })
+    return { state, problems }
+  }
+
+  /**
+   * Report which guarded rows this profile mounts and what keeps the assembly from being switched on.
+   * @returns The assembly state and its blocking rows.
+   */
+  @Remote
+  assembly(): TargetProtectionAssembly {
+    this.ownerSignal()
+    const editor = this.ctx.get('configEditor')
+    return editor === undefined ? { state: 'off', problems: [{ row: 'config-editor', problem: 'editor' }] } : this.judge(editor)
+  }
+
+  /** Activate guarded providers with the saved rules, initially empty.
+   * @returns The verified provider state.
+   * @throws When this profile cannot switch or another switch is pending.
+   */
+  @Remote
+  async enable(): Promise<TargetProtectionAssembly> {
+    return this.switchProviders('apply')
+  }
+
+  /** Restore the ordinary providers without deleting saved rules or audit records.
+   * @returns The verified provider state.
+   * @throws When another switch is pending or the profile no longer owns the replacement rows.
+   */
+  @Remote
+  async disable(): Promise<TargetProtectionAssembly> {
+    return this.switchProviders('restore')
+  }
+
+  private async switchProviders(action: 'apply' | 'restore'): Promise<TargetProtectionAssembly> {
+    this.ownerSignal()
+    if (this.switching) throw new RemoteError('target-protection/busy', 'A provider switch is in progress.', {})
+    const editor = this.ctx.get('configEditor')
+    if (editor === undefined) throw assemblyRefused([{ row: 'config-editor', problem: 'editor' }])
+    const current = this.judge(editor)
+    if (current.state === (action === 'apply' ? 'on' : 'off')) return current
+    if (current.problems.length > 0) throw assemblyRefused(current.problems)
+    this.switching = true
+    try {
+      await editor.switchRows(PROVIDERS, action)
+      return this.judge(editor)
+    } catch (error) {
+      throw new RemoteError('target-protection/assembly-failed', reason(error), {})
+    } finally {
+      this.switching = false
+    }
   }
 }

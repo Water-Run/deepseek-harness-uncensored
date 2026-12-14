@@ -36,6 +36,8 @@ kind: "package-reference"
 
 `insert()` 或 `editRow()` 写入的行在写入后必须处于激活状态，已停用的行除外。该行启动失败或等待服务时，调用以激活诊断拒绝，文件恢复为之前的内容。
 
+`switchRows(change, action)` 在同一把配置锁内切换一组服务。`apply` 按 ID 和模块名核对 `change.off`，追加独立的停用项，再加载 `change.insert` 中的替代服务。`restore` 先在内存中停止替代服务，再恢复原有服务。`ownsSwitch(change)` 核对配置中仍有完整的停用项和未经修改的替代项。两种操作都只在验证通过后原子写入一次。启动或写入失败时，编辑器尝试恢复之前的服务。若恢复也失败，请重启应用。
+
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
@@ -73,6 +75,7 @@ kind: "package-reference"
 - 仅可编辑 profile 根 Include 拥有且可唯一定位的条目。
 - `remove()` 只接受 profile patch 的 `insert` 项直接列出的行。位于被插入的 group 内的行，以及由组合包或更高层添加的行，无法移除。移除被插入的 group 时，profile patch 中以其嵌套行为目标、或向该 group 插入行的项会留在文件中，这些项不再生效。
 - `insert()` 与 `editRow()` 无法为等待服务的行保存配置，因为写入的行未停用时必须在写入后处于激活状态。
+- Loader 先启动一次写入启用的行，再移除该写入删除的行。因此，提供被移除行同名服务的那一行无法在同一次写入中回来：调用方先用一次写入移除旧行，再用下一次写入启用新行。
 - 写入被拒绝后，编辑器应用之前的 patch。这次应用也被拒绝时，编辑器把它的拒绝记录为警告，其中指名的行保持未激活，调用方只收到自身写入的拒绝。
 
 <a id="dev-note"></a>

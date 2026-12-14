@@ -453,7 +453,7 @@ Source: [`packages/guard/spend-limit/src/index.ts`](../../packages/guard/spend-l
 
 ### `ctx.targetProtectionSettings` — `TargetProtectionSettings`
 
-Connect durable rules and verified transport readiness to owner settings and Security entry.
+Connect durable rules and verified transport readiness to owner settings and Security entry, and switch the guarded execution rows of this profile on and off for the owner.
 
 ```ts cordis-catalog
 /**
@@ -481,9 +481,27 @@ Connect durable rules and verified transport readiness to owner settings and Sec
  * @returns Live protection and country data status after the check.
  */
 @Remote async updateCountry(): Promise<TargetProtectionSettingsState>
+
+/**
+ * Report which guarded rows this profile mounts and what keeps the assembly from being switched on.
+ * @returns The assembly state and its blocking rows.
+ */
+@Remote assembly(): TargetProtectionAssembly
+
+/** Activate guarded providers with the saved rules, initially empty.
+ * @returns The verified provider state.
+ * @throws When this profile cannot switch or another switch is pending.
+ */
+@Remote async enable(): Promise<TargetProtectionAssembly>
+
+/** Restore the ordinary providers without deleting saved rules or audit records.
+ * @returns The verified provider state.
+ * @throws When another switch is pending or the profile no longer owns the replacement rows.
+ */
+@Remote async disable(): Promise<TargetProtectionAssembly>
 ```
 
-Types: [TargetAuditHistory](../../packages/guard/target-protection/README.md) · [TargetProtectionSettingsState](../../packages/guard/target-protection/README.md) · [TargetProtectionSettingsUpdate](../../packages/guard/target-protection/README.md)
+Types: [TargetAuditHistory](../../packages/guard/target-protection/README.md) · [TargetProtectionAssembly](../../packages/guard/target-protection/README.md) · [TargetProtectionSettingsState](../../packages/guard/target-protection/README.md) · [TargetProtectionSettingsUpdate](../../packages/guard/target-protection/README.md)
 
 Source: [`packages/guard/target-protection/src/settings.ts`](../../packages/guard/target-protection/src/settings.ts)
 

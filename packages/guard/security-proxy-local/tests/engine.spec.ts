@@ -254,10 +254,10 @@ describe('connection check', () => {
     class HeldEngine extends SecurityProxyEngine {
       readonly probing = Promise.withResolvers<undefined>()
       protected override async probe(_upstream: Upstream, signal: AbortSignal): Promise<number> {
-        this.probing.resolve(undefined)
         if (hold) {
+          this.probing.resolve(undefined)
           await new Promise<void>((_resolve, reject) => {
-            signal.addEventListener('abort', () => { reject(signal.reason) }, { once: true })
+            signal.addEventListener('abort', () => { reject(new Error('Probe interrupted', { cause: signal.reason })) }, { once: true })
           })
         }
         return 1

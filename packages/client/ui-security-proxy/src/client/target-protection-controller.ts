@@ -1,32 +1,44 @@
 /** Versioned rule settings requests for the mode panel. @module */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { TargetProtectionSettingsState, TargetProtectionSettingsUpdate } from '@deepseek-ai/dsh-target-protection/settings'
+import type { TargetProtectionAssembly, TargetProtectionSettingsState, TargetProtectionSettingsUpdate } from '@deepseek-ai/dsh-target-protection/settings'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 
 /** Error and readiness states displayed beside the owner's unsaved edits. */
-export type TargetSettingsFailure = 'notMounted' | 'denied' | 'conflict' | 'invalid' | 'unavailable' | 'countryUpdate' | 'failed'
+export type TargetSettingsFailure = 'notMounted' | 'denied' | 'conflict' | 'invalid' | 'unavailable' | 'countryUpdate' | 'switchFailed' | 'failed'
+
+/** Earlier Hosts report rules without the protection status. */
+type HostSettings = Omit<TargetProtectionSettingsState, 'protection'> & Partial<Pick<TargetProtectionSettingsState, 'protection'>>
 
 /** The latest accepted state and the current Remote operation. */
 export interface TargetSettingsView {
-  value: TargetProtectionSettingsState | null
+  value: HostSettings | null
+  /** Which guarded rows the Host mounts; null when the Host does not report them. */
+  assembly: TargetProtectionAssembly | null
   loading: boolean
   saving: boolean
+  switching: boolean
   failure: TargetSettingsFailure | null
+  /** The Host's reason for a refused row switch. */
+  switchDetail: string | null
   saved: boolean
   updatingCountry: boolean
   countryChecked: boolean
   generation: number
 }
 
-/** Typed methods supplied by the optional Host settings service. */
+/** Typed methods supplied by the optional Host settings service; the row switch is absent on an older Host. */
 export interface TargetSettingsRemote {
-  get(): Promise<RemoteResult<TargetProtectionSettingsState>>
-  configure(update: TargetProtectionSettingsUpdate): Promise<RemoteResult<TargetProtectionSettingsState>>
-  updateCountry(): Promise<RemoteResult<TargetProtectionSettingsState>>
+  get(): Promise<RemoteResult<HostSettings>>
+  configure(update: TargetProtectionSettingsUpdate): Promise<RemoteResult<HostSettings>>
+  updateCountry(): Promise<RemoteResult<HostSettings>>
+  assembly?(): Promise<RemoteResult<TargetProtectionAssembly>>
+  enable?(): Promise<RemoteResult<TargetProtectionAssembly>>
+  disable?(): Promise<RemoteResult<TargetProtectionAssembly>>
 }
 
 const initial: TargetSettingsView = {
-  value: null, loading: true, saving: false, failure: null, saved: false, generation: 0, updatingCountry: false, countryChecked: false,
+  value: null, assembly: null, loading: true, saving: false, switching: false, failure: null, switchDetail: null,
+  saved: false, generation: 0, updatingCountry: false, countryChecked: false,
 }
 
 function classify(code: string): TargetSettingsFailure {
@@ -34,13 +46,15 @@ function classify(code: string): TargetSettingsFailure {
     case 'gateway/definition-unavailable':
     case 'gateway/invocation-unavailable':
     case 'gateway/method-unavailable':
-    case 'gateway/service-unavailable': return 'notMounted'
+    case 'gateway/service-unavailable':
+    case 'target-protection/not-mounted': return 'notMounted'
     case 'remote-access/denied':
     case 'target-protection/owner-required': return 'denied'
     case 'target-protection/conflict': return 'conflict'
     case 'target-protection/invalid': return 'invalid'
     case 'target-protection/unavailable': return 'unavailable'
     case 'target-protection/country-update-failed': return 'countryUpdate'
+    case 'target-protection/assembly-failed': return 'switchFailed'
     default: return 'failed'
   }
 }
@@ -61,8 +75,9 @@ export class TargetSettingsController {
   readonly load = (): void => {
     if (this.busy()) return
     this.requested = true
-    this.patch({ loading: true, failure: null, saved: false, countryChecked: false })
+    this.patch({ loading: true, failure: null, switchDetail: null, saved: false, countryChecked: false })
     void this.run(() => this.remote.get(), 'read')
+    void this.readAssembly()
   }
 
   /** Refresh an opened settings snapshot after a Host notification, preserving feedback and drafts. */
@@ -70,6 +85,37 @@ export class TargetSettingsController {
     if (!this.requested || this.disposed) return
     if (this.busy() || this.state.getSnapshot().loading) { this.refreshPending = true; return }
     void this.run(() => this.remote.get(), 'refresh')
+    void this.readAssembly()
+  }
+
+  /**
+   * Switch the guarded rows of this Host's profile on or off.
+   * @param action - Direction of the switch.
+   * @returns Whether the current connection carried it out.
+   */
+  readonly switchAssembly = async (action: 'enable' | 'disable'): Promise<boolean> => {
+    const request = action === 'enable' ? this.remote.enable?.bind(this.remote) : this.remote.disable?.bind(this.remote)
+    if (request === undefined || this.busy()) return false
+    this.requested = true
+    const epoch = ++this.epoch
+    this.patch({ switching: true, loading: false, failure: null, switchDetail: null, saved: false, countryChecked: false })
+    try {
+      const result = await request()
+      if (epoch !== this.epoch) return false
+      if (result.ok) {
+        this.patch({ switching: false, assembly: result.value })
+        this.load()
+        return true
+      }
+      const failure = classify(result.error.code)
+      this.patch({ switching: false, failure, switchDetail: failure === 'switchFailed' ? result.error.message : null })
+    } catch (error) {
+      if (epoch !== this.epoch) return false
+      this.patch({ switching: false, failure: 'switchFailed', switchDetail: error instanceof Error ? error.message : null })
+    }
+    this.refreshPending = false
+    void this.readAssembly()
+    return false
   }
 
   /**
@@ -107,12 +153,26 @@ export class TargetSettingsController {
   private patch(value: Partial<TargetSettingsView>): void { this.state.set({ ...this.state.getSnapshot(), ...value }) }
 
   private busy(): boolean {
-    const { saving, updatingCountry } = this.state.getSnapshot()
-    return this.disposed || saving || updatingCountry
+    const { saving, updatingCountry, switching } = this.state.getSnapshot()
+    return this.disposed || saving || updatingCountry || switching
+  }
+
+  /** Read which guarded rows the Host mounts; a Host without the switch leaves the assembly unknown. */
+  private async readAssembly(): Promise<void> {
+    const request = this.remote.assembly?.bind(this.remote)
+    if (request === undefined) return
+    const epoch = this.epoch
+    try {
+      const result = await request()
+      if (epoch === this.epoch) this.patch({ assembly: result.ok ? result.value : null })
+    } catch (_error) {
+      // The switch is optional; its failed read leaves the rule settings as they are.
+      if (epoch === this.epoch) this.patch({ assembly: null })
+    }
   }
 
   private async run(
-    call: () => Promise<RemoteResult<TargetProtectionSettingsState>>, action: 'read' | 'rules' | 'country' | 'refresh',
+    call: () => Promise<RemoteResult<HostSettings>>, action: 'read' | 'rules' | 'country' | 'refresh',
   ): Promise<boolean> {
     const epoch = ++this.epoch
     try {

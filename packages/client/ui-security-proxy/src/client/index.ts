@@ -58,7 +58,7 @@ export function apply(ctx: Context): void {
     scope.slots.inject('settings.mode.materials', () => scope.slots.register({
       name: 'settings.mode.materials', id: 'security-target-protection', order: 21, locale: 'settings.securityProxy',
       inject: () => ({ hooks: { targetSettings: controller.state }, load: controller.load, save: controller.save,
-        updateCountry: controller.updateCountry }),
+        updateCountry: controller.updateCountry, switchAssembly: controller.switchAssembly }),
     }, TargetProtectionSection))
     scope.effect(() => () => { audit.dispose() }, 'target-protection: audit reads')
     scope.slots.inject('settings.mode.materials', () => scope.slots.register({

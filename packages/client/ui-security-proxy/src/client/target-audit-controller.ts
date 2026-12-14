@@ -57,7 +57,7 @@ export class TargetAuditController {
       if (result.ok) { this.patch({ history: result.value, loading: false }); return }
       const code: string = result.error.code
       const unavailable = ['gateway/invocation-unavailable', 'gateway/method-unavailable', 'gateway/definition-unavailable',
-        'gateway/service-unavailable'].includes(code)
+        'gateway/service-unavailable', 'target-protection/not-mounted'].includes(code)
       const denied = code === 'target-protection/owner-required' || code === 'remote-access/denied'
       const failure = unavailable ? 'notMounted' : denied ? 'denied' : 'failed'
       this.patch({ loading: false, failure, ...(failure === 'failed' ? {} : { history: null }) })
@@ -67,8 +67,8 @@ export class TargetAuditController {
   }
 
   /** Start one read; a port that throws before answering settles as a rejected read. */
-  private start(): Promise<RemoteResult<TargetAuditHistory>> {
-    try { return this.read() } catch (error) { return Promise.reject(error) }
+  private async start(): Promise<RemoteResult<TargetAuditHistory>> {
+    return this.read()
   }
 
   /** Drop the departed Host's records and refresh only while the audit is visible. */

@@ -47,5 +47,7 @@ export const parityExceptions: readonly ParityException[] = [
   { kind: 'config', key: 'agent-preset-registry:/disabled', reason: presetRegistry },
   { kind: 'config', key: 'agent-preset-registry:/config', reason: presetRegistry },
   { kind: 'config', key: 'agent-team:/config/delegationTools', reason: teamDelegation },
+  { kind: 'config', key: 'typert-loader:/config/packages',
+    reason: 'Desktop keeps owner settings available when target protection is off. The SDK has no settings panel or provider switch.' },
   { kind: 'config', key: 'connection:/config', reason: 'Desktop passes the trusted hosts of its Web server to the client connection; the SDK has no browser transport.' },
 ]
