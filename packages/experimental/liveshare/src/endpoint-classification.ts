@@ -138,6 +138,7 @@ export const VIEWER_ENDPOINT_CLASSES = {
   'targetProtectionSettings/configure': 'owner-only',
   'targetProtectionSettings/auditHistory': 'owner-only',
   'targetProtectionSettings/get': 'owner-only',
+  'targetProtectionSettings/getWithBindings': 'owner-only',
   'targetProtectionSettings/updateCountry': 'owner-only',
   'targetProtectionSettings/assembly': 'owner-only',
   'targetProtectionSettings/enable': 'owner-only',

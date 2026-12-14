@@ -30,6 +30,10 @@ import type { McpToolLoader } from './tool-loading.ts'
 
 /** Resolved options relevant to tool bridging. */
 export interface ToolBridgeOptions {
+  /** Session connections publish their attempts only to the caller that owns the connection. */
+  privateCatalog?: true
+  /** Resolve a session attempt for the actual caller, leaving host discovery and registration shared. */
+  select?: (exec: ToolExecution) => Promise<ReadonlyMap<string, McpToolSend> | undefined>
   serverName: string
   toolCallTimeoutMs: number
   /** Generation cancellation combined with each tool execution's signal. */
@@ -263,7 +267,13 @@ export async function syncTools(
       taskRequired: tool.execution?.taskSupport === 'required',
       call: async (args, execution) => {
         try {
-          return await send(args, execution)
+          const attempts = await opts.select?.(execution)
+          execution.signal.throwIfAborted()
+          const attempt = attempts === undefined ? send : attempts.get(tool.name)
+          if (attempt === undefined) {
+            throw new McpToolError(`Tool "${tool.name}" is unavailable on the session connection`, 'MCP_SERVER_UNAVAILABLE')
+          }
+          return await attempt(args, execution)
         } catch (error) {
           if (!(error instanceof McpSessionRefused)) throw error
           return await sendAgain(tool.name, error, args, execution, opts.toolCallTimeoutMs)
@@ -276,6 +286,10 @@ export async function syncTools(
   // publish. The listing above is the slow await an abandonment can overtake;
   // state is published at its commit point or not at all.
   if (!eligible()) return previous
+  if (opts.privateCatalog) {
+    opts.recovery?.publish(sends)
+    return previous
+  }
   for (const dispose of previous.values()) dispose()
   const disposers: ToolDisposers = new Map()
   try {

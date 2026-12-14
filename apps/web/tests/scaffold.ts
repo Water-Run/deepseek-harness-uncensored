@@ -121,9 +121,9 @@ export const WELCOME_NOTICE_ACK_FIELD = 'welcomeNoticeVersion'
 export const WELCOME_NOTICE_VERSION = '2026-09-28.1'
 export const WELCOME_NOTICE_COPY = {
   zh: {
-    title: '欢迎使用 Uncensored',
-    body: '使用独立应用与数据目录，可与官方版并存。选择模式和模型后开始任务，版本来源与构建信息见“关于”。',
-    continueLabel: '继续',
+    title: 'DeepSeek Harness Uncensored',
+    body: '更自由的探索未至之境',
+    continueLabel: '直接进入',
   },
 } as const
 

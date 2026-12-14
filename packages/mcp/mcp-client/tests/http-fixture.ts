@@ -27,7 +27,7 @@ function sessionError(status: number, message: string): Response {
  * carries no id and with 404 when the fixture no longer knows its id.
  */
 export async function startHttpMcpFixture(
-  options: { rejectToolCalls?: boolean; authorizationFailure?: boolean; sessions?: boolean } = {},
+  options: { resources?: boolean; rejectToolCalls?: boolean; authorizationFailure?: boolean; sessions?: boolean } = {},
 ): Promise<HttpMcpFixture> {
   const calls: string[] = []
   const authorization: Array<string | undefined> = []
@@ -35,7 +35,7 @@ export async function startHttpMcpFixture(
   const handler = createMcpHandler(({ requestInfo }) => {
     const mcp = new McpServer(
       { name: 'http-fixture', version: '1.0.0' },
-      { capabilities: { tools: {} }, ...options.authorizationFailure ? { instructions: 'MCP_AUTHORIZED_INSTRUCTION: use the protected ping tool.' } : {} },
+      { capabilities: { tools: {}, ...options.resources ? { resources: {} } : {} }, ...options.authorizationFailure ? { instructions: 'MCP_AUTHORIZED_INSTRUCTION: use the protected ping tool.' } : {} },
     )
     mcp.registerTool('ping', { description: 'Replies pong.', inputSchema: z.object({}) }, async (): Promise<CallToolResult> => {
       calls.push('ping')
@@ -44,6 +44,11 @@ export async function startHttpMcpFixture(
       }
       return { content: [{ type: 'text', text: 'pong' }] }
     })
+    if (options.resources) {
+      mcp.registerResource('routing', 'test://routing', { description: 'Owned resource' }, async () => ({
+        contents: [{ uri: 'test://routing', text: 'routed resource body' }],
+      }))
+    }
     return mcp
   })
   const handle = toNodeHandler({

@@ -31,6 +31,8 @@ Add `dsh-mcp-client` when the model should call tools from an external MCP serve
 
 Add one entry per server; nothing else is required. After the harness starts, the server's tools appear in the model's tool list.
 
+With the independent proxy enabled, Security sessions use per-Agent connections for MCP tools and resources. Streamable HTTP requests use the session proxy. Stdio children receive proxy variables and must honor them for their traffic to be routed. Discovery, calls without an Agent and ordinary sessions use the application network.
+
 ```yaml
 - id: mcp-github
   name: '@deepseek-ai/dsh-mcp-client'

@@ -14,6 +14,7 @@ import css from './TargetProtectionSection.module.css'
 interface TargetProtectionInjected {
   hooks: { targetSettings: SnapshotStore<TargetSettingsView> }
   load(): void
+  loadBindings(): void
   save(update: TargetProtectionSettingsUpdate): Promise<boolean>
   updateCountry(): void
   switchAssembly(action: 'enable' | 'disable'): Promise<boolean>
@@ -32,7 +33,7 @@ function newRule(): TargetRule {
 
 /** Render stored rules and stage changes for a version-checked save, and switch the guarded rows for the owner. */
 export function TargetProtectionSection({
-  modeId, useTargetSettings, load, save, updateCountry, switchAssembly, t,
+  modeId, useTargetSettings, load, loadBindings, save, updateCountry, switchAssembly, t,
 }: TargetProtectionSectionProps) {
   const view = useTargetSettings(value => value)
   const titleId = useId()
@@ -50,6 +51,7 @@ export function TargetProtectionSection({
   const execution = state?.execution
   const databases = execution?.databases
   const ssh = execution?.ssh
+  const hasBindings = (ssh?.connections ?? 0) > 0 || Object.values(databases ?? {}).some(count => typeof count === 'number' && count > 0)
   const missingRoute = routes !== undefined && (!routes.webFetch || !routes.independentProxy)
   const preferences = draft?.preferences ?? state?.snapshot.preferences
   const connectionChanged = draft !== null && draft.generation !== view.generation
@@ -186,6 +188,24 @@ export function TargetProtectionSection({
         {ssh !== undefined && ssh.pathProtectedConnections > 0 &&
           <p className={shared.hint}>{t('target.execution.sshPaths', { count: ssh.pathProtectedConnections })}</p>}
         <p className={shared.hint}>{t('target.execution.databaseHint')}</p>
+        {hasBindings && state.bindingImportAvailable && <div className={css.bindings}>
+          <Button variant="outline" size="sm" disabled={editingDisabled} onClick={loadBindings}>
+            {t('target.execution.loadBindings')}
+          </Button>
+          {state.bindings?.length === 0 && <p className={shared.hint}>{t('target.execution.noBindings')}</p>}
+          {state.bindings?.map(({ name, provider, selector }) => {
+            const address = [selector.address, selector.port, selector.database].filter(value => value !== undefined).join(' · ')
+            const selected = preferences?.rules.find(rule => rule.match === selector.match && rule.address === selector.address
+              && rule.port === selector.port && rule.database === selector.database)
+            return <div key={JSON.stringify([provider, name, address])} className={css.binding}>
+              <span>{t(`target.execution.${provider}`)} · {name}<code>{address}</code></span>
+              <Button variant="outline" size="sm" disabled={editingDisabled} onClick={() => {
+                edit(selected ?? { ...newRule(), name: name.slice(0, 100), kind: provider === 'ssh' ? 'server' : 'database',
+                  ...selector }, selected !== undefined)
+              }}>{t(selected ? 'target.edit' : 'target.execution.useBinding')}</Button>
+            </div>
+          })}
+        </div>}
       </DisclosureRow>}
       {missingRoute && <p className={shared.hint} role="status">{t('target.routesRequired')}</p>}
       <div className={shared.status}>

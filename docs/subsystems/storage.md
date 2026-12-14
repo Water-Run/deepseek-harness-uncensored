@@ -190,6 +190,11 @@ Optional structured database executor; no raw SQL can attach another file or con
  */
 names(): string[]
 
+/** List configured files for rule drafts without opening a connection.
+ * @returns Detached file selectors without credentials or connection options.
+ */
+bindingTargets(): TargetBinding[]
+
 /**
  * Execute an atomic batch against one configured database with engine-level authorization.
  * @param name - Owner-configured database name.
@@ -200,7 +205,7 @@ names(): string[]
 async execute(name: string, request: SqliteRequest, signal: AbortSignal): Promise<SqliteResult>
 ```
 
-Types: [SqliteRequest](../../packages/guard/target-protection/README.md) · [SqliteResult](../../packages/guard/target-protection/README.md)
+Types: [SqliteRequest](../../packages/guard/target-protection/README.md) · [SqliteResult](../../packages/guard/target-protection/README.md) · [TargetBinding](../../packages/guard/target-protection/README.md)
 
 Source: [`packages/guard/target-protection/src/sqlite.ts`](../../packages/guard/target-protection/src/sqlite.ts)
 

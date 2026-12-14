@@ -164,6 +164,8 @@
 
     - id: ui-settings-account
       name: '@deepseek-ai/dsh-client-ui-settings-account'
+      config:
+        desktopOnboarding: false
 
     - id: ui-account-notifications
       name: '@deepseek-ai/dsh-client-ui-account-notifications'
@@ -411,6 +413,8 @@
 
     - id: ui-settings-models
       name: '@deepseek-ai/dsh-client-ui-settings-models'
+      config:
+        credentialOnboarding: false
 
     # Plugin management: the sidebar Plugins page installs, enables, disables,
     # and removes the profile's bundles through the `pluginManager` Remote.

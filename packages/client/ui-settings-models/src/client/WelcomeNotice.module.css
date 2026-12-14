@@ -1,36 +1,230 @@
-.copy {
-  font-size: 14px;
-  line-height: 24px;
-  color: var(--dsw-alias-label-secondary);
+/* The frame's native traffic lights and caption buttons stay outside the scene. */
+.scene.scene[role='dialog'] {
+  position: absolute;
+  inset: var(--dsh-frame-chrome-top, 0px) 0 0;
+  isolation: isolate;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  gap: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #020307;
+  color: #f7faff;
+  color-scheme: dark;
+  animation: none;
+  -webkit-app-region: no-drag;
 }
 
-.copy p {
-  margin: 0;
+.ink,
+.ink::before,
+.ink::after,
+.waves {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
-.copy p + p {
-  margin-top: 12px;
+.ink {
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 43% 56% at 50% 34%, #1d2943, #0a0f1d 54%, transparent),
+    radial-gradient(ellipse 64% 49% at 105% 35%, #112653, transparent 66%),
+    radial-gradient(ellipse 75% 58% at -5% 59%, #142e61, transparent 63%), #020307;
 }
+
+.ink::before,
+.ink::after {
+  content: '';
+}
+
+.ink::before {
+  inset: -60%;
+  background: radial-gradient(ellipse 32% 29% at center, #eef5ff 12%, #96b3e1 44%, #4774be66 70%, transparent 100%);
+  opacity: 0;
+}
+
+.ink::after {
+  background: linear-gradient(115deg, transparent 26%, #78aaff1c, transparent 73%);
+  mask-image: radial-gradient(ellipse at 50% 35%, #000, transparent 68%);
+}
+
+.waves {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #87b8ff;
+  stroke-width: 1;
+  mask-image: linear-gradient(to right, #000 4%, #0008 19%, transparent 41%, transparent 59%, #0008 81%, #000 96%);
+  filter: drop-shadow(0 0 5px #4694ff85);
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: max(28px, env(safe-area-inset-top)) 22px max(28px, env(safe-area-inset-bottom));
+}
+
+.identity {
+  margin-top: auto;
+  padding-top: 1px;
+}
+
+.emblem {
+  width: clamp(104px, min(23vh, 36vw), 188px);
+  aspect-ratio: 1;
+  margin: 0 auto clamp(16px, 3.8vh, 40px);
+  background: url('./assets/tile-story.png') 100% 100% / 1200% 600% no-repeat;
+  filter: drop-shadow(0 20px 30px #0007) drop-shadow(0 0 48px #669cff38);
+}
+
+.mark {
+  font: 900 clamp(72px, min(13.4vh, 21vw), 148px) / 0.94 var(--dsw-font-family-brand, Arial), Arial, sans-serif;
+  letter-spacing: -0.04em;
+  padding-right: 0.04em;
+  color: #f5f8ff;
+  background: linear-gradient(176deg, white 15%, #f3f7ff 56%, #a7b5d1 107%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.name {
+  margin-top: clamp(10px, 1.9vh, 18px);
+  text-transform: uppercase;
+  letter-spacing: 0.245em;
+  padding-left: 0.245em;
+  font-size: clamp(10px, min(1.52vh, 2.64vw), 16px);
+  font-weight: 600;
+  color: #c4d1ea;
+}
+
+.motto {
+  margin: clamp(22px, 4vh, 40px) auto 0;
+  color: #e4eaf5;
+  text-wrap: balance;
+  font-size: clamp(16px, 2.3vh, 23px);
+  letter-spacing: 0.035em;
+  line-height: 1.5;
+}
+
+.motto:lang(zh) {
+  letter-spacing: 0.24em;
+  padding-left: 0.24em;
+}
+
+.enter {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  min-width: 184px;
+  min-height: 52px;
+  max-width: 100%;
+  margin: clamp(32px, 6.6vh, 76px) auto auto;
+  padding: 13px 27px 13px 33px;
+  border: 1px solid #fff;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 4px 32px #72a6ff30;
+  color: #050810;
+  cursor: pointer;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.035em;
+}
+
+.enter:focus-visible {
+  outline: 3px solid #8bbcff;
+  outline-offset: 6px;
+}
+
+.enter:hover {
+  background: #dfebff;
+  box-shadow: 0 6px 42px #669cff55;
+}
+
+.enter:active { background: #c8ddff; }
+.enter:disabled { cursor: progress; opacity: 0.7; }
 
 .error {
-  margin: 16px 0 0;
-  font-size: 14px;
-  line-height: 22px;
-  color: var(--dsw-alias-state-error-primary);
+  margin: 14px 0 0;
+  color: #ffc2b9;
 }
 
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 24px;
+@media (max-height: 490px) {
+  .stage { padding-block: 16px; }
+  .emblem { width: 70px; margin-bottom: 10px; }
+  .mark { font-size: 54px; }
+  .name { margin-top: 8px; }
+  .motto { margin-top: 12px; }
+  .enter { margin-top: 18px; min-height: 44px; padding-block: 9px; }
 }
 
-.primary {
-  min-width: 120px;
-}
-
-@media (max-width: 560px) {
-  .primary {
-    width: 100%;
+@media (prefers-reduced-motion: no-preference) {
+  .ink::before { animation: closeInk 2.2s cubic-bezier(0.32, 0, 0.25, 1) both; }
+  .waves { animation: wake 3.6s cubic-bezier(0.16, 0.76, 0.24, 1) both; }
+  /* A 12 × 6 sheet. Each axis steps one tile and holds the bottom-right frame at rest. */
+  .emblem {
+    animation: columns 360ms steps(12, end) 6, rows 2160ms steps(6, end), revealWhale 2.6s ease-out;
   }
+  .mark { animation: revealName 1.55s cubic-bezier(0.2, 0.78, 0.28, 1) both; }
+  .name,
+  .motto { animation: rise 1.05s 360ms ease-out both; }
+  .enter,
+  .enter svg { transition: background 200ms ease, box-shadow 200ms ease, transform 200ms ease; }
+  .enter:hover svg { transform: translateX(4px); }
+}
+
+@keyframes columns {
+  from { background-position-x: 0%; }
+  to { background-position-x: 109.090909%; }
+}
+
+@keyframes rows {
+  from { background-position-y: 0%; }
+  to { background-position-y: 120%; }
+}
+
+@keyframes closeInk {
+  0% { transform: translateY(-7%) scale(1.3); opacity: 0.68; }
+  46% { transform: translateY(-8%) scale(0.58); opacity: 0.32; }
+  72% { transform: translateY(-9%) scale(0.72); opacity: 0.42; }
+  100% { transform: translateY(-9%) scale(0.08); opacity: 0; }
+}
+
+@keyframes wake {
+  from { transform: scale(1.48, 2.2) rotate(-8deg); opacity: 0; }
+  40% { opacity: 0.86; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes revealWhale {
+  from { transform: scale(1.35); }
+  78% { transform: scale(0.96); }
+  to { transform: scale(1); }
+}
+
+@keyframes revealName {
+  from { transform: scale(1.24); opacity: 0; filter: blur(14px); }
+  to { transform: scale(1); opacity: 1; filter: blur(0); }
+}
+
+@keyframes rise {
+  from { transform: translateY(12px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@media (forced-colors: active) {
+  .mark { -webkit-text-fill-color: CanvasText; }
+  .waves { display: none; }
 }

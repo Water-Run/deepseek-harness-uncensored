@@ -334,13 +334,13 @@ function Coverage({ state, t }: { state: SecurityProxyState | null; t: SecurityP
       {rows.map(row => <li key={row.id}>
         <span>{t(`securityProxy.coverage.${row.id}`)}</span>
         <Tag {...row.code === 'captured' ? { tone: 'success' as const } : row.code === 'partial' ? { tone: 'warning' as const } : {}}>
-          {t(`securityProxy.coverage.${row.code}`)}
+          {row.id === 'mcp' && row.code === 'partial' ? t('securityProxy.coverage.mcpSession') : t(`securityProxy.coverage.${row.code}`)}
         </Tag>
       </li>)}
     </ul>
     {rows.some(row => row.id === 'browser' && row.code !== 'uncovered')
       && <p className={css.hint}>{t('securityProxy.coverage.browserHint')}</p>}
-    {rows.some(row => row.id === 'mcp' && row.code === 'uncovered')
+    {rows.some(row => row.id === 'mcp' && row.code !== 'uncovered')
       && <p className={css.hint}>{t('securityProxy.coverage.mcpHint')}</p>}
     {rows.some(row => row.id === 'delegates' && row.code === 'partial')
       && <p className={css.hint}>{t('securityProxy.coverage.delegatesHint')}</p>}

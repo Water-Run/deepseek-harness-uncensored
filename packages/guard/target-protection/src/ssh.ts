@@ -114,7 +114,9 @@ export default class ProtectedSshConnection extends DirectSshConnection {
     const signal = this.executionSignal()
     signal.throwIfAborted()
     this.ctx.effect(() => {
-      const withdraw = this.protection.registerSshCoverage(this.remotePaths.length > 0)
+      const withdraw = this.protection.registerSshCoverage(this.remotePaths.length > 0, {
+        hostname: this.config.hostname, port: this.config.port,
+      })
       this.withdrawCoverage = withdraw
       const aborted = addAbortListener(signal, withdraw)
       return () => { aborted[Symbol.dispose](); withdraw() }

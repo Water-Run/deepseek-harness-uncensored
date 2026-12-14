@@ -8,6 +8,7 @@
     "src"
   ],
   "references": [
+    { "path": "../../guard/security-proxy" },
     { "path": "../../credentials/authorization" },
     { "path": "../../host/webserver" },
     { "path": "../../util/brand" },

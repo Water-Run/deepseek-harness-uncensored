@@ -180,7 +180,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it.each([false, true])('starts welcome onboarding without carrying update focus into login or skip (Windows update=%s)', async (updated) => {
+it.each([false, true])('opens the workspace without a native login and retains explicit recovery (Windows update=%s)', async (updated) => {
   vi.resetModules()
   vi.clearAllMocks()
   state.preference = 'zh'
@@ -201,12 +201,7 @@ it.each([false, true])('starts welcome onboarding without carrying update focus 
   vi.stubEnv('DSH_DESKTOP_MANDATORY_UPDATE_CONFIG', undefined)
   vi.stubEnv('DSH_DESKTOP_UPDATE_JOURNAL_DIR', undefined)
   const reading = Promise.withResolvers<undefined>()
-  const loading = Promise.withResolvers<undefined>()
   state.beforeRead.mockReturnValueOnce(reading.promise)
-  state.beforeWelcome.mockImplementationOnce(async () => {
-    expect(state.nativeTheme.themeSource).toBe(state.themePreference)
-    await loading.promise
-  })
   const activate = () => {
     state.appListeners.get('second-instance')!()
     state.appListeners.get('open-url')!({ preventDefault: vi.fn() }, 'dshu://open')
@@ -217,20 +212,22 @@ it.each([false, true])('starts welcome onboarding without carrying update focus 
     activate()
     expect(state.showWorkspace).not.toHaveBeenCalled()
     reading.resolve(undefined)
-    await vi.waitFor(() => { expect(state.beforeWelcome).toHaveBeenCalledOnce() })
-    activate()
-    expect(state.showWorkspace).not.toHaveBeenCalled()
+    await vi.waitFor(() => { expect(state.showWorkspace).toHaveBeenCalledOnce() })
   } finally {
     reading.resolve(undefined)
-    loading.resolve(undefined)
   }
-  await vi.waitFor(() => { expect(state.operations).toBeDefined() })
+  expect(state.beforeWelcome).not.toHaveBeenCalled()
+  expect(state.nativeTheme.themeSource).toBe(state.themePreference)
   expect(state.startHost).toHaveBeenCalledOnce()
   expect(state.loadWorkspace).toHaveBeenCalledExactlyOnceWith('dsh-app://app/')
-  expect(state.showWorkspace).not.toHaveBeenCalled()
+  state.showWorkspace.mockClear()
+  state.moveTopWorkspace.mockClear()
+  state.focusWorkspace.mockClear()
+  state.expiryListener!()
+  await vi.waitFor(() => { expect(state.operations).toBeDefined() })
   state.loadWorkspace.mockClear()
   expect(state.welcomeLocale).toMatchObject({ id: 'zh-CN' })
-  expect(await state.operations!.takeNotice()).toBeUndefined()
+  expect(await state.operations!.takeNotice()).toBe('session-expired')
   expect(state.dialogLocale!().id).toBe('zh-CN')
   const attemptId = 'login' as NonNullable<AccountView['attempt']>['id']
   const account: AccountView = { status: 'signed-out', links: { usageUrl: '', topUpUrl: '' },

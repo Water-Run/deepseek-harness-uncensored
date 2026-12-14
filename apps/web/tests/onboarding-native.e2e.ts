@@ -24,7 +24,6 @@ describe.skipIf(MODE === 'record').each([false, true])('web e2e: native credenti
     scaffold = await launchWebScaffold({
       deepSeekMissingCredential: true,
       welcomeNoticePending: true,
-      ...desktop ? {} : { extraOverlayPath: fileURLToPath(new URL('./fixtures/onboarding-native/cordis.patch.yml', import.meta.url)) },
     })
     browser = await chromium.launch()
     page = await browser.newPage({ viewport: { width: 1440, height: 960 }, locale: ZH_BROWSER_LOCALE })
@@ -45,11 +44,17 @@ describe.skipIf(MODE === 'record').each([false, true])('web e2e: native credenti
     const credentials = await readFile(credentialPath, 'utf8')
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     const welcome = page.getByRole('dialog', { name: WELCOME_NOTICE_COPY.zh.title })
-    if (!desktop) {
-      await welcome.waitFor()
-      await welcome.getByRole('button', { name: WELCOME_NOTICE_COPY.zh.continueLabel }).click()
-      await welcome.waitFor({ state: 'detached' })
-    }
+    await welcome.waitFor()
+    expect(await welcome.getByRole('button').allTextContents()).toEqual([WELCOME_NOTICE_COPY.zh.continueLabel])
+    expect(await welcome.locator('input,select,textarea').count()).toBe(0)
+    await page.setViewportSize({ width: 390, height: 844 })
+    const enter = welcome.getByRole('button', { name: WELCOME_NOTICE_COPY.zh.continueLabel })
+    const bounds = await enter.boundingBox()
+    expect(bounds && bounds.y + bounds.height).toBeLessThanOrEqual(844)
+    expect(await welcome.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+    await enter.click()
+    await welcome.waitFor({ state: 'detached' })
+    await page.setViewportSize({ width: 1440, height: 960 })
 
     for (const reload of [false, true]) {
       if (reload) {
@@ -95,11 +100,11 @@ describe.skipIf(MODE === 'record').each([false, true])('web e2e: native credenti
       expect(await welcome.count()).toBe(0)
       expect(await readFile(credentialPath, 'utf8')).toBe(credentials)
       const aria = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
-      await compareOrRefreshGolden(join(SNAPSHOT_DIR, 'models.expected.md'), aria, MODE)
+      await compareOrRefreshGolden(join(SNAPSHOT_DIR, desktop ? 'models.expected.md' : 'models-web.expected.md'), aria, MODE)
       await page.keyboard.press('Escape')
     }
     expect(tripwire.warnings).toEqual([])
     expect(tripwire.pageErrors).toEqual([])
-    await assertFixtureInventory(SNAPSHOT_DIR, ['models.expected.md', 'signed-out-menu.expected.md'])
+    await assertFixtureInventory(SNAPSHOT_DIR, ['models.expected.md', 'models-web.expected.md', 'signed-out-menu.expected.md'])
   })
 })

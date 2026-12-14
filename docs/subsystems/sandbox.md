@@ -186,6 +186,11 @@ Fixed audits and explicit test writes over verified TLS, with endpoint admission
  */
 names(): string[]
 
+/** List configured databases for rule drafts without opening a connection.
+ * @returns Detached endpoint selectors without credentials or connection options.
+ */
+bindingTargets(): TargetBinding[]
+
 /**
  * List bindings configured for structured test writes.
  * @returns Names of bindings with at least one writable test table.
@@ -210,7 +215,7 @@ inspect(name: string, signal: AbortSignal): Promise<MysqlAudit>
 async writeTest(name: string, input: unknown, signal: AbortSignal): Promise<MysqlWriteResult>
 ```
 
-Types: [MysqlAudit](../../packages/guard/target-protection/README.md) · [MysqlWriteResult](../../packages/guard/target-protection/README.md)
+Types: [MysqlAudit](../../packages/guard/target-protection/README.md) · [MysqlWriteResult](../../packages/guard/target-protection/README.md) · [TargetBinding](../../packages/guard/target-protection/README.md)
 
 Source: [`packages/guard/target-protection/src/mysql.ts`](../../packages/guard/target-protection/src/mysql.ts)
 
@@ -226,6 +231,11 @@ Optional database provider with fixed SQL, mandatory TLS, name verification and 
  * @returns Names without endpoint or credential details.
  */
 names(): string[]
+
+/** List configured databases for rule drafts without opening a connection.
+ * @returns Detached endpoint selectors without credentials or connection options.
+ */
+bindingTargets(): TargetBinding[]
 
 /**
  * List configured test bindings for tool registration. Target rules are checked at dispatch.
@@ -267,7 +277,7 @@ async executeTestSql(name: string, sql: string, parameters: unknown, signal: Abo
 async writeSharedTest(name: string, input: unknown, signal: AbortSignal): Promise<PostgresWriteResult>
 ```
 
-Types: [PostgresAudit](../../packages/guard/target-protection/README.md) · [PostgresTestResult](../../packages/guard/target-protection/README.md) · [PostgresWriteResult](../../packages/guard/target-protection/README.md)
+Types: [PostgresAudit](../../packages/guard/target-protection/README.md) · [PostgresTestResult](../../packages/guard/target-protection/README.md) · [PostgresWriteResult](../../packages/guard/target-protection/README.md) · [TargetBinding](../../packages/guard/target-protection/README.md)
 
 Source: [`packages/guard/target-protection/src/postgres.ts`](../../packages/guard/target-protection/src/postgres.ts)
 
@@ -418,15 +428,21 @@ Root owner; the HTTP consumer requires this service and cannot fall back after i
 /**
  * Retain one verified SSH connection in the owner's coverage summary.
  * @param pathRules - Whether the helper accepted remote path protection.
+ * @param target - Verified endpoint for owner rule import, without credentials.
  * @returns Idempotent removal, owned by the connection and called when it stops accepting requests.
  */
-registerSshCoverage(pathRules: boolean): () => void
+registerSshCoverage(pathRules: boolean, target?: { hostname: string; port: number }): () => void
 
 /**
  * Read verified SSH coverage retained by this policy owner.
  * @returns Connection counts, including the subset with remote path rules.
  */
 sshCoverage(): TargetSshCoverage
+
+/** List active verified SSH endpoints for rule drafts.
+ * @returns One detached selector per distinct hostname and port.
+ */
+sshTargets(): TargetBinding[]
 
 /**
  * Read a live initiating Agent for Host callbacks, including Worker message handlers.
@@ -608,7 +624,7 @@ checkConnection( hostname: string, port: number | undefined, resolution: TargetC
 bindRemoteFilesystem(binding: RemoteFilesystemBinding): RemoteFilesystemPolicy
 ```
 
-Types: [Agent](core.md) · [DatabaseResourceBinding](../../packages/guard/target-protection/README.md) · [HttpFetchDestination](../../packages/web/web-fetch-http/README.md) · [LocalFileAdmission](../../packages/guard/target-protection/README.md) · [LocalTargetOperation](../../packages/guard/target-protection/README.md) · [NativeFileConstraints](../../packages/guard/target-protection/README.md) · [RemoteFilesystemBinding](../../packages/guard/target-protection/README.md) · [RemoteFilesystemPolicy](../../packages/guard/target-protection/README.md) · [SessionId](core.md) · [TargetAuditExecution](../../packages/guard/target-protection/README.md) · [TargetAuditHistory](../../packages/guard/target-protection/README.md) · [TargetConnectionResolution](../../packages/guard/target-protection/README.md) · [TargetDecision](../../packages/guard/target-protection/README.md) · [TargetEffect](../../packages/guard/target-protection/README.md) · [TargetHttpResolution](../../packages/guard/target-protection/README.md) · [TargetPreferences](../../packages/guard/target-protection/README.md) · [TargetRuleId](../../packages/guard/target-protection/README.md) · [TargetSnapshot](../../packages/guard/target-protection/README.md) · [TargetSshCoverage](../../packages/guard/target-protection/README.md)
+Types: [Agent](core.md) · [DatabaseResourceBinding](../../packages/guard/target-protection/README.md) · [HttpFetchDestination](../../packages/web/web-fetch-http/README.md) · [LocalFileAdmission](../../packages/guard/target-protection/README.md) · [LocalTargetOperation](../../packages/guard/target-protection/README.md) · [NativeFileConstraints](../../packages/guard/target-protection/README.md) · [RemoteFilesystemBinding](../../packages/guard/target-protection/README.md) · [RemoteFilesystemPolicy](../../packages/guard/target-protection/README.md) · [SessionId](core.md) · [TargetAuditExecution](../../packages/guard/target-protection/README.md) · [TargetAuditHistory](../../packages/guard/target-protection/README.md) · [TargetBinding](../../packages/guard/target-protection/README.md) · [TargetConnectionResolution](../../packages/guard/target-protection/README.md) · [TargetDecision](../../packages/guard/target-protection/README.md) · [TargetEffect](../../packages/guard/target-protection/README.md) · [TargetHttpResolution](../../packages/guard/target-protection/README.md) · [TargetPreferences](../../packages/guard/target-protection/README.md) · [TargetRuleId](../../packages/guard/target-protection/README.md) · [TargetSnapshot](../../packages/guard/target-protection/README.md) · [TargetSshCoverage](../../packages/guard/target-protection/README.md)
 
 Source: [`packages/guard/target-protection/src/index.ts`](../../packages/guard/target-protection/src/index.ts)
 

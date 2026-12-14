@@ -20,7 +20,7 @@ import { resolveTargetDns, systemHostsFile, type TargetDnsResolution } from './d
 import { parseDnsServer } from './dns-transport.ts'
 import { canonicalLocalPath, resolveLocalPathIdentity, localPathContains, localIdentityPaths, localDatabaseCompanionPaths } from './file-identity.ts'
 import { decideLocalTarget, type LocalTargetOperation } from './file-rules.ts'
-import type { NetworkTarget, TargetDecision, TargetDenialCode, TargetEffect, TargetPreferences, TargetSnapshot, TargetSshCoverage, TargetRuleId } from './types.ts'
+import type { NetworkTarget, TargetDecision, TargetDenialCode, TargetEffect, TargetPreferences, TargetSnapshot, TargetSshCoverage, TargetBinding, TargetRuleId } from './types.ts'
 import { projectDatabaseResources, type DatabaseResourceBinding } from './database-resources.ts'
 import { TARGET_REFUSAL_REASONS } from './network-decision.ts'
 import type { NativeFileConstraints } from './native-file-policy.ts'
@@ -155,7 +155,7 @@ export default class TargetProtection extends Service {
   private generation = new AbortController()
   private readonly checking = new Set<Promise<unknown>>()
   private readonly nativeExecutions = new Set<{ stop(): Promise<void>; finished: Promise<boolean> }>()
-  private readonly sshConnections = new Set<{ pathRules: boolean }>()
+  private readonly sshConnections = new Set<{ pathRules: boolean; target?: TargetBinding }>()
   private updates: Promise<void> = Promise.resolve()
   private nativeTransition: 'owner' | 'source' | 'failed' | undefined
   private audit: TargetAuditStore | undefined
@@ -223,11 +223,15 @@ export default class TargetProtection extends Service {
   /**
    * Retain one verified SSH connection in the owner's coverage summary.
    * @param pathRules - Whether the helper accepted remote path protection.
+   * @param target - Verified endpoint for owner rule import, without credentials.
    * @returns Idempotent removal, owned by the connection and called when it stops accepting requests.
    */
-  registerSshCoverage(pathRules: boolean): () => void {
+  registerSshCoverage(pathRules: boolean, target?: { hostname: string; port: number }): () => void {
     this.lifetime.signal.throwIfAborted()
-    const connection = { pathRules }
+    const connection: { pathRules: boolean; target?: TargetBinding } = { pathRules }
+    if (target) connection.target = {
+      provider: 'ssh', name: target.hostname, selector: { match: 'host', address: target.hostname, port: target.port },
+    }
     this.sshConnections.add(connection)
     this.notifyExecutionChanged()
     return () => { if (this.sshConnections.delete(connection)) this.notifyExecutionChanged() }
@@ -245,6 +249,17 @@ export default class TargetProtection extends Service {
   sshCoverage(): TargetSshCoverage {
     return { connections: this.sshConnections.size,
       pathProtectedConnections: [...this.sshConnections].filter(connection => connection.pathRules).length }
+  }
+
+  /** List active verified SSH endpoints for rule drafts.
+   * @returns One detached selector per distinct hostname and port.
+   */
+  sshTargets(): TargetBinding[] {
+    const endpoints = new Map<string, TargetBinding>()
+    for (const { target } of this.sshConnections) {
+      if (target) endpoints.set(JSON.stringify(target.selector), structuredClone(target))
+    }
+    return [...endpoints.values()]
   }
 
   private recordAudit(

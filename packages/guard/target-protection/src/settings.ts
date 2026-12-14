@@ -12,7 +12,7 @@ import type {} from './index.ts'
 import type {} from './sqlite.ts'
 import type {} from './postgres.ts'
 import type {} from './mysql.ts'
-import type { TargetPreferences, TargetSnapshot, TargetSshCoverage } from './types.ts'
+import type { TargetBinding, TargetPreferences, TargetSnapshot, TargetSshCoverage } from './types.ts'
 
 export type { TargetAuditHistory, TargetAuditRecord, TargetAuditEntry, TargetAuditId } from './audit.ts'
 
@@ -50,6 +50,10 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
 /** Current durable rules and the live enforcement and country-data status. */
 export interface TargetProtectionSettingsState {
   snapshot: TargetSnapshot
+  /** Returned only when the owner requests binding selectors for a new rule. */
+  bindings?: readonly TargetBinding[]
+  /** Older Hosts only report counts. */
+  bindingImportAvailable?: true
   protection: SecurityProtectionStatus
   country: CountryDatabaseStatus | null
   /** Mounted guarded routes. Older Hosts omit this information. */
@@ -273,6 +277,22 @@ export default class TargetProtectionSettings extends TypertRemoteService {
     return this.currentState()
   }
 
+  /** Read current connection selectors only when the owner asks to create a rule from one.
+   * @returns The current settings with verified SSH and configured database targets.
+   */
+  @Remote
+  getWithBindings(): TargetProtectionSettingsState {
+    this.ownerSignal()
+    const state = this.currentState()
+    state.bindings = [
+      ...this.registry().sshTargets(),
+      ...this.ctx.get('sqliteDatabase')?.bindingTargets() ?? [],
+      ...this.ctx.get('postgresAudit')?.bindingTargets() ?? [],
+      ...this.ctx.get('mysqlAudit')?.bindingTargets() ?? [],
+    ]
+    return state
+  }
+
   /**
    * Read recent protection decisions for the authenticated owner.
    * @returns The audit availability and latest decisions, newest first.
@@ -287,7 +307,8 @@ export default class TargetProtectionSettings extends TypertRemoteService {
 
   private state(snapshot: TargetSnapshot): TargetProtectionSettingsState {
     const routes = this.routes(), country = this.readCountry()
-    return { snapshot, routes, execution: this.execution(), protection: this.readProtection(snapshot, country, routes), country,
+    return { snapshot, routes, bindingImportAvailable: true, execution: this.execution(),
+      protection: this.readProtection(snapshot, country, routes), country,
       ...this.ctx.get('targetCountryData')?.canUpdate() === true ? { countryUpdateAvailable: true } : {} }
   }
 

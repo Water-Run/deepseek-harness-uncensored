@@ -19145,6 +19145,9 @@ importers:
       '@modelcontextprotocol/core':
         specifier: 2.2.0
         version: 2.2.0
+      undici:
+        specifier: 8.12.4
+        version: 8.12.4
       zod:
         specifier: 4.6.6
         version: 4.6.6
@@ -19197,6 +19200,12 @@ importers:
       '@deepseek-ai/dsh-scope':
         specifier: workspace:*
         version: link:../../core/scope
+      '@deepseek-ai/dsh-security-proxy':
+        specifier: workspace:*
+        version: link:../../guard/security-proxy
+      '@deepseek-ai/dsh-security-proxy-local':
+        specifier: workspace:*
+        version: link:../../guard/security-proxy-local
       '@deepseek-ai/dsh-session':
         specifier: workspace:*
         version: link:../../core/session

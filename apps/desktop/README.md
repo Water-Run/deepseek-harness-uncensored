@@ -221,11 +221,11 @@ Dependency installation does not run the locked Electron package's separate bina
 
 ### Startup onboarding
 
-The API-key input starts empty and uses `autocomplete="new-password"` to ask Chromium not to autofill saved login passwords.
+The first workspace shows the DSHU ink animation and one Enter DSHU button. No sign-in, key or preference selection is required. Reduced motion shows the finished mark.
 
-Repeated launches and `dsh://open` keep the workspace hidden until the startup credential check or a welcome action permits entry. Entering from Welcome places keyboard focus on the document without selecting a sidebar control; Tab navigation remains available.
+Repeated launches and `dsh://open` wait for workspace initialization. Once acknowledged, the introduction stays closed on restart. Configure model credentials in Settings → Models.
 
-Desktop checks configured model API-key references after the Host starts and before opening the workspace. With no configured key, the welcome window offers the API-key page. Save and continue writes through the existing credential service using the official DeepSeek provider's configured reference, then opens the workspace. Set up later opens the workspace without saving the draft or a completion setting; the next process launch checks credentials again. Back to sign in returns to the entry and clears the unsaved key and validation message. Buttons keep their labels and block competing actions while saving or opening the workspace. The Desktop preload marker suppresses the Web credential dialog, while retaining the Models settings page and the welcome notice.
+The native account window remains available for account recovery after sign-out or credential expiry. Its key field starts empty and uses `autocomplete="new-password"` to discourage password autofill. Deferring setup in that window leaves the key unchanged.
 
 The welcome window reads the shared `locale.preference` before it appears. An explicit supported language choice wins; otherwise Desktop picks the first supported OS language and falls back to English. The main UI reads the same preference and OS language order through its isolated preload before mounting. Language changes in Settings update the shell’s current dictionary and menu; automatic selection writes no preference. The welcome window has no language selector.
 

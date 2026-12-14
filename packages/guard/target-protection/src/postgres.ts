@@ -1,4 +1,5 @@
 /** Pinned TLS PostgreSQL audits and bounded test-database writes. @module */
+import type { TargetBinding } from './types.ts'
 import { Context, Service } from '@deepseek-ai/cordis'
 import schema from '@deepseek-ai/schemastery'
 import pg from 'pg'
@@ -133,6 +134,15 @@ export default class PostgresAuditService extends Service {
    * @returns Names without endpoint or credential details.
    */
   names(): string[] { return this.config.databases.map(binding => binding.name) }
+
+  /** List configured databases for rule drafts without opening a connection.
+   * @returns Detached endpoint selectors without credentials or connection options.
+   */
+  bindingTargets(): TargetBinding[] {
+    return this.config.databases.map(({ name, hostname, port, database }) => ({
+      provider: 'postgres', name, selector: { match: 'host', address: hostname, port, database },
+    }))
+  }
 
   /**
    * List configured test bindings for tool registration. Target rules are checked at dispatch.

@@ -16,7 +16,8 @@
  * @module
  */
 
-import { Client } from '@modelcontextprotocol/client'
+import { Client, type FetchLike } from '@modelcontextprotocol/client'
+import type { ToolExecution } from '@deepseek-ai/dsh-tools'
 import type { Context } from '@deepseek-ai/cordis'
 import { assertNever, deepEqualJson, type JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { ServerContext } from './server-context.ts'
@@ -111,8 +112,15 @@ export interface ConnectionOutcome {
   error?: unknown
 }
 
+/** Shared discovery can delegate execution. Session transports own a private catalog and never delegate again. */
+export type ConnectionRoute =
+  | { kind: 'shared'; select(exec: ToolExecution): Promise<ConnectionHandle | undefined> }
+  | { kind: 'session'; fetch?: FetchLike; environment?: Readonly<Record<string, string>> }
+
 /** Handle for one plugin instance's supervised connection. */
 export interface ConnectionHandle extends ServerContext {
+  /** @returns Attempts for the current generation only. */
+  attempts(): ReadonlyMap<string, McpToolSend>
   /**
    * Settles when the first connection attempt completes or the instance is disposed.
    * The supervisor applies its retry or credential-wait policy; the caller
@@ -137,17 +145,19 @@ export interface ConnectionHandle extends ServerContext {
  * @param policy - Resolved reconnect policy from {@link resolveReconnectPolicy}.
  * @param status - Instance status cell this supervisor publishes transitions to.
  * @param oauth - optional passive grant and refresh provider.
+ * @param route - optional execution routing for the shared catalog or a session transport.
  * @returns Handle with a `ready` promise for startup-await and a `dispose` for teardown.
  */
 export function startConnection(
   ctx: Context, config: Config, policy: ResolvedReconnectPolicy, status: McpStatusCell, oauth?: McpOAuthCredentials,
+  route?: ConnectionRoute,
 ): ConnectionHandle {
   const label = `mcp-client(${config.serverName})`
   const binding = new McpTemplateBinding(ctx, config)
   const diagnostic = (error: unknown, operation: string): string => binding.diagnostic(error, operation)
   const lifetime = new AbortController()
   const readiness = Promise.withResolvers<ConnectionOutcome>()
-  const loader = config.toolLoading === 'on-demand'
+  const loader = config.toolLoading === 'on-demand' && route?.kind !== 'session'
     ? new McpToolLoader(ctx, config.serverName, config.catalogDescriptionMaxLength, status)
     : undefined
   type Generation = {
@@ -239,6 +249,9 @@ export function startConnection(
           recovery: { refusal: error => refusal(record, error), publish: (next) => { sends = next } },
           ...binding.redacting ? { redact: (text: string) => binding.redact(text) } : {},
           ...loader === undefined ? {} : { loader },
+          ...route?.kind === 'session' ? { privateCatalog: true as const } : route === undefined ? {} : {
+            select: async (exec: ToolExecution) => (await route.select(exec))?.attempts(),
+          },
           registrar: status,
         }, disposers, () => isCurrent(record))
       })
@@ -369,16 +382,12 @@ export function startConnection(
     })
   }
 
-  if (binding.refs.size > 0) {
-    ctx.on('credentials/reference-updated', (ref) => {
-      if (binding.refs.has(String(ref))) requestCredentialRefresh()
-    })
-  }
-  if (oauth !== undefined) {
-    ctx.on('credentials/record-updated', (key) => {
-      if (key === oauth.key) requestCredentialRefresh()
-    })
-  }
+  const releaseRefs = binding.refs.size === 0 ? undefined : ctx.on('credentials/reference-updated', (ref) => {
+    if (binding.refs.has(String(ref))) requestCredentialRefresh()
+  })
+  const releaseGrant = oauth === undefined ? undefined : ctx.on('credentials/record-updated', (key) => {
+    if (key === oauth.key) requestCredentialRefresh()
+  })
 
   async function connectGeneration(): Promise<void> {
     if (isStopped()) return
@@ -447,10 +456,14 @@ export function startConnection(
       const next = await record.wire.run(signal => resolveBinding(signal), remaining())
       const resolved = next.config
       bindingValue = { config: resolved, ...next.grant === undefined ? {} : { grantId: next.grant.id } }
+      const transport = route?.kind === 'session' ? route : undefined
+      const request = transport?.fetch ?? globalThis.fetch
+      const bound = resolved.transport === 'stdio' && transport?.environment !== undefined
+        ? { ...resolved, env: { ...resolved.env, ...transport.environment } } : resolved
       const auth = oauth !== undefined && next.grant !== undefined
-        ? oauth.transport(next.grant, record.wire.lifetime.signal, (url, init) => record.wire.run(() => globalThis.fetch(url, init)))
+        ? oauth.transport(next.grant, record.wire.lifetime.signal, (url, init) => record.wire.run(() => request(url, init)))
         : undefined
-      await record.wire.connect(resolved, remaining(), auth?.fetch, auth === undefined ? undefined : {
+      await record.wire.connect(bound, remaining(), auth?.fetch ?? transport?.fetch, auth === undefined ? undefined : {
         ...auth.authProvider,
         token: async () => binding.remember(await auth.authProvider.token()),
       })
@@ -496,9 +509,15 @@ export function startConnection(
 
   return {
     ready: readiness.promise,
+    attempts: () => sends,
     instructions: () => serverInstructions,
     resources: {
       async request(request, exec): Promise<JsonValue> {
+        if (route?.kind === 'shared') {
+          const session = await route.select(exec)
+          exec.signal.throwIfAborted()
+          if (session !== undefined) return session.resources.request(request, exec)
+        }
         const record = current
         if (record?.connectedAt === undefined) throw new McpToolError(`${label}: server is disconnected`, 'MCP_SERVER_UNAVAILABLE')
         try {
@@ -535,6 +554,8 @@ export function startConnection(
     },
     async dispose(): Promise<void> {
       disposed = true
+      releaseRefs?.()
+      releaseGrant?.()
       readiness.resolve({ error: new Error('MCP client disposed') })
       lifetime.abort(new Error('MCP client disposed'))
       stopTimers()

@@ -3,69 +3,99 @@
   - navigation:
     - button "通用"
     - button "模型"
-    - button "额度"
+    - button "远程连接"
     - button "模式"
     - button "插件"
   - button "打开配置文件"
   - button "关闭"
+  - banner:
+    - heading "模型" [level=2]
+    - paragraph: 填入各提供商的 API 密钥即可使用其模型。
   - region "账号":
     - text: 当前未登录 DeepSeek 账号
     - status: 登录 DeepSeek 账号获取专属 API Key
     - button "登录"
-  - heading "模型" [level=2]
-  - paragraph: 填入各提供商的 API 密钥即可使用其模型。
   - list:
     - listitem:
-      - text: DeepSeek
+      - text: DeepSeek deepseek-official
       - img "API 密钥已配置"
-      - button "编辑 DeepSeek (deepseek-official)": 编辑
-      - text: DeepSeek deepseek-official API 密钥
+      - text: API 密钥
       - button "认证说明": "?"
-      - textbox "API 密钥":
-        - /placeholder: dsh_onboa•••••••••••••••••••••••••••••••test
-      - paragraph: 使用已保存的 API key。
-      - group:
-        - text: 自定义设置 API 地址
-        - textbox "API 地址":
-          - /placeholder: https://api.deepseek.com/anthropic（默认使用环境 DEEPSEEK_BASE_URL）
-        - text: 请填写兼容 Anthropic Messages 协议的 API 地址。
-        - group "重试策略":
-          - text: 重试策略
-          - button "重试策略": 默认（仅临时错误）
-        - region "模型目录":
-          - text: 模型目录 正在使用适配器默认模型
-          - button "调整模型顺序 1"
-          - textbox "模型 ID 1":
-            - /placeholder: 模型 ID
-            - text: deepseek-flash
-          - button "模型选项 1" [expanded]
-          - button "删除模型 1"
-          - textbox "显示名称 1":
-            - /placeholder: 显示名称
-            - text: DeepSeek-V4.1-Flash
-          - text: 上下文窗口
-          - textbox "上下文窗口 1":
-            - /placeholder: 1M
-            - text: "1048576"
-          - text: 最大输出 token 数
-          - textbox "最大输出 token 数 1":
-            - /placeholder: 256K
-          - group "输入类型 1":
-            - text: 输入类型
-            - checkbox "文本" [checked]
-            - text: 文本
-            - checkbox "图片" [checked]
-            - text: 图片
-          - button "调整模型顺序 2"
-          - textbox "模型 ID 2":
-            - /placeholder: 模型 ID
-            - text: deepseek-v4-pro
-          - button "模型选项 2"
-          - button "删除模型 2"
-          - textbox "显示名称 2":
-            - /placeholder: 显示名称
-            - text: DeepSeek-V4-Pro
-          - button "添加模型"
+      - text: dsh_onboa•••••••••••••••••••••••••••••••test
+      - button "更换 API 密钥"
+      - button "清除 API 密钥"
+      - region "模型":
+        - button "模型" [expanded]
+        - textbox "模型 ID 1":
+          - /placeholder: 模型 ID
+          - text: deepseek-flash
+        - textbox "显示名称 1":
+          - /placeholder: 显示名称
+          - text: DeepSeek-V4.1-Flash
+        - button "模型选项 1" [expanded]
+        - button "删除模型 1"
+        - text: 上下文窗口
+        - textbox "上下文窗口 1":
+          - /placeholder: 1M
+          - text: "1048576"
+        - text: 最大输出 token 数
+        - textbox "最大输出 token 数 1":
+          - /placeholder: 256K
+        - group "输入类型 1":
+          - text: 输入类型
+          - checkbox "文本" [checked]
+          - text: 文本
+          - checkbox "图片" [checked]
+          - text: 图片
+        - text: deepseek-v4-pro DeepSeek-V4-Pro
+        - button "模型选项 2"
+        - button "删除模型 2"
+        - button "添加模型"
+      - region "高级设置":
+        - button "高级设置"
       - button "取消"
       - button "保存"
   - button "添加模型提供商"
+  - region "额度":
+    - heading "额度" [level=3]
+    - heading "余额与统计" [level=3]
+    - switch "显示余额并采样" [checked]
+    - button "数据源": API 实时
+    - button "刷新"
+    - alert: 余额刷新失败；已显示的数值为最近一次成功采样
+    - paragraph: 暂无记录，切换到 API 实时开始采样
+    - text: 侧栏显示余额
+    - switch "侧栏显示余额" [checked]
+    - text: 侧栏曲线范围
+    - button "侧栏曲线范围": 一周
+    - group: 采样设置
+    - heading "额度限制" [level=3]
+    - text: 0 项限额生效
+    - paragraph: 每项独立生效，默认全部关闭。所有会话与本机进程共用额度；关闭单项不会删除其历史。
+    - text: 自动恢复
+    - paragraph: 开启后，额度恢复或你手动恢复时，被暂停的对话会继续执行。关闭时，额度耗尽需要点恢复或重置。只是等待其他请求释放预留额时，会在结算后继续。
+    - switch "自动恢复"
+    - group "5 小时":
+      - switch "启用 5 小时限额"
+      - heading "5 小时" [level=4]
+      - spinbutton "5 小时限额（元）": "50"
+      - button "增加 5 小时限额"
+      - button "减少 5 小时限额"
+      - text: ¥0.00 / ¥50.00 未启用
+      - progressbar "5 小时"
+      - text: 费用估算 ¥0.00 在途预留 ¥0.00 剩余额度 ¥50.00
+      - button "重置"
+    - group "7 天":
+      - switch "启用 7 天限额"
+      - heading "7 天" [level=4]
+      - spinbutton "7 天限额（元）": "500"
+      - button "增加 7 天限额"
+      - button "减少 7 天限额"
+      - text: ¥0.00 / ¥500.00 未启用
+      - progressbar "7 天"
+      - text: 费用估算 ¥0.00 在途预留 ¥0.00 剩余额度 ¥500.00
+      - button "重置"
+    - group: 其他限制
+    - button "全部关闭" [disabled]
+    - button "全部重置"
+    - group: 计费与统计说明

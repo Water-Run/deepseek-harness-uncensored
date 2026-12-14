@@ -31,6 +31,8 @@ kind: "package-reference"
 
 每台服务器添加一条配置项即可，无需其他内容。harness 启动后，服务器的工具会出现在模型的工具列表中。
 
+网安会话启用独立代理后，普通 MCP 工具与资源按实际调用的 Agent 建立独立连接。Streamable HTTP 请求经会话代理转发，stdio 子进程接收代理环境变量，实际出站路径取决于进程是否支持这些变量。启动发现、无会话调用和普通会话使用应用网络。
+
 ```yaml
 - id: mcp-github
   name: '@deepseek-ai/dsh-mcp-client'

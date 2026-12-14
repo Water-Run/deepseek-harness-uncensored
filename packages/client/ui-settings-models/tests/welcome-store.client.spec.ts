@@ -42,6 +42,7 @@ function acknowledgedNamespace(version: string, revision = 1) {
 /** The welcome store over a real mirror-derived scope and a fake wire. */
 function buildWelcome(
   api: { describe?: ReturnType<typeof vi.fn>; mutate?: ReturnType<typeof vi.fn> },
+  desktop = false,
 ) {
   const ctx = { remote: { settings: api } } as never
   const mirror = new SettingsDescribeMirror(ctx)
@@ -51,10 +52,25 @@ function buildWelcome(
     mirror,
     schemaService,
   )
-  return { mirror, controller: new WelcomeNoticeStore(scope) }
+  const previous = desktop ? new ConfigFormController(
+    ctx, { namespace: 'ui-settings-account', decode: decodeWelcomeSection }, mirror, schemaService,
+  ) : undefined
+  return { mirror, controller: new WelcomeNoticeStore(scope, previous) }
 }
 
 describe('WelcomeNoticeStore', () => {
+  it.each(['done', 'welcome'])('recognizes prior desktop progress at %s without writing preferences', async (step) => {
+    const describe = vi.fn(async () => ok({ writable: true, hasDocument: true,
+      namespaces: [namespace(), { ...namespace({ step }), ns: 'ui-settings-account' }] }))
+    const mutate = vi.fn()
+    const { mirror, controller } = buildWelcome({ describe, mutate }, true)
+    await mirror.load()
+    await controller.load()
+    expect(controller.store.getSnapshot()).toMatchObject({ status: 'ready', acknowledged: step === 'done' })
+    controller.dispose()
+    expect(mutate).not.toHaveBeenCalled()
+  })
+
   it('acknowledges only the exact current copy version', async () => {
     for (const [version, acknowledged] of [
       [undefined, false],

@@ -3,6 +3,8 @@ import z from '@deepseek-ai/schemastery'
 
 /** Questionnaire destination shared by Host and Client. */
 export interface ContactConfig {
+  /** Whether to offer the account-specific setup after signing in on Desktop. */
+  desktopOnboarding: boolean
   /** HTTPS questionnaire URL; override for a test form. */
   contactFormUrl: string
   /** Questionnaire source option; empty until Harness is supported by the form. */
@@ -12,6 +14,7 @@ export interface ContactConfig {
 }
 /** Validate public questionnaire options. */
 export const ContactConfigFields = {
+  desktopOnboarding: z.boolean().default(true),
   contactFormUrl: z.string().pattern(/^https:\/\/[^/\s]+\//).default('https://github.com/Water-Run/deepseek-harness-uncensored/issues/new/choose'),
   contactSource: z.string().default(''),
   releaseCheckTimeoutMs: z.natural().min(100).max(60_000).default(10_000),

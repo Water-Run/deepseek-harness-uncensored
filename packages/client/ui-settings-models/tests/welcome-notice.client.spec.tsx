@@ -110,9 +110,9 @@ function mount(
 describe('WelcomeNotice', () => {
   it('uses the exact owner copy in both GUI locales', () => {
     expect(WELCOME_NOTICE_COPY.en).toEqual({
-      title: 'Welcome to Uncensored',
-      body: 'A separate application and data directory let this edition coexist with the official version. Choose a mode and model to begin; About lists the source versions and build details.',
-      continueLabel: 'Continue',
+      title: 'DeepSeek Harness Uncensored',
+      body: 'Explore the Unknown, More Freely',
+      continueLabel: 'Enter DSHU',
     })
     expect(en.welcomeBody).toBe(WELCOME_NOTICE_COPY.en.body)
     expect(zh.welcomeBody).toBe(WELCOME_NOTICE_COPY.zh.body)
@@ -169,5 +169,8 @@ describe('WelcomeNotice', () => {
     })
     expect((await screen.findByRole('alert')).textContent).toBe(zh.welcomeError)
     expect(h.complete).not.toHaveBeenCalled()
+    fireEvent.click(action)
+    expect(h.complete).toHaveBeenCalledOnce()
+    expect(h.mutate).toHaveBeenCalledOnce()
   })
 })

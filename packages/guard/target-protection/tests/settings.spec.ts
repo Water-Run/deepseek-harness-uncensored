@@ -117,7 +117,27 @@ it('exposes owner-only, revisioned rules and tracks the actual guarded providers
       ? await ctx.plugin(Sqlite, { databases: [{ name: 'owner-only', path: join(root, 'database.sqlite') }] }) : undefined
     expect(owner.get().execution?.databases).toEqual({ sqlite: sqlite === undefined ? null : 1, postgres: 1, mysql: 1 })
     expect(JSON.stringify(owner.get().execution)).not.toMatch(/private_|owner-only|DATABASE_PASSWORD/u)
+    expect(owner.get().bindings).toBeUndefined()
+    expect(() => ctx.targetProtectionSettings.getWithBindings()).toThrow(expect.objectContaining({ code: 'target-protection/owner-required' }))
+    const endpoint = { hostname: 'ssh.example.test', port: 22 }
+    const dropFirst = ctx.targetProtection.registerSshCoverage(true, endpoint)
+    const dropSecond = ctx.targetProtection.registerSshCoverage(false, endpoint)
+    const imported = owner.getWithBindings().bindings
+    expect(imported).toEqual([
+      { provider: 'ssh', name: endpoint.hostname, selector: { match: 'host', address: endpoint.hostname, port: 22 } },
+      ...sqlite === undefined ? [] : [{
+        provider: 'sqlite', name: binding.name, selector: { match: 'path', address: join(root, 'database.sqlite') },
+      }],
+      ...['postgres', 'mysql'].map(provider => ({ provider, name: binding.name, selector: {
+        match: 'host', address: binding.hostname, port: provider === 'postgres' ? 5432 : 3306, database: binding.database,
+      } })),
+    ])
+    expect(JSON.stringify(imported)).not.toMatch(/private_user|DATABASE_PASSWORD|passwordRef|accountHost/u)
+    dropFirst()
+    expect(owner.getWithBindings().bindings?.[0]?.provider).toBe('ssh')
+    dropSecond()
     await postgres.dispose(); await mysql.dispose(); await sqlite?.dispose()
+    expect(owner.getWithBindings().bindings).toEqual([])
     expect(observedPostgres.at(-1)).toBeNull()
     expect(owner.get().protection.revision).toBeGreaterThan(connectedRevision)
     expect(owner.get().execution?.databases).toEqual({ sqlite: null, postgres: null, mysql: null })

@@ -1,4 +1,5 @@
 /** Transactional SQLite access through an owned, engine-authorized native helper. @module */
+import type { TargetBinding } from './types.ts'
 import { Context, Service } from '@deepseek-ai/cordis'
 import schema from '@deepseek-ai/schemastery'
 import { DatabaseSync } from 'node:sqlite'
@@ -118,6 +119,15 @@ export default class SqliteDatabase extends Service {
    * @returns Configured database names.
    */
   names(): string[] { return this.config.databases.map(database => database.name) }
+
+  /** List configured files for rule drafts without opening a connection.
+   * @returns Detached file selectors without credentials or connection options.
+   */
+  bindingTargets(): TargetBinding[] {
+    return this.config.databases.map(({ name, path }) => ({
+      provider: 'sqlite', name, selector: { match: 'path', address: path },
+    }))
+  }
 
   /**
    * Execute an atomic batch against one configured database with engine-level authorization.

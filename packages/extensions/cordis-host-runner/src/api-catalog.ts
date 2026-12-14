@@ -3726,6 +3726,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'Binding names without endpoint or credential data.',
       },
       {
+        signature: 'bindingTargets(): TargetBinding[]',
+        description: 'List configured databases for rule drafts without opening a connection.',
+        parameters: [],
+        returns: 'Detached endpoint selectors without credentials or connection options.',
+      },
+      {
         signature: 'testWriteNames(): string[]',
         description: 'List bindings configured for structured test writes.',
         parameters: [],
@@ -4095,6 +4101,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Return owner binding names.',
         parameters: [],
         returns: 'Names without endpoint or credential details.',
+      },
+      {
+        signature: 'bindingTargets(): TargetBinding[]',
+        description: 'List configured databases for rule drafts without opening a connection.',
+        parameters: [],
+        returns: 'Detached endpoint selectors without credentials or connection options.',
       },
       {
         signature: 'testSqlNames(): string[]',
@@ -5736,6 +5748,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'Configured database names.',
       },
       {
+        signature: 'bindingTargets(): TargetBinding[]',
+        description: 'List configured files for rule drafts without opening a connection.',
+        parameters: [],
+        returns: 'Detached file selectors without credentials or connection options.',
+      },
+      {
         signature: 'async execute(name: string, request: SqliteRequest, signal: AbortSignal): Promise<SqliteResult>',
         description: 'Execute an atomic batch against one configured database with engine-level authorization.',
         parameters: [{ name: 'name', description: 'Owner-configured database name.' }, { name: 'request', description: 'One or more parameterized statements; transaction and cross-file control are unsupported.' }, { name: 'signal', description: 'Caller cancellation, combined with the bound audit Session before commit authorization.' }],
@@ -6091,9 +6109,9 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Root owner; the HTTP consumer requires this service and cannot fall back after its removal.',
     methods: [
       {
-        signature: 'registerSshCoverage(pathRules: boolean): () => void',
+        signature: 'registerSshCoverage(pathRules: boolean, target?: { hostname: string; port: number }): () => void',
         description: 'Retain one verified SSH connection in the owner\'s coverage summary.',
-        parameters: [{ name: 'pathRules', description: 'Whether the helper accepted remote path protection.' }],
+        parameters: [{ name: 'pathRules', description: 'Whether the helper accepted remote path protection.' }, { name: 'target', description: 'Verified endpoint for owner rule import, without credentials.' }],
         returns: 'Idempotent removal, owned by the connection and called when it stops accepting requests.',
       },
       {
@@ -6101,6 +6119,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Read verified SSH coverage retained by this policy owner.',
         parameters: [],
         returns: 'Connection counts, including the subset with remote path rules.',
+      },
+      {
+        signature: 'sshTargets(): TargetBinding[]',
+        description: 'List active verified SSH endpoints for rule drafts.',
+        parameters: [],
+        returns: 'One detached selector per distinct hostname and port.',
       },
       {
         signature: 'currentExecutionAgent(): Agent | undefined',
@@ -6254,6 +6278,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Return the editable rule revision and current enforcement availability to the owner.',
         parameters: [],
         returns: 'Durable rule snapshot and live protected-route and country status.',
+      },
+      {
+        signature: '@Remote getWithBindings(): TargetProtectionSettingsState',
+        description: 'Read current connection selectors only when the owner asks to create a rule from one.',
+        parameters: [],
+        returns: 'The current settings with verified SSH and configured database targets.',
       },
       {
         signature: '@Remote auditHistory(): TargetAuditHistory',
@@ -14571,6 +14601,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type TargetAuditRecord = z.infer<typeof recordSchema>;',
   },
   {
+    name: 'TargetBinding',
+    declaration: 'export interface TargetBinding {\n    readonly provider: \'ssh\' | \'postgres\' | \'mysql\' | \'sqlite\';\n    readonly name: string;\n    readonly selector: TargetSelector;\n}',
+  },
+  {
     name: 'TargetConnectionResolution',
     declaration: 'export interface TargetConnectionResolution extends Omit<TargetDnsResolution, \'addresses\'> {\n    addresses: readonly ResolvedSocketAddress[];\n    attestedNames?: readonly string[];\n}',
   },
@@ -14620,7 +14654,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'TargetProtectionSettingsState',
-    declaration: 'export interface TargetProtectionSettingsState {\n    snapshot: TargetSnapshot;\n    protection: SecurityProtectionStatus;\n    country: CountryDatabaseStatus | null;\n    routes?: TargetProtectionRoutes;\n    execution?: TargetProtectionExecution;\n    countryUpdateAvailable?: true;\n}',
+    declaration: 'export interface TargetProtectionSettingsState {\n    snapshot: TargetSnapshot;\n    bindings?: readonly TargetBinding[];\n    bindingImportAvailable?: true;\n    protection: SecurityProtectionStatus;\n    country: CountryDatabaseStatus | null;\n    routes?: TargetProtectionRoutes;\n    execution?: TargetProtectionExecution;\n    countryUpdateAvailable?: true;\n}',
   },
   {
     name: 'TargetProtectionSettingsUpdate',

@@ -80,11 +80,11 @@
         - listitem: 网页抓取 完整捕获
         - listitem: 命令与持久终端 已转发，HTTPS 正文保持加密
         - listitem: 桌面侧栏浏览器 已转发，HTTPS 正文保持加密
-        - listitem: MCP 工具与资源 不经过代理
+        - listitem: MCP 工具与资源 按会话分流
         - listitem: 外部委派 已转发，HTTPS 正文保持加密
         - listitem: 应用模型与控制请求 不经过代理
       - paragraph: 支持桌面浏览器侧栏，桌面标签在代理或模式变化后重新连接。独立代理对网安会话生效期间，Playwright MCP、Chrome DevTools MCP 和 Stagehand 不会启动浏览器并拒绝其调用，因为它们的浏览器无法使用会话代理。Web 内嵌页面不在范围内。
-      - paragraph: MCP 服务器在所有模式下都使用应用的普通网络路径连接，本版本不支持让它们经独立代理。
+      - paragraph: 网安会话的 MCP 工具与资源使用独立 HTTP 连接。stdio 服务器会收到代理变量，实际转发取决于服务器是否支持。启动发现沿用应用网络。
       - paragraph: 支持此功能的 ACP、Codex、Claude Code 和 DSH SDK 插件将父会话代理设置传给新进程，实际路由取决于子进程是否遵守。
       - heading "已捕获流量" [level=4]
       - text: 保留 0 / 0 条，正文共 0B。

@@ -28,6 +28,8 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 **DeepSeek Harness Uncensored（DSHU）** 是基于 DeepSeek Harness 的桌面智能体工作台。破甲提示词已经内置，装好就是**开箱即用的破甲体验**，不用再自己找提示词、改配置。软件开发、网络安全、逆向工程和创作写作各有一套专属模式，选好模式就能直接上手。
 
+首次打开会播放 DSHU 黑化动画。点「直接进入」即可打开工作区，登录和 API 密钥可以稍后在「设置 → 模型」中配置。
+
 另外还有几项日常用得上的增强：任务运行中也能提问的**旁问**和**随问**、余额曲线、可选的额度限制、跨对话记忆，以及帮你补全后半句的输入预测。
 
 ## 四种模式
@@ -96,10 +98,10 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 <summary>独立代理与目标保护的覆盖范围</summary>
 
 - **代理范围**：只在网安模式生效，覆盖受控网页抓取、遵守代理变量的命令与终端、桌面侧栏浏览器，以及接收代理变量的 ACP、Codex、Claude Code 和 DSH SDK 子进程。
-- **代理限制**：MCP 服务器沿用应用网络。网安会话启用独立代理后，Playwright MCP、Chrome DevTools MCP 和 Stagehand 无法使用会话代理，会拒绝启动和调用。已启动的进程保持原有网络路径。
+- **代理限制**：MCP 启动发现沿用应用网络。网安会话的 MCP 工具和资源独立建立 HTTP 连接，stdio 子进程需支持代理变量。网安会话启用独立代理后，Playwright MCP、Chrome DevTools MCP 和 Stagehand 无法使用会话代理，会拒绝启动和调用。已启动的进程保持原有网络路径。
 - **流量正文**：详情与 JSON 保留采集到的 URL、请求头、响应头和正文原文，可能包含凭据。超出上限的正文会标明截断。普通 HTTPS 隧道仅记录连接信息。[进阶目标保护](packages/guard/target-protection/README.zh.md)可以为指定工具开启 HTTP/1.1 检查并记录正文。
 - **保护范围**：目标保护作用于当前 Host 上的所有会话。开启时会结束运行中的命令和终端。受控本机文件、HTTP 抓取和独立代理会在执行前检查规则，无法限制操作范围的命令和插件会被拒绝。
-- **保护限制**：SSH 和数据库需另行绑定。入站流量、其他协议和未接入的工具不在保护范围内。自定义部署可参考[保护配置示例](apps/cli/config/examples/target-protection.yml)。
+- **保护限制**：展开「SSH 与数据库」可从已验证的 SSH 连接和已配置的数据库创建保护规则。新连接仍需单独配置。入站流量、其他协议和未接入的工具不在保护范围内。自定义部署可参考[保护配置示例](apps/cli/config/examples/target-protection.yml)。
 
 </details>
 

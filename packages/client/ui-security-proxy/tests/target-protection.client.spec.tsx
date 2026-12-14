@@ -23,7 +23,7 @@ function mount(remote: Pick<TargetSettingsRemote, 'get' | 'configure'>
   const unused = (): never => { throw new Error('Unused settings hook') }
   const screenHandle = render(<TargetProtectionSection modeId={modeId} t={makeTranslate(en)} {...allowAllAccess} {...responsiveHooks()}
     useTargetSettings={bindSnapshotSelector(controller.state)} load={controller.load} save={controller.save}
-    updateCountry={controller.updateCountry} switchAssembly={controller.switchAssembly}
+    loadBindings={controller.loadBindings} updateCountry={controller.updateCountry} switchAssembly={controller.switchAssembly}
     usePanelInfo={unused} useSessions={unused} useSessionStatus={unused} useSessionRetainInfo={unused}
     useWorkspaces={unused} useResource={unused} useContextMenu={unused} useDocumentPortal={unused}
     useDocumentViewport={unused} useTheme={unused} useMediaQuery={unused} useMobile={unused} />)

@@ -33,6 +33,13 @@ export interface TargetSelector {
   database?: string
 }
 
+/** An existing guarded endpoint or local file that the owner can copy into a rule. */
+export interface TargetBinding {
+  readonly provider: 'ssh' | 'postgres' | 'mysql' | 'sqlite'
+  readonly name: string
+  readonly selector: TargetSelector
+}
+
 /** One resource policy shared by its primary selector and all explicitly bound aliases. */
 export interface TargetRule extends TargetSelector {
   id: TargetRuleId

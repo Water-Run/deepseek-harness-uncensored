@@ -39,7 +39,7 @@ kind: "package-reference"
 
 应用设置并关闭编辑器后，当前提供商、settings 与凭据快照就绪时才显示保存状态。打开任一行的编辑器、添加提供商和打开移除确认都会等待该刷新。新打开的 Models 区域或页面加载失败后的重试会等到 ready 快照后才挂载编辑器。后台刷新期间，只要编辑器仍挂载，已打开的草稿就会保留用户的修改；页面加载失败或提供商被移除可能关闭编辑器。
 
-Host 配置 `credentialOnboarding` 默认为 `true`。Electron preload 标记会抑制自动凭证引导和 Web 欢迎须知；模型设置页与显式 API Key 编辑仍然可用。[账号插件](../ui-settings-account/README.zh.md#desktop-onboarding)负责 Desktop 引导。其他原生壳可以通过 `credentialOnboarding: false` 仅禁用凭证步骤。Host 通过 `webserver/index-inject` 发布这个公开的布尔值，Client 在注册弹窗前校验它。它是页面初始化数据，不是持久化的完成标记。
+DSHU 桌面端与 Web 共用一页首次导引。默认组合设置 `credentialOnboarding: false`，保留「设置 → 模型」和显式凭据编辑。单独加载本插件时，该选项默认开启，仅浏览器会自动显示凭据步骤。Host 通过 `webserver/index-inject` 传递该布尔值。
 
 ### API 密钥
 
@@ -107,7 +107,7 @@ Models 页面包含 **DeepSeek 账号**（`deepseek-account`，英文为 **DeepS
 
 ### 引导协调器
 
-预览版说明在 `src/client/locales.ts` 中持有精确文案，并在 `src/onboarding-copy.ts` 中持有确认版本。认证浏览器通过共享配置表单比较并写入 `ui-settings-general.welcomeNoticeVersion`；只有显式点击「继续」才会记录当前版本；命名空间不可用或写入被拒时，声明保持未确认状态。已确认旧版的用户会再次看到当前说明。DeepSeek 步骤面向 `llm-deepseek` 中的 `deepseek-official`，在共享引导模态框内以仅凭据模式渲染既有 `ProviderEditor`；`credentials.set` 仍是唯一的机密写入，且不改变任何提供商设置。
+欢迎页复用安装器的 72 帧黑化动画，开启减少动态效果时直接显示终帧。点击「直接进入」即可进入工作区，动画播放不阻塞操作。此操作仅写入 `ui-settings-general.welcomeNoticeVersion`，不保存账号、密钥或工作偏好。原有确认记录和旧版桌面端的完成记录继续有效。保存失败时显示提示，仍可进入本次工作区。
 
 </details>
 

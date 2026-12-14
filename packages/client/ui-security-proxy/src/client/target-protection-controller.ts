@@ -29,6 +29,7 @@ export interface TargetSettingsView {
 /** Typed methods supplied by the optional Host settings service; the row switch is absent on an older Host. */
 export interface TargetSettingsRemote {
   get(): Promise<RemoteResult<HostSettings>>
+  getWithBindings?(): Promise<RemoteResult<HostSettings>>
   configure(update: TargetProtectionSettingsUpdate): Promise<RemoteResult<HostSettings>>
   updateCountry(): Promise<RemoteResult<HostSettings>>
   assembly?(): Promise<RemoteResult<TargetProtectionAssembly>>
@@ -78,6 +79,14 @@ export class TargetSettingsController {
     this.patch({ loading: true, failure: null, switchDetail: null, saved: false, countryChecked: false })
     void this.run(() => this.remote.get(), 'read')
     void this.readAssembly()
+  }
+
+  /** Read existing binding selectors only at the owner's request. */
+  readonly loadBindings = (): void => {
+    const read = this.remote.getWithBindings?.bind(this.remote)
+    if (!read || this.busy() || this.state.getSnapshot().loading) return
+    this.patch({ loading: true, failure: null, switchDetail: null })
+    void this.run(read, 'read')
   }
 
   /** Refresh an opened settings snapshot after a Host notification, preserving feedback and drafts. */

@@ -25,6 +25,7 @@ export interface Config extends ContactConfig {
 
 /** Configuration projected through the account plugin's shared form. */
 export const Config = z.object({
+  desktopOnboarding: ContactConfigFields.desktopOnboarding,
   contactFormUrl: ContactConfigFields.contactFormUrl,
   contactSource: ContactConfigFields.contactSource,
   releaseCheckTimeoutMs: ContactConfigFields.releaseCheckTimeoutMs,
@@ -48,6 +49,7 @@ export function apply(ctx: Context, config: Config): void {
   })
   ctx.on('webserver/index-inject', (table) => {
     table.push({ kind: 'global', name: CONTACT_CONFIG_GLOBAL, value: {
+      desktopOnboarding: config.desktopOnboarding,
       contactFormUrl: config.contactFormUrl, contactSource: config.contactSource,
       releaseCheckTimeoutMs: config.releaseCheckTimeoutMs,
     } satisfies ContactConfig })

@@ -47,14 +47,22 @@ export class WelcomeNoticeStore {
   private saving = false
   private following: (() => void) | undefined
 
-  constructor(private readonly scope: ConfigForm<WelcomeSection>) {}
+  constructor(
+    private readonly scope: ConfigForm<WelcomeSection>,
+    private readonly previousDesktop?: ConfigForm<WelcomeSection>,
+  ) {}
 
   /**
    * Begin following the bound scope (idempotent) and publish its current answer.
    * @returns settlement after the current answer is published.
    */
   load(): Promise<void> {
-    this.following ??= this.scope.subscribe(() => { this.derive() })
+    if (!this.following) {
+      const refresh = () => { this.derive() }
+      const unsubscribe = this.scope.subscribe(refresh)
+      const stopPrevious = this.previousDesktop?.subscribe(refresh)
+      this.following = () => { unsubscribe(); stopPrevious?.() }
+    }
     this.derive()
     return Promise.resolve()
   }
@@ -105,7 +113,13 @@ export class WelcomeNoticeStore {
         })
         return
       case 'ready': {
-        const acknowledged = scope.value?.[WELCOME_NOTICE_ACK_FIELD] === WELCOME_NOTICE_VERSION
+        const version = scope.value?.[WELCOME_NOTICE_ACK_FIELD]
+        const previous = version === undefined ? this.previousDesktop?.getSnapshot() : undefined
+        if (previous?.status === 'loading') {
+          this.store.update((state) => { state.status = 'loading'; state.error = null })
+          return
+        }
+        const acknowledged = version === WELCOME_NOTICE_VERSION || (previous?.status === 'ready' && previous.value?.step === 'done')
         this.store.update((state) => {
           state.status = 'ready'
           state.acknowledged = acknowledged

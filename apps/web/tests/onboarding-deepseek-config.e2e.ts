@@ -27,7 +27,7 @@ const MODELS_EXPECTED = join(SNAPSHOT_DIR, 'models.expected.md')
 const DEFAULT_MODELS_EXPECTED = join(SNAPSHOT_DIR, 'default-models.expected.md')
 const MODE = webSnapshotMode()
 
-describe.skipIf(MODE === 'record')('web e2e: first-run DeepSeek credential setup', () => {
+describe.skipIf(MODE === 'record')('web e2e: opt-in DeepSeek credential setup', () => {
   let scaffold: WebScaffold
   let browser: Browser
   let page: Page
@@ -36,7 +36,9 @@ describe.skipIf(MODE === 'record')('web e2e: first-run DeepSeek credential setup
   const secret = `dsh_onboarding_${randomBytes(12).toString('hex')}_test`
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({ deepSeekMissingCredential: true, welcomeNoticePending: true })
+    scaffold = await launchWebScaffold({ deepSeekMissingCredential: true, welcomeNoticePending: true,
+      extraOverlayPath: ['fixtures/onboarding-native/cordis.patch.yml', 'pin-browse-picker.overlay.yml']
+        .map(path => fileURLToPath(new URL(path, import.meta.url))) })
     browser = await chromium.launch()
     // The scenario asserts the shipped Chinese copy, so the browser asks for it.
     page = await browser.newPage({ viewport: { width: 1440, height: 960 }, locale: ZH_BROWSER_LOCALE })
@@ -157,7 +159,7 @@ describe.skipIf(MODE === 'record')('web e2e: first-run DeepSeek credential setup
       ;(window as unknown as { __takeoverSightings: string[] }).__takeoverSightings = sightings
       setInterval(() => {
         if (document.querySelector(
-          '[role="dialog"][aria-label="欢迎使用 Uncensored"], '
+          '[role="dialog"][aria-label="DeepSeek Harness Uncensored"], '
           + '[role="dialog"][aria-label="开始使用"], '
           + '[role="dialog"][aria-label="添加一个 API Key 开始使用"]',
         ) !== null) {

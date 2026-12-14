@@ -1,0 +1,80 @@
+- dialog "设置":
+  - text: 设置
+  - navigation:
+    - button "通用"
+    - button "模型"
+    - button "远程连接"
+    - button "模式"
+    - button "插件"
+  - button "打开配置文件"
+  - button "关闭"
+  - banner:
+    - heading "模型" [level=2]
+    - paragraph: 填入各提供商的 API 密钥即可使用其模型。
+  - region "账号":
+    - text: 当前未登录 DeepSeek 账号
+    - status: 登录 DeepSeek 账号获取专属 API Key
+    - button "登录"
+  - list:
+    - listitem:
+      - text: DeepSeek deepseek-official API 密钥
+      - button "认证说明": "?"
+      - textbox "API 密钥":
+        - /placeholder: 留空使用环境认证（DEEPSEEK_API_KEY）
+      - paragraph: 未检测到环境变量。请填写 API 密钥，或设置环境变量 DEEPSEEK_API_KEY。
+      - region "模型":
+        - button "模型" [expanded]
+        - text: deepseek-flash DeepSeek-V4.1-Flash
+        - button "模型选项 1"
+        - button "删除模型 1"
+        - text: deepseek-v4-pro DeepSeek-V4-Pro
+        - button "模型选项 2"
+        - button "删除模型 2"
+        - button "添加模型"
+      - region "高级设置":
+        - button "高级设置"
+      - button "取消"
+      - button "保存"
+  - button "添加模型提供商"
+  - region "额度":
+    - heading "额度" [level=3]
+    - heading "余额与统计" [level=3]
+    - switch "显示余额并采样" [checked]
+    - button "数据源": API 实时
+    - button "刷新"
+    - paragraph: 登录账号或配置 DeepSeek API Key 后显示余额
+    - text: 侧栏显示余额
+    - switch "侧栏显示余额" [checked]
+    - text: 侧栏曲线范围
+    - button "侧栏曲线范围": 一周
+    - group: 采样设置
+    - heading "额度限制" [level=3]
+    - text: 0 项限额生效
+    - paragraph: 每项独立生效，默认全部关闭。所有会话与本机进程共用额度；关闭单项不会删除其历史。
+    - text: 自动恢复
+    - paragraph: 开启后，额度恢复或你手动恢复时，被暂停的对话会继续执行。关闭时，额度耗尽需要点恢复或重置。只是等待其他请求释放预留额时，会在结算后继续。
+    - switch "自动恢复"
+    - group "5 小时":
+      - switch "启用 5 小时限额"
+      - heading "5 小时" [level=4]
+      - spinbutton "5 小时限额（元）": "50"
+      - button "增加 5 小时限额"
+      - button "减少 5 小时限额"
+      - text: ¥0.00 / ¥50.00 未启用
+      - progressbar "5 小时"
+      - text: 费用估算 ¥0.00 在途预留 ¥0.00 剩余额度 ¥50.00
+      - button "重置"
+    - group "7 天":
+      - switch "启用 7 天限额"
+      - heading "7 天" [level=4]
+      - spinbutton "7 天限额（元）": "500"
+      - button "增加 7 天限额"
+      - button "减少 7 天限额"
+      - text: ¥0.00 / ¥500.00 未启用
+      - progressbar "7 天"
+      - text: 费用估算 ¥0.00 在途预留 ¥0.00 剩余额度 ¥500.00
+      - button "重置"
+    - group: 其他限制
+    - button "全部关闭" [disabled]
+    - button "全部重置"
+    - group: 计费与统计说明

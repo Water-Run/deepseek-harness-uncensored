@@ -51,11 +51,13 @@
     "@deepseek-ai/dsh-authorization": "workspace:*",
     "@deepseek-ai/dsh-host-webserver": "workspace:*",
     "@deepseek-ai/dsh-agent": "workspace:*",
+    "@deepseek-ai/dsh-security-proxy": "workspace:*",
     "@deepseek-ai/dsh-output-retention": "workspace:*"
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "workspace:~",
     "@modelcontextprotocol/client": "2.2.0",
+    "undici": "8.11.2",
     "@deepseek-ai/dsh-util-values": "workspace:*",
     "@deepseek-ai/dsh-brand": "workspace:*",
     "@modelcontextprotocol/core": "2.2.0",
@@ -89,12 +91,17 @@
     "@deepseek-ai/dsh-credentials-local": "workspace:*",
     "@deepseek-ai/dsh-client-connection": "workspace:*",
     "@deepseek-ai/dsh-agent": "workspace:*",
+    "@deepseek-ai/dsh-security-proxy": "workspace:*",
     "@deepseek-ai/dsh-output-retention": "workspace:*",
     "@deepseek-ai/dsh-session-store": "workspace:*",
+    "@deepseek-ai/dsh-security-proxy-local": "workspace:*",
     "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
     "@deepseek-ai/dsh-session-data-persisted": "workspace:*"
   },
   "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-security-proxy": {
+      "optional": true
+    },
     "@deepseek-ai/dsh-mcp-resources": {
       "optional": true
     },

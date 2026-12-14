@@ -36,6 +36,8 @@ kind: "package-reference"
 
 `targetProtectionSettings.assembly` 报告当前服务与切换限制。`enable` 和 `disable` 限应用所有者调用。开关只移除当前配置中由它添加且未被修改的服务。通过启动参数加载的配置仍由该参数管理。
 
+`getWithBindings` 仅向应用所有者返回当前可用的规则选择器。SSH 只列出已验证端点，SQLite 返回规范化路径，PostgreSQL 和 MySQL 返回主机、端口及数据库名。此操作不连接数据库，不返回用户名、密码或密钥引用。导入的规则保存当时的选择器，连接地址变化后需核对更新。
+
 `./settings` 向已认证的应用所有者提供 `targetProtectionSettings.get` 和 `configure`。`get` 返回已提交规则、版本、两个受控 HTTP 入口的挂载状态及 DB-IP 署名和数据时效。挂载状态表示使用该入口时会执行检查。独立代理的开关仍由代理设置控制。两个入口均挂载后才可保存规则。`configure` 接收完整的 `preferences` 和 `expectedRevision`，提交前拒绝过期编辑或断开的所有者。所有者开启境内保护后，规则库可读取、两条受控 HTTP 路由均就绪且地区数据有效时，网安确认才显示已启用。规则库读取失败时，网安确认显示不可用，设置页收到对应的规则库错误。规则提交后，已打开的首次确认失效。
 
 设置 `auditPath` 可启用独立的本机准入日志。可选 Web 配置已提供该路径。`auditLimit` 默认保留最新 2000 条。每条记录包含判定采用的规则版本、操作、阶段、结果代码、最多 64 个命中规则 ID 和总命中数。若已取得目标名称或对端地址，审计条目会保存相应文本。带密钥的指纹可关联重启前后的同一目标。较早的会话日志可能仅包含指纹。`targetProtectionSettings.auditHistory` 向已认证的应用所有者返回最近最多 100 条。

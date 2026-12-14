@@ -1,4 +1,5 @@
 /** Address-pinned MySQL catalogue audits and structured test mutations. @module */
+import type { TargetBinding } from './types.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import { Service } from '@deepseek-ai/cordis'
 import type CredentialProvider from '@deepseek-ai/dsh-credentials'
@@ -158,6 +159,15 @@ export default class MysqlAuditService extends Service {
    * @returns Binding names without endpoint or credential data.
    */
   names(): string[] { return this.config.databases.map(binding => binding.name) }
+
+  /** List configured databases for rule drafts without opening a connection.
+   * @returns Detached endpoint selectors without credentials or connection options.
+   */
+  bindingTargets(): TargetBinding[] {
+    return this.config.databases.map(({ name, hostname, port, database }) => ({
+      provider: 'mysql', name, selector: { match: 'host', address: hostname, port, database },
+    }))
+  }
 
   /**
    * List bindings configured for structured test writes.

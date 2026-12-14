@@ -462,6 +462,11 @@ Connect durable rules and verified transport readiness to owner settings and Sec
  */
 @Remote get(): TargetProtectionSettingsState
 
+/** Read current connection selectors only when the owner asks to create a rule from one.
+ * @returns The current settings with verified SSH and configured database targets.
+ */
+@Remote getWithBindings(): TargetProtectionSettingsState
+
 /**
  * Read recent protection decisions for the authenticated owner.
  * @returns The audit availability and latest decisions, newest first.

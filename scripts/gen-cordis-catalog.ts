@@ -495,6 +495,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   TargetEffect: '../../packages/guard/target-protection/README.md',
   TargetHttpResolution: '../../packages/guard/target-protection/README.md',
   TargetPreferences: '../../packages/guard/target-protection/README.md',
+  TargetBinding: '../../packages/guard/target-protection/README.md',
   TargetProtectionAssembly: '../../packages/guard/target-protection/README.md',
   TargetProtectionSettingsState: '../../packages/guard/target-protection/README.md',
   TargetProtectionSettingsUpdate: '../../packages/guard/target-protection/README.md',

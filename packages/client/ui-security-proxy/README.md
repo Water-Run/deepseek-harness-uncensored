@@ -39,7 +39,9 @@ The shell coverage row includes one-shot commands and persistent shell terminals
 
 Native desktop pages appear as Sidebar browser in the traffic list; desktop tabs reconnect after proxy or mode changes. Web iframes do not use this proxy. Playwright MCP, Chrome DevTools MCP and Stagehand start no browser and refuse their calls while the independent proxy is enabled for a security conversation, because their browsers cannot use the session proxy.
 
-The MCP coverage row is Not routed: no MCP server connects through the independent proxy in any mode, and its connections use the application's network path.
+With the independent proxy enabled, Security sessions use per-Agent connections for MCP tools and resources. Streamable HTTP requests use the session proxy. Stdio children receive proxy variables and must honor them for their traffic to be routed. Discovery, calls without an Agent and ordinary sessions use the application network.
+
+In SSH and databases, owners can request verified SSH endpoints and configured databases to prefill a rule draft. Listing targets opens no connections. Rules take effect only after saving.
 
 The external delegate row covers proxy-aware child processes launched by ACP, Codex, Claude Code, and DSH SDK providers.
 

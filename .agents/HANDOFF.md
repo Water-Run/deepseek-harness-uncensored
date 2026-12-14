@@ -22,7 +22,7 @@
 下一版范围已于 2026-12-13 定稿，全仓分支已收束为仅存 `main`，详见[范围定稿](requirements/2026-12-13-next-release-plan.md)与[本版台账](requirements/2026-12-13-next-release-todo.md)。核心内容包括：
 
 - **新安装器与卸载器**：此前保留在 `next/installer-ui` 的完整实现已恢复进 `main`（保留 `#48` Kuna 文件检查与 `8882036e13` 版本比较修正），待本版出包后完成 `verify:desktop-sandbox` 与实机／视觉矩阵验收。
-- **摘掉所有剩余「实验性」标记**：完善并转正 `README.md` 剩余带「实验性」徽章的两项 DSHU 功能（独立代理、目标保护）并去除徽章与说明，不动上游 `packages/experimental/*`。
+- **独立代理、目标保护与首次导引**已接入默认组合。前两项保持关闭，首次启动通过 DSHU 黑化动画单页直接进入。普通 MCP 按会话分流，目标保护可从已配置连接创建规则。
 - **`dsh-purge` 核心升级至 `v1.7.33`**：审计上游 `v1.7.26...v1.7.33`（含 0.3.0 提示词适配检查与补丁 `#18` 判定），同步锁、元数据、夹具与验证。
 - **内核升级至 DeepSeek Harness `0.3.0-rc.1`**：拉取并分诊 `dsh-v0.3.0-rc.1`（领先 `0.2.3-alpha.4` 共 765 提交），排查上游 `client-ui-sidechat` `/side` 冲突及会话格式／SDK 变更。
 
@@ -30,7 +30,7 @@
 
 上版覆盖 24 组功能和 5 组迁移，8 组暂缓。见[内核核查](../kernel/0.2.3-alpha.4/integration.md)和[逐项核查](../发布稿/更新核查-2026.12.12.0.md)。#47 其余反馈仍延后，不自动纳入本版。
 
-仍未交付：真实目标保护默认装配（`packages/guard/target-protection` 当前仅有源码与可选 overlay，纳入本版转正项推进）、PTC Python 运行时与个性化推荐。源码身份见 `kernel/0.2.3-alpha.4/source.json` 与 `product.json`。
+仍未交付：PTC Python 运行时与个性化推荐。源码身份见 `kernel/0.2.3-alpha.4/source.json` 与 `product.json`。
 
 打包机归属：Windows x64 在 `blue`（`192.168.10.104`），Linux x64 的 DEB 在 `red`（Debian 13），RPM 在 waterrun 跳板机本身（Rocky Linux，`ssh -p 22222 waterrun@evader84.picp.io`），Linux arm64 在 `dgxspark`，macOS arm64 在 `yymacstudio`；步骤见[远端打包手册](requirements/2026-12-07-remote-packaging-runbook.md)。
 
