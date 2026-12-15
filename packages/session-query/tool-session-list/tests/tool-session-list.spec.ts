@@ -73,7 +73,7 @@ function checkpoint(meta: SessionHeader, title: string | null, lastPromptAt: num
     },
     rows: {
       title: { ver: 1, seq: -1, val: title },
-      sessionListMetadata: { ver: 1, seq: -1, val: { blank: false, lastPromptAt } },
+      sessionListMetadata: { ver: 3, seq: -1, val: { blank: false, lastPromptAt } },
     },
   }
 }
@@ -204,6 +204,15 @@ describe('read-only Session list tools', () => {
     expect(mounted.read).not.toHaveBeenCalled()
     expect(mounted.titles).not.toHaveBeenCalled()
     expect(mounted.open).not.toHaveBeenCalled()
+  })
+
+  it('fails the listing with the thrown value of a live title unit stopped by a failed transition', async () => {
+    const live = header('live', 20)
+    const mounted = await mount({ headers: [] })
+    await createLiveSession(mounted.ctx, { id: live.id, meta: { createdAt: live.createdAt } })
+    const failure = new Error('title unit stopped')
+    vi.spyOn(mounted.ctx.sessionProjections, 'snapshot').mockReturnValue({ asOfSeq: -1, values: {}, meta: {}, error: failure })
+    expect((await mounted.call('list_session')).error?.message).toContain('title unit stopped')
   })
 
   it('uses creation time and null titles when the optional projection cache is not mounted', async () => {

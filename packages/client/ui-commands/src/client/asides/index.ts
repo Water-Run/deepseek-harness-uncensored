@@ -295,7 +295,7 @@ export function registerAsides(ctx: Context): void {
     }), 'conversation: side tab')
     scope.slots.inject('conversation.session.header.utilities', () => scope.slots.register({
       // The first utility: left of sharing, the schedule catalog, and the panel toggle.
-      name: 'conversation.session.header.utilities', id: 'side-question', order: -10, locale: 'command',
+      name: 'conversation.session.header.utilities', id: 'side-question', order: -20, locale: 'command',
       inject: (parent: SessionId) => ({
         open: () => { scope.sidebarRight.openTab('aside') },
         hooks: { asideRead: reads.for(parent) },

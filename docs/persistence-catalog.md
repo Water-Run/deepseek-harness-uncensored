@@ -1103,7 +1103,7 @@ Source: [`packages/core/session/src/types.ts:322`](../packages/core/session/src/
 'target/admission': Omit<TargetAuditEntry, 'target' | 'peers'> & Partial<Pick<TargetAuditEntry, 'target' | 'peers'>>
 ```
 
-Source: [`packages/guard/target-protection/src/audit.ts:41`](../packages/guard/target-protection/src/audit.ts)
+Source: [`packages/guard/target-protection/src/audit.ts:47`](../packages/guard/target-protection/src/audit.ts)
 
 ### `team/*`
 
@@ -6550,7 +6550,7 @@ Array of `number`.
 
 SHA-256: `4cd48f3e5108bd6ebedf7301c3638839b8b2b9db8dbd493974177fbdeb91a01b`
 
-Sources: [`packages/api/session-controller/src/prediction.ts:14`](../packages/api/session-controller/src/prediction.ts) · [`packages/api/session-controller/src/types.ts:364`](../packages/api/session-controller/src/types.ts) · [`packages/attachment/attachment/src/brand.ts:6`](../packages/attachment/attachment/src/brand.ts) · [`packages/compaction/compaction/src/brand.ts:4`](../packages/compaction/compaction/src/brand.ts) · [`packages/core/session/src/types.ts:23`](../packages/core/session/src/types.ts) · [`packages/experimental/webhook/src/brand.ts:12`](../packages/experimental/webhook/src/brand.ts) · [`packages/experimental/webhook/src/brand.ts:6`](../packages/experimental/webhook/src/brand.ts) · [`packages/experimental/webhook/src/brand.ts:9`](../packages/experimental/webhook/src/brand.ts) · [`packages/feedback/message-feedback/src/types.ts:14`](../packages/feedback/message-feedback/src/types.ts) · [`packages/goal/goal/src/types.ts:17`](../packages/goal/goal/src/types.ts) · [`packages/guard/spend-limit/src/types.ts:22`](../packages/guard/spend-limit/src/types.ts) · [`packages/guard/target-protection/src/audit.ts:33`](../packages/guard/target-protection/src/audit.ts) · [`packages/interaction/action-cards/src/types.ts:12`](../packages/interaction/action-cards/src/types.ts) · [`packages/interaction/commands/src/brand.ts:22`](../packages/interaction/commands/src/brand.ts) · [`packages/interaction/user-approval/src/types.ts:17`](../packages/interaction/user-approval/src/types.ts) · [`packages/jobs/jobs/src/brand.ts:9`](../packages/jobs/jobs/src/brand.ts) · [`packages/llm/llm-retry/src/brand.ts:4`](../packages/llm/llm-retry/src/brand.ts) · [`packages/llm/llm/src/brand.ts:16`](../packages/llm/llm/src/brand.ts) · [`packages/llm/llm/src/brand.ts:31`](../packages/llm/llm/src/brand.ts) · [`packages/llm/llm/src/brand.ts:43`](../packages/llm/llm/src/brand.ts) · [`packages/llm/llm/src/brand.ts:67`](../packages/llm/llm/src/brand.ts) · [`packages/memory/memory/src/extraction-types.ts:10`](../packages/memory/memory/src/extraction-types.ts) · [`packages/memory/memory/src/types.ts:14`](../packages/memory/memory/src/types.ts) · [`packages/schedule/schedule/src/types.ts:14`](../packages/schedule/schedule/src/types.ts) · [`packages/session/session-title/src/types.ts:17`](../packages/session/session-title/src/types.ts) · [`packages/team/agent-team/src/types.ts:16`](../packages/team/agent-team/src/types.ts) · [`packages/team/agent-team/src/types.ts:28`](../packages/team/agent-team/src/types.ts) · [`packages/team/agent-team/src/types.ts:40`](../packages/team/agent-team/src/types.ts) · [`packages/workflow/workflow/src/types.ts:14`](../packages/workflow/workflow/src/types.ts)
+Sources: [`packages/api/session-controller/src/prediction.ts:14`](../packages/api/session-controller/src/prediction.ts) · [`packages/api/session-controller/src/types.ts:364`](../packages/api/session-controller/src/types.ts) · [`packages/attachment/attachment/src/brand.ts:6`](../packages/attachment/attachment/src/brand.ts) · [`packages/compaction/compaction/src/brand.ts:4`](../packages/compaction/compaction/src/brand.ts) · [`packages/core/session/src/types.ts:23`](../packages/core/session/src/types.ts) · [`packages/experimental/webhook/src/brand.ts:12`](../packages/experimental/webhook/src/brand.ts) · [`packages/experimental/webhook/src/brand.ts:6`](../packages/experimental/webhook/src/brand.ts) · [`packages/experimental/webhook/src/brand.ts:9`](../packages/experimental/webhook/src/brand.ts) · [`packages/feedback/message-feedback/src/types.ts:14`](../packages/feedback/message-feedback/src/types.ts) · [`packages/goal/goal/src/types.ts:17`](../packages/goal/goal/src/types.ts) · [`packages/guard/spend-limit/src/types.ts:22`](../packages/guard/spend-limit/src/types.ts) · [`packages/guard/target-protection/src/audit.ts:39`](../packages/guard/target-protection/src/audit.ts) · [`packages/interaction/action-cards/src/types.ts:12`](../packages/interaction/action-cards/src/types.ts) · [`packages/interaction/commands/src/brand.ts:22`](../packages/interaction/commands/src/brand.ts) · [`packages/interaction/user-approval/src/types.ts:17`](../packages/interaction/user-approval/src/types.ts) · [`packages/jobs/jobs/src/brand.ts:9`](../packages/jobs/jobs/src/brand.ts) · [`packages/llm/llm-retry/src/brand.ts:4`](../packages/llm/llm-retry/src/brand.ts) · [`packages/llm/llm/src/brand.ts:16`](../packages/llm/llm/src/brand.ts) · [`packages/llm/llm/src/brand.ts:31`](../packages/llm/llm/src/brand.ts) · [`packages/llm/llm/src/brand.ts:43`](../packages/llm/llm/src/brand.ts) · [`packages/llm/llm/src/brand.ts:67`](../packages/llm/llm/src/brand.ts) · [`packages/memory/memory/src/extraction-types.ts:10`](../packages/memory/memory/src/extraction-types.ts) · [`packages/memory/memory/src/types.ts:14`](../packages/memory/memory/src/types.ts) · [`packages/schedule/schedule/src/types.ts:14`](../packages/schedule/schedule/src/types.ts) · [`packages/session/session-title/src/types.ts:17`](../packages/session/session-title/src/types.ts) · [`packages/team/agent-team/src/types.ts:16`](../packages/team/agent-team/src/types.ts) · [`packages/team/agent-team/src/types.ts:28`](../packages/team/agent-team/src/types.ts) · [`packages/team/agent-team/src/types.ts:40`](../packages/team/agent-team/src/types.ts) · [`packages/workflow/workflow/src/types.ts:14`](../packages/workflow/workflow/src/types.ts)
 
 `string`
 
@@ -7176,7 +7176,7 @@ SHA-256: `cbbe8377ee744964537dbafd83607219e58ba79a13f6db0d0645c7ad3d5e8a09`
 
 SHA-256: `b8ed92a5ca59733f046ea3506d64c35c64044b6a084fd51daee4c6c72727d39f`
 
-Sources: [`packages/sdk/server/src/server.ts:55`](../packages/sdk/server/src/server.ts)
+Sources: [`packages/sdk/server/src/server.ts:56`](../packages/sdk/server/src/server.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7879,7 +7879,7 @@ Sources: [`packages/extensions/cordis-host-runner/src/index.ts:17`](../packages/
 
 SHA-256: `7f7cc4903d822e9a54ff3214cb5d0163b124955ecf677f8937c5585aa55f09c3`
 
-Sources: [`packages/computer-use/cua-macos/src/recent-activity.ts:11`](../packages/computer-use/cua-macos/src/recent-activity.ts)
+Sources: [`packages/computer-use/cua-macos/src/recent-activity.ts:15`](../packages/computer-use/cua-macos/src/recent-activity.ts)
 
 | Property | Presence | Type |
 |---|---|---|

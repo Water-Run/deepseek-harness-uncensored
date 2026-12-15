@@ -1,6 +1,6 @@
 /** Synchronous, non-persistent sessions for tests of event delivery, retirement and publication vetoes. */
 import { randomUUID } from 'node:crypto'
-import type { Context } from '@deepseek-ai/cordis'
+import { Context } from '@deepseek-ai/cordis'
 import { buildSessionHeader, checkSessionLog, SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
 import type {
   Session as SessionView, SessionHeader, SessionHeaderMeta, SessionEvent, SessionLogOffset, SessionMessageProjection,
@@ -9,6 +9,10 @@ import type {
 import type {} from '@deepseek-ai/dsh-session/context'
 import { ArraySessionData, buildForkCreation } from '@deepseek-ai/dsh-session-data'
 import { Session } from '@deepseek-ai/dsh-session-store'
+import { MemorySessionDataService } from './session-data.ts'
+
+/** Owns test logs created without an installed provider. */
+const detachedData = new MemorySessionDataService(new Context())
 
 /** Borrowed log for an in-memory fixture, or an adopted log with an explicit event ownership mode. */
 export interface MemoryLogOptions {
@@ -32,7 +36,7 @@ export function detachedSession(
   projections: readonly SessionMessageProjection[] = [],
 ): Session {
   const log = checkSessionLog(id, header, events, inherited, 'snapshot')
-  return Session.fromData(new ArraySessionData(log), { mode: 'create', projections })
+  return Session.fromData(new ArraySessionData(log, detachedData), { mode: 'create', projections })
 }
 
 /**
@@ -48,7 +52,7 @@ export function restoredSession(
   id: SessionId, events: readonly SessionEvent[], header: SessionHeader, inherited: SessionLogOffset, state: SessionSeedEventState,
 ): Session {
   const log = checkSessionLog(id, header, events, inherited, state)
-  return Session.fromData(new ArraySessionData(log), { mode: 'restore' })
+  return Session.fromData(new ArraySessionData(log, detachedData), { mode: 'restore' })
 }
 
 /**
@@ -60,7 +64,8 @@ export function restoredSession(
  */
 export function prepareMemorySession(ctx: Context, id: SessionId, options: MemoryLogOptions = {}): SessionView {
   const header = options.meta && 'version' in options.meta ? options.meta : buildSessionHeader(id, options.meta)
-  const data = new ArraySessionData(checkSessionLog(id, header, options.seed, options.inheritedEventCount, options.eventState ?? 'snapshot'))
+  const log = checkSessionLog(id, header, options.seed, options.inheritedEventCount, options.eventState ?? 'snapshot')
+  const data = new ArraySessionData(log, ctx.get('sessionData') ?? detachedData)
   return ctx.sessions.prepare(data, { mode: options.eventState ? 'restore' : 'create' })
 }
 

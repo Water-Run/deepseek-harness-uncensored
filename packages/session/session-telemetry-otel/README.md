@@ -169,7 +169,7 @@ These limits define where SDK behavior governs and where export guarantees end. 
 
 - **Batch-mode cursor scope** — a Session's sequence watermark lives as long as its assembler state; closing the Session drops it, so a later lifecycle of the same Session id restarts that cursor and can resend a prefix the receiver already holds. Deduplicate by unwrapping the batch body and keying on Session id, format version, and event seq. A batch's `(after_seq, through_seq)` range narrows the work but is not a stable key, because flush timing changes batch boundaries.
 
-- **Backend availability** — feedback submitted while this plugin is disabled or unloaded is recorded locally but not automatically replayed when it returns. Capture requires the subscriber to remain mounted until it observes the submission; unloading during a pending cold write can miss its post-flush notification.
+- **Backend availability** — feedback submitted while this plugin is disabled or unloaded is recorded locally but not automatically replayed when it returns. Without a mounted `sessionData` provider, replay of stored feedback logs a warning and sends nothing. Capture requires the subscriber to remain mounted until it observes the submission; unloading during a pending cold write can miss its post-flush notification.
 
 <a id="dev-note"></a>
 ### Dev Note

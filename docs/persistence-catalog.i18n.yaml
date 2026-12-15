@@ -249,8 +249,8 @@
   en: afdc5856460178f1
   zh: afdc5856460178f1
 /session-persistence-event-catalog/events/target/target-admission-log-only:
-  en: 596f95c64c4c2644
-  zh: 52e5377532bab802
+  en: 684f3a978f1b290f
+  zh: 8d8eccace9e47a08
 /session-persistence-event-catalog/events/team:
   en: a640800a38b3c874
   zh: a640800a38b3c874
@@ -1617,8 +1617,8 @@
   en: 6374304b34a4eee8
   zh: 3d039e3eac9394ce
 /session-persistence-event-catalog/resolved-persistence-types/string:
-  en: 9ed8397a1690f715
-  zh: 70c9c56d61ddfb3c
+  en: 873d32f10c142463
+  zh: d17e447d7246246e
 /session-persistence-event-catalog/resolved-persistence-types/string~2:
   en: 0089620bf4638263
   zh: 1922bef1713094bb
@@ -1761,8 +1761,8 @@
   en: 514f7ff5d2f88c07
   zh: b62cd87601f92642
 /session-persistence-event-catalog/resolved-persistence-types/clienttimezone-kind-user:
-  en: ea81c8f03a1d7b19
-  zh: 2a8cf2b73b812829
+  en: f80a463fb4ebd7a3
+  zh: e477f6ab26e67a41
 /session-persistence-event-catalog/resolved-persistence-types/clienttimezone-kind-user-principal-rpcid:
   en: 84b5e308b25c80b3
   zh: e92a7b4782e5e70c
@@ -1911,8 +1911,8 @@
   en: c2f68ed01e819a06
   zh: 8cd42ec0e6903b6d
 /session-persistence-event-catalog/resolved-persistence-types/kind-cua-activity-form-notice:
-  en: e27634fa332e0395
-  zh: 45c9d58d631e9edc
+  en: 72f17eaca76b720c
+  zh: 033f21c97e737879
 /session-persistence-event-catalog/resolved-persistence-types/kind-cua-held-inputs-form-notice:
   en: f4925e26d98a7ce7
   zh: 059d7b9474f7c9de

@@ -243,7 +243,7 @@ describe('apply', () => {
     const rows = await source.candidates({ sessionId: sid('s1') }, { query: '', position: 'leading', drilled: false, signal: new AbortController().signal })
     expect(rows.map(row => row.name)).toEqual(expect.arrayContaining(['side', 'btw']))
     const launcher = ctx.slots.entries('conversation.session.header.utilities').find(entry => entry.options.id === 'side-question')
-    expect(launcher?.options.order).toBe(-10)
+    expect(launcher?.options.order).toBe(-20)
     await fiber.dispose()
     expect(sources.size).toBe(0)
   })

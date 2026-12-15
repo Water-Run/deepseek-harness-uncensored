@@ -1,4 +1,4 @@
-import { detachedSession, prepareMemorySession, publishMemorySession, forkMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { MemorySessionDataService, detachedSession, prepareMemorySession, publishMemorySession, forkMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import OTel from '@deepseek-ai/dsh-otel'
 /**
  * OTel backend unit tier: wire assertions against a scripted `node:http`
@@ -109,6 +109,7 @@ async function boot(url: string, overrides: Partial<Config> = {}) {
   const ctx = new Context()
   ctx.plugin(OTel)
   await ctx.plugin(SessionStore)
+  await ctx.plugin(MemorySessionDataService)
   const fiber = await ctx.plugin(OpenTelemetrySessionBackend, {
     mode: SessionTelemetryMode.FEEDBACK_ONLY,
     exporter: { url, headers: { authorization: 'Bearer test-token' } },
@@ -590,6 +591,23 @@ describe('OpenTelemetrySessionBackend route and feedback', () => {
     }
   })
 
+  it('keeps stored feedback local while the data provider is unavailable', async () => {
+    const { url, captures } = await mockCollector()
+    const ctx = new Context()
+    await ctx.plugin(OTel)
+    await ctx.plugin(SessionStore)
+    const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
+    await ctx.plugin(OpenTelemetrySessionBackend, { mode: SessionTelemetryMode.FEEDBACK_ONLY, exporter: { url } })
+    const session = detachedSession(brandString<SessionId>('cold-unavailable'))
+    recordFeedback(session, { text: 'offline' })
+    await ctx.parallel('feedback/committed', {
+      meta: session.header, events: session.snapshotEvents(), inheritedEventCount: session.inheritedEventCount,
+    })
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('sessionData provider is unavailable'))
+    await ctx.fiber.dispose()
+    expect(captures).toEqual([])
+  })
+
   it('ignores cold snapshots without a last own feedback event and foreign live ratings', async () => {
     const { url, captures } = await mockCollector()
     const { ctx, fiber } = await boot(url)
@@ -621,6 +639,7 @@ describe('OpenTelemetrySessionBackend route and feedback', () => {
       await ctx.plugin(SessionStore)
       await ctx.plugin(JsonlPersistence, { root, compression: 'none' })
       await ctx.plugin(MessageFeedbackService, { maxNoteBytes: 1024 })
+      await ctx.plugin(MemorySessionDataService)
       await ctx.plugin(OpenTelemetrySessionBackend, { mode, exporter: { url }, processor: { scheduledDelayMillis: 1 } })
       const parent = detachedSession(brandString<SessionId>('cold-parent'))
       parent.append('turn/start', { turn: 1 })
@@ -678,6 +697,7 @@ describe('OpenTelemetrySessionBackend route and feedback', () => {
       await ctx.plugin(SessionStore)
       await ctx.plugin(JsonlPersistence, { root, compression: 'none' })
       await ctx.plugin(MessageFeedbackService, { maxNoteBytes: 1024 })
+      await ctx.plugin(MemorySessionDataService)
       await ctx.plugin(OpenTelemetrySessionBackend, { mode, exporter: { url }, processor: { scheduledDelayMillis: 1 } })
       const session = detachedSession(brandString<SessionId>('cold-feedback'))
       session.append('turn/start', { turn: 1 })

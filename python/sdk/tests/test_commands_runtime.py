@@ -573,7 +573,7 @@ def test_unimplemented_slash_remains_plain_text_without_recording_feedback(tmp_p
 
 _PERMISSION_FACTS = {"permission/preset", "sandbox/mode", "approval/policy"}
 _ASK_POLICY = "Approval prompts are enabled in this session"
-_NEVER_POLICY = "Approval prompts are disabled in this session"
+_NEVER_POLICY = "Approval is disabled in this session because the host already runs with full access"
 
 
 def _assert_request_permission(request: dict, sandbox: str, approval: str) -> None:

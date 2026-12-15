@@ -43,7 +43,9 @@ function event(type: string, seq: SessionSeq, data: unknown = {}): SessionEvent 
 
 /** A detached Session carrying `events` verbatim, including sequences a live append would reject. */
 function eventSession(header: SessionHeader, events: readonly SessionEvent[]): Session {
-  return SessionClass.fromData(new ArraySessionData({ header, inheritedEventCount: SessionLogOffset(0), events: [...events] }), { mode: 'restore' })
+  const ctx = new Context()
+  new MemorySessionDataService(ctx)
+  return SessionClass.fromData(new ArraySessionData({ header, inheritedEventCount: SessionLogOffset(0), events: [...events] }, ctx.sessionData), { mode: 'restore' })
 }
 
 function cold(
@@ -426,7 +428,7 @@ describe('Session history and Web follow', () => {
       inheritedEventCount: SessionLogOffset(0),
       events: [],
       cursor: -1,
-      projections: { asOfSeq: -1, values: {} },
+      projections: { asOfSeq: -1, values: {}, meta: {} },
       retain: () => source,
       [Symbol.dispose]: disposeSource,
     }
@@ -459,7 +461,7 @@ describe('Session history and Web follow', () => {
       inheritedEventCount: SessionLogOffset(0),
       events: [],
       cursor: -1,
-      projections: { asOfSeq: -1, values: {} },
+      projections: { asOfSeq: -1, values: {}, meta: {} },
       retain: vi.fn(),
       [Symbol.dispose]: () => { disposed.push('promotion') },
     }

@@ -376,7 +376,12 @@ export class OpenTelemetrySessionBackend extends SessionTelemetryBackend {
       const committed = snapshot.events.at(-1)
       if (committed === undefined) return
       const log = checkSessionLog(snapshot.meta.id, snapshot.meta, snapshot.events, snapshot.inheritedEventCount, 'detached')
-      const session = Session.fromData(new ArraySessionData(log), {
+      const service = ctx.get('sessionData')
+      if (service === undefined) {
+        ctx.logger.warn('session telemetry skipped stored feedback because the sessionData provider is unavailable')
+        return
+      }
+      const session = Session.fromData(new ArraySessionData(log, service), {
         mode: 'restore', projections: ctx.sessions.messageProjections,
       })
       // The restore marker belongs to the detached view and was never committed to the feedback log.

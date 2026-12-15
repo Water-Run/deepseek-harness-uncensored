@@ -6,7 +6,7 @@ import { checkSessionLog, SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-
 import type { Session, SessionEvent, SessionHeader, SessionId, SessionLogOffset as SessionLogOffsetType, SessionSeqCursor } from '@deepseek-ai/dsh-session'
 import { Session as DetachedSession } from '@deepseek-ai/dsh-session-store'
 import { ArraySessionData, SESSION_DATA_CORRUPT } from '@deepseek-ai/dsh-session-data'
-import type { ReadonlySessionData } from '@deepseek-ai/dsh-session-data'
+import type { ReadonlySessionData, SessionDataService } from '@deepseek-ai/dsh-session-data'
 import type SessionPersistence from '@deepseek-ai/dsh-session-persistence'
 import type {
   SessionPersistenceRevision,
@@ -65,6 +65,8 @@ export interface SessionObservationOptions {
  * the same revision.
  */
 interface PreparedEntry {
+  /** Provider whose lifetime owns the opened data, even after replacement. */
+  readonly service: SessionDataService
   readonly persistedEventCount: SessionLogOffsetType
   /** Stable service identity whose `stat` produced this revision; proxy references are not instance identities. */
   readonly persistenceIdentity: symbol
@@ -81,7 +83,7 @@ interface PreparedEntry {
 /**
  * Builds point observations without a corpus listing preflight.
  *
- * Cold reads are cached per session id, keyed by the persistence instance and
+ * Cold reads are cached per session id, keyed by the data and persistence instances and
  * the `stat` revision observed before the log read: an unchanged revision
  * reuses the opened data without re-reading the log. The cache is bounded
  * (least-recently-used unpinned entries are evicted past the capacity), and
@@ -118,12 +120,13 @@ export class SessionObservationReader {
    * @returns the getter's detached value.
    */
   async inspect<T>(sessionId: SessionId, read: (session: Session) => T, signal?: AbortSignal): Promise<T> {
-    const { observation, session } = await this.acquire(sessionId, { projectionMode: 'none', ...signal === undefined ? {} : { signal } })
+    const acquired = await this.acquire(sessionId, { projectionMode: 'none', ...signal === undefined ? {} : { signal } })
+    const { observation } = acquired
     try {
       signal?.throwIfAborted()
-      if (session !== undefined) return read(session)
+      if ('session' in acquired) return read(acquired.session)
       const log = checkSessionLog(sessionId, observation.header, observation.events, observation.inheritedEventCount, 'snapshot')
-      return read(DetachedSession.fromData(new ArraySessionData(log), {
+      return read(DetachedSession.fromData(new ArraySessionData(log, acquired.service), {
         mode: 'restore', projections: this.ctx.sessions.messageProjections,
       }))
     } finally {
@@ -149,7 +152,7 @@ export class SessionObservationReader {
   private async acquire(
     sessionId: SessionId,
     options: SessionObservationOptions,
-  ): Promise<{ observation: SessionObservation; session?: Session }> {
+  ): Promise<{ observation: SessionObservation } & ({ session: Session } | { service: SessionDataService })> {
     const { signal, projectionMode = 'all' } = options
     for (;;) {
       if (this.deleted.has(sessionId)) throw notFound(sessionId)
@@ -164,11 +167,18 @@ export class SessionObservationReader {
       if (attachedDuringStat !== undefined) {
         return { observation: this.live(attachedDuringStat, projectionMode), session: attachedDuringStat }
       }
-      let entry = this.cachedEntry(persistence.identity, sessionId, snapshot.revision)
+      const service = this.ctx.get('sessionData')
+      if (service === undefined) {
+        throw new SessionQueryError(
+          `failed to observe session "${sessionId}": no SessionData provider is mounted`,
+          'SESSION_QUERY_PERSISTENCE_FAILED',
+        )
+      }
+      let entry = this.cachedEntry(service.identity, persistence.identity, sessionId, snapshot.revision)
       if (entry === undefined) {
         let data: ReadonlySessionData
         try {
-          data = await this.loadSource(sessionId, signal)
+          data = await this.loadSource(service, sessionId, signal)
           if (this.deleted.has(sessionId)) throw notFound(sessionId)
         } catch (error: unknown) {
           if (!hasCode(error, SESSION_DATA_CORRUPT)) throw error
@@ -185,6 +195,7 @@ export class SessionObservationReader {
         const attached = this.ctx.sessions.get(sessionId)
         if (attached !== undefined) return { observation: this.live(attached, projectionMode), session: attached }
         entry = {
+          service,
           persistedEventCount: data.persistedEventCount ?? data.seq,
           persistenceIdentity: persistence.identity,
           revision: snapshot.revision,
@@ -198,6 +209,8 @@ export class SessionObservationReader {
       let projections: ProjectionSnapshot | undefined
       try {
         projections = projectionMode === 'none' ? undefined : this.preparedProjections(entry)
+        // A unit stopped by a failed transition fails the read as its own fold did.
+        if (projections !== undefined && 'error' in projections) throw projections.error
       } catch (error: unknown) {
         throw new SessionQueryError(
           `failed to project session "${sessionId}": ${errorMessage(error)}`,
@@ -205,7 +218,7 @@ export class SessionObservationReader {
           { cause: error },
         )
       }
-      return { observation: this.preparedLease(sessionId, entry, projections) }
+      return { observation: this.preparedLease(sessionId, entry, projections), service: entry.service }
     }
   }
 
@@ -235,16 +248,10 @@ export class SessionObservationReader {
 
   /** Open the complete balanced cold log for reading, mapping backend failures to the query taxonomy; validation failures pass through. */
   private async loadSource(
+    service: SessionDataService,
     sessionId: SessionId,
     signal: AbortSignal | undefined,
   ): Promise<ReadonlySessionData> {
-    const service = this.ctx.get('sessionData')
-    if (service === undefined) {
-      throw new SessionQueryError(
-        `failed to observe session "${sessionId}": no SessionData provider is mounted`,
-        'SESSION_QUERY_PERSISTENCE_FAILED',
-      )
-    }
     try {
       return await service.open(sessionId, { mode: 'read', ...signal === undefined ? {} : { signal } })
     } catch (error: unknown) {
@@ -255,12 +262,14 @@ export class SessionObservationReader {
 
   /** Return a still-valid cached entry and mark it most recently used. */
   private cachedEntry(
+    serviceIdentity: symbol,
     persistenceIdentity: symbol,
     sessionId: SessionId,
     revision: SessionPersistenceRevision,
   ): PreparedEntry | undefined {
     const cached = this.cache.get(sessionId)
-    if (cached === undefined || cached.persistenceIdentity !== persistenceIdentity || cached.revision !== revision) {
+    if (cached === undefined || cached.service.identity !== serviceIdentity
+      || cached.persistenceIdentity !== persistenceIdentity || cached.revision !== revision) {
       return undefined
     }
     this.cache.delete(sessionId)
@@ -340,6 +349,8 @@ export class SessionObservationReader {
       projections = projectionMode === 'none'
         ? undefined
         : this.ctx.get('sessionProjections')?.snapshot(session)
+      // A unit stopped by a failed transition fails the read as its own fold did.
+      if (projections !== undefined && 'error' in projections) throw projections.error
     } catch (error: unknown) {
       throw new SessionQueryError(
         `failed to project session "${session.id}": ${errorMessage(error)}`,
