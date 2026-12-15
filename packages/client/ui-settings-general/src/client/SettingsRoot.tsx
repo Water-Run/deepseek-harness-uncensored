@@ -36,6 +36,13 @@ function navIcon(id: string) {
   if (id === 'account') return <IconUserOutlineMedium size={16} />
   if (id === 'models') return <IconDataOutlineMedium size={16} />
   if (id === 'agent-presets') return <IconAgentPresetOutlineMedium size={16} />
+  if (id === 'remote-connection') return (
+    <svg aria-hidden="true" width={16} height={16} viewBox="0 0 16 16" fill="none"
+      stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M7 11H3a1.5 1.5 0 0 1-1.5-1.5v-6A1.5 1.5 0 0 1 3 2h10a1.5 1.5 0 0 1 1.5 1.5V6M6 11v2.5m-2 0h4" />
+      <path d="m9.5 13.5 5-5m-4 0h4v4" />
+    </svg>
+  )
   if (id === 'plugins') return <IconPersonalizationOutlineMedium size={16} />
   if (id === 'archived-sessions') return <IconArchiveOutlineMedium size={16} />
   return <IconSettingsOutlineMedium size={16} />
@@ -56,9 +63,13 @@ type PanelProps = {
  * open, so the listener lifetime is the panel's).
  */
 function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect, onClose }: PanelProps) {
-  // Entries can unmount underneath the requested id, so the render-time
+  // Opened without a requested section, the panel shows the first row and keeps showing that section when another
+  // row registers ahead of it, as the account section does once a sign-in completes.
+  const [openedOn] = useState(() => rows[0]?.id)
+  const wanted = activeId ?? openedOn
+  // Entries can unmount underneath the wanted id, so the render-time
   // projection falls back to the first row when the id is gone.
-  const active = rows.find(r => r.id === activeId)?.id ?? rows[0]?.id
+  const active = rows.find(r => r.id === wanted)?.id ?? rows[0]?.id
   const titleId = useId()
 
   const panel = useRef<HTMLDivElement>(null)

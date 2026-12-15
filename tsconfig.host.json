@@ -56,6 +56,8 @@
     "apps/web/tests/trajectory-image-display.expected.e2e.ts"
   ],
   "references": [
+    { "path": "./packages/client/ui-device-info/tsconfig.host.json" },
+    { "path": "./packages/host/device-hub/tsconfig.host.json" },
     { "path": "./packages/experimental/im-connector" },
     { "path": "./packages/experimental/im-connector-lark" },
     { "path": "./packages/experimental/im-connector-qq" },

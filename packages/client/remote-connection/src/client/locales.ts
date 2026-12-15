@@ -4,6 +4,10 @@ import * as pairing from './pairing-locales.ts'
 /** English dictionary and key authority. */
 export const en = {
   ...pairing.en,
+  nav: 'Remote',
+  deviceManagement: 'Device management',
+  deviceDescription: 'Show signed-in devices, their browser details and connection status. You can sign a device out. Turning this off keeps existing sign-ins.',
+  deviceWriteFailed: 'Could not save device settings. Try again.',
   title: 'Remote connection',
   qrTitle: 'QR code login',
   addressTitle: 'Access address',
@@ -43,6 +47,10 @@ export type RemoteConnectionLocaleKey = keyof typeof en
 /** Simplified Chinese dictionary. */
 export const zh: Record<RemoteConnectionLocaleKey, string> = {
   ...pairing.zh,
+  nav: '远程',
+  deviceManagement: '设备管理',
+  deviceDescription: '显示已登录设备、浏览器信息和连接状态，可让指定设备退出登录。关闭后保留现有登录。',
+  deviceWriteFailed: '未能保存设备设置，请重试。',
   title: '远程连接',
   qrTitle: '二维码登录',
   addressTitle: '访问地址',
@@ -82,6 +90,10 @@ export const zh: Record<RemoteConnectionLocaleKey, string> = {
 /** Japanese dictionary. */
 export const ja: Record<RemoteConnectionLocaleKey, string> = {
   ...pairing.ja,
+  nav: 'リモート',
+  deviceManagement: 'デバイス管理',
+  deviceDescription: 'ログイン中のデバイス、ブラウザー情報、接続状況を表示し、選択したデバイスをログアウトできます。オフにしてもログインは維持されます。',
+  deviceWriteFailed: 'デバイス設定を保存できませんでした。もう一度お試しください。',
   title: 'リモート接続',
   qrTitle: 'QRコードでログイン',
   addressTitle: 'アクセスアドレス',
@@ -117,6 +129,10 @@ export const ja: Record<RemoteConnectionLocaleKey, string> = {
 /** Spanish dictionary. */
 export const es: Record<RemoteConnectionLocaleKey, string> = {
   ...pairing.es,
+  nav: 'Remoto',
+  deviceManagement: 'Gestión de dispositivos',
+  deviceDescription: 'Muestra los dispositivos conectados, sus navegadores y el estado de la conexión. Puedes cerrar una sesión. Al desactivar esta opción se mantienen las sesiones.',
+  deviceWriteFailed: 'No se pudo guardar la configuración. Inténtalo de nuevo.',
   title: 'Conexión remota',
   qrTitle: 'Inicio de sesión con QR',
   addressTitle: 'Dirección de acceso',
@@ -152,6 +168,10 @@ export const es: Record<RemoteConnectionLocaleKey, string> = {
 /** French dictionary. */
 export const fr: Record<RemoteConnectionLocaleKey, string> = {
   ...pairing.fr,
+  nav: 'À distance',
+  deviceManagement: 'Gestion des appareils',
+  deviceDescription: 'Affichez les appareils connectés, leur navigateur et leur état de connexion. Vous pouvez déconnecter un appareil. La désactivation conserve les connexions.',
+  deviceWriteFailed: 'Impossible d’enregistrer les réglages. Réessayez.',
   title: 'Connexion à distance',
   qrTitle: 'Connexion par code QR',
   addressTitle: 'Adresse d’accès',
@@ -187,6 +207,10 @@ export const fr: Record<RemoteConnectionLocaleKey, string> = {
 /** German dictionary. */
 export const de: Record<RemoteConnectionLocaleKey, string> = {
   ...pairing.de,
+  nav: 'Fernzugriff',
+  deviceManagement: 'Geräteverwaltung',
+  deviceDescription: 'Angemeldete Geräte, Browserdetails und Verbindungsstatus anzeigen und einzelne Geräte abmelden. Beim Deaktivieren bleiben die Geräte angemeldet.',
+  deviceWriteFailed: 'Geräteeinstellungen konnten nicht gespeichert werden. Erneut versuchen.',
   title: 'Fernverbindung',
   qrTitle: 'Anmeldung per QR-Code',
   addressTitle: 'Zugriffsadresse',
@@ -222,6 +246,10 @@ export const de: Record<RemoteConnectionLocaleKey, string> = {
 /** Russian dictionary. */
 export const ru: Record<RemoteConnectionLocaleKey, string> = {
   ...pairing.ru,
+  nav: 'Подключения',
+  deviceManagement: 'Управление устройствами',
+  deviceDescription: 'Показывает устройства, сведения о браузерах и состояние подключений. Можно завершить сеанс устройства. При отключении функции сеансы сохраняются.',
+  deviceWriteFailed: 'Не удалось сохранить настройки. Повторите попытку.',
   title: 'Удалённое подключение',
   qrTitle: 'Вход по QR-коду',
   addressTitle: 'Адрес доступа',
@@ -257,6 +285,10 @@ export const ru: Record<RemoteConnectionLocaleKey, string> = {
 /** Portuguese dictionary. */
 export const pt: Record<RemoteConnectionLocaleKey, string> = {
   ...pairing.pt,
+  nav: 'Remoto',
+  deviceManagement: 'Gerenciamento de dispositivos',
+  deviceDescription: 'Veja os dispositivos conectados, seus navegadores e o estado da conexão. Você pode encerrar uma sessão. Desativar a função mantém as sessões.',
+  deviceWriteFailed: 'Não foi possível salvar as configurações. Tente novamente.',
   title: 'Conexão remota',
   qrTitle: 'Login por código QR',
   addressTitle: 'Endereço de acesso',

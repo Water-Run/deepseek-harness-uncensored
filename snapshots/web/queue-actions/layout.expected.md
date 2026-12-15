@@ -1,13 +1,18 @@
 - banner:
   - navigation "Session hierarchy": workspace
-  - text: Standard mode
-  - button "Session panel"
+  - 'button "Conversation mode: Default" [disabled]': Default
+  - button "Side question"
+  - button "Session panel" [expanded]
   - button "More actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
   - button "More conversation views"
+- complementary "Session panel":
+  - region "Environment":
+    - heading "Environment" [level=2]
+    - text: workspace {{cwd}}
 - group "Command input": /goal Keep the composer context panels aligned
 - 'button "goal Goal created Status: active Objective: Keep the composer context panels aligned Rounds: 0/256 Activation: armed Commands: /goal edit <objective>, /goal pause, /goal clear"'
 - button "Continuing goal {{clock}}":
@@ -28,6 +33,8 @@
 - button "2 queued messages"
 - textbox "Cmd/Ctrl+Enter steers all queued messages"
 - button "Add files or run commands"
-- 'button "Access mode, current: Workspace Write"': Workspace Write
+- 'button "Access mode, current: Full access"': Full access
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Stop generating"
+- 'button "Conversation cost: ￥0.00"': ￥0.00
+- 'button "Spending limits: Off"': "Off"

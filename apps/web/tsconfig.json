@@ -25,11 +25,13 @@
   // this client-registered project must not also hold them (one program
   // cannot see both sides of the cordis Context merges).
   "exclude": [
+    "tests/layout-widths.e2e.ts",
     "tests/session-auto-resume.e2e.ts",
     "tests/synthetic-session.ts",
     "tests/sidechat-session-panel.e2e.ts",
     "tests/session-panel-workspace.e2e.ts",
     "tests/environment-directory-browser.e2e.ts",
+    "tests/browser-device-profiles.e2e.ts",
     "tests/device-pairing.e2e.ts",
     "tests/pairing-completion.e2e.ts",
     "tests/pairing-recovery.e2e.ts",

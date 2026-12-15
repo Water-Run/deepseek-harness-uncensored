@@ -28,6 +28,15 @@
     // not declaration path aliases, keep each package/vendor source compiled
     // under its own tsconfig boundary.
     "paths": {
+      "@deepseek-ai/dsh-client-ui-device-info": ["./packages/client/ui-device-info/src"],
+      "@deepseek-ai/dsh-client-ui-device-info/types": ["./packages/client/ui-device-info/src/types.ts"],
+      "@deepseek-ai/dsh-client-ui-device-info/client": ["./packages/client/ui-device-info/src/client/index.ts"],
+      "@deepseek-ai/dsh-device-hub": ["./packages/host/device-hub/src"],
+      "@deepseek-ai/dsh-device-hub/client": ["./packages/host/device-hub/src/client"],
+      "@deepseek-ai/dsh-device-hub/types": ["./packages/host/device-hub/src/types.ts"],
+      "@deepseek-ai/dsh-device-hub/identity": ["./packages/host/device-hub/src/identity.ts"],
+      "@deepseek-ai/dsh-device-hub/activation": ["./packages/host/device-hub/src/activation.ts"],
+      "@deepseek-ai/dsh-device-hub/runtime-group": ["./packages/host/device-hub/src/runtime-group.ts"],
       "@deepseek-ai/dsh-session-data-persisted/src/*": ["./packages/session/session-data-persisted/src/*"],
       "@deepseek-ai/dsh-im-connector": ["./packages/experimental/im-connector/src/index.ts"],
       "@deepseek-ai/dsh-im-connector/src/*": ["./packages/experimental/im-connector/src/*"],

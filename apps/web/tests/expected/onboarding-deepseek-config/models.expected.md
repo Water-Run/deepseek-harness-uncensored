@@ -3,8 +3,8 @@
   - navigation:
     - button "通用"
     - button "模型"
-    - button "远程连接"
     - button "模式"
+    - button "远程"
     - button "插件"
   - button "打开配置文件"
   - button "关闭"

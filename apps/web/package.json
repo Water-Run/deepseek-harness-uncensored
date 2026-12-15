@@ -34,6 +34,7 @@
     "@deepseek-ai/dsh-product-version": "workspace:*",
     "@deepseek-ai/dsh-client-connection": "workspace:*",
     "@deepseek-ai/dsh-security-proxy": "workspace:*",
+    "@deepseek-ai/dsh-device-hub": "workspace:*",
     "@deepseek-ai/cordis-plugin-group": "workspace:~",
     "@deepseek-ai/dsh-client-modules": "workspace:*",
     "@deepseek-ai/dsh-client-store": "workspace:*",

@@ -72,6 +72,8 @@
     "packages/client/*/tests/**/*.host.ts"
   ],
   "references": [
+    { "path": "./packages/host/device-hub/tsconfig.client.json" },
+    { "path": "./packages/client/ui-device-info/tsconfig.client.json" },
     { "path": "./packages/experimental/client-ui-environment/tsconfig.client.json" },
     { "path": "./packages/client/ui-react" },
     { "path": "./packages/experimental/client-ui-im-connector/tsconfig.client.json" },

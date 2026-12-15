@@ -220,6 +220,8 @@
     "@deepseek-ai/dsh-balance": "workspace:*",
     "@deepseek-ai/dsh-host-authentication-token": "workspace:*",
     "@deepseek-ai/dsh-tool-session-control": "workspace:*",
+    "@deepseek-ai/dsh-device-hub": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-device-info": "workspace:*",
     "@deepseek-ai/dsh-client-remote-connection": "workspace:*",
     "@deepseek-ai/dsh-action-cards": "workspace:*",
     "@deepseek-ai/dsh-client-ui-action-cards": "workspace:*",

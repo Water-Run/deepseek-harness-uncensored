@@ -740,6 +740,16 @@
 
     # One background job's observation record streamed over Typert Remote;
     # the roster rides the session control stream above.
+    - id: device-management
+      name: '@deepseek-ai/dsh-device-hub/activation'
+    - id: device-runtime
+      name: '@deepseek-ai/dsh-device-hub/runtime-group'
+      group: true
+      config:
+        - id: ui-device-info
+          name: '@deepseek-ai/dsh-client-ui-device-info'
+        - id: device-hub
+          name: '@deepseek-ai/dsh-device-hub'
     - id: remote-connection
       name: '@deepseek-ai/dsh-client-remote-connection'
     # Personalized recommendations: one optional card below an answer that

@@ -1,0 +1,3 @@
+- id: device-management
+  config:
+    enabled: true

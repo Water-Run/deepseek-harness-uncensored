@@ -22,6 +22,8 @@ export const remoteDefaultResponses: RemoteTable = {
     'workspace/initializeDefault': ok(undefined),
     // ui-settings `mirror.ensure()` at apply and again on `connection/reset`.
     'settings/describe': ok({ writable: true, hasDocument: false, namespaces: [] }),
+    // Device Hub reports the available page details after browser presence opens.
+    'deviceHub/reportBrowserDetails': ok(undefined),
     // ui-model-selection `ModelDirectoryResolver` constructor.
     'models/catalog': ok({
       default: { provider: 'deepseek-official', model: 'deepseek-v4-flash' },
@@ -90,6 +92,8 @@ export const remoteDefaultResponses: RemoteTable = {
     'session/follow',
   ],
   stream: {
+    // Device Hub keeps each authenticated page present until its transport closes.
+    'deviceHub/presence': openStream([{ hostId: '5964e2cf-4718-499e-ba65-ca4bfba61c33', recognition: null }]),
     // Empty reading records and accounts for the status and connector sections.
     'sessionStatus/follow': openStream([{ type: 'baseline', items: [] }]),
     'connectorAccounts/watch': openStream([{ accounts: [] }]),

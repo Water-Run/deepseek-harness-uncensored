@@ -1,5 +1,6 @@
 - banner:
   - navigation "Session hierarchy": Quote history
+  - button "Side question"
   - button "Session panel"
   - button "More actions"
   - button "Open right sidebar"
@@ -115,7 +116,10 @@
 - button "Completed in {{duration}}" [expanded]
 - button "Analysis completed" [expanded]
 - button "Think Settled reasoning source"
-- paragraph: Quote fixture ready.
+- paragraph:
+  - text: Use
+  - code: demo_option
+  - text: to keep the original sample settings.
 - button "Copy"
 - button "Good response"
 - button "Bad response"
@@ -126,10 +130,12 @@
     - button "Remove quote"
     - text: Settled reasoning source
 - button "Add files or run commands"
-- 'button "Access mode, current: Workspace Write"': Workspace Write
+- 'button "Access mode, current: Full access"': Full access
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Send message"
-- button "1 turns 1 steps"
+- 'button "Turns: 1 · Steps: 1"'
+- 'button "Conversation cost: ≥ ￥0.00"': ≥ ￥0.00
+- 'button "Spending limits: Off"': "Off"
 
 ## Literal quote body
 
