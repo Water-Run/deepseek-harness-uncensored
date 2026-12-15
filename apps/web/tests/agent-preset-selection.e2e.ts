@@ -20,6 +20,7 @@ import { openPluginManager, openSettings,
 } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/agent-preset-selection', import.meta.url))
+const picker = fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url))
 const HERO_EXPECTED = join(SNAPSHOT_DIR, 'hero.expected.md')
 const MENU_EXPECTED = join(SNAPSHOT_DIR, 'menu.expected.md')
 const HEADER_EXPECTED = join(SNAPSHOT_DIR, 'header.expected.md')
@@ -221,6 +222,7 @@ describe('web e2e: agent-preset selection', () => {
     fixtureRoot = await realpath(await mkdtemp(join(tmpdir(), 'dsh-web-e2e-refusing-')))
     await seedRefusingPreset(fixtureRoot)
     scaffold = await launchWebScaffold({
+      extraOverlayPath: picker,
       agentPresets: { default: 'standard', definitions: [{ id: REFUSING_ID, name: 'Refusing mode', description: 'Refuses to start.', plugins: [{ name: pathToFileURL(join(fixtureRoot, REFUSING_ID, 'refuses.mjs')).href }] }] },
     })
     // A resumed session runs what it was created with; seeding one that
@@ -313,9 +315,11 @@ describe('web e2e: agent-preset selection', () => {
     const snapshot = await captureStableAria(page, '[class*="titleRow"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(HEADER_EXPECTED, snapshot, MODE)
     expect(snapshot).toContain('Minimal mode')
-    expect(snapshot).toContain('button "1 subagent"')
-    expect(snapshot.indexOf('Minimal mode')).toBeLessThan(snapshot.indexOf('button "1 subagent"'))
-    expect(snapshot.indexOf('button "1 subagent"')).toBeLessThan(snapshot.indexOf('button "More actions"'))
+    expect(snapshot).toContain('button "Side question"')
+    expect(snapshot).toContain('button "Session panel"')
+    expect(snapshot.indexOf('Minimal mode')).toBeLessThan(snapshot.indexOf('button "Side question"'))
+    expect(snapshot.indexOf('button "Side question"')).toBeLessThan(snapshot.indexOf('button "Session panel"'))
+    expect(snapshot.indexOf('button "Session panel"')).toBeLessThan(snapshot.indexOf('button "More actions"'))
     const badge = page.getByRole('button', { name: 'Conversation mode: Minimal mode', exact: true })
     expect(await badge.getAttribute('aria-disabled')).toBe('true')
     expect(await badge.getAttribute('aria-haspopup')).toBeNull()
@@ -393,7 +397,7 @@ describe('web e2e: agent-preset selection', () => {
 })
 
 it.each([false, true])('starts Creator from Plugins with Coding Tools=%s without changing drafts or defaults', async (developerTools) => {
-  const scaffold = await launchWebScaffold({ developerTools, agentPresets: { default: 'standard', definitions: [{
+  const scaffold = await launchWebScaffold({ developerTools, extraOverlayPath: picker, agentPresets: { default: 'standard', definitions: [{
     id: 'cordis', name: 'Creator mode', description: 'Optional plugin-authoring composition.', plugins: [
       { name: '@deepseek-ai/dsh-persona', config: { prefix: 'Author plugins with the available runtime tools.' } },
       { name: '@deepseek-ai/dsh-tool-cordis' },
@@ -445,7 +449,7 @@ it.each([false, true])('starts Creator from Plugins with Coding Tools=%s without
     expect(scaffold.ctx.sessionProjections.checkpoint(creator.session).agentPreset?.val).toBe('cordis')
     expect(scaffold.ctx.agentPresets.composedPreset(creator.ctx)).toBe('cordis')
     expect(scaffold.ctx.tools.getAll(creator).map(tool => tool.name))
-      .toEqual(expect.arrayContaining(['cordis_inspect_list', 'cordis_inspect_query', 'plugin_manager']))
+      .toEqual(expect.arrayContaining(['cordis_inspect', 'plugin_manager']))
     // The Session starts under Creator; a chip selection after the list updates records no switch.
     expect(creator.session.snapshotEvents().filter(event => event.type === 'agent-preset/selected')).toEqual([])
     expect(creator.session.snapshotEvents().some(event => event.type === 'user/message' || event.type === 'turn/start')).toBe(false)

@@ -38,7 +38,7 @@ it('cleans stored samples by age, by count, or completely, and keeps automatic r
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
   await openSettings(page, 'zh')
   const dialog = page.getByRole('dialog', { name: '设置', exact: true })
-  await dialog.getByRole('navigation').getByRole('button', { name: '额度', exact: true }).click()
+  await dialog.getByRole('navigation').getByRole('button', { name: '模型', exact: true }).click()
   await dialog.getByRole('slider', { name: '总余额采样曲线' }).waitFor()
   await dialog.getByText('采样设置', { exact: true }).click()
 
@@ -131,7 +131,7 @@ it('keeps both stored histories until the user reviews and confirms the new acco
   await page.goto(scaffold.authenticatedUrl)
   await openSettings(page, 'zh')
   const dialog = page.getByRole('dialog', { name: '设置', exact: true })
-  await dialog.getByRole('navigation').getByRole('button', { name: '额度', exact: true }).click()
+  await dialog.getByRole('navigation').getByRole('button', { name: '模型', exact: true }).click()
   const chart = dialog.getByRole('slider', { name: '总余额采样曲线' })
   await expect.poll(() => chart.getAttribute('aria-valuetext')).toContain('11.00')
   await dialog.getByText('采样设置', { exact: true }).click()

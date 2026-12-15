@@ -36,7 +36,7 @@ it('keeps sub-cent observations and a small rise visible in a dense history in b
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
   await openSettings(page, 'zh')
   const dialog = page.getByRole('dialog', { name: '设置', exact: true })
-  await dialog.getByRole('navigation').getByRole('button', { name: '额度', exact: true }).click()
+  await dialog.getByRole('navigation').getByRole('button', { name: '模型', exact: true }).click()
   const plot = dialog.getByRole('slider', { name: '总余额采样曲线' })
   await expect.poll(() => plot.getAttribute('aria-valuemax')).toBe('499')
   const rise = await plot.locator('path[class*="increase"]').getAttribute('d')
@@ -91,7 +91,7 @@ it('keeps sub-cent observations and a small rise visible in a dense history in b
   await page.mouse.up()
   await expect.poll(() => end.inputValue().then(Number)).toBeLessThan(400)
   const window = dialog.getByRole('button', { name: '侧栏曲线范围' })
-  for (const label of ['短 · 24 小时', '长 · 30 天', '中 · 7 天']) {
+  for (const label of ['一天', '一个月', '一周']) {
     await window.click()
     await page.getByRole('menuitem', { name: label, exact: true }).click()
     await expect.poll(() => window.innerText()).toContain(label)
@@ -120,7 +120,7 @@ describe.each([{ name: 'Chromium', engine: chromium }, { name: 'WebKit', engine:
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await openSettings(page, 'zh')
     const dialog = page.getByRole('dialog', { name: '设置', exact: true })
-    await dialog.getByRole('navigation').getByRole('button', { name: '额度', exact: true }).click()
+    await dialog.getByRole('navigation').getByRole('button', { name: '模型', exact: true }).click()
     const plot = dialog.getByRole('slider', { name: '总余额采样曲线' })
     await plot.waitFor()
     const screenshots = fileURLToPath(new URL('../../../.artifacts/screenshots/balance-history-layout', import.meta.url))
