@@ -51,6 +51,8 @@ kind: "package-reference"
 | `personaSuffix` | `''` | 全局 `deployment:persona-suffix` 模板，顺序为 `10200`，位于第一方指导之后 |
 | `toolOrder` | — | 显式面向模型工具顺序，含一个 `'<unlisted-tools>'` 其余项标记 |
 
+`personaPrefix` 与 `personaSuffix` 在每次组装时读取。仅改动这两个字段的配置更新不会重新挂载插件，所有注册保持不变，Session 以普通的段更新收到新文本。改动其他字段会重新挂载插件，所有贡献方重新注册。
+
 生成的[配置目录](https://github.com/deepseek-ai/deepseek-harness/blob/f3803c96974ad4a94195fb97e5c637e9c2a3afe3/docs/config-catalog.md#deepseek-aidsh-system-prompt)是每个受支持字段的穷尽式真源。没有恰好一个其余项或存在重复项的 `toolOrder` 列表会在加载时失败；已列名称没有对应已注册工具会使每次 `assemble()` 被拒绝。
 
 ### 贡献提示词段

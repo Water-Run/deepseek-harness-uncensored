@@ -12,8 +12,9 @@ import {
 import { openSettings, saveFailureShot, ZH_BROWSER_LOCALE } from './support.ts'
 
 const EXPECTED = fileURLToPath(new URL('./expected/models-settings-recovery/stored-error.expected.md', import.meta.url))
-const FAILURE = 'llm-pi-ai: provider "openrouter" model "111" needs an api; '
-  + 'the installed catalog does not describe it, so set the route\'s api to the wire protocol its endpoint speaks'
+const FAILURE = 'llm-pi-ai: provider "openrouter" cannot serve model "111"; the installed catalog does not list it, '
+  + 'and this provider\'s models use more than one API protocol, so its protocol cannot be inferred; add the model '
+  + 'through a custom model API instead'
 const CUSTOM_FAILURE = 'llm-pi-ai: provider "acme-gateway" model "custom-model" needs an api; '
   + 'the installed catalog does not describe it, so set the route\'s api to the wire protocol its endpoint speaks'
 
@@ -32,7 +33,7 @@ describe('web e2e: repairs a stored provider after catalog drift', () => {
       '          - id: "111"', '      zai: {}', '      acme-gateway:',
       '        baseURL: https://gateway.example/v1', '        models:', '          - id: "custom-model"', '',
     ].join('\n'))
-    scaffold = await launchWebScaffold({ harnessHome: home })
+    scaffold = await launchWebScaffold({ harnessHome: home, deepSeekMissingCredential: true })
     browser = await chromium.launch()
     page = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: ZH_BROWSER_LOCALE })
     tripwire = watchConsole(page)
@@ -62,6 +63,10 @@ describe('web e2e: repairs a stored provider after catalog drift', () => {
     expect(await dialog.getByRole('button', { name: '编辑 zai', exact: true }).count()).toBe(1)
     expect(await dialog.getByRole('button', { name: '编辑 acme-gateway', exact: true }).count()).toBe(1)
     expect(await dialog.getByText(CUSTOM_FAILURE, { exact: true }).count()).toBe(1)
+    // Each stored failure is followed by the guide page written in the interface language.
+    const guides = dialog.getByRole('link', { name: '模型配置指南', exact: true })
+    expect(await guides.count()).toBe(2)
+    expect(await guides.first().getAttribute('href')).toBe('https://deepseek-harness.github.io/deepseek-harness/guide/providers')
     expect(await dialog.getByRole('button', { name: '添加模型提供商', exact: true }).isEnabled()).toBe(true)
     await compareOrRefreshGolden(EXPECTED, await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd), webSnapshotMode())
 

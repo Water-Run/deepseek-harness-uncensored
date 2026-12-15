@@ -104,7 +104,7 @@ it('rejects a caller whose signal is already aborted', async () => {
 })
 
 it('refreshes a stale listing in the background and keeps it through a failing streak', async () => {
-  const { catalog, loads, warn, flush, advance } = harness()
+  const { catalog, loads, info, warn, flush, advance } = harness()
   const first = catalog.view()
   await flush()
   loads[0]!.settle.resolve(listing('a'))
@@ -128,6 +128,8 @@ it('refreshes a stale listing in the background and keeps it through a failing s
   loads[3]!.settle.resolve(listing('a', 'b'))
   await flush()
   expect(catalog.current().listing).toEqual(listing('a', 'b'))
+  expect(info).toHaveBeenLastCalledWith('model listing from https://api.example/models loaded 2 model(s), skipped 0 row(s)')
+  expect(info).toHaveBeenCalledTimes(2)
   advance(100)
   await catalog.view()
   loads[4]!.settle.reject(new Error('down again'))
@@ -263,9 +265,9 @@ it.each(['failure', 'timeout'] as const)('retains badges after refresh %s and re
   expect(changed).toHaveBeenCalledTimes(3)
 })
 
-it('does not notify for identical listings and stops its timer on disposal', async () => {
+it('does not notify or log for identical listings and stops its timer on disposal', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-  const { catalog, loads, changed, flush, advance } = harness()
+  const { catalog, loads, changed, info, flush, advance } = harness()
   const first = catalog.view()
   await flush()
   loads[0]!.settle.resolve(badgedListing('New'))
@@ -275,6 +277,7 @@ it('does not notify for identical listings and stops its timer on disposal', asy
   loads[1]!.settle.resolve(badgedListing('New'))
   await flush()
   expect(changed).toHaveBeenCalledTimes(1)
+  expect(info).toHaveBeenCalledTimes(1)
   await catalog.dispose()
   advance(1000)
   await vi.advanceTimersByTimeAsync(1000)
