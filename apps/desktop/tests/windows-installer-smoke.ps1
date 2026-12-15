@@ -90,8 +90,8 @@ function Finish-Setup([Diagnostics.Process]$Process, [bool]$Launch, [string]$The
         Start-Sleep -Milliseconds 25
     }
     if ([InstallerCapture]::GetProp($window, 'HarnessInstaller.CompletedPercent').ToInt32() -ne 100) { throw 'Finish page replaced an incomplete progress bar' }
-    # The story strip has 72 frames; the finished logo is the last one.
-    if ([InstallerCapture]::BrandFrame($window) -ne 71) { throw 'Brand story did not reach the finished logo' }
+    # The story strip has 144 frames; the finished logo is the last one.
+    if ([InstallerCapture]::BrandFrame($window) -ne 143) { throw 'Brand story did not reach the finished logo' }
     $checkbox = Wait-Control $Process $copy.INSTALLER_LAUNCH -Button
     $state = [InstallerCapture]::SendMessage($checkbox, 0xF0, [IntPtr]::Zero, [IntPtr]::Zero).ToInt32()
     if ($state -ne $expected.launchCheckboxState) { throw 'Unexpected launch checkbox default' }
@@ -157,13 +157,20 @@ try {
         $tile = [InstallerCapture]::FindClass($window, 'HarnessInstallerBrand')
         if ($tile -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 20 }
     }
-    # The welcome tile carries the finished DSHU logo, so its field is dark and never the DeepSeek blue.
+    # A new installation starts with black ink on a white tile.
     $tileShot = Join-Path $OutputDirectory 'welcome-tile.png'
     [void][InstallerCapture]::SaveNative($tile, $tileShot, $false)
     $tileImage = [Drawing.Bitmap]::new($tileShot)
     try {
-        $field = $tileImage.GetPixel([int]($tileImage.Width * 30 / 104), [int]($tileImage.Height * 20 / 104))
-        if ($field.B -gt 90 -or $field.R -gt 90) { throw "Welcome tile is not the dark DSHU logo: $($field.R),$($field.G),$($field.B)" }
+        $paper = $tileImage.GetPixel([int]($tileImage.Width / 2), [int]($tileImage.Height * 54 / 484))
+        if ($paper.R -lt 236 -or $paper.G -lt 236 -or $paper.B -lt 236) { throw "The initial tile is not white: $paper" }
+        $ink = 0
+        for ($i = 30; $i -lt 160; $i += 3) {
+            for ($j = 100; $j -lt 210; $j += 3) {
+                if ($tileImage.GetPixel([int]($tileImage.Width * $j / 312), [int]($tileImage.Height * $i / 484)).R -lt 50) { $ink++ }
+            }
+        }
+        if ($ink -lt 100) { throw 'The initial whale is missing' }
     } finally { $tileImage.Dispose() }
     $results.Add('welcome-presents-repository-link-and-brand-tile')
     Click-Control $process $copy.INSTALLER_CHOOSE_PATH

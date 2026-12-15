@@ -42,6 +42,8 @@
     "INSTALLER_VERSION_UNKNOWN": "Die installierte Version von {productName} konnte nicht geprüft werden. Deinstallieren Sie die aktuelle Version vor der Neuinstallation.",
     "INSTALLER_PRODUCT_TITLE": "DSHU — {productName}",
     "INSTALLER_UNINSTALL_TITLE": "Deinstallieren DSHU — {productName}",
+    "INSTALLER_WELCOME": "DSHU installieren",
+    "INSTALLER_BUSY": "DSHU wird installiert",
     "INSTALLER_IDENTITY": "Eigenständige Installation neben dem offiziellen DeepSeek Harness Uncensored",
     "INSTALLER_REPOSITORY": "GitHub-Repository",
     "INSTALLER_COMPLETE": "DSHU ist installiert",

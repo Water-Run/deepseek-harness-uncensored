@@ -40,6 +40,22 @@ if ($PSCmdlet.ParameterSetName -eq 'Accessibility') {
     $names = @($elements | ForEach-Object { $_.Cached.Name } | Where-Object { $_ })
     ConvertTo-Json -InputObject $names -Compress |
       Set-Content -LiteralPath (Join-Path $OutDir 'accessible-names.json') -Encoding UTF8
+    # A fresh profile must acknowledge the introduction before the workspace can be inspected.
+    $welcomeReceipt = Join-Path $OutDir 'welcome-action.txt'
+    if ($names -contains $ProductName -and
+        ($names -contains '更自由的探索未至之境' -or $names -contains 'Explore the Unknown, More Freely') -and
+        -not (Test-Path -LiteralPath $welcomeReceipt)) {
+      $actions = @($elements | Where-Object {
+        $_.Cached.Name -in @('开始', 'Start', '直接进入', 'Enter DSHU') -and
+        $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and
+        $_.Current.IsEnabled -and -not $_.Current.IsOffscreen
+      })
+      if ($actions.Count -eq 1) {
+        $invoke = $actions[0].GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+        $invoke.Invoke()
+        Set-Content -LiteralPath $welcomeReceipt -Encoding UTF8 -Value $actions[0].Cached.Name
+      }
+    }
   } finally {
     $scope.Dispose()
   }
@@ -58,7 +74,8 @@ function Read-AccessibleNames([IntPtr]$handle) {
       return
     }
     if ($probe.ExitCode -eq 0) {
-      Get-Content -LiteralPath (Join-Path $OutDir 'accessible-names.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+      $observed = Get-Content -LiteralPath (Join-Path $OutDir 'accessible-names.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+      foreach ($name in $observed) { Write-Output $name }
     }
   } finally {
     $probe.Dispose()

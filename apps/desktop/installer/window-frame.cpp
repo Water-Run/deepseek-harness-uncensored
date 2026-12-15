@@ -272,102 +272,56 @@ struct ProgressPage {
     UINT dpi = 96;
     ui::Surface surface;
     brand::Sequence story;
-    std::unique_ptr<Image> brand;
-    std::wstring slogan;
+    brand::Copy copy;
     ULONGLONG started = GetTickCount64();
-    ULONGLONG lastPaint = 0;
-    ULONGLONG sloganStarted = 0;
-    // The story frame on screen; it follows the installation and never runs ahead of it.
-    double frame = 0;
+    int frame = 0;
+    double finishingFrom = 0;
     UINT pressedCommand = 0;
     UINT hoveredCommand = 0;
     WCHAR captions[5][128] = {};
 };
 
-// The brand strip carries the wordmark; the tile above it plays the installation's own story.
+// The native progress bar follows NSIS. Ink motion continues smoothly during one long file.
 static void PaintProgressPage(HWND window, ProgressPage* page, ULONGLONG now) {
-    Graphics graphics(page->surface.Target());
-    graphics.ScaleTransform(page->dpi / 96.0f, page->dpi / 96.0f);
-    ui::Prepare(graphics);
-    graphics.SetInterpolationMode(InterpolationModeHighQualityBicubic);
-    ui::Fonts& fonts = page->fonts;
-    const ui::Palette& palette = page->palette;
-    SolidBrush background(Color(palette.background));
-    graphics.FillRectangle(&background, 0, 0, 600, 600);
-    if (page->brand) {
-        ImageAttributes attributes;
-        attributes.SetWrapMode(WrapModeTileFlipXY);
-        graphics.DrawImage(page->brand.get(), Rect(0, 174, 600, 196), 0, 0,
-                           page->brand->GetWidth(), page->brand->GetHeight(), UnitPixel, &attributes);
+    const auto& copy = page->copy;
+    const auto& palette = page->palette;
+    const double seconds = (now - page->started) / 1000.0;
+    const bool dark = page->frame == page->story.Frames() - 1;
+    const double shade = brand::Shade(seconds);
+    auto paper = ui::ResolvePalette(dark);
+    if (!dark) {
+        paper.background = brand::Grey(255, shade);
+        if (shade > .1) paper.secondary = 0xff202020;
     }
     const double fraction = page->progress.value / 100.0;
-    const double seconds = static_cast<double>(now - page->started) / 1000.0;
-    const double landing = brand::ImpactFrame(page->story.Frames());
-    const double impact = std::clamp((page->frame - landing) / 3.0, 0.0, 1.0);
-    const bool landingNow = page->frame >= landing && page->frame < landing + 4;
-    const ui::RectF tile(248, 174, 104, 104);
-    const REAL centerX = tile.X + tile.Width / 2;
-    const REAL centerY = tile.Y + tile.Height / 2;
-    // Ink motes drift into the tile while the story runs and vanish when the glyph lands.
-    if (page->frame < landing) {
-        const double fade = std::clamp((landing - page->frame) / 6.0, 0.0, 1.0);
-        for (int index = 0; index < 14; ++index) {
-            const double angle = index * 2.399963;
-            const double phase = std::fmod(seconds * (0.16 + 0.03 * (index % 5)) + index * 0.137, 1.0);
-            const double radius = 250 - 190 * phase;
-            const REAL size = static_cast<REAL>(1.6 + (index % 4) * 0.7);
-            const REAL x = static_cast<REAL>(centerX + std::cos(angle) * radius * 1.5);
-            const REAL y = static_cast<REAL>(centerY + std::sin(angle) * radius * 0.9);
-            const int alpha = static_cast<int>(std::lround(std::sin(phase * 3.14159265358979) * 0.32 * fade * 255));
-            SolidBrush mote(Color(ui::WithAlpha(palette.ink, alpha)));
-            graphics.FillEllipse(&mote, x - size / 2, y - size / 2, size, size);
-        }
-    }
-    // The landing shockwave crosses the whole page behind the tile.
-    if (landingNow && impact < 1) {
-        const REAL radius = static_cast<REAL>(60 + 560 * impact);
-        Pen ring(Color(ui::WithAlpha(palette.ink, static_cast<int>(std::lround(72 * (1 - impact))))), 3);
-        graphics.DrawEllipse(&ring, centerX - radius, centerY - radius, radius * 2, radius * 2);
-    }
-    ui::RectF drawn = tile;
-    if (landingNow) {
-        const REAL shake = static_cast<REAL>(4 * (1 - impact));
-        drawn.X += static_cast<REAL>(std::sin(page->frame * 2.4) * shake);
-        drawn.Y += static_cast<REAL>(std::cos(page->frame * 3.1) * shake);
-    }
-    page->story.Draw(graphics, drawn, static_cast<int>(std::lround(page->frame)));
-    ui::PaintCaptionButtons(graphics, palette, 600, palette.background, palette.ink,
-                            page->hoveredCommand, page->pressedCommand);
-    const ui::RectF bar(64, 482, 472, 6);
-    ui::PaintBar(graphics, bar, palette.track, palette.ink, fraction);
-    // A soft highlight keeps travelling along the filled part of the bar.
-    const REAL filled = static_cast<REAL>(std::clamp(fraction, 0.0, 1.0)) * bar.Width;
-    if (filled > 12) {
-        const GraphicsState state = graphics.Save();
-        graphics.SetClip(ui::RectF(bar.X, bar.Y, std::max(filled, bar.Height), bar.Height));
-        const REAL sweep = static_cast<REAL>(std::fmod(seconds * 0.7, 1.0)) * (filled + 80) - 80;
-        LinearGradientBrush sheen(ui::RectF(bar.X + sweep, bar.Y, 80, bar.Height),
-                                  Color(ui::WithAlpha(palette.background, 0)), Color(ui::WithAlpha(palette.background, 0)),
-                                  LinearGradientModeHorizontal);
-        const Color stops[3] = {Color(ui::WithAlpha(palette.background, 0)), Color(ui::WithAlpha(palette.background, 120)),
-                                Color(ui::WithAlpha(palette.background, 0))};
-        const REAL positions[3] = {0.0f, 0.5f, 1.0f};
-        sheen.SetInterpolationColors(stops, positions, 3);
-        graphics.FillRectangle(&sheen, static_cast<REAL>(bar.X + sweep), static_cast<REAL>(bar.Y),
-                               static_cast<REAL>(80), static_cast<REAL>(bar.Height));
-        graphics.Restore(state);
-    }
     const int percent = static_cast<int>(page->progress.value);
     WCHAR caption[160] = {};
     wsprintfW(caption, page->captions[page->progress.CaptionStage()], percent);
     SetWindowTextW(window, caption);
-    ui::DrawText(graphics, caption, fonts.body, ui::RectF(48, 512, 504, 22), palette.ink,
-                 StringAlignmentCenter, StringAlignmentCenter);
-    if (page->sloganStarted) {
-        brand::DrawSlogan(graphics, fonts, palette, page->slogan,
-                          ui::RectF(brand::kSloganX, brand::kSloganY, brand::kSloganWidth, brand::kSloganHeight),
-                          static_cast<double>(now - page->sloganStarted) / 900.0);
+    {
+        Graphics graphics(page->surface.Target());
+        graphics.ScaleTransform(page->dpi / 96.0f, page->dpi / 96.0f);
+        ui::Prepare(graphics);
+        graphics.SetInterpolationMode(InterpolationModeHighQualityBicubic);
+        graphics.Clear(Color(paper.background));
+        brand::DrawIdentity(graphics, page->fonts, page->story, copy, page->frame, shade);
+        graphics.TranslateTransform(brand::kPanel + brand::kInset, 54);
+        brand::DrawDetails(graphics, page->fonts, paper, copy);
+        WCHAR counter[12] = {};
+        wsprintfW(counter, L"%d%%", percent);
+        Font number(&page->fonts.family, 54, FontStyleBold, UnitPixel);
+        ui::DrawText(graphics, counter, number, RectF(0, 211, 390, 92), paper.ink);
+        ui::PaintBar(graphics, RectF(3, 312, 388, 5), paper.track, paper.ink, fraction);
+        ui::DrawText(graphics, caption, page->fonts.body, RectF(2, 338, 390, 40), paper.ink);
     }
+    Graphics graphics(page->surface.Target());
+    graphics.ScaleTransform(page->dpi / 96.0f, page->dpi / 96.0f);
+    ui::Prepare(graphics);
+    const auto captionPalette = dark ? paper : palette;
+    SolidBrush plate(Color(captionPalette.background));
+    graphics.FillRectangle(&plate, brand::kWidth - 96, 0, 96, 48);
+    ui::PaintCaptionButtons(graphics, captionPalette, brand::kWidth, captionPalette.background, captionPalette.ink,
+                            page->hoveredCommand, page->pressedCommand);
 }
 
 static LRESULT CALLBACK ProgressProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
@@ -375,35 +329,35 @@ static LRESULT CALLBACK ProgressProc(HWND window, UINT message, WPARAM wparam, L
     if (message == WM_CREATE) {
         page = static_cast<ProgressPage*>(reinterpret_cast<CREATESTRUCTW*>(lparam)->lpCreateParams);
         SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(page));
-        SetTimer(window, 1, 16, nullptr);
+        SetTimer(window, 1, 32, nullptr);
     }
     if (message == WM_ERASEBKGND) return 1;
     if (message == WM_TIMER) { InvalidateRect(window, nullptr, FALSE); return 0; }
     if (message == WM_MOUSEMOVE && page) {
         TRACKMOUSEEVENT tracking{sizeof(tracking), TME_LEAVE, window, 0};
         TrackMouseEvent(&tracking);
-        const UINT hovered = ui::CaptionCommand(600, page->dpi, lparam);
+        const UINT hovered = ui::CaptionCommand(brand::kWidth, page->dpi, lparam);
         if (page->hoveredCommand != hovered) {
             page->hoveredCommand = hovered;
-            const RECT bounds = ui::CaptionBounds(600, page->dpi);
+            const RECT bounds = ui::CaptionBounds(brand::kWidth, page->dpi);
             InvalidateRect(window, &bounds, FALSE);
         }
         return 0;
     }
     if (message == WM_MOUSELEAVE && page) {
         page->hoveredCommand = 0;
-        const RECT bounds = ui::CaptionBounds(600, page->dpi);
+        const RECT bounds = ui::CaptionBounds(brand::kWidth, page->dpi);
         InvalidateRect(window, &bounds, FALSE);
         return 0;
     }
     if (message == WM_LBUTTONDOWN && page) {
         const int x = static_cast<short>(LOWORD(lparam));
         const int y = static_cast<short>(HIWORD(lparam));
-        page->pressedCommand = ui::CaptionCommand(600, page->dpi, lparam);
+        page->pressedCommand = ui::CaptionCommand(brand::kWidth, page->dpi, lparam);
         if (page->pressedCommand) {
             page->hoveredCommand = page->pressedCommand;
             SetCapture(window);
-            const RECT bounds = ui::CaptionBounds(600, page->dpi);
+            const RECT bounds = ui::CaptionBounds(brand::kWidth, page->dpi);
             InvalidateRect(window, &bounds, FALSE);
         }
         else if (x >= 0 && x < MulDiv(504, page->dpi, 96) && y >= 0 && y < MulDiv(48, page->dpi, 96)) {
@@ -415,10 +369,10 @@ static LRESULT CALLBACK ProgressProc(HWND window, UINT message, WPARAM wparam, L
     if (message == WM_LBUTTONUP && page) {
         const UINT command = page->pressedCommand;
         page->pressedCommand = 0;
-        page->hoveredCommand = ui::CaptionCommand(600, page->dpi, lparam);
-        const RECT bounds = ui::CaptionBounds(600, page->dpi);
+        page->hoveredCommand = ui::CaptionCommand(brand::kWidth, page->dpi, lparam);
+        const RECT bounds = ui::CaptionBounds(brand::kWidth, page->dpi);
         InvalidateRect(window, &bounds, FALSE);
-        const bool activate = command && GetCapture() == window && ui::CaptionCommand(600, page->dpi, lparam) == command;
+        const bool activate = command && GetCapture() == window && ui::CaptionCommand(brand::kWidth, page->dpi, lparam) == command;
         if (GetCapture() == window) ReleaseCapture();
         if (activate) {
             if (command == SC_CLOSE) PostMessageW(GetParent(window), WM_CLOSE, 0, 0);
@@ -428,7 +382,7 @@ static LRESULT CALLBACK ProgressProc(HWND window, UINT message, WPARAM wparam, L
     }
     if ((message == WM_CAPTURECHANGED || message == WM_CANCELMODE) && page) {
         page->pressedCommand = 0;
-        const RECT bounds = ui::CaptionBounds(600, page->dpi);
+        const RECT bounds = ui::CaptionBounds(brand::kWidth, page->dpi);
         InvalidateRect(window, &bounds, FALSE);
         if (message == WM_CANCELMODE && GetCapture() == window) ReleaseCapture();
         return 0;
@@ -442,17 +396,18 @@ static LRESULT CALLBACK ProgressProc(HWND window, UINT message, WPARAM wparam, L
         const double fraction = reinterpret_cast<UINT_PTR>(GetPropW(GetParent(window), L"HarnessInstaller.ExtractProgress")) / 100.0;
         const ULONGLONG now = GetTickCount64();
         page->progress.Advance(stage, fraction, now);
-        // The story follows the installation; a jump in progress spreads over the next paints.
-        const double target = brand::StoryFrame(page->progress.value, page->story.Frames());
-        const double elapsed = page->lastPaint ? static_cast<double>(now - page->lastPaint) : 16.0;
-        page->lastPaint = now;
-        page->frame = std::min(target, page->frame + std::max(1.0, elapsed * 0.25));
-        if (!page->sloganStarted && page->progress.value >= 96) page->sloganStarted = now;
+        // The film can finish during extraction. Only the NSIS worker advances the percentage.
+        double time = (now - page->started) / 9040.0;
+        if (page->progress.succeeded) {
+            const double fractionDone = std::min(1., (now - page->progress.animationStarted) / 600.);
+            time = std::max(time, page->finishingFrom + (1. - page->finishingFrom) * fractionDone);
+        }
+        page->frame = static_cast<int>(std::min(1., time) * (page->story.Frames() - 1));
         PaintProgressPage(window, page, now);
         page->surface.Present(dc, paint.rcPaint);
         if (!printing) EndPaint(window, &paint);
         SetPropW(GetParent(window), L"HarnessInstaller.BrandFrame",
-                 reinterpret_cast<HANDLE>(static_cast<INT_PTR>(std::lround(page->frame))));
+                 reinterpret_cast<HANDLE>(static_cast<INT_PTR>(page->frame)));
         if (page->progress.value == 100) SetPropW(GetParent(window), L"HarnessInstaller.CompletedPercent", reinterpret_cast<HANDLE>(100));
         return 0;
     }
@@ -466,9 +421,10 @@ static LRESULT CALLBACK ProgressProc(HWND window, UINT message, WPARAM wparam, L
 // Runs on the NSIS UI thread; the stock installation section runs on its worker.
 // Caption colors are opaque ARGB from NSIS; failure preserves the stock page's visibility.
 extern "C" __declspec(dllexport) HWND __cdecl InstallerShowProgress(HWND parent, HWND source,
-        BOOL dark, UINT dpi, ARGB controlHover, ARGB controlPressed, const WCHAR* brand, const WCHAR* strip,
+        BOOL dark, UINT dpi, ARGB controlHover, ARGB controlPressed, const WCHAR* strip,
         int columns, int frames, const WCHAR* slogan, const WCHAR* preparing, const WCHAR* extracting,
-        const WCHAR* copying, const WCHAR* registering, const WCHAR* cleaning) {
+        const WCHAR* copying, const WCHAR* registering, const WCHAR* cleaning,
+        const WCHAR* version, const WCHAR* kernel, const WCHAR* purge, const WCHAR* heading, const WCHAR* label) {
     HINSTANCE module = GetModuleHandleW(nullptr);
     WNDCLASSW type = {};
     type.lpfnWndProc = ProgressProc;
@@ -484,14 +440,12 @@ extern "C" __declspec(dllexport) HWND __cdecl InstallerShowProgress(HWND parent,
     page->dpi = dpi;
     const WCHAR* captions[] = {preparing, extracting, copying, registering, cleaning};
     for (int index = 0; index < 5; ++index) lstrcpynW(page->captions[index], captions[index], 128);
-    page->brand.reset(brand ? Image::FromFile(brand) : nullptr);
-    if (!page->brand || page->brand->GetLastStatus() != Ok) return nullptr;
+    const int width = MulDiv(brand::kWidth, dpi, 96), height = MulDiv(brand::kHeight, dpi, 96);
     if (!page->story.Load(strip, columns, frames)) return nullptr;
-    page->slogan = slogan ? slogan : L"";
-    const int size = MulDiv(600, dpi, 96);
-    if (!page->surface.Create(size, size)) return nullptr;
+    page->copy = {version, kernel, purge, heading, label, slogan};
+    if (!page->surface.Create(width, height)) return nullptr;
     HWND window = CreateWindowExW(0, type.lpszClassName, L"", WS_CHILD,
-        0, 0, size, size, parent, nullptr, module, page.get());
+        0, 0, width, height, parent, nullptr, module, page.get());
     if (!window) return nullptr;
     // The window owns the page from here; WM_NCDESTROY releases it.
     page.release();
@@ -513,6 +467,7 @@ extern "C" __declspec(dllexport) BOOL __cdecl InstallerFinishProgress(HWND windo
     if (!page) return FALSE;
     const ULONGLONG started = GetTickCount64();
     SetPropW(GetParent(window), L"HarnessInstaller.Succeeded", reinterpret_cast<HANDLE>(1));
+    page->finishingFrom = std::min(1., (started - page->started) / 9040.0);
     page->progress.Complete(started);
     while (IsWindow(window) && GetTickCount64() - started < 750) {
         MSG message;

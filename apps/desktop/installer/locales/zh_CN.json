@@ -42,7 +42,9 @@
     "INSTALLER_VERSION_UNKNOWN": "无法确认已安装的 {productName} 版本。请先卸载当前版本，再重新安装。",
     "INSTALLER_PRODUCT_TITLE": "DSHU — {productName}",
     "INSTALLER_UNINSTALL_TITLE": "卸载 DSHU — {productName}",
-    "INSTALLER_IDENTITY": "独立安装，可与官方版 DeepSeek Harness Uncensored 并存",
+    "INSTALLER_WELCOME": "安装 DSHU",
+    "INSTALLER_BUSY": "正在安装 DSHU",
+    "INSTALLER_IDENTITY": "仅为当前用户安装，与官方版应用相互独立。",
     "INSTALLER_REPOSITORY": "GitHub 仓库",
     "INSTALLER_COMPLETE": "DSHU 已安装完成",
     "INSTALLER_SLOGAN": "更自由的探索未至之境"

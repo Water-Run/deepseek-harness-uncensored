@@ -1,35 +1,19 @@
-; Figma logical pixels, independent of the Windows display scale.
-!define INSTALLER_WINDOW_SIZE 600
-!define INSTALLER_BRAND_Y 174
-!define INSTALLER_BRAND_HEIGHT 196
-; The progress page paints the tile at the same logical rectangle in window-frame.cpp.
-!define INSTALLER_TILE_X 248
-!define INSTALLER_TILE_Y 174
-!define INSTALLER_TILE_SIZE 104
-; The story strip's grid; keep in step with scripts/render-installer-animation.ts.
+; Logical pixels, shared with the native installer panels.
+!define INSTALLER_WIDTH 780
+!define INSTALLER_HEIGHT 484
 !define INSTALLER_TILE_COLUMNS 12
-!define INSTALLER_TILE_FRAMES 72
-; The slogan line under the brand strip; keep in step with installer/brand.h.
-!define INSTALLER_SLOGAN_X 48
-!define INSTALLER_SLOGAN_Y 410
-!define INSTALLER_SLOGAN_WIDTH 504
-!define INSTALLER_SLOGAN_HEIGHT 26
-!define INSTALLER_LINK_X 48
-!define INSTALLER_LINK_Y 404
-!define INSTALLER_LINK_WIDTH 504
+!define INSTALLER_TILE_FRAMES 144
+!define INSTALLER_LINK_X 342
+!define INSTALLER_LINK_Y 406
+!define INSTALLER_LINK_WIDTH 138
 !define INSTALLER_LINK_HEIGHT 24
-!define INSTALLER_BUTTON_X 240
-!define INSTALLER_BUTTON_Y 490
-!define INSTALLER_BUTTON_WIDTH 120
-!define INSTALLER_BUTTON_HEIGHT 44
-!define INSTALLER_BUTTON_DIAMETER 20
-!define INSTALLER_PROGRESS_X 64
-!define INSTALLER_PROGRESS_Y 482
-!define INSTALLER_PROGRESS_WIDTH 472
-!define INSTALLER_PROGRESS_HEIGHT 6
-!define INSTALLER_PROGRESS_DIAMETER 4
-!define INSTALLER_STATUS_Y 512
-!define INSTALLER_STATUS_HEIGHT 22
+!define INSTALLER_BUTTON_X 578
+!define INSTALLER_BUTTON_Y 394
+!define INSTALLER_BUTTON_WIDTH 164
+!define INSTALLER_BUTTON_HEIGHT 46
+!define INSTALLER_BUTTON_DIAMETER 16
+!define INSTALLER_STATUS_Y 342
+!define INSTALLER_STATUS_HEIGHT 46
 !define INSTALLER_FONT "Microsoft YaHei UI"
 !define INSTALLER_BUTTON_FONT_SIZE 16
 !define INSTALLER_STATUS_FONT_SIZE 14

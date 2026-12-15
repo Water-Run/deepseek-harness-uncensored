@@ -186,6 +186,8 @@ export default class ProtectedSshConnection extends DirectSshConnection {
       this.filePolicy = this.protection.bindRemoteFilesystem({ revision: this.ruleRevision, ruleIds: this.mappedRuleIds,
         hostname: this.config.hostname, port: this.config.port, resolution: this.peer, signal: this.executionSignal() })
     }
+    // Refuse unresolved filesystem bindings before the transport reads credentials or opens TCP.
+    await this.authorizeRequest('helper.start', undefined, signal)
     return { address: address.address, family: address.family, revalidate: async (signal) => {
       admitted(await this.protection.checkConnection(this.config.hostname, this.config.port, this.peer, 'endpoint', 'observe', signal))
     } }

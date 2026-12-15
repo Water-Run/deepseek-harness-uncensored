@@ -10,6 +10,7 @@
     "apps/desktop-publisher/src/**/*.ts",
     "apps/desktop-publisher/tests/**/*.ts",
     "packages/client/ui-schedule/src/client/recommendation-locales.ts",
+    "packages/client/ui-settings-models/src/client/ink-motion.ts",
     "snapshots/session/headless.snapshot.ts",
     "apps/web/product-isolation.ts",
     "apps/web/katex-fonts.ts",

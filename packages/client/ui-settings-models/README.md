@@ -107,7 +107,7 @@ Concurrent `ModelsSettingsStore.load()` callers resolve after the current refres
 
 ### Onboarding coordinator
 
-The welcome page plays the 72-frame installer artwork or shows its final frame with reduced motion. Enter DSHU works during playback and records only `ui-settings-general.welcomeNoticeVersion`. Existing acknowledgements and completed Desktop introductions remain valid. If saving fails, the page reports the failure and still allows entry for this session.
+A single stream fills the white tile in two surges and a final rush. The background turns black as DSH becomes DSHU. Reduced motion shows the final page immediately. Start works during playback and records only `ui-settings-general.welcomeNoticeVersion`. Existing acknowledgements and completed Desktop introductions remain valid. If saving fails, the page reports the failure and still allows entry for this session.
 
 </details>
 

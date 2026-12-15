@@ -116,11 +116,14 @@ def check_icons(root, app):
 def composer_page(context):
     for _ in range(120):
         for page in context.pages:
-            for label in ("Enter DSHU", "直接进入", "Continue", "Skip", "Skip for now", "继续", "跳过"):
-                button = page.get_by_role("button", name=label, exact=True).first
+            welcome = page.get_by_role("dialog", name="DeepSeek Harness Uncensored", exact=True)
+            enter = ("Start", "开始", "Enter DSHU", "直接进入")
+            for label in (*enter, "Continue", "Skip", "Skip for now", "继续", "跳过"):
+                scope = welcome if label in enter else page
+                button = scope.get_by_role("button", name=label, exact=True).first
                 if button.is_visible() and button.is_enabled():
                     button.click(timeout=10000)
-                    if label in ("Enter DSHU", "直接进入"):
+                    if label in enter:
                         button.wait_for(state="hidden", timeout=15000)
                     break
             composer = page.locator('[data-composer-input][contenteditable="true"]').first

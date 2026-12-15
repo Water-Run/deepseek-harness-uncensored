@@ -123,7 +123,7 @@ export const WELCOME_NOTICE_COPY = {
   zh: {
     title: 'DeepSeek Harness Uncensored',
     body: '更自由的探索未至之境',
-    continueLabel: '直接进入',
+    continueLabel: '开始',
   },
 } as const
 

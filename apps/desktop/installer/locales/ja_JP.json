@@ -42,6 +42,8 @@
     "INSTALLER_VERSION_UNKNOWN": "インストール済みの {productName} のバージョンを確認できませんでした。現在のバージョンをアンインストールしてから再インストールしてください。",
     "INSTALLER_PRODUCT_TITLE": "DSHU — {productName}",
     "INSTALLER_UNINSTALL_TITLE": "アンインストール DSHU — {productName}",
+    "INSTALLER_WELCOME": "DSHU のインストール",
+    "INSTALLER_BUSY": "DSHU をインストール中",
     "INSTALLER_IDENTITY": "公式 DeepSeek Harness Uncensored と併用できる独立したアプリです",
     "INSTALLER_REPOSITORY": "GitHub リポジトリ",
     "INSTALLER_COMPLETE": "DSHU のインストールが完了しました",

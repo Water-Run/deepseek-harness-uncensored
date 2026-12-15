@@ -77,7 +77,13 @@ function installerEntries(locale) {
 
 export function renderInstallerStrings(locales) {
   const escape = (/** @type {string} */ text) => text.replace(/\$|"|\r|\n/gu, character => ({ '$': '$$', '"': '$\\"', '\r': '$\\r', '\n': '$\\n' })[character])
-  return '; Generated from installer/locales/*.json.\n' + locales.map(locale =>
+  const product = JSON.parse(readFileSync(new URL('../../../product.json', import.meta.url), 'utf8'))
+  const components = [product.upstreamVersion, product.purge.version]
+  if (!components.every(version => typeof version === 'string' && /^[0-9][a-zA-Z0-9.-]*$/u.test(version))) {
+    throw new Error('installer locales: invalid component version')
+  }
+  const header = '!define DSHU_KERNEL "' + product.upstreamVersion + '"\n!define DSHU_PURGE "' + product.purge.version + '"\n'
+  return header + locales.map(locale =>
     `!ifdef LANG_${locale.nsisLanguage}\n` + installerEntries(locale).map(([key, text]) =>
       `LangString ${key} \${LANG_${locale.nsisLanguage}} "${escape(text).replaceAll('{productName}', '${PRODUCT_NAME}')}"\n`).join('') + '!endif\n').join('')
 }

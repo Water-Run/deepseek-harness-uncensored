@@ -32,6 +32,7 @@ const WELCOME_NOTICE_COPY = {
 
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
   document.getElementById('root')?.remove()
 })
 
@@ -62,6 +63,7 @@ function mount(
   mutateImpl: () => Promise<unknown> = () =>
     Promise.resolve(remoteAnswer(welcomeView({ [WELCOME_NOTICE_ACK_FIELD]: WELCOME_NOTICE_VERSION }, 1))),
 ) {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
   const appRoot = document.createElement('div')
   appRoot.id = 'root'
   document.body.append(appRoot)
@@ -112,8 +114,9 @@ describe('WelcomeNotice', () => {
     expect(WELCOME_NOTICE_COPY.en).toEqual({
       title: 'DeepSeek Harness Uncensored',
       body: 'Explore the Unknown, More Freely',
-      continueLabel: 'Enter DSHU',
+      continueLabel: 'Start',
     })
+    expect(WELCOME_NOTICE_COPY.zh.continueLabel).toBe('开始')
     expect(en.welcomeBody).toBe(WELCOME_NOTICE_COPY.en.body)
     expect(zh.welcomeBody).toBe(WELCOME_NOTICE_COPY.zh.body)
   })

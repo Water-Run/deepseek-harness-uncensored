@@ -7,7 +7,8 @@ Var InstallerDialog
 Var InstallerPhase
 Var InstallerDpi
 Var InstallerSize
-Var InstallerImage
+Var InstallerHeight
+Var InstallerPathPreview
 Var InstallerButton
 Var InstallerStatus
 Var InstallerFont
@@ -39,7 +40,7 @@ Function InstallerCreate
     ${If} $InstallerDialog == error
         Abort
     ${EndIf}
-    !insertmacro InstallerPlace $InstallerDialog 0 0 ${INSTALLER_WINDOW_SIZE} ${INSTALLER_WINDOW_SIZE}
+    !insertmacro InstallerPlace $InstallerDialog 0 0 ${INSTALLER_WIDTH} ${INSTALLER_HEIGHT}
     !insertmacro InstallerControlColors $HWNDPARENT
     !insertmacro InstallerControlColors $InstallerDialog
     !insertmacro InstallerPixelFont $InstallerFont ${INSTALLER_BUTTON_FONT_SIZE} 500
@@ -56,56 +57,39 @@ Function InstallerCreate
 
     ${NSD_CreateLabel} 0 0 0 0 ""
     Pop $4
-    !insertmacro InstallerPlace $4 0 0 504 48
+    !insertmacro InstallerPlace $4 312 0 372 48
     ${NSD_AddStyle} $4 ${SS_NOTIFY}
     ${NSD_OnClick} $4 InstallerDrag
     !insertmacro InstallerControlColors $4
     ${NSD_CreateButton} 0 0 0 0 "−"
     Pop $4
     StrCpy $InstallerMinimizeButton $4
-    !insertmacro InstallerPlace $4 504 8 40 32
+    !insertmacro InstallerPlace $4 684 8 40 32
     ${NSD_OnClick} $4 InstallerMinimize
     ${NSD_OnNotify} $4 InstallerPaintButton
     ${NSD_CreateButton} 0 0 0 0 "×"
     Pop $4
     StrCpy $InstallerCloseButton $4
-    !insertmacro InstallerPlace $4 548 8 40 32
+    !insertmacro InstallerPlace $4 728 8 40 32
     ${NSD_OnClick} $4 InstallerClose
     ${NSD_OnNotify} $4 InstallerPaintButton
 
-    ${NSD_CreateBitmap} 0 0 0 0 ""
-    Pop $4
-    !insertmacro InstallerPlace $4 0 ${INSTALLER_BRAND_Y} ${INSTALLER_WINDOW_SIZE} ${INSTALLER_BRAND_HEIGHT}
-    StrCpy $5 "brand"
-    ${If} $InstallerTheme == "dark"
-        StrCpy $5 "brand-dark"
+    StrCpy $5 "$(INSTALLER_WELCOME)"
+    StrCpy $6 0
+    ${If} $InstallerPhase == "success"
+        StrCpy $5 "$(INSTALLER_COMPLETE)"
+        StrCpy $6 1
     ${EndIf}
-    ${If} $InstallerDpi <= 96
-        ${NSD_SetStretchedImage} $4 "$PLUGINSDIR\$5.bmp" $InstallerImage
-    ${Else}
-        ${NSD_SetStretchedImage} $4 "$PLUGINSDIR\$5-2x.bmp" $InstallerImage
-    ${EndIf}
-
-    ; The tile shows the finished DSHU logo; the story strip plays on the progress page.
-    System::Call '$PLUGINSDIR\window-frame.dll::InstallerShowBrandTile(p $InstallerDialog, w "$PLUGINSDIR\tile-story.png", i ${INSTALLER_TILE_COLUMNS}, i ${INSTALLER_TILE_FRAMES}, i ${INSTALLER_TILE_X}, i ${INSTALLER_TILE_Y}, i ${INSTALLER_TILE_SIZE}, i $InstallerDpi) p.r4 ?c'
+    System::Call '$PLUGINSDIR\window-frame.dll::InstallerShowPanels(p $InstallerDialog, i $InstallerDpi, i $InstallerDark, i r6, w "$PLUGINSDIR\tile-story.png", i ${INSTALLER_TILE_COLUMNS}, i ${INSTALLER_TILE_FRAMES}, w "${DSHU_DISPLAY_VERSION}", w "${DSHU_KERNEL}", w "${DSHU_PURGE}", w r5, w "$(UNINSTALLER_VERSION_LABEL)", w "$(INSTALLER_SLOGAN)") i.r4 ?c'
     ${If} $4 == 0
         MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"
         SetErrorLevel 2
         Quit
     ${EndIf}
-    ${If} $InstallerPhase == "success"
-        System::Call '$PLUGINSDIR\window-frame.dll::InstallerShowBrandSlogan(p $InstallerDialog, w "$(INSTALLER_SLOGAN)", i ${INSTALLER_SLOGAN_X}, i ${INSTALLER_SLOGAN_Y}, i ${INSTALLER_SLOGAN_WIDTH}, i ${INSTALLER_SLOGAN_HEIGHT}, i $InstallerDpi, i $InstallerDark) p.r4 ?c'
-        ${If} $4 == 0
-            MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"
-            SetErrorLevel 2
-            Quit
-        ${EndIf}
-    ${EndIf}
 
     ${NSD_CreateLabel} 0 0 0 0 "$(INSTALLER_IDENTITY)"
     Pop $InstallerIdentity
-    !insertmacro InstallerPlace $InstallerIdentity 48 378 504 24
-    ${NSD_AddStyle} $InstallerIdentity ${SS_CENTER}|${SS_CENTERIMAGE}
+    !insertmacro InstallerPlace $InstallerIdentity 352 249 392 42
     SendMessage $InstallerIdentity ${WM_SETFONT} $InstallerSmallFont 1
     !insertmacro InstallerControlColors $InstallerIdentity
 
@@ -118,19 +102,24 @@ Function InstallerCreate
 
     ${NSD_CreateLabel} 0 0 0 0 ""
     Pop $InstallerStatus
-    !insertmacro InstallerPlace $InstallerStatus 48 ${INSTALLER_STATUS_Y} 504 ${INSTALLER_STATUS_HEIGHT}
-    ${NSD_AddStyle} $InstallerStatus ${SS_CENTER}|${SS_CENTERIMAGE}
+    !insertmacro InstallerPlace $InstallerStatus 352 ${INSTALLER_STATUS_Y} 390 ${INSTALLER_STATUS_HEIGHT}
     SendMessage $InstallerStatus ${WM_SETFONT} $InstallerSmallFont 1
     !insertmacro InstallerControlColors $InstallerStatus
 
+    ${NSD_CreateLabel} 0 0 0 0 "$InstallerPath"
+    Pop $InstallerPathPreview
+    !insertmacro InstallerPlace $InstallerPathPreview 352 299 223 34
+    ${NSD_AddStyle} $InstallerPathPreview ${SS_PATHELLIPSIS}|${SS_CENTERIMAGE}|${SS_NOPREFIX}
+    SendMessage $InstallerPathPreview ${WM_SETFONT} $InstallerSmallFont 1
+    !insertmacro InstallerControlColors $InstallerPathPreview
     ${NSD_CreateButton} 0 0 0 0 "$(INSTALLER_CHOOSE_PATH)"
     Pop $InstallerChoose
-    !insertmacro InstallerPlace $InstallerChoose 232 438 136 28
+    !insertmacro InstallerPlace $InstallerChoose 578 299 164 34
     ${NSD_OnClick} $InstallerChoose InstallerExpandPath
     ${NSD_OnNotify} $InstallerChoose InstallerPaintButton
     ${NSD_CreateBitmap} 0 0 0 0 ""
     Pop $InstallerEditFrame
-    !insertmacro InstallerPlace $InstallerEditFrame 64 434 384 34
+    !insertmacro InstallerPlace $InstallerEditFrame 352 299 302 34
     Call InstallerDrawEditFrame
     ${NSD_CreateText} 0 0 0 0 "$InstallerPath"
     Pop $InstallerEdit
@@ -151,9 +140,9 @@ Function InstallerCreate
     System::Free $6
     System::Call 'gdi32::SelectObject(p r4, p r5)'
     System::Call 'user32::ReleaseDC(p $InstallerEdit, p r4)'
-    System::Call 'kernel32::MulDiv(i 76, i $InstallerDpi, i 96) i.r0'
-    System::Call 'kernel32::MulDiv(i 434, i $InstallerDpi, i 96) i.r1'
-    System::Call 'kernel32::MulDiv(i 360, i $InstallerDpi, i 96) i.r2'
+    System::Call 'kernel32::MulDiv(i 364, i $InstallerDpi, i 96) i.r0'
+    System::Call 'kernel32::MulDiv(i 299, i $InstallerDpi, i 96) i.r1'
+    System::Call 'kernel32::MulDiv(i 278, i $InstallerDpi, i 96) i.r2'
     System::Call 'kernel32::MulDiv(i 34, i $InstallerDpi, i 96) i.r3'
     IntOp $3 $3 - $7
     IntOp $3 $3 / 2
@@ -165,7 +154,7 @@ Function InstallerCreate
     ${NSD_OnChange} $InstallerEdit InstallerPathChanged
     ${NSD_CreateButton} 0 0 0 0 "$(INSTALLER_BROWSE)"
     Pop $InstallerBrowse
-    !insertmacro InstallerPlace $InstallerBrowse 456 434 80 34
+    !insertmacro InstallerPlace $InstallerBrowse 662 299 80 34
     ${NSD_OnClick} $InstallerBrowse InstallerBrowsePath
     ${NSD_OnNotify} $InstallerBrowse InstallerPaintButton
     ${NSD_CreateCheckbox} 0 0 0 0 "$(INSTALLER_LAUNCH)"
@@ -183,9 +172,8 @@ Function InstallerCreate
     System::Call 'user32::ReleaseDC(p $InstallerLaunch, p r4)'
     System::Call 'kernel32::MulDiv(i 42, i $InstallerDpi, i 96) i.r2'
     IntOp $2 $2 + $7
-    IntOp $0 $InstallerSize - $2
-    IntOp $0 $0 / 2
-    System::Call 'kernel32::MulDiv(i 438, i $InstallerDpi, i 96) i.r1'
+    System::Call 'kernel32::MulDiv(i 352, i $InstallerDpi, i 96) i.r0'
+    System::Call 'kernel32::MulDiv(i 299, i $InstallerDpi, i 96) i.r1'
     System::Call 'kernel32::MulDiv(i 32, i $InstallerDpi, i 96) i.r3'
     System::Call 'user32::MoveWindow(p $InstallerLaunch, i r0, i r1, i r2, i r3, i 1)'
     !insertmacro InstallerControlColors $InstallerLaunch
@@ -207,7 +195,6 @@ Function InstallerCreate
     ${EndIf}
     nsDialogs::Show
     ${NSD_KillTimer} InstallerValidateEditedPath
-    ${NSD_FreeImage} $InstallerImage
     ${NSD_FreeImage} $InstallerEditFrameBitmap
     System::Call 'gdiplus::GdiplusShutdown(p $InstallerGdiToken)'
     System::Call 'gdi32::DeleteObject(p $InstallerFont)'
@@ -215,6 +202,7 @@ Function InstallerCreate
 FunctionEnd
 
 Function InstallerRender
+    ShowWindow $InstallerPathPreview 0
     ShowWindow $InstallerChoose 0
     ShowWindow $InstallerEdit 0
     ShowWindow $InstallerEditFrame 0
@@ -222,7 +210,8 @@ Function InstallerRender
     ShowWindow $InstallerLaunch 0
     ShowWindow $InstallerStatus 0
     ${If} $InstallerPhase == "success"
-        ${NSD_SetText} $InstallerIdentity "$(INSTALLER_COMPLETE)"
+        ${NSD_AddStyle} $InstallerIdentity ${SS_PATHELLIPSIS}|${SS_NOPREFIX}
+        ${NSD_SetText} $InstallerIdentity "$INSTDIR"
         ${NSD_SetText} $InstallerButton "$(INSTALLER_FINISH)"
         ShowWindow $InstallerLaunch 5
     ${Else}
@@ -232,6 +221,7 @@ Function InstallerRender
             ShowWindow $InstallerEdit 5
             ShowWindow $InstallerBrowse 5
         ${Else}
+            ShowWindow $InstallerPathPreview 5
             ShowWindow $InstallerChoose 5
         ${EndIf}
     ${EndIf}
@@ -305,7 +295,7 @@ Function InstallerValidateEditedPath
     ${NSD_GetText} $InstallerEdit $InstallerPath
     Call InstallerValidatePath
     ${NSD_SetText} $InstallerStatus "$InstallerError"
-    !insertmacro InstallerPlace $InstallerStatus 48 542 504 42
+    !insertmacro InstallerPlace $InstallerStatus 352 ${INSTALLER_STATUS_Y} 390 ${INSTALLER_STATUS_HEIGHT}
     ShowWindow $InstallerStatus 5
 FunctionEnd
 

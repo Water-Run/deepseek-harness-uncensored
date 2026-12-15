@@ -97,6 +97,22 @@ it('blocks attempts to replace remote path protection or execute an arbitrary re
   expect(fixture.requests).not.toContain('process.prepare')
 })
 
+it('refuses unmapped production paths and port changes before credential lookup or TCP', async () => {
+  const h = await setup()
+  const resolve = vi.spyOn(h.ctx.credentials, 'resolve')
+  try {
+    for (const rule of [h.rule({ match: 'path', address: join(h.root, 'private') }),
+      h.rule({ port: h.config.port === 65535 ? 65534 : 65535 })]) {
+      await h.configure([rule])
+      await expect(h.ctx.plugin(ProtectedSsh, h.config)).rejects.toMatchObject({ code: 'TARGET_IDENTITY_UNVERIFIED' })
+      expect(resolve).not.toHaveBeenCalled()
+      expect(h.connected()).toBe(0)
+    }
+  } finally {
+    resolve.mockRestore()
+  }
+})
+
 it('full production protection makes no SSH connection and cannot be overridden by a test label', async () => {
   const h = await setup()
   await h.configure([h.rule({ environment: 'test' }), h.rule()])

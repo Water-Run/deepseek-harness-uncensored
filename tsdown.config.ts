@@ -42,7 +42,8 @@ export default defineConfig(({ env }) => {
   }
   const packages = bundleWorkspaces(import.meta.dirname).filter(emitted)
   return {
-    workspace: [...packages, 'apps/cli', ...client ? [] : ['apps/desktop-host']],
+    // CLI bundling cleans its executable. Only the Host pass may touch it during version checks.
+    workspace: client ? packages : [...packages, 'apps/cli', 'apps/desktop-host'],
     entry: client ? '' : ['lib/types/{index,startup}.js'],
     outDir: 'lib',
     format: ['esm'],

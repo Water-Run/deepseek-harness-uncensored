@@ -36,15 +36,17 @@ Function InstallerGuiInit
     System::Call 'gdi32::GetDeviceCaps(p r0, i 88) i.s'
     Pop $InstallerDpi
     System::Call 'user32::ReleaseDC(p $HWNDPARENT, p r0)'
-    System::Call 'kernel32::MulDiv(i 600, i $InstallerDpi, i 96) i.s'
+    System::Call 'kernel32::MulDiv(i ${INSTALLER_WIDTH}, i $InstallerDpi, i 96) i.s'
     Pop $InstallerSize
+    System::Call 'kernel32::MulDiv(i ${INSTALLER_HEIGHT}, i $InstallerDpi, i 96) i.s'
+    Pop $InstallerHeight
     System::Call 'user32::GetSystemMetrics(i 0) i.r0'
     System::Call 'user32::GetSystemMetrics(i 1) i.r1'
     IntOp $0 $0 - $InstallerSize
     IntOp $0 $0 / 2
-    IntOp $1 $1 - $InstallerSize
+    IntOp $1 $1 - $InstallerHeight
     IntOp $1 $1 / 2
-    System::Call 'user32::SetWindowPos(p $HWNDPARENT, p 0, i r0, i r1, i $InstallerSize, i $InstallerSize, i 0x34)'
+    System::Call 'user32::SetWindowPos(p $HWNDPARENT, p 0, i r0, i r1, i $InstallerSize, i $InstallerHeight, i 0x34)'
     System::Call '$PLUGINSDIR\window-frame.dll::InstallerApplyFrame(p $HWNDPARENT) i.r0 ?c'
     ${If} $0 < 0
         MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"
@@ -89,11 +91,7 @@ FunctionEnd
 Function InstallerProgressShow
     ; Only the stock worker executes installation; this overlay runs on the UI thread.
     ShowWindow $mui.InstFilesPage 0
-    StrCpy $1 "$PLUGINSDIR\brand-2x.bmp"
-    ${If} $InstallerTheme == "dark"
-        StrCpy $1 "$PLUGINSDIR\brand-dark-2x.bmp"
-    ${EndIf}
-    System::Call '$PLUGINSDIR\window-frame.dll::InstallerShowProgress(p $HWNDPARENT, p $mui.InstFilesPage.ProgressBar, i $InstallerDark, i $InstallerDpi, i $InstallerControlHover, i $InstallerControlPressed, w r1, w "$PLUGINSDIR\tile-story.png", i ${INSTALLER_TILE_COLUMNS}, i ${INSTALLER_TILE_FRAMES}, w "$(INSTALLER_SLOGAN)", w "$(INSTALLER_NATIVE_PROGRESS)", w "$(INSTALLER_PROGRESS_EXTRACT)", w "$(INSTALLER_PROGRESS_COPY)", w "$(INSTALLER_PROGRESS_REGISTER)", w "$(INSTALLER_PROGRESS_CLEAN)") p.s ?c'
+    System::Call '$PLUGINSDIR\window-frame.dll::InstallerShowProgress(p $HWNDPARENT, p $mui.InstFilesPage.ProgressBar, i $InstallerDark, i $InstallerDpi, i $InstallerControlHover, i $InstallerControlPressed, w "$PLUGINSDIR\tile-story.png", i ${INSTALLER_TILE_COLUMNS}, i ${INSTALLER_TILE_FRAMES}, w "$(INSTALLER_SLOGAN)", w "$(INSTALLER_NATIVE_PROGRESS)", w "$(INSTALLER_PROGRESS_EXTRACT)", w "$(INSTALLER_PROGRESS_COPY)", w "$(INSTALLER_PROGRESS_REGISTER)", w "$(INSTALLER_PROGRESS_CLEAN)", w "${DSHU_DISPLAY_VERSION}", w "${DSHU_KERNEL}", w "${DSHU_PURGE}", w "$(INSTALLER_BUSY)", w "$(UNINSTALLER_VERSION_LABEL)") p.s ?c'
     Pop $InstallerProgressWindow
     ${If} $InstallerProgressWindow == 0
         MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"
@@ -116,6 +114,8 @@ Function InstallerFinish
         Quit
     ${EndIf}
     System::Call 'user32::DestroyWindow(p $InstallerProgressWindow)'
+    StrCpy $InstallerTheme "dark"
+    Call InstallerResolveTheme
     StrCpy $InstallerPhase "success"
     Call InstallerCreate
 FunctionEnd

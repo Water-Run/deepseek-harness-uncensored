@@ -1,4 +1,4 @@
 - dialog "DeepSeek Harness Uncensored":
   - heading "DeepSeek Harness Uncensored" [level=2]
   - paragraph: 更自由的探索未至之境
-  - button "直接进入"
+  - button "开始"

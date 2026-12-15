@@ -112,7 +112,7 @@ kind: "package-reference"
 
 `playwright-mcp`、`chrome-devtools-mcp` 和 `stagehand-native` 在独立代理服务于会话期间不启动浏览器：它们既无法出示监听器凭据，也无法加载其 CA。因此 HTTPS 检查覆盖侧栏浏览器、shell 以及信任该证书环境变量的子进程，不覆盖这三个提供方。
 
-装配 `./ssh` 替换普通 SSH 连接，要求 `credentials` 与 `targetProtection`，再使用 `fs-ssh`。它采用[显式直连 SSH 配置](../../ssh/ssh/README.zh.md#direct-connection)，校验原始名称和 DNS 别名，固定一个字面目标并验证服务器密钥。服务器完全保护在 TCP 建连前拒绝；审计允许结构化文件读取并拒绝变更。精确的私有测试端点可执行有界文件操作，不放宽匿名 HTTP 限制。文件调用在远端工作区重新解析两种路径表示并拒绝越界链接；完全权限也不能扩大该工作区。
+装配 `./ssh` 替换普通 SSH 连接，要求 `credentials` 与 `targetProtection`，再使用 `fs-ssh`。它采用[显式直连 SSH 配置](../../ssh/ssh/README.zh.md#direct-connection)，校验原始名称和 DNS 别名，固定一个字面目标并验证服务器密钥。服务器完全保护或生产路径缺少映射时，在读取连接凭据和 TCP 建连前拒绝。审计允许结构化文件读取并拒绝变更。精确的私有测试端点可执行有界文件操作，不放宽匿名 HTTP 限制。文件调用在远端工作区重新解析两种路径表示并拒绝越界链接；完全权限也不能扩大该工作区。
 
 共享 Linux 主机可在该 SSH 绑定上设置 `protectedPaths: [{ path: /srv/production, protection: full }]`。每条规则要求路径为已存在的绝对路径。通过摘要核验的 helper 在连接就绪前安装规则，并在文件读取、目录条目返回、流式分段读取和变更生效时检查路径与文件身份。`audit` 允许读取并拒绝变更。[Linux 挂载坐标](https://www.kernel.org/doc/html/latest/filesystems/proc.html#proc-pid-mountinfo-information-about-mounts)可识别绑定挂载别名。精确文件规则也匹配设备与 inode。无法确认是否指向受保护目录的外部硬链接会被拒绝。开启远端路径保护后，任意进程和转发请求不可用。使用配套的 Linux helper，并由可信管理员管理其挂载命名空间和运行时。独立挂载的网络文件系统和外部进程的并发修改需要另行隔离。
 

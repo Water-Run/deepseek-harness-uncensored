@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { STORY_COLUMNS, STORY_FRAMES, TILE_FRAME } from '../scripts/render-installer-animation.ts'
+import { FRAME_HEIGHT, FRAME_WIDTH, STORY_COLUMNS, STORY_FRAMES } from '../scripts/render-installer-animation.ts'
 
 const desktop = join(import.meta.dirname, '..')
 const root = join(desktop, '..', '..')
@@ -74,8 +74,8 @@ describe('brand artwork', () => {
   it('ships the installer story strip at the generated grid', () => {
     const rows = Math.ceil(STORY_FRAMES / STORY_COLUMNS)
     expect(pngSize('apps/desktop/installer/assets/tile-story.png')).toEqual({
-      width: STORY_COLUMNS * TILE_FRAME,
-      height: rows * TILE_FRAME,
+      width: STORY_COLUMNS * FRAME_WIDTH,
+      height: rows * FRAME_HEIGHT,
     })
   })
 
