@@ -265,9 +265,9 @@ describe('release families', () => {
     const root = buildFixture({ DSH_CLIENT_VERSION: '1.2.3' })
     vi.stubEnv('DSH_CLIENT_COMMIT_HASH', '0123456')
     write(join(root, 'product.json'), JSON.stringify({ version: '0.1.0', upstreamVersion: '1.2.3',
-      purge: { repository: 'https://github.com/kingcharleslzy-ai/dsh-purge', tag: 'v1.7.26', version: '1.7.26',
+      purge: { repository: 'https://github.com/kingcharleslzy-ai/dsh-purge', tag: 'v1.7.33', version: '1.7.33',
         commit: '0123456', commitTime: '2026-10-22T00:00:00.000Z',
-        artifact: { name: 'dsh-purge-community-1.7.26.tgz', sha256: 'a72948e4bec4a8428cc64112bbb82e25c7a6007be06f172d55153284ae9f017d' } } }))
+        artifact: { name: 'dsh-purge-community-1.7.33.tgz', sha256: '118191c30086338244a05fb5fa93da0656d1b307d4265c5bd6940bd3480a48cc' } } }))
     write(join(root, 'apps/desktop/package.json'), JSON.stringify({ version: '0.1.0' }))
     write(join(root, 'apps/cli/package.json'), JSON.stringify({ dshProductVersion: '0.1.0' }))
     const environment = officialClientBuildEnvironment(root, {

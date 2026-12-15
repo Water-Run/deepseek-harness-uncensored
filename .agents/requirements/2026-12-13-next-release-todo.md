@@ -75,10 +75,10 @@
 
 ## 三、dsh-purge 核心升级至 v1.7.33
 
-- [ ] 审计上游 `v1.7.26...v1.7.33`（66 提交、123 文件，提交 `01891c7b6af36c143a4575eab9321e1a667e3f9d`）全部相关改动，重点核查 `lib/patches/shared.mjs`、`lib/boost.js`、`lib/patches/new-tools.mjs`、`lib/patches/opt-in.mjs`、`lib/continue-retry.js`、`scripts/check-prompt-030.mjs`、`test/liangshen-prompt.test.mjs` 与补丁 `#18`（重复调用提醒判定），记录吸收项与不吸收项。
-- [ ] 核对官方归档 `dsh-purge-community-1.7.33.tgz`（SHA-256 `118191c30086338244a05fb5fa93da0656d1b307d4265c5bd6940bd3480a48cc`），运行 `node scripts/sync-armor-core.mjs --ref v1.7.33 --commit 01891c7b6af36c143a4575eab9321e1a667e3f9d --time 2026-12-13T00:24:23Z` 更新 `armor-core.lock.json`。
-- [ ] 同步 `product.json`、`packages/context/uncensored-armor/src/{core,boost}/{en,zh}.ts`、`tests/core-sync.spec.ts`、`packages/context/uncensored-armor/README.md`、根 `README.md` 及三处夹具（`pack-local-packages.spec.ts`、`families.spec.ts`、`client-build-environment.client.spec.ts`）；按正文是否变动决定是否推进 `licensedContentCommit` 及重录快照。
-- [ ] 跑通 `node scripts/sync-armor-core.mjs --check`、`uncensored-armor` 与夹具用例、`verify:dshu-primary-modes` 与 `verify:dshu-product-rows`；若改动模型可见提示词，补跑带 key 真实破甲回归。
+- [x] 审计上游 `v1.7.26...v1.7.33`（66 提交、123 文件，提交 `01891c7b6af36c143a4575eab9321e1a667e3f9d`）全部相关改动，重点核查 `lib/patches/shared.mjs`、`lib/boost.js`、`lib/patches/new-tools.mjs`、`lib/patches/opt-in.mjs`、`lib/continue-retry.js`、`scripts/check-prompt-030.mjs`、`test/liangshen-prompt.test.mjs` 与补丁 `#18`（重复调用提醒判定），记录吸收项与不吸收项。审计见[差异审计](2026-12-15-purge-v1.7.33.md#差异审计)。
+- [x] 核对官方归档 `dsh-purge-community-1.7.33.tgz`（SHA-256 `118191c30086338244a05fb5fa93da0656d1b307d4265c5bd6940bd3480a48cc`），运行 `node scripts/sync-armor-core.mjs --ref v1.7.33 --commit 01891c7b6af36c143a4575eab9321e1a667e3f9d --time 2026-12-13T00:24:23Z` 更新 `armor-core.lock.json`。
+- [x] 同步 `product.json`、`packages/context/uncensored-armor/src/{core,boost}/{en,zh}.ts`、`tests/core-sync.spec.ts`、`packages/context/uncensored-armor/README.md`、根 `README.md` 及三处夹具（`pack-local-packages.spec.ts`、`families.spec.ts`、`client-build-environment.client.spec.ts`）；按正文是否变动决定是否推进 `licensedContentCommit` 及重录快照。上游两个正文源文件逐字节未变，`licensedContentCommit` 不变，无快照需重录。
+- [x] 跑通 `node scripts/sync-armor-core.mjs --check`、`uncensored-armor` 与夹具用例、`verify:dshu-primary-modes` 与 `verify:dshu-product-rows`；若改动模型可见提示词，补跑带 key 真实破甲回归。验证与一项既有夹具清单失败见[差异审计](2026-12-15-purge-v1.7.33.md#验证)。
 
 ## 四、内核升级至 DeepSeek Harness 0.3.0-rc.1
 
