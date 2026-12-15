@@ -2,7 +2,7 @@
 
 本台账对应[下一版范围定稿](2026-12-13-next-release-plan.md)，自已发布正式版 [v2026.12.12.2](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.12.2)（`313cfad626`）起跟踪下一正式版的开发、验证与发版。上一正式版完整记录见[上版台账](2026-12-08-next-release-todo.md)。
 
-[12 月 14 日缺口清单](2026-12-14-release-gaps.md)列出 `rc.1` 与 `rc.2` 的差异及建议顺序。下文保留原定升级目标，选定版本后更新。
+[12 月 14 日缺口清单](2026-12-14-release-gaps.md)列出 `rc.1` 与 `rc.2` 的差异及建议顺序。12 月 15 日选用 `rc.2`，实施结果见第四节。
 
 ## 零、基线与分支收束
 
@@ -80,15 +80,14 @@
 - [x] 同步 `product.json`、`packages/context/uncensored-armor/src/{core,boost}/{en,zh}.ts`、`tests/core-sync.spec.ts`、`packages/context/uncensored-armor/README.md`、根 `README.md` 及三处夹具（`pack-local-packages.spec.ts`、`families.spec.ts`、`client-build-environment.client.spec.ts`）；按正文是否变动决定是否推进 `licensedContentCommit` 及重录快照。上游两个正文源文件逐字节未变，`licensedContentCommit` 不变，无快照需重录。
 - [x] 跑通 `node scripts/sync-armor-core.mjs --check`、`uncensored-armor` 与夹具用例、`verify:dshu-primary-modes` 与 `verify:dshu-product-rows`；若改动模型可见提示词，补跑带 key 真实破甲回归。验证与一项既有夹具清单失败见[差异审计](2026-12-15-purge-v1.7.33.md#验证)。
 
-## 四、内核升级至 DeepSeek Harness 0.3.0-rc.1
+## 四、内核升级至 DeepSeek Harness 0.3.0-rc.2
 
-- [x] 拉取上游 `dsh-v0.3.0-rc.1` 和 `dsh-v0.3.0-rc.2`，核对提交差异和会话格式版本。
-- [ ] 确定目标标签，为对应 `kernel/<版本>/` 生成 `candidates.tsv` 与 `review.md`。
-- [ ] 完成变更分诊与引入方式决策（按[内核跟进策略](2026-12-01-kernel-tracking-policy.md)判定逐项引入或整树迁移例外），严禁 merge 上游历史进 fork `main`。
-- [ ] 排查并解决重点冲突：上游实验性 `client-ui-sidechat`（`/side`）与 DSHU 旁问 `/side` 的命令／插槽／事件冲突；`SESSION_FORMAT_VERSION`／`SessionEventMap`／SQLite `SCHEMA_VERSION` 变更与升级指南；`dsh-purge v1.7.33` 的 0.3.0 提示词兼容性。
-- [ ] 适配 DSHU 全部核心定制（四模式、破甲、REA 7.0.0 与 Kuna、Seep、旁问／随问、余额／限额、跨对话记忆、输入预测、无界面导出、PowerShell 防误删、独立代理与目标保护）。
-- [ ] 同步 `product.json`、工作区内核清单与 `kernel/0.3.0-rc.1/{source.json,review.md,integration.md}`；同步更新[内核跟进策略](2026-12-01-kernel-tracking-policy.md)当前基线。
-- [ ] 验证通过：`verify:dshu-primary-modes`、`verify:dshu-product-rows`、`pnpm run build`、定向单测、无密钥快照、TypeScript 与 Python SDK 期望输出。
+- [x] 核对 `alpha.4` 至 `rc.2` 的 833 条提交，逐项筛选 619 条非合并提交。见[实际选择](../../kernel/0.3.0-rc.2/selection.tsv)。
+- [x] 兼容原来的旁问和随问，设备管理、电脑操作、实时预览及操作动画由用户主动启用。
+- [x] 保留会话格式 4、SQLite 结构版本 3 及原始回放输入，更新缓存和服务切换测试。
+- [x] 同步 `product.json`、465 份版本声明、[来源](../../kernel/0.3.0-rc.2/source.json)和[内核跟进策略](2026-12-01-kernel-tracking-policy.md)。
+- [x] 核对四模式、产品组件、dsh-purge、构建、定向单测、无密钥回放与两套 SDK。详见[验收记录](../../kernel/0.3.0-rc.2/integration.md)。
+- [ ] 在本版安装包中核对各项定制功能。重点覆盖 REA 与 Kuna、Seep、余额与限额、记忆、输入预测、无界面导出、PowerShell 防误删、独立代理、目标保护和旧设置升级。
 
 ## 五、发版与全平台验收
 

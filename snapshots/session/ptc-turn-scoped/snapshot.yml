@@ -7,3 +7,6 @@ header:
   class: ptc-scoped
   pin: true
 # Replays the ptc-turn programs as scoped REPL statements.
+sessionFormat:
+  version: 4
+  coverage: [behavior-update]

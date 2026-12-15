@@ -7,8 +7,7 @@ recording: authored
 header:
   class: sdk-account-provider-signout
   pin: true
-  systemPromptSource: text-turn
-  toolSchemasSource: session/text-turn
+# Signed-out account sessions do not advertise web search.
 sessionFormat:
   version: 4
   coverage: [behavior-update]

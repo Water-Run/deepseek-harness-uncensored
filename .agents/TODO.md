@@ -2,14 +2,14 @@
 
 当前正式版为 [v2026.12.12.2](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.12.2)。上版已完成项见[发布台账](requirements/2026-12-08-next-release-todo.md)、[发行说明](../发布稿/Release-2026.12.12.2.md)和[提交核查](../发布稿/提交核查-2026.12.12.0.md)。下一版范围已定稿，见[下一版范围定稿](requirements/2026-12-13-next-release-plan.md)与[下一版台账](requirements/2026-12-13-next-release-todo.md)。
 
-[12 月 14 日缺口清单](requirements/2026-12-14-release-gaps.md)区分已实现功能、候选开发项与实包验收。新增的单页导引已接入。内核候选版本是否改为 `rc.2` 待定。
+[12 月 14 日缺口清单](requirements/2026-12-14-release-gaps.md)区分已实现功能、候选开发项与实包验收。新增的单页导引已接入。内核基线已选用 `0.3.0-rc.2`。
 
-## 12 月 13 日原定范围
+## 本版进度
 
 - **新安装器与卸载器**：此前暂存于 `next/installer-ui` 的实现已恢复至 `main`（保留 `#48` Kuna 文件检查与 `8882036e13` 版本比较修正），分支已收束为本地与远端仅存 `main`；待完成本版真包 `verify:desktop-sandbox`、安装／升级／卸载实机矩阵与 8 语言视觉抽检。
 - **摘掉所有剩余「实验性」标记**：**独立代理**与**目标保护**已转正，保持默认关闭。[验收与范围](requirements/2026-12-13-next-release-todo.md)记录覆盖限制。
 - **`dsh-purge` 核心升级至 `v1.7.33`**：已完成，正文未变，只同步版本 pin、锁文件、来源注释、README 与夹具；审计与验证见[差异审计](requirements/2026-12-15-purge-v1.7.33.md)。
-- **内核升级至 DeepSeek Harness `0.3.0-rc.1`**：按[内核跟进策略](requirements/2026-12-01-kernel-tracking-policy.md)拉取并分诊 `dsh-v0.3.0-rc.1`（领先 `0.2.3-alpha.4` 共 765 提交），重点排查上游实验性 `client-ui-sidechat`（`/side`）与 DSHU 旁问 `/side` 冲突及会话格式／SDK 变更。
+- DeepSeek Harness `0.3.0-rc.2` 已按项适配。619 条非合并提交中采用 238 条，跳过 381 条。详见[核查清单](../kernel/0.3.0-rc.2/review.md)和[验收记录](../kernel/0.3.0-rc.2/integration.md)。
 
 ## 发布后跟进
 
@@ -40,4 +40,4 @@
 
 ## 后续顺序
 
-按[下一版范围定稿](requirements/2026-12-13-next-release-plan.md)顺序推进：内核 `0.3.0-rc.1` 候选清点与升级 → `dsh-purge v1.7.33` 升级与 0.3.0 适配 → 新安装／卸载器实机与 Windows Sandbox 验收及全平台发版，同时并行跟进 `v2026.12.12.2` 公开更新通道与 `#29`/`#48`/`#50`。可选保护保持默认关闭。仅 main、中文提交并推送，不使用 Computer Use。
+内核和 dsh-purge 已按计划适配。下一步按[台账](requirements/2026-12-13-next-release-todo.md)核对安装、升级、卸载与各平台实包。保留正式版更新通道的检查及 `#29`、`#48`、`#50` 跟进记录。

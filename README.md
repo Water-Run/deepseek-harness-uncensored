@@ -6,7 +6,7 @@
 
 **更自由的探索未至之境**
 
-[![正式版](https://img.shields.io/badge/%E6%AD%A3%E5%BC%8F%E7%89%88-2026.12.12.2-2563EB?style=flat-square)](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.12.2) ![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-0F172A?style=flat-square) ![架构](https://img.shields.io/badge/%E6%9E%B6%E6%9E%84-x64%20%C2%B7%20arm64-334155?style=flat-square) [![基于](https://img.shields.io/badge/%E5%9F%BA%E4%BA%8E-DeepSeek%20Harness%200.2.3--alpha.4-15803D?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.3-alpha.4) [![许可](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-GPL--3.0--or--later-A16207?style=flat-square)](LICENSE)
+[![正式版](https://img.shields.io/badge/%E6%AD%A3%E5%BC%8F%E7%89%88-2026.12.12.2-2563EB?style=flat-square)](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.12.2) ![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-0F172A?style=flat-square) ![架构](https://img.shields.io/badge/%E6%9E%B6%E6%9E%84-x64%20%C2%B7%20arm64-334155?style=flat-square) [![基于](https://img.shields.io/badge/%E5%9F%BA%E4%BA%8E-DeepSeek%20Harness%200.3.0--rc.2-15803D?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2) [![许可](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-GPL--3.0--or--later-A16207?style=flat-square)](LICENSE)
 
 [四种模式](#四种模式) · [旁问与随问](#旁问与随问) · [余额与限额](#余额与额度限制) · [跨对话记忆](#跨对话记忆) · [输入预测](#输入预测) · [使用手册](docs/user/guide/dshu.md) · [下载](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.12.2)
 
@@ -34,7 +34,7 @@ Windows 和 Linux 首次关闭主窗口时会询问是否转入后台。确认�
 
 另外还有几项日常用得上的增强：任务运行中也能提问的**旁问**和**随问**、余额曲线、可选的额度限制、跨对话记忆，以及帮你补全后半句的输入预测。
 
-网页端可在「设置 → 远程」管理已登录设备。设备管理默认关闭，开启后可查看连接状态并让指定设备退出登录。
+网页端的「远程」位于设置里的「模式」和「插件」之间，用显示器和箭头图标标识。设备管理默认关闭，开启后可查看连接状态并让指定设备退出登录。
 
 Windows 和 macOS 的「设置 → 插件」提供内置的自动电脑操作。电脑操作、实时预览、操作动画和系统输入请求分别由用户开启。实时预览仅在桌面端提供。
 
@@ -182,9 +182,13 @@ Windows 和 macOS 的「设置 → 插件」提供内置的自动电脑操作。
 | 权限 | 和主线一致 | 只读，不改文件、不跑命令 |
 | 去哪儿看 | 右侧标签页，关掉再开还在 | 输入框上方的一张小卡片 |
 
+#### 侧边对话 /sidechat
+
+启用「侧边对话」插件后，在已有对话中输入 `/sidechat` 或单独输入 `/side`，可以从当前位置开一个分支。选中文字后也可以直接创建分支。点击「引用到主对话」把回复放进主对话草稿，确认后再发送。没有发过消息的分支在关闭时自动归档。
+
 #### 旁问 /side
 
-在右侧开一个独立对话，接着主线的上下文聊。在主输入框发 `/side`，或点会话顶部、右侧开始页的旁问入口，打开的都是同一段旁问。每次提问前会同步主线**已完成**的进展；旁问自己的记录单独保存，关掉标签再打开还在，窄屏上也能重开续聊。可以附图。
+在右侧开一个独立对话，接着主线的上下文聊。输入 `/side 问题` 或点顶部的旁问按钮，可继续同一段旁问。没有启用侧边对话时，单独输入 `/side` 也会打开旁问。每次提问前会同步主线**已完成**的进展；旁问自己的记录单独保存，关掉标签再打开还在，窄屏上也能重开续聊。可以附图。
 
 想从头开始，在旁问里发 `/clear` 或点顶部的“清理对话记录”，都会开始新的讨论。也可以在 *设置 → 通用* 打开“旁问关闭后自动清除上下文”（默认关闭），关掉旁问标签时清空。
 
@@ -307,7 +311,7 @@ Windows 和 macOS 的「设置 → 插件」提供内置的自动电脑操作。
 | 组成 | 版本 |
 | --- | --- |
 | DSHU | `2026.12.12.2` |
-| DeepSeek Harness（当前源码） | [`0.2.3-alpha.4`，按项适配](kernel/0.2.3-alpha.4/review.md) |
+| DeepSeek Harness（当前源码） | [`0.3.0-rc.2`，按项适配](kernel/0.3.0-rc.2/review.md) |
 | 破甲提示词 | dsh-purge Community `v1.7.33` |
 | REA | `7.0.0` |
 

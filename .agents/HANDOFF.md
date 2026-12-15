@@ -19,20 +19,20 @@
 
 ## 下一正式版
 
-先看[当前缺口清单](requirements/2026-12-14-release-gaps.md)。下列升级目标沿用 12 月 13 日的计划。`rc.2` 是待评估的候选版本。
+[12 月 14 日缺口清单](requirements/2026-12-14-release-gaps.md)记录选版前的评估。内核目标已从 `rc.1` 更新为 `rc.2`。
 
 下一版范围已于 2026-12-13 定稿，全仓分支已收束为仅存 `main`，详见[范围定稿](requirements/2026-12-13-next-release-plan.md)与[本版台账](requirements/2026-12-13-next-release-todo.md)。核心内容包括：
 
 - **新安装器与卸载器**：此前保留在 `next/installer-ui` 的完整实现已恢复进 `main`（保留 `#48` Kuna 文件检查与 `8882036e13` 版本比较修正），待本版出包后完成 `verify:desktop-sandbox` 与实机／视觉矩阵验收。
 - **独立代理、目标保护与首次导引**已接入默认组合。前两项保持关闭，首次启动通过 DSHU 黑化动画单页直接进入。普通 MCP 按会话分流，目标保护可从已配置连接创建规则。
 - **`dsh-purge` 核心升级至 `v1.7.33`**：已完成。版本 pin、锁文件、来源注释、README 与三处夹具已同步；上游 `shared.mjs` 与 `boost.js` 逐字节未变，提示词、快照与 SDK 输出不动。审计与验证见[差异审计](requirements/2026-12-15-purge-v1.7.33.md)。
-- **内核升级至 DeepSeek Harness `0.3.0-rc.1`**：拉取并分诊 `dsh-v0.3.0-rc.1`（领先 `0.2.3-alpha.4` 共 765 提交），排查上游 `client-ui-sidechat` `/side` 冲突及会话格式／SDK 变更。
+- DeepSeek Harness `0.3.0-rc.2` 已按项适配。619 条非合并提交中采用 238 条，跳过 381 条。详见[核查清单](../kernel/0.3.0-rc.2/review.md)和[验收记录](../kernel/0.3.0-rc.2/integration.md)。
 
-当前源码树尚处于升级前基线：已发布安装包为 `2026.12.12.2`，工作区 `product.json` 仍为 `2026.12.12.0`，内核为 DeepSeek Harness `0.2.3-alpha.4`，REA 为 `7.0.0`，Kuna 为 `1.1000`，dsh-purge Community 为 `1.7.33`。
+已发布安装包为 `2026.12.12.2`，工作区 `product.json` 仍为 `2026.12.12.0`，开发树内核为 DeepSeek Harness `0.3.0-rc.2`，REA 为 `7.0.0`，Kuna 为 `1.1000`，dsh-purge Community 为 `1.7.33`。
 
 上版覆盖 24 组功能和 5 组迁移，8 组暂缓。见[内核核查](../kernel/0.2.3-alpha.4/integration.md)和[逐项核查](../发布稿/更新核查-2026.12.12.0.md)。#47 其余反馈仍延后，不自动纳入本版。
 
-仍未交付：PTC Python 运行时与个性化推荐。源码身份见 `kernel/0.2.3-alpha.4/source.json` 与 `product.json`。
+仍未交付：PTC Python 运行时与个性化推荐。源码身份见 `kernel/0.3.0-rc.2/source.json` 与 `product.json`。
 
 打包机归属：Windows x64 在 `blue`（`192.168.10.104`），Linux x64 的 DEB 在 `red`（Debian 13），RPM 在 waterrun 跳板机本身（Rocky Linux，`ssh -p 22222 waterrun@evader84.picp.io`），Linux arm64 在 `dgxspark`，macOS arm64 在 `yymacstudio`；步骤见[远端打包手册](requirements/2026-12-07-remote-packaging-runbook.md)。
 

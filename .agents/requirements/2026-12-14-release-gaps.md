@@ -1,5 +1,7 @@
 # DSHU 下一版缺口清单
 
+12 月 15 日更新。已选用 `0.3.0-rc.2` 并按项引入，见[核查清单](../../kernel/0.3.0-rc.2/review.md)。以下保留选版前的评估。
+
 核对日期为 2026-12-14。正式版为 [v2026.12.12.2](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.12.2)，开发树的 `product.json` 仍记录 `2026.12.12.0`。原定范围见[12 月 13 日计划](2026-12-13-next-release-plan.md)，逐项进度见[开发与发布台账](2026-12-13-next-release-todo.md)。
 
 ## 已在 main 实现
