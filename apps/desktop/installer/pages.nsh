@@ -8,7 +8,6 @@ Var InstallerPhase
 Var InstallerDpi
 Var InstallerSize
 Var InstallerHeight
-Var InstallerPathPreview
 Var InstallerButton
 Var InstallerStatus
 Var InstallerFont
@@ -16,9 +15,7 @@ Var InstallerSmallFont
 Var InstallerChoose
 Var InstallerEdit
 Var InstallerEditFrame
-Var InstallerBrowse
 Var InstallerLaunch
-Var InstallerExpanded
 Var InstallerIdentity
 Var InstallerMinimizeButton
 Var InstallerCloseButton
@@ -89,7 +86,7 @@ Function InstallerCreate
 
     ${NSD_CreateLabel} 0 0 0 0 "$(INSTALLER_IDENTITY)"
     Pop $InstallerIdentity
-    !insertmacro InstallerPlace $InstallerIdentity 352 249 392 42
+    !insertmacro InstallerPlace $InstallerIdentity 352 238 390 42
     SendMessage $InstallerIdentity ${WM_SETFONT} $InstallerSmallFont 1
     !insertmacro InstallerControlColors $InstallerIdentity
 
@@ -106,57 +103,24 @@ Function InstallerCreate
     SendMessage $InstallerStatus ${WM_SETFONT} $InstallerSmallFont 1
     !insertmacro InstallerControlColors $InstallerStatus
 
-    ${NSD_CreateLabel} 0 0 0 0 "$InstallerPath"
-    Pop $InstallerPathPreview
-    !insertmacro InstallerPlace $InstallerPathPreview 352 299 238 34
-    ${NSD_AddStyle} $InstallerPathPreview ${SS_PATHELLIPSIS}|${SS_CENTERIMAGE}|${SS_NOPREFIX}
-    SendMessage $InstallerPathPreview ${WM_SETFONT} $InstallerSmallFont 1
-    !insertmacro InstallerControlColors $InstallerPathPreview
-    ${NSD_CreateButton} 0 0 0 0 "$(INSTALLER_CHOOSE_PATH)"
-    Pop $InstallerChoose
-    !insertmacro InstallerPlace $InstallerChoose 594 299 148 34
-    ${NSD_OnClick} $InstallerChoose InstallerExpandPath
-    ${NSD_OnNotify} $InstallerChoose InstallerPaintButton
     ${NSD_CreateBitmap} 0 0 0 0 ""
     Pop $InstallerEditFrame
-    !insertmacro InstallerPlace $InstallerEditFrame 352 299 302 34
+    !insertmacro InstallerPlace $InstallerEditFrame 352 280 390 64
     Call InstallerDrawEditFrame
-    ${NSD_CreateText} 0 0 0 0 "$InstallerPath"
+    ; Allow the full default directory to wrap. Enter still invokes the installer's default action.
+    nsDialogs::CreateControl EDIT "${WS_VISIBLE}|${WS_CHILD}|${WS_TABSTOP}|${WS_VSCROLL}|${ES_MULTILINE}|${ES_AUTOVSCROLL}" 0 0 0 0 0 "$InstallerPath"
     Pop $InstallerEdit
-    System::Call 'user32::GetWindowLongW(p $InstallerEdit, i -16) i.r0'
-    IntOp $0 $0 & 0xFF7FFFFF
-    System::Call 'user32::SetWindowLongW(p $InstallerEdit, i -16, i r0)'
-    System::Call 'user32::GetWindowLongW(p $InstallerEdit, i -20) i.r0'
-    IntOp $0 $0 & 0xFFFFFDFF
-    System::Call 'user32::SetWindowLongW(p $InstallerEdit, i -20, i r0)'
     SendMessage $InstallerEdit ${WM_SETFONT} $InstallerSmallFont 1
-    ; A borderless single-line edit sits inside a separate padded frame.
-    System::Call 'user32::GetDC(p $InstallerEdit) p.r4'
-    System::Call 'gdi32::SelectObject(p r4, p $InstallerSmallFont) p.r5'
-    System::Alloc 60
-    Pop $6
-    System::Call 'gdi32::GetTextMetricsW(p r4, p r6)'
-    System::Call '*$6(i .r7)'
-    System::Free $6
-    System::Call 'gdi32::SelectObject(p r4, p r5)'
-    System::Call 'user32::ReleaseDC(p $InstallerEdit, p r4)'
-    System::Call 'kernel32::MulDiv(i 364, i $InstallerDpi, i 96) i.r0'
-    System::Call 'kernel32::MulDiv(i 299, i $InstallerDpi, i 96) i.r1'
-    System::Call 'kernel32::MulDiv(i 278, i $InstallerDpi, i 96) i.r2'
-    System::Call 'kernel32::MulDiv(i 34, i $InstallerDpi, i 96) i.r3'
-    IntOp $3 $3 - $7
-    IntOp $3 $3 / 2
-    IntOp $1 $1 + $3
-    System::Call 'user32::MoveWindow(p $InstallerEdit, i r0, i r1, i r2, i r7, i 1)'
+    !insertmacro InstallerPlace $InstallerEdit 363 285 368 54
     System::Call 'user32::SetWindowPos(p $InstallerEdit, p 0, i 0, i 0, i 0, i 0, i 0x33)'
-    SendMessage $InstallerEdit ${EM_SETLIMITTEXT} 180 0
+    SendMessage $InstallerEdit ${EM_SETLIMITTEXT} 181 0
     !insertmacro InstallerControlColors $InstallerEdit
     ${NSD_OnChange} $InstallerEdit InstallerPathChanged
-    ${NSD_CreateButton} 0 0 0 0 "$(INSTALLER_BROWSE)"
-    Pop $InstallerBrowse
-    !insertmacro InstallerPlace $InstallerBrowse 662 299 80 34
-    ${NSD_OnClick} $InstallerBrowse InstallerBrowsePath
-    ${NSD_OnNotify} $InstallerBrowse InstallerPaintButton
+    ${NSD_CreateButton} 0 0 0 0 "$(INSTALLER_CHOOSE_PATH)"
+    Pop $InstallerChoose
+    !insertmacro InstallerPlace $InstallerChoose 474 394 130 46
+    ${NSD_OnClick} $InstallerChoose InstallerBrowsePath
+    ${NSD_OnNotify} $InstallerChoose InstallerPaintButton
     ${NSD_CreateCheckbox} 0 0 0 0 "$(INSTALLER_LAUNCH)"
     Pop $InstallerLaunch
     SendMessage $InstallerLaunch ${WM_SETFONT} $InstallerSmallFont 1
@@ -186,6 +150,12 @@ Function InstallerCreate
     SendMessage $InstallerButton ${WM_SETFONT} $InstallerFont 1
     ${NSD_OnClick} $InstallerButton InstallerStart
     ${NSD_OnNotify} $InstallerButton InstallerPaintButton
+    System::Call '$PLUGINSDIR\window-frame.dll::InstallerBindPathEdit(p $InstallerEdit, p $InstallerButton) i.r0 ?c'
+    ${If} $0 == 0
+        MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"
+        SetErrorLevel 2
+        Quit
+    ${EndIf}
     Call InstallerRender
     System::Call 'user32::SetPropW(p $HWNDPARENT, w "HarnessInstaller.Ready", p 1)'
     ShowWindow $InstallerDialog 5
@@ -202,28 +172,24 @@ Function InstallerCreate
 FunctionEnd
 
 Function InstallerRender
-    ShowWindow $InstallerPathPreview 0
     ShowWindow $InstallerChoose 0
     ShowWindow $InstallerEdit 0
     ShowWindow $InstallerEditFrame 0
-    ShowWindow $InstallerBrowse 0
     ShowWindow $InstallerLaunch 0
     ShowWindow $InstallerStatus 0
     ${If} $InstallerPhase == "success"
-        ${NSD_AddStyle} $InstallerIdentity ${SS_PATHELLIPSIS}|${SS_NOPREFIX}
-        ${NSD_SetText} $InstallerIdentity "$INSTDIR"
+        ShowWindow $InstallerIdentity 0
+        !insertmacro InstallerPlace $InstallerEdit 352 239 390 54
+        ${NSD_SetText} $InstallerEdit "$INSTDIR"
+        SendMessage $InstallerEdit ${EM_SETREADONLY} 1 0
+        ShowWindow $InstallerEdit 5
         ${NSD_SetText} $InstallerButton "$(INSTALLER_FINISH)"
         ShowWindow $InstallerLaunch 5
     ${Else}
         ${NSD_SetText} $InstallerButton "$(INSTALLER_INSTALL)"
-        ${If} $InstallerExpanded == 1
-            ShowWindow $InstallerEditFrame 5
-            ShowWindow $InstallerEdit 5
-            ShowWindow $InstallerBrowse 5
-        ${Else}
-            ShowWindow $InstallerPathPreview 5
-            ShowWindow $InstallerChoose 5
-        ${EndIf}
+        ShowWindow $InstallerEditFrame 5
+        ShowWindow $InstallerEdit 5
+        ShowWindow $InstallerChoose 5
     ${EndIf}
 FunctionEnd
 
@@ -274,14 +240,6 @@ Function InstallerFinishLeave
     ${EndIf}
 FunctionEnd
 
-Function InstallerExpandPath
-    Pop $0
-    StrCpy $InstallerExpanded 1
-    Call InstallerRender
-    SendMessage $InstallerEdit ${EM_SETSEL} 0 0
-    System::Call 'user32::SetFocus(p $InstallerEdit)'
-FunctionEnd
-
 Function InstallerPathChanged
     Pop $0
     ${NSD_CreateTimer} InstallerValidateEditedPath 450
@@ -301,12 +259,16 @@ FunctionEnd
 
 Function InstallerBrowsePath
     Pop $0
+    ${NSD_GetText} $InstallerEdit $InstallerPath
     nsDialogs::SelectFolderDialog "$(INSTALLER_CHOOSE_PATH)" "$InstallerPath"
     Pop $0
     ${If} $0 != "error"
+    ${AndIf} $0 != ""
         ${NSD_SetText} $InstallerEdit "$0"
         Call InstallerValidateEditedPath
     ${EndIf}
+    System::Call 'user32::SetFocus(p $InstallerEdit)'
+    SendMessage $InstallerEdit ${EM_SETSEL} 0 0
 FunctionEnd
 
 Function InstallerDrag
@@ -364,12 +326,12 @@ Function InstallerPaintButton
     System::Call 'gdiplus::GdipSetSmoothingMode(p R5, i 4)'
     System::Call 'gdiplus::GdipSetPixelOffsetMode(p R5, i 4)'
     System::Call 'kernel32::MulDiv(i ${INSTALLER_BUTTON_DIAMETER}, i $InstallerDpi, i 96) i.R3'
-    ${If} $R0 == $InstallerBrowse
+    ${If} $R0 == $InstallerChoose
         System::Call 'kernel32::MulDiv(i 12, i $InstallerDpi, i 96) i.R3'
     ${EndIf}
     !insertmacro InstallerRoundPath $R6 $R7 $R8 $R3
     System::Call 'gdiplus::GdipFillPath(p R5, p R1, p R6)'
-    ${If} $R0 == $InstallerBrowse
+    ${If} $R0 == $InstallerChoose
         System::Call 'gdiplus::GdipCreatePen1(i $InstallerBorder, i 0x40000000, i 2, *p .r2)'
         System::Call 'gdiplus::GdipDrawPath(p R5, p r2, p R6)'
         System::Call 'gdiplus::GdipDeletePen(p r2)'
@@ -385,7 +347,6 @@ Function InstallerPaintButton
     ${EndIf}
     System::Call 'gdi32::SelectObject(p R4, p $InstallerFont)'
     ${If} $R0 == $InstallerChoose
-    ${OrIf} $R0 == $InstallerBrowse
         System::Call 'gdi32::SelectObject(p R4, p $InstallerSmallFont)'
     ${EndIf}
     ${NSD_GetText} $R0 $R3

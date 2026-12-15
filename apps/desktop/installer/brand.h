@@ -141,7 +141,7 @@ inline ui::ARGB Grey(int initial, double shade) {
 /** Layout shared by the three installer pages. */
 inline void DrawIdentity(Gdiplus::Graphics& g, ui::Fonts& fonts, Sequence& sequence, const Copy& copy,
                          int frame, double shade, const ink::Scene* scene = nullptr) {
-    const bool dark = frame == sequence.Frames() - 1 || shade > .56;
+    const bool dark = shade > .56;
     const auto palette = ui::ResolvePalette(dark);
     Gdiplus::LinearGradientBrush paper(ui::RectF(0, 0, kPanel, kHeight),
         Gdiplus::Color(Grey(250, shade)), Gdiplus::Color(Grey(232, shade)), 54.f);
@@ -236,7 +236,7 @@ extern "C" __declspec(dllexport) BOOL __cdecl InstallerShowPanels(HWND parent, U
         ui::Prepare(graphics);
         graphics.ScaleTransform(dpi / 96.f, dpi / 96.f);
         graphics.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
-        brand::DrawIdentity(graphics, fonts, sequence, copy, completed ? frames - 1 : 0, completed ? 1 : 0);
+        brand::DrawIdentity(graphics, fonts, sequence, copy, frames - 1, completed ? 1 : 0);
     }
     {
         Gdiplus::Graphics graphics(right->surface.Target());

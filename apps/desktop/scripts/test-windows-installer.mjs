@@ -152,7 +152,7 @@ SectionEnd
       config: { ...config, productName, extraMetadata: { ...config.extraMetadata, name: packageName, version },
         protocols: [{ name: productName, schemes: [`dshu-installertest-${id}`] }],
         artifactName: 'installer-test.exe', directories: { output: languageOutput },
-        nsis: { ...config.nsis, guid, include, installerLanguages: [language],
+        nsis: { ...config.nsis, guid, include, menuCategory: productName, installerLanguages: [language],
           installerSidebar: join(output, 'ui', 'uninstaller-sidebar.bmp'), uninstallerSidebar: join(output, 'ui', 'uninstaller-sidebar.bmp') },
         beforeBuild: undefined, afterPack: undefined, afterSign: undefined, artifactBuildCompleted: undefined },
     })

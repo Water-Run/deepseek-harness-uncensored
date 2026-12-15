@@ -24,7 +24,7 @@ import {
   type MenuItemConstructorOptions,
   type WebContents,
 } from 'electron'
-import { resolveDesktopPaths } from './paths.ts'
+import { readWelcomeInstallation, resolveDesktopPaths } from './paths.ts'
 import { DesktopProjectManager } from './project-manager.ts'
 import { DesktopHostFatalError, DesktopHostProcess, DesktopHostUncleanExitError } from './host-process.ts'
 import { DesktopPlatformView, PLATFORM_IPC, platformBounds } from './platform-view.ts'
@@ -268,6 +268,8 @@ function platformLoginUrl(authorizeUrl: string): string {
 }
 
 function createWindow(preload: string, show = false, primary = false): BrowserWindow {
+  const installation = primary && app.isPackaged && process.platform === 'win32'
+    ? readWelcomeInstallation(process.resourcesPath) : undefined
   const window = new BrowserWindow({
     width: 1280,
     height: 820,
@@ -300,6 +302,7 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
       sandbox: true,
       webSecurity: true,
       webviewTag: primary,
+      ...(installation ? { additionalArguments: ['--dshu-welcome-installation=' + installation] } : {}),
       devTools: true,
     },
   })

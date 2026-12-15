@@ -157,27 +157,27 @@ try {
         $tile = [InstallerCapture]::FindClass($window, 'HarnessInstallerBrand')
         if ($tile -eq [IntPtr]::Zero) { Start-Sleep -Milliseconds 20 }
     }
-    # A new installation starts with black ink on a white tile.
+    # The welcome page uses the finished dark tile, before the progress page clears it.
     $tileShot = Join-Path $OutputDirectory 'welcome-tile.png'
     [void][InstallerCapture]::SaveNative($tile, $tileShot, $false)
     $tileImage = [Drawing.Bitmap]::new($tileShot)
     try {
         $paper = $tileImage.GetPixel([int]($tileImage.Width / 2), [int]($tileImage.Height * 54 / 484))
-        if ($paper.R -lt 236 -or $paper.G -lt 236 -or $paper.B -lt 236) { throw "The initial tile is not white: $paper" }
+        if ($paper.R -gt 55 -or $paper.G -gt 55 -or $paper.B -gt 55) { throw "The welcome tile is not dark: $paper" }
         $ink = 0
-        for ($i = 30; $i -lt 160; $i += 3) {
-            for ($j = 100; $j -lt 210; $j += 3) {
-                if ($tileImage.GetPixel([int]($tileImage.Width * $j / 312), [int]($tileImage.Height * $i / 484)).R -lt 50) { $ink++ }
+        for ($i = 48; $i -lt 142; $i += 3) {
+            for ($j = 110; $j -lt 202; $j += 3) {
+                if ($tileImage.GetPixel([int]($tileImage.Width * $j / 312), [int]($tileImage.Height * $i / 484)).R -gt 232) { $ink++ }
             }
         }
         if ($ink -lt 100) { throw 'The initial whale is missing' }
     } finally { $tileImage.Dispose() }
     $results.Add('welcome-presents-repository-link-and-brand-tile')
-    Click-Control $process $copy.INSTALLER_CHOOSE_PATH
     $edit = Wait-Control $process $installPath
-    [void][InstallerCapture]::Save($window, (Join-Path $OutputDirectory 'light-path.png'))
-    Click-Control $process $copy.INSTALLER_BROWSE
+    Click-Control $process $copy.INSTALLER_CHOOSE_PATH
     Dismiss $process $copy.INSTALLER_CHOOSE_PATH
+    if ([InstallerCapture]::Text($edit) -cne $installPath) { throw 'Canceling the picker changed the install directory' }
+    [void][InstallerCapture]::Save($window, (Join-Path $OutputDirectory 'light-path.png'))
     [void][InstallerCapture]::SendMessage($window, 0x28, $edit, [IntPtr]1)
     $driveRoot = [IO.Path]::GetPathRoot($installPath)
     foreach ($invalidPath in @('C:\Windows\Harness Installer Test', $driveRoot, ($driveRoot + '\'), ($driveRoot + '\\'))) {
@@ -229,7 +229,6 @@ try {
     $results.Add('locked-directory-shows-error-and-copy-control-and-preserves-installation')
 
     $process = Start-Setup dark ''
-    Click-Control $process $copy.INSTALLER_CHOOSE_PATH
     $edit = Wait-Control $process $installPath
     [void][InstallerCapture]::SendMessage($edit, 0xC, [IntPtr]::Zero, ($installPath + '\\'))
     [void][InstallerCapture]::Save([InstallerCapture]::Find($process.Id), (Join-Path $OutputDirectory 'dark-welcome.png'))

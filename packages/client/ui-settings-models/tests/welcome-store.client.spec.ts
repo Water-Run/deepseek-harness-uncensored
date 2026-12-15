@@ -43,6 +43,7 @@ function acknowledgedNamespace(version: string, revision = 1) {
 function buildWelcome(
   api: { describe?: ReturnType<typeof vi.fn>; mutate?: ReturnType<typeof vi.fn> },
   desktop = false,
+  installation?: string,
 ) {
   const ctx = { remote: { settings: api } } as never
   const mirror = new SettingsDescribeMirror(ctx)
@@ -55,7 +56,7 @@ function buildWelcome(
   const previous = desktop ? new ConfigFormController(
     ctx, { namespace: 'ui-settings-account', decode: decodeWelcomeSection }, mirror, schemaService,
   ) : undefined
-  return { mirror, controller: new WelcomeNoticeStore(scope, previous) }
+  return { mirror, controller: new WelcomeNoticeStore(scope, previous, installation) }
 }
 
 describe('WelcomeNoticeStore', () => {
@@ -116,6 +117,45 @@ describe('WelcomeNoticeStore', () => {
       } finally { vi.unstubAllEnvs() }
     },
   )
+
+  it('replays once after uninstall and distinguishes repair from an upgrade with the same installation', async () => {
+    vi.stubEnv('DSH_CLIENT_FORK_VERSION', '2026.12.15.4')
+    let saved = acknowledgedNamespace('dshu/2026.12.15.4/old-install')
+    const describe = vi.fn(async () => ok({ writable: true, hasDocument: true,
+      namespaces: [saved, { ...namespace({ step: 'done' }), ns: 'ui-settings-account' }] }))
+    const mutate = vi.fn(async (_ns: string, ops: { value: string }[]) => {
+      saved = acknowledgedNamespace(ops[0]!.value, saved.revision + 1)
+      return ok(saved)
+    })
+    const load = async () => {
+      const { controller, mirror } = buildWelcome({ describe, mutate }, true, 'new-install')
+      await mirror.load()
+      await controller.load()
+      return controller
+    }
+    try {
+      const again = await load()
+      expect(again.store.getSnapshot().acknowledged).toBe(false)
+      expect(again.store.getSnapshot().upgrade).toBeUndefined()
+      await expect(again.acknowledge()).resolves.toBe(true)
+      again.dispose()
+      const repair = await load()
+      expect(repair.store.getSnapshot().acknowledged).toBe(true)
+      expect(repair.store.getSnapshot().upgrade).toBeUndefined()
+      repair.dispose()
+      vi.stubEnv('DSH_CLIENT_FORK_VERSION', '2026.12.16.0')
+      const upgraded = await load()
+      expect(upgraded.store.getSnapshot().upgrade).toBe(true)
+      upgraded.startUpgrade()
+      await vi.waitFor(() => expect(upgraded.store.getSnapshot().acknowledged).toBe(true))
+      upgraded.dispose()
+      const restart = await load()
+      expect(restart.store.getSnapshot().acknowledged).toBe(true)
+      expect(restart.store.getSnapshot().upgrade).toBeUndefined()
+      expect(mutate).toHaveBeenCalledTimes(2)
+      restart.dispose()
+    } finally { vi.unstubAllEnvs() }
+  })
 
   it('leaves a new desktop profile pending until Start is pressed', async () => {
     vi.stubEnv('DSH_CLIENT_FORK_VERSION', '2026.12.15.2')

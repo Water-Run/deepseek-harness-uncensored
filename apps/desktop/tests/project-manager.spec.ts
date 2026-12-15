@@ -2,7 +2,7 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { resolveDesktopPaths } from '../src/paths.ts'
+import { readWelcomeInstallation, resolveDesktopPaths } from '../src/paths.ts'
 import { DESKTOP_HOST_PACKAGE, DESKTOP_HOST_RUNTIME_FILES } from '../src/core-package-set.ts'
 import { DesktopProjectManager } from '../src/project-manager.ts'
 import { DESKTOP_RUNTIME_FILE, readDesktopRuntime } from '../src/runtime-tree.ts'
@@ -15,6 +15,18 @@ function temporaryRoot(): string {
   roots.push(root)
   return root
 }
+
+it('uses only the installation GUID written by Windows Setup', () => {
+  const resources = temporaryRoot()
+  const file = join(resources, 'dshu-welcome.id')
+  expect(readWelcomeInstallation(resources)).toBeUndefined()
+  const id = 'AAA18AAD-E5C8-4C12-8FF7-ABBBAAABBBAA'
+  writeFileSync(file, '{' + id + '}')
+  expect(readWelcomeInstallation(resources)).toBe(id)
+  writeFileSync(file, 'X'.repeat(38))
+  expect(readWelcomeInstallation(resources)).toBeUndefined()
+})
+
 function seedPlugin(manager: DesktopProjectManager): void {
   const path = join(manager.paths.profile, 'package.json')
   const manifest = JSON.parse(readFileSync(path, 'utf8')) as {

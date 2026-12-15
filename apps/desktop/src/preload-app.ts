@@ -15,7 +15,10 @@ import type { FileDragHandle } from '@deepseek-ai/dsh-util-file-drag'
 import { createSharedTextureClientExport } from './shared-texture/preload.ts'
 
 function createProductApi(): DshDesktopProductApi {
+  const prefix = '--dshu-welcome-installation='
+  const welcomeInstallation = process.argv.find(arg => arg.startsWith(prefix))?.slice(prefix.length)
   return {
+    ...(welcomeInstallation ? { welcomeInstallation } : {}),
     protocolVersion: 1,
     about: createAboutBridge({
       listen: (listener) => {

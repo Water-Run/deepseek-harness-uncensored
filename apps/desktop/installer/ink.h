@@ -51,25 +51,28 @@ inline Drop Flight(double phase, double side, double height, double bow, double 
 
 inline Scene At(const InstallProgress& progress, std::uint64_t elapsed, std::uint64_t now, std::uint32_t seed) {
     Scene scene;
+    // Match the welcome tile at the first paint. Uncover the light whale before the first attack.
+    constexpr std::uint64_t revealMs = 300;
+    const double reveal = Ease(static_cast<double>(elapsed) / revealMs);
     const double level = progress.value / 100.;
     const double finish = progress.succeeded ? Ease((now - progress.animationStarted) / 600.) : 0.;
     const double escape = progress.failed ? Ease((now - progress.animationStarted) / 880.) : 0.;
     const double live = 1. - std::max(finish, escape);
     const double pressure = Ease((level - .17) / .83);
-    scene.stain = (.83 * pressure * (1. - finish) + finish) * (1. - escape);
+    scene.stain = (1. - reveal * (1. - .83 * pressure)) * live + finish;
     scene.shade = (.08 * Ease((level - .14) / .21) + .13 * Ease((level - .37) / .29)
         + .15 * Ease((level - .64) / .34)) * live + finish;
-    if (live == 0.) return scene;
+    if (live == 0. || elapsed <= revealMs) return scene;
 
     // Integrate the falling speed as well as damping the excursion. The final velocity is zero.
     const double endTime = progress.failed || progress.succeeded ? static_cast<double>(now - progress.animationStarted) : 0.;
     const double u = endTime / (progress.failed ? 880. : 600.);
-    const double seconds = (elapsed - endTime * u * u * (1. - .5 * u)) / 1000.;
+    const double seconds = std::max(0., elapsed - revealMs - endTime * u * u * (1. - .5 * u)) / 1000.;
     scene.time = seconds + 15. * Sample(seed);
     const double cycle = seconds / (2.56 + .52 * Sample(seed + 11));
     const double phase = cycle - std::floor(cycle);
     // The four gestures meet at a shared neutral pose. The tail follows the body into rest.
-    const double beat = std::fmod(2. * cycle + .10, 4.);
+    const double beat = std::fmod(2. * cycle, 4.);
     const double swing = std::sin(3.14159265 * (beat - std::floor(beat)));
     const double amplitude = (.71 + .29 * pressure) * live * swing * swing;
     scene.pose = 36 * static_cast<int>(beat) + static_cast<int>(std::lround(35. * amplitude));
@@ -79,7 +82,7 @@ inline Scene At(const InstallProgress& progress, std::uint64_t elapsed, std::uin
         const double weight = Ease(count - i);
         if (weight == 0.) break;
         const auto lane = seed + 7919u * static_cast<unsigned>(i);
-        const double turn = i == 0 ? cycle + .80 : seconds / (1.38 + .91 * Sample(lane)) + Sample(lane + 1);
+        const double turn = i == 0 ? cycle : seconds / (1.38 + .91 * Sample(lane)) + Sample(lane + 1);
         const auto key = lane + 137u * static_cast<unsigned>(turn);
         const double step = turn - std::floor(turn);
         const double side = i == 0 || (i > 1 && Sample(key + 2) < .5) ? -1. : 1.;

@@ -54,12 +54,14 @@ export class WelcomeNoticeStore {
   constructor(
     private readonly scope: ConfigForm<WelcomeSection>,
     private readonly previousDesktop?: ConfigForm<WelcomeSection>,
+    private readonly installation?: string,
   ) {
     this.release = previousDesktop ? process.env.DSH_CLIENT_FORK_VERSION : undefined
   }
 
   private get marker(): string {
-    return this.release ? 'dshu/' + this.release : WELCOME_NOTICE_VERSION
+    if (!this.release) return WELCOME_NOTICE_VERSION
+    return 'dshu/' + this.release + (this.installation ? '/' + this.installation : '')
   }
 
   /** Record a visible upgrade once, even when the window reloads before the last frame. */
@@ -145,7 +147,8 @@ export class WelcomeNoticeStore {
         }
         const legacy = previous?.status === 'ready' && previous.value?.step === 'done'
         const acknowledged = version === this.marker || (!this.release && legacy)
-        const returning = legacy || (typeof version === 'string' && version.length > 0)
+        const sameInstallation = !this.installation || (typeof version === 'string' && version.endsWith('/' + this.installation))
+        const returning = sameInstallation && (legacy || (typeof version === 'string' && version.length > 0))
         const upgrade = this.playing || (this.release && returning && !acknowledged)
         this.store.update((state) => {
           state.status = 'ready'

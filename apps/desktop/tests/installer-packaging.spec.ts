@@ -80,6 +80,7 @@ describe('installer preparation preserves application dependencies', () => {
       expect(appInfo.copyright).toBe(`Copyright © ${new Date().getFullYear()} DeepSeek Harness Uncensored`)
       if (platform === 'win32') {
         expect(expandMacro(config.nsis.uninstallDisplayName, null, appInfo, {}, false)).toBe('DeepSeek Harness Uncensored')
+        expect(config.nsis.menuCategory).toBe('DeepSeek Harness Uncensored')
         expect(config.nsis.installerLanguages).toEqual(readInstallerLocales().map(locale => locale.id))
       }
       const aboutIcon = config.extraResources.find(resource => resource.to === 'icon.png')

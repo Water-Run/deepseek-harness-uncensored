@@ -28,8 +28,16 @@ it('generates the two DSHU languages from the resources that select packaged lan
   expect(source).toContain('LangString INSTALLER_VERSION_UNKNOWN ${LANG_SIMPCHINESE}')
   expect(source).toContain('LangString INSTALLER_PRODUCT_TITLE ${LANG_ENGLISH} "DSHU — ${PRODUCT_NAME}"')
   expect(source).toContain('LangString INSTALLER_IDENTITY ${LANG_SIMPCHINESE} "仅为当前用户安装，与官方版应用相互独立。"')
+  expect(source).toContain('\\卸载 ${PRODUCT_NAME}.lnk"')
+  expect(source).toContain('\\Uninstall ${PRODUCT_NAME}.lnk"')
   const chinese = locales.filter(locale => locale.id === 'zh_CN')
   expect(renderInstallerStrings(chinese)).not.toContain('${LANG_ENGLISH}')
+})
+
+it('rejects a translated shortcut label that would leave the application group', () => {
+  const locales = readInstallerLocales()
+  locales[0]!.uninstaller.confirmPrimary = '../another folder'
+  expect(() => renderInstallerStrings(locales)).toThrow('Invalid uninstaller shortcut label')
 })
 
 it.each(['en_US', 'zh_CN'])('rejects a missing %s configuration', (id) => {

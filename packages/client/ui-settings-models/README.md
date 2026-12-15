@@ -107,7 +107,7 @@ Concurrent `ModelsSettingsStore.load()` callers resolve after the current refres
 
 ### Onboarding coordinator
 
-Inside a fixed white tile the whale arches and beats its tail against a single stream. Two surges recede before the last one covers it. The background turns black as DSH becomes DSHU. Reduced motion shows the final page immediately. Start appears after the mark and tagline settle. Selecting it records only `ui-settings-general.welcomeNoticeVersion`. On Desktop, returning users see the film once when their installed DSHU version changes. The first display records the version, and the film closes automatically. New users acknowledge it explicitly. Web keeps the existing copy-based acknowledgement. If saving fails, the page reports the failure and still allows entry for this session.
+Inside a fixed white tile the whale arches and beats its tail against a single stream. Two surges recede before the last one covers it. The background turns black as DSH becomes DSHU. Reduced motion shows the final page immediately. Start appears after the mark and tagline settle. Selecting it records only `ui-settings-general.welcomeNoticeVersion`. On Desktop, returning users see the film once when their installed DSHU version changes. The first display records the version, and the film closes automatically. New users acknowledge it explicitly. On Windows the acknowledgement also includes the local installation key when supplied. Reinstalling after removal prompts for Start again without clearing existing data. Web keeps the existing copy-based acknowledgement. If saving fails, the page reports the failure and still allows entry for this session.
 
 </details>
 

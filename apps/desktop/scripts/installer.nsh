@@ -150,6 +150,10 @@ ManifestDPIAware true
 
 !macro customUnInstall
   Call un.CleanData
+  !ifdef MENU_FILENAME
+    !insertmacro RemoveUninstallLinks
+    ClearErrors
+  !endif
 !macroend
 
 !macro customPageAfterChangeDir
@@ -335,6 +339,41 @@ ManifestDPIAware true
     !insertmacro InstallerWriteFailureLog "payload-failure" "Invalid staged application file ($dshDirectoryError): $dshDirectorySource"
     MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_FAILED)$\r$\n$\r$\n$dshDirectorySource" /SD IDOK
   !macroend
+  ; Keep the installation marker on repair, relocation and upgrade. Legacy installs keep version-only acknowledgement.
+  !macro customStageWelcome NewId
+    Push $1
+    Push $2
+    Push $3
+    Call InstallerRegisteredDirectory
+    ${If} $1 == ""
+      StrCpy $3 "${NewId}"
+    ${ElseIf} ${FileExists} "$1\resources\dshu-welcome.id"
+      ClearErrors
+      FileOpen $2 "$1\resources\dshu-welcome.id" r
+      IfErrors welcome_stage_failed
+      FileRead $2 $3 39
+      FileClose $2
+      IfErrors welcome_stage_failed
+    ${Else}
+      Goto welcome_staged
+    ${EndIf}
+    ClearErrors
+    FileOpen $2 "$dshNewDirectory\resources\dshu-welcome.id" w
+    IfErrors welcome_stage_failed
+    FileWrite $2 "$3"
+    FileClose $2
+    IfErrors welcome_stage_failed
+    Goto welcome_staged
+    welcome_stage_failed:
+      Call dshRollbackDirectories
+      !insertmacro customInstallerStageFailed
+      SetErrorLevel 2
+      Quit
+    welcome_staged:
+    Pop $3
+    Pop $2
+    Pop $1
+  !macroend
   !include "${__FILEDIR__}\installer-directories.nsh"
 
   ; The upstream template can clear its error flag while writing later metadata.
@@ -359,6 +398,21 @@ ManifestDPIAware true
     StrCpy $2 "DisplayVersion"
     WriteRegStr SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}" "DisplayVersion" "${DSHU_DISPLAY_VERSION}"
     IfErrors registration_failed
+    !ifdef MENU_FILENAME
+      StrCpy $2 "Start Menu"
+      CreateDirectory "$SMPROGRAMS\${MENU_FILENAME}"
+      IfErrors registration_failed
+      !insertmacro RemoveUninstallLinks
+      ClearErrors
+      StrCpy $1 "$SMPROGRAMS\${MENU_FILENAME}\$(UNINSTALLER_CONFIRM_PRIMARY) ${PRODUCT_NAME}.lnk"
+      CreateShortcut "$1" "$INSTDIR\${UNINSTALL_FILENAME}" "/currentuser" "$INSTDIR\${UNINSTALL_FILENAME}" 0
+      IfErrors registration_failed
+      System::Call '$PLUGINSDIR\window-frame.dll::InstallerSetShortcutAppId(w r1, w "${APP_ID}.Uninstall") i.r2 ?c'
+      ${If} $2 < 0
+        StrCpy $2 "Uninstaller shortcut AppID"
+        Goto registration_failed
+      ${EndIf}
+    !endif
     Goto registration_verified
 
     registration_failed:

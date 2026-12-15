@@ -34,8 +34,10 @@ $partitionFile = Join-Path $productDataPath 'Partitions\isolated\Local Storage\l
 $uninstaller = Join-Path $OutputDirectory 'uninstall-copy.exe'
 $entryKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\' + $RegistryKey
 $appId = 'com.deepseek.harness.installertest.n' + $RegistryKey.Replace('-', '')
+$startGroup = Join-Path ([Environment]::GetFolderPath('Programs')) $ProductName
+$removeLink = Join-Path $startGroup ($copy.confirmPrimary + ' ' + $ProductName + '.lnk')
 $shortcutPaths = @(
-    (Join-Path ([Environment]::GetFolderPath('Programs')) "$ProductName.lnk")
+    (Join-Path $startGroup "$ProductName.lnk")
     (Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) "$ProductName.lnk")
 )
 $process = $null
@@ -59,17 +61,20 @@ function Assert-ShortcutIdentity([string]$Location = $installPath) {
     $shell = New-Object -ComObject Shell.Application
     $app = Join-Path $Location ($ProductName + '.exe')
     try {
-        foreach ($path in $shortcutPaths) {
+        foreach ($path in ($shortcutPaths + $removeLink)) {
+            $isUninstaller = $path -eq $removeLink
+            $expectedTarget = if ($isUninstaller) { Join-Path $Location ("Uninstall $ProductName.exe") } else { $app }
+            $expectedId = if ($isUninstaller) { "$appId.Uninstall" } else { $appId }
             if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Shortcut is missing: $path" }
             $folder = $shell.NameSpace((Split-Path -Parent $path))
             if ($null -eq $folder) { throw "Cannot open shortcut directory: $path" }
             $item = $null
             try {
                 $item = $folder.ParseName([IO.Path]::GetFileName($path))
-                if ($null -eq $item -or $item.ExtendedProperty('System.AppUserModel.ID') -cne $appId) {
+                if ($null -eq $item -or $item.ExtendedProperty('System.AppUserModel.ID') -cne $expectedId) {
                     throw "Shortcut AppID differs: $path"
                 }
-                if ($item.ExtendedProperty('System.Link.TargetParsingPath') -ne $app) {
+                if ($item.ExtendedProperty('System.Link.TargetParsingPath') -ne $expectedTarget) {
                     throw "Shortcut target differs: $path"
                 }
             } finally {
@@ -248,18 +253,21 @@ public static class InstallerDirectoryLock {
         (Get-ItemPropertyValue -LiteralPath $entryKey -Name InstallLocation) -ne $destination) {
         throw 'Relocation did not retire the old installation and register the new destination'
     }
+    if ([IO.File]::ReadAllText((Join-Path $destination 'resources/dshu-welcome.id')) -cne $marker) { throw 'Relocation reset onboarding' }
     Assert-ShortcutIdentity $destination
     Invoke-SilentSetup 0
     Assert-SeededFile (Join-Path $installPath $runtime) $original $true 'return relocation'
     Assert-SeededFile (Join-Path $homePath 'session.txt') 'keep session' $true 'disjoint relocation'
     Assert-SeededFile (Join-Path $officialHomePath 'session.txt') 'keep official session' $true 'disjoint relocation'
     if (Test-Path -LiteralPath $destination) { throw 'Return relocation left the other installation in place' }
+    if ([IO.File]::ReadAllText($markerPath) -cne $marker) { throw 'Repair reset onboarding' }
     Assert-ShortcutIdentity
     Write-Output 'passed: relocated to a sibling directory and back with the same data and correct shortcuts'
 }
 
 try {
     Assert-VersionResource $Installer
+    $lastInstall = $null
     foreach ($mode in $expected.cases) {
         if ($SilentOnly -and $mode -eq 'interactive') { continue }
         Invoke-SilentSetup 0
@@ -267,6 +275,10 @@ try {
         if ($entry.InstallLocation.TrimEnd('\') -ne $installPath -or $entry.DisplayVersion -cne $Version) {
             throw 'Uninstall entry differs from the fixture location or version'
         }
+        $markerPath = Join-Path $installPath 'resources/dshu-welcome.id'
+        $marker = [IO.File]::ReadAllText($markerPath)
+        if (-not [guid]::ParseExact($marker, 'B') -or $lastInstall -eq $marker) { throw 'Reinstalled application reused a welcome marker' }
+        $lastInstall = $marker
         $shortcutIdentityError = $null
         if ($mode -eq 'silent') {
             try { Assert-ShortcutIdentity } catch { $shortcutIdentityError = $_ }
@@ -357,7 +369,7 @@ try {
         Wait-Exit
         if ($null -ne $shortcutIdentityError) { throw $shortcutIdentityError }
         if ($mode -eq 'silent') {
-            foreach ($path in $shortcutPaths) {
+            foreach ($path in ($shortcutPaths + $removeLink)) {
                 if (Test-Path -LiteralPath $path) { throw "Shortcut remained after uninstall: $path" }
             }
             Write-Output 'passed: installed shortcut AppIDs and removal'

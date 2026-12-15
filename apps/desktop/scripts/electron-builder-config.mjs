@@ -312,6 +312,7 @@ export function createElectronBuilderConfig(
       ],
     },
     nsis: {
+      menuCategory: DESKTOP_PRODUCT_NAME,
       uninstallDisplayName: '${productName}',
       installerSidebar: join(buildPaths.root, 'installer-ui', 'uninstaller-sidebar.bmp'),
       uninstallerSidebar: join(buildPaths.root, 'installer-ui', 'uninstaller-sidebar.bmp'),

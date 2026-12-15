@@ -53,7 +53,7 @@ int main() {
     assert(stalled.value == 48);
     assert(!stalled.succeeded);
 
-    const auto held = ink::At(stalled, 0, 1000000, 31);
+    const auto held = ink::At(stalled, 5000, 1000000, 31);
     const auto later = ink::At(stalled, 145455, 1145455, 31);
     assert(stalled.Frame(288) == 137 && held.shade == later.shade && held.stain == later.stain);
     assert(held.drops[0].x != later.drops[0].x && held.pose != later.pose);
@@ -64,6 +64,14 @@ int main() {
     assert(std::abs(before.along * before.across - hit.along * hit.across) < 1e-8);
     assert(rebound.x < hit.x && ink::Flight(.76, -1, 0, 12, 10, true).along == 0);
     InstallProgress start(0);
+    double lastStain = 1.;
+    for (std::uint64_t ms = 0; ms <= 300; ms += 10) {
+        const auto reveal = ink::At(start, ms, ms, 47);
+        assert(reveal.pose == 0 && reveal.drops[0].along == 0 && reveal.shade == 0.);
+        assert(reveal.stain <= lastStain && (ms != 0 || reveal.stain == 1.));
+        lastStain = reveal.stain;
+    }
+    assert(lastStain == 0. && start.value == 0);
     const auto dry = ink::At(start, 1700, 1700, 47);
     assert(dry.drops[0].along > 0 && dry.drops[1].along == 0 && dry.stain == 0);
     assert(dry.drops[0].y != ink::At(start, 1700, 1700, 61).drops[0].y);

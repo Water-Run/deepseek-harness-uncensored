@@ -83,7 +83,14 @@ export function renderInstallerStrings(locales) {
     throw new Error('installer locales: invalid component version')
   }
   const header = '!define DSHU_KERNEL "' + product.upstreamVersion + '"\n!define DSHU_PURGE "' + product.purge.version + '"\n'
-  return header + locales.map(locale =>
+  // The UI language can change between setup and removal.
+  const uninstallLinks = locales.map(locale => {
+    const label = locale.uninstaller.confirmPrimary
+    if (!label || /[\\/<>:"|?*]/u.test(label)) throw new Error('Invalid uninstaller shortcut label')
+    return '  Delete "$SMPROGRAMS\\${MENU_FILENAME}\\' + escape(label) + ' ${PRODUCT_NAME}.lnk"'
+  })
+  const cleanup = ['!macro RemoveUninstallLinks', ...uninstallLinks, '!macroend', ''].join('\n')
+  return header + cleanup + locales.map(locale =>
     `!ifdef LANG_${locale.nsisLanguage}\n` + installerEntries(locale).map(([key, text]) =>
       `LangString ${key} \${LANG_${locale.nsisLanguage}} "${escape(text).replaceAll('{productName}', '${PRODUCT_NAME}')}"\n`).join('') + '!endif\n').join('')
 }

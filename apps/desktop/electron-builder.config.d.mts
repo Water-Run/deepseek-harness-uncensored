@@ -62,6 +62,7 @@ export interface DesktopElectronBuilderConfig {
     readonly depends: readonly string[]
   }
   readonly nsis: {
+    readonly menuCategory: 'DeepSeek Harness Uncensored'
     readonly uninstallDisplayName: '${productName}'
     readonly include: string
     readonly oneClick: false

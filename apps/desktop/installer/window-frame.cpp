@@ -263,6 +263,24 @@ extern "C" __declspec(dllexport) int __cdecl InstallerFindProcess(LPCWSTR execut
     return query.ids.empty() ? 1 : 0;
 }
 
+// Multiline is for wrapping long paths. Keep Enter bound to the same validation as Install.
+static LRESULT CALLBACK PathEditProc(HWND edit, UINT message, WPARAM key, LPARAM data, UINT_PTR id, DWORD_PTR button) {
+    if (message == WM_NCDESTROY) RemoveWindowSubclass(edit, PathEditProc, id);
+    if (key == VK_RETURN) {
+        if (message == WM_GETDLGCODE) return DefSubclassProc(edit, message, key, data) | DLGC_WANTMESSAGE;
+        if (message == WM_KEYDOWN) {
+            if (!(data & (1L << 30))) PostMessageW(reinterpret_cast<HWND>(button), BM_CLICK, 0, 0);
+            return 0;
+        }
+        if (message == WM_CHAR) return 0;
+    }
+    return DefSubclassProc(edit, message, key, data);
+}
+
+extern "C" __declspec(dllexport) BOOL __cdecl InstallerBindPathEdit(HWND edit, HWND button) {
+    return SetWindowSubclass(edit, PathEditProc, 1, reinterpret_cast<DWORD_PTR>(button));
+}
+
 struct ProgressPage {
     // Declared first so every GDI+ member below is released before the scope shuts GDI+ down.
     ui::GdiplusScope gdiplus;

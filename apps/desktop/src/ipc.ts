@@ -105,6 +105,8 @@ export interface DesktopUpdatePresentation {
 
 /** Product documents cannot supply update versions, package URLs, or installation authorization. */
 export interface DshDesktopProductApi {
+  /** Scopes the desktop welcome acknowledgement across Windows reinstalls. */
+  readonly welcomeInstallation?: string
   readonly fileActions: DesktopFileActions
   readonly protocolVersion: 1
   /** Product-owned About presentation; no metadata or URLs cross this interface. */

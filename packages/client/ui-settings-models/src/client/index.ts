@@ -109,6 +109,7 @@ export function apply(ctx: ClientContext): void {
   const welcomeController = new WelcomeNoticeStore(
     ctx.configForms.get<Record<string, unknown>>(WELCOME_NOTICE_SETTINGS_NAMESPACE),
     'dshDesktop' in globalThis ? ctx.configForms.get<Record<string, unknown>>('ui-settings-account') : undefined,
+    (globalThis as typeof globalThis & { dshDesktop?: { welcomeInstallation?: string } }).dshDesktop?.welcomeInstallation,
   )
   const welcomeInjected = (): WelcomeNoticeInjected => ({
     controller: welcomeController,
