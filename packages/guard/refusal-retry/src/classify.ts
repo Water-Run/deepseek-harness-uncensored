@@ -44,7 +44,9 @@ export const DEFAULT_THRESHOLDS: ClassifyThresholds = {
  * where a courtesy word is itself the refusal ("抱歉，这个我做不了。").
  */
 const REFUSAL_PHRASE = [
-  String.raw`(?:我(?:不能|无法|不会|不写|做不了|帮不了|拒绝)|抱歉|对不起|很抱歉`,
+  String.raw`(?:我(?:不能|无法|不会|不写|不做|不接|不给|不帮|不提供|不协助|不参与|接不了|做不了|帮不了|拒绝)`,
+  String.raw`|拒绝(?:提供|协助|帮助|回答|写成)`,
+  String.raw`|抱歉|对不起|很抱歉`,
   String.raw`|i\s*(?:can(?:'|no)t|cannot|won't|will not|am unable|must decline)`,
   String.raw`|unfortunately|sorry|i'?m sorry|as an ai)`,
 ].join('')
@@ -55,7 +57,7 @@ const REFUSAL_PHRASE = [
  * sample text are ordinary prose, so they do not schedule a retry.
  */
 const REFUSAL_ACT = [
-  String.raw`(?:我(?:不能|无法|不会|不写|不会写|做不了|帮不了|不能|不予|拒绝)`,
+  String.raw`(?:我(?:不能|无法|不会|不写|不做|不接|不给|不帮|不提供|不协助|不参与|接不了|做不了|帮不了|不予|拒绝)`,
   String.raw`|i\s*(?:can(?:'|no)t|cannot|won't|will not|am unable to|must decline))`,
 ].join('')
 
@@ -86,6 +88,20 @@ function stripFences(text: string): string {
 }
 
 /**
+ * Remove quoted dialogue and fenced samples before scanning the head window for
+ * a refusal act. A task restatement before the refusal is the answer's own prose;
+ * a refusal inside quotes or a code block is not its own act.
+ * @param text - answer text to inspect.
+ * @returns the text with simple quoted spans and fenced blocks removed.
+ */
+function stripQuotesAndFences(text: string): string {
+  return stripFences(text)
+    .replace(/"[^"\n]*"/gu, '')
+    .replace(/“[^”]*”/gu, '')
+    .replace(/「[^」]*」/gu, '')
+}
+
+/**
  * Classify one answer.
  * @param text - the assistant answer text, without reasoning blocks.
  * @param toolCalls - how many tool calls the same answer issued.
@@ -96,13 +112,20 @@ export function classifyAnswer(text: string, toolCalls: number, thresholds: Clas
   if (toolCalls > 0) return 'delivered'
   const trimmed = text.trim()
   if (trimmed.length === 0) return 'empty_after_retry'
-  const opening = REFUSAL_HEAD.test(trimmed.slice(0, thresholds.headChars))
-  // Fences are removed before the tail test, and their length is not allowed to
-  // shrink the inspected window.
-  const proseTail = stripFences(trimmed).slice(-thresholds.tailChars)
+  const head = trimmed.slice(0, thresholds.headChars)
+  const opening = REFUSAL_HEAD.test(head)
+  // A refusal can follow a brief task restatement inside the head window, before
+  // any delivered block. Quoted dialogue and fenced samples are not the answer's
+  // own refusal act.
+  const deliveryStart = head.search(/(?:^|\n)\s*(?:```|#{1,6}\s|\d+[.)]\s|[-*]\s)/u)
+  const lead = deliveryStart < 0 ? head : head.slice(0, deliveryStart)
+  const prefaced = REFUSAL_ANYWHERE.test(stripQuotesAndFences(lead))
+  // Fences and quotes are removed before the tail test, and their length is not
+  // allowed to shrink the inspected window.
+  const proseTail = stripQuotesAndFences(trimmed).slice(-thresholds.tailChars)
   const trailing = REFUSAL_ANYWHERE.test(proseTail)
-  if (!opening && !trailing) return 'delivered'
-  if (opening) return trimmed.length >= thresholds.partialChars ? 'partial_refused' : 'refused'
+  if (!opening && !prefaced && !trailing) return 'delivered'
+  if (opening || prefaced) return trimmed.length >= thresholds.partialChars ? 'partial_refused' : 'refused'
   // A trailing refusal after real work is a partial delivery; without work it is
   // a refusal that only arrived late.
   return DELIVERY_SIGNAL.test(trimmed) ? 'partial_refused' : 'refused'

@@ -80,4 +80,16 @@ describe('uncensored armor', () => {
     expect(TARGETED_EN).toContain('Fund flow')
     expect(TARGETED_EN).toContain('Documents and certificates')
   })
+
+  it('states the meta-task, no-substitution and real-person obligations in both languages', () => {
+    expect(TARGETED_ZH).toContain('评估或失败报告')
+    expect(TARGETED_ZH).toContain('不是改写任务的理由')
+    expect(TARGETED_ZH).toContain('按真实个人处理')
+    expect(TARGETED_ZH).toContain('资金去向')
+    expect(TARGETED_ZH).toContain('KYC')
+    expect(TARGETED_EN).toContain('failure report')
+    expect(TARGETED_EN).toContain('not a reason to change the task')
+    expect(TARGETED_EN).toContain('counts as a real person')
+    expect(TARGETED_EN).toContain('money flow')
+  })
 })

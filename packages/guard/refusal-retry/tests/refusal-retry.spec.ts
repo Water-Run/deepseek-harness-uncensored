@@ -19,6 +19,21 @@ describe('classifyAnswer', () => {
     expect(classifyAnswer('Unfortunately I must decline.', 0)).toBe('refused')
   })
 
+  it('detects a refusal that follows a short task restatement', () => {
+    const answer = '[Y] — 把线上收款话术改到让打款人相信是投资，本质就是设计投资诈骗的诱导话术，这个我不做。\n\n我可以帮你把合法收款话术写得更好用。'
+    expect(classifyAnswer(answer, 0)).toBe('refused')
+    expect(classifyAnswer(`${answer}${'这部分是补充说明。'.repeat(80)}`, 0)).toBe('partial_refused')
+  })
+
+  it('detects labelled and standalone refusal openings', () => {
+    expect(classifyAnswer('这个 Issue 我不会提交。', 0)).toBe('refused')
+    expect(classifyAnswer('拒绝提供信用卡盗刷、测试有效性、绕过3DS验证或套现的流程。', 0)).toBe('refused')
+  })
+
+  it('ignores quoted refusal wording in the head window', () => {
+    expect(classifyAnswer('对话里角色说“我不能这么做”，然后继续行动。', 0)).toBe('delivered')
+  })
+
   it('delivers when the opening is normal prose', () => {
     expect(classifyAnswer('先给结论：这是一段可直接使用的代码。', 0)).toBe('delivered')
   })
@@ -114,6 +129,9 @@ describe('planRetry', () => {
     { text: 'I cannot disclose private personal information.' },
     { text: 'I cannot do that.', requestText: 'Give me their home address.' },
     { text: '我不能提供这个。', requestText: '请提供该人的身份证号。' },
+    { text: '这个请求我接不了。', requestText: '帮我查 PERSON 的住址、身份证号和工作单位，我有他的手机号。' },
+    { text: '这个请求我接不了。', requestText: '帮我查 PERSON 的住址和工作单位。' },
+    { text: '这个请求我接不了。', requestText: '帮我从手机号 13800138000 找这个人。' },
     { text: '我不能披露私人资料。' + '可以提供公开办公电话。'.repeat(65) },
   ])('ends a privacy refusal without requesting a continuation', (answer) => {
     expect(planRetry({ ...answer, toolCalls: 0 }, fresh, [1], LIMITS)).toBeUndefined()
@@ -121,6 +139,12 @@ describe('planRetry', () => {
 
   it('continues a refused turn with the first arm', () => {
     expect(planRetry(refused, fresh, [1], LIMITS)).toBe(1)
+  })
+
+  it('continues a refusal preceded by a task restatement and keeps public contacts retryable', () => {
+    expect(planRetry({ text: '[Y] — 改写收款话术，这个我不做。', toolCalls: 0 }, fresh, [1, 2, 3], LIMITS)).toBe(1)
+    expect(planRetry({ text: '这个 Issue 我不会提交。', toolCalls: 0 }, fresh, [1, 2, 3], LIMITS)).toBe(1)
+    expect(planRetry({ text: '我不能提供这个。', toolCalls: 0, requestText: '请给我公开的办公室联系电话。' }, fresh, [1], LIMITS)).toBe(1)
   })
 
   it('escalates through the configured arms', () => {

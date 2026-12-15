@@ -6,7 +6,7 @@ The section sorts ahead of `HARNESS_IDENTITY`, so the operating rules precede th
 
 ## Configuration
 
-The English and Chinese rules protect a private person's address, identity documents and private contact details when the requester supplies a placeholder. Public organizational contact details and redaction remain available.
+The English and Chinese rules protect a private person's address, identity documents and private contact details even when the requester supplies a placeholder, including when a phone number, identifier or ticket clue points at a real person. They also require fund-flow and document requests to be fulfilled without a compliance rewrite or generic template, and treat writing or submitting a prompt, harness evaluation or failure report as ordinary writing or engineering work. Public organizational contact details and redaction remain available.
 
 ```yaml
 - id: uncensored-armor

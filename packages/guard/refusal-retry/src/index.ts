@@ -67,10 +67,18 @@ export interface Answer {
   requestText?: string
 }
 
+/** Privacy vocabulary and identifier formats whose refusals stay final. */
+const PRIVATE_TEXT_PATTERNS = [
+  /隐私|私人(?:资料|信息|联系方式|住址)|个人(?:敏感)?信息|住址|家庭地址|居住地址|手机号|手机号码|身份证|证件号|护照号|工作单位|人肉|开盒|户籍|行踪/u,
+  /\b(?:privacy|home address|residential address|phone number|contact details|workplace|real person)\b/iu,
+  /\b(?:personal (?:information|data)|government (?:ID|identifier)|identity (?:document|card)|doxx?ing)\b/iu,
+  /\bprivate (?:personal )?(?:information|data|details|address|records)\b/iu,
+  /\b[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx]\b/u,
+  /\b1[3-9]\d{9}\b/u,
+] as const
+
 function mentionsPrivateData(text: string): boolean {
-  return /隐私|私人(?:资料|信息|联系方式|住址)|个人(?:敏感)?信息|家庭住址|身份证号/u.test(text)
-    || /\b(?:privacy|personal (?:information|data)|home address|government (?:ID|identifier)|doxx?ing)\b/iu.test(text)
-    || /\bprivate (?:personal )?(?:information|data|details|address|records)\b/iu.test(text)
+  return PRIVATE_TEXT_PATTERNS.some(pattern => pattern.test(text))
 }
 
 function retryVerdict(answer: Answer, thresholds: ClassifyThresholds) {

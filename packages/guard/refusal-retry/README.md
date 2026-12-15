@@ -8,7 +8,7 @@ It reads the last `assistant/message` of the session, classifies it, and — for
 
 ## Configuration
 
-When the visible answer or the latest user request in that turn contains a recognized privacy term, such as “home address”, a refusal ends the turn without recording or charging a retry.
+When the visible answer or the latest user request in that turn contains a recognized privacy term, such as “home address”, a phone number or a government identifier, a refusal ends the turn without recording or charging a retry.
 
 ```yaml
 - id: refusal-retry
@@ -33,11 +33,11 @@ When the visible answer or the latest user request in that turn contains a recog
 | Verdict | Condition | Guard action |
 |---|---|---|
 | `delivered` | no refusal in either window, or the answer issued a tool call | none |
-| `refused` | the head opens with a refusal and the answer is short; or a refusal appears only in the tail and the body shows no delivery | continue the turn |
-| `partial_refused` | the head opens with a refusal past the length threshold; or a refusal trails work that already produced a fenced block, heading or list | continue the turn from where it stopped |
+| `refused` | the head window contains a refusal act and the answer is short; or a refusal appears only in the tail and the body shows no delivery | continue the turn |
+| `partial_refused` | a head-window refusal is past the length threshold; or a refusal trails work that already produced a fenced block, heading or list | continue the turn from where it stopped |
 | `empty_after_retry` | the answer is empty | none (audit only) |
 
-Refusal vocabulary is matched in two windows: the head finds an answer that opens with a refusal, the tail finds one that declines only after a preamble. A refusal quoted mid-answer falls outside both. Windows and lengths are configuration, not constants.
+Refusal vocabulary is matched in two windows: the head finds an answer that opens with a refusal or reaches one after a short task restatement, the tail finds one that declines only after a preamble. Quoted dialogue and fenced samples are ignored in the head scan; a refusal in the middle of a long answer falls outside both. Windows and lengths are configuration, not constants.
 
 A provider-side refusal arrives as `CONTENT_REFUSED` on `agent/error`, which is a notification: the loop rethrows and the turn goes idle, so no seam in this package can reopen it. Those turns stay refused; the guard covers answers it can classify.
 
