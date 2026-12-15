@@ -107,7 +107,7 @@ Concurrent `ModelsSettingsStore.load()` callers resolve after the current refres
 
 ### Onboarding coordinator
 
-A single stream fills the white tile in two surges and a final rush. The background turns black as DSH becomes DSHU. Reduced motion shows the final page immediately. Start works during playback and records only `ui-settings-general.welcomeNoticeVersion`. Existing acknowledgements and completed Desktop introductions remain valid. If saving fails, the page reports the failure and still allows entry for this session.
+Inside a fixed white tile the whale arches and beats its tail against a single stream. Two surges recede before the last one covers it. The background turns black as DSH becomes DSHU. Reduced motion shows the final page immediately. Start works during playback and records only `ui-settings-general.welcomeNoticeVersion`. Existing acknowledgements and completed Desktop introductions remain valid. If saving fails, the page reports the failure and still allows entry for this session.
 
 </details>
 

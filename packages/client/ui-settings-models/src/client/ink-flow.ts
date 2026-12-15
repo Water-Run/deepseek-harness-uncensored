@@ -1,6 +1,6 @@
 /** First-run motion. Static markup remains available on devices without an animated canvas. */
 import { FISH_LOGO_PATH, FISH_LOGO_VIEWBOX } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import { inkGeometry, inkState } from './ink-motion.ts'
+import { inkGeometry, inkState, whalePath } from './ink-motion.ts'
 
 /**
  * Animate only the inlet and mark. All controls stay in the DOM and accept input throughout.
@@ -14,7 +14,6 @@ export function playInk(canvas: HTMLCanvasElement, tile: HTMLElement): () => voi
   const g = canvas.getContext('2d')
   const stage = canvas.parentElement
   if (!g || !stage) return () => {}
-  const glyph = new Path2D(FISH_LOGO_PATH)
   const box = new Path2D()
   box.roundRect(-.5, -.5, 1, 1, .233)
   let left = 0, edge = 0, x = 0, y = 0, id = 0, start: number | undefined
@@ -37,7 +36,7 @@ export function playInk(canvas: HTMLCanvasElement, tile: HTMLElement): () => voi
     stage.removeAttribute('data-filling')
     stage.style.removeProperty('--shade')
   }
-  const fish = (color: string) => {
+  const fish = (glyph: Path2D, color: string) => {
     const size = .77 / FISH_LOGO_VIEWBOX.width
     g.save()
     g.translate(-.385, -size * FISH_LOGO_VIEWBOX.height / 2)
@@ -77,21 +76,19 @@ export function playInk(canvas: HTMLCanvasElement, tile: HTMLElement): () => voi
       g.fill()
     }
     g.save()
-    g.translate(s.displacement, 0)
-    g.rotate(-s.displacement * .65)
-    g.scale(1 - s.displacement * .72, 1 + s.displacement * .48)
+    const glyph = new Path2D(whalePath(FISH_LOGO_PATH, t))
     g.fillStyle = '#fff'
     g.fill(box)
     g.lineWidth = .006
     g.strokeStyle = '#dedede'
     g.stroke(box)
     g.clip(box)
-    fish('#090909')
+    fish(glyph, '#090909')
     const water = new Path2D(geometry.pool)
     g.fillStyle = '#090909'
     g.fill(water)
     g.clip(water)
-    fish('#fff')
+    fish(glyph, '#fff')
     g.restore()
     id = requestAnimationFrame(draw)
   }

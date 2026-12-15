@@ -35,7 +35,7 @@
 }
 
 .emblem {
-  width: clamp(108px, min(20vh, 34vw), 172px);
+  width: clamp(132px, min(26vh, 43vw), 238px);
   aspect-ratio: 1;
   margin: 0 auto clamp(23px, 4vh, 42px);
   display: grid;
@@ -101,7 +101,7 @@
 
 @media (max-height: 490px) {
   .stage { padding-block: 12px; }
-  .emblem { width: 72px; margin-bottom: 14px; }
+  .emblem { width: 88px; margin-bottom: 14px; }
   .mark { font-size: 46px; }
   .motto { margin-top: 10px; }
   .enter { margin-top: 22px; min-height: 44px; }

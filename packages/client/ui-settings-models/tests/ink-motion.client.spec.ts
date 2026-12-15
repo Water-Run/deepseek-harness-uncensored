@@ -1,6 +1,7 @@
 /** The Web and Windows films share the same timeline and frame geometry. */
 import { describe, expect, it } from 'vitest'
-import { inkGeometry, inkState } from '../src/client/ink-motion.ts'
+import { FISH_LOGO_PATH } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { inkGeometry, inkState, whalePath } from '../src/client/ink-motion.ts'
 
 describe('DSHU ink motion', () => {
   it('leaves more ink behind after each recoil and turns dark only after the whale is white', () => {
@@ -16,6 +17,20 @@ describe('DSHU ink motion', () => {
     expect(inkState(8.8).impact).toBe(false)
     expect(inkState(9.04).impact).toBe(true)
     expect(inkGeometry(9.04, -4).stream).toBe('')
+  })
+
+  it('turns the whale into each jet, bends its tail and restores the original artwork at impact', () => {
+    const pose = (t: number) => whalePath(FISH_LOGO_PATH, t)
+    expect(pose(0)).toBe(FISH_LOGO_PATH)
+    expect(pose(9.04)).toBe(FISH_LOGO_PATH)
+    for (const [recoil, kick] of [[2.28, 2.99], [4.46, 5.46]] as const) {
+      const pushed = pose(recoil)
+      const resisting = pose(kick)
+      const bounds = (path: string) => [...path.matchAll(/(-?[0-9.]+) (-?[0-9.]+)/gu)].map(point => Number(point[1]))
+      expect(Math.min(...bounds(resisting))).toBeLessThan(Math.min(...bounds(pushed)) - 1)
+      expect(resisting.split('Z')).toHaveLength(FISH_LOGO_PATH.split('Z').length)
+      expect(resisting).not.toMatch(/NaN|Infinity/u)
+    }
   })
 
   it('maintains one continuous stream and finite coordinates at all installer frame times', () => {

@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import sharp from 'sharp'
-import { inkGeometry, inkState } from '../../../packages/client/ui-settings-models/src/client/ink-motion.ts'
+import { inkGeometry, whalePath } from '../../../packages/client/ui-settings-models/src/client/ink-motion.ts'
 
 /** Frame dimensions at 150% of the left column's logical size. */
 export const FRAME_WIDTH = 468
@@ -15,11 +15,11 @@ export const STORY_COLUMNS = 12
 
 function frameSvg(glyphPath: string, frame: number): string {
   const seconds = 9.04 * frame / (STORY_FRAMES - 1)
-  const { displacement: dx } = inkState(seconds)
+  const pose = whalePath(glyphPath, seconds)
   const { stream, threads, spray, pool } = inkGeometry(seconds, -1.45)
   const ink = '#090909'
   const glyph = (color: string) =>
-    `<path transform="scale(${.77 / 23.16}) translate(-11.58 -8.52)" d="${glyphPath}" fill="${color}"/>`
+    `<path transform="scale(${.77 / 23.16}) translate(-11.58 -8.52)" d="${pose}" fill="${color}"/>`
   const current = stream ? `<path d="${stream}" fill="${ink}"/><g clip-path="url(#jet)">${threads.map(d =>
     `<path d="${d}" fill="none" stroke="white" stroke-width=".0036" opacity=".34"/>`).join('')}</g>` : ''
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${FRAME_WIDTH}" height="${FRAME_HEIGHT}" viewBox="0 0 312 164">
@@ -31,7 +31,7 @@ function frameSvg(glyphPath: string, frame: number): string {
     <g transform="translate(156 82) scale(118)">
       ${current}
       ${spray.map(drop => `<circle cx="${drop.x}" cy="${drop.y}" r="${drop.radius}" fill="${ink}"/>`).join('')}
-      <g transform="translate(${dx} 0) rotate(${-dx * .65 * 180 / Math.PI}) scale(${1 - dx * .72} ${1 + dx * .48})">
+      <g>
         <rect x="-.5" y="-.5" width="1" height="1" rx=".233" stroke="${frame === STORY_FRAMES - 1 ? ink : '#dedede'}" stroke-width=".006" fill="white"/>
         <g clip-path="url(#tile)">
           ${glyph(ink)}

@@ -7,18 +7,11 @@ function ease(t: number, start: number, end: number): number {
 /**
  * Resolve the stream at elapsed wall time so a slow frame cannot delay entry or skip the finish.
  * @param t - Seconds since the first paint.
- * @returns Inlet position and thickness, retained fill, displacement, and backdrop shade.
+ * @returns Inlet position and thickness, retained fill, recoil, and backdrop shade.
  */
 export function inkState(t: number) {
-  const pulse = (start: number, peak: number, end: number) => ease(t, start, peak) - ease(t, peak, end)
-  const first = pulse(2.45, 3.16, 4.08)
-  const second = pulse(4.95, 5.7, 6.48)
-  const shock = (at: number) => {
-    const age = Math.max(0, t - at)
-    return Math.sin(14 * age) * Math.exp(-4 * age)
-  }
-  const displacement = .058 * shock(1.97) + .082 * shock(4.02) + .099 * shock(6.42)
-    - .05 * first - .027 * second
+  const first = pulse(t, 2.72, 3.31, 4.08)
+  const second = pulse(t, 5.22, 5.84, 6.48)
   const fill = .31 * ease(t, 1.95, 2.85) - .22 * ease(t, 2.88, 3.55)
     + .58 * ease(t, 4.03, 5.31) - .29 * ease(t, 5.36, 6.13)
     + .7 * ease(t, 6.42, 8.64)
@@ -26,7 +19,7 @@ export function inkState(t: number) {
   const flow = (1 - .62 * first - .38 * second) * (1 - ease(t, 8.27, 8.84))
   const reach = ease(t, .56, 2.04)
   const shade = .096 * ease(t, 2.83, 3.62) + .192 * ease(t, 5.29, 6.17) + .23 * ease(t, 7.2, 8.68)
-  return { displacement, fill, reach, retreat: .36 * first + .19 * second, pressure: pressure * flow, shade,
+  return { fill, reach, retreat: .36 * first + .19 * second, pressure: pressure * flow, shade,
     impact: t >= 9.04 }
 }
 
@@ -52,7 +45,7 @@ const point = (x: number, y: number) => x.toFixed(4) + ' ' + y.toFixed(4)
  */
 export function inkGeometry(t: number, left: number): InkGeometry {
   const s = inkState(t)
-  const end = -.455 + s.displacement - s.retreat
+  const end = -.455 - s.retreat
   const nose = left + (end - left) * s.reach
   const top: string[] = []
   const base: string[] = []
@@ -79,7 +72,7 @@ export function inkGeometry(t: number, left: number): InkGeometry {
     }
   }
   const spray: InkGeometry['spray'] = []
-  for (const at of [1.98, 4.03, 6.43]) {
+  for (const at of [1.98, 3.04, 4.03, 5.53, 6.43]) {
     const age = t - at
     if (age < 0 || age >= .86) continue
     for (let k = 0; k < 17; k++) {
@@ -95,7 +88,7 @@ export function inkGeometry(t: number, left: number): InkGeometry {
   for (let i = 0; i <= 92; i++) {
     const x = i / 92
     const wave = .033 * Math.sin(8 * x - t * 5.3) + .018 * Math.sin(13 * x + t * 4.1)
-      + .008 * Math.cos(21 * x - t * 7.7) + s.displacement * (x - .5) * 2
+      + .008 * Math.cos(21 * x - t * 7.7) + s.retreat * (x - .5) * .35
     pool += 'L' + point(x - .5, level + amplitude * (wave - .086 * Math.exp(-18 * (x - .19) ** 2)))
   }
   pool += 'L.54 .55Z'
@@ -113,4 +106,79 @@ export function inkGeometry(t: number, left: number): InkGeometry {
     threads: top.length ? threads.map(line => 'M' + line.join('L')) : [],
     pool, spray,
   }
+}
+
+/** Body, tail stock, flukes and pectoral fin in the shared 23.16 × 17.04 whale artwork. */
+interface Pose {
+  x: number
+  y: number
+  pitch: number
+  spine: number
+  flukes: number
+  fin: number
+}
+
+function pulse(t: number, start: number, peak: number, end: number): number {
+  return ease(t, start, peak) - ease(t, peak, end)
+}
+
+/** A kick starts at the body and reaches the flukes after the head has already turned. */
+function whalePose(t: number): Pose {
+  const wake = pulse(t, .24, 1.62, 2.11)
+  const recoil = pulse(t, 1.87, 2.28, 2.92) + .85 * pulse(t, 3.91, 4.46, 5.22)
+  const strike = pulse(t, 2.39, 2.99, 3.82) + .78 * pulse(t, 4.66, 5.46, 6.26)
+  const sink = pulse(t, 6.34, 6.97, 7.68) + .6 * pulse(t, 7.51, 8.18, 8.94)
+  const last = pulse(t, 6.97, 7.48, 8.02)
+  const swim = pulse(t, .12, 1.7, 8.73)
+  const beat = (at: number) =>
+    pulse(at, 1.68, 2.2, 2.54) - pulse(at, 2.26, 2.68, 3.04)
+    + pulse(at, 2.75, 3.21, 3.79) - .54 * pulse(at, 3.3, 3.81, 4.35)
+    + .87 * pulse(at, 4.01, 4.51, 4.86) - pulse(at, 4.53, 5.13, 5.49)
+    + .82 * pulse(at, 5.14, 5.67, 6.26) - .73 * pulse(at, 5.87, 6.34, 6.92)
+    + .73 * pulse(at, 6.46, 7.03, 7.53) - .65 * pulse(at, 7.09, 7.6, 8.08)
+    + .36 * pulse(at, 7.81, 8.28, 8.73)
+  return {
+    x: -.64 * wake + 1.45 * recoil - 2.2 * strike + 1.15 * sink - .75 * last,
+    y: -.65 * wake + 1.2 * recoil - 1.36 * strike + 2.11 * sink - 1.02 * last + .3 * swim * Math.sin(5 * t),
+    pitch: 8 * wake - 14 * recoil + 15 * strike - 13 * sink + 9 * last,
+    spine: 17 * beat(t - .06) + 4.2 * Math.sin(t * 5.3) * swim,
+    flukes: 28 * beat(t - .21) + 7.5 * Math.sin(t * 5.3 - .8) * swim,
+    fin: 25 * (recoil - strike) + 8 * swim * Math.sin(t * 6),
+  }
+}
+
+/**
+ * Pose the original cubic control points, keeping the eye and belly on the body.
+ * @param glyph - Original whale outline, in absolute SVG coordinates.
+ * @param t - Seconds since the first frame.
+ * @returns One outline for both sides of the waterline.
+ */
+export function whalePath(glyph: string, t: number): string {
+  if (t <= .12 || t >= 8.94) return glyph
+  const pose = whalePose(t)
+  const radians = Math.PI / 180
+  const zoom = 1 - .095 * Math.min(1, Math.abs(pose.pitch) / 14 + Math.abs(pose.spine) / 55)
+  const c = zoom * Math.cos(pose.pitch * radians), s = zoom * Math.sin(pose.pitch * radians)
+  let contour = 0
+  return glyph.replace(/M|(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/gu, (part, a: string, b: string) => {
+    if (part === 'M') {
+      contour++
+      return part
+    }
+    const px = Number(a), py = Number(b)
+    let x = px, y = py
+    const rotate = (cx: number, cy: number, degrees: number) => {
+      const u = x - cx, v = y - cy, angle = degrees * radians
+      x = cx + u * Math.cos(angle) - v * Math.sin(angle)
+      y = cy + u * Math.sin(angle) + v * Math.cos(angle)
+    }
+    if (contour === 1) {
+      const tail = ease(px, 12.6, 17.7) * (1 - ease(py, 6, 11))
+      rotate(18.3, 5.75, pose.flukes * tail * (1 - ease(py, 3.4, 6.2)))
+      rotate(15.4, 9.15, pose.spine * tail)
+      rotate(14.75, 14.4, pose.fin * ease(px, 14.7, 17.9) * ease(py, 12.9, 14.2))
+    }
+    const u = x - 11.58, v = y - 8.52
+    return point(11.58 + pose.x + u * c - v * s, 8.52 + pose.y + u * s + v * c)
+  })
 }
