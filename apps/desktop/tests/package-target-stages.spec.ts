@@ -11,6 +11,10 @@ import { prepareWindowsSignatureCacheDirectory } from '../scripts/windows-signat
 import { recordPackagingEvent } from '../scripts/packaging-run.mjs'
 import { removeOwnedDirectory } from '../src/owned-directory.ts'
 
+vi.mock('../scripts/native-package-builds.mjs', () => ({
+  nativeBuildEnvironment: vi.fn((arch: string, environment: NodeJS.ProcessEnv) => ({ ...environment, VSCMD_ARG_TGT_ARCH: arch })),
+}))
+
 vi.mock('../scripts/macos-notarization-proxy.ts', () => ({
   withMacOSNotarizationProxy: vi.fn(async (_proxy: string | undefined, action: () => Promise<void>) => action()),
 }))

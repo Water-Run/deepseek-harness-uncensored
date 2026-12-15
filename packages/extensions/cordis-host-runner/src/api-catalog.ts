@@ -1187,6 +1187,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'Completion after profile persistence and provider reconciliation.',
       },
       {
+        signature: '@Remote previewAvailable(): boolean',
+        description: 'Read whether a loaded plugin displays window previews.',
+        parameters: [],
+        returns: 'False hides the preference.',
+      },
+      {
+        signature: '@Remote animationsAvailable(): boolean',
+        description: 'Read whether a loaded plugin displays operation animations.',
+        parameters: [],
+        returns: 'False hides the preference.',
+      },
+      {
         signature: '@Remote ptcConfiguration(): { persistent: boolean; writable: boolean }',
         description: 'Read PTC execution state separately from native permission checks.',
         parameters: [],
@@ -1230,15 +1242,40 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: '@Remote revoke(id: CuaApplicationId): Promise<void>',
-        description: 'Remove saved and session access and join affected operations.',
+        description: 'Remove saved always-allow consent so future sessions ask again without interrupting active sessions.',
         parameters: [{ name: 'id', description: 'Application identity displayed on the permission page.' }],
-        returns: 'Completion after persistence and cancellation; dispatched input cannot be undone.',
+        returns: 'Completion after the saved decision is removed.',
+      },
+      {
+        signature: '@Remote async sessionAppIcon(sessionId: SessionId, id: CuaApplicationId): Promise<string | null>',
+        description: 'Load the icon of an application in this Session\'s panel. Without a live row, use the Session\'s saved decision.',
+        parameters: [{ name: 'sessionId', description: 'Session whose application icon to read.' }, { name: 'id', description: 'Application whose icon to load.' }],
+        returns: 'Native PNG data URL, or null when the application has no target or the target has no icon.',
+      },
+      {
+        signature: '@Remote({ mode: \'stream\' }) async *sessionApps(sessionId: SessionId, signal: AbortSignal): AsyncIterable<readonly CuaSessionApp[]>',
+        description: 'Stream the applications a live Session operated on through Computer Use window or `launchApp` operations. Yields the current list immediately and a replacement whenever a qualifying operation, turn start/end, handle change, or Agent disposal changes it; entries are kept in memory only and do not persist across Agent disposal or Host restarts.',
+        parameters: [{ name: 'sessionId', description: 'Session whose live applications to watch.' }, { name: 'signal', description: 'Stream lifetime.' }],
+        returns: 'Complete live application list on each change.',
       },
       {
         signature: '@Remote async retryApproval(id: CuaApplicationId): Promise<void>',
-        description: 'Clear this application\'s refusals across sessions so each session may ask for access again.',
-        parameters: [{ name: 'id', description: 'Refused or revoked application displayed on the permission page.' }],
-        returns: 'Completion after clearing refusals; no permission is granted and no action is replayed.',
+        description: 'Remove saved always-deny decisions and legacy session refusals so future selections ask again without interrupting active sessions.',
+        parameters: [{ name: 'id', description: 'Refused application displayed on the permission page.' }],
+        returns: 'Completion after clearing saved denials; no permission is granted and no action is replayed.',
+      },
+    ],
+  },
+  {
+    key: 'cuaCompanionLauncher',
+    summary: 'Starts the bundled capture companion as a child of the application holding the Screen Recording grant.',
+    description: 'Starts the bundled capture companion as a child of the application holding the Screen Recording grant.',
+    methods: [
+      {
+        signature: 'startCompanion(kind: \'app-cast\', socket: string, signal: AbortSignal): Promise<void>',
+        description: 'Start one companion under the platform helper and hold it for the signal lifetime.',
+        parameters: [{ name: 'kind', description: 'Bundled companion to start.' }, { name: 'socket', description: 'Listening Host socket for the companion\'s standard input and output.' }, { name: 'signal', description: 'Abandons startup or stops the running companion and releases the helper connection.' }],
+        returns: 'Completion after the child writes its startup handshake to the socket. A failed start rejects with the helper error.',
       },
     ],
   },
@@ -7792,6 +7829,22 @@ export const EVENT_API: readonly EventApiEntry[] = [
     parameters: [{ name: 'ref', description: 'the reference whose stored value changed.' }],
   },
   {
+    name: 'cua/operation-prepare',
+    mode: 'parallel',
+    signature: '\'cua/operation-prepare\'(event: CuaOperationPrepareEvent): Promise<void> | void',
+    summary: 'The native helper has made every check that refuses a submitted operation before it acts, and is about to act; the operation can still fail afterwards.',
+    description: 'The native helper has made every check that refuses a submitted operation before it acts, and is about to act; the operation can still fail afterwards. Emitted once for each native request that was submitted while this event had a listener, and never for a request that the helper refused. Only an operation with pointer input waits: the helper acts on it after every listener settles, or after its own bound on the wait. Every other operation, including a key or mouse-button release, acts without waiting for the listeners. A listener of `typeText` and `paste` receives the submitted text, which can contain secrets. A listener\'s rejection is logged and does not prevent the operation.',
+    parameters: [{ name: 'event', description: 'Session, operation, the window it names, and its pointer, key or text input.' }],
+  },
+  {
+    name: 'cua/operation-submit',
+    mode: 'emit',
+    signature: '\'cua/operation-submit\'(event: CuaOperationSubmitEvent): void',
+    summary: 'An Agent\'s CUA operation is submitted to the native client, inside or outside a turn; the native helper then validates it and resolves its target.',
+    description: 'An Agent\'s CUA operation is submitted to the native client, inside or outside a turn; the native helper then validates it and resolves its target. Emitted once for each native request, after application consent admits an operation that names an application handle.',
+    parameters: [{ name: 'event', description: 'Session, operation, target, input route and request completion.' }],
+  },
+  {
     name: 'deepseek-account/model-sign-in-required',
     mode: 'emit',
     signature: '\'deepseek-account/model-sign-in-required\'(): void',
@@ -8773,7 +8826,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'AskUserQuestionIntent',
-    declaration: 'export type AskUserQuestionIntent = {\n    kind: \'plan-review\';\n    approve: string;\n    callId?: ToolCallId;\n} | {\n    kind: \'approval\';\n    approve: string;\n    reject: string;\n    always?: string;\n    subject?: {\n        name: string;\n        icon?: string;\n    };\n    display?: {\n        question: {\n            en: string;\n            [locale: string]: string;\n        };\n        detail?: {\n            en: string;\n            [locale: string]: string;\n        };\n        approve?: {\n            en: string;\n            [locale: string]: string;\n        };\n    };\n};',
+    declaration: 'export type AskUserQuestionIntent = {\n    kind: \'plan-review\';\n    approve: string;\n    callId?: ToolCallId;\n} | {\n    kind: \'approval\';\n    approve: string;\n    reject: string;\n    remember?: {\n        approve: string;\n        reject: string;\n    };\n    subject?: {\n        name: string;\n        icon?: string;\n    };\n    display?: {\n        question: {\n            en: string;\n            [locale: string]: string;\n        };\n        detail?: {\n            en: string;\n            [locale: string]: string;\n        };\n        approve?: {\n            en: string;\n            [locale: string]: string;\n        };\n    };\n};',
   },
   {
     name: 'AskUserQuestionItem',
@@ -9632,8 +9685,32 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface CuaApplicationState {\n    allowedApps: readonly CuaApplicationGrant[];\n    blockedApps: readonly CuaApplicationGrant[];\n    persistentAvailable: boolean;\n}',
   },
   {
+    name: 'CuaOperation',
+    declaration: 'export type CuaOperation = z.output<typeof SystemInputRequest>;',
+  },
+  {
+    name: 'CuaOperationInput',
+    declaration: 'export type CuaOperationInput = {\n    readonly type: \'pointer\';\n} & NonNullable<NativePrepare[\'pointer\']> | {\n    readonly type: \'key\';\n    readonly key: string;\n    readonly modifiers: readonly string[];\n    readonly direction?: \'down\' | \'up\';\n} | {\n    readonly type: \'text\';\n    readonly text: string;\n};',
+  },
+  {
+    name: 'CuaOperationPrepareEvent',
+    declaration: 'export interface CuaOperationPrepareEvent {\n    readonly sessionId: Agent[\'id\'];\n    readonly method: CuaOperation[\'method\'];\n    readonly windowId?: string;\n    readonly input?: CuaOperationInput;\n}',
+  },
+  {
+    name: 'CuaOperationSubmitEvent',
+    declaration: 'export interface CuaOperationSubmitEvent {\n    readonly sessionId: Agent[\'id\'];\n    readonly method: CuaOperation[\'method\'];\n    readonly target?: {\n        readonly appId: CuaApplicationId;\n        readonly appName: string;\n        readonly windowId?: string;\n    };\n    readonly useSystemInput?: boolean;\n    readonly finished: Promise<{\n        readonly windowId?: string;\n    }>;\n}',
+  },
+  {
     name: 'CuaPermissionProcess',
     declaration: 'export interface CuaPermissionProcess {\n    pid: number;\n    path?: string | undefined;\n    name?: string | undefined;\n}',
+  },
+  {
+    name: 'CuaSessionApp',
+    declaration: 'export interface CuaSessionApp {\n    readonly appId: CuaApplicationGrant[\'id\'];\n    readonly appName: string;\n    readonly lastUsedAt: number;\n    readonly status: CuaSessionAppStatus;\n}',
+  },
+  {
+    name: 'CuaSessionAppStatus',
+    declaration: 'export type CuaSessionAppStatus = \'running\' | \'done\' | \'inactive\';',
   },
   {
     name: 'CuaSystemPermission',
@@ -12038,6 +12115,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'NativeFileConstraints',
     declaration: 'export interface NativeFileConstraints {\n    revision: number;\n    entries: readonly NativeFileConstraint[];\n}',
+  },
+  {
+    name: 'NativePrepare',
+    declaration: 'export type NativePrepare = Pick<z.infer<typeof Prepare>, \'pointer\'>;',
   },
   {
     name: 'NewConversationDefaultMode',

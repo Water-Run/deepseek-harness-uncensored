@@ -46,6 +46,10 @@ declare module '@deepseek-ai/cordis' {
        * @param packageName - npm package name of the bundle.
        */
       openBundle(packageName: string): void
+      /** Open a registered built-in settings page.
+       * @param id Registration id of the settings item.
+       */
+      openItem(id: string): void
       /** Open the installed plugin list in Settings, keeping the current Session. */
       openList(): void
     }
@@ -131,6 +135,7 @@ export function apply(ctx: ClientContext): void {
           'plugins.add.actions': { kind: 'list', scope: 'root' },
           'plugins.tab': { kind: 'list', scope: 'root' },
           'plugins.item': { kind: 'list', scope: 'root' },
+          'plugins.item.control': { kind: 'keyed', scope: 'root' },
           'plugins.bundle.activation': { kind: 'keyed', scope: 'root' },
           'plugins.bundle.config': { kind: 'keyed', scope: 'root' },
           'plugins.row.config': { kind: 'keyed', scope: 'root' },
@@ -144,6 +149,11 @@ export function apply(ctx: ClientContext): void {
           scope.settingsNavigation.openSection(PANEL_ID)
           instance.actions.setTab('installed')
           instance.actions.setView({ kind: 'list' })
+        },
+        openItem: (id: string) => {
+          scope.settingsNavigation.openSection(PANEL_ID)
+          instance.actions.setTab('installed')
+          instance.actions.setView({ kind: 'item', id })
         },
         openBundle: (packageName: string) => {
           scope.settingsNavigation.openSection(PANEL_ID)

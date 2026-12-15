@@ -121,7 +121,7 @@ const windowsRunnerCoverageExclusions = process.platform === 'win32'
       'packages/session/session-persistence-jsonl/src/lease.ts',
       'packages/session/session-persistence-sqlite/src/lease.ts',
       // The macOS provider transport uses Unix sockets; POSIX lanes cover its real socket lifecycle.
-      'packages/experimental/cua-macos/src/shared-native.ts',
+      'packages/computer-use/cua-macos/src/shared-native.ts',
       // The GitHub CLI runner's suite stands in for `gh` with POSIX shell
       // scripts and skips on Windows: the Linux and macOS lanes hold its
       // per-file 100%, while the provider suite pins its callers everywhere.
@@ -423,7 +423,7 @@ export default defineConfig({
         'packages/experimental/client-ui-read-aloud/src/client/index.ts',
         // The permission entry binds generated Remote code; cua-permissions.e2e.ts covers
         // its built entry, while source tests exercise mountCuaPermissions and its UI.
-        'packages/experimental/cua/src/client/index.ts',
+        'packages/computer-use/cua/src/client/index.ts',
         // The mods band entry imports the bridge's generated Remote contribution, which exists only in lib;
         // the Web snapshot exercises the built entry, while source tests cover mountModsBand.
         'packages/experimental/client-ui-claude-code-mods/src/client/index.ts',
@@ -437,7 +437,7 @@ export default defineConfig({
         // the built Desktop Client loads it, while source tests cover mountOfficePreview.
         'packages/experimental/client-ui-office-frame-forwarding/src/client/index.ts',
         // The frame-forwarding entry imports its generated Remote contribution the same way; source tests cover mountFrameForwarding.
-        'packages/experimental/frame-forwarding/src/client/index.ts',
+        'packages/shared-texture/frame-forwarding/src/client/index.ts',
         // Slash/command/input round: per-file gaps deferred with the same
         // client-lane debt. TODO(gui): cover and remove with the lane above.
         'packages/client/ui-commands/src/index.ts',

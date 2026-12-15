@@ -1,112 +1,99 @@
-import { useState } from 'react'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { TeamTaskView, TeamTaskId } from '@deepseek-ai/dsh-agent-team/client'
+/** Shared tasks activity projection and keyed Session panel slot views. */
+import type { ReactNode } from 'react'
+import type { TeamProjection, TeamTaskView } from '@deepseek-ai/dsh-agent-team/client'
 import type {} from '@deepseek-ai/dsh-api-session-controller/client'
-import {
-  IconChecklistOutlineRegular, IconChevronDownOutlineRegular,
-  StateDot, Tooltip, type StateDotState,
-} from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type {} from '@deepseek-ai/dsh-client-ui-subagent/client'
+import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type {
+  SessionPanelActivityItem, SessionPanelActivityItemStatus,
+} from '@deepseek-ai/dsh-client-ui-session-panel/client'
+import type { PropsLocale, PropsRuntime, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import { NS, type TeamKey } from './locales.ts'
+import type { NS, TeamKey } from './locales.ts'
 import css from './TeamBoard.module.css'
 
-/** Full props of the task board below the shared subagent catalog. */
-export type TeamBoardProps =
-  PropsRuntime<'conversation.session.header.actions.subagent.footer'> & PropsLocale<typeof NS>
-
 type VisibleTask = TeamTaskView & { status: Exclude<TeamTaskView['status'], 'deleted'> }
+
+/** Synthetic activity id used when the team projection reports a board failure. */
+const TEAM_FAILURE_ACTIVITY_ID = '__team_failure__'
 
 const statusKeys = {
   pending: 'status.pending', in_progress: 'status.in_progress', completed: 'status.completed',
 } satisfies Record<VisibleTask['status'], TeamKey>
 
-const dotStates = {
-  pending: 'idle', in_progress: 'ongoing', completed: 'done',
-} satisfies Record<VisibleTask['status'], StateDotState>
+const activityStatuses = {
+  pending: 'waiting', in_progress: 'running', completed: 'done',
+} satisfies Record<VisibleTask['status'], SessionPanelActivityItemStatus>
 
-function progressLabel(tasks: readonly VisibleTask[], t: TeamBoardProps['t']): string {
-  const completed = tasks.filter(task => task.status === 'completed').length
-  const active = tasks.filter(task => task.status === 'in_progress').length
-  const pending = tasks.length - completed - active
-  return [
-    ...completed > 0 ? [t('progress.completed', { count: completed })] : [],
-    ...active > 0 ? [t('progress.active', { count: active })] : [],
-    ...pending > 0 ? [t('progress.pending', { count: pending })] : [],
-  ].join('\u2002·\u2002')
+function visibleTasks(team: TeamProjection): VisibleTask[] {
+  return team.tasks.filter((task): task is VisibleTask => task.status !== 'deleted')
 }
 
-function TaskRow({ task, rootId, expanded, onToggle, t }: Pick<TeamBoardProps, 't'> & {
-  task: VisibleTask
-  rootId: SessionId
-  expanded: boolean
-  onToggle: () => void
-}) {
-  const owner = task.ownerName ?? task.ownerId ?? t('unowned')
-  const blocked = task.status === 'pending' && !task.ready
-  const detailsId = `team-task-${rootId}-${task.id}`
-  return (
-    <li className={css.task} data-team-task={task.id} data-status={task.status} data-expanded={expanded}>
-      <Tooltip label={task.subject} onlyWhenClipped disabled={expanded} delayMs={500} portal side="top">
-        <button
-          type="button"
-          className={css.taskRow}
-          aria-expanded={expanded}
-          aria-controls={detailsId}
-          onClick={onToggle}
-        >
-          <span className={css.glyph} role="img" aria-label={blocked ? t('blocked') : t(statusKeys[task.status])}>
-            <StateDot state={blocked ? 'warning' : dotStates[task.status]} />
-          </span>
-          <span className={css.subject}>{task.subject}</span>
-          <span className={css.chevron} aria-hidden><IconChevronDownOutlineRegular size={14} /></span>
-        </button>
-      </Tooltip>
-      {expanded && (
-        <div className={css.details} id={detailsId} data-team-task-details>
-          {task.description && <p className={css.description}>{task.description}</p>}
-          <p className={css.owner} data-team-task-owner>
-            <span className={css.ownerLabel}>{t('owner')}: </span>
-            <Tooltip label={owner} onlyWhenClipped delayMs={500} portal side="top">
-              <span className={css.ownerValue}>{owner}</span>
-            </Tooltip>
-          </p>
-        </div>
-      )}
-    </li>
-  )
+/**
+ * Project one Session's `agentTeam` projection into `SessionPanelActivityItem` rows.
+ * Pending and blocked tasks both report `waiting`. Shared tasks carry no
+ * state-change timestamp on the projection, so each row sets
+ * `time: null` and the panel omits elapsed/relative times.
+ * @param team - the Session's `agentTeam` projection, or undefined.
+ * @param t - `agent-team` dictionary translator.
+ * @returns activity items, or an empty array while the team is disabled or empty.
+ */
+export function teamActivities(team: TeamProjection | undefined, t: TranslateNS<typeof NS>): SessionPanelActivityItem[] {
+  if (!team?.enabled) return []
+  const rows: SessionPanelActivityItem[] = visibleTasks(team).map((task): SessionPanelActivityItem => {
+    const owner = task.ownerName ?? task.ownerId ?? t('unowned')
+    const blocked = task.status === 'pending' && !task.ready
+    return {
+      id: task.id,
+      status: activityStatuses[task.status],
+      text: task.subject,
+      time: null,
+      action: { kind: 'expand' },
+      details: {
+        title: task.subject,
+        statusText: blocked ? t('blocked') : t(statusKeys[task.status]),
+        description: [t('hover.owner', { name: owner }), ...task.description ? [task.description] : []],
+      },
+    }
+  })
+  if (team.failure !== undefined) {
+    const message = t('failure', { message: team.failure })
+    rows.push({
+      id: TEAM_FAILURE_ACTIVITY_ID,
+      status: 'attention',
+      text: message,
+      time: null,
+      details: { title: message },
+    })
+  }
+  return rows
 }
 
-/** Render read-only tasks in source order; the enclosing subagent menu owns scrolling. */
-export function TeamBoard({ sessionId, useProjection, useSessions, t }: TeamBoardProps) {
+/** Full props of the shared-tasks expanded item content slot. */
+export type TeamTaskContentProps =
+  PropsRuntime<'conversation.session.panel.activity.item.content'>
+  & PropsLocale<typeof NS>
+
+/**
+ * Render one expanded shared task's description and owner line.
+ * @param props - activity item id, projection hook, and copy.
+ * @returns the expanded task details, or null when absent.
+ */
+export function TeamTaskContent({ itemId, useProjection, t }: TeamTaskContentProps): ReactNode {
   const team = useProjection('agentTeam')
-  const hasMembers = useSessions(state => (state.projectionsBySession[sessionId]?.values.subagentCatalog?.length ?? 0) > 0)
-  const [expandedTaskId, setExpandedTaskId] = useState<TeamTaskId | null>(null)
-  if (!team?.enabled) return null
-  const tasks = team.tasks.filter((task): task is VisibleTask => task.status !== 'deleted')
-  const failure = team.failure === undefined ? null : (
-    <div className={css.error} role="alert"><StateDot state="error" />{t('failure', { message: team.failure })}</div>
-  )
-  if (tasks.length === 0) return failure === null ? null : <div className={css.board}>{failure}</div>
+  const task = team?.enabled === true
+    ? visibleTasks(team).find(candidate => candidate.id === itemId)
+    : undefined
+  if (task === undefined) return null
+  const owner = task.ownerName ?? task.ownerId ?? t('unowned')
   return (
-    <section className={css.board} data-with-members={hasMembers} aria-label={t('trigger')} data-team-panel>
-      <h3 className={css.header}>
-        <span className={css.lead} aria-hidden><IconChecklistOutlineRegular size={14} /></span>
-        <span className={css.title}>{t('tasks')}</span>
-        <span className={css.progress}>{progressLabel(tasks, t)}</span>
-      </h3>
-      {failure}
-      <ul className={css.tasks}>
-        {tasks.map(task => (
-          <TaskRow
-            key={task.id} task={task} rootId={sessionId}
-            expanded={expandedTaskId === task.id}
-            onToggle={() => { setExpandedTaskId(current => current === task.id ? null : task.id) }}
-            t={t}
-          />
-        ))}
-      </ul>
-    </section>
+    <div className={css.details} data-team-task-details="">
+      {task.description && <p className={css.description}>{task.description}</p>}
+      <p className={css.owner} data-team-task-owner="">
+        <span className={css.ownerLabel}>{t('owner')}: </span>
+        <Tooltip label={owner} onlyWhenClipped delayMs={500} portal side="top">
+          <span className={css.ownerValue}>{owner}</span>
+        </Tooltip>
+      </p>
+    </div>
   )
 }

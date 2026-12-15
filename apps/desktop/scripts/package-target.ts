@@ -1,4 +1,5 @@
 /** Build one release target with matching Electron and dsh architecture. */
+import { nativeBuildEnvironment } from './native-package-builds.mjs'
 import { displayProductVersion, parseCalendarVersion } from '@deepseek-ai/dsh-product-version/bootstrap'
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
@@ -523,16 +524,25 @@ export async function packageTarget(
     catch (error) { preparationFailure ??= { error }; throw error }
   }
   if (target.platform === 'win32') {
-    await packagingStep(run?.directory, 'windows:cua-helper', async () => {
-      const provider = 'packages/experimental/cua-windows'
-      const output = join(REPOSITORY_ROOT, provider, 'native/bin', `win-${target.arch}`)
+    const clearHelperOutput = (output: string, executable: string): void => {
       try {
         rmSync(output, { recursive: true, force: true })
       } catch (cause) {
-        throw new Error(`desktop package: cannot clear ${output}; stop any running dsh-cua-windows.exe and retry`, { cause })
+        throw new Error(`desktop package: cannot clear ${output}; stop any running ${executable} and retry`, { cause })
       }
+    }
+    await packagingStep(run?.directory, 'windows:cua-helper', async () => {
+      const provider = 'packages/computer-use/cua-windows'
+      clearHelperOutput(join(REPOSITORY_ROOT, provider, 'native/bin', `win-${target.arch}`), 'dsh-cua-windows.exe')
       const script = `build:native:${target.arch}`
       await executePreparation(['--dir', provider, 'run', script], buildEnv, REPOSITORY_ROOT)
+    })
+    await packagingStep(run?.directory, 'windows:app-cast-helper', async () => {
+      const provider = 'packages/computer-use/app-cast'
+      // The package ships every Windows helper under this directory, so a helper left for another CPU goes too.
+      clearHelperOutput(join(REPOSITORY_ROOT, provider, 'native/bin'), 'dsh-app-cast-helper.exe')
+      await executePreparation(['--dir', provider, 'run', 'build:native', '--arch', target.arch],
+        nativeBuildEnvironment(target.arch, buildEnv), REPOSITORY_ROOT)
     })
   }
   const pack = async (): Promise<void> => {

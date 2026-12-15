@@ -5,6 +5,8 @@
     "rewriteRelativeImportExtensions": false
   },
   "include": [
+    "packages/computer-use/cua-macos/native/generate-protocol.ts",
+    "packages/computer-use/cua-windows/native/generate-protocol.ts",
     "apps/desktop-publisher/src/**/*.ts",
     "apps/desktop-publisher/tests/**/*.ts",
     "packages/client/ui-schedule/src/client/recommendation-locales.ts",
@@ -20,8 +22,6 @@
     "apps/web/scripts/render-app-icons.ts",
     "benchmarks/**/*.ts",
     "packages/*/*/tests/**/*.ts",
-    "packages/experimental/cua-macos/native/generate-protocol.ts",
-    "packages/experimental/cua-windows/native/generate-protocol.ts",
     "packages/experimental/claude-code-mods/examples/*/index.ts",
     "packages/experimental/inspector/scripts/**/*.ts",
     "packages/llm/llm-pi-ai/scripts/**/*.ts",
@@ -30,6 +30,14 @@
     "apps/plugin-market-generator/tests/**/*.ts"
   ],
   "exclude": [
+    "apps/web/tests/anchored-panels.e2e.ts",
+    "apps/web/tests/menu-position.e2e.ts",
+    "apps/web/tests/pinned-clock.e2e.ts",
+    "apps/web/tests/pwa-manifest.e2e.ts",
+    "apps/web/tests/smoke-real.e2e.ts",
+    "apps/web/tests/support-timezone.e2e.ts",
+    "apps/web/tests/vite-entry.e2e.ts",
+
     "apps/desktop/tests/keyboard.spec.ts",
     "benchmarks/**/*.client.ts",
     "benchmarks/**/*.client.tsx",
@@ -56,6 +64,13 @@
     "apps/web/tests/trajectory-image-display.expected.e2e.ts"
   ],
   "references": [
+    { "path": "./packages/computer-use/app-cast/tsconfig.host.json" },
+    { "path": "./packages/shared-texture/frame-forwarding/tsconfig.host.json" },
+    { "path": "./packages/computer-use/cua/tsconfig.host.json" },
+    { "path": "./packages/computer-use/cua-animations" },
+    { "path": "./packages/computer-use/cua-macos" },
+    { "path": "./packages/computer-use/cua-mcp" },
+    { "path": "./packages/computer-use/cua-windows" },
     { "path": "./packages/client/ui-device-info/tsconfig.host.json" },
     { "path": "./packages/host/device-hub/tsconfig.host.json" },
     { "path": "./packages/experimental/im-connector" },
@@ -1065,21 +1080,6 @@
       "path": "./packages/experimental/personalized-recommendations/tsconfig.json"
     },
     {
-      "path": "./packages/experimental/cua/tsconfig.host.json"
-    },
-    {
-      "path": "./packages/experimental/cua-mcp/tsconfig.json"
-    },
-    {
-      "path": "./packages/experimental/cua-windows/tsconfig.json"
-    },
-    {
-      "path": "./packages/experimental/cua-macos/tsconfig.json"
-    },
-    {
-      "path": "./packages/experimental/cua-bundle/tsconfig.json"
-    },
-    {
       "path": "./packages/experimental/computer-use-cua-driver-native/tsconfig.json"
     },
     {
@@ -1128,9 +1128,6 @@
       "path": "./packages/experimental/client-ui-connectors/tsconfig.host.json"
     },
     {
-      "path": "./packages/experimental/frame-forwarding/tsconfig.host.json"
-    },
-    {
       "path": "./packages/experimental/client-ui-office-frame-forwarding/tsconfig.host.json"
     },
     {
@@ -1168,18 +1165,6 @@
     },
     {
       "path": "./packages/experimental/computer-use-cua-driver-native"
-    },
-    {
-      "path": "./packages/experimental/cua-bundle"
-    },
-    {
-      "path": "./packages/experimental/cua-macos"
-    },
-    {
-      "path": "./packages/experimental/cua-mcp"
-    },
-    {
-      "path": "./packages/experimental/cua-windows"
     },
     {
       "path": "./packages/client/ui-session-status/tsconfig.host.json"

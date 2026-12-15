@@ -10,10 +10,13 @@ import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { ComposerChainProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { SessionPanelActivities } from '@deepseek-ai/dsh-client-ui-session-panel/client'
 import { apply as applyLocale, inject as localeInject } from '@deepseek-ai/dsh-client-locale/client'
-import {
-  SubagentHeaderLineage, type SubagentCatalogInjected, type SubagentCatalogActionInjected,
-} from '../src/client/SubagentHeaderLineage.tsx'
+import { SubagentHeaderLineage } from '../src/client/SubagentHeaderLineage.tsx'
+import type { SubagentCatalogInjected } from '../src/client/SubagentCatalog.tsx'
+import { SubagentRowActions, type SubagentRowActionsInjected } from '../src/client/SubagentRowActions.tsx'
+import { en } from '../src/client/locales.ts'
+import { IconAgentsOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
   SubagentReadOnlyComposer, type SubagentReadOnlyMatch,
 } from '../src/client/SubagentReadOnlyComposer.tsx'
@@ -36,7 +39,8 @@ function sessionsWith(sessions: SessionSummary[]) {
   const byId: Record<string, SessionSummary> = {}
   for (const s of sessions) byId[s.id] = s
   const projections: Record<SessionId, SessionProjectionSnapshot> = {}
-  const snapshot: SessionListState = { ids: sessions.map(s => s.id), byId, phase: 'ready', projectionsBySession: projections }
+  const listeners = new Set<() => void>()
+  let snapshot: SessionListState = { ids: sessions.map(s => s.id), byId, phase: 'ready', projectionsBySession: projections }
   const actionCalls: { method: string; args: unknown[] }[] = []
   const address: SubagentAddress = {
     parentSessionId: sid('parent'),
@@ -46,7 +50,14 @@ function sessionsWith(sessions: SessionSummary[]) {
   return {
     list: {
       getSnapshot: () => snapshot,
-      subscribe: () => () => {},
+      subscribe: (listener: () => void) => {
+        listeners.add(listener)
+        return () => { listeners.delete(listener) }
+      },
+    },
+    notifyList: () => {
+      snapshot = { ...snapshot, projectionsBySession: { ...projections } }
+      for (const listener of [...listeners]) listener()
     },
     actionCalls,
     projections,
@@ -66,7 +77,10 @@ async function provideSlotFaces(ctx: Context): Promise<void> {
     name: 'root',
     children: {
       'conversation.session.header.lineage': { kind: 'single', scope: 'session' },
-      'conversation.session.header.actions': { kind: 'list', scope: 'session' },
+      'conversation.session.panel.activity.icon': { kind: 'keyed', scope: 'session', inline: true },
+      'conversation.session.panel.activity.item.actions': { kind: 'keyed', scope: 'session', inline: true },
+      'conversation.session.panel.section': { kind: 'list', scope: 'session' },
+      'conversation.session.panel.section.actions': { kind: 'keyed', scope: 'session' },
       'conversation.composer': { kind: 'chain', scope: 'session' },
     },
   } as never, () => null)
@@ -88,11 +102,15 @@ async function fullBench(sessions: SessionSummary[]) {
     },
   } as never)
   ctx.provide('remote', { $on: () => () => {} } as never)
+  const statuses = createSnapshotStore(new Map())
+  ctx.provide('uiSession', { sessionStatus: statuses } as never)
+  ctx.provide('uiSession.sessionStatus', statuses as never)
   ctx.provide('configForms', { developerTools: { enabled: createSnapshotStore(true) }, get: () => stubConfigForm().scope } as never)
   await provideSlotFaces(ctx)
   await ctx.plugin({ inject: localeInject, apply: applyLocale }).await()
-  await ctx.plugin({ inject: [...inject], apply }).await()
-  return { face, ctx }
+  const plugin = ctx.plugin({ inject: [...inject], apply })
+  await plugin.await()
+  return { face, ctx, statuses, plugin }
 }
 
 const FAMILY: SessionSummary[] = [
@@ -107,20 +125,109 @@ const FAMILY: SessionSummary[] = [
 
 describe('apply', () => {
   it('declares the services it binds', () => {
-    expect(inject).toEqual(['sessions', 'uiWorkspace', 'slots', 'locale', 'sidebarRight'])
+    expect(inject).toEqual(['sessions', 'uiWorkspace', 'slots', 'locale', 'sidebarRight', 'uiSession', 'uiSession.sessionStatus'])
   })
 
   it('keeps the root catalog extension available when optional Sidebar services arrive', async () => {
     const { ctx } = await fullBench(FAMILY)
     onTestFinished(() => ctx.fiber.dispose())
-    ctx.slots.register({ name: 'conversation.session.header.actions.subagent.footer', id: 'test-content' }, () => null)
     const registerResource = vi.fn(() => () => {})
     const registerTab = vi.fn(() => () => {})
     ctx.provide('resources', { register: registerResource } as never)
     ctx.provide('sidebarRightTabs', { register: registerTab } as never)
     await vi.waitFor(() => { expect(registerResource).toHaveBeenCalledOnce() })
     expect(registerTab).toHaveBeenCalledOnce()
-    expect(ctx.slots.entries('conversation.session.header.actions.subagent.footer')).toHaveLength(1)
+    expect(ctx.slots.entries('conversation.session.panel.activity.icon').map(entry => entry.options.key)).toEqual(['subagents'])
+  })
+
+  it('adds the open-in-Sidebar control to subagent rows, and withdraws it with the fiber (HMR safety)', async () => {
+    const { ctx, face, plugin } = await fullBench(FAMILY)
+    onTestFinished(() => ctx.fiber.dispose())
+    const entries = () => ctx.slots.entries('conversation.session.panel.activity.item.actions')
+    expect(entries().map(entry => [entry.options.key, entry.component])).toEqual([['subagents', SubagentRowActions]])
+    const injected = (entries()[0]!.inject as () => SubagentRowActionsInjected)()
+    injected.openChildAside({ parentSessionId: sid('parent'), childSessionId: sid('c1'), mode: 'one-shot' })
+    expect(face.actionCalls).toEqual([{
+      method: 'openResource',
+      args: ['dsh-resource://subagentchat/session/c1?parent=parent&mode=one-shot', { kind: 'subagentchat', preferNewPane: true }],
+    }])
+    await plugin.dispose()
+    expect(entries()).toHaveLength(0)
+  })
+
+  it('reports a Session\'s direct subagents as flat activities while observed, and leaves with the fiber (HMR safety)', async () => {
+    const completed = summary({
+      id: sid('c6'), parentId: sid('parent'),
+      projectionValues: {
+        subagentTiming: { settledMs: 4_000, lastTurnCompleted: true },
+        tokenUsage: { uncachedInputTokens: 1_500, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 },
+      },
+    })
+    const { ctx, face, statuses } = await fullBench([...FAMILY, completed])
+    const removed = vi.fn()
+    const register = vi.fn<SessionPanelActivities['register']>(() => removed)
+    ctx.provide('sessionPanelActivities', { register } as never)
+    await vi.waitFor(() => { expect(register).toHaveBeenCalledOnce() })
+    const activity = register.mock.calls[0]![0]
+    expect(activity.id).toBe('subagents')
+    expect(activity.order).toBe(200)
+    expect(activity.title()).toBe(en['section.title'])
+    const iconEntry = ctx.slots.entries('conversation.session.panel.activity.icon').find(entry => entry.options.key === 'subagents')
+    const renderIcon = iconEntry?.component as (() => object) | undefined
+    expect(renderIcon?.()).toMatchObject({ type: IconAgentsOutlineRegular, props: { size: 16 } })
+    const snapshot = activity.observe(sid('parent'))
+    expect(snapshot.getSnapshot()).toEqual([])
+    face.projections[sid('parent')] = {
+      state: 'ready',
+      error: null,
+      values: {
+        subagentCatalog: [
+          { id: sid('c1'), mode: 'one-shot', createdAt: 1, label: 'Worker 1' },
+          { id: sid('c3'), mode: 'continuable', createdAt: 2, name: 'scout' },
+          { id: sid('c6'), mode: 'unknown', createdAt: 3 },
+          // External tasks are left out of activities.
+          { id: sid('external'), mode: 'external', createdAt: 4 },
+        ],
+      },
+    } as never
+    face.notifyList()
+    const onChange = vi.fn()
+    const release = snapshot.subscribe(onChange)
+    const initial = snapshot.getSnapshot()
+    expect(initial.map(({ id, status, text }) => ({ id, status, text }))).toEqual([
+      { id: 'c1', status: 'running', text: 'Worker 1' },
+      { id: 'c3', status: 'inactive', text: 'scout' },
+      { id: 'c6', status: 'done', text: 'c6' },
+      { id: 'external', status: 'inactive', text: 'external' },
+    ])
+    expect(initial[3]!.action).toBeUndefined()
+    expect(initial[2]!.details?.usage).toEqual({ tokens: 1_500, durationMs: 4_000 })
+    // Clicking an activity opens that child session in the workspace.
+    if (initial[0]!.action?.kind === 'goto') initial[0]!.action.onClick()
+    expect(face.actionCalls).toEqual([
+      { method: 'openSession', args: [{ parentSessionId: sid('parent'), childSessionId: sid('c1'), mode: 'one-shot' }] },
+    ])
+    // Repeated reads without store changes keep the cached snapshot reference.
+    expect(snapshot.getSnapshot()).toBe(initial)
+    // A live status decides alone, and the Session-list row answers when the status is absent.
+    statuses.set(new Map([[sid('c1'), { running: false } as never], [sid('c3'), { running: true } as never]]))
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(snapshot.getSnapshot().map(({ id, status }) => ({ id, status }))).toEqual([
+      { id: 'c1', status: 'inactive' },
+      { id: 'c3', status: 'running' },
+      { id: 'c6', status: 'done' },
+      { id: 'external', status: 'inactive' },
+    ])
+    // The snapshot follows Session-list changes too.
+    face.projections[sid('parent')] = { state: 'ready', error: null, values: {} } as never
+    face.notifyList()
+    expect(onChange).toHaveBeenCalledTimes(2)
+    expect(snapshot.getSnapshot()).toEqual([])
+    release()
+    statuses.set(new Map())
+    expect(onChange).toHaveBeenCalledTimes(2)
+    await ctx.fiber.dispose()
+    expect(removed).toHaveBeenCalledOnce()
   })
 
   it('reads direct child catalogs sequentially after reading the parent', async () => {
@@ -182,26 +289,8 @@ describe('apply', () => {
       { method: 'refreshProjections', args: [sid('parent')] },
     ])
 
-    // The root-session catalog seat registers in the actions band with the
-    // same business face, between the preset label (-10) and background
-    // tasks (20).
-    const actionEntry = ctx.slots.entries('conversation.session.header.actions')
-      .find(entry => entry.options.id === 'subagent-catalog')!
-    expect(actionEntry.options.order).toBe(10)
-    const actionProps = (actionEntry.inject as (id: SessionId) => SubagentCatalogActionInjected)(sid('parent'))
-    const source = actionProps.hooks.footerAvailable
-    const changed = vi.fn()
-    const unsubscribe = source.subscribe(changed)
-    expect(source.getSnapshot()).toBe(false)
-    const remove = ctx.slots.register({
-      name: 'conversation.session.header.actions.subagent.footer', id: 'test-footer',
-    }, () => null)
-    expect(source.getSnapshot()).toBe(true)
-    await vi.waitFor(() => { expect(changed).toHaveBeenCalledOnce() })
-    remove()
-    expect(source.getSnapshot()).toBe(false)
-    await vi.waitFor(() => { expect(changed).toHaveBeenCalledTimes(2) })
-    unsubscribe()
+    expect(ctx.slots.entries('conversation.session.panel.section')).toHaveLength(0)
+    expect(ctx.slots.entries('conversation.session.panel.section.actions')).toHaveLength(0)
 
     const composerEntry = ctx.slots.entries('conversation.composer')
       .find(entry => entry.component === SubagentReadOnlyComposer)!

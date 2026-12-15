@@ -727,6 +727,7 @@ export function SessionNodeItem({
         ? undefined
         : (e) => {
           e.dataTransfer.effectAllowed = 'move'
+          e.dataTransfer.setData('application/x-dsh-session', node.id)
           e.dataTransfer.setData('text/plain', node.id)
           setDragging(true)
           drag.start()

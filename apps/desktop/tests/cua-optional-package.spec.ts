@@ -11,7 +11,7 @@ import { pnpmCommand } from '../../../scripts/release/process.ts'
 const repository = resolve(import.meta.dirname, '../../..')
 const macProvider = '@deepseek-ai/dsh-cua-macos'
 const windowsProvider = '@deepseek-ai/dsh-cua-windows'
-const bundleName = '@deepseek-ai/dsh-cua-bundle'
+const bundleName = '@deepseek-ai/dsh-web-app'
 const readManifest = async (path: string): Promise<Record<string, unknown>> =>
   JSON.parse(await readFile(join(repository, path, 'package.json'), 'utf8')) as Record<string, unknown>
 
@@ -36,9 +36,9 @@ it('fetches the matching optional CUA tarballs with an empty cache for every tar
     return result.stdout
   }
   const cli = await readManifest('apps/cli')
-  const bundle = await readManifest('packages/experimental/cua-bundle')
-  const mac = await readManifest('packages/experimental/cua-macos')
-  const windows = await readManifest('packages/experimental/cua-windows')
+  const bundle = await readManifest('packages/bundle/web-app')
+  const mac = await readManifest('packages/computer-use/cua-macos')
+  const windows = await readManifest('packages/computer-use/cua-windows')
   expect(cli.dependencies).toHaveProperty(bundleName)
   expect(mac.name).toBe(macProvider)
   expect(windows.name).toBe(windowsProvider)
@@ -47,7 +47,11 @@ it('fetches the matching optional CUA tarballs with an empty cache for every tar
   expect(mac.os).toEqual(['darwin'])
   expect(windows.os).toEqual(['win32', 'linux'])
   const version = '1.0.0'
-  const bundleDependencies = Object.fromEntries(Object.keys(bundle.dependencies as Record<string, string>).map(name => [name, version]))
+  const shared = ['cua', 'app-cast', 'cua-animations', 'computer-use', 'frame-forwarding'].map(name => `@deepseek-ai/dsh-${name}`)
+  const bundleDependencies = Object.fromEntries(shared.map((name) => {
+    expect(bundle.dependencies).toHaveProperty(name)
+    return [name, version]
+  }))
   const manifests = [
     { name: cli.name, version, dependencies: { [bundleName]: version } },
     { name: bundleName, version, dependencies: bundleDependencies,
@@ -70,7 +74,7 @@ it('fetches the matching optional CUA tarballs with an empty cache for every tar
       await mkdir(join(directory, payload, '..'), { recursive: true })
       const source = name === macProvider ? 'cua-macos' : 'cua-windows'
       for (const file of ['.gitignore', '.npmignore']) {
-        await writeFile(join(directory, 'native', file), await readFile(join(repository, 'packages/experimental', source, 'native', file)))
+        await writeFile(join(directory, 'native', file), await readFile(join(repository, 'packages/computer-use', source, 'native', file)))
       }
       if (name === macProvider) await writeFile(join(directory, 'native/bin/darwin-arm64/current.json'), JSON.stringify({ bundle: generation }))
       await writeFile(join(directory, payload), 'inert native payload')
@@ -128,7 +132,7 @@ it('fetches the matching optional CUA tarballs with an empty cache for every tar
       `--config.cache-dir=${join(project, 'cache')}`, `--config.state-dir=${join(project, 'state')}`,
     ], project)
     expect(requests).toContain(`/${bundleName}.tgz`)
-    expect(requests).toContain('/@deepseek-ai/dsh-cua.tgz')
+    for (const name of shared) expect(requests).toContain(`/${name}.tgz`)
     expect(requests.includes(`/${macProvider}.tgz`), `${target}: ${JSON.stringify(requests)}\n${output}`)
       .toBe(target === 'darwin' || unrestricted)
     expect(requests.includes(`/${windowsProvider}.tgz`), `${target}: ${JSON.stringify(requests)}\n${output}`)

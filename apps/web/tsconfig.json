@@ -25,6 +25,15 @@
   // this client-registered project must not also hold them (one program
   // cannot see both sides of the cordis Context merges).
   "exclude": [
+    "tests/built-boot.expected.e2e.ts",
+    "tests/command-image-envelope.expected.e2e.ts",
+    "tests/home-path-tilde.expected.e2e.ts",
+    "tests/image-display.expected.e2e.ts",
+    "tests/max-tokens-notice.expected.e2e.ts",
+    "tests/search-card.expected.e2e.ts",
+    "tests/submission-echo.e2e.ts",
+    "tests/todo-row.expected.e2e.ts",
+    "tests/trajectory-image-display.expected.e2e.ts",
     "tests/layout-widths.e2e.ts",
     "tests/session-auto-resume.e2e.ts",
     "tests/synthetic-session.ts",

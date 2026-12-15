@@ -35,6 +35,7 @@
   ],
   "license": "MIT",
   "dependencies": {
+    "yaml": "^2.8.1",
     "@deepseek-ai/dsh-atomic-write": "workspace:*",
     "@deepseek-ai/dsh-official-bundles": "workspace:*",
     "@deepseek-ai/dsh-package-manifest": "workspace:*",

@@ -13,13 +13,15 @@ import css from './Switch.module.css'
  * @param props.busy - whether a write of this toggle is in flight; the control refuses input,
  * reports `aria-busy`, and pulses its thumb instead of dimming.
  * @param props.title - localized hover text, typically why the toggle is locked.
+ * @param props.describedBy - ID of the text describing this switch.
  * @param props.className - extra class for layout placement.
  * @returns the switch element.
  */
-export function Switch({ checked, onChange, label, disabled = false, busy = false, title, className }: {
+export function Switch({ checked, onChange, label, disabled = false, busy = false, title, className, describedBy }: {
   checked: boolean
   onChange: (next: boolean) => void
   label: string
+  describedBy?: string | undefined
   disabled?: boolean
   busy?: boolean
   title?: string | undefined
@@ -33,6 +35,7 @@ export function Switch({ checked, onChange, label, disabled = false, busy = fals
       role="switch"
       aria-checked={checked}
       aria-label={label}
+      aria-describedby={describedBy}
       title={title}
       disabled={disabled || busy}
       aria-busy={busy || undefined}

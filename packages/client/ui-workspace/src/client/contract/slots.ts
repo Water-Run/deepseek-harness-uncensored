@@ -601,3 +601,6 @@ export type WorkspacePickerInput = Omit<EmptyWorkspaceOwnerProps, 'onPick'> & {
 
 /** Complete props of the `workspace.picker` Factory definition. */
 export type WorkspacePickerFactoryProps = FactoryComponentPropsOf<'workspace.picker'>
+
+/** Media type of a Session id dragged from the Workspace list. */
+export type SessionDragType = 'application/x-dsh-session'

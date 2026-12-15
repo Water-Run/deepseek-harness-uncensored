@@ -547,7 +547,7 @@ const workspaceSetups: Record<string, (cwd: string) => Promise<void>> = {
     await cp(join(source, face), join(target, face), { recursive: true })
     await copyFile(join(source, 'package.json'), join(target, 'package.json'))
     await symlink(join(source, 'node_modules'), join(target, 'node_modules'), 'dir')
-    const macos = join(repoRoot, 'packages/experimental/cua-macos', guidanceDirectory)
+    const macos = join(repoRoot, 'packages/computer-use/cua-macos', guidanceDirectory)
     for (const module of ['guidance', 'input-gap']) {
       const filename = `${module}.${extension}`
       await copyFile(join(macos, filename), join(target, filename))

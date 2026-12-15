@@ -498,17 +498,6 @@
     - id: ui-skill
       name: '@deepseek-ai/dsh-client-ui-skill'
 
-    # Team mode requires a visible delegation tool. The host plane disables the
-    # delegation tool rows and each preset selects its own; a preset without
-    # one offers neither Team tools nor a working Team switch.
-    - id: agent-team
-      name: '@deepseek-ai/dsh-agent-team'
-      config:
-        maxTasks: 256
-        delegationTools:
-          - subagent
-          - subagent_fork
-
     - id: ui-agent-team
       name: '@deepseek-ai/dsh-client-ui-agent-team'
 
@@ -722,16 +711,22 @@
 # The preset selection registry. The shipped preset declarations follow as
 # separate patch files under `presets/`, listed after this file in
 # `package.json` `dsh.bundle.patch`.
-- insert:
-    - id: agent-preset-registry
-      name: '@deepseek-ai/dsh-agent-preset-registry'
-      config:
-        default: standard
-        # The Web product owns the first-entry Security acknowledgement. Other
-        # compositions (headless, SDK) leave this off and keep their behavior.
-        requireSecurityEntryAcknowledgement: true
-        securityEntryPreset: security
+- id: agent-preset-registry
+  disabled: false
+  config:
+    default: standard
+    requireSecurityEntryAcknowledgement: true
+    securityEntryPreset: security
 
+# A mode without a delegation tool keeps team commands unavailable.
+- id: agent-team
+  config:
+    maxTasks: 256
+    delegationTools:
+      - subagent
+      - subagent_fork
+
+- insert:
     # Optional session_send_message tool; it activates targets through the
     # Session controller above and lets an Agent message any ordinary Session.
     - id: tool-session-control
