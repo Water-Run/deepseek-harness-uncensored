@@ -4,6 +4,11 @@
 
 [候选版清单](requirements/2026-12-15-release-gaps.md)及[交互版](requirements/2026-12-15-release-gaps.html)保留 `2026.12.15.3` 的验收进度。
 
+## 下一版准备
+
+- [ ] REA 从 7.0.0 升至 7.1.0，核对补丁、接口和五个成品包。现有补丁不能原样套用。
+- [ ] [Android 方案讨论](requirements/2026-12-16-next-release-gaps.md)涵盖交互式终端、PRoot Fedora、手机与键盘平板适配。Clash 位于 Android 端，仅为内置 Linux 提供网络出口。
+
 ## 本版已交付
 
 - Windows 安装器、卸载器和首次导引已完成沙盒验证，包含开始菜单卸载、保留会话重装、同版本修复和跨版本升级。
@@ -31,13 +36,12 @@
 - [ ] **依赖许可证审计**（16.07）：Windows 实包含 920 个 npm 包与 23 份补充声明，931 个声明文件摘要一致；已补入 Frida 及其内嵌组件、Fontkit 解码器与 Unicode 数据、dfa 内嵌解析器与代理认证原始实现的许可，按实包复算为 35 份声明，仍有 6 项待核查。新包分发、剩余署名及对应源码范围待验收。[明细](requirements/2026-11-03-dependency-notices.md)
 - [ ] **保护审计与各功能联动**（05.06、09.09–09.11、10.05）：默认关闭，普通调试入口不隐式受保护。SSH 匹配 UUID 与原生 PostgreSQL/MySQL 资源关联已交付，双平台回归、Session 重放与实包检查通过。剩余独立 Worker 部署、数据库物理身份、入站、其他协议与最终装配。[文件回执](requirements/2026-11-17-ssh-resource-receipts.md) · [数据库关联](requirements/2026-11-17-database-resource-bindings.md)
 
-### 后续版本（4 项）
+### 后续版本（3 项）
 
-- [ ] **Android＋PRoot Fedora**。
 - [ ] **全新独立安装器**；当前继续维护现有 DSHU NSIS 安装器。[计划](requirements/desktop-installer-plan.md)
-- [ ] **PTC Python 运行时**（[交接记录](HANDOFF.md#下一正式版)列为仍未交付）。
-- [ ] **个性化推荐**（[交接记录](HANDOFF.md#下一正式版)列为仍未交付）。
+- [ ] **PTC Python 运行时**（[交接记录](HANDOFF.md#202612154-正式版)列为仍未交付）。
+- [ ] **个性化推荐**（[交接记录](HANDOFF.md#202612154-正式版)列为仍未交付）。
 
 ## 后续顺序
 
-内核和 dsh-purge 已按计划适配。下一步按[台账](requirements/2026-12-13-next-release-todo.md)核对安装、升级、卸载与各平台实包。保留正式版更新通道的检查及 `#29`、`#48`、`#50` 跟进记录。
+先完成 REA 升级和桌面回归，Android 技术方案单独验证。上版安装、升级、卸载与各平台实测见[发布验收](requirements/2026-12-15-release-acceptance.md)。
