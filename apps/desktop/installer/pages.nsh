@@ -108,13 +108,13 @@ Function InstallerCreate
 
     ${NSD_CreateLabel} 0 0 0 0 "$InstallerPath"
     Pop $InstallerPathPreview
-    !insertmacro InstallerPlace $InstallerPathPreview 352 299 223 34
+    !insertmacro InstallerPlace $InstallerPathPreview 352 299 238 34
     ${NSD_AddStyle} $InstallerPathPreview ${SS_PATHELLIPSIS}|${SS_CENTERIMAGE}|${SS_NOPREFIX}
     SendMessage $InstallerPathPreview ${WM_SETFONT} $InstallerSmallFont 1
     !insertmacro InstallerControlColors $InstallerPathPreview
     ${NSD_CreateButton} 0 0 0 0 "$(INSTALLER_CHOOSE_PATH)"
     Pop $InstallerChoose
-    !insertmacro InstallerPlace $InstallerChoose 578 299 164 34
+    !insertmacro InstallerPlace $InstallerChoose 594 299 148 34
     ${NSD_OnClick} $InstallerChoose InstallerExpandPath
     ${NSD_OnNotify} $InstallerChoose InstallerPaintButton
     ${NSD_CreateBitmap} 0 0 0 0 ""
