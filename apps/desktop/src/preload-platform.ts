@@ -2,6 +2,7 @@
 
 import { ipcRenderer } from 'electron'
 import { DESKTOP_IPC } from './ipc.ts'
+import { usesCustomCaption } from './windows-layout.ts'
 
 /**
  * Sets `data-platform` (e.g. `darwin`) on `<html>`, deferring to DOMContentLoaded
@@ -17,13 +18,13 @@ export function markDocumentPlatform(): void {
 }
 
 /**
- * Mirrors the window's macOS and Windows fullscreen state onto `<html data-fullscreen>` so
- * CSS drops the clearance for hidden native window controls. The main
- * process sends the state on every transition and after each load.
+ * Mirrors the window's native fullscreen state onto `<html data-fullscreen>` so
+ * CSS drops the clearance for hidden window controls. The main process sends
+ * the state on every transition and after each load.
  */
 export function syncWindowFullscreen(): void {
-  // The main process sends this IPC only on macOS and Windows; other platforms need no listener.
-  if (process.platform !== 'darwin' && process.platform !== 'win32') return
+  // The main process sends this IPC only on macOS, Windows and Linux; other platforms need no listener.
+  if (process.platform !== 'darwin' && !usesCustomCaption(process.platform)) return
   ipcRenderer.on(DESKTOP_IPC.windowFullscreen, (_event, fullscreen: boolean) => {
     const root = document.documentElement as HTMLElement | null
     if (root === null) return

@@ -1,5 +1,5 @@
 /** Linux target identity, isolated packaging settings and user command feedback. */
-import { mkdtemp, writeFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, onTestFinished } from 'vitest'
@@ -27,6 +27,25 @@ it('selects a native Linux x64 target with independent outputs and product ident
   expect(config.publish).toEqual([{ provider: 'generic', url: 'https://github.com/Water-Run/deepseek-harness-uncensored/releases/latest/download/', channel: 'latest' }])
   // The Linux Host runs on the bundled Node, which reads plain files rather than the archive.
   expect(config.asarUnpack).toContain('**/dsh/**/*')
+})
+
+it.each(['x64', 'arm64'] as const)('packages the Linux hicolor icon set and status tray bitmap on %s', async (arch) => {
+  const config = createElectronBuilderConfig({ DSH_DESKTOP_UNSIGNED: '1' }, 'linux', arch)
+  const iconDirectory = config.linux.icon
+  expect((await stat(iconDirectory)).isDirectory()).toBe(true)
+  for (const size of [16, 24, 32, 48, 64, 128, 256, 512]) {
+    const png = await readFile(join(iconDirectory, `${String(size)}x${String(size)}.png`))
+    expect(png.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([size, size])
+  }
+  const tray = config.extraResources.find(resource => resource.to === 'tray.png')
+  expect(tray?.from).toMatch(/resources[\\/]tray-linux\.png$/u)
+  expect(await readFile(tray!.from)).toEqual(await readFile(new URL('../resources/tray-linux.png', import.meta.url)))
+  expect(config.extraResources.find(resource => resource.to === 'tray.ico')).toBeUndefined()
+  const windows = createElectronBuilderConfig({ DSH_DESKTOP_UNSIGNED: '1' }, 'win32', 'x64')
+  const windowsTray = windows.extraResources.find(resource => resource.to === 'tray.ico')
+  expect(await readFile(windowsTray!.from)).toEqual(await readFile(new URL('../resources/tray-windows.ico', import.meta.url)))
+  expect(windows.extraResources.find(resource => resource.to === 'tray.png')).toBeUndefined()
 })
 
 it('selects a native Linux arm64 target that publishes the Debian package without RPM', () => {

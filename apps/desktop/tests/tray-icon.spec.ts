@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { packIco, TRAY_ICON_PATHS, TRAY_ICON_SIZES, unpackIco, type IcoEntry } from '../scripts/render-tray-icon.ts'
+import { packIco, TRAY_ICON_PATHS, TRAY_ICON_SIZES, TRAY_LINUX_ICON_SIZE, unpackIco, type IcoEntry } from '../scripts/render-tray-icon.ts'
 
 /** Smallest valid-looking PNG stream: signature plus an IHDR chunk declaring the given edge. */
 function pngStub(width: number, height = width): Buffer {
@@ -39,5 +39,14 @@ describe('tray icon packaging', () => {
     const entries = unpackIco(readFileSync(TRAY_ICON_PATHS.output))
     expect(entries.map(entry => entry.size)).toEqual([...TRAY_ICON_SIZES])
     for (const entry of entries) expect(entry.png.length).toBeGreaterThan(100)
+  })
+
+  it('ships the Linux tray PNG at the largest Windows ICO edge', () => {
+    const png = readFileSync(TRAY_ICON_PATHS.linuxOutput)
+    expect(png.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+    expect(png.readUInt32BE(16)).toBe(TRAY_LINUX_ICON_SIZE)
+    expect(png.readUInt32BE(20)).toBe(TRAY_LINUX_ICON_SIZE)
+    const windows = unpackIco(readFileSync(TRAY_ICON_PATHS.output)).find(entry => entry.size === TRAY_LINUX_ICON_SIZE)
+    expect(png).toEqual(windows?.png)
   })
 })

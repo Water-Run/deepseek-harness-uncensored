@@ -117,18 +117,6 @@ function checkKoffi() {
   }
 }
 
-/** Encode and decode a pixel through the packaged libvips binary. */
-async function checkSharp() {
-  const sharp = requireRuntime('sharp')
-  const pixel = Buffer.from([17, 103, 231])
-  const png = await sharp(pixel, { raw: { width: 1, height: 1, channels: 3 } }).png().toBuffer()
-  const decoded = await sharp(png).raw().toBuffer({ resolveWithObject: true })
-  assert.equal(decoded.info.width, 1)
-  assert.equal(decoded.info.height, 1)
-  assert.equal(decoded.info.channels, 3)
-  assert.deepEqual(decoded.data, pixel)
-}
-
 /** Exercise Domino parsing through the HTML converter and GFM plugin used by web_fetch. */
 function checkHtml() {
   const Turndown = requireRuntime('turndown')
@@ -176,8 +164,6 @@ try {
   await checkPnpm(resourcesRuntime)
   console.error('runtime payload: koffi')
   checkKoffi()
-  console.error('runtime payload: sharp')
-  await checkSharp()
   console.error('runtime payload: html')
   checkHtml()
   console.error('runtime payload: SDK client')
@@ -197,5 +183,5 @@ try {
 // Natural event-loop drain includes node-pty's worker and console-list helper teardown.
 process.once('beforeExit', () => {
   console.log(JSON.stringify({ node: process.versions.node, platform: process.platform, arch: process.arch,
-    koffi: true, sharp: true, html: true, pty: true, pnpm: true, grep: true, glob: true, browserProviders: true, sdkClient: true }))
+    koffi: true, html: true, pty: true, pnpm: true, grep: true, glob: true, browserProviders: true, sdkClient: true }))
 })

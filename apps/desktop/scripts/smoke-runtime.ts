@@ -11,7 +11,6 @@ import { assessPrimaryModes } from '../../../scripts/dshu-primary-modes.ts'
 import { readPrimaryRuntime, workspaceDependencyPaths } from '../../../packages/skill/tool-workspace-dependencies/src/index.ts'
 import { DesktopHostProcess } from '../src/host-process.ts'
 import { createPluginProfile } from '../src/project-manager.ts'
-import { desktopHostNode } from '../src/runtime-resources.ts'
 import type { DesktopRuntimeDescriptor } from '../src/runtime-tree.ts'
 import { z } from 'zod'
 import { displayProductVersion } from '@deepseek-ai/dsh-product-version/bootstrap'
@@ -93,17 +92,16 @@ export function assertOfficeSkillsLoadable(results: ReadonlyArray<{ readonly nam
 /**
  * Check CLI package operations, Host startup, its frontend, external plugins, packaged Office skill loading,
  * and real Office rendering, conversion, and recalculation.
- * @param root - Materialized dsh resources.
- * @param node - Prepared target Electron executable.
+ * @param runtimeDir - Materialized dsh directory as seen by the Host.
+ * @param node - Packaged Host and CLI executable.
  * @param runtime - Verified resource descriptor.
  * @param environment - Credential-scrubbed build environment and private native cache.
  * @param resourcesRuntime - Bundled interpreters outside the application archive.
  * @returns Resolves after checks and teardown; rejects on a check or teardown failure.
  */
 export async function smokeDesktopRuntime(
-  root: string, node: string, runtime: DesktopRuntimeDescriptor, environment: NodeJS.ProcessEnv, resourcesRuntime: string,
+  runtimeDir: string, node: string, runtime: DesktopRuntimeDescriptor, environment: NodeJS.ProcessEnv, resourcesRuntime: string,
 ): Promise<void> {
-  const runtimeDir = hostRuntimeDirectory(root, runtime.platform)
   const home = mkdtempSync(join(tmpdir(), 'dsh-desktop-smoke-'))
   const userDirectory = join(home, 'user')
   const harnessHome = join(userDirectory, '.dsh-uncensored')
@@ -117,7 +115,7 @@ export async function smokeDesktopRuntime(
     pnpm_config_store_dir: join(home, 'store'), pnpm_config_enable_global_virtual_store: 'false',
     pnpm_config_update_notifier: 'false',
   }
-  const host = new DesktopHostProcess(desktopHostNode(runtime.platform, node, join(resourcesRuntime, 'primary-runtime')), runtimeDir, profile, {
+  const host = new DesktopHostProcess(node, runtimeDir, profile, {
     environment: hostEnvironment, primaryRuntime: join(resourcesRuntime, 'primary-runtime'),
     packageManager: { pnpm: join(resourcesRuntime, 'primary-runtime', 'dependencies', 'pnpm', 'bin', 'pnpm.mjs'), nodeBin: join(resourcesRuntime, 'bin') },
   })

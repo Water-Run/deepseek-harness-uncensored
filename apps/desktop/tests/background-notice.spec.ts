@@ -24,7 +24,11 @@ function setup() {
   return { root, markerPath, response, show, focus, hide, options, notice: new DesktopBackgroundNotice(options) }
 }
 
-it('keeps the window visible until confirmation and remembers acknowledgement across launches', async () => {
+it.each([
+  ['win32', '正在运行的任务不会中断，可在系统托盘中重新打开窗口'],
+  ['linux', '任务会在后台继续运行。点击托盘图标或再次启动 DSHU 即可恢复窗口。'],
+] as const)('keeps the window visible until confirmation and remembers acknowledgement across launches on %s', async (platform, message) => {
+  vi.spyOn(process, 'platform', 'get').mockReturnValue(platform)
   const f = setup()
   writeFileSync(join(f.root, 'background-notice-shown'), '')
   f.notice.close(f.hide)
@@ -32,7 +36,7 @@ it('keeps the window visible until confirmation and remembers acknowledgement ac
   expect(f.hide).not.toHaveBeenCalled()
   expect(existsSync(f.markerPath)).toBe(false)
   expect(f.show).toHaveBeenCalledExactlyOnceWith({ type: 'info', title: 'DeepSeek Harness Uncensored',
-    message: '正在运行的任务不会中断，可在系统托盘中重新打开窗口', buttons: ['确认'], defaultId: 0, cancelId: -1 })
+    message, buttons: ['确认'], defaultId: 0, cancelId: -1 })
   expect(f.focus).toHaveBeenCalledOnce()
   f.response.resolve({ response: 0, checkboxChecked: false })
   await vi.waitFor(() => { expect(f.hide).toHaveBeenCalledOnce() })

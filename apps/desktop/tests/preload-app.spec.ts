@@ -17,8 +17,23 @@ vi.mock('../src/preload-theme.ts', () => ({ syncNativeTheme: vi.fn() }))
 vi.mock('../src/preload-windows.ts', () => ({ syncWindowsAppearance: vi.fn() }))
 vi.mock('../src/preload-mandatory-overlay.ts', () => ({ installMandatoryUpdateOverlay: vi.fn() }))
 
-beforeEach(() => { vi.stubGlobal('process', { ...process, isMainFrame: true }) })
+beforeEach(() => {
+  vi.stubGlobal('process', { ...process, isMainFrame: true })
+  vi.stubGlobal('navigation', new EventTarget())
+})
 afterEach(() => { document.body.replaceChildren(); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.clearAllMocks(); vi.resetModules() })
+
+it.each([
+  ['dsh-app://app/', 'about:blank', true],
+  ['dsh-app://app/', 'dsh-app://app/#settings', false],
+  ['dsh-app://shell/plugin-manager.html', 'about:blank', false],
+] as const)('handles navigation from %s to %s in the owning document', async (source, url, blocked) => {
+  vi.stubGlobal('location', new URL(source))
+  await import('../src/preload-app.ts')
+  const event = Object.assign(new Event('navigate', { cancelable: true }), { destination: { url } })
+  navigation.dispatchEvent(event)
+  expect(event.defaultPrevented).toBe(blocked)
+})
 
 it('reads only native login API-key presence through the onboarding bridge', async () => {
   vi.stubGlobal('location', new URL('dsh-app://app/'))
@@ -158,7 +173,7 @@ it('reports host paths of picked files only to the local application document', 
 })
 
 it.each(['dsh-app://app/', 'dsh-app://shell/plugin-manager.html', 'https://example.com/'])(
-  'installs Windows appearance only for the application document (%s)', async (url) => {
+  'installs custom caption appearance only for the application document (%s)', async (url) => {
     vi.stubGlobal('location', new URL(url))
     await import('../src/preload-app.ts')
     expect(syncWindowsAppearance).toHaveBeenCalledTimes(url === 'dsh-app://app/' ? 1 : 0)

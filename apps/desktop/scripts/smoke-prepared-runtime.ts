@@ -6,9 +6,10 @@ import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { runtimeArchivePath } from '../../desktop-host/src/runtime-archive.ts'
 import { desktopNodeEnvironment } from '../src/node-environment.ts'
+import { desktopHostNode } from '../src/runtime-resources.ts'
 import type { DesktopRuntimeDescriptor } from '../src/runtime-tree.ts'
 import { scrubWindowsSigningEnvironment } from './windows-sign.mjs'
-import { smokeDesktopRuntime } from './smoke-runtime.ts'
+import { hostRuntimeDirectory, smokeDesktopRuntime } from './smoke-runtime.ts'
 import { verifyRuntimeArchive } from './verify-runtime-archive.ts'
 import { verifySnapshotMetadata } from './verify-snapshot-metadata.ts'
 
@@ -47,7 +48,14 @@ export async function smokePreparedRuntime(
       throw error
     })
     process.stdout.write(stdout)
-    await smokeDesktopRuntime(root, node, descriptor, environment, resourcesRuntime)
+    // On Linux the shell can read the archive, but only the standalone Host can safely load libvips.
+    const hostNode = desktopHostNode(descriptor.platform, node, join(resourcesRuntime, 'primary-runtime'))
+    const runtimeDir = hostRuntimeDirectory(root, descriptor.platform)
+    await promisify(execFile)(hostNode, [
+      resolve(import.meta.dirname, '../tests/fixtures/sharp-smoke.mjs'), runtimeDir,
+    ], { timeout: 30_000, windowsHide: true, env: desktopNodeEnvironment(hostNode, join(resourcesRuntime, 'bin'), environment) })
+    process.stdout.write('desktop runtime: sharp PNG round-trip passed on the Host executable\n')
+    await smokeDesktopRuntime(runtimeDir, hostNode, descriptor, environment, resourcesRuntime)
   } finally {
     await rm(cache, { recursive: true, force: true })
   }

@@ -54,6 +54,7 @@ vi.mock('electron', () => ({
   app: {
     isPackaged: false,
     setName: vi.fn(),
+    setDesktopName: vi.fn(),
     name: 'Harness',
     requestSingleInstanceLock: () => true,
     setAsDefaultProtocolClient: vi.fn(),

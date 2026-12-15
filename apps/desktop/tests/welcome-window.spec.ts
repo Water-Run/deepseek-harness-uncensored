@@ -67,9 +67,12 @@ describe('desktop welcome window', () => {
       expect(options.trafficLightPosition).toEqual({ x: 21, y: 21 })
     } else if (platform === 'win32') {
       expect(options.backgroundMaterial).toBe('acrylic')
-      expect(options.titleBarOverlay).toMatchObject({ height: 42 })
+      expect(options.titleBarStyle).toBe('hidden')
+      expect(options.titleBarOverlay).toMatchObject({ height: 42, color: '#00000000' })
     } else {
       expect(options.backgroundColor).toBe('#FFFFFF')
+      expect(options.titleBarStyle).toBe('hidden')
+      expect(options.titleBarOverlay).toMatchObject({ height: 42, color: '#FFFFFF', symbolColor: '#0F1115' })
       expect(options.vibrancy).toBeUndefined()
       expect(options.backgroundMaterial).toBeUndefined()
     }

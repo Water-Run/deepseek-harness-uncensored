@@ -190,8 +190,11 @@ export function createElectronBuilderConfig(
       { from: fileURLToPath(new URL('../../../THIRD_PARTY_NOTICES.md', import.meta.url)), to: 'THIRD_PARTY_NOTICES.md' },
       { from: buildPaths.runtime, to: 'runtime' },
       { from: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)), to: 'icon.png' },
-      // Windows tray bitmaps; macOS keeps the Dock and ships no menu bar icon.
+      // Windows and Linux tray bitmaps; macOS keeps the Dock and ships no menu bar icon.
       ...(packagesWindows ? [{ from: fileURLToPath(new URL('../resources/tray-windows.ico', import.meta.url)), to: 'tray.ico' }] : []),
+      ...(resolvedPlatform === 'linux'
+        ? [{ from: fileURLToPath(new URL('../resources/tray-linux.png', import.meta.url)), to: 'tray.png' }]
+        : []),
     ],
     mac: {
       icon: fileURLToPath(new URL('../resources/icon-macos.png', import.meta.url)),
@@ -286,7 +289,9 @@ export function createElectronBuilderConfig(
     linux: {
       executableName: 'deepseek-harness-uncensored',
       syncDesktopName: true,
-      icon: fileURLToPath(new URL('../resources/icon.png', import.meta.url)),
+      // A multi-size directory installs every hicolor entry; one source PNG becomes a single
+      // non-standard 1024x1024 entry that freedesktop icon themes do not index.
+      icon: fileURLToPath(new URL('../resources/icons', import.meta.url)),
       category: 'Development',
       target: linuxPackageFormats(resolvedArch),
     },

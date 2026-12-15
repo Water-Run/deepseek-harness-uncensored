@@ -1,4 +1,4 @@
-/** One-time Windows confirmation before hiding the application in the tray. */
+/** One-time Windows and Linux confirmation before hiding the application in the tray. */
 
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
@@ -42,7 +42,8 @@ export class DesktopBackgroundNotice {
     try {
       const { messages } = this.options.locale()
       const result = await this.options.show({ type: 'info', title: messages.aboutProduct,
-        message: messages.backgroundNoticeBody, buttons: [messages.backgroundNoticeConfirm], defaultId: 0, cancelId: -1 })
+        message: process.platform === 'linux' ? messages.linuxBackgroundNoticeBody : messages.backgroundNoticeBody,
+        buttons: [messages.backgroundNoticeConfirm], defaultId: 0, cancelId: -1 })
       if (this.disposed || result.response !== 0) return
       this.acknowledged = true
       try {

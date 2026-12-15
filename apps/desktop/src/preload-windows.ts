@@ -1,12 +1,12 @@
-import { WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
-/** Synchronizes Windows context menus and caption colors with the application document. */
+import { WINDOWS_TITLEBAR_HEIGHT, usesCustomCaption } from './windows-layout.ts'
+/** Synchronizes custom-caption menus and colors with the application document. */
 import { ipcRenderer } from 'electron'
 import { DESKTOP_IPC } from './ipc.ts'
 import { installWindowsMenu } from './preload-menu.ts'
 
-/** Install the Windows-only titlebar marker and observe application language and palette changes. */
+/** Install the custom-caption marker and observe application language and palette changes on Windows and Linux. */
 export function syncWindowsAppearance(): void {
-  if (process.platform !== 'win32') return
+  if (!usesCustomCaption(process.platform)) return
   const mark = (): void => {
     const root = document.documentElement
     root.dataset.windowsTitlebar = ''
