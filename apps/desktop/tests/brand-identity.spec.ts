@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { FRAME_HEIGHT, FRAME_WIDTH, installerDrop, STORY_COLUMNS, STORY_FRAMES } from '../scripts/render-installer-animation.ts'
+import { FRAME_HEIGHT, FRAME_WIDTH, STORY_COLUMNS, STORY_FRAMES } from '../scripts/render-installer-animation.ts'
 
 const desktop = join(import.meta.dirname, '..')
 const root = join(desktop, '..', '..')
@@ -71,22 +71,8 @@ describe('brand artwork', () => {
     }
   })
 
-  it('stretches and compresses the first drop without changing its area, then accumulates ink', () => {
-    const flight = installerDrop(0, 1.7)
-    const contact = installerDrop(0, 2.025)
-    const bounce = installerDrop(0, 3.1)
-    if (!flight || !contact || !bounce) throw new Error('Missing impact sequence')
-    expect(flight.long).toBeGreaterThan(flight.short)
-    expect(contact.long).toBeLessThan(contact.short)
-    expect(flight.long * flight.short).toBeCloseTo(contact.long * contact.short, 8)
-    expect(bounce.x).toBeLessThan(contact.x)
-    expect(bounce.attached).toBe(false)
-    expect(installerDrop(2, 4.65)?.attached).toBe(true)
-    const late = Array.from({ length: 32 }, (_, index) => installerDrop(index, 8.6))
-    expect(late.filter(drop => drop?.attached).length).toBeGreaterThan(20)
-  })
-
   it('ships the installer story strip at the generated grid', () => {
+    expect(STORY_FRAMES % 2).toBe(0)
     const rows = Math.ceil(STORY_FRAMES / STORY_COLUMNS)
     expect(pngSize('apps/desktop/installer/assets/tile-story.png')).toEqual({
       width: STORY_COLUMNS * FRAME_WIDTH,

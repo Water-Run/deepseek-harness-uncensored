@@ -12,10 +12,12 @@ struct InstallProgress {
     std::uint64_t stageStarted;
     std::uint64_t animationStarted;
     bool succeeded = false;
+    bool failed = false;
 
     explicit InstallProgress(std::uint64_t now) : stageStarted(now), animationStarted(now) {}
 
     void Tick(std::uint64_t now) {
+        if (failed) return;
         const double duration = succeeded ? 600.0 : 250.0;
         const double fraction = std::min(1.0, (now - animationStarted) / duration);
         value = from + (target - from) * fraction;
@@ -23,7 +25,7 @@ struct InstallProgress {
 
     void Advance(int nextStage, double fraction, std::uint64_t now) {
         Tick(now);
-        if (succeeded || nextStage < stage || nextStage > 4) return;
+        if (failed || succeeded || nextStage < stage || nextStage > 4) return;
         if (nextStage > stage) {
             stage = nextStage;
             stageStarted = now;
@@ -42,9 +44,20 @@ struct InstallProgress {
         }
     }
 
+    // Freeze the last visible percentage while the whale sheds the ink.
+    void Fail(std::uint64_t now) {
+        if (succeeded || failed) return;
+        failed = true;
+        animationStarted = now;
+    }
+
+    int Frame(int frames) const {
+        return static_cast<int>(value * (frames - 1) / 100.);
+    }
+
     // Only the successful NSIS finish callback may authorize 100%.
     void Complete(std::uint64_t now) {
-        if (succeeded) return;
+        if (succeeded || failed) return;
         Tick(now);
         succeeded = true;
         from = value;

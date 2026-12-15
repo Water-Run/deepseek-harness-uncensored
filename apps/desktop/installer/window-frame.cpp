@@ -274,18 +274,18 @@ struct ProgressPage {
     brand::Sequence story;
     brand::Copy copy;
     ULONGLONG started = GetTickCount64();
-    int frame = 0;
-    double finishingFrom = 0;
+    const std::uint32_t seed = static_cast<std::uint32_t>(started) ^ GetCurrentProcessId();
     UINT pressedCommand = 0;
     UINT hoveredCommand = 0;
     WCHAR captions[5][128] = {};
+    std::wstring failure;
 };
 
-// The native progress bar follows NSIS. Ink motion continues smoothly during one long file.
-static void PaintProgressPage(HWND window, ProgressPage* page) {
+// Collision timing can vary without changing the work reported by the installer.
+static void PaintProgressPage(HWND window, ProgressPage* page, const ink::Scene& scene) {
     const auto& copy = page->copy;
     const auto& palette = page->palette;
-    const double shade = brand::Shade(9.6 * page->frame / (page->story.Frames() - 1));
+    const double shade = scene.shade;
     const bool dark = shade > .56;
     auto paper = ui::ResolvePalette(dark);
     paper.background = brand::Grey(255, shade);
@@ -294,14 +294,14 @@ static void PaintProgressPage(HWND window, ProgressPage* page) {
     const int percent = static_cast<int>(page->progress.value);
     WCHAR caption[160] = {};
     wsprintfW(caption, page->captions[page->progress.CaptionStage()], percent);
-    SetWindowTextW(window, caption);
+    SetWindowTextW(window, page->progress.failed ? page->failure.c_str() : caption);
     {
         Graphics graphics(page->surface.Target());
         graphics.ScaleTransform(page->dpi / 96.0f, page->dpi / 96.0f);
         ui::Prepare(graphics);
         graphics.SetInterpolationMode(InterpolationModeHighQualityBicubic);
         graphics.Clear(Color(paper.background));
-        brand::DrawIdentity(graphics, page->fonts, page->story, copy, page->frame, shade);
+        brand::DrawIdentity(graphics, page->fonts, page->story, copy, page->progress.Frame(page->story.Frames()), shade, &scene);
         graphics.TranslateTransform(brand::kPanel + brand::kInset, 54);
         brand::DrawDetails(graphics, page->fonts, paper, copy);
         WCHAR counter[12] = {};
@@ -309,7 +309,8 @@ static void PaintProgressPage(HWND window, ProgressPage* page) {
         Font number(&page->fonts.family, 54, FontStyleBold, UnitPixel);
         ui::DrawText(graphics, counter, number, RectF(0, 211, 390, 92), paper.ink);
         ui::PaintBar(graphics, RectF(3, 312, 388, 5), paper.track, paper.ink, fraction);
-        ui::DrawText(graphics, caption, page->fonts.body, RectF(2, 338, 390, 40), paper.ink);
+        ui::DrawText(graphics, page->progress.failed ? page->failure : caption, page->fonts.body,
+                     RectF(2, 338, 390, 84), paper.ink);
     }
     Graphics graphics(page->surface.Target());
     graphics.ScaleTransform(page->dpi / 96.0f, page->dpi / 96.0f);
@@ -392,19 +393,19 @@ static LRESULT CALLBACK ProgressProc(HWND window, UINT message, WPARAM wparam, L
         const int stage = static_cast<int>(reinterpret_cast<INT_PTR>(GetPropW(GetParent(window), L"HarnessInstaller.Stage")));
         const double fraction = reinterpret_cast<UINT_PTR>(GetPropW(GetParent(window), L"HarnessInstaller.ExtractProgress")) / 100.0;
         const ULONGLONG now = GetTickCount64();
-        page->progress.Advance(stage, fraction, now);
-        // The film can finish during extraction. Only the NSIS worker advances the percentage.
-        double time = (now - page->started) / 9600.0;
-        if (page->progress.succeeded) {
-            const double fractionDone = std::min(1., (now - page->progress.animationStarted) / 600.);
-            time = std::max(time, page->finishingFrom + (1. - page->finishingFrom) * fractionDone);
+        if (GetPropW(GetParent(window), L"HarnessInstaller.Failed")) {
+            page->progress.Fail(now);
+            if (page->progress.failed) page->copy.heading = L"DSHU";
         }
-        page->frame = static_cast<int>(std::min(1., time) * (page->story.Frames() - 1));
-        PaintProgressPage(window, page);
+        page->progress.Advance(stage, fraction, now);
+        const auto scene = ink::At(page->progress, now - page->started, now, page->seed);
+        PaintProgressPage(window, page, scene);
         page->surface.Present(dc, paint.rcPaint);
         if (!printing) EndPaint(window, &paint);
         SetPropW(GetParent(window), L"HarnessInstaller.BrandFrame",
-                 reinterpret_cast<HANDLE>(static_cast<INT_PTR>(page->frame)));
+                 reinterpret_cast<HANDLE>(static_cast<INT_PTR>(page->progress.Frame(page->story.Frames()))));
+        if (page->progress.failed && scene.shade == 0. && scene.stain == 0. && scene.drops[0].along == 0.)
+            SetPropW(GetParent(window), L"HarnessInstaller.InkRejected", reinterpret_cast<HANDLE>(1));
         if (page->progress.value == 100) SetPropW(GetParent(window), L"HarnessInstaller.CompletedPercent", reinterpret_cast<HANDLE>(100));
         return 0;
     }
@@ -421,7 +422,7 @@ extern "C" __declspec(dllexport) HWND __cdecl InstallerShowProgress(HWND parent,
         BOOL dark, UINT dpi, ARGB controlHover, ARGB controlPressed, const WCHAR* strip,
         int columns, int frames, const WCHAR* slogan, const WCHAR* preparing, const WCHAR* extracting,
         const WCHAR* copying, const WCHAR* registering, const WCHAR* cleaning,
-        const WCHAR* version, const WCHAR* kernel, const WCHAR* purge, const WCHAR* heading, const WCHAR* label) {
+        const WCHAR* version, const WCHAR* kernel, const WCHAR* purge, const WCHAR* heading, const WCHAR* label, const WCHAR* failure) {
     HINSTANCE module = GetModuleHandleW(nullptr);
     WNDCLASSW type = {};
     type.lpfnWndProc = ProgressProc;
@@ -440,6 +441,7 @@ extern "C" __declspec(dllexport) HWND __cdecl InstallerShowProgress(HWND parent,
     const int width = MulDiv(brand::kWidth, dpi, 96), height = MulDiv(brand::kHeight, dpi, 96);
     if (!page->story.Load(strip, columns, frames)) return nullptr;
     page->copy = {version, kernel, purge, heading, label, slogan};
+    page->failure = failure;
     if (!page->surface.Create(width, height)) return nullptr;
     HWND window = CreateWindowExW(0, type.lpszClassName, L"", WS_CHILD,
         0, 0, width, height, parent, nullptr, module, page.get());
@@ -461,10 +463,9 @@ extern "C" __declspec(dllexport) HWND __cdecl InstallerShowProgress(HWND parent,
 // including a painted 100% frame, before constructing the interactive finish page.
 extern "C" __declspec(dllexport) BOOL __cdecl InstallerFinishProgress(HWND window) {
     auto* page = reinterpret_cast<ProgressPage*>(GetWindowLongPtrW(window, GWLP_USERDATA));
-    if (!page) return FALSE;
+    if (!page || page->progress.failed || GetPropW(GetParent(window), L"HarnessInstaller.Failed")) return FALSE;
     const ULONGLONG started = GetTickCount64();
     SetPropW(GetParent(window), L"HarnessInstaller.Succeeded", reinterpret_cast<HANDLE>(1));
-    page->finishingFrom = std::min(1., (started - page->started) / 9600.0);
     page->progress.Complete(started);
     while (IsWindow(window) && GetTickCount64() - started < 750) {
         MSG message;

@@ -12,7 +12,7 @@ extern "C" __declspec(dllimport) HWND __cdecl InstallerShowProgress(HWND parent,
     BOOL dark, UINT dpi, DWORD controlHover, DWORD controlPressed, const WCHAR* strip,
     int columns, int frames, const WCHAR* slogan, const WCHAR* preparing, const WCHAR* extracting,
     const WCHAR* copying, const WCHAR* registering, const WCHAR* cleaning, const WCHAR* version, const WCHAR* kernel,
-    const WCHAR* purge, const WCHAR* heading, const WCHAR* label);
+    const WCHAR* purge, const WCHAR* heading, const WCHAR* label, const WCHAR* failure);
 extern "C" __declspec(dllimport) BOOL __cdecl InstallerFinishProgress(HWND window);
 
 static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
@@ -52,12 +52,12 @@ int wmain(int argc, wchar_t** argv) {
     HWND stock = CreateWindowW(L"STATIC", L"", WS_CHILD | WS_VISIBLE, 0, 0, 1, 1, window, nullptr, type.hInstance, nullptr);
     HWND source = CreateWindowW(L"STATIC", L"", WS_CHILD, 0, 0, 1, 1, stock, nullptr, type.hInstance, nullptr);
     SetPropW(window, L"HarnessInstaller.Stage", reinterpret_cast<HANDLE>(1));
-    SetPropW(window, L"HarnessInstaller.ExtractProgress", reinterpret_cast<HANDLE>(50));
+    SetPropW(window, L"HarnessInstaller.ExtractProgress", reinterpret_cast<HANDLE>(interactive ? 50 : 0));
     const auto createProgress = [&]() {
         return InstallerShowProgress(window, source, dark, static_cast<UINT>(dpi), hoverArgb, pressedArgb, argv[6],
             columns, frames, argv[9],
             L"Preparing %d%%", L"Extracting %d%%", L"Copying %d%%", L"Registering %d%%", L"Cleaning %d%%",
-            argv[1], L"0.3.0-rc.2", L"1.7.33", L"Installing DSHU", L"Uncensored version");
+            argv[1], L"0.3.0-rc.2", L"1.7.33", L"Installing DSHU", L"Version", L"Installation did not finish.");
     };
     ShowWindow(window, SW_SHOWNOACTIVATE);
     bool clientFrame = true;
@@ -69,7 +69,7 @@ int wmain(int argc, wchar_t** argv) {
     HWND failed = InstallerShowProgress(window, source, dark, static_cast<UINT>(dpi), hoverArgb, pressedArgb, L"",
         columns, frames, argv[9],
         L"Preparing %d%%", L"Extracting %d%%", L"Copying %d%%", L"Registering %d%%", L"Cleaning %d%%",
-            argv[1], L"0.3.0-rc.2", L"1.7.33", L"Installing DSHU", L"Uncensored version");
+            argv[1], L"0.3.0-rc.2", L"1.7.33", L"Installing DSHU", L"Version", L"Installation did not finish.");
     ShowWindow(stock, SW_SHOW);
     const bool failurePreservesStock = !failed && IsWindowVisible(stock);
     if (failed) DestroyWindow(failed);
@@ -182,6 +182,9 @@ int wmain(int argc, wchar_t** argv) {
     SendMessageW(progress, WM_LBUTTONDOWN, MK_LBUTTON, closePoint);
     SendMessageW(progress, WM_LBUTTONUP, 0, closePoint);
     closeRelease = closeRelease && PeekMessageW(&closeMessage, window, WM_CLOSE, WM_CLOSE, PM_REMOVE);
+    SetPropW(window, L"HarnessInstaller.ExtractProgress", reinterpret_cast<HANDLE>(50));
+    InvalidateRect(progress, nullptr, FALSE);
+    UpdateWindow(progress);
     LARGE_INTEGER frequency, started, finished;
     QueryPerformanceFrequency(&frequency);
     std::vector<double> samples;

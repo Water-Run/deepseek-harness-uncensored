@@ -7,6 +7,7 @@
 #include <memory>
 #include <string>
 #include "ui.h"
+#include "ink.h"
 
 namespace brand {
 
@@ -25,14 +26,16 @@ public:
      * @returns Whether the strip matched the declared grid.
      */
     bool Load(LPCWSTR path, int columns, int frames) {
-        if (!path || columns <= 0 || frames <= 0) return false;
+        if (!path || columns <= 0 || frames < 2 || frames % 2 != 0) return false;
         std::unique_ptr<Gdiplus::Bitmap> strip(Gdiplus::Bitmap::FromFile(path));
         if (!strip || strip->GetLastStatus() != Gdiplus::Ok) return false;
         const int rows = (frames + columns - 1) / columns;
         const int width = static_cast<int>(strip->GetWidth());
         const int height = static_cast<int>(strip->GetHeight());
-        if (width % columns != 0 || height % rows != 0 || width / columns != 468 || height / rows != 246) return false;
-        strip_ = std::move(strip);
+        if (width % columns != 0 || height % rows != 0 || width / columns != 192 || height / rows != 192) return false;
+        // Decode the PNG once. Repeated GDI+ conversion of the full grid stalls the UI thread.
+        strip_.reset(strip->Clone(0, 0, width, height, PixelFormat32bppPARGB));
+        if (!strip_ || strip_->GetLastStatus() != Gdiplus::Ok) return false;
         columns_ = columns;
         frames_ = frames;
         width_ = width / columns;
@@ -77,14 +80,57 @@ struct Copy {
     std::wstring version, kernel, purge, heading, label, slogan;
 };
 
-/** Keep text legible as each wave leaves more ink. */
-inline double Shade(double seconds) {
-    const auto ease = [seconds](double start, double end) {
-        const double x = std::clamp((seconds - start) / (end - start), 0.0, 1.0);
-        return x * x * (3 - 2 * x);
-    };
-    const double shade = .11 * ease(2.83, 3.62) + .19 * ease(5.29, 6.17) + .18 * ease(7.2, 8.68);
-    return shade + (1. - shade) * ease(8.76, 9.04);
+// Draw both colors from the same whale pose so the body stays continuous at the wet edge.
+inline void DrawMotion(Gdiplus::Graphics& g, Sequence& sequence, const ink::Scene& scene) {
+    const auto saved = g.Save();
+    g.SetClip(ui::RectF(0, 13, kPanel, 164), Gdiplus::CombineModeIntersect);
+    g.TranslateTransform(156.f + static_cast<float>(scene.reaction), 95.f);
+    const ui::RectF tile(-64.f, -64.f, 128.f, 128.f);
+    const int pose = static_cast<int>(std::lround(scene.pose / 9. * (sequence.Frames() / 2 - 1)));
+    if (scene.stain < 1.) sequence.Draw(g, tile, pose);
+    if (scene.stain > 0.) {
+        const auto inkState = g.Save();
+        if (scene.stain < 1.) {
+            // The remaining light patch contracts as ink from different edges coalesces.
+            Gdiplus::GraphicsPath mask(Gdiplus::FillModeAlternate);
+            mask.AddRectangle(ui::RectF(-150.f, -150.f, 300.f, 300.f));
+            constexpr int samples = 72;
+            Gdiplus::PointF boundary[samples];
+            const double t = scene.time;
+            const double radius = 92. * (1. - scene.stain);
+            const double offset = 12. + 4. * std::sin(t * .93);
+            for (int i = 0; i < samples; ++i) {
+                const double u = 6.28318530718 * i / samples;
+                const double crest = .115 * std::sin(3. * u + .92 * t) + .088 * std::cos(5. * u - 1.27 * t)
+                    + .056 * std::sin(7. * u + 2.11 * t) + .029 * std::sin(11. * u - 1.6 * t);
+                const double r = radius * (1. + crest * std::min(1., 6. * scene.stain));
+                boundary[i] = Gdiplus::PointF(static_cast<float>(offset + r * std::cos(u)),
+                                             static_cast<float>(-8. + r * std::sin(u)));
+            }
+            mask.AddPolygon(boundary, samples);
+            g.SetClip(&mask, Gdiplus::CombineModeIntersect);
+        }
+        sequence.Draw(g, tile, sequence.Frames() - 1 - pose);
+        g.Restore(inkState);
+    }
+    for (const auto& drop : scene.drops) {
+        if (drop.across < .25 || drop.along < .25) continue;
+        const auto transform = g.Save();
+        g.TranslateTransform(static_cast<float>(drop.x), static_cast<float>(drop.y));
+        g.RotateTransform(static_cast<float>(drop.angle));
+        const float x = static_cast<float>(drop.along), y = static_cast<float>(drop.across);
+        const float skew = drop.x < 0 ? .14f : -.14f;
+        Gdiplus::GraphicsPath bead;
+        bead.AddBezier(-x, 0.f, -x, -y * (1.33f - skew), x, -y * (1.33f + skew), x, 0.f);
+        bead.AddBezier(x, 0.f, x, y * (1.33f + skew), -x, y * (1.33f - skew), -x, 0.f);
+        Gdiplus::LinearGradientBrush fluid(ui::RectF(-x, -y, 2.f * x, 2.f * y),
+            Gdiplus::Color(0xff252936), Gdiplus::Color(0xff050609), 68.f);
+        g.FillPath(&fluid, &bead);
+        Gdiplus::Pen highlight(Gdiplus::Color(0x6098a6b9), .72f);
+        g.DrawArc(&highlight, -.77f*x, -.80f*y, 1.54f*x, 1.60f*y, 213.f, 53.f);
+        g.Restore(transform);
+    }
+    g.Restore(saved);
 }
 
 inline ui::ARGB Grey(int initial, double shade) {
@@ -94,13 +140,18 @@ inline ui::ARGB Grey(int initial, double shade) {
 
 /** Layout shared by the three installer pages. */
 inline void DrawIdentity(Gdiplus::Graphics& g, ui::Fonts& fonts, Sequence& sequence, const Copy& copy,
-                         int frame, double shade) {
+                         int frame, double shade, const ink::Scene* scene = nullptr) {
     const bool dark = frame == sequence.Frames() - 1 || shade > .56;
     const auto palette = ui::ResolvePalette(dark);
     Gdiplus::LinearGradientBrush paper(ui::RectF(0, 0, kPanel, kHeight),
         Gdiplus::Color(Grey(250, shade)), Gdiplus::Color(Grey(232, shade)), 54.f);
+    const Gdiplus::Color silver[] = {Grey(250, shade), Grey(228, shade), Grey(255, shade),
+                                     Grey(244, shade), Grey(222, shade), Grey(242, shade)};
+    const float stops[] = {0.f, .26f, .43f, .53f, .82f, 1.f};
+    paper.SetInterpolationColors(silver, stops, 6);
     g.FillRectangle(&paper, 0, 0, kPanel, kHeight);
-    sequence.Draw(g, ui::RectF(0, 13, kPanel, 164), frame);
+    if (scene) DrawMotion(g, sequence, *scene);
+    else sequence.Draw(g, ui::RectF(92, 31, 128, 128), frame);
     Gdiplus::Font title(&fonts.family, 24, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
     const auto minor = !dark && shade > .1 ? 0xff202020 : palette.secondary;
     ui::DrawText(g, L"DeepSeek Harness", title, ui::RectF(30, 192, 274, 38), palette.ink);

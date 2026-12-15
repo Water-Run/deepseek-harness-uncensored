@@ -200,6 +200,7 @@ try {
     $lockedFile = [IO.File]::Open($appPath, 'Open', 'Read', 'Read')
     try {
         $process = Start-Setup light
+        $setupWindow = [InstallerCapture]::Find($process.Id)
         Click-Control $process $copy.INSTALLER_INSTALL
         $copyButton = Wait-Control $process $copy.INSTALLER_EXTRACT_COPY
         $dialog = [InstallerCapture]::TopLevel($copyButton)
@@ -207,6 +208,16 @@ try {
         $heading = $automation.FindFirst([Windows.Automation.TreeScope]::Descendants,
             [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, $copy.INSTALLER_DIRECTORY_FAILED))
         if ($null -eq $heading) { throw 'Directory failure dialog lacks its localized heading' }
+        $limit = [Diagnostics.Stopwatch]::StartNew()
+        while ([InstallerCapture]::GetProp($setupWindow, 'HarnessInstaller.InkRejected') -eq [IntPtr]::Zero) {
+            if ($limit.Elapsed.TotalSeconds -gt 8) { throw 'Failed installation did not release the ink' }
+            Start-Sleep -Milliseconds 50
+        }
+        if ([InstallerCapture]::GetProp($setupWindow, 'HarnessInstaller.CompletedPercent') -ne [IntPtr]::Zero) {
+            throw 'Failed installation painted a successful completion'
+        }
+        $progress = [InstallerCapture]::WaitForClass($process.Id, 'HarnessInstallerProgress', 3000)
+        [void][InstallerCapture]::SaveNative($progress, (Join-Path $OutputDirectory 'failed-progress.png'), $false)
         [void][InstallerCapture]::SaveNative($dialog, (Join-Path $OutputDirectory 'directory-failure.png'), $false)
         [void][InstallerCapture]::SendMessage($dialog, (0x400 + 102), [IntPtr]1, [IntPtr]::Zero)
         if (-not $process.WaitForExit(10000) -or $process.ExitCode -ne 2 -or -not (Test-Path -LiteralPath $appPath)) {

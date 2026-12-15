@@ -91,7 +91,7 @@ FunctionEnd
 Function InstallerProgressShow
     ; Only the stock worker executes installation; this overlay runs on the UI thread.
     ShowWindow $mui.InstFilesPage 0
-    System::Call '$PLUGINSDIR\window-frame.dll::InstallerShowProgress(p $HWNDPARENT, p $mui.InstFilesPage.ProgressBar, i $InstallerDark, i $InstallerDpi, i $InstallerControlHover, i $InstallerControlPressed, w "$PLUGINSDIR\tile-story.png", i ${INSTALLER_TILE_COLUMNS}, i ${INSTALLER_TILE_FRAMES}, w "$(INSTALLER_SLOGAN)", w "$(INSTALLER_NATIVE_PROGRESS)", w "$(INSTALLER_PROGRESS_EXTRACT)", w "$(INSTALLER_PROGRESS_COPY)", w "$(INSTALLER_PROGRESS_REGISTER)", w "$(INSTALLER_PROGRESS_CLEAN)", w "${DSHU_DISPLAY_VERSION}", w "${DSHU_KERNEL}", w "${DSHU_PURGE}", w "$(INSTALLER_BUSY)", w "$(UNINSTALLER_VERSION_LABEL)") p.s ?c'
+    System::Call '$PLUGINSDIR\window-frame.dll::InstallerShowProgress(p $HWNDPARENT, p $mui.InstFilesPage.ProgressBar, i $InstallerDark, i $InstallerDpi, i $InstallerControlHover, i $InstallerControlPressed, w "$PLUGINSDIR\tile-story.png", i ${INSTALLER_TILE_COLUMNS}, i ${INSTALLER_TILE_FRAMES}, w "$(INSTALLER_SLOGAN)", w "$(INSTALLER_NATIVE_PROGRESS)", w "$(INSTALLER_PROGRESS_EXTRACT)", w "$(INSTALLER_PROGRESS_COPY)", w "$(INSTALLER_PROGRESS_REGISTER)", w "$(INSTALLER_PROGRESS_CLEAN)", w "${DSHU_DISPLAY_VERSION}", w "${DSHU_KERNEL}", w "${DSHU_PURGE}", w "$(INSTALLER_BUSY)", w "$(UNINSTALLER_VERSION_LABEL)", w "$(INSTALLER_FAILED)") p.s ?c'
     Pop $InstallerProgressWindow
     ${If} $InstallerProgressWindow == 0
         MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"
@@ -103,6 +103,7 @@ Function InstallerProgressShow
 FunctionEnd
 
 Function .onInstFailed
+    !insertmacro InstallerRejectInk
     MessageBox MB_OK|MB_ICONEXCLAMATION "$(INSTALLER_FAILED)" /SD IDOK
     SetErrorLevel 2
     Quit

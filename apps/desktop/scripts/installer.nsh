@@ -14,6 +14,17 @@ ManifestDPIAware true
   !define DSHU_CLOSE_TITLE "$(INSTALLER_UNINSTALL_TITLE)"
 !endif
 
+!macro InstallerRejectInk
+  ${IfNot} ${Silent}
+    System::Call 'user32::SetPropW(p $HWNDPARENT, w "HarnessInstaller.Failed", p 1)'
+  ${EndIf}
+!macroend
+
+!macro customInstallerStageFailed
+  !insertmacro InstallerRejectInk
+  MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_FAILED)" /SD IDOK
+!macroend
+
 !macro customHeader
   !define /ifndef INSTALLER_STRINGS_FILE "${INSTALLER_BUILD_DIR}\strings.nsh"
   !include "${INSTALLER_STRINGS_FILE}"
@@ -197,6 +208,7 @@ ManifestDPIAware true
 !macroend
 
 !macro customInstallerExtractFailed Archive
+  !insertmacro InstallerRejectInk
   Push $0
   Push $1
   Push $2
@@ -263,6 +275,7 @@ ManifestDPIAware true
 !macroend
 
 !macro customInstallerDirectoryFailed
+  !insertmacro InstallerRejectInk
   Push $0
   Push $1
   Push $2
@@ -318,6 +331,7 @@ ManifestDPIAware true
     Pop $0
   !macroend
   !macro customInstallerInvalidPayload
+    !insertmacro InstallerRejectInk
     !insertmacro InstallerWriteFailureLog "payload-failure" "Invalid staged application file ($dshDirectoryError): $dshDirectorySource"
     MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_FAILED)$\r$\n$\r$\n$dshDirectorySource" /SD IDOK
   !macroend
@@ -354,6 +368,7 @@ ManifestDPIAware true
     ${If} $dshOldMoved == "1"
       StrCpy $1 $dshOldDirectory
     ${EndIf}
+    !insertmacro InstallerRejectInk
     !insertmacro InstallerWriteFailureLog "registration-failure" "Incomplete installer registration: $2$\r$\nInstallation: $INSTDIR$\r$\nPreserved backup: $1"
     MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_FAILED)$\r$\n$\r$\n$INSTDIR$\r$\n$1" /SD IDOK
     Pop $2

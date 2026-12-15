@@ -101,6 +101,9 @@ Var dshRecoveryStopped
   StrCpy $dshFinalDirectory $INSTDIR
   System::Call 'ole32::CoCreateGuid(g .r0) i .r1'
   ${If} $1 != 0
+    !ifmacrodef customInstallerStageFailed
+      !insertmacro customInstallerStageFailed
+    !endif
     SetErrorLevel 2
     Quit
   ${EndIf}
@@ -114,6 +117,9 @@ Var dshRecoveryStopped
   ClearErrors
   CreateDirectory $dshNewDirectory
   ${If} ${Errors}
+    !ifmacrodef customInstallerStageFailed
+      !insertmacro customInstallerStageFailed
+    !endif
     SetErrorLevel 2
     Quit
   ${EndIf}
