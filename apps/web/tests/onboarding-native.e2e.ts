@@ -43,8 +43,12 @@ describe.skipIf(MODE === 'record').each([false, true])('web e2e: native credenti
   it('keeps the notice and Models settings without another credential dialog or credential write', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-onboarding-native'))
     const credentialPath = join(scaffold.harnessHome, '.credentials.yaml')
+    // The token exchange registers a browser device before onboarding starts.
+    const login = await page.request.get(scaffold.authenticatedUrl, { maxRedirects: 0 })
+    expect(login.status()).toBe(303)
+    await login.dispose()
     const credentials = await readFile(credentialPath, 'utf8')
-    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+    await page.goto(scaffold.baseUrl, { waitUntil: 'load' })
     const welcome = page.getByRole('dialog', { name: WELCOME_NOTICE_COPY.zh.title })
     await welcome.waitFor()
     if (desktop) {
