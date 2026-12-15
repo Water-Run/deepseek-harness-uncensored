@@ -555,7 +555,7 @@ async function main(): Promise<void> {
   }
   const platformView = new DesktopPlatformView(join(app.getAppPath(), 'lib', 'preload-platform-account.cjs'),
     () => locale.id === 'zh-CN' ? 'zh_CN' : 'en_US',
-    process.platform === 'win32' || process.platform === 'darwin' ? process.platform : null,
+    process.platform === 'win32' || process.platform === 'darwin' || process.platform === 'linux' ? process.platform : null,
     owner => isMandatory() || updateOverlays.input(owner).blocked)
   const aboutRouting = new DesktopAboutRouting({
     canPresent: () => enteredWorkspace && mainWindow !== undefined && !mainWindow.isDestroyed()

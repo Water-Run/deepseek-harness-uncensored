@@ -4138,8 +4138,8 @@ importers:
         specifier: workspace:*
         version: link:../../typert/registry
       '@deepseek-ai/libreoffice-kit':
-        specifier: 0.2.3
-        version: 0.2.3
+        specifier: 0.2.5
+        version: 0.2.5
     optionalDependencies:
       '@deepseek-ai/dsh-cua-macos':
         specifier: workspace:*
@@ -11406,8 +11406,8 @@ importers:
         specifier: workspace:*
         version: link:../../typert/protocol
       '@deepseek-ai/libreoffice-kit':
-        specifier: 0.2.4
-        version: 0.2.4
+        specifier: 0.2.5
+        version: 0.2.5
       '@deepseek-ai/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
@@ -12808,27 +12808,42 @@ importers:
       '@deepseek-ai/dsh-agent-preset-registry':
         specifier: workspace:*
         version: link:../../preset/agent-preset-registry
+      '@deepseek-ai/dsh-api-remote-access':
+        specifier: workspace:*
+        version: link:../../api/remote-access
       '@deepseek-ai/dsh-api-remotes':
         specifier: workspace:*
         version: link:../../api/remotes
       '@deepseek-ai/dsh-api-session-controller':
         specifier: workspace:*
         version: link:../../api/session-controller
+      '@deepseek-ai/dsh-api-workspace-controller':
+        specifier: workspace:*
+        version: link:../../api/workspace-controller
       '@deepseek-ai/dsh-client-locale':
         specifier: workspace:*
         version: link:../../client/locale
       '@deepseek-ai/dsh-client-resources':
         specifier: workspace:*
         version: link:../../client/resources
+      '@deepseek-ai/dsh-client-shortcuts':
+        specifier: workspace:*
+        version: link:../../client/shortcuts
       '@deepseek-ai/dsh-client-store':
         specifier: workspace:*
         version: link:../../client/store
       '@deepseek-ai/dsh-client-test-runtime':
         specifier: workspace:*
         version: link:../../test-support/client-runtime
+      '@deepseek-ai/dsh-client-ui-chat':
+        specifier: workspace:*
+        version: link:../../client/ui-chat
       '@deepseek-ai/dsh-client-ui-commands':
         specifier: workspace:*
         version: link:../../client/ui-commands
+      '@deepseek-ai/dsh-client-ui-context-menu':
+        specifier: workspace:*
+        version: link:../../client/ui-context-menu
       '@deepseek-ai/dsh-client-ui-conversation':
         specifier: workspace:*
         version: link:../../client/ui-conversation
@@ -12850,12 +12865,30 @@ importers:
       '@deepseek-ai/dsh-client-ui-slots':
         specifier: workspace:*
         version: link:../../client/ui-slots
+      '@deepseek-ai/dsh-client-ui-workspace':
+        specifier: workspace:*
+        version: link:../../client/ui-workspace
+      '@deepseek-ai/dsh-goal':
+        specifier: workspace:*
+        version: link:../../goal/goal
+      '@deepseek-ai/dsh-llm':
+        specifier: workspace:*
+        version: link:../../llm/llm
+      '@deepseek-ai/dsh-message-quotes':
+        specifier: workspace:*
+        version: link:../../session/message-quotes
+      '@deepseek-ai/dsh-plan-mode':
+        specifier: workspace:*
+        version: link:../../plan/plan-mode
       '@deepseek-ai/dsh-session':
         specifier: workspace:*
         version: link:../../core/session
       '@deepseek-ai/dsh-session-data-persisted':
         specifier: workspace:*
         version: link:../../session/session-data-persisted
+      '@deepseek-ai/dsh-session-persistence-jsonl':
+        specifier: workspace:*
+        version: link:../../session/session-persistence-jsonl
       '@deepseek-ai/dsh-session-projection':
         specifier: workspace:*
         version: link:../../session/session-projection
@@ -12865,6 +12898,15 @@ importers:
       '@deepseek-ai/dsh-session-store':
         specifier: workspace:*
         version: link:../../core/session-store
+      '@deepseek-ai/dsh-session-title':
+        specifier: workspace:*
+        version: link:../../session/session-title
+      '@deepseek-ai/dsh-system-prompt':
+        specifier: workspace:*
+        version: link:../../core/system-prompt
+      '@deepseek-ai/dsh-tool-todo':
+        specifier: workspace:*
+        version: link:../../todo/tool-todo
       '@deepseek-ai/dsh-workspace':
         specifier: workspace:*
         version: link:../../workspace/workspace
@@ -26391,22 +26433,10 @@ packages:
     resolution: {integrity: sha512-QxULHAm7cNu72w97JUNCBFODFaXpbDg+dP8b/oWFAZ2MTRppA3U00Y2L1HqaS4J6yBqxwa/Y3nMBaxVKbB/NsA==}
     engines: {node: '>=20.19.0'}
 
-  '@deepseek-ai/libreoffice-kit-darwin-arm64@0.2.3':
-    resolution: {integrity: sha512-0dfiEQR6SqAQjh9hxyY8x77Sj3r+AGC+Xn2A/zF+bag9g40leYPL/c2UirSqYR6xUwE9a/5YgWFIHjw1eOh+3A==}
-    engines: {node: '>=22.19.0'}
-    cpu: [arm64]
-    os: [darwin]
-
   '@deepseek-ai/libreoffice-kit-darwin-arm64@0.2.4':
     resolution: {integrity: sha512-j7ubpGbUrLvQailTkV4c4mwuMweStBsqW//BkIfD65ytW2rLrfRGhzHIO2wcg9Vq4kB+xv2VgQATc+mOVO0DjQ==}
     engines: {node: '>=22.19.0'}
     cpu: [arm64]
-    os: [darwin]
-
-  '@deepseek-ai/libreoffice-kit-darwin-x64@0.2.3':
-    resolution: {integrity: sha512-vq0Fp7MTlZwV/yxLpmvQmx1uiiozLTjjODmgrOa9WC5WhrSQYZ+M1OiQKI0qbPAjpMZVBzcZvxlAGnDiTrG4jA==}
-    engines: {node: '>=22.19.0'}
-    cpu: [x64]
     os: [darwin]
 
   '@deepseek-ai/libreoffice-kit-darwin-x64@0.2.4':
@@ -26429,26 +26459,10 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@deepseek-ai/libreoffice-kit-wasm@0.2.3':
-    resolution: {integrity: sha512-g81zHATxolq/HKRglfrSO2gQgj4RZ//nJo98BcTIs9l8GPU4STNcWwplx5CE6Iy/20lZFbwT9jvGw1Key9xZmg==}
-    engines: {node: '>=22.19.0'}
-
-  '@deepseek-ai/libreoffice-kit-win32-arm64@0.2.3':
-    resolution: {integrity: sha512-cAQ0hRZ/8jt8Dudn7vYdpd5OeWpg0AOHzXqgn6UkkPXmQt1/+HCdc4MZbAM927I+c3lwJyLN1fyKIMW5iXCYpg==}
-    engines: {node: '>=22.19.0'}
-    cpu: [arm64]
-    os: [win32]
-
   '@deepseek-ai/libreoffice-kit-win32-arm64@0.2.4':
     resolution: {integrity: sha512-VfUkoflQSSHfEXPOYy1+6rYBITBoOXkR7E9wFvT7K1a0TknJhAaJfCmqRD+AeTN6Lz+AhzVZP2hfq7QCF9ZeCA==}
     engines: {node: '>=22.19.0'}
     cpu: [arm64]
-    os: [win32]
-
-  '@deepseek-ai/libreoffice-kit-win32-x64@0.2.3':
-    resolution: {integrity: sha512-GMW+m/09Ts0m4gRUjIckeRN48OVYgJI7aLG1uoUHcG3LRPDsKnsyeRo+BSQn8rh4CmWtJg5c6qtl0uSW7b9zEg==}
-    engines: {node: '>=22.19.0'}
-    cpu: [x64]
     os: [win32]
 
   '@deepseek-ai/libreoffice-kit-win32-x64@0.2.4':
@@ -26456,16 +26470,6 @@ packages:
     engines: {node: '>=22.19.0'}
     cpu: [x64]
     os: [win32]
-
-  '@deepseek-ai/libreoffice-kit@0.2.3':
-    resolution: {integrity: sha512-MbpucYPrZpeec/smy7u8Z066JeQU6lMVK6A1oysUv1R/OATDvtlVmrsIlfcIz6bVbfJVpgregIK86dOdat9qdA==}
-    engines: {node: '>=22.19.0'}
-    hasBin: true
-
-  '@deepseek-ai/libreoffice-kit@0.2.4':
-    resolution: {integrity: sha512-M2K0fTAKcyM8rGW9iMnZsbuQoHeVtAEwKhrDN1TppOlAufBO9BJte8egddEKHEir4CjwN7Cakpy8p7zSov3dlQ==}
-    engines: {node: '>=22.19.0'}
-    hasBin: true
 
   '@deepseek-ai/libreoffice-kit@0.2.5':
     resolution: {integrity: sha512-zxhLXFi6KylpbItwA4wO7KEM4KMRuCAL287miM/rT9Z8Lyf9SuggvOuDY0esgoMESfYjwVa22Ui2pYzEo4ewRg==}
@@ -34176,13 +34180,7 @@ snapshots:
 
   '@csstools/css-tokenizer@4.0.0': {}
 
-  '@deepseek-ai/libreoffice-kit-darwin-arm64@0.2.3':
-    optional: true
-
   '@deepseek-ai/libreoffice-kit-darwin-arm64@0.2.4':
-    optional: true
-
-  '@deepseek-ai/libreoffice-kit-darwin-x64@0.2.3':
     optional: true
 
   '@deepseek-ai/libreoffice-kit-darwin-x64@0.2.4':
@@ -34194,47 +34192,11 @@ snapshots:
   '@deepseek-ai/libreoffice-kit-linux-x64-glibc@0.2.4':
     optional: true
 
-  '@deepseek-ai/libreoffice-kit-wasm@0.2.3':
-    optional: true
-
-  '@deepseek-ai/libreoffice-kit-win32-arm64@0.2.3':
-    optional: true
-
   '@deepseek-ai/libreoffice-kit-win32-arm64@0.2.4':
-    optional: true
-
-  '@deepseek-ai/libreoffice-kit-win32-x64@0.2.3':
     optional: true
 
   '@deepseek-ai/libreoffice-kit-win32-x64@0.2.4':
     optional: true
-
-  '@deepseek-ai/libreoffice-kit@0.2.3':
-    dependencies:
-      fflate: 0.8.2
-      fontkit: 2.0.4
-      saxes: 6.0.0
-    optionalDependencies:
-      '@deepseek-ai/libreoffice-kit-darwin-arm64': 0.2.3
-      '@deepseek-ai/libreoffice-kit-darwin-x64': 0.2.3
-      '@deepseek-ai/libreoffice-kit-wasm': 0.2.3
-      '@deepseek-ai/libreoffice-kit-win32-arm64': 0.2.3
-      '@deepseek-ai/libreoffice-kit-win32-x64': 0.2.3
-      koffi: 3.1.1
-
-  '@deepseek-ai/libreoffice-kit@0.2.4':
-    dependencies:
-      fflate: 0.8.2
-      fontkit: 2.0.4
-      saxes: 6.0.0
-    optionalDependencies:
-      '@deepseek-ai/libreoffice-kit-darwin-arm64': 0.2.4
-      '@deepseek-ai/libreoffice-kit-darwin-x64': 0.2.4
-      '@deepseek-ai/libreoffice-kit-linux-arm64-glibc': 0.2.4
-      '@deepseek-ai/libreoffice-kit-linux-x64-glibc': 0.2.4
-      '@deepseek-ai/libreoffice-kit-win32-arm64': 0.2.4
-      '@deepseek-ai/libreoffice-kit-win32-x64': 0.2.4
-      koffi: 3.1.1
 
   '@deepseek-ai/libreoffice-kit@0.2.5':
     dependencies:

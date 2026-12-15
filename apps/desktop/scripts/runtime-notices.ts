@@ -49,6 +49,7 @@ const NESTED_NOTICE_FILES: Readonly<Record<string, readonly string[]>> = {
   '@deepseek-ai/libreoffice-kit-wasm@0.2.3': WASM_OFFICE_NOTICE_FILES,
   '@deepseek-ai/libreoffice-kit-win32-x64@0.1.5': NATIVE_OFFICE_NOTICE_FILES,
   '@deepseek-ai/libreoffice-kit-win32-x64@0.2.3': NATIVE_OFFICE_NOTICE_FILES,
+  '@deepseek-ai/libreoffice-kit-win32-x64@0.2.4': NATIVE_OFFICE_NOTICE_FILES,
 }
 
 function sha256(bytes: Buffer): string {

@@ -1,5 +1,6 @@
 /** Built Desktop Host acceptance; run after the repository build, without provider credentials. */
 
+import { desktopClientHeaders } from '@deepseek-ai/dsh-deepseek-account/client-metadata'
 import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -21,7 +22,7 @@ async function mockPlatform() {
   const server = createServer((req, res) => {
     // The real Host composition identifies every Platform request with the five client headers.
     const expected = {
-      'x-client-bundle-id': '', 'x-client-platform': process.platform === 'win32' ? 'desktop-win' : 'desktop-mac',
+      'x-client-bundle-id': '', 'x-client-platform': desktopClientHeaders(process.platform === 'linux' || process.platform === 'win32' ? process.platform : 'darwin')['x-client-platform'],
       'x-client-version': '1.2.3', 'x-client-locale': 'en_US',
       'x-client-timezone-offset': String(-new Date().getTimezoneOffset() * 60),
     }

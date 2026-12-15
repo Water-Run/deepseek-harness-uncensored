@@ -91,7 +91,8 @@ it('requires exact aggregate versions and copies pinned supplements over the agg
 
 it.each([
   { name: '@deepseek-ai/libreoffice-kit-win32-x64', version: '0.1.5', next: '0.1.6', files: nativeOfficeNotices },
-  { name: '@deepseek-ai/libreoffice-kit-win32-x64', version: '0.2.3', next: '0.2.4', files: nativeOfficeNotices },
+  { name: '@deepseek-ai/libreoffice-kit-win32-x64', version: '0.2.3', next: '0.2.5', files: nativeOfficeNotices },
+  { name: '@deepseek-ai/libreoffice-kit-win32-x64', version: '0.2.4', next: '0.2.5', files: nativeOfficeNotices },
   { name: '@deepseek-ai/libreoffice-kit-wasm', version: '0.1.5', next: '0.1.6', files: wasmOfficeNotices },
   { name: '@deepseek-ai/libreoffice-kit-wasm', version: '0.2.3', next: '0.2.4', files: wasmOfficeNotices },
 ])('records $name@$version release texts only for the pinned package and version', async ({ name, version, next, files }) => {
@@ -111,7 +112,7 @@ it.each([
   ])
 })
 
-it.each(['0.1.5', '0.2.3'].flatMap(version => [undefined, ' \n'].map(text => ({ version, text }))))(
+it.each(['0.1.5', '0.2.3', '0.2.4'].flatMap(version => [undefined, ' \n'].map(text => ({ version, text }))))(
   'keeps an incomplete native $version collection review-required despite a root license: $text', async ({ version, text }) => {
     const root = fixture()
     const files: Record<string, string> = { ...nativeOfficeNotices, LICENSE: 'Package-level notice' }
