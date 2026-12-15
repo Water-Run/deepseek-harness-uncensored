@@ -93,7 +93,7 @@ Function InstallerCreate
     SendMessage $InstallerIdentity ${WM_SETFONT} $InstallerSmallFont 1
     !insertmacro InstallerControlColors $InstallerIdentity
 
-    System::Call '$PLUGINSDIR\window-frame.dll::InstallerCreateLink(p $InstallerDialog, w "$(INSTALLER_REPOSITORY)", w "${DSHU_REPOSITORY_URL}", i ${INSTALLER_LINK_X}, i ${INSTALLER_LINK_Y}, i ${INSTALLER_LINK_WIDTH}, i ${INSTALLER_LINK_HEIGHT}, i $InstallerDark, i $InstallerDpi, i 1) p.r4 ?c'
+    System::Call '$PLUGINSDIR\window-frame.dll::InstallerCreateLink(p $InstallerDialog, w "$(INSTALLER_REPOSITORY)", w "${DSHU_REPOSITORY_URL}", i ${INSTALLER_LINK_X}, i ${INSTALLER_LINK_Y}, i ${INSTALLER_LINK_WIDTH}, i ${INSTALLER_LINK_HEIGHT}, i $InstallerDark, i $InstallerDpi, i 0) p.r4 ?c'
     ${If} $4 == 0
         MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"
         SetErrorLevel 2

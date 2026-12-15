@@ -52,7 +52,7 @@
   "uninstaller": {
     "edition": "DSHU",
     "product": "{productName}",
-    "versionLabel": "Uncensored-Version",
+    "versionLabel": "Version",
     "confirmTitle": "{productName} deinstallieren?",
     "confirmBody": "Die Anwendung wird von diesem Computer entfernt. Ihr Profil und Ihre Einstellungen bleiben erhalten, sofern Sie den Deinstaller nicht mit /DELETE_APP_DATA=1 ausführen.",
     "confirmPrimary": "Deinstallieren",

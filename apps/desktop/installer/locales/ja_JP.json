@@ -52,7 +52,7 @@
   "uninstaller": {
     "edition": "DSHU",
     "product": "{productName}",
-    "versionLabel": "Uncensored バージョン",
+    "versionLabel": "バージョン",
     "confirmTitle": "{productName} をアンインストールしますか？",
     "confirmBody": "アプリケーションをこのコンピューターから削除します。/DELETE_APP_DATA=1 を指定してアンインストーラーを実行しない限り、プロファイルと設定は保持されます。",
     "confirmPrimary": "アンインストール",

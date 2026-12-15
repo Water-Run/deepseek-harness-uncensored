@@ -1,4 +1,4 @@
-/** The Web and Windows films share the same timeline and frame geometry. */
+/** The two films share whale poses. Only the first-run film has a continuous stream. */
 import { describe, expect, it } from 'vitest'
 import { FISH_LOGO_PATH } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { inkGeometry, inkState, whalePath } from '../src/client/ink-motion.ts'
@@ -47,7 +47,7 @@ describe('DSHU ink motion', () => {
     }
   })
 
-  it('maintains one continuous stream and finite coordinates at all installer frame times', () => {
+  it('maintains one continuous stream and finite coordinates through both retreats at narrow and wide viewport sizes', () => {
     for (const left of [-1.45, -3.818, -6.16]) {
       for (let frame = 0; frame < 288; frame++) {
         const geometry = inkGeometry(9.6 * frame / 287, left)

@@ -52,7 +52,7 @@
   "uninstaller": {
     "edition": "DSHU",
     "product": "{productName}",
-    "versionLabel": "Uncensored 版本",
+    "versionLabel": "安装版本",
     "confirmTitle": "卸载 {productName}？",
     "confirmBody": "这将从你的电脑中移除应用程序。你的资料与设置会保留，除非使用 /DELETE_APP_DATA=1 运行卸载程序。",
     "confirmPrimary": "卸载",

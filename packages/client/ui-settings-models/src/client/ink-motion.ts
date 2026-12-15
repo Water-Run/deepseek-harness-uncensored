@@ -28,7 +28,7 @@ export function inkState(t: number) {
     impact: t >= 9.04 }
 }
 
-/** A shared, normalized water surface for the desktop installer and the browser canvas. */
+/** Normalized geometry for the first-run page’s single stream. */
 export interface InkGeometry {
   /** Exterior current and highlights, in tile-width units. */
   stream: string

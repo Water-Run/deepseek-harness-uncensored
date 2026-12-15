@@ -66,20 +66,43 @@ inline ui::ButtonState StateOf(const Page* page, UINT button) {
 
 inline void PaintHeader(Gdiplus::Graphics& graphics, const Page* page, ui::Fonts& fonts) {
     const ui::Palette& palette = page->palette;
-    ui::PaintBrandPanel(graphics, palette, ui::RectF(0, 0, kWidth, kHeaderHeight));
+    // Use the same typographic origin for both product lines and the version row.
+    Gdiplus::LinearGradientBrush metal(ui::RectF(0, 0, kWidth, kHeaderHeight),
+        Gdiplus::Color(0xff111317), Gdiplus::Color(0xff0b0c0f), 24.f);
+    const Gdiplus::Color stops[] = {
+        Gdiplus::Color(0xff101216), Gdiplus::Color(0xff181a1f), Gdiplus::Color(0xff0b0c0f),
+        Gdiplus::Color(0xff2c3037), Gdiplus::Color(0xff16191d), Gdiplus::Color(0xff0d0f12),
+    };
+    const float points[] = {0.f, .18f, .48f, .76f, .88f, 1.f};
+    metal.SetInterpolationColors(stops, points, 6);
+    graphics.FillRectangle(&metal, 0, 0, kWidth, kHeaderHeight);
     if (page->whale) {
         Gdiplus::ImageAttributes attributes;
         attributes.SetWrapMode(Gdiplus::WrapModeTileFlipXY);
-        graphics.DrawImage(page->whale.get(), ui::RectF(kPadding, 30, kWhaleWidth, kWhaleHeight),
+        graphics.DrawImage(page->whale.get(), ui::RectF(kPadding, 24, kWhaleWidth, kWhaleHeight),
                            0, 0, static_cast<ui::REAL>(page->whale->GetWidth()), static_cast<ui::REAL>(page->whale->GetHeight()),
                            Gdiplus::UnitPixel, &attributes);
     }
     ui::DrawSpacedText(graphics, page->edition, fonts.label, kPadding + kWhaleWidth + 12,
-                       30 + (kWhaleHeight - 16) / 2, 2.2f, palette.panelInk);
-    ui::DrawText(graphics, page->product, fonts.display, ui::RectF(kPadding, 82, 320, 68), palette.panelInk);
-    ui::DrawText(graphics, page->versionLabel, fonts.label, ui::RectF(kPadding, 150, 200, 16),
-                 ui::WithAlpha(palette.panelInk, 178));
-    ui::DrawText(graphics, page->version, fonts.title, ui::RectF(kPadding, 166, 320, 26), palette.panelInk);
+                       24 + (kWhaleHeight - 16) / 2, 2.2f, palette.panelInk);
+    Gdiplus::StringFormat type(Gdiplus::StringFormat::GenericTypographic());
+    type.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
+    type.SetTrimming(Gdiplus::StringTrimmingEllipsisCharacter);
+    Gdiplus::Font headline(&fonts.family, 25, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
+    Gdiplus::SolidBrush white(Gdiplus::Color(palette.panelInk));
+    Gdiplus::SolidBrush silver(Gdiplus::Color(0xffc2c7ce));
+    const auto split = page->product.rfind(L' ');
+    const std::wstring first = page->product.substr(0, split);
+    const std::wstring second = split == std::wstring::npos ? L"" : page->product.substr(split + 1);
+    const ui::REAL width = kWidth - 2 * kPadding;
+    graphics.DrawString(first.c_str(), -1, &headline, ui::RectF(kPadding - 2, 67, width, 38), &type, &white);
+    graphics.DrawString(second.c_str(), -1, &headline, ui::RectF(kPadding - 2, 98, width, 38), &type, &white);
+    ui::RectF bounds;
+    graphics.MeasureString(page->versionLabel.c_str(), -1, &fonts.body, Gdiplus::PointF(0, 0), &type, &bounds);
+    graphics.DrawString(page->versionLabel.c_str(), -1, &fonts.body, ui::RectF(kPadding, 151, width, 30), &type, &silver);
+    const auto versionX = kPadding + bounds.Width + 12;
+    graphics.DrawString(page->version.c_str(), -1, &fonts.heading,
+                        ui::RectF(versionX, 149, kWidth - versionX - kPadding, 32), &type, &white);
 }
 
 inline void PaintPage(HWND window, Page* page) {
@@ -106,8 +129,8 @@ inline void PaintPage(HWND window, Page* page) {
             ui::DrawText(graphics, caption, fonts.body, ui::RectF(kPadding, kHeaderHeight + 116, content, 22), palette.secondary);
         } else {
             ui::DrawText(graphics, page->title, page->mode == Mode::Finish ? fonts.title : fonts.heading,
-                         ui::RectF(kPadding, kHeaderHeight + 28, content, 30), palette.ink);
-            ui::DrawText(graphics, page->body, fonts.body, ui::RectF(kPadding, kHeaderHeight + 66, content, 72), palette.secondary);
+                         ui::RectF(kPadding - 3, kHeaderHeight + 25, content + 3, 32), palette.ink);
+            ui::DrawText(graphics, page->body, fonts.body, ui::RectF(kPadding - 2, kHeaderHeight + 67, content + 2, 74), palette.secondary);
             if (page->mode == Mode::Confirm) {
                 ui::PaintButton(graphics, palette, SecondaryButton(), 10, false, StateOf(page, 2), page->secondary, fonts.button);
             }
@@ -181,7 +204,7 @@ inline LRESULT CALLBACK PageProc(HWND window, UINT message, WPARAM wparam, LPARA
         SetWindowTextW(window, page->title.c_str());
         if (page->mode == Mode::Finish && !page->repositoryLabel.empty()) {
             page->link = link::Create(window, page->repositoryLabel.c_str(), page->repositoryUrl.c_str(),
-                                      kPadding, kHeaderHeight + 104, kWidth - 2 * kPadding, 24,
+                                      kPadding - 2, kHeight - 56, 185, 24,
                                       page->palette.dark, page->dpi, false);
         }
         if (page->mode == Mode::Progress) SetTimer(window, 1, 16, nullptr);
