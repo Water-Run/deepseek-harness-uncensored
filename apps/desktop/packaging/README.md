@@ -155,7 +155,7 @@ Run `python3 scripts/acceptance/linux-media.py <package.deb> --results <director
 
 The x64 command produces DEB, RPM and tar.gz artifacts under `apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/runs/<run-id>/`. Arm64 produces DEB and tar.gz. Add `--dir` to stop after the unpacked application. DEB and RPM install the `resources/icons` PNG set in the hicolor directories for the `deepseek-harness-uncensored` desktop entry.
 
-Full Linux packaging compares the SHA-256 digests of the desktop executable, `resources/app.asar`, `resources/tray.png` and the CLI launcher in each archive against the assembled application. It checks executable permissions on both launchers. The Debian reader streams XZ payloads through the build’s 7-Zip executable.
+Full Linux packaging compares the SHA-256 digests of the desktop executable, `resources/app.asar`, `resources/tray.png` and the CLI launcher in each archive against the assembled application. It checks executable permissions on both launchers and rejects application files or directories that other accounts cannot read or traverse. The Debian reader also requires the desktop entry and all eight hicolor icons to be readable. DEB and RPM use an upgrade-safe removal script, and RPM runs a `%posttrans` script that restores the command alternative and AppArmor profile after an older package’s `%postun` has run. The Debian reader streams XZ payloads through the build’s 7-Zip executable.
 
 For a portable launch, extract the complete tar.gz into a directory you own and run `./deepseek-harness-uncensored` from the extracted application directory. Keep `resources/` beside the executable. The launch uses the separate DSHU profile.
 

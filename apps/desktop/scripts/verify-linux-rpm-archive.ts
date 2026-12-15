@@ -20,6 +20,27 @@ const NEWC_HEADER_BYTES = 110
 const NEWC_TRAILER = 'TRAILER!!!'
 const LINUX_PACKAGE_ARCHITECTURES = new Set(['x86_64', 'aarch64'])
 
+function assertRpmEntryModes(entryPath: string, mode: number): void {
+  const isApplication = entryPath === LINUX_APPLICATION_DIRECTORY || entryPath.startsWith(APPLICATION_PREFIX)
+  const isMetadata = entryPath === 'usr' || entryPath === 'usr/share'
+    || entryPath === 'usr/share/applications' || entryPath.startsWith('usr/share/applications/')
+    || entryPath === 'usr/share/icons/hicolor' || entryPath.startsWith('usr/share/icons/hicolor/')
+  if (!isApplication && !isMetadata) return
+  const type = mode & 0o170000
+  if (type === 0o040000) {
+    if ((mode & 0o005) !== 0o005) throw new Error(`${LABEL}: directory is not readable by other users: ${entryPath}`)
+    return
+  }
+  if (type !== 0o100000) return
+  if ((mode & 0o004) === 0) throw new Error(`${LABEL}: file is not readable by other users: ${entryPath}`)
+  if (isApplication && entryPath.startsWith(APPLICATION_PREFIX)) {
+    const relative = entryPath.slice(APPLICATION_PREFIX.length)
+    if (LINUX_LAUNCHERS.has(relative) && (mode & 0o001) === 0) {
+      throw new Error(`${LABEL}: executable permission missing for ${relative}`)
+    }
+  }
+}
+
 /** One application file read back from the RPM payload. */
 interface RpmPayloadFingerprint {
   readonly path: string
@@ -109,7 +130,7 @@ function entryFields(header: Buffer): number[] {
  * @returns Fingerprints of every required application file.
  */
 export async function readLinuxRpmPayloadFiles(source: Readable): Promise<readonly RpmPayloadFingerprint[]> {
-  const wanted = new Map(LINUX_APPLICATION_FILES.map(path => [`./${APPLICATION_PREFIX}${path}`, path]))
+  const wanted = new Map(LINUX_APPLICATION_FILES.map(path => [`${APPLICATION_PREFIX}${path}`, path]))
   const found = new Map<string, RpmPayloadFingerprint>()
   let pending: Buffer = Buffer.alloc(0)
   let entry: EntryState | undefined
@@ -157,7 +178,9 @@ export async function readLinuxRpmPayloadFiles(source: Readable): Promise<readon
         trailer = true
         break
       }
-      const path = wanted.get(name)
+      const entryPath = name.replace(/^\.\//u, '').replace(/\/+$/u, '')
+      assertRpmEntryModes(entryPath, mode)
+      const path = wanted.get(entryPath)
       entry = {
         path, mode, hash: path === undefined ? undefined : createHash('sha256'),
         remaining: size, padding: (4 - (size % 4)) % 4, bytes: 0,

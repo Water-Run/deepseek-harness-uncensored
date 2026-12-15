@@ -60,6 +60,12 @@ export interface DesktopElectronBuilderConfig {
   }
   readonly deb: {
     readonly depends: readonly string[]
+    readonly afterRemove: string
+  }
+  readonly rpm: {
+    readonly depends: readonly string[]
+    readonly afterRemove: string
+    readonly fpm: readonly string[]
   }
   readonly nsis: {
     readonly menuCategory: 'DeepSeek Harness Uncensored'

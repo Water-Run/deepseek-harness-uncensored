@@ -102,6 +102,24 @@ describe('Linux RPM payload', () => {
     await expect(read(entries)).rejects.toThrow(/executable permission missing for deepseek-harness-uncensored/u)
   })
 
+  it('rejects an application file that other accounts cannot read', async () => {
+    const entries = [...applicationEntries]
+    entries[1] = { ...entries[1]!, mode: 0o100600 }
+    await expect(read(entries)).rejects.toThrow(/file is not readable by other users/u)
+  })
+
+  it('rejects an application directory that other accounts cannot traverse', async () => {
+    const entries = [{ name: `./${APPLICATION_PREFIX}`, mode: 0o040700, data: '' }, ...applicationEntries]
+    await expect(read(entries)).rejects.toThrow(/directory is not readable by other users/u)
+  })
+
+  it('rejects a desktop entry that other accounts cannot read', async () => {
+    const entries = [...applicationEntries, {
+      name: './usr/share/applications/deepseek-harness-uncensored.desktop', mode: 0o100600, data: 'desktop',
+    }]
+    await expect(read(entries)).rejects.toThrow(/file is not readable by other users/u)
+  })
+
   it('rejects a payload without a cpio trailer', async () => {
     const truncated = newcPayload(applicationEntries)
     await expect(readLinuxRpmPayloadFiles(Readable.from([truncated.subarray(0, truncated.length - 120)])))

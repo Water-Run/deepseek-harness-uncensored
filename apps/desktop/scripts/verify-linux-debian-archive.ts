@@ -5,7 +5,12 @@ import { resolve } from 'node:path'
 import type { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { getPath7za } from 'app-builder-lib/out/toolsets/7zip.js'
-import { compareLinuxArchiveFiles, LINUX_APPLICATION_DIRECTORY, readLinuxArchiveFiles } from './verify-linux-portable-archive.ts'
+import {
+  compareLinuxArchiveFiles,
+  LINUX_APPLICATION_DIRECTORY,
+  LINUX_PACKAGE_METADATA_FILES,
+  readLinuxArchiveFiles,
+} from './verify-linux-portable-archive.ts'
 
 const LABEL = 'Linux Debian package'
 const APPLICATION_PREFIX = `${LINUX_APPLICATION_DIRECTORY}/`
@@ -49,7 +54,7 @@ async function readXzData(source: Readable, tool: string): ReturnType<typeof rea
     })
   })
   const work = [
-    readLinuxArchiveFiles(child.stdout, LABEL, APPLICATION_PREFIX),
+    readLinuxArchiveFiles(child.stdout, LABEL, APPLICATION_PREFIX, LINUX_PACKAGE_METADATA_FILES),
     closed,
     pipeline(source, child.stdin),
   ] as const
@@ -75,7 +80,7 @@ export async function readLinuxDebianFiles(archive: string): ReturnType<typeof r
     const tool = xz ? await getPath7za() : undefined
     const source = file.createReadStream({ start, end, autoClose: false })
     return await (tool === undefined
-      ? readLinuxArchiveFiles(source, LABEL, APPLICATION_PREFIX)
+      ? readLinuxArchiveFiles(source, LABEL, APPLICATION_PREFIX, LINUX_PACKAGE_METADATA_FILES)
       : readXzData(source, tool))
   } finally { await file.close() }
 }
