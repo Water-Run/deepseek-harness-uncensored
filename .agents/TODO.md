@@ -2,7 +2,7 @@
 
 当前正式版为 [v2026.12.12.2](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.12.2)。上版已完成项见[发布台账](requirements/2026-12-08-next-release-todo.md)、[发行说明](../发布稿/Release-2026.12.12.2.md)和[提交核查](../发布稿/提交核查-2026.12.12.0.md)。下一版范围已定稿，见[下一版范围定稿](requirements/2026-12-13-next-release-plan.md)与[下一版台账](requirements/2026-12-13-next-release-todo.md)。
 
-[12 月 14 日缺口清单](requirements/2026-12-14-release-gaps.md)区分已实现功能、候选开发项与实包验收。新增的单页导引已接入。内核基线已选用 `0.3.0-rc.2`。
+[12 月 15 日缺口清单](requirements/2026-12-15-release-gaps.md)列出 RC.2 合入后的候选包检查、Windows 安装升级、五包实测与发布步骤。可下载[交互版](requirements/2026-12-15-release-gaps.html)逐项核查。
 
 ## 本版进度
 

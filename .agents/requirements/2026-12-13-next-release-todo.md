@@ -2,7 +2,7 @@
 
 本台账对应[下一版范围定稿](2026-12-13-next-release-plan.md)，自已发布正式版 [v2026.12.12.2](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.12.2)（`313cfad626`）起跟踪下一正式版的开发、验证与发版。上一正式版完整记录见[上版台账](2026-12-08-next-release-todo.md)。
 
-[12 月 14 日缺口清单](2026-12-14-release-gaps.md)列出 `rc.1` 与 `rc.2` 的差异及建议顺序。12 月 15 日选用 `rc.2`，实施结果见第四节。
+[12 月 14 日缺口清单](2026-12-14-release-gaps.md)列出 `rc.1` 与 `rc.2` 的差异及建议顺序。12 月 15 日选用 `rc.2`，实施结果见第四节，后续按[候选包验收清单](2026-12-15-release-gaps.md)逐项核查。
 
 ## 零、基线与分支收束
 
