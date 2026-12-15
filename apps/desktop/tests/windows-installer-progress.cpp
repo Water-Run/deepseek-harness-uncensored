@@ -84,6 +84,17 @@ int main() {
         assert(safe.stain == 0. && safe.shade == 0. && safe.pose == 0. && safe.drops[0].along == 0.);
     }
 
+    // Every gesture reaches the neutral pose before the success page replaces the progress window.
+    for (std::uint64_t at = 0; at < 8800; at += 67) {
+        InstallProgress closing(0);
+        closing.value = closing.from = closing.target = 91;
+        const auto prior = ink::At(closing, at, at, 42);
+        closing.Complete(at);
+        assert(prior.pose == ink::At(closing, at, at, 42).pose);
+        const auto tail = ink::At(closing, at + 584, at + 584, 42);
+        assert(tail.pose % 36 == 0 && std::abs(tail.reaction) < .1);
+    }
+
     // Replay the recording's short cleanup and also a worker finishing between UI ticks.
     for (std::uint64_t cleanup : {0ULL, 2200ULL}) {
         InstallProgress progress(0);

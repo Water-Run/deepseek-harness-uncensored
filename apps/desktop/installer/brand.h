@@ -86,7 +86,7 @@ inline void DrawMotion(Gdiplus::Graphics& g, Sequence& sequence, const ink::Scen
     g.SetClip(ui::RectF(0, 13, kPanel, 164), Gdiplus::CombineModeIntersect);
     g.TranslateTransform(156.f + static_cast<float>(scene.reaction), 95.f);
     const ui::RectF tile(-64.f, -64.f, 128.f, 128.f);
-    const int pose = static_cast<int>(std::lround(scene.pose / 9. * (sequence.Frames() / 2 - 1)));
+    const int pose = scene.pose;
     if (scene.stain < 1.) sequence.Draw(g, tile, pose);
     if (scene.stain > 0.) {
         const auto inkState = g.Save();

@@ -153,17 +153,20 @@
     --brushed-bottom: #050506;
     filter: invert(var(--polarity, 0));
   }
-  .stage[data-filling] .enter {
-    color: #fafafa;
-    background: #101114;
-    filter: invert(var(--polarity, 0));
-  }
-  .stage[data-filling] .enter:hover { background: #292929; }
+  /* Reserve the button's space without exposing a focus target before the mark settles. */
+  .stage[data-filling] .enter { visibility: hidden; }
+  .stage[data-landed]:not([data-auto-enter]) .enter { animation: enterAfterMark 320ms 1s ease-out both; }
+  .stage[data-landed][data-auto-enter] .enter { visibility: hidden; }
   .stage[data-landed] .emblem { animation: impact 630ms cubic-bezier(.12, .87, .29, 1) both; }
   .stage[data-landed] .mark { animation: stamp 550ms cubic-bezier(.16, .88, .25, 1) both; }
   .stage[data-landed] .motto {
     animation: reveal 780ms 220ms ease both;
   }
+}
+
+@keyframes enterAfterMark {
+  from { visibility: hidden; opacity: 0; transform: translateY(5px); }
+  to { visibility: visible; opacity: 1; transform: none; }
 }
 
 @keyframes impact {

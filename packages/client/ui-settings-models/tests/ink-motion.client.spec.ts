@@ -47,6 +47,21 @@ describe('DSHU ink motion', () => {
     }
   })
 
+  it('returns to the original outline from each installation gesture without crossing another pose', () => {
+    const points = (s: string) => Array.from(s.matchAll(/-?\d+(?:\.\d+)?/gu), hit => Number(hit[0]))
+    const original = points(FISH_LOGO_PATH)
+    for (const peak of [2.99, 2.28, 5.46, 7.48]) {
+      let distance = Infinity
+      for (let step = 35; step >= 0; step--) {
+        const values = points(whalePath(FISH_LOGO_PATH, peak, step / 35))
+        const remaining = Math.max(...values.map((v, i) => Math.abs(v - original[i]!)))
+        expect(remaining).toBeLessThanOrEqual(distance)
+        distance = remaining
+      }
+      expect(distance).toBe(0)
+    }
+  })
+
   it('maintains one continuous stream and finite coordinates through both retreats at narrow and wide viewport sizes', () => {
     for (const left of [-1.45, -3.818, -6.16]) {
       for (let frame = 0; frame < 288; frame++) {

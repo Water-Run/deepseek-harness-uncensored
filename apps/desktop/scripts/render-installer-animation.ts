@@ -7,6 +7,7 @@ import { whalePath } from '../../../packages/client/ui-settings-models/src/clien
 
 /** Each whale pose includes four transparent pixels on each edge for bicubic sampling. */
 export const FRAME_WIDTH = 192
+/** Height of a square pose in the PNG grid. */
 export const FRAME_HEIGHT = 192
 /** The first half holds light poses. The second half mirrors them in dark ink, with the original logo at both ends. */
 export const STORY_FRAMES = 288
@@ -35,8 +36,10 @@ const tiles = Float32Array.from({ length: pixels }, (_, i) => tileDistance(
 async function renderPose(glyph: string, index: number) {
   const dark = index >= STORY_FRAMES / 2
   const pose = dark ? STORY_FRAMES - 1 - index : index
-  const t = 9 * pose / (STORY_FRAMES / 2 - 1)
-  const path = whalePath(glyph, t)
+  // Each motion has its own path back to the exact resting silhouette.
+  const gestures = [2.99, 2.28, 5.46, 7.48]
+  const steps = STORY_FRAMES / (2 * gestures.length)
+  const path = whalePath(glyph, gestures[Math.floor(pose / steps)]!, (pose % steps) / (steps - 1))
   const image = `<svg xmlns="http://www.w3.org/2000/svg" width="${edge}" height="${edge}" viewBox="32 32 960 960">
     <path transform="translate(157 261) scale(32.5)" d="${path}" fill="white"/>
   </svg>`

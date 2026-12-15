@@ -3,7 +3,7 @@ import { FISH_LOGO_PATH } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { inkGeometry, inkState, whalePath } from './ink-motion.ts'
 
 /**
- * Animate only the inlet and mark. All controls stay in the DOM and accept input throughout.
+ * The final mark and motto settle before the reserved Start button becomes visible.
  * @param canvas - Transparent layer inside the scrollable introduction.
  * @param tile - Responsive logo used for size and motion-free presentation.
  * @returns Cleanup for animation, observers and user motion preferences.
@@ -65,7 +65,7 @@ export function playInk(canvas: HTMLCanvasElement, tile: HTMLElement): () => voi
     stage.style.setProperty('--letter', s.letter.toFixed(4))
     stage.style.setProperty('--offset', ((1 - s.letter) * 12.8).toFixed(3) + '%')
     stage.style.setProperty('--cover', ((1 - s.letter) * 100).toFixed(2) + '%')
-    // Crossing 50% inversion would flatten both the button and its text to the same gray.
+    // Switch the wordmark polarity without a low-contrast midpoint.
     stage.style.setProperty('--polarity', s.takeover < .19 ? '0' : '1')
     stage.style.setProperty('--front', (116 * s.takeover - 15).toFixed(2) + '%')
     stage.style.setProperty('--load', (1 - .11 * s.anticipation + .235 * s.takeover).toFixed(4))

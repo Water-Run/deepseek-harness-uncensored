@@ -26,7 +26,8 @@ struct Drop {
 constexpr std::size_t kAttackLanes = 11;
 
 struct Scene {
-    double stain = 0, shade = 0, pose = 0, time = 0, reaction = 0;
+    double stain = 0, shade = 0, time = 0, reaction = 0;
+    int pose = 0;
     std::array<Drop, kAttackLanes + 5> drops{};
 };
 
@@ -60,13 +61,18 @@ inline Scene At(const InstallProgress& progress, std::uint64_t elapsed, std::uin
         + .15 * Ease((level - .64) / .34)) * live + finish;
     if (live == 0.) return scene;
 
-    const auto retreatTime = progress.failed ? now - progress.animationStarted : 0;
-    const double seconds = (elapsed - retreatTime) / 1000.;
+    // Integrate the falling speed as well as damping the excursion. The final velocity is zero.
+    const double endTime = progress.failed || progress.succeeded ? static_cast<double>(now - progress.animationStarted) : 0.;
+    const double u = endTime / (progress.failed ? 880. : 600.);
+    const double seconds = (elapsed - endTime * u * u * (1. - .5 * u)) / 1000.;
     scene.time = seconds + 15. * Sample(seed);
     const double cycle = seconds / (2.56 + .52 * Sample(seed + 11));
     const double phase = cycle - std::floor(cycle);
-    // Three attacks span one complete sequence of tail beats, ending at the original silhouette.
-    scene.pose = std::fmod(cycle * 3., 9.);
+    // The four gestures meet at a shared neutral pose. The tail follows the body into rest.
+    const double beat = std::fmod(2. * cycle + .10, 4.);
+    const double swing = std::sin(3.14159265 * (beat - std::floor(beat)));
+    const double amplitude = (.71 + .29 * pressure) * live * swing * swing;
+    scene.pose = 36 * static_cast<int>(beat) + static_cast<int>(std::lround(35. * amplitude));
     scene.reaction = 1.8 * std::sin(phase * 6.283) * live + 5. * std::sin(escape * 6.28318530718);
     const double count = 1. + Ease(level / .12) + (kAttackLanes - 2) * pressure;
     for (std::size_t i = 0; i < kAttackLanes; ++i) {

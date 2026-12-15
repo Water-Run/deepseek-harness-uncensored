@@ -171,10 +171,11 @@ function whalePose(t: number): Pose {
  * Pose the original cubic control points, keeping the eye and belly on the body.
  * @param glyph - Original whale outline, in absolute SVG coordinates.
  * @param t - Seconds since the first frame.
+ * @param strength - Fraction of the pose applied to the silhouette as the installer comes to rest.
  * @returns One outline for both sides of the waterline.
  */
-export function whalePath(glyph: string, t: number): string {
-  if (t <= .12 || t >= 8.94) return glyph
+export function whalePath(glyph: string, t: number, strength = 1): string {
+  if (strength === 0 || t <= .12 || t >= 8.94) return glyph
   const pose = whalePose(t)
   const radians = Math.PI / 180
   const zoom = 1 - .095 * Math.min(1, Math.abs(pose.pitch) / 14 + Math.abs(pose.spine) / 55)
@@ -199,6 +200,8 @@ export function whalePath(glyph: string, t: number): string {
       rotate(14.75, 14.4, pose.fin * ease(px, 14.7, 17.9) * ease(py, 12.9, 14.2))
     }
     const u = x - 11.58, v = y - 8.52
-    return point(11.58 + pose.x + u * c - v * s, 8.52 + pose.y + u * s + v * c)
+    const delay = contour === 1 ? ease(px, 13, 18) * (1 - ease(py, 5, 11)) : 0
+    const gain = strength + .62 * delay * strength * (1 - strength)
+    return point(px + gain * (11.58 + pose.x + u * c - v * s - px), py + gain * (8.52 + pose.y + u * s + v * c - py))
   })
 }

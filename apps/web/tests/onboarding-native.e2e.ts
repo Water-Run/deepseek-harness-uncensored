@@ -24,9 +24,11 @@ describe.skipIf(MODE === 'record').each([false, true])('web e2e: native credenti
     scaffold = await launchWebScaffold({
       deepSeekMissingCredential: true,
       welcomeNoticePending: true,
+      extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
     })
     browser = await chromium.launch()
-    page = await browser.newPage({ viewport: { width: 1440, height: 960 }, locale: ZH_BROWSER_LOCALE })
+    page = await browser.newPage({ viewport: { width: 1440, height: 960 }, locale: ZH_BROWSER_LOCALE,
+      reducedMotion: desktop ? 'no-preference' : 'reduce' })
     // The shared menu golden uses the Linux shortcut profile on every test host.
     await page.addInitScript(() => { Object.defineProperty(navigator, 'platform', { value: 'Linux x86_64' }) })
     if (desktop) await page.addInitScript(() => { Object.defineProperty(globalThis, 'dshDesktop', { value: { protocolVersion: 1 } }) })
@@ -45,6 +47,14 @@ describe.skipIf(MODE === 'record').each([false, true])('web e2e: native credenti
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     const welcome = page.getByRole('dialog', { name: WELCOME_NOTICE_COPY.zh.title })
     await welcome.waitFor()
+    if (desktop) {
+      await welcome.locator('[data-filling]').waitFor()
+      expect(await welcome.getByRole('button').count()).toBe(0)
+      await page.keyboard.press('Enter')
+      await welcome.locator('[data-landed]').waitFor({ timeout: 16_000 })
+      expect(await welcome.getByRole('button').count()).toBe(0)
+    }
+    await welcome.getByRole('button', { name: WELCOME_NOTICE_COPY.zh.continueLabel }).waitFor({ timeout: 3000 })
     expect(await welcome.getByRole('button').allTextContents()).toEqual([WELCOME_NOTICE_COPY.zh.continueLabel])
     expect(await welcome.locator('input,select,textarea').count()).toBe(0)
     await page.setViewportSize({ width: 390, height: 844 })

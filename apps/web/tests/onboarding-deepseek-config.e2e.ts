@@ -61,6 +61,7 @@ describe.skipIf(MODE === 'record')('web e2e: opt-in DeepSeek credential setup', 
     for (const paragraph of WELCOME_NOTICE_COPY.zh.body.split('\n\n')) {
       expect(await welcome.getByText(paragraph, { exact: true }).count()).toBe(1)
     }
+    await welcome.getByRole('button', { name: WELCOME_NOTICE_COPY.zh.continueLabel }).waitFor({ timeout: 18_000 })
     expect(await welcome.getByRole('button').allTextContents()).toEqual([
       WELCOME_NOTICE_COPY.zh.continueLabel,
     ])
