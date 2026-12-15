@@ -9,8 +9,8 @@
  * content (trigger: shell locale; dialog: aria-labelledby the title node;
  * close: visually-hidden slot text). Modal open state and the active section
  * id belong to the declared owner store; the onboarding coordinator mounts
- * exactly one ordered registrant while the sessions-derived empty-Hero fact
- * is active. Visible dialog chrome belongs to the step, so a
+ * one step at a time. Desktop startup also checks the welcome notice when
+ * restoring a conversation. Visible dialog chrome belongs to the step, so a
  * mounted-but-deciding step paints nothing here.
  */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
@@ -152,21 +152,23 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
   const connectionState = useConnectionState(state => state)
   const previousConnectionState = useRef(connectionState)
   const onboardingSteps = useOnboardingSteps(s => s)
-  const onboardingActive = useSessions((state) => {
+  const desktopWelcome = 'dshDesktop' in globalThis ? 'welcome-notice' : undefined
+  const onboardingScope = useSessions((state) => {
+    if (state.phase !== 'ready') return 'pending'
     const main = Object.values(state.byId)
       .find(session => (session.retainedBy.mainView ?? 0) > 0)
-    return state.phase === 'ready' && (main === undefined || main.blank)
+    return main === undefined || main.blank ? 'blank' : 'conversation'
   })
   const onboardingStep = requestedOnboarding !== undefined
     ? onboardingSteps.find(step => step.id === requestedOnboarding)
-    : onboardingActive
-      ? onboardingSteps.find(step => !completedOnboarding.has(step.id))
-      : undefined
+    : onboardingSteps.find(step => !completedOnboarding.has(step.id)
+      && (onboardingScope === 'blank' || (onboardingScope === 'conversation' && step.id === desktopWelcome)))
 
   useEffect(() => {
-    if (onboardingActive) return
-    setCompletedOnboarding(new Set())
-  }, [onboardingActive])
+    if (onboardingScope === 'blank') return
+    // The desktop welcome belongs to this launch. Other steps may run again on the next blank session.
+    setCompletedOnboarding(done => new Set(desktopWelcome && done.has(desktopWelcome) ? [desktopWelcome] : []))
+  }, [desktopWelcome, onboardingScope])
 
   const onboardingStepSeen = useRef(onboardingStep)
   // An onboarding step owns the viewport and marks `#root` inert. The panel portals

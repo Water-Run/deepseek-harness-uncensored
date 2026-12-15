@@ -462,6 +462,31 @@ describe('SettingsPanel navigation', () => {
     expect(renderSlot.mock.calls.some(call => call[0] === 'settings.onboarding')).toBe(true)
   })
 
+  it('checks only the desktop welcome when restoring a conversation and keeps completion across session switches', () => {
+    const steps = [{ id: 'welcome-notice', order: -100 }, { id: 'credential', order: 0 }]
+    const web = mount({ onboardingActive: false, steps })
+    expect(web.renderSlot.mock.calls.some(call => call[0] === 'settings.onboarding')).toBe(false)
+    web.view.unmount()
+
+    vi.stubGlobal('dshDesktop', { protocolVersion: 1 })
+    try {
+      const { renderSlot, setOnboardingActive } = mount({ onboardingActive: false, steps })
+      const lastStep = () => renderSlot.mock.calls.filter(call => call[0] === 'settings.onboarding').at(-1)
+      const welcome = lastStep()
+      expect(welcome?.[2]).toEqual({ only: 'welcome-notice' })
+      renderSlot.mockClear()
+      act(() => { (welcome?.[1] as { complete: () => void }).complete() })
+      expect(lastStep()).toBeUndefined()
+      setOnboardingActive(true)
+      expect(lastStep()?.[2]).toEqual({ only: 'credential' })
+      renderSlot.mockClear()
+      setOnboardingActive(false)
+      expect(lastStep()).toBeUndefined()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('paints no takeover chrome of its own around the mounted step', () => {
     // The chrome (mask, opaque stage, #root inert) belongs to the step via
     // the step-owned dialog surface — a mounted-but-deciding step that
