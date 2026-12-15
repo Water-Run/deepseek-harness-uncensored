@@ -52,6 +52,7 @@ const applicationEntries: readonly FixtureEntry[] = [
   { name: `./${APPLICATION_PREFIX}deepseek-harness-uncensored`, mode: 0o100755, data: 'executable' },
   { name: `./${APPLICATION_PREFIX}resources/app.asar`, mode: 0o100644, data: 'asar payload' },
   { name: `./${APPLICATION_PREFIX}resources/runtime/cli/bin/dsh-uncensored`, mode: 0o100755, data: 'cli launcher' },
+  { name: `./${APPLICATION_PREFIX}resources/tray.png`, mode: 0o100644, data: 'tray bitmap' },
 ]
 
 async function read(entries: readonly FixtureEntry[]) {
@@ -59,31 +60,28 @@ async function read(entries: readonly FixtureEntry[]) {
 }
 
 describe('Linux RPM payload', () => {
-  it('indexes the executable, ASAR and CLI launcher by their application-relative paths', async () => {
+  it('indexes the launchers, ASAR and tray icon by their application-relative paths', async () => {
     const files = await read(applicationEntries)
     expect(files.map(file => file.path)).toEqual([
-      'deepseek-harness-uncensored', 'resources/app.asar', 'resources/runtime/cli/bin/dsh-uncensored',
+      'deepseek-harness-uncensored', 'resources/app.asar', 'resources/runtime/cli/bin/dsh-uncensored', 'resources/tray.png',
     ])
     expect(files[0]).toMatchObject({ bytes: 10, sha256: fingerprint('executable'), executable: true })
     expect(files[1]).toMatchObject({ bytes: 12, sha256: fingerprint('asar payload'), executable: false })
     expect(files[2]).toMatchObject({ bytes: 12, sha256: fingerprint('cli launcher'), executable: true })
+    expect(files[3]).toMatchObject({ bytes: 11, sha256: fingerprint('tray bitmap'), executable: false })
   })
 
   it('reads entries split across stream chunks', async () => {
     const payload = newcPayload(applicationEntries)
     const chunks = Array.from({ length: payload.length }, (_unused, index) => payload.subarray(index, index + 1))
     const files = await readLinuxRpmPayloadFiles(Readable.from(chunks))
-    expect(files).toHaveLength(3)
+    expect(files).toHaveLength(4)
     expect(files[1]?.sha256).toBe(fingerprint('asar payload'))
   })
 
   it('streams a large entry instead of buffering the whole payload', async () => {
     const big = 'x'.repeat(512 * 1024)
-    const payload = newcPayload([
-      { name: `./${APPLICATION_PREFIX}deepseek-harness-uncensored`, mode: 0o100755, data: 'executable' },
-      { name: `./${APPLICATION_PREFIX}resources/app.asar`, mode: 0o100644, data: big },
-      { name: `./${APPLICATION_PREFIX}resources/runtime/cli/bin/dsh-uncensored`, mode: 0o100755, data: 'cli launcher' },
-    ])
+    const payload = newcPayload(applicationEntries.map(entry => entry.name.endsWith('app.asar') ? { ...entry, data: big } : entry))
     const chunks: Buffer[] = []
     for (let offset = 0; offset < payload.length; offset += 4096) chunks.push(payload.subarray(offset, offset + 4096))
     const files = await readLinuxRpmPayloadFiles(Readable.from(chunks))
@@ -92,6 +90,10 @@ describe('Linux RPM payload', () => {
 
   it('rejects a payload missing a required application file', async () => {
     await expect(read(applicationEntries.slice(0, 2))).rejects.toThrow(/required application files are missing/u)
+  })
+
+  it('rejects a payload missing only the tray icon', async () => {
+    await expect(read(applicationEntries.slice(0, -1))).rejects.toThrow('resources/tray.png')
   })
 
   it('rejects an executable without permission bits', async () => {

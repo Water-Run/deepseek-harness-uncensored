@@ -81,10 +81,10 @@ export async function readLinuxDebianFiles(archive: string): ReturnType<typeof r
 }
 
 /**
- * Verify the Debian package's executable, ASAR and CLI launcher match the assembled application.
+ * Verify the Debian package's launchers, ASAR and tray icon match the assembled application.
  * @param archive - Final Debian package.
  * @param application - Assembled application directory used by the packager.
- * @returns Completion after the three indexed files match.
+ * @returns Completion after all indexed files match.
  */
 export async function verifyLinuxDebianArchive(archive: string, application: string): Promise<void> {
   await compareLinuxArchiveFiles(await readLinuxDebianFiles(archive), application, LABEL)

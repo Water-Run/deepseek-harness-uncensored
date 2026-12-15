@@ -59,8 +59,9 @@ it.each(['x64', 'arm64'] as const)('runs Linux %s image checks and the CLI with 
   const node = join(resources, 'primary-runtime', 'dependencies', 'node', 'bin', 'node')
   await smokePreparedRuntime(root, electron, resources, descriptor)
   expect(payload.mock.calls[0]![0]).toBe(electron)
-  expect(payload).toHaveBeenNthCalledWith(2, node, [expect.stringMatching(/sharp-smoke\.mjs$/u), root],
-    expect.objectContaining({ env: expect.objectContaining({ DSH_DESKTOP_NODE_EXECUTABLE: node }) }))
+  expect(payload.mock.calls[1]![0]).toBe(node)
+  expect(payload.mock.calls[1]![1]).toEqual([expect.stringMatching(/sharp-smoke\.mjs$/u), root])
+  expect(payload.mock.calls[1]![2]).toMatchObject({ env: { DSH_DESKTOP_NODE_EXECUTABLE: node } })
   expect(smokeDesktopRuntime).toHaveBeenCalledWith(root, node, descriptor, expect.any(Object), resources)
   payload.mockResolvedValueOnce({ stdout: '' }).mockRejectedValueOnce(new Error('PNG failed'))
   await expect(smokePreparedRuntime(root, electron, resources, descriptor)).rejects.toThrow('PNG failed')

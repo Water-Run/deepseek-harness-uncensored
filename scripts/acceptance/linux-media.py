@@ -1,4 +1,4 @@
-"""Check clipboard paste and the read_image round trip in a final Debian package."""
+"""Check desktop icons, title bar, clipboard paste and read_image in a final Debian package."""
 
 import argparse
 import base64
@@ -98,16 +98,33 @@ def read_image(cli, image, env):
     return {"tool": "read_image", "receivedImage": [96, 64]}
 
 
+def check_icons(root, app):
+    name = "deepseek-harness-uncensored"
+    desktop = root / "usr/share/applications" / (name + ".desktop")
+    if f"Icon={name}" not in desktop.read_text(encoding="utf-8").splitlines():
+        raise RuntimeError("the desktop entry does not reference the installed icon name")
+    sizes = [16, 24, 32, 48, 64, 128, 256, 512]
+    icons = [(root / "usr/share/icons/hicolor" / f"{size}x{size}/apps" / (name + ".png"), size) for size in sizes]
+    for path, size in [*icons, (app / "resources/tray.png", 64)]:
+        with Image.open(path) as image:
+            image.load()
+            if image.format != "PNG" or image.size != (size, size) or not image.getbbox():
+                raise RuntimeError(f"invalid {size}px bitmap at {path}")
+    return {"hicolor": sizes, "tray": 64}
+
+
 def composer_page(context):
     for _ in range(120):
         for page in context.pages:
-            for label in ("Continue", "Skip", "Skip for now", "继续", "跳过"):
+            for label in ("Enter DSHU", "直接进入", "Continue", "Skip", "Skip for now", "继续", "跳过"):
                 button = page.get_by_role("button", name=label, exact=True).first
-                if button.is_visible():
-                    button.click(timeout=2000)
+                if button.is_visible() and button.is_enabled():
+                    button.click(timeout=10000)
+                    if label in ("Enter DSHU", "直接进入"):
+                        button.wait_for(state="hidden", timeout=15000)
                     break
             composer = page.locator('[data-composer-input][contenteditable="true"]').first
-            if composer.is_visible():
+            if composer.is_visible() and not page.get_by_role("dialog").count():
                 return page, composer
         time.sleep(0.5)
     raise RuntimeError("the packaged desktop did not open a composer")
@@ -133,6 +150,10 @@ def paste_image(executable, image, env, out):
             with sync_playwright() as playwright:
                 browser = playwright.chromium.connect_over_cdp(f"http://127.0.0.1:{port}")
                 page, composer = composer_page(browser.contexts[0])
+                menu = page.locator('html[data-platform="linux"][data-windows-titlebar] [data-windows-menu]')
+                menu.wait_for(state="visible", timeout=15000)
+                if menu.get_by_role("menuitem").count() != 2:
+                    raise RuntimeError("missing application or edit menu in the Linux title bar")
                 composer.click()
                 clipboard = subprocess.Popen(["xclip", "-selection", "clipboard", "-target", "image/png",
                                               "-i", "-quiet", image], env=env, stderr=log, stdout=log)
@@ -186,7 +207,7 @@ def main():
         env.update(DSH_HOME=env["DSH_UNCENSORED_HOME"], QA_MEDIA_KEY="local-fixture")
         with args.deb.open("rb") as package:
             digest = hashlib.file_digest(package, "sha256").hexdigest()
-        result = {"deb": args.deb.name, "sha256": digest,
+        result = {"deb": args.deb.name, "sha256": digest, "icons": check_icons(root, app),
                   "readImage": read_image(app / "resources/runtime/cli/bin/dsh-uncensored", image, env)}
         display = subprocess.Popen(["Xvfb", "-displayfd", "1", "-nolisten", "tcp", "-screen", "0", "1280x960x24"],
                                    stdout=subprocess.PIPE, text=True)

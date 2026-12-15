@@ -6,8 +6,11 @@ import type { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { list } from 'tar'
 
+/** Packaged programs that must retain their execute bits. */
+export const LINUX_LAUNCHERS: ReadonlySet<string> = new Set(['deepseek-harness-uncensored', 'resources/runtime/cli/bin/dsh-uncensored'])
+
 /** Application files every Linux package must carry, relative to the application directory. */
-export const LINUX_APPLICATION_FILES = ['deepseek-harness-uncensored', 'resources/app.asar', 'resources/runtime/cli/bin/dsh-uncensored'] as const
+export const LINUX_APPLICATION_FILES = [...LINUX_LAUNCHERS, 'resources/app.asar', 'resources/tray.png'] as const
 
 /** Install directory the packaged application occupies inside a Linux system package. */
 export const LINUX_APPLICATION_DIRECTORY = 'opt/DeepSeek Harness Uncensored'
@@ -20,7 +23,7 @@ interface PortableFingerprint {
 }
 
 /**
- * Read the executable, ASAR and CLI launcher's bytes and file modes from a Linux application payload.
+ * Read the launchers, ASAR and tray icon from a Linux application payload.
  * @param source - Tar or gzip stream owned by the verifier.
  * @param label - Artifact description used in diagnostics.
  * @param applicationPrefix - Required application directory followed by a slash, or undefined for one portable root.
@@ -55,7 +58,7 @@ export async function readLinuxArchiveFiles(
     if (record.type !== 'File' || record.bytes === 0 || record.bytes !== record.size || record.sha256 === '') {
       throw new Error(`${label}: invalid file ${record.path}`)
     }
-    if (record.path !== 'resources/app.asar' && !record.executable) {
+    if (LINUX_LAUNCHERS.has(record.path) && !record.executable) {
       throw new Error(`${label}: executable permission missing for ${record.path}`)
     }
   }
@@ -87,7 +90,7 @@ export async function compareLinuxArchiveFiles(files: readonly PortableFingerpri
 }
 
 /**
- * Verify the final portable archive contains the same executable, ASAR and CLI launcher as the assembled application.
+ * Verify the final portable archive contains the same launchers, ASAR and tray icon as the assembled application.
  * @param archive - Final Linux portable archive.
  * @param application - Assembled application directory used by the packager.
  * @returns Completion after the critical files match.

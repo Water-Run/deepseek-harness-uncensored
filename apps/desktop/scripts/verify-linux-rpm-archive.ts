@@ -8,6 +8,7 @@ import {
   compareLinuxArchiveFiles,
   LINUX_APPLICATION_DIRECTORY,
   LINUX_APPLICATION_FILES,
+  LINUX_LAUNCHERS,
 } from './verify-linux-portable-archive.ts'
 
 const LABEL = 'Linux RPM package'
@@ -174,7 +175,7 @@ export async function readLinuxRpmPayloadFiles(source: Readable): Promise<readon
   }
   for (const record of found.values()) {
     if (record.bytes === 0) throw new Error(`${LABEL}: empty file ${record.path}`)
-    if (record.path !== 'resources/app.asar' && !record.executable) {
+    if (LINUX_LAUNCHERS.has(record.path) && !record.executable) {
       throw new Error(`${LABEL}: executable permission missing for ${record.path}`)
     }
   }
@@ -200,10 +201,10 @@ export async function readLinuxRpmFiles(archive: string): Promise<readonly RpmPa
 }
 
 /**
- * Verify the RPM package's executable, ASAR and CLI launcher match the assembled application.
+ * Verify the RPM package's launchers, ASAR and tray icon match the assembled application.
  * @param archive - Final RPM package.
  * @param application - Assembled application directory used by the packager.
- * @returns Completion after the three indexed files match.
+ * @returns Completion after all indexed files match.
  */
 export async function verifyLinuxRpmArchive(archive: string, application: string): Promise<void> {
   const files = await readLinuxRpmFiles(archive)

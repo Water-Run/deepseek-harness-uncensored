@@ -151,11 +151,11 @@ pnpm run package:desktop:linux:x64:unsigned --check
 pnpm run package:desktop:linux:x64:unsigned --build-version auto
 ```
 
-Qualify image handling against the final DEB with `python3 scripts/acceptance/linux-media.py <package.deb> --results <directory>` on Debian. Install Xvfb, xclip, dpkg, Python 3.11 or newer, Pillow and the Playwright Python package. The check extracts the DEB into a temporary directory, pastes a PNG in a private X display and verifies that the packaged CLI returns its pixels to a loopback model endpoint. The receipt includes the DEB SHA-256 and thumbnail counts.
+Run `python3 scripts/acceptance/linux-media.py <package.deb> --results <directory>` with Xvfb, xclip, dpkg, Python 3.11 or newer, Pillow and Playwright. It checks the desktop entry, eight hicolor icons and tray bitmap, opens the workspace on a private display, checks both caption menus, pastes a PNG and verifies the CLI image round trip against a loopback endpoint. The receipt includes the DEB SHA-256 and thumbnail counts.
 
-The command produces deb and tar.gz artifacts under `apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/runs/<run-id>/`. Add `--dir` to stop at `linux-unpacked`. The executable and desktop entry use `deepseek-harness-uncensored`; runtime, CLI and profile identities remain separate from official DSH. Deb and RPM packages install the `resources/icons` multi-size PNG set into the matching hicolor application directories so the desktop entry resolves its icon. Directory smoke checks the packaged runtime, not installation, desktop integration, upgrades or removal.
+The x64 command produces DEB, RPM and tar.gz artifacts under `apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/runs/<run-id>/`. Arm64 produces DEB and tar.gz. Add `--dir` to stop after the unpacked application. DEB and RPM install the `resources/icons` PNG set in the hicolor directories for the `deepseek-harness-uncensored` desktop entry.
 
-Full Linux packaging verifies both the final tar.gz and the Debian package against `linux-unpacked` before recording success. It reads the Desktop executable, `resources/app.asar`, and the CLI launcher from each archive, compares their SHA-256 digests with the assembled files, and checks executable permissions for the two launch files. It reuses the build's 7-Zip executable to stream XZ-compressed Debian payloads.
+Full Linux packaging compares the SHA-256 digests of the desktop executable, `resources/app.asar`, `resources/tray.png` and the CLI launcher in each archive against the assembled application. It checks executable permissions on both launchers. The Debian reader streams XZ payloads through the build’s 7-Zip executable.
 
 For a portable launch, extract the complete tar.gz into a directory you own and run `./deepseek-harness-uncensored` from the extracted application directory. Keep `resources/` beside the executable. The launch uses the separate DSHU profile.
 
@@ -285,7 +285,7 @@ NSIS removes its temporary extraction tree during installation, before the compl
 
 ## Desktop runtime preparation
 
-The packaged smoke checks the Electron shell's required dependencies and peers inside the final `app.asar`. The Linux archive check also requires every file in its sealed `dsh/` inventory to be present under `app.asar.unpacked/dsh/`, where the bundled Node starts the CLI and Host. A passing preparation smoke alone cannot satisfy either check.
+Electron checks its required dependencies and peers in the final `app.asar`. Both preparation and packaged checks run the sharp PNG round trip with the actual Host executable. On Linux the bundled standalone Node runs sharp, CLI and Host checks, and archive verification checks every sealed file under `app.asar.unpacked/dsh/`.
 
 The `runtime:declared-entries` stage checks the Seep package in the copied production runtime. A missing package, entry, reference file or license stops packaging. The stage checks asset digests against the source lock and records the verified commit and upstream file count. [Seep package checks](../../../packages/skill/seep-knowledge/README.md)
 

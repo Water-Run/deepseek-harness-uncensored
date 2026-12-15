@@ -151,11 +151,11 @@ pnpm run package:desktop:linux:x64:unsigned --check
 pnpm run package:desktop:linux:x64:unsigned --build-version auto
 ```
 
-在 Debian 上运行 `python3 scripts/acceptance/linux-media.py <package.deb> --results <directory>` 验收最终 DEB 的图片处理。需要 Xvfb、xclip、dpkg、Python 3.11 或更高版本，以及 Pillow 和 Playwright 的 Python 包。脚本把 DEB 解到临时目录，在独立 X 显示中粘贴 PNG，并验证随包 CLI 把图像传到本机模拟模型接口。回执记录 DEB 的 SHA-256 和粘贴前后的缩略图数量。
+运行 `python3 scripts/acceptance/linux-media.py <package.deb> --results <directory>` 验收最终 DEB。需要 Xvfb、xclip、dpkg、Python 3.11 或更高版本、Pillow 和 Playwright。脚本核对桌面入口、八种尺寸的 hicolor 图标与托盘位图，在独立显示环境中进入工作区，检查两个顶栏菜单并粘贴 PNG，再通过本机模拟接口验证 CLI 图片往返。回执记录 DEB 的 SHA-256 和粘贴前后的缩略图数量。
 
-命令在 `apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/runs/<run-id>/` 生成 deb 和 tar.gz。追加 `--dir` 时停在 `linux-unpacked`。可执行文件和桌面入口使用 `deepseek-harness-uncensored`；运行时、CLI 和资料身份与官方 DSH 分开。Deb 和 RPM 包将 `resources/icons` 多尺寸 PNG 集安装到对应的 hicolor 应用图标目录，使桌面入口能解析其图标。目录 smoke 检查打包运行时，不代表安装、桌面集成、升级和移除通过。
+x64 命令在 `apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/runs/<run-id>/` 生成 DEB、RPM 和 tar.gz。arm64 生成 DEB 和 tar.gz。追加 `--dir` 时停在解包后的应用目录。DEB 和 RPM 将 `resources/icons` 的多尺寸 PNG 安装到 hicolor 目录，供 `deepseek-harness-uncensored` 桌面入口使用。
 
-Linux 完整打包在记录成功前用 `linux-unpacked` 核对最终 tar.gz 和 Debian 包。检查读取两个归档内的桌面程序、`resources/app.asar` 和 CLI 启动器，比对三者的 SHA-256，并核对两个启动文件的执行权限。Debian 包的 XZ 载荷由构建使用的 7-Zip 流式解压。
+Linux 完整打包将各个归档内的桌面程序、`resources/app.asar`、`resources/tray.png` 和 CLI 启动器与组装目录逐一比对 SHA-256，并核对两个启动文件的执行权限。Debian 包的 XZ 载荷由构建使用的 7-Zip 流式解压。
 
 便携启动时，将完整的 tar.gz 解压到有权限的目录，再进入解压后的应用目录运行 `./deepseek-harness-uncensored`。将 `resources/` 保留在可执行文件旁。启动后使用独立的 DSHU 配置和资料。
 
@@ -285,7 +285,7 @@ NSIS 在安装阶段清理临时解压目录，完成后才显示完成页或自
 
 ## Desktop 运行时准备
 
-成品冒烟检查从最终 `app.asar` 内解析 Electron 桌面主进程的必需依赖和 peer 依赖。Linux 归档验收还会逐文件核对封存的 `dsh/` 清单，要求随包 Node 启动 CLI 和 Host 使用的 `app.asar.unpacked/dsh/` 中存在全部文件。准备阶段的冒烟通过后仍须执行这两项成品检查。
+Electron 在最终 `app.asar` 内解析桌面主进程的必需依赖和 peer 依赖。准备阶段与成品检查都使用实际的 Host 可执行文件验证 sharp 的 PNG 编解码。Linux 使用随包独立 Node 验证 sharp、CLI 和 Host，归档验收还会逐项核对 `app.asar.unpacked/dsh/` 中的封存文件。
 
 `runtime:declared-entries` 阶段检查已复制到生产运行时的 Seep 包。包、入口、参考文件或许可证缺失都会停止打包。该阶段按照源码锁文件核对资源摘要，并输出已验证的提交与上游文件数。[Seep 包检查](../../../packages/skill/seep-knowledge/README.zh.md)
 

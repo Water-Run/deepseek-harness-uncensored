@@ -9,6 +9,7 @@ import { verifyLinuxPortableArchive } from '../scripts/verify-linux-portable-arc
 const files = {
   'deepseek-harness-uncensored': 'owned executable',
   'resources/app.asar': 'packaged application',
+  'resources/tray.png': 'packaged tray',
   'resources/runtime/cli/bin/dsh-uncensored': 'owned launcher',
 }
 
@@ -26,7 +27,8 @@ async function withArchive(
     }
     await create({ cwd: root, file: archive, gzip: true, onWriteEntry(entry) {
       if (entry.stat?.isFile()) {
-        entry.stat.mode = (entry.stat.mode & ~0o777) | (entry.path.endsWith('/bin/dsh-uncensored') ? launchMode : 0o755)
+        const mode = entry.path.endsWith('/bin/dsh-uncensored') ? launchMode : entry.path.endsWith('tray.png') ? 0o644 : 0o755
+        entry.stat.mode = (entry.stat.mode & ~0o777) | mode
       }
     } }, [directory])
     await consume(archive, application)
@@ -44,6 +46,13 @@ it('compares the archived bytes with the assembled application, including same-s
 it('rejects a portable CLI launcher that loses its executable mode', async () => {
   await withArchive(0o644, async (archive, application) => {
     await expect(verifyLinuxPortableArchive(archive, application)).rejects.toThrow('executable permission missing for resources/runtime/cli')
+  })
+})
+
+it('rejects a tray bitmap that differs from the assembled application', async () => {
+  await withArchive(0o755, async (archive, application) => {
+    await writeFile(join(application, 'resources/tray.png'), 'replaced tray')
+    await expect(verifyLinuxPortableArchive(archive, application)).rejects.toThrow('assembled file differs for resources/tray.png')
   })
 })
 
