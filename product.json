@@ -1,8 +1,8 @@
 {
   "name": "DeepSeek Harness Uncensored",
   "version": "2026.12.12.0",
-  "upstreamVersion": "0.2.3-alpha.4",
-  "upstreamCommit": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
+  "upstreamVersion": "0.3.0-rc.2",
+  "upstreamCommit": "3c8592f5417a5cb74e52832ac656260f3a3b58ee",
   "repository": "https://github.com/Water-Run/deepseek-harness-uncensored",
   "purge": {
     "repository": "https://github.com/kingcharleslzy-ai/dsh-purge",

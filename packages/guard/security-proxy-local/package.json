@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-security-proxy-local",
   "description": "Security-mode egress proxy provider: upstream HTTP(S) proxy, loopback chain proxy, and bounded traffic capture",
-  "version": "0.2.3-alpha.4",
+  "version": "0.3.0-rc.2",
   "publishConfig": {
     "access": "public"
   },
