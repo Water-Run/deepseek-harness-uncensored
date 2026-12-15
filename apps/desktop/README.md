@@ -221,9 +221,9 @@ Dependency installation does not run the locked Electron package's separate bina
 
 ### Startup onboarding
 
-The first workspace shows the DSHU ink animation and one Enter DSHU button. No sign-in, key or preference selection is required. Reduced motion shows the finished mark.
+First-time users can select **Start** at any point in the DSHU animation. No sign-in, key or preference selection is required. Reduced motion shows the finished mark.
 
-Repeated launches and `dsh://open` wait for workspace initialization. Once acknowledged, the introduction stays closed on restart. Configure model credentials in Settings → Models.
+After an upgrade, users who completed onboarding see the animation once for the new DSHU version. The workspace opens automatically when playback ends or immediately on **Start**. Further launches of that version and `dsh://open` wait for workspace initialization. Configure model credentials in Settings → Models.
 
 The native account window remains available for account recovery after sign-out or credential expiry. Its key field starts empty and uses `autocomplete="new-password"` to discourage password autofill. Deferring setup in that window leaves the key unchanged.
 
