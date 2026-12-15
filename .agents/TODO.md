@@ -1,19 +1,19 @@
 # 下一版 TODO
 
-当前正式版为 [v2026.12.12.2](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.12.2)。上版已完成项见[发布台账](requirements/2026-12-08-next-release-todo.md)、[发行说明](../发布稿/Release-2026.12.12.2.md)和[提交核查](../发布稿/提交核查-2026.12.12.0.md)。下一版范围已定稿，见[下一版范围定稿](requirements/2026-12-13-next-release-plan.md)与[下一版台账](requirements/2026-12-13-next-release-todo.md)。
+当前正式版为 [v2026.12.15.4](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.15.4)。查看[发行说明](../发布稿/Release-2026.12.15.4.md)、[发布验收](requirements/2026-12-15-release-acceptance.md)和[范围台账](requirements/2026-12-13-next-release-todo.md)。
 
-[12 月 15 日缺口清单](requirements/2026-12-15-release-gaps.md)列出 RC.2 合入后的候选包检查、Windows 安装升级、五包实测与发布步骤。可下载[交互版](requirements/2026-12-15-release-gaps.html)逐项核查。
+[候选版清单](requirements/2026-12-15-release-gaps.md)及[交互版](requirements/2026-12-15-release-gaps.html)保留 `2026.12.15.3` 的验收进度。
 
-## 本版进度
+## 本版已交付
 
-- **新安装器与卸载器**：此前暂存于 `next/installer-ui` 的实现已恢复至 `main`（保留 `#48` Kuna 文件检查与 `8882036e13` 版本比较修正），分支已收束为本地与远端仅存 `main`；待完成本版真包 `verify:desktop-sandbox`、安装／升级／卸载实机矩阵与 8 语言视觉抽检。
+- Windows 安装器、卸载器和首次导引已完成沙盒验证，包含开始菜单卸载、保留会话重装、同版本修复和跨版本升级。
 - **摘掉所有剩余「实验性」标记**：**独立代理**与**目标保护**已转正，保持默认关闭。[验收与范围](requirements/2026-12-13-next-release-todo.md)记录覆盖限制。
 - **`dsh-purge` 核心升级至 `v1.7.33`**：已完成，正文未变，只同步版本 pin、锁文件、来源注释、README 与夹具；审计与验证见[差异审计](requirements/2026-12-15-purge-v1.7.33.md)。
 - DeepSeek Harness `0.3.0-rc.2` 已按项适配。619 条非合并提交中采用 238 条，跳过 381 条。详见[核查清单](../kernel/0.3.0-rc.2/review.md)和[验收记录](../kernel/0.3.0-rc.2/integration.md)。
 
 ## 发布后跟进
 
-- 逐平台复验上一正式版通过公开更新通道发现、下载和安装 `v2026.12.12.2`。回复 `#29` 的 Seep 下半交付，跟进 `#48`、`#50` 的验证结果。
+- 跟进 macOS 与 Linux 旧客户端通过公开通道安装 `v2026.12.15.4`，核对用户资料保留。回复 `#29` 的 Seep 下半交付，跟进 `#48`、`#50` 的验证结果。
 - 评估 Windows 自定义长安装路径下 Git 的目录长度限制。默认安装路径已通过实际快照和文件差异检查。其他暂缓项见[下一版台账第六节](requirements/2026-12-13-next-release-todo.md#六范围外本版不承诺)与[上版台账第十三节](requirements/2026-12-08-next-release-todo.md#十三范围外本版不做防止被当成已交付)。
 
 ## 长期项

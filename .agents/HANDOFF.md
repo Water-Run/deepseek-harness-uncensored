@@ -1,6 +1,6 @@
 # DSHU 开发交接
 
-当前基线为 [v2026.12.12.2](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.12.2)。下一版工作见[下一版范围定稿](requirements/2026-12-13-next-release-plan.md)、[下一版台账](requirements/2026-12-13-next-release-todo.md)和[后续任务](TODO.md)；上版发布记录见[2026.12.12.2 台账](requirements/2026-12-08-next-release-todo.md)，2026-12-07 之前的交付记录见[历史归档](archive/2026-12-08-handoff-history.md)。
+当前正式版为 [v2026.12.15.4](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.15.4)。查看[五包验收记录](requirements/2026-12-15-release-acceptance.md)、[发行说明](../发布稿/Release-2026.12.15.4.md)和[后续任务](TODO.md)。
 
 ## 发布定义（强制）
 
@@ -17,26 +17,26 @@
 
 打包/测试主机：Windows x64 用 `blue`（`192.168.10.104`），Linux x64 的 DEB 用 yynicepc（x86_64 Debian，`ssh red` 或 `ssh -p 26022 yynicepc@evader84.picp.io`），Linux x64 的 RPM 用 waterrun 跳板机本身（Rocky Linux，`ssh -p 22222 waterrun@evader84.picp.io`）；Mac Studio（跳板后 `ssh yymacstudio`）与 DGX Spark（跳板后 `ssh dgxspark`）。验收命令与平台矩阵见[发布交接文档](requirements/2026-11-25-release-handoff.md#全平台发布门槛)。
 
-## 下一正式版
+## 2026.12.15.4 正式版
 
 [12 月 14 日缺口清单](requirements/2026-12-14-release-gaps.md)记录选版前的评估。内核目标已从 `rc.1` 更新为 `rc.2`。
 
-下一版范围已于 2026-12-13 定稿，全仓分支已收束为仅存 `main`，详见[范围定稿](requirements/2026-12-13-next-release-plan.md)与[本版台账](requirements/2026-12-13-next-release-todo.md)。核心内容包括：
+本版范围于 2026-12-13 定稿，全仓分支已收束为仅存 `main`，详见[范围定稿](requirements/2026-12-13-next-release-plan.md)与[本版台账](requirements/2026-12-13-next-release-todo.md)。核心内容包括：
 
-- **新安装器与卸载器**：此前保留在 `next/installer-ui` 的完整实现已恢复进 `main`（保留 `#48` Kuna 文件检查与 `8882036e13` 版本比较修正），待本版出包后完成 `verify:desktop-sandbox` 与实机／视觉矩阵验收。
+- Windows 安装器、卸载器与首次导引已发布。保留资料卸载后重装会再次显示导引，恢复已有会话也适用。同版本修复、重启不重播，升级后只自动播放一次。
 - **独立代理、目标保护与首次导引**已接入默认组合。前两项保持关闭，首次启动通过 DSHU 黑化动画单页直接进入。普通 MCP 按会话分流，目标保护可从已配置连接创建规则。
 - **`dsh-purge` 核心升级至 `v1.7.33`**：已完成。版本 pin、锁文件、来源注释、README 与三处夹具已同步；上游 `shared.mjs` 与 `boost.js` 逐字节未变，提示词、快照与 SDK 输出不动。审计与验证见[差异审计](requirements/2026-12-15-purge-v1.7.33.md)。
 - DeepSeek Harness `0.3.0-rc.2` 已按项适配。619 条非合并提交中采用 238 条，跳过 381 条。详见[核查清单](../kernel/0.3.0-rc.2/review.md)和[验收记录](../kernel/0.3.0-rc.2/integration.md)。
 
-已发布安装包为 `2026.12.12.2`，工作区 `product.json` 仍为 `2026.12.12.0`，开发树内核为 DeepSeek Harness `0.3.0-rc.2`，REA 为 `7.0.0`，Kuna 为 `1.1000`，dsh-purge Community 为 `1.7.33`。
+已发布安装包与 `product.json` 的版本均为 `2026.12.15.4`，开发树内核为 DeepSeek Harness `0.3.0-rc.2`，REA 为 `7.0.0`，Kuna 为 `1.1000`，dsh-purge Community 为 `1.7.33`。
 
 上版覆盖 24 组功能和 5 组迁移，8 组暂缓。见[内核核查](../kernel/0.2.3-alpha.4/integration.md)和[逐项核查](../发布稿/更新核查-2026.12.12.0.md)。#47 其余反馈仍延后，不自动纳入本版。
 
 仍未交付：PTC Python 运行时与个性化推荐。源码身份见 `kernel/0.3.0-rc.2/source.json` 与 `product.json`。
 
-打包机归属：Windows x64 在 `blue`（`192.168.10.104`），Linux x64 的 DEB 在 `red`（Debian 13），RPM 在 waterrun 跳板机本身（Rocky Linux，`ssh -p 22222 waterrun@evader84.picp.io`），Linux arm64 在 `dgxspark`，macOS arm64 在 `yymacstudio`；步骤见[远端打包手册](requirements/2026-12-07-remote-packaging-runbook.md)。
+本版在 Windows 本机、Mac Studio、Debian x64 和 DGX Spark 上打包。Linux x64 RPM 另在 Rocky Linux 检验。后续可参考[远端打包手册](requirements/2026-12-07-remote-packaging-runbook.md)。
 
-按以下顺序交付。
+后续版本沿用以下交付顺序。
 
 1. **对齐功能与测试。** 文件操作装配已修复。子智能体启动保留 `INVALID_CWD` 和脱敏消息；冷缓存实测了 macOS、Windows 与 Linux 的 CUA 取包条件。[定向检验](requirements/2026-12-10-selected-verification.md) · [回归证据](requirements/2026-12-10-desktop-regressions.md#工作目录与-cua)。`windows-cli-signals.spec.ts` 另有满载并发下 SIGINT 偶发失败的历史记录。GitHub Actions 最近一次可见运行于 2026-10-22 失败。关于页的组件状态须与实际安装内容一致。[上一版逐项对照](requirements/2026-11-25-release-handoff.md#从上一版建立逐项差异表) · [专项待办](requirements/2026-11-25-release-handoff.md#专项维护者待办)
 2. **验收最终安装文件。** 对同一源码树，从首发版和上一正式版分别升级，核对含输入建议与保护审计的旧对话、旁问计费、签名和实际在线更新。[五件套实测](requirements/2026-11-25-release-handoff.md#同一源码树的五件套演练) · [旧会话复验](requirements/2026-11-25-release-handoff.md#含保护审计的旧会话) · [平台矩阵](requirements/2026-11-25-release-handoff.md#桌面与平台验收) · [Windows 静置](requirements/2026-11-25-release-handoff.md#issue-26-的-windows-静置卡死)

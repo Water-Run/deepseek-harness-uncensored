@@ -26,4 +26,4 @@
 
 - 录制会话的标准回放平台为 Linux 和 macOS。Windows 上五项原始期望与实际输出有差异，涉及 PowerShell 工具、技能和提示。更新后的期望已在 Debian 回放，尚未建立 Windows 专用对照。
 - `verify-md-links` 检出 78 处已有的文档链接问题，逐条比对均存在于升级前的 108 处问题中。公开 README 单独执行 `doc-sync`。
-- 本轮没有使用付费模型、真实登录账号或用户窗口做端到端验收。正式发布前仍需使用用户指定的安装包基线，完成 Windows 沙箱安装、升级与卸载、macOS 签名权限、屏幕预览及全平台实包回归。详见[开发与发布台账](../../.agents/requirements/2026-12-13-next-release-todo.md)。
+- [正式版验收](../../.agents/requirements/2026-12-15-release-acceptance.md)另行覆盖 Windows 沙盒、macOS 本地签名及五个运行时的真实 DeepSeek 问答。跨设备账号和用户窗口权限仍需在授权环境验证。

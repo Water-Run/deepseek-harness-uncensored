@@ -6,9 +6,9 @@
 
 **更自由的探索未至之境**
 
-[![正式版](https://img.shields.io/badge/%E6%AD%A3%E5%BC%8F%E7%89%88-2026.12.12.2-2563EB?style=flat-square)](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.12.2) ![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-0F172A?style=flat-square) ![架构](https://img.shields.io/badge/%E6%9E%B6%E6%9E%84-x64%20%C2%B7%20arm64-334155?style=flat-square) [![基于](https://img.shields.io/badge/%E5%9F%BA%E4%BA%8E-DeepSeek%20Harness%200.3.0--rc.2-15803D?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2) [![许可](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-GPL--3.0--or--later-A16207?style=flat-square)](LICENSE)
+[![正式版](https://img.shields.io/badge/%E6%AD%A3%E5%BC%8F%E7%89%88-2026.12.15.4-2563EB?style=flat-square)](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.15.4) ![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-0F172A?style=flat-square) ![架构](https://img.shields.io/badge/%E6%9E%B6%E6%9E%84-x64%20%C2%B7%20arm64-334155?style=flat-square) [![基于](https://img.shields.io/badge/%E5%9F%BA%E4%BA%8E-DeepSeek%20Harness%200.3.0--rc.2-15803D?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.2) [![许可](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-GPL--3.0--or--later-A16207?style=flat-square)](LICENSE)
 
-[四种模式](#四种模式) · [旁问与随问](#旁问与随问) · [余额与限额](#余额与额度限制) · [跨对话记忆](#跨对话记忆) · [输入预测](#输入预测) · [使用手册](docs/user/guide/dshu.md) · [下载](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.12.2)
+[四种模式](#四种模式) · [安装与导引](#独立安装与卸载) · [旁问与随问](#旁问与随问) · [余额与限额](#余额与额度限制) · [跨对话记忆](#跨对话记忆) · [输入预测](#输入预测) · [使用手册](docs/user/guide/dshu.md) · [下载](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.15.4)
 
 </div>
 
@@ -28,7 +28,7 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 **DeepSeek Harness Uncensored（DSHU）** 是基于 DeepSeek Harness 的桌面智能体工作台。破甲提示词已经内置，装好就是**开箱即用的破甲体验**，不用再自己找提示词、改配置。软件开发、网络安全、逆向工程和创作写作各有一套专属模式，选好模式就能直接上手。
 
-首次打开会播放 DSHU 黑化动画，播完后点「开始」进入工作区。Windows 卸载后重装会重新显示导引，同版修复和日常启动不会重复。桌面端升级后首次打开新版本会自动播放一次，播完直接进入。系统启用减少动态效果时显示静态标志。登录和 API 密钥可以稍后在「设置 → 模型」中配置。
+首次打开，等[导引动画](#首次启动导引)播完，点击「开始」进入工作区。登录和 API 密钥可以稍后在「设置 → 模型」中配置。
 
 Windows 和 Linux 首次关闭主窗口时会询问是否转入后台。确认后任务继续运行，点击托盘图标可恢复窗口。Linux 桌面没有显示托盘时，再次启动 DSHU 也能回到原来的工作区。
 
@@ -165,6 +165,31 @@ Windows 和 macOS 的「设置 → 插件」提供内置的自动电脑操作。
 </details>
 
 ## 通用增强
+
+### 独立安装与卸载
+
+Windows 版自带安装器和卸载器，可以与官方版并存。安装页列出 DSHU、内核和 dsh-purge 版本。点击「选择安装位置」直接浏览文件夹，也可以在路径框里编辑完整路径。
+
+点击「立即安装」后，左侧的鲸鱼图标从黑底转白。墨滴随着安装进度逐渐增多，进度停住时鲸鱼仍在抵抗。安装成功，图标才完全变黑。安装失败时，墨迹会退去。
+
+<p align="center">
+  <img width="49%" src="docs/assets/dshu/installer.webp" alt="Windows 安装实录，墨滴随安装进度侵入鲸鱼图标">
+  <img width="49%" src="docs/assets/dshu/uninstaller.webp" alt="Windows 卸载实录，依次显示确认、移除进度和完成页">
+</p>
+<p align="center"><sub>左为安装，右为卸载。实录缩短了等待时间。</sub></p>
+
+在开始菜单的「DeepSeek Harness Uncensored」文件夹里选择「卸载 DeepSeek Harness Uncensored」。默认保留会话、设置和工作资料。
+
+### 首次启动导引
+
+黑水注入图标，鲸鱼几次将它推开，最后画面转黑，DSH 变成 DSHU。动画播完才显示「开始」，点一下就能进入工作区，无需先做配置。
+
+<img src="docs/assets/dshu/startup.webp" alt="DSHU 首次启动实录，鲸鱼抵抗黑水，画面转黑后显示开始按钮">
+
+- **首次安装或在 Windows 卸载后重装**，即使恢复了已有对话，也会显示导引。
+- **升级后首次打开**，已完成导引的用户会看到一次动画，播完自动回到工作区。
+- **日常启动和同版修复**，直接进入工作区。
+- **系统开启减少动态效果**，直接显示终帧。
 
 ### 旁问与随问
 
@@ -303,14 +328,14 @@ Windows 和 macOS 的「设置 → 插件」提供内置的自动电脑操作。
 | [使用手册](docs/user/guide/dshu.md) | 第一个任务、各模式用法、默认值、数据恢复、故障排查和功能入口速查 |
 | [模型配置](docs/user/guide/providers.zh.md) | 模型提供方、凭据与自定义接口 |
 | [模式资料](packages/client/ui-mode-materials/README.zh.md) · [REA 接入](packages/mcp/rea/README.zh.md) · [执行保护](packages/guard/target-protection/README.zh.md) | 专项功能的技术说明 |
-| [下一版缺口清单](.agents/requirements/2026-12-14-release-gaps.md) · [原定范围](.agents/requirements/2026-12-13-next-release-plan.md) · [本版台账](.agents/requirements/2026-12-13-next-release-todo.md) · [开发清单](.agents/TODO.md) · [交付记录](.agents/HANDOFF.md) | 当前开发范围、发布定义与分平台发行验收 |
+| [本版验收记录](.agents/requirements/2026-12-15-release-acceptance.md) · [原定范围](.agents/requirements/2026-12-13-next-release-plan.md) · [本版台账](.agents/requirements/2026-12-13-next-release-todo.md) · [开发清单](.agents/TODO.md) · [交付记录](.agents/HANDOFF.md) | 当前开发范围、发布定义与分平台发行验收 |
 | [反馈问题](https://github.com/Water-Run/deepseek-harness-uncensored/issues/new/choose) | 缺陷报告与功能建议 |
 
 ## 版本基线
 
 | 组成 | 版本 |
 | --- | --- |
-| DSHU | `2026.12.12.2` |
+| DSHU | `2026.12.15.4` |
 | DeepSeek Harness（当前源码） | [`0.3.0-rc.2`，按项适配](kernel/0.3.0-rc.2/review.md) |
 | 破甲提示词 | dsh-purge Community `v1.7.33` |
 | REA | `7.0.0` |
