@@ -19,6 +19,20 @@ describe('DSHU ink motion', () => {
     expect(inkGeometry(9.04, -4).stream).toBe('')
   })
 
+  it('reveals the U and darkens the backdrop monotonically through both retreats', () => {
+    let previous = inkState(0)
+    expect(previous.letter).toBe(0)
+    for (let frame = 1; frame <= 600; frame++) {
+      const next = inkState(frame / 60)
+      expect(next.shade).toBeGreaterThanOrEqual(previous.shade)
+      expect(next.shade - previous.shade).toBeLessThan(.05)
+      expect(next.letter).toBeGreaterThanOrEqual(previous.letter)
+      previous = next
+    }
+    expect(previous.letter).toBeCloseTo(1)
+    expect(previous.shade).toBe(1)
+  })
+
   it('turns the whale into each jet, bends its tail and restores the original artwork at impact', () => {
     const pose = (t: number) => whalePath(FISH_LOGO_PATH, t)
     expect(pose(0)).toBe(FISH_LOGO_PATH)
@@ -35,8 +49,8 @@ describe('DSHU ink motion', () => {
 
   it('maintains one continuous stream and finite coordinates at all installer frame times', () => {
     for (const left of [-1.45, -3.818, -6.16]) {
-      for (let frame = 0; frame < 144; frame++) {
-        const geometry = inkGeometry(9.04 * frame / 143, left)
+      for (let frame = 0; frame < 288; frame++) {
+        const geometry = inkGeometry(9.6 * frame / 287, left)
         expect([geometry.stream, geometry.pool, ...geometry.threads].join('')).not.toMatch(/NaN|Infinity/u)
         if (geometry.stream) expect(geometry.stream.match(/M/gu)).toHaveLength(1)
       }

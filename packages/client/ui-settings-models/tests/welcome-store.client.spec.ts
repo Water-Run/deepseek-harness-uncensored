@@ -71,6 +71,72 @@ describe('WelcomeNoticeStore', () => {
     expect(mutate).not.toHaveBeenCalled()
   })
 
+  it.each(['2026-09-28.1', 'dshu/2026.12.12.2', undefined])(
+    'auto-acknowledges a returning desktop profile once per product release from %s',
+    async (previous) => {
+      let saved = previous === undefined ? namespace() : acknowledgedNamespace(previous)
+      const describe = vi.fn(async () => ok({
+        writable: true, hasDocument: true,
+        namespaces: [saved, { ...namespace({ step: 'done' }), ns: 'ui-settings-account' }],
+      }))
+      const mutate = vi.fn(async (_ns: string, ops: { value: string }[]) => {
+        const op = ops.at(0)
+        if (!op) throw new Error('Missing welcome acknowledgement')
+        saved = acknowledgedNamespace(op.value, saved.revision + 1)
+        return ok(saved)
+      })
+      try {
+        vi.stubEnv('DSH_CLIENT_FORK_VERSION', '2026.12.15.2')
+        const current = buildWelcome({ describe, mutate }, true)
+        await current.mirror.load()
+        await current.controller.load()
+        expect(current.controller.store.getSnapshot()).toMatchObject({ upgrade: true, acknowledged: false })
+        current.controller.startUpgrade()
+        current.controller.startUpgrade()
+        await vi.waitFor(() => { expect(current.controller.store.getSnapshot()).toMatchObject({ acknowledged: true, upgrade: true }) })
+        expect(mutate).toHaveBeenCalledOnce()
+        expect(saved.value).toEqual({ welcomeNoticeVersion: 'dshu/2026.12.15.2' })
+
+        // A reload before playback finishes observes the already written release.
+        const restart = buildWelcome({ describe, mutate }, true)
+        await restart.mirror.load()
+        await restart.controller.load()
+        expect(restart.controller.store.getSnapshot().acknowledged).toBe(true)
+        expect(restart.controller.store.getSnapshot().upgrade).toBeUndefined()
+        current.controller.finishUpgrade()
+        expect(current.controller.store.getSnapshot().upgrade).toBeUndefined()
+        expect(mutate).toHaveBeenCalledOnce()
+
+        vi.stubEnv('DSH_CLIENT_FORK_VERSION', '2026.12.16.0')
+        const next = buildWelcome({ describe, mutate }, true)
+        await next.mirror.load()
+        await next.controller.load()
+        expect(next.controller.store.getSnapshot()).toMatchObject({ acknowledged: false, upgrade: true })
+        for (const instance of [current, restart, next]) instance.controller.dispose()
+      } finally { vi.unstubAllEnvs() }
+    },
+  )
+
+  it('leaves a new desktop profile pending until Start is pressed', async () => {
+    vi.stubEnv('DSH_CLIENT_FORK_VERSION', '2026.12.15.2')
+    try {
+      const describe = vi.fn(async () => ok({
+        writable: true, hasDocument: true,
+        namespaces: [namespace(), { ...namespace({ step: 'welcome' }), ns: 'ui-settings-account' }],
+      }))
+      const mutate = vi.fn(async () => ok(acknowledgedNamespace('dshu/2026.12.15.2', 1)))
+      const { mirror, controller } = buildWelcome({ describe, mutate }, true)
+      await mirror.load()
+      await controller.load()
+      controller.startUpgrade()
+      expect(mutate).not.toHaveBeenCalled()
+      expect(controller.store.getSnapshot().acknowledged).toBe(false)
+      await expect(controller.acknowledge()).resolves.toBe(true)
+      expect(mutate).toHaveBeenCalledOnce()
+      controller.dispose()
+    } finally { vi.unstubAllEnvs() }
+  })
+
   it('acknowledges only the exact current copy version', async () => {
     for (const [version, acknowledged] of [
       [undefined, false],

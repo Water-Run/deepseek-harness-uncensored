@@ -83,7 +83,8 @@ inline double Shade(double seconds) {
         const double x = std::clamp((seconds - start) / (end - start), 0.0, 1.0);
         return x * x * (3 - 2 * x);
     };
-    return .096 * ease(2.83, 3.62) + .192 * ease(5.29, 6.17) + .23 * ease(7.2, 8.68);
+    const double shade = .11 * ease(2.83, 3.62) + .19 * ease(5.29, 6.17) + .18 * ease(7.2, 8.68);
+    return shade + (1. - shade) * ease(8.76, 9.04);
 }
 
 inline ui::ARGB Grey(int initial, double shade) {
@@ -94,10 +95,10 @@ inline ui::ARGB Grey(int initial, double shade) {
 /** Layout shared by the three installer pages. */
 inline void DrawIdentity(Gdiplus::Graphics& g, ui::Fonts& fonts, Sequence& sequence, const Copy& copy,
                          int frame, double shade) {
-    const bool dark = frame == sequence.Frames() - 1;
+    const bool dark = frame == sequence.Frames() - 1 || shade > .56;
     const auto palette = ui::ResolvePalette(dark);
     Gdiplus::LinearGradientBrush paper(ui::RectF(0, 0, kPanel, kHeight),
-        Gdiplus::Color(dark ? 0xff101010 : Grey(250, shade)), Gdiplus::Color(dark ? 0xff090909 : Grey(232, shade)), 54.f);
+        Gdiplus::Color(Grey(250, shade)), Gdiplus::Color(Grey(232, shade)), 54.f);
     g.FillRectangle(&paper, 0, 0, kPanel, kHeight);
     sequence.Draw(g, ui::RectF(0, 13, kPanel, 164), frame);
     Gdiplus::Font title(&fonts.family, 24, Gdiplus::FontStyleBold, Gdiplus::UnitPixel);
@@ -184,7 +185,7 @@ extern "C" __declspec(dllexport) BOOL __cdecl InstallerShowPanels(HWND parent, U
         ui::Prepare(graphics);
         graphics.ScaleTransform(dpi / 96.f, dpi / 96.f);
         graphics.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
-        brand::DrawIdentity(graphics, fonts, sequence, copy, completed ? frames - 1 : 0, 0);
+        brand::DrawIdentity(graphics, fonts, sequence, copy, completed ? frames - 1 : 0, completed ? 1 : 0);
     }
     {
         Gdiplus::Graphics graphics(right->surface.Target());

@@ -1,5 +1,5 @@
 /** First-run motion. Static markup remains available on devices without an animated canvas. */
-import { FISH_LOGO_PATH, FISH_LOGO_VIEWBOX } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { FISH_LOGO_PATH } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { inkGeometry, inkState, whalePath } from './ink-motion.ts'
 
 /**
@@ -17,29 +17,35 @@ export function playInk(canvas: HTMLCanvasElement, tile: HTMLElement): () => voi
   const box = new Path2D()
   box.roundRect(-.5, -.5, 1, 1, .233)
   let left = 0, edge = 0, x = 0, y = 0, id = 0, start: number | undefined
+  let measure = true
   const resize = () => {
     const scene = canvas.getBoundingClientRect()
     const icon = tile.getBoundingClientRect()
     const scale = Math.min(devicePixelRatio, 2)
-    canvas.width = Math.max(1, Math.round(scene.width * scale))
-    canvas.height = Math.max(1, Math.round(scene.height * scale))
+    const width = Math.max(1, Math.round(scene.width * scale))
+    const height = Math.max(1, Math.round(scene.height * scale))
+    if (canvas.width !== width) canvas.width = width
+    if (canvas.height !== height) canvas.height = height
+    measure = false
     edge = Math.max(1, icon.width * scale)
     x = (icon.left - scene.left) * scale + edge / 2
     y = (icon.top - scene.top) * scale + edge / 2
     left = -x / edge - .15
+    stage.style.setProperty('--axis', `${y / scale}px`)
   }
-  const observer = new ResizeObserver(resize)
+  // Changing canvas dimensions clears it. Measure and paint in the same frame.
+  const observer = new ResizeObserver(() => { measure = true })
   const stop = () => {
     cancelAnimationFrame(id)
     observer.disconnect()
     motion.removeEventListener('change', stop)
     stage.removeAttribute('data-filling')
-    stage.style.removeProperty('--shade')
+    for (const key of ['--shade', '--letter', '--offset', '--cover', '--polarity', '--axis', '--front', '--load']) stage.style.removeProperty(key)
   }
   const fish = (glyph: Path2D, color: string) => {
-    const size = .77 / FISH_LOGO_VIEWBOX.width
+    const size = 32.5 / 960
     g.save()
-    g.translate(-.385, -size * FISH_LOGO_VIEWBOX.height / 2)
+    g.translate(-355 / 960, -251 / 960)
     g.scale(size, size)
     g.fillStyle = color
     g.fill(glyph)
@@ -54,7 +60,15 @@ export function playInk(canvas: HTMLCanvasElement, tile: HTMLElement): () => voi
       stage.setAttribute('data-landed', '')
       return
     }
-    stage.style.setProperty('--shade', s.shade.toFixed(3))
+    if (measure) resize()
+    stage.style.setProperty('--shade', s.shade.toFixed(4))
+    stage.style.setProperty('--letter', s.letter.toFixed(4))
+    stage.style.setProperty('--offset', ((1 - s.letter) * 12.8).toFixed(3) + '%')
+    stage.style.setProperty('--cover', ((1 - s.letter) * 100).toFixed(2) + '%')
+    // Crossing 50% inversion would flatten both the button and its text to the same gray.
+    stage.style.setProperty('--polarity', s.takeover < .19 ? '0' : '1')
+    stage.style.setProperty('--front', (116 * s.takeover - 15).toFixed(2) + '%')
+    stage.style.setProperty('--load', (1 - .11 * s.anticipation + .235 * s.takeover).toFixed(4))
     g.setTransform(1, 0, 0, 1, 0, 0)
     g.clearRect(0, 0, canvas.width, canvas.height)
     g.setTransform(edge, 0, 0, edge, x, y)
@@ -77,15 +91,22 @@ export function playInk(canvas: HTMLCanvasElement, tile: HTMLElement): () => voi
     }
     g.save()
     const glyph = new Path2D(whalePath(FISH_LOGO_PATH, t))
-    g.fillStyle = '#fff'
+    const enamel = g.createLinearGradient(-.28, -.51, .25, .54)
+    enamel.addColorStop(0, '#ffffff')
+    enamel.addColorStop(.56, '#fbfbfb')
+    enamel.addColorStop(1, '#e6e8ea')
+    g.fillStyle = enamel
     g.fill(box)
     g.lineWidth = .006
-    g.strokeStyle = '#dedede'
+    g.strokeStyle = s.fill > .98 ? '#303644' : 'rgba(80,86,94,.24)'
     g.stroke(box)
     g.clip(box)
     fish(glyph, '#090909')
     const water = new Path2D(geometry.pool)
-    g.fillStyle = '#090909'
+    const black = g.createLinearGradient(-.5, -.5, .5, .5)
+    black.addColorStop(0, '#1c202b')
+    black.addColorStop(1, '#080a0f')
+    g.fillStyle = black
     g.fill(water)
     g.clip(water)
     fish(glyph, '#fff')
@@ -93,10 +114,9 @@ export function playInk(canvas: HTMLCanvasElement, tile: HTMLElement): () => voi
     id = requestAnimationFrame(draw)
   }
   stage.setAttribute('data-filling', '')
-  resize()
   observer.observe(canvas)
   observer.observe(tile)
   motion.addEventListener('change', stop)
-  draw(performance.now())
+  id = requestAnimationFrame(draw)
   return stop
 }

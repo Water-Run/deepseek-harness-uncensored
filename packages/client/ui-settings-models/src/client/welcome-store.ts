@@ -13,6 +13,8 @@ import {
 export interface WelcomeNoticeState {
   status: 'idle' | 'loading' | 'ready' | 'saving' | 'error'
   acknowledged: boolean
+  /** A returning desktop user can skip the film or let it close on its own. */
+  upgrade?: boolean
   error: string | null
 }
 
@@ -45,12 +47,34 @@ export class WelcomeNoticeStore {
   })
 
   private saving = false
+  private playing = false
+  private readonly release: string | undefined
   private following: (() => void) | undefined
 
   constructor(
     private readonly scope: ConfigForm<WelcomeSection>,
     private readonly previousDesktop?: ConfigForm<WelcomeSection>,
-  ) {}
+  ) {
+    this.release = previousDesktop ? process.env.DSH_CLIENT_FORK_VERSION : undefined
+  }
+
+  private get marker(): string {
+    return this.release ? 'dshu/' + this.release : WELCOME_NOTICE_VERSION
+  }
+
+  /** Record a visible upgrade once, even when the window reloads before the last frame. */
+  startUpgrade(): void {
+    if (this.playing || !this.store.getSnapshot().upgrade) return
+    this.playing = true
+    void this.acknowledge()
+  }
+
+  /** Release the visible film without writing user preferences a second time. */
+  finishUpgrade(): void {
+    if (!this.playing) return
+    this.playing = false
+    this.store.update((state) => { delete state.upgrade })
+  }
 
   /**
    * Begin following the bound scope (idempotent) and publish its current answer.
@@ -77,7 +101,7 @@ export class WelcomeNoticeStore {
     this.saving = true
     this.store.update((state) => { state.status = 'saving'; state.error = null })
     try {
-      await this.scope.set(WELCOME_NOTICE_ACK_FIELD, WELCOME_NOTICE_VERSION)
+      await this.scope.set(WELCOME_NOTICE_ACK_FIELD, this.marker)
     } finally {
       this.saving = false
     }
@@ -119,10 +143,15 @@ export class WelcomeNoticeStore {
           this.store.update((state) => { state.status = 'loading'; state.error = null })
           return
         }
-        const acknowledged = version === WELCOME_NOTICE_VERSION || (previous?.status === 'ready' && previous.value?.step === 'done')
+        const legacy = previous?.status === 'ready' && previous.value?.step === 'done'
+        const acknowledged = version === this.marker || (!this.release && legacy)
+        const returning = legacy || (typeof version === 'string' && version.length > 0)
+        const upgrade = this.playing || (this.release && returning && !acknowledged)
         this.store.update((state) => {
           state.status = 'ready'
           state.acknowledged = acknowledged
+          if (upgrade) state.upgrade = true
+          else delete state.upgrade
           state.error = null
         })
         return

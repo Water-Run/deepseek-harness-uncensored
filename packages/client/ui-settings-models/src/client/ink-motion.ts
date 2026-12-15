@@ -10,16 +10,21 @@ function ease(t: number, start: number, end: number): number {
  * @returns Inlet position and thickness, retained fill, recoil, and backdrop shade.
  */
 export function inkState(t: number) {
-  const first = pulse(t, 2.72, 3.31, 4.08)
-  const second = pulse(t, 5.22, 5.84, 6.48)
+  const first = pulse(t, 2.65, 3.31, 4.18)
+  const second = pulse(t, 5.13, 5.84, 6.63)
   const fill = .31 * ease(t, 1.95, 2.85) - .22 * ease(t, 2.88, 3.55)
     + .58 * ease(t, 4.03, 5.31) - .29 * ease(t, 5.36, 6.13)
     + .7 * ease(t, 6.42, 8.64)
   const pressure = .062 + .023 * ease(t, 3.58, 4.37) + .04 * ease(t, 6, 7.42)
   const flow = (1 - .62 * first - .38 * second) * (1 - ease(t, 8.27, 8.84))
   const reach = ease(t, .56, 2.04)
-  const shade = .096 * ease(t, 2.83, 3.62) + .192 * ease(t, 5.29, 6.17) + .23 * ease(t, 7.2, 8.68)
-  return { fill, reach, retreat: .36 * first + .19 * second, pressure: pressure * flow, shade,
+  const tint = .11 * ease(t, 2.83, 3.62) + .19 * ease(t, 5.29, 6.17) + .18 * ease(t, 7.2, 8.68)
+  const takeover = ease(t, 8.76, 9.04)
+  const anticipation = pulse(t, 8.34, 8.77, 8.98)
+  const shade = tint + (1 - tint) * takeover
+  const letter = .17 * ease(t, 2.23, 3.67) + .26 * ease(t, 4.47, 5.98)
+    + .41 * ease(t, 6.51, 8.67) + .16 * takeover
+  return { fill, reach, retreat: .36 * first + .19 * second, pressure: pressure * flow, shade, letter, takeover, anticipation,
     impact: t >= 9.04 }
 }
 
@@ -50,7 +55,7 @@ export function inkGeometry(t: number, left: number): InkGeometry {
   const top: string[] = []
   const base: string[] = []
   const threads = [[], [], [], []] as string[][]
-  const count = Math.ceil((nose - left) * 60)
+  const count = Math.min(640, Math.ceil((nose - left) * 72))
   if (count > 1 && s.pressure > .001) {
     for (let i = 0; i <= count; i++) {
       const x = left + (nose - left) * i / count
@@ -72,13 +77,13 @@ export function inkGeometry(t: number, left: number): InkGeometry {
     }
   }
   const spray: InkGeometry['spray'] = []
-  for (const at of [1.98, 3.04, 4.03, 5.53, 6.43]) {
+  for (const at of [1.98, 2.94, 4.08, 5.43, 6.49]) {
     const age = t - at
     if (age < 0 || age >= .86) continue
     for (let k = 0; k < 17; k++) {
       const phase = 17.73 * k + at
       const v = .32 + .91 * Math.abs(Math.cos(phase))
-      const r = (.006 + .016 * Math.abs(Math.sin(phase))) * (1 - age)
+      const r = (.004 + .012 * Math.abs(Math.sin(phase))) * ease(age, 0, .065) * (1 - ease(age, .18, .86))
       spray.push({ x: -.5 - v * age, y: -.18 - 1.2 * Math.sin(phase) * age + 1.36 * age * age, radius: r })
     }
   }
@@ -92,14 +97,17 @@ export function inkGeometry(t: number, left: number): InkGeometry {
     pool += 'L' + point(x - .5, level + amplitude * (wave - .086 * Math.exp(-18 * (x - .19) ** 2)))
   }
   pool += 'L.54 .55Z'
-  if (t >= 1.95 && s.retreat < .08 && level > -.32) {
-    const jet = s.pressure * Math.max(0, 1 - s.retreat / .08)
-    const bottom = Math.min(.54, level + .15, -.18 + 4 * Math.max(0, t - 1.95))
-    const bend = .028 * Math.sin(t * 9)
-    pool += 'M' + point(-.55, -.18 - jet) + 'C' + point(-.21 + bend, -.21 - jet)
-      + ' ' + point(-.19, bottom - .09) + ' ' + point(-.06, bottom)
-      + 'L' + point(-.48, bottom) + 'C' + point(-.33, bottom - .12)
-      + ' ' + point(-.36, -.18 + jet) + ' ' + point(-.55, -.18 + jet) + 'Z'
+  // Both the mouth and the falling column pinch off before the current breaks contact.
+  const feed = ease(t, 1.91, 2.11) * (1 - ease(s.retreat, 0, .057)) * ease(level, -.29, -.1)
+  if (feed > 0) {
+    const jet = s.pressure * feed
+    const bottom = -.18 + (Math.min(.55, level + .14) + .18) * Math.sqrt(feed)
+    const bend = .032 * Math.sin(t * 6.2)
+    const center = -.55 + (.29 + bend) * feed
+    pool += 'M' + point(-.55, -.18 - jet) + 'C' + point(center + .04 * feed, -.18 - jet)
+      + ' ' + point(center, bottom - jet) + ' ' + point(center + 1.57 * jet, bottom)
+      + 'L' + point(center - 1.8 * jet, bottom) + 'C' + point(center - jet, bottom - jet)
+      + ' ' + point(center - jet, -.18 + jet) + ' ' + point(-.55, -.18 + jet) + 'Z'
   }
   return {
     stream: top.length ? 'M' + top.join('L') + 'L' + base.reverse().join('L') + 'Z' : '',
@@ -130,6 +138,17 @@ function whalePose(t: number): Pose {
   const sink = pulse(t, 6.34, 6.97, 7.68) + .6 * pulse(t, 7.51, 8.18, 8.94)
   const last = pulse(t, 6.97, 7.48, 8.02)
   const swim = pulse(t, .12, 1.7, 8.73)
+  // A rising cadence reaches the tail later than the head. At submersion the kick dies away.
+  const effort = (at: number) => {
+    const u = Math.max(0, at - 3.8)
+    const strength = ease(at, 3.8, 7.55) * (1 - ease(at, 7.61, 8.59))
+    return strength * Math.sin(5.8 * u + 1.55 * u * u)
+  }
+  const struggle = effort(t)
+  const surface = pulse(t, 4.45, 5.29, 6.2) + 1.6 * pulse(t, 6.29, 7.47, 8.18)
+  const drift = pulse(t, 7.7, 8.38, 8.87)
+  const breakFree = pulse(t, 7.97, 8.25, 8.48)
+  const seized = pulse(t, 8.23, 8.57, 8.84)
   const beat = (at: number) =>
     pulse(at, 1.68, 2.2, 2.54) - pulse(at, 2.26, 2.68, 3.04)
     + pulse(at, 2.75, 3.21, 3.79) - .54 * pulse(at, 3.3, 3.81, 4.35)
@@ -138,12 +157,13 @@ function whalePose(t: number): Pose {
     + .73 * pulse(at, 6.46, 7.03, 7.53) - .65 * pulse(at, 7.09, 7.6, 8.08)
     + .36 * pulse(at, 7.81, 8.28, 8.73)
   return {
-    x: -.64 * wake + 1.45 * recoil - 2.2 * strike + 1.15 * sink - .75 * last,
-    y: -.65 * wake + 1.2 * recoil - 1.36 * strike + 2.11 * sink - 1.02 * last + .3 * swim * Math.sin(5 * t),
-    pitch: 8 * wake - 14 * recoil + 15 * strike - 13 * sink + 9 * last,
-    spine: 17 * beat(t - .06) + 4.2 * Math.sin(t * 5.3) * swim,
-    flukes: 28 * beat(t - .21) + 7.5 * Math.sin(t * 5.3 - .8) * swim,
-    fin: 25 * (recoil - strike) + 8 * swim * Math.sin(t * 6),
+    x: -.64 * wake + 1.45 * recoil - 2.2 * strike + 1.15 * sink - .75 * last + .47 * struggle - 1.02 * breakFree + .72 * seized,
+    y: -.65 * wake + 1.2 * recoil - 1.36 * strike + 1.27 * sink - .65 * last + .3 * swim * Math.sin(5 * t)
+      - 1.18 * surface - .75 * struggle + 1.15 * drift - 1.65 * breakFree + .78 * seized,
+    pitch: 8 * wake - 14 * recoil + 15 * strike - 9 * sink + 9 * last + 7.3 * struggle - 9 * drift + 19 * breakFree - 11 * seized,
+    spine: 17 * beat(t - .06) + 4.2 * Math.sin(t * 5.3) * swim + 14 * effort(t - .056) + 14 * breakFree - 8 * seized,
+    flukes: 28 * beat(t - .21) + 7.5 * Math.sin(t * 5.3 - .8) * swim + 28 * effort(t - .119),
+    fin: 25 * (recoil - strike) + 8 * swim * Math.sin(t * 6) + 22 * effort(t - .09),
   }
 }
 

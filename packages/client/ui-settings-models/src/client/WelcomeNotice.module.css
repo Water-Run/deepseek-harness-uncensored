@@ -10,8 +10,11 @@
   gap: 0;
   border-radius: 0;
   box-shadow: none;
-  background: #090909;
+  background:
+    radial-gradient(ellipse 52% 82% at 50% 44%, #090a0c 0%, #0a0b0ee6 34%, #090b1052 67%, transparent 100%),
+    linear-gradient(122deg, #101114 0%, #2a2d32 12%, #17191e 21%, #0d0f11 38%, #070809 59%, #15171a 77%, #2a2c30 86%, #121316 97%);
   color: white;
+  font-family: "Segoe UI Variable", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", sans-serif;
   color-scheme: dark;
   animation: none;
   -webkit-app-region: no-drag;
@@ -19,6 +22,7 @@
 
 .stage {
   position: relative;
+  isolation: isolate;
   flex: 1;
   min-height: 0;
   box-sizing: border-box;
@@ -41,70 +45,74 @@
   display: grid;
   place-items: center;
   border-radius: 23.33%;
-  background: #090909;
-  color: white;
+  box-shadow: 0 18px 44px rgb(0 0 0 / .38);
 }
 
 .emblem svg {
-  width: 78%;
+  width: 100%;
   height: auto;
 }
 
 .mark {
-  display: inline-flex;
-  align-items: baseline;
-  font: 800 clamp(60px, min(10vh, 19vw), 112px) / 1 var(--dsw-font-family-brand, Arial), Arial, sans-serif;
-  letter-spacing: -0.045em;
-  padding-right: 0.045em;
+  display: block;
+  width: clamp(214px, min(35vh, 69vw), 338px);
+  margin: auto;
+  overflow: visible;
+  transform: translateX(var(--offset, 0));
+  --brushed-top: #f9fafb;
+  --brushed-mid: #c7ccd2;
+  --brushed-light: #fff;
+  --brushed-bottom: #abb1b8;
 }
 
+.echo { opacity: calc(.24 * var(--letter, 0)); }
+.letter { clip-path: inset(var(--cover, 0%) 0 0); }
+
 .motto {
-  margin: clamp(15px, 2.7vh, 32px) auto 0;
+  margin: clamp(18px, 3.4vh, 36px) auto 0;
   text-wrap: balance;
-  font-size: clamp(15px, 2vh, 20px);
-  font-weight: 400;
-  letter-spacing: 0.02em;
+  font-size: clamp(15px, 2vh, 19px);
+  font-weight: 500;
+  color: #c6c9cd;
+  letter-spacing: .04em;
   line-height: 1.6;
 }
 
 .motto:lang(zh) {
-  letter-spacing: 0.16em;
-  padding-left: 0.16em;
+  letter-spacing: .21em;
+  padding-left: .21em;
 }
 
 .enter {
   flex: none;
-  min-width: 136px;
+  min-width: 138px;
   min-height: 46px;
   max-width: 100%;
-  margin: clamp(36px, 8vh, 84px) auto auto;
-  padding: 10px 32px;
+  margin: clamp(35px, 7vh, 75px) auto auto;
+  padding: 10px 30px;
   border: 1px solid transparent;
-  border-radius: 8px;
-  background: white;
-  color: #090909;
+  border-radius: 9px;
+  background: #f6f6f7;
+  color: #101114;
   cursor: pointer;
   font: inherit;
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
-.enter:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 5px;
-}
-
-.enter:hover { background: #efefef; }
-.enter:active { background: #ccc; }
-.enter:disabled { cursor: progress; opacity: 0.7; }
+.enter:lang(zh) { letter-spacing: .14em; padding-left: calc(30px + .14em); }
+.enter:focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
+.enter:hover { background: white; }
+.enter:active { background: #d5d7da; }
+.enter:disabled { cursor: progress; opacity: .7; }
 .error { margin: 14px 0 0; }
 
 @media (max-height: 490px) {
   .stage { padding-block: 12px; }
   .emblem { width: 88px; margin-bottom: 14px; }
-  .mark { font-size: 46px; }
+  .mark { width: 172px; }
   .motto { margin-top: 10px; }
-  .enter { margin-top: 22px; min-height: 44px; }
+  .enter { margin-top: 22px; min-height: 44px; padding-block: 8px; }
 }
 
 .stream {
@@ -117,55 +125,67 @@
 }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  .stage[data-filling] {
-    color: #090909;
+  .stage[data-filling] { color: #090909; }
+  .stage[data-filling]::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
     background:
-      linear-gradient(rgb(9 9 9 / var(--shade, 0)), rgb(9 9 9 / var(--shade, 0))),
-      radial-gradient(ellipse at 50% 38%, #fff 12%, #fafafa 55%, #eceeef);
+      radial-gradient(ellipse 49% 79% at 50% 37%, #fff 0%, #f4f5f6d9 52%, transparent 95%),
+      linear-gradient(123deg, #e1e3e5, #fdfdfd 19%, #d6d9dc 35%, #fff 57%, #e5e7e9 77%, #fdfdfd 88%, #d3d6d9);
+    opacity: calc(1 - var(--shade, 0));
+    mask-image: radial-gradient(ellipse farthest-corner at 50% var(--axis, 36%),
+      transparent var(--front, -15%), black calc(var(--front, -15%) + 15%));
   }
-  .stage[data-filling] .stream { visibility: visible; }
+  .stage[data-filling] .stream {
+    visibility: visible;
+    transform-origin: 50% var(--axis, 36%);
+    transform: scale(var(--load, 1));
+  }
   .stage[data-filling] .motto { opacity: 0; }
-  .stage[data-filling] .emblem,
-  .stage[data-filling] .mark span { visibility: hidden; }
-  .stage[data-filling] .mark { transform: translateX(.35em); }
-  .stage[data-filling] .enter { color: white; background: #090909; }
+  .stage[data-filling] .emblem { visibility: hidden; }
+  .stage[data-filling] .mark {
+    --brushed-top: #15171a;
+    --brushed-mid: #3c3e42;
+    --brushed-light: #121315;
+    --brushed-bottom: #050506;
+    filter: invert(var(--polarity, 0));
+  }
+  .stage[data-filling] .enter {
+    color: #fafafa;
+    background: #101114;
+    filter: invert(var(--polarity, 0));
+  }
   .stage[data-filling] .enter:hover { background: #292929; }
-  .stage[data-landed] .identity {
-    animation: impact 540ms cubic-bezier(.19, 1, .31, 1) both;
-  }
-  .stage[data-landed] .mark {
-    animation: extend 560ms cubic-bezier(.17, .78, .2, 1) both;
-  }
-  .stage[data-landed] .mark span {
-    animation: stamp 450ms 90ms ease both;
-  }
+  .stage[data-landed] .emblem { animation: impact 630ms cubic-bezier(.12, .87, .29, 1) both; }
+  .stage[data-landed] .mark { animation: stamp 550ms cubic-bezier(.16, .88, .25, 1) both; }
   .stage[data-landed] .motto {
-    animation: reveal 800ms 410ms ease both;
+    animation: reveal 780ms 220ms ease both;
   }
 }
 
 @keyframes impact {
-  0% { transform: scale(1); }
-  12% { transform: scale(1.08); }
-  42% { transform: scale(.987); }
+  0% { transform: scale(1.235); }
+  55% { transform: scale(.973); }
   100% { transform: scale(1); }
 }
 
-@keyframes extend {
-  from { transform: translateX(.35em); }
-  to { transform: none; }
-}
-
 @keyframes stamp {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0); }
+  0% { transform: scale(1); }
+  18% { transform: scale(1.14); }
+  65% { transform: scale(.993); }
+  100% { transform: scale(1); }
 }
 
 @keyframes reveal {
-  from { opacity: 0; transform: translateY(5px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
 }
 
 @media (forced-colors: active) {
   .emblem { forced-color-adjust: none; }
+  .mark { forced-color-adjust: none; }
+  .mark path { fill: CanvasText; }
 }

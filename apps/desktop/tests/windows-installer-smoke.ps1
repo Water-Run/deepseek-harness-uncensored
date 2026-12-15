@@ -90,8 +90,8 @@ function Finish-Setup([Diagnostics.Process]$Process, [bool]$Launch, [string]$The
         Start-Sleep -Milliseconds 25
     }
     if ([InstallerCapture]::GetProp($window, 'HarnessInstaller.CompletedPercent').ToInt32() -ne 100) { throw 'Finish page replaced an incomplete progress bar' }
-    # The story strip has 144 frames; the finished logo is the last one.
-    if ([InstallerCapture]::BrandFrame($window) -ne 143) { throw 'Brand story did not reach the finished logo' }
+    # The story strip has 288 frames; the finished logo is the last one.
+    if ([InstallerCapture]::BrandFrame($window) -ne 287) { throw 'Brand story did not reach the finished logo' }
     $checkbox = Wait-Control $Process $copy.INSTALLER_LAUNCH -Button
     $state = [InstallerCapture]::SendMessage($checkbox, 0xF0, [IntPtr]::Zero, [IntPtr]::Zero).ToInt32()
     if ($state -ne $expected.launchCheckboxState) { throw 'Unexpected launch checkbox default' }

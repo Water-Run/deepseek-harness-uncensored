@@ -282,17 +282,14 @@ struct ProgressPage {
 };
 
 // The native progress bar follows NSIS. Ink motion continues smoothly during one long file.
-static void PaintProgressPage(HWND window, ProgressPage* page, ULONGLONG now) {
+static void PaintProgressPage(HWND window, ProgressPage* page) {
     const auto& copy = page->copy;
     const auto& palette = page->palette;
-    const double seconds = (now - page->started) / 1000.0;
-    const bool dark = page->frame == page->story.Frames() - 1;
-    const double shade = brand::Shade(seconds);
+    const double shade = brand::Shade(9.6 * page->frame / (page->story.Frames() - 1));
+    const bool dark = shade > .56;
     auto paper = ui::ResolvePalette(dark);
-    if (!dark) {
-        paper.background = brand::Grey(255, shade);
-        if (shade > .1) paper.secondary = 0xff202020;
-    }
+    paper.background = brand::Grey(255, shade);
+    if (!dark && shade > .1) paper.secondary = 0xff202020;
     const double fraction = page->progress.value / 100.0;
     const int percent = static_cast<int>(page->progress.value);
     WCHAR caption[160] = {};
@@ -317,7 +314,7 @@ static void PaintProgressPage(HWND window, ProgressPage* page, ULONGLONG now) {
     Graphics graphics(page->surface.Target());
     graphics.ScaleTransform(page->dpi / 96.0f, page->dpi / 96.0f);
     ui::Prepare(graphics);
-    const auto captionPalette = dark ? paper : palette;
+    const auto captionPalette = shade > .001 ? paper : palette;
     SolidBrush plate(Color(captionPalette.background));
     graphics.FillRectangle(&plate, brand::kWidth - 96, 0, 96, 48);
     ui::PaintCaptionButtons(graphics, captionPalette, brand::kWidth, captionPalette.background, captionPalette.ink,
@@ -397,13 +394,13 @@ static LRESULT CALLBACK ProgressProc(HWND window, UINT message, WPARAM wparam, L
         const ULONGLONG now = GetTickCount64();
         page->progress.Advance(stage, fraction, now);
         // The film can finish during extraction. Only the NSIS worker advances the percentage.
-        double time = (now - page->started) / 9040.0;
+        double time = (now - page->started) / 9600.0;
         if (page->progress.succeeded) {
             const double fractionDone = std::min(1., (now - page->progress.animationStarted) / 600.);
             time = std::max(time, page->finishingFrom + (1. - page->finishingFrom) * fractionDone);
         }
         page->frame = static_cast<int>(std::min(1., time) * (page->story.Frames() - 1));
-        PaintProgressPage(window, page, now);
+        PaintProgressPage(window, page);
         page->surface.Present(dc, paint.rcPaint);
         if (!printing) EndPaint(window, &paint);
         SetPropW(GetParent(window), L"HarnessInstaller.BrandFrame",
@@ -467,7 +464,7 @@ extern "C" __declspec(dllexport) BOOL __cdecl InstallerFinishProgress(HWND windo
     if (!page) return FALSE;
     const ULONGLONG started = GetTickCount64();
     SetPropW(GetParent(window), L"HarnessInstaller.Succeeded", reinterpret_cast<HANDLE>(1));
-    page->finishingFrom = std::min(1., (started - page->started) / 9040.0);
+    page->finishingFrom = std::min(1., (started - page->started) / 9600.0);
     page->progress.Complete(started);
     while (IsWindow(window) && GetTickCount64() - started < 750) {
         MSG message;
