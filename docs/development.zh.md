@@ -148,6 +148,10 @@ DEEPSEEK_BASE_URL=https://... # optional
 
 上游改动以单父提交导入，提交说明记录上游版本和源提交。把上游提交接为合并父提交，会将上游仓库的历史纳入派生仓库的 `main`。
 
+DSHU 贡献者限 Water-Run 和已合并 PR 的作者。首次合入某位贡献者的 PR 时，先在 GitHub 核对作者和目标分支。保留原作者署名，将 PR 和主线可达的署名样本提交登记在[贡献者名单](../CONTRIBUTORS.md)，同步 README。上游署名保留在来源记录和许可中。不要追加工具生成的联合署名。只推送核对过的主线或单个 DSHU 发行标签，禁止把上游引用镜像推送到本仓库。
+
+当 `origin` 指向 DSHU 正式仓库时，本地推送检查读取 Git 发来的引用变更，按待推送版本里的名单核对 `main` 新增的每条提交，包括合并带入的其他分支。非快进更新、引入无关根提交、作者或联合作者邮箱未登记、标签指向主线外的历史都会被拦截。可运行 `node scripts/verify-dshu-history.mjs origin/main HEAD` 复查提交范围。发现异常先查来源，不要改署他人的提交。推送后回读 [GitHub 贡献者列表](https://api.github.com/repos/Water-Run/deepseek-harness-uncensored/contributors)。侧栏超过 24 小时仍未刷新时按 [GitHub 的排查说明](https://docs.github.com/en/repositories/viewing-activity-and-data-for-your-repository/viewing-a-projects-contributors#troubleshooting-contributors)处理，保留公开提交和发行标签。
+
 ### Git 集成
 
 `.i18n.yaml` 记录使用 Git 默认文本合并。只有当两个分支都修改了同一标题分节中的语言特有内容时，记录才会冲突；先解决 Markdown 冲突，再重新运行 `pnpm run verify-translation-pairing --write <pair>`。如果 `pre-merge-commit` 拒绝原本能干净完成的合并，Git 会把完整结果留在暂存区但不创建提交；请修复失败后运行 `git commit`，或运行 `git merge --abort`。
@@ -156,7 +160,7 @@ lefthook 在 `lefthook.yml` 中配置，作为快速的本地检查点：
 
 - `pre-commit` 对照暂存的配对文档 blob 校验暂存的配对记录，使用不加载项目的 `.oxlintrc.staged.json` 配置验证暂存文件，并通过一次有界重试应用 Oxlint 修复，然后检查暂存 diff 中的空白错误，在 pi-ai 提供方元数据的输入或生成文件已暂存时校验元数据，并运行 vendor manifest（元数据清单）守卫；
 - `pre-merge-commit` 在 Git 创建自动合并提交前执行同样以索引为准的配对检查；
-- `pre-push` 运行 `pnpm run typecheck`；该命令先不打包地生成 Typert 约定，再运行 Client TypeScript 检查，并检查两个 aggregate。
+- `pre-push` 检查 DSHU 历史，还会运行 `pnpm run typecheck`。该命令先不打包地生成 Typert 约定，再运行 Client TypeScript 检查，并检查两个 aggregate。
 
 vendor manifest 守卫检查 `vendor/*/src` 下的改动是否连同对应的 `vendor/README.md` manifest 更新一起暂存，`vendor/im/*/src` 下的改动则对应 `vendor/im/README.md`。请在编辑 vendor 代码前先阅读负责该包的 README。
 

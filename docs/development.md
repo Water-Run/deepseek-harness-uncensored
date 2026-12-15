@@ -143,6 +143,10 @@ Push only after a milestone such as a completed fix, feature, kernel upgrade, or
 
 Import upstream changes as a single-parent commit and record the upstream version and source commit in its message. A merge parent would make the upstream repository's history reachable from the fork's `main`.
 
+DSHU credits Water-Run and the authors of merged pull requests. Before merging a new contributor's PR, verify its author and base on GitHub. Keep the author's original attribution, add the PR and a reachable author commit to [the roster](../CONTRIBUTORS.md), and update the README credits. Keep upstream attribution in the source record and licenses. Omit automated co-author trailers. Push only the reviewed branch or an individual DSHU release tag. Never mirror upstream refs to the fork.
+
+For a checkout with the canonical DSHU repository as `origin`, the local pre-push check reads the Git ref updates. It checks every new commit reachable from `main`, including merge parents, against the roster in the proposed tip. It rejects non-fast-forward updates, unrelated roots, unlisted author or co-author addresses, and tags outside the main history. To reproduce the range check, run `node scripts/verify-dshu-history.mjs origin/main HEAD`. Review unexpected identities instead of changing another person's attribution. Check the [GitHub contributor list](https://api.github.com/repos/Water-Run/deepseek-harness-uncensored/contributors) after pushing. If the sidebar remains stale after 24 hours, follow [GitHub's guidance](https://docs.github.com/en/repositories/viewing-activity-and-data-for-your-repository/viewing-a-projects-contributors#troubleshooting-contributors) and preserve public commit and release IDs.
+
 ### Git integrations
 
 `.i18n.yaml` records use Git's default text merge. A record conflicts only when both branches changed language-specific content in the same heading section; resolve the Markdown, then rerun `pnpm run verify-translation-pairing --write <pair>`. If `pre-merge-commit` rejects an otherwise clean merge, Git leaves the complete result staged without a commit; repair the failure and run `git commit`, or run `git merge --abort`.
@@ -151,7 +155,7 @@ lefthook is configured in `lefthook.yml` as a fast local checkpoint:
 
 - `pre-commit` verifies staged pairing records against the staged owner blobs, validates staged files with the project-free `.oxlintrc.staged.json` profile and applies Oxlint fixes with one bounded retry, checks the staged diff for whitespace errors, checks pi-ai provider metadata when its inputs or generated file are staged, and runs the vendor manifest guard.
 - `pre-merge-commit` performs the same index-backed pairing check before Git creates an automatic merge commit.
-- `pre-push` runs `pnpm run typecheck`, which generates Typert contracts without bundling before the Client TypeScript check and checks both aggregates.
+- `pre-push` checks DSHU history and runs `pnpm run typecheck`, which generates Typert contracts without bundling before the Client TypeScript check and checks both aggregates.
 
 The vendor manifest guard checks that changes under `vendor/*/src` are staged with the matching `vendor/README.md` manifest update, and changes under `vendor/im/*/src` with `vendor/im/README.md`. Read the owning README before editing vendored code.
 

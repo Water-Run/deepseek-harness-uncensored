@@ -342,6 +342,8 @@ Windows 版自带安装器和卸载器，可以与官方版并存。安装页列
 
 ## Credit
 
+**[DSHU 贡献者](CONTRIBUTORS.md)**　[Water-Run](https://github.com/Water-Run) · [kanhuiji100](https://github.com/Water-Run/deepseek-harness-uncensored/pull/27) · [byJoey](https://github.com/Water-Run/deepseek-harness-uncensored/pull/44) · [Kazusa1085](https://github.com/Water-Run/deepseek-harness-uncensored/pull/55)
+
 - **DeepSeek**：提供原始的 DeepSeek Harness 和鲸鱼轮廓，DSHU 图标在此基础上改为黑底。上游代码保留 [MIT 许可](LICENSES/deepseek-harness-MIT.txt)。
 - **小杨（YuJunZhiXue）**：[dsh-purge](https://github.com/YuJunZhiXue/dsh-purge) 的原作者，提供破甲提示词的初代实现。DSHU 沿用其 MIT 历史版本并保留[原许可](LICENSES/dsh-purge-MIT.txt)。
 - **kingcharleslzy-ai 与 dsh-purge 社区贡献者**：[dsh-purge Community](https://github.com/kingcharleslzy-ai/dsh-purge) 接手维护破甲提示词，DSHU 采用其 [v1.7.33](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.7.33) 的正文与机制，保留同一份 MIT 许可。关于页记录该发行版的对照提交及其时间。

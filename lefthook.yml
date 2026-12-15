@@ -46,5 +46,9 @@ pre-merge-commit:
 
 pre-push:
   jobs:
+    - name: dshu-history
+      use_stdin: true
+      run: node scripts/verify-dshu-history.mjs --pre-push
+
     - name: typecheck
       run: pnpm run typecheck
