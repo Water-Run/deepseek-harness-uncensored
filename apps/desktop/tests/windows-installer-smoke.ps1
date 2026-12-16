@@ -177,19 +177,32 @@ try {
     if ([InstallerCapture]::SendMessage($edit, 0xBA, [IntPtr]::Zero, [IntPtr]::Zero).ToInt32() -ne 1) {
         throw 'The location display should use one line'
     }
-    Click-Control $process $copy.INSTALLER_CHOOSE_PATH
-    $pickerWait = [Diagnostics.Stopwatch]::StartNew()
-    do {
-        if ($pickerWait.Elapsed.TotalSeconds -gt 15) { throw 'Modern folder picker did not open' }
-        $picker = [InstallerCapture]::FindFolderPicker($process.Id, $copy.INSTALLER_CHOOSE_PATH)
-        Start-Sleep -Milliseconds 60
-    } until ($picker -ne [IntPtr]::Zero)
-    [void][InstallerCapture]::PostMessage($picker, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
-    while ([InstallerCapture]::IsWindow($picker)) {
-        if ($pickerWait.Elapsed.TotalSeconds -gt 24) { throw 'Folder picker did not close' }
-        Start-Sleep -Milliseconds 30
+    $folder = (New-Item -ItemType Directory -Path (Join-Path $OutputDirectory '新目录 DSHU')).FullName
+    $typed = Join-Path $folder 'Not created'
+    [void][InstallerCapture]::SendMessage($edit, 0xC, [IntPtr]::Zero, $typed)
+    foreach ($accept in @($false, $true)) {
+        Click-Control $process $copy.INSTALLER_CHOOSE_PATH
+        $pickerWait = [Diagnostics.Stopwatch]::StartNew()
+        do {
+            if ($pickerWait.Elapsed.TotalSeconds -gt 15) { throw 'Modern folder picker did not open' }
+            $picker = [InstallerCapture]::FindFolderPicker($process.Id, $copy.INSTALLER_CHOOSE_PATH)
+            Start-Sleep -Milliseconds 60
+        } until ($picker -ne [IntPtr]::Zero)
+        if ($accept) {
+            [void][InstallerCapture]::SaveNative($picker, (Join-Path $OutputDirectory 'folder-picker.png'), $false)
+            [InstallerCapture]::Click([InstallerCapture]::GetDlgItem($picker, 1))
+        } else {
+            [void][InstallerCapture]::PostMessage($picker, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
+        }
+        $wanted = if ($accept) { $folder } else { $typed }
+        while ([InstallerCapture]::IsWindow($picker) -or [InstallerCapture]::EditValue($edit) -cne $wanted) {
+            if ($pickerWait.Elapsed.TotalSeconds -gt 24) { throw "Folder picker did not return '$wanted', got '$([InstallerCapture]::EditValue($edit))'" }
+            Start-Sleep -Milliseconds 30
+        }
     }
-    if ([InstallerCapture]::Text($edit) -cne $installPath) { throw 'Canceling the picker changed the install directory' }
+    [void][InstallerCapture]::Save($window, (Join-Path $OutputDirectory 'chosen-folder.png'))
+    $results.Add('folder-picker-preserves-typed-path-on-cancel-and-returns-selected-folder')
+    [void][InstallerCapture]::SendMessage($edit, 0xC, [IntPtr]::Zero, $installPath)
     [void][InstallerCapture]::Save($window, (Join-Path $OutputDirectory 'light-path.png'))
     [void][InstallerCapture]::SendMessage($window, 0x28, $edit, [IntPtr]1)
     $driveRoot = [IO.Path]::GetPathRoot($installPath)

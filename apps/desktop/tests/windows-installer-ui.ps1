@@ -258,6 +258,15 @@ public static class InstallerCapture {
         return text.ToString();
     }
 
+    [DllImport("user32.dll", EntryPoint = "SendMessageW", CharSet = CharSet.Unicode)]
+    static extern IntPtr ReadEditText(IntPtr window, uint message, IntPtr capacity, StringBuilder value);
+    // GetWindowText across processes can return the edit's original caption after WM_SETTEXT.
+    public static string EditValue(IntPtr edit) {
+        var text = new StringBuilder(1024);
+        ReadEditText(edit, 0x000D, (IntPtr)text.Capacity, text);
+        return text.ToString();
+    }
+
     public static int BrandFrame(IntPtr window) { return GetProp(window, "HarnessInstaller.BrandFrame").ToInt32(); }
 
     // The URL text lives in the process that owns the link; the property holds its address there.

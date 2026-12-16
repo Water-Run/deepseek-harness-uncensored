@@ -8,6 +8,7 @@
     "welcome-ready-before-first-show",
     "welcome-presented-on-first-show",
     "welcome-presents-repository-link-and-brand-tile",
+    "folder-picker-preserves-typed-path-on-cancel-and-returns-selected-folder",
     "successful-install-paints-100-before-finish",
     "locked-directory-shows-error-and-copy-control-and-preserves-installation",
     "registered-directory-with-trailing-separators",
