@@ -1,10 +1,10 @@
 # 下一版 TODO
 
-当前正式版为 [v2026.12.15.4](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.15.4)。查看[发行说明](../发布稿/Release-2026.12.15.4.md)、[发布验收](requirements/2026-12-15-release-acceptance.md)和[范围台账](requirements/2026-12-13-next-release-todo.md)。
+当前正式版为 [v2026.12.16.2](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.16.2)。查看[发行说明](../发布稿/Release-2026.12.16.2.md)和[发布验收](requirements/2026-12-16-release-acceptance.md)。
 
 [候选版清单](requirements/2026-12-15-release-gaps.md)及[交互版](requirements/2026-12-15-release-gaps.html)保留 `2026.12.15.3` 的验收进度。
 
-## 2026.12.16.2 候选版
+## 2026.12.16.2 已交付
 
 - [x] 合入 #58，补上两个架构的 DEB 升级目录修复、RPM 图标校验和普通账户验收脚本。
 - [x] 修正 #59 会话轮次预览方向，补充悬停和键盘聚焦的浏览器回归。
@@ -12,9 +12,14 @@
 - [x] 同步 [dsh-purge Community 1.8.8](requirements/2026-12-16-next-release-gaps.md#dsh-purge-community-188)，适配项目文档识别与打包校验。
 - [x] 核对 [2026.12.16.1 五个候选包](requirements/2026-12-16-next-release-gaps.md#候选包记录)、起始过渡、安装路径、导引与 README 实录。
 - [x] 核对 [2026.12.16.2 五包验收](requirements/2026-12-16-candidate-acceptance.md)，包括随包模块、真实模型、项目文档和安装升级。
-- [ ] 核对公开在线升级通道，跟进 5 项在上版和本版均失败的 SDK 快照。
+- [x] 核对 GitHub Latest、五个安装包与四个更新索引。
 
-## 再下一版
+## 后续验证
+
+- [ ] 跟进 5 项在上版和本版均失败的 SDK 快照。
+
+## 下一版
+
 - [ ] [Android 方案讨论](requirements/2026-12-16-next-release-gaps.md)涵盖交互式终端、PRoot Fedora、手机与键盘平板适配。Clash 位于 Android 端，仅为内置 Linux 提供网络出口。
 
 ## 2026.12.15.4 已交付

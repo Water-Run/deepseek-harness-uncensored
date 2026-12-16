@@ -1,6 +1,6 @@
 # DSHU 开发交接
 
-当前正式版为 [v2026.12.15.4](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.15.4)。查看[五包验收记录](requirements/2026-12-15-release-acceptance.md)、[发行说明](../发布稿/Release-2026.12.15.4.md)和[后续任务](TODO.md)。
+当前正式版为 [v2026.12.16.2](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.16.2)。查看[五包验收记录](requirements/2026-12-16-release-acceptance.md)、[发行说明](../发布稿/Release-2026.12.16.2.md)和[后续任务](TODO.md)。
 
 ## 发布定义（强制）
 
@@ -16,6 +16,10 @@
 同步上传 macOS 更新 ZIP、Windows EXE 与 macOS ZIP 的两份 blockmap 及四份更新索引。正文列出五个安装包与 SHA-256，收集目录保留全部 12 个文件的大小和摘要。任一平台附件或测试回执缺失时，Release 不得标为正式版或 Latest。
 
 打包/测试主机：Windows x64 用 `blue`（`192.168.10.104`），Linux x64 的 DEB 用 yynicepc（x86_64 Debian，`ssh red` 或 `ssh -p 26022 yynicepc@evader84.picp.io`），Linux x64 的 RPM 用 waterrun 跳板机本身（Rocky Linux，`ssh -p 22222 waterrun@evader84.picp.io`）；Mac Studio（跳板后 `ssh yymacstudio`）与 DGX Spark（跳板后 `ssh dgxspark`）。验收命令与平台矩阵见[发布交接文档](requirements/2026-11-25-release-handoff.md#全平台发布门槛)。
+
+## 2026.12.16.2 正式版
+
+[五包及公开更新验收](requirements/2026-12-16-release-acceptance.md)记录本版安装包、真实发图与下载验证。[原候选包记录](requirements/2026-12-16-candidate-acceptance.md)保留构建提交与 SHA-256。
 
 ## 2026.12.15.4 正式版
 
