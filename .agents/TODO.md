@@ -11,7 +11,8 @@
 - [x] REA 从 7.0.0 升至 7.1.0，工具目录由 274 项更新为 285 项。
 - [x] 同步 [dsh-purge Community 1.8.8](requirements/2026-12-16-next-release-gaps.md#dsh-purge-community-188)，适配项目文档识别与打包校验。
 - [x] 核对 [2026.12.16.1 五个候选包](requirements/2026-12-16-next-release-gaps.md#候选包记录)、起始过渡、安装路径、导引与 README 实录。
-- [ ] 重建 2026.12.16.2 安装包，按新包 SHA-256 补测真实模型、关于页和各平台升级通道。
+- [x] 核对 [2026.12.16.2 五包验收](requirements/2026-12-16-candidate-acceptance.md)，包括随包模块、真实模型、项目文档和安装升级。
+- [ ] 核对公开在线升级通道，跟进 5 项在上版和本版均失败的 SDK 快照。
 
 ## 再下一版
 - [ ] [Android 方案讨论](requirements/2026-12-16-next-release-gaps.md)涵盖交互式终端、PRoot Fedora、手机与键盘平板适配。Clash 位于 Android 端，仅为内置 Linux 提供网络出口。

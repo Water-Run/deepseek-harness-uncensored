@@ -1,6 +1,6 @@
 # DSHU 下一版缺口与 Android 方案讨论
 
-以 [DSHU 2026.12.15.4](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.15.4) 为基线。本轮候选版为 `2026.12.16.2`，只处理桌面修复和 REA。Android 顺延至再下一版，下面的 Android 方案保留为讨论稿。
+以 [DSHU 2026.12.15.4](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.15.4) 为基线。本轮为 [2026.12.16.2 桌面候选版](2026-12-16-candidate-acceptance.md)，包含桌面修复、dsh-purge 与 REA 同步。Android 顺延至再下一版，下面的 Android 方案保留为讨论稿。
 
 ## 本轮修复与判定
 
@@ -46,10 +46,10 @@ README 三段动图使用候选包实录。安装时同步截取桌面，确认�
 
 | 项目 | 当前状态 | 下一步与验收 |
 | --- | --- | --- |
-| 版本 | [产品清单](../../product.json)已更新至 7.1.0，实测 285 项工具。[上游正式版 7.1.0](https://github.com/morluto/rea/releases/tag/rea-agents-7.1.0) 对应 `57fb885602b99388366fd3a55d2c0dbf3ac12ac3`，npm 的 [latest](https://registry.npmjs.org/rea-agents/latest) 同为 7.1.0 | 包版本、依赖、锁文件和文档已核对。发布前再核对关于页实机显示 |
+| 版本 | [产品清单](../../product.json)已更新至 7.1.0，实测 285 项工具。[上游正式版 7.1.0](https://github.com/morluto/rea/releases/tag/rea-agents-7.1.0) 对应 `57fb885602b99388366fd3a55d2c0dbf3ac12ac3`，npm 的 [latest](https://registry.npmjs.org/rea-agents/latest) 同为 7.1.0 | 版本、依赖、锁文件与关于页见[候选包验收](2026-12-16-candidate-acceptance.md) |
 | 补丁 | npm 发布包通过 SHA-512 校验。对 [7.0.0 补丁](https://github.com/Water-Run/deepseek-harness-uncensored/blob/8ce63988f5/patches/rea-agents@7.0.0.patch) 执行 `git apply --check`，11 个路径中 6 个找不到，另有 3 个上下文不匹配 | [7.1.0 补丁](../../patches/rea-agents@7.1.0.patch)已适配新版清理状态和分块文件。同步源码和[桌面运行时补丁规则](../../apps/desktop/scripts/runtime-patch-policy.ts)，验证干净安装与随包运行时 |
 | 接口 | 7.1.0 调整大结果摘要、错误重试字段和部分旧结果的兼容性 | 核对结果展示、分页、历史会话重开与错误提示。验证关闭、取消、并发会话隔离、退出清理及目标保护 |
-| 成品 | 随包版本与只读样例见上表。另用 Windows 本机 Kuna 跑通自建样例 | [发布前验收](2026-12-15-release-acceptance.md)另需在线模型与各平台可选依赖核对 |
+| 成品 | 随包版本与只读样例见上表。另用 Windows 本机 Kuna 跑通自建样例 | [发布前验收](2026-12-15-release-acceptance.md)已核对在线模型，可选引擎另测 |
 
 保留上版缺口。macOS 和 Linux 要补旧客户端公开在线升级与资料保留；真实账号跨设备登录、退出与撤销，电脑操作系统授权与撤销，Windows 自定义长路径仍需专项验收。
 
