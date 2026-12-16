@@ -61,6 +61,7 @@ export interface DesktopElectronBuilderConfig {
   readonly deb: {
     readonly depends: readonly string[]
     readonly afterRemove: string
+    readonly fpm: readonly string[]
   }
   readonly rpm: {
     readonly depends: readonly string[]

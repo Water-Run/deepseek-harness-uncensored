@@ -26,6 +26,7 @@ it('selects a native Linux x64 target with independent outputs and product ident
   expect(config.appId).toBe('com.deepseek.dsh.uncensored')
   expect(config.linux).toMatchObject({ executableName: 'deepseek-harness-uncensored', syncDesktopName: true, target: ['deb', 'rpm', 'tar.gz'] })
   expect(config.deb.afterRemove).toMatch(/scripts[\\/]linux-after-remove\.sh$/u)
+  expect(config.deb.fpm).toEqual(['--before-install', expect.stringMatching(/scripts[\\/]linux-deb-preinstall\.sh$/u)])
   expect(config.rpm.afterRemove).toMatch(/scripts[\\/]linux-after-remove\.sh$/u)
   expect(config.rpm.fpm).toEqual(['--rpm-posttrans', expect.stringMatching(/scripts[\\/]linux-rpm-posttrans\.sh$/u)])
   expect(config.protocols).toEqual([{ name: 'DeepSeek Harness Uncensored', schemes: ['dshu'] }])

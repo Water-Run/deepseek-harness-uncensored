@@ -314,6 +314,7 @@ export function createElectronBuilderConfig(
         'libatspi2.0-0', 'libuuid1', 'libsecret-1-0', 'libasound2t64 | libasound2', 'libgbm1',
       ],
       afterRemove: fileURLToPath(new URL('../scripts/linux-after-remove.sh', import.meta.url)),
+      fpm: ['--before-install', fileURLToPath(new URL('../scripts/linux-deb-preinstall.sh', import.meta.url))],
     },
     rpm: {
       // Fedora/RHEL package names for the same runtime libraries the deb list declares.
