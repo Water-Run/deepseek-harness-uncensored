@@ -8,7 +8,7 @@ kind: "package-library"
 
 ## 概述
 
-发布保留的 Desktop 安装包、调整已发布版本的放量比例，以及刷新官网安装包。手动 GitHub 工作流选择原始打包机器，并要求通过配置的环境审批。此私有 workspace 共用仓库锁文件，通过 Node 24 和 tsx 直接执行 TypeScript 源码。
+DSHU 的发布步骤见 [GitHub Releases 分发流程](../desktop/publishing/README.zh.md#distribution)。本包服务于上游的桌面版发布、灰度放量和官网更新。手动 GitHub 工作流选择原始打包机器，并要求通过配置的环境审批。此私有 workspace 共用仓库锁文件，通过 Node 24 和 tsx 直接执行 TypeScript 源码。
 
 ## 目录
 
@@ -16,15 +16,19 @@ kind: "package-library"
 - [实现](#implementation)
 - [限制](#limitations)
 
+<a id="use-this-package"></a>
+
 ## 使用此包
 
-首次发布使用 [Publish Desktop](../../.github/workflows/desktop-publish.yml)，已发布版本使用 [Rollout & Website](../../.github/workflows/desktop-rollout.yml)。工作流负责操作输入、运行器路由、凭据和审批步骤。放量仅安装此 workspace 的生产依赖，并禁用生命周期脚本；从此包目录使用 Node 调用入口，避免 pnpm 自动修复依赖。
+上游首次发布使用 [Publish Desktop](../../.github/workflows/desktop-publish.yml)，已发布版本使用 [Rollout & Website](../../.github/workflows/desktop-rollout.yml)。工作流负责操作输入、运行器路由、凭据和审批步骤。放量仅安装此 workspace 的生产依赖，并禁用生命周期脚本；从此包目录使用 Node 调用入口，避免 pnpm 自动修复依赖。
 
 无依赖预检在安装之前运行，其可执行回归检查为：
 
 ```sh
 node apps/desktop-publisher/tests/preinstall.mjs
 ```
+
+<a id="implementation"></a>
 
 ## 实现
 
@@ -38,6 +42,8 @@ Desktop 构建和签名脚本保留在 `apps/desktop`；发布代码不导入 De
 `apps/desktop` 下的测试可以复用发布工具的 loopback COS fixture。发布失败测试还将 Desktop 回滚和归档 CLI 作为仓库集成测试执行；这些测试路径不是运行时依赖。隔离安装 CI 在 Linux、macOS 和 Windows 上验证发布源码无需 Desktop 或根目录开发依赖即可加载，结果纳入必需的 CI 汇总检查。
 
 </details>
+
+<a id="limitations"></a>
 
 ## 限制
 

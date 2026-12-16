@@ -22,8 +22,8 @@ After publishing, run `node scripts/acceptance/verify-release.mjs --tag v<versio
 
 ## Retired upstream tools
 
-The COS transport, EdgeOne cache refresh, upstream retention/publishing/rollback implementation and credential decryption launcher have been removed. Legacy upload, publication, rollback, retention and publication-preflight entry files return exit code 1 with a GitHub Releases migration message before reading deployment configuration or credentials. No replacement command automatically publishes a release.
+The legacy launchers in `apps/desktop/scripts` exit with code 1 and direct operators to GitHub Releases before reading deployment configuration or credentials. The [upstream publisher](../../desktop-publisher/README.md) remains a separate workspace.
 
 Stop invoking `upload-target.ts`, `publish-desktop-ci.ts`, `publish-installed-update.ts`, `rollback-desktop-channel.ts`, `retain-desktop-ci.ts`, `resolve-desktop-publish-ci.ts`, `resolve-retained-desktop-publish-ci.ts`, `archive-desktop-ci.ts`, `publish-desktop-rollout-ci.ts`, `publish-website-ci.ts`, either `preflight-desktop-publish*.mjs` entry or `upload-with-credentials.ps1`. Existing local installers and qualification records are not removed. Do not reuse the upstream download origin, bucket, cloud keys or publication routing files for DSHU.
 
-The current repository has no active release workflow; see the [CI status](ci/README.md). A release must identify this repository and the reviewed DSHU artifacts explicitly.
+Use the [DSHU release procedure](#distribution) for this repository. The [CI status](ci/README.md) identifies the upstream workflows that remain in the tree.

@@ -1,0 +1,20 @@
+# DSHU 项目资料
+
+[下一版清单](../TODO.md#下一版)记录范围和待办，[开发交接](../HANDOFF.md)记录执行约束。按日期命名的文件保留当时的计划和证据。判断某项功能是否已交付，优先查看[正式版说明与验收记录](../../发布稿/README.md)。
+
+## 开发与验收
+
+| 任务 | 从这里开始 |
+| --- | --- |
+| Android | [产品定位](2026-12-16-next-release-gaps.md#android-产品定位) · [Linux 专用网关](2026-12-16-next-release-gaps.md#linux-专用网络网关) · [手机与平板](2026-12-16-next-release-gaps.md#手机与带键盘的平板) |
+| dsh-purge | [版本跟进与差异核对](dsh-purge-release-review.md) |
+| 内核适配 | [各版本来源和集成记录](../../kernel/README.md) · [产品基线](2026-12-04-windows-product-baseline.md) |
+| 打包与发布 | [远端打包](2026-12-07-remote-packaging-runbook.md) · [真机验收](2026-12-06-real-usage-acceptance.md) · [安装器计划](desktop-installer-plan.md) |
+| 历史需求 | [最初 32 项](original-dsh-requests.md) · [编号清单](development-checklist.md) · [已交付项目](../archive/2026-12-09-completed-items.md) |
+| 旧版调查 | [12 月 7 日前的交接](../archive/2026-12-08-handoff-history.md) · [旧待办](../archive/2026-12-08-todo-history.md) · [12 月交接与清理记录](../archive/2026-12-16-handoff-history.md) |
+
+## 查阅旧记录
+
+旧计划中的“本版”“下一版”均相对于文档日期。文件名带 `candidate`、`gaps` 或 `todo` 的记录可能早于最后一次重打包，核对安装包时以构建提交和 SHA-256 为准。未随仓库提交的本机日志仅保留路径。
+
+12 月 8 日的冻结归档保留了迁移前的相对路径。可通过归档前的[原交接页](https://github.com/Water-Run/deepseek-harness-uncensored/blob/69f4b9e8f296a5ce8b558a546790923fb906ea9f/.agents/HANDOFF.md)和[原待办页](https://github.com/Water-Run/deepseek-harness-uncensored/blob/69f4b9e8f296a5ce8b558a546790923fb906ea9f/.agents/TODO.md)查阅当时的链接。

@@ -44,7 +44,12 @@ apps/cli/docs/
 .dsh-report/
 .ui-review/
 .playwright-mcp/
-.orig
+
+# Local issue investigations, generated plans and one-off migration scripts.
+/.tp-work/
+/.zcode/plans/plan-sess_*.md
+/scripts/tmp-*.mjs
+*.orig
 .worktrees/
 worktrees/
 .agents/worktrees/

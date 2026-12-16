@@ -119,7 +119,7 @@ The registry holds typed `ToolDefinition`s in scoped layers and projects them on
 
 - [`src/index.ts`](src/index.ts) — Plugin entry and public tool APIs; scoped tool service and executor selection.
 - [`src/contracts.ts`](src/contracts.ts) — Tool definitions, invocation results, guards and decisions.
-- [`src/executor.ts`](src/executor.ts) — Executor descriptions and batch input/output.
+- [`src/registry.ts`](src/registry.ts) — Tool registry and types for batch input and results.
 - [`src/pipeline.ts`](src/pipeline.ts) — Shared `prepare`, `dispatch`, and `complete` stages, their result types, and the batch entry point.
 - [`src/batch.ts`](src/batch.ts) — Concurrency, ordered results and optional Session logging.
 - [`src/events.ts`](src/events.ts) — Shared execution policy events.

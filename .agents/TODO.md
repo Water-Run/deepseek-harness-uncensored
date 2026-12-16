@@ -2,7 +2,7 @@
 
 当前正式版为 [v2026.12.16.2](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.16.2)。查看[发行说明](../发布稿/Release-2026.12.16.2.md)和[发布验收](requirements/2026-12-16-release-acceptance.md)。
 
-[候选版清单](requirements/2026-12-15-release-gaps.md)及[交互版](requirements/2026-12-15-release-gaps.html)保留 `2026.12.15.3` 的验收进度。
+[开发交接](HANDOFF.md) · [项目资料索引](requirements/README.md) · [历史发行说明](../发布稿/README.md)
 
 ## 下一版
 
@@ -21,9 +21,12 @@
 
 ## 后续验证
 
+- [ ] 核对上游 GitHub 审批和 Issue 策略测试在本仓的适用范围。15 项失败涉及缺失的 `issue-policy.yml`、`issue-lifecycle.yml` 及旧发布机器人接口。调整前先核实工作流触发条件和权限。
 - [ ] 跟进 5 项在上版和本版均失败的 SDK 快照。
 
 ## 2026.12.15.4 已交付
+
+[候选版清单](requirements/2026-12-15-release-gaps.md)及[交互版](requirements/2026-12-15-release-gaps.html)记录 `2026.12.15.3` 的验收进度。
 
 - Windows 安装器、卸载器和首次导引已完成沙盒验证，包含开始菜单卸载、保留会话重装、同版本修复和跨版本升级。
 - **摘掉所有剩余「实验性」标记**：**独立代理**与**目标保护**已转正，保持默认关闭。[验收与范围](requirements/2026-12-13-next-release-todo.md)记录覆盖限制。
@@ -32,7 +35,7 @@
 
 ## 发布后跟进
 
-- 跟进 macOS 与 Linux 旧客户端通过公开通道安装 `v2026.12.15.4`，核对用户资料保留。回复 `#29` 的 Seep 下半交付，跟进 `#48`、`#50` 的验证结果。
+- 跟进 macOS 与 Linux 旧客户端通过公开通道升级到当前正式版，核对用户资料保留。回复 `#29` 的 Seep 下半交付，跟进 `#48`、`#50` 的验证结果。
 - 评估 Windows 自定义长安装路径下 Git 的目录长度限制。默认安装路径已通过实际快照和文件差异检查。其他暂缓项见[下一版台账第六节](requirements/2026-12-13-next-release-todo.md#六范围外本版不承诺)与[上版台账第十三节](requirements/2026-12-08-next-release-todo.md#十三范围外本版不做防止被当成已交付)。
 
 ## 长期项

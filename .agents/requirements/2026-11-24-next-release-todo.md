@@ -4,7 +4,7 @@
 
 下一版 = `v2026.11.23.0` 之后的所有提交。已发行版之后进入 `main` 的 **10 个提交全部属于本版**，已实现的功能、内核候选、发行链路与破甲升级都记在这张表里。
 
-上位文档：[接盘路线](../../.artifacts/DSHU-next-agent-prompt.md) · [内核升级计划](2026-11-24-dsh-kernel-upgrade.md) · [破甲总计划](2026-11-24-armor-next-release-plan.md) · [破甲逐项清单](2026-11-24-armor-todo.md)
+上位文档：接盘路线（本地记录 `.artifacts/DSHU-next-agent-prompt.md`） · [内核升级计划](2026-11-24-dsh-kernel-upgrade.md) · [破甲总计划](2026-11-24-armor-next-release-plan.md) · [破甲逐项清单](2026-11-24-armor-todo.md)
 
 图例：`[x]` 已完成（有证据）· `[!]` 待决（阻塞后续）· `[ ]` 未开始
 
@@ -16,14 +16,14 @@
 
 - [x] A1 `dd275b1f2b`（2026-11-23）README 结尾加 LINUX DO 友链，1 文件 +4。
 - [x] A2 `e89e7e7aed`（2026-11-23）README 下载行去掉 zip 说明，与只发安装包的发布形态一致，1 文件。
-- [x] A3 `3a5647838c`（2026-11-24）正式支持写作资料与多窗口额度，统一旁问状态与余额曲线，46 文件 +559/−252。[nov24-roadmap-main-ui.log](../../.artifacts/nov24-roadmap-main-ui.log)
-- [x] A4 `5a14a053d6`（2026-11-24）合入通用会话内核，校验多级分叉计费与写作上下文，37 文件 +1427/−721。[alpha-session-green.log](../../.artifacts/alpha-session-green.log)
+- [x] A3 `3a5647838c`（2026-11-24）正式支持写作资料与多窗口额度，统一旁问状态与余额曲线，46 文件 +559/−252。`.artifacts/nov24-roadmap-main-ui.log`
+- [x] A4 `5a14a053d6`（2026-11-24）合入通用会话内核，校验多级分叉计费与写作上下文，37 文件 +1427/−721。`.artifacts/alpha-session-green.log`
 - [x] A5 `c611489e39`（2026-11-24）固定 alpha.2 候选并贯通写作设置、额度限制与恢复，6 文件 +12301（含固定候选源与还原脚本）。[kernel/0.2.3-alpha.2/source.json](../../kernel/0.2.3-alpha.2/source.json)
-- [x] A6 `cae3fda41d`（2026-11-24）统一桌面更新来源，保留 macOS 安装与更新入口，26 文件 +1271/−482。[alpha-single-feed-check.log](../../.artifacts/alpha-single-feed-check.log)
-- [x] A7 `73574183f2`（2026-11-24）用正式版资料复验工作区、写作记忆与多代会话费用，6 文件 +2893/−596。[alpha-final-data-node.log](../../.artifacts/alpha-final-data-node.log)
-- [x] A8 `a46caedb66`（2026-11-24）修复 Windows 终端退出并验证安装器编译工具链，4 文件 +254/−5。[alpha-desktop-vs-preflight-pass.log](../../.artifacts/alpha-desktop-vs-preflight-pass.log)
-- [x] A9 `8ed882f27a`（2026-11-24）恢复 alpha.2 会话费用入口并复验 Windows 桌面运行时，4 文件 +1460/−38。[alpha-footer-chart.log](../../.artifacts/alpha-footer-chart.log)
-- [x] A10 `473891723e`（2026-11-24）统一使用最新正式 Release，过渡后仅发布五个平台安装包，21 文件 +637/−36。[nov24-release-complete-tests.log](../../.artifacts/nov24-release-complete-tests.log)
+- [x] A6 `cae3fda41d`（2026-11-24）统一桌面更新来源，保留 macOS 安装与更新入口，26 文件 +1271/−482。`.artifacts/alpha-single-feed-check.log`
+- [x] A7 `73574183f2`（2026-11-24）用正式版资料复验工作区、写作记忆与多代会话费用，6 文件 +2893/−596。`.artifacts/alpha-final-data-node.log`
+- [x] A8 `a46caedb66`（2026-11-24）修复 Windows 终端退出并验证安装器编译工具链，4 文件 +254/−5。`.artifacts/alpha-desktop-vs-preflight-pass.log`
+- [x] A9 `8ed882f27a`（2026-11-24）恢复 alpha.2 会话费用入口并复验 Windows 桌面运行时，4 文件 +1460/−38。`.artifacts/alpha-footer-chart.log`
+- [x] A10 `473891723e`（2026-11-24）统一使用最新正式 Release，过渡后仅发布五个平台安装包，21 文件 +637/−36。`.artifacts/nov24-release-complete-tests.log`
 
 ### A-1 界面与交互
 
@@ -38,14 +38,14 @@
 ### A-2 内核与数据
 
 - [x] A18 固定内核候选：tag `dsh-v0.2.3-alpha.2`、base `4b399c39a6d1`、树 `8ffb1ff8`，还原脚本校验 `write-tree`（`c611489e39`）。
-- [x] A19 上游试合并与冲突清点：7,312 文件变化，909 冲突路径（包 301、快照 245、应用 193、维护资料 71、文档 40、GitHub 配置 29、脚本 20、其余 10）。[dshu-kernel-merge.txt](../../.artifacts/dshu-kernel-merge.txt)
-- [x] A20 候选冻结锁文件安装、ConPTY 子进程检查、8 项产物构建与 2 项聚合类型检查通过。[alpha-candidate-build-current.log](../../.artifacts/alpha-candidate-build-current.log)
+- [x] A19 上游试合并与冲突清点：7,312 文件变化，909 冲突路径（包 301、快照 245、应用 193、维护资料 71、文档 40、GitHub 配置 29、脚本 20、其余 10）。`.artifacts/dshu-kernel-merge.txt`
+- [x] A20 候选冻结锁文件安装、ConPTY 子进程检查、8 项产物构建与 2 项聚合类型检查通过。`.artifacts/alpha-candidate-build-current.log`
 - [x] A21 写作、额度、预设与旧桌面接口联合回归 18 项通过；增补普通 v4 提示与两种新来源读取后写作与文档规范 30 项通过。
 - [x] A22 正式版 15 份资料跨版本复验：写作资料顺序与撤回、额度双窗口、会话头与事件、三代连续分叉估价、工作区索引与置顶归档，备份 15 文件 SHA-256 前后一致（`73574183f2`）。
 - [x] A23 记忆兼容：旧写作会话含必读 `memory/extraction` 事件可打开，三次独立进程各 4 项通过，候选树 `85d684c70d`（`73574183f2`）。
 - [x] A24 Windows 终端自然退出修复：管道关闭时 node-pty 释放转发线程，真实子进程服务与宿主自然退出通过（Electron 44.11.5 单次 4.5 秒），候选树 `a9ac108e`（`a46caedb66`）。
 - [x] A25 安装器编译工具链改用 `vswhere -latest -prerelease` 定位 x86/x64 C++ 组件，预检通过并实际编译 `window-frame.dll` 与五个测试程序（`a46caedb66`）。
-- [x] A26 Windows 目录包短路径通过 EXE / ASAR / 原生模块 / 终端 / Office 转换的 `smokePreparedRuntime`；长路径 `lxml._elementpath` 失败归因路径长度。[alpha-desktop-unsigned-dir.log](../../.artifacts/alpha-desktop-unsigned-dir.log)
+- [x] A26 Windows 目录包短路径通过 EXE / ASAR / 原生模块 / 终端 / Office 转换的 `smokePreparedRuntime`；长路径 `lxml._elementpath` 失败归因路径长度。`.artifacts/alpha-desktop-unsigned-dir.log`
 - [x] A27 macOS 首装与更新索引核对：`latest-mac.yml` 的 `files` 与 `path` 同指 497,240,952 字节 ZIP，更新器选 ZIP 排除 DMG（`cae3fda41d`）。
 
 ### A-3 功能转正
@@ -57,8 +57,8 @@
 ### A-4 发行与治理
 
 - [x] A31 单一最新 Release 与过渡清单：常规 5 附件、`--bridge` 10 附件；客户端核对日期版本、固定标签地址、大小、GitHub SHA-256 与下载 SHA-512（`473891723e`）。
-- [x] A32 真实线上版本检查：Windows Electron 44.7.0 用真实 NSIS 更新器查询线上正式版，正确返回当前版本无更新。[nov24-live-observation.txt](../../.artifacts/nov24-live-observation.txt)
-- [x] A33 候选 `doc-sync` 43 项并行 42 项通过，CLI 帮助子进程超时单独复跑 7 页一致。[alpha-doc-verified.log](../../.artifacts/alpha-doc-verified.log)
+- [x] A32 真实线上版本检查：Windows Electron 44.7.0 用真实 NSIS 更新器查询线上正式版，正确返回当前版本无更新。`.artifacts/nov24-live-observation.txt`
+- [x] A33 候选 `doc-sync` 43 项并行 42 项通过，CLI 帮助子进程超时单独复跑 7 页一致。`.artifacts/alpha-doc-verified.log`
 - [x] A34 全部提交按功能节点入 `main`，本地与远端仅 `main`，历史 Release、标签、附件与草稿保留。
 - [x] A35 文档与交接：接盘 Prompt、内核升级计划、破甲三份文档与本清单互链。
 

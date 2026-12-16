@@ -119,7 +119,7 @@ Agent 步骤的并发上限使用 [agent-loop 配置](../agent-loop/README.zh.md
 
 - [`src/index.ts`](src/index.ts) — 插件入口与公共工具 API；作用域工具服务与执行器选择.
 - [`src/contracts.ts`](src/contracts.ts) — 工具定义、调用结果、守卫与策略决策.
-- [`src/executor.ts`](src/executor.ts) — 执行器描述与批量输入输出.
+- [`src/registry.ts`](src/registry.ts) — 工具注册表和批量调用的输入输出类型。
 - [`src/pipeline.ts`](src/pipeline.ts) — 共享的 `prepare`、`dispatch`、`complete` 阶段、阶段结果类型与批次入口。
 - [`src/batch.ts`](src/batch.ts) — 并发调度、结果顺序与可选 Session 日志.
 - [`src/events.ts`](src/events.ts) — 共享执行策略事件.

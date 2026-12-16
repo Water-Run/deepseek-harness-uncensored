@@ -20,18 +20,16 @@ const EXCLUDED_DIRECTORIES = ['persistence-changes', 'i18n'] as const
 /** Translation alignment records the documentation gates own. */
 const EXCLUDED_SUFFIX = '.i18n.yaml'
 
-/** Upgrade guides reach an installed reader and are not on the website. */
+/** Upgrade guides reach an installed reader and are outside the manifest. */
 const ALWAYS_PUBLISHED_DIRECTORY = 'upgrade-guide'
 
 /** Generated index of the staged upgrade guides; the repository tree has none. */
 const UPGRADE_GUIDE_INDEX = `${ALWAYS_PUBLISHED_DIRECTORY}/README.md`
 
 /**
- * Source-relative Markdown paths the documentation website publishes.
+ * Source-relative Markdown paths selected for the installed CLI.
  *
- * The npm payload carries the same pages plus the upgrade guides, so a new
- * internal document under `docs/` reaches neither surface until the manifest
- * adopts it.
+ * The package includes the pages selected by the manifest and all upgrade guides.
  * @returns every manifest source and alias, relative to the documentation root.
  */
 export function publishedDocuments(): ReadonlySet<string> {
@@ -53,7 +51,7 @@ export function publishedDocuments(): ReadonlySet<string> {
  * release set both publish the same files.
  * @param source - Documentation root to copy; defaults to the repository `docs`.
  * @param destination - Package directory to replace; defaults to `apps/cli/docs`.
- * @param published - Source-relative Markdown paths to keep; defaults to the website manifest.
+ * @param published - Source-relative Markdown paths to keep; defaults to the offline manifest.
  * @returns Resolves after the destination holds the filtered copy.
  */
 export async function stageDshDocs(

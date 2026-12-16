@@ -1,5 +1,3 @@
-<!-- 本 PR 正文按 .agents/skills/dsh-pr-description/SKILL.md 填写。 -->
-
 ## Motivation
 
 <!-- 引用同仓库 Issue：Fixes #N 或 Refs #N。 -->
@@ -10,7 +8,8 @@
 
 ## Testing
 
-<!-- 测试设计 -->
+<!-- 高层次说明命令覆盖的模块和行为，列出实际运行的检查。 -->
+<!-- 高层次说明用户可见的变化、验收结果和未覆盖的场景。 -->
 
 - <!-- 测试条目 -->
 

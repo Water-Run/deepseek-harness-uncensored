@@ -1,6 +1,6 @@
-# DSHU 下一版缺口与 Android 方案讨论
+# DSHU 2026.12.16.2 验收与 Android 方案讨论
 
-以 [DSHU 2026.12.15.4](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.15.4) 为基线。本轮为 [2026.12.16.2 桌面候选版](2026-12-16-candidate-acceptance.md)，包含桌面修复、dsh-purge 与 REA 同步。Android 顺延至再下一版，下面的 Android 方案保留为讨论稿。
+以 [DSHU 2026.12.15.4](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.15.4) 为基线。[2026.12.16.2 正式版](2026-12-16-release-acceptance.md)已交付桌面修复、dsh-purge 与 REA 同步。下方保留候选包对照和 Android 讨论稿。当前范围见[下一版清单](../TODO.md#下一版)。
 
 ## 本轮修复与判定
 

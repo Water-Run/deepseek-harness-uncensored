@@ -1,6 +1,6 @@
 # DSHU 下一版总计划：破甲升级 + 关于页与 Credit 并行
 
-本文是逐项执行清单 [2026-11-24-armor-execution.md](2026-11-24-armor-execution.md) 与决策记录 [2026-11-24-armor-community-core.md](2026-11-24-armor-community-core.md) 的上位排期：它把破甲改造挂到[下一版接盘路线](.artifacts/DSHU-next-agent-prompt.md)的发布列车上，并单列关于页与 Credit 轨道。三份文档的分工是——本文件管**顺序、落点、交汇点**，执行清单管**逐文件 diff**，决策记录管**为什么这么改**。
+本文是逐项执行清单 [2026-11-24-armor-execution.md](2026-11-24-armor-execution.md) 与决策记录 [2026-11-24-armor-community-core.md](2026-11-24-armor-community-core.md) 的上位排期：它把破甲改造挂到下一版接盘路线（本地记录 `.artifacts/DSHU-next-agent-prompt.md`）的发布列车上，并单列关于页与 Credit 轨道。三份文档的分工是——本文件管**顺序、落点、交汇点**，执行清单管**逐文件 diff**，决策记录管**为什么这么改**。
 
 本轮不写代码。开工前只需确认第八节的四项。
 

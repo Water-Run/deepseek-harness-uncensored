@@ -36,7 +36,7 @@
 
 桌面版没有「只起服务不开窗」的启动参数，这一点没有变；安装包自带的 CLI 可以直接跑 `web --no-open`。
 
-下一版另加 `export-headless`（#37 的同一改动 `fd65d849e4`），可以把运行时导出成不依赖 Electron 的目录，复制到 WSL 或服务器上跑 CLI 与 Web。远程访问相关的 `--host`、`--public-url`、`--trusted-host` 在[无界面运行](../README.md)那一节有说明。
+下一版另加 `export-headless`（#37 的同一改动 `fd65d849e4`），可以把运行时导出成不依赖 Electron 的目录，复制到 WSL 或服务器上跑 CLI 与 Web。远程访问相关的 `--host`、`--public-url`、`--trusted-host` 在[无界面运行](../../docs/user/guide/dshu.md#headless)那一节有说明。
 
 ## #29 Seep 逆向知识库
 

@@ -98,8 +98,8 @@ describe('documentation staging', () => {
   it('publishes the generated index for the repository guides', async () => {
     const destination = join(temporaryRoot(), 'cli', 'docs')
     await stageDshDocs(join(import.meta.dirname, '..', 'docs'), destination)
-    for (const file of ['user/guide/dshu.md', 'assets/dshu/modes-overview-light.webp']) {
-      expect(existsSync(join(destination, file))).toBe(true)
+    for (const file of [...publishedDocuments(), 'user/guide/dshu.md', 'assets/dshu/modes-overview-light.webp']) {
+      expect(existsSync(join(destination, file)), file).toBe(true)
     }
     const index = readFileSync(join(destination, 'upgrade-guide/README.md'), 'utf8')
     for (const file of readdirSync(join(import.meta.dirname, '..', 'docs/upgrade-guide'), { recursive: true, encoding: 'utf8' })) {
@@ -128,7 +128,7 @@ describe('documentation staging', () => {
     expect(existsSync(destination)).toBe(false)
   })
 
-  it('publishes the website manifest pages and no internal document', () => {
+  it('selects the offline manifest pages and excludes internal documents', () => {
     const published = publishedDocuments()
 
     expect(published.has('architecture.md')).toBe(true)
