@@ -310,7 +310,8 @@ export function BalanceSidebar({ wide, useBalance, useBalancePreferences, refres
   const state = useBalance(value => value)
   const preferences = useBalancePreferences(value => value.value)
   const enabled = preferences?.enabled && preferences.showInSidebar
-  const wallet = state.data?.samples.at(-1)?.wallets[0]
+  const wallets = state.data?.samples.at(-1)?.wallets
+  const wallet = wallets?.find(entry => total(entry).gt(0)) ?? wallets?.[0]
   // The row's period and its countdown follow the wall clock, not the slower
   // balance sampling cadence, so crossing a boundary or a tick is immediate.
   const now = useLiveClock(Boolean(enabled && wallet !== undefined))

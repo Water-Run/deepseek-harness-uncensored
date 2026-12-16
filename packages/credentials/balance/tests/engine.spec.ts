@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { BalanceEngine, balanceStorageKey, cleanSamples, retainSamples } from '../src/engine.ts'
+import { BalanceEngine, balanceStorageKey, cleanSamples, platformBalanceKey, retainSamples } from '../src/engine.ts'
+import type { AccountUserId } from '@deepseek-ai/dsh-deepseek-account/types'
 import type { BalanceIdentity } from '../src/engine.ts'
 import type { BalanceSample } from '../src/types.ts'
 
@@ -19,6 +20,21 @@ function setup(seed: readonly BalanceSample[] = [], displayLimit = 3) {
   engines.push(engine)
   return { engine, rows, identity, identify, write }
 }
+
+it('isolates history by session when the platform profile is unavailable', () => {
+  const session = { origin: 'https://example.test', token: 'test-token', userId: null }
+  const key = platformBalanceKey(session)
+  expect(key).toBe(balanceStorageKey('session:https://example.test:test-token'))
+  expect(platformBalanceKey({ ...session, token: 'other' })).not.toBe(key)
+  expect(platformBalanceKey({ ...session, origin: 'https://other.test' })).not.toBe(key)
+})
+
+it('preserves the account history key across token changes once the profile is known', () => {
+  const session = { origin: 'https://example.test', token: 'first', userId: 'user' as AccountUserId }
+  const key = platformBalanceKey(session)
+  expect(key).toBe(balanceStorageKey('account:https://example.test:user'))
+  expect(platformBalanceKey({ ...session, token: 'second' })).toBe(key)
+})
 
 it('stores actual API samples and reads local history without another API query', async () => {
   const b = setup()
