@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { lstat, readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { readAsar, type Node } from 'app-builder-lib/out/asar/asar.js'
-import type { DesktopRuntimeDescriptor, DesktopRuntimeFile } from '../src/runtime-tree.ts'
+import type { DesktopRuntimeDescriptor } from '../src/runtime-tree.ts'
 
 /**
  * Compare packaged Windows or Linux shell notices with the prepared Electron distribution.
@@ -30,10 +30,11 @@ export async function verifyRuntimeArchive(archivePath: string, expected: Deskto
   if (!descriptor.equals(Buffer.from(`${JSON.stringify(expected, undefined, 2)}\n`))) {
     throw new Error('desktop runtime: archived descriptor differs from preparation')
   }
-  const files: DesktopRuntimeFile[] = []
+  const remaining = new Map(expected.files.map(file => [file.path, file]))
+  if (remaining.size !== expected.files.length) throw new Error('desktop runtime: duplicate preparation path')
   const unpacked = new Set<string>()
   async function visit(node: Node, path: string): Promise<void> {
-    if (node.link !== undefined) throw new Error(`desktop runtime: unexpected ASAR link ${path}`)
+    if (node.link !== undefined) throw new Error(`desktop runtime: unexpected ASAR link ${path} -> ${node.link}`)
     if (node.files !== undefined) {
       for (const [name, child] of Object.entries(node.files)) await visit(child, path === '' ? name : `${path}/${name}`)
       return
@@ -46,12 +47,23 @@ export async function verifyRuntimeArchive(archivePath: string, expected: Deskto
     if (physical !== undefined && !physical.isFile()) throw new Error(`desktop runtime: unexpected unpacked entry ${path}`)
     if (node.unpacked === true) unpacked.add(join(`${archivePath}.unpacked`, name))
     if (path === 'desktop-runtime.json') return
+    const prepared = remaining.get(path)
+    if (!prepared) throw new Error(`desktop runtime: ASAR integrity: unexpected file: ${path}`)
     const body = await archive.readFile(name)
+    if (body.byteLength !== prepared.bytes) {
+      throw new Error(`desktop runtime: ASAR integrity: size mismatch: ${path} (expected ${prepared.bytes}, got ${body.byteLength})`)
+    }
+    if (createHash('sha256').update(body).digest('hex') !== prepared.sha256) {
+      throw new Error(`desktop runtime: ASAR integrity: SHA-256 mismatch: ${path}`)
+    }
     // ASAR stores only owner-execute; group/other-only executable files fail the inventory comparison.
     const executable = process.platform !== 'win32' && (physical !== undefined
       ? (physical.mode & 0o111) !== 0
       : node.executable === true)
-    files.push({ path, bytes: body.byteLength, sha256: createHash('sha256').update(body).digest('hex'), executable })
+    if (executable !== prepared.executable) {
+      throw new Error(`desktop runtime: ASAR integrity: executable permission mismatch: ${path}`)
+    }
+    remaining.delete(path)
   }
   await visit(archive.getFile('dsh', false), '')
   const entries = await readdir(join(`${archivePath}.unpacked`, 'dsh'), { recursive: true, withFileTypes: true })
@@ -64,6 +76,6 @@ export async function verifyRuntimeArchive(archivePath: string, expected: Deskto
     const path = join(entry.parentPath, entry.name)
     if (!entry.isFile() || !unpacked.has(path)) throw new Error(`desktop runtime: unexpected unpacked entry ${path}`)
   }
-  files.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0)
-  if (JSON.stringify(files) !== JSON.stringify(expected.files)) throw new Error('desktop runtime: ASAR integrity verification failed')
+  const missing = remaining.keys().next()
+  if (!missing.done) throw new Error(`desktop runtime: ASAR integrity: missing file: ${missing.value}`)
 }

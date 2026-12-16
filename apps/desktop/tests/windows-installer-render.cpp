@@ -57,7 +57,7 @@ int wmain(int argc, wchar_t** argv) {
         return InstallerShowProgress(window, source, dark, static_cast<UINT>(dpi), hoverArgb, pressedArgb, argv[6],
             columns, frames, argv[9],
             L"Preparing %d%%", L"Extracting %d%%", L"Copying %d%%", L"Registering %d%%", L"Cleaning %d%%",
-            argv[1], L"0.3.0-rc.2", L"1.7.33", L"Installing DSHU", L"Version", L"Installation did not finish.");
+            argv[1], L"0.3.0-rc.2", L"1.8.8", L"Installing DSHU", L"Version", L"Installation did not finish.");
     };
     ShowWindow(window, SW_SHOWNOACTIVATE);
     bool clientFrame = true;
@@ -69,7 +69,7 @@ int wmain(int argc, wchar_t** argv) {
     HWND failed = InstallerShowProgress(window, source, dark, static_cast<UINT>(dpi), hoverArgb, pressedArgb, L"",
         columns, frames, argv[9],
         L"Preparing %d%%", L"Extracting %d%%", L"Copying %d%%", L"Registering %d%%", L"Cleaning %d%%",
-            argv[1], L"0.3.0-rc.2", L"1.7.33", L"Installing DSHU", L"Version", L"Installation did not finish.");
+            argv[1], L"0.3.0-rc.2", L"1.8.8", L"Installing DSHU", L"Version", L"Installation did not finish.");
     ShowWindow(stock, SW_SHOW);
     const bool failurePreservesStock = !failed && IsWindowVisible(stock);
     if (failed) DestroyWindow(failed);

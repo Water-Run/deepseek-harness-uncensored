@@ -287,6 +287,8 @@ NSIS removes its temporary extraction tree during installation, before the compl
 
 ## Desktop runtime preparation
 
+The packaged runtime check reports the relative path for a missing or unexpected file, a link, a file size or SHA-256 mismatch, or an executable permission mismatch. A mismatch stops packaging.
+
 Electron checks its required dependencies and peers in the final `app.asar`. Both preparation and packaged checks run the sharp PNG round trip with the actual Host executable. On Linux the bundled standalone Node runs sharp, CLI and Host checks, and archive verification checks every sealed file under `app.asar.unpacked/dsh/`.
 
 The `runtime:declared-entries` stage checks the Seep package in the copied production runtime. A missing package, entry, reference file or license stops packaging. The stage checks asset digests against the source lock and records the verified commit and upstream file count. [Seep package checks](../../../packages/skill/seep-knowledge/README.md)

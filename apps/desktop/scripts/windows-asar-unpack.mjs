@@ -58,13 +58,17 @@ export async function verifyWindowsAsarUnpack(sourceRoot, resourcesDir, files) {
   const archive = await readAsar(join(resourcesDir, 'app.asar'))
   for (const file of files) {
     const entry = archive.getFile(join('dsh', file), false)
-    if (entry.unpacked !== true || entry.link !== undefined) {
+    if (entry.link !== undefined) throw new Error(`Windows ASAR: unexpected PE link: ${file} -> ${entry.link}`)
+    if (entry.unpacked !== true) {
       throw new Error(`Windows ASAR: PE must be unpacked: ${file}`)
     }
     const copied = join(resourcesDir, 'app.asar.unpacked', 'dsh', file)
     const stat = await lstat(copied)
     if (!stat.isFile() || stat.isSymbolicLink()) throw new Error(`Windows ASAR: expected a real PE file: ${file}`)
-    const [prepared, packaged] = await Promise.all([readFile(join(sourceRoot, file)), readFile(copied)])
-    if (!prepared.equals(packaged)) throw new Error(`Windows ASAR: PE bytes changed: ${file}`)
+    const prepared = await readFile(join(sourceRoot, file))
+    if (stat.size !== prepared.length) {
+      throw new Error(`Windows ASAR: PE bytes changed: size mismatch: ${file} (expected ${prepared.length}, got ${stat.size})`)
+    }
+    if (!prepared.equals(await readFile(copied))) throw new Error(`Windows ASAR: PE bytes changed: content mismatch: ${file}`)
   }
 }

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import product from '../../../../product.json' with { type: 'json' }
 import { CORE_EN } from '../src/core/en.ts'
 import { CORE_ZH } from '../src/core/zh.ts'
 import { BOOST_EN } from '../src/boost/en.ts'
@@ -32,7 +33,9 @@ describe('armor core lock', () => {
 
   it('pins the community release this build ports from', () => {
     expect(lock.repository).toBe('https://github.com/kingcharleslzy-ai/dsh-purge')
-    expect(lock.tag).toBe('v1.7.33')
+    const { tag, version, commit, commitTime } = product.purge
+    expect(tag).toBe(`v${version}`)
+    expect(lock).toMatchObject({ tag, commit, commitTime })
     expect(lock.license).toBe('MIT')
   })
 

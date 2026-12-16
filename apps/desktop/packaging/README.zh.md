@@ -287,6 +287,8 @@ NSIS 在安装阶段清理临时解压目录，完成后才显示完成页或自
 
 ## Desktop 运行时准备
 
+运行时归档校验发现文件缺失、多余、链接异常、大小或 SHA-256 不符、可执行权限不符时，会报告相对路径并停止打包。
+
 Electron 在最终 `app.asar` 内解析桌面主进程的必需依赖和 peer 依赖。准备阶段与成品检查都使用实际的 Host 可执行文件验证 sharp 的 PNG 编解码。Linux 使用随包独立 Node 验证 sharp、CLI 和 Host，归档验收还会逐项核对 `app.asar.unpacked/dsh/` 中的封存文件。
 
 `runtime:declared-entries` 阶段检查已复制到生产运行时的 Seep 包。包、入口、参考文件或许可证缺失都会停止打包。该阶段按照源码锁文件核对资源摘要，并输出已验证的提交与上游文件数。[Seep 包检查](../../../packages/skill/seep-knowledge/README.zh.md)

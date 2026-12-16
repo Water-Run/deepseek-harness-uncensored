@@ -147,7 +147,7 @@ describe('WelcomeNoticeStore', () => {
       const upgraded = await load()
       expect(upgraded.store.getSnapshot().upgrade).toBe(true)
       upgraded.startUpgrade()
-      await vi.waitFor(() => expect(upgraded.store.getSnapshot().acknowledged).toBe(true))
+      await vi.waitFor(() => { expect(upgraded.store.getSnapshot().acknowledged).toBe(true) })
       upgraded.dispose()
       const restart = await load()
       expect(restart.store.getSnapshot().acknowledged).toBe(true)

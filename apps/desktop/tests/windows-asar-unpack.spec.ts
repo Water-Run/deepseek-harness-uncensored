@@ -204,14 +204,15 @@ it('rejects an inline PE even when a neighboring unpacked copy exists', async ()
   await expect(verifyWindowsAsarUnpack(input.source, input.resources, files)).rejects.toThrow('PE must be unpacked')
 })
 
-it.each(['changed', 'missing'] as const)('rejects %s unpacked PE bytes', async (state) => {
+it.each(['changed', 'truncated', 'missing'] as const)('rejects %s unpacked PE bytes', async (state) => {
   const input = await fixture(false)
   const files = await prepareWindowsAsarUnpack(input.context, input.source)
   await packageFixture(input)
   const path = join(input.resources, 'app.asar.unpacked', 'dsh', files[0]!)
-  if (state === 'changed') await writeFile(path, 'changed')
-  else await rm(path)
-  await expect(verifyWindowsAsarUnpack(input.source, input.resources, files)).rejects.toThrow(state === 'changed' ? 'PE bytes changed' : 'ENOENT')
+  if (state === 'missing') await rm(path)
+  else await writeFile(path, Buffer.alloc(state === 'changed' ? 128 : 1, 1))
+  const reason = { changed: 'content mismatch', truncated: 'size mismatch', missing: 'ENOENT' }
+  await expect(verifyWindowsAsarUnpack(input.source, input.resources, files)).rejects.toThrow(reason[state])
 })
 
 it('registers external staging cleanup before a configuration rewrite fails', async () => {
@@ -355,6 +356,28 @@ it('verifies archived bytes against the preparation descriptor', async () => {
   await expect(verifyRuntimeArchive(archive, expected)).rejects.toThrow('ASAR integrity')
 })
 
+it.each([
+  ['size', Buffer.alloc(1)],
+  ['SHA-256', Buffer.alloc(128, 1)],
+] as const)('reports the %s mismatch and runtime path in an unpacked file', async (reason, replacement) => {
+  const input = await fixture(false)
+  const expected = await seal(input)
+  await packageFixture(input)
+  const archive = join(input.resources, 'app.asar')
+  const path = 'node_modules/foo/native.node'
+  await writeFile(join(archive + '.unpacked', 'dsh', path), replacement)
+  await expect(verifyRuntimeArchive(archive, expected)).rejects.toThrow(`ASAR integrity: ${reason} mismatch: ${path}`)
+})
+
+it('rejects duplicate paths in the sealed inventory before comparing the archive', async () => {
+  const input = await fixture(false)
+  const descriptor = await seal(input)
+  const expected = { ...descriptor, files: [...descriptor.files, descriptor.files[0]!] }
+  await writeFile(join(input.source, 'desktop-runtime.json'), JSON.stringify(expected, undefined, 2) + '\n')
+  await packageFixture(input)
+  await expect(verifyRuntimeArchive(join(input.resources, 'app.asar'), expected)).rejects.toThrow('duplicate preparation path')
+})
+
 it.each(['sharedPackages', 'release', 'files'] as const)('rejects changed archived descriptor %s', async (field) => {
   const input = await fixture(false)
   const expected = await seal(input)
@@ -370,7 +393,8 @@ it.each(['missing', 'extra'] as const)('rejects %s archived files', async (state
   if (state === 'missing') await rm(join(input.source, 'node_modules/foo/companion.json'))
   else await writeFile(join(input.source, 'extra.json'), '{}')
   await packageFixture(input)
-  await expect(verifyRuntimeArchive(join(input.resources, 'app.asar'), expected)).rejects.toThrow('ASAR integrity')
+  const reason = state === 'missing' ? 'missing file: node_modules/foo/companion.json' : 'unexpected file: extra.json'
+  await expect(verifyRuntimeArchive(join(input.resources, 'app.asar'), expected)).rejects.toThrow(`ASAR integrity: ${reason}`)
 })
 
 it.each(['directory', 'extra'] as const)('rejects an unpacked %s without a matching file record', async (state) => {

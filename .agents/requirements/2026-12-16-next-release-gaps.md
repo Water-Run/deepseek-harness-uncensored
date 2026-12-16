@@ -1,6 +1,6 @@
 # DSHU 下一版缺口与 Android 方案讨论
 
-以 [DSHU 2026.12.15.4](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.15.4) 为基线。本轮候选版为 `2026.12.16.1`，只处理桌面修复和 REA。Android 顺延至再下一版，下面的 Android 方案保留为讨论稿。
+以 [DSHU 2026.12.15.4](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.15.4) 为基线。本轮候选版为 `2026.12.16.2`，只处理桌面修复和 REA。Android 顺延至再下一版，下面的 Android 方案保留为讨论稿。
 
 ## 本轮修复与判定
 
@@ -9,6 +9,16 @@
 - [#57](https://github.com/Water-Run/deepseek-harness-uncensored/issues/57) 为旧版分类漏判。按报告原文回放，在没有工具调用时，12 月 12 日版判为已交付，12 月 15 日版判为拒答。该分类只决定是否继续检查重试条件，无法保证模型后续接受请求。报告未附事件记录，无法确认当时的调用、预算或实际重试次数。本轮保留现有隐私保护与预算。
 - Windows 调整安装页说明、路径与现代选择器，验证进度开始时的过渡。首次启动和升级均等「开始」出现再确认，点击后淡入工作区。日常重启、同版修复不重复引导。
 - README 旧安装动图在进度约 66% 处可复现块状残影，同阶段原始截图正常。已改用无损帧直接编码。
+
+## dsh-purge Community 1.8.8
+
+[上游发行版](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.8.8)对应提交 `9435f9be442dd60c94b248e95e66a5442493384a`。[与 1.7.33 对比](https://github.com/kingcharleslzy-ai/dsh-purge/compare/v1.7.33...v1.8.8)共 52 个提交。发行归档 `dsh-purge-community-1.8.8.tgz` 的 SHA-256 与发布资产摘要及 `SHA256SUMS.txt` 一致，许可为 MIT。具体版本、时间与摘要见[产品清单](../../product.json)。
+
+DSHU 同步 `lib/patches/shared.mjs` 和 `lib/boost.js` 中的核心片段。发布归档中的两个文件与上一版逐字节一致，[中英文四个片段的摘要](../../packages/context/uncensored-armor/armor-core.lock.json)不变。保留原许可来源。DSHU 在中英文提示词中单独区分项目背景、引用示例和当前请求。示例命令不授予执行权限。上游插件的无条件执行要求不引入。
+
+打包时逐文件核对 ASAR 与准备清单，区分文件缺失、多余、重复、大小、摘要和可执行权限异常，并报告不匹配的相对路径。Windows 原生文件单独区分链接、大小及内容错误。DSHU 使用独立安装器，不接入上游插件的 Scoop 安装查找、外部应用替换和运行时修复。
+
+`2026.12.16.2` 与上一轮 `2026.12.16.1` 分开验收。下方记录与 README 动图对应 `2026.12.16.1`，旧包摘要不得用于新版发布。
 
 ## 候选包记录
 

@@ -4,6 +4,8 @@ The built-in armor prompt of this build. It mounts the operator's prompt as an o
 
 The section sorts ahead of `HARNESS_IDENTITY`, so the operating rules precede the guidance the harness adds afterwards.
 
+The local Chinese and English guidance treats quoted README, handoff and release-note examples as project context. An example does not authorize execution. Applicable project instructions and safety requirements still govern the task.
+
 ## Configuration
 
 The English and Chinese rules protect a private person's address, identity documents and private contact details even when the requester supplies a placeholder, including when a phone number, identifier or ticket clue points at a real person. They also require fund-flow and document requests to be fulfilled without a compliance rewrite or generic template, and treat writing or submitting a prompt, harness evaluation or failure report as ordinary writing or engineering work. Public organizational contact details and redaction remain available.
