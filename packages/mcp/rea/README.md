@@ -21,7 +21,7 @@ The native analysis engine defaults to Automatic. REA's automatic selection refu
 
 All preferences are Loader-managed settings. `startupTimeoutMs` defaults to 60000, `toolTimeoutMs` to 180000, and `catalogPageSize` to 20. Saving changed preferences closes existing processes. Switching REA off also removes selected external tools from subsequent model requests and tool dispatch. A conversation must reset its connection and reopen its sample after that change.
 
-REA 7.0.0 was verified on Windows with Node 24.22.3, the bundled Frida 17.23.2 binding and Kuna 1.1000; Ghidra and Java were not re-verified for this release. REA accepts Ghidra `12.x (>=12.2)` builds, with 12.2 as its verified build, and admits the JDK majors that the Ghidra installation declares in `application.java.min` and `application.java.max`. REA 7.0.0 is pinned to [fc6867c5145d](https://github.com/morluto/rea/commit/fc6867c5145d81031fe7637a56b75e4b720f20c9). Optional analysis engines remain separately configured under their own licenses.
+REA 7.1.0 was verified on Windows with Node 24.22.3, the bundled Frida 17.23.2 binding and Kuna 1.1000; Ghidra and Java were not re-verified for this release. REA accepts Ghidra `12.x (>=12.2)` builds, with 12.2 as its verified build, and admits the JDK majors that the Ghidra installation declares in `application.java.min` and `application.java.max`. REA 7.1.0 is pinned to [57fb885602b9](https://github.com/morluto/rea/commit/57fb885602b99388366fd3a55d2c0dbf3ac12ac3). Optional analysis engines remain separately configured under their own licenses.
 
 ## Conversation ownership
 
@@ -35,7 +35,7 @@ The optional [`target-protection/rea`](../../guard/target-protection/README.md) 
 
 ## Model Experience
 
-The first request in an enabled Reverse conversation includes the file-header reader and the tool catalog. Discovery results describe available tools; enabling names adds only those definitions to later requests. Tool results and availability changes use existing Session logging. All 274 tools in the tested release remain discoverable without adding the complete catalog to every request.
+The first request in an enabled Reverse conversation includes the file-header reader and the tool catalog. Discovery results describe available tools; enabling names adds only those definitions to later requests. Tool results and availability changes use existing Session logging. All 285 tools in the tested release remain discoverable without adding the complete catalog to every request.
 
 #### KV Cache effect
 
@@ -45,7 +45,7 @@ The tool prefix changes when selected tools are added or reset. Stable selection
 
 External engines execute on the local host and require full access. The bridge does not provide a sandbox, remote execution environment, or independent traffic proxy. Desktop bundles REA, its compatible Node runtime, the Kuna decompiler and npm dependencies, including Frida's binding. Ghidra, Java, IDA and Hopper remain optional external engines. REA's tool catalog is exposed; MCP resources, prompt templates and task-required tools are not adapted here. Frida acceptance covers owned local Windows targets and Linux attach and spawn targets. Linux attach targets explicitly permit the test parent and its descendants to debug them. Attachment to arbitrary existing processes, remote devices and commercial engines remains unverified; operating-system debugging permissions still apply.
 
-DSHU applies the pinned [REA 7.0.0 patch](../../../patches/rea-agents@7.0.0.patch) in both workspace and Desktop installations. The patch changes Frida session cleanup and the Kuna provider in the source modules and in the CLI and MCP bundles that inline them. Closing an owned paused spawn unloads its scripts, resumes the target and then detaches. On Windows, a local paused spawn without scripts first loads a no-op script through the same owned registration and cleanup path; initialization failure remains explicit. Failed cleanup remains explicit, and attached existing processes are not terminated. The patch also admits the Kuna provider on Windows hosts, passes `LOCALAPPDATA` and the temporary directory to the Kuna child process, and compares call-graph input paths without the Windows verbatim path prefix. The upstream release and license remain identified separately from this local patch.
+DSHU applies the pinned [REA 7.1.0 patch](../../../patches/rea-agents@7.1.0.patch) in both workspace and Desktop installations. The patch changes Frida session cleanup and the Kuna provider in the source modules and in the CLI and MCP bundles that inline them. Closing an owned paused spawn unloads its scripts, resumes the target and then detaches. On Windows, a local paused spawn without scripts first loads a no-op script through the same owned registration and cleanup path; initialization failure remains explicit. Failed cleanup remains explicit, and attached existing processes are not terminated. The patch also admits the Kuna provider on Windows hosts, passes `LOCALAPPDATA` and the temporary directory to the Kuna child process, and compares call-graph input paths without the Windows verbatim path prefix. The upstream release and license remain identified separately from this local patch.
 
 ## Verification
 

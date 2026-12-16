@@ -263,22 +263,28 @@ extern "C" __declspec(dllexport) int __cdecl InstallerFindProcess(LPCWSTR execut
     return query.ids.empty() ? 1 : 0;
 }
 
-// Multiline is for wrapping long paths. Keep Enter bound to the same validation as Install.
-static LRESULT CALLBACK PathEditProc(HWND edit, UINT message, WPARAM key, LPARAM data, UINT_PTR id, DWORD_PTR button) {
-    if (message == WM_NCDESTROY) RemoveWindowSubclass(edit, PathEditProc, id);
-    if (key == VK_RETURN) {
-        if (message == WM_GETDLGCODE) return DefSubclassProc(edit, message, key, data) | DLGC_WANTMESSAGE;
-        if (message == WM_KEYDOWN) {
-            if (!(data & (1L << 30))) PostMessageW(reinterpret_cast<HWND>(button), BM_CLICK, 0, 0);
-            return 0;
-        }
-        if (message == WM_CHAR) return 0;
-    }
-    return DefSubclassProc(edit, message, key, data);
-}
+#include "install-path.h"
 
-extern "C" __declspec(dllexport) BOOL __cdecl InstallerBindPathEdit(HWND edit, HWND button) {
-    return SetWindowSubclass(edit, PathEditProc, 1, reinterpret_cast<DWORD_PTR>(button));
+#pragma comment(lib, "msimg32.lib")
+
+// Keep the old page until the progress surface can replace it at the same DPI.
+extern "C" __declspec(dllexport) void __cdecl InstallerCaptureWelcome(HWND parent, HWND dialog) {
+    if (auto previous = RemovePropW(parent, L"HarnessInstaller.Cover")) DeleteObject(previous);
+    RECT size{};
+    if (!GetClientRect(dialog, &size)) return;
+    HDC screen = GetDC(dialog);
+    if (!screen) return;
+    HDC dc = CreateCompatibleDC(screen);
+    HBITMAP image = CreateCompatibleBitmap(screen, size.right, size.bottom);
+    ReleaseDC(dialog, screen);
+    if (dc && image) {
+        const auto old = SelectObject(dc, image);
+        const BOOL painted = PrintWindow(dialog, dc, PW_CLIENTONLY);
+        SelectObject(dc, old);
+        if (painted && SetPropW(parent, L"HarnessInstaller.Cover", image)) image = nullptr;
+    }
+    if (dc) DeleteDC(dc);
+    if (image) DeleteObject(image);
 }
 
 struct ProgressPage {
@@ -291,13 +297,59 @@ struct ProgressPage {
     ui::Surface surface;
     brand::Sequence story;
     brand::Copy copy;
-    ULONGLONG started = GetTickCount64();
-    const std::uint32_t seed = static_cast<std::uint32_t>(started) ^ GetCurrentProcessId();
+    ULONGLONG started = 0;
+    const std::uint32_t seed = GetTickCount() ^ GetCurrentProcessId();
+    HBITMAP cover = nullptr;
+    bool fromWelcome = false;
+    ~ProgressPage() { if (cover) DeleteObject(cover); }
     UINT pressedCommand = 0;
     UINT hoveredCommand = 0;
     WCHAR captions[5][128] = {};
     std::wstring failure;
 };
+
+// A soft edge travels from the whale to the right. Each frame is composed offscreen.
+static void RevealProgress(ProgressPage& page, ULONGLONG elapsed) {
+    if (!page.cover) return;
+    if (elapsed >= ink::revealMs || page.progress.failed || page.progress.succeeded) {
+        DeleteObject(page.cover);
+        page.cover = nullptr;
+        return;
+    }
+    HDC target = page.surface.Device();
+    HDC source = CreateCompatibleDC(target);
+    if (!source) return;
+    const auto old = SelectObject(source, page.cover);
+    const int start = MulDiv(brand::kPanel, page.dpi, 96);
+    const int width = page.surface.Width(), height = page.surface.Height();
+    const double t = ink::Ease(static_cast<double>(elapsed) / ink::revealMs);
+    const double feather = (width - start) * .34;
+    const double front = start - feather + (width - start + feather) * t;
+    for (int x = start; x < width; x += 3) {
+        const int count = std::min(3, width - x);
+        const BYTE alpha = static_cast<BYTE>(std::lround(255. * ink::Ease((x - front) / feather)));
+        if (alpha == 0) continue;
+        if (alpha == 255) {
+            BitBlt(target, x, 0, width - x, height, source, x, 0, SRCCOPY);
+            break;
+        }
+        // Keep the old folder label and new percentage from being superimposed.
+        const double weight = ink::Ease((x - front) / feather);
+        const BYTE oldText = static_cast<BYTE>(std::lround(255. * ink::Ease((weight - .5) * 2.)));
+        if (oldText) {
+            const RECT band{x, 0, x + count, height};
+            SetDCBrushColor(target, ui::ToColorRef(page.palette.background));
+            FillRect(target, &band, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
+            AlphaBlend(target, x, 0, count, height, source, x, 0, count, height, {AC_SRC_OVER, 0, oldText, 0});
+        } else {
+            const BYTE fade = static_cast<BYTE>(std::lround(255. * ink::Ease(weight * 2.)));
+            // The outer margin contains only the opening page's solid background.
+            AlphaBlend(target, x, 0, count, height, source, width - 2, 0, 1, height, {AC_SRC_OVER, 0, fade, 0});
+        }
+    }
+    SelectObject(source, old);
+    DeleteDC(source);
+}
 
 // Collision timing can vary without changing the work reported by the installer.
 static void PaintProgressPage(HWND window, ProgressPage* page, const ink::Scene& scene) {
@@ -333,7 +385,7 @@ static void PaintProgressPage(HWND window, ProgressPage* page, const ink::Scene&
     Graphics graphics(page->surface.Target());
     graphics.ScaleTransform(page->dpi / 96.0f, page->dpi / 96.0f);
     ui::Prepare(graphics);
-    const auto captionPalette = shade > .001 ? paper : palette;
+    const auto captionPalette = page->fromWelcome || shade > .001 ? paper : palette;
     SolidBrush plate(Color(captionPalette.background));
     graphics.FillRectangle(&plate, brand::kWidth - 96, 0, 96, 48);
     ui::PaintCaptionButtons(graphics, captionPalette, brand::kWidth, captionPalette.background, captionPalette.ink,
@@ -411,6 +463,7 @@ static LRESULT CALLBACK ProgressProc(HWND window, UINT message, WPARAM wparam, L
         const int stage = static_cast<int>(reinterpret_cast<INT_PTR>(GetPropW(GetParent(window), L"HarnessInstaller.Stage")));
         const double fraction = reinterpret_cast<UINT_PTR>(GetPropW(GetParent(window), L"HarnessInstaller.ExtractProgress")) / 100.0;
         const ULONGLONG now = GetTickCount64();
+        if (!page->started) page->started = now;
         if (GetPropW(GetParent(window), L"HarnessInstaller.Failed")) {
             page->progress.Fail(now);
             if (page->progress.failed) page->copy.heading = L"DSHU";
@@ -418,6 +471,7 @@ static LRESULT CALLBACK ProgressProc(HWND window, UINT message, WPARAM wparam, L
         page->progress.Advance(stage, fraction, now);
         const auto scene = ink::At(page->progress, now - page->started, now, page->seed);
         PaintProgressPage(window, page, scene);
+        RevealProgress(*page, now - page->started);
         page->surface.Present(dc, paint.rcPaint);
         if (!printing) EndPaint(window, &paint);
         SetPropW(GetParent(window), L"HarnessInstaller.BrandFrame",
@@ -449,6 +503,8 @@ extern "C" __declspec(dllexport) HWND __cdecl InstallerShowProgress(HWND parent,
     type.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     RegisterClassW(&type);
     auto page = std::make_unique<ProgressPage>();
+    page->cover = static_cast<HBITMAP>(RemovePropW(parent, L"HarnessInstaller.Cover"));
+    page->fromWelcome = page->cover != nullptr;
     if (!page->gdiplus.Ready()) return nullptr;
     page->palette = ui::ResolvePalette(dark != FALSE);
     page->palette.controlHover = controlHover;
@@ -482,10 +538,12 @@ extern "C" __declspec(dllexport) HWND __cdecl InstallerShowProgress(HWND parent,
 extern "C" __declspec(dllexport) BOOL __cdecl InstallerFinishProgress(HWND window) {
     auto* page = reinterpret_cast<ProgressPage*>(GetWindowLongPtrW(window, GWLP_USERDATA));
     if (!page || page->progress.failed || GetPropW(GetParent(window), L"HarnessInstaller.Failed")) return FALSE;
-    const ULONGLONG started = GetTickCount64();
+    const ULONGLONG now = GetTickCount64();
+    if (!page->started) page->started = now;
+    const ULONGLONG closing = page->cover ? std::max(now, page->started + ink::revealMs) : now;
     SetPropW(GetParent(window), L"HarnessInstaller.Succeeded", reinterpret_cast<HANDLE>(1));
-    page->progress.Complete(started);
-    while (IsWindow(window) && GetTickCount64() - started < 750) {
+    while (IsWindow(window) && GetTickCount64() < closing + 750) {
+        if (!page->progress.succeeded && GetTickCount64() >= closing) page->progress.Complete(closing);
         MSG message;
         if (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
             if (message.message == WM_QUIT) { PostQuitMessage(static_cast<int>(message.wParam)); return FALSE; }
@@ -496,6 +554,7 @@ extern "C" __declspec(dllexport) BOOL __cdecl InstallerFinishProgress(HWND windo
         }
     }
     if (!IsWindow(window)) return FALSE;
+    if (!page->progress.succeeded) page->progress.Complete(closing);
     InvalidateRect(window, nullptr, FALSE);
     UpdateWindow(window);
     return TRUE;

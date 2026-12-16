@@ -65,11 +65,12 @@ int main() {
     assert(rebound.x < hit.x && ink::Flight(.76, -1, 0, 12, 10, true).along == 0);
     InstallProgress start(0);
     double lastStain = 1.;
-    for (std::uint64_t ms = 0; ms <= 300; ms += 10) {
+    for (std::uint64_t ms = 0; ms <= ink::revealMs; ms += 10) {
         const auto reveal = ink::At(start, ms, ms, 47);
         assert(reveal.pose == 0 && reveal.drops[0].along == 0 && reveal.shade == 0.);
         assert(reveal.stain <= lastStain && (ms != 0 || reveal.stain == 1.));
         lastStain = reveal.stain;
+        if (ms == ink::revealMs / 2) assert(std::abs(lastStain - .5) < 1e-6);
     }
     assert(lastStain == 0. && start.value == 0);
     const auto dry = ink::At(start, 1700, 1700, 47);

@@ -174,8 +174,21 @@ try {
     } finally { $tileImage.Dispose() }
     $results.Add('welcome-presents-repository-link-and-brand-tile')
     $edit = Wait-Control $process $installPath
+    if ([InstallerCapture]::SendMessage($edit, 0xBA, [IntPtr]::Zero, [IntPtr]::Zero).ToInt32() -ne 1) {
+        throw 'The location display should use one line'
+    }
     Click-Control $process $copy.INSTALLER_CHOOSE_PATH
-    Dismiss $process $copy.INSTALLER_CHOOSE_PATH
+    $pickerWait = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        if ($pickerWait.Elapsed.TotalSeconds -gt 15) { throw 'Modern folder picker did not open' }
+        $picker = [InstallerCapture]::FindFolderPicker($process.Id, $copy.INSTALLER_CHOOSE_PATH)
+        Start-Sleep -Milliseconds 60
+    } until ($picker -ne [IntPtr]::Zero)
+    [void][InstallerCapture]::PostMessage($picker, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
+    while ([InstallerCapture]::IsWindow($picker)) {
+        if ($pickerWait.Elapsed.TotalSeconds -gt 24) { throw 'Folder picker did not close' }
+        Start-Sleep -Milliseconds 30
+    }
     if ([InstallerCapture]::Text($edit) -cne $installPath) { throw 'Canceling the picker changed the install directory' }
     [void][InstallerCapture]::Save($window, (Join-Path $OutputDirectory 'light-path.png'))
     [void][InstallerCapture]::SendMessage($window, 0x28, $edit, [IntPtr]1)

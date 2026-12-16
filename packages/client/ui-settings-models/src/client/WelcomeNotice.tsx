@@ -1,6 +1,6 @@
 /** Single-page DSHU introduction shared by Web and Desktop. */
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { FISH_LOGO_PATH } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
@@ -82,9 +82,12 @@ export function WelcomeNotice(props: WelcomeNoticeProps): ReactNode {
   const mark = t('welcomeMark')
   const state = useWelcome(snapshot => snapshot)
   const finished = useRef(false)
+  const [entry, setEntry] = useState<'waiting' | 'saving' | 'entering' | 'closed'>('waiting')
+  const entering = entry === 'entering'
   const finish = useCallback((): void => {
     if (finished.current) return
     finished.current = true
+    setEntry('closed')
     controller.finishUpgrade()
     complete()
   }, [complete, controller])
@@ -94,47 +97,54 @@ export function WelcomeNotice(props: WelcomeNoticeProps): ReactNode {
   }, [controller, state.status])
 
   useEffect(() => {
-    if (!state.upgrade && state.acknowledged) finish()
-  }, [finish, state.acknowledged, state.upgrade])
+    if (entry === 'waiting' && !state.upgrade && state.acknowledged) finish()
+  }, [entry, finish, state.acknowledged, state.upgrade])
 
-  const visible = state.upgrade === true || (state.status !== 'idle' && state.status !== 'loading' && !state.acknowledged)
+  const visible = entry !== 'closed' && (entry !== 'waiting' || state.upgrade === true
+    || (state.status !== 'idle' && state.status !== 'loading' && !state.acknowledged))
   useLayoutEffect(() => {
     if (visible && canvas.current && tile.current) return playInk(canvas.current, tile.current)
   }, [visible])
 
   useEffect(() => {
     if (!state.upgrade) return
-    let timer: number | undefined
     const open = () => {
-      if (document.hidden || timer !== undefined) return
-      controller.startUpgrade()
-      const motion = window.matchMedia('(prefers-reduced-motion: no-preference) and (forced-colors: none)')
-      timer = window.setTimeout(finish, motion.matches ? 10_500 : 500)
+      if (!document.hidden) controller.startUpgrade()
     }
     document.addEventListener('visibilitychange', open)
     open()
-    return () => {
-      document.removeEventListener('visibilitychange', open)
-      window.clearTimeout(timer)
-    }
-  }, [controller, finish, state.upgrade])
+    return () => { document.removeEventListener('visibilitychange', open) }
+  }, [controller, state.upgrade])
+
+  useEffect(() => {
+    if (!entering) return
+    const timeout = window.setTimeout(finish, 360)
+    return () => { window.clearTimeout(timeout) }
+  }, [entering, finish])
 
   if (!visible) return null
 
   const acknowledge = async (): Promise<void> => {
-    if (state.upgrade || state.error !== null || await controller.acknowledge()) finish()
+    if (entry !== 'waiting') return
+    setEntry('saving')
+    if (!state.upgrade && state.error === null && !await controller.acknowledge()) {
+      setEntry('waiting')
+      return
+    }
+    if (window.matchMedia('(prefers-reduced-motion: no-preference) and (forced-colors: none)').matches) setEntry('entering')
+    else finish()
   }
 
   return (
     <OnboardingModal title={t('welcomeTitle')} focusTitle sceneClass={css.scene}>
-      <div className={css.stage} data-auto-enter={state.upgrade || undefined}>
+      <div className={css.stage} data-entering={entering || undefined}>
         <div className={css.identity}>
           <div ref={tile} className={css.emblem} aria-hidden="true"><Emblem /></div>
           <Wordmark label={mark} />
           <p className={css.motto}>{t('welcomeBody')}</p>
         </div>
         <canvas ref={canvas} className={css.stream} aria-hidden="true" />
-        <button className={css.enter} type="button" disabled={!state.upgrade && state.status === 'saving'} onClick={() => { void acknowledge() }}>
+        <button className={css.enter} type="button" disabled={entry !== 'waiting' || state.status === 'saving'} onClick={() => { void acknowledge() }}>
           {t('welcomeContinue')}
         </button>
         {state.error === null ? null : <p className={css.error} role="alert">{t('welcomeError')}</p>}

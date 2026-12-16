@@ -66,8 +66,14 @@ describe.skipIf(MODE === 'record').each([false, true])('web e2e: native credenti
     const bounds = await enter.boundingBox()
     expect(bounds && bounds.y + bounds.height).toBeLessThanOrEqual(844)
     expect(await welcome.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+    const clickedAt = await page.evaluate(() => performance.now())
     await enter.click()
+    if (desktop) {
+      await welcome.locator('[data-entering]').waitFor({ timeout: 2000 })
+      expect(await enter.isDisabled()).toBe(true)
+    }
     await welcome.waitFor({ state: 'detached' })
+    if (desktop) expect(await page.evaluate(() => performance.now()) - clickedAt).toBeGreaterThanOrEqual(300)
     await page.setViewportSize({ width: 1440, height: 960 })
 
     for (const reload of [false, true]) {

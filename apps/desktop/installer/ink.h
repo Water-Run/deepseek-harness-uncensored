@@ -49,19 +49,21 @@ inline Drop Flight(double phase, double side, double height, double bow, double 
             side * (bow * .55 + 9. * std::sin(phase * 6.28))};
 }
 
+constexpr std::uint64_t revealMs = 720;
+
 inline Scene At(const InstallProgress& progress, std::uint64_t elapsed, std::uint64_t now, std::uint32_t seed) {
     Scene scene;
     // Match the welcome tile at the first paint. Uncover the light whale before the first attack.
-    constexpr std::uint64_t revealMs = 300;
     const double reveal = Ease(static_cast<double>(elapsed) / revealMs);
     const double level = progress.value / 100.;
     const double finish = progress.succeeded ? Ease((now - progress.animationStarted) / 600.) : 0.;
     const double escape = progress.failed ? Ease((now - progress.animationStarted) / 880.) : 0.;
     const double live = 1. - std::max(finish, escape);
-    const double pressure = Ease((level - .17) / .83);
+    const double arrived = Ease((static_cast<double>(elapsed) - revealMs) / 420.);
+    const double pressure = Ease((level - .17) / .83) * arrived;
     scene.stain = (1. - reveal * (1. - .83 * pressure)) * live + finish;
     scene.shade = (.08 * Ease((level - .14) / .21) + .13 * Ease((level - .37) / .29)
-        + .15 * Ease((level - .64) / .34)) * live + finish;
+        + .15 * Ease((level - .64) / .34)) * arrived * live + finish;
     if (live == 0. || elapsed <= revealMs) return scene;
 
     // Integrate the falling speed as well as damping the excursion. The final velocity is zero.

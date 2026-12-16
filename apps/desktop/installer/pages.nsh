@@ -14,7 +14,6 @@ Var InstallerFont
 Var InstallerSmallFont
 Var InstallerChoose
 Var InstallerEdit
-Var InstallerEditFrame
 Var InstallerLaunch
 Var InstallerIdentity
 Var InstallerMinimizeButton
@@ -86,7 +85,7 @@ Function InstallerCreate
 
     ${NSD_CreateLabel} 0 0 0 0 "$(INSTALLER_IDENTITY)"
     Pop $InstallerIdentity
-    !insertmacro InstallerPlace $InstallerIdentity 352 238 390 42
+    !insertmacro InstallerPlace $InstallerIdentity 352 252 390 42
     SendMessage $InstallerIdentity ${WM_SETFONT} $InstallerSmallFont 1
     !insertmacro InstallerControlColors $InstallerIdentity
 
@@ -103,15 +102,10 @@ Function InstallerCreate
     SendMessage $InstallerStatus ${WM_SETFONT} $InstallerSmallFont 1
     !insertmacro InstallerControlColors $InstallerStatus
 
-    ${NSD_CreateBitmap} 0 0 0 0 ""
-    Pop $InstallerEditFrame
-    !insertmacro InstallerPlace $InstallerEditFrame 352 280 390 64
-    Call InstallerDrawEditFrame
-    ; Allow the full default directory to wrap. Enter still invokes the installer's default action.
-    nsDialogs::CreateControl EDIT "${WS_VISIBLE}|${WS_CHILD}|${WS_TABSTOP}|${WS_VSCROLL}|${ES_MULTILINE}|${ES_AUTOVSCROLL}" 0 0 0 0 0 "$InstallerPath"
+    nsDialogs::CreateControl EDIT "${WS_VISIBLE}|${WS_CHILD}|${WS_TABSTOP}|${ES_AUTOHSCROLL}" 0 0 0 0 0 "$InstallerPath"
     Pop $InstallerEdit
     SendMessage $InstallerEdit ${WM_SETFONT} $InstallerSmallFont 1
-    !insertmacro InstallerPlace $InstallerEdit 363 285 368 54
+    !insertmacro InstallerPlace $InstallerEdit 352 299 390 23
     System::Call 'user32::SetWindowPos(p $InstallerEdit, p 0, i 0, i 0, i 0, i 0, i 0x33)'
     SendMessage $InstallerEdit ${EM_SETLIMITTEXT} 181 0
     !insertmacro InstallerControlColors $InstallerEdit
@@ -150,7 +144,7 @@ Function InstallerCreate
     SendMessage $InstallerButton ${WM_SETFONT} $InstallerFont 1
     ${NSD_OnClick} $InstallerButton InstallerStart
     ${NSD_OnNotify} $InstallerButton InstallerPaintButton
-    System::Call '$PLUGINSDIR\window-frame.dll::InstallerBindPathEdit(p $InstallerEdit, p $InstallerButton) i.r0 ?c'
+    System::Call '$PLUGINSDIR\window-frame.dll::InstallerBindPathEdit(p $InstallerEdit, p $InstallerButton, i $InstallerDark, i $InstallerDpi) i.r0 ?c'
     ${If} $0 == 0
         MessageBox MB_OK|MB_ICONSTOP "$(INSTALLER_UI_ERROR)"
         SetErrorLevel 2
@@ -165,7 +159,6 @@ Function InstallerCreate
     ${EndIf}
     nsDialogs::Show
     ${NSD_KillTimer} InstallerValidateEditedPath
-    ${NSD_FreeImage} $InstallerEditFrameBitmap
     System::Call 'gdiplus::GdiplusShutdown(p $InstallerGdiToken)'
     System::Call 'gdi32::DeleteObject(p $InstallerFont)'
     System::Call 'gdi32::DeleteObject(p $InstallerSmallFont)'
@@ -174,12 +167,11 @@ FunctionEnd
 Function InstallerRender
     ShowWindow $InstallerChoose 0
     ShowWindow $InstallerEdit 0
-    ShowWindow $InstallerEditFrame 0
     ShowWindow $InstallerLaunch 0
     ShowWindow $InstallerStatus 0
     ${If} $InstallerPhase == "success"
         ShowWindow $InstallerIdentity 0
-        !insertmacro InstallerPlace $InstallerEdit 352 239 390 54
+        !insertmacro InstallerPlace $InstallerEdit 352 252 390 23
         ${NSD_SetText} $InstallerEdit "$INSTDIR"
         SendMessage $InstallerEdit ${EM_SETREADONLY} 1 0
         ShowWindow $InstallerEdit 5
@@ -187,7 +179,6 @@ Function InstallerRender
         ShowWindow $InstallerLaunch 5
     ${Else}
         ${NSD_SetText} $InstallerButton "$(INSTALLER_INSTALL)"
-        ShowWindow $InstallerEditFrame 5
         ShowWindow $InstallerEdit 5
         ShowWindow $InstallerChoose 5
     ${EndIf}
@@ -210,6 +201,7 @@ Function InstallerWelcomeLeave
     ${If} $R1 != 1
         Abort
     ${EndIf}
+    System::Call '$PLUGINSDIR\window-frame.dll::InstallerCaptureWelcome(p $HWNDPARENT, p $InstallerDialog) ?c'
 FunctionEnd
 
 Function InstallerFinishLeave
@@ -260,15 +252,14 @@ FunctionEnd
 Function InstallerBrowsePath
     Pop $0
     ${NSD_GetText} $InstallerEdit $InstallerPath
-    nsDialogs::SelectFolderDialog "$(INSTALLER_CHOOSE_PATH)" "$InstallerPath"
-    Pop $0
-    ${If} $0 != "error"
-    ${AndIf} $0 != ""
-        ${NSD_SetText} $InstallerEdit "$0"
+    System::Call '$PLUGINSDIR\window-frame.dll::InstallerPickFolder(p $HWNDPARENT, w "$(INSTALLER_CHOOSE_PATH)", w "$InstallerPath", w .r1, i ${NSIS_MAX_STRLEN}) i.r0 ?c'
+    ${If} $0 == 0
+        ${NSD_SetText} $InstallerEdit "$1"
         Call InstallerValidateEditedPath
+    ${ElseIf} $0 != 1
+        MessageBox MB_OK|MB_ICONEXCLAMATION "$(INSTALLER_PATH_INVALID)"
     ${EndIf}
-    System::Call 'user32::SetFocus(p $InstallerEdit)'
-    SendMessage $InstallerEdit ${EM_SETSEL} 0 0
+    System::Call 'user32::SetFocus(p $InstallerChoose)'
 FunctionEnd
 
 Function InstallerDrag

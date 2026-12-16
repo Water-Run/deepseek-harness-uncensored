@@ -301,6 +301,8 @@ public:
 
     /** @returns The drawing target, or null before a successful Create. */
     Gdiplus::Bitmap* Target() { return bitmap_.get(); }
+    /** GDI operations must finish before the next GDI+ paint. */
+    HDC Device() const { return dc_; }
     /** @returns The surface width in physical pixels. */
     int Width() const { return width_; }
     /** @returns The surface height in physical pixels. */
@@ -346,7 +348,10 @@ inline LRESULT CALLBACK FrameProc(HWND window, UINT message, WPARAM wparam, LPAR
         // Fixed-size windows take their drag area from the page that owns the client area.
         return hit >= HTLEFT && hit <= HTBOTTOMRIGHT ? HTCLIENT : hit;
     }
-    if (message == WM_NCDESTROY) RemoveWindowSubclass(window, FrameProc, id);
+    if (message == WM_NCDESTROY) {
+        if (auto cover = RemovePropW(window, L"HarnessInstaller.Cover")) DeleteObject(cover);
+        RemoveWindowSubclass(window, FrameProc, id);
+    }
     return DefSubclassProc(window, message, wparam, lparam);
 }
 

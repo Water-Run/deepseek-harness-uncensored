@@ -209,6 +209,24 @@ public static class InstallerCapture {
         }
     }
 
+    public static IntPtr FindFolderPicker(int process, string caption) {
+        IntPtr result = IntPtr.Zero;
+        EnumWindows(delegate(IntPtr window, IntPtr data) {
+            uint owner;
+            GetWindowThreadProcessId(window, out owner);
+            if (owner != process || !IsWindowVisible(window) || Text(window) != caption) return true;
+            // The Common Item Dialog has a DirectUI surface. The old tree-only picker does not.
+            EnumChildWindows(window, delegate(IntPtr child, IntPtr unused) {
+                var kind = new StringBuilder(128);
+                GetClassName(child, kind, kind.Capacity);
+                if (kind.ToString() == "DirectUIHWND") result = window;
+                return result == IntPtr.Zero;
+            }, IntPtr.Zero);
+            return result == IntPtr.Zero;
+        }, IntPtr.Zero);
+        return result;
+    }
+
     public static IntPtr FindProcessDialog(int process) {
         IntPtr result = IntPtr.Zero;
         EnumWindows(delegate(IntPtr window, IntPtr data) {

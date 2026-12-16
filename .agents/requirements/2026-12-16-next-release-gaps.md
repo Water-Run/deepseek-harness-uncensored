@@ -1,15 +1,23 @@
 # DSHU 下一版缺口与 Android 方案讨论
 
-讨论稿，基线为 [DSHU 2026.12.15.4](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.15.4)。REA 升级和 Android 可行性验证分开验收。Android 的产品名称、发行渠道、首版能力和仓库归属尚未定稿。
+以 [DSHU 2026.12.15.4](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.15.4) 为基线。本轮候选版为 `2026.12.16.1`，只处理桌面修复和 REA。Android 顺延至再下一版，下面的 Android 方案保留为讨论稿。
 
-## 桌面版优先处理 REA
+## 本轮修复与判定
+
+- [#56](https://github.com/Water-Run/deepseek-harness-uncensored/issues/56) 为高优先级安装故障。旧版三个 Linux 包的资源和图标都仅属主可读。合入 [#58](https://github.com/Water-Run/deepseek-harness-uncensored/pull/58) 后，补测发现 dpkg 继承旧目录权限。迁移只处理旧包拥有的 0700 目录。验收遵循[系统安装与升级规则](2026-12-06-real-usage-acceptance.md#linux-系统安装与升级)。
+- [#59](https://github.com/Water-Run/deepseek-harness-uncensored/issues/59) 为中优先级布局回归。88 轮交互用例复现左侧导航向工作区展开。已恢复向右展开，鼠标、键盘和窄屏回归通过。
+- [#57](https://github.com/Water-Run/deepseek-harness-uncensored/issues/57) 为旧版分类漏判。按报告原文回放，在没有工具调用时，12 月 12 日版判为已交付，12 月 15 日版判为拒答。该分类只决定是否继续检查重试条件，无法保证模型后续接受请求。报告未附事件记录，无法确认当时的调用、预算或实际重试次数。本轮保留现有隐私保护与预算。
+- Windows 调整安装页说明、路径与现代选择器，验证进度开始时的过渡。首次启动和升级均等「开始」出现再确认，点击后淡入工作区。日常重启、同版修复不重复引导。
+- README 旧安装动图在进度约 66% 处可复现块状残影，同阶段原始截图正常。重制后对比原始帧和最终解码结果。
+
+## REA 升级
 
 | 项目 | 当前状态 | 下一步与验收 |
 | --- | --- | --- |
-| 版本 | [产品清单](../../product.json)固定 7.0.0，274 项工具。[上游正式版 7.1.0](https://github.com/morluto/rea/releases/tag/rea-agents-7.1.0) 对应 `57fb885602b99388366fd3a55d2c0dbf3ac12ac3`，npm 的 [latest](https://registry.npmjs.org/rea-agents/latest) 同为 7.1.0 | 按发布标签和 npm 完整性固定版本。实测工具清单后同步版本、依赖、锁文件、关于页和文档 |
-| 补丁 | npm 发布包通过 SHA-512 校验。对 [7.0.0 补丁](../../patches/rea-agents@7.0.0.patch) 执行 `git apply --check`，11 个路径中 6 个找不到，另有 3 个上下文不匹配 | 逐项核对上游是否已修复，删除已无必要的部分。同步源码和[桌面运行时补丁规则](../../apps/desktop/scripts/runtime-patch-policy.ts)，验证干净安装与随包运行时 |
+| 版本 | [产品清单](../../product.json)已更新至 7.1.0，实测 285 项工具。[上游正式版 7.1.0](https://github.com/morluto/rea/releases/tag/rea-agents-7.1.0) 对应 `57fb885602b99388366fd3a55d2c0dbf3ac12ac3`，npm 的 [latest](https://registry.npmjs.org/rea-agents/latest) 同为 7.1.0 | 核对成品包版本、依赖、锁文件、关于页和文档 |
+| 补丁 | npm 发布包通过 SHA-512 校验。对 [7.0.0 补丁](https://github.com/Water-Run/deepseek-harness-uncensored/blob/8ce63988f5/patches/rea-agents@7.0.0.patch) 执行 `git apply --check`，11 个路径中 6 个找不到，另有 3 个上下文不匹配 | [7.1.0 补丁](../../patches/rea-agents@7.1.0.patch)已适配新版清理状态和分块文件。同步源码和[桌面运行时补丁规则](../../apps/desktop/scripts/runtime-patch-policy.ts)，验证干净安装与随包运行时 |
 | 接口 | 7.1.0 调整大结果摘要、错误重试字段和部分旧结果的兼容性 | 核对结果展示、分页、历史会话重开与错误提示。验证关闭、取消、并发会话隔离、退出清理及目标保护 |
-| 成品 | 本轮只做元数据和补丁检查 | 沿用[五包验收](2026-12-15-release-acceptance.md)，每包增加 REA 启动、目录读取、只读样例、关闭与进程回收。记录平台缺项，单独核对可选依赖 |
+| 成品 | 已验证工具目录、自有 JavaScript 样例与本机 Kuna 样例 | 沿用[五包验收](2026-12-15-release-acceptance.md)，每包增加 REA 启动、目录读取、只读样例、关闭与进程回收。记录平台缺项，单独核对可选依赖 |
 
 保留上版缺口。macOS 和 Linux 要补旧客户端公开在线升级与资料保留；真实账号跨设备登录、退出与撤销，电脑操作系统授权与撤销，Windows 自定义长路径仍需专项验收。
 

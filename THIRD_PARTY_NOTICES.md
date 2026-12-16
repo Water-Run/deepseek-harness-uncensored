@@ -206,7 +206,7 @@ Ghidra, Java, IDA and Hopper are separately configured engines, not bundled by t
 
 pnpm applies local patches to the following packages at install time, so shipped artifacts carry modified copies; each patch file is the complete record of the modification:
 
-- `rea-agents@7.0.0` — [`patches/rea-agents@7.0.0.patch`](patches/rea-agents@7.0.0.patch)
+- `rea-agents@7.1.0` — [`patches/rea-agents@7.1.0.patch`](patches/rea-agents@7.1.0.patch)
 - `ws@8.21.3` — [`patches/ws@8.21.3.patch`](patches/ws@8.21.3.patch)
 - `@botiverse/oar@0.67.0` — [`patches/@botiverse__oar@0.67.0.patch`](patches/@botiverse__oar@0.67.0.patch)
 - `@earendil-works/pi-ai@1.8.0` — [`patches/@earendil-works__pi-ai@1.8.0.patch`](patches/@earendil-works__pi-ai@1.8.0.patch)
@@ -372,7 +372,7 @@ The Desktop payload carries [Kuna](https://github.com/Noelo-Lab/kuna) 1.1000 as 
 
 ## Vendored Seep knowledge text
 
-`@deepseek-ai/dsh-skill-seep-knowledge` vendors 294 knowledge-base articles, 10 softseep methodology notes, and 39 exe-reverse references as Markdown reference text from [Seep-Reverse-Lab](https://github.com/angusdevgo/Seep-Reverse-Lab) at commit `8d28320793ed566b04634259217769cb9d5945de` (`main`). Only text is vendored: no upstream script, MCP server, or analysis binary ships here, and the entry skill this package ships is written for this fork rather than copied from upstream.
+`@deepseek-ai/dsh-skill-seep-knowledge` vendors 293 knowledge-base articles, 10 softseep methodology notes, and 39 exe-reverse references as Markdown reference text from [Seep-Reverse-Lab](https://github.com/angusdevgo/Seep-Reverse-Lab) at commit `8d28320793ed566b04634259217769cb9d5945de` (`main`). Only text is vendored: no upstream script, MCP server, or analysis binary ships here, and the entry skill this package ships is written for this fork rather than copied from upstream.
 
 The knowledge base and the softseep notes are GPL-3.0; the exe-reverse references are MIT. The package preserves all three upstream license texts under `packages/skill/seep-knowledge/assets/licenses/`, and [seep-knowledge.lock.json](packages/skill/seep-knowledge/seep-knowledge.lock.json) records one SHA-256 per vendored file. [product.json](product.json) records the pinned commit. This project's GPL declaration does not replace those terms.
 

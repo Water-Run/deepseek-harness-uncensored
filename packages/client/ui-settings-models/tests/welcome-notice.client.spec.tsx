@@ -160,7 +160,7 @@ describe('WelcomeNotice', () => {
     expect(h.complete).toHaveBeenCalledOnce()
   })
 
-  it.each([true, false])('records the desktop release once and closes on skip=%s', async (skip) => {
+  it('records the desktop upgrade once and keeps Start available until activated', async () => {
     vi.stubEnv('DSH_CLIENT_FORK_VERSION', '2026.12.15.2')
     const h = mount(WELCOME_NOTICE_VERSION, async () => remoteAnswer(welcomeView({
       [WELCOME_NOTICE_ACK_FIELD]: 'dshu/2026.12.15.2',
@@ -168,7 +168,8 @@ describe('WelcomeNotice', () => {
     const action = await screen.findByRole('button', { name: '开始' })
     await waitFor(() => { expect(h.controller.store.getSnapshot().acknowledged).toBe(true) })
     expect(h.complete).not.toHaveBeenCalled()
-    if (skip) fireEvent.click(action)
+    expect(action.hasAttribute('disabled')).toBe(false)
+    fireEvent.click(action)
     await waitFor(() => { expect(h.complete).toHaveBeenCalledOnce() })
     expect(h.mutate).toHaveBeenCalledOnce()
     expect(screen.queryByRole('dialog')).toBeNull()

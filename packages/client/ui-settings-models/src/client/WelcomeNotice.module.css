@@ -155,13 +155,30 @@
   }
   /* Reserve the button's space without exposing a focus target before the mark settles. */
   .stage[data-filling] .enter { visibility: hidden; }
-  .stage[data-landed]:not([data-auto-enter]) .enter { animation: enterAfterMark 320ms 1s ease-out both; }
-  .stage[data-landed][data-auto-enter] .enter { visibility: hidden; }
+  .stage[data-landed] .enter { animation: enterAfterMark 320ms 1s ease-out both; }
+  :global([role='presentation']):has(> .scene .stage[data-entering]) {
+    animation: enterWorkspace 360ms cubic-bezier(.4, 0, .2, 1) both;
+  }
+  .stage[data-entering] .identity { animation: recede 320ms ease-in both; }
+  .stage[data-entering] .enter { animation: dismissAction 170ms ease-out both; }
   .stage[data-landed] .emblem { animation: impact 630ms cubic-bezier(.12, .87, .29, 1) both; }
   .stage[data-landed] .mark { animation: stamp 550ms cubic-bezier(.16, .88, .25, 1) both; }
   .stage[data-landed] .motto {
     animation: reveal 780ms 220ms ease both;
   }
+}
+
+@keyframes enterWorkspace {
+  0%, 18% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes recede {
+  to { opacity: 0; transform: translateY(-6px) scale(.96); }
+}
+
+@keyframes dismissAction {
+  to { opacity: 0; transform: translateY(5px); }
 }
 
 @keyframes enterAfterMark {
