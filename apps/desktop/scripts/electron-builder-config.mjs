@@ -5,7 +5,7 @@ import { runtimePackageDirectories } from '../../../scripts/runtime-package-clos
 import { sharedTextureAddonNames, verifySharedTextureAddons } from './verify-shared-texture.mjs'
 import { X509Certificate } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { cp, readFile, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFile } from 'node:child_process'
@@ -28,6 +28,7 @@ import { uncensoredUpdateConfig } from './uncensored-update.mjs'
 import { resolveDesktopBuildVersion } from './desktop-build-version.mjs'
 import { desktopArtifactFilename, desktopArtifactOutput, desktopTargetBuildPaths, resolveDesktopBuildTarget } from './desktop-build-paths.mjs'
 import { linuxPackageFormats } from './linux-package-settings.mjs'
+import { normalizeLinuxPackageModes } from './linux-package-permissions.mjs'
 import { installWindowsDirectoryInstaller } from './windows-directory-installer.mjs'
 import { preserveWindowsRuntimeSignature, signWindowsCode } from './windows-runtime-signature.mjs'
 import { prepareWindowsAsarUnpack, verifyWindowsAsarUnpack } from './windows-asar-unpack.mjs'
@@ -224,6 +225,14 @@ export function createElectronBuilderConfig(
       writeUpdateInfo: false,
     },
     beforePack: async context => {
+      if (resolvedPlatform === 'linux') {
+        process.umask(0o022)
+        // FPM can retain the source file modes. Only change a private copy of the icons.
+        const icons = await context.packager.info.tempDirManager.getTempFile({ prefix: 'linux-icons' })
+        await cp(new URL('../resources/icons', import.meta.url), icons, { recursive: true })
+        normalizeLinuxPackageModes(icons)
+        context.packager.platformSpecificBuildOptions.icon = icons
+      }
       await verifySharedTextureAddons(fileURLToPath(new URL('..', import.meta.url)), { platform: resolvedPlatform, arch: resolvedArch })
       const office = await officePackageDirectories(buildPaths.dsh, { platform: resolvedPlatform, arch: resolvedArch })
       const rea = await runtimePackageDirectories(buildPaths.dsh, [join(buildPaths.dsh, 'node_modules', 'rea-agents')],
@@ -248,6 +257,7 @@ export function createElectronBuilderConfig(
         buildVersion, { platform: resolvedPlatform, arch: resolvedArch })
       // Unsigned Windows builds skip electron-builder's afterSign hook.
       if (packagesWindows && unsigned) await verifyWindowsAsarUnpack(buildPaths.dsh, resourcesDir, windowsCode)
+      if (resolvedPlatform === 'linux') normalizeLinuxPackageModes(context.appOutDir)
     },
     afterSign: async context => {
       if (windowsSigner !== undefined) {
@@ -303,6 +313,7 @@ export function createElectronBuilderConfig(
         'libgtk-3-0', 'libnotify4', 'libnss3', 'libxss1', 'libxtst6', 'xdg-utils',
         'libatspi2.0-0', 'libuuid1', 'libsecret-1-0', 'libasound2t64 | libasound2', 'libgbm1',
       ],
+      afterRemove: fileURLToPath(new URL('../scripts/linux-after-remove.sh', import.meta.url)),
     },
     rpm: {
       // Fedora/RHEL package names for the same runtime libraries the deb list declares.
@@ -310,6 +321,10 @@ export function createElectronBuilderConfig(
         'gtk3', 'libnotify', 'nss', 'libXScrnSaver', 'libXtst', 'xdg-utils',
         'at-spi2-core', 'libuuid', 'libsecret', 'alsa-lib', 'mesa-libgbm',
       ],
+      afterRemove: fileURLToPath(new URL('../scripts/linux-after-remove.sh', import.meta.url)),
+      // Old packages run their %postun after this package's %post; restore the
+      // alternative and profile after the transaction.
+      fpm: ['--rpm-posttrans', fileURLToPath(new URL('../scripts/linux-rpm-posttrans.sh', import.meta.url))],
     },
     nsis: {
       menuCategory: DESKTOP_PRODUCT_NAME,

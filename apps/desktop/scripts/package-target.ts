@@ -370,6 +370,8 @@ async function resolveRequestedBuildVersion(
 async function main(): Promise<void> {
   const invocation = parseDesktopPackageInvocation(process.argv.slice(2))
   const { target } = invocation
+  // Linux installs are owned by root; generated files must not inherit a restrictive caller umask.
+  if (target.platform === 'linux') process.umask(0o022)
   const engineVersion = readPreparedEngineVersion(APP_ROOT)
   if (invocation.skipNotarization) {
     process.stdout.write('desktop package: skipping notarization and stapling; internal debugging only, not qualified for distribution or update publishing\n')

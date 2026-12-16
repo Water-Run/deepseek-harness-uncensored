@@ -17,10 +17,16 @@ function pad4(value: number): number {
   return (4 - (value % 4)) % 4
 }
 
+const metadataEntries: readonly FixtureEntry[] = [
+  'usr/share/applications/deepseek-harness-uncensored.desktop',
+  ...[16, 24, 32, 48, 64, 128, 256, 512].map(size =>
+    `usr/share/icons/hicolor/${String(size)}x${String(size)}/apps/deepseek-harness-uncensored.png`),
+].map(name => ({ name, mode: 0o100644, data: 'metadata' }))
+
 /** Assemble a newc cpio payload the way fpm writes the RPM body. */
-function newcPayload(entries: readonly FixtureEntry[]): Buffer {
+function newcPayload(entries: readonly FixtureEntry[], metadata = metadataEntries): Buffer {
   const parts: Buffer[] = []
-  for (const entry of [...entries, { name: TRAILER, mode: 0, data: '' }]) {
+  for (const entry of [...metadata, ...entries, { name: TRAILER, mode: 0, data: '' }]) {
     const body = Buffer.from(entry.data, 'utf8')
     const name = Buffer.from(`${entry.name}\0`, 'utf8')
     const header = Buffer.from([
@@ -100,6 +106,39 @@ describe('Linux RPM payload', () => {
     const entries = [...applicationEntries]
     entries[0] = { ...entries[0]!, mode: 0o100644 }
     await expect(read(entries)).rejects.toThrow(/executable permission missing for deepseek-harness-uncensored/u)
+  })
+
+  it('rejects an application file that other accounts cannot read', async () => {
+    const entries = [...applicationEntries]
+    entries[1] = { ...entries[1]!, mode: 0o100600 }
+    await expect(read(entries)).rejects.toThrow(/file is not readable by other users/u)
+  })
+
+  it('rejects an application directory that other accounts cannot traverse', async () => {
+    const entries = [{ name: `./${APPLICATION_PREFIX}`, mode: 0o040700, data: '' }, ...applicationEntries]
+    await expect(read(entries)).rejects.toThrow(/directory is not readable by other users/u)
+  })
+
+  it('rejects a desktop entry that other accounts cannot read', async () => {
+    const entries = [...applicationEntries, {
+      name: './usr/share/applications/deepseek-harness-uncensored.desktop', mode: 0o100600, data: 'desktop',
+    }]
+    await expect(read(entries)).rejects.toThrow(/file is not readable by other users/u)
+  })
+
+  it('requires the desktop file and every icon, including 512px', async () => {
+    const missingIcon = newcPayload(applicationEntries, metadataEntries.slice(0, -1))
+    await expect(readLinuxRpmPayloadFiles(Readable.from([missingIcon]))).rejects.toThrow('512x512')
+    const missingDesktop = newcPayload(applicationEntries, metadataEntries.slice(1))
+    await expect(readLinuxRpmPayloadFiles(Readable.from([missingDesktop]))).rejects.toThrow('.desktop')
+  })
+
+  it('rejects an empty icon and non-traversable icon parents', async () => {
+    const emptyIcon = newcPayload(applicationEntries, metadataEntries.map(item =>
+      item.name.includes('512x512') ? { ...item, data: '' } : item))
+    await expect(readLinuxRpmPayloadFiles(Readable.from([emptyIcon]))).rejects.toThrow('invalid desktop metadata')
+    await expect(read([...applicationEntries, { name: './usr/share/icons', mode: 0o040700, data: '' }]))
+      .rejects.toThrow('directory is not readable by other users')
   })
 
   it('rejects a payload without a cpio trailer', async () => {

@@ -155,7 +155,9 @@ pnpm run package:desktop:linux:x64:unsigned --build-version auto
 
 x64 命令在 `apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/runs/<run-id>/` 生成 DEB、RPM 和 tar.gz。arm64 生成 DEB 和 tar.gz。追加 `--dir` 时停在解包后的应用目录。DEB 和 RPM 将 `resources/icons` 的多尺寸 PNG 安装到 hicolor 目录，供 `deepseek-harness-uncensored` 桌面入口使用。
 
-Linux 完整打包将各个归档内的桌面程序、`resources/app.asar`、`resources/tray.png` 和 CLI 启动器与组装目录逐一比对 SHA-256，并核对两个启动文件的执行权限。Debian 包的 XZ 载荷由构建使用的 7-Zip 流式解压。
+Linux 完整打包将各个归档内的桌面程序、`resources/app.asar`、`resources/tray.png` 和 CLI 启动器与组装目录逐一比对 SHA-256，并核对两个启动文件的执行权限，同时拒绝其他账户无法读取或遍历的应用文件和目录。DEB 和 RPM 都检查桌面入口及全部 8 种尺寸的 hicolor 图标是否存在并可读。组装时仅调整应用产物与图标副本的权限。清理脚本区分升级与卸载。RPM 在旧包的 `%postun` 执行后通过 `%posttrans` 恢复命令入口及适用的 AppArmor 配置。
+
+发布验收使用 `umask 077` 构建，在隔离环境中按系统属主安装成品包，换用普通用户启动程序并读取桌面入口和图标。通过原生包管理器分别验证全新安装、从上一正式版升级及卸载，每次事务完成后核对命令入口。单独记录解包测试结果。Debian 包的 XZ 载荷由构建使用的 7-Zip 流式解压。
 
 便携启动时，将完整的 tar.gz 解压到有权限的目录，再进入解压后的应用目录运行 `./deepseek-harness-uncensored`。将 `resources/` 保留在可执行文件旁。启动后使用独立的 DSHU 配置和资料。
 
