@@ -2,6 +2,10 @@
 
 当前正式版为 [v2026.12.16.2](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.16.2)。查看[五包验收记录](requirements/2026-12-16-release-acceptance.md)、[发行说明](../发布稿/Release-2026.12.16.2.md)和[后续任务](TODO.md)。
 
+## 下一版
+
+[下一版清单](TODO.md#下一版)包含 Android 和 [dsh-purge Community 跟进](requirements/dsh-purge-release-review.md)。核对实际发布的功能与成品表现。上游若调整默认配置或生效方式，更新跟进文档和对应测试。
+
 ## 发布定义（强制）
 
 **发布 = 同一源码提交上的全平台打包、全平台测试与全附件上传。** 只上传 Windows 视为未发布。
@@ -60,7 +64,7 @@
 
 #29 的 Seep 资料已随 `v2026.12.12.2` 交付。Issue 跟进仍单列在[后续任务](TODO.md)。
 
-## 当前交付
+## 2026.12.12.2 正式版
 
 [v2026.12.12.2](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.12.2) 于 2026-12-12 发布。五个未签名安装包与标签均来自 `313cfad626`，本机和 Fedora 已复核 12 个附件与四份更新索引。见[正文与安装包摘要](../发布稿/Release-2026.12.12.2.md)。
 
@@ -84,7 +88,7 @@ Windows 18.2 的本地文件保护冷重启通过：完全保护拒绝读写、�
 
 保持 main、中文提交和正常 hooks，按用户要求通过命令行和自动化测试操作。创建 GitHub Release、上传发布资产、公开发布、签名和系统重启各按用户授权执行。已公开的 17.5 保留。用户已授权安装和重启 DSHU。周额度降至约 3% 时保存当前成果、缺口和证据，并暂停 Goal 等待续接指令。
 
-高级保护和所有限额默认关闭，输入预测开启，余额默认 15 秒/最小 3 秒，关闭旁问自动清理关闭，`/clear` 仅旁问可用。Android＋Fedora PRoot 和全新安装器本轮不开发；macOS arm64 与 Linux x64／arm64 已随包发布。
+高级保护和所有限额默认关闭，输入预测开启，余额默认 15 秒/最小 3 秒，关闭旁问自动清理关闭，`/clear` 仅旁问可用。全新独立安装器仍在后续计划中。
 
 Windows 构建使用 `VCToolsVersion=14.52.36629`、`MSVCPreviewEnabled=true`。私有 `.env.windows` 使用 npm 官方 registry；代理下载失败后，仅在本次进程中清除代理变量直连成功。供应链检查未放宽。首次 pnpm 烟测超时后，同一运行时独立检查通过；后续成功 run 见交付记录。
 

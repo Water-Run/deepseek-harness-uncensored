@@ -4,6 +4,11 @@
 
 [候选版清单](requirements/2026-12-15-release-gaps.md)及[交互版](requirements/2026-12-15-release-gaps.html)保留 `2026.12.15.3` 的验收进度。
 
+## 下一版
+
+- [ ] [Android 版](requirements/2026-12-16-next-release-gaps.md#android-产品定位)（[#53](https://github.com/Water-Run/deepseek-harness-uncensored/issues/53)）涵盖交互式终端、PRoot Fedora、手机与键盘平板适配。Clash 位于 Android 端，仅为内置 Linux 提供网络出口。
+- [ ] [dsh-purge Community 版本跟进](requirements/dsh-purge-release-review.md)。从已发布的 1.8.8 起，先核对 1.8.9 及后续正式版的实际行为。构建前和公开发布前各复查一次。同步流程有变时，更新文档和验收用例，记录已采用和未覆盖的差异。
+
 ## 2026.12.16.2 已交付
 
 - [x] 合入 #58，补上两个架构的 DEB 升级目录修复、RPM 图标校验和普通账户验收脚本。
@@ -17,10 +22,6 @@
 ## 后续验证
 
 - [ ] 跟进 5 项在上版和本版均失败的 SDK 快照。
-
-## 下一版
-
-- [ ] [Android 方案讨论](requirements/2026-12-16-next-release-gaps.md)涵盖交互式终端、PRoot Fedora、手机与键盘平板适配。Clash 位于 Android 端，仅为内置 Linux 提供网络出口。
 
 ## 2026.12.15.4 已交付
 
@@ -54,7 +55,3 @@
 - [ ] **全新独立安装器**；当前继续维护现有 DSHU NSIS 安装器。[计划](requirements/desktop-installer-plan.md)
 - [ ] **PTC Python 运行时**（[交接记录](HANDOFF.md#202612154-正式版)列为仍未交付）。
 - [ ] **个性化推荐**（[交接记录](HANDOFF.md#202612154-正式版)列为仍未交付）。
-
-## 后续顺序
-
-本轮仅交付桌面修复和 REA 升级，Android 顺延一个版本。上版安装、升级、卸载与各平台实测见[发布验收](requirements/2026-12-15-release-acceptance.md)。
