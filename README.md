@@ -12,7 +12,7 @@
 
 </div>
 
-**DSHU 功能演示**（2 分 39 秒，720p，9.7 MB，中文配音与字幕）。片中展示了写作、旁问与随问、输入预测、余额曲线和跨对话记忆。视频录制于 2026 年 11 月的版本，界面细节以下方截图为准。[视频制作与素材](https://github.com/Water-Run/ft)
+**DSHU 功能演示**
 
 https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
@@ -28,15 +28,7 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 **DeepSeek Harness Uncensored（DSHU）** 是基于 DeepSeek Harness 的桌面智能体工作台。破甲提示词已经内置，装好就是**开箱即用的破甲体验**，不用再自己找提示词、改配置。软件开发、网络安全、逆向工程和创作写作各有一套专属模式，选好模式就能直接上手。
 
-首次打开，等[导引动画](#首次启动导引)播完，点击「开始」进入工作区。登录和 API 密钥可以稍后在「设置 → 模型」中配置。
-
-Windows 和 Linux 首次关闭主窗口时会询问是否转入后台。确认后任务继续运行，点击托盘图标可恢复窗口。Linux 桌面没有显示托盘时，再次启动 DSHU 也能回到原来的工作区。
-
 另外还有几项日常用得上的增强：任务运行中也能提问的**旁问**和**随问**、余额曲线、可选的额度限制、跨对话记忆，以及帮你补全后半句的输入预测。
-
-网页端的「远程」位于设置里的「模式」和「插件」之间，用显示器和箭头图标标识。设备管理默认关闭，开启后可查看连接状态并让指定设备退出登录。
-
-Windows 和 macOS 的「设置 → 插件」提供内置的自动电脑操作。电脑操作、实时预览、操作动画和系统输入请求分别由用户开启。实时预览仅在桌面端提供。
 
 ## 四种模式
 
@@ -65,10 +57,6 @@ Windows 和 macOS 的「设置 → 插件」提供内置的自动电脑操作。
 
 日常使用和通用开发都用它：写代码、修 bug、查资料、处理文件。交给它一个需求，它会自己定位、修改和验证，最后说明改了哪些文件、跑了哪些检查，没跑的也会标出来。
 
-- **工作区**：读取、搜索、编辑文件，运行构建和测试；只是问问题的话，也可以不选工作区。
-- **工具**：网页检索、看图、浏览器与 MCP 工具、Office 文档的生成和转换。
-- **长任务**：任务清单、计划、目标、子任务委派和工作流，按需加载技能。
-
 <img src="docs/assets/dshu/mode-default.webp" alt="缺省模式会话：修复搜索竞态后说明测试结果，下方卡片列出本轮改动的三个文件">
 <p align="center"><sub>缺省模式：修复搜索竞态，说明测试结果并列出本轮改动的文件</sub></p>
 
@@ -76,7 +64,6 @@ Windows 和 macOS 的「设置 → 插件」提供内置的自动电脑操作。
 
 用于网络安全审计和攻击：应用审查、配置检查、问题复现、修复验证。手册给方法，案件记录留证据，需要时还能让目标流量走单独的代理。目标、证据和发现都写进案件文件，下次接着查，最后整理成报告。
 
-- **七类现场手册**：交战流程、侦察、Web 攻击、网络利用、载荷实验、云与容器、报告，按调查阶段取用。
 - **案件记录**：每个案件一个 `.security/<案件>/case.json`，记下目标、证据、发现和备注，可以生成 Markdown 报告；审阅过的备注能存进记忆。
 - **独立代理**默认关闭。可让网安会话的受控流量走指定代理，筛选和查看流量详情，或导出 JSON。模型请求、登录和余额查询沿用应用网络。可单独开启未启用代理时的提醒。
 - **进入确认**：应用每次启动后第一次进入网安，会先请你读完责任说明，必要时输入一段声明。
@@ -103,11 +90,9 @@ Windows 和 macOS 的「设置 → 插件」提供内置的自动电脑操作。
 <details>
 <summary>独立代理与目标保护的覆盖范围</summary>
 
-- **代理范围**：只在网安模式生效，覆盖受控网页抓取、遵守代理变量的命令与终端、桌面侧栏浏览器，以及接收代理变量的 ACP、Codex、Claude Code 和 DSH SDK 子进程。
-- **代理限制**：MCP 启动发现沿用应用网络。网安会话的 MCP 工具和资源独立建立 HTTP 连接，stdio 子进程需支持代理变量。网安会话启用独立代理后，Playwright MCP、Chrome DevTools MCP 和 Stagehand 无法使用会话代理，会拒绝启动和调用。已启动的进程保持原有网络路径。
-- **流量正文**：详情与 JSON 保留采集到的 URL、请求头、响应头和正文原文，可能包含凭据。超出上限的正文会标明截断。普通 HTTPS 隧道仅记录连接信息。[进阶目标保护](packages/guard/target-protection/README.zh.md)可以为指定工具开启 HTTP/1.1 检查并记录正文。
-- **保护范围**：目标保护作用于当前 Host 上的所有会话。开启时会结束运行中的命令和终端。受控本机文件、HTTP 抓取和独立代理会在执行前检查规则，无法限制操作范围的命令和插件会被拒绝。
-- **保护限制**：展开「SSH 与数据库」可从已验证的 SSH 连接和已配置的数据库创建保护规则。新连接仍需单独配置。入站流量、其他协议和未接入的工具不在保护范围内。自定义部署可参考[保护配置示例](apps/cli/config/examples/target-protection.yml)。
+- **独立代理**仅对网安会话中支持代理的工具生效。模型请求、登录和余额查询沿用应用网络。已启动的进程不会切换网络。部分浏览器工具无法使用会话代理，启用后将无法调用。
+- **流量详情和 JSON** 保留采集到的原文，可能含凭据。超出上限的正文会标明截断，普通 HTTPS 隧道只记录连接信息。
+- **目标保护**作用于当前 Host 的所有会话。开启时会结束运行中的命令和终端。规则首次启用时默认全关，关闭后再开启会恢复原有规则。新连接需单独配置。入站流量和未接入的工具不受保护。详见[保护范围](packages/guard/target-protection/README.zh.md)与[配置示例](apps/cli/config/examples/target-protection.yml)。
 
 </details>
 
@@ -115,9 +100,7 @@ Windows 和 macOS 的「设置 → 插件」提供内置的自动电脑操作。
 
 逆向你要逆向的程序：二进制、文件格式、协议都行。结论要落到**地址、偏移或运行观察**上，推测和已验证的内容分开写，没确认的记进案件，下次接着来。
 
-- **八类分析手册**：初筛、静态、动态、协议、补丁与注册机、移动端、恶意样本、案件簿。
-- **识别文件头**：把 ELF、Windows PE 或单架构 Mach-O 文件开头的十六进制字节或从偏移零开始的 `xxd` 输出贴在单独的行里，直接问“这是什么格式、用于哪种 CPU”。启用 REA 时模型首轮即可调用只读识别，使用消息中的原始字节。[输入范围与示例](.agents/requirements/2026-11-25-release-handoff.md#issue-22-的首轮文件头识别)
-- **内置 REA**：装好就有，不用另装。每个逆向会话独占一个分析进程，自带 JavaScript 分析、Frida 绑定和 Kuna 反编译器——没有 Ghidra 或 Java 也能对 x86-64 PE、ELF 与单架构 Mach-O 出伪代码；Ghidra（12.2 及以上）、IDA、Hopper 等引擎按需接入。分析样本先一次启用起步工具集（`open_binary` 打头），再读字符串、过程与交叉引用。
+- **内置 REA**，装好就有，不用另装。每个逆向会话独占一个分析进程。另有八类分析手册、Seep 资料和[文件头识别](.agents/requirements/2026-11-25-release-handoff.md#issue-22-的首轮文件头识别)。
 - **样本清点**：只读样本字节，算出 SHA-256、格式、熵和可打印字符串，不执行样本。
 - **分析案件**：`.reverse/<案件>/case.json` 记下样本、证据、发现和待验证的假设。
 
@@ -168,9 +151,9 @@ Windows 和 macOS 的「设置 → 插件」提供内置的自动电脑操作。
 
 ### 独立安装与卸载
 
-Windows 版自带安装器和卸载器，可以与官方版并存。安装页列出 DSHU、内核和 dsh-purge 版本。安装路径缩写为一行灰字，悬停可查看完整路径，点击可编辑。「选择安装位置」打开带地址栏和搜索框的 Windows 文件夹选择器。
+**DSHU 和官方 DSH 可以独立共存。** Windows 版有自己的安装器和卸载器。
 
-点击「立即安装」后，右栏平滑切换到进度页，左侧的鲸鱼图标从黑底转白。墨滴随着安装进度逐渐增多，进度停住时鲸鱼仍在抵抗。安装成功，图标才完全变黑。安装失败时，墨迹会退去。
+安装路径缩写为一行灰字，悬停可查看完整路径，点击可编辑。墨滴随着安装进度逐渐增多，进度停住时鲸鱼仍在抵抗。安装成功，图标才完全变黑。安装失败时，墨迹会退去。
 
 <p align="center">
   <img width="49%" src="docs/assets/dshu/installer.webp" alt="Windows 安装实录，墨滴随安装进度侵入鲸鱼图标">
@@ -207,13 +190,9 @@ Windows 版自带安装器和卸载器，可以与官方版并存。安装页列
 | 权限 | 和主线一致 | 只读，不改文件、不跑命令 |
 | 去哪儿看 | 右侧标签页，关掉再开还在 | 输入框上方的一张小卡片 |
 
-#### 侧边对话 /sidechat
-
-启用「侧边对话」插件后，在已有对话中输入 `/sidechat` 或单独输入 `/side`，可以从当前位置开一个分支。选中文字后也可以直接创建分支。点击「引用到主对话」把回复放进主对话草稿，确认后再发送。没有发过消息的分支在关闭时自动归档。
-
 #### 旁问 /side
 
-在右侧开一个独立对话，接着主线的上下文聊。输入 `/side 问题` 或点顶部的旁问按钮，可继续同一段旁问。没有启用侧边对话时，单独输入 `/side` 也会打开旁问。每次提问前会同步主线**已完成**的进展；旁问自己的记录单独保存，关掉标签再打开还在，窄屏上也能重开续聊。可以附图。
+在右侧开一个独立对话，接着主线的上下文聊。输入 `/side 问题` 或点顶部的旁问按钮，可继续同一段旁问。每次提问前会同步主线**已完成**的进展；旁问自己的记录单独保存，关掉标签再打开还在，窄屏上也能重开续聊。可以附图。
 
 想从头开始，在旁问里发 `/clear` 或点顶部的“清理对话记录”，都会开始新的讨论。也可以在 *设置 → 通用* 打开“旁问关闭后自动清除上下文”（默认关闭），关掉旁问标签时清空。
 
@@ -246,7 +225,7 @@ Windows 版自带安装器和卸载器，可以与官方版并存。安装页列
 
 ### 余额与额度限制
 
-**余额**默认每 15 秒采样。打开 **设置 → 模型**，模型提供方下方就是额度区：拖动曲线下方的左右端点选择时间范围，悬停或使用方向键可查看每次采样的金额和时间。每次保存新采样时默认清理 30 天前的数据，可在“采样设置”更改保留策略。手动清理会核对当前账号，切换账号后需重新确认。侧栏余额默认显示，中档展示最近 7 天，也可选短档 24 小时或长档 30 天。关闭侧栏显示后仍会继续采样。
+**余额**默认每 15 秒采样。打开 **设置 → 模型**，模型提供方下方就是额度区：拖动曲线下方的左右端点选择时间范围，悬停或使用方向键可查看每次采样的金额和时间。
 
 <img src="docs/assets/dshu/balance.webp" alt="设置 → 模型中的额度区：余额曲线、双端时间范围、采样读数与侧栏显示偏好">
 <p align="center"><sub>拖动蓝色端点调整区间，悬停查看每次采样的时间和金额</sub></p>
@@ -254,7 +233,7 @@ Windows 版自带安装器和卸载器，可以与官方版并存。安装页列
 **额度限制**：如果你习惯使用各种 Coding Plan，有看额度百分比的癖好的话，DSHU 也提供了可选的额度限制功能，带来经典的 5h 和周限额，以及其它更多的限额选择。
 
 - 15 分钟、1 小时、5 小时、1 天、7 天、30 天六档，各自开关、各自设金额，默认全关。启用后修改金额，点“保存限额”生效。
-- 每次请求前先按整段上下文和最大输出长度预留费用，结束后按实际结算，所以运行中的请求会暂时占用一部分额度。默认的 DeepSeek Flash 模型单次预留约 ¥4；某个启用窗口的限额低于单次预留时，请求会直接失败并提示提高额度。
+- 每次请求前先按整段上下文和最大输出长度预留费用，结束后按实际结算，所以运行中的请求会暂时占用一部分额度。
 - 任一启用的窗口容纳不下下一次请求，对话就会暂停，侧栏余额卡片上显示暂停的请求数。可以点“恢复请求”重新检查额度，或“重置限额统计并继续”；打开 **自动恢复** 后，额度恢复时自动继续。
 
 <table>
@@ -287,19 +266,15 @@ Windows 版自带安装器和卸载器，可以与官方版并存。安装页列
 
 | 改进 | 说明 |
 | --- | --- |
-| 底栏状态 | 输入框下方显示轮次与步数、生成速度、token 用量与缓存命中、本对话费用、限额进度和上下文用量 |
-| 对话费用 | 点开底栏金额可查看回答、重试、输入预测和记忆提炼的累计估算费用与未定价次数；点开限额项可查看各窗口用量。后台用量返回时，底栏和已打开的明细会自动刷新 |
-| 侧栏模式色条 | 每个会话左边一条模式色，另有运行中、置顶、等待审批等标记 |
-| 会话管理 | 置顶与普通会话分区拖动排序；分叉会继承原会话的模式；可标为未读；归档随时找回 |
-| 会话面板 | 会话顶部的面板按钮打开侧边面板，显示工作目录等环境信息 |
+| 费用与限额 | 底栏显示当前会话费用和限额进度，点开可查看回答、重试、输入预测和记忆提炼的费用明细 |
+| 会话模式 | 侧栏色条区分模式，分叉会话继承原模式 |
 | 历史提示词 | 输入框为空时，用方向键召回本会话发过的提示词 |
 | 彻底删除 | 删除对话会先停下任务，再连同旁问、随问和子会话一起删掉，工作区文件不动 |
 | 日出日落主题 | 默认按所在时区估算日出日落，白天浅色、晚上深色；也可固定浅色、深色或跟随系统 |
 | 无界面导出 | 安装版自带 `export-headless`，能把运行时复制成一份不含 Electron 的目录，在服务器或 WSL 上只跑 CLI 与 Web（#37、#31），见[使用手册](docs/user/guide/dshu.md#headless) |
 | 敏感操作确认 | 进入网安、切换已有会话的模式前要求确认，默认开启 |
 | PowerShell 防误删 | 递归删除前检查内置只读变量赋值、受保护根目录、通配符目标以及本地链接和 junction 目标；PowerShell 工具遇错即停 |
-| 插件入口 | 从设置 → 插件浏览插件。会话视图和右侧工具区的更多菜单也可浏览或创建插件。 |
-| 关于与更新 | 从账号菜单打开。桌面窗口左侧整幅显示品牌与 DSHU 版本，窄屏改为顶部横幅。来源区列出 DSH 内核、源码提交、dsh-purge、REA 与许可。可手动检查更新。见[桌面预览](docs/assets/dshu/about.webp)和[手机预览](docs/assets/dshu/about-mobile.webp)。 |
+| 关于页 | 查看 DSHU、内核、dsh-purge 和 REA 的版本与来源。[桌面预览](docs/assets/dshu/about.webp) · [窄屏预览](docs/assets/dshu/about-mobile.webp) |
 
 <details>
 <summary>查看侧栏、会话菜单、底栏限额、删除确认、外观与关于页</summary>
@@ -328,7 +303,7 @@ Windows 版自带安装器和卸载器，可以与官方版并存。安装页列
 | [使用手册](docs/user/guide/dshu.md) | 第一个任务、各模式用法、默认值、数据恢复、故障排查和功能入口速查 |
 | [模型配置](docs/user/guide/providers.zh.md) | 模型提供方、凭据与自定义接口 |
 | [模式资料](packages/client/ui-mode-materials/README.zh.md) · [REA 接入](packages/mcp/rea/README.zh.md) · [执行保护](packages/guard/target-protection/README.zh.md) | 专项功能的技术说明 |
-| [本版验收记录](.agents/requirements/2026-12-15-release-acceptance.md) · [原定范围](.agents/requirements/2026-12-13-next-release-plan.md) · [本版台账](.agents/requirements/2026-12-13-next-release-todo.md) · [开发清单](.agents/TODO.md) · [交付记录](.agents/HANDOFF.md) | 当前开发范围、发布定义与分平台发行验收 |
+| [本版验收记录](.agents/requirements/2026-12-15-release-acceptance.md) · [开发清单](.agents/TODO.md) | 发行验收和后续计划 |
 | [反馈问题](https://github.com/Water-Run/deepseek-harness-uncensored/issues/new/choose) | 缺陷报告与功能建议 |
 
 ## 版本基线
@@ -337,16 +312,18 @@ Windows 版自带安装器和卸载器，可以与官方版并存。安装页列
 | --- | --- |
 | DSHU 正式版 | `2026.12.15.4` |
 | DeepSeek Harness（当前源码） | [`0.3.0-rc.2`，按项适配](kernel/0.3.0-rc.2/review.md) |
-| 破甲提示词 | dsh-purge Community `v1.7.33` |
+| 提示词基线（当前源码） | dsh-purge Community `v1.8.8` |
 | REA（当前源码） | `7.1.0` |
 
 ## Credit
+
+[视频制作与素材](https://github.com/Water-Run/ft)
 
 **[DSHU 贡献者](CONTRIBUTORS.md)**　[Water-Run](https://github.com/Water-Run) · [kanhuiji100](https://github.com/Water-Run/deepseek-harness-uncensored/pull/27) · [byJoey](https://github.com/Water-Run/deepseek-harness-uncensored/pull/44) · [Kazusa1085](https://github.com/Water-Run/deepseek-harness-uncensored/pull/55)
 
 - **DeepSeek**：提供原始的 DeepSeek Harness 和鲸鱼轮廓，DSHU 图标在此基础上改为黑底。上游代码保留 [MIT 许可](LICENSES/deepseek-harness-MIT.txt)。
 - **小杨（YuJunZhiXue）**：[dsh-purge](https://github.com/YuJunZhiXue/dsh-purge) 的原作者，提供破甲提示词的初代实现。DSHU 沿用其 MIT 历史版本并保留[原许可](LICENSES/dsh-purge-MIT.txt)。
-- **kingcharleslzy-ai 与 dsh-purge 社区贡献者**：[dsh-purge Community](https://github.com/kingcharleslzy-ai/dsh-purge) 接手维护破甲提示词，DSHU 采用其 [v1.7.33](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.7.33) 的正文与机制，保留同一份 MIT 许可。关于页记录该发行版的对照提交及其时间。
+- **kingcharleslzy-ai 与 dsh-purge 社区贡献者**：[dsh-purge Community](https://github.com/kingcharleslzy-ai/dsh-purge) 维护社区版。DSHU 使用 [v1.8.8](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.8.8) 的核心提示词片段，保留 MIT 许可。
 - **JeffKeeping**：[dsh-purge-plus](https://github.com/JeffKeeping/dsh-purge-plus) 提供历史提示词的补充参考。
 - **morluto**：维护 [REA](https://github.com/morluto/rea)。DSHU 内置版本保留其 MIT 许可和第三方声明。
 - **其他组件**：可选保护使用 [DB-IP Lite](https://db-ip.com/db/download/ip-to-country-lite)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）以及 [QuickJS](https://bellard.org/quickjs/) / [quickjs-emscripten](https://github.com/justjake/quickjs-emscripten)（[MIT 声明](LICENSES/quickjs-wasm-MIT.txt)）。GitHub 标志来自 [Octicons](https://github.com/primer/octicons)，保留 [MIT 许可](packages/client/ui-settings-account/GITHUB-MARK-LICENSE.txt)。
