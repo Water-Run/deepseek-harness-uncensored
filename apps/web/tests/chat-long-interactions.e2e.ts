@@ -209,11 +209,21 @@ describe('web e2e: long Chat interaction contract', () => {
     await railScroller.hover()
     await page.mouse.wheel(0, -FIXTURE_TURNS * 10)
     await expect.poll(() => railScroller.evaluate(element => element.scrollTop)).toBe(0)
-    await firstTurnButton.focus()
+    await firstTurnButton.hover()
     const preview = page.getByRole('tooltip')
     await preview.waitFor({ state: 'visible', timeout: 5_000 })
     await expect.poll(() => preview.textContent(), { timeout: 5_000 }).toContain(FIXTURE.markers.user(1))
     expect(await preview.textContent()).toContain(FIXTURE.markers.assistant(1))
+    const checkPreview = async () => {
+      const railBox = await turnNavigation.boundingBox()
+      const tipBox = await preview.boundingBox()
+      if (!railBox || !tipBox) throw new Error('missing navigation or turn preview')
+      expect(tipBox.x).toBeGreaterThanOrEqual(railBox.x + railBox.width)
+      expect(tipBox.x + tipBox.width).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth))
+    }
+    await checkPreview()
+    await firstTurnButton.focus()
+    await checkPreview()
     const markPitch = () => turnNavigation.getByRole('button').evaluateAll(buttons => (
       buttons[1]!.getBoundingClientRect().top - buttons[0]!.getBoundingClientRect().top
     ))
