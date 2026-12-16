@@ -49,8 +49,8 @@ async function withArchive(
         const mode = options.modeFor?.(entry.path, false) ?? fallback
         entry.stat.mode = (entry.stat.mode & ~0o777) | mode
       } else if (entry.stat?.isDirectory()) {
-        const mode = options.modeFor?.(entry.path, true)
-        if (mode !== undefined) entry.stat.mode = (entry.stat.mode & ~0o777) | mode
+        const mode = options.modeFor?.(entry.path, true) ?? 0o755
+        entry.stat.mode = (entry.stat.mode & ~0o777) | mode
       }
     } }, options.metadata === true ? [directory, 'usr'] : [directory])
     await consume(archive, application)
@@ -68,6 +68,12 @@ it('compares the archived bytes with the assembled application, including same-s
 it('rejects a portable CLI launcher that loses its executable mode', async () => {
   await withArchive(0o644, async (archive, application) => {
     await expect(verifyLinuxPortableArchive(archive, application)).rejects.toThrow('executable permission missing for resources/runtime/cli')
+  })
+})
+
+it('rejects a CLI launcher executable only by the package owner', async () => {
+  await withArchive(0o744, async (archive, application) => {
+    await expect(verifyLinuxPortableArchive(archive, application)).rejects.toThrow('executable permission missing')
   })
 })
 
