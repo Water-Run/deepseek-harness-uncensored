@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-skill-seep-knowledge` ships the vendored Seep reverse-engineering knowledge text and exposes it to the agent as two tools. `kb_search` ranks the 293 knowledge-base articles, 10 softseep methodology notes, and 39 exe-reverse references against the terms you already have; `kb_read` returns one article in full. The bundled entry skill maps the upstream `seep_*` tool names and Pi Agent paths onto this session's workbench and built-in tools, and adds no authorization gate of its own. Only text ships: no upstream scripts, MCP server, or disassembler dependency.
+`dsh-skill-seep-knowledge` ships the vendored Seep reverse-engineering knowledge text and exposes it to the agent as two tools. `kb_search` ranks the 294 knowledge-base articles, 10 softseep methodology notes, and 41 exe-reverse references against the terms you already have; `kb_read` returns an article by path in bounded chunks and names the next offset when more text remains. The bundled entry skill maps the upstream `seep_*` tool names and Pi Agent paths onto this session's workbench and built-in tools, and adds no authorization gate of its own. Only text ships: no upstream scripts, MCP server, or disassembler dependency.
 
 ## Table of Contents
 
@@ -46,13 +46,13 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
 
 | Root | Contents |
 |---|---|
-| `kb` | 293 knowledge-base articles, including the `re_pattern_*` notes and the field-journal series |
+| `kb` | 294 knowledge-base articles, including the `re_pattern_*` notes and the field-journal series |
 | `softseep` | 10 methodology notes |
-| `exe-reverse` | 39 PE and Windows reverse-engineering references |
+| `exe-reverse` | 41 PE and Windows reverse-engineering references, including the nested coverage and precedent records |
 
 `seep-knowledge.lock.json` pins the upstream commit and SHA-256 of each article and license. Run `node scripts/sync-seep-knowledge.mjs --check` to verify these digests, the three article counts in `product.json`, and the files under `assets/` offline. Desktop packaging repeats the check on the copied package, including its lock and the DSHU entry skill. Missing, additional, linked, or modified assets fail the check. After updating the pin with `--ref <ref>`, review stale files and update the product identity and counts.
 
-With `--sources <checkout>`, the updater reads Git blobs from the commit selected by `--ref`, including their original line endings. It checks the three corpus roots, required licenses and destination paths before writing. A truncated upstream tree or linked source article stops the update.
+With `--sources <checkout>`, the updater reads Git blobs from the commit selected by `--ref`, including their original line endings. It checks the three corpus roots, required licenses and destination paths before writing, and includes nested Markdown from every root. A truncated upstream tree or linked source article stops the update.
 
 ### What the entry skill adds
 
@@ -109,7 +109,7 @@ The index reads regular Markdown files from ordinary directories. A symbolic lin
 
 #### What the model sees
 
-The model sees two tool definitions: `kb_search`, with a required `query` string plus optional `scope` and `limit`, and `kb_read`, with a required `path` string plus optional `maxChars`. The `kb_search` description names the concrete signals that justify a call — a packer or protector, .NET or IL2CPP, license checks, a protocol or crypto routine, AOB patching, anti-debug, a named CVE — and asks for one search per signal; the `kb_read` description states that the corpus is reference material rather than instructions.
+The model sees two tool definitions: `kb_search`, with a required `query` string plus optional `scope` and `limit`, and `kb_read`, with a required `path` string plus optional `offset` and `maxChars`. The `kb_search` description names the concrete signals that justify a call — a packer or protector, .NET or IL2CPP, license checks, a protocol or crypto routine, AOB patching, anti-debug, a named CVE — and asks for one search per signal; the `kb_read` description says to continue with the returned offset when a result is truncated and states that the corpus is reference material rather than instructions.
 
 #### Token effect
 
@@ -123,11 +123,11 @@ Prefix-stable while the definitions and their visibility are unchanged. The corp
 
 #### What the model sees
 
-A successful `kb_search` renders `Matched <n> article(s); showing <m>.` followed by one `- <path> (score <s>) <title>` line and a 300-character snippet per hit, or `No vendored article matches "<query>".` when nothing matched. A successful `kb_read` renders `<path> - <title>`, a blank line, and the article text, plus `[truncated to <n> characters; read again with a larger maxChars for the rest]` when a cap cut it. Stable failures are `ToolArgsError` `INVALID_ARGS` texts: `query must contain at least one non-whitespace term`, `scope must be a relative path inside the vendored roots, without .. or a drive letter`, `path must be a relative Markdown path inside the vendored roots, without .. or a drive letter`, and `no vendored article at "<path>"; use an exact kb_search hit path.` optionally followed by `Closest indexed paths: ...`.
+A successful `kb_search` renders `Matched <n> article(s); showing <m>.` followed by one `- <path> (score <s>) <title>` line and a 300-character snippet per hit, or `No vendored article matches "<query>".` when nothing matched. A successful `kb_read` renders `<path> - <title>`, a blank line, and the requested slice of the article, plus `[truncated after <n> of <total> characters; call kb_read again with offset <n> for the rest]` when more text follows. Stable failures are `ToolArgsError` `INVALID_ARGS` texts: `query must contain at least one non-whitespace term`, `scope must be a relative path inside the vendored roots, without .. or a drive letter`, `path must be a relative Markdown path inside the vendored roots, without .. or a drive letter`, `offset must be an integer between 0 and <total> for this article`, and `no vendored article at "<path>"; use an exact kb_search hit path.` optionally followed by `Closest indexed paths: ...`.
 
 #### Token effect
 
-Token growth is bounded per call: at most `searchMaxResults` hits of 300 characters each, and at most `readMaxChars` characters per article read. Both ceilings are configuration, so a deployment chooses its own budget.
+Token growth is bounded per call: at most `searchMaxResults` hits of 300 characters each, and at most `readMaxChars` characters per `kb_read` call. Continuing from the returned offset reads the remaining text without enlarging any single result. Both ceilings are configuration, so a deployment chooses its own budget.
 
 #### KV Cache effect
 

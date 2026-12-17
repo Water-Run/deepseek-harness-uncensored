@@ -111,11 +111,21 @@ describe('vendored corpus lock', () => {
     expect(lock.ref).toBe('main')
     expect(lock.commit).toMatch(/^[0-9a-f]{40}$/u)
     const entries = Object.entries(lock.files)
-    expect(entries).toHaveLength(345)
+    expect(entries).toHaveLength(348)
     for (const [upstream, entry] of entries) {
       const bytes = await readFile(join(packageRoot, entry.local))
       expect(createHash('sha256').update(bytes).digest('hex'), upstream).toBe(entry.sha256)
     }
+  })
+
+  it('includes the nested and previously omitted upstream articles', async () => {
+    const lock = JSON.parse(await readFile(lockPath, 'utf8')) as Lock
+    const local = Object.values(lock.files).map(entry => entry.local)
+    for (const path of [
+      'assets/kb/ctf-website/techniques/24-database/03-nosql-injection.md',
+      'assets/exe-reverse/coverage/route-inventory.md',
+      'assets/exe-reverse/precedents/README.md',
+    ]) expect(local).toContain(path)
   })
 
   it('covers exactly the Markdown files present under the vendored roots', async () => {
@@ -253,7 +263,7 @@ describe('kb_search and kb_read', () => {
     const searchProps = (search?.parameters as { properties?: Record<string, unknown> }).properties ?? {}
     const readProps = (read?.parameters as { properties?: Record<string, unknown> }).properties ?? {}
     expect(Object.keys(searchProps)).toEqual(['query', 'scope', 'limit'])
-    expect(Object.keys(readProps)).toEqual(['path', 'maxChars'])
+    expect(Object.keys(readProps)).toEqual(['path', 'offset', 'maxChars'])
     expect(search?.isConcurrencySafe?.({ query: 'alpha' })).toBe(true)
     expect(read?.isConcurrencySafe?.({ path: 'kb/two.md' })).toBe(true)
     expect(search?.presentCall?.({ query: 'alpha' })).toEqual({
@@ -342,7 +352,9 @@ describe('kb_search and kb_read', () => {
     expect(whole.value).toEqual({
       path: 'kb/two.md',
       title: 'Two',
+      offset: 0,
       chars: 23,
+      totalChars: 23,
       truncated: false,
       content: 'intro line\n# Two\ngamma\n',
     })
@@ -351,8 +363,14 @@ describe('kb_search and kb_read', () => {
     const cut = await call(ctx, 'kb_read', { path: 'kb/two.md', maxChars: 5 })
     expect(cut.isError).toBe(false)
     if (cut.isError) throw new Error('expected kb_read success')
-    expect(cut.value).toMatchObject({ chars: 5, truncated: true, content: 'intro' })
-    expect(text(cut)).toContain('[truncated to 5 characters')
+    expect(cut.value).toMatchObject({
+      offset: 0,
+      chars: 5,
+      totalChars: 23,
+      truncated: true,
+      content: 'intro',
+    })
+    expect(text(cut)).toContain('[truncated after 5 of 23 characters; call kb_read again with offset 5 for the rest]')
 
     const configured = await setup({ readMaxChars: 4 })
     const byConfig = await call(configured, 'kb_read', { path: 'kb/two.md', maxChars: 100 })
@@ -360,8 +378,61 @@ describe('kb_search and kb_read', () => {
     expect(byConfig.isError).toBe(false)
     expect(floored.isError).toBe(false)
     if (byConfig.isError || floored.isError) throw new Error('expected kb_read success')
-    expect(byConfig.value).toMatchObject({ chars: 4, truncated: true, content: 'intr' })
-    expect(floored.value).toMatchObject({ chars: 1, truncated: true, content: 'i' })
+    expect(byConfig.value).toMatchObject({ offset: 0, chars: 4, totalChars: 23, truncated: true, content: 'intr' })
+    expect(floored.value).toMatchObject({ offset: 0, chars: 1, totalChars: 23, truncated: true, content: 'i' })
+  })
+
+  it('continues from an offset until the whole article is read in bounded chunks', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'seep-long-'))
+    onTestFinished(() => rm(root, { recursive: true, force: true }))
+    await mkdir(join(root, 'kb'), { recursive: true })
+    await mkdir(join(root, 'softseep'), { recursive: true })
+    await mkdir(join(root, 'exe-reverse'), { recursive: true })
+    const body = '# Long\n\n' + '0123456789'.repeat(700) + '\n'
+    await writeFile(join(root, 'kb', 'long.md'), body)
+    const ctx = await setup({ assetRoot: root })
+    let offset = 0
+    let assembled = ''
+    let chunks = 0
+    for (;;) {
+      const result = await call(ctx, 'kb_read', { path: 'kb/long.md', offset })
+      expect(result.isError).toBe(false)
+      if (result.isError) throw new Error('expected kb_read success')
+      const value = result.value as {
+        offset: number
+        chars: number
+        totalChars: number
+        truncated: boolean
+        content: string
+      }
+      expect(value.offset).toBe(offset)
+      expect(value.totalChars).toBe(body.length)
+      expect(value.chars).toBe(value.content.length)
+      assembled += value.content
+      chunks += 1
+      if (!value.truncated) break
+      offset = value.offset + value.chars
+      expect(offset).toBeGreaterThan(0)
+      expect(text(result)).toContain('call kb_read again with offset ' + String(offset) + ' for the rest')
+    }
+    expect(body.length).toBeGreaterThan(6000)
+    expect(chunks).toBeGreaterThan(1)
+    expect(chunks).toBeLessThan(20)
+    expect(assembled).toBe(body)
+  })
+
+  it('rejects offsets outside the article and accepts the end offset as an empty final chunk', async () => {
+    const ctx = await setup()
+    for (const offset of [-1, 24]) {
+      const result = await call(ctx, 'kb_read', { path: 'kb/two.md', offset })
+      expect(result.isError).toBe(true)
+      expect(text(result)).toContain('offset must be an integer between 0 and 23 for this article')
+      expect(result.error?.info).toEqual({ name: 'ToolArgsError', code: 'INVALID_ARGS' })
+    }
+    const end = await call(ctx, 'kb_read', { path: 'kb/two.md', offset: 23 })
+    expect(end.isError).toBe(false)
+    if (end.isError) throw new Error('expected kb_read success')
+    expect(end.value).toMatchObject({ offset: 23, chars: 0, totalChars: 23, truncated: false, content: '' })
   })
 
   it('rejects an unknown path, naming the closest indexed ones when there are any', async () => {

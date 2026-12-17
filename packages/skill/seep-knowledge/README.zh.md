@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-`dsh-skill-seep-knowledge` 随包收入 Seep 逆向工程知识文本，并以两个工具暴露给 agent。`kb_search` 用你手头已有的术语，对 293 篇知识库文章、10 篇 softseep 方法论笔记与 39 篇 exe-reverse 参考做排序检索；`kb_read` 完整返回其中一篇。随包入口技能把上游 `seep_*` 工具名与 Pi Agent 路径映射到本会话的工作台与内置工具，且不自带任何授权确认门。只随包文本：不带上游脚本、MCP 服务或反编译器依赖。
+`dsh-skill-seep-knowledge` 随包收入 Seep 逆向工程知识文本，并以两个工具暴露给 agent。`kb_search` 用你手头已有的术语，对 294 篇知识库文章、10 篇 softseep 方法论笔记与 41 篇 exe-reverse 参考做排序检索；`kb_read` 按路径分段返回文章正文，还有后续内容时给出下一次读取的偏移量。随包入口技能把上游 `seep_*` 工具名与 Pi Agent 路径映射到本会话的工作台与内置工具，且不自带任何授权确认门。只随包文本：不带上游脚本、MCP 服务或反编译器依赖。
 
 ## 目录
 
@@ -46,13 +46,13 @@ kind: "package-reference"
 
 | 根 | 内容 |
 |---|---|
-| `kb` | 293 篇知识库文章，含 `re_pattern_*` 系列与 field-journal 系列 |
+| `kb` | 294 篇知识库文章，含 `re_pattern_*` 系列与 field-journal 系列 |
 | `softseep` | 10 篇方法论笔记 |
-| `exe-reverse` | 39 篇 PE 与 Windows 逆向参考 |
+| `exe-reverse` | 41 篇 PE 与 Windows 逆向参考，含嵌套的覆盖清单与先例记录 |
 
 `seep-knowledge.lock.json` 记录上游提交以及每篇文章、每份许可证的 SHA-256。运行 `node scripts/sync-seep-knowledge.mjs --check` 可离线核对这些摘要、`product.json` 中的三组篇数和 `assets/` 下的文件。桌面打包会对复制后的包再次核验，包括锁文件和 DSHU 入口技能。缺失、多余、链接或内容变动的资源都会使检查失败。用 `--ref <ref>` 更新固定版本后，核对残留文件并同步产品标识与篇数。
 
-使用 `--sources <checkout>` 时，更新脚本从 `--ref` 指定提交的 Git 对象读取原始字节，保留换行符。写入前会检查三组资料、必需许可证和目标路径。上游文件树被截断或源文章是链接时，更新会终止。
+使用 `--sources <checkout>` 时，更新脚本从 `--ref` 指定提交的 Git 对象读取原始字节，保留换行符。写入前会检查三组资料、必需许可证和目标路径，并递归收入每个根目录下的嵌套 Markdown。上游文件树被截断或源文章是链接时，更新会终止。
 
 ### 入口技能补充了什么
 
@@ -109,7 +109,7 @@ kind: "package-reference"
 
 #### 模型看到什么
 
-模型会看到两个工具定义：`kb_search`，含必填的 `query` 字符串以及可选的 `scope` 与 `limit`；`kb_read`，含必填的 `path` 字符串以及可选的 `maxChars`。`kb_search` 的描述点名了值得调用的具体信号——壳或保护器、.NET 或 IL2CPP、许可校验、协议或加密例程、AOB 补丁、反调试、具名 CVE——并要求每个信号只检索一次；`kb_read` 的描述则说明该语料是参考资料而非指令。
+模型会看到两个工具定义：`kb_search`，含必填的 `query` 字符串以及可选的 `scope` 与 `limit`；`kb_read`，含必填的 `path` 字符串以及可选的 `offset` 与 `maxChars`。`kb_search` 的描述点名了值得调用的具体信号——壳或保护器、.NET 或 IL2CPP、许可校验、协议或加密例程、AOB 补丁、反调试、具名 CVE——并要求每个信号只检索一次；`kb_read` 的描述要求在结果被截断时用返回的偏移量继续读取，并说明该语料是参考资料而非指令。
 
 #### Token 影响
 
@@ -123,11 +123,11 @@ kind: "package-reference"
 
 #### 模型看到什么
 
-成功的 `kb_search` 渲染 `Matched <n> article(s); showing <m>.`，随后每条命中一行 `- <path> (score <s>) <title>` 加 300 字符摘要；没有命中时渲染 `No vendored article matches "<query>".`。成功的 `kb_read` 渲染 `<path> - <title>`、一个空行与文章正文，被上限截断时追加 `[truncated to <n> characters; read again with a larger maxChars for the rest]`。稳定失败文本均为 `ToolArgsError` `INVALID_ARGS`：`query must contain at least one non-whitespace term`、`scope must be a relative path inside the vendored roots, without .. or a drive letter`、`path must be a relative Markdown path inside the vendored roots, without .. or a drive letter`，以及 `no vendored article at "<path>"; use an exact kb_search hit path.`，后者可带 `Closest indexed paths: ...`。
+成功的 `kb_search` 渲染 `Matched <n> article(s); showing <m>.`，随后每条命中一行 `- <path> (score <s>) <title>` 加 300 字符摘要；没有命中时渲染 `No vendored article matches "<query>".`。成功的 `kb_read` 渲染 `<path> - <title>`、一个空行与请求范围内的文章正文，还有后续内容时追加 `[truncated after <n> of <total> characters; call kb_read again with offset <n> for the rest]`。稳定失败文本均为 `ToolArgsError` `INVALID_ARGS`：`query must contain at least one non-whitespace term`、`scope must be a relative path inside the vendored roots, without .. or a drive letter`、`path must be a relative Markdown path inside the vendored roots, without .. or a drive letter`、`offset must be an integer between 0 and <total> for this article`，以及 `no vendored article at "<path>"; use an exact kb_search hit path.`，后者可带 `Closest indexed paths: ...`。
 
 #### Token 影响
 
-每次调用的 token 增长都有上限：最多 `searchMaxResults` 条命中、每条 300 字符；每次读取最多 `readMaxChars` 字符。两个上限都是配置项，由部署方自行决定预算。
+每次调用的 token 增长都有上限：最多 `searchMaxResults` 条命中、每条 300 字符；每次 `kb_read` 调用最多 `readMaxChars` 字符。按返回的偏移量继续读取可读完剩余正文，不需要扩大任何单次结果。两个上限都是配置项，由部署方自行决定预算。
 
 #### KV Cache 影响
 

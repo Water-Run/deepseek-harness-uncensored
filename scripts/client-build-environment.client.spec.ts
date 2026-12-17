@@ -113,7 +113,7 @@ describe('client build environment', () => {
     const root = repositoryFixture()
     const seep = {
       repository: 'https://github.com/angusdevgo/Seep-Reverse-Lab', commit: COMMIT_HASH,
-      commitTime: '2026-12-07T12:46:19.000Z', knowledgeBaseArticles: 294, softseepNotes: 10, exeReverseReferences: 39,
+      commitTime: '2026-12-07T12:46:19.000Z', knowledgeBaseArticles: 294, softseepNotes: 10, exeReverseReferences: 41,
     }
     write(join(root, 'product.json'), JSON.stringify({ version: '0.1.0', upstreamVersion: '1.2.3', seep }))
     write(join(root, 'apps/desktop/package.json'), JSON.stringify({ version: '0.1.0' }))
@@ -121,7 +121,7 @@ describe('client build environment', () => {
     expect(officialClientBuildEnvironment(root)).toMatchObject({
       DSH_CLIENT_SEEP_COMMIT: COMMIT_HASH, DSH_CLIENT_SEEP_DATE: seep.commitTime,
       DSH_CLIENT_SEEP_REPOSITORY: seep.repository, DSH_CLIENT_SEEP_ARTICLES: '294',
-      DSH_CLIENT_SEEP_NOTES: '10', DSH_CLIENT_SEEP_REFERENCES: '39',
+      DSH_CLIENT_SEEP_NOTES: '10', DSH_CLIENT_SEEP_REFERENCES: '41',
     })
     write(join(root, 'product.json'), JSON.stringify({ version: '0.1.0', upstreamVersion: '1.2.3', seep: { ...seep, knowledgeBaseArticles: -1 } }))
     expect(() => officialClientBuildEnvironment(root)).toThrow('article counts')

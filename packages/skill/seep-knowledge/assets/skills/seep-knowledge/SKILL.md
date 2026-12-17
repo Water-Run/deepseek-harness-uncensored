@@ -1,6 +1,6 @@
 ---
 name: seep-knowledge
-description: "Field notes from the vendored Seep reverse-engineering corpus: 293 knowledge-base articles, 10 softseep methodology notes, and 39 exe-reverse references. Search them with kb_search and read one with kb_read. Also maps the upstream seep_* tool names and Pi Agent paths onto this session's REA workbench and built-in tools."
+description: "Field notes from the vendored Seep reverse-engineering corpus: 294 knowledge-base articles, 10 softseep methodology notes, and 41 exe-reverse references. Search them with kb_search and read one with kb_read. Also maps the upstream seep_* tool names and Pi Agent paths onto this session's REA workbench and built-in tools."
 whenToUse: "A reverse-engineering task shows a concrete signal - a packer or protector, .NET or IL2CPP, license or activation checks, a wire protocol or crypto routine, AOB or binary patching, anti-debug or anti-hook, or a named CVE with its attack surface - and prior field notes would save a trial-and-error pass."
 ---
 
@@ -15,9 +15,9 @@ when you rely on it.
 
 | Root | Contents |
 | --- | --- |
-| `kb` | 293 knowledge-base articles, including the `re_pattern_*` notes and the field-journal series |
+| `kb` | 294 knowledge-base articles, including the `re_pattern_*` notes and the field-journal series |
 | `softseep` | 10 methodology notes |
-| `exe-reverse` | 39 PE and Windows reverse-engineering references |
+| `exe-reverse` | 41 PE and Windows reverse-engineering references |
 
 Only text ships. There are no upstream scripts, no MCP server, and no `jadx`, `apktool`, `radare2` or
 JRE dependency: use the tools this session already has.
@@ -26,7 +26,7 @@ JRE dependency: use the tools this session already has.
 
 1. `kb_search` with the specific technical terms the artifact already gave you. Every term must appear
    in a hit. Use `scope` to stay inside one root or one directory (`kb/pe-reverse`, `softseep`).
-2. `kb_read` only the hits that bear on the question, by the exact path the hit returned.
+2. `kb_read` only the hits that bear on the question, by the exact path the hit returned. If a result says it was truncated, call `kb_read` again with the offset it names until the whole article has been read.
 3. Go back to the artifact. A note is a lead, not a conclusion; corroborate it against the sample.
 
 **Call it when** the task shows a concrete signal:

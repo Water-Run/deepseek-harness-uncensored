@@ -2,25 +2,25 @@
   "repository": "https://github.com/angusdevgo/Seep-Reverse-Lab",
   "ref": "main",
   "commit": "8d28320793ed566b04634259217769cb9d5945de",
-  "commitTime": "2026-12-07T20:46:19+08:00",
+  "commitTime": "2026-12-07T12:46:19Z",
   "roots": [
     {
       "upstream": "Tool/mcp/Tool/reverselab/kb",
       "local": "assets/kb",
       "recursive": true,
-      "files": 293
+      "files": 294
     },
     {
       "upstream": "Tool/skill/softseep/references",
       "local": "assets/softseep",
-      "recursive": false,
+      "recursive": true,
       "files": 10
     },
     {
       "upstream": "Tool/skill/exe-reverse/references",
       "local": "assets/exe-reverse",
-      "recursive": false,
-      "files": 39
+      "recursive": true,
+      "files": 41
     }
   ],
   "licenses": [
@@ -669,6 +669,10 @@
       "local": "assets/kb/ctf-website/techniques/24-database/02-sqli-advanced.md",
       "sha256": "09a5a3309f4b37e79e902106c6a55c83bf70b17ebf67de0bb6544b59c2b923c1"
     },
+    "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/24-database/03-nosql-injection.md": {
+      "local": "assets/kb/ctf-website/techniques/24-database/03-nosql-injection.md",
+      "sha256": "12317049cd39aa3a56dc4dc9ad3e2fbd4300fb1e95d162c53f65b37aa37d6716"
+    },
     "Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/24-database/04-config-exposure.md": {
       "local": "assets/kb/ctf-website/techniques/24-database/04-config-exposure.md",
       "sha256": "385f4c69ace5a927953844e870346e69fde7b5439b69d28dc40eb5082769335b"
@@ -1249,6 +1253,10 @@
       "local": "assets/exe-reverse/coverage-and-limits.md",
       "sha256": "bda181e2a9071e4e082770113917bb7ff01c3b5550c71071f6112fc650502ab8"
     },
+    "Tool/skill/exe-reverse/references/coverage/route-inventory.md": {
+      "local": "assets/exe-reverse/coverage/route-inventory.md",
+      "sha256": "4e2804acf033e03f3d30b0849a3d6bfd3682818dd3b66548ea78f4782c48e6e3"
+    },
     "Tool/skill/exe-reverse/references/cpu-vendor-divergence.md": {
       "local": "assets/exe-reverse/cpu-vendor-divergence.md",
       "sha256": "77dfb2d1d872e1e1a7addcb0c9f44e4ab8aa675da4ea6206ae95c9ec51f8022c"
@@ -1340,6 +1348,10 @@
     "Tool/skill/exe-reverse/references/pitfalls.md": {
       "local": "assets/exe-reverse/pitfalls.md",
       "sha256": "6239e412bd25cfbb4fdc90e392de3772ed49bd98e3746f337b0694c61d2f7c85"
+    },
+    "Tool/skill/exe-reverse/references/precedents/README.md": {
+      "local": "assets/exe-reverse/precedents/README.md",
+      "sha256": "02043899c249ff3fc60293fda81d0789a31a2278d6a2d262143b3cf8593b69fb"
     },
     "Tool/skill/exe-reverse/references/protectors-and-packers.md": {
       "local": "assets/exe-reverse/protectors-and-packers.md",

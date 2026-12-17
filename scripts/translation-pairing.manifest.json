@@ -17,6 +17,7 @@
     "packages/credentials/balance/README.md",
     "packages/guard/spend-limit/README.md",
     "packages/memory/memory/README.md",
-    "docs/user/guide/dshu.md"
+    "docs/user/guide/dshu.md",
+    "packages/skill/seep-knowledge/assets/"
   ]
 }

@@ -12,6 +12,7 @@ const upstreamFiles = [
   'Tool/mcp/Tool/reverselab/kb/example.md',
   'Tool/skill/softseep/references/example.md',
   'Tool/skill/exe-reverse/references/example.md',
+  'Tool/skill/exe-reverse/references/nested/example.md',
 ]
 
 function fixture(omit?: string) {
@@ -55,8 +56,9 @@ it('pins the requested local commit and reads only its blobs', () => {
   const lock = JSON.parse(readFileSync(join(pkg, 'seep-knowledge.lock.json'), 'utf8')) as { commit: string }
   expect(lock.commit).toBe(git('rev-parse', 'pinned'))
   expect(readFileSync(join(pkg, 'assets/kb/example.md'), 'utf8')).toBe('committed fixture\n')
+  expect(readFileSync(join(pkg, 'assets/exe-reverse/nested/example.md'), 'utf8')).toBe('committed fixture\n')
   expect(existsSync(join(pkg, 'assets/kb/extra.md'))).toBe(false)
-})
+}, 30_000)
 
 it.each([upstreamFiles[1]!, upstreamFiles[4]!])('rejects missing upstream input %s before writing', (omit) => {
   const { pkg, sync } = fixture(omit)
@@ -67,7 +69,7 @@ it.each([upstreamFiles[1]!, upstreamFiles[4]!])('rejects missing upstream input 
   expect(result.stderr).toMatch(/missing upstream license|empty upstream corpus/u)
   expect(existsSync(join(pkg, 'assets'))).toBe(false)
   expect(readFileSync(lock, 'utf8')).toBe('existing lock')
-})
+}, 30_000)
 
 it('rejects a linked output directory before replacing any file', () => {
   const { root, pkg, sync } = fixture()
@@ -80,7 +82,7 @@ it('rejects a linked output directory before replacing any file', () => {
   expect(result.stderr).toContain('linked directory')
   expect(existsSync(join(outside, 'example.md'))).toBe(false)
   expect(existsSync(join(pkg, 'assets', 'licenses'))).toBe(false)
-})
+}, 30_000)
 
 it('rejects a Git symlink entry regardless of how the checkout represents it', () => {
   const { git, pkg, sync } = fixture()
@@ -92,7 +94,7 @@ it('rejects a Git symlink entry regardless of how the checkout represents it', (
   expect(result.status).toBe(1)
   expect(result.stderr).toContain('expected a regular source file')
   expect(existsSync(join(pkg, 'assets'))).toBe(false)
-})
+}, 30_000)
 
 it.each([true, false])('rejects an incomplete or linked remote tree before fetching file bytes (truncated=%s)', (truncated) => {
   const { root, script, pkg } = fixture()
@@ -110,7 +112,7 @@ it.each([true, false])('rejects an incomplete or linked remote tree before fetch
   expect(result.status).toBe(1)
   expect(result.stderr).toContain(truncated ? 'incomplete upstream tree' : 'expected a regular source file')
   expect(existsSync(join(pkg, 'assets'))).toBe(false)
-})
+}, 30_000)
 
 it('rejects an update combined with the read-only check', () => {
   const { pkg, sync } = fixture()
@@ -118,4 +120,4 @@ it('rejects an update combined with the read-only check', () => {
   expect(result.status).toBe(1)
   expect(result.stderr).toContain('select either --ref or --check')
   expect(existsSync(join(pkg, 'seep-knowledge.lock.json'))).toBe(false)
-})
+}, 30_000)

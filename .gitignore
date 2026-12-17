@@ -15,6 +15,7 @@ examples/*/*.jsonl
 .sessions/
 examples/*/.sessions/
 coverage/
+!packages/skill/seep-knowledge/assets/exe-reverse/coverage/
 .coverage-times.json
 .doc-typecheck-*/
 .node-next-types-*/

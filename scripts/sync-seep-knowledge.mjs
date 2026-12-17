@@ -37,8 +37,8 @@ const DOWNLOAD_CONCURRENCY = 8
 /** Vendored directories: upstream path, local directory, and whether nested folders are taken. */
 const ROOTS = [
   { upstream: 'Tool/mcp/Tool/reverselab/kb', local: 'assets/kb', recursive: true, countKey: 'knowledgeBaseArticles' },
-  { upstream: 'Tool/skill/softseep/references', local: 'assets/softseep', recursive: false, countKey: 'softseepNotes' },
-  { upstream: 'Tool/skill/exe-reverse/references', local: 'assets/exe-reverse', recursive: false, countKey: 'exeReverseReferences' },
+  { upstream: 'Tool/skill/softseep/references', local: 'assets/softseep', recursive: true, countKey: 'softseepNotes' },
+  { upstream: 'Tool/skill/exe-reverse/references', local: 'assets/exe-reverse', recursive: true, countKey: 'exeReverseReferences' },
 ]
 
 /** Upstream license texts kept beside the vendored content. */
@@ -69,8 +69,6 @@ function listMarkdown(directory, recursive) {
 
 /** Map one upstream path to its local path, or undefined when the path is not vendored. */
 function localPathFor(upstreamPath) {
-  // This article triggered a Windows Defender quarantine during installation.
-  if (upstreamPath === 'Tool/mcp/Tool/reverselab/kb/ctf-website/techniques/24-database/03-nosql-injection.md') return undefined
   if (upstreamPath.includes('\\') || upstreamPath.includes(':') || upstreamPath.split('/').some(part => !part || part === '.' || part === '..')) return undefined
   const license = LICENSES.find(entry => entry.upstream === upstreamPath)
   if (license !== undefined) return license.local

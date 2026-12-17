@@ -52,7 +52,7 @@ export function listMarkdown(directory: string): string[] {
       found.push(entry.name)
     }
   }
-  return found
+  return found.sort((left, right) => left.localeCompare(right))
 }
 
 /** Read one article's title from its first level-one heading, or fall back to the file stem. */

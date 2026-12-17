@@ -9,8 +9,8 @@
   en: 0e1fb160b91f9f82
   zh: 46a0cbc3dea03ecd
 /deepseek-ai-dsh-skill-seep-knowledge/summary:
-  en: 4d09d7fb636f38f5
-  zh: a5fdf8d859dcfea5
+  en: 06d43822f11631fd
+  zh: fceb897582c32a5f
 /deepseek-ai-dsh-skill-seep-knowledge/table-of-contents:
   en: b563e4ec4727d0de
   zh: 44ebe7ceeda3dff6
@@ -18,8 +18,8 @@
   en: 29932e5f3b7630e8
   zh: 16bc4bb47480e0da
 /deepseek-ai-dsh-skill-seep-knowledge/use-this-package/what-the-corpus-is:
-  en: 7995827a8113d709
-  zh: 62cbb0c082b644f1
+  en: 7b0ee48cf711a2e4
+  zh: d0e9749bba6a822c
 /deepseek-ai-dsh-skill-seep-knowledge/use-this-package/what-the-entry-skill-adds:
   en: 3cb750360978d524
   zh: 80456e40cb5a0758
@@ -45,8 +45,8 @@
   en: ad1fe17aa4f39413
   zh: 13e3e5631b1b2cc4
 /deepseek-ai-dsh-skill-seep-knowledge/model-experience/tool-descriptions-and-parameters/what-the-model-sees:
-  en: 94f37fe173c3f663
-  zh: a84375962ef4092a
+  en: 1548a236b77caf50
+  zh: 24be2fa863a41f12
 /deepseek-ai-dsh-skill-seep-knowledge/model-experience/tool-descriptions-and-parameters/token-effect:
   en: b1ee06699b86cd47
   zh: ff673b76f3cb6f68
@@ -57,11 +57,11 @@
   en: 9717b983b6a857e3
   zh: 611a2dadf7c0c706
 /deepseek-ai-dsh-skill-seep-knowledge/model-experience/tool-call-history-and-result/what-the-model-sees:
-  en: 47fc42ea90ce04ac
-  zh: 0cbe2253c34ab1c5
+  en: 403133dafa127f66
+  zh: 56c164a2f6d86d1b
 /deepseek-ai-dsh-skill-seep-knowledge/model-experience/tool-call-history-and-result/token-effect:
-  en: f712a39647b6f88e
-  zh: 2428c07ef92420d4
+  en: 173643a3c242b594
+  zh: a9a3960771317201
 /deepseek-ai-dsh-skill-seep-knowledge/model-experience/tool-call-history-and-result/kv-cache-effect:
   en: c7a57b67e3df2f38
   zh: 51899eebcd70f89c

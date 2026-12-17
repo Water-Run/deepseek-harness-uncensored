@@ -80,18 +80,14 @@ describe('shipped Seep reference text', () => {
     expect(() => { verifyDeclaredEntries(staged().root) }).not.toThrow()
   })
 
-  it('rejects the excluded article even when it appears in both locks', () => {
+  it.each([
+    'assets/kb/ctf-website/techniques/24-database/03-nosql-injection.md',
+    'assets/exe-reverse/coverage/route-inventory.md',
+    'assets/exe-reverse/precedents/README.md',
+  ])('requires the previously omitted or nested article %s', (relative) => {
     const { root, pkg } = staged()
-    const reference = join(root, 'packages', 'skill', 'seep-knowledge')
-    mkdirSync(reference, { recursive: true })
-    const lock = JSON.parse(readFileSync(join(pkg, 'seep-knowledge.lock.json'), 'utf8')) as {
-      files: Record<string, { local: string; sha256: string }>
-    }
-    const path = 'kb/ctf-website/techniques/24-database/03-nosql-injection.md'
-    lock.files[`Tool/mcp/Tool/reverselab/${path}`] = { local: `assets/${path}`, sha256: '0'.repeat(64) }
-    for (const dir of [reference, pkg]) writeFileSync(join(dir, 'seep-knowledge.lock.json'), JSON.stringify(lock))
-    copyFileSync(resolve(seepSource, '../../../product.json'), join(root, 'product.json'))
-    expect(() => verifySeepKnowledgeAssets(pkg, root)).toThrow('invalid source lock entry')
+    unlinkSync(join(pkg, relative))
+    expect(() => { verifyDeclaredEntries(root) }).toThrow(relative)
   })
 
   it.each([

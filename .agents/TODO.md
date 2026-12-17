@@ -6,8 +6,16 @@
 
 ## 下一版
 
-- [ ] [Android 版](requirements/2026-12-16-next-release-gaps.md#android-产品定位)（[#53](https://github.com/Water-Run/deepseek-harness-uncensored/issues/53)）涵盖交互式终端、PRoot Fedora、手机与键盘平板适配。Clash 位于 Android 端，仅为内置 Linux 提供网络出口。
+- [ ] 将 DSH 内核从 `0.3.0-rc.2` 更新至 `0.3.0-rc.3`，补齐内核适配记录与产品基线核对。
+- [ ] 将内置 REA 升级至 `7.2.0`，重做 7.1.0 补丁并核对工具目录、Frida/Kuna 行为与实包。
+- [ ] 随下一版验收 Seep 参考文本补全与 `kb_read` 长文续读；Seep 只作为文本参考层，不内嵌上游工作台。
 - [ ] [dsh-purge Community 版本跟进](requirements/dsh-purge-release-review.md)。从已发布的 1.8.8 起，先核对 1.8.9 及后续正式版的实际行为。构建前和公开发布前各复查一次。同步流程有变时，更新文档和验收用例，记录已采用和未覆盖的差异。
+
+范围依据见[下一版范围记录](requirements/2026-12-17-next-release-scope.md)。
+
+## Future
+
+- [ ] [Android 版](requirements/2026-12-16-next-release-gaps.md#android-产品定位)（[#53](https://github.com/Water-Run/deepseek-harness-uncensored/issues/53)）需要大量开发，列为 Future，不列入下一版。既有方案涵盖交互式终端、PRoot Fedora、手机与键盘平板适配；Clash 位于 Android 端，仅为内置 Linux 提供网络出口。
 
 ## 2026.12.16.2 已交付
 
