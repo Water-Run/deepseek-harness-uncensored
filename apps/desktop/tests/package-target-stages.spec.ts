@@ -377,12 +377,14 @@ it.each(['mac-arm64', 'mac-x64', 'win-x64'] as const)('selects branding from the
     expect(build).toBe(unsigned ? 'run build --profile local' : 'run build:official')
     expect(stages.some(stage => stage.startsWith('exec tsx apps/desktop/scripts/pack-local-packages.ts'))).toBe(unsigned)
     expect(stages.some(stage => stage.startsWith('run release:pack --family dsh'))).toBe(!unsigned)
+    expect(stages.some(stage => stage.startsWith('--dir packages/computer-use/cua-macos run build:native'))).toBe(platform === 'darwin' && unsigned)
   }
 })
 
 it.each([
   ['mac-arm64', 'run build --profile local'],
   ['win-x64', 'run build --profile local'],
+  ['mac-arm64', '--dir packages/computer-use/cua-macos run build:native'],
   ['mac-arm64', 'exec tsx apps/desktop/scripts/pack-local-packages.ts'],
   ['win-x64', 'exec tsx apps/desktop/scripts/pack-local-packages.ts'],
 ] as const)('stops unsigned %s packaging when %s fails', async (target, failure) => {
@@ -419,6 +421,9 @@ it.each([
   }, run)
   expect(stages.at(-2)).toBe(`exec electron-builder --config electron-builder.config.mjs --mac --${target === 'mac-arm64' ? 'arm64' : 'x64'} --publish never${directory ? ' --dir' : ''}`)
   expect(stages.at(-1)).toBe('exec tsx scripts/smoke-packaged-runtime.ts --unsigned')
+  const helper = stages.indexOf(`--dir packages/computer-use/cua-macos run build:native --arch ${target === 'mac-arm64' ? 'arm64' : 'x86_64'}`)
+  expect(helper).toBeGreaterThan(stages.indexOf('run build --profile local'))
+  expect(helper).toBeLessThan(stages.findIndex(stage => stage.startsWith('exec tsx apps/desktop/scripts/pack-local-packages.ts')))
   for (const call of run.run.mock.calls) {
     expect(call[3].env).toMatchObject({ DSH_DESKTOP_UNSIGNED: '1', CSC_IDENTITY_AUTO_DISCOVERY: 'false' })
     for (const key of ['CSC_LINK', 'CSC_KEY_PASSWORD', 'APPLE_API_KEY', 'DSH_DESKTOP_MACOS_SIGNING_IDENTITY', 'DSH_DESKTOP_MACOS_TEAM_ID']) {

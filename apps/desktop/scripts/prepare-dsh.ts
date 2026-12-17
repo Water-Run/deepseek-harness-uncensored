@@ -40,6 +40,7 @@ import { desktopRuntimeFileExclusion } from './runtime-file-policy.ts'
 import { verifyAppCastHelper } from './verify-app-cast-helper.ts'
 import { buildCuaAnimator } from './build-cua-animator.ts'
 import { verifyWindowsCuaHelper } from './verify-windows-cua-helper.ts'
+import { verifyMacOSCuaHelper } from './verify-macos-cua-helper.ts'
 import { selectOfficeEngine } from '../../../scripts/libreoffice-packages.mjs'
 
 const APP_ROOT = resolve(import.meta.dirname, '..')
@@ -160,6 +161,9 @@ async function main(): Promise<void> {
       verifyWindowsCuaHelper(DSH_OUTPUT_ROOT, target.arch)
       if (typeof officeManifest.version !== 'string') throw new Error('desktop runtime: missing LibreOffice Kit version')
       verifyAppCastHelper(DSH_OUTPUT_ROOT, target.arch, officeManifest.version)
+    }
+    if (target.platform === 'darwin' && process.env.DSH_DESKTOP_UNSIGNED === '1') {
+      verifyMacOSCuaHelper(DSH_OUTPUT_ROOT, target.arch)
     }
     if (target.platform === 'darwin' || target.platform === 'win32') {
       await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'runtime:cua-animator',
