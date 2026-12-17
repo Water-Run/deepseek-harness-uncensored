@@ -1,0 +1,427 @@
+{
+  "source": "introduced",
+  "tag": "dsh-v0.3.0-rc.3",
+  "upstream": "https://github.com/deepseek-ai/deepseek-harness.git",
+  "base": "181d6850adc0aee018af2e4d66def7f42f23e3be",
+  "previousBase": "3c8592f5417a5cb74e52832ac656260f3a3b58ee",
+  "introduced": [
+    {
+      "commit": "b3583371456b10f00bd64cd1e5ce0ed1f4ee1d7c",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "修复 macOS 截图选择器与动画反馈面板的遮挡问题。"
+    },
+    {
+      "commit": "2f7c90cba96d4c34b7e1279feb5037a7b069f07d",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "修复 Windows CUA 窗口枚举与截图校验：排除顶层 CoreWindow、移除不合适的尺寸检查、移除过期的顶层窗口缓存。"
+    },
+    {
+      "commit": "fd2effcfe65d1612d5b3fd3c72e418762d609930",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "修复 Windows CUA 窗口枚举与截图校验：排除顶层 CoreWindow、移除不合适的尺寸检查、移除过期的顶层窗口缓存。"
+    },
+    {
+      "commit": "e27a1dc743d71952c9aa33600ffeeb2222f8d81e",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "修复 Windows CUA 窗口枚举与截图校验：排除顶层 CoreWindow、移除不合适的尺寸检查、移除过期的顶层窗口缓存。"
+    },
+    {
+      "commit": "3f179c687d832b13528ab7eda9b25dfc9ea53fd5",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "4bf5a0d242e840fdec57b17bf9b66fc5676ac9fa",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "2e12412ec7d127c7c096d94234453ea53ebd7e2e",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "851ac23347ee8ffc3ff51a6651b15c55aad4b962",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "9d2b577af5207471f10ba2c2b61c163e65d6dd58",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "a19fae5719a15422a9b690960e4f4ba803dad02d",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "f3df1e296139595e681aa6714f18f8a813aab43d",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "7a0409b1641590e1fefb886fe12235da712eb800",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "67ccd1c6597d07c90b5df6615384b40d6b86a3a9",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "92973daaa869337927b581e7764c3f384eb9b2ad",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "8b98b4afbbddfd1166a1a97b26cc08ee19619c7a",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "c59bd3d013a5ecfada18967bd0e032b48264b678",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "a4f96523b302e3f1f715d794d9b88efa6cf31cf9",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "d65a53f9ef338760fbc98c9d3dba8cffdf634d49",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "afe0c61dc03a1ca559359a21bda6dd4b94dc211d",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "af4f5132c55bbb9239475d00db5024f7ba92932f",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "eced5977bcb960db6d3a4ee2019a3ac9adf4573c",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "f05e15f751a5e1578b5dc87330954c9e7eea7971",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "55148c5dc389bd9d086971ad49e0d293905d6023",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "46e7fad3736b61889d74006444966aaa1afa4d30",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "c7cfc1fbc471ced0bb225c7218bec8ac79b72ff5",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "22e839379eb9b209b5fd111824b551396a9379be",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "52371ef7e2e448a4cdcd927750e06732fc0b8e81",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "45fd9573ee68d624b5a4f580641ff673caaa3aa8",
+      "downstream": "f2e073a4c7af46194d54615e0c77ba7ec3579552",
+      "reason": "引入 app-cast/cua-animations 虚拟指针、独立叠加层、后处理槽位与客户端播放重构；保留 DSHU 的 requireOptIn 动画默认关闭与 .NET 11.0.1 依赖锁定。"
+    },
+    {
+      "commit": "ba9fd290f70bb5a4d196ba4dd6d201d29dfa880a",
+      "downstream": "e2eb56290fb8f65f4065c6ff181f358bad57d15b",
+      "reason": "引入电脑操作默认开启、computer-use 技能默认提供、内置技能说明与 Web 测试脚手架调整；保留 DSHU 预览与动画默认关闭，继续排除已删除的用户指南与快照。"
+    },
+    {
+      "commit": "3f68fd20bb1dde606fc4ba04bd8556b66aaa134e",
+      "downstream": "e2eb56290fb8f65f4065c6ff181f358bad57d15b",
+      "reason": "引入电脑操作默认开启、computer-use 技能默认提供、内置技能说明与 Web 测试脚手架调整；保留 DSHU 预览与动画默认关闭，继续排除已删除的用户指南与快照。"
+    },
+    {
+      "commit": "b83ab5499d1a480c1d38aaba27a08f0cf8c86c62",
+      "downstream": "e2eb56290fb8f65f4065c6ff181f358bad57d15b",
+      "reason": "引入电脑操作默认开启、computer-use 技能默认提供、内置技能说明与 Web 测试脚手架调整；保留 DSHU 预览与动画默认关闭，继续排除已删除的用户指南与快照。"
+    },
+    {
+      "commit": "d3d50b619e54e13be977045c0499fdab5ba18364",
+      "downstream": "e2eb56290fb8f65f4065c6ff181f358bad57d15b",
+      "reason": "引入电脑操作默认开启、computer-use 技能默认提供、内置技能说明与 Web 测试脚手架调整；保留 DSHU 预览与动画默认关闭，继续排除已删除的用户指南与快照。"
+    },
+    {
+      "commit": "3fb5598b54eebdafa28085d711e9ec6a2b5b2a49",
+      "downstream": "e2eb56290fb8f65f4065c6ff181f358bad57d15b",
+      "reason": "引入电脑操作默认开启、computer-use 技能默认提供、内置技能说明与 Web 测试脚手架调整；保留 DSHU 预览与动画默认关闭，继续排除已删除的用户指南与快照。"
+    },
+    {
+      "commit": "25b5e3734a2cc0153622d2984221f8135b38c528",
+      "downstream": "e2eb56290fb8f65f4065c6ff181f358bad57d15b",
+      "reason": "引入电脑操作默认开启、computer-use 技能默认提供、内置技能说明与 Web 测试脚手架调整；保留 DSHU 预览与动画默认关闭，继续排除已删除的用户指南与快照。"
+    },
+    {
+      "commit": "b580fb048cce2e1e5364e8331de6c8e33fa6b278",
+      "downstream": "e2eb56290fb8f65f4065c6ff181f358bad57d15b",
+      "reason": "引入电脑操作默认开启、computer-use 技能默认提供、内置技能说明与 Web 测试脚手架调整；保留 DSHU 预览与动画默认关闭，继续排除已删除的用户指南与快照。"
+    },
+    {
+      "commit": "d7ca617314354162f01ecfdec531e7a5f3e83635",
+      "downstream": "e2eb56290fb8f65f4065c6ff181f358bad57d15b",
+      "reason": "引入电脑操作默认开启、computer-use 技能默认提供、内置技能说明与 Web 测试脚手架调整；保留 DSHU 预览与动画默认关闭，继续排除已删除的用户指南与快照。"
+    },
+    {
+      "commit": "c1dd9771af7f838da455914181a4eec826008f79",
+      "downstream": "e2eb56290fb8f65f4065c6ff181f358bad57d15b",
+      "reason": "引入电脑操作默认开启、computer-use 技能默认提供、内置技能说明与 Web 测试脚手架调整；保留 DSHU 预览与动画默认关闭，继续排除已删除的用户指南与快照。"
+    },
+    {
+      "commit": "14b700b62f5bfef34f36e3e9cb7858c191e66047",
+      "downstream": "e2eb56290fb8f65f4065c6ff181f358bad57d15b",
+      "reason": "引入电脑操作默认开启、computer-use 技能默认提供、内置技能说明与 Web 测试脚手架调整；保留 DSHU 预览与动画默认关闭，继续排除已删除的用户指南与快照。"
+    },
+    {
+      "commit": "da61aaf342972b3586cdc376940158946d955514",
+      "downstream": "e2eb56290fb8f65f4065c6ff181f358bad57d15b",
+      "reason": "引入电脑操作默认开启、computer-use 技能默认提供、内置技能说明与 Web 测试脚手架调整；保留 DSHU 预览与动画默认关闭，继续排除已删除的用户指南与快照。"
+    },
+    {
+      "commit": "c79e59dc256a870321189c3d081c1f6ddf6530f1",
+      "downstream": "861392f1f7e115f7e1fe70f9b419f985c1faa850",
+      "reason": "引入用户问题阻塞超时、CUA 审批计时及提问与审批 UI、文档；保留 DSHU 简化后的提问组件与 LiveShare owner-only 问答分类，新增 watchTimeout、holdTimeout 为 owner-only。"
+    },
+    {
+      "commit": "c552bf2e6d36a0bd9ee36cc6fe42ed4ecd3316a9",
+      "downstream": "861392f1f7e115f7e1fe70f9b419f985c1faa850",
+      "reason": "引入用户问题阻塞超时、CUA 审批计时及提问与审批 UI、文档；保留 DSHU 简化后的提问组件与 LiveShare owner-only 问答分类，新增 watchTimeout、holdTimeout 为 owner-only。"
+    },
+    {
+      "commit": "61b7ec942705aff691dd5a4bfdd3af4192d15ce1",
+      "downstream": "861392f1f7e115f7e1fe70f9b419f985c1faa850",
+      "reason": "引入用户问题阻塞超时、CUA 审批计时及提问与审批 UI、文档；保留 DSHU 简化后的提问组件与 LiveShare owner-only 问答分类，新增 watchTimeout、holdTimeout 为 owner-only。"
+    },
+    {
+      "commit": "58bbb975487ca6a3f27af9c52e72776da0efc034",
+      "downstream": "861392f1f7e115f7e1fe70f9b419f985c1faa850",
+      "reason": "引入用户问题阻塞超时、CUA 审批计时及提问与审批 UI、文档；保留 DSHU 简化后的提问组件与 LiveShare owner-only 问答分类，新增 watchTimeout、holdTimeout 为 owner-only。"
+    },
+    {
+      "commit": "04f04888bdbe472a5751d0900955adb4a6bf7528",
+      "downstream": "861392f1f7e115f7e1fe70f9b419f985c1faa850",
+      "reason": "引入用户问题阻塞超时、CUA 审批计时及提问与审批 UI、文档；保留 DSHU 简化后的提问组件与 LiveShare owner-only 问答分类，新增 watchTimeout、holdTimeout 为 owner-only。"
+    },
+    {
+      "commit": "6ea9455a3d80110734cb0f9826de770ecf1f6a0a",
+      "downstream": "861392f1f7e115f7e1fe70f9b419f985c1faa850",
+      "reason": "引入用户问题阻塞超时、CUA 审批计时及提问与审批 UI、文档；保留 DSHU 简化后的提问组件与 LiveShare owner-only 问答分类，新增 watchTimeout、holdTimeout 为 owner-only。"
+    },
+    {
+      "commit": "43a5102cc009b3fc59ec888ec753d317980504f7",
+      "downstream": "861392f1f7e115f7e1fe70f9b419f985c1faa850",
+      "reason": "引入用户问题阻塞超时、CUA 审批计时及提问与审批 UI、文档；保留 DSHU 简化后的提问组件与 LiveShare owner-only 问答分类，新增 watchTimeout、holdTimeout 为 owner-only。"
+    },
+    {
+      "commit": "4f44b376e0f663a03dba1e7e4ceb5dceed02257e",
+      "downstream": "861392f1f7e115f7e1fe70f9b419f985c1faa850",
+      "reason": "引入用户问题阻塞超时、CUA 审批计时及提问与审批 UI、文档；保留 DSHU 简化后的提问组件与 LiveShare owner-only 问答分类，新增 watchTimeout、holdTimeout 为 owner-only。"
+    },
+    {
+      "commit": "7cd84034ec8d84b142efef0e83b9a830f754a31c",
+      "downstream": "861392f1f7e115f7e1fe70f9b419f985c1faa850",
+      "reason": "引入用户问题阻塞超时、CUA 审批计时及提问与审批 UI、文档；保留 DSHU 简化后的提问组件与 LiveShare owner-only 问答分类，新增 watchTimeout、holdTimeout 为 owner-only。"
+    },
+    {
+      "commit": "eeb7008d229f1fd4b41dfe5bd1c553e1e66b1130",
+      "downstream": "861392f1f7e115f7e1fe70f9b419f985c1faa850",
+      "reason": "引入用户问题阻塞超时、CUA 审批计时及提问与审批 UI、文档；保留 DSHU 简化后的提问组件与 LiveShare owner-only 问答分类，新增 watchTimeout、holdTimeout 为 owner-only。"
+    },
+    {
+      "commit": "dc0c7e5a6160db642e2a155a3dd14640a1de71bd",
+      "downstream": "b732f25129c9377d74111e98894dc5215fd2c728",
+      "reason": "引入实时预览拖拽、嵌页遮罩与 Windows 持有输入修复（逆序释放、按接收方跟踪、校验后重置与断线清理）；不恢复 DSHU 已删除的 e2e、基线和用户指南，cua-run-code 夹具采用 rc.3 最终版，冲突的会话快照保留 DSHU 版本。"
+    },
+    {
+      "commit": "8fe0eaca390d2c36014bb22e1c06f0fc6938e181",
+      "downstream": "b732f25129c9377d74111e98894dc5215fd2c728",
+      "reason": "引入实时预览拖拽、嵌页遮罩与 Windows 持有输入修复（逆序释放、按接收方跟踪、校验后重置与断线清理）；不恢复 DSHU 已删除的 e2e、基线和用户指南，cua-run-code 夹具采用 rc.3 最终版，冲突的会话快照保留 DSHU 版本。"
+    },
+    {
+      "commit": "7efe92a85456f50ff5ad8bb756204fb07934728d",
+      "downstream": "b732f25129c9377d74111e98894dc5215fd2c728",
+      "reason": "引入实时预览拖拽、嵌页遮罩与 Windows 持有输入修复（逆序释放、按接收方跟踪、校验后重置与断线清理）；不恢复 DSHU 已删除的 e2e、基线和用户指南，cua-run-code 夹具采用 rc.3 最终版，冲突的会话快照保留 DSHU 版本。"
+    },
+    {
+      "commit": "ff0da0f359a83b968243fd284891a8dce4988440",
+      "downstream": "b732f25129c9377d74111e98894dc5215fd2c728",
+      "reason": "引入实时预览拖拽、嵌页遮罩与 Windows 持有输入修复（逆序释放、按接收方跟踪、校验后重置与断线清理）；不恢复 DSHU 已删除的 e2e、基线和用户指南，cua-run-code 夹具采用 rc.3 最终版，冲突的会话快照保留 DSHU 版本。"
+    },
+    {
+      "commit": "3d2ea1547e909339a49b5797568f081b9e3bc5be",
+      "downstream": "b732f25129c9377d74111e98894dc5215fd2c728",
+      "reason": "引入实时预览拖拽、嵌页遮罩与 Windows 持有输入修复（逆序释放、按接收方跟踪、校验后重置与断线清理）；不恢复 DSHU 已删除的 e2e、基线和用户指南，cua-run-code 夹具采用 rc.3 最终版，冲突的会话快照保留 DSHU 版本。"
+    },
+    {
+      "commit": "08e775fe2927a823da4cfe56214aa7db3dc470bb",
+      "downstream": "b732f25129c9377d74111e98894dc5215fd2c728",
+      "reason": "引入实时预览拖拽、嵌页遮罩与 Windows 持有输入修复（逆序释放、按接收方跟踪、校验后重置与断线清理）；不恢复 DSHU 已删除的 e2e、基线和用户指南，cua-run-code 夹具采用 rc.3 最终版，冲突的会话快照保留 DSHU 版本。"
+    },
+    {
+      "commit": "e09c686895114d32f86ab8407e4f2723d59b711c",
+      "downstream": "b732f25129c9377d74111e98894dc5215fd2c728",
+      "reason": "引入实时预览拖拽、嵌页遮罩与 Windows 持有输入修复（逆序释放、按接收方跟踪、校验后重置与断线清理）；不恢复 DSHU 已删除的 e2e、基线和用户指南，cua-run-code 夹具采用 rc.3 最终版，冲突的会话快照保留 DSHU 版本。"
+    },
+    {
+      "commit": "33bf72c51900cc8749738bf6fd0853ee69db9d3f",
+      "downstream": "b732f25129c9377d74111e98894dc5215fd2c728",
+      "reason": "引入实时预览拖拽、嵌页遮罩与 Windows 持有输入修复（逆序释放、按接收方跟踪、校验后重置与断线清理）；不恢复 DSHU 已删除的 e2e、基线和用户指南，cua-run-code 夹具采用 rc.3 最终版，冲突的会话快照保留 DSHU 版本。"
+    },
+    {
+      "commit": "a9fc96ca823ec8173de3bb77f5b8dd7a8d2c6837",
+      "downstream": "b732f25129c9377d74111e98894dc5215fd2c728",
+      "reason": "引入实时预览拖拽、嵌页遮罩与 Windows 持有输入修复（逆序释放、按接收方跟踪、校验后重置与断线清理）；不恢复 DSHU 已删除的 e2e、基线和用户指南，cua-run-code 夹具采用 rc.3 最终版，冲突的会话快照保留 DSHU 版本。"
+    },
+    {
+      "commit": "7ccf489a64efebf57d1cb0678b7662d5ecab79e6",
+      "downstream": "b732f25129c9377d74111e98894dc5215fd2c728",
+      "reason": "引入实时预览拖拽、嵌页遮罩与 Windows 持有输入修复（逆序释放、按接收方跟踪、校验后重置与断线清理）；不恢复 DSHU 已删除的 e2e、基线和用户指南，cua-run-code 夹具采用 rc.3 最终版，冲突的会话快照保留 DSHU 版本。"
+    },
+    {
+      "commit": "3e7aac56c7b7fd92c416cca05a06b62d2651eb29",
+      "downstream": "b732f25129c9377d74111e98894dc5215fd2c728",
+      "reason": "引入实时预览拖拽、嵌页遮罩与 Windows 持有输入修复（逆序释放、按接收方跟踪、校验后重置与断线清理）；不恢复 DSHU 已删除的 e2e、基线和用户指南，cua-run-code 夹具采用 rc.3 最终版，冲突的会话快照保留 DSHU 版本。"
+    },
+    {
+      "commit": "3bf155e6cfebeed589948b57b47f63ee50f61c19",
+      "downstream": "b732f25129c9377d74111e98894dc5215fd2c728",
+      "reason": "引入实时预览拖拽、嵌页遮罩与 Windows 持有输入修复（逆序释放、按接收方跟踪、校验后重置与断线清理）；不恢复 DSHU 已删除的 e2e、基线和用户指南，cua-run-code 夹具采用 rc.3 最终版，冲突的会话快照保留 DSHU 版本。"
+    },
+    {
+      "commit": "18c173209d74ca8a1ff9a510daaa9b434fe93c56",
+      "downstream": "b732f25129c9377d74111e98894dc5215fd2c728",
+      "reason": "引入实时预览拖拽、嵌页遮罩与 Windows 持有输入修复（逆序释放、按接收方跟踪、校验后重置与断线清理）；不恢复 DSHU 已删除的 e2e、基线和用户指南，cua-run-code 夹具采用 rc.3 最终版，冲突的会话快照保留 DSHU 版本。"
+    },
+    {
+      "commit": "e50aec41066b7d16bccb4749eb517fc2f5bd3e4e",
+      "downstream": "b732f25129c9377d74111e98894dc5215fd2c728",
+      "reason": "引入实时预览拖拽、嵌页遮罩与 Windows 持有输入修复（逆序释放、按接收方跟踪、校验后重置与断线清理）；不恢复 DSHU 已删除的 e2e、基线和用户指南，cua-run-code 夹具采用 rc.3 最终版，冲突的会话快照保留 DSHU 版本。"
+    },
+    {
+      "commit": "13eb0d0d9e84a7552cae3f26f60bf666a7da594b",
+      "downstream": "b732f25129c9377d74111e98894dc5215fd2c728",
+      "reason": "引入实时预览拖拽、嵌页遮罩与 Windows 持有输入修复（逆序释放、按接收方跟踪、校验后重置与断线清理）；不恢复 DSHU 已删除的 e2e、基线和用户指南，cua-run-code 夹具采用 rc.3 最终版，冲突的会话快照保留 DSHU 版本。"
+    },
+    {
+      "commit": "fd20a5f9c80105e0b49945909f50ddd53649fc02",
+      "downstream": "b732f25129c9377d74111e98894dc5215fd2c728",
+      "reason": "引入实时预览拖拽、嵌页遮罩与 Windows 持有输入修复（逆序释放、按接收方跟踪、校验后重置与断线清理）；不恢复 DSHU 已删除的 e2e、基线和用户指南，cua-run-code 夹具采用 rc.3 最终版，冲突的会话快照保留 DSHU 版本。"
+    },
+    {
+      "commit": "9b8cad18e186144113cd849a09a19d16a7bdd628",
+      "downstream": "b732f25129c9377d74111e98894dc5215fd2c728",
+      "reason": "引入实时预览拖拽、嵌页遮罩与 Windows 持有输入修复（逆序释放、按接收方跟踪、校验后重置与断线清理）；不恢复 DSHU 已删除的 e2e、基线和用户指南，cua-run-code 夹具采用 rc.3 最终版，冲突的会话快照保留 DSHU 版本。"
+    },
+    {
+      "commit": "850ca28e5953b36164db208a954726ba251ceb50",
+      "downstream": "b732f25129c9377d74111e98894dc5215fd2c728",
+      "reason": "引入实时预览拖拽、嵌页遮罩与 Windows 持有输入修复（逆序释放、按接收方跟踪、校验后重置与断线清理）；不恢复 DSHU 已删除的 e2e、基线和用户指南，cua-run-code 夹具采用 rc.3 最终版，冲突的会话快照保留 DSHU 版本。"
+    },
+    {
+      "commit": "1f07cdf5edb43c74494dde2e7329b248b4af7323",
+      "downstream": "6cbc6a1eaca32d1fb0629176e7c81960d8723c03",
+      "reason": "同步工作区内核包版本至 0.3.0-rc.3，保留 DSHU 顶层许可证、apps/desktop 产品版本与本地包，不恢复 DSHU 已删除的包。"
+    },
+    {
+      "commit": "d7e5df51d453e97c65d4429f768abe1736ccb86c",
+      "downstream": "8d6cf591a4e55c152e6e4abdb2376db19e91f148",
+      "reason": "引入首次使用提示、cua 配置与 slot 目录更新；保留 DSHU 的 requireOptIn 与文档取舍。"
+    },
+    {
+      "commit": "1fb2de02e2122ca878e976cec65c0984ea3caf9b",
+      "downstream": "2258c0fb2194c311bd58ccbc50209de7cc84a550",
+      "reason": "引入 macOS 预览父子窗口关系、共享与替换恢复、祖先过滤和隐藏接收方修复；保留 DSHU 实时预览默认关闭的说明。"
+    },
+    {
+      "commit": "bf5f6ee187579e59efaa7f825c9c35f5e66d6cd1",
+      "downstream": "2258c0fb2194c311bd58ccbc50209de7cc84a550",
+      "reason": "引入 macOS 预览父子窗口关系、共享与替换恢复、祖先过滤和隐藏接收方修复；保留 DSHU 实时预览默认关闭的说明。"
+    },
+    {
+      "commit": "1c551104a37a64034689e5a98a53cfb285119c54",
+      "downstream": "2258c0fb2194c311bd58ccbc50209de7cc84a550",
+      "reason": "引入 macOS 预览父子窗口关系、共享与替换恢复、祖先过滤和隐藏接收方修复；保留 DSHU 实时预览默认关闭的说明。"
+    },
+    {
+      "commit": "a9c2ee8f83ff9e23287f0cf2d288d26edbef072c",
+      "downstream": "2258c0fb2194c311bd58ccbc50209de7cc84a550",
+      "reason": "引入 macOS 预览父子窗口关系、共享与替换恢复、祖先过滤和隐藏接收方修复；保留 DSHU 实时预览默认关闭的说明。"
+    },
+    {
+      "commit": "07161bb8dc2a7ae0b3b9652dd56c7b3ba1c7a680",
+      "downstream": "2258c0fb2194c311bd58ccbc50209de7cc84a550",
+      "reason": "引入 macOS 预览父子窗口关系、共享与替换恢复、祖先过滤和隐藏接收方修复；保留 DSHU 实时预览默认关闭的说明。"
+    },
+    {
+      "commit": "539b5b29d4d981eb6ae40933978b58db94f596cf",
+      "downstream": "2258c0fb2194c311bd58ccbc50209de7cc84a550",
+      "reason": "引入 macOS 预览父子窗口关系、共享与替换恢复、祖先过滤和隐藏接收方修复；保留 DSHU 实时预览默认关闭的说明。"
+    },
+    {
+      "commit": "da6d0bdb1606d32159461189463de7de9cf0c48b",
+      "downstream": "2258c0fb2194c311bd58ccbc50209de7cc84a550",
+      "reason": "引入 macOS 预览父子窗口关系、共享与替换恢复、祖先过滤和隐藏接收方修复；保留 DSHU 实时预览默认关闭的说明。"
+    },
+    {
+      "commit": "90399f2991e24c28d755007b14f6e4f208d56464",
+      "downstream": "2258c0fb2194c311bd58ccbc50209de7cc84a550",
+      "reason": "引入 macOS 预览父子窗口关系、共享与替换恢复、祖先过滤和隐藏接收方修复；保留 DSHU 实时预览默认关闭的说明。"
+    },
+    {
+      "commit": "75729de47248c614e45cf5dc1ba9a5c601c382b2",
+      "downstream": "2258c0fb2194c311bd58ccbc50209de7cc84a550",
+      "reason": "引入 macOS 预览父子窗口关系、共享与替换恢复、祖先过滤和隐藏接收方修复；保留 DSHU 实时预览默认关闭的说明。"
+    },
+    {
+      "commit": "dcf673a75db7f37d6215b29521987c95df19ce34",
+      "downstream": "2258c0fb2194c311bd58ccbc50209de7cc84a550",
+      "reason": "引入 macOS 预览父子窗口关系、共享与替换恢复、祖先过滤和隐藏接收方修复；保留 DSHU 实时预览默认关闭的说明。"
+    },
+    {
+      "commit": "ef7b2f417bc60732baa90feea4a8578cc1afecd2",
+      "downstream": "2258c0fb2194c311bd58ccbc50209de7cc84a550",
+      "reason": "引入 macOS 预览父子窗口关系、共享与替换恢复、祖先过滤和隐藏接收方修复；保留 DSHU 实时预览默认关闭的说明。"
+    }
+  ],
+  "skipped": [
+    {
+      "commit": "779d074908a77b42f2c0a43a4be965ced360771b",
+      "reason": "DSHU 保留四模式，未引入上游 Chat 预设；该改动只服务 Chat 预设的 web_search、web_fetch 限制与工作目录提醒抑制，无其他消费者。"
+    },
+    {
+      "commit": "30942f78f42e6188918ceb3ad72e62acb8d22eff",
+      "reason": "DSHU 保留四模式，未引入上游 Chat 预设；该改动只服务 Chat 预设的 web_search、web_fetch 限制与工作目录提醒抑制，无其他消费者。"
+    },
+    {
+      "commit": "4186c28b0b6ebcecc8e5a3bb2fc922d3afe3ea6f",
+      "reason": "DSHU 保留四模式，未引入上游 Chat 预设；该改动只服务 Chat 预设的 web_search、web_fetch 限制与工作目录提醒抑制，无其他消费者。"
+    },
+    {
+      "commit": "f0e484b2ac71c4d4cf9ee99c8c9edfb61d6a4e79",
+      "reason": "上游 vendor 版本号发布提交，仅修改 18 个 vendor package.json 版本字符串；DSHU 独立管理 vendor 版本并保持 alpha.3 基线。"
+    }
+  ]
+}

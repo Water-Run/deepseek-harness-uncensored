@@ -4,6 +4,7 @@
 
 | 内核 | 来源 | 选取与验证 |
 | --- | --- | --- |
+| 0.3.0-rc.3 | [提交清单](0.3.0-rc.3/source.json) | [审查](0.3.0-rc.3/review.md) · [逐项取舍](0.3.0-rc.3/selection.tsv) · [集成验收](0.3.0-rc.3/integration.md) |
 | 0.3.0-rc.2 | [提交清单](0.3.0-rc.2/source.json) | [审查](0.3.0-rc.2/review.md) · [逐项取舍](0.3.0-rc.2/selection.tsv) · [集成验收](0.3.0-rc.2/integration.md) |
 | 0.2.3-alpha.4 | [提交清单](0.2.3-alpha.4/source.json) | [审查](0.2.3-alpha.4/review.md) · [分类依据](0.2.3-alpha.4/triage/README.md) · [集成验收](0.2.3-alpha.4/integration.md) |
 | 0.2.3-alpha.3 | [合入记录](0.2.3-alpha.3/source.json) | [迁移时的错误统计](0.2.3-alpha.3/adaptation-report.md) · [当时的发布核查](../.agents/requirements/2026-12-04-alpha3-release-gaps.md) |
