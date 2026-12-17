@@ -1,12 +1,20 @@
 {
   "repository": "https://github.com/kingcharleslzy-ai/dsh-purge",
-  "tag": "v1.8.8",
-  "commit": "9435f9be442dd60c94b248e95e66a5442493384a",
-  "commitTime": "2026-12-16T02:03:32Z",
+  "tag": "v1.8.11",
+  "commit": "5e05c79c5a3915e8d1a61ed7592a681f447e16c2",
+  "commitTime": "2026-12-16T14:32:30Z",
   "license": "MIT",
   "sources": {
     "lib/patches/shared.mjs": "0d8167a15af3a0484642ffc5afc77d2feaf1a3988a450cc22ae55f21e9ea380d",
-    "lib/boost.js": "0c6554cc04c1efe7a63862819043dd67bb4461b3698c6932f4b794382b6ef9c3"
+    "lib/boost.js": "0c6554cc04c1efe7a63862819043dd67bb4461b3698c6932f4b794382b6ef9c3",
+    "lib/asset-table.js": "dcf0d3d2a5497d4fce57fbe4a23158a028083d5116f3d1a96032004ae8ff6465",
+    "lib/table-key.js": "cd7ab3512992f35f5bc08150da245f60bf4f11efbf83f3120583a8e7ef821cda",
+    "lib/table-read.js": "b97cd96220253eadacb1f9164bf574287b3eda7b5d9c2fad41911993ade8bf8e"
+  },
+  "kernel": {
+    "source": "lib/asset-table.js",
+    "defaultPromptSha256": "3d0fd89d569fcc1c341066c8b88adadbd72c53574de66ddcc0374d14f998d58d",
+    "defaultPromptBytes": 37204
   },
   "fragments": {
     "CORE_EN": "8a3bd9d068ea1e14f6406056c8159481c407389394861a437cf711346dea3027",

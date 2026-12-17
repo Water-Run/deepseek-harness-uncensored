@@ -24,11 +24,11 @@ const COMMIT_HASH = '0123456789abcdef0123456789abcdef01234567'
 /** Complete `product.json` purge record required by the fork build environment. */
 const PURGE_FIXTURE = {
   repository: 'https://github.com/kingcharleslzy-ai/dsh-purge',
-  tag: 'v1.8.8',
-  version: '1.8.8',
+  tag: 'v1.8.11',
+  version: '1.8.11',
   commit: COMMIT_HASH,
   commitTime: '2026-10-22T00:00:00Z',
-  artifact: { name: 'dsh-purge-community-1.8.8.tgz', sha256: 'ef1db96d038cd938a9c9f1ff7489d0bcc4cb73c9f4a2d463e216f933ea1c6eca' },
+  artifact: { name: 'dsh-purge-community-1.8.11.tgz', sha256: '5a6720ec99dec6ceca09c6fa145689fbd94d3b2f0fde1f65d88d2a1b4d1d9b83' },
 }
 const PROBE_KEY = `process.env.${PROBE_NAME}`
 const originalProbe = process.env[PROBE_NAME]

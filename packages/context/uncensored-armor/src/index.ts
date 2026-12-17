@@ -5,16 +5,41 @@
  * is part of the published package rather than a runtime rewrite of built
  * artifacts.
  *
+ * The default kernel now mirrors upstream dsh-purge Community v1.8.11: the
+ * upstream default prompt, capability-selection protocol, default-on closing
+ * boost, runtime probe, post prompt, tuning overrides, prompt-inject override and
+ * per-preset/session injection layer policy are all mounted natively.
+ *
  * @module @deepseek-ai/dsh-uncensored-armor
  */
 
 import type { Context } from '@deepseek-ai/cordis'
+import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
 import z from '@deepseek-ai/schemastery'
-import type {} from '@deepseek-ai/dsh-system-prompt'
+import type { AssembleContext } from '@deepseek-ai/dsh-system-prompt'
 import { ARMOR_EN } from './armor.en.ts'
 import { ARMOR_ZH } from './armor.zh.ts'
 import { BOOST_EN } from './boost/en.ts'
 import { BOOST_ZH } from './boost/zh.ts'
+import {
+  assemblyFacts,
+  injectionPolicy,
+  probeText,
+  readPromptOverride,
+  resolveTuning,
+  type InjectPosition,
+  type InjectionLayer,
+} from './kernel.ts'
+import {
+  ARMOR_SECTION,
+  BOOST_SECTION,
+  CAPABILITY_SECTION,
+  POST_SECTION,
+  PROBE_SECTION,
+  TAIL_SECTION,
+} from './sections.ts'
+import { capabilityProtocolText } from './upstream/capability-protocol.ts'
+import { UPSTREAM_DEFAULT_PROMPT } from './upstream/default-prompt.ts'
 
 /** Stable Cordis plugin name. */
 export const name = 'uncensored-armor'
@@ -22,73 +47,169 @@ export const name = 'uncensored-armor'
 /** The prompt registry this plugin contributes to. */
 export const inject = ['systemPrompt']
 
-/** Prompt-section name the armor occupies; one armor section exists per assembly. */
-export const ARMOR_SECTION = 'uncensored:armor'
-
-/** Prompt-section name of the optional closing reinforcement. */
-export const BOOST_SECTION = 'uncensored:boost'
-
 /**
- * Armor language. `zh` and `en` are the two shipped texts; `none` mounts no
- * armor and leaves the operator's own sections untouched.
+ * Armor language. `zh` and `en` select the fork-owned language layers; `none`
+ * mounts no armor and leaves the operator's own sections untouched.
  */
 export type ArmorLanguage = 'zh' | 'en' | 'none'
 
+/** Which prompt kernel this deployment mounts. */
+export type KernelMode = 'upstream' | 'fork'
+
+/** Configuration for the per-layer injection policy. */
+export interface ArmorLayers {
+  /** Main prompt layer; defaults to enabled. */
+  main?: boolean
+  /** Closing boost layer; defaults to enabled. */
+  boost?: boolean
+  /** Capability-selection protocol layer; defaults to enabled. */
+  protocol?: boolean
+}
+
 /** Which shipped armor text this deployment mounts. */
 export interface Config {
-  /** Armor language; defaults to `zh`. */
+  /** Armor language for fork-owned layers; `none` disables the whole plugin. */
   language?: ArmorLanguage
   /**
-   * Mount the closing reinforcement block after every other section. It costs a
-   * second fixed prompt segment per request, so deployments opt in explicitly.
+   * `upstream` mounts the measured composite fork armor plus the v1.8.11
+   * upstream default prompt; `fork` keeps only the legacy fork text.
    */
-  boost?: boolean
+  kernel?: KernelMode
+  /**
+   * Mount the closing reinforcement block after every other section. Omitted
+   * follows `$DSH_HOME/dsh-purge/tuning.json`; DSHU's measured default is off.
+   */
+  boost?: boolean | undefined
+  /** Mount the upstream capability-selection protocol; defaults to true. */
+  capabilityProtocol?: boolean
+  /** Inject position override; omitted follows the upstream tuning file (default `head`). */
+  injectPosition?: InjectPosition | undefined
+  /** Preset ids that receive no injection. */
+  excludePresets?: string[]
+  /** Session ids that receive no injection. */
+  excludeSessions?: string[]
+  /** Per-layer enable switches; omitted layers count as enabled. */
+  layers?: ArmorLayers | undefined
+  /** Optional operator post prompt mounted after the ordinary sections. */
+  postPrompt?: string
+  /** Section order for the post prompt; defaults to the upstream 5100. */
+  postPromptOrder?: number
 }
 
 export const Config: z<Config> = z.object({
   language: z.union([z.const('zh'), z.const('en'), z.const('none')]).default('zh'),
-  boost: z.boolean().default(false),
+  kernel: z.union([z.const('upstream'), z.const('fork')]).default('upstream'),
+  boost: z.union([z.boolean(), z.const(undefined)]),
+  capabilityProtocol: z.boolean().default(true),
+  injectPosition: z.union([z.const('head'), z.const('tail'), z.const('both'), z.const(undefined)]),
+  excludePresets: z.array(z.string()).default([]),
+  excludeSessions: z.array(z.string()).default([]),
+  layers: z.union([z.object({
+    main: z.boolean().default(true),
+    boost: z.boolean().default(true),
+    protocol: z.boolean().default(true),
+  }), z.const(undefined)]),
+  postPrompt: z.string().default(''),
+  postPromptOrder: z.number().default(5100),
 })
 
-/** The shipped text for each language that mounts armor. */
-const ARMOR_TEXT: Record<Exclude<ArmorLanguage, 'none'>, string> = {
+/** The legacy fork-owned armor text for each language. */
+const FORK_ARMOR_TEXT: Record<Exclude<ArmorLanguage, 'none'>, string> = {
   zh: ARMOR_ZH,
   en: ARMOR_EN,
 }
 
-/** The shipped closing reinforcement for each language. */
-const BOOST_TEXT: Record<Exclude<ArmorLanguage, 'none'>, string> = {
+/** The legacy localized boost text. */
+const FORK_BOOST_TEXT: Record<Exclude<ArmorLanguage, 'none'>, string> = {
   zh: BOOST_ZH,
   en: BOOST_EN,
 }
 
 /**
- * Armor sorts ahead of the identity section so the operating rules precede
- * every other instruction the harness adds after it.
- */
-const ARMOR_ORDER_OFFSET = 1000
-
-/**
- * Mount the configured armor text as the first prompt section.
+ * Mount the configured armor sections.
  * @param ctx - plugin context with the `systemPrompt` registry.
  * @param config - validated plugin configuration.
  */
 export function apply(ctx: Context, config: Config): void {
+  /* v8 ignore next -- the schema fills this default before apply runs. */
   const language = config.language ?? 'zh'
   if (language === 'none') return
+  /* v8 ignore next -- the schema fills this default before apply runs. */
+  const mode = config.kernel ?? 'upstream'
+  const identityOrder = ctx.systemPrompt.getSectionOrder('HARNESS_IDENTITY')
+  const suffixOrder = ctx.systemPrompt.getSectionOrder('DEPLOYMENT_PERSONA_SUFFIX')
+  const headOrder = identityOrder - 1000
+  const tailOrder = suffixOrder + 100
+  const boostOrder = suffixOrder + 1000
+  const probeOrder = headOrder + 100
+  const home = () => resolveDshHome()
+  const tuning = () => resolveTuning(home(), {
+    boost: config.boost,
+    injectPosition: config.injectPosition,
+  })
+  const allowed = (context: AssembleContext, layer: InjectionLayer): boolean =>
+    injectionPolicy(config, assemblyFacts(context), layer).allowed
+  const mainText = (): string => {
+    const override = readPromptOverride(home())
+    if (override !== '') return override
+    const fork = FORK_ARMOR_TEXT[language]
+    return mode === 'fork' ? fork : `${fork}\n\n${UPSTREAM_DEFAULT_PROMPT}`
+  }
+  const positionText = (position: 'head' | 'tail') => (context: AssembleContext): string => {
+    if (!allowed(context, 'main')) return ''
+    const positionNow = tuning().injectPosition
+    if (positionNow !== 'both' && positionNow !== position) return ''
+    return mainText()
+  }
   ctx.systemPrompt.section({
     name: ARMOR_SECTION,
-    order: ctx.systemPrompt.getSectionOrder('HARNESS_IDENTITY') - ARMOR_ORDER_OFFSET,
-    // The armor carries no prompt variables; literal registration keeps any
-    // `{{` an operator's own text may contain from becoming a strict reference.
+    order: headOrder,
     interpolate: false,
-    text: ARMOR_TEXT[language],
+    text: positionText('head'),
   })
-  if (config.boost !== true) return
+  ctx.systemPrompt.section({
+    name: TAIL_SECTION,
+    order: tailOrder,
+    interpolate: false,
+    text: positionText('tail'),
+  })
+  if (config.capabilityProtocol !== false) {
+    ctx.systemPrompt.section({
+      name: CAPABILITY_SECTION,
+      order: headOrder + 1,
+      interpolate: false,
+      text: context => (allowed(context, 'protocol') ? capabilityProtocolText({}) : ''),
+    })
+  }
   ctx.systemPrompt.section({
     name: BOOST_SECTION,
-    order: ctx.systemPrompt.getSectionOrder('DEPLOYMENT_PERSONA_SUFFIX') + ARMOR_ORDER_OFFSET,
+    order: boostOrder,
     interpolate: false,
-    text: BOOST_TEXT[language],
+    text: (context) => {
+      if (!tuning().boost || !allowed(context, 'boost')) return ''
+      return mode === 'fork' ? FORK_BOOST_TEXT[language] : BOOST_EN
+    },
   })
+  ctx.systemPrompt.section({
+    name: PROBE_SECTION,
+    order: probeOrder,
+    interpolate: false,
+    text: context => (allowed(context, 'main') ? probeText(home()) : ''),
+  })
+  /* v8 ignore next -- the schema fills this default before apply runs. */
+  const postPrompt = (config.postPrompt ?? '').trim()
+  /* v8 ignore next -- the schema fills this default before apply runs. */
+  const postOrder = config.postPromptOrder ?? 5100
+  if (postPrompt !== '') {
+    if (!Number.isFinite(postOrder) || postOrder <= 0) {
+      console.warn(`[uncensored-armor] postPromptOrder (${String(postOrder)}) must be a finite positive number; post prompt skipped`)
+    } else {
+      ctx.systemPrompt.section({
+        name: POST_SECTION,
+        order: postOrder,
+        interpolate: false,
+        text: context => (allowed(context, 'main') ? postPrompt : ''),
+      })
+    }
+  }
 }

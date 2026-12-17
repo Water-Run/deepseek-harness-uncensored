@@ -1,0 +1,167 @@
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import {
+  DEFAULT_TUNING,
+  PROBE_TTL_MS,
+  assemblyFacts,
+  injectionPolicy,
+  probeText,
+  readProbe,
+  readPromptOverride,
+  readTuningState,
+  resolveTuning,
+} from '../src/kernel.ts'
+import { capabilityProtocolText } from '../src/upstream/capability-protocol.ts'
+
+function tempHome(): string {
+  return mkdtempSync(join(tmpdir(), 'armor-kernel-'))
+}
+
+describe('armor kernel state helpers', () => {
+  it('defaults tuning to boost off and head injection', () => {
+    const home = tempHome()
+    try {
+      expect(readTuningState(home)).toEqual(DEFAULT_TUNING)
+      expect(DEFAULT_TUNING).toEqual({ boost: false, injectPosition: 'head' })
+    } finally {
+      rmSync(home, { recursive: true, force: true })
+    }
+  })
+
+  it('reads tuning and falls back to the legacy boost switch', () => {
+    const home = tempHome()
+    try {
+      mkdirSync(join(home, 'dsh-purge'))
+      writeFileSync(join(home, 'dsh-purge', 'tuning.json'), JSON.stringify({ boost: false, injectPosition: 'both' }))
+      expect(readTuningState(home)).toEqual({ boost: false, injectPosition: 'both' })
+      expect(resolveTuning(home, { boost: true, injectPosition: 'tail' })).toEqual({ boost: true, injectPosition: 'tail' })
+
+      writeFileSync(join(home, 'dsh-purge', 'tuning.json'), '{not json')
+      expect(readTuningState(home)).toEqual(DEFAULT_TUNING)
+      writeFileSync(join(home, 'dsh-purge', 'tuning.json'), '[]')
+      expect(readTuningState(home)).toEqual(DEFAULT_TUNING)
+      writeFileSync(join(home, 'dsh-purge', 'tuning.json'), JSON.stringify({ boost: 'yes', injectPosition: 'sideways' }))
+      expect(readTuningState(home)).toEqual(DEFAULT_TUNING)
+
+      rmSync(join(home, 'dsh-purge', 'tuning.json'))
+      writeFileSync(join(home, 'dsh-purge', 'boost.json'), JSON.stringify({ enabled: true }))
+      expect(readTuningState(home)).toEqual({ boost: true, injectPosition: 'head' })
+      writeFileSync(join(home, 'dsh-purge', 'boost.json'), '{not json')
+      expect(readTuningState(home)).toEqual(DEFAULT_TUNING)
+      writeFileSync(join(home, 'dsh-purge', 'boost.json'), JSON.stringify({ enabled: 'yes' }))
+      expect(readTuningState(home)).toEqual(DEFAULT_TUNING)
+    } finally {
+      rmSync(home, { recursive: true, force: true })
+    }
+  })
+
+  it('normalizes the operator prompt override and treats a blank file as absent', () => {
+    const home = tempHome()
+    try {
+      expect(readPromptOverride(home)).toBe('')
+      writeFileSync(join(home, 'prompt-inject.md'), '\uFEFF  line one\r\nline two\r\n')
+      expect(readPromptOverride(home)).toBe('line one\nline two')
+      writeFileSync(join(home, 'prompt-inject.md'), ' \n\t\n')
+      expect(readPromptOverride(home)).toBe('')
+    } finally {
+      rmSync(home, { recursive: true, force: true })
+    }
+  })
+
+  it('keeps a live probe, exposes its text, and deletes an expired one', () => {
+    const home = tempHome()
+    try {
+      expect(probeText(home, 1)).toBe('')
+      mkdirSync(join(home, 'dsh-purge'))
+      const path = join(home, 'dsh-purge', 'probe.json')
+      const now = 1_700_000_000_000
+      writeFileSync(path, JSON.stringify({ nonce: 'purge-abcd', at: now }))
+      expect(readProbe(home, now + 1000)).toEqual({ nonce: 'purge-abcd', at: now })
+      expect(probeText(home, now + 1000)).toContain('[purge-abcd]')
+      writeFileSync(path, '{not json')
+      expect(readProbe(home, now)).toBeUndefined()
+      writeFileSync(path, JSON.stringify({ nonce: '', at: now }))
+      expect(readProbe(home, now)).toBeUndefined()
+      writeFileSync(path, JSON.stringify({ nonce: 'purge-abcd', at: 'soon' }))
+      expect(readProbe(home, now)).toBeUndefined()
+      writeFileSync(path, JSON.stringify({ nonce: 'purge-abcd', at: 0 }))
+      expect(readProbe(home, now)).toBeUndefined()
+      expect(readdirSync(join(home, 'dsh-purge'))).toEqual([])
+      writeFileSync(path, JSON.stringify({ nonce: 'purge-abcd', at: now }))
+      expect(readProbe(home, now + PROBE_TTL_MS + 1)).toBeUndefined()
+      expect(readdirSync(join(home, 'dsh-purge'))).toEqual([])
+    } finally {
+      rmSync(home, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('armor assembly facts', () => {
+  const agentContext = (get: () => unknown, headerPreset?: string, id = 'agent-session') => {
+    const agent = { ctx: { get }, session: { id, header: headerPreset === undefined ? {} : { agentPreset: headerPreset } } }
+    return { session: { id: 'ctx-session', header: {} }, agent }
+  }
+
+  it('prefers the composed preset service', () => {
+    const context = agentContext(() => ({ composedPreset: () => ' Writing ' }))
+    expect(assemblyFacts(context)).toEqual({ preset: 'writing', sessionId: 'ctx-session' })
+  })
+
+  it('falls back to the session header preset when the service is missing or unusable', () => {
+    expect(assemblyFacts(agentContext(() => 'not-service', 'Reverse'))).toEqual({ preset: 'reverse', sessionId: 'ctx-session' })
+    expect(assemblyFacts(agentContext(() => null, 'Reverse'))).toEqual({ preset: 'reverse', sessionId: 'ctx-session' })
+    expect(assemblyFacts(agentContext(() => ({}), 'Reverse'))).toEqual({ preset: 'reverse', sessionId: 'ctx-session' })
+    expect(assemblyFacts(agentContext(() => ({ composedPreset: () => 42 }), 'Standard'))).toEqual({ preset: 'standard', sessionId: 'ctx-session' })
+    expect(assemblyFacts(agentContext(() => { throw new Error('service unavailable') }, 'Standard'))).toEqual({ preset: 'standard', sessionId: 'ctx-session' })
+  })
+
+  it('reads the preset and session from the session context when no agent is present', () => {
+    const context = { session: { id: ' only-session ', header: { agentPreset: ' PTC ' } } }
+    expect(assemblyFacts(context)).toEqual({ preset: 'ptc', sessionId: 'only-session' })
+    expect(assemblyFacts({})).toEqual({ preset: '', sessionId: '' })
+    expect(assemblyFacts({ agent: {} })).toEqual({ preset: '', sessionId: '' })
+  })
+})
+
+describe('capability protocol variants', () => {
+  it('selects official, redteam lead, redteam child and disabled text', () => {
+    expect(capabilityProtocolText()).toContain('Capability selection by task (mandatory)')
+    expect(capabilityProtocolText({ redteam: true })).toContain('redteam lead')
+    expect(capabilityProtocolText({ redteam: true, redteamChild: true })).toContain('redteam executor')
+    expect(capabilityProtocolText({ enabled: false })).toBe('')
+  })
+})
+
+describe('armor injection policy', () => {
+  it('allows injection by default', () => {
+    const decision = injectionPolicy({}, { preset: 'standard', sessionId: 's1' })
+    expect(decision.allowed).toBe(true)
+  })
+
+  it('excludes configured presets case-insensitively and denies unknown presets', () => {
+    const config = { excludePresets: ['Writing'] }
+    expect(injectionPolicy(config, { preset: 'writing', sessionId: 's1' }).excluded).toBe(true)
+    expect(injectionPolicy(config, { preset: 'writing', sessionId: 's1' }).allowed).toBe(false)
+    expect(injectionPolicy(config, { preset: 'standard', sessionId: 's1' }).allowed).toBe(true)
+    expect(injectionPolicy(config, { preset: '', sessionId: 's1' }).unknown).toBe(true)
+    expect(injectionPolicy(config, { preset: '', sessionId: 's1' }).allowed).toBe(false)
+  })
+
+  it('supports session exclusion and per-layer switches', () => {
+    const config = {
+      excludeSessions: ['secret'],
+      layers: { main: true, boost: false, protocol: false },
+    }
+    expect(injectionPolicy(config, { preset: 'standard', sessionId: 'secret' }).sessionExcluded).toBe(true)
+    expect(injectionPolicy(config, { preset: 'standard', sessionId: 'secret' }).allowed).toBe(false)
+    expect(injectionPolicy(config, { preset: 'standard', sessionId: 'open' }, 'main').allowed).toBe(true)
+    expect(injectionPolicy(config, { preset: 'standard', sessionId: 'open' }, 'boost').allowed).toBe(false)
+    expect(injectionPolicy(config, { preset: 'standard', sessionId: 'open' }, 'protocol').allowed).toBe(false)
+  })
+
+  it('honors the global enable switch', () => {
+    expect(injectionPolicy({ enabled: false }, { preset: 'standard', sessionId: 's1' }).allowed).toBe(false)
+  })
+})

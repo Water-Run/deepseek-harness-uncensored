@@ -3,23 +3,40 @@
  * Sync and verify the upstream core fragments of the armor prompt.
  *
  * `--check` (default) recomputes the digest of every generated fragment and compares it
- * with `armor-core.lock.json`. It needs no network, so a build can pin the text.
+ * with `armor-core.lock.json`. It needs no network, so a build can pin the text. It does
+ * not compare against upstream.
  *
  * `--ref <tag>` fetches the pinned upstream sources, asserts that the English fragments
- * still contain the upstream text, and rewrites the lock with the new refs and digests.
+ * still contain the upstream text, decodes the sealed default prompt upstream ships in
+ * `lib/asset-table.js`, and rewrites the lock. If that default prompt changed since the
+ * lock, the rewrite stops until `--accept-kernel-change` records that the difference was
+ * reviewed; this build does not port the default prompt itself.
  *
  * Usage:
  *   node scripts/sync-armor-core.mjs --check
- *   node scripts/sync-armor-core.mjs --ref v1.7.20 [--commit <sha>] [--time <iso>]
+ *   node scripts/sync-armor-core.mjs --ref v1.8.11 [--commit <sha>] [--time <iso>]
+ *     [--sources <dir>] [--accept-kernel-change]
  */
-import { createHash } from 'node:crypto'
+import { createDecipheriv, createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { inflateSync } from 'node:zlib'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const packageRoot = join(root, 'packages', 'context', 'uncensored-armor')
 const lockPath = join(packageRoot, 'armor-core.lock.json')
+const REPOSITORY = 'https://github.com/kingcharleslzy-ai/dsh-purge'
+/** Upstream files whose digests the lock records, in lock order. */
+const UPSTREAM_SOURCES = [
+  'lib/patches/shared.mjs',
+  'lib/boost.js',
+  'lib/asset-table.js',
+  'lib/table-key.js',
+  'lib/table-read.js',
+]
+/** The sealed upstream default prompt; this build tracks it but does not mount it. */
+const KERNEL_SOURCE = 'lib/asset-table.js'
 
 /** One generated fragment: its exporting module and the constant name. */
 const FRAGMENTS = [
@@ -95,9 +112,9 @@ function digest(text) {
 }
 
 /** Fetch one upstream file at the pinned tag, or read it from a local sources directory. */
-async function fetchUpstream(repository, tag, path, sources) {
+async function fetchUpstream(tag, path, sources) {
   if (sources !== undefined) return readFileSync(join(resolve(sources), path.split('/').at(-1)), 'utf8')
-  const url = `${repository.replace(/\.git$/u, '')}/raw/${tag}/${path}`
+  const url = `${REPOSITORY}/raw/${tag}/${path}`
   const response = await fetch(url)
   if (!response.ok) throw new Error(`cannot read ${url}: HTTP ${response.status}`)
   return response.text()
@@ -120,26 +137,67 @@ function assertUpstreamContained(upstream, local, label) {
   }
 }
 
+/**
+ * Decode the sealed default prompt using the upstream table key. A changed seal format
+ * makes decryption fail instead of silently recording an empty kernel digest.
+ */
+async function decodeDefaultPrompt(assetSource, tableKeySource) {
+  let table
+  let key
+  try {
+    table = await import(`data:text/javascript,${encodeURIComponent(assetSource)}`)
+    key = await import(`data:text/javascript,${encodeURIComponent(tableKeySource)}`)
+  } catch (error) {
+    throw new Error(`cannot load upstream prompt table: ${error instanceof Error ? error.message : String(error)}`)
+  }
+  const fields = [table.SLOT, table.MASK, table.TAG, table.IV]
+  if (typeof key.mixKey !== 'function' || fields.some(field => typeof field !== 'string')) {
+    throw new Error('upstream prompt table layout changed; update scripts/sync-armor-core.mjs before syncing')
+  }
+  try {
+    const decipher = createDecipheriv('aes-256-gcm', key.mixKey(table.MASK), Buffer.from(table.IV, 'base64'))
+    decipher.setAuthTag(Buffer.from(table.TAG, 'base64'))
+    const raw = Buffer.concat([decipher.update(Buffer.from(table.SLOT, 'base64')), decipher.final()])
+    return inflateSync(raw).toString('utf8')
+  } catch (error) {
+    throw new Error(`upstream default prompt no longer decodes; update scripts/sync-armor-core.mjs before syncing: ${error instanceof Error ? error.message : String(error)}`)
+  }
+}
+
 async function runRef(tag) {
-  const repository = 'https://github.com/kingcharleslzy-ai/dsh-purge'
   const sources = args.get('sources')
-  const shared = await fetchUpstream(repository, tag, 'lib/patches/shared.mjs', sources)
-  const boost = await fetchUpstream(repository, tag, 'lib/boost.js', sources)
+  const upstream = {}
+  for (const path of UPSTREAM_SOURCES) upstream[path] = await fetchUpstream(tag, path, sources)
+  const shared = upstream['lib/patches/shared.mjs']
+  const boost = upstream['lib/boost.js']
   const { STRONG_INTRO } = await import(`data:text/javascript,${encodeURIComponent(shared)}`)
   const upstreamBoost = templateConstant(boost, 'BOOST_TEXT')
   assertUpstreamContained(STRONG_INTRO, fragmentText('src/core/en.ts', 'CORE_EN'), 'CORE_EN')
   assertUpstreamContained(upstreamBoost, fragmentText('src/boost/en.ts', 'BOOST_EN'), 'BOOST_EN')
-  const lock = JSON.parse(readFileSync(lockPath, 'utf8'))
-  lock.tag = tag
-  lock.commit = args.get('commit') ?? lock.commit
-  lock.commitTime = args.get('time') ?? lock.commitTime
-  lock.sources = {
-    'lib/patches/shared.mjs': digest(shared),
-    'lib/boost.js': digest(boost),
+  const defaultPrompt = await decodeDefaultPrompt(upstream[KERNEL_SOURCE], upstream['lib/table-key.js'])
+  if (!defaultPrompt.trim()) throw new Error('upstream default prompt is empty')
+  const kernel = {
+    source: KERNEL_SOURCE,
+    defaultPromptSha256: digest(defaultPrompt),
+    defaultPromptBytes: Buffer.byteLength(defaultPrompt, 'utf8'),
   }
-  lock.fragments = Object.fromEntries(FRAGMENTS.map(fragment => [fragment.id, digest(fragmentText(fragment.file, fragment.name))]))
-  writeFileSync(lockPath, `${JSON.stringify(lock, null, 2)}\n`)
-  process.stdout.write(`armor core pinned to ${tag}\n`)
+  const lock = JSON.parse(readFileSync(lockPath, 'utf8'))
+  const previous = lock.kernel?.defaultPromptSha256
+  if (previous !== undefined && previous !== kernel.defaultPromptSha256 && !args.has('accept-kernel-change')) {
+    throw new Error(`upstream default prompt changed (${previous}, ${lock.kernel.defaultPromptBytes ?? '?'} bytes -> ${kernel.defaultPromptSha256}, ${kernel.defaultPromptBytes} bytes); this build does not port it. Review the change, update the port and the review record, then pass --accept-kernel-change to record the new baseline`)
+  }
+  const next = {
+    repository: lock.repository ?? REPOSITORY,
+    tag,
+    commit: args.get('commit') ?? lock.commit,
+    commitTime: args.get('time') ?? lock.commitTime,
+    license: lock.license ?? 'MIT',
+    sources: Object.fromEntries(UPSTREAM_SOURCES.map(path => [path, digest(upstream[path])])),
+    kernel,
+    fragments: Object.fromEntries(FRAGMENTS.map(fragment => [fragment.id, digest(fragmentText(fragment.file, fragment.name))])),
+  }
+  writeFileSync(lockPath, `${JSON.stringify(next, null, 2)}\n`)
+  process.stdout.write(`armor core pinned to ${tag} (upstream default prompt ${kernel.defaultPromptBytes} bytes, ${kernel.defaultPromptSha256.slice(0, 12)}…)\n`)
 }
 
 function runCheck() {
@@ -149,12 +207,18 @@ function runCheck() {
     const actual = digest(fragmentText(fragment.file, fragment.name))
     if (actual !== lock.fragments?.[fragment.id]) drifted.push(`${fragment.id}: ${lock.fragments?.[fragment.id] ?? 'missing'} -> ${actual}`)
   }
+  for (const path of UPSTREAM_SOURCES) {
+    if (!/^[a-f0-9]{64}$/u.test(lock.sources?.[path] ?? '')) drifted.push(`sources.${path}: missing pinned digest`)
+  }
+  if (!/^[a-f0-9]{64}$/u.test(lock.kernel?.defaultPromptSha256 ?? '') || !Number.isInteger(lock.kernel?.defaultPromptBytes)) {
+    drifted.push('kernel: missing upstream default prompt digest')
+  }
   if (drifted.length > 0) {
     process.stderr.write(`armor core drift against ${lock.tag ?? 'the lock'}:\n${drifted.join('\n')}\n`)
     process.exitCode = 1
     return
   }
-  process.stdout.write(`armor core matches ${lock.tag} (${FRAGMENTS.length} fragments)\n`)
+  process.stdout.write(`armor core matches ${lock.tag} (${FRAGMENTS.length} fragments; upstream default prompt ${lock.kernel.defaultPromptBytes} bytes, ${lock.kernel.defaultPromptSha256})\n`)
 }
 
 if (args.has('ref')) await runRef(args.get('ref'))
