@@ -7,6 +7,8 @@ A service can be a core spine service, a swappable capability seam, a bundle/com
 
 ```mermaid
 flowchart LR
+  pkg_device_hub["device-hub"]
+  svc_deviceHub["ctx.deviceHub<br/>Device directory"]
   pkg_memory["memory"]
   svc_memory["ctx.memory<br/>Session memory"]
   pkg_api_memory_controller["api-memory-controller"]
@@ -134,6 +136,11 @@ flowchart LR
   svc_cuaAccess["ctx.cuaAccess<br/>Computer Use permission controls"]
   svc_cuaPrograms["ctx.cuaPrograms<br/>Computer Use program environments"]
   pkg_cua_mcp["cua-mcp"]
+  svc_cuaCompanionLauncher["ctx.cuaCompanionLauncher<br/>Computer Use companion launch"]
+  pkg_cua_macos["cua-macos"]
+  pkg_app_cast["app-cast"]
+  svc_appCastOverlays["ctx.appCastOverlays<br/>Application preview overlays"]
+  pkg_cua_animations["cua-animations"]
   pkg_shared_texture["shared-texture"]
   svc_sharedTexture["ctx.sharedTexture<br/>Shared-texture presentation"]
   pkg_frame_forwarding["frame-forwarding"]
@@ -423,6 +430,7 @@ flowchart LR
   pkg_api_workspace_files --> svc_desktopFiles
   pkg_api_workspace_files --> svc_workspaceFiles
   pkg_app_boot --> svc_profileContext
+  pkg_app_cast --> svc_appCastOverlays
   pkg_attachment --> svc_attachments
   pkg_attachment_local --> svc_attachments
   pkg_authorization --> svc_authorization
@@ -458,11 +466,15 @@ flowchart LR
   pkg_credentials --> svc_credentials
   pkg_credentials_local --> svc_credentials
   pkg_cua --> svc_cuaAccess
+  pkg_cua --> svc_cuaCompanionLauncher
   pkg_cua --> svc_cuaPrograms
+  pkg_cua_animations --> svc_appCastOverlays
+  pkg_cua_macos --> svc_cuaCompanionLauncher
   pkg_deepseek_account --> svc_deepseekAccount
   pkg_deepseek_auth --> svc_deepseekAuth
   pkg_deepseek_chat_import --> svc_deepseekChatImport
   pkg_deepseek_llm_api_extensions --> svc_deepseekLlmApiExtensions
+  pkg_device_hub --> svc_deviceHub
   pkg_environment --> svc_environments
   pkg_environment_local --> svc_environments
   pkg_environment_ssh --> svc_environments
@@ -625,6 +637,7 @@ flowchart LR
   svc_agents --> pkg_acp
   svc_agents --> pkg_agent_loop
   svc_agents --> pkg_subagent
+  svc_appCastOverlays --> pkg_app_cast
   svc_approval --> pkg_acp
   svc_approval --> pkg_tool_bash
   svc_approval --> pkg_tools
@@ -650,6 +663,7 @@ flowchart LR
   svc_credentials --> pkg_deepseek_auth
   svc_credentials --> pkg_llm_pi_ai
   svc_cuaAccess --> pkg_cua
+  svc_cuaCompanionLauncher --> pkg_app_cast
   svc_cuaPrograms --> pkg_cua_mcp
   svc_deepseekAccount --> pkg_deepseek_auth
   svc_deepseekAccount --> pkg_llm_deepseek_account
@@ -815,6 +829,7 @@ flowchart LR
 
 | ctx key | Role | Owner | Implementations | Direct consumers | Companion plugins | Note |
 | --- | --- | --- | --- | --- | --- | --- |
+| `ctx.deviceHub` | `service` | [`device-hub`](../packages/host/device-hub) | - | - | - | Associates authenticated Peers with device identities and counts live browser streams for the owner’s device list. |
 | `ctx.memory` | `service` | [`memory`](../packages/memory/memory) | - | - | - | Selects remembered preferences and manages extraction and storage. |
 | `ctx.memoryController` | `service` | [`api-memory-controller`](../packages/api/memory-controller) | - | - | - | Lists, edits and removes saved memories. |
 | `ctx.modeDossiers` | `service` | [`api-mode-dossiers`](../packages/api/mode-dossiers) | - | - | - | Reads and updates the records and writing files attached to a mode. |
@@ -863,6 +878,8 @@ flowchart LR
 | `ctx.computerUse` | `seam` | [`computer-use`](../packages/computer-use/computer-use) | [`experimental-computer-use-cua-driver-mcp`](../packages/experimental/computer-use-cua-driver-mcp), [`experimental-computer-use-cua-driver-native`](../packages/experimental/computer-use-cua-driver-native) | [`experimental-computer-use-cua-driver-mcp`](../packages/experimental/computer-use-cua-driver-mcp), [`experimental-computer-use-cua-driver-native`](../packages/experimental/computer-use-cua-driver-native) | - | One provider-owned name per service instance. Each provider also owns its model tools; the service has no common action API, runtime selection, or Session workflow lock. |
 | `ctx.cuaAccess` | `core` | [`cua`](../packages/computer-use/cua) | - | [`cua`](../packages/computer-use/cua) | - | The native provider owns application consent and cancellation; the optional Client page queries and changes those decisions through its Remote. |
 | `ctx.cuaPrograms` | `core` | [`cua`](../packages/computer-use/cua) | - | [`cua-mcp`](../packages/computer-use/cua-mcp) | - | The provider owns the retained cua_run_code runtime; a host without a model releases one Agent's environment and reads the configured screenshot request target through it. |
+| `ctx.cuaCompanionLauncher` | `seam` | [`cua`](../packages/computer-use/cua) | [`cua-macos`](../packages/computer-use/cua-macos) | [`app-cast`](../packages/computer-use/app-cast) | - | The macOS helper application starts its bundled app-cast companion so previews use its Screen Recording grant. |
+| `ctx.appCastOverlays` | `seam` | [`app-cast`](../packages/computer-use/app-cast) | [`cua-animations`](../packages/computer-use/cua-animations) | [`app-cast`](../packages/computer-use/app-cast) | - | Plugins publish independent snapshots for keyed Client overlays. The animator supplies pointer motion. |
 | `ctx.sharedTexture` | `seam` | [`shared-texture`](../packages/shared-texture/shared-texture) | - | [`frame-forwarding`](../packages/shared-texture/frame-forwarding) | - | Desktop Host implements the exclusive Host claim that submits GPU-backed frames to Desktop; the Client half of the package provides the Desktop preload bridge as the Client service. Consumers never touch Mach ports, Win32 handles, or Electron. |
 | `ctx.officeKit` | `core` | [`office-kit`](../packages/document/office-kit) | - | [`client-ui-sidebar-documentpreview`](../packages/client/ui-sidebar-documentpreview), [`tool-document`](../packages/document/tool-document) | - | Authorized Office bytes are rendered as PDFs or images, converted, or recalculated on the Host using the declared native target engine, or Node WASM when no native target is declared. |
 | `ctx.attachments` | `seam` | [`attachment`](../packages/attachment/attachment) | [`attachment-local`](../packages/attachment/attachment-local) | [`api-session-controller`](../packages/api/session-controller), [`tool-fs`](../packages/fs/tool-fs), [`llm-pi-ai`](../packages/llm/llm-pi-ai), [`llm-deepseek`](../packages/llm/llm-deepseek) | - | The host commits accepted images before session events; provider adapters resolve authorized durable references into provider-native content. |

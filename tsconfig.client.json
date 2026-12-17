@@ -73,6 +73,7 @@
   ],
   "references": [
     { "path": "./packages/computer-use/app-cast/tsconfig.client.json" },
+    { "path": "./packages/computer-use/cua-animations/tsconfig.client.json" },
     { "path": "./packages/shared-texture/frame-forwarding/tsconfig.client.json" },
     { "path": "./packages/computer-use/cua/tsconfig.client.json" },
     { "path": "./packages/host/device-hub/tsconfig.client.json" },

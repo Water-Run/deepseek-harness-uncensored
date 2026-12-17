@@ -68,7 +68,7 @@
     { "path": "./packages/computer-use/app-cast/tsconfig.host.json" },
     { "path": "./packages/shared-texture/frame-forwarding/tsconfig.host.json" },
     { "path": "./packages/computer-use/cua/tsconfig.host.json" },
-    { "path": "./packages/computer-use/cua-animations" },
+    { "path": "./packages/computer-use/cua-animations/tsconfig.host.json" },
     { "path": "./packages/computer-use/cua-macos" },
     { "path": "./packages/computer-use/cua-mcp" },
     { "path": "./packages/computer-use/cua-windows" },

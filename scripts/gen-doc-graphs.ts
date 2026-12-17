@@ -108,6 +108,13 @@ const GROUP_ORDER = [
 
 const SERVICE_ROLES: ServiceRole[] = [
   {
+    key: 'deviceHub',
+    pkg: 'device-hub',
+    title: 'Device directory',
+    mode: 'service',
+    note: 'Associates authenticated Peers with device identities and counts live browser streams for the owner’s device list.',
+  },
+  {
     key: 'memory', pkg: 'memory', title: 'Session memory', mode: 'service',
     note: 'Selects remembered preferences and manages extraction and storage.',
   },
@@ -428,6 +435,16 @@ const SERVICE_ROLES: ServiceRole[] = [
     key: 'cuaPrograms', pkg: 'cua', title: 'Computer Use program environments',
     mode: 'core', consumers: ['cua-mcp'],
     note: 'The provider owns the retained cua_run_code runtime; a host without a model releases one Agent\'s environment and reads the configured screenshot request target through it.',
+  },
+  {
+    key: 'cuaCompanionLauncher', pkg: 'cua', title: 'Computer Use companion launch',
+    mode: 'seam', implementations: ['cua-macos'], consumers: ['app-cast'],
+    note: 'The macOS helper application starts its bundled app-cast companion so previews use its Screen Recording grant.',
+  },
+  {
+    key: 'appCastOverlays', pkg: 'app-cast', title: 'Application preview overlays',
+    mode: 'seam', implementations: ['cua-animations'], consumers: ['app-cast'],
+    note: 'Plugins publish independent snapshots for keyed Client overlays. The animator supplies pointer motion.',
   },
   {
     key: 'sharedTexture',
