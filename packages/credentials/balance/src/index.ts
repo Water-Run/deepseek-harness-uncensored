@@ -9,7 +9,7 @@ import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import type {} from '@deepseek-ai/dsh-deepseek-account'
 import type {} from '@deepseek-ai/dsh-settings'
 import type { AccountClientMetadata } from '@deepseek-ai/dsh-deepseek-account/types'
-import { BalanceEngine, balanceAmount, balanceSample, balanceStorageKey } from './engine.ts'
+import { BalanceEngine, balanceAmount, balanceSample, balanceStorageKey, platformBalanceKey } from './engine.ts'
 import type { BalanceIdentity } from './engine.ts'
 import type { BalanceAutoCleanup, BalanceHistoryTag, BalanceSidebarRange, BalanceSample, BalanceCleanupRequest, BalanceCleanupSnapshot, BalanceSnapshot } from './types.ts'
 export type * from './types.ts'
@@ -134,9 +134,9 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
         await ctx.deepseekAccount.getProfile(client)
         platform = await ctx.deepseekAccount.getPlatformSession()
       }
-      if (platform === null || platform.userId === null) return null
+      if (platform === null) return null
       const selected = platform
-      return { key: balanceStorageKey(`account:${platform.origin}:${platform.userId}`), account: 'account',
+      return { key: platformBalanceKey(selected), account: 'account',
         current: async () => (await ctx.deepseekAccount.getPlatformSession())?.token === selected.token,
         query: async () => {
           const result = await ctx.deepseekAccount.getBalance(client)

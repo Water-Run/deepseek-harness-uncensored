@@ -109,6 +109,18 @@ it('moves the selected window by dragging its middle band', () => {
   expect(band.getAttribute('data-dragging')).toBe('false')
 })
 
+it('shows the funded wallet even when an empty USD wallet comes first', () => {
+  const { props, state } = fixture()
+  const snapshot = state.getSnapshot()
+  if (!snapshot.data) throw new Error('Missing fixture data')
+  state.set({ ...snapshot, data: { ...snapshot.data, samples: snapshot.data.samples.map(sample => ({
+    ...sample, wallets: [{ currency: 'USD' as const, toppedUp: '0E-16', granted: '0' }, ...sample.wallets],
+  })) } })
+  render(<BalanceSidebar {...props} wide />)
+  const button = screen.getByRole('button', { name: en['balance.title'] })
+  expect(within(button).getByText('¥12.50')).toBeTruthy()
+})
+
 it('refreshes from the sidebar and releases its countdown when removed', () => {
   vi.useFakeTimers()
   const { props } = fixture()

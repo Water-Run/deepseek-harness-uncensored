@@ -1,7 +1,7 @@
 /** Serial, account-scoped sampling; no credential or raw response enters the stored history. */
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { z } from 'zod'
-import type { AccountClientMetadata } from '@deepseek-ai/dsh-deepseek-account/types'
+import type { AccountClientMetadata, PlatformSession } from '@deepseek-ai/dsh-deepseek-account/types'
 import type { BalanceAutoCleanup, BalanceHistoryTag, BalanceSidebarRange, BalanceCleanupRequest, BalanceCleanupSnapshot, BalanceSample, BalanceSnapshot, BalanceWallet } from './types.ts'
 
 /** One credential generation resolved on the Host. */
@@ -92,6 +92,17 @@ export const balanceSample = z.object({
  * @returns Opaque local storage key.
  */
 export function balanceStorageKey(value: string): string { return createHash('sha256').update(value).digest('hex') }
+
+/**
+ * Scope history to the current session until a stable account ID is available.
+ * @param session - Host-only platform session.
+ * @returns Opaque storage key, never the raw token.
+ */
+export function platformBalanceKey(session: PlatformSession): string {
+  return balanceStorageKey(session.userId === null
+    ? `session:${session.origin}:${session.token}`
+    : `account:${session.origin}:${session.userId}`)
+}
 
 function atIndex<T>(items: readonly T[], index: number): T {
   const item = items[index]
