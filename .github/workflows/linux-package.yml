@@ -126,22 +126,28 @@ jobs:
           pnpm "${args[@]}"
       - name: Collect the AppImage for download
         id: collect
-        env:
-          PACKAGE_VERSION: ${{ steps.settings.outputs.version }}
         run: |
           set -euo pipefail
           dist="$RUNNER_TEMP/dist"
           mkdir -p "$dist"
           root="apps/desktop/.desktop-build/targets/linux-x64"
+          source=""
           for dir in "$root/artifacts" "$root/unsigned-artifacts"; do
             [ -d "$dir" ] || continue
-            find "$dir" -type f -name "*-${PACKAGE_VERSION}*.AppImage" -exec cp -f {} "$dist/" \;
+            found=$(find "$dir" -type f -name '*.AppImage' -print -quit)
+            if [ -n "$found" ]; then source="$found"; break; fi
           done
-          ls -l "$dist"
-          if ! find "$dist" -maxdepth 1 -name '*.AppImage' -print -quit | grep -q .; then
+          if [ -z "$source" ]; then
             echo '::error::The AppImage artifact is missing from the build output'
             exit 1
           fi
+          # The build directory names carry the calendar version with dots; rename to the collected release name.
+          base=$(basename "$source")
+          ver=${base#deepseek-harness-uncensored-}
+          ver=${ver%-linux-*}
+          cp -f "$source" "$dist/DSHU-${ver}-linux-x64.AppImage"
+          echo "VERSION=$ver" >> "$GITHUB_ENV"
+          ls -l "$dist"
       - name: Upload the AppImage
         uses: actions/upload-artifact@v7.0.1
         with:
@@ -152,15 +158,14 @@ jobs:
       - name: Publish the AppImage release
         env:
           GH_TOKEN: ${{ github.token }}
-          PACKAGE_VERSION: ${{ steps.settings.outputs.version }}
         run: |
           set -euo pipefail
           image=$(find "$RUNNER_TEMP/dist" -maxdepth 1 -name '*.AppImage' -print -quit)
-          tag="v${PACKAGE_VERSION}"
+          tag="v${VERSION}"
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
               --title "${tag} · Linux x64 AppImage" \
-              --notes "Linux x64 AppImage build ${PACKAGE_VERSION}. DEB, RPM and portable tar come from upstream releases."
+              --notes "Linux x64 AppImage build ${VERSION}. DEB, RPM and portable tar come from upstream releases."
           fi
           gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "$image"
       - name: Retain packaging diagnostics
