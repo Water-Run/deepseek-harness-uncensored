@@ -6,6 +6,7 @@ settings:
 
 overrides:
   '@microsoft/mxc-sdk@1.0.1>node-pty': 1.2.0-beta.15
+  rea-agents>frida: 17.23.2
   '@peculiar/x509@1.14.3>@peculiar/asn1-schema': 2.11.1
   extract-zip>yauzl: 3.4.0
   undici@^6: 6.29.1
@@ -27,7 +28,7 @@ patchedDependencies:
   mdast-util-gfm-autolink-literal@2.0.1: 7fa6fc7927128a45c3f148d31faf388806895e2de39c14a144200edbc1e7aaa0
   micromark-extension-gfm-autolink-literal@2.1.0: 906ae7c0cd1f69e7ee308a41bc0542e0085276ac7517e56e96f0ccaf5a89327d
   node-pty@1.2.0-beta.15: 8ca339955248c8df2012b298a0fab289a99e2cba3ace1c99b6d12481d7bb8d32
-  rea-agents@7.1.0: 4a0a70b70d723a22576fc83bedccad7eb2922bfeb711d6e4858b02a10a057831
+  rea-agents@7.2.0: f4d2e455fddd5ec61f948ee34e2f40333c9ed5914d02e1cdfed5456b8efd9ee0
   ws@8.21.3: a85f0be199d63ecfacf6672d4a5867c9e811f533665ef3d4a8d7d557afae1820
 
 importers:
@@ -19687,8 +19688,8 @@ importers:
         specifier: 2.2.0
         version: 2.2.0
       rea-agents:
-        specifier: 7.1.0
-        version: 7.1.0(patch_hash=4a0a70b70d723a22576fc83bedccad7eb2922bfeb711d6e4858b02a10a057831)
+        specifier: 7.2.0
+        version: 7.2.0(patch_hash=f4d2e455fddd5ec61f948ee34e2f40333c9ed5914d02e1cdfed5456b8efd9ee0)
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~
@@ -32462,8 +32463,8 @@ packages:
     resolution: {integrity: sha512-rZpqkd4ETP3GrQ5mDLzADr14OleeKdb/40lG84WE8absRfsVLJpWt2ifjtYYeoPqeouIkcxhTlurxIXfR5kR5Q==}
     engines: {node: '>=20.0.0'}
 
-  rea-agents@7.1.0:
-    resolution: {integrity: sha512-hUVnKHWF5V2E6S8qFzNsCb80Zy4agVynuv1+4ZzHV0Wt8vVZx2M3OESjrOKORLi5fPYysCnWhAoz4mh+obBkFg==}
+  rea-agents@7.2.0:
+    resolution: {integrity: sha512-cI5q3PhNHIhvpKtY3tqkIDcdfo79S2gcM3xtzzkkz1YYqEyfk7uvu20niLCqvMqyS4Eel03cEfxzg3xj8Ku4pg==}
     engines: {node: ^22.23.4 || ^24.22.1 || >=26.12.1}
     hasBin: true
     bundledDependencies:
@@ -40287,7 +40288,7 @@ snapshots:
 
   re2js@2.9.0: {}
 
-  rea-agents@7.1.0(patch_hash=4a0a70b70d723a22576fc83bedccad7eb2922bfeb711d6e4858b02a10a057831):
+  rea-agents@7.2.0(patch_hash=f4d2e455fddd5ec61f948ee34e2f40333c9ed5914d02e1cdfed5456b8efd9ee0):
     optionalDependencies:
       frida: 17.23.2
 

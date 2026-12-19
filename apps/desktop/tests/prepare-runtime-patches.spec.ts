@@ -47,7 +47,7 @@ it('classifies the current workspace and shares only runtime patch bytes', () =>
   const plan = prepareRuntimePatches(project, repository)
   expect(plan.patches.map(entry => entry.spec)).toEqual([
     '@earendil-works/pi-ai@1.8.0', 'mdast-util-gfm-autolink-literal@2.0.1', 'micromark-extension-gfm-autolink-literal@2.1.0',
-    'node-pty@1.2.0-beta.15', 'rea-agents@7.1.0', 'ws@8.21.3',
+    'node-pty@1.2.0-beta.15', 'rea-agents@7.2.0', 'ws@8.21.3',
   ])
   expect(plan.workspaceOnly).toHaveLength(8)
   expect(plan.workspaceOnly).not.toContain('rea-agents')

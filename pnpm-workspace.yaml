@@ -17,6 +17,9 @@ packages:
 overrides:
   # Native protected terminals share the patched PTY implementation qualified by the harness.
   '@microsoft/mxc-sdk@1.0.1>node-pty': '1.2.0-beta.15'
+  # REA 7.2.0 declares optional frida@17.31.1, which reproduces the Windows attach-exit EBUSY
+  # handle leak previously observed on 17.25.1/17.26.4; keep the qualified 17.23.2 binding.
+  'rea-agents>frida': '17.23.2'
   # X.509 extension classes and serializer must share the same ASN.1 schema registry.
   '@peculiar/x509@1.14.3>@peculiar/asn1-schema': '2.11.1'
   'extract-zip>yauzl': '3.4.0'
@@ -138,7 +141,7 @@ minimumReleaseAgeExclude:
   # Stagehand 4.4.0 carries the reviewed zod 4.6.6 pin; install it without the release-age wait.
   - '@browserbasehq/stagehand@4.4.0'
 patchedDependencies:
-  rea-agents@7.1.0: patches/rea-agents@7.1.0.patch
+  rea-agents@7.2.0: patches/rea-agents@7.2.0.patch
   ws@8.21.3: patches/ws@8.21.3.patch
   '@botiverse/oar@0.67.0': patches/@botiverse__oar@0.67.0.patch
   '@earendil-works/pi-ai@1.8.0': patches/@earendil-works__pi-ai@1.8.0.patch

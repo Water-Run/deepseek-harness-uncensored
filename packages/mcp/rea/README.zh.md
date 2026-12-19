@@ -21,7 +21,7 @@ kind: "package-reference"
 
 全部偏好由 Loader 设置系统管理。`startupTimeoutMs` 默认 60000，`toolTimeoutMs` 默认 180000，`catalogPageSize` 默认 20。保存配置变更会关闭现有进程。关闭 REA 后，后续步骤也会移除已选外部工具的声明和调用资格。对话需要重置连接并重新打开样本。
 
-已在 Windows 上验证 REA 7.1.0、Node 24.22.3、内置 Frida 17.23.2 绑定和 Kuna 1.1000；本版未重新验证 Ghidra 和 Java。REA 接受 Ghidra `12.x (>=12.2)` 各版本，验证过的构建是 12.2，并按 Ghidra 安装在 `application.java.min` 和 `application.java.max` 中声明的范围接受 JDK。REA 7.1.0 固定到 [57fb885602b9](https://github.com/morluto/rea/commit/57fb885602b99388366fd3a55d2c0dbf3ac12ac3)，可选分析引擎按各自许可另行配置。
+已在 Windows 上验证 REA 7.2.0、Node 24.22.3、固定的 Frida 17.23.2 绑定（通过 `rea-agents>frida` 覆盖固定；17.31.1 在 Windows 附加退出清理中复现 `EBUSY` 失败）和 Kuna 1.1000；本版未重新验证 Ghidra 和 Java。REA 接受 Ghidra `12.x (>=12.2)` 各版本，验证过的构建是 12.2，并按 Ghidra 安装在 `application.java.min` 和 `application.java.max` 中声明的范围接受 JDK。REA 7.2.0 固定到 [b945c9c83362](https://github.com/morluto/rea/commit/b945c9c83362fc49e12082378d09f77b2a386544)，可选分析引擎按各自许可另行配置。
 
 ## 对话归属
 
@@ -35,7 +35,7 @@ kind: "package-reference"
 
 ## 模型体验
 
-启用 REA 的逆向对话在首轮提供文件头识别和工具目录。发现结果说明可用工具，启用名称后只把选中的定义加入后续请求。工具结果和可用性变更沿用现有 Session 日志。已验证版本的全部 285 个工具均可发现，无需把完整目录加入每次请求。
+启用 REA 的逆向对话在首轮提供文件头识别和工具目录。发现结果说明可用工具，启用名称后只把选中的定义加入后续请求。工具结果和可用性变更沿用现有 Session 日志。已验证版本的全部 288 个工具均可发现，无需把完整目录加入每次请求。
 
 #### KV 缓存影响
 
@@ -45,7 +45,7 @@ kind: "package-reference"
 
 外部引擎在本机运行，需要完全权限。桥接不提供沙盒、远程执行环境或独立流量代理。桌面版内置 REA、兼容的 Node、Kuna 反编译器和 npm 依赖（含 Frida 绑定）。Ghidra、Java、IDA 和 Hopper 仍为可选外部引擎。这里接入 REA 工具目录，尚未适配 MCP 资源、提示词模板或要求任务扩展的工具。Frida 已验收自建 Windows 本地目标，以及 Linux 附加和启动目标。Linux 附加目标显式允许测试父进程及其后代调试。任意已有进程的附加、远程设备和商业引擎仍未验证，操作系统调试权限仍然适用。
 
-DSHU 在源码与桌面安装中统一应用固定的 [REA 7.1.0 补丁](../../../patches/rea-agents@7.1.0.patch)，它改动 Frida 会话清理和 Kuna 提供方，覆盖源码模块以及内联这些模块的 CLI 与 MCP 打包产物。关闭自己启动且仍暂停的目标时，先卸载脚本、恢复目标，再分离会话。Windows 本地、无脚本的暂停目标会先通过同一注册与清理流程加载无操作脚本；初始化失败仍明确报告。清理失败仍明确报告，不终止附加的已有进程。补丁还让 Windows 宿主可以使用 Kuna 提供方，向 Kuna 子进程传递 `LOCALAPPDATA` 与临时目录，并在比较调用图输入路径时忽略 Windows 路径的 `\\?\` verbatim 前缀。上游版本及许可与本地补丁分别标识。
+DSHU 在源码与桌面安装中统一应用固定的 [REA 7.2.0 补丁](../../../patches/rea-agents@7.2.0.patch)，它改动 Frida 会话清理和 Kuna 提供方，覆盖源码模块以及内联这些模块的 CLI 与 MCP 打包产物。关闭自己启动且仍暂停的目标时，先卸载脚本、恢复目标，再分离会话。Windows 本地、无脚本的暂停目标会先通过同一注册与清理流程加载无操作脚本；初始化失败仍明确报告。清理失败仍明确报告，不终止附加的已有进程。补丁还让 Windows 宿主可以使用 Kuna 提供方，向 Kuna 子进程传递 `LOCALAPPDATA` 与临时目录，并在比较调用图输入路径时忽略 Windows 路径的 `\\?\` verbatim 前缀。上游版本及许可与本地补丁分别标识。
 
 ## 验证
 

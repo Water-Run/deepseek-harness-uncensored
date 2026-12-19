@@ -206,7 +206,7 @@ Ghidra, Java, IDA and Hopper are separately configured engines, not bundled by t
 
 pnpm applies local patches to the following packages at install time, so shipped artifacts carry modified copies; each patch file is the complete record of the modification:
 
-- `rea-agents@7.1.0` — [`patches/rea-agents@7.1.0.patch`](patches/rea-agents@7.1.0.patch)
+- `rea-agents@7.2.0` — [`patches/rea-agents@7.2.0.patch`](patches/rea-agents@7.2.0.patch)
 - `ws@8.21.3` — [`patches/ws@8.21.3.patch`](patches/ws@8.21.3.patch)
 - `@botiverse/oar@0.67.0` — [`patches/@botiverse__oar@0.67.0.patch`](patches/@botiverse__oar@0.67.0.patch)
 - `@earendil-works/pi-ai@1.8.0` — [`patches/@earendil-works__pi-ai@1.8.0.patch`](patches/@earendil-works__pi-ai@1.8.0.patch)

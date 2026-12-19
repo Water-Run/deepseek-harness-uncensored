@@ -24,4 +24,8 @@ it('tells the model to enable the set in the first call and open the sample befo
   expect(persona).toContain('do not search the catalog first')
   // The failure rule from the plan: name what is missing and continue, never stall on one call.
   expect(persona).toContain('name what is missing and continue')
+  expect(persona).toContain('query `rea_tools`')
+  expect(persona).toContain('proactively call `kb_search`')
+  expect(persona).toContain('`kb_read`')
+  expect(persona).toContain('`offset`')
 })

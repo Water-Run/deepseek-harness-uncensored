@@ -1,3 +1,109 @@
+diff --git a/dist/cli-runtime/KunaAdmission-DPvRwzso.js b/dist/cli-runtime/KunaAdmission-DPvRwzso.js
+--- a/dist/cli-runtime/KunaAdmission-DPvRwzso.js
++++ b/dist/cli-runtime/KunaAdmission-DPvRwzso.js
+@@ -2489,7 +2489,7 @@ function init_KunaRelease() {
+ 		KUNA_PROVIDER_ID = "kuna";
+ 		KUNA_COMMAND_REMEDIATION = `Set REA_KUNA_COMMAND to the absolute path of a caller-supplied kuna executable (verified with ${KUNA_VERIFIED_VERSION}). REA does not download, install or update Kuna.`;
+ 		KUNA_NOT_CONFIGURED_REMEDIATION = toolSetupRemediation("kuna", KUNA_COMMAND_REMEDIATION);
+-		KUNA_UNSUPPORTED_HOST_REMEDIATION = "Use Linux or macOS for the Kuna provider, or run REA and Kuna inside WSL2 on Windows. Native Windows process-tree ownership for Kuna is not verified.";
++		KUNA_UNSUPPORTED_HOST_REMEDIATION = "Use Linux, macOS or Windows for the Kuna provider.";
+ 		KUNA_VERSION_PROBE_REMEDIATION = "Run the selected executable with --version: it must exit promptly and print `kuna <major>.<minor>`.";
+ 	})))();
+ }
+@@ -2609,7 +2609,7 @@ function init_KunaConfiguration() {
+ 			return failure("open_options_invalid", `${setting} must be a decimal millisecond count from 1 to ${String(MAX_NODE_TIMER_DELAY_MS)}; received ${String(raw)}.`, setting);
+ 		};
+ 		readKunaConfiguration = (environment, platform) => {
+-			if (platform !== "darwin" && platform !== "linux") return failure("unsupported_host", KUNA_UNSUPPORTED_HOST_REMEDIATION);
++			if (platform !== "darwin" && platform !== "linux" && platform !== "win32") return failure("unsupported_host", KUNA_UNSUPPORTED_HOST_REMEDIATION);
+ 			const command = environment.REA_KUNA_COMMAND;
+ 			if (command === undefined || command.length === 0) return failure("not_configured", "REA_KUNA_COMMAND is not set.");
+ 			if (!isAbsolute(command)) return failure("open_options_invalid", `REA_KUNA_COMMAND must be an absolute path; received ${command}. ${KUNA_COMMAND_REMEDIATION}`, "REA_KUNA_COMMAND");
+diff --git a/dist/cli-runtime/KunaInstallation-ORfA9rzO.js b/dist/cli-runtime/KunaInstallation-ORfA9rzO.js
+--- a/dist/cli-runtime/KunaInstallation-ORfA9rzO.js
++++ b/dist/cli-runtime/KunaInstallation-ORfA9rzO.js
+@@ -1,3 +1,4 @@
++import { tmpdir } from "node:os";
+ import { __esmMin, __exportAll } from "./rolldown-runtime-CMYIdR5l.js";
+ import "node:fs";
+ import { randomUUID } from "node:crypto";
+@@ -554,6 +555,9 @@ function init_KunaInstallation() {
+ 			return {
+ 				HOME: home,
+ 				XDG_CACHE_HOME: appendCallerPath(home, ".cache"),
++				// A Windows build extracts its compiled specifications below LOCALAPPDATA and writes decompiler output
++				// below TEMP; without them it falls back to the Windows directory.
++				...(process.platform === "win32" ? { LOCALAPPDATA: appendCallerPath(home, "local-app-data"), TEMP: tmpdir(), TMP: tmpdir() } : {}),
+ 				NO_COLOR: "1",
+ 				...inherited
+ 			};
+diff --git a/dist/cli-runtime/binary-Cx3VcD42.js b/dist/cli-runtime/binary-Cx3VcD42.js
+--- a/dist/cli-runtime/binary-Cx3VcD42.js
++++ b/dist/cli-runtime/binary-Cx3VcD42.js
+@@ -24500,7 +24500,7 @@ function init_KunaReferenceFiles() {
+ 				if (!completed.ok) return completed;
+ 				const header = graphHeader.safeParse(completed.value.header);
+ 				if (!header.success) return err(this.unusable("the graph header is not Kuna's schema 4"));
+-				if (header.data.binary.sourcePath !== input) return err(this.unusable("graph names a different input"));
++				if (header.data.binary.sourcePath.replace(/^\\\\\?\\/, "") !== input.replace(/^\\\\\?\\/, "")) return err(this.unusable("graph names a different input"));
+ 				if (header.data.binary.functionCount !== this.#nodes.size || header.data.binary.edgeCount !== this.#edgeCount) return err(this.unusable("graph counts disagree with examined rows"));
+ 				const invalid = this.#invalidEdges();
+ 				this.#callerEdges.clear();
+diff --git a/dist/cli-runtime/fridaCommands-D5QdFFQc.js b/dist/cli-runtime/fridaCommands-D5QdFFQc.js
+--- a/dist/cli-runtime/fridaCommands-D5QdFFQc.js
++++ b/dist/cli-runtime/fridaCommands-D5QdFFQc.js
+@@ -1196,6 +1196,11 @@ function init_FridaInstrumentationManager() {
+ 			async #closeSession(sessionId) {
+ 				const managed = this.#sessions.get(sessionId);
+ 				if (managed === undefined) return err(unknownFridaSession("close_frida_session", sessionId));
++				if (process.platform === "win32" && managed.device.type === "local" && managed.mode === "spawn" &&
++					managed.phase.phase === "attached" && !managed.targetResumeObserved && !managed.session.isDetached() && managed.scripts.size === 0) {
++					const initialized = await this.#loadScript(sessionId, { sourceKind: "inline", source: "void 0;" });
++					if (!initialized.ok) return initialized;
++				}
+ 				const closing = beginClosing(managed);
+ 				const scriptFailures = new Map();
+ 				const cleanupFailures = [];
+@@ -1207,6 +1212,20 @@ function init_FridaInstrumentationManager() {
+ 					const failure = await this.#releaseScript(managed, entry, parentSessionReleased);
+ 					if (failure !== undefined) scriptFailures.set(entry.id, failure);
+ 				}
++				let pausedResumeAttempted = false;
++				const resumePausedSpawn = async () => {
++					try {
++						await managed.device.resume(managed.pid);
++						managed.targetResumeObserved = true;
++						closing.resumeOwed = false;
++						targetResumeObserved = true;
++					}
++					catch (cause) {
++						closing.resumeOwed = true;
++						cleanupFailures.push(`Unable to resume spawned target: ${sanitizeError(cause, managed.remote)}`);
++					}
++				};
++				if (shouldResumePausedSpawn && managed.scripts.size === 0) { pausedResumeAttempted = true; await resumePausedSpawn(); }
+ 				try {
+ 					if (!managed.session.isDetached()) await managed.session.detach();
+ 					recordDetachment(managed, { reason: "application-requested" });
+@@ -1224,17 +1243,7 @@ function init_FridaInstrumentationManager() {
+ 					}
+ 				}
+ 				if (shouldResumePausedSpawn && managed.scripts.size > 0) closing.resumeOwed = true;
+-				if (shouldResumePausedSpawn && managed.scripts.size === 0) {
+-					try {
+-						await managed.device.resume(managed.pid);
+-						managed.targetResumeObserved = true;
+-						closing.resumeOwed = false;
+-						targetResumeObserved = true;
+-					} catch (cause) {
+-						closing.resumeOwed = true;
+-						cleanupFailures.push(`Unable to resume spawned target: ${sanitizeError(cause, managed.remote)}`);
+-					}
+-				}
++				if (shouldResumePausedSpawn && !pausedResumeAttempted && managed.scripts.size === 0) await resumePausedSpawn();
+ 				const failures = [...scriptFailures.values(), ...cleanupFailures];
+ 				if (managed.remote !== undefined && (managed.remoteReferenceHeld || managed.remoteRemovalPending) && parentSessionReleased && managed.scripts.size === 0 && !closing.resumeOwed) {
+ 					const failure = await this.#releaseManagedRemote(managed);
 diff --git a/dist/frida/FridaInstrumentationManager.js b/dist/frida/FridaInstrumentationManager.js
 --- a/dist/frida/FridaInstrumentationManager.js
 +++ b/dist/frida/FridaInstrumentationManager.js
@@ -66,17 +172,6 @@ diff --git a/dist/kuna/KunaConfiguration.js b/dist/kuna/KunaConfiguration.js
          return failure("unsupported_host", KUNA_UNSUPPORTED_HOST_REMEDIATION);
      const command = environment.REA_KUNA_COMMAND;
      if (command === undefined || command.length === 0)
-diff --git a/dist/kuna/KunaRelease.js b/dist/kuna/KunaRelease.js
---- a/dist/kuna/KunaRelease.js
-+++ b/dist/kuna/KunaRelease.js
-@@ -12,6 +12,6 @@ export const KUNA_COMMAND_REMEDIATION = `Set REA_KUNA_COMMAND to the absolute pa
- /** Remediation when no Kuna is selected: what Kuna is, then how to select one. */
- export const KUNA_NOT_CONFIGURED_REMEDIATION = toolSetupRemediation("kuna", KUNA_COMMAND_REMEDIATION);
- /** Remediation when the host cannot supervise a Kuna process tree. */
--export const KUNA_UNSUPPORTED_HOST_REMEDIATION = "Use Linux or macOS for the Kuna provider, or run REA and Kuna inside WSL2 on Windows. Native Windows process-tree ownership for Kuna is not verified.";
-+export const KUNA_UNSUPPORTED_HOST_REMEDIATION = "Use Linux, macOS or Windows for the Kuna provider.";
- /** Remediation when `kuna --version` cannot establish the installed release. */
- export const KUNA_VERSION_PROBE_REMEDIATION = "Run the selected executable with --version: it must exit promptly and print `kuna <major>.<minor>`.";
 diff --git a/dist/kuna/KunaInstallation.js b/dist/kuna/KunaInstallation.js
 --- a/dist/kuna/KunaInstallation.js
 +++ b/dist/kuna/KunaInstallation.js
@@ -85,7 +180,7 @@ diff --git a/dist/kuna/KunaInstallation.js b/dist/kuna/KunaInstallation.js
  import { assertRegularFileActive, RegularFileOperationCancelled, } from "../filesystem/RegularFile.js";
  import { constants } from "node:fs";
  import { randomUUID } from "node:crypto";
-@@ -162,6 +163,9 @@ export const kunaChildEnvironment = (configuration) => {
+@@ -157,6 +158,9 @@ export const kunaChildEnvironment = (configuration) => {
      return {
          HOME: home,
          XDG_CACHE_HOME: appendCallerPath(home, ".cache"),
@@ -107,180 +202,21 @@ diff --git a/dist/kuna/KunaReferenceFiles.js b/dist/kuna/KunaReferenceFiles.js
              return err(this.unusable("graph names a different input"));
          if (header.data.binary.functionCount !== this.#nodes.size ||
              header.data.binary.edgeCount !== this.#edgeCount)
-diff --git a/dist/cli-runtime/fridaCommands-CBXPP8yT.js b/dist/cli-runtime/fridaCommands-CBXPP8yT.js
---- a/dist/cli-runtime/fridaCommands-CBXPP8yT.js
-+++ b/dist/cli-runtime/fridaCommands-CBXPP8yT.js
-@@ -1199,6 +1199,11 @@ function init_FridaInstrumentationManager() {
- 			async #closeSession(sessionId) {
- 				const managed = this.#sessions.get(sessionId);
- 				if (managed === undefined) return err(unknownFridaSession("close_frida_session", sessionId));
-+				if (process.platform === "win32" && managed.device.type === "local" && managed.mode === "spawn" &&
-+					managed.phase.phase === "attached" && !managed.targetResumeObserved && !managed.session.isDetached() && managed.scripts.size === 0) {
-+					const initialized = await this.#loadScript(sessionId, { sourceKind: "inline", source: "void 0;" });
-+					if (!initialized.ok) return initialized;
-+				}
- 				const closing = beginClosing(managed);
- 				const scriptFailures = new Map();
- 				const cleanupFailures = [];
-@@ -1210,6 +1215,20 @@ function init_FridaInstrumentationManager() {
- 					const failure = await this.#releaseScript(managed, entry, parentSessionReleased);
- 					if (failure !== undefined) scriptFailures.set(entry.id, failure);
- 				}
-+				let pausedResumeAttempted = false;
-+				const resumePausedSpawn = async () => {
-+					try {
-+						await managed.device.resume(managed.pid);
-+						managed.targetResumeObserved = true;
-+						closing.resumeOwed = false;
-+						targetResumeObserved = true;
-+					}
-+					catch (cause) {
-+						closing.resumeOwed = true;
-+						cleanupFailures.push(`Unable to resume spawned target: ${sanitizeError(cause, managed.remote)}`);
-+					}
-+				};
-+				if (shouldResumePausedSpawn && managed.scripts.size === 0) { pausedResumeAttempted = true; await resumePausedSpawn(); }
- 				try {
- 					if (!managed.session.isDetached()) await managed.session.detach();
- 					recordDetachment(managed, { reason: "application-requested" });
-@@ -1227,17 +1246,7 @@ function init_FridaInstrumentationManager() {
- 					}
- 				}
- 				if (shouldResumePausedSpawn && managed.scripts.size > 0) closing.resumeOwed = true;
--				if (shouldResumePausedSpawn && managed.scripts.size === 0) {
--					try {
--						await managed.device.resume(managed.pid);
--						managed.targetResumeObserved = true;
--						closing.resumeOwed = false;
--						targetResumeObserved = true;
--					} catch (cause) {
--						closing.resumeOwed = true;
--						cleanupFailures.push(`Unable to resume spawned target: ${sanitizeError(cause, managed.remote)}`);
--					}
--				}
-+				if (shouldResumePausedSpawn && !pausedResumeAttempted && managed.scripts.size === 0) await resumePausedSpawn();
- 				const failures = [...scriptFailures.values(), ...cleanupFailures];
- 				if (managed.remote !== undefined && (managed.remoteReferenceHeld || managed.remoteRemovalPending) && parentSessionReleased && managed.scripts.size === 0 && !closing.resumeOwed) {
- 					const failure = await this.#releaseManagedRemote(managed);
-diff --git a/dist/cli-runtime/KunaAdmission-DrCsf_Lj.js b/dist/cli-runtime/KunaAdmission-DrCsf_Lj.js
---- a/dist/cli-runtime/KunaAdmission-DrCsf_Lj.js
-+++ b/dist/cli-runtime/KunaAdmission-DrCsf_Lj.js
-@@ -2488,7 +2488,7 @@ function init_KunaRelease() {
- 		KUNA_PROVIDER_ID = "kuna";
- 		KUNA_COMMAND_REMEDIATION = `Set REA_KUNA_COMMAND to the absolute path of a caller-supplied kuna executable (verified with ${KUNA_VERIFIED_VERSION}). REA does not download, install or update Kuna.`;
- 		KUNA_NOT_CONFIGURED_REMEDIATION = toolSetupRemediation("kuna", KUNA_COMMAND_REMEDIATION);
--		KUNA_UNSUPPORTED_HOST_REMEDIATION = "Use Linux or macOS for the Kuna provider, or run REA and Kuna inside WSL2 on Windows. Native Windows process-tree ownership for Kuna is not verified.";
-+		KUNA_UNSUPPORTED_HOST_REMEDIATION = "Use Linux, macOS or Windows for the Kuna provider.";
- 		KUNA_VERSION_PROBE_REMEDIATION = "Run the selected executable with --version: it must exit promptly and print `kuna <major>.<minor>`.";
- 	})))();
- }
-@@ -2608,7 +2608,7 @@ function init_KunaConfiguration() {
- 			return failure("open_options_invalid", `${setting} must be a decimal millisecond count from 1 to ${String(MAX_NODE_TIMER_DELAY_MS)}; received ${String(raw)}.`, setting);
- 		};
- 		readKunaConfiguration = (environment, platform) => {
--			if (platform !== "darwin" && platform !== "linux") return failure("unsupported_host", KUNA_UNSUPPORTED_HOST_REMEDIATION);
-+			if (platform !== "darwin" && platform !== "linux" && platform !== "win32") return failure("unsupported_host", KUNA_UNSUPPORTED_HOST_REMEDIATION);
- 			const command = environment.REA_KUNA_COMMAND;
- 			if (command === undefined || command.length === 0) return failure("not_configured", "REA_KUNA_COMMAND is not set.");
- 			if (!isAbsolute(command)) return failure("open_options_invalid", `REA_KUNA_COMMAND must be an absolute path; received ${command}. ${KUNA_COMMAND_REMEDIATION}`, "REA_KUNA_COMMAND");
-diff --git a/dist/cli-runtime/KunaInstallation-F0ZXXS8E.js b/dist/cli-runtime/KunaInstallation-F0ZXXS8E.js
---- a/dist/cli-runtime/KunaInstallation-F0ZXXS8E.js
-+++ b/dist/cli-runtime/KunaInstallation-F0ZXXS8E.js
-@@ -1,3 +1,4 @@
-+import { tmpdir } from "node:os";
- import { __esmMin, __exportAll } from "./rolldown-runtime-CR2hJxCW.js";
- import "node:fs";
- import { randomUUID } from "node:crypto";
-@@ -559,6 +560,9 @@ function init_KunaInstallation() {
- 			return {
- 				HOME: home,
- 				XDG_CACHE_HOME: appendCallerPath(home, ".cache"),
-+				// A Windows build extracts its compiled specifications below LOCALAPPDATA and writes decompiler output
-+				// below TEMP; without them it falls back to the Windows directory.
-+				...(process.platform === "win32" ? { LOCALAPPDATA: appendCallerPath(home, "local-app-data"), TEMP: tmpdir(), TMP: tmpdir() } : {}),
- 				NO_COLOR: "1",
- 				...inherited
- 			};
-diff --git a/dist/cli-runtime/binary-CNAwb_Da.js b/dist/cli-runtime/binary-CNAwb_Da.js
---- a/dist/cli-runtime/binary-CNAwb_Da.js
-+++ b/dist/cli-runtime/binary-CNAwb_Da.js
-@@ -23745,7 +23745,7 @@ function init_KunaReferenceFiles() {
- 				if (!completed.ok) return completed;
- 				const header = graphHeader.safeParse(completed.value.header);
- 				if (!header.success) return err(this.unusable("the graph header is not Kuna's schema 4"));
--				if (header.data.binary.sourcePath !== input) return err(this.unusable("graph names a different input"));
-+				if (header.data.binary.sourcePath.replace(/^\\\\\?\\/, "") !== input.replace(/^\\\\\?\\/, "")) return err(this.unusable("graph names a different input"));
- 				if (header.data.binary.functionCount !== this.#nodes.size || header.data.binary.edgeCount !== this.#edgeCount) return err(this.unusable("graph counts disagree with examined rows"));
- 				const invalid = this.#invalidEdges();
- 				this.#callerEdges.clear();
-diff --git a/dist/mcp/createServer-DQ_cY7HD.js b/dist/mcp/createServer-DQ_cY7HD.js
---- a/dist/mcp/createServer-DQ_cY7HD.js
-+++ b/dist/mcp/createServer-DQ_cY7HD.js
-@@ -115076,7 +115076,7 @@ function init_KunaRelease() {
- 		KUNA_PROVIDER_ID = "kuna";
- 		KUNA_COMMAND_REMEDIATION = `Set REA_KUNA_COMMAND to the absolute path of a caller-supplied kuna executable (verified with ${KUNA_VERIFIED_VERSION}). REA does not download, install or update Kuna.`;
- 		KUNA_NOT_CONFIGURED_REMEDIATION = toolSetupRemediation("kuna", KUNA_COMMAND_REMEDIATION);
--		KUNA_UNSUPPORTED_HOST_REMEDIATION = "Use Linux or macOS for the Kuna provider, or run REA and Kuna inside WSL2 on Windows. Native Windows process-tree ownership for Kuna is not verified.";
-+		KUNA_UNSUPPORTED_HOST_REMEDIATION = "Use Linux, macOS or Windows for the Kuna provider.";
- 		KUNA_VERSION_PROBE_REMEDIATION = "Run the selected executable with --version: it must exit promptly and print `kuna <major>.<minor>`.";
- 	})))();
- }
-@@ -200806,6 +200806,11 @@ function init_FridaInstrumentationManager() {
- 			async #closeSession(sessionId) {
- 				const managed = this.#sessions.get(sessionId);
- 				if (managed === undefined) return err(unknownFridaSession("close_frida_session", sessionId));
-+				if (process.platform === "win32" && managed.device.type === "local" && managed.mode === "spawn" &&
-+					managed.phase.phase === "attached" && !managed.targetResumeObserved && !managed.session.isDetached() && managed.scripts.size === 0) {
-+					const initialized = await this.#loadScript(sessionId, { sourceKind: "inline", source: "void 0;" });
-+					if (!initialized.ok) return initialized;
-+				}
- 				const closing = beginClosing(managed);
- 				const scriptFailures = new Map();
- 				const cleanupFailures = [];
-@@ -200817,6 +200822,20 @@ function init_FridaInstrumentationManager() {
- 					const failure = await this.#releaseScript(managed, entry, parentSessionReleased);
- 					if (failure !== undefined) scriptFailures.set(entry.id, failure);
- 				}
-+				let pausedResumeAttempted = false;
-+				const resumePausedSpawn = async () => {
-+					try {
-+						await managed.device.resume(managed.pid);
-+						managed.targetResumeObserved = true;
-+						closing.resumeOwed = false;
-+						targetResumeObserved = true;
-+					}
-+					catch (cause) {
-+						closing.resumeOwed = true;
-+						cleanupFailures.push(`Unable to resume spawned target: ${sanitizeError(cause, managed.remote)}`);
-+					}
-+				};
-+				if (shouldResumePausedSpawn && managed.scripts.size === 0) { pausedResumeAttempted = true; await resumePausedSpawn(); }
- 				try {
- 					if (!managed.session.isDetached()) await managed.session.detach();
- 					recordDetachment(managed, { reason: "application-requested" });
-@@ -200834,17 +200853,7 @@ function init_FridaInstrumentationManager() {
- 					}
- 				}
- 				if (shouldResumePausedSpawn && managed.scripts.size > 0) closing.resumeOwed = true;
--				if (shouldResumePausedSpawn && managed.scripts.size === 0) {
--					try {
--						await managed.device.resume(managed.pid);
--						managed.targetResumeObserved = true;
--						closing.resumeOwed = false;
--						targetResumeObserved = true;
--					} catch (cause) {
--						closing.resumeOwed = true;
--						cleanupFailures.push(`Unable to resume spawned target: ${sanitizeError(cause, managed.remote)}`);
--					}
--				}
-+				if (shouldResumePausedSpawn && !pausedResumeAttempted && managed.scripts.size === 0) await resumePausedSpawn();
- 				const failures = [...scriptFailures.values(), ...cleanupFailures];
- 				if (managed.remote !== undefined && (managed.remoteReferenceHeld || managed.remoteRemovalPending) && parentSessionReleased && managed.scripts.size === 0 && !closing.resumeOwed) {
- 					const failure = await this.#releaseManagedRemote(managed);
-diff --git a/dist/mcp/binary-CymT_VFG.js b/dist/mcp/binary-CymT_VFG.js
---- a/dist/mcp/binary-CymT_VFG.js
-+++ b/dist/mcp/binary-CymT_VFG.js
-@@ -23262,7 +23262,7 @@ function init_KunaConfiguration() {
+diff --git a/dist/kuna/KunaRelease.js b/dist/kuna/KunaRelease.js
+--- a/dist/kuna/KunaRelease.js
++++ b/dist/kuna/KunaRelease.js
+@@ -12,6 +12,6 @@ export const KUNA_COMMAND_REMEDIATION = `Set REA_KUNA_COMMAND to the absolute pa
+ /** Remediation when no Kuna is selected: what Kuna is, then how to select one. */
+ export const KUNA_NOT_CONFIGURED_REMEDIATION = toolSetupRemediation("kuna", KUNA_COMMAND_REMEDIATION);
+ /** Remediation when the host cannot supervise a Kuna process tree. */
+-export const KUNA_UNSUPPORTED_HOST_REMEDIATION = "Use Linux or macOS for the Kuna provider, or run REA and Kuna inside WSL2 on Windows. Native Windows process-tree ownership for Kuna is not verified.";
++export const KUNA_UNSUPPORTED_HOST_REMEDIATION = "Use Linux, macOS or Windows for the Kuna provider.";
+ /** Remediation when `kuna --version` cannot establish the installed release. */
+ export const KUNA_VERSION_PROBE_REMEDIATION = "Run the selected executable with --version: it must exit promptly and print `kuna <major>.<minor>`.";
+diff --git a/dist/mcp/binary-D2XAoCBr.js b/dist/mcp/binary-D2XAoCBr.js
+--- a/dist/mcp/binary-D2XAoCBr.js
++++ b/dist/mcp/binary-D2XAoCBr.js
+@@ -24042,7 +24042,7 @@ function init_KunaConfiguration() {
  			return failure$1("open_options_invalid", `${setting} must be a decimal millisecond count from 1 to ${String(MAX_NODE_TIMER_DELAY_MS)}; received ${String(raw)}.`, setting);
  		};
  		readKunaConfiguration = (environment, platform) => {
@@ -289,7 +225,7 @@ diff --git a/dist/mcp/binary-CymT_VFG.js b/dist/mcp/binary-CymT_VFG.js
  			const command = environment.REA_KUNA_COMMAND;
  			if (command === undefined || command.length === 0) return failure$1("not_configured", "REA_KUNA_COMMAND is not set.");
  			if (!isAbsolute(command)) return failure$1("open_options_invalid", `REA_KUNA_COMMAND must be an absolute path; received ${command}. ${KUNA_COMMAND_REMEDIATION}`, "REA_KUNA_COMMAND");
-@@ -23892,6 +23892,9 @@ function init_KunaInstallation() {
+@@ -24667,6 +24667,9 @@ function init_KunaInstallation() {
  			return {
  				HOME: home,
  				XDG_CACHE_HOME: appendCallerPath(home, ".cache"),
@@ -299,7 +235,7 @@ diff --git a/dist/mcp/binary-CymT_VFG.js b/dist/mcp/binary-CymT_VFG.js
  				NO_COLOR: "1",
  				...inherited
  			};
-@@ -27556,7 +27559,7 @@ function init_KunaReferenceFiles() {
+@@ -28315,7 +28318,7 @@ function init_KunaReferenceFiles() {
  				if (!completed.ok) return completed;
  				const header = graphHeader.safeParse(completed.value.header);
  				if (!header.success) return err(this.unusable("the graph header is not Kuna's schema 4"));
@@ -308,3 +244,67 @@ diff --git a/dist/mcp/binary-CymT_VFG.js b/dist/mcp/binary-CymT_VFG.js
  				if (header.data.binary.functionCount !== this.#nodes.size || header.data.binary.edgeCount !== this.#edgeCount) return err(this.unusable("graph counts disagree with examined rows"));
  				const invalid = this.#invalidEdges();
  				this.#callerEdges.clear();
+diff --git a/dist/mcp/createServer-CEVdzjRf.js b/dist/mcp/createServer-CEVdzjRf.js
+--- a/dist/mcp/createServer-CEVdzjRf.js
++++ b/dist/mcp/createServer-CEVdzjRf.js
+@@ -117112,7 +117112,7 @@ function init_KunaRelease() {
+ 		KUNA_PROVIDER_ID = "kuna";
+ 		KUNA_COMMAND_REMEDIATION = `Set REA_KUNA_COMMAND to the absolute path of a caller-supplied kuna executable (verified with ${KUNA_VERIFIED_VERSION}). REA does not download, install or update Kuna.`;
+ 		KUNA_NOT_CONFIGURED_REMEDIATION = toolSetupRemediation("kuna", KUNA_COMMAND_REMEDIATION);
+-		KUNA_UNSUPPORTED_HOST_REMEDIATION = "Use Linux or macOS for the Kuna provider, or run REA and Kuna inside WSL2 on Windows. Native Windows process-tree ownership for Kuna is not verified.";
++		KUNA_UNSUPPORTED_HOST_REMEDIATION = "Use Linux, macOS or Windows for the Kuna provider.";
+ 		KUNA_VERSION_PROBE_REMEDIATION = "Run the selected executable with --version: it must exit promptly and print `kuna <major>.<minor>`.";
+ 	})))();
+ }
+@@ -205593,6 +205593,11 @@ function init_FridaInstrumentationManager() {
+ 			async #closeSession(sessionId) {
+ 				const managed = this.#sessions.get(sessionId);
+ 				if (managed === undefined) return err(unknownFridaSession("close_frida_session", sessionId));
++				if (process.platform === "win32" && managed.device.type === "local" && managed.mode === "spawn" &&
++					managed.phase.phase === "attached" && !managed.targetResumeObserved && !managed.session.isDetached() && managed.scripts.size === 0) {
++					const initialized = await this.#loadScript(sessionId, { sourceKind: "inline", source: "void 0;" });
++					if (!initialized.ok) return initialized;
++				}
+ 				const closing = beginClosing(managed);
+ 				const scriptFailures = new Map();
+ 				const cleanupFailures = [];
+@@ -205604,6 +205609,20 @@ function init_FridaInstrumentationManager() {
+ 					const failure = await this.#releaseScript(managed, entry, parentSessionReleased);
+ 					if (failure !== undefined) scriptFailures.set(entry.id, failure);
+ 				}
++				let pausedResumeAttempted = false;
++				const resumePausedSpawn = async () => {
++					try {
++						await managed.device.resume(managed.pid);
++						managed.targetResumeObserved = true;
++						closing.resumeOwed = false;
++						targetResumeObserved = true;
++					}
++					catch (cause) {
++						closing.resumeOwed = true;
++						cleanupFailures.push(`Unable to resume spawned target: ${sanitizeError(cause, managed.remote)}`);
++					}
++				};
++				if (shouldResumePausedSpawn && managed.scripts.size === 0) { pausedResumeAttempted = true; await resumePausedSpawn(); }
+ 				try {
+ 					if (!managed.session.isDetached()) await managed.session.detach();
+ 					recordDetachment(managed, { reason: "application-requested" });
+@@ -205621,17 +205640,7 @@ function init_FridaInstrumentationManager() {
+ 					}
+ 				}
+ 				if (shouldResumePausedSpawn && managed.scripts.size > 0) closing.resumeOwed = true;
+-				if (shouldResumePausedSpawn && managed.scripts.size === 0) {
+-					try {
+-						await managed.device.resume(managed.pid);
+-						managed.targetResumeObserved = true;
+-						closing.resumeOwed = false;
+-						targetResumeObserved = true;
+-					} catch (cause) {
+-						closing.resumeOwed = true;
+-						cleanupFailures.push(`Unable to resume spawned target: ${sanitizeError(cause, managed.remote)}`);
+-					}
+-				}
++				if (shouldResumePausedSpawn && !pausedResumeAttempted && managed.scripts.size === 0) await resumePausedSpawn();
+ 				const failures = [...scriptFailures.values(), ...cleanupFailures];
+ 				if (managed.remote !== undefined && (managed.remoteReferenceHeld || managed.remoteRemovalPending) && parentSessionReleased && managed.scripts.size === 0 && !closing.resumeOwed) {
+ 					const failure = await this.#releaseManagedRemote(managed);

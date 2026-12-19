@@ -20,13 +20,15 @@ export const DESKTOP_RUNTIME_PATCHES: Readonly<Record<string, DesktopRuntimePatc
   'mdast-util-gfm-autolink-literal@2.0.1': { scope: 'shared', reason: 'The bundled IM adapters parse GFM links on the Host.' },
   'micromark-extension-gfm-autolink-literal@2.1.0': { scope: 'shared', reason: 'The IM Markdown plugin tokenizes GFM links on the Host.' },
   'node-pty@1.2.0-beta.15': { scope: 'shared', reason: 'Runtime terminals need helper resolution, Windows worker cleanup and a rebuilt long-path ConPTY loader.' },
-  'rea-agents@7.1.0': { scope: 'shared', reason: 'Initialize empty Windows spawn sessions before cleanup, resume owned paused targets before detach, and admit the Kuna provider on Windows.' },
+  'rea-agents@7.2.0': { scope: 'shared', reason: 'Initialize empty Windows spawn sessions before cleanup, resume owned paused targets before detach, and admit the Kuna provider on Windows.' },
   'ws@8.21.3': { scope: 'shared', reason: 'Frames without a payload must not write a zero-length segment: writev() fails with EFAULT where the empty-buffer address is outside the user address space (39-bit arm64), which drops every Gateway WebSocket after one heartbeat.' },
 }
 
 /** Reviewed Desktop dependency constraints, independent of patch selection. */
 export const DESKTOP_RUNTIME_DEPENDENCY_OVERRIDES: Readonly<Record<string, string>> = {
   '@microsoft/mxc-sdk@1.0.1>node-pty': '1.2.0-beta.15',
+  // REA 7.2.0 declares optional frida@17.31.1, which hits the Windows attach-exit EBUSY leak.
+  'rea-agents>frida': '17.23.2',
   // The provider declares ^1.8.0; its patch is qualified against 1.8.0.
   '@earendil-works/pi-ai@^1.8.0': '1.8.0',
   // Match the workspace security pins so the Desktop runtime lockfile resolves identically.
