@@ -77,6 +77,7 @@ export function AccountMenu({
           ...(settingsShortcut === undefined ? {} : { shortcut: settingsShortcut }) },
         { id: 'contact', label: t('contactUs'), icon: <IconPaperPlaneOutlineMedium size={16} /> },
         { id: 'repository', label: t('repository'), icon: <GitHubIcon /> },
+        { id: 'upstreamRepository', label: t('aboutUpstreamRepository'), icon: <GitHubIcon /> },
         { id: 'about', label: t('about'), icon: <IconEllipsisOutlineMedium size={16} /> },
         ...(signedIn ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }]
           : [{ id: 'signin', label: t('signIn'), icon: <IconUserOutlineMedium size={16} /> }]),
@@ -86,6 +87,7 @@ export function AccountMenu({
         if (id === 'settings') { setOpen(false); trigger.current?.focus(); openSettings() }
         else if (id === 'contact') { setOpen(false); contactUs() }
         else if (id === 'repository') { setOpen(false); contactUs('repository') }
+        else if (id === 'upstreamRepository') { setOpen(false); contactUs('upstreamRepository') }
         else if (id === 'about') { setOpen(false); openAbout() }
         else if (id === 'signin') beginSignIn()
         else void requestSignOut()

@@ -62,8 +62,8 @@ export interface AccountSectionInjected {
    * @returns after the account queries settle; image loading completes independently.
    */
   refreshAccount: () => Promise<void>
-  /** Open the issue destination by default, or the project's repository without account context. */
-  contactUs: (destination?: 'issue' | 'repository') => void
+  /** Open the issue destination by default, or this fork's or the upstream repository without account context. */
+  contactUs: (destination?: 'issue' | 'repository' | 'upstreamRepository') => void
   /** Open the frame-owned product About page. */
   openAbout: () => void
   /** Open or dismiss the login dialog. */

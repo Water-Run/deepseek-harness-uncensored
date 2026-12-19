@@ -14,7 +14,10 @@ export interface DesktopTrayOptions {
   /** Request quit through the same confirmation as every other quit entry. */
   readonly quit: () => void
   readonly openSession?: (sessionId: DesktopSessionItem['sessionId']) => void
+  /** Open this fork's repository; undefined omits the entry. */
   readonly repository?: () => void
+  /** Open the upstream DSHU repository; undefined omits the entry. */
+  readonly upstreamRepository?: () => void
 }
 
 /** Tray icon present for the whole run, not only while the window is hidden. */
@@ -47,6 +50,8 @@ export class DesktopTray {
           click: () => { this.options.openSession?.(item.sessionId) } })),
       }]),
       ...(this.options.repository === undefined ? [] : [{ label: messages.aboutRepository, click: this.options.repository }]),
+      ...(this.options.upstreamRepository === undefined
+        ? [] : [{ label: messages.aboutUpstreamRepository, click: this.options.upstreamRepository }]),
       { type: 'separator' },
       { label: messages.quitApplication, click: () => { this.options.quit() } },
     ]))

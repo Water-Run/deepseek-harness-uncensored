@@ -1,4 +1,5 @@
 /** Account settings registration and reconnecting Remote subscription. */
+import { FORK_REPOSITORY, REPOSITORY } from './repositories.ts'
 import type {} from '@deepseek-ai/dsh-client-product-analytics/client'
 import type { TranscriptViewMode } from '@deepseek-ai/dsh-client-ui-chat/client'
 import type { Context } from '@deepseek-ai/cordis'
@@ -221,7 +222,11 @@ export function apply(ctx: Context): void {
     refreshAccount,
     contactUs(destination = 'issue') {
       if (destination === 'repository') {
-        window.open('https://github.com/Water-Run/deepseek-harness-uncensored', '_blank', 'noopener,noreferrer')
+        window.open(FORK_REPOSITORY, '_blank', 'noopener,noreferrer')
+        return
+      }
+      if (destination === 'upstreamRepository') {
+        window.open(REPOSITORY, '_blank', 'noopener,noreferrer')
         return
       }
       // Sample the account, build and environment before awaiting native information, so

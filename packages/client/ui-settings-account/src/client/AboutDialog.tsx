@@ -7,10 +7,7 @@ import { loadForkRelease, type ReleaseNotice, type ReleaseSeverity } from './rel
 import { publicContactConfig } from './public-config.ts'
 import css from './AboutDialog.module.css'
 
-/** This fork's release repository: the primary GitHub button and every source link of this build. */
-const FORK_REPOSITORY = 'https://github.com/sysxfml/deepseek-harness-uncensored-appimage'
-/** Upstream DSHU repository: the secondary button keeps the original destination. */
-const REPOSITORY = 'https://github.com/Water-Run/deepseek-harness-uncensored'
+import { FORK_REPOSITORY, REPOSITORY } from './repositories.ts'
 const UPSTREAM_REPOSITORY = 'https://github.com/deepseek-ai/deepseek-harness'
 const PURGE_REPOSITORY = process.env.DSH_CLIENT_PURGE_REPO ?? 'https://github.com/kingcharleslzy-ai/dsh-purge'
 const releaseLabels = { major: 'aboutMajor', minor: 'aboutMinor', patch: 'aboutPatch' } as const satisfies Record<ReleaseSeverity, string>

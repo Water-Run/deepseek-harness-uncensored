@@ -17,3 +17,11 @@ jobs:
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git merge upstream/main --no-edit || { git push origin main; exit 0; }  # 冲突时留给人工
           git push origin main
+      - name: Verify fork identities survived the sync
+        run: |
+          set -euo pipefail
+          grep -q "sysxfml" packages/client/ui-settings-account/src/client/repositories.ts || { echo '::error::sync dropped the fork repository constant'; exit 1; }
+          grep -q "aboutUpstreamRepository" apps/desktop/src/locale.ts || { echo '::error::sync dropped the upstream repository label'; exit 1; }
+          grep -q "aboutForkBuild" packages/client/ui-settings-account/src/client/locales.ts || { echo '::error::sync dropped the fork builder line'; exit 1; }
+          grep -q "sysxfml" apps/desktop/src/main.ts || { echo '::error::sync dropped the fork tray and about destinations'; exit 1; }
+          echo "fork identities intact"

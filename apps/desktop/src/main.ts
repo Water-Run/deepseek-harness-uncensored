@@ -495,7 +495,7 @@ async function main(): Promise<void> {
     const result = await ordinaryMessageBox({ type: 'info', title: locale.messages.aboutMenu, message: locale.messages.aboutProduct,
       detail: desktopAboutDetails(manifest, app.getVersion(), locale.messages),
       buttons: [locale.messages.updateAcknowledge, locale.messages.aboutRepository], cancelId: 0 })
-    if (result.response === 1) await shell.openExternal('https://github.com/Water-Run/deepseek-harness-uncensored')
+    if (result.response === 1) await shell.openExternal('https://github.com/sysxfml/deepseek-harness-uncensored-appimage')
   }
   const commandManager = new DesktopCommandManager({
     resources: process.resourcesPath,
@@ -1244,7 +1244,8 @@ async function main(): Promise<void> {
       tray = new DesktopTray({ iconPath: trayIconPath, locale: currentDesktopLocale,
         open: () => { focusPrimaryWindow() }, quit: () => { app.quit() },
         openSession: (sessionId) => { focusPrimaryWindow(); mainWindow?.webContents.send(DESKTOP_IPC.sessionOpen, sessionId) },
-        repository: () => { void shell.openExternal('https://github.com/Water-Run/deepseek-harness-uncensored').catch(console.error) },
+        repository: () => { void shell.openExternal('https://github.com/sysxfml/deepseek-harness-uncensored-appimage').catch(console.error) },
+        upstreamRepository: () => { void shell.openExternal('https://github.com/Water-Run/deepseek-harness-uncensored').catch(console.error) },
       })
     } catch (error) { console.warn('desktop tray: unavailable', error) }
   }

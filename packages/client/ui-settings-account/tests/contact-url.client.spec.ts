@@ -93,5 +93,5 @@ it('opens GitHub issues without sharing account identity or device data', () => 
     uid: 'private-account' as AccountUserId, version: '1.2.3',
     deviceInfo: 'private-device', width: 1920, height: 1080, pixelRatio: 2,
   }))
-  expect(url.href).toBe('https://github.com/Water-Run/deepseek-harness-uncensored/issues/new/choose')
+  expect(url.href).toBe('https://github.com/sysxfml/deepseek-harness-uncensored-appimage/issues/new/choose')
 })
