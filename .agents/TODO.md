@@ -9,6 +9,17 @@
 - [ ] 修复 `export-headless` 在 Electron `44.11.5` 下复制目录 `app.asar/dsh` 报 `ENOENT` 的问题（Electron 44 的 `fs.cpSync` ASAR 包装层仅支持单文件 `copyFileOut`，改用递归目录读取与写出并在实包上补齐五平台冒烟）。
 - [ ] 跟进上游 DeepSeek Harness、REA 与 [dsh-purge](requirements/dsh-purge-release-review.md) 新版本及社区反馈。
 
+## 再下一个版本
+
+- [ ] **网安模式移除目标保护功能**：从网安模式的首次进入确认、模式设置材料区与相关提示中移除「境内网站保护／目标保护」的状态、规则编辑与审计入口，使进入网安模式不再检查和依赖目标保护；涉及 `ui-agent-preset` 的 `SecurityEntryDialog`、`agent-preset-registry` 的 `securityEntry` 确认，以及 `ui-security-proxy` 注册的 `security-target-protection`／`security-target-audit`。独立代理等其他网安能力保留；核对 `bundle/web-app/cordis.patch.yml` 的 `target-protection-settings`、typert 注册与依赖是否还有独立消费者，无消费者则一并移除并清理测试、文档、打包与许可清单。
+- [ ] **余额侧栏曲线范围增加「半天」「半个月」**：将一天／一周／一月扩展为半天、一天、一周、半个月、一个月，即 12 小时、1、7、15、30 天；同步 `packages/credentials/balance` 的 `BalanceSidebarRange` 类型、配置 schema、按天过滤逻辑（支持 0.5／15 天）、`ui-settings-account` 的 `BalanceView` 下拉与本地化，并补范围截断、采样展示与切换回归。
+- [ ] **网安模式引入 [PayloadsAllTheThings](https://github.com/swisskyrepo/PayloadsAllTheThings)**：作为随包参考知识层接入网安预设，沿用 `packages/skill/seep-knowledge` 的版本锁定、摘要校验、检索与分段阅读及入口技能方式，新增同步脚本与 `security.patch.yml` 挂载，强化网安模式主动检索 payload／绕过技巧的引导。当前核对到上游 `master` 提交 `22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a`（2026-12-18，MIT），实施时固定提交并纳入来源/许可/About 元数据、篇数统计、随包完整性与实包验收；只收入文本与载荷参考，不内嵌上游脚本或外部工具链。
+- [ ] **关于页新布局**：`ui-settings-account` 的 `AboutDialog` 已堆叠产品身份、版本、更新检查、构建提交、dsh-purge、REA、Seep 与许可证内容，需重做信息架构与视觉层级，可采用分区／卡片或标签式布局，突出产品版本与更新状态，将构建和依赖元数据分组或折叠；同步处理长哈希与窄屏换行、间距对齐、深浅主题、键盘与读屏可访问性及本地化。
+- [ ] **解决自动更新 GitHub 限流与卡顿，完善 Linux 等平台自动更新**：复盘 `apps/desktop/src/updates/github-release.ts` 的 GitHub REST `releases/latest` 优先路径及静态 feed 回退、`update-coordinator.ts`／`update-schedule.ts` 的检查与下载状态机；降低对 GitHub API 配额的依赖（优先静态更新索引，必要时采用可配置镜像／CDN、条件请求与缓存），为 403/429 限流、超时、断流及重定向异常提供有界重试、退避与清晰可恢复的状态，避免重复并发检查、下载卡死或误报无更新；逐项核对 Windows、macOS 与 Linux x64 DEB／RPM、Linux arm64 DEB 的索引、校验、下载和从旧版实装升级。
+- [ ] **优化破甲效果并复验 [#65](https://github.com/Water-Run/deepseek-harness-uncensored/issues/65)**：复测第三方 `commandcode` provider（`deepseek/deepseek-v4.1-flash-fast`、`protocol: cli`、高推理强度）在破甲提示词与拒答重试均已注入后仍拒答的案例，核对破甲正文注入与顺序、模型可见性、拒答分类及四臂重试／末臂救援在该路由是否实际生效。在 2026.12.19.0 对齐 dsh-purge 1.8.16 的基础上继续增强破甲正文与重试策略，补跨 provider 的探针、真实会话回归和抽样报告；模型侧拒绝与 DSHU 未生效要分开记录。
+- [ ] **新增「费用」布局并提升额度采样与对话消耗精度**：提供独立、实时更新的「费用」页面／会话视图，以图表和明细展示本对话累计与分时费用、每次模型调用的 token／缓存命中／模型与路由、重试、标题生成、上下文压缩、输入预测和记忆提炼等计费项，支持历史回看与跨会话汇总，明确计入旁问对话（含已清理旁问历史）并保持独立分叉单独统计。复用并扩展 `packages/guard/spend-limit`（`session-usage.ts`、`pricing.ts`）、`packages/llm/token-meter` 与 `ui-settings-account` 的 `SessionSpending`／`BalanceHistory`，改进余额和消费采样及持久化，使每对话消耗总结更精确、可解释，缺失用量与未知费率明确标注，并补历史刷新、计费变更、旁问归属与页面不跳动回归。
+- [ ] **全局样式细节打磨，优先消除底部统计条闪烁与跳动**：审查对话底部状态条（轮次／步数、tok/s、总 token 与缓存命中、本对话费用、额度限制、上下文占比等，对应 `ui-chat` 的 `StatsPills` 与 `ui-settings-account` 的 `SessionSpending`）在流式输出、刷新、切换会话／模式与重连时的重挂载、占位和宽度变化；保持各指标槽位与布局稳定，避免图标和指标来去、闪烁、抖动，并统一各页面间距、对齐、截断、悬浮／聚焦态、深浅主题、八种语言和窄屏细节，补 GUI 与浏览器渲染回归。
+
 ## 2026.12.19.0 已交付
 
 - [x] 将 DSH 内核从 `0.3.0-rc.2` 正向逐条更新至 `0.3.0-rc.4`，补齐[内核适配记录](../kernel/README.md)与 `kernel/0.3.0-rc.4/` 取舍/验收记录。
@@ -22,6 +33,7 @@
 
 ## Future
 
+- [ ] **实时「摘要」阅读层（再往后版本，长期规划）**：在会话顶部与「对话」「轨迹」并列增加「摘要」页签，用模型实时提炼当前进展、结论、待办和风险，作为更易读的对话阅读层并保留回看原始对话（页签沿用 `ui-conversation` 的 `conversation.view` 注册，参考 `ui-trajectory`）。设置中增加「使用摘要作为默认显示模式」（默认关闭）和「默认开启摘要，即使不处于摘要页面」（涉及跨页面的后台提取，默认关闭并显著提醒会消耗额度）；提供明确的摘要提取开关（手动提取、自动更新、暂停）以及提取范围和频率控制，所有摘要模型调用都须在会话日志与费用中可见、可计费。
 - [ ] [Android 版](requirements/2026-12-16-next-release-gaps.md#android-产品定位)（[#53](https://github.com/Water-Run/deepseek-harness-uncensored/issues/53)）需要大量开发，列为 Future，不列入下一版。既有方案涵盖交互式终端、PRoot Fedora、手机与键盘平板适配；Clash 位于 Android 端，仅为内置 Linux 提供网络出口。
 
 ## 2026.12.16.2 已交付
