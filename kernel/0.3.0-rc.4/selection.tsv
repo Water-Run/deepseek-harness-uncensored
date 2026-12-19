@@ -1,0 +1,3 @@
+序号	上游提交	上游标题	结论	DSHU 提交	理由
+1	8cf7820f06dc0df0ef9372864fb1fac4450551ba	fix(bash): backport optional runtime descriptions to DSH 0.3.0	引入	64b8db800ed6aaff2954ed3303115df97f261abc	回迁 Bash 工具运行时允许省略 description 参数及终端卡片 cwd 识别修复。
+2	8039a8d2a7422394893b1e0ea5c1f1dc6e5a5b8e	release(dsh): 0.3.0-rc.4	引入	c538024f1902745170f48ab50360037020e9fd6c	同步工作区 465 份内核包版本声明与 product.json 到 0.3.0-rc.4，保留 DSHU 独立产品版本与 GPL-3.0-or-later。

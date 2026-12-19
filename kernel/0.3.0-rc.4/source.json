@@ -1,0 +1,20 @@
+{
+  "source": "introduced",
+  "tag": "dsh-v0.3.0-rc.4",
+  "upstream": "https://github.com/deepseek-ai/deepseek-harness.git",
+  "base": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
+  "previousBase": "181d6850adc0aee018af2e4d66def7f42f23e3be",
+  "introduced": [
+    {
+      "commit": "8cf7820f06dc0df0ef9372864fb1fac4450551ba",
+      "downstream": "64b8db800ed6aaff2954ed3303115df97f261abc",
+      "reason": "回迁 Bash 工具运行时允许省略 description 参数及终端卡片 cwd 识别修复。"
+    },
+    {
+      "commit": "8039a8d2a7422394893b1e0ea5c1f1dc6e5a5b8e",
+      "downstream": "c538024f1902745170f48ab50360037020e9fd6c",
+      "reason": "同步工作区 465 份内核包版本声明与 product.json 到 0.3.0-rc.4。"
+    }
+  ],
+  "skipped": []
+}
