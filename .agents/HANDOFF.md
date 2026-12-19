@@ -2,11 +2,11 @@
 
 [项目资料索引](requirements/README.md) · [开发清单](TODO.md) · [发布稿](../发布稿/README.md)
 
-当前正式版为 [v2026.12.16.2](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.16.2)。查看[五包验收记录](requirements/2026-12-16-release-acceptance.md)、[发行说明](../发布稿/Release-2026.12.16.2.md)。
+当前正式版为 [v2026.12.19.0](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.19.0)。查看[五包验收记录](requirements/2026-12-19-release-acceptance.md)、[发行说明](../发布稿/Release-2026.12.19.0.md)。
 
 ## 下一版
 
-[下一版清单](TODO.md#下一版202612190-候选)已落地 DSH 内核 `0.3.0-rc.4`、REA `7.2.0`（Frida 固定 `17.23.2`，Kuna `1.1000`）、逆向预设对 REA 与 Seep 345 篇参考文本的主动调用强化，以及 [dsh-purge Community v1.8.16 原生能力对齐](requirements/dsh-purge-release-review.md)（保持开箱即用，不引入独立设置面板）；Android 列为 [Future](TODO.md#future)，不列入下一版。范围依据见[下一版范围记录](requirements/2026-12-17-next-release-scope.md)。核对实际发布的功能与成品表现。上游若调整默认配置或生效方式，更新跟进文档和对应测试。
+[下一版清单](TODO.md#下一版)跟进 `export-headless` 在 Electron `44.11.5` 下复制 `app.asar/dsh` 目录报 `ENOENT` 的兼容性修复，并继续跟踪上游内核、REA 与 [dsh-purge](requirements/dsh-purge-release-review.md) 更新；Android 继续列为 [Future](TODO.md#future)。核对实际发布的功能与成品表现，发布说明保持[精简用户向文风](../发布稿/README.md)。
 
 ## 发布定义（强制）
 
@@ -27,6 +27,10 @@
 2. 按[真机验收](requirements/2026-12-06-real-usage-acceptance.md)验证最终安装包，记录来源提交和文件摘要。覆盖旧版升级、会话与用户资料保留、图片发送、真实模型、子进程启动和平台依赖。分机操作参考[远端打包手册](requirements/2026-12-07-remote-packaging-runbook.md)，按当次实际主机核实路径。
 3. 确认[下一版 Release 说明](../发布稿/Release-下一版.md)已替换为本轮版本和内容，再按[收集和暂存](../apps/desktop/publishing/README.zh.md)生成下载表、校验值和更新器清单。发布后复核公开下载、Latest、标签和[旧客户端的更新路径](requirements/2026-11-25-release-handoff.md#两个已发布版本如何发现新安装包)。
 4. 公开下载与摘要核对通过后，立即按[构建后清理规范](requirements/post-build-cleanup.md)清理 `%USERPROFILE%/DSHU-Deliveries/` 及各打包机上的大体积安装包与中间构建目录，只保留轻量回执和验收记录，避免堆积占满 C 盘。
+
+## 2026.12.19.0 正式版
+
+[五包与公开下载验收](requirements/2026-12-19-release-acceptance.md)记录统一提交 `dcbf2c3ccf` 下的五平台实包验收、macOS CUA 实机拉起、Linux DEB/RPM 容器安装升级与 12 附件公开回验。[发行说明](../发布稿/Release-2026.12.19.0.md)保留正式版摘要与 SHA-256。
 
 ## 2026.12.16.2 正式版
 

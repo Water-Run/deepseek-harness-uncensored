@@ -1,16 +1,22 @@
 # 下一版 TODO
 
-当前正式版为 [v2026.12.16.2](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.16.2)。查看[发行说明](../发布稿/Release-2026.12.16.2.md)和[发布验收](requirements/2026-12-16-release-acceptance.md)。
+当前正式版为 [v2026.12.19.0](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.19.0)。查看[发行说明](../发布稿/Release-2026.12.19.0.md)和[发布验收](requirements/2026-12-19-release-acceptance.md)。
 
 [开发交接](HANDOFF.md) · [项目资料索引](requirements/README.md) · [历史发行说明](../发布稿/README.md)
 
-## 下一版（2026.12.19.0 候选）
+## 下一版
+
+- [ ] 修复 `export-headless` 在 Electron `44.11.5` 下复制目录 `app.asar/dsh` 报 `ENOENT` 的问题（Electron 44 的 `fs.cpSync` ASAR 包装层仅支持单文件 `copyFileOut`，改用递归目录读取与写出并在实包上补齐五平台冒烟）。
+- [ ] 跟进上游 DeepSeek Harness、REA 与 [dsh-purge](requirements/dsh-purge-release-review.md) 新版本及社区反馈。
+
+## 2026.12.19.0 已交付
 
 - [x] 将 DSH 内核从 `0.3.0-rc.2` 正向逐条更新至 `0.3.0-rc.4`，补齐[内核适配记录](../kernel/README.md)与 `kernel/0.3.0-rc.4/` 取舍/验收记录。
 - [x] 将内置 REA 升级至 `7.2.0`（288 工具），重做 7.2.0 补丁并固定 Frida `17.23.2`（`17.31.1` 复现 Windows `EBUSY`），实测 Frida/Kuna 与逆向预设主动调用。
-- [x] 强化逆向预设对 Seep 参考文本（345 篇）与 `kb_read` 长文续读的主动调用引导并完成真实模型验证；Seep 只作为文本参考层，不内嵌上游工作台。
-- [x] [dsh-purge Community 版本跟进](requirements/dsh-purge-release-review.md)至 `v1.8.16`：原生补齐四臂重试、影子六态、无工具历史末臂清面 Off 纯文本救援、会话日志自动排除、preset 白名单、探针原子回显与只读 `scripts/purge-doctor.mjs`，保持开箱即用不引入独立设置面板。
-- [ ] 完成 `2026.12.19.0` Windows x64 安装包沙盒/真机验收及后续跨平台（macOS arm64、Linux x64/arm64）全平台打包验收后，按用户授权发布。
+- [x] 补全 Seep 345 篇逆向参考文本与 `kb_read` 长文续读，强化逆向预设主动调用引导并完成五平台真实模型验证。
+- [x] [dsh-purge Community 版本跟进](requirements/dsh-purge-release-review.md)至 `v1.8.16`：原生补齐四臂重试、影子六态、无工具历史末臂清面 Off 纯文本救援、会话日志自动排除与中文拒答识别加固，保持开箱即用不引入独立设置面板。
+- [x] 修复 macOS 打包缺少 Computer Use helper（#61）与个人资料 403 余额消失及多币种显示问题（#62、#63）。
+- [x] 在统一提交 `dcbf2c3ccf` 上完成五平台打包、真机/容器深度验收、12 附件上传及 `verify-release.mjs` 公开核验。
 
 范围依据见[下一版范围记录](requirements/2026-12-17-next-release-scope.md)。
 
