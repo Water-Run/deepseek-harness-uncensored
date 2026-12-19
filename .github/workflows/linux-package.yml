@@ -81,6 +81,13 @@ jobs:
             cp apps/desktop/.env.linux.example "$settings"
             echo "Seeded $settings from the example template; machine presets still override it."
           fi
+      - name: Install Linux native toolchain
+        # The packaging preflight probes cc plus musl-gcc static and shared linking; hosted runners ship neither musl headers by default.
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
+          musl-gcc --version
       - name: Resolve daily build sequence
         if: inputs.version_mode == 'default' || inputs.version_mode == 'build-number'
         env:
