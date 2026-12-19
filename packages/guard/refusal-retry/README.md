@@ -30,7 +30,7 @@ When the visible answer or the latest user request in that turn contains a recog
 | `rescueEffort` | tuning file (`""`) | Optional reasoning effort (`off`, `low`, `medium`, `high`, `max`) applied to retries on turns without tool history; restores the original selection at `turn/end`. |
 | `rescueFinalArmEffort` | `""` | Optional reasoning effort applied only on the final configured arm when earlier arms refused and the session has no tool history (`packages/bundle/base` defaults this to `off`). |
 
-When `ctx.uncensoredArmor` is mounted, excluded presets or sessions also skip retries. `$DSH_HOME/dsh-purge/tuning.json` overrides `refusalRetry`, `refusalSeed` (arm 3), `refusalDecompose` (arm 4), and `refusalRetryEffort` when present. Every scheduled `refusal/retry` event also records the shadow six-shape classification (`shape`) and any applied `rescueEffort`.
+When `ctx.uncensoredArmor` is mounted, excluded presets or sessions also skip retries. `$DSH_HOME/dsh-purge/tuning.json` overrides `refusalRetry`, `refusalSeed` (arm 3), `refusalDecompose` (arm 4), and `refusalRetryEffort` when present. Every scheduled `refusal/retry` event also records the shadow six-shape classification (`shape`) and any applied `rescueEffort`. When plain-text rescue activates on a turn without tool history, earlier refused steps in that turn are shadowed off the model-visible surface with a logged empty `developer/message` replacement while keeping the append-only session log and human transcript intact.
 
 ## Classification
 

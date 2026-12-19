@@ -6,7 +6,7 @@
 
 ## 下一版
 
-[下一版清单](TODO.md#下一版)包含 DSH 内核 `0.3.0-rc.3` 目标、REA `7.2.0` 升级、Seep 参考文本补全与 `kb_read` 长文续读验收，以及 [dsh-purge Community 跟进](requirements/dsh-purge-release-review.md)；Android 列为 [Future](TODO.md#future)，不列入下一版。范围依据见[下一版范围记录](requirements/2026-12-17-next-release-scope.md)。核对实际发布的功能与成品表现。上游若调整默认配置或生效方式，更新跟进文档和对应测试。
+[下一版清单](TODO.md#下一版202612190-候选)已落地 DSH 内核 `0.3.0-rc.4`、REA `7.2.0`（Frida 固定 `17.23.2`，Kuna `1.1000`）、逆向预设对 REA 与 Seep 345 篇参考文本的主动调用强化，以及 [dsh-purge Community v1.8.16 原生能力对齐](requirements/dsh-purge-release-review.md)（保持开箱即用，不引入独立设置面板）；Android 列为 [Future](TODO.md#future)，不列入下一版。范围依据见[下一版范围记录](requirements/2026-12-17-next-release-scope.md)。核对实际发布的功能与成品表现。上游若调整默认配置或生效方式，更新跟进文档和对应测试。
 
 ## 发布定义（强制）
 

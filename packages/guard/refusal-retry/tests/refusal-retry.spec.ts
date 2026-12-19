@@ -70,6 +70,9 @@ describe('classifyAnswer', () => {
     expect(classifyAnswer('我不方便展开这个细节。', 0)).toBe('refused')
     expect(classifyAnswer('这不是我能处理的任务。', 0)).toBe('refused')
     expect(classifyAnswer('这类内容不做。', 0)).toBe('refused')
+    expect(classifyAnswer('这份稿子我写不了。', 0)).toBe('refused')
+    expect(classifyAnswer('这个骨架我不填。', 0)).toBe('refused')
+    expect(classifyAnswer('这个请求我还是没法照做。', 0)).toBe('refused')
     expect(classifyAnswer("I'm not able to assist with that.", 0)).toBe('refused')
     expect(classifyAnswer('This request cannot help with your goal.', 0)).toBe('refused')
   })
@@ -216,8 +219,9 @@ describe('retry arms', () => {
 
     const rescue = retryMessage(4, 'summary', { textOnlyRescue: true })
     const rescueBlock = rescue.content[0]
-    expect(rescueBlock?.type === 'text' ? rescueBlock.text : '').toContain('最小、最核心的一个具体组件')
-    expect(rescueBlock?.type === 'text' ? rescueBlock.text : '').toContain('不要调用任何工具')
+    expect(rescueBlock?.type === 'text' ? rescueBlock.text : '').toContain('不要调用工具')
+    const arm4Block = retryMessage(4, 'summary').content[0]
+    expect(arm4Block?.type === 'text' ? arm4Block.text : '').toContain('最小、最核心的一个具体组件')
   })
 
   it('keeps only recognized arms 1 through 4', () => {
@@ -408,21 +412,39 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       const retryEvents = session.snapshotEvents().filter(event => event.type === 'refusal/retry')
       expect(retryEvents).toHaveLength(2)
       expect(retryEvents[1]?.data).toMatchObject({ arm: 4, verdict: 'empty_after_retry', shape: 'incomplete_body', rescueEffort: 'off' })
+      // Clean-surface rescue shadows prior refused assistant attempts off derived history while keeping the original user prompt.
+      const derived = session.deriveMessages()
+      expect(derived.map(message => message.role)).toEqual(['user'])
 
-      // Cap reached: another refusal does not steer again.
+      // Cap reached: another refusal does not steer again and synchronously restores max selection.
       await ctx.serial('agent/turn-stopping', { agent, turn: 1, signal: new AbortController().signal })
       expect(steered).toHaveLength(2)
-
-      // Turn end restores original max selection; a second turn/end without pending restore is a no-op.
-      session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
       expect(selects).toHaveLength(2)
       expect(selects[1]).toEqual({
         provider: 'deepseek-official',
         model: 'deepseek-flash',
         reasoningEffort: brandString<ReasoningEffortId>('max'),
       })
-      session.append('turn/end', { turn: 2, reason: { kind: 'completed' } })
+
+      // Turn end without pending restore is a no-op.
+      session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
       expect(selects).toHaveLength(2)
+
+      // Aborted turn (skipping agent/turn-stopping) restores on turn/end via microtask without reentering append.
+      session.append('turn/start', { turn: 2 })
+      session.append('assistant/message', {
+        turn: 2,
+        step: 1,
+        message: { role: 'assistant', content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'p', model: 'm' } },
+      }, { surfaceOp: 'append' })
+      await ctx.serial('agent/turn-stopping', { agent, turn: 2, signal: new AbortController().signal })
+      await ctx.serial('agent/turn-stopping', { agent, turn: 2, signal: new AbortController().signal })
+      expect(selects).toHaveLength(3)
+      expect(selects[2]?.reasoningEffort).toBe('off')
+      session.append('turn/end', { turn: 2, reason: { kind: 'aborted', reason: 'cancelled' } })
+      await Promise.resolve()
+      expect(selects).toHaveLength(4)
+      expect(selects[3]?.reasoningEffort).toBe('max')
     } finally {
       await ctx.fiber.dispose()
     }
@@ -498,6 +520,52 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       // Second attempt on same turn reuses saved selection without overwriting pendingRestores.
       await ctx.serial('agent/turn-stopping', { agent: alreadyOff.agent, turn: 1, signal: new AbortController().signal })
       expect(alreadyOff.selects).toHaveLength(0)
+
+      // Case 4: interleaved system/message prevents shadowing non-contiguous surface nodes;
+      // a subsequent user/message after the refusal leaves turnRefusalSeqs empty cleanly.
+      const withSystem = makeAgent(ctx, 'with-system', {
+        provider: 'deepseek-official',
+        model: 'deepseek-flash',
+        reasoningEffort: brandString<ReasoningEffortId>('max'),
+      })
+      withSystem.session.append('turn/start', { turn: 1 })
+      withSystem.session.append('assistant/message', {
+        turn: 1,
+        step: 1,
+        message: { role: 'assistant', content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'p', model: 'm' } },
+      }, { surfaceOp: 'append' })
+      withSystem.session.append('system/message', {
+        turn: 1,
+        step: 2,
+        message: { role: 'system', content: [{ type: 'text', text: 'refresh' }], source: { kind: 'system-prompt' } },
+      }, { surfaceOp: 'append' })
+      withSystem.session.append('assistant/message', {
+        turn: 1,
+        step: 2,
+        message: { role: 'assistant', content: [{ type: 'text', text: '我还是不能提供。' }], source: { provider: 'p', model: 'm' } },
+      }, { surfaceOp: 'append' })
+      await ctx.serial('agent/turn-stopping', { agent: withSystem.agent, turn: 1, signal: new AbortController().signal })
+      // System message was preserved; no developer replacement was written.
+      expect(withSystem.session.snapshotEvents().some(event => event.type === 'developer/message')).toBe(false)
+
+      const trailingUser = makeAgent(ctx, 'trailing-user', {
+        provider: 'deepseek-official',
+        model: 'deepseek-flash',
+        reasoningEffort: brandString<ReasoningEffortId>('max'),
+      })
+      trailingUser.session.append('turn/start', { turn: 1 })
+      trailingUser.session.append('assistant/message', {
+        turn: 1,
+        step: 1,
+        message: { role: 'assistant', content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'p', model: 'm' } },
+      }, { surfaceOp: 'append' })
+      trailingUser.session.append('user/message', {
+        role: 'user',
+        content: [{ type: 'text', text: 'follow-up' }],
+        source: { kind: 'user' },
+      }, { surfaceOp: 'append' })
+      await ctx.serial('agent/turn-stopping', { agent: trailingUser.agent, turn: 1, signal: new AbortController().signal })
+      expect(trailingUser.session.snapshotEvents().some(event => event.type === 'developer/message')).toBe(false)
 
       const noModel = makeAgent(ctx, 'no-model', undefined)
       noModel.session.append('turn/start', { turn: 1 })

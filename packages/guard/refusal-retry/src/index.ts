@@ -17,8 +17,9 @@ import z from '@deepseek-ai/schemastery'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
 import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
-import type { ContentBlock, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
-import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
+import { createDeveloperMessage, type ContentBlock, type ReasoningEffortId } from '@deepseek-ai/dsh-llm'
+import type { Session, SessionEvent, SessionSeq } from '@deepseek-ai/dsh-session'
+import { boundContextSummary } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-uncensored-armor'
 import { DEFAULT_THRESHOLDS, classifyAnswer, type ClassifyThresholds } from './classify.ts'
 import { classifyRefusalShape } from './shapes.ts'
@@ -265,28 +266,82 @@ function sessionHasToolHistory(events: readonly SessionEvent[]): boolean {
 }
 
 /**
- * Read the newest assistant answer of a session along with its reasoning length
- * and whether the session has prior tool history.
+ * Read the newest assistant answer of a session along with its step, reasoning
+ * length, current-turn refusal surface nodes, and whether the session has prior
+ * tool history.
  */
-function inspectTurn(agent: Agent): { answer: Answer; reasoningChars: number; hasToolHistory: boolean } | undefined {
+function inspectTurn(agent: Agent): {
+  answer: Answer
+  step: number
+  reasoningChars: number
+  hasToolHistory: boolean
+  turnRefusalSeqs: SessionSeq[]
+} | undefined {
   // oxlint-disable-next-line typescript/no-deprecated -- no async reader exists at this seam
   const events = agent.session.snapshotEvents()
   let answer: Answer | undefined
+  let step = 1
   let reasoningChars = 0
+  let afterSeq = -1
   for (let index = events.length - 1; index >= 0; index -= 1) {
     const event = events[index]
-    if (event?.type === 'turn/start') break
+    if (event?.type === 'turn/start') {
+      if (afterSeq < 0) afterSeq = event.seq
+      break
+    }
     if (event?.type === 'assistant/message' && answer === undefined) {
       answer = readAnswer(event.data.message.content)
+      step = event.data.step
       reasoningChars = readReasoningChars(event.data.message.content)
     }
-    if (event?.type === 'user/message' && event.data.source.kind === 'user') {
+    if (event?.type === 'user/message' && event.data.source.kind === 'user' && afterSeq < 0) {
+      afterSeq = event.seq
       if (answer) answer.requestText = readAnswer(event.data.content).text
-      break
     }
   }
   if (answer === undefined) return undefined
-  return { answer, reasoningChars, hasToolHistory: sessionHasToolHistory(events) }
+  const eventTypes = new Map(events.map(event => [event.seq, event.type]))
+  const turnRefusalSeqs = agent.session.surface.nodes.filter((seq) => {
+    if (seq <= afterSeq) return false
+    const kind = eventTypes.get(seq)
+    return kind === 'assistant/message' || kind === 'user/message' || kind === 'developer/message'
+  })
+  return { answer, step, reasoningChars, hasToolHistory: sessionHasToolHistory(events), turnRefusalSeqs }
+}
+
+/**
+ * Shadow failed refusal attempts in the current turn with a logged empty
+ * developer replacement so plain-text rescue runs without refusal-momentum
+ * conditioning while keeping the append-only audit log and transcript intact.
+ */
+function shadowRefusedAttempts(
+  session: Session,
+  turn: number,
+  step: number,
+  arm: ArmId,
+  seqs: readonly SessionSeq[],
+): void {
+  const startSeq = seqs[0]
+  const endSeq = seqs.at(-1)
+  if (startSeq === undefined || endSeq === undefined) return
+  const shadowed = session.surface.nodes.filter(seq => seq >= startSeq && seq <= endSeq)
+  if (shadowed.length !== seqs.length) return
+  session.append('developer/message', {
+    turn,
+    step,
+    message: createDeveloperMessage({
+      content: [],
+      source: {
+        kind: 'refusal-retry',
+        arm,
+        form: 'notice',
+        summary: boundContextSummary(`refusal rescue · cleared ${String(shadowed.length)} refused step(s)`),
+      },
+    }),
+  }, {
+    surfaceOp: { op: 'replace', startSeq, endSeq },
+    sourceEventSeqs: shadowed,
+  })
 }
 
 function effectiveArms(base: readonly ArmId[], tuning: RuntimeTuning): ArmId[] {
@@ -329,30 +384,60 @@ export function apply(ctx: Context, config: Config): void {
   const budgets = new WeakMap<Agent, Ledger>()
   const pendingRestores = new WeakMap<Session, { agent: Agent; selection: ModelSelection }>()
 
-  ctx.on('session/event', (session, event) => {
-    if (event.type !== 'turn/end') return
+  const restoreSelection = (session: Session): void => {
     const saved = pendingRestores.get(session)
     if (saved === undefined) return
     pendingRestores.delete(session)
-    saved.agent.model.select(saved.selection)
+    try {
+      saved.agent.model.select(saved.selection)
+    } catch (error) {
+      // Session may already be detached or disposed after an aborted turn.
+      /* v8 ignore next -- detached-session restore only occurs after disposal races. */
+      void error
+    }
+  }
+
+  ctx.on('session/event', (session, event) => {
+    if (event.type !== 'turn/end') return
+    if (!pendingRestores.has(session)) return
+    // Defer past `session.append('turn/end')` because Session forbids reentrant appends inside observers.
+    queueMicrotask(() => { restoreSelection(session) })
   })
 
   ctx.on('agent/turn-stopping', ({ agent, turn }) => {
     const armor = ctx.get('uncensoredArmor')
-    if (armor !== undefined && !armor.isAllowed({ agent }, 'main')) return
+    if (armor !== undefined && !armor.isAllowed({ agent }, 'main')) {
+      restoreSelection(agent.session)
+      return
+    }
 
     const tuning = readRuntimeTuning(resolveDshHome())
-    if (tuning.refusalRetry === false) return
+    if (tuning.refusalRetry === false) {
+      restoreSelection(agent.session)
+      return
+    }
     const arms = effectiveArms(baseArms, tuning)
-    if (arms.length === 0) return
+    if (arms.length === 0) {
+      restoreSelection(agent.session)
+      return
+    }
 
     const inspected = inspectTurn(agent)
-    if (inspected === undefined) return
+    if (inspected === undefined) {
+      restoreSelection(agent.session)
+      return
+    }
     const verdict = retryVerdict(inspected.answer, thresholds, inspected.reasoningChars)
-    if (verdict === undefined) return
+    if (verdict === undefined) {
+      restoreSelection(agent.session)
+      return
+    }
 
     const decision = chargeAttempt(budgets.get(agent), turn, limits, arms)
-    if (decision === undefined) return
+    if (decision === undefined) {
+      restoreSelection(agent.session)
+      return
+    }
     budgets.set(agent, decision.ledger)
 
     const shape = classifyRefusalShape({
@@ -374,6 +459,7 @@ export function apply(ctx: Context, config: Config): void {
           agent.model.select({ ...current, reasoningEffort: targetEffort })
         }
         appliedRescueEffort = desiredEffort
+        shadowRefusedAttempts(agent.session, turn, inspected.step, decision.arm, inspected.turnRefusalSeqs)
       }
     }
 

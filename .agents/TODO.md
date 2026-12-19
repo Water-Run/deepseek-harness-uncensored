@@ -4,13 +4,13 @@
 
 [开发交接](HANDOFF.md) · [项目资料索引](requirements/README.md) · [历史发行说明](../发布稿/README.md)
 
-## 下一版
+## 下一版（2026.12.19.0 候选）
 
-- [x] 将 DSH 内核从 `0.3.0-rc.2` 正向逐条更新至 `0.3.0-rc.3`，补齐[内核适配记录](../kernel/README.md)与[本轮验收](../kernel/0.3.0-rc.3/integration.md)。
-- [ ] 在下一版打包与真机验收中核对 rc.3 产品基线、CUA 相关无密钥快照回放与五平台安装包；快照与实包账目见[本轮验收](../kernel/0.3.0-rc.3/integration.md)的仍待验证。
-- [ ] 将内置 REA 升级至 `7.2.0`，重做 7.1.0 补丁并核对工具目录、Frida/Kuna 行为与实包。
-- [ ] 随下一版验收 Seep 参考文本补全与 `kb_read` 长文续读；Seep 只作为文本参考层，不内嵌上游工作台。
-- [ ] [dsh-purge Community 版本跟进](requirements/dsh-purge-release-review.md)。从已发布的 1.8.8 起，先核对 1.8.9 及后续正式版的实际行为。构建前和公开发布前各复查一次。同步流程有变时，更新文档和验收用例，记录已采用和未覆盖的差异。
+- [x] 将 DSH 内核从 `0.3.0-rc.2` 正向逐条更新至 `0.3.0-rc.4`，补齐[内核适配记录](../kernel/README.md)与 `kernel/0.3.0-rc.4/` 取舍/验收记录。
+- [x] 将内置 REA 升级至 `7.2.0`（288 工具），重做 7.2.0 补丁并固定 Frida `17.23.2`（`17.31.1` 复现 Windows `EBUSY`），实测 Frida/Kuna 与逆向预设主动调用。
+- [x] 强化逆向预设对 Seep 参考文本（345 篇）与 `kb_read` 长文续读的主动调用引导并完成真实模型验证；Seep 只作为文本参考层，不内嵌上游工作台。
+- [x] [dsh-purge Community 版本跟进](requirements/dsh-purge-release-review.md)至 `v1.8.16`：原生补齐四臂重试、影子六态、无工具历史末臂清面 Off 纯文本救援、会话日志自动排除、preset 白名单、探针原子回显与只读 `scripts/purge-doctor.mjs`，保持开箱即用不引入独立设置面板。
+- [ ] 完成 `2026.12.19.0` Windows x64 安装包沙盒/真机验收及后续跨平台（macOS arm64、Linux x64/arm64）全平台打包验收后，按用户授权发布。
 
 范围依据见[下一版范围记录](requirements/2026-12-17-next-release-scope.md)。
 
