@@ -21,7 +21,7 @@ const version = '2026.11.24.0'
 const name = (suffix: string): string => 'DSHU-' + version + '-' + suffix
 const matrix = {
   'latest.yml': ['win-x64.exe'], 'latest-mac.yml': ['mac-arm64.zip'],
-  'latest-linux.yml': ['linux-x64.deb', 'linux-x64.rpm'], 'latest-linux-arm64.yml': ['linux-arm64.deb'],
+  'latest-linux.yml': ['linux-x64.deb', 'linux-x64.rpm', 'linux-x64.AppImage'], 'latest-linux-arm64.yml': ['linux-arm64.deb'],
 }
 async function fixture() {
   const dir = await mkdtemp(join(tmpdir(), 'dshu-release-'))
@@ -56,7 +56,7 @@ it('requires complete update metadata except for an explicit installer-only prev
   const entries = (await readFile(join(out, 'upload-files.txt'), 'utf8')).trim().split('\n')
   const notes = await readFile(join(out, 'release-notes.md'), 'utf8')
   expect(notes).toContain('覆盖安装')
-  expect(entries).toHaveLength(5)
+  expect(entries).toHaveLength(6)
   expect(entries.every(entry => entry.startsWith('installers/'))).toBe(true)
   expect(await readdir(out)).not.toContain('updates')
 })
@@ -95,13 +95,13 @@ it.each(['missing', 'incorrect', 'duplicate', 'corrupt installer'])('rejects an 
   await expect(verifyPublicFiles(body)).rejects.toThrow(message)
 })
 
-it('reads the latest release metadata and verifies each platform installer from the five-asset upload', async () => {
+it('reads the latest release metadata and verifies each platform installer from the six-installer upload', async () => {
   const { out, manifest, release, assets, base, draft, verifyPublicFiles } = await installerFixture()
   expect(release.body).toMatch(/^## 从旧版升级/u)
   const visible = release.body.replace(/<!--[\s\S]*?-->/gu, '')
   expect(visible).toContain('<summary>校验下载（SHA-256）</summary>')
   const checksumRows = [...visible.matchAll(/^([a-f0-9]{64})  (DSHU-\S+)$/gmu)].map(([, digest, filename]) => [filename, digest])
-  expect(checksumRows).toHaveLength(5)
+  expect(checksumRows).toHaveLength(6)
   for (const { name: filename } of manifest.artifacts) {
     const copied = await readFile(join(out, 'installers', filename))
     expect(checksumRows).toContainEqual([filename, createHash('sha256').update(copied).digest('hex')])
@@ -109,10 +109,10 @@ it('reads the latest release metadata and verifies each platform installer from 
   expect(release.body).not.toContain('首发版 `2026.11.23.0`')
   expect(release.body).toContain(draft.replaceAll('\r\n', '\n') + '\n\n## 安装包')
   expect(release.body.match(/^<!-- dshu-installers-v1 /gmu)).toHaveLength(1)
-  await expect(verifyPublicFiles()).resolves.toHaveLength(5)
+  await expect(verifyPublicFiles()).resolves.toHaveLength(6)
   for (const [platform, arch, expected] of [
     ['win32', 'x64', ['win-x64.exe']], ['darwin', 'arm64', ['mac-arm64.dmg']],
-    ['linux', 'x64', ['linux-x64.deb', 'linux-x64.rpm']], ['linux', 'arm64', ['linux-arm64.deb']],
+    ['linux', 'x64', ['linux-x64.deb', 'linux-x64.rpm', 'linux-x64.AppImage']], ['linux', 'arm64', ['linux-arm64.deb']],
   ] as const) {
     const info = installerUpdateInfo(release, '2026.1123.0', platform, arch)
     expect(info.files.map(file => file.url)).toEqual(expected.map(suffix => base + name(suffix)))
@@ -162,19 +162,19 @@ it.each([
   await expect(readdir(out)).rejects.toMatchObject({ code: 'ENOENT' })
 })
 
-it('stages twelve release files without substituting labels for their names', async () => {
+it('stages thirteen release files without substituting labels for their names', async () => {
   const { source, out, manifest } = await fixture()
   await stageGithubRelease(source, out)
-  expect(await readdir(join(out, 'installers'))).toHaveLength(5)
+  expect(await readdir(join(out, 'installers'))).toHaveLength(6)
   const uploads = (await readFile(join(out, 'upload-files.txt'), 'utf8')).trim().split('\n')
-  expect(uploads).toHaveLength(12)
+  expect(uploads).toHaveLength(13)
   expect(uploads).toContain('updates/' + name('win-x64.exe.blockmap'))
   expect(uploads).toContain('updates/' + name('mac-arm64.zip.blockmap'))
   expect(uploads.join('')).not.toContain('#')
   for (const entry of uploads) expect(await readFile(join(out, entry))).not.toHaveLength(0)
   expect(uploads.join('\n')).not.toContain('stale')
   const notes = await readFile(join(out, 'release-notes.md'), 'utf8')
-  expect(notes.match(/\/releases\/download\//gu)).toHaveLength(5)
+  expect(notes.match(/\/releases\/download\//gu)).toHaveLength(6)
   expect(notes).not.toMatch(/\.zip|\.yml/u)
   expect(notes).not.toContain('应用内检查更新')
   const base = 'https://github.com/Water-Run/deepseek-harness-uncensored/releases/download/v' + version + '/'
@@ -183,7 +183,7 @@ it('stages twelve release files without substituting labels for their names', as
   }))
   await expect(verifyPublicInstallers(out, {
     tag_name: 'v' + version, published_at: '2026-11-24T00:00:00Z', draft: false, prerelease: false, body: notes, assets,
-  })).resolves.toHaveLength(5)
+  })).resolves.toHaveLength(6)
   expect(uploads.join('\n')).not.toContain('nightly')
   await expect(stageGithubRelease(source, out, true)).rejects.toThrow('new output directory')
 })
@@ -212,7 +212,11 @@ it.each(['extra payload', 'wrong bytes', 'wrong feed hash', 'wrong version', 'mi
       if (!rpm) throw new Error('Missing RPM fixture')
       if (problem === 'wrong feed hash') rpm.sha512 = createHash('sha512').update('another RPM').digest('base64')
       if (problem === 'wrong version') feed.version = '2026.1123.0'
-      if (problem === 'missing RPM') feed.files.pop()
+      if (problem === 'missing RPM') {
+        const rpmIndex = feed.files.findIndex(file => file.url.endsWith('.rpm'))
+        if (rpmIndex < 0) throw new Error('Missing RPM fixture')
+        feed.files.splice(rpmIndex, 1)
+      }
       if (problem === 'foreign URL') rpm.url = 'https://example.invalid/file.rpm'
       if (problem === 'wrong legacy path') feed.path = '../file.deb'
       manifest.feeds[manifest.feeds.findIndex(it => it.name === index)] = await save(index, yaml.dump(feed))
@@ -302,7 +306,7 @@ it('resolves an update from the published feed when the API is rate limited', as
   expect(info).toMatchObject({ path: feed.files[0]?.url, files: feed.files })
 })
 
-it('resolves the actual staged indexes and keeps both Linux x64 packages', async () => {
+it('resolves the actual staged indexes and keeps every published Linux x64 package', async () => {
   const { source, out } = await fixture()
   await stageGithubRelease(source, out)
   for (const [index, platform, arch] of [

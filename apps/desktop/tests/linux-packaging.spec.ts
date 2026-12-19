@@ -24,7 +24,7 @@ it('selects a native Linux x64 target with independent outputs and product ident
   expect(desktopTargetBuildPaths('linux-x64').runtime).not.toBe(desktopTargetBuildPaths('win-x64').runtime)
   const config = createElectronBuilderConfig({ DSH_DESKTOP_UNSIGNED: '1' }, 'linux', 'x64')
   expect(config.appId).toBe('com.deepseek.dsh.uncensored')
-  expect(config.linux).toMatchObject({ executableName: 'deepseek-harness-uncensored', syncDesktopName: true, target: ['deb', 'rpm', 'tar.gz'] })
+  expect(config.linux).toMatchObject({ executableName: 'deepseek-harness-uncensored', syncDesktopName: true, target: ['deb', 'rpm', 'AppImage', 'tar.gz'] })
   expect(config.deb.afterRemove).toMatch(/scripts[\\/]linux-after-remove\.sh$/u)
   expect(config.deb.fpm).toEqual(['--before-install', expect.stringMatching(/scripts[\\/]linux-deb-preinstall\.sh$/u)])
   expect(config.rpm.afterRemove).toMatch(/scripts[\\/]linux-after-remove\.sh$/u)
@@ -62,9 +62,16 @@ it('selects a native Linux arm64 target that publishes the Debian package withou
   expect(desktopTargetBuildPaths('linux-arm64').runtime).not.toBe(desktopTargetBuildPaths('linux-x64').runtime)
   const config = createElectronBuilderConfig({ DSH_DESKTOP_UNSIGNED: '1' }, 'linux', 'arm64')
   expect(config.linux).toMatchObject({ target: ['deb', 'tar.gz'] })
-  expect(linuxPackageFormats('x64')).toEqual(['deb', 'rpm', 'tar.gz'])
+  expect(linuxPackageFormats('x64')).toEqual(['deb', 'rpm', 'AppImage', 'tar.gz'])
   expect(linuxPackageFormats('arm64')).toEqual(['deb', 'tar.gz'])
   expect(() => linuxPackageFormats('ia32')).toThrow('unsupported Linux architecture')
+})
+
+it('narrows Linux formats to an environment-selected subset in canonical order', () => {
+  expect(linuxPackageFormats('x64', { DSH_DESKTOP_LINUX_PACK_FORMATS: 'AppImage' })).toEqual(['AppImage'])
+  expect(linuxPackageFormats('x64', { DSH_DESKTOP_LINUX_PACK_FORMATS: 'tar.gz, AppImage, deb' })).toEqual(['deb', 'AppImage', 'tar.gz'])
+  expect(linuxPackageFormats('x64', { DSH_DESKTOP_LINUX_PACK_FORMATS: '' })).toEqual(['deb', 'rpm', 'AppImage', 'tar.gz'])
+  expect(() => linuxPackageFormats('arm64', { DSH_DESKTOP_LINUX_PACK_FORMATS: 'rpm' })).toThrow('unsupported Linux package format "rpm"')
 })
 
 it('reads Linux settings without borrowing Apple or Windows signing configuration', async () => {

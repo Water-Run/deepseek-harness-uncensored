@@ -1,0 +1,168 @@
+name: Package Desktop · Linux · x64
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: '打包源码：仓库内分支名（fork 默认 main）；源码须包含 CI 适配脚本'
+        type: string
+        default: main
+        required: true
+      update_channel:
+        description: '升级通道：包内渠道标记（stable 或 nightly，与版本后缀无关；未解锁客户端运行时固定走 stable）'
+        type: choice
+        options: [stable, nightly]
+        default: stable
+        required: true
+      version_mode:
+        description: '版本模式：default 取产品版本并追加当日构建编号；follow-dsh 跟随产品版本号；build-number 自动追加构建编号；manual 手填'
+        type: choice
+        options: [default, follow-dsh, build-number, manual]
+        default: default
+        required: true
+      build_version:
+        description: '手动版本号：仅 manual 时填写完整版本；须为产品原版本或受支持的预发布后缀'
+        type: string
+        default: ''
+        required: false
+      signing:
+        description: '签名方式：unsigned 仅限内部调试，禁止发布到 test / production 或用于自动更新；Linux 产物无需额外签名凭据'
+        type: choice
+        options: [signed, unsigned]
+        default: signed
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: linux-desktop-package
+  cancel-in-progress: false
+
+jobs:
+  package:
+    outputs:
+      runner-name: ${{ runner.name }}
+      attempt: ${{ github.run_attempt }}
+      version: ${{ steps.settings.outputs.version }}
+      mode: ${{ inputs.signing }}
+    runs-on: ${{ vars.DESKTOP_LINUX_PACKAGE_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 120
+    env:
+      PACKAGE_SOURCE_REF: ${{ inputs.source_ref }}
+      PACKAGE_VERSION_MODE: ${{ inputs.version_mode == 'follow-dsh' && 'product' || inputs.version_mode == 'build-number' && 'auto' || inputs.version_mode }}
+      DSH_DESKTOP_UPDATE_CHANNEL: ${{ inputs.update_channel }}
+      DSH_DESKTOP_LINUX_PACK_FORMATS: 'AppImage'
+      DSH_TELEMETRY_DISABLED: '1'
+      PACKAGE_SIGNING: ${{ inputs.signing }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        id: checkout
+        with:
+          persist-credentials: false
+          clean: true
+          ref: ${{ inputs.source_ref }}
+      - name: Validate selected source
+        run: >-
+          node -e "const cp=require('node:child_process'); const fs=require('node:fs'); const ref=process.env.PACKAGE_SOURCE_REF;
+          const branch=cp.execFileSync('git',['rev-parse','--abbrev-ref','HEAD'],{encoding:'utf8'}).trim();
+          if(branch==='HEAD'||branch!==ref||ref.startsWith('refs/')) throw Error('Select a branch in this repository, not a SHA or PR ref');
+          if(!fs.existsSync('apps/desktop/scripts/prepare-linux-ci.mjs')) throw Error('Source lacks the Linux Desktop CI adapter; select a newer source');"
+      - uses: pnpm/action-setup@v5.0.0
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: '^24.22.3'
+      - name: Seed Linux packaging settings
+        run: |
+          set -euo pipefail
+          settings=apps/desktop/.env.linux
+          if [ ! -f "$settings" ]; then
+            cp apps/desktop/.env.linux.example "$settings"
+            echo "Seeded $settings from the example template; machine presets still override it."
+          fi
+      - name: Resolve daily build sequence
+        if: inputs.version_mode == 'default' || inputs.version_mode == 'build-number'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ -n "${PACKAGE_BUILD_SEQUENCE:-}" ]; then exit 0; fi
+          today=$(TZ=Asia/Shanghai date +%Y-%m-%d)
+          count=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow linux-package.yml --created "$today" --status success --json databaseId --jq 'length')
+          echo "PACKAGE_BUILD_SEQUENCE=$count" >> "$GITHUB_ENV"
+          echo "Daily build sequence for $today: $count"
+      - name: Install locked dependencies
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+      - name: Validate packaging configuration and resolve build version
+        id: settings
+        env:
+          PACKAGE_BUILD_VERSION: ${{ inputs.build_version }}
+        run: node apps/desktop/scripts/prepare-linux-ci.mjs
+      - name: Check packaging configuration and toolchain
+        env:
+          PACKAGE_VERSION: ${{ steps.settings.outputs.version }}
+        run: |
+          set -euo pipefail
+          args=(run package:desktop:linux:x64 --check --build-version "$PACKAGE_VERSION")
+          if [ "$PACKAGE_SIGNING" = unsigned ]; then args+=(--unsigned); fi
+          pnpm "${args[@]}"
+      - name: Build installers and verify packaged runtime
+        env:
+          PACKAGE_VERSION: ${{ steps.settings.outputs.version }}
+        run: |
+          set -euo pipefail
+          args=(run package:desktop:linux:x64 --build-version "$PACKAGE_VERSION")
+          if [ "$PACKAGE_SIGNING" = unsigned ]; then args+=(--unsigned); fi
+          pnpm "${args[@]}"
+      - name: Collect the AppImage for download
+        id: collect
+        env:
+          PACKAGE_VERSION: ${{ steps.settings.outputs.version }}
+        run: |
+          set -euo pipefail
+          dist="$RUNNER_TEMP/dist"
+          mkdir -p "$dist"
+          root="apps/desktop/.desktop-build/targets/linux-x64"
+          for dir in "$root/artifacts" "$root/unsigned-artifacts"; do
+            [ -d "$dir" ] || continue
+            find "$dir" -type f -name "*-${PACKAGE_VERSION}*.AppImage" -exec cp -f {} "$dist/" \;
+          done
+          ls -l "$dist"
+          if ! find "$dist" -maxdepth 1 -name '*.AppImage' -print -quit | grep -q .; then
+            echo '::error::The AppImage artifact is missing from the build output'
+            exit 1
+          fi
+      - name: Upload the AppImage
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: linux-x64-appimage-${{ steps.settings.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/dist
+          retention-days: 14
+          overwrite: true
+      - name: Publish the AppImage release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_VERSION: ${{ steps.settings.outputs.version }}
+        run: |
+          set -euo pipefail
+          image=$(find "$RUNNER_TEMP/dist" -maxdepth 1 -name '*.AppImage' -print -quit)
+          tag="v${PACKAGE_VERSION}"
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "${tag} · Linux x64 AppImage" \
+              --notes "Linux x64 AppImage build ${PACKAGE_VERSION}. DEB, RPM and portable tar come from upstream releases."
+          fi
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "$image"
+      - name: Retain packaging diagnostics
+        continue-on-error: true
+        if: always() && steps.checkout.outcome == 'success'
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: linux-package-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          include-hidden-files: true
+          path: ${{ github.workspace }}/apps/desktop/.desktop-build/packaging-runs/
+          if-no-files-found: warn
+          retention-days: 14

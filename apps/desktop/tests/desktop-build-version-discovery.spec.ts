@@ -117,6 +117,7 @@ it('numbers calendar builds from public artifact names across formats and keeps 
   const artifactsRoot = await artifactsWith([
     'deepseek-harness-uncensored-2026.11.14.9-win-x64-unsigned.exe',
     'deepseek-harness-uncensored-2026.11.14.10-linux-x64-unsigned.tar.gz',
+    'deepseek-harness-uncensored-2026.11.14.10-linux-x64-unsigned.AppImage',
     'deepseek-harness-uncensored-0.1.0-test.20261114.88-win-x64-unsigned.exe',
   ])
   await expect(suggestDesktopBuildVersion({ productVersion: '2026.1114.1', date: '20261114', artifactsRoot }))
