@@ -115,7 +115,8 @@ describe('desktop build paths', () => {
     expect(desktopArtifactArch('arm64', 'deb')).toBe('arm64')
     expect(desktopArtifactArch('x64', 'rpm')).toBe('x86_64')
     expect(desktopArtifactArch('arm64', 'rpm')).toBe('aarch64')
-    expect(desktopArtifactArch('x64', 'AppImage')).toBe('x64')
+    expect(desktopArtifactArch('x64', 'AppImage')).toBe('x86_64')
+    expect(desktopArtifactArch('arm64', 'AppImage')).toBe('aarch64')
     expect(desktopArtifactArch('arm64', 'tar.gz')).toBe('arm64')
   })
 

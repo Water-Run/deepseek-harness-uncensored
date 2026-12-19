@@ -6,8 +6,9 @@ import { parse } from 'semver'
 import { calendarBuildVersion, displayProductVersion, parseCalendarVersion, runtimeProductVersion } from '@deepseek-ai/dsh-product-version/bootstrap'
 import { desktopBuildVersionPrefix, validateDesktopBuildVersion } from './desktop-build-version.mjs'
 
-/** Fixed prefix of every Desktop artifact name before its optional build marker. */
-const ARTIFACT_PREFIX = '^deepseek-harness-uncensored-(?<version>.+)-(?:mac|win|linux)-(?:arm64|x64)'
+/** Fixed prefix of every Desktop artifact name before its optional build marker.
+ * Linux deb, RPM and AppImage artifacts carry distribution architecture names. */
+const ARTIFACT_PREFIX = '^deepseek-harness-uncensored-(?<version>.+)-(?:mac|win|linux)-(?:arm64|x64|amd64|x86_64|aarch64)'
 
 /** Optional marker electron-builder appends to unsigned and unnotarized artifact names. */
 const ARTIFACT_SUFFIX = '(?:-unsigned|-unnotarized)?'

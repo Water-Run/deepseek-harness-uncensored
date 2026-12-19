@@ -100,7 +100,7 @@ export function desktopArtifactFilename(version: string, os: string, arch: strin
 
 /**
  * Return the architecture segment electron-builder writes into a Linux artifact filename.
- * Debian and RPM artifacts use distribution architecture names rather than the Node architecture.
+ * Debian, RPM and AppImage artifacts use distribution architecture names rather than the Node architecture.
  * @param arch - Payload architecture.
  * @param extension - Artifact extension without the leading dot.
  * @returns Architecture segment of the final artifact filename.
