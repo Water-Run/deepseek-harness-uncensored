@@ -95,10 +95,11 @@ jobs:
         run: |
           set -euo pipefail
           if [ -n "${PACKAGE_BUILD_SEQUENCE:-}" ]; then exit 0; fi
-          today=$(TZ=Asia/Shanghai date +%Y-%m-%d)
-          count=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow linux-package.yml --created "$today" --status success --json databaseId --jq 'length')
+          # Count successful runs since Shanghai midnight so each day's builds take fresh sequence numbers and never reuse a released version.
+          start=$(TZ=Asia/Shanghai date -d "$(TZ=Asia/Shanghai date +%F) 00:00:00" -u +%Y-%m-%dT%H:%M:%SZ)
+          count=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?workflow=linux-package.yml&status=success&created>=${start}&per_page=100" --jq '.total_count')
           echo "PACKAGE_BUILD_SEQUENCE=$count" >> "$GITHUB_ENV"
-          echo "Daily build sequence for $today: $count"
+          echo "Daily build sequence for $(TZ=Asia/Shanghai date +%F): $count"
       - name: Install locked dependencies
         run: |
           set -euo pipefail
@@ -153,7 +154,7 @@ jobs:
         with:
           name: linux-x64-appimage-${{ steps.settings.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/dist
-          retention-days: 14
+          retention-days: 90
           overwrite: true
       - name: Publish the AppImage release
         env:
@@ -162,6 +163,9 @@ jobs:
           set -euo pipefail
           image=$(find "$RUNNER_TEMP/dist" -maxdepth 1 -name '*.AppImage' -print -quit)
           tag="v${VERSION}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists; replacing its asset in place."
+          fi
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
               --title "${tag} · Linux x64 AppImage" \
