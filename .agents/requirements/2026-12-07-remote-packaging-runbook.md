@@ -117,3 +117,7 @@ node apps/desktop/scripts/test-windows-installer.mjs --uninstall-only
 按[桌面发布说明](../../apps/desktop/publishing/README.zh.md)收集 12 件。三份辅助文件命名为 `DSHU-<版本>-mac-arm64.zip`、`DSHU-<版本>-mac-arm64.zip.blockmap`、`DSHU-<版本>-win-x64.exe.blockmap`。Linux x64 两个安装包共用一个索引，分机出包时核对两条记录的大小与 SHA-512。索引不匹配时停止，重新取得与两份成品一致的索引。
 
 上传清单的每行是相对路径。不要追加 `#标签`，GitHub 会用标签替代显示文件名。发布后校验时传入原收集目录，以同时核对 ZIP 与两份 blockmap。
+
+## 九、构建与发布后清理
+
+打包回传、候选淘汰或正式发布公开校验通过后，必须立即按[构建后清理规范](post-build-cleanup.md)清理本机 `%USERPROFILE%/DSHU-Deliveries/` 中的大体积安装包与中间目录（仅保留轻量回执和记录），并同步清理各打包机及临时浅克隆/bundle 传输目录，避免占满 C 盘或打包机磁盘。
