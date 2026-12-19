@@ -31,6 +31,9 @@ on:
         options: [signed, unsigned]
         default: signed
         required: true
+  # Every push to main builds a release, so upstream sync merges and fixes ship without a manual click.
+  push:
+    branches: [main]
 
 permissions:
   contents: write
@@ -50,19 +53,19 @@ jobs:
     runs-on: ${{ vars.DESKTOP_LINUX_PACKAGE_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 120
     env:
-      PACKAGE_SOURCE_REF: ${{ inputs.source_ref }}
-      PACKAGE_VERSION_MODE: ${{ inputs.version_mode == 'follow-dsh' && 'product' || inputs.version_mode == 'build-number' && 'auto' || inputs.version_mode }}
-      DSH_DESKTOP_UPDATE_CHANNEL: ${{ inputs.update_channel }}
+      PACKAGE_SOURCE_REF: ${{ inputs.source_ref || github.ref_name }}
+      PACKAGE_VERSION_MODE: ${{ (inputs.version_mode || 'default') == 'follow-dsh' && 'product' || (inputs.version_mode || 'default') == 'build-number' && 'auto' || (inputs.version_mode || 'default') }}
+      DSH_DESKTOP_UPDATE_CHANNEL: ${{ inputs.update_channel || 'stable' }}
       DSH_DESKTOP_LINUX_PACK_FORMATS: 'AppImage'
       DSH_TELEMETRY_DISABLED: '1'
-      PACKAGE_SIGNING: ${{ inputs.signing }}
+      PACKAGE_SIGNING: ${{ inputs.signing || 'signed' }}
     steps:
       - uses: actions/checkout@v7.0.1
         id: checkout
         with:
           persist-credentials: false
           clean: true
-          ref: ${{ inputs.source_ref }}
+          ref: ${{ inputs.source_ref || github.ref_name }}
       - name: Validate selected source
         run: >-
           node -e "const cp=require('node:child_process'); const fs=require('node:fs'); const ref=process.env.PACKAGE_SOURCE_REF;
@@ -89,7 +92,7 @@ jobs:
           sudo apt-get install -y musl-tools
           musl-gcc --version
       - name: Resolve daily build sequence
-        if: inputs.version_mode == 'default' || inputs.version_mode == 'build-number'
+        if: (inputs.version_mode || 'default') != 'manual' && (inputs.version_mode || 'default') != 'follow-dsh'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
