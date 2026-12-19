@@ -1,3 +1,8 @@
+## 本 fork：Linux x64 AppImage
+
+本仓库是 [Water-Run/deepseek-harness-uncensored](https://github.com/Water-Run/deepseek-harness-uncensored) 的 fork，在原版之上只叠加一件事：**Linux x64 的 AppImage 产物**。其余一切——模式、提示词、安装器、文档——原样跟随上游。
+
+## Original Documentation
 <div align="center">
 
 <img src="apps/desktop/resources/icon.svg" width="104" alt="DSHU 黑底白鲸标志">
@@ -29,15 +34,6 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 **DeepSeek Harness Uncensored（DSHU）** 是基于 DeepSeek Harness 的桌面智能体工作台。破甲提示词已经内置，装好就是**开箱即用的破甲体验**，不用再自己找提示词、改配置。软件开发、网络安全、逆向工程和创作写作各有一套专属模式，选好模式就能直接上手。
 
 另外还有几项日常用得上的增强：任务运行中也能提问的**旁问**和**随问**、余额曲线、可选的额度限制、跨对话记忆，以及帮你补全后半句的输入预测。
-
-## 本 fork：Linux x64 AppImage
-
-本仓库是 [Water-Run/deepseek-harness-uncensored](https://github.com/Water-Run/deepseek-harness-uncensored) 的 fork，在原版之上只叠加一件事：**Linux x64 的 AppImage 产物**。其余一切——模式、提示词、安装器、文档——原样跟随上游。
-
-- **打包**：electron-builder 为 Linux x64 增加 `AppImage` target（`DSHU-<版本>-linux-x64.AppImage`）。校验器把镜像解包读回，启动器、`app.asar` 与托盘图标逐一与组装目录比对哈希，口径与 DEB/RPM 校验一致。
-- **发布**：新增工作流 *Package Desktop · Linux · x64* 只构建 AppImage（`DSH_DESKTOP_LINUX_PACK_FORMATS=AppImage` 收窄格式列表），并在 tag `v<版本>` 下发布 GitHub Release，唯一资产就是 `.AppImage`；同版本重跑覆盖旧资产。DEB、RPM 与免安装包仍由上游 Releases 提供。
-- **无需本地构建**：全流程跑在 GitHub Actions（默认 ubuntu-latest；设仓库变量 `DESKTOP_LINUX_PACKAGE_RUNNER` 可改用自己的机器）。fork 之后点 *Sync fork* 跟随上游，再 dispatch 一次工作流即得新 AppImage。
-- **边界**：Sync fork 是合并而非覆盖，本地提交留在历史里；只有上游改动与本 fork 相同的行（格式列表、校验器表、设置白名单）才会冲突。应用内检查更新仍指向上游仓库，fork 的 AppImage 是纯下载渠道；老发行版（Ubuntu ≤21.04 等）运行需要 `libfuse2`。
 
 ## 四种模式
 
