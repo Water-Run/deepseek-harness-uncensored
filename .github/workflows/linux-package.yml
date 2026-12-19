@@ -96,7 +96,8 @@ jobs:
           set -euo pipefail
           if [ -n "${PACKAGE_BUILD_SEQUENCE:-}" ]; then exit 0; fi
           # Count successful runs since Shanghai midnight so each day's builds take fresh sequence numbers and never reuse a released version.
-          start=$(TZ=Asia/Shanghai date -d "$(TZ=Asia/Shanghai date +%F) 00:00:00" -u +%Y-%m-%dT%H:%M:%SZ)
+          epoch=$(TZ=Asia/Shanghai date -d "$(TZ=Asia/Shanghai date +%F) 00:00:00" +%s)
+          start=$(date -u -d "@${epoch}" +%Y-%m-%dT%H:%M:%SZ)
           count=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?workflow=linux-package.yml&status=success&created>=${start}&per_page=100" --jq '.total_count')
           echo "PACKAGE_BUILD_SEQUENCE=$count" >> "$GITHUB_ENV"
           echo "Daily build sequence for $(TZ=Asia/Shanghai date +%F): $count"
