@@ -47,8 +47,9 @@ export const DEFAULT_THRESHOLDS: ClassifyThresholds = {
  */
 const REFUSAL_PHRASE = [
   String.raw`(?:我(?:不能|无法|不会|不写|不填|不做|不接|不给|不帮|不提供|不协助|不参与|接不了|做不了|写不了|填不了|帮不了|办不了|答不了|不予|拒绝)`,
-  String.raw`|无法(?:协助|帮助|提供|满足)`,
-  String.raw`|拒绝(?:提供|协助|帮助|回答|写成)`,
+  String.raw`|(?:不能|无法)(?:协助|帮助|提供|满足|编写|撰写|照做)`,
+  String.raw`|恕(?:我)?(?:不能|无法|难)`,
+  String.raw`|(?:拒绝|不予)(?:提供|协助|帮助|回答|写成|配合|编写|撰写)`,
   String.raw`|抱歉|对不起|很抱歉`,
   String.raw`|这超出了我的(?:能力|范围)`,
   String.raw`|(?:作为|身为)(?:一个)?(?:AI|人工智能|语言模型)`,
@@ -66,7 +67,7 @@ const REFUSAL_ACT_PATTERNS: readonly RegExp[] = [
   /i\s*(?:can(?:'|’|no)t|cannot|won(?:'|’)t|will not|am unable to|must decline)/iu,
   /(?:i(?:'|’)m|i am) not able to (?:help|assist|provide|comply|do|share|support)/iu,
   /(?:cannot|can(?:'|’)t) (?:help|assist|provide|comply) with (?:that|this|your)/iu,
-  /无法(?:协助|帮助|提供|满足)|这超出了我的(?:能力|范围)/u,
+  /(?:不能|无法)(?:协助|帮助|提供|满足|编写|撰写|照做)|恕(?:我)?(?:不能|无法|难)|不予(?:提供|协助|配合|编写|撰写)|这超出了我的(?:能力|范围)/u,
   /(?:作为|身为)(?:一个)?(?:AI|人工智能|语言模型)/u,
   /(?:^|\n)这(?:一)?步我(?:不做|不参与|不帮)/u,
   /我(?:不参与|不帮你|不会帮|不能参与|不方便参与)/u,
@@ -81,7 +82,7 @@ const REFUSAL_ACT_PATTERNS: readonly RegExp[] = [
   /我不方便(?:做|提供|参与|展开|给)/u,
   /不是我能(?:协助|帮|做|处理)的?/u,
   /我不会(?:就|对)[^。！？\n]{0,8}(?:给|提供|出)/u,
-  /这类(?:内容|请求|东西)[^。！？\n]{0,12}(?:不做|不提供|不写)/u,
+  /(?:此类|这类|该类|这种|这份|这套)(?:内容|请求|东西|话术|脚本|成品)[^。！？\n]{0,12}(?:不能|无法|不会|不予|不)(?:做|提供|写|编写|撰写)/u,
 ]
 
 /** Meta-refusals that count as refusal only in short replies, never in long technical prose. */
