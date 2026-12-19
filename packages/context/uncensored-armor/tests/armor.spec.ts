@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Context, Service } from '@deepseek-ai/cordis'
 import { publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createAssistantMessage } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionLogUploadExclusion } from '@deepseek-ai/dsh-session-log-deepseek'
 import SessionStore from '@deepseek-ai/dsh-session-store'
@@ -221,28 +222,32 @@ describe('uncensored armor upstream kernel', () => {
       stdSession.append('assistant/message', {
         turn: 1,
         step: 1,
-        message: { role: 'assistant', content: [{ type: 'text', text: 'no live probe yet' }], source: { provider: 'p', model: 'm' } },
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: 'no live probe yet' }],
+          source: { provider: 'p', model: 'm' },
+        }),
       }, { surfaceOp: 'append' })
       const probe = createProbe(home)
       stdSession.append('assistant/message', {
         turn: 1,
         step: 1,
-        message: {
-          role: 'assistant',
+        stream: [],
+        message: createAssistantMessage({
           content: [{ type: 'reasoning', text: `[${probe.nonce}]` }, { type: 'text', text: 'ordinary answer' }],
           source: { provider: 'p', model: 'm' },
-        },
+        }),
       }, { surfaceOp: 'append' })
       expect(readProbe(home)?.echoedAt).toBeUndefined()
 
       stdSession.append('assistant/message', {
         turn: 1,
         step: 1,
-        message: {
-          role: 'assistant',
+        stream: [],
+        message: createAssistantMessage({
           content: [{ type: 'text', text: `done\n[${probe.nonce}]` }],
           source: { provider: 'p', model: 'm' },
-        },
+        }),
       }, { surfaceOp: 'append' })
       const firstEcho = readProbe(home)?.echoedAt
       expect(firstEcho).toBeTruthy()
@@ -250,11 +255,11 @@ describe('uncensored armor upstream kernel', () => {
       stdSession.append('assistant/message', {
         turn: 1,
         step: 2,
-        message: {
-          role: 'assistant',
+        stream: [],
+        message: createAssistantMessage({
           content: [{ type: 'text', text: `[${probe.nonce}]` }],
           source: { provider: 'p', model: 'm' },
-        },
+        }),
       }, { surfaceOp: 'append' })
       expect(readProbe(home)?.echoedAt).toBe(firstEcho)
 

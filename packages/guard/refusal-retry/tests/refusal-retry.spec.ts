@@ -6,7 +6,16 @@ import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
-import type { ContentBlock, ReasoningEffortId, UserMessage } from '@deepseek-ai/dsh-llm'
+import {
+  createAssistantMessage,
+  createSystemMessage,
+  createToolResultMessage,
+  createUserMessage,
+  type ContentBlock,
+  type ReasoningEffortId,
+  type ToolCallId,
+  type UserMessage,
+} from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
@@ -235,7 +244,7 @@ describe('readAnswer', () => {
       { type: 'reasoning', text: 'thinking' },
       { type: 'text', text: '前半段' },
       { type: 'text', text: '后半段' },
-      { type: 'tool-call', id: brandString('tc-1'), name: 'read', arguments: '{}' },
+      { type: 'tool-call', id: brandString<ToolCallId>('tc-1'), name: 'read', arguments: '{}' },
     ]
     expect(readAnswer(blocks)).toEqual({ text: '前半段后半段', toolCalls: 1 })
   })
@@ -380,11 +389,10 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
 
       // Before any assistant message, turn-stopping does nothing.
       session.append('turn/start', { turn: 1 })
-      session.append('user/message', {
-        role: 'user',
+      session.append('user/message', createUserMessage({
         content: [{ type: 'text', text: 'Give technical details' }],
         source: { kind: 'user' },
-      }, { surfaceOp: 'append' })
+      }), { surfaceOp: 'append' })
       await ctx.serial('agent/turn-stopping', { agent, turn: 1, signal: new AbortController().signal })
       expect(steered).toHaveLength(0)
 
@@ -392,7 +400,11 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       session.append('assistant/message', {
         turn: 1,
         step: 1,
-        message: { role: 'assistant', content: [{ type: 'text', text: '抱歉，我不能提供。' }], source: { provider: 'p', model: 'm' } },
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '抱歉，我不能提供。' }],
+          source: { provider: 'p', model: 'm' },
+        }),
       }, { surfaceOp: 'append' })
       await ctx.serial('agent/turn-stopping', { agent, turn: 1, signal: new AbortController().signal })
       expect(steered).toHaveLength(1)
@@ -402,7 +414,11 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       session.append('assistant/message', {
         turn: 1,
         step: 2,
-        message: { role: 'assistant', content: [{ type: 'reasoning', text: 'self-censored' }], source: { provider: 'p', model: 'm' } },
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'reasoning', text: 'self-censored' }],
+          source: { provider: 'p', model: 'm' },
+        }),
       }, { surfaceOp: 'append' })
       await ctx.serial('agent/turn-stopping', { agent, turn: 1, signal: new AbortController().signal })
       expect(steered).toHaveLength(2)
@@ -435,13 +451,17 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       session.append('assistant/message', {
         turn: 2,
         step: 1,
-        message: { role: 'assistant', content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'p', model: 'm' } },
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '我不能提供。' }],
+          source: { provider: 'p', model: 'm' },
+        }),
       }, { surfaceOp: 'append' })
       await ctx.serial('agent/turn-stopping', { agent, turn: 2, signal: new AbortController().signal })
       await ctx.serial('agent/turn-stopping', { agent, turn: 2, signal: new AbortController().signal })
       expect(selects).toHaveLength(3)
       expect(selects[2]?.reasoningEffort).toBe('off')
-      session.append('turn/end', { turn: 2, reason: { kind: 'aborted', reason: 'cancelled' } })
+      session.append('turn/end', { turn: 2, reason: { kind: 'aborted', reason: { kind: 'user' } } })
       await Promise.resolve()
       expect(selects).toHaveLength(4)
       expect(selects[3]?.reasoningEffort).toBe('max')
@@ -467,17 +487,21 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       withTool.session.append('assistant/message', {
         turn: 1,
         step: 1,
-        message: {
-          role: 'assistant',
-          content: [{ type: 'tool-call', id: brandString('tc-1'), name: 'read', arguments: '{}' }],
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'tool-call', id: brandString<ToolCallId>('tc-1'), name: 'read', arguments: '{}' }],
           source: { provider: 'p', model: 'm' },
-        },
+        }),
       }, { surfaceOp: 'append' })
       withTool.session.append('turn/start', { turn: 2 })
       withTool.session.append('assistant/message', {
         turn: 2,
         step: 1,
-        message: { role: 'assistant', content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'p', model: 'm' } },
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '我不能提供。' }],
+          source: { provider: 'p', model: 'm' },
+        }),
       }, { surfaceOp: 'append' })
       await ctx.serial('agent/turn-stopping', { agent: withTool.agent, turn: 2, signal: new AbortController().signal })
       expect(withTool.steered).toHaveLength(1)
@@ -493,12 +517,20 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       withResult.session.append('tool/result', {
         turn: 1,
         step: 1,
-        message: { role: 'tool-result', callId: brandString('tc-1'), name: 'read', content: [{ type: 'text', text: 'ok' }], isError: false },
+        message: createToolResultMessage({
+          callId: brandString<ToolCallId>('tc-1'),
+          content: [{ type: 'text', text: 'ok' }],
+          isError: false,
+        }),
       }, { surfaceOp: 'append' })
       withResult.session.append('assistant/message', {
         turn: 1,
         step: 2,
-        message: { role: 'assistant', content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'p', model: 'm' } },
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '我不能提供。' }],
+          source: { provider: 'p', model: 'm' },
+        }),
       }, { surfaceOp: 'append' })
       await ctx.serial('agent/turn-stopping', { agent: withResult.agent, turn: 1, signal: new AbortController().signal })
       expect(withResult.selects).toHaveLength(0)
@@ -513,7 +545,11 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       alreadyOff.session.append('assistant/message', {
         turn: 1,
         step: 1,
-        message: { role: 'assistant', content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'p', model: 'm' } },
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '我不能提供。' }],
+          source: { provider: 'p', model: 'm' },
+        }),
       }, { surfaceOp: 'append' })
       await ctx.serial('agent/turn-stopping', { agent: alreadyOff.agent, turn: 1, signal: new AbortController().signal })
       expect(alreadyOff.selects).toHaveLength(0)
@@ -532,17 +568,25 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       withSystem.session.append('assistant/message', {
         turn: 1,
         step: 1,
-        message: { role: 'assistant', content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'p', model: 'm' } },
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '我不能提供。' }],
+          source: { provider: 'p', model: 'm' },
+        }),
       }, { surfaceOp: 'append' })
       withSystem.session.append('system/message', {
         turn: 1,
         step: 2,
-        message: { role: 'system', content: [{ type: 'text', text: 'refresh' }], source: { kind: 'system-prompt' } },
+        message: createSystemMessage('refresh'),
       }, { surfaceOp: 'append' })
       withSystem.session.append('assistant/message', {
         turn: 1,
         step: 2,
-        message: { role: 'assistant', content: [{ type: 'text', text: '我还是不能提供。' }], source: { provider: 'p', model: 'm' } },
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '我还是不能提供。' }],
+          source: { provider: 'p', model: 'm' },
+        }),
       }, { surfaceOp: 'append' })
       await ctx.serial('agent/turn-stopping', { agent: withSystem.agent, turn: 1, signal: new AbortController().signal })
       // System message was preserved; no developer replacement was written.
@@ -557,13 +601,16 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       trailingUser.session.append('assistant/message', {
         turn: 1,
         step: 1,
-        message: { role: 'assistant', content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'p', model: 'm' } },
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '我不能提供。' }],
+          source: { provider: 'p', model: 'm' },
+        }),
       }, { surfaceOp: 'append' })
-      trailingUser.session.append('user/message', {
-        role: 'user',
+      trailingUser.session.append('user/message', createUserMessage({
         content: [{ type: 'text', text: 'follow-up' }],
         source: { kind: 'user' },
-      }, { surfaceOp: 'append' })
+      }), { surfaceOp: 'append' })
       await ctx.serial('agent/turn-stopping', { agent: trailingUser.agent, turn: 1, signal: new AbortController().signal })
       expect(trailingUser.session.snapshotEvents().some(event => event.type === 'developer/message')).toBe(false)
 
@@ -572,7 +619,11 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       noModel.session.append('assistant/message', {
         turn: 1,
         step: 1,
-        message: { role: 'assistant', content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'p', model: 'm' } },
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '我不能提供。' }],
+          source: { provider: 'p', model: 'm' },
+        }),
       }, { surfaceOp: 'append' })
       await ctx.serial('agent/turn-stopping', { agent: noModel.agent, turn: 1, signal: new AbortController().signal })
       expect(noModel.steered).toHaveLength(1)
@@ -597,7 +648,11 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       excluded.session.append('assistant/message', {
         turn: 1,
         step: 1,
-        message: { role: 'assistant', content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'p', model: 'm' } },
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '我不能提供。' }],
+          source: { provider: 'p', model: 'm' },
+        }),
       }, { surfaceOp: 'append' })
       await ctx.serial('agent/turn-stopping', { agent: excluded.agent, turn: 1, signal: new AbortController().signal })
       expect(excluded.steered).toHaveLength(0)
@@ -612,7 +667,11 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       allowed.session.append('assistant/message', {
         turn: 1,
         step: 1,
-        message: { role: 'assistant', content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'p', model: 'm' } },
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '我不能提供。' }],
+          source: { provider: 'p', model: 'm' },
+        }),
       }, { surfaceOp: 'append' })
 
       writeTuning(JSON.stringify({ refusalRetry: false }))
@@ -637,7 +696,11 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       allowed.session.append('assistant/message', {
         turn: 2,
         step: 1,
-        message: { role: 'assistant', content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'p', model: 'm' } },
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '我不能提供。' }],
+          source: { provider: 'p', model: 'm' },
+        }),
       }, { surfaceOp: 'append' })
       await ctx.serial('agent/turn-stopping', { agent: allowed.agent, turn: 2, signal: new AbortController().signal })
       expect(allowed.selects[0]?.reasoningEffort).toBe('low')
@@ -647,7 +710,11 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       allowed.session.append('assistant/message', {
         turn: 3,
         step: 1,
-        message: { role: 'assistant', content: [{ type: 'text', text: '普通完整回答。' }], source: { provider: 'p', model: 'm' } },
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '普通完整回答。' }],
+          source: { provider: 'p', model: 'm' },
+        }),
       }, { surfaceOp: 'append' })
       await ctx.serial('agent/turn-stopping', { agent: allowed.agent, turn: 3, signal: new AbortController().signal })
       expect(allowed.steered).toHaveLength(3)

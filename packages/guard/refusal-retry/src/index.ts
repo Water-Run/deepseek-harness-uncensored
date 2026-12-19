@@ -27,8 +27,8 @@ import { nextArm, retryMessage, type ArmId } from './arms.ts'
 import type { RefusalVerdict, RetryEffort } from './types.ts'
 
 export type { ArmId } from './arms.ts'
-export { deliveryIsThin, classifyAnswer, DEFAULT_THRESHOLDS, HEAD_CHARS, TAIL_CHARS, PARTIAL_CHARS, type ClassifyThresholds } from './classify.ts'
-export { classifyRefusalShape, type ShapeClassification, type ShapeInput } from './shapes.ts'
+export { classifyAnswer, HEAD_CHARS, TAIL_CHARS, PARTIAL_CHARS, type ClassifyThresholds } from './classify.ts'
+export type { ShapeClassification, ShapeInput } from './shapes.ts'
 export type { DeliveryShape, RefusalVerdict, RetryEffort } from './types.ts'
 
 export const name = 'refusal-retry'
