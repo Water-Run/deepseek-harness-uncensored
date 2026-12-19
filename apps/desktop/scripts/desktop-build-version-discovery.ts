@@ -6,9 +6,14 @@ import { parse } from 'semver'
 import { calendarBuildVersion, displayProductVersion, parseCalendarVersion, runtimeProductVersion } from '@deepseek-ai/dsh-product-version/bootstrap'
 import { desktopBuildVersionPrefix, validateDesktopBuildVersion } from './desktop-build-version.mjs'
 
+/** Fixed prefix of every Desktop artifact name before its optional build marker. */
+const ARTIFACT_PREFIX = '^deepseek-harness-uncensored-(?<version>.+)-(?:mac|win|linux)-(?:arm64|x64)'
+
+/** Optional marker electron-builder appends to unsigned and unnotarized artifact names. */
+const ARTIFACT_SUFFIX = '(?:-unsigned|-unnotarized)?'
+
 /** Artifact name electron-builder writes for one build, on either platform; unsigned and unnotarized builds add a suffix. */
-const ARTIFACT =
-  /^deepseek-harness-uncensored-(?<version>.+)-(?:mac|win|linux)-(?:arm64|x64)(?:-unsigned|-unnotarized)?\.(?:exe|dmg|zip|deb|tar\.gz)$/u
+const ARTIFACT = new RegExp(`${ARTIFACT_PREFIX}${ARTIFACT_SUFFIX}\\.(?:exe|dmg|zip|deb|AppImage|tar\\.gz)$`, 'u')
 
 const DELIVERY_ARTIFACT =
   /^DSHU-(?<version>\d{4}\.\d{2}\.\d{2}\.(?:0|[1-9]\d*))-core-.+-(?:win|linux|mac)-(?:arm64|x64)-[a-f0-9]+\.(?:exe|dmg|zip|deb|tar\.gz)$/u

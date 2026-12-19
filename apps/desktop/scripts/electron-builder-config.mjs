@@ -305,7 +305,7 @@ export function createElectronBuilderConfig(
       // non-standard 1024x1024 entry that freedesktop icon themes do not index.
       icon: fileURLToPath(new URL('../resources/icons', import.meta.url)),
       category: 'Development',
-      target: linuxPackageFormats(resolvedArch),
+      target: linuxPackageFormats(resolvedArch, env),
     },
     deb: {
       // A custom list replaces electron-builder's defaults. Electron also links ALSA and GBM.

@@ -9,6 +9,7 @@ export const installers = [
   ['mac-arm64.dmg', 'macOS Apple 芯片'],
   ['linux-x64.deb', 'Linux x64 · DEB'],
   ['linux-x64.rpm', 'Linux x64 · RPM'],
+  ['linux-x64.AppImage', 'Linux x64 · AppImage'],
   ['linux-arm64.deb', 'Linux arm64 · DEB'],
 ] as const
 
@@ -16,7 +17,7 @@ export const installers = [
 export const feeds = {
   'latest.yml': ['win-x64.exe'],
   'latest-mac.yml': ['mac-arm64.zip'],
-  'latest-linux.yml': ['linux-x64.deb', 'linux-x64.rpm'],
+  'latest-linux.yml': ['linux-x64.deb', 'linux-x64.rpm', 'linux-x64.AppImage'],
   'latest-linux-arm64.yml': ['linux-arm64.deb'],
 }
 

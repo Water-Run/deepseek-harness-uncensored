@@ -58,6 +58,7 @@ const AUTOMATIC_BUILD_VERSION = 'auto'
 const LINUX_VERIFIERS = {
   deb: 'debian-archive.ts',
   rpm: 'rpm-archive.ts',
+  AppImage: 'appimage-archive.ts',
   'tar.gz': 'portable-archive.ts',
 } as const
 
@@ -647,7 +648,7 @@ export async function packageTarget(
         await execute(['exec', 'tsx', 'scripts/verify-windows-installer-blockmap.ts', ...feedArguments, join(artifactsRoot, name)], targetEnv)
       } else {
         const application = join(artifactsRoot, desktopUnpackedDirectory(target.name))
-        for (const format of linuxPackageFormats(target.arch)) {
+        for (const format of linuxPackageFormats(target.arch, environment)) {
           const archive = join(artifactsRoot,
             desktopArtifactFilename(displayVersion, 'linux', desktopArtifactArch(target.arch, format), artifactSuffix, format))
           await execute(['exec', 'tsx', `scripts/verify-linux-${LINUX_VERIFIERS[format]}`, archive, application], targetEnv)

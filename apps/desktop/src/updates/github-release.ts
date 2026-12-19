@@ -74,7 +74,7 @@ function installerNames(version: string, platform: ProviderRuntimeOptions['platf
   let extensions: string[]
   if (target === 'win' && arch === 'x64') extensions = ['exe']
   else if (target === 'mac' && arch === 'arm64') extensions = ['dmg']
-  else if (target === 'linux' && arch === 'x64') extensions = ['deb', 'rpm']
+  else if (target === 'linux' && arch === 'x64') extensions = ['deb', 'rpm', 'AppImage']
   else if (target === 'linux' && arch === 'arm64') extensions = ['deb']
   else throw new Error('desktop update: unsupported installer target ' + target + '-' + arch)
   return extensions.map(extension => `DSHU-${version}-${target}-${arch}.${extension}`)
