@@ -45,6 +45,7 @@
 .product { margin: 0; max-width: 14em; font-size: clamp(28px, 3vw, 36px); line-height: 1.07; letter-spacing: -.04em; font-weight: 550; text-wrap: balance; overflow-wrap: anywhere; }
 .slogan { margin: 0; font-size: 14px; line-height: 1.55; color: color-mix(in srgb, var(--dsw-alias-brand-panel-label) 77%, transparent); }
 .author, .github { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; }
+.repositoryRow { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .author > span, .build dt { color: color-mix(in srgb, var(--dsw-alias-brand-panel-label) 70%, transparent); }
 .build { width: 100%; margin: auto 0 0; padding-top: 18px; }
 .build > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 12px; }

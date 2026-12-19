@@ -7,6 +7,9 @@ import { loadForkRelease, type ReleaseNotice, type ReleaseSeverity } from './rel
 import { publicContactConfig } from './public-config.ts'
 import css from './AboutDialog.module.css'
 
+/** This fork's release repository: the primary GitHub button and every source link of this build. */
+const FORK_REPOSITORY = 'https://github.com/sysxfml/deepseek-harness-uncensored-appimage'
+/** Upstream DSHU repository: the secondary button keeps the original destination. */
 const REPOSITORY = 'https://github.com/Water-Run/deepseek-harness-uncensored'
 const UPSTREAM_REPOSITORY = 'https://github.com/deepseek-ai/deepseek-harness'
 const PURGE_REPOSITORY = process.env.DSH_CLIENT_PURGE_REPO ?? 'https://github.com/kingcharleslzy-ai/dsh-purge'
@@ -94,11 +97,15 @@ export function AboutDialog({ t, close, open = true }: { t: AccountMenuProps['t'
         <h2 className={css.product}>{t('productName')}</h2>
         <p className={css.slogan}>{t('aboutSlogan')}</p>
         <div className={css.author}><span>{t('aboutAuthor')}</span><a href="https://github.com/Water-Run" target="_blank" rel="noreferrer">{t('aboutAuthorName')}</a></div>
+        <div className={css.author}><span>{t('aboutForkBuild')}</span><a href={FORK_REPOSITORY} target="_blank" rel="noreferrer">{t('aboutForkBuilderName')}</a></div>
         <dl className={css.build}>
           <div className={css.versionRow}><dt>{t('forkVersion')}</dt><dd className={css.version}>{recorded(version, t('developmentBuild'))}</dd></div>
           <div><dt>{t('aboutBuiltOn')}</dt><dd>{formatWhen(process.env.DSH_CLIENT_BUILD_TIME, t('unknownBuild'), t)}</dd></div>
         </dl>
-        <a className={css.github} href={REPOSITORY} target="_blank" rel="noreferrer"><GitHubIcon />{t('repository')}</a>
+        <div className={css.repositoryRow}>
+          <a className={css.github} href={FORK_REPOSITORY} target="_blank" rel="noreferrer"><GitHubIcon />{t('repository')}</a>
+          <a className={css.github} href={REPOSITORY} target="_blank" rel="noreferrer"><GitHubIcon />{t('aboutUpstreamRepository')}</a>
+        </div>
         <div className={css.update}>
           <p className={css.status} data-phase={notice.phase} role="status"><span className={css.statusDot} aria-hidden="true" />{statusText(notice, t)}{notice.phase === 'available' && notice.version !== undefined ? ` · ${notice.version}` : ''}</p>
           <Button size="sm" variant="outline" disabled={notice.phase === 'checking' || (notice.retryAt !== undefined && notice.retryAt > now)} onClick={() => { setCheck(value => value + 1) }}>{t('aboutCheck')}</Button>
@@ -112,8 +119,8 @@ export function AboutDialog({ t, close, open = true }: { t: AccountMenuProps['t'
             ? <a href={`${UPSTREAM_REPOSITORY}/commit/${upstreamCommit}`} target="_blank" rel="noreferrer">{foundation}</a>
             : foundation}</p>
           <div className={css.licenses}>
-            <a href={`${REPOSITORY}/blob/${sourceRevision}/LICENSE`} target="_blank" rel="noreferrer">{t('licenseName')}</a>
-            <a href={`${REPOSITORY}/blob/${sourceRevision}/THIRD_PARTY_NOTICES.md`} target="_blank" rel="noreferrer">{t('aboutThirdParty')}</a>
+            <a href={`${FORK_REPOSITORY}/blob/${sourceRevision}/LICENSE`} target="_blank" rel="noreferrer">{t('licenseName')}</a>
+            <a href={`${FORK_REPOSITORY}/blob/${sourceRevision}/THIRD_PARTY_NOTICES.md`} target="_blank" rel="noreferrer">{t('aboutThirdParty')}</a>
           </div>
         </section>
         <div className={css.matrix}>
@@ -122,7 +129,7 @@ export function AboutDialog({ t, close, open = true }: { t: AccountMenuProps['t'
             <dl className={css.metadata}>
               <div className={css.primaryMeta}>
                 <dt className={css.srOnly}>{t('buildCommit')}</dt>
-                <dd className={css.commit}>{sourceRevision === 'main' ? t('unknownBuild') : <a href={`${REPOSITORY}/commit/${sourceRevision}`} target="_blank" rel="noreferrer">{sourceRevision.slice(0, 12)}</a>}{process.env.DSH_CLIENT_GIT_DIRTY === 'true' && <span className={css.modified}>{t('modifiedBuild')}</span>}</dd>
+                <dd className={css.commit}>{sourceRevision === 'main' ? t('unknownBuild') : <a href={`${FORK_REPOSITORY}/commit/${sourceRevision}`} target="_blank" rel="noreferrer">{sourceRevision.slice(0, 12)}</a>}{process.env.DSH_CLIENT_GIT_DIRTY === 'true' && <span className={css.modified}>{t('modifiedBuild')}</span>}</dd>
               </div>
               <div className={css.metaRow}>
                 <dt className={css.srOnly}>{t('commitDate')}</dt>
