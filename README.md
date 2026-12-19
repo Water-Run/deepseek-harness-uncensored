@@ -2,9 +2,6 @@
 
 本仓库是 [Water-Run/deepseek-harness-uncensored](https://github.com/Water-Run/deepseek-harness-uncensored) 的 fork，在原版之上只叠加一件事：**Linux x64 的 AppImage 产物**。其余一切——模式、提示词、安装器、文档——原样跟随上游。
 
-- **打包与发布**：electron-builder 增加 Linux x64 的 AppImage target，校验器解包读回比对启动器、app.asar 与托盘图标；工作流 *Package Desktop · Linux · x64* 只构建 AppImage 并在 tag `v<版本>` 下发布唯一资产，同版本重跑覆盖旧资产，DEB/RPM/免安装包仍由上游提供。
-- **身份固化**：关于页与账号菜单的仓库按钮、提交 Issue、托盘入口默认指向本 fork，并各带一条"上游 GitHub 仓库"指回 Water-Run；`sync-upstream.yml` 每次合并后校验这些标记，丢失即红，上游变化不会静默覆盖它们。
-
 ## Original Documentation
 <div align="center">
 
