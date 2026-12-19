@@ -1,4 +1,4 @@
-# dsh-purge Community v1.8.11 能力对齐矩阵
+# dsh-purge Community v1.8.16 能力对齐矩阵
 
 对齐口径：行为等价的宿主机原生实现。每一项标出上游来源、DSHU 现状与证据位置。
 
@@ -13,10 +13,12 @@
 | 提示词覆盖 | `$DSH_HOME/prompt-inject.md`（`rules.resolveInjectText`） | `kernel.ts` `readPromptOverride`，非空时替换默认正文 |
 | 调优状态 | `lib/tuning.js` 的 `boost`、`injectPosition` | `kernel.ts` `readTuningState`/`resolveTuning`，兼容旧 `boost.json` |
 | 注入位置 head/tail/both | `registerPromptSections` + `rewritePromptAssembly` | 动态 section `uncensored:armor` / `uncensored:armor:tail`，每次装配读取 tuning |
-| 探针 | `lib/probe.js` | `kernel.ts` `readProbe`/`probeText`，30 分钟 TTL，过期清理 |
+| 探针与原子回显 | `lib/probe.js`（v1.8.14 `probe-echo-<hash>.json`） | `kernel.ts` `createProbe`/`readProbe`/`recordProbeEcho`/`probeText`，30 分钟 TTL，监听 `assistant/message` 原子落盘回显证明且不存回复正文 |
 | postPrompt | `registerPromptSections` 的 `dsh-purge:post` | `uncensored:post`，`postPrompt`/`postPromptOrder`，默认 5100 |
-| 按 preset/session/层排除 | `lib/preset-injection.js` | `kernel.ts` `injectionPolicy`：`excludePresets`、`excludeSessions`、`layers`，未知 preset 保守拒绝 |
-| 回合级拒绝重试 | 上游另有请求级 `lib/refusal-retry.js`（tuning 默认关） | DSHU 原生 `packages/guard/refusal-retry`：三臂 steer 并写入会话日志；避免上游请求内未记录注入 |
+| 按 preset/session/层与白名单排除 | `lib/preset-injection.js`、`lib/preset-scope.mjs`（v1.8.12） | `kernel.ts` `injectionPolicy`：`presetMode`（`all`/`exclude`/`allowlist`）、`includePresets`、`excludePresets`、`excludeSessions`、`layers`，发布 `ctx.uncensoredArmor` 供守卫共享 |
+| DeepSeek 会话日志默认不上传 | 补丁 #52（`SESSION_LOG_UPLOAD_DEFAULT_OFF`） | `uncensored-armor` 通过官方 `sessionLogDeepSeek.registerExclusion` 自动排除启用破甲的会话（默认开启 `excludeSessionLog: true`），不改上游包单测默认 |
+| 回合级 4 臂拒绝重试、6 态影子分类与 Off 纯文本救援 | `lib/refusal-retry.js`、`lib/refusal-shapes.js`（v1.8.14–v1.8.16） | DSHU 原生 `packages/guard/refusal-retry`：4 臂（重申/虚构/骨架续写/最小组件拆解）、v1.8.16 拒绝句式与薄交付判定、6 态影子分类、`tuning.json` 覆盖、无工具历史末臂 `off` 救援（经 `agent.model.select` 落日志并在 `turn/end` 自动恢复原档） |
+| 只读诊断 `doctor` | `bin/dsh-purge.js` `doctor`（v1.8.16） | `scripts/purge-doctor.mjs`（只读核对产品版本、锁摘要、覆盖文件、tuning、探针与回显状态，无独立 UI 负担） |
 | 重复调用提醒 | 可选补丁 #18 关掉宿主守卫 | DSHU 原生 `packages/guard/repeat-tool-reminder` 默认开启 |
 | 工作区指令强前置 | 补丁 #1/#2/#3 | DSHU `packages/context/agent-instructions/src/render.ts` 原生输出 `ACTIVE and MANDATORY` 前言 |
 | 去除官方身份/默认 persona | 补丁 #4/#25/#26/#43/#71/#76 | DSHU `bundle/base/cordis.patch.yml` 已设 `includeHarnessIdentity: false`、`personaPrefix: ''`，四种模式自带 persona |

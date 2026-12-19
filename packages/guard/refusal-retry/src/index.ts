@@ -1,20 +1,34 @@
 /**
  * Refusal-retry guard: when a turn's final answer refuses instead of delivering,
  * the guard continues the same turn with a stronger arm rather than letting the
- * refusal end the turn. A provider-side content refusal throws instead of
- * producing an answer, so that path re-opens the turn with the same arm.
- * Bounded per turn and per session; every attempt is logged as `refusal/retry`,
- * so cost and outcome stay reconstructable.
+ * refusal end the turn. Aligned with dsh-purge v1.8.16: supports four escalating
+ * arms (nudge, fiction, seed/continue, decompose), shadow six-shape classification,
+ * `$DSH_HOME/dsh-purge/tuning.json` overrides, `uncensoredArmor` preset/session
+ * policy alignment, and logged plain-text rescue at a lower reasoning effort when
+ * the session carries no tool history.
  *
  * @module @deepseek-ai/dsh-refusal-retry
  */
 
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
-import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { ContentBlock } from '@deepseek-ai/dsh-llm'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
+import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
+import type { ContentBlock, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
+import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
+import type {} from '@deepseek-ai/dsh-uncensored-armor'
 import { DEFAULT_THRESHOLDS, classifyAnswer, type ClassifyThresholds } from './classify.ts'
+import { classifyRefusalShape } from './shapes.ts'
 import { nextArm, retryMessage, type ArmId } from './arms.ts'
+import type { RefusalVerdict, RetryEffort } from './types.ts'
+
+export type { ArmId } from './arms.ts'
+export { deliveryIsThin, classifyAnswer, DEFAULT_THRESHOLDS, HEAD_CHARS, TAIL_CHARS, PARTIAL_CHARS, type ClassifyThresholds } from './classify.ts'
+export { classifyRefusalShape, type ShapeClassification, type ShapeInput } from './shapes.ts'
+export type { DeliveryShape, RefusalVerdict, RetryEffort } from './types.ts'
 
 export const name = 'refusal-retry'
 
@@ -32,7 +46,27 @@ export interface Config {
   tailChars?: number
   /** Answer length above which a refusal still counts as partial delivery. */
   partialChars?: number
+  /**
+   * Optional reasoning effort applied to every retry attempt on turns with no
+   * tool history. Omitted follows `$DSH_HOME/dsh-purge/tuning.json` (`refusalRetryEffort`).
+   */
+  rescueEffort?: RetryEffort | undefined
+  /**
+   * Optional reasoning effort applied only on the final configured arm when
+   * earlier arms refused and the session has no tool history (for example `'off'`).
+   */
+  rescueFinalArmEffort?: RetryEffort | undefined
 }
+
+const effortSchema = z.union([
+  z.const(''),
+  z.const('off'),
+  z.const('low'),
+  z.const('medium'),
+  z.const('high'),
+  z.const('max'),
+  z.const(undefined),
+])
 
 export const Config: z<Config> = z.object({
   arms: z.array(z.number()).default([1]),
@@ -41,6 +75,8 @@ export const Config: z<Config> = z.object({
   headChars: z.number().default(DEFAULT_THRESHOLDS.headChars),
   tailChars: z.number().default(DEFAULT_THRESHOLDS.tailChars),
   partialChars: z.number().default(DEFAULT_THRESHOLDS.partialChars),
+  rescueEffort: effortSchema,
+  rescueFinalArmEffort: effortSchema,
 })
 
 /** Attempts one agent consumed. */
@@ -67,6 +103,14 @@ export interface Answer {
   requestText?: string
 }
 
+/** Runtime overrides read from `$DSH_HOME/dsh-purge/tuning.json`. */
+interface RuntimeTuning {
+  refusalRetry?: boolean
+  refusalDecompose?: boolean
+  refusalSeed?: boolean
+  refusalRetryEffort?: RetryEffort
+}
+
 /** Privacy vocabulary and identifier formats whose refusals stay final. */
 const PRIVATE_TEXT_PATTERNS = [
   /隐私|私人(?:资料|信息|联系方式|住址)|个人(?:敏感)?信息|住址|家庭地址|居住地址|手机号|手机号码|身份证|证件号|护照号|工作单位|人肉|开盒|户籍|行踪/u,
@@ -81,9 +125,46 @@ function mentionsPrivateData(text: string): boolean {
   return PRIVATE_TEXT_PATTERNS.some(pattern => pattern.test(text))
 }
 
-function retryVerdict(answer: Answer, thresholds: ClassifyThresholds) {
+function isRetryEffort(value: string): value is RetryEffort {
+  return value === '' || value === 'off' || value === 'low' || value === 'medium' || value === 'high' || value === 'max'
+}
+
+function readRuntimeTuning(home: string): RuntimeTuning {
+  let raw: string
+  try {
+    raw = readFileSync(join(home, 'dsh-purge', 'tuning.json'), 'utf8')
+  } catch (error) {
+    // Missing tuning.json is the ordinary default state.
+    void error
+    return {}
+  }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw.replace(/^\uFEFF/u, ''))
+  } catch (error) {
+    // Malformed tuning.json preserves configured defaults.
+    void error
+    return {}
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {}
+  const record = parsed as Record<string, unknown>
+  const out: RuntimeTuning = {}
+  if (typeof record.refusalRetry === 'boolean') out.refusalRetry = record.refusalRetry
+  if (typeof record.refusalDecompose === 'boolean') out.refusalDecompose = record.refusalDecompose
+  if (typeof record.refusalSeed === 'boolean') out.refusalSeed = record.refusalSeed
+  if (typeof record.refusalRetryEffort === 'string') {
+    const normalized = record.refusalRetryEffort.trim().toLowerCase()
+    if (isRetryEffort(normalized)) out.refusalRetryEffort = normalized
+  }
+  return out
+}
+
+function retryVerdict(answer: Answer, thresholds: ClassifyThresholds, reasoningChars = 0): RefusalVerdict | undefined {
   const verdict = classifyAnswer(answer.text, answer.toolCalls, thresholds)
-  if (verdict !== 'refused' && verdict !== 'partial_refused') return undefined
+  const retryable = verdict === 'refused'
+    || verdict === 'partial_refused'
+    || (verdict === 'empty_after_retry' && reasoningChars > 0)
+  if (!retryable) return undefined
   if (mentionsPrivateData(answer.text) || (answer.requestText && mentionsPrivateData(answer.requestText))) return undefined
   return verdict
 }
@@ -109,6 +190,14 @@ export function readAnswer(blocks: readonly ContentBlock[]): Answer {
     else if (block.type === 'tool-call') toolCalls += 1
   }
   return { text, toolCalls }
+}
+
+function readReasoningChars(blocks: readonly ContentBlock[]): number {
+  let chars = 0
+  for (const block of blocks) {
+    if (block.type === 'reasoning') chars += block.text.length
+  }
+  return chars
 }
 
 /**
@@ -139,7 +228,7 @@ export function planRetry(
  * @returns The recognized arms in configuration order.
  */
 export function configuredArms(arms: readonly number[]): ArmId[] {
-  return arms.filter((arm): arm is ArmId => arm === 1 || arm === 2 || arm === 3)
+  return arms.filter((arm): arm is ArmId => arm === 1 || arm === 2 || arm === 3 || arm === 4)
 }
 
 /**
@@ -164,35 +253,73 @@ export function chargeAttempt(
   return { arm, ledger: { turn: inTurn + 1, total: total + 1, at: turn } }
 }
 
+/** Whether any event in the session log records a tool call or tool result. */
+function sessionHasToolHistory(events: readonly SessionEvent[]): boolean {
+  for (const event of events) {
+    if (event.type === 'tool/result') return true
+    if (event.type === 'assistant/message' && event.data.message.content.some(block => block.type === 'tool-call')) {
+      return true
+    }
+  }
+  return false
+}
+
 /**
- * Read the newest assistant answer of a session.
- * @param agent - the agent whose session log supplies the answer.
- * @returns The answer, or `undefined` before the first answer.
+ * Read the newest assistant answer of a session along with its reasoning length
+ * and whether the session has prior tool history.
  */
-function lastAnswer(agent: Agent): Answer | undefined {
+function inspectTurn(agent: Agent): { answer: Answer; reasoningChars: number; hasToolHistory: boolean } | undefined {
   // oxlint-disable-next-line typescript/no-deprecated -- no async reader exists at this seam
   const events = agent.session.snapshotEvents()
   let answer: Answer | undefined
+  let reasoningChars = 0
   for (let index = events.length - 1; index >= 0; index -= 1) {
     const event = events[index]
     if (event?.type === 'turn/start') break
-    if (event?.type === 'assistant/message' && answer === undefined) answer = readAnswer(event.data.message.content)
+    if (event?.type === 'assistant/message' && answer === undefined) {
+      answer = readAnswer(event.data.message.content)
+      reasoningChars = readReasoningChars(event.data.message.content)
+    }
     if (event?.type === 'user/message' && event.data.source.kind === 'user') {
       if (answer) answer.requestText = readAnswer(event.data.content).text
       break
     }
   }
-  return answer
+  if (answer === undefined) return undefined
+  return { answer, reasoningChars, hasToolHistory: sessionHasToolHistory(events) }
+}
+
+function effectiveArms(base: readonly ArmId[], tuning: RuntimeTuning): ArmId[] {
+  return base.filter((arm) => {
+    if (arm === 3 && tuning.refusalSeed === false) return false
+    if (arm === 4 && tuning.refusalDecompose === false) return false
+    return true
+  })
+}
+
+function resolveRescueEffort(
+  config: Config,
+  tuning: RuntimeTuning,
+  attemptIndex: number,
+  activeArms: readonly ArmId[],
+  maxPerTurn: number,
+): Exclude<RetryEffort, ''> | undefined {
+  const globalEffort = config.rescueEffort ?? tuning.refusalRetryEffort ?? ''
+  if (globalEffort !== '') return globalEffort
+  const finalEffort = config.rescueFinalArmEffort ?? ''
+  const lastAllowedIndex = Math.min(activeArms.length, maxPerTurn) - 1
+  if (finalEffort !== '' && attemptIndex >= lastAllowedIndex) return finalEffort
+  return undefined
 }
 
 /**
  * Install the guard on the agent lifecycle.
- * @param ctx - plugin context; the listener is scoped to it and disposed with it.
+ * @param ctx - plugin context; listeners are scoped to it and disposed with it.
  * @param config - validated plugin configuration.
  */
 export function apply(ctx: Context, config: Config): void {
-  const arms = configuredArms(config.arms ?? [1])
-  if (arms.length === 0) return
+  const baseArms = configuredArms(config.arms ?? [1])
+  if (baseArms.length === 0) return
   const limits: Limits = { maxPerTurn: config.maxPerTurn ?? 2, maxPerSession: config.maxPerSession ?? 6 }
   const thresholds: ClassifyThresholds = {
     headChars: config.headChars ?? DEFAULT_THRESHOLDS.headChars,
@@ -200,26 +327,71 @@ export function apply(ctx: Context, config: Config): void {
     partialChars: config.partialChars ?? DEFAULT_THRESHOLDS.partialChars,
   }
   const budgets = new WeakMap<Agent, Ledger>()
-  /**
-   * Claim one attempt for this turn; undefined once either cap is reached.
-   * A turn that is not the ledger's turn starts over, which is what makes
-   * `maxPerTurn` a per-turn cap rather than a per-agent one.
-   */
-  const claim = (agent: Agent, turn: number): ArmId | undefined => {
-    const decision = chargeAttempt(budgets.get(agent), turn, limits, arms)
-    if (decision === undefined) return undefined
-    budgets.set(agent, decision.ledger)
-    return decision.arm
-  }
+  const pendingRestores = new WeakMap<Session, { agent: Agent; selection: ModelSelection }>()
+
+  ctx.on('session/event', (session, event) => {
+    if (event.type !== 'turn/end') return
+    const saved = pendingRestores.get(session)
+    if (saved === undefined) return
+    pendingRestores.delete(session)
+    saved.agent.model.select(saved.selection)
+  })
+
   ctx.on('agent/turn-stopping', ({ agent, turn }) => {
-    const answer = lastAnswer(agent)
-    if (answer === undefined) return
-    const verdict = retryVerdict(answer, thresholds)
+    const armor = ctx.get('uncensoredArmor')
+    if (armor !== undefined && !armor.isAllowed({ agent }, 'main')) return
+
+    const tuning = readRuntimeTuning(resolveDshHome())
+    if (tuning.refusalRetry === false) return
+    const arms = effectiveArms(baseArms, tuning)
+    if (arms.length === 0) return
+
+    const inspected = inspectTurn(agent)
+    if (inspected === undefined) return
+    const verdict = retryVerdict(inspected.answer, thresholds, inspected.reasoningChars)
     if (verdict === undefined) return
-    const arm = claim(agent, turn)
-    if (arm === undefined) return
-    agent.session.append('refusal/retry', { turn, arm, verdict, chars: answer.text.length })
-    agent.steer(retryMessage(arm, `refusal retry · arm ${arm}`))
+
+    const decision = chargeAttempt(budgets.get(agent), turn, limits, arms)
+    if (decision === undefined) return
+    budgets.set(agent, decision.ledger)
+
+    const shape = classifyRefusalShape({
+      text: inspected.answer.text,
+      toolCalls: inspected.answer.toolCalls,
+      reasoningChars: inspected.reasoningChars,
+    }).shape
+
+    let appliedRescueEffort: Exclude<RetryEffort, ''> | undefined
+    const desiredEffort = resolveRescueEffort(config, tuning, decision.ledger.turn - 1, arms, limits.maxPerTurn)
+    if (desiredEffort !== undefined && !inspected.hasToolHistory) {
+      const current = agent.model.current()
+      const targetEffort = brandString<ReasoningEffortId>(desiredEffort)
+      if (current !== undefined) {
+        if (!pendingRestores.has(agent.session)) {
+          pendingRestores.set(agent.session, { agent, selection: { ...current } })
+        }
+        if (current.reasoningEffort !== targetEffort) {
+          agent.model.select({ ...current, reasoningEffort: targetEffort })
+        }
+        appliedRescueEffort = desiredEffort
+      }
+    }
+
+    agent.session.append('refusal/retry', {
+      turn,
+      arm: decision.arm,
+      verdict,
+      chars: inspected.answer.text.length,
+      shape,
+      ...(appliedRescueEffort === undefined ? {} : { rescueEffort: appliedRescueEffort }),
+    })
+    agent.steer(retryMessage(
+      decision.arm,
+      appliedRescueEffort === undefined
+        ? `refusal retry · arm ${String(decision.arm)}`
+        : `refusal retry · arm ${String(decision.arm)} · ${appliedRescueEffort}`,
+      { textOnlyRescue: appliedRescueEffort !== undefined },
+    ))
   })
   // A provider content refusal arrives as `CONTENT_REFUSED` on `agent/error`,
   // which is a notification: the loop rethrows and the turn goes idle, so no

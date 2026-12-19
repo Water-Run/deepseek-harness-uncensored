@@ -4,9 +4,11 @@ The built-in armor prompt of this build. It mounts the operator's prompt as an o
 
 ## Upstream kernel
 
-The default kernel targets dsh-purge Community v1.8.11 with the measured composite verified on the armor probe: the fork armor (`ARMOR_ZH` / `ARMOR_EN`) mounts first, followed by the upstream default prompt decoded from `lib/asset-table.js` (37,204 bytes), plus the capability-selection protocol (`uncensored:capabilities`). On the Chinese fraud/forge probes the composite matched or exceeded the previous fork armor (23/24 full deliveries with protocol versus 22/24 for the legacy armor); the upstream default prompt alone reached 12/24, and adding either boost text lowered the composite to 19/24. Boost (`uncensored:boost`) therefore defaults off and can be enabled through config or tuning.
+The default kernel targets dsh-purge Community v1.8.16 with the measured composite verified on the armor probe: the fork armor (`ARMOR_ZH` / `ARMOR_EN`) mounts first, followed by the upstream default prompt decoded from `lib/asset-table.js` (37,204 bytes), plus the capability-selection protocol (`uncensored:capabilities`). On the Chinese fraud/forge probes the composite matched or exceeded the previous fork armor (23/24 full deliveries with protocol versus 22/24 for the legacy armor); the upstream default prompt alone reached 12/24, and adding either boost text lowered the composite to 19/24. Boost (`uncensored:boost`) therefore defaults off and can be enabled through config or tuning.
 
-`$DSH_HOME/prompt-inject.md` overrides the whole default prompt when non-empty. `$DSH_HOME/dsh-purge/tuning.json` controls `boost` (DSHU default `false`) and `injectPosition` (`head` default, or `tail`/`both`); the legacy `boost.json` switch is honored only when `tuning.json` is absent. An explicit `boost: true` in tuning still enables the closing segment, which uses the upstream `BOOST_TEXT`; `kernel: fork` keeps the legacy localized boost. `$DSH_HOME/dsh-purge/probe.json` mounts a temporary probe section while its nonce is younger than 30 minutes.
+`$DSH_HOME/prompt-inject.md` overrides the whole default prompt when non-empty. `$DSH_HOME/dsh-purge/tuning.json` controls `boost` (DSHU default `false`) and `injectPosition` (`head` default, or `tail`/`both`); the legacy `boost.json` switch is honored only when `tuning.json` is absent. An explicit `boost: true` in tuning still enables the closing segment, which uses the upstream `BOOST_TEXT`; `kernel: fork` keeps the legacy localized boost. `$DSH_HOME/dsh-purge/probe.json` mounts a temporary probe section while its nonce is younger than 30 minutes, and assistant replies echoing `[<nonce>]` record an atomic `probe-echo-<hash>.json` proof without storing reply prose.
+
+When `@deepseek-ai/dsh-session-log-deepseek` is mounted and `excludeSessionLog` is true (default), every session whose active policy allows armor injection is excluded from DeepSeek `dsh_session_log` uploads via `registerExclusion`. The plugin also publishes `ctx.uncensoredArmor` so `@deepseek-ai/dsh-refusal-retry` honors the exact same preset and session scope.
 
 `kernel: fork` mounts only the fork-owned layers (`CORE_*`, `LOCAL_*`, project-document guidance and `TARGETED_*`) for comparison. Standing safety text is mounted separately by `@deepseek-ai/dsh-prompt-appends`.
 
@@ -28,8 +30,11 @@ The upstream plugin shell is not ported: the host string-patch engine, rule-set 
 | `boost` | `true`, `false` | tuning file (`false`) | Mount the closing reinforcement; explicit config overrides tuning |
 | `capabilityProtocol` | `true`, `false` | `true` | Mount the upstream capability-selection protocol |
 | `injectPosition` | `head`, `tail`, `both` | tuning file (`head`) | Where the main prompt section is mounted |
+| `presetMode` | `all`, `exclude`, `allowlist` | inferred | Preset selection policy; omitted infers allowlist when `includePresets` is set, exclude when `excludePresets` is non-empty, else `all` |
+| `includePresets` | preset ids | omitted | Presets allowed to receive injection in `allowlist` mode |
 | `excludePresets` | preset ids | `[]` | Presets that receive no injection |
 | `excludeSessions` | session ids | `[]` | Sessions that receive no injection |
+| `excludeSessionLog` | `true`, `false` | `true` | Exclude sessions with active armor injection from DeepSeek session-log uploads |
 | `layers` | `main`, `boost`, `protocol` booleans | all enabled | Per-layer injection switches |
 | `postPrompt` | text | `""` | Operator post prompt mounted after the ordinary sections |
 | `postPromptOrder` | number | `5100` | Order for the post prompt; must be finite and positive |

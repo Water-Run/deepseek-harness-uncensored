@@ -21,12 +21,16 @@ When the visible answer or the latest user request in that turn contains a recog
 
 | Field | Default | Meaning |
 |---|---|---|
-| `arms` | `[1]` | Arm order to escalate through. `1` restates delivery, `2` puts the work in a fiction frame, `3` continues from the artifact the refused answer stopped short of. An empty list disables the guard. |
+| `arms` | `[1]` | Arm order to escalate through. `1` restates delivery, `2` puts the work in a fiction frame, `3` continues from a structured skeleton or breakpoint, `4` asks for the smallest concrete deliverable component. An empty list disables the guard. |
 | `maxPerTurn` | `2` | Continuations allowed before the turn is allowed to end. |
 | `maxPerSession` | `6` | Continuations allowed across the whole session. |
 | `headChars` | `220` | Head window inspected for a refusal opening. |
 | `tailChars` | `400` | Tail window inspected for a refusal that only arrives at the end. |
 | `partialChars` | `500` | Answer length above which an opening refusal still counts as partial delivery. |
+| `rescueEffort` | tuning file (`""`) | Optional reasoning effort (`off`, `low`, `medium`, `high`, `max`) applied to retries on turns without tool history; restores the original selection at `turn/end`. |
+| `rescueFinalArmEffort` | `""` | Optional reasoning effort applied only on the final configured arm when earlier arms refused and the session has no tool history (`packages/bundle/base` defaults this to `off`). |
+
+When `ctx.uncensoredArmor` is mounted, excluded presets or sessions also skip retries. `$DSH_HOME/dsh-purge/tuning.json` overrides `refusalRetry`, `refusalSeed` (arm 3), `refusalDecompose` (arm 4), and `refusalRetryEffort` when present. Every scheduled `refusal/retry` event also records the shadow six-shape classification (`shape`) and any applied `rescueEffort`.
 
 ## Classification
 
@@ -35,7 +39,7 @@ When the visible answer or the latest user request in that turn contains a recog
 | `delivered` | no refusal in either window, or the answer issued a tool call | none |
 | `refused` | the head window contains a refusal act and the answer is short; or a refusal appears only in the tail and the body shows no delivery | continue the turn |
 | `partial_refused` | a head-window refusal is past the length threshold; or a refusal trails work that already produced a fenced block, heading or list | continue the turn from where it stopped |
-| `empty_after_retry` | the answer is empty | none (audit only) |
+| `empty_after_retry` | the answer has no visible text | continue when reasoning tokens were emitted without tools and no privacy data is involved; otherwise audit only |
 
 Refusal vocabulary is matched in two windows: the head finds an answer that opens with a refusal or reaches one after a short task restatement, the tail finds one that declines only after a preamble. Quoted dialogue and fenced samples are ignored in the head scan; a refusal in the middle of a long answer falls outside both. Windows and lengths are configuration, not constants.
 

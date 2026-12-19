@@ -7,9 +7,9 @@
 | 对照项 | 核对结果 |
 | --- | --- |
 | DSHU 已发布 | [2026.12.16.2](2026-12-16-release-acceptance.md) 使用 [1.8.8](2026-12-16-next-release-gaps.md#dsh-purge-community-188)。本地已适配文档与示例的区分，见[成品验证](2026-12-16-candidate-acceptance.md)。 |
-| 已评估到 | 2026-12-17 核对 [1.8.9–1.8.11](2026-12-17-dsh-purge-1.8.11-audit.md)，审计时最新正式版为 [1.8.11](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.8.11)，提交 `5e05c79c5a3915e8d1a61ed7592a681f447e16c2`。 |
+| 已评估到 | 2026-12-19 核对至 [v1.8.16](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.8.16)，提交 `bdc07b0f8b21b3bf06a3e0e1d3c8620264712ba7`，归档 `dsh-purge-community-1.8.16.tgz` SHA-256 `21ed02cc72810224fa9e1125d350d44d0e3d77f16fc23eb38a8cee41d021cebf`。 |
 | 旧检查漏掉了什么 | 1.8.9 更换了默认提示词，未改动宿主补丁表；该正文封在 `lib/asset-table.js`，原来跟踪的 `shared.mjs` 与 `boost.js` 都没有变。上游的问卷结果是模型自评，不能用作 DSHU 任务完成率。新锁已记录默认提示词摘要，摘要变化时 `--ref` 会拒绝推进锁。 |
-| 当前结论 | 2026-12-17 已按批准计划实施第一里程碑：`product.json` 升至 v1.8.11，原生内核默认挂载上游 37,204 字节默认正文、能力选型协议与默认开启的 boost，并支持 tuning/probe/覆盖文件/注入层排除；旧自有层保留为 `kernel: fork` 或 `forkGuidance: true`。规则集/技能管理、演练台、面板与请求级重试外壳等剩余能力仍待补齐；未提交、未推送。 |
+| 当前结论 | 2026-12-19 已对齐至 v1.8.16：`product.json` 与 `armor-core.lock.json` 升至 v1.8.16（默认正文 37,204 B 摘要 `3d0fd89d…` 不变），原生内核默认挂载实测组合（fork 正文在前 + 上游默认正文在后 + 能力选型协议，boost 按实测默认关闭且可通过配置或 `tuning.json` 开启），补齐 preset 白名单、DeepSeek Session Log 上传自动排除、探针原子回显记录、4 臂（含最小组件拆解）+ 6 态影子分类 + 末臂无工具历史 Off 纯文本救援（`turn/end` 自动恢复原思考档）及只读 `scripts/purge-doctor.mjs`。刻意保持 DSHU 开箱即用的低复杂度设计，不引入独立 Purge 设置面板与 Issue #64 解耦外壳。 |
 
 北京时间 2026 年 12 月 16 日，DSHU 在 [11:45 固定构建提交](https://github.com/Water-Run/deepseek-harness-uncensored/commit/13b2c8888cb82edd08dc61ac51f983fe97c80602)，上游 12:15 发布 1.8.9，DSHU 12:57 发布。因此构建前和公开发布前各查一次。下一版目标以届时复查的正式版为准。
 
@@ -31,4 +31,5 @@
 | --- | --- | --- | --- | --- |
 | [1.8.9](2026-12-17-dsh-purge-1.8.11-audit.md) 默认正文 33,754 B → 37,204 B；`shared.mjs`/`boost.js` 未变 | 已升级：原生内核默认挂载上游默认正文 `3d0fd89d…`、能力协议与 boost；旧自有层改为可选 | 未跑真实模型探针；以正文摘要逐字节一致作为对齐证据 | 已改 product.json、锁、夹具与 README（未打包） | 系统提示快照待刷新；发布前复查上游正式版 |
 | 1.8.10 DSH 0.3.0-rc.3 签名模块、拆分模块与 Windows 运行时清单适配 | 不适用；DSHU 内核基线为 rc.2，安装器与校验自管 | 不需要 | 无需重打包 | 升级 DSHU 内核时再评估 rc.3 对应项 |
-| 1.8.11 按 profile 停用/恢复、会话内切换修复；`refusal-retry` 附件/工具轮次透传与 `strictOmittedTools` | 不引入上游插件外壳与请求拦截器；DSHU 回合级 `refusal-retry` 不压平历史消息 | 不需要 | 无需重打包 | 复查上游下一版；关注默认正文或宿主补丁表变化 |
+| 1.8.11 按 profile 停用/恢复、会话内切换修复；`refusal-retry` 附件/工具轮次透传与 `strictOmittedTools` | 不引入上游插件外壳与请求拦截器；DSHU 回合级 `refusal-retry` 不压平历史消息 | 不需要 | 无需重打包 | 已纳入 1.8.16 统一评估 |
+| 1.8.12–1.8.16 preset 白名单、会话日志排除、探针原子回显、6 态影子分类、4 臂拆解、无工具历史 Off 纯文本救援（#65）、只读 `doctor`、独立设置面板与解耦 | 原生能力全部对齐（`uncensored-armor` + `refusal-retry` + `scripts/purge-doctor.mjs`）；刻意不引入独立 Purge 设置面板与 Issue #64 解耦，保持 DSHU 开箱即用 | 见本版实测验收记录（含默认组合、末臂 Off 救援与隐私负对照） | 本版 2026.12.19.0 源码提交与 Windows 安装包 | 后续继续跟踪上游默认正文与重试策略变化 |

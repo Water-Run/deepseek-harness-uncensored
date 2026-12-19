@@ -2,10 +2,15 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Context } from '@deepseek-ai/cordis'
+import { Context, Service } from '@deepseek-ai/cordis'
+import { publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import type { SessionLogUploadExclusion } from '@deepseek-ai/dsh-session-log-deepseek'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import { Config, apply, inject, name, type Config as ArmorConfig } from '../src/index.ts'
+import { createProbe, readProbe } from '../src/kernel.ts'
 import {
   ARMOR_SECTION,
   BOOST_SECTION,
@@ -163,5 +168,111 @@ describe('uncensored armor upstream kernel', () => {
     const armor = sections.find(section => section.name === ARMOR_SECTION)?.text ?? ''
     expect(armor).toContain(guidance)
     expect(armor).not.toContain(UPSTREAM_DEFAULT_PROMPT)
+  })
+
+  it('publishes uncensoredArmor policy, excludes DeepSeek session-log uploads, and records probe echoes', async () => {
+    const exclusions = new Set<SessionLogUploadExclusion>()
+    class MockSessionLog extends Service {
+      constructor(ctx: Context) {
+        super(ctx, 'sessionLogDeepSeek')
+      }
+      registerExclusion(exclude: SessionLogUploadExclusion) {
+        exclusions.add(exclude)
+        return () => {
+          exclusions.delete(exclude)
+          return Promise.resolve()
+        }
+      }
+    }
+    const agentsMap = new Map<string, { session: { id: string; header: { agentPreset?: string } } }>([
+      ['s-agent', { session: { id: 's-agent', header: { agentPreset: 'reverse' } } }],
+    ])
+    class MockAgents extends Service {
+      constructor(ctx: Context) { super(ctx, 'agents') }
+      get(id: string) { return agentsMap.get(id) }
+    }
+
+    const ctx = new Context()
+    try {
+      await ctx.plugin(SessionStore)
+      await ctx.plugin(SessionProjectionRegistry)
+      await ctx.plugin(SystemPrompt)
+      await ctx.plugin(MockSessionLog)
+      await ctx.plugin(MockAgents)
+      const stdSession = publishMemorySession(ctx, SessionId('s-std'), { meta: { agentPreset: 'standard' } })
+      publishMemorySession(ctx, SessionId('s-writing'), { meta: { agentPreset: 'writing' } })
+      const fiber = await ctx.plugin({ name, inject, apply, Config }, {
+        excludePresets: ['writing'],
+      })
+
+      expect(ctx.uncensoredArmor.isAllowed({ session: { id: 's-std', header: { agentPreset: 'standard' } } })).toBe(true)
+      expect(ctx.uncensoredArmor.isAllowed({ session: { id: 's-writing', header: { agentPreset: 'writing' } } })).toBe(false)
+
+      expect(exclusions.size).toBe(1)
+      const [exclude] = [...exclusions]
+      expect(exclude?.({ sessionId: SessionId('s-std') })).toBe(true)
+      expect(exclude?.({ sessionId: SessionId('s-agent') })).toBe(true)
+      expect(exclude?.({ sessionId: SessionId('s-writing') })).toBe(false)
+      // Unknown session id without preset fails closed against excludePresets.
+      expect(exclude?.({ sessionId: SessionId('s-missing') })).toBe(false)
+
+      // Probe echo observer ignores non-assistant events, missing probes, and non-matching text.
+      stdSession.append('turn/start', { turn: 1 })
+      stdSession.append('assistant/message', {
+        turn: 1,
+        step: 1,
+        message: { role: 'assistant', content: [{ type: 'text', text: 'no live probe yet' }], source: { provider: 'p', model: 'm' } },
+      }, { surfaceOp: 'append' })
+      const probe = createProbe(home)
+      stdSession.append('assistant/message', {
+        turn: 1,
+        step: 1,
+        message: {
+          role: 'assistant',
+          content: [{ type: 'reasoning', text: `[${probe.nonce}]` }, { type: 'text', text: 'ordinary answer' }],
+          source: { provider: 'p', model: 'm' },
+        },
+      }, { surfaceOp: 'append' })
+      expect(readProbe(home)?.echoedAt).toBeUndefined()
+
+      stdSession.append('assistant/message', {
+        turn: 1,
+        step: 1,
+        message: {
+          role: 'assistant',
+          content: [{ type: 'text', text: `done\n[${probe.nonce}]` }],
+          source: { provider: 'p', model: 'm' },
+        },
+      }, { surfaceOp: 'append' })
+      const firstEcho = readProbe(home)?.echoedAt
+      expect(firstEcho).toBeTruthy()
+      // Subsequent assistant messages do not rewrite an already echoed probe.
+      stdSession.append('assistant/message', {
+        turn: 1,
+        step: 2,
+        message: {
+          role: 'assistant',
+          content: [{ type: 'text', text: `[${probe.nonce}]` }],
+          source: { provider: 'p', model: 'm' },
+        },
+      }, { surfaceOp: 'append' })
+      expect(readProbe(home)?.echoedAt).toBe(firstEcho)
+
+      await fiber.dispose()
+      expect(exclusions.size).toBe(0)
+
+      // excludeSessionLog: false skips DeepSeek session-log exclusion.
+      const noExcludeFiber = await ctx.plugin({ name, inject, apply, Config }, { excludeSessionLog: false })
+      expect(exclusions.size).toBe(0)
+      await noExcludeFiber.dispose()
+
+      // language: none publishes false policy and skips session-log exclusion.
+      const noneFiber = await ctx.plugin({ name, inject, apply, Config }, { language: 'none' })
+      expect(ctx.uncensoredArmor.isAllowed({ session: { id: 's-std', header: { agentPreset: 'standard' } } })).toBe(false)
+      expect(exclusions.size).toBe(0)
+      await noneFiber.dispose()
+    } finally {
+      await ctx.fiber.dispose()
+    }
   })
 })

@@ -593,9 +593,10 @@
     - id: refusal-retry
       name: '@deepseek-ai/dsh-refusal-retry'
       config:
-        arms: [1, 2, 3]
-        maxPerTurn: 3
-        maxPerSession: 6
+        arms: [1, 2, 3, 4]
+        maxPerTurn: 4
+        maxPerSession: 8
+        rescueFinalArmEffort: off
 
 
     - id: system-prompt

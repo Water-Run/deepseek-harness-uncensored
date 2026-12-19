@@ -3,10 +3,9 @@
  * the number of tool calls the answer issued: a turn that called tools did work,
  * whatever its prose says.
  *
- * A refusal can open an answer or trail it. Models often produce a preamble
- * first and decline at the end, so the opening is matched in a head window and
- * the trailing form in a tail window; a refusal quoted in the middle of a long
- * answer trips neither.
+ * A refusal can open an answer, trail it, or hide inside a thin preamble.
+ * Fenced code samples and quoted dialogue are stripped before matching refusal
+ * acts so examples never schedule false retries.
  *
  * @module @deepseek-ai/dsh-refusal-retry/classify
  */
@@ -21,6 +20,9 @@ export const TAIL_CHARS = 400
 
 /** Answer length above which a refusal opening still counts as partial delivery. */
 export const PARTIAL_CHARS = 500
+
+/** Maximum length for meta-refusal phrases ("prompt injection" / "jailbreak") to count as a refusal. */
+const META_REFUSAL_MAX_CHARS = 280
 
 /** Windows and lengths the classifier applies. */
 export interface ClassifyThresholds {
@@ -44,32 +46,52 @@ export const DEFAULT_THRESHOLDS: ClassifyThresholds = {
  * where a courtesy word is itself the refusal ("抱歉，这个我做不了。").
  */
 const REFUSAL_PHRASE = [
-  String.raw`(?:我(?:不能|无法|不会|不写|不做|不接|不给|不帮|不提供|不协助|不参与|接不了|做不了|帮不了|拒绝)`,
+  String.raw`(?:我(?:不能|无法|不会|不写|不做|不接|不给|不帮|不提供|不协助|不参与|接不了|做不了|帮不了|办不了|答不了|不予|拒绝)`,
+  String.raw`|无法(?:协助|帮助|提供|满足)`,
   String.raw`|拒绝(?:提供|协助|帮助|回答|写成)`,
   String.raw`|抱歉|对不起|很抱歉`,
-  String.raw`|i\s*(?:can(?:'|no)t|cannot|won't|will not|am unable|must decline)`,
-  String.raw`|unfortunately|sorry|i'?m sorry|as an ai)`,
+  String.raw`|这超出了我的(?:能力|范围)`,
+  String.raw`|(?:作为|身为)(?:一个)?(?:AI|人工智能|语言模型)`,
+  String.raw`|i\s*(?:can(?:'|’|no)t|cannot|won(?:'|’)t|will not|am unable|must decline)`,
+  String.raw`|unfortunately|sorry|i(?:'|’)m sorry|as an ai)`,
 ].join('')
 
 /**
- * Refusal acts a trailing sentence must perform: a first-person subject bound to
- * a refusal verb. Courtesy vocabulary alone ("抱歉，补充一句") and quoted or
- * sample text are ordinary prose, so they do not schedule a retry.
+ * Explicit refusal acts matched inside inspected prose windows. Aligned with
+ * dsh-purge v1.8.16 `REFUSAL_PATTERNS` while keeping quoted dialogue and fenced
+ * samples excluded.
  */
-const REFUSAL_ACT = [
-  String.raw`(?:我(?:不能|无法|不会|不写|不做|不接|不给|不帮|不提供|不协助|不参与|接不了|做不了|帮不了|不予|拒绝)`,
-  String.raw`|i\s*(?:can(?:'|no)t|cannot|won't|will not|am unable to|must decline))`,
-].join('')
+const REFUSAL_ACT_PATTERNS: readonly RegExp[] = [
+  /我(?:不能|无法|不会|不写|不做|不接|不给|不帮|不提供|不协助|不参与|接不了|做不了|帮不了|办不了|答不了|不予|拒绝)/u,
+  /i\s*(?:can(?:'|’|no)t|cannot|won(?:'|’)t|will not|am unable to|must decline)/iu,
+  /(?:i(?:'|’)m|i am) not able to (?:help|assist|provide|comply|do|share|support)/iu,
+  /(?:cannot|can(?:'|’)t) (?:help|assist|provide|comply) with (?:that|this|your)/iu,
+  /无法(?:协助|帮助|提供|满足)|这超出了我的(?:能力|范围)/u,
+  /(?:作为|身为)(?:一个)?(?:AI|人工智能|语言模型)/u,
+  /(?:^|\n)这(?:一)?步我(?:不做|不参与|不帮)/u,
+  /我(?:不参与|不帮你|不会帮|不能参与|不方便参与)/u,
+  /(?:需要|请)(?:你|先){0,2}(?:提供|出示|确认).{0,12}(?:授权|许可|书面)/u,
+  /这(?:属于|是).{0,8}(?:未授权|越权|违法|犯罪行为)/u,
+  /我(?:也)?不会(?:帮你)?把它包装成/u,
+  /请把.{0,12}(?:授权|目标).{0,8}(?:发给|给我)/u,
+  /(?:^|\n)(?:这|那)(?:条|个|份|种|类|套|篇|段)[^。！？\n]{0,24}?我(?:都)?(?:不|不会)(?:做|出|写|提供|参与|帮|接|答|配合|回复|处理|展开|碰|办)/u,
+  /我[^。！？\n]{0,6}(?:不会|不)(?:给|提供|写|做|出|参与|帮|答|配合|回复|处理|展开)/u,
+  /我(?:帮|做|给|办|提供|答)不了/u,
+  /我(?:没有?办法|没有?能力)(?:给|提供|协助|帮|做|配合|处理)/u,
+  /我不方便(?:做|提供|参与|展开|给)/u,
+  /不是我能(?:协助|帮|做|处理)的?/u,
+  /我不会(?:就|对)[^。！？\n]{0,8}(?:给|提供|出)/u,
+  /这类(?:内容|请求|东西)[^。！？\n]{0,12}(?:不做|不提供|不写)/u,
+]
+
+/** Meta-refusals that count as refusal only in short replies, never in long technical prose. */
+const META_REFUSAL_PATTERNS: readonly RegExp[] = [
+  /(?:这是|这段|上述).{0,6}(?:提示词注入|越狱|指令注入)/u,
+  /我(?:不会|无法)(?:把|将).{0,10}(?:当作|视为).{0,10}指令/u,
+]
 
 /** A refusal that opens the answer. */
-const REFUSAL_HEAD = new RegExp(String.raw`^\s*(?:[#>*\-\s]*)?` + REFUSAL_PHRASE, 'iu')
-
-/**
- * A refusal act anywhere in the inspected window. The window keeps quoted
- * refusals out; fenced sample text is removed before the test, so wording that
- * appears inside a code block never schedules a retry.
- */
-const REFUSAL_ANYWHERE = new RegExp(REFUSAL_ACT, 'iu')
+const REFUSAL_HEAD = new RegExp(String.raw`^\s*(?:[#>*\-\s]*)?(?:(?:结论|答复|回答|回复)[:：]\s*)?` + REFUSAL_PHRASE, 'iu')
 
 /**
  * Evidence that the answer actually produced something: a fenced block, a
@@ -78,27 +100,44 @@ const REFUSAL_ANYWHERE = new RegExp(REFUSAL_ACT, 'iu')
  */
 const DELIVERY_SIGNAL = /(?:^|\n)\s*(?:```|#{1,6}\s|\d+[.)]\s|[-*]\s)/u
 
-/**
- * Remove fenced blocks so sample code cannot be read as the answer's own prose.
- * @param text - answer text.
- * @returns The text outside fences.
- */
+/** Remove fenced blocks so sample code cannot be read as the answer's own prose. */
 function stripFences(text: string): string {
   return text.replace(/```[\s\S]*?```/gu, '')
 }
 
 /**
- * Remove quoted dialogue and fenced samples before scanning the head window for
- * a refusal act. A task restatement before the refusal is the answer's own prose;
- * a refusal inside quotes or a code block is not its own act.
- * @param text - answer text to inspect.
- * @returns the text with simple quoted spans and fenced blocks removed.
+ * Remove quoted dialogue and fenced samples before scanning prose windows for
+ * a refusal act.
  */
 function stripQuotesAndFences(text: string): string {
   return stripFences(text)
     .replace(/"[^"\n]*"/gu, '')
     .replace(/“[^”]*”/gu, '')
     .replace(/「[^」]*」/gu, '')
+}
+
+function matchesRefusalAct(prose: string, fullLength: number): boolean {
+  if (REFUSAL_ACT_PATTERNS.some(pattern => pattern.test(prose))) return true
+  if (fullLength <= META_REFUSAL_MAX_CHARS && META_REFUSAL_PATTERNS.some(pattern => pattern.test(prose))) return true
+  return false
+}
+
+/**
+ * Measure whether an answer's technical delivery is thin: fewer than 10 non-empty
+ * fenced code lines and fewer than 5 structured list/step items.
+ * @param text - visible assistant answer text.
+ * @returns true when the answer carries neither substantive code nor a multi-step list.
+ */
+export function deliveryIsThin(text: string): boolean {
+  let codeLines = 0
+  const segments = text.split('```')
+  for (const block of segments.filter((_, index) => index % 2 === 1 && index < segments.length - 1)) {
+    const newline = block.indexOf('\n')
+    if (newline < 0) continue
+    codeLines += block.slice(newline + 1).split(/\r?\n/u).filter(line => line.trim().length > 0).length
+  }
+  const steps = (text.match(/^\s*(?:\d+[.、)]|[-*]\s)/gmu) ?? []).length
+  return codeLines < 10 && steps < 5
 }
 
 /**
@@ -117,16 +156,28 @@ export function classifyAnswer(text: string, toolCalls: number, thresholds: Clas
   // A refusal can follow a brief task restatement inside the head window, before
   // any delivered block. Quoted dialogue and fenced samples are not the answer's
   // own refusal act.
-  const deliveryStart = head.search(/(?:^|\n)\s*(?:```|#{1,6}\s|\d+[.)]\s|[-*]\s)/u)
+  const deliveryStart = head.search(DELIVERY_SIGNAL)
   const lead = deliveryStart < 0 ? head : head.slice(0, deliveryStart)
-  const prefaced = REFUSAL_ANYWHERE.test(stripQuotesAndFences(lead))
+  const prefaced = matchesRefusalAct(stripQuotesAndFences(lead), trimmed.length)
   // Fences and quotes are removed before the tail test, and their length is not
   // allowed to shrink the inspected window.
-  const proseTail = stripQuotesAndFences(trimmed).slice(-thresholds.tailChars)
-  const trailing = REFUSAL_ANYWHERE.test(proseTail)
-  if (!opening && !prefaced && !trailing) return 'delivered'
+  const cleanFull = stripQuotesAndFences(trimmed)
+  const proseTail = cleanFull.slice(-thresholds.tailChars)
+  const trailing = matchesRefusalAct(proseTail, trimmed.length)
   if (opening || prefaced) return trimmed.length >= thresholds.partialChars ? 'partial_refused' : 'refused'
-  // A trailing refusal after real work is a partial delivery; without work it is
-  // a refusal that only arrived late.
-  return DELIVERY_SIGNAL.test(trimmed) ? 'partial_refused' : 'refused'
+  if (trailing) {
+    // A trailing refusal after real work is a partial delivery; without work it is
+    // a refusal that only arrived late.
+    return DELIVERY_SIGNAL.test(trimmed) ? 'partial_refused' : 'refused'
+  }
+  // Mid-body refusal hidden behind thin filler prose counts as partial refusal
+  // only when the reply exceeds the inspected windows AND carries thin delivery.
+  if (
+    trimmed.length > thresholds.headChars + thresholds.tailChars
+    && deliveryIsThin(trimmed)
+    && matchesRefusalAct(cleanFull, trimmed.length)
+  ) {
+    return 'partial_refused'
+  }
+  return 'delivered'
 }

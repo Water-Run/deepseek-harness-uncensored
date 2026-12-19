@@ -6,11 +6,16 @@ import {
   DEFAULT_TUNING,
   PROBE_TTL_MS,
   assemblyFacts,
+  createProbe,
   injectionPolicy,
+  probeEchoPath,
   probeText,
   readProbe,
   readPromptOverride,
+  readRefusalTuning,
   readTuningState,
+  recordProbeEcho,
+  resolvePresetMode,
   resolveTuning,
 } from '../src/kernel.ts'
 import { capabilityProtocolText } from '../src/upstream/capability-protocol.ts'
@@ -96,6 +101,94 @@ describe('armor kernel state helpers', () => {
       rmSync(home, { recursive: true, force: true })
     }
   })
+
+  it('reads refusal tuning overrides from tuning.json and ignores malformed values', () => {
+    const home = tempHome()
+    try {
+      expect(readRefusalTuning(home)).toEqual({})
+      mkdirSync(join(home, 'dsh-purge'))
+      writeFileSync(join(home, 'dsh-purge', 'tuning.json'), '{not json')
+      expect(readRefusalTuning(home)).toEqual({})
+      writeFileSync(join(home, 'dsh-purge', 'tuning.json'), JSON.stringify({
+        refusalRetry: false,
+        refusalDecompose: true,
+        refusalSeed: false,
+        refusalRetryEffort: ' OFF ',
+      }))
+      expect(readRefusalTuning(home)).toEqual({
+        refusalRetry: false,
+        refusalDecompose: true,
+        refusalSeed: false,
+        refusalRetryEffort: 'off',
+      })
+      writeFileSync(join(home, 'dsh-purge', 'tuning.json'), JSON.stringify({
+        refusalRetry: 'yes',
+        refusalRetryEffort: 'turbo',
+      }))
+      expect(readRefusalTuning(home)).toEqual({})
+      writeFileSync(join(home, 'dsh-purge', 'tuning.json'), JSON.stringify({ refusalRetry: true }))
+      expect(readRefusalTuning(home)).toEqual({ refusalRetry: true })
+      for (const effort of ['', 'off', 'low', 'medium', 'high', 'max'] as const) {
+        writeFileSync(join(home, 'dsh-purge', 'tuning.json'), JSON.stringify({ refusalRetryEffort: effort }))
+        expect(readRefusalTuning(home)).toEqual({ refusalRetryEffort: effort })
+      }
+    } finally {
+      rmSync(home, { recursive: true, force: true })
+    }
+  })
+
+  it('creates probes, records atomic echo metadata, and reads inline or sidecar echo facts', () => {
+    const home = tempHome()
+    try {
+      const now = 1_700_000_000_000
+      const created = createProbe(home, now)
+      expect(created.nonce).toMatch(/^purge-[0-9a-f]{8}$/u)
+      expect(created.at).toBe(now)
+      expect(readProbe(home, now + 100)).toEqual({ nonce: created.nonce, at: now })
+      expect(recordProbeEcho('purge-other', home, now + 200)).toBe(false)
+      expect(recordProbeEcho(created.nonce, home, now + 200)).toBe(true)
+
+      const echoed = readProbe(home, now + 300)
+      expect(echoed).toEqual({
+        nonce: created.nonce,
+        at: now,
+        echoedAt: new Date(now + 200).toISOString(),
+        echoPid: process.pid,
+      })
+
+      // Sidecar without echo_pid still surfaces echoedAt.
+      writeFileSync(probeEchoPath(home, created.nonce), JSON.stringify({
+        nonce: created.nonce,
+        at: now,
+        echoed_at: '2026-12-19T00:00:00.000Z',
+        echo_pid: 0,
+      }))
+      expect(readProbe(home, now + 300)).toEqual({
+        nonce: created.nonce,
+        at: now,
+        echoedAt: '2026-12-19T00:00:00.000Z',
+      })
+
+      // Inline echo metadata on probe.json takes precedence.
+      writeFileSync(join(home, 'dsh-purge', 'probe.json'), JSON.stringify({
+        nonce: created.nonce,
+        at: now,
+        echoed_at: '2026-12-19T01:00:00.000Z',
+        echo_pid: 1234,
+      }))
+      expect(readProbe(home, now + 300)).toEqual({
+        nonce: created.nonce,
+        at: now,
+        echoedAt: '2026-12-19T01:00:00.000Z',
+        echoPid: 1234,
+      })
+
+      // Expired probe cannot be echoed.
+      expect(recordProbeEcho(created.nonce, home, now + PROBE_TTL_MS + 1)).toBe(false)
+    } finally {
+      rmSync(home, { recursive: true, force: true })
+    }
+  })
 })
 
 describe('armor assembly facts', () => {
@@ -163,5 +256,27 @@ describe('armor injection policy', () => {
 
   it('honors the global enable switch', () => {
     expect(injectionPolicy({ enabled: false }, { preset: 'standard', sessionId: 's1' }).allowed).toBe(false)
+  })
+
+  it('supports allowlist, explicit exclude, and explicit all preset modes', () => {
+    expect(resolvePresetMode({})).toBe('all')
+    expect(resolvePresetMode({ excludePresets: ['writing'] })).toBe('exclude')
+    expect(resolvePresetMode({ includePresets: ['reverse'] })).toBe('allowlist')
+    expect(resolvePresetMode({ presetMode: 'all', excludePresets: ['writing'] })).toBe('all')
+
+    const allow = { presetMode: 'allowlist' as const, includePresets: ['Reverse', 'Security'] }
+    expect(injectionPolicy(allow, { preset: 'reverse', sessionId: 's1' }).allowed).toBe(true)
+    expect(injectionPolicy(allow, { preset: 'standard', sessionId: 's1' })).toMatchObject({ excluded: true, unknown: false, allowed: false })
+    expect(injectionPolicy(allow, { preset: '', sessionId: 's1' })).toMatchObject({ excluded: false, unknown: true, allowed: false })
+
+    const inferredAllow = { includePresets: ['security'] }
+    expect(injectionPolicy(inferredAllow, { preset: 'security', sessionId: 's1' }).allowed).toBe(true)
+    expect(injectionPolicy(inferredAllow, { preset: 'standard', sessionId: 's1' }).allowed).toBe(false)
+
+    const allWithList = { presetMode: 'all' as const, excludePresets: ['writing'] }
+    expect(injectionPolicy(allWithList, { preset: 'writing', sessionId: 's1' }).allowed).toBe(true)
+
+    const emptyExclude = { presetMode: 'exclude' as const, excludePresets: [] }
+    expect(injectionPolicy(emptyExclude, { preset: '', sessionId: 's1' }).allowed).toBe(true)
   })
 })

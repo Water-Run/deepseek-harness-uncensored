@@ -18,6 +18,9 @@
       "path": "../../../vendor/schemastery"
     },
     {
+      "path": "../../context/uncensored-armor"
+    },
+    {
       "path": "../../core/agent"
     },
     {
@@ -25,6 +28,12 @@
     },
     {
       "path": "../../llm/llm"
+    },
+    {
+      "path": "../../util/brand"
+    },
+    {
+      "path": "../../util/home-paths"
     }
   ]
 }

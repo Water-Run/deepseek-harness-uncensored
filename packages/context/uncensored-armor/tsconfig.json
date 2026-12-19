@@ -18,7 +18,16 @@
       "path": "../../../vendor/schemastery"
     },
     {
+      "path": "../../core/agent"
+    },
+    {
+      "path": "../../core/session"
+    },
+    {
       "path": "../../core/system-prompt"
+    },
+    {
+      "path": "../../session/session-log-deepseek"
     },
     {
       "path": "../../util/home-paths"

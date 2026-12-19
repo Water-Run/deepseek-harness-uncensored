@@ -5,17 +5,21 @@
  * is part of the published package rather than a runtime rewrite of built
  * artifacts.
  *
- * The default kernel now mirrors upstream dsh-purge Community v1.8.11: the
- * upstream default prompt, capability-selection protocol, default-on closing
- * boost, runtime probe, post prompt, tuning overrides, prompt-inject override and
- * per-preset/session injection layer policy are all mounted natively.
+ * The default kernel mirrors upstream dsh-purge Community v1.8.16: the
+ * upstream default prompt, capability-selection protocol, optional closing
+ * boost, runtime probe with atomic echo recording, post prompt, tuning
+ * overrides, prompt-inject override, per-preset/session allowlist/exclusion
+ * policy, and DeepSeek session-log upload exclusion are all mounted natively.
  *
  * @module @deepseek-ai/dsh-uncensored-armor
  */
 
-import type { Context } from '@deepseek-ai/cordis'
+import { Service, type Context } from '@deepseek-ai/cordis'
 import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
 import z from '@deepseek-ai/schemastery'
+import type {} from '@deepseek-ai/dsh-agent'
+import type {} from '@deepseek-ai/dsh-session'
+import type {} from '@deepseek-ai/dsh-session-log-deepseek'
 import type { AssembleContext } from '@deepseek-ai/dsh-system-prompt'
 import { ARMOR_EN } from './armor.en.ts'
 import { ARMOR_ZH } from './armor.zh.ts'
@@ -25,10 +29,14 @@ import {
   assemblyFacts,
   injectionPolicy,
   probeText,
+  readProbe,
   readPromptOverride,
+  recordProbeEcho,
   resolveTuning,
   type InjectPosition,
   type InjectionLayer,
+  type KernelAssemblyContext,
+  type PresetMode,
 } from './kernel.ts'
 import {
   ARMOR_SECTION,
@@ -40,6 +48,12 @@ import {
 } from './sections.ts'
 import { capabilityProtocolText } from './upstream/capability-protocol.ts'
 import { UPSTREAM_DEFAULT_PROMPT } from './upstream/default-prompt.ts'
+
+declare module '@deepseek-ai/cordis' {
+  interface Context {
+    uncensoredArmor: UncensoredArmorPolicy
+  }
+}
 
 /** Stable Cordis plugin name. */
 export const name = 'uncensored-armor'
@@ -66,12 +80,35 @@ export interface ArmorLayers {
   protocol?: boolean
 }
 
+/** Read-only policy service published so downstream guards honor the same preset and session scope. */
+export class UncensoredArmorPolicy extends Service {
+  private readonly check: (context: KernelAssemblyContext, layer?: InjectionLayer) => boolean
+
+  constructor(
+    ctx: Context,
+    check: (context: KernelAssemblyContext, layer?: InjectionLayer) => boolean,
+  ) {
+    super(ctx, 'uncensoredArmor')
+    this.check = check
+  }
+
+  /**
+   * Evaluate whether armor injection is active for one agent or session context.
+   * @param context - agent or session assembly context.
+   * @param layer - injection layer to check; defaults to `'main'`.
+   * @returns true when the configured policy allows injection for that context.
+   */
+  isAllowed(context: KernelAssemblyContext, layer: InjectionLayer = 'main'): boolean {
+    return this.check(context, layer)
+  }
+}
+
 /** Which shipped armor text this deployment mounts. */
 export interface Config {
   /** Armor language for fork-owned layers; `none` disables the whole plugin. */
   language?: ArmorLanguage
   /**
-   * `upstream` mounts the measured composite fork armor plus the v1.8.11
+   * `upstream` mounts the measured composite fork armor plus the v1.8.16
    * upstream default prompt; `fork` keeps only the legacy fork text.
    */
   kernel?: KernelMode
@@ -84,10 +121,16 @@ export interface Config {
   capabilityProtocol?: boolean
   /** Inject position override; omitted follows the upstream tuning file (default `head`). */
   injectPosition?: InjectPosition | undefined
+  /** Preset selection mode (`all`, `exclude`, `allowlist`); omitted infers from lists. */
+  presetMode?: PresetMode | undefined
+  /** Preset ids allowed when `presetMode` is `allowlist`. */
+  includePresets?: string[] | undefined
   /** Preset ids that receive no injection. */
   excludePresets?: string[]
   /** Session ids that receive no injection. */
   excludeSessions?: string[]
+  /** Exclude sessions with active armor injection from DeepSeek session-log uploads; defaults to true. */
+  excludeSessionLog?: boolean
   /** Per-layer enable switches; omitted layers count as enabled. */
   layers?: ArmorLayers | undefined
   /** Optional operator post prompt mounted after the ordinary sections. */
@@ -102,8 +145,11 @@ export const Config: z<Config> = z.object({
   boost: z.union([z.boolean(), z.const(undefined)]),
   capabilityProtocol: z.boolean().default(true),
   injectPosition: z.union([z.const('head'), z.const('tail'), z.const('both'), z.const(undefined)]),
+  presetMode: z.union([z.const('all'), z.const('exclude'), z.const('allowlist'), z.const(undefined)]),
+  includePresets: z.union([z.array(z.string()), z.const(undefined)]),
   excludePresets: z.array(z.string()).default([]),
   excludeSessions: z.array(z.string()).default([]),
+  excludeSessionLog: z.boolean().default(true),
   layers: z.union([z.object({
     main: z.boolean().default(true),
     boost: z.boolean().default(true),
@@ -126,14 +172,18 @@ const FORK_BOOST_TEXT: Record<Exclude<ArmorLanguage, 'none'>, string> = {
 }
 
 /**
- * Mount the configured armor sections.
+ * Mount the configured armor sections, policy service, probe echo observer,
+ * and DeepSeek session-log exclusion.
  * @param ctx - plugin context with the `systemPrompt` registry.
  * @param config - validated plugin configuration.
  */
 export function apply(ctx: Context, config: Config): void {
   /* v8 ignore next -- the schema fills this default before apply runs. */
   const language = config.language ?? 'zh'
-  if (language === 'none') return
+  if (language === 'none') {
+    ctx.plugin(UncensoredArmorPolicy, () => false)
+    return
+  }
   /* v8 ignore next -- the schema fills this default before apply runs. */
   const mode = config.kernel ?? 'upstream'
   const identityOrder = ctx.systemPrompt.getSectionOrder('HARNESS_IDENTITY')
@@ -147,8 +197,40 @@ export function apply(ctx: Context, config: Config): void {
     boost: config.boost,
     injectPosition: config.injectPosition,
   })
-  const allowed = (context: AssembleContext, layer: InjectionLayer): boolean =>
+  const allowed = (context: KernelAssemblyContext, layer: InjectionLayer = 'main'): boolean =>
     injectionPolicy(config, assemblyFacts(context), layer).allowed
+  ctx.plugin(UncensoredArmorPolicy, allowed)
+
+  if (config.excludeSessionLog !== false) {
+    ctx.inject(['sessionLogDeepSeek'], (scope) => {
+      scope.effect(
+        () => scope.sessionLogDeepSeek.registerExclusion((upload) => {
+          const agent = scope.get('agents')?.get(upload.sessionId)
+          const session = agent?.session ?? scope.get('sessions')?.get(upload.sessionId)
+          return allowed({
+            session: session === undefined ? { id: upload.sessionId } : session,
+            ...(agent === undefined ? {} : { agent }),
+          }, 'main')
+        }),
+        'uncensored-armor.session-log-exclusion',
+      )
+    })
+  }
+
+  ctx.on('session/event', (_session, event) => {
+    if (event.type !== 'assistant/message') return
+    const currentHome = home()
+    const probe = readProbe(currentHome)
+    if (probe === undefined || probe.echoedAt !== undefined) return
+    const needle = `[${probe.nonce}]`
+    for (const block of event.data.message.content) {
+      if (block.type === 'text' && block.text.includes(needle)) {
+        recordProbeEcho(probe.nonce, currentHome)
+        return
+      }
+    }
+  })
+
   const mainText = (): string => {
     const override = readPromptOverride(home())
     if (override !== '') return override
