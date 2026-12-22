@@ -3,22 +3,18 @@
   - navigation:
     - button "通用"
     - button "模型"
-    - button "额度"
     - button "模式"
     - button "插件"
   - button "打开配置文件"
   - button "关闭"
-  - text: 权限 选择新会话的默认权限模式
-  - button "完全权限"
+  - heading "通用" [level=2]
   - text: 语言
   - button "中文"
-  - text: 跨对话记忆
-  - paragraph: 保存的事实、偏好、操作结论和写作设定，供后续对话检索。不会超出你选择的作用范围共享。
+  - text: 会话默认权限 选择新会话的默认权限模式
+  - button "完全权限"
+  - text: "跨对话记忆 允许对话在所选工作区和模式内保存、检索事实和偏好。默认关闭。 已保存记录: 0"
   - button "管理记忆"
-  - paragraph: "已保存记录: 0"
-  - text: 自动提炼记忆
-  - paragraph: 回合完成后，用当前模型整理长期事实，保存在当前工作区与模式。默认关闭；提炼会计费，并受额度限制。
-  - switch "自动提炼记忆"
+  - switch "跨对话记忆"
   - text: 外观
   - paragraph: 选择界面的明暗主题。
   - radiogroup "外观":
@@ -39,6 +35,9 @@
   - button "完全展开"
   - text: 工作步骤收起时机 选择何时自动收起工作步骤
   - button "下次有新消息时"
+  - text: 个性化推荐 针对你对 DSH 的个性化需求，在回答下方展示推荐卡片
+  - button "个性化推荐说明"
+  - switch "个性化推荐" [checked]
   - text: 显示代码工作视图 开启后，显示轨迹、本轮代码差异，可选择完整的 Agent 预设切换
   - switch "显示代码工作视图" [checked]
   - text: 快捷键
@@ -56,6 +55,8 @@
   - button "低"
   - text: 旁问关闭后自动清除上下文 默认关闭，重开可接着聊；开启后关闭标签会清理旁问，主对话不受影响。也可在旁问中使用 /clear。
   - switch "旁问关闭后自动清除上下文"
+  - text: 模型来源提示 进入会话或切换模型时，提醒使用非官方渠道或非 DeepSeek 模型。
+  - switch "模型来源提示" [checked]
   - text: 在使用官方模型 API 时上传 Session Log 帮助改进 DeepSeek 模型与产品
   - switch "在使用官方模型 API 时上传 Session Log"
   - text: 当前版本：{{version}}

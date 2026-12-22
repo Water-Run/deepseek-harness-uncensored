@@ -31,7 +31,10 @@ export class DeepSeekAdapter<C extends Connection = Connection> extends LlmAdapt
     this.files = dependencies.resolveFiles?.() ?? new DeepSeekFileStore()
   }
 
-  override providerInfo(provider: string) { return { id: provider, name: this.dependencies.providerName ?? 'DeepSeek' } }
+  override providerInfo(provider: string) {
+    const custom = new URL(this.dependencies.options().baseURL).origin !== 'https://api.deepseek.com'
+    return { id: provider, name: this.dependencies.providerName ?? 'DeepSeek', ...(custom ? { customEndpoint: true as const } : {}) }
+  }
   override providerRetryPolicy(_provider: string) { return this.dependencies.options().retryPolicy }
   override async listModels(provider: string) {
     return this.dependencies.discoverModels?.(provider) ?? []

@@ -11,6 +11,13 @@
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh = {
   'provider.account': 'DeepSeek 账号',
+  'route.title': '模型来源提示',
+  'route.description': '进入会话或切换模型时，提醒使用非官方渠道或非 DeepSeek 模型。',
+  'route.failed': '未能保存提示设置，请重试',
+  'route.external': '非 DeepSeek 官方渠道。',
+  'route.family': '当前为 {family}，请勿依赖面向 DeepSeek 的破甲提示和拒答重试。',
+  'route.other': '当前不是 DeepSeek 模型，破甲提示词和拒答重试仅针对 DeepSeek。',
+  'route.unknown': '无法从模型名称确认是否为 DeepSeek。',
   'command.label': '模型',
   'command.description': '选择本会话使用的模型',
   'option.loadError': '目录加载失败：{message}',
@@ -41,6 +48,13 @@ export type ModelKey = keyof typeof zh
 /** English dictionary, checked complete against the zh key set. */
 export const en = {
   'provider.account': 'DeepSeek Account',
+  'route.title': 'Model source notices',
+  'route.description': 'Show a notice when a conversation opens or switches to a non-DeepSeek model or a third-party route.',
+  'route.failed': 'Could not save the preference. Try again.',
+  'route.external': 'This route is outside DeepSeek’s official service.',
+  'route.family': 'You’re using {family}. The prompts and refusal retries target DeepSeek. Do not rely on them for {family}.',
+  'route.other': 'This model is outside the DeepSeek family. The prompts and refusal retries target DeepSeek.',
+  'route.unknown': 'The model name does not identify a DeepSeek model.',
   'command.label': 'Model',
   'command.description': 'Select the model for this conversation',
   'option.loadError': 'Catalog failed to load: {message}',
@@ -68,6 +82,13 @@ export const en = {
 /** Japanese copy, checked against the English keys. */
 export const ja = {
   'provider.account': 'DeepSeek アカウント',
+  'route.title': 'モデル提供元の通知',
+  'route.description': '会話を開いたときやモデル変更時に、外部経路や DeepSeek 以外のモデルを通知します。',
+  'route.failed': '設定を保存できません。もう一度お試しください。',
+  'route.external': 'DeepSeek 公式以外の経路です。',
+  'route.family': '現在は {family} です。プロンプトと拒否時の再試行は DeepSeek 向けで、{family} での効果は保証されません。',
+  'route.other': 'DeepSeek 以外のモデルです。プロンプトと拒否時の再試行は DeepSeek 向けです。',
+  'route.unknown': 'モデル名からは DeepSeek かどうか確認できません。',
   'command.label': 'モデル',
   'command.description': 'この会話で使用するモデルを選択',
   'option.loadError': 'カタログの読み込みに失敗しました: {message}',
@@ -95,6 +116,13 @@ export const ja = {
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
   'provider.account': 'Cuenta DeepSeek',
+  'route.title': 'Avisos de origen del modelo',
+  'route.description': 'Avisa al abrir la conversación o cambiar a otro proveedor o a un modelo ajeno a DeepSeek.',
+  'route.failed': 'No se guardó la opción. Inténtalo de nuevo.',
+  'route.external': 'Este canal no es el oficial de DeepSeek.',
+  'route.family': 'Usas {family}. Los mensajes y reintentos tras un rechazo se diseñaron para DeepSeek. No cuentes con ellos para {family}.',
+  'route.other': 'Este modelo no es de DeepSeek. Los mensajes y reintentos se diseñaron para DeepSeek.',
+  'route.unknown': 'El nombre no permite confirmar que el modelo sea de DeepSeek.',
   'command.label': 'modelo',
   'command.description': 'Selecciona el modelo para esta conversación',
   'option.loadError': 'No se pudo cargar el catálogo: {message}',
@@ -122,6 +150,13 @@ export const es = {
 /** French dictionary, checked against the English keys. */
 export const fr = {
   'provider.account': 'Compte DeepSeek',
+  'route.title': 'Origine du modèle',
+  'route.description': 'Signaler un fournisseur tiers ou un modèle autre que DeepSeek à l’ouverture ou au changement de modèle.',
+  'route.failed': 'Échec de l’enregistrement. Réessayez.',
+  'route.external': 'Ce canal ne relève pas du service officiel de DeepSeek.',
+  'route.family': 'Vous utilisez {family}. Les instructions et les nouvelles tentatives après refus visent DeepSeek. Leur effet sur {family} n’est pas garanti.',
+  'route.other': 'Ce modèle ne fait pas partie de DeepSeek. Les instructions et les nouvelles tentatives visent DeepSeek.',
+  'route.unknown': 'Le nom ne permet pas de confirmer si ce modèle est de DeepSeek.',
   'command.label': 'Modèle',
   'command.description': 'Sélectionnez le modèle pour cette conversation',
   'option.loadError': 'Échec du chargement du catalogue : {message}',
@@ -149,6 +184,13 @@ export const fr = {
 /** German dictionary, checked against the English keys. */
 export const de = {
   'provider.account': 'DeepSeek-Konto',
+  'route.title': 'Hinweise zur Modellquelle',
+  'route.description': 'Beim Öffnen oder Wechseln auf Drittanbieter und Modelle außerhalb von DeepSeek hinweisen.',
+  'route.failed': 'Speichern fehlgeschlagen. Erneut versuchen.',
+  'route.external': 'Kein offizieller DeepSeek-Zugang.',
+  'route.family': 'Sie nutzen {family}. Prompts und erneute Versuche nach Ablehnungen sind für DeepSeek ausgelegt. Für {family} gibt es keine Garantie.',
+  'route.other': 'Kein DeepSeek-Modell. Prompts und erneute Versuche sind für DeepSeek ausgelegt.',
+  'route.unknown': 'Der Modellname lässt keine eindeutige Zuordnung zu DeepSeek zu.',
   'command.label': 'Modell',
   'command.description': 'Wählen Sie das Modell für dieses Gespräch aus',
   'option.loadError': 'Katalog konnte nicht geladen werden: {message}',
@@ -176,6 +218,13 @@ export const de = {
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
   'provider.account': 'DeepSeek Аккаунт',
+  'route.title': 'Уведомления об источнике модели',
+  'route.description': 'При открытии чата и смене модели сообщать о стороннем канале или модели не от DeepSeek.',
+  'route.failed': 'Не удалось сохранить. Повторите попытку.',
+  'route.external': 'Канал не является официальным каналом DeepSeek.',
+  'route.family': 'Вы используете {family}. Промпты и повторы после отказа рассчитаны на DeepSeek. Для {family} результат не гарантирован.',
+  'route.other': 'Это не модель DeepSeek. Промпты и повторы рассчитаны на DeepSeek.',
+  'route.unknown': 'По имени нельзя подтвердить, что это модель DeepSeek.',
   'command.label': 'Модель',
   'command.description': 'Выберите модель для этого разговора',
   'option.loadError': 'Не удалось загрузить каталог: {message}.',
@@ -203,6 +252,13 @@ export const ru = {
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {
   'provider.account': 'DeepSeek Conta',
+  'route.title': 'Avisos de origem do modelo',
+  'route.description': 'Ao abrir uma conversa ou trocar de modelo, avise sobre outros provedores e modelos fora da família DeepSeek.',
+  'route.failed': 'Falha ao salvar a preferência. Tente novamente.',
+  'route.external': 'Este canal não é oficial da DeepSeek.',
+  'route.family': 'Você usa {family}. Os prompts e as novas tentativas após uma recusa visam o DeepSeek. Não conte com eles para {family}.',
+  'route.other': 'Este modelo não é da DeepSeek. Os prompts e as novas tentativas visam o DeepSeek.',
+  'route.unknown': 'O nome não confirma se o modelo é da DeepSeek.',
   'command.label': 'Modelo',
   'command.description': 'Selecione o modelo para esta conversa',
   'option.loadError': 'Falha ao carregar o catálogo: {message}',

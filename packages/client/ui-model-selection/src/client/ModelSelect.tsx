@@ -43,6 +43,7 @@ import {
 import type { PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ModelLabelOwner, ModelSelectInjected } from './slots.ts'
 import css from './ModelSelect.module.css'
+import { routeNotice } from './route-notice.ts'
 import { orderModelProviders } from './provider-order.ts'
 
 /** Which pane the dropdown shows: the two-row root or one drilled-in list. */
@@ -63,7 +64,7 @@ interface EffortChoice {
  * @returns the trigger and, while open, the two-level menu.
  */
 export function ModelSelect(
-  { locked, available, directory, load, select, resolveText, t, renderSlot }:
+  { locked, available, directory, load, select, resolveText, t, renderSlot, routeNotices }:
   ModelSelectInjected & Pick<PropsRuntime<'conversation.input.model'>, 'locked'> & PropsLocale<'model'>
     & Omit<PropsRenderSlots<'conversation.input.model.label' | 'conversation.input.model.options'>, 'SessionProvider'>,
 ) {
@@ -81,7 +82,7 @@ export function ModelSelect(
   // instead, so the strip renders only while the latest failure-capable
   // action was a load.
   const lastActionRef = useRef<'load' | 'select'>('load')
-  const [toast, setToast] = useState<{ seq: number; text: string } | null>(null)
+  const [toast, setToast] = useState<{ seq: number; text: string; route?: boolean } | null>(null)
   const toastSeq = useRef(0)
   const rootRef = useRef<HTMLDivElement | null>(null)
   const triggerRef = useRef<HTMLButtonElement | null>(null)
@@ -224,6 +225,27 @@ export function ModelSelect(
   const updateQuery = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
     changeQuery(event.target.value)
   }, [changeQuery])
+  const notices = useSyncExternalStore(
+    notify => routeNotices?.subscribe(notify) ?? (() => {}),
+    () => routeNotices?.getSnapshot() ?? false,
+  )
+  const lastRoute = useRef<{ directory: typeof directory; key: string } | undefined>(undefined)
+  useEffect(() => {
+    if (!notices || !available) {
+      lastRoute.current = undefined
+      setToast(previous => previous?.route ? null : previous)
+      return
+    }
+    if (!currentChoice || state.status !== 'ready' || !state.routable) return
+    const { group, model } = currentChoice
+    const key = JSON.stringify([group.id, model.id, group.customEndpoint])
+    if (lastRoute.current?.directory === directory && lastRoute.current.key === key) return
+    lastRoute.current = { directory, key }
+    const text = routeNotice(group, model.id, t)
+    if (text) setToast({ seq: ++toastSeq.current, text, route: true })
+    else setToast(previous => previous?.route ? null : previous)
+  }, [available, currentChoice, directory, notices, state.routable, state.status, t])
+
   const dismissToast = useCallback((): void => { setToast(null) }, [])
 
   if (!available) return null

@@ -26,9 +26,11 @@ describe.skipIf(MODE === 'record')('web e2e: native and Client locale preference
   let languages = ['it-IT', 'zh-CN', 'en-US']
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({ profile: { packages: [{
-      dir: fileURLToPath(new URL('./fixtures/plugins/fixture-language-pack', import.meta.url)), enabled: true,
-    }] } })
+    scaffold = await launchWebScaffold({ extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+      profile: { packages: [{
+        dir: fileURLToPath(new URL('./fixtures/plugins/fixture-language-pack', import.meta.url)), enabled: true,
+      }] } })
+    await scaffold.ctx.settings.update('ui-settings-general', { welcomeNoticeVersion: 'dshu/' + version })
     browser = await chromium.launch()
     page = await browser.newPage({ viewport: { width: 1440, height: 960 }, locale: 'en-US', timezoneId: 'Asia/Shanghai' })
     await page.clock.setFixedTime(WEB_FIXTURE_TIME)

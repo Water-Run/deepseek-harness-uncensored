@@ -48,7 +48,8 @@ async function buildModelCatalog(ctx: Context): Promise<ModelCatalog> {
       }))
       return {
         kind: 'group' as const,
-        group: { id: provider.id, name: provider.name, models: entries },
+        group: { id: provider.id, name: provider.name, models: entries,
+          ...(provider.customEndpoint ? { customEndpoint: true as const } : {}) },
       }
     } catch (error) {
       return {

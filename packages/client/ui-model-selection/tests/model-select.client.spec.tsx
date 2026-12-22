@@ -10,6 +10,7 @@ import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { ComponentProps } from 'react'
 import type { OwnerOf } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ModelDirectoryState } from '../src/client/directory.ts'
+import { routeNotice } from '../src/client/route-notice.ts'
 import { ModelSelect } from '../src/client/ModelSelect.tsx'
 import { en, zh } from '../src/client/locales.ts'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
@@ -1193,4 +1194,41 @@ it('dismisses contributed options with focus on the trigger before opening anoth
     expect(document.activeElement).toBe(trigger)
   })
   expect(screen.queryByRole('menu')).toBeNull()
+})
+
+describe('model source notices', () => {
+  it('classifies the model identifier independently from the channel', () => {
+    expect(routeNotice({ id: 'deepseek-account' }, 'deepseek-flash', t)).toBeUndefined()
+    expect(routeNotice({ id: 'deepseek-official' }, 'deepseek-v4-pro', t)).toBeUndefined()
+    expect(routeNotice({ id: 'deepseek-official', customEndpoint: true }, 'deepseek-flash', t)).toBe(zh['route.external'])
+    expect(routeNotice({ id: 'gateway' }, 'deepseek/deepseek-v4.1-flash-fast', t)).toBe(zh['route.external'])
+    expect(routeNotice({ id: 'third' }, 'openai/gpt-6.2', t)).toContain('GPT')
+    expect(routeNotice({ id: 'third' }, 'anthropic/claude-sonnet', t)).toContain('Claude')
+    expect(routeNotice({ id: 'third' }, 'Qwen3', t)).toContain(zh['route.other'])
+    expect(routeNotice({ id: 'third' }, 'not-deepseek', t)).toContain(zh['route.unknown'])
+  })
+
+  it('uses the committed route, ignores reasoning changes and dismisses a notice when disabled', async () => {
+    const notices = createSnapshotStore(true)
+    const selected = { provider: 'gateway', model: 'gpt-6.2' }
+    const directory = createSnapshotStore(state({
+      current: selected,
+      groups: [{ id: selected.provider, name: 'DeepSeek', models: [{ id: selected.model, name: 'Alias' }] }],
+    }))
+    render(<ModelSelect renderSlot={renderLabel} locked={false} available directory={directory}
+      load={vi.fn()} resolveText={resolveText} select={vi.fn()} t={t} routeNotices={notices} />)
+    const notice = await screen.findByRole('alert')
+    expect(notice.textContent).toContain('GPT')
+    expect(notice.textContent).toContain(zh['route.external'])
+    act(() => { directory.set({ ...directory.getSnapshot(), current: { ...selected, reasoningEffort: 'high' } }) })
+    expect(screen.getByRole('alert')).toBe(notice)
+    act(() => { directory.set(state()) })
+    expect(screen.queryByRole('alert')).toBeNull()
+    act(() => {
+      directory.set(state({ groups: [{ ...state().groups[0]!, customEndpoint: true }] }))
+    })
+    expect((await screen.findByRole('alert')).textContent).toBe(zh['route.external'])
+    act(() => { notices.set(false) })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
 })

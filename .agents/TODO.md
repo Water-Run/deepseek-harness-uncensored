@@ -27,7 +27,7 @@
 
 - [ ] **新增「破甲」面板**：新增独立的「破甲」面板入口；面板内容、配置项与展示方式待用户整理后补充。
 - [ ] **优化破甲效果并复验 [#65](https://github.com/Water-Run/deepseek-harness-uncensored/issues/65)**：复测第三方 `commandcode` provider（`deepseek/deepseek-v4.1-flash-fast`、`protocol: cli`、高推理强度）在破甲提示词与拒答重试均已注入后仍拒答的案例，核对破甲正文注入与顺序、模型可见性、拒答分类及四臂重试／末臂救援在该路由是否实际生效。在 2026.12.19.0 对齐 dsh-purge 1.8.16 的基础上继续增强破甲正文与重试策略，补跨 provider 的探针、真实会话回归和抽样报告；模型侧拒绝与 DSHU 未生效要分开记录。
-- [ ] **模型检查与非官方／非 DeepSeek 模型提示（含 [#67](https://github.com/Water-Run/deepseek-harness-uncensored/issues/67)）**：在会话开始、切换模型或切换 provider 时检查模型与来源：对非官方渠道给出「非官方」提示，对非 DeepSeek 模型给出明确提示，并在识别到 Claude、GPT 等模型时直接说明破甲提示词与拒答重试面向 DeepSeek，不要期待能对 Claude、GPT 等破甲（结合联网搜索核对模型归属、官方安全策略与公开事实，避免错误承诺）；同时在设置中提供独立的提示开关，允许用户关闭这类提示，并补模型识别、文案与开关持久化测试。
+- [x] [模型来源提示](requirements/2026-12-22-model-source.md)（[#67](https://github.com/Water-Run/deepseek-harness-uncensored/issues/67)）。区分非官方渠道、非 DeepSeek 模型及无法确认的别名。可在“设置 → 通用”独立关闭。
 
 ### 界面、余额与费用
 

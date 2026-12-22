@@ -5219,6 +5219,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'client-ui-commands AsideClearRow id \'side-clear-on-close\'',
       'client-ui-conversation PredictionRow id \'input-prediction\'',
       'client-ui-conversation EnterBehaviorRow id \'composer-enter\'',
+      'client-ui-model-selection RouteNoticeSetting id \'model-route-notices\'',
       'client-ui-permission-presets PermissionRow id \'permission\'',
       'client-ui-settings-general DeveloperToolsRow id \'developer-tools\'',
       'client-ui-settings-general CurrentVersionRow id \'current-version\'',

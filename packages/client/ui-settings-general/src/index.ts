@@ -7,12 +7,15 @@ import z from '@deepseek-ai/schemastery'
 
 /** Runtime preferences projected to the browser. */
 export interface Config {
+  /** Show provider and model-family notices in conversation composers. */
+  modelRouteNotices: Volatile<boolean>
   /** Last acknowledged welcome notice version. */
   welcomeNoticeVersion: Volatile<string | undefined>
 }
 
 /** Live welcome preference. */
 export const Config = z.object({
+  modelRouteNotices: z.boolean().default(true).volatile(),
   welcomeNoticeVersion: z.string().volatile(),
 })
 

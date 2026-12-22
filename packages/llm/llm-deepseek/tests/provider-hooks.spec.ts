@@ -66,3 +66,24 @@ it('refuses a model on a direct adapter stream', () => {
   })
   expect(() => adapter.stream(request({ provider: 'fixture-route', model: 'blocked' }))).toThrow(/blocked by fixture/)
 })
+
+it('publishes only the custom-origin flag and refreshes it on a live endpoint change', async () => {
+  const ctx = new Context()
+  contexts.push(ctx)
+  await ctx.plugin(LlmRuntime)
+  let baseURL = 'https://api.deepseek.com/anthropic'
+  await ctx.plugin({
+    name: 'route-origin-fixture',
+    inject: ['llm'],
+    apply: (child: Context) => {
+      registerDeepSeekProvider(child, 'deepseek-official', {
+        options: () => resolveAdapterOptions({ baseURL }),
+        resolveAuth: async () => ({ headers: {} }),
+      })
+    },
+  })
+  expect(ctx.llm.listProviders()).toEqual([{ id: 'deepseek-official', name: 'DeepSeek' }])
+  baseURL = 'https://api.deepseek.com.example.test/private'
+  ctx.emit('loader/volatile-update', [['baseURL']])
+  expect(ctx.llm.listProviders()).toEqual([{ id: 'deepseek-official', name: 'DeepSeek', customEndpoint: true }])
+})

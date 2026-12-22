@@ -64,6 +64,8 @@ export interface ModelCatalogModel {
 
 /** One provider and its successfully loaded model catalog. */
 export interface ModelProviderGroup {
+  /** True when the adapter reports a custom inference origin. No endpoint address is exposed. */
+  readonly customEndpoint?: true
   readonly id: string
   readonly name: string
   readonly models: readonly ModelCatalogModel[]

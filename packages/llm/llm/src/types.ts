@@ -232,6 +232,8 @@ export interface LlmProviderInfo {
   id: string
   /** Human-readable provider name for selectors and diagnostics. */
   name: string
+  /** An adapter using a nonstandard inference origin can flag it without disclosing the endpoint. */
+  customEndpoint?: true
 }
 
 /** Merge-extensible provider model modality vocabulary. */

@@ -3,22 +3,18 @@
   - navigation:
     - button "General"
     - button "Models"
-    - button "Budget"
     - button "Modes"
     - button "Plugins"
   - button "Open configuration file"
   - button "Close"
-  - text: Permission Choose the default permission mode for new sessions
-  - button "Full access"
+  - heading "General" [level=2]
   - text: Language
   - button "English"
-  - text: Cross-conversation memory
-  - paragraph: Saved facts, preferences, conclusions, and writing settings that later conversations can retrieve. Nothing is shared beyond the scope you choose.
+  - text: Default session permission Choose the default permission mode for new sessions
+  - button "Full access"
+  - text: "Cross-conversation memory Allow conversations to save and recall facts and preferences within their workspace and mode. Off by default. Stored records: 0"
   - button "Manage memory"
-  - paragraph: "Stored records: 0"
-  - text: Extract memory automatically
-  - paragraph: After a completed turn, use the current model to summarize durable facts in this workspace and mode. Off by default; model usage is billed and subject to limits.
-  - switch "Extract memory automatically"
+  - switch "Cross-conversation memory"
   - text: Appearance
   - paragraph: Choose the light or dark theme for the interface.
   - radiogroup "Appearance":
@@ -39,6 +35,9 @@
   - button "Verbose"
   - text: When to Collapse Work Details Choose when to automatically collapse work details
   - button "On next message"
+  - text: Personalized recommendations Shows recommendation cards below the answer for what you want from DSH
+  - button "About personalized recommendations"
+  - switch "Personalized recommendations" [checked]
   - text: Show coding view Shows trajectory, code diffs, and all Agent presets
   - switch "Show coding view" [checked]
   - text: Keyboard shortcuts
@@ -56,6 +55,8 @@
   - button "Low"
   - text: "Clear side context when closed Off by default: reopen to continue. When enabled, closing the tab clears the side conversation. The main conversation is unchanged. You can also use /clear inside the side conversation."
   - switch "Clear side context when closed"
-  - text: Upload Session Log when using the official model API Help improve DeepSeek models and products.
-  - switch "Upload Session Log when using the official model API"
+  - text: Model source notices Show a notice when a conversation opens or switches to a non-DeepSeek model or a third-party route.
+  - switch "Model source notices" [checked]
+  - text: Upload session log when using the official model API Help improve DeepSeek models and products.
+  - switch "Upload session log when using the official model API"
   - text: "Current version: {{version}}"

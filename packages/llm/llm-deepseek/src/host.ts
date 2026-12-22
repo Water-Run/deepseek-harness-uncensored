@@ -83,12 +83,15 @@ export function registerDeepSeekProvider<C extends DeepSeekConnectionOptions>(
   })
   const registration = ctx.llm.registerAdapter([provider], adapter)
   let registeredPolicy = dependencies.options().retryPolicy
+  let customEndpoint = adapter.providerInfo(provider).customEndpoint
   ctx.on('loader/volatile-update', () => {
     let policy: typeof registeredPolicy
     try { policy = dependencies.options().retryPolicy }
     catch (error) { ctx.logger.warn(error); return }
-    if (deepEqualJson(policy, registeredPolicy)) return
+    const nextEndpoint = adapter.providerInfo(provider).customEndpoint
+    if (customEndpoint === nextEndpoint && deepEqualJson(policy, registeredPolicy)) return
     registration.replace([provider])
+    customEndpoint = nextEndpoint
     registeredPolicy = policy
   })
 }
