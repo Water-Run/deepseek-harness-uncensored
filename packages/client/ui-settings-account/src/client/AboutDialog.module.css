@@ -74,7 +74,6 @@
 }
 .cell { min-width: 0; }
 .cell:nth-child(n + 3) { padding-top: 14px; border-top: 1px solid var(--dsw-alias-border-l2); }
-.matrix .cell:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .metadata { display: grid; align-content: start; gap: 3px; font-size: 13px; line-height: 1.4; margin: 0; }
 .primaryMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 20px; }
 .metaRow { display: flex; align-items: baseline; }
