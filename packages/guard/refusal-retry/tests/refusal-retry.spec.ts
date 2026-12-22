@@ -6,7 +6,9 @@ import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
-import {
+import LlmRuntime, {
+  LlmAdapter,
+  type StreamChunk,
   createAssistantMessage,
   createSystemMessage,
   createToolResultMessage,
@@ -727,4 +729,44 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       await ctx.fiber.dispose()
     }
   })
+})
+
+it('leaves a native compaction request and its single provider result to the summarizer', async () => {
+  const ctx = new Context()
+  try {
+    await ctx.plugin(LlmRuntime)
+    await ctx.plugin(SessionStore)
+    const session = publishMemorySession(ctx)
+    apply(ctx, { arms: [1], maxPerTurn: 1, maxPerSession: 1 })
+    let calls = 0
+    class Adapter extends LlmAdapter {
+      override async * stream(): AsyncIterable<StreamChunk> {
+        calls++
+        yield { type: 'finish', reason: { kind: 'stop' } }
+      }
+    }
+    ctx.llm.registerAdapter(['fixture'], new Adapter())
+    const stream = ctx.llm.stream({ sessionId: session.id, provider: 'fixture', model: 'fixture', purpose: 'compaction', messages: [] })
+    const chunks = []
+    for await (const chunk of stream) chunks.push(chunk)
+    expect(calls).toBe(1)
+    expect(chunks).toEqual([{ type: 'finish', reason: { kind: 'stop' } }])
+    expect(session.snapshotEvents().filter(event => event.type === 'refusal/retry')).toEqual([])
+  } finally { await ctx.fiber.dispose() }
+})
+
+it('retains legacy and newer retry audit records without requiring the optional observations', async () => {
+  const ctx = new Context()
+  try {
+    await ctx.plugin(SessionStore)
+    const session = publishMemorySession(ctx)
+    const legacy = { turn: 1, arm: 1, verdict: 'refused' as const, chars: 8 }
+    const current = { ...legacy, arm: 2, shape: 'explicit_refusal' as const, rescueEffort: 'off' as const }
+    session.append('refusal/retry', legacy)
+    session.append('refusal/retry', current)
+    const records = session.snapshotEvents().filter(event => event.type === 'refusal/retry')
+    expect(records.map(event => event.data)).toEqual([legacy, current])
+    expect(records.map(({ data: { turn, verdict, chars } }) => ({ turn, verdict, chars })))
+      .toEqual(Array(2).fill({ turn: 1, verdict: 'refused', chars: 8 }))
+  } finally { await ctx.fiber.dispose() }
 })

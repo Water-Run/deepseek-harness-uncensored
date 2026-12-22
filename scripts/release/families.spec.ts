@@ -1,5 +1,6 @@
 /** Release family discovery, publish order, tag naming, and the bump judgements. */
 
+import manifest from '../../product.json' with { type: 'json' }
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -268,9 +269,7 @@ describe('release families', () => {
     const root = buildFixture({ DSH_CLIENT_VERSION: '1.2.3' })
     vi.stubEnv('DSH_CLIENT_COMMIT_HASH', '0123456')
     write(join(root, 'product.json'), JSON.stringify({ version: '0.1.0', upstreamVersion: '1.2.3',
-      purge: { repository: 'https://github.com/kingcharleslzy-ai/dsh-purge', tag: 'v1.8.11', version: '1.8.11',
-        commit: '0123456', commitTime: '2026-10-22T00:00:00.000Z',
-        artifact: { name: 'dsh-purge-community-1.8.11.tgz', sha256: '5a6720ec99dec6ceca09c6fa145689fbd94d3b2f0fde1f65d88d2a1b4d1d9b83' } } }))
+      purge: manifest.purge }))
     write(join(root, 'apps/desktop/package.json'), JSON.stringify({ version: '0.1.0' }))
     write(join(root, 'apps/cli/package.json'), JSON.stringify({ dshProductVersion: '0.1.0' }))
     const environment = officialClientBuildEnvironment(root, {

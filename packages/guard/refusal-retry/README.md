@@ -6,6 +6,8 @@ A turn-level guard. When a turn is about to stop on a final answer that opens wi
 
 It reads the last `assistant/message` of the session, classifies it, and — for a refusal that issued no tool call — appends `refusal/retry` and steers a labelled continuation through `agent.steer`. The turn therefore keeps one identity: no extra turn boundary, no second user prompt in the transcript.
 
+The guard acts at the end of an agent turn. It leaves native compression, title and prediction calls to their respective owners without resending them. The `shape` and `rescueEffort` audit fields on `refusal/retry` are optional. Older records can omit them.
+
 ## Configuration
 
 When the visible answer or the latest user request in that turn contains a recognized privacy term, such as “home address”, a phone number or a government identifier, a refusal ends the turn without recording or charging a retry.

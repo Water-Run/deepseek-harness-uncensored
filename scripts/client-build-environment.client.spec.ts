@@ -1,3 +1,4 @@
+import manifest from '../product.json' with { type: 'json' }
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -21,15 +22,6 @@ import { clientBundle } from '../packages/client/tsdown.client.ts'
 
 const PROBE_NAME = 'DSH_CLIENT_BUILD_TEST'
 const COMMIT_HASH = '0123456789abcdef0123456789abcdef01234567'
-/** Complete `product.json` purge record required by the fork build environment. */
-const PURGE_FIXTURE = {
-  repository: 'https://github.com/kingcharleslzy-ai/dsh-purge',
-  tag: 'v1.8.11',
-  version: '1.8.11',
-  commit: COMMIT_HASH,
-  commitTime: '2026-10-22T00:00:00Z',
-  artifact: { name: 'dsh-purge-community-1.8.11.tgz', sha256: '5a6720ec99dec6ceca09c6fa145689fbd94d3b2f0fde1f65d88d2a1b4d1d9b83' },
-}
 const PROBE_KEY = `process.env.${PROBE_NAME}`
 const originalProbe = process.env[PROBE_NAME]
 const roots: string[] = []
@@ -92,7 +84,7 @@ describe('client build environment', () => {
   it('records the pinned REA source and rejects a metadata/package version mismatch', () => {
     const root = repositoryFixture()
     const rea = { version: '6.8.0', commit: COMMIT_HASH, commitTime: '2026-10-25T08:35:15Z', repository: 'https://github.com/morluto/rea' }
-    const product = { version: '0.1.0', upstreamVersion: '1.2.3', upstreamCommit: COMMIT_HASH, rea, purge: PURGE_FIXTURE }
+    const product = { version: '0.1.0', upstreamVersion: '1.2.3', upstreamCommit: COMMIT_HASH, rea, purge: manifest.purge }
     write(join(root, 'product.json'), JSON.stringify(product))
     write(join(root, 'apps/desktop/package.json'), JSON.stringify({ version: '0.1.0' }))
     write(join(root, 'apps/cli/package.json'), JSON.stringify({ dshProductVersion: '0.1.0' }))
@@ -108,6 +100,25 @@ describe('client build environment', () => {
     expect(() => officialClientBuildEnvironment(root)).toThrow('dependency must match product.json')
     write(join(root, 'product.json'), JSON.stringify({ ...product, rea: { ...rea, commit: 'invalid' } }))
     expect(() => officialClientBuildEnvironment(root)).toThrow('full commit')
+  })
+  it('publishes the recorded Community release and rejects inconsistent archive metadata', () => {
+    const root = repositoryFixture()
+    const { purge } = manifest
+    const product = { version: '0.1.0', upstreamVersion: '1.2.3', purge }
+    write(join(root, 'apps/desktop/package.json'), JSON.stringify({ version: product.version }))
+    write(join(root, 'apps/cli/package.json'), JSON.stringify({ dshProductVersion: product.version }))
+    write(join(root, 'product.json'), JSON.stringify(product))
+    expect(officialClientBuildEnvironment(root)).toMatchObject({
+      DSH_CLIENT_PURGE_VERSION: purge.version, DSH_CLIENT_PURGE_COMMIT: purge.commit,
+      DSH_CLIENT_PURGE_DATE: purge.commitTime, DSH_CLIENT_PURGE_REPO: purge.repository,
+    })
+    for (const patch of [
+      { tag: 'v0.0.0' }, { commit: 'bad' }, { commitTime: 'unknown' },
+      { artifact: { ...purge.artifact, name: 'different.tgz' } }, { artifact: { ...purge.artifact, sha256: 'truncated' } },
+    ]) {
+      write(join(root, 'product.json'), JSON.stringify({ ...product, purge: { ...purge, ...patch } }))
+      expect(() => officialClientBuildEnvironment(root)).toThrow('purge')
+    }
   })
   it('publishes Seep reference-text counts and rejects an incomplete record', () => {
     const root = repositoryFixture()
@@ -129,7 +140,7 @@ describe('client build environment', () => {
   it('preserves a supplied fork build timestamp and rejects invalid values', () => {
     const root = repositoryFixture()
     write(join(root, 'product.json'), JSON.stringify({ version: '0.1.0', upstreamVersion: '1.2.3-rc.4',
-      purge: PURGE_FIXTURE }))
+      purge: manifest.purge }))
     write(join(root, 'apps/desktop/package.json'), JSON.stringify({ version: '0.1.0' }))
     write(join(root, 'apps/cli/package.json'), JSON.stringify({ dshProductVersion: '0.1.0' }))
     const time = '2026-10-24T00:00:00.000Z'

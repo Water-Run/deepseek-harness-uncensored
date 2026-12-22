@@ -6600,7 +6600,7 @@ export interface Config {
   /** Armor language for fork-owned layers; `none` disables the whole plugin. */
   language?: ArmorLanguage
   /**
-   * `upstream` mounts the measured composite fork armor plus the v1.8.16
+   * `upstream` mounts the measured composite fork armor plus the v1.8.20
    * upstream default prompt; `fork` keeps only the legacy fork text.
    */
   kernel?: KernelMode

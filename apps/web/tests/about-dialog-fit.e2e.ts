@@ -1,4 +1,5 @@
 /** The About dialog fits a full-screen window without a vertical scrollbar. */
+import manifest from '../../../product.json' with { type: 'json' }
 import { fileURLToPath } from 'node:url'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -45,6 +46,10 @@ it.each([
     await dialog.getByText(`${labels.status} · ${nextVersion}`, { exact: true }).waitFor()
     expect(await dialog.getByText(labels.about, { exact: true }).count()).toBe(0)
 
+    const { version, repository, commit } = manifest.purge
+    expect(await dialog.getByText(version, { exact: true }).count()).toBe(1)
+    const source = dialog.getByRole('link', { name: commit.slice(0, 12), exact: true })
+    expect(await source.getAttribute('href')).toBe(`${repository}/commit/${commit}`)
     const shots = fileURLToPath(new URL('../../../.artifacts/screenshots/about', import.meta.url))
     await mkdir(shots, { recursive: true })
     for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }]) {

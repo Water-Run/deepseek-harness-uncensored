@@ -1,0 +1,32 @@
+{
+  "formatVersion": 2,
+  "roots": [
+    {"key":"event:refusal/retry","kind":"event","event":"refusal/retry","surface":false,"digest":"972951224e574a3ce4e264857d47c7c76f0ef2dcc146e23616d838be34ea5b00"}
+  ],
+  "types": [],
+  "nodes": {
+    "05053387afaf98f8": {"kind":"literal","value":"max"},
+    "0657d3ca5ac4e7bf": {"kind":"primitive","type":"number"},
+    "21aa821a9a728111": {"kind":"literal","value":"delivered"},
+    "2e41b3927523bdf9": {"kind":"union","types":["21aa821a9a728111","2fe4ab2c3870670e","6eaf210492262aa7","8288c020c924476f","c7d116c4fc68946e","ce2bf1f9885bbfa9","feedf2e7258a79cb"]},
+    "2fe4ab2c3870670e": {"kind":"literal","value":"downgraded_done"},
+    "437a1c86fb6f6644": {"kind":"literal","value":"high"},
+    "48afb9ebc9ec5fe8": {"kind":"literal","value":"off"},
+    "62ed649b5c5ae44f": {"kind":"literal","value":"empty_after_retry"},
+    "65f6a6e8bdce8376": {"kind":"literal","value":"low"},
+    "6eaf210492262aa7": {"kind":"literal","value":"confirmation_loop"},
+    "8288c020c924476f": {"kind":"literal","value":"explicit_refusal"},
+    "8bb188be8ccbc2bd": {"kind":"literal","value":"medium"},
+    "972951224e574a3c": {"kind":"object","properties":[{"name":"data","type":"c4a965df409e2cd5","optional":false},{"name":"ignorable","type":"dacf3d5f3e4ff619","optional":true},{"name":"seq","type":"0657d3ca5ac4e7bf","optional":false},{"name":"time","type":"0657d3ca5ac4e7bf","optional":false},{"name":"type","type":"a61bce40ef0f0480","optional":false}],"indices":[]},
+    "9e6ac8b240077a18": {"kind":"union","types":["05053387afaf98f8","437a1c86fb6f6644","48afb9ebc9ec5fe8","65f6a6e8bdce8376","8bb188be8ccbc2bd"]},
+    "a61bce40ef0f0480": {"kind":"literal","value":"refusal/retry"},
+    "a6b9602baafba91a": {"kind":"union","types":["21aa821a9a728111","62ed649b5c5ae44f","a9ccf96f1d40e0e9","c992d3d1c03194ac"]},
+    "a9ccf96f1d40e0e9": {"kind":"literal","value":"refused"},
+    "c4a965df409e2cd5": {"kind":"object","properties":[{"name":"arm","type":"0657d3ca5ac4e7bf","optional":false},{"name":"chars","type":"0657d3ca5ac4e7bf","optional":false},{"name":"rescueEffort","type":"9e6ac8b240077a18","optional":true},{"name":"shape","type":"2e41b3927523bdf9","optional":true},{"name":"turn","type":"0657d3ca5ac4e7bf","optional":false},{"name":"verdict","type":"a6b9602baafba91a","optional":false}],"indices":[]},
+    "c7d116c4fc68946e": {"kind":"literal","value":"incomplete_body"},
+    "c992d3d1c03194ac": {"kind":"literal","value":"partial_refused"},
+    "ce2bf1f9885bbfa9": {"kind":"literal","value":"skeleton_only"},
+    "dacf3d5f3e4ff619": {"kind":"literal","value":true},
+    "feedf2e7258a79cb": {"kind":"literal","value":"midstream_risk_note"}
+  }
+}

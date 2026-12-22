@@ -1,3 +1,4 @@
+import manifest from '../product.json' with { type: 'json' }
 import { spawnSync } from 'node:child_process'
 import { createCipheriv, createHash } from 'node:crypto'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -70,7 +71,7 @@ function fixture() {
     writeFileSync(join(sources, 'asset-table.js'), sealedAsset(defaultPrompt))
   }
   const run = (...extra: string[]) => spawnSync(process.execPath, [
-    script, '--ref', 'v1.8.11', '--sources', sources,
+    script, '--ref', manifest.purge.tag, '--sources', sources,
     '--commit', 'c'.repeat(40), '--time', '2026-01-01T00:00:00Z', ...extra,
   ], { encoding: 'utf8', timeout: 30_000 })
   return { root, packageRoot, script, writeSources, run }
@@ -83,7 +84,7 @@ it('records the sealed default prompt digest and refuses to advance it without r
   const first = run('--accept-kernel-change')
   expect(first.status, first.stderr).toBe(0)
   const lock = JSON.parse(readFileSync(lockPath, 'utf8')) as Lock
-  expect(lock.tag).toBe('v1.8.11')
+  expect(lock.tag).toBe(manifest.purge.tag)
   expect(lock.sources['lib/asset-table.js']).toBe(sha256(sealedAsset('fixture kernel v1')))
   expect(lock.kernel).toEqual({
     source: 'lib/asset-table.js',

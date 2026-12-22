@@ -9,7 +9,7 @@
 ### 修复与上游跟进
 
 - [x] 修复 Electron 44.11.5 下 `export-headless` 复制 `app.asar/dsh` 报 `ENOENT`，归档和外部运行时中的链接均导出为实体。[五平台实包回归](requirements/2026-12-22-headless-and-security-entry.md)已通过。
-- [ ] 升级 dsh-purge Community 至 `v1.8.20`：2026-12-22 核对，上游在 `v1.8.16` 之后发布了 v1.8.17–v1.8.20，最新 `v1.8.20`（提交 `f2d3df3b`，2026-12-21）；当前基线 v1.8.16（提交 `bdc07b0f`）未变。按[版本跟进流程](requirements/dsh-purge-release-review.md)逐版核对发布说明、默认正文摘要与重试策略变化，升级 `product.json`、`packages/context/uncensored-armor/armor-core.lock.json`、夹具与验收记录。
+- [x] dsh-purge Community 基线升级至 [v1.8.20](requirements/2026-12-22-community-release.md)。五个跟踪源和默认正文摘要保持不变。保留 DSHU 原生压缩和独立安装更新流程。
 - [ ] 跟进上游内核、REA 与社区反馈：2026-12-22 核对，DSH 内核最新标签仍为 `0.3.0-rc.4`，`master` 已超出 258 个未打标签的提交，等新标签发布后按[内核适配流程](../kernel/README.md)逐条取舍；REA 仍为 `7.2.0`（提交 `b945c9c8`），无新版本；继续收集三个上游的社区反馈。
 
 ### 网安模式

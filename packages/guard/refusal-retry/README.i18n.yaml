@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/guard/refusal-retry/README.md
 /deepseek-ai-dsh-refusal-retry:
-  en: 97919488d925cfd0
-  zh: 6db37f57928e60f7
+  en: f92e18abe6e223ca
+  zh: 7b6809de93aa187f
 /deepseek-ai-dsh-refusal-retry/configuration:
   en: c04eefdfc11dc4fb
   zh: 8aced72b2af09de2

@@ -56,10 +56,11 @@ function forkBuildEnvironment(root: string, environment: NodeJS.ProcessEnv): Cli
   const purge: Record<string, string> = {}
   if (product.purge !== undefined) {
     if (!isObject(product.purge) || typeof product.purge.commit !== 'string' || typeof product.purge.commitTime !== 'string'
+      || !/^[a-f0-9]{40}$/u.test(product.purge.commit) || !Number.isFinite(Date.parse(product.purge.commitTime))
       || typeof product.purge.repository !== 'string'
       || !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/u.test(product.purge.repository)
-      || typeof product.purge.tag !== 'string' || typeof product.purge.version !== 'string'
-      || !isObject(product.purge.artifact) || typeof product.purge.artifact.name !== 'string'
+      || typeof product.purge.version !== 'string' || product.purge.tag !== `v${product.purge.version}`
+      || !isObject(product.purge.artifact) || product.purge.artifact.name !== `dsh-purge-community-${product.purge.version}.tgz`
       || typeof product.purge.artifact.sha256 !== 'string' || !/^[a-f0-9]{64}$/u.test(product.purge.artifact.sha256)) {
       throw new Error('product.json must record the incorporated purge repository, tag, version, commit, commitTime and artifact digest')
     }
