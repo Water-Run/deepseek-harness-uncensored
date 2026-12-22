@@ -1,6 +1,6 @@
 # 下一版 TODO
 
-[下一版缺口与验收清单](requirements/2026-12-22-next-release-gaps.md) · [开发交接](HANDOFF.md) · [项目资料索引](requirements/README.md) · [历史发行说明](../发布稿/README.md)
+[纯缺口清单](requirements/2026-12-22-next-release-open-items.md) · [下一版缺口与验收清单](requirements/2026-12-22-next-release-gaps.md) · [开发交接](HANDOFF.md) · [项目资料索引](requirements/README.md) · [历史发行说明](../发布稿/README.md)
 
 正式版基线为 [v2026.12.19.0](../发布稿/Release-2026.12.19.0.md)，见[发布验收](requirements/2026-12-19-release-acceptance.md)。本页保留原计划的 01–12 编号。勾选的开发项仍需随最终安装包验收。
 
