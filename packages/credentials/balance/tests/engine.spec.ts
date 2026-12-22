@@ -72,6 +72,21 @@ it('bounds retained history and transport samples while retaining the first and 
   expect(result.samples.map(sample => sample.time)).toEqual([1, 3, 100])
 })
 
+it.each([['0.5', 12], ['15', 360]] as const)('includes the exact %s-day cutoff before sampling', async (view, hours) => {
+  const cutoff = 1_700_000_000_000
+  const latest = cutoff + hours * 3_600_000
+  const samples = [cutoff - 1, cutoff, cutoff + 1, latest - 1, latest].map(time => ({
+    time, wallets: [{ currency: 'CNY' as const, toppedUp: '42', granted: '0' }],
+  }))
+  const { engine } = setup(samples, 3)
+  const sidebar = await engine.read(client, 'local', view)
+  expect(sidebar.sampleCount).toBe(5)
+  expect(sidebar.samples).toHaveLength(3)
+  expect(sidebar.samples[0]?.time).toBe(cutoff)
+  expect(sidebar.samples.at(-1)?.time).toBe(latest)
+  expect((await engine.read(client, 'local', 'history')).samples).toEqual(samples)
+})
+
 it('delivers every retained observation in settings and bounds the sidebar by time before downsampling', async () => {
   const samples = spaced(12)
   const { engine } = setup(samples, 3)

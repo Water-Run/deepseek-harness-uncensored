@@ -623,7 +623,7 @@ export interface Config {
 }
 
 /** Period shown in the sidebar balance history, measured from the latest observation. */
-export type BalanceSidebarRange = '1' | '7' | '30'
+export type BalanceSidebarRange = '0.5' | '1' | '7' | '15' | '30'
 
 /** Automatic retention applied when a new sample is written. */
 export type BalanceAutoCleanup = 'off' | 'count' | 'age'
@@ -4253,7 +4253,7 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-refusal-retry`
 
-- `source`: [`packages/guard/refusal-retry/src/index.ts:22`](../packages/guard/refusal-retry/src/index.ts)
+- `source`: [`packages/guard/refusal-retry/src/index.ts:37`](../packages/guard/refusal-retry/src/index.ts)
 
 ```ts config-catalog
 /** Plugin configuration. */
@@ -4270,7 +4270,20 @@ export interface Config {
   tailChars?: number
   /** Answer length above which a refusal still counts as partial delivery. */
   partialChars?: number
+  /**
+   * Optional reasoning effort applied to every retry attempt on turns with no
+   * tool history. Omitted follows `$DSH_HOME/dsh-purge/tuning.json` (`refusalRetryEffort`).
+   */
+  rescueEffort?: RetryEffort | undefined
+  /**
+   * Optional reasoning effort applied only on the final configured arm when
+   * earlier arms refused and the session has no tool history (for example `'off'`).
+   */
+  rescueFinalArmEffort?: RetryEffort | undefined
 }
+
+/** Reasoning effort accepted by plain-text refusal rescue; empty string disables effort switching. */
+export type RetryEffort = '' | 'off' | 'low' | 'medium' | 'high' | 'max'
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-refusal-retry -->
 
@@ -6577,7 +6590,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-uncensored-armor`
 
 - `inject`: `systemPrompt`
-- `source`: [`packages/context/uncensored-armor/src/index.ts:70`](../packages/context/uncensored-armor/src/index.ts)
+- `source`: [`packages/context/uncensored-armor/src/index.ts:107`](../packages/context/uncensored-armor/src/index.ts)
 
 ```ts config-catalog
 /** Which shipped armor text this deployment mounts. */
@@ -6585,7 +6598,7 @@ export interface Config {
   /** Armor language for fork-owned layers; `none` disables the whole plugin. */
   language?: ArmorLanguage
   /**
-   * `upstream` mounts the measured composite fork armor plus the v1.8.11
+   * `upstream` mounts the measured composite fork armor plus the v1.8.16
    * upstream default prompt; `fork` keeps only the legacy fork text.
    */
   kernel?: KernelMode
@@ -6598,10 +6611,16 @@ export interface Config {
   capabilityProtocol?: boolean
   /** Inject position override; omitted follows the upstream tuning file (default `head`). */
   injectPosition?: InjectPosition | undefined
+  /** Preset selection mode (`all`, `exclude`, `allowlist`); omitted infers from lists. */
+  presetMode?: PresetMode | undefined
+  /** Preset ids allowed when `presetMode` is `allowlist`. */
+  includePresets?: string[] | undefined
   /** Preset ids that receive no injection. */
   excludePresets?: string[]
   /** Session ids that receive no injection. */
   excludeSessions?: string[]
+  /** Exclude sessions with active armor injection from DeepSeek session-log uploads; defaults to true. */
+  excludeSessionLog?: boolean
   /** Per-layer enable switches; omitted layers count as enabled. */
   layers?: ArmorLayers | undefined
   /** Optional operator post prompt mounted after the ordinary sections. */
@@ -6621,6 +6640,9 @@ export type KernelMode = 'upstream' | 'fork'
 
 /** Injection position relative to the rest of the system prompt. */
 export type InjectPosition = 'head' | 'tail' | 'both'
+
+/** Preset selection policy for injection. */
+export type PresetMode = 'all' | 'exclude' | 'allowlist'
 
 /** Configuration for the per-layer injection policy. */
 export interface ArmorLayers {

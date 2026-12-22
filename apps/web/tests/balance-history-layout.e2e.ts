@@ -91,8 +91,12 @@ it('keeps sub-cent observations and a small rise visible in a dense history in b
   await page.mouse.up()
   await expect.poll(() => end.inputValue().then(Number)).toBeLessThan(400)
   const window = dialog.getByRole('button', { name: '侧栏曲线范围' })
-  for (const label of ['一天', '一个月', '一周']) {
+  for (const label of ['半天', '一天', '半个月', '一个月', '一周']) {
     await window.click()
+    if (label === '半天' || label === '半个月') {
+      await page.getByRole('menuitem', { name: label, exact: true }).waitFor()
+      await page.screenshot({ path: join(screenshots, 'sidebar-' + label + '.png') })
+    }
     await page.getByRole('menuitem', { name: label, exact: true }).click()
     await expect.poll(() => window.innerText()).toContain(label)
   }

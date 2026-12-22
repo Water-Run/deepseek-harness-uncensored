@@ -2,8 +2,10 @@
 export const balanceEn = {
   'balance.sidebar': 'Show balance in sidebar',
   'balance.window': 'Sidebar history',
+  'balance.0.5': 'Half a day',
   'balance.1': 'One day',
   'balance.7': 'One week',
+  'balance.15': '15 days',
   'balance.30': 'One month',
   'balance.start': 'Start of range',
   'balance.end': 'End of range',
@@ -43,8 +45,10 @@ export const balanceEn = {
 export const balanceZh: Record<keyof typeof balanceEn, string> = {
   'balance.sidebar': '侧栏显示余额',
   'balance.window': '侧栏曲线范围',
+  'balance.0.5': '半天',
   'balance.1': '一天',
   'balance.7': '一周',
+  'balance.15': '半个月',
   'balance.30': '一个月',
   'balance.start': '区间起点',
   'balance.end': '区间终点',

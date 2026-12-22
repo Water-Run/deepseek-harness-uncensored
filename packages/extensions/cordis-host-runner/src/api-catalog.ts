@@ -9052,7 +9052,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'BalanceSidebarRange',
-    declaration: 'export type BalanceSidebarRange = \'1\' | \'7\' | \'30\';',
+    declaration: 'export type BalanceSidebarRange = \'0.5\' | \'1\' | \'7\' | \'15\' | \'30\';',
   },
   {
     name: 'BalanceSnapshot',

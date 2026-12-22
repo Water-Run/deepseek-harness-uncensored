@@ -50,7 +50,7 @@ const HISTORY_CAPACITY = 30 * 24 * 3600 / 3 + 1
 export const Config = schema.object({
   enabled: schema.boolean().default(true).volatile(),
   showInSidebar: schema.boolean().default(true).volatile(),
-  sidebarDays: schema.union(['1', '7', '30'] as const).default('7').volatile(),
+  sidebarDays: schema.union(['0.5', '1', '7', '15', '30'] as const).default('7').volatile(),
   refreshSeconds: schema.number().step(1).min(3).max(3600).default(15).volatile(),
   source: schema.union(['local', 'api'] as const).default('api').volatile(),
   apiKeyRef: schema.string().default('DEEPSEEK_API_KEY'),

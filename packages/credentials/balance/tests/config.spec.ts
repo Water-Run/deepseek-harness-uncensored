@@ -12,6 +12,13 @@ describe('balance entry configuration', () => {
     expect(isVolatile(config.source) ? config.source.get() : config.source).toBe('api')
     expect(isVolatile(config.autoCleanup) ? config.autoCleanup.get() : config.autoCleanup).toBe('age')
     expect(isVolatile(config.retainDays) ? config.retainDays.get() : config.retainDays).toBe(30)
+    expect(isVolatile(config.sidebarDays) ? config.sidebarDays.get() : config.sidebarDays).toBe('7')
+    for (const sidebarDays of ['0.5', '1', '7', '15', '30'] as const) {
+      const value = Config({ sidebarDays }).sidebarDays
+      expect(isVolatile(value) ? value.get() : value).toBe(sidebarDays)
+    }
+    const invalid: Record<string, string> = { sidebarDays: '0.25' }
+    expect(() => Config(invalid)).toThrow()
     expect(() => Config({ refreshSeconds: 0 })).toThrow()
     expect(() => Config({ refreshSeconds: 2 })).toThrow()
     expect(() => Config({ refreshSeconds: 2.5 })).toThrow()

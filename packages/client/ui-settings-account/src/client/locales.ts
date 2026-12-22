@@ -129,6 +129,12 @@ export const zh: Record<AccountKey, string> = {
 /** Japanese copy, checked against the English keys. */
 export const ja = {
   ...en,
+  'balance.window': 'サイドバーの履歴',
+  'balance.0.5': '半日',
+  'balance.1': '1 日',
+  'balance.7': '1 週間',
+  'balance.15': '15 日',
+  'balance.30': '1 か月',
   ...onboardingJa,
   'modelSignInRequired': 'モデルを利用できません。ログインしてから再試行してください。',
   'sessionExpired': 'アカウントからログアウトしました。もう一度ログインしてください。',
@@ -189,6 +195,12 @@ export const ja = {
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
   ...en,
+  'balance.window': 'Historial en la barra lateral',
+  'balance.0.5': 'Medio día',
+  'balance.1': 'Un día',
+  'balance.7': 'Una semana',
+  'balance.15': '15 días',
+  'balance.30': 'Un mes',
   modelSignInRequired: 'Modelo no disponible. Por favor inicia sesión y vuelve a intentarlo.',
   sessionExpired: 'Has cerrado sesión en tu cuenta, inicia sesión nuevamente.',
   ...onboardingEs,
@@ -224,6 +236,12 @@ export const es = {
 /** French dictionary, checked against the English keys. */
 export const fr = {
   ...en,
+  'balance.window': 'Historique dans la barre latérale',
+  'balance.0.5': 'Une demi-journée',
+  'balance.1': 'Un jour',
+  'balance.7': 'Une semaine',
+  'balance.15': '15 jours',
+  'balance.30': 'Un mois',
   modelSignInRequired: 'Modèle indisponible. Veuillez vous connecter et réessayer.',
   sessionExpired: 'Vous vous êtes déconnecté de votre compte, veuillez vous reconnecter.',
   ...onboardingFr,
@@ -259,6 +277,12 @@ export const fr = {
 /** German dictionary, checked against the English keys. */
 export const de = {
   ...en,
+  'balance.window': 'Verlauf in der Seitenleiste',
+  'balance.0.5': 'Halber Tag',
+  'balance.1': 'Ein Tag',
+  'balance.7': 'Eine Woche',
+  'balance.15': '15 Tage',
+  'balance.30': 'Ein Monat',
   modelSignInRequired: 'Modell nicht verfügbar. Bitte melden Sie sich an und versuchen Sie es erneut.',
   sessionExpired: 'Sie haben sich von Ihrem Konto abgemeldet. Bitte melden Sie sich erneut an.',
   ...onboardingDe,
@@ -294,6 +318,12 @@ export const de = {
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
   ...en,
+  'balance.window': 'История на боковой панели',
+  'balance.0.5': 'Полдня',
+  'balance.1': 'Один день',
+  'balance.7': 'Неделя',
+  'balance.15': '15 дней',
+  'balance.30': 'Месяц',
   modelSignInRequired: 'Модель недоступна. Пожалуйста, войдите в систему и повторите попытку.',
   sessionExpired: 'Вы вышли из своей учетной записи, пожалуйста, войдите снова.',
   ...onboardingRu,
@@ -329,6 +359,12 @@ export const ru = {
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {
   ...en,
+  'balance.window': 'Histórico na barra lateral',
+  'balance.0.5': 'Meio dia',
+  'balance.1': 'Um dia',
+  'balance.7': 'Uma semana',
+  'balance.15': '15 dias',
+  'balance.30': 'Um mês',
   modelSignInRequired: 'Modelo indisponível. Faça login e tente novamente.',
   sessionExpired: 'Você saiu da sua conta, faça login novamente.',
   ...onboardingPt,

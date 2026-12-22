@@ -27,7 +27,7 @@ export type BalanceCleanupRequest =
   | { readonly mode: 'age'; readonly days: number }
 
 /** Period shown in the sidebar balance history, measured from the latest observation. */
-export type BalanceSidebarRange = '1' | '7' | '30'
+export type BalanceSidebarRange = '0.5' | '1' | '7' | '15' | '30'
 
 /** Local sampling preferences persisted with the application's settings. */
 export interface BalancePreferences {

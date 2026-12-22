@@ -250,7 +250,7 @@ export function BalanceSettings({ useBalance, useBalancePreferences, inspectHist
       </PreferenceControlRow>
       {preferences.showInSidebar && <PreferenceControlRow title={t('balance.window')}>
         <Select label={t('balance.window')} value={preferences.sidebarDays} disabled={busy || !form.writable}
-          options={(['1', '7', '30'] as const).map(value => ({ value, label: t(`balance.${value}`) }))}
+          options={(['0.5', '1', '7', '15', '30'] as const).map(value => ({ value, label: t(`balance.${value}`) }))}
           onChange={(value) => { void save('sidebarDays', value) }} />
       </PreferenceControlRow>}
     </div>

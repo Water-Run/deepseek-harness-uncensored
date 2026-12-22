@@ -132,7 +132,18 @@ it('refreshes from the sidebar and releases its countdown when removed', () => {
   expect(vi.getTimerCount()).toBe(0)
 })
 
-it('names the sidebar range in whole spans and fades the sub-cent change', () => {
+it.each(['0.5', '15'] as const)('saves a %s-day sidebar window from the five options', (days) => {
+  const { props } = fixture()
+  render(<BalanceSettings {...props} />)
+  fireEvent.click(screen.getByRole('button', { name: en['balance.window'] }))
+  expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([
+    'Half a day', 'One day', 'One week', '15 days', 'One month',
+  ])
+  fireEvent.click(screen.getByRole('menuitem', { name: days === '0.5' ? 'Half a day' : '15 days' }))
+  expect(props.save).toHaveBeenCalledWith('sidebarDays', days)
+})
+
+it('names the sidebar range and fades the sub-cent change', () => {
   const { props, state } = fixture()
   state.set({
     ...state.getSnapshot(),
