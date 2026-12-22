@@ -1,0 +1,83 @@
+// @vitest-environment jsdom
+import { afterEach, expect, it } from 'vitest'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { SpendRequest, SpendSeries } from '@deepseek-ai/dsh-spend-limit/types'
+import type { SpendingState } from '../src/client/spending-controller.ts'
+import { SessionCosts } from '../src/client/Costs.tsx'
+import { costCsv, type Charge } from '../src/client/cost-report.ts'
+import { en } from '../src/client/locales.ts'
+
+afterEach(cleanup)
+
+const sessionId = SessionId('long-conversation')
+function charges(count: number) {
+  const series: SpendSeries[] = []
+  for (let start = 0; start < count; start += 500) {
+    const requests: SpendRequest[] = Array.from({ length: Math.min(500, count - start) }, (_, i) => {
+      const seq = start + i
+      const input = 40 + seq % 2000
+      const output = 8 + seq % 512
+      const cacheRead = seq % 4 * 200
+      const priced = seq % 97 !== 0
+      return {
+        seq, time: 1_700_000_000_000 + seq * 120_000, kind: seq % 31 === 0 ? 'summary' : seq % 13 === 0 ? 'retry' : 'answer',
+        turn: Math.floor(seq / 3) + 1, step: seq % 3 + 1, input, output, cacheRead, cacheWrite: 0,
+        provider: priced ? 'service' : 'other', model: priced ? 'model' : 'unknown',
+        durationMs: 1024 + seq % 100, firstTokenMs: 80, searches: 0,
+        cost: priced ? input + output + cacheRead : null,
+        parts: priced ? { input, output, cacheRead, cacheWrite: 0, search: 0 } : null,
+      }
+    })
+    series.push({ sessionId, billingId: sessionId, requests })
+  }
+  return { series, unavailable: [] }
+}
+
+it('keeps complete totals and CSV rows across refreshed, paged histories', () => {
+  const t = makeTranslate(en)
+  const session = createSnapshotStore({ sessionId, running: false })
+  const listing = createSnapshotStore({ ids: [sessionId], byId: { [sessionId]: { id: sessionId, displayTitle: 'History' } } })
+  const state = createSnapshotStore<SpendingState>({ failed: false, saving: false, toast: null, data: undefined })
+  let csv = ''
+  const saveCsv = async (rows: Charge[]) => { csv = costCsv(rows) }
+  // Only the owner history is available on this fixture's resource hook.
+  const props = (revision: number, data: ReturnType<typeof charges> | undefined) => ({
+    t, sessionId, saveCsv, useProjection: () => revision,
+    useSession: bindSnapshotSelector(session), useSessions: bindSnapshotSelector(listing),
+    useSpending: bindSnapshotSelector(state), useWallet: () => undefined,
+    useResource: (address: string) => ({ status: data ? 'live' : 'loading', failure: undefined,
+      value: address.startsWith('dsh-resource://cost-history/') ? data : undefined }),
+  }) as Parameters<typeof SessionCosts>[0]
+
+  const view = render(<SessionCosts {...props(10_000, charges(10_000))} />)
+  const cumulative = () => screen.getByRole('slider', { name: t('cost.cumulative') }).getAttribute('aria-valuetext')
+  expect(cumulative()).toContain('¥15.83116')
+  for (const count of [10_001, 10_002, 10_003]) {
+    const previous = cumulative()
+    view.rerender(<SessionCosts {...props(count, undefined)} />)
+    expect(cumulative()).toBe(previous)
+    view.rerender(<SessionCosts {...props(count, charges(count))} />)
+    expect(cumulative()).not.toBe(previous)
+  }
+  expect(cumulative()).toContain('¥15.832726')
+
+  fireEvent.click(screen.getByRole('button', { name: t('cost.analysis') }))
+  const turns = () => within(screen.getByRole('region', { name: t('cost.turns') }))
+  expect(turns().getAllByRole('row')).toHaveLength(61)
+  expect(turns().getByRole('cell', { name: '3335' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: t('cost.turns') + ' · ' + t('cost.prev') }))
+  expect(turns().getByRole('cell', { name: '3275' })).toBeTruthy()
+  expect(turns().queryByRole('cell', { name: '3335' })).toBeNull()
+  view.rerender(<SessionCosts {...props(10_004, charges(10_004))} />)
+  expect(turns().getAllByRole('row')).toHaveLength(61)
+  fireEvent.click(screen.getByRole('button', { name: t('cost.details') }))
+  expect(screen.getAllByRole('row')).toHaveLength(26)
+  fireEvent.click(screen.getByRole('button', { name: t('cost.export') }))
+  const lines = csv.trimEnd().split('\r\n')
+  expect(lines).toHaveLength(10_005)
+  expect(lines[1]).toContain('"long-conversation",10003,3335,2,')
+  expect(lines.at(-1)).toContain('"long-conversation",0,1,1,')
+})

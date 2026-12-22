@@ -7,7 +7,7 @@ import { SpendGate } from '../src/gate.ts'
 import { SpendLedger, DEFAULT_PREFERENCES } from '../src/ledger.ts'
 import { DEFAULT_RATES, reserveCost, usageCost } from '../src/pricing.ts'
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
-import { markAgentLoopRequest } from '@deepseek-ai/dsh-llm'
+import { markAgentLoopRequest, reportUsageProgress } from '@deepseek-ai/dsh-llm'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 
 const gates: SpendGate[] = []
@@ -201,4 +201,30 @@ it('prices a full-context reservation and disjoint cached counters', () => {
   if (rate === undefined) throw new Error('missing default')
   expect(reserveCost(rate, 256000)).toBe(4048000)
   expect(usageCost(rate, { inputTokens: 10, outputTokens: 20, cacheReadTokens: 100, cacheWriteTokens: 30, reasoningTokens: 10 })).toBe(244)
+})
+
+it('publishes only cumulative interim usage and releases it on cancellation without settling it', async () => {
+  const gate = await setup()
+  gate.ledger.disableAll()
+  const options = { ...request(), sessionId: brandString<SessionId>('progress') }
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(1000)
+  async function* source(): AsyncGenerator<StreamChunk> {
+    yield { type: 'text-delta', index: 0, text: 'start' }
+    reportUsageProgress(options, { inputTokens: 100, outputTokens: 15 })
+    reportUsageProgress(options, { inputTokens: 100, outputTokens: 30 })
+    yield { type: 'text-delta', index: 0, text: 'next' }
+  }
+  const stream = gate.stream(options, source)
+  try {
+    await stream.next()
+    expect(gate.liveUsage()).toEqual([])
+    clock.mockReturnValue(3000)
+    await stream.next()
+    expect(gate.liveUsage()).toEqual([{ sessionId: options.sessionId, time: 3000, tokensPerSecond: 15, costPerMinute: 13200 }])
+  } finally {
+    await stream.return(undefined)
+    clock.mockRestore()
+  }
+  expect(gate.liveUsage()).toEqual([])
+  expect(gate.ledger.snapshot().windows[0]?.spent).toBe(0)
 })

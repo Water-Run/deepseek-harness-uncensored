@@ -499,6 +499,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   SpendPeriod: '../../packages/guard/spend-limit/README.md',
   SpendPreferences: '../../packages/guard/spend-limit/README.md',
   SpendSnapshot: '../../packages/guard/spend-limit/README.md',
+  SpendWindowPoint: '../../packages/guard/spend-limit/README.md',
   SpendWindowUpdate: '../../packages/guard/spend-limit/README.md',
   SqliteRequest: '../../packages/guard/target-protection/README.md',
   SqliteResult: '../../packages/guard/target-protection/README.md',

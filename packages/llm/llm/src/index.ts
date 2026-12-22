@@ -6,6 +6,8 @@
  * @module @deepseek-ai/dsh-llm
  */
 
+import { forwardUsageProgress } from './usage-progress.ts'
+export { observeUsageProgress, reportUsageProgress } from './usage-progress.ts'
 import { Context } from '@deepseek-ai/cordis'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { deepFreeze } from '@deepseek-ai/dsh-util-values'
@@ -1117,7 +1119,9 @@ export class LlmRuntime extends TypertRemoteService {
         }
         if (Object.isFrozen(resolvedOptions)) deepFreeze(projectedOptions)
       }
-      const stream = dispatch(this.forAdapter(projectedOptions, adapter))
+      const dispatched = this.forAdapter(projectedOptions, adapter)
+      forwardUsageProgress(options, dispatched)
+      const stream = dispatch(dispatched)
       iterator = stream[Symbol.asyncIterator]()
     } catch (error: unknown) {
       yield adapterFailureChunk(error, options.signal)

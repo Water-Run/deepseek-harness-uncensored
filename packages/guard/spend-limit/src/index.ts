@@ -14,7 +14,7 @@ import { SpendGate } from './gate.ts'
 import type { AuxiliaryUsage } from './session-usage.ts'
 import { spendFacts, spendRows, spendSummary } from './session-usage.ts'
 import type { UsageAddress } from './usage-index.ts'
-import type { SpendCursor, SpendReport, SpendRequest } from './types.ts'
+import type { SpendCursor, SpendReport, SpendRequest, SpendWindowPoint } from './types.ts'
 import { DEFAULT_RATES } from './pricing.ts'
 import type { SessionSpendUsage, SpendPeriod, SpendPreferences, SpendRate, SpendSnapshot, SpendWindowUpdate } from './types.ts'
 export type * from './types.ts'
@@ -79,7 +79,26 @@ export class SpendLimitRemote extends TypertRemoteService {
    * @returns Shared limits, rolling totals and local waiters.
    */
   @Remote
-  async get(): Promise<SpendSnapshot> { const gate = await this.runtime.ready; return gate.ledger.snapshot(gate.waiting) }
+  async get(): Promise<SpendSnapshot> {
+    this.assertOwner('spending/get')
+    const gate = await this.runtime.ready
+    const snapshot = gate.ledger.snapshot(gate.waiting)
+    const live = gate.liveUsage()
+    return live.length ? { ...snapshot, live } : snapshot
+  }
+  /**
+   * Read rolling occupancy independently of the current price schedule or retained sessions.
+   * @param period - Ledger window.
+   * @param start - Earliest desired timestamp, in milliseconds since the epoch.
+   * @returns Recorded occupancy changes, bounded to the last 30 days.
+   */
+  @Remote
+  async windowHistory(period: SpendPeriod, start: number): Promise<SpendWindowPoint[]> {
+    this.assertOwner('spending/windowHistory')
+    if (!Number.isSafeInteger(start) || start < 0) throw new RemoteError('gateway/internal', 'Invalid history start time.', {})
+    return (await this.runtime.ready).ledger.windowHistory(period, start)
+  }
+
   /**
    * Read recorded estimates for a conversation and all its side generations, even when limits are off.
    * @param sessionId - Conversation to inspect; only the application owner may read it.

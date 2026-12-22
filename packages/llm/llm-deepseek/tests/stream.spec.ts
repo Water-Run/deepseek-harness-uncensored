@@ -152,3 +152,12 @@ describe('SSE framing and provider failures', () => {
     expect(providerError({}, 500, new Headers({ 'retry-after': 'invalid', 'x-deepseek-request-id': 'r3' })).failure).toMatchObject({ requestId: 'r3' })
   })
 })
+
+it('observes partial usage without duplicating the terminal receipt or mutating prior readings', async () => {
+  const seen: { outputTokens: number }[] = []
+  const output = await chunks(translate(events([
+    ...textEvents.slice(0, 4), { type: 'message_delta', delta: {}, usage: { output_tokens: 3 } }, ...end(),
+  ]), MODEL, (value) => { seen.push(value) }))
+  expect(seen.map(value => value.outputTokens)).toEqual([1, 3])
+  expect(output.filter(value => value.type === 'usage')).toMatchObject([{ usage: { inputTokens: 12, outputTokens: 5 } }])
+})

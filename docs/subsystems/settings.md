@@ -399,6 +399,14 @@ async forgetSession(sessionId: SessionId, retainUsage: boolean = false): Promise
 @Remote async get(): Promise<SpendSnapshot>
 
 /**
+ * Read rolling occupancy independently of the current price schedule or retained sessions.
+ * @param period - Ledger window.
+ * @param start - Earliest desired timestamp, in milliseconds since the epoch.
+ * @returns Recorded occupancy changes, bounded to the last 30 days.
+ */
+@Remote async windowHistory(period: SpendPeriod, start: number): Promise<SpendWindowPoint[]>
+
+/**
  * Read recorded estimates for a conversation and all its side generations, even when limits are off.
  * @param sessionId - Conversation to inspect; only the application owner may read it.
  * @returns CNY estimate and bounded cumulative history, with missing usage or rates counted explicitly.
@@ -453,7 +461,7 @@ async forgetSession(sessionId: SessionId, retainUsage: boolean = false): Promise
 @Remote async reset(period?: SpendPeriod): Promise<SpendSnapshot>
 ```
 
-Types: [SessionId](core.md) · [SessionSpendUsage](../../packages/guard/spend-limit/README.md) · [SpendContinuationHandler](../../packages/guard/spend-limit/README.md) · [SpendCursor](../../packages/guard/spend-limit/README.md) · [SpendPeriod](../../packages/guard/spend-limit/README.md) · [SpendPreferences](../../packages/guard/spend-limit/README.md) · [SpendReport](../../packages/guard/spend-limit/README.md) · [SpendSnapshot](../../packages/guard/spend-limit/README.md) · [SpendWindowUpdate](../../packages/guard/spend-limit/README.md)
+Types: [SessionId](core.md) · [SessionSpendUsage](../../packages/guard/spend-limit/README.md) · [SpendContinuationHandler](../../packages/guard/spend-limit/README.md) · [SpendCursor](../../packages/guard/spend-limit/README.md) · [SpendPeriod](../../packages/guard/spend-limit/README.md) · [SpendPreferences](../../packages/guard/spend-limit/README.md) · [SpendReport](../../packages/guard/spend-limit/README.md) · [SpendSnapshot](../../packages/guard/spend-limit/README.md) · [SpendWindowPoint](../../packages/guard/spend-limit/README.md) · [SpendWindowUpdate](../../packages/guard/spend-limit/README.md)
 
 Source: [`packages/guard/spend-limit/src/index.ts`](../../packages/guard/spend-limit/src/index.ts)
 

@@ -1,7 +1,7 @@
 /** Report calculations use integer millionths of a yuan until formatting. */
 import Big from 'big.js'
 import type { BalanceSnapshot } from '@deepseek-ai/dsh-balance/types'
-import type { SpendKind, SpendParts, SpendPeriod, SpendRequest, SpendSeries } from '@deepseek-ai/dsh-spend-limit/types'
+import type { SpendKind, SpendParts, SpendRequest, SpendSeries } from '@deepseek-ai/dsh-spend-limit/types'
 
 /** A request keeps both the bill owner and the conversation that generated it. */
 export type Charge = Omit<SpendSeries, 'requests'> & SpendRequest
@@ -11,7 +11,6 @@ export const components = ['input', 'cacheRead', 'cacheWrite', 'output', 'search
 export const activities = ['answer', 'retry', 'title', 'summary', 'prediction', 'memory', 'search'] as const satisfies readonly SpendKind[]
 /** Milliseconds in one day of a rolling window. */
 export const day = 86_400_000
-const periods: Record<SpendPeriod, number> = { '15m': 900_000, '1h': day / 24, '5h': day * 5 / 24, '1d': day, '7d': day * 7, '30d': day * 30 }
 
 /**
  * Combine prices without charging unpriced requests.
@@ -86,11 +85,14 @@ export function buckets(rows: Charge[], daily: boolean): { time: number; items: 
  * @param start - Earliest visible time.
  * @returns Timed CNY balances.
  */
-export function balances(samples: BalanceSnapshot['samples'], start: number): { time: number; value: number }[] {
+export function balances(samples: BalanceSnapshot['samples'], start: number): { time: number; value: number; unit: number }[] {
   return samples.flatMap((sample) => {
     if (sample.time < start) return []
     const wallet = sample.wallets.find(entry => entry.currency === 'CNY')
-    return wallet ? [{ time: sample.time, value: new Big(wallet.toppedUp).plus(wallet.granted).times(1_000_000).round().toNumber() }] : []
+    if (!wallet) return []
+    const digits = Math.max(2, ...[wallet.toppedUp, wallet.granted].map(amount => amount.split('.')[1]?.length ?? 0))
+    return [{ time: sample.time, value: new Big(wallet.toppedUp).plus(wallet.granted).times(1_000_000).round().toNumber(),
+      unit: 10 ** (6 - Math.min(6, digits)) }]
   })
 }
 
@@ -106,6 +108,7 @@ export function reconcile(rows: Charge[], samples: ReturnType<typeof balances>):
   debits: number
   known: number
   difference: number
+  unit: number
 } | undefined {
   const first = samples[0], last = samples.at(-1)
   if (!first || !last || first.time >= last.time) return
@@ -115,25 +118,8 @@ export function reconcile(rows: Charge[], samples: ReturnType<typeof balances>):
     previous = sample.value
   }
   const known = sum(rows.filter(row => row.time > first.time && row.time <= last.time))
-  return { start: first.time, end: last.time, debits, known, difference: debits - known }
-}
-
-/**
- * Sample rolling estimates in one pass over the ordered charges.
- * @param rows - All retained charges in chronological order, including the prefix before the viewed range.
- * @param period - Rolling ledger period.
- * @param start - First displayed observation.
- * @param end - Last displayed observation.
- * @returns An estimate at regularly spaced times, independent of ledger resets and reservations.
- */
-export function rolling(rows: Charge[], period: SpendPeriod, start: number, end: number): { time: number; value: number }[] {
-  let left = 0, right = 0, value = 0
-  return Array.from({ length: 61 }, (_, index) => {
-    const time = start + (end - start) * index / 60
-    while ((rows[right]?.time ?? Infinity) <= time) value += rows[right++]?.cost ?? 0
-    while ((rows[left]?.time ?? Infinity) <= time - periods[period]) value -= rows[left++]?.cost ?? 0
-    return { time, value }
-  })
+  return { start: first.time, end: last.time, debits, known, difference: debits - known,
+    unit: samples.reduce((value, sample) => Math.min(value, sample.unit), first.unit) }
 }
 
 const fields = ['sessionId', 'billingId', 'seq', 'turn', 'step', 'kind', 'provider', 'model', 'input', 'cacheRead', 'cacheWrite', 'output', 'searches', 'firstTokenMs', 'durationMs'] as const

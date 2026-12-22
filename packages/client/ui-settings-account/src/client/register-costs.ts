@@ -5,7 +5,7 @@ import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type {} from '@deepseek-ai/dsh-client-ui-file-actions/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type { SpendCursor, SpendReport } from '@deepseek-ai/dsh-spend-limit/types'
+import type { SpendCursor, SpendPeriod, SpendReport, SpendWindowPoint } from '@deepseek-ai/dsh-spend-limit/types'
 import { RemoteError, remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
 import type { SpendingController } from './spending-controller.ts'
 import type { registerBalance } from './balance.ts'
@@ -13,7 +13,10 @@ import { AccountCosts, SessionCosts, type CostInjected } from './Costs.tsx'
 import { costCsv } from './cost-report.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
-  interface ResourceProtocolMap { 'cost-history': Omit<SpendReport, 'next'> }
+  interface ResourceProtocolMap {
+    'cost-history': Omit<SpendReport, 'next'>
+    'window-history': SpendWindowPoint[]
+  }
 }
 
 /**
@@ -67,6 +70,20 @@ export function registerCosts(ctx: Context, controller: SpendingController, open
     })
     yield () => { open.set(false) }
     yield ctx.resources.register(provider)
+    const history: ResourceProvider<'window-history'> = {
+      protocol: 'window-history',
+      async *open(address, { signal }) {
+        const url = new URL(address)
+        const period = url.pathname.slice(1) as SpendPeriod
+        try {
+          const result = await ctx.remote.spending.windowHistory(period, Number(url.searchParams.get('from')))
+          if (!signal.aborted) yield result
+        } catch (error) {
+          if (!signal.aborted) yield { ok: false, error: remoteErrorOf(error) ?? new RemoteError('gateway/internal', 'History unavailable.', {}) }
+        }
+      },
+    }
+    yield ctx.resources.register(history)
     yield ctx.slots.inject('conversation.view', () => ctx.slots.register({
       name: 'conversation.view', id: 'costs', order: 20, locale: 'settings.account', inject,
       label: () => ctx.locale.bind('settings.account')('cost.title'),

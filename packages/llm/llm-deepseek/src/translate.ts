@@ -121,10 +121,12 @@ function stopReason(raw: unknown): FinishReason {
 /** Translate decoded SSE data into the Harness stream protocol.
  * @param events - framed, decoded provider events in arrival order.
  * @param model - requested model id stored in durable replay state.
+ * @param progress - Optional observation of cumulative usage before settlement.
  * @returns blocks, then final usage and a finish chunk on completion. A refusal yields final usage before throwing `CONTENT_REFUSED`;
  *   completed tool arguments that are not one JSON object throw `INVALID_TOOL_ARGUMENTS`.
  */
-export async function* translate(events: AsyncIterable<Record<string, unknown>>, model: string): AsyncGenerator<StreamChunk> {
+export async function* translate(events: AsyncIterable<Record<string, unknown>>, model: string,
+  progress?: (usage: TokenUsage) => void): AsyncGenerator<StreamChunk> {
   const blocks = new Map<number, Block>()
   const usage: TokenUsage = { inputTokens: 0, outputTokens: 0 }
   let started = false
@@ -133,7 +135,9 @@ export async function* translate(events: AsyncIterable<Record<string, unknown>>,
   for await (const event of events) {
     if (event.type === 'message_start') {
       if (started) return malformed('duplicate message_start')
-      updateUsage(usage, object(event.message).usage)
+      const initialUsage = object(event.message).usage
+      updateUsage(usage, initialUsage)
+      if (initialUsage !== undefined) progress?.({ ...usage })
       started = true
       continue
     }
@@ -168,7 +172,10 @@ export async function* translate(events: AsyncIterable<Record<string, unknown>>,
       const delta = object(event.delta)
       if (delta.stop_reason === 'refusal') refused = refusal(delta.stop_details)
       else if (delta.stop_reason != null) reason = stopReason(delta.stop_reason)
-      if (event.usage !== undefined) updateUsage(usage, event.usage)
+      if (event.usage !== undefined) {
+        updateUsage(usage, event.usage)
+        if (delta.stop_reason == null) progress?.({ ...usage })
+      }
     } else {
       usage.totalTokens = usage.inputTokens + usage.outputTokens + (usage.cacheReadTokens ?? 0) + (usage.cacheWriteTokens ?? 0)
       if (refused !== undefined) {

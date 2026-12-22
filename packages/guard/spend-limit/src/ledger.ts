@@ -2,17 +2,18 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, open } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
+import { WindowHistory } from './window-history.ts'
 import { UsageIndex } from './usage-index.ts'
 import { DatabaseSync } from 'node:sqlite'
 import { z } from 'zod'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import type { SpendPauseId, SpendPausedSession, SpendPeriod, SpendPreferences, SpendReservationId, SpendSnapshot, SpendWindowUpdate } from './types.ts'
+import type { SpendPauseId, SpendPausedSession, SpendPeriod, SpendPreferences, SpendReservationId, SpendSnapshot, SpendWindowPoint, SpendWindowUpdate } from './types.ts'
 
 /** Integer micro-CNY keeps parallel reservation arithmetic exact. */
 export const MICRO_CNY = 1_000_000
 /** Durable ledger schema; newer files are rejected instead of reset. */
-export const SCHEMA_VERSION = 4
+export const SCHEMA_VERSION = 5
 /** Fixed rolling periods exposed by the product. */
 export const SPEND_PERIODS: Readonly<Record<SpendPeriod, number>> = { '15m': 900_000, '1h': 3_600_000, '5h': 18_000_000, '1d': 86_400_000, '7d': 604_800_000, '30d': 2_592_000_000 }
 /** Defaults apply only when the independent ledger is first created. */
@@ -63,11 +64,12 @@ function alive(pid: number): boolean {
 export class SpendLedger {
   /** Session usage and provider receipts on this ledger’s connection. */
   readonly usage: UsageIndex
+  private readonly history: WindowHistory
   private readonly owner = randomUUID()
   private closed = false
   private constructor(
     private readonly db: DatabaseSync, private readonly now: () => number, private readonly isAlive: (pid: number) => boolean,
-  ) { this.usage = new UsageIndex(db) }
+  ) { this.usage = new UsageIndex(db); this.history = new WindowHistory(db, SPEND_PERIODS) }
 
   /**
    * Open an independent ledger; malformed or unsupported data fails without resetting totals.
@@ -113,6 +115,7 @@ export class SpendLedger {
         db.exec("CREATE TABLE IF NOT EXISTS window_exclusions (period TEXT NOT NULL CHECK(period IN ('15m','1h','5h','1d','7d','30d')), charge_id TEXT NOT NULL REFERENCES charges(id) ON DELETE CASCADE, PRIMARY KEY(period, charge_id)) STRICT")
         db.prepare('INSERT OR IGNORE INTO preferences VALUES (1, ?)').run(JSON.stringify({ preferences: DEFAULT_PREFERENCES, paused: false }))
         ledger.usage.migrate()
+        ledger.history.migrate(now())
         ledger.settings()
         ledger.pauseRows()
         db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`)
@@ -143,6 +146,7 @@ export class SpendLedger {
     for (const entry of entries) {
       if (entry.state !== 'pending' || entry.owner === this.owner || this.isAlive(entry.pid)) continue
       this.db.prepare("UPDATE charges SET state = 'uncertain', cost = reserved, time = ? WHERE id = ?").run(time, entry.id)
+      this.history.settle(entry.id, time, entry.reserved)
       entry.state = 'uncertain'; entry.cost = entry.reserved; entry.time = time
     }
     return entries
@@ -213,7 +217,7 @@ export class SpendLedger {
       return { period, enabled, limit, spent: spent / MICRO_CNY, reserved: reserved / MICRO_CNY, uncertain: uncertain / MICRO_CNY,
         remaining: Math.max(0, Math.round(limit * MICRO_CNY) - spent - reserved) / MICRO_CNY }
     })
-    return { preferences: settings.preferences, paused: settings.paused, windows, pending: entries.filter(entry => entry.state === 'pending').length, waiting, pausedSessions: this.pauses(time, settings, entries, exclusions), nextExpiry, updatedAt: time }
+    return { historyRevision: this.history.revision, preferences: settings.preferences, paused: settings.paused, windows, pending: entries.filter(entry => entry.state === 'pending').length, waiting, pausedSessions: this.pauses(time, settings, entries, exclusions), nextExpiry, updatedAt: time }
   }
 
   /**
@@ -247,6 +251,7 @@ export class SpendLedger {
       }
       const id = randomUUID() as SpendReservationId
       this.db.prepare("INSERT INTO charges VALUES (?, ?, ?, ?, ?, NULL, 'pending')").run(id, this.owner, process.pid, time, microCny)
+      this.history.reserve(id, time, microCny)
       return { kind: 'reserved', id }
     })
   }
@@ -261,7 +266,9 @@ export class SpendLedger {
     this.transaction(() => {
       const entry = entrySchema.parse(this.db.prepare('SELECT * FROM charges WHERE id = ? AND owner = ?').get(id, this.owner))
       if (entry.state !== 'pending') throw new Error('spend-limit: reservation already settled')
-      this.db.prepare('UPDATE charges SET cost = ?, state = ?, time = ? WHERE id = ?').run(microCny ?? entry.reserved, microCny === null ? 'uncertain' : 'settled', this.now(), id)
+      const time = this.now()
+      this.db.prepare('UPDATE charges SET cost = ?, state = ?, time = ? WHERE id = ?').run(microCny ?? entry.reserved, microCny === null ? 'uncertain' : 'settled', time, id)
+      this.history.settle(id, time, microCny ?? entry.reserved)
       const settings = this.settings()
       if (microCny !== null && microCny > entry.reserved && settings.preferences.enabledPeriods.length > 0) {
         this.writeSettings({ ...settings, paused: true })
@@ -423,10 +430,26 @@ export class SpendLedger {
    */
   reset(period?: SpendPeriod): void {
     this.transaction(() => {
-      this.entries(this.now())
+      const time = this.now()
+      this.entries(time)
+      this.history.reset(time, period)
       if (period === undefined) this.db.exec("DELETE FROM charges WHERE state != 'pending'")
       else this.db.prepare("INSERT OR IGNORE INTO window_exclusions SELECT ?, id FROM charges WHERE state != 'pending'").run(period)
       this.writeSettings({ ...this.settings(), paused: false })
+    })
+  }
+
+  /**
+   * Obtain a single coherent history after recovering dead owners.
+   * @param period - Rolling duration to display.
+   * @param start - Requested first observation in epoch milliseconds.
+   * @returns Occupancy sampled at reservation, settlement, reset and expiry times.
+   */
+  windowHistory(period: SpendPeriod, start: number): SpendWindowPoint[] {
+    return this.transaction(() => {
+      const time = this.now()
+      this.entries(time)
+      return this.history.points(periodSchema.parse(period), start, time)
     })
   }
 
@@ -434,7 +457,10 @@ export class SpendLedger {
   close(): void {
     if (this.closed) return
     try { this.transaction(() => {
-      this.db.prepare("UPDATE charges SET state = 'uncertain', cost = reserved, time = ? WHERE owner = ? AND state = 'pending'").run(this.now(), this.owner)
+      const time = this.now()
+      const pending = this.db.prepare("SELECT * FROM charges WHERE owner = ? AND state = 'pending'").all(this.owner)
+      for (const row of z.array(entrySchema).parse(pending)) this.history.settle(row.id, time, row.reserved)
+      this.db.prepare("UPDATE charges SET state = 'uncertain', cost = reserved, time = ? WHERE owner = ? AND state = 'pending'").run(time, this.owner)
       this.db.prepare("UPDATE session_pauses SET state = 'blocked' WHERE owner = ? AND state = 'waiting'").run(this.owner)
       this.db.prepare('UPDATE session_pauses SET claim_owner = NULL, claim_pid = NULL WHERE claim_owner = ?').run(this.owner)
     }) }

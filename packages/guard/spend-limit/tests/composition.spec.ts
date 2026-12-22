@@ -31,6 +31,8 @@ it('refuses budget mutations from an agent or delegated viewer', async () => {
     }
     const viewer = ctx.extend({ invocation }).spendLimit
     await expect(viewer.configure({ ...DEFAULT_PREFERENCES, enabledPeriods: ['15m', '1h', '5h', '1d', '7d', '30d'] })).rejects.toMatchObject({ code: 'spending/owner-required' })
+    await expect(viewer.windowHistory('1d', 0)).rejects.toMatchObject({ code: 'spending/owner-required' })
+    await expect(viewer.get()).rejects.toMatchObject({ code: 'spending/owner-required' })
     await expect(viewer.costPage()).rejects.toMatchObject({ code: 'spending/owner-required' })
     await expect(viewer.resume()).rejects.toMatchObject({ code: 'spending/owner-required' })
     await expect(viewer.reset()).rejects.toMatchObject({ code: 'spending/owner-required' })

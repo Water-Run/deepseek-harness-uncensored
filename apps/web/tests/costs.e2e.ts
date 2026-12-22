@@ -73,6 +73,8 @@ it('reports usage on the conversation tab and opens the owner history from the a
   await page.getByRole('menuitem', { name: '费用', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '费用', exact: true })
   await dialog.getByText('对话费用排行').waitFor()
+  await dialog.getByText('账本实际占用', { exact: false }).first().waitFor()
+  expect(await dialog.getByRole('button', { pressed: true }).count()).toBeGreaterThanOrEqual(2)
   await dialog.getByRole('button', { name: /Check a sample bill/ }).click()
   await dialog.waitFor({ state: 'hidden' })
   await page.getByRole('button', { name: '账号菜单', exact: true }).click()

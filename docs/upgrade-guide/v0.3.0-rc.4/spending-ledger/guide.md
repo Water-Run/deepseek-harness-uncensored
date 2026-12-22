@@ -1,15 +1,15 @@
 ---
 kind: upgrade-guide
-description: "The local spending ledger upgrades to SQLite schema 4 to retain auxiliary billing receipts and conversation estimates."
+description: "The local spending ledger upgrades to SQLite schema 5 to retain auxiliary billing receipts and conversation estimates."
 ---
 
-# Spending ledger schema 4
+# Spending ledger schema 5
 
 English | [中文](guide.zh.md)
 
 ## Change
 
-The [spending ledger](../../../../packages/guard/spend-limit/README.md) adds auxiliary usage receipts and a per-conversation cost index in schema 4. Older builds reject the upgraded database. Session logs keep their existing format. The session spending projection rebuilds its private state from the log. Its public revision remains a number.
+The [spending ledger](../../../../packages/guard/spend-limit/README.md) adds auxiliary usage receipts and a per-conversation cost index in schema 4 and records occupancy intervals for all six rolling windows in schema 5. The first upgrade seeds current occupancy only. Earlier resets cannot be recovered. History covers up to 30 days. Older builds reject the upgraded database. Session logs keep their existing format. The session spending projection rebuilds its private state from the log. Its public revision remains a number.
 
 ## Migration
 

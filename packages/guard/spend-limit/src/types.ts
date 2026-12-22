@@ -58,6 +58,10 @@ export interface SpendPausedSession {
 }
 /** Durable totals and the local process's queued requests. */
 export interface SpendSnapshot {
+  /** Changes when any Host reserves, settles or resets charges. */
+  historyRevision?: number
+  /** Provisional provider counters for the local owner. Never included in settled totals. */
+  live?: SpendLive[]
   preferences: SpendPreferences
   paused: boolean
   windows: SpendWindow[]
@@ -151,4 +155,18 @@ export interface SpendReport {
   series: SpendSeries[]
   next: SpendCursor | null
   unavailable: SessionId[]
+}
+
+/** Actual occupancy of a rolling ledger window, in millionths of a yuan. */
+export interface SpendWindowPoint {
+  time: number
+  total: number
+}
+
+/** Latest cumulative reading of an in-flight request. A missing price or output rate remains null. */
+export interface SpendLive {
+  sessionId: SessionId
+  time: number
+  tokensPerSecond: number | null
+  costPerMinute: number | null
 }

@@ -65,12 +65,15 @@ function Report({ id, revision, running, usage, useSessions, useResource, t, use
   const all = useMemo(() => history.filter(row => row.time >= start), [history, start])
   const rows = useMemo(() => id ? all.filter(r => r.billingId === id) : all, [all, id])
   const samples = useMemo(() => balances(wallet?.data?.samples ?? [], start), [wallet?.data, start])
+  const latestWallet = wallet?.data?.samples.at(-1)?.time
+  const live = !limits.failed && id ? limits.data?.live?.find(item => item.sessionId === id) : undefined
   const label = (key: SessionId) => sessions[key]?.displayTitle || key
   const summary = period === 'all' && data === undefined ? usage : undefined
   const unknown = summary?.unpricedRequests ?? rows.filter(row => row.cost === null).length
   const total = summary ? Math.round(summary.total * 1_000_000) : sum(rows)
   const unavailable = data?.unavailable.length ?? 0
   const lastMinute = rows.filter(row => row.time > now - 60_000)
+  const lastReceipt = rows.findLast(row => row.output !== null)
   const timed = lastMinute.filter(row => row.durationMs !== null && row.output !== null
     && row.firstTokenMs !== null && row.durationMs > row.firstTokenMs)
   const tokens = timed.reduce((n, row) => n + (row.output ?? 0), 0)
@@ -97,17 +100,29 @@ function Report({ id, revision, running, usage, useSessions, useResource, t, use
               <div>{t('cost.requests')}<strong>{summary?.requests ?? rows.length}</strong></div>
               <div>{t('cost.unpriced')}<strong>{unknown}</strong></div>
             </div>
-            {id && <div className={css.live}><span data-active={running}>{t('cost.minute')}</span>
-              <span>{decode ? (tokens * 1000 / decode).toFixed(1) : '—'} {t('cost.speed')}</span>
-              <span>{lastMinute.some(row => row.cost === null) && '≥ '}{money(sum(lastMinute))}</span>
+            {id && <div className={css.live}>
+              {live ? <>
+                <span data-active>{t('cost.inFlight')} · {new Date(live.time).toLocaleTimeString()}</span>
+                <span>{live.tokensPerSecond?.toFixed(1) ?? '—'} {t('cost.speed')}</span>
+                <span>{live.costPerMinute === null ? '—' : money(live.costPerMinute)} {t('cost.perMinute')}</span>
+              </> : <>
+                {running && <span data-active>{t('cost.awaiting')}</span>}
+                <span>{t('cost.minute')}</span>
+                <span>{decode ? (tokens * 1000 / decode).toFixed(1) : '—'} {t('cost.speed')}</span>
+                <span>{lastMinute.some(row => row.cost === null) && '≥ '}{money(sum(lastMinute))}</span>
+                {lastReceipt && <span>{t('cost.time')} · {new Date(lastReceipt.time).toLocaleString()}</span>}
+              </>}
             </div>}
+            {!id && latestWallet !== undefined && <small>{t('balance.current')} · {new Date(latestWallet).toLocaleString()}
+              {start > 0 && <span>　{t('cost.range')} · {new Date(start).toLocaleString()} – {new Date(now).toLocaleString()}</span>}
+            </small>}
             <small>{t('cost.note')}</small>
           </header>
           {data && (tab === 'details' ? <CostDetails rows={rows} t={t} saveCsv={saveCsv} />
             : tab === 'analysis' ? <CostAnalysis rows={rows} t={t} account={!id} /> : <>
               <CostOverview id={id} t={t} rows={rows} all={all} samples={samples} label={label} showSession={showSession} />
               {limits.failed && <p role="alert">{t('spending.failed')}</p>}
-              {limits.data && <CostLimits data={limits.data} rows={history} t={t} start={start} now={now} account={!id} />}
+              {limits.data && <CostLimits data={limits.data} useResource={useResource} t={t} start={start} account={!id} />}
             </>)}
         </>}
     </div>

@@ -5858,6 +5858,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'Shared limits, rolling totals and local waiters.',
       },
       {
+        signature: '@Remote async windowHistory(period: SpendPeriod, start: number): Promise<SpendWindowPoint[]>',
+        description: 'Read rolling occupancy independently of the current price schedule or retained sessions.',
+        parameters: [{ name: 'period', description: 'Ledger window.' }, { name: 'start', description: 'Earliest desired timestamp, in milliseconds since the epoch.' }],
+        returns: 'Recorded occupancy changes, bounded to the last 30 days.',
+      },
+      {
         signature: '@Remote async sessionUsage(sessionId: SessionId): Promise<SessionSpendUsage>',
         description: 'Read recorded estimates for a conversation and all its side generations, even when limits are off.',
         parameters: [{ name: 'sessionId', description: 'Conversation to inspect; only the application owner may read it.' }],
@@ -14593,6 +14599,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type SpendKind = \'answer\' | \'retry\' | \'prediction\' | \'memory\' | \'summary\' | \'title\' | \'search\';',
   },
   {
+    name: 'SpendLive',
+    declaration: 'export interface SpendLive {\n    sessionId: SessionId;\n    time: number;\n    tokensPerSecond: number | null;\n    costPerMinute: number | null;\n}',
+  },
+  {
     name: 'SpendParts',
     declaration: 'export interface SpendParts {\n    input: number;\n    cacheRead: number;\n    cacheWrite: number;\n    output: number;\n    search: number;\n}',
   },
@@ -14630,11 +14640,15 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SpendSnapshot',
-    declaration: 'export interface SpendSnapshot {\n    preferences: SpendPreferences;\n    paused: boolean;\n    windows: SpendWindow[];\n    pending: number;\n    waiting: number;\n    pausedSessions: SpendPausedSession[];\n    nextExpiry: number | null;\n    updatedAt: number;\n}',
+    declaration: 'export interface SpendSnapshot {\n    historyRevision?: number;\n    live?: SpendLive[];\n    preferences: SpendPreferences;\n    paused: boolean;\n    windows: SpendWindow[];\n    pending: number;\n    waiting: number;\n    pausedSessions: SpendPausedSession[];\n    nextExpiry: number | null;\n    updatedAt: number;\n}',
   },
   {
     name: 'SpendWindow',
     declaration: 'export interface SpendWindow {\n    period: SpendPeriod;\n    enabled: boolean;\n    limit: number;\n    spent: number;\n    reserved: number;\n    uncertain: number;\n    remaining: number;\n}',
+  },
+  {
+    name: 'SpendWindowPoint',
+    declaration: 'export interface SpendWindowPoint {\n    time: number;\n    total: number;\n}',
   },
   {
     name: 'SpendWindowUpdate',

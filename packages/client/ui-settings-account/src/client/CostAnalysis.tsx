@@ -12,17 +12,30 @@ const percent = (value: number) => (value * 100).toFixed(1) + '%'
 const batch = 60
 
 function Turns({ rows, t }: { rows: Charge[]; t: T }) {
+  const [page, setPage] = useState(0)
   const turns = Array.from(Map.groupBy(rows, row => row.sessionId + '/' + String(row.turn)), ([key, items]) => ({
     key, turn: items[0]?.turn, side: items[0]?.billingId !== items[0]?.sessionId,
     ...metrics(items), cost: sum(items), unknown: items.some(row => row.cost === null),
   }))
+  const active = Math.min(page, Math.max(0, Math.ceil(turns.length / batch) - 1))
+  const end = turns.length - active * batch
+  const start = Math.max(0, end - batch)
   const max = turns.reduce((value, turn) => Math.max(value, turn.cost), 1)
   return <section className={css.card}>
-    <h3>{t('cost.turns')}</h3>
+    <div className={css.row}>
+      <h3>{t('cost.turns')}</h3>
+      {turns.length > batch && <div className={css.actions}>
+        <Button size="sm" aria-label={t('cost.turns') + ' · ' + t('cost.prev')} disabled={start === 0}
+          onClick={() => { setPage(active + 1) }}>{t('cost.prev')}</Button>
+        <span>{start + 1}–{end} / {turns.length}</span>
+        <Button size="sm" aria-label={t('cost.turns') + ' · ' + t('cost.next')} disabled={active === 0}
+          onClick={() => { setPage(active - 1) }}>{t('cost.next')}</Button>
+      </div>}
+    </div>
     <div className={css.scroll} tabIndex={0} role="region" aria-label={t('cost.turns')}>
       <table className={css.table}>
         <thead><tr>{(['turn', 'cost', 'tokens', 'hit', 'durationMs'] as const).map(key => <th key={key}>{t(`cost.${key}`)}</th>)}</tr></thead>
-        <tbody>{turns.map(turn => <tr key={turn.key}>
+        <tbody>{turns.slice(start, end).map(turn => <tr key={turn.key}>
           <td title={turn.key}>{turn.side && t('cost.side')} {turn.turn ?? '—'}</td>
           <td className={css.barCell}><div className={css.track}><span style={{ width: String(turn.cost / max * 100) + '%' }} /></div>
             {turn.unknown && '≥ '}{money(turn.cost)}</td>

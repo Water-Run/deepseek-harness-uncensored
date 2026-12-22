@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { SessionId } from '@deepseek-ai/dsh-session'
-import { DEFAULT_PREFERENCES, MICRO_CNY, SCHEMA_VERSION, SpendLedger } from '../src/ledger.ts'
+import { DEFAULT_PREFERENCES, MICRO_CNY, SCHEMA_VERSION, SPEND_PERIODS, SpendLedger } from '../src/ledger.ts'
 import type { SpendAdmission } from '../src/ledger.ts'
 
 const handles: SpendLedger[] = []
@@ -451,4 +451,81 @@ it('upgrades schema 3 in place with the configured windows and historical charge
   const upgraded = await setup(path)
   expect(upgraded.snapshot().windows[0]).toMatchObject({ enabled: true, spent: 1 })
   expect(upgraded.usage.receipts(SessionId('legacy'), 1).size).toBe(0)
+})
+
+it('keeps actual occupancy through settlement, a period reset, global reset and expiry', async () => {
+  let now = 100
+  const ledger = await setup(':memory:', () => now)
+  enable(ledger)
+  now = 200
+  const first = reservation(ledger.reserve(300))
+  now = 300
+  ledger.settle(first, 120)
+  now = 400
+  const next = reservation(ledger.reserve(200))
+  now = 500
+  ledger.reset('15m')
+  now = 600
+  ledger.settle(next, 80)
+  now = 700
+  expect(ledger.windowHistory('15m', 0)).toEqual([
+    { time: 100, total: 0 }, { time: 200, total: 300 }, { time: 300, total: 120 },
+    { time: 400, total: 320 }, { time: 500, total: 200 }, { time: 600, total: 80 }, { time: 700, total: 80 },
+  ])
+  expect(ledger.windowHistory('1h', 450)[0]).toEqual({ time: 450, total: 320 })
+  expect(ledger.windowHistory('1h', 450).at(-1)?.total).toBe(200)
+  now = SPEND_PERIODS['15m'] + 600
+  expect(ledger.windowHistory('15m', 0).at(-1)?.total).toBe(0)
+  expect(ledger.windowHistory('1d', 0).at(-1)?.total).toBe(200)
+  ledger.reset()
+  expect(ledger.windowHistory('1d', 0).at(-1)?.total).toBe(0)
+  now += SPEND_PERIODS['30d'] + 1
+  expect(ledger.windowHistory('1d', 0)[0]?.time).toBe(now - SPEND_PERIODS['30d'])
+})
+
+it('seeds only known v4 state and keeps reservations across close and recovery', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'spend-v4-'))
+  directories.push(dir)
+  const path = join(dir, 'ledger.db')
+  let now = 1000
+  const source = await setup(path, () => now)
+  enable(source)
+  source.settle(reservation(source.reserve(500)), 150)
+  source.reset('1h')
+  source.close()
+  const db = new DatabaseSync(path)
+  try {
+    db.exec('DROP TABLE quota_intervals; DROP TABLE quota_epoch; PRAGMA user_version = 4')
+    db.prepare("INSERT INTO charges VALUES ('pending', 'old', 12345, 1100, 600, NULL, 'pending')").run()
+  } finally { db.close() }
+  now = 1200
+  const ledger = await setup(path, () => now, () => false)
+  expect(ledger.windowHistory('1h', 0)).toEqual([{ time: now, total: 600 }])
+  expect(ledger.windowHistory('15m', 0)).toEqual([{ time: now, total: 750 }])
+  now = 1500
+  ledger.reserve(30)
+  now = 1700
+  ledger.close()
+  now = 1800
+  const again = await setup(path, () => now)
+  for (const row of again.snapshot().windows) {
+    expect(again.windowHistory(row.period, 0).at(-1)?.total).toBe(Math.round(row.spent * MICRO_CNY))
+  }
+  expect(again.snapshot().windows[0]?.uncertain).toBe(0.00063)
+})
+
+it('bounds long histories without hiding a short reservation peak', async () => {
+  let now = 1
+  const ledger = await setup(':memory:', () => now)
+  enable(ledger)
+  for (let i = 0; i < 250; i++) {
+    now++
+    const id = reservation(ledger.reserve(i === 137 ? 100_000 : 400))
+    now++
+    ledger.settle(id, 0)
+  }
+  const points = ledger.windowHistory('1d', 0)
+  expect(points.length).toBeLessThan(500)
+  expect(points.some(p => p.total === 100_000)).toBe(true)
+  expect(points.at(-1)).toEqual({ time: now, total: 0 })
 })

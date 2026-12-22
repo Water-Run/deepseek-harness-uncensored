@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
-import { balances, buckets, costCsv, day, metrics, money, rank, reconcile, rolling, sum, type Charge } from '../src/client/cost-report.ts'
+import { balances, buckets, costCsv, day, metrics, money, rank, reconcile, sum, type Charge } from '../src/client/cost-report.ts'
 import { costsEn, costsZh, costsJa, costsDe, costsEs, costsFr, costsPt, costsRu } from '../src/client/cost-locales.ts'
 
 const bill = SessionId('bill')
@@ -28,15 +28,13 @@ it('pairs only measured CNY declines with requests in the sample interval and le
     time, wallets: [{ currency: 'USD', toppedUp: '30', granted: '0' }, { currency: 'CNY', toppedUp, granted: '5' }],
   })), 0)
   const rows = [charge(0, 425), charge(1, 1), charge(3, 750000), charge(4, 425)]
-  expect(reconcile(rows, samples)).toEqual({ start: 0, end: 3, debits: 1_000_001, known: 750001, difference: 250000 })
+  expect(reconcile(rows, samples)).toEqual({ start: 0, end: 3, debits: 1_000_001, known: 750001, difference: 250000, unit: 1 })
   expect(reconcile(rows, samples.slice(1))).toMatchObject({ start: 1, debits: 1_000_000, known: 750000 })
   expect(reconcile(rows, [])).toBeUndefined()
 })
 
-it('includes the prefix inside each rolling period and excludes the lower endpoint', () => {
+it('groups local days and ranks conversations independently', () => {
   const rows = [charge(0, 10), charge(day - 1, 20), { ...charge(day, 50), billingId: SessionId('separate') }]
-  expect(rolling(rows, '1d', day, 2 * day)[0]?.value).toBe(70)
-  expect(rolling(rows, '1d', day, 2 * day).at(-1)?.value).toBe(0)
   expect(buckets(rows, true).length).toBe(2)
   expect(rank(rows, row => row.billingId).map(group => group.cost)).toEqual([50, 30])
 })
@@ -47,4 +45,11 @@ it('provides every report label and the count placeholder in all eight dictionar
     expect(labels['cost.partial']).toContain('{count}')
     expect(labels['cost.title']).not.toBe(costsEn['cost.title'])
   }
+})
+
+it('retains sub-cent receipts when both CNY samples are rounded to cents', () => {
+  const samples = balances([10, 50].map(time => ({
+    time, wallets: [{ currency: 'CNY', toppedUp: '1.00', granted: '0.00' }],
+  })), 0)
+  expect(reconcile([charge(20, 30), charge(30, 30)], samples)).toMatchObject({ debits: 0, known: 60, unit: 10000 })
 })

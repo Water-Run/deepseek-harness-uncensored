@@ -1,11 +1,12 @@
 /** Cumulative estimates, wallet reconciliation, conversation rankings and independent rolling limits. */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { UseResource } from '@deepseek-ai/dsh-client-resources/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { Button, Select, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { SpendSnapshot } from '@deepseek-ai/dsh-spend-limit/types'
+import type { SpendSnapshot, SpendWindowPoint } from '@deepseek-ai/dsh-spend-limit/types'
 import { CostPlot, paint } from './CostPlot.tsx'
-import { type balances, buckets, day, money, rank, reconcile, rolling, sum, type Charge } from './cost-report.ts'
+import { type balances, buckets, money, rank, reconcile, sum, type Charge } from './cost-report.ts'
 import css from './Costs.module.css'
 
 type T = PropsLocale<'settings.account'>['t']
@@ -125,26 +126,35 @@ export function CostOverview(props: Scope & {
         <small>{stamp(audit.start)} – {stamp(audit.end)}</small>
         <div className={css.metrics}>{([[t('cost.debits'), audit.debits], [t('cost.total'), audit.known], [t('cost.delta'), audit.difference]] as const)
           .map(([name, value]) => <div key={name}>{name}<strong>{money(value)}</strong></div>)}</div>
+        {audit.difference !== 0 && Math.abs(audit.difference) < audit.unit &&
+          <small>{t('cost.precision')} · {money(audit.unit)}</small>}
         <small>{t('cost.auditNote')}</small>
       </> : <small>{t('cost.noWallet')}</small>}
     </section>
   </>
 }
 
-/** @param props - Live ledger windows and retained histories. @returns Current occupancy plus selectable estimated history. */
-export function CostLimits({ data, t, rows, start, now, account }: {
+/** @param props - Live ledger windows and retained histories. @returns Occupancy and the selected window’s recorded history. */
+export function CostLimits({ data, t, start, account, useResource }: {
   data: SpendSnapshot
   t: T
-  rows: Charge[]
+  useResource: UseResource
   start: number
-  now: number
   account: boolean
 }) {
   const [period, choose] = useState<SpendSnapshot['windows'][number]['period']>('1d')
   const windows = data.windows.filter(w => account || w.enabled)
-  if (!windows.length) return null
   const selected = windows.find(entry => entry.period === period)?.period ?? windows[0]?.period ?? period
-  const history = rolling(rows, selected, start || rows[0]?.time || now - day, now)
+  const from = Math.max(0, Math.floor(start / 60_000) * 60_000)
+  const version = `${data.historyRevision ?? 0}-${Math.floor(data.updatedAt / 60_000)}`
+  const result = useResource<'window-history'>(windows.length
+    ? `dsh-resource://window-history/${selected}?from=${from}&rev=${version}` : '')
+  const retained = useRef<{ period: string; points: SpendWindowPoint[] } | undefined>(undefined)
+  useEffect(() => {
+    if (result.value) retained.current = { period: selected, points: result.value }
+  }, [result.value, selected])
+  if (!windows.length) return null
+  const history = result.value ?? (retained.current?.period === selected ? retained.current.points : undefined)
   return <section className={css.card}>
     <h3>{t('spending.title')}</h3>
     <div className={css.windows}>{windows.map((window) => {
@@ -156,8 +166,9 @@ export function CostLimits({ data, t, rows, start, now, account }: {
         <small>{money(Math.round((window.spent + window.reserved) * 1_000_000))} / {money(Math.round(window.limit * 1_000_000))}</small>
       </button>
     })}</div>
-    <CostPlot mode="line" title={t(`spending.${selected}`)} format={money} names={[t('cost.rolling')]}
-      points={history.map(p => ({ label: stamp(p.time), values: [p.value] }))} />
+    {history && <CostPlot mode="step" title={t(`spending.${selected}`)} format={money} names={[t('cost.rolling')]}
+      points={history.map(p => ({ label: stamp(p.time), x: p.time, values: [p.total] }))} />}
+    {result.status === 'failed' && <p role="alert">{t('cost.failed')}</p>}
     <small>{t('cost.rollingNote')}</small>
   </section>
 }
