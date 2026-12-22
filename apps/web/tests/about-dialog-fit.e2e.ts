@@ -54,18 +54,11 @@ it.each([
     expect(await source.getAttribute('href')).toBe(`${repository}/commit/${commit}`)
     const shots = fileURLToPath(new URL('../../../.artifacts/screenshots/about', import.meta.url))
     await mkdir(shots, { recursive: true })
-    const tabs = dialog.getByRole('tab')
-    expect(await tabs.count()).toBe(3)
-    const checkPages = async (width: number) => {
-      for (const [index, tab] of (await tabs.all()).entries()) {
-        await tab.click()
-        expect(await scrollableDescendants(dialog)).toEqual([])
-        expect(await dialog.evaluate(el => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1)).toBe(true)
-        if (index === 1) await dialog.getByText(commit, { exact: true }).waitFor()
-        if (index === 2) await dialog.getByText(/softseep/u).waitFor()
-        await dialog.screenshot({ path: join(shots, `${labels.locale}-${width}-tab-${index}.png`) })
-      }
-      await tabs.first().click()
+    expect(await dialog.getByRole('tab').count()).toBe(0)
+    const checkPage = async () => {
+      await dialog.getByText(/softseep/u).waitFor()
+      expect(await scrollableDescendants(dialog)).toEqual([])
+      expect(await dialog.evaluate(el => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1)).toBe(true)
     }
     for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }]) {
       await page.setViewportSize(viewport)
@@ -76,7 +69,7 @@ it.each([
       expect(brand.x).toBeCloseTo(frame.x, 0)
       expect(brand.y).toBeCloseTo(frame.y, 0)
       expect(brand.height).toBeCloseTo(frame.height, 0)
-      await checkPages(viewport.width)
+      await checkPage()
       await dialog.screenshot({ path: join(shots, `${labels.locale}-${viewport.width}.png`) })
     }
     await page.setViewportSize({ width: 390, height: 760 })
@@ -87,7 +80,10 @@ it.each([
     const brand = await banner.boundingBox()
     if (!frame || !brand) throw new Error('About banner is missing')
     expect(brand.width).toBeCloseTo(frame.width, 0)
-    await checkPages(390)
+    // A narrow window stacks both panels, so the page scrolls; every cell must still be reachable.
+    await dialog.getByText(/softseep/u).waitFor()
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+    await dialog.getByText(/softseep/u).scrollIntoViewIfNeeded()
     await dialog.screenshot({ path: join(shots, labels.locale + '-390.png') })
     await dialog.getByRole('link', { name: /^REA /u }).scrollIntoViewIfNeeded()
     await dialog.getByRole('button', { name: labels.locale === 'zh-CN' ? '关闭' : 'Close', exact: true }).click()

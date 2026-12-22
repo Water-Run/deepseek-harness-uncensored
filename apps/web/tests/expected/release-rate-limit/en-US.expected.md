@@ -1,7 +1,7 @@
-GitHub request limit reached. Retry after <deadline>.
+Update status not confirmed. Check again after <deadline>.
 Check for updates (disabled)
 
 GitHub refused this check. Try again later.
 Check for updates (enabled)
 
-No compatible published release yet
+Could not check for updates

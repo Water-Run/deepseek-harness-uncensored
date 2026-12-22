@@ -7,7 +7,6 @@ import { spendingEn, spendingZh } from './spending-locales.ts'
 /** English account dictionary. */
 export const en = {
   ...costsEn,
-  aboutOverview: 'Overview', aboutBuild: 'Build', aboutComponents: 'Components',
   aboutPurgeScope: 'The default text is bundled under MIT. DSHU manages installation and updates.',
   ...balanceEn,
   ...spendingEn,
@@ -18,8 +17,8 @@ export const en = {
   license: 'License', licenseName: 'GPL-3.0-or-later', repository: 'GitHub repository',
   aboutStatus: 'Update status', aboutChecking: 'Checking GitHub releases…', aboutLatest: 'This is the latest release',
   aboutAvailable: 'Update {version} is available', aboutFailed: 'Could not check for updates',
-  aboutForbidden: 'GitHub refused this check. Try again later.', aboutRateLimited: 'GitHub request limit reached. Try again later.',
-  aboutRateLimitedUntil: 'Update checks resume after {time}.',
+  aboutForbidden: 'GitHub refused this check. Try again later.', aboutRateLimited: 'Update status not confirmed. Try again later.',
+  aboutRateLimitedUntil: 'Update status not confirmed. Check again after {time}.',
   aboutOffline: 'Offline. The update check did not finish', aboutNewVersion: 'A new version is available', aboutPatch: 'A small update is available',
   aboutMinor: 'A new minor version is available', aboutMajor: 'A major update is available', aboutDismiss: 'Continue using the app',
   aboutCheck: 'Check for updates', aboutReadRelease: 'Read release notes',
@@ -72,7 +71,6 @@ export type AccountKey = keyof typeof en
 /** Chinese account settings copy. */
 export const zh: Record<AccountKey, string> = {
   ...costsZh,
-  aboutOverview: '概览', aboutBuild: '构建来源', aboutComponents: '组件许可',
   aboutPurgeScope: '默认文本按 MIT 许可随包提供，安装与更新由 DSHU 管理。',
   ...balanceZh,
   ...spendingZh,
@@ -83,8 +81,8 @@ export const zh: Record<AccountKey, string> = {
   license: '许可证', licenseName: 'GPL-3.0-or-later', repository: 'GitHub 仓库',
   aboutStatus: '更新状态', aboutChecking: '正在检查 GitHub Releases…', aboutLatest: '当前已是最新版本',
   aboutAvailable: '可以更新到 {version}', aboutFailed: '更新检查失败',
-  aboutForbidden: 'GitHub 拒绝了本次检查，请稍后重试', aboutRateLimited: 'GitHub 请求已限流，请稍后重试',
-  aboutRateLimitedUntil: '更新服务繁忙，{time} 后可重试',
+  aboutForbidden: 'GitHub 拒绝了本次检查，请稍后重试', aboutRateLimited: '新版本尚未确认，请稍后重试',
+  aboutRateLimitedUntil: '新版本尚未确认，{time} 后可重试',
   aboutOffline: '当前离线，更新检查没有完成', aboutNewVersion: '有新版本', aboutPatch: '有一个小版本更新',
   aboutMinor: '发现次版本更新', aboutMajor: '发现主版本更新', aboutDismiss: '继续使用',
   aboutCheck: '检查更新', aboutReadRelease: '查看发行说明',
@@ -137,7 +135,6 @@ export const zh: Record<AccountKey, string> = {
 export const ja = {
   ...en,
   ...costsJa,
-  aboutOverview: '概要', aboutBuild: 'ビルド', aboutComponents: '構成要素',
   aboutPurgeScope: '既定のテキストは MIT ライセンスで同梱され、インストールと更新は DSHU が管理します。',
   'balance.window': 'サイドバーの履歴',
   'balance.0.5': '半日',
@@ -206,7 +203,6 @@ export const ja = {
 export const es = {
   ...en,
   ...costsEs,
-  aboutOverview: 'Resumen', aboutBuild: 'Origen', aboutComponents: 'Componentes',
   aboutPurgeScope: 'Texto incluido bajo licencia MIT. DSHU gestiona la instalación y las actualizaciones.',
   'balance.window': 'Historial en la barra lateral',
   'balance.0.5': 'Medio día',
@@ -250,7 +246,6 @@ export const es = {
 export const fr = {
   ...en,
   ...costsFr,
-  aboutOverview: 'Aperçu', aboutBuild: 'Sources', aboutComponents: 'Composants',
   aboutPurgeScope: 'Texte fourni sous licence MIT. DSHU gère l’installation et les mises à jour.',
   'balance.window': 'Historique dans la barre latérale',
   'balance.0.5': 'Une demi-journée',
@@ -294,7 +289,6 @@ export const fr = {
 export const de = {
   ...en,
   ...costsDe,
-  aboutOverview: 'Übersicht', aboutBuild: 'Quellen', aboutComponents: 'Komponenten',
   aboutPurgeScope: 'Der Standardtext steht unter der MIT-Lizenz. DSHU verwaltet Installation und Updates.',
   'balance.window': 'Verlauf in der Seitenleiste',
   'balance.0.5': 'Halber Tag',
@@ -338,7 +332,6 @@ export const de = {
 export const ru = {
   ...en,
   ...costsRu,
-  aboutOverview: 'Обзор', aboutBuild: 'Сборка', aboutComponents: 'Компоненты',
   aboutPurgeScope: 'Текст включён по лицензии MIT. Установкой и обновлениями управляет DSHU.',
   'balance.window': 'История на боковой панели',
   'balance.0.5': 'Полдня',
@@ -382,7 +375,6 @@ export const ru = {
 export const pt = {
   ...en,
   ...costsPt,
-  aboutOverview: 'Resumo', aboutBuild: 'Fontes', aboutComponents: 'Componentes',
   aboutPurgeScope: 'O texto padrão usa a licença MIT. A instalação e as atualizações são geridas pelo DSHU.',
   'balance.window': 'Histórico na barra lateral',
   'balance.0.5': 'Meio dia',
