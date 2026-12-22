@@ -7,8 +7,6 @@ import { spendingEn, spendingZh } from './spending-locales.ts'
 /** English account dictionary. */
 export const en = {
   ...costsEn,
-  aboutOverview: 'Overview', aboutBuild: 'Build', aboutComponents: 'Components',
-  aboutPurgeScope: 'The default text is bundled under MIT. DSHU manages installation and updates.',
   ...balanceEn,
   ...spendingEn,
   'budget.title': 'Budget',
@@ -73,8 +71,6 @@ export type AccountKey = keyof typeof en
 /** Chinese account settings copy. */
 export const zh: Record<AccountKey, string> = {
   ...costsZh,
-  aboutOverview: '概览', aboutBuild: '构建来源', aboutComponents: '组件许可',
-  aboutPurgeScope: '默认文本按 MIT 许可随包提供，安装与更新由 DSHU 管理。',
   ...balanceZh,
   ...spendingZh,
   'budget.title': '额度',
@@ -139,8 +135,6 @@ export const zh: Record<AccountKey, string> = {
 export const ja = {
   ...en,
   ...costsJa,
-  aboutOverview: '概要', aboutBuild: 'ビルド', aboutComponents: '構成要素',
-  aboutPurgeScope: '既定のテキストは MIT ライセンスで同梱され、インストールと更新は DSHU が管理します。',
   'balance.window': 'サイドバーの履歴',
   'balance.0.5': '半日',
   'balance.1': '1 日',
@@ -208,8 +202,6 @@ export const ja = {
 export const es = {
   ...en,
   ...costsEs,
-  aboutOverview: 'Resumen', aboutBuild: 'Origen', aboutComponents: 'Componentes',
-  aboutPurgeScope: 'Texto incluido bajo licencia MIT. DSHU gestiona la instalación y las actualizaciones.',
   'balance.window': 'Historial en la barra lateral',
   'balance.0.5': 'Medio día',
   'balance.1': 'Un día',
@@ -252,8 +244,6 @@ export const es = {
 export const fr = {
   ...en,
   ...costsFr,
-  aboutOverview: 'Aperçu', aboutBuild: 'Sources', aboutComponents: 'Composants',
-  aboutPurgeScope: 'Texte fourni sous licence MIT. DSHU gère l’installation et les mises à jour.',
   'balance.window': 'Historique dans la barre latérale',
   'balance.0.5': 'Une demi-journée',
   'balance.1': 'Un jour',
@@ -296,8 +286,6 @@ export const fr = {
 export const de = {
   ...en,
   ...costsDe,
-  aboutOverview: 'Übersicht', aboutBuild: 'Quellen', aboutComponents: 'Komponenten',
-  aboutPurgeScope: 'Der Standardtext steht unter der MIT-Lizenz. DSHU verwaltet Installation und Updates.',
   'balance.window': 'Verlauf in der Seitenleiste',
   'balance.0.5': 'Halber Tag',
   'balance.1': 'Ein Tag',
@@ -340,8 +328,6 @@ export const de = {
 export const ru = {
   ...en,
   ...costsRu,
-  aboutOverview: 'Обзор', aboutBuild: 'Сборка', aboutComponents: 'Компоненты',
-  aboutPurgeScope: 'Текст включён по лицензии MIT. Установкой и обновлениями управляет DSHU.',
   'balance.window': 'История на боковой панели',
   'balance.0.5': 'Полдня',
   'balance.1': 'Один день',
@@ -384,8 +370,6 @@ export const ru = {
 export const pt = {
   ...en,
   ...costsPt,
-  aboutOverview: 'Resumo', aboutBuild: 'Fontes', aboutComponents: 'Componentes',
-  aboutPurgeScope: 'O texto padrão usa a licença MIT. A instalação e as atualizações são geridas pelo DSHU.',
   'balance.window': 'Histórico na barra lateral',
   'balance.0.5': 'Meio dia',
   'balance.1': 'Um dia',

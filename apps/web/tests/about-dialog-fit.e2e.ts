@@ -22,8 +22,8 @@ async function scrollableDescendants(dialog: Locator): Promise<string[]> {
 const nextVersion = '2099.01.01.0'
 
 it.each([
-  { locale: 'zh-CN', account: '账号菜单', about: '关于', status: '有新版本' },
-  { locale: 'en-US', account: 'Account menu', about: 'About', status: 'A new version is available' },
+  { locale: 'zh-CN', account: '账号菜单', about: '关于', status: '有新版本', payloads: '内置 PayloadsAllTheThings' },
+  { locale: 'en-US', account: 'Account menu', about: 'About', status: 'A new version is available', payloads: 'Bundled PayloadsAllTheThings' },
 ])('keeps the About dialog scroll-free at full-screen heights ($locale)', async (labels) => {
   const scaffold = await launchWebScaffold({ extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)) })
   const browser = await chromium.launch()
@@ -52,31 +52,21 @@ it.each([
     expect(await dialog.getByText(version, { exact: true }).count()).toBe(1)
     const source = dialog.getByRole('link', { name: commit.slice(0, 12), exact: true })
     expect(await source.getAttribute('href')).toBe(`${repository}/commit/${commit}`)
+    await dialog.getByRole('heading', { name: labels.payloads, exact: true }).waitFor()
+    expect(await dialog.getByRole('tab').count()).toBe(0)
+
     const shots = fileURLToPath(new URL('../../../.artifacts/screenshots/about', import.meta.url))
     await mkdir(shots, { recursive: true })
-    const tabs = dialog.getByRole('tab')
-    expect(await tabs.count()).toBe(3)
-    const checkPages = async (width: number) => {
-      for (const [index, tab] of (await tabs.all()).entries()) {
-        await tab.click()
-        expect(await scrollableDescendants(dialog)).toEqual([])
-        expect(await dialog.evaluate(el => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1)).toBe(true)
-        if (index === 1) await dialog.getByText(commit, { exact: true }).waitFor()
-        if (index === 2) await dialog.getByText(/softseep/u).waitFor()
-        await dialog.screenshot({ path: join(shots, `${labels.locale}-${width}-tab-${index}.png`) })
-      }
-      await tabs.first().click()
-    }
     for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }]) {
       await page.setViewportSize(viewport)
       await expect.poll(() => scrollableDescendants(dialog), { timeout: 5000 }).toEqual([])
+      expect(await dialog.evaluate(el => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1)).toBe(true)
       const frame = await dialog.boundingBox()
       const brand = await dialog.getByRole('region').first().boundingBox()
       if (!frame || !brand) throw new Error('About layout is missing')
       expect(brand.x).toBeCloseTo(frame.x, 0)
       expect(brand.y).toBeCloseTo(frame.y, 0)
       expect(brand.height).toBeCloseTo(frame.height, 0)
-      await checkPages(viewport.width)
       await dialog.screenshot({ path: join(shots, `${labels.locale}-${viewport.width}.png`) })
     }
     await page.setViewportSize({ width: 390, height: 760 })
@@ -87,7 +77,6 @@ it.each([
     const brand = await banner.boundingBox()
     if (!frame || !brand) throw new Error('About banner is missing')
     expect(brand.width).toBeCloseTo(frame.width, 0)
-    await checkPages(390)
     await dialog.screenshot({ path: join(shots, labels.locale + '-390.png') })
     await dialog.getByRole('link', { name: /^REA /u }).scrollIntoViewIfNeeded()
     await dialog.getByRole('button', { name: labels.locale === 'zh-CN' ? '关闭' : 'Close', exact: true }).click()
