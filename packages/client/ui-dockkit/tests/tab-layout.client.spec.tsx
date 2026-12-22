@@ -291,8 +291,10 @@ it('keeps a superseding gesture marker when an older follower detaches', () => {
   const second = followPointer(element, 2, followers)
   first()
   expect(element.dataset.dockkitPointer).toBe('2')
+  expect(document.documentElement.dataset.dockkitDragging).toBe('')
   second()
   expect(element.dataset.dockkitPointer).toBeUndefined()
+  expect(document.documentElement.dataset.dockkitDragging).toBeUndefined()
 })
 
 /**

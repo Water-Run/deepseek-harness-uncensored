@@ -8,3 +8,10 @@
 .track > span[data-full='true'] { background: var(--dsw-alias-state-error-primary); }
 @media (prefers-reduced-motion: reduce) { .track > span { transition: none; } }
 .paused { color: var(--dsw-alias-state-error-primary); }
+
+[data-readings] .pills {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 0;
+}

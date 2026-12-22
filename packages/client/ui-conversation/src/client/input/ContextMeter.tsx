@@ -95,7 +95,7 @@ export function ContextMeter({ useProjection, t, Portal }: ContextMeterProps) {
   const segments = parts.filter(part => part.width > 0)
 
   return (
-    <span ref={rootRef} style={{ anchorName }} className={css.root}>
+    <span ref={rootRef} style={{ anchorName }} className={css.root} data-composer-pressure>
       <Tooltip label={t('context.aria', { percent: reading })} side="top" delayMs={200} disabled={open} portal>
         <button
           type="button"

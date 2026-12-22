@@ -7,12 +7,10 @@
 - [ ] **02 上游跟进** 在构建前和发布前复核 DSH 内核、REA、dsh-purge 的正式版本及社区反馈，记录适配取舍。
 - [ ] **06 独立「破甲」面板** 待明确入口、配置项、默认值、保存范围及展示方式。
 - [ ] **07 [#65](https://github.com/Water-Run/deepseek-harness-uncensored/issues/65)** 第三方 `commandcode` 问题尚缺复验、跨服务商对照及脱敏结果。
-- [ ] **10 关于页** 重排版本、更新状态、构建提交、组件和许可。检查长哈希换行、窄屏、主题、键盘、读屏及本地化。
-- [ ] **12 底部统计条** 消除流式输出、刷新、切换会话或模式、重连时的闪烁和跳动。
-- [ ] **12 全局样式** 统一间距、截断、悬停和焦点表现，补深浅主题、八语言及窄屏回归。
 
 ## 功能验收
 
+- [ ] **10 和 12** 复验其余语言、真实读屏软件、断线重连、切换会话和模式的显示。
 - [ ] **01** 用相同模型、配置和样例对照旧版、上游与候选版，记录实际输出和辅助请求。
 - [ ] **04 [#66](https://github.com/Water-Run/deepseek-harness-uncensored/issues/66)** 用真实大包验证系统代理、直连、本机 HTTP 与 SOCKS5，覆盖慢下载、断流、暂停换线、取消重下及校验失败。
 - [ ] **05** 在 Windows、macOS、Linux 实窗检查八语言、窄屏、深浅主题、减少动态效果、关窗重开、主窗口可用性和安装确认。
@@ -27,7 +25,6 @@
 
 ## 仓库检查与历史遗留
 
-- [ ] `verify-css-selectors` 修复 18 处选择器问题。
 - [ ] `verify-export-jsdoc` 补 `inkState` 返回类型和 `SecurityEntryPermission.read` 说明。
 - [ ] `verify-cordis-config` 补齐 `session-reference` 测试配置所需的持久化依赖声明。
 - [ ] `verify-md-links` 修复 56 处相对链接或锚点问题，涉及 `.agents` 24 处、`docs` 15 处、`packages` 17 处。

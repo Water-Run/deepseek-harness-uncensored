@@ -53,7 +53,8 @@
    nothing (signature-only reasoning has no display text). Cancel the one gap
    each box would otherwise leave. */
 .body > [data-turn-process-inline][hidden],
-.body > :empty:not([class]) {
+.body > div:empty:not([class]),
+.body > span:empty:not([class]) {
   margin-bottom: calc(-1 * var(--dsh-assistant-block-gap));
 }
 

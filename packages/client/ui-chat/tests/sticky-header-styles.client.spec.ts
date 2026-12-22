@@ -32,7 +32,7 @@ describe('pinned collapsible headers', () => {
 
   it('ranks the pinned compaction header above the code-block banner', () => {
     expect(
-      declarationsFrom(read('MessageItem.module.css'), '.compactionRow:has(.compactionBody) .compactionButton'),
+      declarationsFrom(read('MessageItem.module.css'), '.compactionButton[aria-expanded="true"]'),
     ).toEqual(expect.arrayContaining([
       'position: sticky',
       'top: 0',
@@ -57,14 +57,14 @@ describe('pinned collapsible headers', () => {
     expect(declarationsFrom(css, '.compactionButton')).toEqual(expect.arrayContaining([
       'height: var(--dsh-compaction-header-height)',
     ]))
-    expect(declarationsFrom(css, '.compactionBody :has(> [data-code-block-banner])')).toEqual(expect.arrayContaining([
+    expect(declarationsFrom(css, '.compactionBody div:has(> [data-code-block-banner])')).toEqual(expect.arrayContaining([
       'top: var(--dsh-compaction-header-height)',
     ]))
   })
 
   it('keeps the pinned compaction header opaque under hover', () => {
     expect(
-      declarationsFrom(read('MessageItem.module.css'), '.compactionRow:has(.compactionBody) .compactionButton:hover'),
+      declarationsFrom(read('MessageItem.module.css'), '.compactionButton[aria-expanded="true"]:hover'),
     ).toEqual(expect.arrayContaining(['background: var(--dsw-alias-interactive-bg-hover-solid)']))
   })
 })

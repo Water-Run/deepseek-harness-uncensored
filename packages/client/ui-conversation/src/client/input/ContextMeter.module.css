@@ -221,3 +221,10 @@
   align-self: safe start;
   justify-self: safe end;
 }
+
+[data-readings] .root { min-width: 0; }
+[data-readings] .trigger { padding-inline: 4px; gap: 4px; font-size: calc(var(--dsh-content-font-size-secondary, 13px) - 1px); }
+.trigger:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);
+  outline-offset: 1px;
+}

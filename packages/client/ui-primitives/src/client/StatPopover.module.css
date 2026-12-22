@@ -10,3 +10,6 @@
 @keyframes leave { to { opacity: 0; } }
 @media (hover: hover) { .trigger:hover { background: var(--dsw-alias-interactive-bg-hover); } }
 @media (prefers-reduced-motion: reduce) { .panel, .panel[data-exiting] { animation: none; } }
+
+[data-readings] .trigger { width: 100%; gap: 4px; padding-inline: 4px; }
+[data-readings] .trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

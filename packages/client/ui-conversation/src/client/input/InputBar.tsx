@@ -660,7 +660,7 @@ export const InputBar = memo(function InputBar({
           </div>
         </div>
       </div>
-      <div className={css.dock} data-composer-dock>
+      <div className={css.dock} data-composer-dock data-readings={variant === 'composer' && occurrence !== 'embedded' || undefined}>
         {variant === 'composer' && input !== undefined && sessionId !== undefined
           ? renderSlot('conversation.composer.dock', { occurrence, ...(footer === true ? { footer: true } : {}) })
           : null}

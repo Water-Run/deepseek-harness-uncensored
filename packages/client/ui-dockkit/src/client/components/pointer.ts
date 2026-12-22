@@ -8,6 +8,8 @@
  */
 import { useEffect, useRef } from 'react'
 
+const activeDrags = new WeakMap<Document, Set<AbortSignal>>()
+
 /** The three window listeners one gesture installs. */
 export interface PointerFollowers {
   readonly move: (event: PointerEvent) => void
@@ -40,8 +42,15 @@ export function followPointer(element: HTMLElement, pointerId: number, followers
   capturePointer(element, pointerId)
   const controller = new AbortController()
   const { signal } = controller
+  const doc = element.ownerDocument
+  const active = activeDrags.get(doc) ?? new Set<AbortSignal>()
+  activeDrags.set(doc, active)
+  active.add(signal)
+  doc.documentElement.dataset.dockkitDragging = ''
   element.dataset.dockkitPointer = String(pointerId)
   signal.addEventListener('abort', () => {
+    active.delete(signal)
+    if (!active.size) delete doc.documentElement.dataset.dockkitDragging
     if (element.dataset.dockkitPointer === String(pointerId)) delete element.dataset.dockkitPointer
   }, { once: true })
   const own = (event: PointerEvent): boolean => event.pointerId === pointerId

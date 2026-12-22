@@ -54,11 +54,6 @@
       ".row:has(:focus-visible) .rowActions": 1
     }
   },
-  "packages/client/ui-sidebar-browser/src/client/view/Browser.module.css": {
-    "has-outside-subject": {
-      ":global(html:has([data-dockkit-pointer])) .webview": 1
-    }
-  },
   "packages/client/ui-sidebar-documentpreview/src/client/pdf/PdfBody.module.css": {
     "unkeyed-costly-subject": {
       ".text :global(.textLayer) > :not(:global(.markedContent))": 1
@@ -75,11 +70,6 @@
     "has-outside-subject": {
       ".row:not([aria-expanded=\"true\"]):has(.fileTargetLink:hover) .diffAdded": 1,
       ".row:not([aria-expanded=\"true\"]):has(.fileTargetLink:hover) .diffRemoved": 1
-    }
-  },
-  "packages/client/ui-workspace/src/client/rows/Rows.module.css": {
-    "has-outside-subject": {
-      ".sessionRow:has(.pinnedAction) .pinIndicator": 1
     }
   },
   "packages/experimental/client-ui-forge/src/client/ChangedFiles.module.css": {

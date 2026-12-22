@@ -199,7 +199,7 @@
 }
 
 /* Native guest input must not consume a docking gesture's window events. */
-:global(html:has([data-dockkit-pointer])) .webview {
+:global(html[data-dockkit-dragging]) .webview {
   pointer-events: none;
 }
 

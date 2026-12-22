@@ -90,5 +90,18 @@ it('reports usage on the conversation tab and opens the owner history from the a
   await saveFailureShot(page, 'screenshots/costs-mobile')
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'hidden' })
+  await page.setViewportSize({ width: 608, height: 900 })
+  await page.getByRole('tab', { name: '对话', exact: true }).click()
+  const dock = page.locator('[data-composer-dock]').first()
+  const geometry = () => dock.evaluate((element) => {
+    const input = document.querySelector('[data-composer-input][contenteditable=true]')
+    const readings = element.querySelectorAll('[data-composer-stat], [data-composer-budget] button, [data-composer-pressure]')
+    return [element.clientHeight, input?.getBoundingClientRect().y, ...Array.from(readings, item => item.getBoundingClientRect().x)]
+  })
+  await dock.getByRole('button', { name: /0\.08/u }).waitFor()
+  const before = await geometry()
+  await append(4)
+  await dock.getByRole('button', { name: /0\.12/u }).waitFor()
+  await expect.poll(geometry).toEqual(before)
   expect(tripwire.pageErrors).toEqual([])
 })

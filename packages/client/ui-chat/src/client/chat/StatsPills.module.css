@@ -1,8 +1,7 @@
 /* Composer statistics use compact controls; their click-open panels share
    stat-dialog.module.css. */
 
-/* Entry root and dialog anchor: shrink-wraps its pill so the panel clamp
-   measures the pill. */
+/* Side panels retain their intrinsic reading width. */
 .anchor {
   display: inline-flex;
   min-width: 0;
@@ -13,10 +12,10 @@
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   box-sizing: border-box;
   max-width: 100%;
-  padding: 1px 8px;
+  padding: 1px 6px;
   border: none;
   border-radius: var(--dsw-radius-sm);
   background: transparent;
@@ -59,5 +58,12 @@ button.pill[aria-expanded='true'] {
 
 .sep {
   color: var(--dsw-alias-separator-primary);
-  margin: 0 6px;
+  margin: 0 4px;
+}
+
+[data-readings] .pill { width: 100%; }
+[data-readings] .anchor { overflow-wrap: anywhere; }
+button.pill:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);
+  outline-offset: 1px;
 }

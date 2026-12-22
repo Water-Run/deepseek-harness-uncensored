@@ -4,7 +4,7 @@
 // token totals, and click-open dialogs. Settled-node identity prevents
 // stream-delta updates from rerendering the pills.
 
-import { memo, useMemo, type ReactNode } from 'react'
+import { memo, useEffect, useMemo, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { IconDatabaseOutlineRegular, IconGaugeOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { UseProjection } from '@deepseek-ai/dsh-api-session-controller/client'
@@ -193,36 +193,22 @@ function decodeSpeed(stats: WindowStats, t: Translate): string {
 /** The full reading above a pill, only while an ellipsis cuts its label; the delay matches the dock's context meter. */
 const FULL_READING_TOOLTIP = { side: 'top', portal: true, delayMs: 200, onlyWhenClipped: true } as const
 
-/** A static reading: used when the pill has no dialog rows or the mode is Compact. */
-function PlainPill({ stat, icon, label, text }: PillContent) {
+// Keep the outer anchor mounted when a reading gains or loses its dialog.
+function StatPill({ stat, icon, label, text, title, titleValue, children }: PillContent & {
+  title?: string
+  titleValue?: string
+  children?: ReactNode
+}) {
+  const { open, setOpen, rootRef, panelRef, anchorName } = useStatDialog()
+  useEffect(() => { if (title === undefined && open) setOpen(false) }, [title, open, setOpen])
   return (
-    <span className={css.anchor} data-composer-stat={stat}>
-      {/* No dialog carries a static reading, so a tap also pins the full text. */}
-      <Tooltip label={text} {...FULL_READING_TOOLTIP} openOnClick>
+    <span ref={rootRef} style={{ anchorName }} className={css.anchor} data-composer-stat={stat}>
+      {title === undefined ? <Tooltip label={text} {...FULL_READING_TOOLTIP} openOnClick>
         <span className={css.pill}>
           {icon}
           <span className={css.label}>{label}</span>
         </span>
-      </Tooltip>
-    </span>
-  )
-}
-
-/**
- * A pill button opening its own portaled dialog. Each pill owns its open
- * state; useStatDialog closes it on Escape or an outside pointerdown or click,
- * so at most one dialog is open across the dock.
- */
-function DialogPill({ stat, icon, label, text, title, titleValue, children }: PillContent & {
-  title: string
-  titleValue?: string
-  children: ReactNode
-}) {
-  const { open, setOpen, rootRef, panelRef, anchorName } = useStatDialog()
-  return (
-    <span ref={rootRef} style={{ anchorName }} className={css.anchor} data-composer-stat={stat}>
-      {/* The open dialog already shows every figure; a tooltip would cover it. */}
-      <Tooltip label={text} {...FULL_READING_TOOLTIP} disabled={open}>
+      </Tooltip> : <Tooltip label={text} {...FULL_READING_TOOLTIP} disabled={open}>
         <button
           type="button"
           className={css.pill}
@@ -234,8 +220,8 @@ function DialogPill({ stat, icon, label, text, title, titleValue, children }: Pi
           {icon}
           <span className={css.label}>{label}</span>
         </button>
-      </Tooltip>
-      {open && createPortal(
+      </Tooltip>}
+      {title !== undefined && open && createPortal(
         <div
           ref={panelRef}
           className={dialogCss.panel}
@@ -275,16 +261,16 @@ export const ActivityPill = memo(function ActivityPill(props: StatPillProps) {
   // "0 turns · 0 steps" instead of collapsing to nothing.
   if (mode === 'compact') {
     const only = speed ?? (empty ? counts : null)
-    return only === null ? null : <PlainPill stat="activity" icon={icon} {...reading(only, null)} />
+    return only === null ? null : <StatPill stat="activity" icon={icon} {...reading(only, null)} />
   }
   if (stats.steps === 0 && !empty) return null
   const content: PillContent = { stat: 'activity', icon, ...reading(counts, speed) }
   // A window without one timed figure has no dialog rows to show, so the pill
   // stays a plain reading instead of a button opening an empty dialog.
-  if (stats.llmMs <= 0 && stats.toolMs <= 0 && stats.ttftSteps <= 0 && speed === null) return <PlainPill {...content} />
+  if (stats.llmMs <= 0 && stats.toolMs <= 0 && stats.ttftSteps <= 0 && speed === null) return <StatPill {...content} />
   return (
     // The counts head the dialog, so a cut-off reading stays complete once the dialog opens.
-    <DialogPill {...content} title={t('stats.dialog.title')} titleValue={counts}>
+    <StatPill {...content} title={t('stats.dialog.title')} titleValue={counts}>
       <dl className={dialogCss.details} data-session-stats-details>
         {stats.llmMs > 0 && (
           <>
@@ -311,7 +297,7 @@ export const ActivityPill = memo(function ActivityPill(props: StatPillProps) {
           </>
         )}
       </dl>
-    </DialogPill>
+    </StatPill>
   )
 })
 
@@ -331,17 +317,17 @@ export const UsagePill = memo(function UsagePill(props: StatPillProps) {
   const cacheHitText = cacheHit !== null ? t('stats.cacheHit', { percent: cacheHit }) : null
   const icon = <IconDatabaseOutlineRegular />
   if (mode === 'compact') {
-    return cacheHitText === null ? null : <PlainPill stat="usage" icon={icon} {...reading(cacheHitText, null)} />
+    return cacheHitText === null ? null : <StatPill stat="usage" icon={icon} {...reading(cacheHitText, null)} />
   }
   // Same aggregate as the Turn pill's totalTokens: every prompt-side billing bucket plus output.
   const total = billed + output
   const totalText = t('message.turnUsage.count', { count: formatTokens(total, t) })
   if (usage === undefined || (billed === 0 && output === 0)) {
     // Nothing has been billed yet: the zeros reading is not worth a dialog.
-    return <PlainPill stat="usage" icon={icon} {...reading(totalText, cacheHitText)} />
+    return <StatPill stat="usage" icon={icon} {...reading(totalText, cacheHitText)} />
   }
   return (
-    <DialogPill
+    <StatPill
       stat="usage"
       icon={icon}
       {...reading(totalText, cacheHitText)}
@@ -374,6 +360,6 @@ export const UsagePill = memo(function UsagePill(props: StatPillProps) {
         <dd>{exactCount(usage.outputTokens, t)}</dd>
       </dl>
       {/* jscpd:ignore-end */}
-    </DialogPill>
+    </StatPill>
   )
 })

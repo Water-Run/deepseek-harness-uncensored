@@ -288,7 +288,7 @@
 }
 
 .pinIndicator {
-  display: inline-flex;
+  display: var(--dsh-pin-indicator, inline-flex);
   flex: none;
   width: 16px;
   height: 20px;
@@ -390,11 +390,13 @@
 
   /* Only update timestamps disappear; pending-interaction labels remain visible. */
   .sessionRow .timestamp,
-  .sessionRow:has(:global([data-session-pinned-action])) .pinIndicator,
-  .sessionRow .rowQuickActions > :global([data-slot]) > :not(:global([data-session-pinned-action])),
+  .sessionRow .rowQuickActions > :global([data-slot]) > [data-slot-item] button:not([data-session-pinned-action]),
+  .sessionRow .rowQuickActions > :global([data-slot]) > button:not([data-session-pinned-action]),
   .projectRow[aria-expanded='false'] .rowActions {
     display: none;
   }
+
+  .sessionRow:has(:global([data-session-pinned-action])) { --dsh-pin-indicator: none; }
 
   .sessionRow :global([data-session-pinned-action]) {
     /* Keep More aligned across rows. Tab order remains More, then Unpin. */

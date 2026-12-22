@@ -193,7 +193,7 @@
   gap: 0;
 }
 
-.sectionHeader:has(.searchExpanded) .sectionLabelHidden {
+.sectionHeader .sectionLabelHidden {
   margin-right: 0;
 }
 
