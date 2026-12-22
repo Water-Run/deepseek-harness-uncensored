@@ -6,6 +6,7 @@
 
 | 任务 | 从这里开始 |
 | --- | --- |
+| 下一版缺口 | [2026-12-22 编号对照、费用差异、更新实装与仓库检查](2026-12-22-next-release-gaps.md) · [待办清单](../TODO.md#下一版) |
 | Android | [产品定位](2026-12-16-next-release-gaps.md#android-产品定位) · [Linux 专用网关](2026-12-16-next-release-gaps.md#linux-专用网络网关) · [手机与平板](2026-12-16-next-release-gaps.md#手机与带键盘的平板) |
 | dsh-purge | [版本跟进与差异核对](dsh-purge-release-review.md) |
 | 内核适配 | [各版本来源和集成记录](../../kernel/README.md) · [产品基线](2026-12-04-windows-product-baseline.md) |

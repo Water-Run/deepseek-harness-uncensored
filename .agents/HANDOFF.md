@@ -6,7 +6,7 @@
 
 ## 下一版
 
-[下一版清单](TODO.md#下一版)跟进 `export-headless` 在 Electron `44.11.5` 下复制 `app.asar/dsh` 目录报 `ENOENT` 的兼容性修复，并继续跟踪上游内核、REA 与 [dsh-purge](requirements/dsh-purge-release-review.md) 更新；Android 继续列为 [Future](TODO.md#future)。核对实际发布的功能与成品表现，发布说明保持[精简用户向文风](../发布稿/README.md)。
+先看[下一版缺口与验收清单](requirements/2026-12-22-next-release-gaps.md)，再从[编号 TODO](TODO.md#下一版)接手。2026-12-22 已核对到 `40843cb54f`。11 的费用统计尚有精度与实测缺口，03 原需求仍开放。04 还需实装升级，05 只有中英文可选。旧版五个安装包替换入口后的导出回归不能代替新包实装。下一版还需确定版本、按[发布稿规范](../发布稿/README.md)更新文稿并补齐五个平台回执。Android 和实时摘要仍列为 [Future](TODO.md#future)。
 
 ## 发布定义（强制）
 
