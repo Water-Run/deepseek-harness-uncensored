@@ -70,6 +70,8 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 > [!WARNING]
 >
+在「设置 → 模式 → 网安 → 模式说明」打开「修复验收」，可离线查看权限、上传文件、日志与证据的检查要点。
+
 > 网安模式会执行真实命令、访问真实目标。软件不会替你判断目标是否已获授权，请只在授权范围内使用。
 
 <img src="docs/assets/dshu/mode-security.webp" alt="网安模式会话：给出路径穿越成立的结论和本机复现请求，标题栏显示后台任务数">

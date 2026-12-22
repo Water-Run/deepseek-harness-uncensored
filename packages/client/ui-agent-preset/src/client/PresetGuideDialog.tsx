@@ -98,8 +98,15 @@ export function PresetGuideDialog({ guide, initialPage, t, onClose }: {
   t: TranslateNS<'settings.agentPreset'>
   onClose: () => void
 }): ReactNode {
-  const [page, setPage] = useState(initialPage)
+  const [page, setPage] = useState<PresetGuidePage | 'review'>(initialPage)
   const guideId = useId()
+  const tab = (value: typeof page, label: string) => ({
+    value, label, id: `${guideId}-${value}-tab`, panelId: `${guideId}-${value}-panel`,
+  })
+  const pages = [
+    tab('explanation', t('modeExplanation')), tab('usage', t('howToUse')),
+    ...guide.id === 'security' ? [tab('review', t('guideReview'))] : [],
+  ] as const
   const content = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
@@ -129,18 +136,15 @@ export function PresetGuideDialog({ guide, initialPage, t, onClose }: {
           </div>
           <p className={css.guideIntro}>{t(guide.intro)}</p>
         </div>
-        <SegmentedTabs<PresetGuidePage>
+        <SegmentedTabs<typeof page>
           size="sm"
-          className={css.guideTabs}
+          className={guide.id === 'security' ? css.securityTabs : css.guideTabs}
           label={t('guideSections')}
           value={page}
           onChange={setPage}
-          items={[
-            { value: 'explanation', label: t('modeExplanation'), id: `${guideId}-explanation-tab`, panelId: `${guideId}-explanation-panel` },
-            { value: 'usage', label: t('howToUse'), id: `${guideId}-usage-tab`, panelId: `${guideId}-usage-panel` },
-          ]}
+          items={pages}
         />
-        {(['explanation', 'usage'] as const).map(section => (
+        {pages.map(({ value: section }) => (
           <div
             key={section}
             id={`${guideId}-${section}-panel`}
@@ -155,7 +159,7 @@ export function PresetGuideDialog({ guide, initialPage, t, onClose }: {
               ? <GuideUsage text={t(guide.usage)} t={t} />
               : (
                 <MarkdownText
-                  text={t(guide.explanation)}
+                  text={t(section === 'review' ? 'guideSecurityChecks' : guide.explanation)}
                   labels={{
                     code: { copyLabel: t('guideCopy'), copiedLabel: t('guideCopied'), toolbarLabels: { codeLabel: t('codeBlock.title'), wrapLabel: t('codeBlock.wrap'), unwrapLabel: t('codeBlock.unwrap') } },
                     footnotes: t('guideFootnotes'),

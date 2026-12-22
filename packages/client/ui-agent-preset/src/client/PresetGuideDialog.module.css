@@ -76,7 +76,7 @@
   }
 }
 
-.guideTabs {
+.guideTabs, .securityTabs {
   flex: none;
   align-self: flex-start;
   width: min(288px, calc(100% - 48px));
@@ -84,7 +84,11 @@
   margin: 18px 24px;
 }
 
-.guideTabs [role='tab'][aria-selected='true'] {
+.securityTabs { width: min(528px, calc(100% - 48px)); }
+.securityTabs [role='tab'] { min-width: 0; padding-inline: 4px; }
+
+.guideTabs [role='tab'][aria-selected='true'],
+.securityTabs [role='tab'][aria-selected='true'] {
   color: var(--guide-accent);
 }
 
@@ -202,6 +206,6 @@
 
 @media (max-width: 480px) {
   .guideHeader { padding: 20px 18px; }
-  .guideTabs { margin-inline: 18px; width: calc(100% - 36px); }
+  .guideTabs, .securityTabs { margin-inline: 18px; width: calc(100% - 36px); }
   .guidePanel { padding-inline: 18px; padding-bottom: 20px; }
 }

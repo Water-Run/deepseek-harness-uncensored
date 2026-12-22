@@ -63,6 +63,16 @@ it.each(layouts)('fits mode help and plugin actions ($width px, $theme, $fontSiz
       expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(900)
       expect(await guide.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
       await page.screenshot({ path: join(screenshots, `${name}-${width}-${theme}-${fontSize}-explanation.png`), animations: 'disabled' })
+      if (name === '网安') {
+        const checks = guide.getByRole('tab', { name: '修复验收', exact: true })
+        await checks.click()
+        const review = guide.getByRole('tabpanel', { name: '修复验收', exact: true })
+        await review.getByRole('heading', { name: '权限是否生效' }).waitFor()
+        expect(await review.getByRole('heading').count()).toBe(3)
+        expect(await review.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+        await review.getByText(/OWASP · Logging/u).last().scrollIntoViewIfNeeded()
+        await guide.screenshot({ path: join(screenshots, `checks-${width}-${theme}-${fontSize}.png`), animations: 'disabled' })
+      }
       await guide.getByRole('tab', { name: '如何使用', exact: true }).click()
       const usage = guide.getByRole('tabpanel', { name: '如何使用', exact: true })
       await usage.waitFor()

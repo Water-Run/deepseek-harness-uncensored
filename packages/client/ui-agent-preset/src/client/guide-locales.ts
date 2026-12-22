@@ -1,5 +1,22 @@
+/** Public reading links in the Security help page. The bundled checklist works offline. */
+const references = [
+  '[OWASP · Authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)',
+  '[OWASP · File upload](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)',
+  '[OWASP · Logging](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)',
+].join('　')
+
 /** Curated help for shipped presets, kept separate from their short picker copy. */
 export const guideEn = {
+  guideReview: 'Verify fixes',
+  guideSecurityChecks: [
+    '### Access decisions',
+    'In an isolated test, give two roles different permissions on one sample record. Check that the allowed edit succeeds and the denied edit leaves the record unchanged. Add both cases to the server tests.',
+    '### Uploaded files',
+    'Use harmless fixtures for an allowed type and a disallowed type. Check the size limit, store accepted files outside the public directory and require permission on download.',
+    '### Logs and evidence',
+    'Record the build, role, expected result and actual result. Use a request ID to find the event. Check that passwords, session IDs and access tokens are absent from logs and screenshots. Mark any test you could not run as pending.',
+    references,
+  ].join('\n\n'),
   guideReverseIntro: 'Understand programs, file formats, and protocols with eight analysis playbooks, integrated REA tools, and a persistent sample casebook.',
   guideReverseExplanation: [
     '### Analysis workflow',
@@ -194,6 +211,16 @@ export type PresetGuideKey = keyof typeof guideEn
 
 /** Simplified Chinese help. Examples describe suggested tasks, not recorded runs. */
 export const guideZh: Record<PresetGuideKey, string> = {
+  guideReview: '修复验收',
+  guideSecurityChecks: [
+    '### 权限是否生效',
+    '在隔离测试环境中，为同一条样例记录设置可编辑和只读两种角色。确认编辑者可以保存，只读者的修改被拒绝且记录保持原样。把两种结果都写进服务端回归测试。',
+    '### 上传文件如何保存',
+    '用无害样例分别验证允许和禁止的文件类型，再检查大小限制。确认通过校验的文件保存在公开目录之外，下载时仍需核对权限。',
+    '### 日志与验收证据',
+    '记录构建版本、角色、预期和实际结果。用请求编号关联日志，检查日志与截图中是否留有密码、会话标识或访问令牌。无法执行的检查标为待验。',
+    references,
+  ].join('\n\n'),
   guideReverseIntro: '结合八类分析手册、内置 REA 工具和样本案件记录，理解程序、文件格式与协议的实际行为。',
   guideReverseExplanation: [
     '### 分析流程',
@@ -386,6 +413,16 @@ export const guideZh: Record<PresetGuideKey, string> = {
 /** Japanese copy, checked against the English keys. */
 export const guideJa = {
   ...guideEn,
+  guideReview: '修正確認',
+  guideSecurityChecks: [
+    '### 権限の確認',
+    '隔離した環境で、同じテスト用レコードに編集者と閲覧者を設定します。編集者は保存でき、閲覧者の変更は拒否されて元の状態が保たれることをサーバーのテストに加えます。',
+    '### ファイルの保管',
+    '無害なファイルを使い、許可する形式と拒否する形式、サイズ制限を確認します。公開領域の外に保存し、ダウンロード時も権限を確認します。',
+    '### ログと証拠',
+    'ビルド、役割、期待値と結果を記録し、リクエスト ID でログを照合します。ログや画像にパスワード、セッション ID、トークンが残らないことを確認します。未実施の項目は保留とします。',
+    references,
+  ].join('\n\n'),
   'modeExplanation': 'モードの詳細',
   'howToUse': '使い方',
   'guideSections': 'ガイドのセクション',
@@ -410,6 +447,16 @@ export const guideJa = {
 /** Spanish dictionary, checked against the English keys. */
 export const guideEs = {
   ...guideEn,
+  guideReview: 'Verificar',
+  guideSecurityChecks: [
+    '### Permisos',
+    'En un entorno aislado, asigna dos roles a un registro de prueba. Comprueba que el editor pueda guardar y que un cambio denegado deje el registro intacto. Añade ambos casos a las pruebas del servidor.',
+    '### Archivos',
+    'Usa muestras inocuas de tipos permitidos y prohibidos. Verifica el límite de tamaño. Guarda los archivos fuera del directorio público y valida los permisos de descarga.',
+    '### Registros y pruebas',
+    'Anota la versión, el rol, el resultado esperado y el real. Localiza el evento por el ID de solicitud. Excluye contraseñas, identificadores de sesión y tokens de los registros y capturas. Marca como pendiente lo que no se probó.',
+    references,
+  ].join('\n\n'),
   modeExplanation: 'Detalles del modo',
   howToUse: 'como usar',
   guideSections: 'Secciones de guía',
@@ -486,6 +533,16 @@ export const guideEs = {
 /** French dictionary, checked against the English keys. */
 export const guideFr = {
   ...guideEn,
+  guideReview: 'Vérifier',
+  guideSecurityChecks: [
+    '### Autorisations',
+    'Dans un environnement isolé, attribuez deux rôles sur un enregistrement fictif. Vérifiez que la modification autorisée est enregistrée et que le refus laisse les données intactes. Ajoutez les deux cas aux tests du serveur.',
+    '### Fichiers',
+    'Utilisez des fichiers inoffensifs de types autorisés et interdits. Vérifiez la limite de taille. Stockez les fichiers hors du dossier public et vérifiez les droits de téléchargement.',
+    '### Journaux et preuves',
+    'Notez la version, le rôle, le résultat attendu et le résultat obtenu. Retrouvez l’événement par son identifiant de requête. Excluez mots de passe, identifiants de session et jetons des journaux et captures. Signalez les tests en attente.',
+    references,
+  ].join('\n\n'),
   modeExplanation: 'Détails du mode',
   howToUse: 'Comment utiliser',
   guideSections: 'Sections du guide',
@@ -562,6 +619,16 @@ export const guideFr = {
 /** German dictionary, checked against the English keys. */
 export const guideDe = {
   ...guideEn,
+  guideReview: 'Prüfen',
+  guideSecurityChecks: [
+    '### Zugriffsrechte',
+    'Prüfen Sie in einer isolierten Umgebung zwei Rollen am selben Testdatensatz. Die erlaubte Änderung muss gespeichert werden. Nach der abgelehnten Änderung müssen die Daten unverändert sein. Testen Sie beide Fälle auf dem Server.',
+    '### Dateien',
+    'Prüfen Sie erlaubte und gesperrte Dateitypen sowie die Größenbegrenzung mit harmlosen Beispielen. Speichern Sie Dateien außerhalb des öffentlichen Verzeichnisses und prüfen Sie die Rechte beim Download.',
+    '### Protokolle und Nachweise',
+    'Dokumentieren Sie Version, Rolle, Soll und Ist. Ordnen Sie den Eintrag über die Anfrage-ID zu. Passwörter, Sitzungs-IDs und Zugriffstoken gehören weder in Protokolle noch in Screenshots. Kennzeichnen Sie offene Tests.',
+    references,
+  ].join('\n\n'),
   modeExplanation: 'Modusdetails',
   howToUse: 'Wie zu verwenden',
   guideSections: 'Leitfadenabschnitte',
@@ -638,6 +705,16 @@ export const guideDe = {
 /** Russian dictionary, checked against the English keys. */
 export const guideRu = {
   ...guideEn,
+  guideReview: 'Проверка',
+  guideSecurityChecks: [
+    '### Права доступа',
+    'В изолированной среде назначьте две роли для одной тестовой записи. Проверьте, что разрешённое изменение сохраняется, а после отказа данные остаются прежними. Добавьте оба случая в серверные тесты.',
+    '### Загрузка файлов',
+    'Проверьте лимит размера, разрешённые и запрещённые типы на безвредных образцах. Храните файлы вне общедоступного каталога и проверяйте права при скачивании.',
+    '### Журналы и результаты',
+    'Укажите версию, роль, ожидаемый и фактический результат. Найдите событие по номеру запроса. Исключите пароли, идентификаторы сеансов и токены из журналов и снимков экрана. Отметьте невыполненные проверки.',
+    references,
+  ].join('\n\n'),
   modeExplanation: 'Подробности режима',
   howToUse: 'Как использовать',
   guideSections: 'Разделы руководства',
@@ -714,6 +791,16 @@ export const guideRu = {
 /** Portuguese dictionary, checked against the English keys. */
 export const guidePt = {
   ...guideEn,
+  guideReview: 'Verificar',
+  guideSecurityChecks: [
+    '### Permissões',
+    'Num ambiente isolado, atribua duas funções ao mesmo registo de teste. Confirme que a alteração autorizada é guardada e que a recusada mantém o registo intacto. Inclua ambos os casos nos testes do servidor.',
+    '### Ficheiros',
+    'Use amostras inofensivas de tipos permitidos e proibidos. Verifique o limite de tamanho. Guarde os ficheiros fora da pasta pública e confirme as permissões ao transferir.',
+    '### Registos e evidências',
+    'Anote a versão, a função, o resultado esperado e o obtido. Localize o evento pelo ID do pedido. Exclua palavras-passe, identificadores de sessão e tokens dos registos e capturas. Marque como pendentes os testes não executados.',
+    references,
+  ].join('\n\n'),
   modeExplanation: 'Detalhes do modo',
   howToUse: 'Como usar',
   guideSections: 'Seções do guia',

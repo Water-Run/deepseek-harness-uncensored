@@ -15,6 +15,7 @@
 ### 网安模式
 
 - [x] 网安首次确认、设置、使用说明不再引用目标保护。保留独立代理和已有受控配置，按需加载所有者设置。见[回归记录](requirements/2026-12-22-headless-and-security-entry.md)和[升级说明](../docs/upgrade-guide/v0.3.0-rc.4/security-entry/guide.zh.md)。
+- [x] 网安模式说明新增独立的「修复验收」页，含三组离线防御检查。见[验收与来源范围](requirements/2026-12-22-security-review-guide.md)。
 - [ ] **网安模式引入 [PayloadsAllTheThings](https://github.com/swisskyrepo/PayloadsAllTheThings)**：作为随包参考知识层接入网安预设，沿用 `packages/skill/seep-knowledge` 的版本锁定、摘要校验、检索与分段阅读及入口技能方式，新增同步脚本与 `packages/bundle/web-app/presets/security.patch.yml` 挂载，强化网安模式主动检索 payload／绕过技巧的引导。当前核对到上游 `master` 提交 `22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a`（2026-12-18，MIT），实施时固定提交并纳入来源/许可/About 元数据、篇数统计、随包完整性与实包验收；只收入文本与载荷参考，不内嵌上游脚本或外部工具链。
 
 ### 自动更新
