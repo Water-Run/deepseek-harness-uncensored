@@ -26,6 +26,10 @@
       "types": "./lib/types/display.d.ts",
       "default": "./lib/types/display.js"
     },
+    "./mode-order": {
+      "types": "./lib/types/mode-order.d.ts",
+      "default": "./lib/types/mode-order.js"
+    },
     "./typert": {
       "types": "./lib/typert.host.d.ts",
       "default": "./lib/typert.host.js"

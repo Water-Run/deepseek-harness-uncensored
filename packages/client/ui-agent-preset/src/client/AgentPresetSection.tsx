@@ -2,11 +2,13 @@
 import type { ReactNode } from 'react'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import {
-  Button, IconBrowseOutlineRegular, IconCheckOutlineRegular, IconPlusOutlineRegular, IconWarningOutlineRegular, Modal,
-  SegmentedControl, Tag, Tooltip,
+  Button, IconBrowseOutlineRegular, IconCheckOutlineRegular, IconDragDotsFillRegular, IconPlusOutlineRegular,
+  IconWarningOutlineRegular, Modal, SegmentedControl, Tag, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ObservableSnapshot, SnapshotStore } from '@deepseek-ai/dsh-client-store'
+import type { ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { isSpecialModeId, sortSpecialModes } from '@deepseek-ai/dsh-agent-preset-registry/mode-order'
 import type { AgentPresetSectionState } from './section-store.ts'
 import { isBuiltInPreset, presetDisplayText } from './locales.ts'
 import { requiresCodingTools } from './settings-store.ts'
@@ -15,6 +17,7 @@ import css from './AgentPresetSection.module.css'
 import { PresetIcon } from './PresetIcon.tsx'
 import { ModeSwitchSetting, type ModeSwitchInjected } from './mode-switch.tsx'
 import { NewConversationDefaultSetting, type NewConversationDefaultInjected } from './NewConversationDefault.tsx'
+import { useModeCardOrder, type ModeCardOrderBinding } from './use-mode-card-order.ts'
 
 /**
  * Main-view selection; an absent identity uses the current default until a draft exists.
@@ -31,6 +34,8 @@ export interface AgentPresetSectionInjected extends ModeSwitchInjected, NewConve
     developerTools: ObservableSnapshot<boolean>
     /** Preset ids that contributed a configuration panel; the page shows one tab per id it can resolve. */
     configurableModes: SnapshotStore<readonly string[]>
+    /** Persisted specialized-mode display order and its write availability. */
+    modeOrderSettings: ObservableSnapshot<ConfigFormSnapshot<{ modeOrder?: string[] }>>
   }
   /** Stage the `cordis` preset and start a Creator-mode task; absent without a conversation flow. */
   startCreatorDraft?: () => void
@@ -41,6 +46,8 @@ export interface AgentPresetSectionInjected extends ModeSwitchInjected, NewConve
   closeView: () => void
   makeDefault: (id: string) => Promise<void>
   selectCurrent: (id: string) => Promise<void>
+  /** Persist the specialized-mode order for every roster surface. */
+  saveModeOrder: (order: readonly string[]) => Promise<boolean>
 }
 /** Props assembled by the settings renderer. */
 export type AgentPresetSectionProps = PropsRuntime<'settings.section'>
@@ -82,7 +89,7 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
   const {
     useAgentPresetSection, load, view, closeView, startCreatorDraft,
     close: closeSettings, useDeveloperTools, useCurrentMode, useModePolicy, useModeSwitchState, useConfigurableModes,
-    selectCurrent, dismissNotice, renderSlot, t,
+    useModeOrderSettings, saveModeOrder, selectCurrent, dismissNotice, renderSlot, t,
   } = props
   const state = useAgentPresetSection(value => value)
   const current = useCurrentMode(value => value)
@@ -119,7 +126,20 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
   const viewed = state.view
   const viewedRow = viewed === null ? undefined : state.rows.find(row => row.id === viewed.id)
   const viewedTitle = viewed === null ? '' : viewedRow === undefined ? viewed.title : presetDisplayText(viewedRow, t).name
-  const configRows = state.rows.filter(row => configurableModes.includes(row.id))
+  const orderWritable = useModeOrderSettings(value => value.status === 'ready' && value.writable)
+  const storedOrder = useModeOrderSettings(value => value.value?.modeOrder)
+  const builtInRows = state.rows.filter(row => isBuiltInPreset(row) && (developerTools || !requiresCodingTools(row)))
+  const customRows = state.rows.filter(row => !isBuiltInPreset(row))
+  const cardOrder = useModeCardOrder({
+    rows: builtInRows,
+    order: storedOrder,
+    enabled: orderWritable && !state.saving,
+    saveOrder: saveModeOrder,
+  })
+  const mainPositions = new Map(cardOrder.items.map(item => item.row.id)
+    .filter(id => id === 'standard' || isSpecialModeId(id))
+    .map((id, index): [string, number] => [id, index + 1]))
+  const configRows = sortSpecialModes(state.rows.filter(row => configurableModes.includes(row.id)), storedOrder)
   // Until someone picks a tab, the page opens on the mode in use (when that
   // mode has configuration) and otherwise on the first configurable one.
   const configRow = configRows.find(row => row.id === (configChoice ?? selectedId)) ?? configRows[0]
@@ -157,14 +177,16 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
       )
       : selectionLocked ? <p className={css.locked}>{t('modeSwitch.locked')}</p> : null}
     {([true, false] as const).map((builtIn) => {
-      const rows = state.rows.filter(row => isBuiltInPreset(row) === builtIn
-        && (developerTools || !requiresCodingTools(row)))
+      const entries: readonly { row: (typeof state.rows)[number]; order: ModeCardOrderBinding | undefined }[] =
+        builtIn ? cardOrder.items.map(item => ({ row: item.row, order: item.order })) : customRows.map(row => ({ row, order: undefined }))
       const entry = builtIn ? null : creatorButton
-      if (rows.length === 0 && entry === null) return null
+      if (entries.length === 0 && entry === null) return null
       return <section key={String(builtIn)} className={css.group}>
         {!builtIn && <h4 className={css.groupHead}>{t('customGroup')}</h4>}
-        {rows.length === 0 ? null : <ul className={css.cards}>
-          {rows.map((row) => {
+        {entries.length === 0 ? null : <ul className={css.cards}
+          ref={builtIn ? cardOrder.listRef : undefined}
+          {...builtIn ? cardOrder.listHandlers : {}}>
+          {entries.map(({ row, order: cardOrderState }) => {
             const display = presetDisplayText(row, t)
             const help = presetGuide(row.id, builtIn ? 'system' : 'user')
             const selected = row.id === selectedId
@@ -173,16 +195,25 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
             // A locked or busy card stays focusable: activating it asks the
             // owner, which announces why the conversation keeps its mode.
             const blocked = !selected && (selectionLocked || current.busy)
-            return <li key={row.id} data-agent-preset-id={row.id} className={[
-              css.card, row.broken === undefined ? undefined : css.cardBroken,
-              selected ? css.cardActive : undefined,
-            ].filter(Boolean).join(' ')}>
-              <button type="button" className={css.cardMain} aria-pressed={selected}
+            const mainPosition = builtIn ? mainPositions.get(row.id) : undefined
+            const reorderControl = builtIn && orderWritable && isSpecialModeId(row.id)
+            return <li key={row.id} data-agent-preset-id={row.id}
+              data-dragging={cardOrderState?.dragging || undefined}
+              data-drop-forbidden={cardOrderState?.forbidden || undefined}
+              style={cardOrderState?.style}
+              onPointerDown={cardOrderState?.onPointerDown}
+              className={[
+                css.card, row.broken === undefined ? undefined : css.cardBroken,
+                selected ? css.cardActive : undefined,
+                cardOrderState?.reorderable ? css.cardReorderable : undefined,
+              ].filter(Boolean).join(' ')}>
+              <button type="button" className={css.cardMain} aria-pressed={selected} data-mode-card-body
                 disabled={selected || (row.broken === undefined && state.saving)}
                 aria-disabled={row.broken !== undefined || blocked}
                 aria-label={`${selectionAction}: ${display.name}`} title={blocked ? t('modeSwitch.blocked') : selectionAction}
                 onClick={() => { if (row.broken === undefined) { if (!blocked) setConfigChoice(row.id); void selectCurrent(row.id) } }}>
                 <span className={css.cardHead}>
+                  {mainPosition === undefined ? null : <span className={css.orderBadge} data-mode-position={mainPosition} aria-hidden="true">{mainPosition}</span>}
                   <span className={css.cardIdentity}>
                     <PresetIcon id={row.id} size={18} className={css.cardIcon} />
                     <span className={css.cardName} title={display.name}>{display.name}</span>
@@ -199,9 +230,6 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
                 <CardDescription text={display.description ?? t('noDescription')} />
                 {row.broken === undefined ? null : <span className={css.cardBrokenReason} role="alert">{row.broken}</span>}
               </button>
-              {/* One footer group for every card: the same actions in the same
-                  order, so the row reads as a row rather than as a layout that
-                  changes with the mode. */}
               <div className={css.cardFoot}>
                 {configurableModes.includes(row.id) ? <Button variant="ghost" className={css.helpButton}
                   onClick={() => { chooseConfig(row.id) }}>
@@ -213,15 +241,22 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
                 {help === undefined ? null : <Button variant="ghost" className={css.helpButton}
                   aria-label={`${t('modeExplanation')}: ${display.name}`}
                   onClick={() => { setGuide({ content: help, page: 'explanation' }) }}>{t('modeExplanation')}</Button>}
-                {/* Reading the declaration is the one thing this page offers
-                  beyond choosing: a broken preset's YAML is also where its
-                  diagnostic points, so the viewer stays available for it. */}
                 <Tooltip label={`${t('view')}: ${display.name}`} side="top" align="end" portal>
                   <button type="button" className={css.iconButton} aria-label={`${t('view')}: ${display.name}`}
                     onClick={(event) => { viewTrigger.current = event.currentTarget; void view(row.id) }}>
                     <IconBrowseOutlineRegular />
                   </button>
                 </Tooltip>
+                {reorderControl ? (
+                  <Tooltip label={t('reorderModeHint')} side="top" align="end" portal>
+                    <button type="button" className={css.iconButton} data-reorder-handle
+                      aria-label={t('reorderMode', { name: display.name })}
+                      aria-disabled={cardOrder.saving || state.saving || undefined}
+                      onKeyDown={(event) => { cardOrder.onHandleKeyDown(event, row.id) }}>
+                      <IconDragDotsFillRegular />
+                    </button>
+                  </Tooltip>
+                ) : null}
               </div>
             </li>
           })}
@@ -229,6 +264,7 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
         {entry}
       </section>
     })}
+    {cardOrder.failed ? <p className={css.error} role="alert">{t('orderSaveFailed')}</p> : null}
     <div className={css.prefs}>
       <ModeSwitchSetting {...props} />
       <NewConversationDefaultSetting {...props} />

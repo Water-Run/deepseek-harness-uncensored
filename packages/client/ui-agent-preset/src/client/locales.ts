@@ -16,6 +16,7 @@ export type AgentPresetSettingsKey =
   | 'newConversation.lastGlobal' | 'newConversation.lastProject'
   | 'newConversation.loadFailed' | 'newConversation.saveFailed'
   | 'pageTitle' | 'currentMode' | 'modeConfig' | 'modeConfigHint' | 'modeConfigTabs' | 'configure'
+  | 'reorderMode' | 'reorderModeHint' | 'orderSaveFailed'
   | 'selectCurrent' | 'selected'
   | 'securityEntry.title' | 'securityEntry.responsibility' | 'securityEntry.scope'
   | 'securityEntry.declarationLabel' | 'securityEntry.declarationHint'
@@ -106,6 +107,9 @@ export const en: Record<AgentPresetSettingsKey, string> = {
   modeConfigHint: 'Configure one mode here. This never changes the mode of the current conversation.',
   modeConfigTabs: 'Modes with configuration',
   configure: 'Configure',
+  reorderMode: 'Reorder {name}',
+  reorderModeHint: 'Drag this card to reorder modes, or press arrow keys. Default stays fixed.',
+  orderSaveFailed: 'Could not save the mode order. Try again.',
   'securityEntry.title': 'Before entering Security mode',
   'securityEntry.responsibility': 'Security mode runs real commands and reaches target systems. You are responsible for the targets and actions you choose.',
   'securityEntry.scope': 'Use it only on systems you are authorized to test and within an agreed scope. The software does not decide whether a target is authorized.',
@@ -235,6 +239,9 @@ export const zh: Record<AgentPresetSettingsKey, string> = {
   'securityEntry.error.expired': '确认已过期，请重试',
   'securityEntry.error.failed': '确认失败，请重试',
   currentMode: '当前模式', selectCurrent: '选择模式', selected: '当前选择',
+  reorderMode: '调整{name}顺序',
+  reorderModeHint: '拖动卡片或按方向键调整模式顺序，缺省位置固定',
+  orderSaveFailed: '模式顺序保存失败，请重试',
   ...guideZh,
   builtInGroup: '内置', customGroup: '自定义',
   sectionIntro: '选择当前对话使用的模式。各模式自己的配置在下方，与这个选择无关。',

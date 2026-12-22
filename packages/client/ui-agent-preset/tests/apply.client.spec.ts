@@ -112,32 +112,54 @@ async function bench(options: {
   const settingsRosterStarted = Promise.withResolvers<undefined>()
   // The row reads `describe` to learn whether this browser may write at all,
   // and its default write is the one op this spec records.
-  const settings = {
-    describe: () => Promise.resolve(options.describeGate).then(() => ({
-      ok: true as const,
-      value: {
-        writable: true,
-        hasDocument: true,
-        // The accepted Developer tools preference shared by both preset surfaces.
-        namespaces: [{
-          ns: 'ui-settings',
-          schema: { type: 'object', dict: { enabled: { type: 'boolean' } } },
-          value: { enabled: developerToolsEnabled },
-          autoGenerate: false,
-          applies: 'live',
-          secrets: [],
-          revision: 0,
-        }, {
-          ns: 'agent-preset-registry',
-          schema: { type: 'object', dict: { selectedDefault: { type: 'string', meta: {} } } },
-          value: { selectedDefault: savedDefault },
-          autoGenerate: false,
-          applies: 'live',
-          secrets: [],
-          revision: presetRevision,
-        }],
+  let savedModeOrder: string[] = []
+  let omitModeOrder = false
+  const settingsView = () => ({
+    writable: true,
+    hasDocument: true,
+    // The accepted Developer tools preference shared by both preset surfaces.
+    namespaces: [{
+      ns: 'ui-settings',
+      schema: { type: 'object', dict: { enabled: { type: 'boolean' } } },
+      value: { enabled: developerToolsEnabled },
+      autoGenerate: false,
+      applies: 'live',
+      secrets: [],
+      revision: 0,
+    }, {
+      ns: 'agent-preset-registry',
+      schema: {
+        type: 'object',
+        dict: {
+          selectedDefault: { type: 'string', meta: {} },
+          modeOrder: { type: 'array', inner: { type: 'string', meta: {} }, meta: { default: [] } },
+        },
       },
-    })),
+      value: omitModeOrder ? { selectedDefault: savedDefault } : { selectedDefault: savedDefault, modeOrder: savedModeOrder },
+      autoGenerate: false,
+      applies: 'live',
+      secrets: [],
+      revision: presetRevision,
+    }],
+  })
+  const settings = {
+    describe: () => Promise.resolve(options.describeGate).then(() => ({ ok: true as const, value: settingsView() })),
+    mutate: (ns: string, ops: readonly { op: string; path: readonly (string | number)[]; value?: unknown }[]) => {
+      if (options.failSettingsUpdate === true) {
+        return Promise.resolve({
+          ok: false as const,
+          error: new RemoteError('gateway/internal', 'settings write disconnected', {}),
+        })
+      }
+      for (const op of ops) {
+        if (op.op === 'set' && op.path[0] === 'modeOrder' && Array.isArray(op.value)) {
+          savedModeOrder = op.value.map(String)
+        }
+      }
+      if (ns === 'agent-preset-registry') presetRevision += 1
+      const row = settingsView().namespaces.find(candidate => candidate.ns === ns) ?? settingsView().namespaces[0]!
+      return Promise.resolve({ ok: true as const, value: row })
+    },
     update: (_ns: string, patch: { selectedDefault?: unknown }) => {
       calls.push(`settings:${JSON.stringify(patch)}`)
       if (options.failSettingsUpdate === true) {
@@ -249,6 +271,7 @@ async function bench(options: {
   return {
     ctx, slots: ctx.get('slots') as SlotRegistry, calls, moveDefault, remote,
     settingsRosterStarted: settingsRosterStarted.promise, setDeveloperTools,
+    omitModeOrder: () => { omitModeOrder = true },
   }
 }
 
@@ -1701,5 +1724,38 @@ describe('AgentPresetSeatController apply outcomes', () => {
     expect(controller.store.getSnapshot()).toMatchObject({
       current: 'standard', busy: false, error: { preset: { id: 'minimal' }, reason },
     })
+  })
+})
+
+describe('mode order settings wiring', () => {
+  it('saves modeOrder through the settings form and reloads rosters when the order value changes', async () => {
+    const b = await bench()
+    b.ctx.provide('sessions', sessionsDouble(b.ctx, { byId: {} }) as never)
+    declareRoot(b.slots)
+    await b.ctx.plugin({ inject: [...inject], apply }).await()
+    try {
+      const section = (injectedFactory(b.slots.entries('settings.section')[0]!.inject) as () => AgentPresetSectionInjected)()
+      await vi.waitFor(() => { expect(section.hooks.modeOrderSettings.getSnapshot().status).toBe('ready') })
+      await section.load()
+      const before = b.calls.filter(call => call === 'list').length
+
+      await expect(section.saveModeOrder(['writing', 'security', 'reverse'])).resolves.toBe(true)
+      expect(section.hooks.modeOrderSettings.getSnapshot().value?.modeOrder)
+        .toEqual(['writing', 'security', 'reverse'])
+      await vi.waitFor(() => { expect(b.calls.filter(call => call === 'list').length).toBeGreaterThanOrEqual(before + 3) })
+
+      // A settings form change that leaves modeOrder untouched runs reconcile only, not a roster reload.
+      const afterOrderChange = b.calls.filter(call => call === 'list').length
+      const form = b.ctx.configForms.get('agent-preset-registry')
+      await form.set('selectedDefault', 'standard')
+      await Promise.resolve()
+      expect(b.calls.filter(call => call === 'list').length).toBe(afterOrderChange)
+
+      b.omitModeOrder()
+      await form.set('selectedDefault', 'minimal')
+      expect(section.hooks.modeOrderSettings.getSnapshot().value?.modeOrder).toBeUndefined()
+    } finally {
+      await b.ctx.fiber.dispose()
+    }
   })
 })

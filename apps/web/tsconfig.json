@@ -344,6 +344,7 @@
     "tests/mcp-schema-recovery.e2e.ts",
     "tests/memory-preference.e2e.ts",
     "tests/mode-guides.e2e.ts",
+    "tests/mode-order.e2e.ts",
   ],
   "references": [
     { "path": "../../packages/experimental/auto-review" },

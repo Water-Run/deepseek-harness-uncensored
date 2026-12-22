@@ -50,6 +50,7 @@ The public selection roster omits definitions marked `hidden`. Historical resolu
 | `requireSecurityEntryAcknowledgement` | `false` | Whether a new main conversation must acknowledge that preset once per Host lifetime |
 | `sensitiveConfirmations` | `true` | Whether sensitive actions ask for a reading countdown or a typed declaration |
 | `newConversationDefault` | `always-default` | Which mode a new conversation follows when its caller names none |
+| `modeOrder` | `[]` | Relative order of `security`, `reverse`, and `writing` in the selection roster; other presets keep their slots |
 
 The Web definitions come from the `dsh-web-app` bundle. Definitions are ordinary plugin rows; the registry neither scans directories nor accepts preset paths. New sessions follow `newConversationDefault`; under `always-default` that is the deployment `default`, which is `standard` in the shipped Web profile. The legacy `selectedDefault` field is accepted but ignored; explicit per-session selections remain supported. A profile patch may still carry the retired `modeSelectionEnabled` field; the registry declares no such field and neither reads nor rewrites it.
 
@@ -58,6 +59,8 @@ Established conversations can change mode only while idle and after owner acknow
 `sensitiveConfirmationPolicy` reports the owner's preference. `beginSensitiveConfirmation` opens a challenge for the requested value: restoring confirmations commits immediately, while turning them off carries a ten-second monotonic countdown. `confirmSensitiveConfirmation` consumes the challenge, drops any open first-entry challenge, persists the value through the `agent-preset-registry` settings entry, and announces `agent-preset/sensitive-confirmations`. With the preference off, `beginModeSwitch` issues a challenge with no reading interval and the first-entry policy reports `required: false`; the security-entry Remote methods stay guarded, so a client that still asks receives `security-entry/disabled`.
 
 `newConversationDefault` decides which mode a new conversation starts under when its caller names none. `always-default` keeps the deployment default; `last-conversation` follows the newest successful conversation anywhere; `last-conversation-in-workspace` follows the newest successful conversation of the same workspace. A source is an ordinary conversation that recorded a user message and is not deleted: blank sessions, subagents, forked or otherwise derived sessions, and sessions without a working directory never serve as one. The workspace tier matches a conversation whose directory equals the new conversation's, or that the workspace registry lists as a member of the workspace owning that directory. An inherited mode this deployment no longer declares, one that cannot compose a session, and one this launch may not enter yet all fall back to the deployment default. Resuming an existing conversation never inherits. `newConversationDefaultPolicy` reads the tier, and `setNewConversationDefault` commits it for the application owner, persisting it through the `agent-preset-registry` settings entry and announcing `agent-preset/new-conversation-default`; a deployment composing no settings service keeps the choice for the Host lifetime.
+
+`modeOrder` is a volatile display preference persisted through the `agent-preset-registry` settings entry. The Remote `list` method returns the selection roster with only the `security`, `reverse`, and `writing` slots permuted, so `standard`, custom presets, PTC, and Minimal never change position; an empty array keeps the declaration order. Partial, repeated, or unknown stored ids normalize to the three specialized ids with omitted ones appended in default order. Internal resolution and mounting read `list()` in declaration order, so display order never changes which mode a new conversation inherits. Every browser surface reading `list` — new-conversation chip, existing-conversation switch menu, Settings cards and configuration tabs, and experimental dispatch pickers — shares this one order. The pure fold and move helpers are exported from `./mode-order`.
 
 ### Security first-entry acknowledgement
 
@@ -89,6 +92,7 @@ Activation auditing checks imports, missing services and globally leaked service
 | [security-entry.ts](src/security-entry.ts) | First-entry challenge, declaration, and monotonic timing |
 | [sensitive-confirmations.ts](src/sensitive-confirmations.ts) | Confirmation preference and the countdown its disabling needs |
 | [new-conversation-default.ts](src/new-conversation-default.ts) | Inheritance source rules behind the new-conversation tier |
+| [mode-order.ts](src/mode-order.ts) | Specialized-mode slot permutation and move helpers |
 | [mount.ts](src/mount.ts) | Scoped plugin trees and activation auditing |
 
 </details>

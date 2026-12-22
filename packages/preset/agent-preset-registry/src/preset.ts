@@ -26,4 +26,6 @@ export interface Config {
   sensitiveConfirmations: Volatile<boolean>
   /** Mode a new conversation starts under when its caller names none. */
   newConversationDefault: Volatile<NewConversationDefaultMode>
+  /** Relative order of `security`, `reverse`, and `writing` in selection lists; other presets keep their slots. */
+  modeOrder: Volatile<string[]>
 }

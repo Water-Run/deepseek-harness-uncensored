@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, expect, it, vi } from 'vitest'
 import { allowAllAccess, bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import type { ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-settings/client'
 import { Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { AgentPresetSection, type AgentPresetSectionProps, type CurrentModeState } from '../src/client/AgentPresetSection.tsx'
 import { ModeSwitchController } from '../src/client/mode-policy-controller.ts'
@@ -16,7 +17,11 @@ function unusedHook(): never {
   throw new Error('This section does not read global slot sources')
 }
 function view(partial: Partial<AgentPresetSectionState> = {}, startCreatorDraft?: () => void, outerClose?: () => void, enabled = true,
-  configurable: readonly string[] = [], current: Partial<CurrentModeState> = {}) {
+  configurable: readonly string[] = [], current: Partial<CurrentModeState> = {},
+  modeOrder: readonly string[] = [], orderWritable = true) {
+  const modeOrderSettings = createSnapshotStore<ConfigFormSnapshot<{ modeOrder?: string[] }>>({
+    status: 'ready', value: { modeOrder: [...modeOrder] }, base: undefined, user: undefined, revision: 1, writable: orderWritable,
+  })
   const developerTools = createSnapshotStore(enabled)
   const configurableModes = createSnapshotStore<readonly string[]>(configurable)
   const currentMode = createSnapshotStore<CurrentModeState>({ blank: true, busy: false, ...current })
@@ -31,7 +36,12 @@ function view(partial: Partial<AgentPresetSectionState> = {}, startCreatorDraft?
   const actions = { load: vi.fn(async () => {}), view: vi.fn(async () => {}), closeView: vi.fn(), makeDefault: vi.fn(async () => {}),
     close: vi.fn(), selectCurrent: vi.fn(async () => {}), savePolicy: vi.fn(async () => {}), loadPolicy: vi.fn(async () => {}),
     confirmPolicy: vi.fn(async () => {}), cancelPolicy: vi.fn(), dismissModeToast: vi.fn(), dismissNotice: vi.fn(),
-    loadNewConversationDefault: vi.fn(async () => {}), saveNewConversationDefault: vi.fn(async () => {}) }
+    loadNewConversationDefault: vi.fn(async () => {}), saveNewConversationDefault: vi.fn(async () => {}),
+    saveModeOrder: vi.fn(async (order: readonly string[]) => {
+      const current = modeOrderSettings.getSnapshot()
+      modeOrderSettings.set({ ...current, value: { modeOrder: [...order] }, revision: (current.revision ?? 0) + 1 })
+      return true
+    }) }
   const configured: (string | undefined)[] = []
   const props: AgentPresetSectionProps = { ...actions,
     ...(startCreatorDraft === undefined ? {} : { startCreatorDraft }),
@@ -53,13 +63,20 @@ function view(partial: Partial<AgentPresetSectionState> = {}, startCreatorDraft?
     useModeSwitchState: bindSnapshotSelector(mode.state),
     useDeveloperTools: bindSnapshotSelector(developerTools),
     useConfigurableModes: bindSnapshotSelector(configurableModes),
+    useModeOrderSettings: bindSnapshotSelector(modeOrderSettings),
     useNewConversationDefault: bindSnapshotSelector(createSnapshotStore<NewConversationDefaultState>({
       status: 'ready', mode: 'always-default', writable: true, saving: false, failed: false,
     })),
-    t: key => translations.get(key) ?? key }
+    t: (key: string, params?: Record<string, unknown>) => {
+      const text = translations.get(key) ?? key
+      return params === undefined ? text : text.replace(/\{(\w+)\}/g, (match, name: string) => {
+        const value = params[name]
+        return typeof value === 'string' || typeof value === 'number' ? String(value) : match
+      })
+    } }
   render(outerClose === undefined ? <AgentPresetSection {...props} />
     : <Modal open onClose={outerClose} title="Settings" closeLabel="Close"><AgentPresetSection {...props} /></Modal>)
-  return { ...actions, store, developerTools, currentMode, configurableModes, mode, configured }
+  return { ...actions, store, developerTools, currentMode, configurableModes, mode, configured, modeOrderSettings }
 }
 function rowFor(id: string): HTMLElement {
   const row = document.querySelector<HTMLElement>(`[data-agent-preset-id="${id}"]`)
@@ -464,4 +481,198 @@ it('lets a new conversation select an enabled card without the lock notice', () 
   expect(card.title).toBe(en.selectCurrent)
   fireEvent.click(card)
   expect(actions.selectCurrent).toHaveBeenCalledExactlyOnceWith('reverse')
+})
+
+function fourModeRows(): AgentPresetSectionState['rows'] {
+  return [
+    { id: 'standard', isDefault: true }, { id: 'security', isDefault: false },
+    { id: 'reverse', isDefault: false }, { id: 'writing', isDefault: false },
+    { id: 'mine', name: 'Mine', isDefault: false },
+  ]
+}
+
+function renderedIds(): string[] {
+  return Array.from(document.querySelectorAll('[data-agent-preset-id]'), el => el.getAttribute('data-agent-preset-id') ?? '')
+}
+
+function positionOfBadge(id: string): string | null {
+  return rowFor(id).querySelector('[data-mode-position]')?.getAttribute('data-mode-position') ?? null
+}
+
+function reorderName(name: string): string {
+  return en.reorderMode.replace('{name}', name)
+}
+
+function stageCardLayout(): HTMLElement {
+  const list = rowFor('standard').parentElement as HTMLElement
+  list.getBoundingClientRect = () => ({ left: 0, top: 0, width: 420, height: 320, right: 420, bottom: 320, x: 0, y: 0 } as DOMRect)
+  for (const el of Array.from(list.querySelectorAll<HTMLElement>(':scope > [data-agent-preset-id]'))) {
+    const slot = () => Array.prototype.indexOf.call((el.parentElement as HTMLElement).children, el)
+    Object.defineProperty(el, 'offsetLeft', { configurable: true, get: () => 20 + (slot() % 2) * 220 })
+    Object.defineProperty(el, 'offsetTop', { configurable: true, get: () => 100 + Math.floor(slot() / 2) * 160 })
+    el.getBoundingClientRect = () => {
+      const index = slot()
+      const left = 20 + (index % 2) * 220
+      const top = 100 + Math.floor(index / 2) * 160
+      return { left, top, right: left + 200, bottom: top + 140, width: 200, height: 140, x: left, y: top } as DOMRect
+    }
+  }
+  return list
+}
+
+function slotCenter(index: number): { x: number; y: number } {
+  return { x: 20 + (index % 2) * 220 + 100, y: 100 + Math.floor(index / 2) * 160 + 70 }
+}
+
+it('numbers the four main cards and only lets the three specialized cards reorder', () => {
+  view({ rows: fourModeRows() }, undefined, undefined, true, ['security', 'reverse', 'writing'])
+  expect(renderedIds()).toEqual(['standard', 'security', 'reverse', 'writing', 'mine'])
+  expect(positionOfBadge('standard')).toBe('1')
+  expect(positionOfBadge('security')).toBe('2')
+  expect(positionOfBadge('reverse')).toBe('3')
+  expect(positionOfBadge('writing')).toBe('4')
+  expect(positionOfBadge('mine')).toBeNull()
+  for (const name of [en.presetStandardName, 'Mine']) {
+    expect(screen.queryByRole('button', { name: reorderName(name) })).toBeNull()
+  }
+  for (const name of [en.presetSecurityName, en.presetReverseName, en.presetWritingName]) {
+    expect(screen.getByRole('button', { name: reorderName(name) })).toBeTruthy()
+  }
+  fireEvent.pointerDown(rowFor('standard'), { button: 0, pointerId: 3, clientX: 50, clientY: 50 })
+  fireEvent.pointerMove(window, { pointerId: 3, clientX: 200, clientY: 200 })
+  fireEvent.pointerUp(window, { pointerId: 3, clientX: 200, clientY: 200 })
+  expect(renderedIds().slice(0, 4)).toEqual(['standard', 'security', 'reverse', 'writing'])
+})
+
+it('reorders cards optimistically by keyboard and reorders configuration tabs from the saved form value', async () => {
+  const actions = view({ rows: fourModeRows() }, undefined, undefined, true, ['security', 'reverse', 'writing'])
+  const writingHandle = screen.getByRole('button', { name: reorderName(en.presetWritingName) })
+  writingHandle.focus()
+  fireEvent.keyDown(writingHandle, { key: 'ArrowLeft' })
+  expect(document.activeElement).toBe(writingHandle)
+  await waitFor(() => { expect(actions.saveModeOrder).toHaveBeenCalledWith(['security', 'writing', 'reverse']) })
+  expect(renderedIds().slice(0, 4)).toEqual(['standard', 'security', 'writing', 'reverse'])
+  expect(positionOfBadge('writing')).toBe('3')
+  expect(positionOfBadge('reverse')).toBe('4')
+  expect(positionOfBadge('standard')).toBe('1')
+  const tabLabels = () => Array.from(document.querySelectorAll<HTMLElement>('[class*="configTabs"] [role="tab"]')).map(tab => tab.textContent)
+  expect(tabLabels()).toEqual([en.presetSecurityName, en.presetWritingName, en.presetReverseName])
+
+  // The Host reload publishes the saved roster order; optimistic preview settles without snapping back.
+  const updated = fourModeRows()
+  actions.store.set({
+    ...actions.store.getSnapshot(),
+    rows: [updated[0]!, updated[1]!, updated[3]!, updated[2]!, updated[4]!],
+  })
+  await waitFor(() => { expect(renderedIds().slice(0, 4)).toEqual(['standard', 'security', 'writing', 'reverse']) })
+
+  fireEvent.keyDown(screen.getByRole('button', { name: reorderName(en.presetWritingName) }), { key: 'ArrowRight' })
+  await waitFor(() => { expect(actions.saveModeOrder).toHaveBeenLastCalledWith(['security', 'reverse', 'writing']) })
+  fireEvent.keyDown(screen.getByRole('button', { name: reorderName(en.presetSecurityName) }), { key: 'ArrowUp' })
+  // Boundary shift is a no-op write against the already-current order, but does not throw.
+  await waitFor(() => { expect(actions.saveModeOrder).toHaveBeenCalledTimes(2) })
+  fireEvent.keyDown(writingHandle, { key: 'Enter' })
+  expect(actions.saveModeOrder).toHaveBeenCalledTimes(2)
+})
+
+it('drags a card with pointer events, previews its position, and persists on drop', () => {
+  const actions = view({ rows: fourModeRows() })
+  stageCardLayout()
+  const source = rowFor('security')
+  const start = slotCenter(1)
+  fireEvent.pointerDown(source.querySelector('[data-mode-card-body]')!, { button: 0, pointerId: 7, ...start, clientX: start.x, clientY: start.y })
+  fireEvent.pointerMove(window, { pointerId: 7, clientX: start.x + 2, clientY: start.y + 2 })
+  expect(source.hasAttribute('data-dragging')).toBe(false)
+  // Move pointer onto the writing card's right half to place security after writing.
+  const target = { x: 390, y: 330 }
+  fireEvent.pointerMove(window, { pointerId: 7, clientX: target.x, clientY: target.y })
+  expect(rowFor('security').getAttribute('data-dragging')).toBe('true')
+  expect(renderedIds().slice(0, 4)).toEqual(['standard', 'reverse', 'writing', 'security'])
+  fireEvent.pointerUp(window, { pointerId: 7, ...target })
+  expect(actions.saveModeOrder).toHaveBeenCalledWith(['reverse', 'writing', 'security'])
+  expect(renderedIds().slice(0, 4)).toEqual(['standard', 'reverse', 'writing', 'security'])
+  expect(positionOfBadge('reverse')).toBe('2')
+  expect(positionOfBadge('security')).toBe('4')
+})
+
+it('grays out Default when hovered during a drag and refuses to drop or save there', () => {
+  const actions = view({ rows: fourModeRows() })
+  stageCardLayout()
+  const start = slotCenter(1)
+  fireEvent.pointerDown(rowFor('security'), { button: 0, pointerId: 9, clientX: start.x, clientY: start.y })
+  fireEvent.pointerMove(window, { pointerId: 9, clientX: start.x + 10, clientY: start.y })
+  const standardCenter = slotCenter(0)
+  fireEvent.pointerMove(window, { pointerId: 9, clientX: standardCenter.x, clientY: standardCenter.y })
+  expect(rowFor('standard').getAttribute('data-drop-forbidden')).toBe('true')
+  fireEvent.pointerUp(window, { pointerId: 9, clientX: standardCenter.x, clientY: standardCenter.y })
+  expect(actions.saveModeOrder).not.toHaveBeenCalled()
+  expect(renderedIds().slice(0, 4)).toEqual(['standard', 'security', 'reverse', 'writing'])
+  expect(rowFor('standard').hasAttribute('data-drop-forbidden')).toBe(false)
+})
+
+it('reverts a pointer drop on Escape-like pointer cancel and ignores non-primary or button-originated drags', () => {
+  const actions = view({ rows: fourModeRows() }, undefined, undefined, true, ['security', 'reverse', 'writing'])
+  stageCardLayout()
+  // Right button does not start a pending drag.
+  fireEvent.pointerDown(rowFor('security'), { button: 2, pointerId: 11, clientX: 120, clientY: 170 })
+  fireEvent.pointerMove(window, { pointerId: 11, clientX: 400, clientY: 330 })
+  fireEvent.pointerUp(window, { pointerId: 11, clientX: 400, clientY: 330 })
+  // Pressing Configure is not a drag origin.
+  fireEvent.pointerDown(screen.getAllByRole('button', { name: en.configure })[0]!, { button: 0, pointerId: 12, clientX: 120, clientY: 170 })
+  fireEvent.pointerMove(window, { pointerId: 12, clientX: 400, clientY: 330 })
+  fireEvent.pointerUp(window, { pointerId: 12, clientX: 400, clientY: 330 })
+  expect(renderedIds().slice(0, 4)).toEqual(['standard', 'security', 'reverse', 'writing'])
+
+  const start = slotCenter(1)
+  fireEvent.pointerDown(rowFor('security'), { button: 0, pointerId: 13, clientX: start.x, clientY: start.y })
+  fireEvent.pointerMove(window, { pointerId: 13, clientX: start.x + 12, clientY: start.y })
+  fireEvent.pointerMove(window, { pointerId: 99, clientX: 390, clientY: 330 })
+  expect(rowFor('security').getAttribute('data-dragging')).toBe('true')
+  fireEvent.pointerCancel(window, { pointerId: 13, clientX: 390, clientY: 330 })
+  expect(renderedIds().slice(0, 4)).toEqual(['standard', 'security', 'reverse', 'writing'])
+  expect(actions.saveModeOrder).not.toHaveBeenCalled()
+})
+
+it('hides handles and pointer reordering when the order settings are read-only', () => {
+  const actions = view({ rows: fourModeRows() }, undefined, undefined, true, [], {}, [], false)
+  expect(screen.queryByRole('button', { name: reorderName(en.presetSecurityName) })).toBeNull()
+  stageCardLayout()
+  fireEvent.pointerDown(rowFor('security'), { button: 0, pointerId: 15, clientX: 120, clientY: 170 })
+  fireEvent.pointerMove(window, { pointerId: 15, clientX: 390, clientY: 330 })
+  fireEvent.pointerUp(window, { pointerId: 15, clientX: 390, clientY: 330 })
+  expect(renderedIds().slice(0, 4)).toEqual(['standard', 'security', 'reverse', 'writing'])
+  expect(actions.saveModeOrder).not.toHaveBeenCalled()
+})
+
+it('reports a refused or rejected order save and restores the saved card order', async () => {
+  const refused = view({ rows: fourModeRows() })
+  refused.saveModeOrder.mockResolvedValueOnce(false)
+  fireEvent.keyDown(screen.getByRole('button', { name: reorderName(en.presetReverseName) }), { key: 'ArrowRight' })
+  await screen.findByText(en.orderSaveFailed)
+  expect(renderedIds().slice(0, 4)).toEqual(['standard', 'security', 'reverse', 'writing'])
+  cleanup()
+
+  const rejected = view({ rows: fourModeRows() })
+  rejected.saveModeOrder.mockRejectedValueOnce(new Error('offline'))
+  fireEvent.keyDown(screen.getByRole('button', { name: reorderName(en.presetReverseName) }), { key: 'ArrowLeft' })
+  await screen.findByText(en.orderSaveFailed)
+  expect(renderedIds().slice(0, 4)).toEqual(['standard', 'security', 'reverse', 'writing'])
+})
+
+it('coalesces rapid keyboard presses into the latest queued write after the active save settles', async () => {
+  const gate = Promise.withResolvers<boolean>()
+  const actions = view({ rows: fourModeRows() })
+  actions.saveModeOrder.mockImplementationOnce(async () => gate.promise)
+  const reverseHandle = screen.getByRole<HTMLButtonElement>('button', { name: reorderName(en.presetReverseName) })
+  fireEvent.keyDown(reverseHandle, { key: 'ArrowLeft' })
+  expect(actions.saveModeOrder).toHaveBeenCalledTimes(1)
+  expect(reverseHandle.getAttribute('aria-disabled')).toBe('true')
+  // A second press during the active save previews immediately and queues only the newest target.
+  fireEvent.keyDown(screen.getByRole('button', { name: reorderName(en.presetWritingName) }), { key: 'ArrowLeft' })
+  expect(actions.saveModeOrder).toHaveBeenCalledTimes(1)
+  expect(renderedIds().slice(0, 4)).toEqual(['standard', 'reverse', 'writing', 'security'])
+  gate.resolve(true)
+  await waitFor(() => { expect(actions.saveModeOrder).toHaveBeenCalledTimes(2) })
+  expect(actions.saveModeOrder).toHaveBeenLastCalledWith(['reverse', 'writing', 'security'])
+  await waitFor(() => { expect(reverseHandle.getAttribute('aria-disabled')).toBeNull() })
 })

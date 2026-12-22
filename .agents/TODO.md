@@ -2,7 +2,7 @@
 
 [纯缺口清单](requirements/2026-12-22-next-release-open-items.md) · [下一版缺口与验收清单](requirements/2026-12-22-next-release-gaps.md) · [开发交接](HANDOFF.md) · [项目资料索引](requirements/README.md) · [历史发行说明](../发布稿/README.md)
 
-正式版基线为 [v2026.12.19.0](../发布稿/Release-2026.12.19.0.md)，见[发布验收](requirements/2026-12-19-release-acceptance.md)。本页保留原计划的 01–12 编号。勾选的开发项仍需随最终安装包验收。
+正式版基线为 [v2026.12.19.0](../发布稿/Release-2026.12.19.0.md)，见[发布验收](requirements/2026-12-19-release-acceptance.md)。本页保留原计划的 01–12 编号，后续新增项从 13 起编号。勾选的开发项仍需随最终安装包验收。
 
 ## 下一版
 
@@ -36,6 +36,7 @@
 - [x] **08** `415ebef131` 模型来源提示及独立开关。[#67 开发验收](requirements/2026-12-22-model-source.md)
 - [x] **11 费用** 会话与账号报表、CSV、实时用量、精度提示、逐轮分页与账本 v5 滚动历史。[费用验收](requirements/2026-12-22-costs.md) · [账本升级](../docs/upgrade-guide/v0.3.0-rc.4/spending-ledger/guide.zh.md)
 - [x] **01** `621f245366` Community 基线升至 1.8.20，核对五份归档、默认正文及原生压缩行为。[逐版记录](requirements/2026-12-22-community-release.md)
+- [x] **13 模式排序** 新会话与已有会话模式下拉框、设置 → 模式的卡片与模式配置页签同步网安、逆向、写作的自定义顺序；缺省固定首位不动，拖到缺省灰显拒放，卡片带 1–4 序号与平滑换位动画。顺序持久化在 `agent-preset-registry` 的 `modeOrder` 字段。[排序规则](../packages/preset/agent-preset-registry/src/mode-order.ts)
 - [x] **独立防御说明** `40843cb54f` 网安指南新增「修复验收」页，提供权限、上传、日志与证据三组离线检查。[页面验收](requirements/2026-12-22-security-review-guide.md)
 
 ## 2026.12.19.0 已交付
