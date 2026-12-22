@@ -5,9 +5,7 @@ import type { GenerateOptions, StreamChunk, TokenUsage } from '@deepseek-ai/dsh-
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { SpendLedger } from './ledger.ts'
 import { reserveCost, usageCost } from './pricing.ts'
-import type { SessionSpendUsage, SpendPauseId, SpendRate, SpendReservationId } from './types.ts'
-import type { SessionEvent, SessionLogOffset } from '@deepseek-ai/dsh-session'
-import { sessionSpendUsage, type SessionSpendLog } from './session-usage.ts'
+import type { SpendPauseId, SpendRate, SpendReservationId } from './types.ts'
 
 /** One process's admission waiters and active requests; the ledger coordinates other processes. */
 export class SpendGate {
@@ -21,22 +19,10 @@ export class SpendGate {
    * @param pollMs - Cross-process admission polling interval.
    * @param canRecover - Whether a lifecycle provider owns this live conversation.
    */
-  constructor(readonly ledger: SpendLedger, private readonly rates: readonly SpendRate[], private readonly pollMs: number,
+  constructor(readonly ledger: SpendLedger, readonly rates: readonly SpendRate[], private readonly pollMs: number,
     private readonly canRecover: (id: SessionId) => boolean) {}
   /** Locally waiting requests, excluding requests already sent to a provider. */
   get waiting(): number { return this.waiters }
-
-  /**
-   * Estimate recorded responses independently of the limit switch.
-   * @param events - This Session's durable history.
-   * @param inheritedEventCount - Exact inherited prefix length from the same observation.
-   * @param related - Native side histories owned by this conversation.
-   * @returns Response and retry estimates at configured rates.
-   */
-  sessionUsage(events: readonly SessionEvent[], inheritedEventCount: SessionLogOffset,
-    related: readonly SessionSpendLog[]): SessionSpendUsage {
-    return sessionSpendUsage(events, this.rates, inheritedEventCount, related)
-  }
 
   private async admit(cost: number, signal?: AbortSignal, onWait?: () => void): Promise<SpendReservationId | undefined> {
     const combined = signal === undefined ? this.lifetime.signal : AbortSignal.any([signal, this.lifetime.signal])

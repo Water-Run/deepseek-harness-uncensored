@@ -96,7 +96,7 @@ async function accountMenu(operations: AccountSectionInjected, snapshot: () => A
   renderSlot: AccountMenuProps['renderSlot'] = () => null,
   openSettings: AccountMenuProps['openSettings'] = () => {}, wide = true) {
   const { AccountMenu } = await import('../src/client/AccountMenu.tsx')
-  return <AccountMenu renderSlot={renderSlot} {...({} as GlobalStandardProps)} {...operations}
+  return <AccountMenu renderSlot={renderSlot} {...({} as GlobalStandardProps)} useRemoteAccess={() => false} {...operations}
     settingsOpen={settingsOpen} useAccount={selector => selector(snapshot())} wide={wide}
     useTheme={selector => selector(themeOf('light'))}
     openOnboarding={() => {}} openSettings={openSettings} t={key => en[key as AccountKey]} />
@@ -129,7 +129,8 @@ it.each([en, zh].flatMap(copy => ([false, true, 'unknown'] as const).map(running
   const operations = mount({ status: 'credential-stored', attempt: null }, copy)
   cleanup()
   const { AccountMenu } = await import('../src/client/AccountMenu.tsx')
-  render(<AccountMenu renderSlot={() => null} {...({} as GlobalStandardProps)} {...operations} settingsOpen={false} signOut={signOut}
+  render(<AccountMenu renderSlot={() => null} {...({} as GlobalStandardProps)} useRemoteAccess={() => false}
+    {...operations} settingsOpen={false} signOut={signOut}
     hasRunningAccountTasks={async () => { if (running === 'unknown') throw new Error('offline'); return running }}
     useAccount={selector => selector(operations.hooks.account.getSnapshot())}
     useTheme={selector => selector(themeOf('light'))} wide openOnboarding={() => {}} openSettings={openSettings}
@@ -161,7 +162,7 @@ it.each([en, zh])('updates the Settings menu keycaps and accessible combination 
   cleanup()
   const { AccountMenu } = await import('../src/client/AccountMenu.tsx')
   const props: AccountMenuProps = { renderSlot: () => null,
-    ...({} as GlobalStandardProps), ...operations, wide: true, settingsOpen: false,
+    ...({} as GlobalStandardProps), useRemoteAccess: () => false, ...operations, wide: true, settingsOpen: false,
     useAccount: selector => selector(operations.hooks.account.getSnapshot()),
     useTheme: selector => selector(themeOf('light')),
     openSettings: vi.fn(() => { expect(document.activeElement).toBe(screen.getByRole('button', { name: copy.menu })) }),
@@ -189,7 +190,8 @@ it.each([en, zh])('offers settings, contact and sign-in from the signed-out acco
   const openSettings = vi.fn()
   const operations = operationsOf({ status: 'signed-out', attempt: null })
   const { AccountMenu } = await import('../src/client/AccountMenu.tsx')
-  render(<AccountMenu renderSlot={() => null} {...({} as GlobalStandardProps)} {...operations} settingsOpen={false}
+  render(<AccountMenu renderSlot={() => null} {...({} as GlobalStandardProps)} useRemoteAccess={() => false}
+    {...operations} settingsOpen={false}
     useAccount={selector => selector(operations.hooks.account.getSnapshot())}
     useTheme={selector => selector(themeOf('light'))} wide openOnboarding={() => {}} openSettings={openSettings}
     t={key => key in copy ? copy[key as AccountKey] : key} />)
@@ -210,7 +212,7 @@ it.each([true, false])('keeps the account inset local through sign-in changes wi
   const { AccountMenu } = await import('../src/client/AccountMenu.tsx')
   let operations = operationsOf({ status: 'signed-out', attempt: null })
   const props: AccountMenuProps = { renderSlot: () => null,
-    ...({} as GlobalStandardProps), ...operations, wide, settingsOpen: false,
+    ...({} as GlobalStandardProps), useRemoteAccess: () => false, ...operations, wide, settingsOpen: false,
     useAccount: selector => selector(operations.hooks.account.getSnapshot()),
     useTheme: selector => selector(themeOf('light')),
     openSettings: vi.fn(), openOnboarding: vi.fn(), t: key => en[key as AccountKey],
@@ -241,7 +243,8 @@ it('reports a failed start in the login dialog, not as a sidebar alert', async (
     snapshot = { ...snapshot, loginVisible: true, loginFailed: true }
     return Promise.reject(new Error('account start failed'))
   })
-  const view = render(<AccountMenu renderSlot={() => null} {...({} as GlobalStandardProps)} {...operations} settingsOpen={false}
+  const view = render(<AccountMenu renderSlot={() => null} {...({} as GlobalStandardProps)} useRemoteAccess={() => false}
+    {...operations} settingsOpen={false}
     start={start}
     useAccount={selector => selector(snapshot)} useTheme={selector => selector(themeOf('light'))}
     wide openOnboarding={() => {}} openSettings={() => {}}
@@ -250,7 +253,8 @@ it('reports a failed start in the login dialog, not as a sidebar alert', async (
   await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: en.signIn })) })
   expect(start).toHaveBeenCalledOnce()
   expect(screen.queryByRole('alert')).toBeNull()
-  view.rerender(<AccountMenu renderSlot={() => null} {...({} as GlobalStandardProps)} {...operations} settingsOpen={false}
+  view.rerender(<AccountMenu renderSlot={() => null} {...({} as GlobalStandardProps)} useRemoteAccess={() => false}
+    {...operations} settingsOpen={false}
     start={start}
     useAccount={selector => selector(snapshot)} useTheme={selector => selector(themeOf('light'))}
     wide openOnboarding={() => {}} openSettings={() => {}}
@@ -268,7 +272,8 @@ it('keeps the confirmation dialog open after a failed sign-out', async () => {
   cleanup()
   const { AccountMenu } = await import('../src/client/AccountMenu.tsx')
   const signOut = vi.fn((): Promise<void> => Promise.reject(new Error('account sign-out failed')))
-  render(<AccountMenu renderSlot={() => null} {...({} as GlobalStandardProps)} {...operations} settingsOpen={false}
+  render(<AccountMenu renderSlot={() => null} {...({} as GlobalStandardProps)} useRemoteAccess={() => false}
+    {...operations} settingsOpen={false}
     signOut={signOut}
     useAccount={selector => selector(operations.hooks.account.getSnapshot())}
     useTheme={selector => selector(themeOf('light'))} wide
@@ -430,7 +435,8 @@ it.each([
   })
   cleanup()
   const { AccountMenu } = await import('../src/client/AccountMenu.tsx')
-  render(<AccountMenu renderSlot={() => null} {...({} as GlobalStandardProps)} {...operations} settingsOpen={false}
+  render(<AccountMenu renderSlot={() => null} {...({} as GlobalStandardProps)} useRemoteAccess={() => false}
+    {...operations} settingsOpen={false}
     useAccount={selector => selector(operations.hooks.account.getSnapshot())}
     useTheme={selector => selector(themeOf('light'))}
     wide openSettings={() => {}} openOnboarding={() => {}} t={key => en[key as AccountKey]} />)
@@ -443,7 +449,8 @@ it('shows the same shared picture outcome in settings and the sidebar', async ()
     profile: { status: 'ready', value: { id: null, name: 'User', contact: null, avatarUrl: 'https://example.test/avatar.png' } },
   }, undefined, avatar)
   const { AccountMenu } = await import('../src/client/AccountMenu.tsx')
-  render(<AccountMenu renderSlot={() => null} {...({} as GlobalStandardProps)} {...operations} settingsOpen={false}
+  render(<AccountMenu renderSlot={() => null} {...({} as GlobalStandardProps)} useRemoteAccess={() => false}
+    {...operations} settingsOpen={false}
     useAccount={selector => selector(operations.hooks.account.getSnapshot())}
     useTheme={selector => selector(themeOf('light'))}
     wide openSettings={() => {}} openOnboarding={() => {}} t={key => en[key as AccountKey]} />)
@@ -521,7 +528,7 @@ it.each([en, zh])('shows a localized toast when the account credential expires',
   const { AccountMenu } = await import('../src/client/AccountMenu.tsx')
   let expire: (() => void) | undefined
   const unsubscribe = vi.fn()
-  const element = <AccountMenu renderSlot={() => null} {...({} as GlobalStandardProps)} {...operations}
+  const element = <AccountMenu renderSlot={() => null} {...({} as GlobalStandardProps)} useRemoteAccess={() => false} {...operations}
     settingsOpen={false} subscribeSessionExpired={(listener) => { expire = listener; return unsubscribe }}
     useAccount={selector => selector(operations.hooks.account.getSnapshot())}
     useTheme={selector => selector(themeOf('light'))} wide openOnboarding={() => {}} openSettings={() => {}}
@@ -599,7 +606,7 @@ it('reports a rejected settings login and disables login while initial state is 
   const operations = mount({ status: 'signed-out', attempt: null })
   cleanup()
   let snapshot: AccountSnapshot = { view: undefined, details: undefined, avatar: undefined, failed: true }
-  const props = { ...({} as GlobalStandardProps), ...operations,
+  const props = { ...({} as GlobalStandardProps), useRemoteAccess: () => false, ...operations,
     start: vi.fn(async () => { throw new Error('unavailable') }),
     useAccount: <T,>(select: (value: AccountSnapshot) => T) => select(snapshot),
     useTheme: <T,>(select: (value: ThemeSnapshot) => T) => select(themeOf('light')), close: () => {},
@@ -620,7 +627,8 @@ it('dismisses a collapsed menu and hands its login dialog to the API-key onboard
   const { AccountMenu } = await import('../src/client/AccountMenu.tsx')
   const openOnboarding = vi.fn()
   let snapshot = operations.hooks.account.getSnapshot()
-  const props = { ...({} as GlobalStandardProps), ...operations, renderSlot: () => null, wide: false, settingsOpen: false,
+  const props = { ...({} as GlobalStandardProps), useRemoteAccess: () => false, ...operations,
+    renderSlot: () => null, wide: false, settingsOpen: false,
     openSettings: vi.fn(), openOnboarding,
     useAccount: <T,>(select: (value: AccountSnapshot) => T) => select(snapshot),
     useTheme: <T,>(select: (value: ThemeSnapshot) => T) => select(themeOf('light')),
@@ -709,7 +717,7 @@ it.each([en, zh])('shows live model sign-in guidance without replaying it after 
   const unsubscribe = vi.fn(() => { listener = undefined })
   operations.subscribeModelSignInRequired = (next) => { listener = next; return unsubscribe }
   const { AccountMenu } = await import('../src/client/AccountMenu.tsx')
-  const element = <AccountMenu renderSlot={() => null} {...({} as GlobalStandardProps)} {...operations}
+  const element = <AccountMenu renderSlot={() => null} {...({} as GlobalStandardProps)} useRemoteAccess={() => false} {...operations}
     settingsOpen={false}
     useAccount={selector => selector(operations.hooks.account.getSnapshot())}
     useTheme={selector => selector(themeOf('light'))} wide openOnboarding={() => {}} openSettings={() => {}}

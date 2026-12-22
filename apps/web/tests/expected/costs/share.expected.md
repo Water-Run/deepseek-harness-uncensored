@@ -1,0 +1,8 @@
+- text: 100.0%
+- heading "已定价费用占比" [level=3]
+- text: 本对话费用
+- strong: ¥0.08
+- text: 其他对话
+- strong: ¥0.00
+- text: 未定价请求
+- strong: 1 / 3

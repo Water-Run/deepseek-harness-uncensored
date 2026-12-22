@@ -1,4 +1,6 @@
 /** Assemble the built-in balance views over one observable controller. */
+import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
+import type { BalanceViewState } from './balance-controller.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { BalancePreferences } from '@deepseek-ai/dsh-balance/types'
@@ -11,8 +13,14 @@ import { BalanceSettings, BalanceSidebar, type BalanceInjected } from './Balance
  * Bind balance settings and views to the account lifecycle.
  * @param ctx - Account plugin context.
  * @param account - Identity changes that invalidate the displayed balance.
+ * @returns A read-only bridge to the active owner's balance history.
  */
-export function registerBalance(ctx: Context, account: HostObservable<AccountSnapshot>): void {
+export function registerBalance(ctx: Context, account: HostObservable<AccountSnapshot>): {
+  history: SnapshotStore<BalanceViewState | undefined>
+  inspectHistory: () => (() => void) | undefined
+} {
+  const history = createSnapshotStore<BalanceViewState | undefined>(undefined)
+  let current: BalanceController | undefined
   ctx.inject(['remote.balance'], (scope) => {
     scope.remoteAccess.whenAccess('balance/get', function* () {
       const form = scope.configForms.get<BalancePreferences>('balance')
@@ -28,6 +36,13 @@ export function registerBalance(ctx: Context, account: HostObservable<AccountSna
         return result.value
       })
       yield scope.effect(() => () => controller.dispose(), 'account: balance polling')
+      yield scope.effect(() => {
+        current = controller
+        const sync = () => { history.set(controller.state.getSnapshot()) }
+        sync()
+        const stop = controller.state.subscribe(sync)
+        return () => { stop(); current = undefined; history.set(undefined) }
+      }, 'account: balance history for costs')
       yield scope.effect(() => {
         let identity = ''
         return account.subscribe(() => {
@@ -60,4 +75,5 @@ export function registerBalance(ctx: Context, account: HostObservable<AccountSna
       })
     })
   })
+  return { history, inspectHistory: () => current?.inspectHistory() }
 }

@@ -95,7 +95,7 @@ it('bills a side conversation to the conversation it was opened from', () => {
   const state = createSnapshotStore<SpendingState>({ failed: false, saving: false, toast: null, data: undefined })
   const cost = { total: 0.07, requests: 1, unpricedRequests: 0, points: [{ time: 1000, total: 0.07 }] }
   // The side conversation is listed under its parent, which is whose bill it shares.
-  const listing = createSnapshotStore({ ids: [sideId], byId: { [sideId]: { id: sideId, parentId } },
+  const listing = createSnapshotStore({ ids: [sideId], byId: { [sideId]: { id: sideId, parentId, origin: 'side' as const } },
     phase: 'ready' as const, projectionsBySession: {} })
   const addresses: string[] = []
   const props = { sessionId: sideId, useSession: bindSnapshotSelector(session), useSpending: bindSnapshotSelector(state),

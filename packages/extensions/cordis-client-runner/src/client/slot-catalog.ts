@@ -3669,6 +3669,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     declaredBy: 'an entry in \'conversation.session\' (client-ui-conversation), so it exists while that entry is mounted',
     occupants: [
       'client-ui-chat ChatView id \'chat\'',
+      'client-ui-settings-account SessionCosts id \'costs\'',
       'client-ui-trajectory TrajectoryView id \'trajectory\'',
       'experimental-client-ui-stats StatsView id \'stats\'',
     ],
@@ -6105,6 +6106,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'client-ui-settings-account AccountPlatformHost id \'account.platform-page\'',
       'client-ui-settings-account AboutOverlay id \'product-about\'',
       'client-ui-settings-account ReleaseReminder id \'fork-release\'',
+      'client-ui-settings-account AccountCosts id \'costs\'',
       'client-ui-settings-account SpendingToast id \'spending-feedback\'',
       'client-ui-settings-general DesktopChannelToast id \'desktop-channel-toast\'',
       'client-ui-settings-general SettingsDocumentToast id \'settings-document-result\'',
@@ -6505,7 +6507,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'sidebar.footer.budget\', () => ctx.slots.register(\n      { name: \'sidebar.footer.budget\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/client/ui-settings-account/src/client/index.ts:60',
+    source: 'packages/client/ui-settings-account/src/client/index.ts:61',
   },
   {
     key: 'sidebar.panellist',

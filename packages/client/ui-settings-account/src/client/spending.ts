@@ -10,6 +10,9 @@ import { SpendingController } from './spending-controller.ts'
 import { SpendingSettings, SpendingSidebar, SpendingToast, SpendingBanner } from './SpendingView.tsx'
 import type { SpendingInjected } from './SpendingView.tsx'
 import { SessionSpending } from './SessionSpending.tsx'
+import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
+import type { registerBalance } from './balance.ts'
+import { registerCosts } from './register-costs.ts'
 import { BUDGET_SECTION_ID } from './budget-focus.ts'
 
 async function unwrap(request: Promise<RemoteResult<SpendSnapshot>>): Promise<SpendSnapshot> {
@@ -22,8 +25,11 @@ async function unwrap(request: Promise<RemoteResult<SpendSnapshot>>): Promise<Sp
  * Register spending controls and feedback.
  * @param ctx - Account plugin scope, independent of Settings panels.
  * @param focusBudget - Request that the Models page scroll to its budget block once it opens.
+ * @param open - Account report visibility.
+ * @param history - Balance observations for reconciliation.
  */
-export function registerSpending(ctx: Context, focusBudget: () => void): void {
+export function registerSpending(ctx: Context, focusBudget: () => void, open: SnapshotStore<boolean>,
+  history: ReturnType<typeof registerBalance>): void {
   ctx.inject(['remote.spending'], (scope) => {
     scope.remoteAccess.whenAccess('spending/get', function* () {
       const controller = new SpendingController(() => unwrap(scope.remote.spending.get()))
@@ -49,6 +55,7 @@ export function registerSpending(ctx: Context, focusBudget: () => void): void {
         },
       }, SpendingBanner))
       const resources = scope.inject(['resources'], (child) => {
+        registerCosts(child, controller, open, history)
         const provider: ResourceProvider<'session-cost'> = { protocol: 'session-cost', async *open(address, { signal }) {
           try {
             const id = decodeURIComponent(new URL(address).pathname.slice(1))

@@ -66,6 +66,8 @@ export interface AccountSectionInjected {
   contactUs: (destination?: 'issue' | 'repository') => void
   /** Open the frame-owned product About page. */
   openAbout: () => void
+  /** Open the local owner’s cost history. */
+  openCosts?: () => void
   /** Open or dismiss the login dialog. */
   showLogin: (visible: boolean) => void
   /** Claim dialog ownership for the onboarding step. */

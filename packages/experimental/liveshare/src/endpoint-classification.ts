@@ -154,6 +154,7 @@ export const VIEWER_ENDPOINT_CLASSES = {
   'spending/reset': 'owner-only',
   'spending/resume': 'owner-only',
   'spending/sessionUsage': 'owner-only',
+  'spending/costPage': 'owner-only',
   'spending/setAutoResume': 'owner-only',
 
   'account/cancelSignIn': 'owner-only', // owner account and sign-in; the served page never reads it

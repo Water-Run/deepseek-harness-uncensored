@@ -99,3 +99,56 @@ export interface SessionSpendUsage {
   unpricedRequests: number
   points: { time: number; total: number }[]
 }
+
+/** Activity that can consume model or native search credit. */
+export type SpendKind = 'answer' | 'retry' | 'prediction' | 'memory' | 'summary' | 'title' | 'search'
+
+/** Disjoint costs in integer millionths of a yuan. Reasoning tokens are included in output. */
+export interface SpendParts {
+  input: number
+  cacheRead: number
+  cacheWrite: number
+  output: number
+  search: number
+}
+
+/** One request without prompt text, tool arguments or credentials. Missing counters and prices stay null. */
+export interface SpendRequest {
+  seq: number
+  time: number
+  kind: SpendKind
+  turn: number | null
+  step: number | null
+  provider: string | null
+  model: string | null
+  input: number | null
+  cacheRead: number | null
+  cacheWrite: number | null
+  output: number | null
+  searches: number | null
+  firstTokenMs: number | null
+  durationMs: number | null
+  parts: SpendParts | null
+  /** Integer millionths of a yuan, or null when no price can be established. */
+  cost: number | null
+}
+
+/** A page may split a long session. Only its new, locally authored requests are included. */
+export interface SpendSeries {
+  sessionId: SessionId
+  billingId: SessionId
+  requests: SpendRequest[]
+}
+
+/** Stable session key and row offset for the next owner-only page. */
+export interface SpendCursor {
+  sessionId: SessionId
+  offset: number
+}
+
+/** Page of session histories, with partial coverage explicit. */
+export interface SpendReport {
+  series: SpendSeries[]
+  next: SpendCursor | null
+  unavailable: SessionId[]
+}

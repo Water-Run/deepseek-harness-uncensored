@@ -4,14 +4,17 @@ import schema from '@deepseek-ai/schemastery'
 import { principalOf, Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import type {} from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-web-search-deepseek'
-import type {} from '@deepseek-ai/dsh-session-query'
+import { sideGeneration } from '@deepseek-ai/dsh-session-query'
 import type {} from '@deepseek-ai/dsh-session-projection'
 import { z } from 'zod'
 import { SpendRecovery, type SpendContinuationHandler } from './continuation.ts'
-import type { SessionId } from '@deepseek-ai/dsh-session'
+import type { Session, SessionId } from '@deepseek-ai/dsh-session'
 import { SpendLedger } from './ledger.ts'
 import { SpendGate } from './gate.ts'
-import type { SessionSpendLog } from './session-usage.ts'
+import type { AuxiliaryUsage } from './session-usage.ts'
+import { spendFacts, spendRows, spendSummary } from './session-usage.ts'
+import type { UsageAddress } from './usage-index.ts'
+import type { SpendCursor, SpendReport, SpendRequest } from './types.ts'
 import { DEFAULT_RATES } from './pricing.ts'
 import type { SessionSpendUsage, SpendPeriod, SpendPreferences, SpendRate, SpendSnapshot, SpendWindowUpdate } from './types.ts'
 export type * from './types.ts'
@@ -38,6 +41,8 @@ export const name = 'spend-limit'
 export const inject = ['llm']
 declare module '@deepseek-ai/cordis' { interface Context { spendLimit: SpendLimitRemote } }
 interface SpendRuntime { ready: Promise<SpendGate>; recovery: SpendRecovery }
+// The title producer extends the purpose map only in profiles which install it.
+function auxiliaryTitle(purpose?: string): boolean { return purpose === 'session-title' }
 const count = z.number().int().nonnegative()
 const usageSchema = z.object({ input_tokens: count, output_tokens: count,
   cache_read_input_tokens: count.optional(), cache_creation_input_tokens: count.optional() })
@@ -48,7 +53,7 @@ export class SpendLimitRemote extends TypertRemoteService {
   constructor(ctx: Context, private readonly runtime: SpendRuntime) { super(ctx, 'spendLimit', { namespace: 'spending' }) }
   private assertOwner(action: string): void {
     if (principalOf(this.ctx.invocation) !== undefined) throw new RemoteError('spending/owner-required',
-      'Only the application owner can change spending limits.', { action })
+      'Only the application owner can access this spending operation.', { action })
   }
   /**
    * Register the lifecycle owner that captures and restores ordinary conversations.
@@ -62,8 +67,13 @@ export class SpendLimitRemote extends TypertRemoteService {
   /**
    * Discard a conversation's saved continuation, including one awaiting restoration.
    * @param sessionId - Conversation whose pending continuation has been withdrawn.
+   * @param retainUsage - Keep receipts for a cleared side generation still in the parent bill.
    */
-  async forgetSession(sessionId: SessionId): Promise<void> { (await this.runtime.ready).ledger.clearSession(sessionId) }
+  async forgetSession(sessionId: SessionId, retainUsage: boolean = false): Promise<void> {
+    const { ledger } = await this.runtime.ready
+    ledger.clearSession(sessionId)
+    if (!retainUsage) ledger.usage.forget(sessionId)
+  }
   /**
    * Read the durable ledger; initialization failures remain visible to every caller.
    * @returns Shared limits, rolling totals and local waiters.
@@ -78,16 +88,82 @@ export class SpendLimitRemote extends TypertRemoteService {
   @Remote
   async sessionUsage(sessionId: SessionId): Promise<SessionSpendUsage> {
     this.assertOwner('spending/sessionUsage')
+    const query = this.queries()
+    const gate = await this.runtime.ready
+    const rows = await this.charges(gate, sessionId)
+    for (const id of await query.listSideSessions(sessionId)) {
+      for (const row of await this.charges(gate, id)) rows.push(row)
+    }
+    return spendSummary(rows)
+  }
+
+  private queries() {
     const query = this.ctx.get('sessionQuery')
     if (query === undefined) throw new RemoteError('gateway/internal', 'Session history is unavailable.', {})
-    using source = await query.observeSession(sessionId, { projectionMode: 'none' })
-    const related: SessionSpendLog[] = []
-    for (const id of await query.listSideSessions(sessionId)) {
-      using side = await query.observeSession(id, { projectionMode: 'none' })
-      related.push({ events: side.events, inheritedEventCount: side.inheritedEventCount })
-    }
-    return (await this.runtime.ready).sessionUsage(source.events, source.inheritedEventCount, related)
+    return query
   }
+
+  private async charges(gate: SpendGate, id: SessionId, stored = false): Promise<SpendRequest[]> {
+    const signal = this.ctx.invocation?.signal
+    const index = gate.ledger.usage
+    const prices = JSON.stringify(gate.rates)
+    const options = signal === undefined ? {} : { signal }
+    if (stored) {
+      const snapshot = await this.ctx.get('sessionPersistence')?.stat(id, options)
+      if (snapshot) {
+        const cached = index.lookup(id, snapshot.header.createdAt, snapshot.revision, prices)
+        if (cached) return cached
+      }
+    }
+    using source = await this.queries().observeSession(id, { ...options, projectionMode: 'none' })
+    const created = source.header.createdAt
+    const rows = spendRows(source.data.evaluateState(spendFacts), gate.rates, index.receipts(id, created))
+    if (source.revision) index.save(id, created, source.revision, prices, rows)
+    return rows
+  }
+
+  /**
+   * Read request-level costs for the application owner. Each page contains at most 500 rows.
+   * @param cursor - Resume a previous read at the named session and local offset.
+   * @returns Price estimates grouped by billing conversation, the next cursor, and unreadable session ids.
+   */
+  @Remote
+  async costPage(cursor?: SpendCursor): Promise<SpendReport> {
+    this.assertOwner('spending/costPage')
+    if (cursor && (!Number.isSafeInteger(cursor.offset) || cursor.offset < 0)) {
+      throw new RemoteError('gateway/internal', 'Invalid cost report offset.', {})
+    }
+    const gate = await this.runtime.ready
+    const signal = this.ctx.invocation?.signal
+    const list = await this.queries().listSessions(signal)
+    const result: SpendReport = { series: [], next: null, unavailable: [] }
+    let remaining = 500
+    for (const { header, live } of list.sort((a, b) => a.header.id < b.header.id ? -1 : a.header.id > b.header.id ? 1 : 0)) {
+      signal?.throwIfAborted()
+      const id = header.id
+      if (cursor && id < cursor.sessionId) continue
+      const offset = cursor?.sessionId === id ? cursor.offset : 0
+      if (remaining === 0) { result.next = { sessionId: id, offset }; break }
+      try {
+        const rows = await this.charges(gate, id, !live)
+        const requests = rows.slice(offset, offset + remaining)
+        const parent = header.parentSession
+        const billingId = parent && sideGeneration(id, parent) !== undefined ? parent : id
+        if (requests.length) result.series.push({ sessionId: id, billingId, requests })
+        remaining -= requests.length
+        if (offset + requests.length < rows.length) {
+          result.next = { sessionId: id, offset: offset + requests.length }
+          break
+        }
+      } catch (error) {
+        signal?.throwIfAborted()
+        this.ctx.logger.warn('spend-limit: a session was omitted from the cost report', error)
+        result.unavailable.push(id)
+      }
+    }
+    return result
+  }
+
   /**
    * Save user preferences across local processes.
    * @param preferences - Complete user limits.
@@ -172,15 +248,32 @@ export class SpendLimitRemote extends TypertRemoteService {
  * @param config - Validated deployment settings.
  */
 export async function apply(ctx: Context, config: Config): Promise<void> {
+  let address: ((session: Session, kind: 'title' | 'search') => UsageAddress | undefined) | undefined
   ctx.inject(['sessionProjections'], async (scope) => {
     const sequence = z.number().int().min(-1)
-    const billingEvents = new Set(['assistant/message', 'assistant/attempt', 'memory/extraction', 'input/prediction'])
-    await scope.sessionProjections.register({
-      key: 'sessionSpendRevision', stateVersion: 1, stateSchema: sequence,
-      init: () => -1,
-      apply: (previous, event) => billingEvents.has(event.type) ? event.seq : previous,
-      wire: { viewSchema: sequence, view: value => value, summary: true },
+    const request = z.object({ seq: sequence, time: z.number() })
+    const billingEvents = new Set(['assistant/message', 'assistant/attempt', 'memory/extraction', 'input/prediction',
+      'compaction/summary', 'session/title-llm-request', 'session/title', 'web/deepseek-search-llm-request'])
+    const projection = await scope.sessionProjections.register({
+      key: 'sessionSpendRevision', stateVersion: 2,
+      stateSchema: z.object({ revision: sequence, title: request.optional(), search: request.optional() }),
+      init: () => ({ revision: -1 }),
+      apply: (previous, event) => {
+        const type: string = event.type
+        if (!billingEvents.has(type) && !(type === 'tool/result' && previous.search)) return previous
+        return { ...previous, revision: event.seq,
+          ...(type === 'session/title-llm-request' ? { title: { seq: event.seq, time: event.time } } : {}),
+          ...(type === 'web/deepseek-search-llm-request' ? { search: { seq: event.seq, time: event.time } } : {}) }
+      },
+      wire: { viewSchema: sequence, view: value => value.revision, summary: true },
     })
+    scope.effect(() => {
+      address = (session, kind) => {
+        const stamp = projection.stateOf(session)[kind]
+        return stamp && { id: session.id, created: session.header.createdAt, ...stamp }
+      }
+      return () => { address = undefined }
+    }, 'spend-limit: bind auxiliary request positions')
   })
   let closing = false
   const ready = SpendLedger.open(config.path)
@@ -197,21 +290,40 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     stopPolling = () => { clearInterval(timer) }
   }, () => { /* Initialization failure is reported above and blocks paid requests. */ })
   const service = ctx.plugin(SpendLimitRemote, { ready, recovery })
+  const record = (gate: SpendGate, stamp: UsageAddress, data: AuxiliaryUsage): void => {
+    try { gate.ledger.usage.record(stamp, data) }
+    catch (error) {
+      // A missing receipt stays unpriced. Replaying a successful provider call could charge the user twice.
+      ctx.logger.warn('spend-limit: could not save auxiliary usage', error)
+    }
+  }
   const stopStream = ctx.on('llm/stream', async function* (request, next) {
+    const owner = auxiliaryTitle(request.purpose) && request.sessionId ? ctx.get('sessions')?.get(request.sessionId) : undefined
+    const title = owner && address?.(owner, 'title')
     const gate = await ready
     if (closing) throw new Error('spend-limit: service is closing')
-    yield* gate.stream(request, next)
+    if (!title) { yield* gate.stream(request, next); return }
+    for await (const chunk of gate.stream(request, next)) {
+      if (chunk.type === 'usage') {
+        record(gate, title, { usage: chunk.usage, searches: 0, durationMs: Math.max(0, Date.now() - title.time) })
+      }
+      yield chunk
+    }
   })
   const stopSearch = ctx.on('web/deepseek-search-request', async (request, signal, next) => {
+    const owner = ctx.get('agents')?.currentInitiator()?.session
+    const search = owner && address?.(owner, 'search')
     const gate = await ready
     if (closing) throw new Error('spend-limit: service is closing')
     return gate.call({ provider: 'deepseek-official', model: request.body.model, maxTokens: request.body.max_tokens, searches: request.body.tools[0].max_uses }, async () => {
       const value = await next()
       const parsed = usageSchema.safeParse(value.usage)
       const counters = parsed.success ? parsed.data : undefined
-      return { value, ...counters === undefined ? {} : { usage: { inputTokens: counters.input_tokens, outputTokens: counters.output_tokens,
-        cacheReadTokens: counters.cache_read_input_tokens ?? 0, cacheWriteTokens: counters.cache_creation_input_tokens ?? 0 } },
-      searches: value.content?.filter(block => block.type === 'web_search_tool_result').length ?? request.body.tools[0].max_uses }
+      const usage = counters && { inputTokens: counters.input_tokens, outputTokens: counters.output_tokens,
+        cacheReadTokens: counters.cache_read_input_tokens ?? 0, cacheWriteTokens: counters.cache_creation_input_tokens ?? 0 }
+      const searches = value.content?.filter(block => block.type === 'web_search_tool_result').length
+      if (search) record(gate, search, { usage, searches: searches ?? 0, durationMs: Math.max(0, Date.now() - search.time) })
+      return { value, ...(usage ? { usage } : {}), searches: searches ?? request.body.tools[0].max_uses }
     }, signal)
   })
   ctx.effect(() => async () => {

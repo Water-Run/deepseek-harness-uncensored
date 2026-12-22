@@ -36,6 +36,7 @@ import { readOnboardingApiKeyPresence } from './onboarding-credentials.ts'
 import { refreshAfterReturn } from './account-refresh.ts'
 import { AccountAvatarLoader } from './account-avatar.ts'
 import { ReleaseReminder } from './ReleaseReminder.tsx'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { registerBalance } from './balance.ts'
 import { registerSpending } from './spending.ts'
 import { BudgetSection, type BudgetSectionInjected } from './BudgetSection.tsx'
@@ -204,7 +205,9 @@ export function apply(ctx: Context): void {
       onClose(reason)
       if (reason === 'returned' && page === 'top-up') void refreshAfterReturn(refreshing, reRead)
     })
+  const costs = createSnapshotStore(false)
   const operations: AccountSectionInjected = {
+    openCosts: () => { costs.set(true) },
     openAbout: about.open,
     focusBudget: budgetFocus.request,
     avatarFailed: (value) => { avatar.failed(value) },
@@ -370,8 +373,8 @@ export function apply(ctx: Context): void {
     name: 'sidebar.footer.action', id: 'account-budget', order: -10,
     children: { 'sidebar.footer.budget': { kind: 'list', scope: 'root' } },
   }, BudgetSidebar))
-  registerBalance(ctx, operations.hooks.account)
-  registerSpending(ctx, budgetFocus.request)
+  const balance = registerBalance(ctx, operations.hooks.account)
+  registerSpending(ctx, budgetFocus.request, costs, balance)
   // Balance and limits live on the Models page, after the providers that spend them.
   ctx.slots.inject('settings.models.footer', () => ctx.slots.register({
     name: 'settings.models.footer', id: 'budget', order: 20, locale: 'settings.account',

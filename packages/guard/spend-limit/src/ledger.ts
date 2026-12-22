@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, open } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
+import { UsageIndex } from './usage-index.ts'
 import { DatabaseSync } from 'node:sqlite'
 import { z } from 'zod'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -11,7 +12,7 @@ import type { SpendPauseId, SpendPausedSession, SpendPeriod, SpendPreferences, S
 /** Integer micro-CNY keeps parallel reservation arithmetic exact. */
 export const MICRO_CNY = 1_000_000
 /** Durable ledger schema; newer files are rejected instead of reset. */
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 /** Fixed rolling periods exposed by the product. */
 export const SPEND_PERIODS: Readonly<Record<SpendPeriod, number>> = { '15m': 900_000, '1h': 3_600_000, '5h': 18_000_000, '1d': 86_400_000, '7d': 604_800_000, '30d': 2_592_000_000 }
 /** Defaults apply only when the independent ledger is first created. */
@@ -60,11 +61,13 @@ function alive(pid: number): boolean {
  * Pending requests never age out. A dead owner becomes an uncertain charge at recovery time.
  */
 export class SpendLedger {
+  /** Session usage and provider receipts on this ledger’s connection. */
+  readonly usage: UsageIndex
   private readonly owner = randomUUID()
   private closed = false
   private constructor(
     private readonly db: DatabaseSync, private readonly now: () => number, private readonly isAlive: (pid: number) => boolean,
-  ) {}
+  ) { this.usage = new UsageIndex(db) }
 
   /**
    * Open an independent ledger; malformed or unsupported data fails without resetting totals.
@@ -109,6 +112,7 @@ export class SpendLedger {
         }
         db.exec("CREATE TABLE IF NOT EXISTS window_exclusions (period TEXT NOT NULL CHECK(period IN ('15m','1h','5h','1d','7d','30d')), charge_id TEXT NOT NULL REFERENCES charges(id) ON DELETE CASCADE, PRIMARY KEY(period, charge_id)) STRICT")
         db.prepare('INSERT OR IGNORE INTO preferences VALUES (1, ?)').run(JSON.stringify({ preferences: DEFAULT_PREFERENCES, paused: false }))
+        ledger.usage.migrate()
         ledger.settings()
         ledger.pauseRows()
         db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`)

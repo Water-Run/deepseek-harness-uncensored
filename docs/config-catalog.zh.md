@@ -5052,7 +5052,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-spend-limit`
 
 - `inject`: `llm`
-- `source`: [`packages/guard/spend-limit/src/index.ts:20`](../packages/guard/spend-limit/src/index.ts)
+- `source`: [`packages/guard/spend-limit/src/index.ts:23`](../packages/guard/spend-limit/src/index.ts)
 
 ```ts config-catalog
 /** Deployment-owned ledger path and conservative rates. User limits live in the ledger. */

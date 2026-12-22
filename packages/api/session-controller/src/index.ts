@@ -279,7 +279,7 @@ export class SessionController extends TypertRemoteService {
             const parent = byId.get(sessionId)?.parentSession
             if (parent === undefined || nativeAsideKind(sessionId, parent) !== 'side') continue
             const current = selectCurrentSide(headers, parent)
-            if (current !== undefined && current.id !== sessionId) await spending.forgetSession(sessionId)
+            if (current !== undefined && current.id !== sessionId) await spending.forgetSession(sessionId, true)
           }
         }
         let pending = Promise.resolve()

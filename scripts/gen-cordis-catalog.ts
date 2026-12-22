@@ -492,6 +492,8 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   SessionDeleteValue: '../../packages/api/session-controller/README.md',
   SessionPredictionRequest: '../../packages/api/session-controller/README.md',
   SessionPredictionValue: '../../packages/api/session-controller/README.md',
+  SpendCursor: '../../packages/guard/spend-limit/README.md',
+  SpendReport: '../../packages/guard/spend-limit/README.md',
   SessionSpendUsage: '../../packages/guard/spend-limit/README.md',
   SpendContinuationHandler: '../../packages/guard/spend-limit/README.md',
   SpendPeriod: '../../packages/guard/spend-limit/README.md',

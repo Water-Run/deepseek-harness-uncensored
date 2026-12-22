@@ -5,12 +5,12 @@ import SessionStore from '@deepseek-ai/dsh-session-store'
 import { SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import { RetryId } from '@deepseek-ai/dsh-llm-retry'
-import { sessionSpendUsage } from '../src/session-usage.ts'
+import { sessionSpendUsage, spendFacts, spendRows } from '../src/session-usage.ts'
 import SessionQueryEngine, { sideIdentity } from '@deepseek-ai/dsh-session-query'
 import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import * as spending from '../src/index.ts'
 import { DEFAULT_RATES } from '../src/pricing.ts'
-import LlmRuntime, { createUserMessage, MessageId } from '@deepseek-ai/dsh-llm'
+import LlmRuntime, { createUserMessage, LlmAdapter, MessageId, type StreamChunk } from '@deepseek-ai/dsh-llm'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { MemoryExtractionId } from '@deepseek-ai/dsh-memory/types'
 
@@ -145,10 +145,22 @@ it('counts every native side generation once and preserves the separate cost of 
     const fork = forkMemorySession(ctx, root)
     fork.append('assistant/attempt', attempt(1).data)
 
+    const page = await ctx.spendLimit.costPage()
+    expect(page.next).toBeNull()
+    expect(page.unavailable).toEqual([])
+    expect(page.series.filter(s => s.billingId === root.id)).toHaveLength(3)
+    expect(page.series.find(s => s.billingId === fork.id)?.requests).toMatchObject([{ cost: 360, step: 1, turn: 1 }])
     const total = await ctx.spendLimit.sessionUsage(root.id)
     expect(total).toMatchObject({ total: .00108, requests: 3, unpricedRequests: 0 })
     expect(total.points.map(point => point.total)).toEqual([.00036, .00072, .00108])
     expect(await ctx.spendLimit.sessionUsage(fork.id)).toMatchObject({ total: .00036, requests: 1 })
+    for (let i = 2; i <= 501; i++) root.append('assistant/attempt', attempt(i, i).data)
+    const first = await ctx.spendLimit.costPage()
+    expect(first.series.flatMap(item => item.requests)).toHaveLength(500)
+    const last = await ctx.spendLimit.costPage(first.next ?? undefined)
+    expect(last.series.flatMap(item => item.requests)).toHaveLength(4)
+    expect(last.next).toBeNull()
+    await expect(ctx.spendLimit.costPage({ sessionId: root.id, offset: -1 })).rejects.toThrow('offset')
   } finally { await ctx.fiber.dispose() }
 })
 
@@ -177,4 +189,53 @@ it('accounts extraction once using its recorded route without changing the main 
   expect(result.points).toHaveLength(3)
   expect(sessionSpendUsage(events.slice(0, 3), DEFAULT_RATES, SessionLogOffset(0)))
     .toMatchObject({ total: 0.00036, requests: 2, unpricedRequests: 1 })
+})
+
+it('recomputes auxiliary receipts and compression costs at current prices without inventing old counters', () => {
+  const route = { model: 'deepseek-flash', provider: 'deepseek-official' }
+  const usage = { inputTokens: 10, outputTokens: 3, cacheReadTokens: 1, cacheWriteTokens: 2 }
+  let state = spendFacts.init({}, SessionLogOffset(0))
+  state = spendFacts.apply(state, { type: 'session/title-llm-request', seq: SessionSeq(0), time: 10, data: { route } })
+  state = spendFacts.apply(state, { type: 'compaction/summary', seq: SessionSeq(1), time: 20, data: { ...route, usage } })
+  state = spendFacts.apply(state, { type: 'web/deepseek-search-llm-request', seq: SessionSeq(2), time: 30, data: { body: { model: route.model } } })
+  expect(spendRows(state, DEFAULT_RATES).map(row => row.cost)).toEqual([null, 49, null])
+  const receipts = new Map([[0, { usage, searches: 0, durationMs: 12 }], [2, { usage, searches: 1, durationMs: 15 }]])
+  expect(spendRows(state, DEFAULT_RATES, receipts)).toMatchObject([
+    { kind: 'title', cost: 49, durationMs: 12 },
+    { kind: 'summary', parts: { input: 20, cacheRead: 1, output: 24, cacheWrite: 4, search: 0 } },
+    { kind: 'search', cost: 5049, durationMs: 15 },
+  ])
+  expect(spendRows(state, DEFAULT_RATES.map(rate => ({ ...rate, input: 4 })), receipts)[0]?.cost).toBe(69)
+  expect(spendRows(state, [], receipts).every(row => row.cost === null)).toBe(true)
+})
+
+it('attaches the provider receipt to the title request without generating another stream', async () => {
+  const ctx = new Context()
+  try {
+    await ctx.plugin(SessionStore)
+    await ctx.plugin(SessionProjections)
+    await ctx.plugin(BillingSessionQuery)
+    await ctx.plugin(LlmRuntime)
+    await ctx.plugin(spending, { path: ':memory:', pollMs: 1000, rates: DEFAULT_RATES })
+    const session = publishMemorySession(ctx)
+    let calls = 0
+    class Adapter extends LlmAdapter {
+      override async * stream(): AsyncIterable<StreamChunk> {
+        calls++
+        yield { type: 'usage', usage: { inputTokens: 10, outputTokens: 4 } }
+        yield { type: 'finish', reason: { kind: 'stop' } }
+      }
+    }
+    const route = { provider: 'deepseek-official', model: 'deepseek-flash' }
+    ctx.llm.registerAdapter([route.provider], new Adapter())
+    session.append('session/title-llm-request', {
+      titleProvider: brandString<SessionEvent<'session/title-llm-request'>['data']['titleProvider']>('title'),
+      messageSeqs: [], messages: [], maxTokens: 64, system: 'Title', route,
+    })
+    expect(await ctx.spendLimit.sessionUsage(session.id)).toMatchObject({ requests: 1, unpricedRequests: 1 })
+    const response = ctx.llm.stream({ ...route, messages: [], system: 'Title', maxTokens: 64, sessionId: session.id, purpose: 'session-title' })
+    for await (const _chunk of response) { /* Read the complete provider receipt. */ }
+    expect(await ctx.spendLimit.sessionUsage(session.id)).toMatchObject({ total: .000052, requests: 1, unpricedRequests: 0 })
+    expect(calls).toBe(1)
+  } finally { await ctx.fiber.dispose() }
 })

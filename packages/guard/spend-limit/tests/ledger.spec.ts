@@ -417,3 +417,38 @@ it('rejects a corrupt recovery record while opening without discarding it', asyn
   try { expect(inspect.prepare('SELECT ticket FROM session_pauses').get()?.ticket).toBe('') }
   finally { inspect.close() }
 })
+
+it('separates stored receipts from repriced summaries across two open ledgers', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'spend-index-'))
+  directories.push(dir)
+  const path = join(dir, 'ledger.db')
+  const a = (await setup(path)).usage
+  const b = (await setup(path)).usage
+  const id = SessionId('local')
+  a.save(id, 10, 'v1', 'a', [])
+  expect(b.lookup(id, 10, 'v1', 'a')).toEqual([])
+  expect(b.lookup(id, 10, 'v2', 'a')).toBeUndefined()
+  expect(b.lookup(id, 10, 'v1', 'b')).toBeUndefined()
+  b.record({ id, created: 10, seq: 7, time: 123 }, { durationMs: 19, searches: 1, usage: { inputTokens: 20, outputTokens: 3 } })
+  expect(a.lookup(id, 10, 'v1', 'a')).toBeUndefined()
+  expect(a.receipts(id, 10).get(7)?.usage).toMatchObject({ inputTokens: 20, outputTokens: 3 })
+  expect(a.receipts(id, 11).size).toBe(0)
+  a.forget(id)
+  expect(b.receipts(id, 10).size).toBe(0)
+})
+
+it('upgrades schema 3 in place with the configured windows and historical charges', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'spend-v3-'))
+  directories.push(dir)
+  const path = join(dir, 'ledger.db')
+  const source = await setup(path)
+  enable(source)
+  source.settle(reservation(source.reserve(MICRO_CNY)), MICRO_CNY)
+  source.close()
+  const db = new DatabaseSync(path)
+  try { db.exec('DROP TABLE usage_cache; DROP TABLE usage_receipts; PRAGMA user_version = 3') }
+  finally { db.close() }
+  const upgraded = await setup(path)
+  expect(upgraded.snapshot().windows[0]).toMatchObject({ enabled: true, spent: 1 })
+  expect(upgraded.usage.receipts(SessionId('legacy'), 1).size).toBe(0)
+})

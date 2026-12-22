@@ -9,6 +9,7 @@ import { SignOutDialog } from './SignOutDialog.tsx'
 import { SignInDialog } from './SignInDialog.tsx'
 import { LogoutIcon } from './LogoutIcon.tsx'
 import { AccountAvatar } from './AccountAvatar.tsx'
+import { ExpenseIcon } from './BudgetIcons.tsx'
 import { GitHubIcon } from './GitHubIcon.tsx'
 import type {} from './account-ui.ts'
 import { BUDGET_SECTION_ID } from './budget-focus.ts'
@@ -24,7 +25,7 @@ export type AccountMenuProps = PropsRuntime<'settings.launcher'> & PropsRenderSl
 export function AccountMenu({
   subscribeSessionExpired, subscribeModelSignInRequired, wide, settingsShortcut, openSettings, openOnboarding, settingsOpen,
   useAccount, useTheme, signOut, hasRunningAccountTasks, refreshAccount, renderSlot,
-  contactUs, showLogin, start, cancel, avatarFailed, openAbout, focusBudget, t,
+  contactUs, showLogin, start, cancel, avatarFailed, openAbout, openCosts, useRemoteAccess, focusBudget, t,
 }: AccountMenuProps) {
   // The launcher outlives the panel, so a false-to-true edge is one Settings entry:
   // re-renders, section switches and tab switches inside one open must not read again.
@@ -33,6 +34,7 @@ export function AccountMenu({
     if (settingsOpen && !settingsWasOpen.current) void refreshAccount()
     settingsWasOpen.current = settingsOpen
   }, [refreshAccount, settingsOpen])
+  const canReadCosts = useRemoteAccess('spending/costPage')
   const account = useAccount(state => state)
   const colorScheme = useTheme(snapshot => snapshot.active.colorScheme)
   const signedIn = account.view?.status === 'credential-stored'
@@ -75,6 +77,7 @@ export function AccountMenu({
       items={[
         { id: 'settings', label: t('settings'), icon: <IconSettingsOutlineMedium size={16} />,
           ...(settingsShortcut === undefined ? {} : { shortcut: settingsShortcut }) },
+        ...(openCosts && canReadCosts ? [{ id: 'costs', label: t('cost.title'), icon: <ExpenseIcon /> }] : []),
         { id: 'contact', label: t('contactUs'), icon: <IconPaperPlaneOutlineMedium size={16} /> },
         { id: 'repository', label: t('repository'), icon: <GitHubIcon /> },
         { id: 'about', label: t('about'), icon: <IconEllipsisOutlineMedium size={16} /> },
@@ -84,6 +87,7 @@ export function AccountMenu({
       onClose={() => { setOpen(false) }}
       onSelect={(id) => {
         if (id === 'settings') { setOpen(false); trigger.current?.focus(); openSettings() }
+        else if (id === 'costs') { setOpen(false); trigger.current?.focus(); openCosts?.() }
         else if (id === 'contact') { setOpen(false); contactUs() }
         else if (id === 'repository') { setOpen(false); contactUs('repository') }
         else if (id === 'about') { setOpen(false); openAbout() }

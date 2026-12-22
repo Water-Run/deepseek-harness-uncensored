@@ -1,10 +1,12 @@
 /** Account settings copy, owned by the account feature. */
 import { onboardingZh, onboardingEn, onboardingJa, onboardingEs, onboardingFr, onboardingDe, onboardingRu, onboardingPt } from './onboarding-locales.ts'
 import { balanceEn, balanceZh } from './balance-locales.ts'
+import { costsEn, costsZh, costsJa, costsEs, costsFr, costsDe, costsRu, costsPt } from './cost-locales.ts'
 import { spendingEn, spendingZh } from './spending-locales.ts'
 
 /** English account dictionary. */
 export const en = {
+  ...costsEn,
   ...balanceEn,
   ...spendingEn,
   'budget.title': 'Budget',
@@ -67,6 +69,7 @@ export const en = {
 export type AccountKey = keyof typeof en
 /** Chinese account settings copy. */
 export const zh: Record<AccountKey, string> = {
+  ...costsZh,
   ...balanceZh,
   ...spendingZh,
   'budget.title': '额度',
@@ -129,6 +132,7 @@ export const zh: Record<AccountKey, string> = {
 /** Japanese copy, checked against the English keys. */
 export const ja = {
   ...en,
+  ...costsJa,
   'balance.window': 'サイドバーの履歴',
   'balance.0.5': '半日',
   'balance.1': '1 日',
@@ -195,6 +199,7 @@ export const ja = {
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
   ...en,
+  ...costsEs,
   'balance.window': 'Historial en la barra lateral',
   'balance.0.5': 'Medio día',
   'balance.1': 'Un día',
@@ -236,6 +241,7 @@ export const es = {
 /** French dictionary, checked against the English keys. */
 export const fr = {
   ...en,
+  ...costsFr,
   'balance.window': 'Historique dans la barre latérale',
   'balance.0.5': 'Une demi-journée',
   'balance.1': 'Un jour',
@@ -277,6 +283,7 @@ export const fr = {
 /** German dictionary, checked against the English keys. */
 export const de = {
   ...en,
+  ...costsDe,
   'balance.window': 'Verlauf in der Seitenleiste',
   'balance.0.5': 'Halber Tag',
   'balance.1': 'Ein Tag',
@@ -318,6 +325,7 @@ export const de = {
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
   ...en,
+  ...costsRu,
   'balance.window': 'История на боковой панели',
   'balance.0.5': 'Полдня',
   'balance.1': 'Один день',
@@ -359,6 +367,7 @@ export const ru = {
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {
   ...en,
+  ...costsPt,
   'balance.window': 'Histórico na barra lateral',
   'balance.0.5': 'Meio dia',
   'balance.1': 'Um dia',

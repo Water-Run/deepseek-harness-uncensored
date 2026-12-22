@@ -36,7 +36,10 @@ PropsRuntime<'conversation.composer.dock'> & InjectFace<SpendingInjected> & Prop
   const [revision, refresh] = useState(0)
   // A side conversation is billed to the conversation it was opened from: the
   // footer reports the parent's total instead of opening a second bill.
-  const parentId = useSessions(list => list.byId[sessionId]?.parentId)
+  const parentId = useSessions((list) => {
+    const entry = list.byId[sessionId]
+    return entry?.origin === 'side' || entry?.projectionValues?.sessionListMetadata?.side !== undefined ? entry.parentId : undefined
+  })
   const billingId = parentId ?? sessionId
   // Earlier Hosts publish only the token meter and turn state.
   const costRevision = recorded ?? [

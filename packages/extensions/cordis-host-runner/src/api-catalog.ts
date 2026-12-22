@@ -5847,9 +5847,9 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'Cancelling, draining registration disposer.',
       },
       {
-        signature: 'async forgetSession(sessionId: SessionId): Promise<void>',
+        signature: 'async forgetSession(sessionId: SessionId, retainUsage: boolean = false): Promise<void>',
         description: 'Discard a conversation\'s saved continuation, including one awaiting restoration.',
-        parameters: [{ name: 'sessionId', description: 'Conversation whose pending continuation has been withdrawn.' }],
+        parameters: [{ name: 'sessionId', description: 'Conversation whose pending continuation has been withdrawn.' }, { name: 'retainUsage', description: 'Keep receipts for a cleared side generation still in the parent bill.' }],
       },
       {
         signature: '@Remote async get(): Promise<SpendSnapshot>',
@@ -5862,6 +5862,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Read recorded estimates for a conversation and all its side generations, even when limits are off.',
         parameters: [{ name: 'sessionId', description: 'Conversation to inspect; only the application owner may read it.' }],
         returns: 'CNY estimate and bounded cumulative history, with missing usage or rates counted explicitly.',
+      },
+      {
+        signature: '@Remote async costPage(cursor?: SpendCursor): Promise<SpendReport>',
+        description: 'Read request-level costs for the application owner. Each page contains at most 500 rows.',
+        parameters: [{ name: 'cursor', description: 'Resume a previous read at the named session and local offset.' }],
+        returns: 'Price estimates grouped by billing conversation, the next cursor, and unreadable session ids.',
       },
       {
         signature: '@Remote async configure(preferences: SpendPreferences): Promise<SpendSnapshot>',
@@ -14579,6 +14585,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SpendContinuationTarget {\n    readonly agent: Agent;\n    flush(): Promise<void>;\n}',
   },
   {
+    name: 'SpendCursor',
+    declaration: 'export interface SpendCursor {\n    sessionId: SessionId;\n    offset: number;\n}',
+  },
+  {
+    name: 'SpendKind',
+    declaration: 'export type SpendKind = \'answer\' | \'retry\' | \'prediction\' | \'memory\' | \'summary\' | \'title\' | \'search\';',
+  },
+  {
+    name: 'SpendParts',
+    declaration: 'export interface SpendParts {\n    input: number;\n    cacheRead: number;\n    cacheWrite: number;\n    output: number;\n    search: number;\n}',
+  },
+  {
     name: 'SpendPauseClaim',
     declaration: 'export interface SpendPauseClaim {\n    readonly id: SpendPauseId;\n    readonly sessionId: SessionId;\n}',
   },
@@ -14597,6 +14615,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SpendPreferences',
     declaration: 'export interface SpendPreferences {\n    enabledPeriods: SpendPeriod[];\n    autoResume: boolean;\n    limits: Record<SpendPeriod, number>;\n}',
+  },
+  {
+    name: 'SpendReport',
+    declaration: 'export interface SpendReport {\n    series: SpendSeries[];\n    next: SpendCursor | null;\n    unavailable: SessionId[];\n}',
+  },
+  {
+    name: 'SpendRequest',
+    declaration: 'export interface SpendRequest {\n    seq: number;\n    time: number;\n    kind: SpendKind;\n    turn: number | null;\n    step: number | null;\n    provider: string | null;\n    model: string | null;\n    input: number | null;\n    cacheRead: number | null;\n    cacheWrite: number | null;\n    output: number | null;\n    searches: number | null;\n    firstTokenMs: number | null;\n    durationMs: number | null;\n    parts: SpendParts | null;\n    cost: number | null;\n}',
+  },
+  {
+    name: 'SpendSeries',
+    declaration: 'export interface SpendSeries {\n    sessionId: SessionId;\n    billingId: SessionId;\n    requests: SpendRequest[];\n}',
   },
   {
     name: 'SpendSnapshot',

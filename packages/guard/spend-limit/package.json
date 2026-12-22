@@ -57,7 +57,8 @@
     "@deepseek-ai/dsh-session": "workspace:*",
     "@deepseek-ai/dsh-session-projection": "workspace:*",
     "@deepseek-ai/dsh-typert-protocol": "workspace:*",
-    "zod": "4.6.6"
+    "zod": "4.6.6",
+    "@deepseek-ai/dsh-session-query": "workspace:*"
   },
   "peerDependencies": {
     "@deepseek-ai/dsh-memory": "workspace:*",
@@ -65,7 +66,6 @@
   },
   "devDependencies": {
     "@deepseek-ai/dsh-memory": "workspace:*",
-    "@deepseek-ai/dsh-session-query": "workspace:*",
     "@deepseek-ai/dsh-llm-retry": "workspace:*",
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/dsh-brand": "workspace:*",

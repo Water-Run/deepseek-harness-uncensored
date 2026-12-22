@@ -1,5 +1,6 @@
 - menu:
   - menuitem "设置"
+  - menuitem "费用"
   - menuitem "提交 Issue"
   - menuitem "GitHub 仓库"
   - menuitem "关于"
