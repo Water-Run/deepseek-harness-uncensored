@@ -3,6 +3,7 @@ import { ElectronHttpExecutor } from 'electron-updater/out/electronHttpExecutor.
 import { CancellationError, configureRequestOptions, configureRequestUrl, DigestTransform, ProgressCallbackTransform,
   safeGetHeader, type DownloadOptions } from 'builder-util-runtime'
 import type { ClientRequest, IncomingMessage } from 'electron'
+import type { InstallerTransfer } from '../installer-transfer.ts'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import fs from 'node:fs'
 import type { RequestOptions } from 'node:http'
@@ -20,6 +21,7 @@ export class DesktopUpdateHttpExecutor extends ElectronHttpExecutor {
   private readonly cancellationOwners = new WeakMap<ApiRequestToken, ApiRequestToken>()
   private readonly downloadCancellations = new WeakMap<RequestOptions, DownloadCall['onCancel']>()
   private readonly downloadScope = new AsyncLocalStorage<ApiRequestToken | undefined>()
+  private readonly installer = new AsyncLocalStorage<InstallerTransfer>()
   private readonly rangeOwners = new WeakMap<ClientRequest, ApiRequestToken>()
 
   /**
@@ -37,10 +39,11 @@ export class DesktopUpdateHttpExecutor extends ElectronHttpExecutor {
    * Associate direct differential requests with the pending installer download.
    * @param token - Cancellation token for the selected installer.
    * @param download - Library operation that owns reconstruction and closing its files.
+   * @param transfer - Optional range-capable transport for a checked public installer.
    * @returns The library operation, including its file cleanup.
    */
-  runDownload<T>(token: ApiRequestToken | undefined, download: () => Promise<T>): Promise<T> {
-    return this.downloadScope.run(token, download)
+  runDownload<T>(token: ApiRequestToken | undefined, download: () => Promise<T>, transfer?: InstallerTransfer): Promise<T> {
+    return this.downloadScope.run(token, () => transfer ? this.installer.run(transfer, download) : download())
   }
 
   override async doApiRequest(options: RequestOptions, token: ApiRequestToken, requestProcessor: ApiRequestProcessor,
@@ -77,6 +80,8 @@ export class DesktopUpdateHttpExecutor extends ElectronHttpExecutor {
   }
 
   override async download(url: URL, destination: string, options: DownloadOptions): Promise<string> {
+    const installer = this.installer.getStore()
+    if (installer) return installer.download(url, destination, options)
     const request = { headers: options.headers ?? undefined, redirect: 'manual' }
     configureRequestUrl(url, request)
     configureRequestOptions(request)

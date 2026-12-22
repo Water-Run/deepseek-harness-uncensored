@@ -17,7 +17,7 @@ function updateCopy(state: DesktopUpdatePresentation, t: SettingsTranslate): { l
     idle: '',
     checking: t('desktop.update.checking'),
     available: t('desktop.update.available'),
-    downloading: t('desktop.update.progress', { percent: state.percent ?? 0 }),
+    downloading: t(state.paused ? 'desktop.update.paused' : 'desktop.update.progress', { percent: state.percent ?? 0 }),
     verifying: t('desktop.update.verifying'),
     installing: t('desktop.update.installing'),
     ready: t('desktop.update.ready'),
@@ -74,7 +74,7 @@ export function DesktopUpdateIndicator({ wide, hidden, t, view, onOpen }: {
   const copy = state === undefined ? { label: retryLabel, detail: retryLabel } : updateCopy(state, t)
   const label = failed ? retryLabel : copy.label
   const error = failed || state?.phase === 'error' || state?.configurationError !== undefined
-  const busy = opening || (state !== undefined && state.configurationError === undefined && BUSY_PHASES.has(state.phase))
+  const busy = opening || (state !== undefined && !state.paused && state.configurationError === undefined && BUSY_PHASES.has(state.phase))
   const disabled = opening || (busy && state?.phase !== 'downloading')
   return <Tooltip label={failed ? retryLabel : copy.detail} side="top">
     <button type="button" className={css.indicator}

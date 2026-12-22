@@ -66,7 +66,10 @@ export const inject = ['slots', 'locale', 'remote', 'remote.account', 'remote.mo
 /** Register account UI in Desktop and plain Web clients. @param ctx - client plugin context. */
 export function apply(ctx: Context): void {
   const desktop = 'dshDesktop' in globalThis
-  const carrier = (globalThis as typeof globalThis & { dshDesktop?: { protocolVersion: number; about?: DesktopAboutBridge } }).dshDesktop
+  const carrier = (globalThis as typeof globalThis & {
+    dshDesktop?: { protocolVersion: number; about?: DesktopAboutBridge; updates?: { open(): Promise<void> } }
+  }).dshDesktop
+  const updates = carrier?.protocolVersion === 1 ? carrier.updates : undefined
   const about = new AboutController(carrier?.protocolVersion === 1 ? carrier.about : undefined)
   ctx.effect(() => { about.start(); return () => { about.dispose() } }, 'account: About carrier')
   ctx.effect(() => ctx.locale.register('settings.account', { en, zh, ja, es, fr, de, ru, pt }), 'account: dictionaries')
@@ -321,7 +324,7 @@ export function apply(ctx: Context): void {
     const withdraw = ctx.reflect.provide('accountSignIn', {
       signedIn: {
         getSnapshot: () => snapshot.view?.status === 'credential-stored',
-        subscribe: operations.hooks.account.subscribe,
+        subscribe: (listener: () => void) => operations.hooks.account.subscribe(listener),
       },
       show: () => { if (snapshot.view?.status !== 'credential-stored') operations.showLogin(true) },
       open: () => { void operations.start().catch((_shownInDialog: unknown) => {
@@ -356,9 +359,11 @@ export function apply(ctx: Context): void {
   }, AccountMenu)))
   ctx.slots.inject('shell.overlay', () => ctx.slots.register({
     name: 'shell.overlay', id: 'product-about', locale: 'settings.account',
-    inject: (): AboutOverlayInjected => ({ hooks: { about: about.state }, close: about.close }),
+    inject: (): AboutOverlayInjected => ({
+      hooks: { about: about.state }, close: about.close, openUpdates: updates && (() => updates.open()),
+    }),
   }, AboutOverlay))
-  ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+  if (!updates) ctx.slots.inject('shell.overlay', () => ctx.slots.register({
     name: 'shell.overlay', id: 'fork-release', locale: 'settings.account',
   }, ReleaseReminder))
   ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({

@@ -47,7 +47,12 @@ function statusText(notice: ReleaseNotice, t: AccountMenuProps['t']): string {
  * @param props - Localized labels and dismissal callback.
  * @returns The about dialog.
  */
-export function AboutDialog({ t, close, open = true }: { t: AccountMenuProps['t']; close: () => void; open?: boolean }) {
+export function AboutDialog({ t, close, open = true, openUpdates }: {
+  t: AccountMenuProps['t']
+  close: () => void
+  open?: boolean
+  openUpdates?: (() => Promise<void>) | undefined
+}) {
   const commit = process.env.DSH_CLIENT_SOURCE_COMMIT ?? process.env.DSH_CLIENT_COMMIT_HASH
   const sourceRevision = commit !== undefined && /^[a-f0-9]{7,40}$/iu.test(commit) ? commit : 'main'
   const upstreamCommit = process.env.DSH_CLIENT_UPSTREAM_COMMIT
@@ -65,7 +70,7 @@ export function AboutDialog({ t, close, open = true }: { t: AccountMenuProps['t'
   const [now, setNow] = useState(Date.now)
   const retryDeadline = useRef(0)
   useEffect(() => {
-    if (!open || retryDeadline.current > Date.now()) return
+    if (!open || openUpdates || retryDeadline.current > Date.now()) return
     const controller = new AbortController()
     setNotice({ phase: 'checking' })
     void loadForkRelease(fetch, version ?? '', { signal: controller.signal, timeoutMs: publicContactConfig().releaseCheckTimeoutMs }).then((next) => {
@@ -76,7 +81,7 @@ export function AboutDialog({ t, close, open = true }: { t: AccountMenuProps['t'
       }
     })
     return () => { controller.abort() }
-  }, [version, check, open])
+  }, [version, check, open, openUpdates])
   useEffect(() => {
     if (!open || notice.retryAt === undefined || notice.retryAt <= now) return
     // Browser timers use a signed 32-bit delay; a distant server deadline must not overflow it.
@@ -100,9 +105,16 @@ export function AboutDialog({ t, close, open = true }: { t: AccountMenuProps['t'
         </dl>
         <a className={css.github} href={REPOSITORY} target="_blank" rel="noreferrer"><GitHubIcon />{t('repository')}</a>
         <div className={css.update}>
-          <p className={css.status} data-phase={notice.phase} role="status"><span className={css.statusDot} aria-hidden="true" />{statusText(notice, t)}{notice.phase === 'available' && notice.version !== undefined ? ` · ${notice.version}` : ''}</p>
-          <Button size="sm" variant="outline" disabled={notice.phase === 'checking' || (notice.retryAt !== undefined && notice.retryAt > now)} onClick={() => { setCheck(value => value + 1) }}>{t('aboutCheck')}</Button>
-          {notice.url !== undefined && <a href={notice.url} target="_blank" rel="noreferrer">{t('aboutReadRelease')}</a>}
+          {openUpdates ? <>
+            <Button size="sm" variant="outline" onClick={() => {
+              void openUpdates().catch(() => { setNotice({ phase: 'failed' }) })
+            }}>{t('aboutCheck')}</Button>
+            {notice.phase === 'failed' && <p className={css.status} role="alert">{t('aboutFailed')}</p>}
+          </> : <>
+            <p className={css.status} data-phase={notice.phase} role="status"><span className={css.statusDot} aria-hidden="true" />{statusText(notice, t)}{notice.phase === 'available' && notice.version !== undefined ? ` · ${notice.version}` : ''}</p>
+            <Button size="sm" variant="outline" disabled={notice.phase === 'checking' || (notice.retryAt !== undefined && notice.retryAt > now)} onClick={() => { setCheck(value => value + 1) }}>{t('aboutCheck')}</Button>
+            {notice.url !== undefined && <a href={notice.url} target="_blank" rel="noreferrer">{t('aboutReadRelease')}</a>}
+          </>}
         </div>
       </section>
       <div className={css.details}>

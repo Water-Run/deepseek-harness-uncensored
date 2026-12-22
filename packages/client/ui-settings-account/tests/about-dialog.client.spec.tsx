@@ -108,3 +108,16 @@ it('fades in instead of resizing the 940px card', async () => {
   expect(screen.queryByRole('heading', { name: en.aboutSeep })).toBeNull()
   expect(await screen.findByText(en.aboutNoRelease)).toBeTruthy()
 })
+
+it('opens the Desktop updater without querying GitHub again from About', async () => {
+  const fetch = vi.fn()
+  vi.stubGlobal('fetch', fetch)
+  const openUpdates = vi.fn(async () => {})
+  render(<AboutDialog t={makeTranslate(zh)} close={vi.fn()} openUpdates={openUpdates} />)
+  fireEvent.click(screen.getByRole('button', { name: zh.aboutCheck }))
+  expect(openUpdates).toHaveBeenCalledOnce()
+  expect(fetch).not.toHaveBeenCalled()
+  openUpdates.mockRejectedValueOnce(new Error('offline'))
+  fireEvent.click(screen.getByRole('button', { name: zh.aboutCheck }))
+  expect((await screen.findByRole('alert')).textContent).toBe(zh.aboutFailed)
+})

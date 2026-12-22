@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+    <title>DSHU</title>
+    <link rel="stylesheet" href="design-platform.css">
+    <link rel="stylesheet" href="update-center.css">
+  </head>
+  <body>
+    <script src="shell-theme.js"></script>
+    <main hidden>
+      <header>
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="17"></circle>
+          <path class="spinner" d="M4 20a16 16 0 0 1 27-11"></path>
+          <path class="download" d="M20 10v16m-7-7 7 7 7-7M12 30h16"></path>
+          <path class="check" d="m12 20 6 6 11-12"></path>
+          <path class="pause" d="M16 14v12m8-12v12"></path>
+          <path class="failure" d="M20 12v10m0 5v1"></path>
+        </svg>
+        <div><div id="installed"></div><h1 id="heading" aria-live="polite"></h1></div>
+      </header>
+      <section id="transfer">
+        <div class="line"><strong id="version"></strong><span id="size"></span></div>
+        <div id="progress">
+          <progress max="100"></progress>
+          <div class="line"><span id="bytes"></span><strong id="percent"></strong></div>
+          <div class="line"><span id="speed"></span><span id="eta"></span></div>
+        </div>
+      </section>
+      <p id="detail"></p>
+      <section id="release">
+        <div class="line"><h2 id="notes-title"></h2><button type="button" class="link" id="notes-link"></button></div>
+        <div id="notes" tabindex="0"></div>
+      </section>
+      <section id="network">
+        <label class="line"><span id="route-label"></span><select id="route">
+          <option value="system"></option><option value="direct"></option><option value="proxy"></option>
+        </select></label>
+        <input type="url" id="proxy" spellcheck="false" autocomplete="off" placeholder="http://127.0.0.1:7890">
+      </section>
+      <p role="alert" hidden></p>
+      <footer></footer>
+    </main>
+    <script src="update-center.js"></script>
+  </body>
+</html>

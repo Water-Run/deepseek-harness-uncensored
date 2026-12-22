@@ -14,7 +14,7 @@ DSHU uses [its own GitHub Releases](https://github.com/Water-Run/deepseek-harnes
 
 Use the [packaging commands](../packaging/README.md) to prepare and verify local artifacts. Retain the source commit, product and engine versions, build time, hashes and qualification result with each deliverable. Unsigned inspection builds remain distinct from signed releases; changing the filename does not qualify an artifact.
 
-For a public release, collect the five installers with `deliver`. Pass the macOS ZIP, its `.zip.blockmap` and the Windows `.exe.blockmap` as three `--auxiliary <published-name>=<source>` entries and the four `latest*.yml` files individually with `--feed`. The Linux x64 index must describe the exact DEB and RPM you plan to upload.
+For a public release, collect the five installers with `deliver`. Pass the macOS ZIP, its `.zip.blockmap` and the Windows `.exe.blockmap` as three `--auxiliary <published-name>=<source>` entries and the four `latest*.yml` files individually with `--feed`. The Linux x64 index must describe the exact DEB and RPM you plan to upload. Pass `--notes-file <draft>` to embed highlights in the static indexes. The macOS index retains the ZIP fields for older clients and records the DMG name, size and SHA-512 under `dshuInstaller`.
 
 `deliver:github --from <collection> --out <new-directory> --notes-file <draft>` verifies all 12 files before exposing the upload directory. Use the generated `release-notes.md` as the body and upload only the paths in `upload-files.txt` relative to that directory. The notes list five installer checksums. The seven update files also appear in the upload list. The legacy `--bridge` option selects the same complete set.
 

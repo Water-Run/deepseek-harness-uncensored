@@ -76,6 +76,8 @@ it('keeps the newest event, hides for connection priority, and invokes only the 
     fireEvent.click(screen.getByRole('button', { name: '58%' }))
     await act(async () => {})
     expect(f.open).toHaveBeenCalledTimes(2)
+    await f.emit({ phase: 'downloading', version: available.version, percent: 58, paused: true })
+    expect(screen.getByRole('button', { name: '已暂停 · 58%' }).getAttribute('aria-disabled')).toBe('false')
     await f.emit({ phase: 'error', version: available.version, failure: 'download' })
     const retry = screen.getByRole('button', { name: '重试更新' })
     fireEvent.focus(retry)

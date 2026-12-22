@@ -32,11 +32,13 @@ export const manifestSchema = z.object({
   artifacts: z.array(receipt), auxiliary: z.array(receipt).default([]), feeds: z.array(receipt).default([]),
 })
 
+const feedFile = z.object({
+  url: z.string(), size: z.number().int().positive(), sha512: z.string().regex(/^[A-Za-z0-9+/]{85}[AQgw]==$/u),
+})
 const feedSchema = z.object({
   version: z.string(),
-  files: z.array(z.object({
-    url: z.string(), size: z.number().int().positive(), sha512: z.string().regex(/^[A-Za-z0-9+/]{85}[AQgw]==$/u),
-  })),
+  files: z.array(feedFile),
+  dshuInstaller: feedFile.optional(),
   path: z.string(), sha512: z.string(), packages: z.never().optional(),
 })
 
@@ -73,7 +75,10 @@ export function verifyReleaseFeed(
   if (info.version !== version.runtime || !info.files.some(file => file.url === info.path && file.sha512 === info.sha512)) {
     throw new Error(`GitHub release: invalid version or legacy path/digest in ${index}`)
   }
-  for (const file of info.files) {
+  if (info.dshuInstaller && (index !== 'latest-mac.yml' || info.dshuInstaller.url !== 'DSHU-' + display + '-mac-arm64.dmg')) {
+    throw new Error('GitHub release: unexpected DMG metadata in ' + index)
+  }
+  for (const file of info.dshuInstaller ? [...info.files, info.dshuInstaller] : info.files) {
     const target = files.get(file.url)
     if (target?.size !== file.size || (target.sha512 !== undefined && target.sha512 !== file.sha512)) {
       throw new Error(`GitHub release: invalid size or SHA-512 for ${file.url} in ${index}`)

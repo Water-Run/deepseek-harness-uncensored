@@ -19,8 +19,9 @@
 
 ### 自动更新
 
-- [ ] **自动更新鲁棒性优化（含 [#66](https://github.com/Water-Run/deepseek-harness-uncensored/issues/66)）**：复盘 `apps/desktop/src/updates/github-release.ts` 的 GitHub REST `releases/latest` 优先路径及静态 feed 回退、`apps/desktop/src/update-coordinator.ts`／`update-schedule.ts` 的检查与下载状态机；降低对 GitHub API 配额的依赖（优先静态更新索引，必要时采用可配置镜像／CDN、条件请求与缓存），为 403/429 限流、超时、断流及重定向异常提供有界重试、退避与清晰可恢复的状态，避免重复并发检查、下载卡死或误报无更新。针对 #66 中国内直连 GitHub 下载 487MB 全量包极慢且无法取消、无法切换线路的问题：下载支持取消／暂停／重新开始，取消后重新下载遵循当前系统代理或新选线路，显示实时速度与剩余时间，评估差分更新（blockmap）与自定义镜像／代理；逐项核对 Windows、macOS 与 Linux x64 DEB／RPM、Linux arm64 DEB 的索引、校验、下载和从旧版实装升级。
-- [ ] **独立更新弹窗与提示体验**：新增独立的更新弹窗／窗口，清晰展示新版本号、更新内容与发行说明、安装包大小、下载进度、实时速度与剩余时间、校验／就绪／失败状态及取消、暂停、重试、安装重启等操作；配套更新状态的 SVG 图标动画（检查、下载、校验、完成、失败，尊重减少动态效果设置），保证弹窗可关闭且不阻塞主窗口、后台下载状态可恢复，并覆盖 Windows、macOS、Linux、深浅主题、八种语言和窄屏布局。实现前先核对与 `apps/desktop/src/` 现有 `update-window.ts`、`update-dialog.ts`、`update-overlay.ts`、`update-presentation.ts` 的关系，确定改造还是替换。
+- [x] 自动更新优先使用静态索引，并支持断流续传、暂停、取消、重新下载、切换系统代理／直连／本地代理（[#66](https://github.com/Water-Run/deepseek-harness-uncensored/issues/66)）。[开发验收](requirements/2026-12-22-update-center.md)区分已验证的行为与发版前的实装要求。
+- [x] 独立更新窗口显示更新内容、安装包大小、速度、进度与预计剩余时间，关闭后保留进度，安装须单独确认。
+- [ ] 发布前在 Windows、macOS、Linux x64 DEB／RPM、Linux arm64 DEB 用最终候选包验证从旧客户端实际下载、升级、重启和资料保留。
 
 ### 破甲与模型提示
 

@@ -60,3 +60,8 @@ it('offers actionable filesystem recovery without exposing paths in the indicato
     }
   }
 })
+
+it('exposes paused progress without copying network configuration', () => {
+  expect(presentDesktopUpdate({ phase: 'downloading', paused: true, percent: 25.3, transferred: 120 }))
+    .toEqual({ phase: 'downloading', paused: true, percent: 25 })
+})

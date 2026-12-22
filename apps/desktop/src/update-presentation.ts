@@ -56,6 +56,7 @@ export function presentDesktopUpdate(state: DesktopUpdateState): DesktopUpdatePr
     phase: state.phase,
     ...(state.version === undefined ? {} : { version: displayProductVersion(state.version) }),
     ...(state.percent === undefined ? {} : { percent: Math.floor(state.percent) }),
+    ...(state.paused ? { paused: true } : {}),
     ...(state.phase === 'error' ? { failure: desktopUpdateFailureKind(state) } : {}),
   }
 }

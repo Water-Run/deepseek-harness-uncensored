@@ -123,9 +123,14 @@ it('reads the latest release metadata and verifies each platform installer from 
     }
   }
   const requested: string[] = []
+  let feed: string | undefined
   const executor = Object.assign(Object.create(ElectronHttpExecutor.prototype) as ElectronHttpExecutor, {
     request(options: { hostname: string; path: string }) {
       requested.push(options.hostname + options.path)
+      if (options.hostname === 'github.com') {
+        if (feed === undefined) return Promise.reject(new Error('asset unavailable'))
+        return Promise.resolve(feed)
+      }
       return Promise.resolve(JSON.stringify(release))
     },
   })
@@ -134,7 +139,17 @@ it('reads the latest release metadata and verifies each platform installer from 
   const client = createClient({ provider: 'custom', updateProvider: GithubInstallerProvider }, updater,
     { isUseMultipleRangeRequest: true, executor, platform })
   const resolved = client.resolveFiles(await client.getLatestVersion())
-  expect(requested).toEqual(['api.github.com/repos/Water-Run/deepseek-harness-uncensored/releases/latest'])
+  const index = platform === 'darwin' ? 'latest-mac.yml' : 'latest.yml'
+  const staticUrl = 'github.com/Water-Run/deepseek-harness-uncensored/releases/latest/download/' + index
+  expect(requested).toEqual([staticUrl, 'api.github.com/repos/Water-Run/deepseek-harness-uncensored/releases/latest'])
+  requested.length = 0
+  const file = resolved[0]!.info
+  feed = yaml.dump({ version, releaseNotes: 'Highlights', files: [file] })
+  expect(await client.getLatestVersion()).toMatchObject({ releaseNotes: 'Highlights', files: [{ sha512: file.sha512 }] })
+  expect(requested).toEqual([staticUrl])
+  feed = yaml.dump({ version, files: [{ ...file, sha512: 'invalid' }] })
+  await expect(client.getLatestVersion()).rejects.toThrow()
+  expect(requested).toEqual([staticUrl, staticUrl])
   expect(resolved[0]?.url.href).toBe(base + name(platform === 'darwin' ? 'mac-arm64.dmg' : 'win-x64.exe'))
   expect(client.isUseMultipleRangeRequest).toBe(false)
   const check = (change: object) => installerUpdateInfo({ ...release, ...change }, '2026.1123.0', 'win32', 'x64')
@@ -338,4 +353,14 @@ it('reports no update when the feed is not newer than the installed build', () =
     files: [{ url: 'https://github.com/Water-Run/deepseek-harness-uncensored/releases/download/v2026.11.30.0/DSHU-2026.11.30.0-win-x64.exe', sha512: 'A'.repeat(85) + 'Q==', size: 1024 }],
   }
   expect(feedUpdateInfo(feed, '2026.11.30.0', 'win32', 'x64')?.files).toEqual([])
+})
+
+it('prefers a separately hashed DMG without changing the legacy ZIP entry', () => {
+  const zip = { url: name('mac-arm64.zip'), size: 12, sha512: createHash('sha512').update('zip').digest('base64') }
+  const dmg = { url: name('mac-arm64.dmg'), size: 22, sha512: createHash('sha512').update('dmg').digest('base64') }
+  const feed = { version, files: [zip] }
+  const parse = (doc: object) => feedUpdateInfo(doc, '2026.1123.0', 'darwin', 'arm64')
+  expect(parse(feed)).toBeUndefined()
+  expect(parse({ ...feed, dshuInstaller: dmg })?.files[0]?.sha512).toEqual(dmg.sha512)
+  expect(() => parse({ ...feed, dshuInstaller: zip })).toThrow('no matching installer')
 })

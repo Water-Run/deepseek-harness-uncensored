@@ -1,4 +1,5 @@
 /** Release directory assembly for artifacts built on separate hosts. */
+import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -20,9 +21,15 @@ it('matches the macOS index to its own source ZIP across architectures', async (
   }
   const feed = join(root, 'latest-mac.yml')
   await writeFile(feed, yaml.dump({ path: 'electron-arm64.zip', files: [{ url: 'electron-arm64.zip', size: 11 }] }))
-  await collectRelease({ version: VERSION, out, artifacts: [{ target: 'mac-arm64', path }], auxiliary, feeds: [feed] })
+  const notesFile = join(root, 'draft.md')
+  await writeFile(notesFile, 'Changes for this build')
+  await collectRelease({ version: VERSION, out, artifacts: [{ target: 'mac-arm64', path }], auxiliary, feeds: [feed], notesFile })
   const expected = `DSHU-${VERSION}-mac-arm64.zip`
-  expect(yaml.load(await readFile(join(out, 'latest-mac.yml'), 'utf8'))).toEqual({ path: expected, files: [{ url: expected, size: 11 }] })
+  expect(yaml.load(await readFile(join(out, 'latest-mac.yml'), 'utf8'))).toEqual({
+    path: expected, files: [{ url: expected, size: 11 }], releaseNotes: 'Changes for this build',
+    dshuInstaller: { url: 'DSHU-' + VERSION + '-mac-arm64.dmg', size: payload('dmg').length,
+      sha512: createHash('sha512').update(payload('dmg')).digest('base64') },
+  })
   await expect(collectRelease({ version: VERSION, out, artifacts: [{ target: 'mac-arm64', path }], auxiliary: [{ name: '../other.zip', path }] })).rejects.toThrow('distinct')
   await expect(collectRelease({ version: VERSION, out, artifacts: [{ target: 'mac-../../outside-arm64', path }] })).rejects.toThrow('unsupported target')
 })

@@ -378,6 +378,14 @@ vi.mock('../src/project-manager.ts', () => ({
 vi.mock('../src/host-process.ts', async importOriginal => ({
   ...await importOriginal<typeof import('../src/host-process.ts')>(), DesktopHostProcess: harness.FakeHost,
 }))
+// This suite exercises the confirmation fallback when the separate updater window cannot load.
+vi.mock('../src/update-center.ts', () => ({ DesktopUpdateCenter: class {
+  readonly isOpen = false
+  async open() { return false }
+  sync() {}
+  close() {}
+  dispose() {}
+} }))
 vi.mock('../src/update-dialog.ts', () => ({ DesktopUpdateDialog: class {
   get isOpen() { return harness.shellDialog.isOpen }
   input() { return { revision: 0, blocked: false } }

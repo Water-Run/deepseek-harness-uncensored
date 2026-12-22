@@ -66,6 +66,7 @@ import { readDesktopRuntimeForStartup } from './runtime-tree.ts'
 import { DesktopBrowserGuests } from './browser-guests.ts'
 import { readBrowserProxyCertificate } from './browser-trust.ts'
 import { installDesktopShortcuts } from './keyboard.ts'
+import { DesktopUpdateCenter } from './update-center.ts'
 import { DesktopUpdateOverlays } from './update-overlay.ts'
 import { DesktopQuitConfirmation } from './quit-confirmation.ts'
 import { DesktopTray } from './tray.ts'
@@ -701,6 +702,7 @@ async function main(): Promise<void> {
     const state = withUpdateErrorCode(incoming)
     updateJournal?.state(state)
     updateState = state
+    center.sync()
     syncUpdateOverlay()
     const presentation = presentDesktopUpdate(state)
     notifyUpdateWindows((contents) => { contents.send(DESKTOP_IPC.updatesPresentation, presentation) })
@@ -733,7 +735,7 @@ async function main(): Promise<void> {
           if (workspaceRecovery === recovery) workspaceRecovery = undefined
         })
       }
-      void showUpdateFailure(state).catch((error: unknown) => { console.error(error) })
+      if (!center.isOpen) void showUpdateFailure(state).catch((error: unknown) => { console.error(error) })
     }
     return state
   }
@@ -834,9 +836,22 @@ async function main(): Promise<void> {
 
   const updateSchedule = new DesktopUpdateSchedule(updates, resolveDesktopUpdateScheduleConfig(process.env))
 
-  const downloadUpdate = async (version: string, revision = updates.revision): Promise<DesktopUpdateState> => {
+  const recordDownload = (): void => {
     void track('desktop_upgrade_click', {})
     updateJournal?.action('download-requested')
+  }
+  const center = new DesktopUpdateCenter({
+    preload: fileURLToPath(new URL('./preload-update-dialog.cjs', import.meta.url)),
+    installed: app.getVersion(), updates, locale: () => locale, blocked: () => quitting || isMandatory(),
+    downloading: recordDownload,
+    check: async () => {
+      updateJournal?.action('check-requested')
+      void checkPolicyManually('deferred').catch((error: unknown) => { console.error(error) })
+      await updateSchedule.check(true)
+    },
+  })
+  const downloadUpdate = async (version: string, revision = updates.revision): Promise<DesktopUpdateState> => {
+    recordDownload()
     const state = await updates.download(version, revision)
     if (state.phase !== 'ready' || quitting) return state
     // Only a completed user-driven download opens this prompt; cancelling installation does not reopen it.
@@ -961,6 +976,7 @@ async function main(): Promise<void> {
     writeDesktopLocaleCache(app.getPath('userData'), current.id)
     if (current.id === locale.id) return
     locale = current
+    center.sync()
     platformView.notifyLocaleChanged()
     windowsLanguage = locale.id
     refreshApplicationMenu()
@@ -1000,7 +1016,8 @@ async function main(): Promise<void> {
   let promptOperation: Promise<void> | undefined
   let policyAuthenticationQueued = false
   /** Present check results only while their captured channel revision remains current. */
-  const openUpdatePrompt = (manual = false): Promise<void> => {
+  const openUpdatePrompt = async (manual = false): Promise<void> => {
+    if (!isMandatory() && authenticationOperation === undefined && !updateDialog.isOpen && await center.open(manual)) return
     if (authenticationOperation !== undefined) {
       policyAuth?.focus(); updateDialog.focus()
     }
@@ -1149,6 +1166,7 @@ async function main(): Promise<void> {
   app.on('will-quit', () => {
     updateSchedule.dispose()
     powerMonitor.off('resume', automaticCheck)
+    center.dispose()
     updates.dispose()
   })
 
@@ -1511,6 +1529,7 @@ async function main(): Promise<void> {
     if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) welcomeWindow.hide()
     if (mainWindow !== undefined && !mainWindow.isDestroyed()) mainWindow.hide()
     updateSchedule.dispose()
+    center.dispose()
     updateDialog.dispose()
     mandatoryUI?.dispose()
     void Promise.all([stopOperationReports(), Promise.resolve(mandatoryPolicy?.dispose()).then(() => policyAuth?.dispose()),
@@ -1578,7 +1597,11 @@ async function main(): Promise<void> {
       if (state.error !== 'authentication-required') policyAuthenticationQueued = false
       if (state.blocking) {
         for (const controller of ordinaryDialogs) controller.abort()
-        if (!wasBlocking) updateDialog.cancel()
+        if (!wasBlocking) {
+          updateDialog.cancel()
+          center.close()
+          if (updates.state.paused) void updates.cancelDownload().catch((error: unknown) => { console.error(error) })
+        }
       }
       mandatoryUI?.sync()
       if (state.blocking && !wasBlocking) void updateSchedule.check(false, true).catch((error: unknown) => { console.error(error) })

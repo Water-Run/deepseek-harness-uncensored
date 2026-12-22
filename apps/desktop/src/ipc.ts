@@ -71,6 +71,11 @@ export interface DesktopUpdateState {
   /** Main-owned diagnostics without subprocess output or credentials; hidden until expanded. */
   readonly technicalDetails?: string
   readonly percent?: number
+  /** Bytes observed by the installer transfer. Paused transfers retain their offset. */
+  readonly transferred?: number
+  readonly total?: number
+  readonly bytesPerSecond?: number
+  readonly paused?: boolean
   readonly failedOperation?: typeof DESKTOP_UPDATE_OPERATIONS[number]
   /** Known machine code supplied by the current failure, independent of its display message. */
   readonly errorCode?: typeof DESKTOP_UPDATE_ERROR_CODES[number]
@@ -99,6 +104,7 @@ export interface DesktopUpdatePresentation {
   readonly phase: DesktopUpdateState['phase']
   readonly version?: string
   readonly percent?: number
+  readonly paused?: boolean
   readonly failure?: DesktopUpdateFailureKind
   readonly configurationError?: DesktopChannelState['error']
 }

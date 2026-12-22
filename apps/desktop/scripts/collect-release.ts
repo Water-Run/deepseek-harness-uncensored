@@ -201,6 +201,8 @@ export interface CollectReleaseOptions {
    * Each file is published as its own release asset; it never goes inside a platform archive.
    */
   readonly feeds?: readonly string[]
+  /** UTF-8 release highlights embedded as text for clients without API access. */
+  readonly notesFile?: string
   /** Update ZIP and installer/ZIP blockmaps, as `published-name=source`. */
   readonly auxiliary?: readonly { readonly name: string; readonly path: string }[]
 }
@@ -309,6 +311,8 @@ export async function collectRelease(options: CollectReleaseOptions): Promise<re
     await copyFile(source, join(out, entry.name))
     auxiliary.push({ name: entry.name, bytes: size, sha256: await sha256File(join(out, entry.name)) })
   }
+  const highlights = options.notesFile === undefined ? undefined : (await readFile(options.notesFile, 'utf8')).trim()
+  if (highlights === '') throw new Error('release collect: empty release notes')
   for (const feed of options.feeds ?? []) {
     const name = basename(feed)
     if (!/^latest(?:-[a-z0-9]+)*\.yml$/u.test(name)) {
@@ -324,6 +328,15 @@ export async function collectRelease(options: CollectReleaseOptions): Promise<re
       .parse(yaml.load(await readFile(source, 'utf8')))
     feedData.path = publishedNames.get(feedData.path) ?? feedData.path
     for (const file of feedData.files) file.url = publishedNames.get(file.url) ?? file.url
+    if (highlights) feedData.releaseNotes = highlights
+    if (name === 'latest-mac.yml') {
+      const dmg = artifacts.find(entry => entry.format === 'dmg' && entry.arch === 'arm64')
+      if (dmg) {
+        const digest = createHash('sha512')
+        for await (const chunk of createReadStream(join(out, dmg.name))) digest.update(chunk as Buffer)
+        feedData.dshuInstaller = { url: dmg.name, sha512: digest.digest('base64'), size: dmg.bytes }
+      }
+    }
     await writeFile(join(out, name), yaml.dump(feedData, { lineWidth: -1 }))
     feeds.push({ name, bytes: (await stat(join(out, name))).size, sha256: await sha256File(join(out, name)) })
   }
@@ -378,6 +391,7 @@ async function main(): Promise<void> {
       'readme-only': { type: 'boolean', default: false },
       zip: { type: 'boolean', default: false },
       'source-note': { type: 'string' },
+      'notes-file': { type: 'string' },
       feed: { type: 'string', multiple: true, default: [] },
       auxiliary: { type: 'string', multiple: true, default: [] },
     },
@@ -403,6 +417,7 @@ async function main(): Promise<void> {
     ...(values.commit === undefined ? {} : { commit: values.commit }),
     dirty: values.dirty,
     ...(values['source-note'] === undefined ? {} : { sourceNote: values['source-note'] }),
+    ...(values['notes-file'] === undefined ? {} : { notesFile: values['notes-file'] }),
     feeds: values.feed,
     auxiliary: values.auxiliary.map((entry) => {
       const separator = entry.indexOf('=')

@@ -535,3 +535,26 @@ it('does not diagnose a filesystem cause from error wording alone', async () => 
   f.downloadUpdate.mockRejectedValueOnce(new Error('ENOSPC or EACCES in a remote response'))
   expect((await f.coordinator.download('1.1.0-rc.2')).downloadFailure).toBeUndefined()
 })
+
+it('joins cancellation, ignores late progress and refreshes the checked target before another download', async () => {
+  const f = fixture()
+  const started = Promise.withResolvers<undefined>()
+  const done = Promise.withResolvers<string[]>()
+  f.downloadUpdate.mockImplementationOnce(() => { started.resolve(undefined); return done.promise })
+  await f.coordinator.check()
+  const operation = f.coordinator.download('1.1.0-rc.2')
+  await started.promise
+  f.events.emit('download-progress', { percent: 25, transferred: 100, total: 400, bytesPerSecond: 25 })
+  expect(f.coordinator.state).toMatchObject({ percent: 25, transferred: 100, total: 400, bytesPerSecond: 25 })
+  const cancelled = f.coordinator.cancelDownload()
+  f.events.emit('download-progress', { percent: 100 })
+  f.events.emit('update-downloaded', { version: '1.1.0-rc.2' })
+  expect(f.coordinator.state.percent).toBe(25)
+  done.resolve([])
+  await operation
+  expect(await cancelled).toEqual({ phase: 'available', version: '1.1.0-rc.2' })
+  expect(f.downloadResult).not.toHaveBeenCalled()
+  f.checkForUpdates.mockResolvedValueOnce({ isUpdateAvailable: true, updateInfo: { version: '1.2.0' } })
+  expect(await f.coordinator.download('1.1.0-rc.2')).toEqual({ phase: 'available', version: '1.2.0' })
+  expect(f.downloadUpdate).toHaveBeenCalledOnce()
+})

@@ -1,4 +1,6 @@
 /** Discover signed-build inputs in the latest public DSHU release. */
+import { setTimeout as delay } from 'node:timers/promises'
+import { CancellationToken } from 'builder-util-runtime'
 import { parseCalendarVersion, runtimeProductVersion } from '@deepseek-ai/dsh-product-version/bootstrap'
 import type { CustomPublishOptions, UpdateInfo } from 'builder-util-runtime'
 import type { AppUpdater, ResolvedUpdateFileInfo } from 'electron-updater'
@@ -55,17 +57,21 @@ export function installerUpdateInfo(document: unknown, installedVersion: string,
     }
     return { url, size: receipt.size, sha512: receipt.sha512 }
   })
-  return updateInfo(version.runtime, release.published_at, files)
+  const releaseNotes = release.body?.split('## 安装包')[0]?.split('<!--')[0]?.trim()
+  return { ...updateInfo(version.runtime, release.published_at, files), ...(releaseNotes ? { releaseNotes } : {}) }
 }
 
 /** One installer entry of the release feed electron-builder publishes beside the assets. */
+const installerSchema = z.object({
+  url: z.string(),
+  sha512: z.string().regex(/^[A-Za-z0-9+/]{85}[AQgw]==$/u),
+  size: z.number().int().positive(),
+})
 const feedSchema = z.object({
   version: z.string(),
-  files: z.array(z.object({
-    url: z.string(),
-    sha512: z.string().regex(/^[A-Za-z0-9+/]{85}[AQgw]==$/u),
-    size: z.number().int().positive(),
-  })).min(1),
+  files: z.array(installerSchema).min(1),
+  dshuInstaller: installerSchema.optional(),
+  releaseNotes: z.string().optional(),
 })
 
 /** Canonical installer filenames shared by release metadata and static index checks. */
@@ -99,7 +105,10 @@ export function feedUpdateInfo(document: unknown, installedVersion: string,
   const names = installerNames(version.display, platform, arch)
   // Older macOS clients use a ZIP. Its digest cannot authenticate the DMG installed by this client.
   const zip = `DSHU-${version.display}-mac-arm64.zip`
-  if (platform === 'darwin' && feed.files.length === 1 && feed.files[0]?.url === zip) return undefined
+  if (platform === 'darwin' && feed.files.length === 1 && feed.files[0]?.url === zip) {
+    if (!feed.dshuInstaller) return undefined
+    feed.files = [feed.dshuInstaller]
+  }
   if (feed.files.length !== names.length) throw new Error('desktop update: unexpected release feed file count')
   const files = names.map((name) => {
     const url = base + name
@@ -107,17 +116,15 @@ export function feedUpdateInfo(document: unknown, installedVersion: string,
     if (!file) throw new Error('desktop update: release feed has no matching installer for ' + name)
     return { url, sha512: file.sha512, size: file.size }
   })
-  return updateInfo(version.runtime, '', files)
+  return { ...updateInfo(version.runtime, '', files), ...(feed.releaseNotes ? { releaseNotes: feed.releaseNotes } : {}) }
 }
 
-/** Download and read the release feed, which is served without the REST API quota. */
-async function fetchFeedUpdateInfo(installedVersion: string,
-  platform: ProviderRuntimeOptions['platform'], arch: string): Promise<UpdateInfo | undefined> {
-  const feedName = platform === 'win32' ? 'latest.yml' : platform === 'darwin' ? 'latest-mac.yml' : `latest-linux${arch === 'arm64' ? '-arm64' : ''}.yml`
-  const response = await fetch('https://github.com/' + repository + '/releases/latest/download/' + feedName,
-    { headers: { 'User-Agent': 'DSHU-Desktop-Updater' } })
-  if (!response.ok) throw new Error(`desktop update: release feed responded ${response.status}`)
-  return feedUpdateInfo(load(await response.text()), installedVersion, platform, arch)
+function transient(error: unknown): boolean {
+  if (!(error instanceof Error)) return false
+  if ('statusCode' in error && typeof error.statusCode === 'number') {
+    return [403, 408, 429, 500, 502, 503, 504].includes(error.statusCode)
+  }
+  return /ERR_(?:CONNECTION|NETWORK|TIMED_OUT|INTERNET|NAME_NOT_RESOLVED)|ETIMEDOUT|ECONNRESET|timed out/iu.test(error.message)
 }
 
 /** Resolve only tag-pinned installers for the checked public release and running platform. */
@@ -126,21 +133,40 @@ export class GithubInstallerProvider extends Provider<UpdateInfo> {
     super({ ...runtime, isUseMultipleRangeRequest: false })
   }
 
+  private async metadata(url: URL, accept: string): Promise<string> {
+    for (let attempt = 0; ; attempt++) {
+      const token = new CancellationToken()
+      const timer = setTimeout(() => { token.cancel() }, 15_000)
+      try {
+        const result = await this.httpRequest(url, { Accept: accept, 'User-Agent': 'DSHU-Desktop-Updater', 'Cache-Control': 'no-cache' }, token)
+        if (result == null) throw new Error('desktop update: empty metadata response')
+        return result
+      } catch (error) {
+        const failure = token.cancelled ? new Error('desktop update: metadata request timed out') : error
+        if (attempt > 0 || !transient(failure)) throw failure
+      } finally { clearTimeout(timer); token.dispose() }
+      await delay(1000)
+    }
+  }
+
   override async getLatestVersion(): Promise<UpdateInfo> {
     const installed = this.updater.currentVersion.version
-    let raw: string | null
+    const platform = this.runtime.platform
+    const index = platform === 'win32' ? 'latest.yml' : platform === 'darwin' ? 'latest-mac.yml'
+      : process.arch === 'arm64' ? 'latest-linux-arm64.yml' : 'latest-linux.yml'
+    let yaml: string | undefined
     try {
-      const url = new URL('https://api.github.com/repos/' + repository + '/releases/latest')
-      raw = await this.httpRequest(url, { Accept: 'application/vnd.github+json', 'User-Agent': 'DSHU-Desktop-Updater' })
+      yaml = await this.metadata(new URL('https://github.com/' + repository + '/releases/latest/download/' + index), 'application/octet-stream')
     } catch (error) {
-      // The release feed is a static asset: GitHub serves it without the REST
-      // API's per-address quota, so a rate-limited check still resolves.
-      const info = await fetchFeedUpdateInfo(installed, this.runtime.platform, process.arch)
-      if (info !== undefined) return info
-      throw error
+      if (!(error instanceof Error)) throw error
+      // The public API is independent of the release-asset CDN. Validation errors below never use the fallback.
     }
-    // A response with an invalid checksum must fail even if a second source is available.
-    return installerUpdateInfo(JSON.parse(raw ?? 'null'), installed, this.runtime.platform, process.arch)
+    if (yaml !== undefined) {
+      const info = feedUpdateInfo(load(yaml), installed, platform, process.arch)
+      if (info) return info
+    }
+    const raw = await this.metadata(new URL('https://api.github.com/repos/' + repository + '/releases/latest'), 'application/vnd.github+json')
+    return installerUpdateInfo(JSON.parse(raw), installed, platform, process.arch)
   }
 
   override resolveFiles(info: UpdateInfo): ResolvedUpdateFileInfo[] {

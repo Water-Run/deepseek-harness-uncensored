@@ -2,12 +2,13 @@
 
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { app, autoUpdater as nativeAutoUpdater } from 'electron'
+import { app, autoUpdater as nativeAutoUpdater, session } from 'electron'
 import electronUpdater, { type AppUpdater, type ProgressInfo, type UpdateInfo, type UpdateCheckResult } from 'electron-updater'
 import { gt, valid } from 'semver'
 import { DESKTOP_UPDATE_ERROR_CODES, type DesktopUpdateState } from './ipc.ts'
 import { forkUpdateSource, readInstalledUpdateSource } from './update-source.ts'
 import { DmgMacUpdater } from './updates/electron-updater/mac-dmg.ts'
+import { InstallerTransfer, type DownloadRoute } from './updates/installer-transfer.ts'
 import { GithubInstallerProvider } from './updates/github-release.ts'
 import { DesktopUpdateHttpExecutor } from './updates/electron-updater/http-executor.ts'
 import { DesktopUpdatePreparationError, downloadFailureDetails } from './update-error.ts'
@@ -41,14 +42,24 @@ export class DesktopUpdateCoordinator {
   private downloadOperation: Promise<DesktopUpdateState> | undefined
   private installOperation: Promise<DesktopUpdateState> | undefined
 
+  private metadata: UpdateInfo | undefined
+  private publicRelease = false
+  private transfer: InstallerTransfer | undefined
+  private cancelled = false
+  private route: DownloadRoute = 'system'
+
   private readonly onProgress = (progress: ProgressInfo): void => {
     if (this.downloadGeneration !== this.generation || this.downloadOperation === undefined || this.downloaded) return
+    if (this.cancelled || this.current.paused) return
     const percent = Math.min(100, Math.max(0, progress.percent))
-    this.setState({ phase: percent >= 100 ? 'verifying' : 'downloading', ...this.target(), percent })
+    this.setState({ phase: percent >= 100 ? 'verifying' : 'downloading', ...this.target(), percent,
+      ...(progress.total > 0 ? { total: progress.total, transferred: progress.transferred, bytesPerSecond: progress.bytesPerSecond } : {}),
+    })
   }
 
   private readonly onDownloaded = (info: UpdateInfo): void => {
-    if (this.downloadGeneration !== this.generation || this.downloadOperation === undefined || info.version !== this.candidate) return
+    if (this.cancelled || this.downloadGeneration !== this.generation
+      || this.downloadOperation === undefined || info.version !== this.candidate) return
     this.release = { kind: 'downloaded', version: info.version }
   }
 
@@ -117,6 +128,46 @@ export class DesktopUpdateCoordinator {
   /** Latest observable state; complete download identity remains main-process-owned. */
   get state(): DesktopUpdateState { return this.current }
 
+  /** Metadata bound to the current checked version, without privileged transport headers. */
+  get checkedInfo(): UpdateInfo | undefined { return this.metadata?.version === this.candidate ? this.metadata : undefined }
+
+  /** Route for installer requests only. */
+  get downloadRoute(): DownloadRoute { return this.route }
+
+  /** Distinguish the two x64 Linux installers when both share an index. */
+  get installerExtension(): string {
+    return process.platform === 'linux' && this.updater instanceof electronUpdater.RpmUpdater ? '.rpm' : '.deb'
+  }
+
+  /** Whether the active downloader can retain bytes across a pause. */
+  get canPause(): boolean { return this.transfer !== undefined && this.current.phase === 'downloading' && !this.cancelled }
+
+  /** Hold the currently authorized download at its last written byte. */
+  pause(): void {
+    if (!this.canPause || this.current.paused) return
+    this.transfer?.pause()
+    this.setState({ ...this.current, paused: true, bytesPerSecond: 0 })
+  }
+
+  /** @param route - A validated installer route, applied immediately on resuming a paused transfer. */
+  selectRoute(route: DownloadRoute): void {
+    this.route = route
+    if (!this.canPause || !this.current.paused) return
+    this.setState({ ...this.current, paused: false })
+    this.transfer?.resume(route)
+  }
+
+  /** Cancel only an active download and join the updater's temporary file cleanup.
+   * @returns The settled state. A new download rechecks the previously approved version.
+   */
+  async cancelDownload(): Promise<DesktopUpdateState> {
+    if (this.current.phase !== 'downloading' || !this.downloadOperation || this.downloaded) return this.current
+    this.cancelled = true
+    this.transfer?.cancel()
+    this.cancellation?.cancel()
+    return this.downloadOperation
+  }
+
   /** Reason ordinary updates are suspended, independently of the last operation result. */
   get configurationFailure(): 'startup' | 'cleanup' | undefined { return this.configurationError }
 
@@ -156,6 +207,7 @@ export class DesktopUpdateCoordinator {
       if (channel === this.channel && this.configurationError === undefined) return 'unchanged' as const
       await persist()
       this.generation++
+      this.transfer?.cancel()
       this.cancellation?.cancel()
       await Promise.allSettled([this.checkOperation, this.downloadOperation])
       this.assertLive()
@@ -223,24 +275,44 @@ export class DesktopUpdateCoordinator {
         // A retry authorizes the previously shown version only.
         if (refreshed.phase !== 'available' || refreshed.version !== version) return refreshed
       }
+      this.cancelled = false
+      const files = this.checkedInfo?.files
+      const transport = (this.updater as AppUpdater & { httpExecutor?: DesktopUpdateHttpExecutor }).httpExecutor
+      if (this.publicRelease && files?.length && transport instanceof DesktopUpdateHttpExecutor) {
+        const targets = files.flatMap(file => file.size && file.sha512
+          ? [{ url: file.url, size: file.size, sha512: file.sha512 }] : [])
+        this.transfer = new InstallerTransfer(targets, this.route, async (route) => {
+          const network = session.fromPartition('dshu-update-installer', { cache: false })
+          await network.closeAllConnections()
+          await network.setProxy(typeof route === 'string' ? { mode: route } : { mode: 'fixed_servers', proxyRules: route.proxy })
+          if (route === 'system') await network.forceReloadProxyConfig()
+          return (url, init) => network.fetch(url, init)
+        }, Number(process.env.DSH_DESKTOP_UPDATE_HTTP_IDLE_TIMEOUT_MS ?? 60_000))
+      }
       this.setState({ phase: 'downloading', version, percent: 0 })
       try {
         const token = this.cancellation
         const download = () => this.updater.downloadUpdate(token)
-        const transport = (this.updater as AppUpdater & { httpExecutor?: DesktopUpdateHttpExecutor }).httpExecutor
-        await (transport instanceof DesktopUpdateHttpExecutor ? transport.runDownload(token, download) : download())
+        await (transport instanceof DesktopUpdateHttpExecutor ? transport.runDownload(token, download, this.transfer) : download())
         if (!this.isActiveGeneration(generation)) return this.current
+        if (this.wasCancelled()) return this.afterCancel(version)
         if (!this.downloaded) throw new Error('desktop update: platform preparation did not report readiness')
         this.downloadResult?.(true)
         return this.setState({ phase: 'ready', version })
       } catch (error) {
         if (!this.isActiveGeneration(generation)) return this.current
+        if (this.wasCancelled()) return this.afterCancel(version)
         this.release = { kind: 'checked', version }
         this.downloadResult?.(false, error instanceof DesktopUpdatePreparationError ? error.kind : 'download_failed')
         return this.setState(this.failure(error, 'download'))
       }
-    }).finally(() => { this.downloadOperation = undefined })
+    }).finally(() => { this.transfer = undefined; this.downloadOperation = undefined })
     return this.downloadOperation
+  }
+
+  private afterCancel(version: string): DesktopUpdateState {
+    this.release = { kind: 'stale', version }
+    return this.setState({ phase: 'available', version })
   }
 
   /**
@@ -289,12 +361,16 @@ export class DesktopUpdateCoordinator {
   /** Remove owned listeners and prevent pending library operations from publishing into closed UI. */
   dispose(): void {
     this.disposed = true
+    this.transfer?.cancel()
+    this.cancellation?.cancel()
     this.updater.off('download-progress', this.onProgress)
     this.updater.off('update-downloaded', this.onDownloaded)
     // Pending updater promises can still emit EventEmitter errors during shutdown.
     void Promise.allSettled([this.checkOperation, this.downloadOperation, this.installOperation, this.switchTail])
       .then(() => { this.updater.off('error', this.onError) })
   }
+
+  private wasCancelled(): boolean { return this.cancelled }
 
   private get candidate(): string | undefined { return this.release.kind === 'none' ? undefined : this.release.version }
 
@@ -348,6 +424,8 @@ export class DesktopUpdateCoordinator {
       const result = await this.updater.checkForUpdates()
       if (!this.isActiveGeneration(generation)) return this.current
       if (result === null) throw new Error('desktop update: no check result was returned')
+      this.metadata = result.updateInfo
+      this.publicRelease = publicRelease
       this.cancellation = result.cancellationToken
       const version = result.updateInfo.version
       if (valid(version) === null) throw new Error('desktop update: feed version is invalid')
