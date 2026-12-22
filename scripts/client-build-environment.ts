@@ -39,7 +39,8 @@ const FORK_BUILD_KEYS = ['DSH_CLIENT_FORK_VERSION', 'DSH_CLIENT_UPSTREAM_VERSION
   'DSH_CLIENT_PURGE_REPO', 'DSH_CLIENT_PURGE_VERSION',
   'DSH_CLIENT_REA_VERSION', 'DSH_CLIENT_REA_COMMIT', 'DSH_CLIENT_REA_DATE', 'DSH_CLIENT_REA_REPOSITORY',
   'DSH_CLIENT_SEEP_COMMIT', 'DSH_CLIENT_SEEP_DATE', 'DSH_CLIENT_SEEP_REPOSITORY',
-  'DSH_CLIENT_SEEP_ARTICLES', 'DSH_CLIENT_SEEP_NOTES', 'DSH_CLIENT_SEEP_REFERENCES'] as const
+  'DSH_CLIENT_SEEP_ARTICLES', 'DSH_CLIENT_SEEP_NOTES', 'DSH_CLIENT_SEEP_REFERENCES',
+  'DSH_CLIENT_PAYLOADS_COMMIT', 'DSH_CLIENT_PAYLOADS_DATE', 'DSH_CLIENT_PAYLOADS_REPOSITORY'] as const
 
 /** Product-owned fork labels; repositories without product.json retain their selected build identity. */
 function forkBuildEnvironment(root: string, environment: NodeJS.ProcessEnv): ClientBuildEnvironment {
@@ -105,6 +106,20 @@ function forkBuildEnvironment(root: string, environment: NodeJS.ProcessEnv): Cli
       DSH_CLIENT_SEEP_REFERENCES: String(articles.exeReverseReferences),
     })
   }
+  const payloads: Record<string, string> = {}
+  if (product.payloads !== undefined) {
+    const reference = product.payloads
+    if (!isObject(reference) || typeof reference.commit !== 'string' || !/^[a-f0-9]{40}$/u.test(reference.commit)
+      || typeof reference.commitTime !== 'string' || !Number.isFinite(Date.parse(reference.commitTime))
+      || typeof reference.repository !== 'string' || !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/u.test(reference.repository)) {
+      throw new Error('product.json must record the PayloadsAllTheThings commit, commitTime and GitHub repository')
+    }
+    Object.assign(payloads, {
+      DSH_CLIENT_PAYLOADS_COMMIT: reference.commit,
+      DSH_CLIENT_PAYLOADS_DATE: reference.commitTime,
+      DSH_CLIENT_PAYLOADS_REPOSITORY: reference.repository,
+    })
+  }
   const desktop: unknown = JSON.parse(readFileSync(resolve(root, 'apps/desktop/package.json'), 'utf8'))
   const cli: unknown = JSON.parse(readFileSync(resolve(root, 'apps/cli/package.json'), 'utf8'))
   if (!isObject(desktop) || desktop.version !== product.version || !isObject(cli) || cli.dshProductVersion !== product.version) {
@@ -122,6 +137,7 @@ function forkBuildEnvironment(root: string, environment: NodeJS.ProcessEnv): Cli
     ...OFFICIAL_CLIENT_BUILD_ENVIRONMENT,
     ...rea,
     ...seep,
+    ...payloads,
     DSH_CLIENT_FORK_VERSION: displayProductVersion(environment.DSH_DESKTOP_BUILD_VERSION ?? product.version),
     DSH_CLIENT_UPSTREAM_VERSION: product.upstreamVersion,
     ...(upstreamCommit === undefined ? {} : { DSH_CLIENT_UPSTREAM_COMMIT: upstreamCommit }),

@@ -40,6 +40,12 @@
       "exeReverse": "MIT"
     }
   },
+  "payloads": {
+    "repository": "https://github.com/swisskyrepo/PayloadsAllTheThings",
+    "commit": "22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a",
+    "commitTime": "2026-12-18T13:15:14Z",
+    "license": "MIT"
+  },
   "kuna": {
     "repository": "https://github.com/Noelo-Lab/kuna",
     "version": "1.1000",

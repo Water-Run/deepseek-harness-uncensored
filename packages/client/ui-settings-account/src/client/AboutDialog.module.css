@@ -58,6 +58,17 @@
 .status[data-phase='available'] .statusDot, .status[data-phase='latest'] .statusDot { color: var(--dsw-alias-state-success-primary); box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 16%, transparent); }
 .status[data-phase='failed'] .statusDot, .status[data-phase='offline'] .statusDot { color: var(--dsw-alias-state-warn-primary); }
 .details { min-width: 0; padding: 26px 30px; }
+.details .pages { width: min(100%, 392px); margin: 0 30px 22px 0; max-width: calc(100% - 32px); }
+.page { min-width: 0; min-height: 346px; overflow-wrap: anywhere; }
+.page:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color); outline-offset: 4px; }
+.sources, .components { display: grid; gap: 14px; min-width: 0; }
+.source, .components section { min-width: 0; }
+.source + .source, .components section + section { border-top: 1px solid var(--dsw-alias-border-l2); padding-top: 12px; }
+.source a { display: block; font: 12px/1.5 var(--ds-font-family-code, monospace); user-select: all; overflow-wrap: anywhere; }
+.source a, .components .notices { color: var(--dsw-alias-link); }
+.components .notices { font-size: 13px; }
+.components .dependencyNote { font-size: 13px; margin: 0; }
+
 
 .details h3 { margin: 0 0 6px; font-size: 14px; line-height: 1.4; font-weight: 500; }
 .foundationGroup { padding-inline-end: 24px; }
@@ -66,16 +77,11 @@
 .licenses { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
 .matrix {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-top: 18px;
   padding-top: 16px;
   border-top: 1px solid var(--dsw-alias-border-l2);
-}
-.leadRow, .detailRow {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  min-width: 0;
 }
 .cell {
   min-width: 0;
@@ -86,6 +92,8 @@
 }
 .cell h3 { color: var(--dsw-alias-label-secondary); font-size: 13px; min-height: 2.8em; }
 .cell .commit { color: var(--dsw-alias-label-primary); }
+.matrix .cell:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.source h3 { margin-bottom: 2px; }
 
 .metadata { display: grid; align-content: start; gap: 3px; font-size: 13px; line-height: 1.4; margin: 0; }
 .primaryMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 20px; }
@@ -126,7 +134,8 @@
 }
 @media (max-width: 740px) {
   .content { display: block; }
-  .identity, .details { padding: 16px 18px; }
+  .identity, .details { padding: 14px 18px; }
+  .details h3 { margin-bottom: 4px; }
   .identity { gap: 6px; }
   .brandRow { margin-bottom: 0; }
   .logo svg { width: 28px; height: 28px; }
@@ -136,14 +145,19 @@
   .version { font-size: 22px; }
   .build .versionRow { display: flex; margin-bottom: 4px; }
   .update { gap: 4px 8px; padding-top: 6px; }
+  .details .pages { margin: 0 0 12px; width: 100%; max-width: 100%; }
+  .pages [role='tab'] { padding-inline: 4px; min-width: 0; }
   .details .foundationGroup { padding: 0; }
   .details .foundation { font-size: 16px; }
   .licenses { margin-top: 4px; gap: 2px 12px; }
-  .details .matrix { margin-top: 10px; padding-top: 0; border: 0; gap: 8px; }
-  .leadRow, .detailRow { gap: 8px; }
-  .cell { padding: 8px; }
+  .page { min-height: 326px; }
+  .details .matrix { margin-top: 6px; padding-top: 0; border: 0; gap: 6px; }
+  .cell { padding: 6px; }
   .cell h3 { font-size: 12px; min-height: auto; }
   .cell .primaryMeta { display: flex; flex-wrap: wrap; gap: 2px 6px; }
-  .metadata { font-size: 12px; gap: 2px; }
+  .metadata { font-size: 12px; gap: 1px; }
+  .source + .source, .components section + section { padding-top: 6px; }
+  .components, .sources { gap: 7px; }
+  .components .dependencyNote, .source a { font-size: 12px; line-height: 1.4; }
   .close { background: var(--dsw-alias-brand-panel-end); color: var(--dsw-mode-label-ink); }
 }

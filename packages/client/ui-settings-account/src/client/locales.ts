@@ -7,6 +7,7 @@ import { spendingEn, spendingZh } from './spending-locales.ts'
 /** English account dictionary. */
 export const en = {
   ...costsEn,
+  aboutOverview: 'Overview', aboutBuild: 'Build', aboutComponents: 'Components',
   aboutPurgeScope: 'The default text is bundled under MIT. DSHU manages installation and updates.',
   ...balanceEn,
   ...spendingEn,
@@ -33,6 +34,7 @@ export const en = {
   aboutReaVersion: 'REA {version}', aboutReaEngines: 'REA and Node are included. Ghidra/Java, IDA or Hopper are configured separately when needed.',
   aboutSeep: 'Seep knowledge text',
   aboutSeepNote: 'Includes {articles} knowledge-base articles, {notes} softseep notes, and {references} exe-reverse references. The knowledge base and softseep notes are GPL-3.0. The exe-reverse references are MIT. No MCP server, jadx, apktool, radare2, or JRE is included.',
+  aboutPayloads: 'Bundled PayloadsAllTheThings', aboutPayloadsNote: 'The payload reference ships with this build under MIT.',
   aboutFoundation: 'Foundation and license', aboutBasedOn: 'Based on DeepSeek Harness {version}', aboutPurge: 'dsh-purge Community integration',
   developmentBuild: 'Development build', unknownBuild: 'Not recorded', modifiedBuild: 'Local changes',
   modelSignInRequired: 'Model unavailable. Please sign in and try again.',
@@ -71,6 +73,7 @@ export type AccountKey = keyof typeof en
 /** Chinese account settings copy. */
 export const zh: Record<AccountKey, string> = {
   ...costsZh,
+  aboutOverview: '概览', aboutBuild: '构建来源', aboutComponents: '组件许可',
   aboutPurgeScope: '默认文本按 MIT 许可随包提供，安装与更新由 DSHU 管理。',
   ...balanceZh,
   ...spendingZh,
@@ -97,6 +100,7 @@ export const zh: Record<AccountKey, string> = {
   aboutReaVersion: 'REA {version}', aboutReaEngines: 'REA 与 Node 随应用提供。Ghidra/Java、IDA 或 Hopper 按需另行配置。',
   aboutSeep: 'Seep 知识文本',
   aboutSeepNote: '随包收录知识库 {articles} 篇、softseep 笔记 {notes} 篇、exe-reverse 资料 {references} 篇。知识库与 softseep 为 GPL-3.0，exe-reverse 为 MIT。不含 MCP 服务、jadx、apktool、radare2 或 JRE。',
+  aboutPayloads: '内置 PayloadsAllTheThings', aboutPayloadsNote: '载荷资料按 MIT 许可随本构建提供。',
   aboutFoundation: '基础与许可', aboutBasedOn: '基于 DeepSeek Harness {version}', aboutPurge: 'dsh-purge Community 集成',
   developmentBuild: '开发版', unknownBuild: '未记录', modifiedBuild: '含本地修改',
   modelSignInRequired: '当前模型暂不可用，请登录后再试',
@@ -135,6 +139,7 @@ export const zh: Record<AccountKey, string> = {
 export const ja = {
   ...en,
   ...costsJa,
+  aboutOverview: '概要', aboutBuild: 'ビルド', aboutComponents: '構成要素',
   aboutPurgeScope: '既定のテキストは MIT ライセンスで同梱され、インストールと更新は DSHU が管理します。',
   'balance.window': 'サイドバーの履歴',
   'balance.0.5': '半日',
@@ -203,6 +208,7 @@ export const ja = {
 export const es = {
   ...en,
   ...costsEs,
+  aboutOverview: 'Resumen', aboutBuild: 'Origen', aboutComponents: 'Componentes',
   aboutPurgeScope: 'Texto incluido bajo licencia MIT. DSHU gestiona la instalación y las actualizaciones.',
   'balance.window': 'Historial en la barra lateral',
   'balance.0.5': 'Medio día',
@@ -246,6 +252,7 @@ export const es = {
 export const fr = {
   ...en,
   ...costsFr,
+  aboutOverview: 'Aperçu', aboutBuild: 'Sources', aboutComponents: 'Composants',
   aboutPurgeScope: 'Texte fourni sous licence MIT. DSHU gère l’installation et les mises à jour.',
   'balance.window': 'Historique dans la barre latérale',
   'balance.0.5': 'Une demi-journée',
@@ -289,6 +296,7 @@ export const fr = {
 export const de = {
   ...en,
   ...costsDe,
+  aboutOverview: 'Übersicht', aboutBuild: 'Quellen', aboutComponents: 'Komponenten',
   aboutPurgeScope: 'Der Standardtext steht unter der MIT-Lizenz. DSHU verwaltet Installation und Updates.',
   'balance.window': 'Verlauf in der Seitenleiste',
   'balance.0.5': 'Halber Tag',
@@ -332,6 +340,7 @@ export const de = {
 export const ru = {
   ...en,
   ...costsRu,
+  aboutOverview: 'Обзор', aboutBuild: 'Сборка', aboutComponents: 'Компоненты',
   aboutPurgeScope: 'Текст включён по лицензии MIT. Установкой и обновлениями управляет DSHU.',
   'balance.window': 'История на боковой панели',
   'balance.0.5': 'Полдня',
@@ -375,6 +384,7 @@ export const ru = {
 export const pt = {
   ...en,
   ...costsPt,
+  aboutOverview: 'Resumo', aboutBuild: 'Fontes', aboutComponents: 'Componentes',
   aboutPurgeScope: 'O texto padrão usa a licença MIT. A instalação e as atualizações são geridas pelo DSHU.',
   'balance.window': 'Histórico na barra lateral',
   'balance.0.5': 'Meio dia',
