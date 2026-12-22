@@ -135,9 +135,6 @@
       "path": "../../web/web"
     },
     {
-      "path": "../../guard/target-protection"
-    },
-    {
       "path": "../memory-controller"
     },
     {

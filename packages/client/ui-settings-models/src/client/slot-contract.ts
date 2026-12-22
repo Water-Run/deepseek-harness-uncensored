@@ -20,7 +20,22 @@
  */
 
 import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { ProviderDirectoryEntry } from './store.ts'
+
+declare module '@deepseek-ai/cordis' {
+  interface Context {
+    /** Explicit sign-in action available only while account access is granted. */
+    accountSignIn: {
+      /** Live account session, independent of model discovery. */
+      signedIn: ObservableSnapshot<boolean>
+      /** Offer account login and the API key alternative without opening a browser tab. */
+      show(): void
+      /** Start from the user's click so a browser tab can open immediately. */
+      open(): void
+    }
+  }
+}
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {

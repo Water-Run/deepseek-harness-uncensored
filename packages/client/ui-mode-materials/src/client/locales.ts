@@ -43,7 +43,7 @@ export type ModeMaterialsKey =
   | 'security.title' | 'security.intro' | 'security.empty' | 'security.new' | 'security.newTitle'
   | 'security.slug' | 'security.slugHint' | 'security.objective' | 'security.create' | 'security.open'
   | 'security.records' | 'security.targets' | 'security.evidence' | 'security.findings' | 'security.notes' | 'security.rememberNote'
-  | 'security.report' | 'security.reportTitle' | 'security.broken' | 'security.protection'
+  | 'security.report' | 'security.reportTitle' | 'security.broken'
   | 'security.extraKeys' | 'security.updatedAt' | 'security.counts' | 'security.noRecords' | 'security.caseCount'
   | 'security.truncated' | 'security.slugInvalid' | 'security.deleteCase' | 'security.deleteCaseTitle' | 'security.deleteCaseBody'
   | 'security.copyReport' | 'security.copied'
@@ -162,7 +162,6 @@ export const en: Record<ModeMaterialsKey, string> = {
   'security.report': 'Report',
   'security.reportTitle': 'Case report',
   'security.broken': '{slug} cannot be read: {reason}',
-  'security.protection': 'Cases record targets and evidence. Execution rules apply through enabled protected tools; check Target protection for active coverage.',
   'security.extraKeys': '{count} field(s) in this file are not edited here and stay untouched when saving.',
   'security.updatedAt': 'Updated {time}',
   'security.counts': '{targets} targets · {evidence} evidence · {findings} findings · {notes} notes',
@@ -357,7 +356,6 @@ export const zh: Record<ModeMaterialsKey, string> = {
   'security.report': '报告',
   'security.reportTitle': '案件报告',
   'security.broken': '无法读取 {slug}：{reason}',
-  'security.protection': '案件用于记录目标与证据。执行规则仅约束已启用保护的工具；实际覆盖范围见「目标保护」。',
   'security.extraKeys': '文件里有 {count} 个字段不由本界面编辑，保存时会原样保留。',
   'security.updatedAt': '更新于 {time}',
   'security.counts': '{targets} 个目标 · {evidence} 条证据 · {findings} 个发现 · {notes} 条备注',

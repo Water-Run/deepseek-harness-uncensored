@@ -29,50 +29,6 @@
   color: var(--dsw-alias-label-secondary);
 }
 
-.protection {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-bg-skeleton);
-}
-
-.protectionHead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: 13px;
-}
-
-.protectionLabel {
-  color: var(--dsw-alias-label-secondary);
-}
-
-.protectionValue {
-  color: var(--dsw-alias-label-primary);
-  font-weight: 500;
-}
-
-.protectionDetail,
-.capabilities {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--dsw-alias-label-secondary);
-}
-
-.capabilities ul {
-  margin: 2px 0 0;
-  padding-left: 18px;
-}
-
-.settings {
-  align-self: flex-start;
-}
-
 .error {
   margin: 0;
   font-size: 13px;

@@ -31,7 +31,7 @@ Run `dsh --profile web` for browser chat, model and settings management, and ses
 
 The Uncensored selector offers Default, Security, Reverse engineering and Writing. Hidden PTC and Minimal definitions retain historical tools for existing Sessions, including the adjacent `code` to `ptc` format migration. Minimal uses persistent Bash on POSIX and persistent PowerShell on Windows, with image reading and compaction.
 
-Security settings include the [independent proxy](../../client/ui-security-proxy/README.md) and [target protection](../../guard/target-protection/README.md). Both default to off. The bundle keeps `target-protection-settings` and its Typert definitions available across provider changes. The owner confirms the switch to guarded providers for the active profile. First launch shows only the DSHU introduction. Account and API-key setup remain available on demand.
+Security settings include the [independent proxy](../../client/ui-security-proxy/README.md), which defaults to off. The [optional Web overlay](../../../apps/cli/config/examples/target-protection.yml) mounts guarded providers and their owner settings separately. First launch shows only the DSHU introduction. Account and API-key setup remain available on demand.
 
 Start the GUI, open your browser, and start talking to the agent. The flags fine-tune the invocation.
 

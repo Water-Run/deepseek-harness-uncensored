@@ -1,10 +1,12 @@
 - name: cordis:llm
 - name: cordis:session
+- name: cordis:session-data
 - name: cordis:session-projection
 - name: cordis:system-prompt
   config:
     personaPrefix: ''
 - name: cordis:tools
+- name: cordis:tool-registry
 - name: cordis:agent
 - name: cordis:agent-loop
   config:
@@ -22,4 +24,3 @@
   config:
     id: security
     plugins: []
-- name: cordis:security-protection

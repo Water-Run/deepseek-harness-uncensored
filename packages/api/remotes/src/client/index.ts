@@ -10,7 +10,6 @@ import balanceRemote from '@deepseek-ai/dsh-balance/remote'
 import spendingRemote from '@deepseek-ai/dsh-spend-limit/remote'
 export type {} from '@deepseek-ai/dsh-spend-limit/remote'
 import securityProxyRemote from '@deepseek-ai/dsh-security-proxy-local/remote'
-import targetProtectionRemote from '@deepseek-ai/dsh-target-protection/remote'
 import type {} from '@deepseek-ai/dsh-security-proxy-local/remote'
 import agentTeamsRemote from '@deepseek-ai/dsh-agent-team/remote'
 export type {} from '@deepseek-ai/dsh-agent-team/remote'
@@ -75,7 +74,6 @@ export type { PluginInventorySnapshot } from '@deepseek-ai/dsh-host-plugin-inven
 export type {} from '@deepseek-ai/dsh-agent-preset-registry/remote'
 export type {} from '@deepseek-ai/dsh-security-proxy-local/remote'
 export type * from '@deepseek-ai/dsh-security-proxy/types'
-export type {} from '@deepseek-ai/dsh-target-protection/remote'
 export type {} from '@deepseek-ai/dsh-user-questions/remote'
 export type {} from '@deepseek-ai/dsh-commands/remote'
 export type {} from '@deepseek-ai/dsh-web/remote'
@@ -222,7 +220,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   try {
     for (const contribution of [
       productAnalyticsRemote, agentPresetsRemote, commandsRemote, agentTeamsRemote,
-      settingsControllerRemote, accountRemote, balanceRemote, spendingRemote, securityProxyRemote, targetProtectionRemote,
+      settingsControllerRemote, accountRemote, balanceRemote, spendingRemote, securityProxyRemote,
       goalsRemote, llmRemote, dynamicRemote, scheduleRemote,
       pluginInventoryRemote, pluginManagerRemote, mcpManagerRemote, pluginMarketRemote, pluginRegistryProbeRemote,
       connectorAccountsRemote,

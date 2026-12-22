@@ -18,17 +18,11 @@ export type AgentPresetSettingsKey =
   | 'pageTitle' | 'currentMode' | 'modeConfig' | 'modeConfigHint' | 'modeConfigTabs' | 'configure'
   | 'selectCurrent' | 'selected'
   | 'securityEntry.title' | 'securityEntry.responsibility' | 'securityEntry.scope'
-  | 'securityEntry.protectionLabel' | 'securityEntry.protection.checking'
-  | 'securityEntry.protection.enabled' | 'securityEntry.protection.disabled' | 'securityEntry.protection.unavailable'
-  | 'securityEntry.protection.enabledDetail' | 'securityEntry.protection.disabledDetail'
-  | 'securityEntry.protection.unavailableDetail' | 'securityEntry.protection.capabilitiesLabel'
-  | 'securityEntry.capability.mainlandDomains' | 'securityEntry.capability.targetRules'
   | 'securityEntry.declarationLabel' | 'securityEntry.declarationHint'
   | 'securityEntry.countdown' | 'securityEntry.ready' | 'securityEntry.confirm'
   | 'securityEntry.cancel' | 'securityEntry.retry' | 'securityEntry.loading' | 'securityEntry.retryHint'
-  | 'securityEntry.error.changed' | 'securityEntry.error.declaration' | 'securityEntry.error.disconnected'
+  | 'securityEntry.error.declaration' | 'securityEntry.error.disconnected'
   | 'securityEntry.error.expired' | 'securityEntry.error.failed'
-  | 'securityEntry.settings' | 'securityEntry.noDeclaration'
   | PresetGuideKey
   | 'builtInGroup'
   | 'customGroup'
@@ -115,33 +109,19 @@ export const en: Record<AgentPresetSettingsKey, string> = {
   'securityEntry.title': 'Before entering Security mode',
   'securityEntry.responsibility': 'Security mode runs real commands and reaches target systems. You are responsible for the targets and actions you choose.',
   'securityEntry.scope': 'Use it only on systems you are authorized to test and within an agreed scope. The software does not decide whether a target is authorized.',
-  'securityEntry.protectionLabel': 'Mainland website protection',
-  'securityEntry.protection.checking': 'Checking',
-  'securityEntry.protection.enabled': 'Enabled and available',
-  'securityEntry.protection.disabled': 'Off',
-  'securityEntry.protection.unavailable': 'Cannot be confirmed',
-  'securityEntry.protection.enabledDetail': 'Connections through guarded web fetch or the guarded independent proxy are checked before they open.',
-  'securityEntry.protection.disabledDetail': 'Protection is off. This confirmation records only your acknowledgement.',
-  'securityEntry.protection.unavailableDetail': 'The required network protection or country data is unavailable. A written acknowledgement is required.',
-  'securityEntry.protection.capabilitiesLabel': 'Capabilities currently enforced:',
-  'securityEntry.capability.mainlandDomains': 'Mainland website domains',
-  'securityEntry.capability.targetRules': 'Target and production rules',
   'securityEntry.declarationLabel': 'Acknowledgement',
   'securityEntry.declarationHint': 'Type the hinted statement. Full-width and half-width forms are equivalent.',
   'securityEntry.countdown': 'Read and confirm ({seconds}s)',
   'securityEntry.ready': 'Ready to confirm',
-  'securityEntry.confirm': 'Confirm and enter Security mode',
+  'securityEntry.confirm': 'Confirm and enter',
   'securityEntry.cancel': 'Cancel',
   'securityEntry.retry': 'Retry',
   'securityEntry.loading': 'Preparing the confirmation',
-  'securityEntry.retryHint': 'Retry to read the current protection state.',
-  'securityEntry.error.changed': 'Protection changed. Read the updated status and confirm again',
+  'securityEntry.retryHint': 'Retry to start a new countdown.',
   'securityEntry.error.declaration': 'The statement does not match. Type it exactly as shown',
   'securityEntry.error.disconnected': 'The connection was lost. Retry',
   'securityEntry.error.expired': 'The confirmation expired. Retry',
   'securityEntry.error.failed': 'Confirmation failed. Retry',
-  'securityEntry.settings': 'Open mode settings',
-  'securityEntry.noDeclaration': 'Protection is enabled and available. Confirm after the countdown.',
   currentMode: 'Current mode', selectCurrent: 'Select mode', selected: 'Selected',
   ...guideEn,
   builtInGroup: 'Built-in', customGroup: 'Custom',
@@ -241,33 +221,19 @@ export const zh: Record<AgentPresetSettingsKey, string> = {
   'securityEntry.title': '进入网安模式前的确认',
   'securityEntry.responsibility': '网安模式会执行真实命令并访问目标系统。你对自己选择的目标和操作负责。',
   'securityEntry.scope': '只在已获得授权、范围明确的系统上使用。软件不会判断某个目标是否已获授权。',
-  'securityEntry.protectionLabel': '境内网站保护',
-  'securityEntry.protection.checking': '读取中',
-  'securityEntry.protection.enabled': '已启用且可用',
-  'securityEntry.protection.disabled': '已关闭',
-  'securityEntry.protection.unavailable': '无法确认',
-  'securityEntry.protection.enabledDetail': '通过受控网页抓取或受控独立代理访问时，会在连接前检查目标',
-  'securityEntry.protection.disabledDetail': '保护未启用，本次确认只记录你的责任声明。',
-  'securityEntry.protection.unavailableDetail': '执行后端或地区数据当前不可用，需输入责任声明',
-  'securityEntry.protection.capabilitiesLabel': '当前生效的保护能力：',
-  'securityEntry.capability.mainlandDomains': '境内网站域名保护',
-  'securityEntry.capability.targetRules': '目标与生产规则',
   'securityEntry.declarationLabel': '责任声明',
   'securityEntry.declarationHint': '请按提示完整输入声明，全角与半角视为相同。',
   'securityEntry.countdown': '阅读并确认（{seconds} 秒）',
   'securityEntry.ready': '阅读完毕，可以确认',
-  'securityEntry.confirm': '确认并进入网安模式',
+  'securityEntry.confirm': '确认并进入',
   'securityEntry.cancel': '取消',
   'securityEntry.retry': '重试',
   'securityEntry.loading': '正在准备确认',
-  'securityEntry.retryHint': '重试以读取当前保护状态。',
-  'securityEntry.error.changed': '保护状态已变化，请重新阅读并确认',
+  'securityEntry.retryHint': '重试后将重新开始倒计时',
   'securityEntry.error.declaration': '声明不一致，请按原文完整输入',
   'securityEntry.error.disconnected': '连接已断开，请重试',
   'securityEntry.error.expired': '确认已过期，请重试',
   'securityEntry.error.failed': '确认失败，请重试',
-  'securityEntry.settings': '打开模式设置',
-  'securityEntry.noDeclaration': '保护已启用且可用，阅读倒计时结束后即可确认。',
   currentMode: '当前模式', selectCurrent: '选择模式', selected: '当前选择',
   ...guideZh,
   builtInGroup: '内置', customGroup: '自定义',

@@ -16,6 +16,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 // Type-only: pulls the ctx.remote merge and the forwarded-event key face
 // (settings/credentials invalidations ride the allowlist) into this program.
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { ModelsSection } from './ModelsSection.tsx'
 import type { ModelsSectionInjected } from './ModelsSection.tsx'
 import { DeepSeekOnboardingDialog } from './DeepSeekOnboardingDialog.tsx'
@@ -106,6 +107,16 @@ export function apply(ctx: ClientContext): void {
     schema,
     t,
   })
+  const signedIn = createSnapshotStore(false)
+  ctx.inject(['accountSignIn'], (scope) => {
+    const account = scope.accountSignIn.signedIn
+    scope.effect(() => {
+      const update = () => { signedIn.set(account.getSnapshot()) }
+      update()
+      const stop = account.subscribe(update)
+      return () => { stop(); signedIn.set(false) }
+    }, 'ui-settings-models: welcome account status')
+  })
   const welcomeController = new WelcomeNoticeStore(
     ctx.configForms.get<Record<string, unknown>>(WELCOME_NOTICE_SETTINGS_NAMESPACE),
     'dshDesktop' in globalThis ? ctx.configForms.get<Record<string, unknown>>('ui-settings-account') : undefined,
@@ -113,7 +124,16 @@ export function apply(ctx: ClientContext): void {
   )
   const welcomeInjected = (): WelcomeNoticeInjected => ({
     controller: welcomeController,
-    hooks: { welcome: welcomeController.store },
+    hooks: { welcome: welcomeController.store, models: controller.store, signedIn },
+    loadModels: () => controller.load(),
+    showLogin: () => {
+      // The opt-in Web flow already owns the next step and offers the same account choice.
+      if (credentialOnboarding) return true
+      const account = ctx.get('accountSignIn')
+      if (!account) return false
+      account.show()
+      return true
+    },
     t,
   })
 

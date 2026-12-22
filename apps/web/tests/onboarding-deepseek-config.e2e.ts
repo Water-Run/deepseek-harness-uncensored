@@ -61,11 +61,10 @@ describe.skipIf(MODE === 'record')('web e2e: opt-in DeepSeek credential setup', 
     for (const paragraph of WELCOME_NOTICE_COPY.zh.body.split('\n\n')) {
       expect(await welcome.getByText(paragraph, { exact: true }).count()).toBe(1)
     }
-    expect(await welcome.getByRole('button').allTextContents()).toEqual([
-      WELCOME_NOTICE_COPY.zh.continueLabel,
-    ])
+    await welcome.getByRole('button', { name: '登录' }).waitFor()
     const welcomeAria = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
-    await compareOrRefreshGolden(WELCOME_EXPECTED, welcomeAria, MODE)
+    const version = await welcome.locator('span').filter({ hasText: /^\d{4}\.\d{2}\.\d{2}\.\d+$/u }).innerText()
+    await compareOrRefreshGolden(WELCOME_EXPECTED, welcomeAria.replace(version, '<version>'), MODE)
 
     // Observation is not acknowledgement: the exact version is persisted
     // only by the explicit action, so a reload still presents this dialog.
@@ -74,7 +73,7 @@ describe.skipIf(MODE === 'record')('web e2e: opt-in DeepSeek credential setup', 
     acknowledgeReloadConnectionLoss(tripwire, firstReloadWarnings)
     await welcome.waitFor({ timeout: 15_000 })
 
-    await welcome.getByRole('button', { name: WELCOME_NOTICE_COPY.zh.continueLabel }).click()
+    await welcome.getByRole('button', { name: '登录' }).click()
     await welcome.waitFor({ state: 'detached', timeout: 15_000 })
 
     const signIn = page.getByRole('dialog', { name: '开始使用', exact: true })
@@ -226,6 +225,8 @@ describe.skipIf(MODE === 'record')('web e2e: opt-in DeepSeek credential setup', 
     expect(await settings.getByLabel('显示名称 1').inputValue()).toBe('DeepSeek-V4.1-Flash')
     expect(await settings.getByRole('group', { name: '输入类型 1' }).getByRole('checkbox', { name: '图片' }).isChecked()).toBe(true)
     await assertModelInputLayout(page, settings)
+    // The fixture has no balance service. Wait for the initial request to settle before capturing its error.
+    await settings.getByRole('region', { name: '额度' }).getByRole('alert').waitFor()
     const defaultModels = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(DEFAULT_MODELS_EXPECTED, defaultModels, MODE)
     await settings.getByLabel('显示名称 1').fill('Configured Flash')

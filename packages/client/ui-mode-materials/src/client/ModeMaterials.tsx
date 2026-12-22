@@ -68,7 +68,7 @@ export function SecurityMaterials(props: ModeMaterialsProps): ReactNode {
     <CaseWorkbench kind="security" operations={props} t={props.t} scope={scopeOf(state)}
       collection={state.inventory?.security}
       title={props.t('security.title')} intro={props.t('security.intro')}
-      emptyText={props.t('security.empty')} protectionNote={props.t('security.protection')} />
+      emptyText={props.t('security.empty')} />
   </PanelFrame>
 }
 

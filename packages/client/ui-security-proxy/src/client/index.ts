@@ -16,10 +16,6 @@ import { SecurityProxySection } from './SecurityProxySection.tsx'
 import { SecurityProxyBanner } from './SecurityProxyBanner.tsx'
 import type { SecurityProxyInjected } from './SecurityProxySection.tsx'
 import { en, zh, type SecurityProxyKey } from './locales.ts'
-import { TargetSettingsController } from './target-protection-controller.ts'
-import { TargetProtectionSection } from './TargetProtectionSection.tsx'
-import { TargetAuditController } from './target-audit-controller.ts'
-import { TargetAuditSection } from './TargetAuditSection.tsx'
 
 export type { SecurityProxyInjected } from './SecurityProxySection.tsx'
 export type { SecurityProxyKey } from './locales.ts'
@@ -45,28 +41,6 @@ async function unwrap<T>(request: Promise<RemoteResult<T>>): Promise<T> {
  */
 export function apply(ctx: Context): void {
   ctx.effect(() => ctx.locale.register('settings.securityProxy', { en, zh }), 'security-proxy: dictionaries')
-
-  ctx.inject(['remote.targetProtectionSettings'], (scope) => {
-    const controller = new TargetSettingsController(scope.remote.targetProtectionSettings)
-    const audit = new TargetAuditController(() => scope.remote.targetProtectionSettings.auditHistory())
-    scope.on('connection/reset', () => { controller.reset(); audit.reset() })
-    scope.effect(() => scope.remote.$on('target-protection/status-changed', () => {
-      controller.refresh()
-      audit.refresh()
-    }), 'target-protection: status updates')
-    scope.effect(() => () => { controller.dispose() }, 'target-protection: settings requests')
-    scope.slots.inject('settings.mode.materials', () => scope.slots.register({
-      name: 'settings.mode.materials', id: 'security-target-protection', order: 21, locale: 'settings.securityProxy',
-      inject: () => ({ hooks: { targetSettings: controller.state }, load: controller.load, loadBindings: controller.loadBindings,
-        save: controller.save,
-        updateCountry: controller.updateCountry, switchAssembly: controller.switchAssembly }),
-    }, TargetProtectionSection))
-    scope.effect(() => () => { audit.dispose() }, 'target-protection: audit reads')
-    scope.slots.inject('settings.mode.materials', () => scope.slots.register({
-      name: 'settings.mode.materials', id: 'security-target-audit', order: 22, locale: 'settings.securityProxy',
-      inject: () => ({ hooks: { targetAudit: audit.state }, load: audit.load, setVisible: audit.setVisible }),
-    }, TargetAuditSection))
-  })
 
   ctx.inject(['remote.securityProxy', 'fileActions'], (scope) => {
     const port: SecurityProxyPort = {

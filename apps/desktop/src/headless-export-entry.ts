@@ -1,6 +1,6 @@
 /** Copy the installed application into a plain-Node tree that runs the CLI without Electron or the ASAR archive. */
 
-import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -73,25 +73,56 @@ export function exportHeadless({ resources, output }: HeadlessExport): string {
   assertFreeOutput(output)
   const staging = `${output}.partial`
   if (existsSync(staging)) throw new Error(`headless export: ${staging} was left by an earlier run; remove it first`)
-  mkdirSync(staging, { recursive: true })
+  mkdirSync(dirname(staging), { recursive: true })
+  mkdirSync(staging)
   try {
-    // An installed tree can carry links (`link-entry`, packaged interpreters); the export must hold real files,
-    // otherwise moving the directory leaves links pointing back into the application it came from.
-    cpSync(dsh, join(staging, 'dsh'), { recursive: true, dereference: true })
-    cpSync(runtime, join(staging, 'runtime'), { recursive: true, dereference: true })
+    copyTree(dsh, join(staging, 'dsh'))
+    copyTree(runtime, join(staging, 'runtime'))
     const bin = join(staging, 'bin')
     mkdirSync(bin)
     writeFileSync(join(bin, 'dsh'), POSIX_LAUNCHER)
     chmodSync(join(bin, 'dsh'), 0o755)
     writeFileSync(join(bin, 'dsh.cmd'), WINDOWS_LAUNCHER)
     // The destination was verified free; an empty directory cannot survive a rename on Windows.
-    if (existsSync(output)) rmSync(output, { recursive: true, force: true })
+    if (existsSync(output)) rmdirSync(output)
     renameSync(staging, output)
   } catch (error) {
     rmSync(staging, { recursive: true, force: true })
     throw error
   }
   return output
+}
+
+/**
+ * Electron can copy individual ASAR files but cannot use cpSync on archived directories.
+ * Resolve links explicitly in both trees. Electron can retain interpreter links even
+ * with dereference enabled when copying the runtime beside the archive.
+ * @param source - Installed file, directory or link.
+ * @param destination - New entry under the private staging directory.
+ * @param ancestors - Directories and links on the active branch.
+ * @throws When an entry is unreadable, unsupported or links to an ancestor.
+ */
+function copyTree(source: string, destination: string, ancestors = new Set<string>()): void {
+  if (ancestors.has(source)) throw new Error(`headless export: circular link at ${source}`)
+  const stat = lstatSync(source)
+  if (stat.isSymbolicLink()) {
+    ancestors.add(source)
+    copyTree(realpathSync(source), destination, ancestors)
+    ancestors.delete(source)
+    return
+  }
+  if (stat.isFile()) {
+    // On Windows, Electron stages a temporary file per archived copy. POSIX copies
+    // preserve the executable bits of the installed interpreters and tools.
+    if (process.platform === 'win32') writeFileSync(destination, readFileSync(source))
+    else copyFileSync(source, destination)
+    return
+  }
+  if (!stat.isDirectory()) throw new Error(`headless export: unsupported entry ${source}`)
+  ancestors.add(source)
+  mkdirSync(destination)
+  for (const entry of readdirSync(source)) copyTree(join(source, entry), join(destination, entry), ancestors)
+  ancestors.delete(source)
 }
 
 if (import.meta.main) {

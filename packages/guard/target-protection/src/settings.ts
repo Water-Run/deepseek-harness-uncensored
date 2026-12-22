@@ -1,6 +1,5 @@
 /** Owner Remote operations and live status for guarded execution providers. @module */
 import { FiberState, type Context } from '@deepseek-ai/cordis'
-import type { SecurityProtectionCapability, SecurityProtectionStatus } from '@deepseek-ai/dsh-agent-preset-registry/types'
 import { TargetProtectionError } from '@deepseek-ai/dsh-target-protection'
 import type { ConfigEditor, RowInsert, RowSwitch } from '@deepseek-ai/dsh-config-editor'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
@@ -12,7 +11,8 @@ import type {} from './sqlite.ts'
 import type {} from './postgres.ts'
 import type {} from './mysql.ts'
 import type {
-  TargetAuditHistory, TargetSnapshot, TargetProtectedProcessMode, TargetProtectionAssembly, TargetProtectionAssemblyProblem,
+  SecurityProtectionCapability, SecurityProtectionStatus, TargetAuditHistory, TargetSnapshot,
+  TargetProtectedProcessMode, TargetProtectionAssembly, TargetProtectionAssemblyProblem,
   TargetProtectionExecution, TargetProtectionRoutes, TargetProtectionSettingsState, TargetProtectionSettingsUpdate,
 } from './types.ts'
 
@@ -97,7 +97,7 @@ function reason(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** Connect durable rules and verified transport readiness to owner settings and Security entry, and switch the guarded
+/** Connect durable rules and verified transport readiness to owner settings, and switch the guarded
  * execution rows of this profile on and off for the owner. */
 export default class TargetProtectionSettings extends TypertRemoteService {
   private switching = false

@@ -195,7 +195,6 @@ async function bench(options: {
       ok: true as const,
       value: {
         required: false, preset: 'security', acknowledged: true,
-        protection: { state: 'unavailable' as const, revision: 0, capabilities: [] },
       },
     }),
     sensitiveConfirmationPolicy: () => Promise.resolve({ ok: true as const, value: { confirmations: sensitiveOn } }),
@@ -441,17 +440,10 @@ describe('ui-agent-preset apply', () => {
       const injected = ((injectedFactory(overlay!.inject) as () => SecurityEntryDialogInjected & Record<string, unknown>))()
       remote.emit('agent-preset/security-entry', [{
         required: true, preset: 'security', acknowledged: false,
-        protection: { state: 'unavailable', revision: 0, capabilities: [] },
       }])
       injected.confirm('declaration')
       injected.cancel()
       injected.retry()
-      // No settings shell is composed here: the entry stays inert.
-      injected.openSettings()
-      const openSection = vi.fn()
-      ctx.provide('settingsNavigation', { openSection } as never)
-      injected.openSettings()
-      expect(openSection).toHaveBeenCalledExactlyOnceWith('agent-presets')
       expect(injected.hooks.securityEntry.getSnapshot().required).toBe(true)
     } finally { await ctx.fiber.dispose() }
   })

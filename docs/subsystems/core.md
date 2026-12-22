@@ -647,8 +647,8 @@ Registry of YAML-declared presets and the revisions live Agents retain.
 @Remote('setNewConversationDefault') async setNewConversationDefault(mode: NewConversationDefaultMode): Promise<NewConversationDefaultPolicy>
 
 /**
- * Read the first-entry policy and the live protection state.
- * @returns Deployment policy, runtime acknowledgement, and provider status.
+ * Read the first-entry policy and the current acknowledgement.
+ * @returns Deployment policy and runtime acknowledgement.
  */
 @Remote('securityEntryState') securityEntryState(): SecurityEntryState
 
@@ -656,7 +656,7 @@ Registry of YAML-declared presets and the revisions live Agents retain.
  * Open the first-entry challenge for one new main conversation.
  * @param sessionId - Blank top-level conversation the confirmation belongs to.
  * @param locale - Language of the declaration the Host will accept.
- * @returns Single-use challenge with the current protection snapshot.
+ * @returns Single-use challenge with the required authorization declaration.
  * @throws RemoteError `security-entry/disabled` when this deployment does not require the acknowledgement.
  * @throws RemoteError `security-entry/consumed` when this Host lifetime already acknowledged it.
  * @throws RemoteError `security-entry/session` when the target is not a new main conversation.
@@ -667,7 +667,7 @@ Registry of YAML-declared presets and the revisions live Agents retain.
  * Record the Host-lifetime acknowledgement after the reading interval and any declaration.
  * @param id - Challenge returned by beginSecurityEntry.
  * @param sessionId - Same conversation the challenge was opened for.
- * @param declaration - Exact declaration the challenge issued, or empty when protection is enabled.
+ * @param declaration - Exact declaration the challenge issued.
  * @returns Updated runtime state.
  */
 @Remote('confirmSecurityEntry') confirmSecurityEntry(id: SecurityEntryChallengeId, sessionId: SessionId, declaration: string): SecurityEntryState
@@ -1303,13 +1303,13 @@ Source: [`packages/preset/agent-preset-registry/src/types.ts`](../../packages/pr
 
 #### `agent-preset/security-entry` — emit
 
-First-entry acknowledgement or live protection state changed.
+First-entry acknowledgement or policy changed.
 
 ```ts cordis-catalog
 /**
- * First-entry acknowledgement or live protection state changed.
+ * First-entry acknowledgement or policy changed.
  * @mode emit
- * @param state - Current deployment policy and protection state.
+ * @param state - Current deployment policy and acknowledgement.
  */
 'agent-preset/security-entry'(state: SecurityEntryState): void
 ```

@@ -235,21 +235,21 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: '@Remote(\'securityEntryState\') securityEntryState(): SecurityEntryState',
-        description: 'Read the first-entry policy and the live protection state.',
+        description: 'Read the first-entry policy and the current acknowledgement.',
         parameters: [],
-        returns: 'Deployment policy, runtime acknowledgement, and provider status.',
+        returns: 'Deployment policy and runtime acknowledgement.',
       },
       {
         signature: '@Remote(\'beginSecurityEntry\') beginSecurityEntry(sessionId: SessionId, locale: SecurityEntryLocale): SecurityEntryChallenge',
         description: 'Open the first-entry challenge for one new main conversation.',
         parameters: [{ name: 'sessionId', description: 'Blank top-level conversation the confirmation belongs to.' }, { name: 'locale', description: 'Language of the declaration the Host will accept.' }],
-        returns: 'Single-use challenge with the current protection snapshot.',
+        returns: 'Single-use challenge with the required authorization declaration.',
         throws: ['RemoteError `security-entry/disabled` when this deployment does not require the acknowledgement.', 'RemoteError `security-entry/consumed` when this Host lifetime already acknowledged it.', 'RemoteError `security-entry/session` when the target is not a new main conversation.'],
       },
       {
         signature: '@Remote(\'confirmSecurityEntry\') confirmSecurityEntry(id: SecurityEntryChallengeId, sessionId: SessionId, declaration: string): SecurityEntryState',
         description: 'Record the Host-lifetime acknowledgement after the reading interval and any declaration.',
-        parameters: [{ name: 'id', description: 'Challenge returned by beginSecurityEntry.' }, { name: 'sessionId', description: 'Same conversation the challenge was opened for.' }, { name: 'declaration', description: 'Exact declaration the challenge issued, or empty when protection is enabled.' }],
+        parameters: [{ name: 'id', description: 'Challenge returned by beginSecurityEntry.' }, { name: 'sessionId', description: 'Same conversation the challenge was opened for.' }, { name: 'declaration', description: 'Exact declaration the challenge issued.' }],
         returns: 'Updated runtime state.',
       },
       {
@@ -4710,14 +4710,14 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
   },
   {
     key: 'securityProtection',
-    summary: 'Optional protection backend a deployment may compose.',
-    description: 'Optional protection backend a deployment may compose.\n\nWithout a configured provider, the acknowledgement reports protection as unavailable. A provider must emit `security-protection/changed` after a status change.',
+    summary: 'Mounted backend that publishes status through security-protection/changed.',
+    description: 'Mounted backend that publishes status through security-protection/changed.',
     methods: [
       {
         signature: 'read(): SecurityProtectionStatus',
         description: 'Read backend-enforced protection availability.',
         parameters: [],
-        returns: 'Current runtime status; a thrown read is reported as unavailable.',
+        returns: 'Current runtime status of the guarded providers.',
       },
     ],
   },
@@ -6448,8 +6448,8 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
   },
   {
     key: 'targetProtectionSettings',
-    summary: 'Connect durable rules and verified transport readiness to owner settings and Security entry, and switch the guarded execution rows of this profile on and off for the owner.',
-    description: 'Connect durable rules and verified transport readiness to owner settings and Security entry, and switch the guarded execution rows of this profile on and off for the owner.',
+    summary: 'Connect durable rules and verified transport readiness to owner settings, and switch the guarded execution rows of this profile on and off for the owner.',
+    description: 'Connect durable rules and verified transport readiness to owner settings, and switch the guarded execution rows of this profile on and off for the owner.',
     methods: [
       {
         signature: '@Remote get(): TargetProtectionSettingsState',
@@ -7005,6 +7005,19 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Open one live stream Remote method without assuming a physical carrier.',
         parameters: [{ name: 'request', description: 'decoded endpoint, named wire arguments, and the Client uplink when the carrier has one.' }],
         returns: 'a cancellation-aware iterable over the business results.',
+      },
+    ],
+  },
+  {
+    key: 'uncensoredArmor',
+    summary: 'Read-only policy service published so downstream guards honor the same preset and session scope.',
+    description: 'Read-only policy service published so downstream guards honor the same preset and session scope.',
+    methods: [
+      {
+        signature: 'isAllowed(context: KernelAssemblyContext, layer: InjectionLayer = \'main\'): boolean',
+        description: 'Evaluate whether armor injection is active for one agent or session context.',
+        parameters: [{ name: 'context', description: 'agent or session assembly context.' }, { name: 'layer', description: 'injection layer to check; defaults to `\'main\'`.' }],
+        returns: 'true when the configured policy allows injection for that context.',
       },
     ],
   },
@@ -7581,9 +7594,9 @@ export const EVENT_API: readonly EventApiEntry[] = [
     name: 'agent-preset/security-entry',
     mode: 'emit',
     signature: '\'agent-preset/security-entry\'(state: SecurityEntryState): void',
-    summary: 'First-entry acknowledgement or live protection state changed.',
-    description: 'First-entry acknowledgement or live protection state changed.',
-    parameters: [{ name: 'state', description: 'Current deployment policy and protection state.' }],
+    summary: 'First-entry acknowledgement or policy changed.',
+    description: 'First-entry acknowledgement or policy changed.',
+    parameters: [{ name: 'state', description: 'Current deployment policy and acknowledgement.' }],
   },
   {
     name: 'agent-preset/selected',
@@ -11310,6 +11323,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type IndexInjectionPlacement = \'head\' | \'body\';',
   },
   {
+    name: 'InjectionLayer',
+    declaration: 'export type InjectionLayer = \'main\' | \'boost\' | \'protocol\';',
+  },
+  {
     name: 'InspectOptions',
     declaration: 'export interface InspectOptions {\n    readonly registry?: Registry;\n}',
   },
@@ -11480,6 +11497,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'JsonValue',
     declaration: 'export type JsonValue = null | boolean | number | string | JsonValue[] | {\n    [key: string]: JsonValue;\n};',
+  },
+  {
+    name: 'KernelAssemblyContext',
+    declaration: 'export interface KernelAssemblyContext {\n    session?: {\n        id?: string;\n        header?: {\n            agentPreset?: string;\n        };\n    } | undefined;\n    agent?: {\n        ctx?: {\n            get?: (name: string) => unknown;\n        };\n        session?: {\n            id?: string;\n            header?: {\n                agentPreset?: string;\n            };\n        };\n    } | undefined;\n}',
   },
   {
     name: 'KnownSubagentCatalogFields',
@@ -13323,7 +13344,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SecurityEntryChallenge',
-    declaration: 'export interface SecurityEntryChallenge {\n    readonly id: SecurityEntryChallengeId;\n    readonly waitMs: number;\n    readonly declaration: string;\n    readonly protection: SecurityProtectionStatus;\n}',
+    declaration: 'export interface SecurityEntryChallenge {\n    readonly id: SecurityEntryChallengeId;\n    readonly waitMs: number;\n    readonly declaration: string;\n}',
   },
   {
     name: 'SecurityEntryChallengeId',
@@ -13335,7 +13356,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SecurityEntryState',
-    declaration: 'export interface SecurityEntryState {\n    readonly required: boolean;\n    readonly preset: string;\n    readonly acknowledged: boolean;\n    readonly protection: SecurityProtectionStatus;\n}',
+    declaration: 'export interface SecurityEntryState {\n    readonly required: boolean;\n    readonly preset: string;\n    readonly acknowledged: boolean;\n}',
   },
   {
     name: 'SecurityProtectionCapability',

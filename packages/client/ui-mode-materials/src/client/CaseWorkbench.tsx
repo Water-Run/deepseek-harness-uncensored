@@ -33,7 +33,6 @@ export interface CaseWorkbenchProps {
   readonly title: string
   readonly intro: string
   readonly emptyText: string
-  readonly protectionNote?: string | undefined
 }
 
 /** One record dialog: a new record or one being edited. */
@@ -233,7 +232,7 @@ function RecordList({ collection, document, t, onEdit, onDelete, onRemember }: {
 
 /** Render the case list, the open case, its record dialogs, and its report. */
 export function CaseWorkbench(props: CaseWorkbenchProps): ReactNode {
-  const { kind, operations, t, scope, collection, title, intro, emptyText, protectionNote } = props
+  const { kind, operations, t, scope, collection, title, intro, emptyText } = props
   const [open, setOpen] = useState<OpenCase | undefined>(undefined)
   const [editor, setEditor] = useState<RecordEditor | undefined>(undefined)
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | undefined>(undefined)
@@ -408,7 +407,6 @@ export function CaseWorkbench(props: CaseWorkbenchProps): ReactNode {
   return <section className={css.section}>
     <h3 className={css.title}>{title}</h3>
     <p className={css.intro}>{intro}</p>
-    {protectionNote === undefined ? null : <p className={css.notice}>{protectionNote}</p>}
     {failure === undefined
       ? null
       : <FailureNote failure={failure} t={t} onRetry={() => {

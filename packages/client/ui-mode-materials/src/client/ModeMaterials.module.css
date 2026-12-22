@@ -55,18 +55,6 @@
   overflow-wrap: anywhere;
 }
 
-.notice {
-  margin: 0;
-  padding: 8px 10px;
-  border-radius: var(--dsw-radius-sm);
-  border: 0.5px solid var(--dsw-alias-border-l3);
-  background: var(--dsw-alias-interactive-bg-hover);
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--dsw-alias-label-secondary);
-  overflow-wrap: anywhere;
-}
-
 /* Workspace bar: a settings card holding the scope picker and its actions. */
 .scope {
   display: flex;

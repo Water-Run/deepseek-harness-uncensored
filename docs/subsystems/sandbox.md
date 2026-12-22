@@ -358,21 +358,19 @@ Source: [`packages/sandbox/sandbox-policy/src/index.ts`](../../packages/sandbox/
 
 ### `ctx.securityProtection` — `SecurityProtectionProvider`
 
-Optional protection backend a deployment may compose.
-
-Without a configured provider, the acknowledgement reports protection as unavailable. A provider must emit `security-protection/changed` after a status change.
+Mounted backend that publishes status through security-protection/changed.
 
 ```ts cordis-catalog
 /**
  * Read backend-enforced protection availability.
- * @returns Current runtime status; a thrown read is reported as unavailable.
+ * @returns Current runtime status of the guarded providers.
  */
 read(): SecurityProtectionStatus
 ```
 
-Types: [SecurityProtectionStatus](../../packages/preset/agent-preset-registry/README.md)
+Types: [SecurityProtectionStatus](../../packages/guard/target-protection/README.md)
 
-Source: [`packages/preset/agent-preset-registry/src/types.ts`](../../packages/preset/agent-preset-registry/src/types.ts)
+Source: [`packages/guard/target-protection/src/types.ts`](../../packages/guard/target-protection/src/types.ts)
 
 <a id="ctxtargetcountrydata--targetcountrydata"></a>
 
@@ -646,7 +644,7 @@ The protection provider's runtime status or revision changed.
 'security-protection/changed'(): void
 ```
 
-Source: [`packages/preset/agent-preset-registry/src/types.ts`](../../packages/preset/agent-preset-registry/src/types.ts)
+Source: [`packages/guard/target-protection/src/types.ts`](../../packages/guard/target-protection/src/types.ts)
 
 <a id="target-country-events"></a>
 

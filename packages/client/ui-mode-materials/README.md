@@ -76,7 +76,7 @@ This package edits the files that the Host service uses. `@deepseek-ai/dsh-api-m
 <a id="known-limitations-and-deferred-work"></a>
 ## Known Limitations and Deferred Work
 
-- The target-protection and proxy panels own their respective rules and connection settings.
+- The independent proxy panel owns connection settings.
 - The Reverse panel uses bundled REA by default, persists revision-checked settings, and checks a temporary connection. Optional executable overrides are collapsed under Custom runtime. Tool search lists the checked catalog; optional engine paths remain distinct from actual analysis readiness.
 - The inventory is reloaded on demand and after each save; there is no filesystem watcher, so a change made by another process appears after the next reload.
 - The selection is a checkbox per material plus one control per section; there is no drag ordering, and the Host renders materials in registry order.

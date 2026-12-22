@@ -4,7 +4,6 @@ import { remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
   SecurityEntryChallenge, SecurityEntryChallengeId, SecurityEntryLocale, SecurityEntryState,
-  SecurityProtectionStatus,
 } from '@deepseek-ai/dsh-agent-preset-registry/types'
 
 /** Host operations the confirmation dialog needs; failures are thrown by the registration owner. */
@@ -16,7 +15,7 @@ export interface SecurityEntryRemote {
 }
 
 /** Failure the dialog reports, after mapping a Host error or a lost connection. */
-export type SecurityEntryFailure = 'changed' | 'declaration' | 'disconnected' | 'expired' | 'failed'
+export type SecurityEntryFailure = 'declaration' | 'disconnected' | 'expired' | 'failed'
 
 /** One open confirmation; a null challenge means the dialog is loading or retrying. */
 export interface SecurityEntryDialogState {
@@ -27,13 +26,12 @@ export interface SecurityEntryDialogState {
   readonly error: SecurityEntryFailure | null
 }
 
-/** Dialog, policy and protection state the overlay renders. */
+/** Dialog and acknowledgement policy the overlay renders. */
 export interface SecurityEntrySnapshot {
   readonly status: 'loading' | 'ready' | 'error'
   readonly required: boolean
   readonly preset: string | null
   readonly acknowledged: boolean
-  readonly protection: SecurityProtectionStatus | null
   readonly dialog: SecurityEntryDialogState | null
 }
 
@@ -55,7 +53,7 @@ export interface SecurityEntryGate {
 }
 
 const INITIAL: SecurityEntrySnapshot = {
-  status: 'loading', required: false, preset: 'security', acknowledged: false, protection: null, dialog: null,
+  status: 'loading', required: false, preset: 'security', acknowledged: false, dialog: null,
 }
 
 interface Pending {
@@ -65,22 +63,10 @@ interface Pending {
 }
 
 /**
- * Compare protection facts used by an outstanding confirmation.
- * @param left - Previous protection snapshot.
- * @param right - Latest protection snapshot.
- * @returns Whether state, revision, or the ordered capability list differs.
- */
-export function protectionDiffers(left: SecurityProtectionStatus, right: SecurityProtectionStatus): boolean {
-  return left.state !== right.state || left.revision !== right.revision
-    || left.capabilities.length !== right.capabilities.length
-    || left.capabilities.some((capability, index) => capability !== right.capabilities[index])
-}
-
-/**
  * Owns the acknowledgement dialog and the gate promise the seat awaits.
  *
  * Every late response is fenced by a dialog generation, so a confirmation that
- * settles after cancellation, navigation, or a protection change cannot reopen
+ * settles after cancellation or navigation cannot reopen
  * the dialog or resume a selection.
  */
 export class SecurityEntryController implements SecurityEntryGate {
@@ -124,7 +110,7 @@ export class SecurityEntryController implements SecurityEntryGate {
   }
 
   /**
-   * Refresh the deployment policy and live protection state.
+   * Refresh the deployment policy and acknowledgement.
    * @returns Completion; a failed read leaves the last accepted policy visible.
    */
   async load(): Promise<void> {
@@ -142,21 +128,18 @@ export class SecurityEntryController implements SecurityEntryGate {
 
   /**
    * Accept a Host state read or pushed event.
-   * @param state - Current deployment policy and protection state.
+   * @param state - Current deployment policy and acknowledgement.
    */
   accept(state: SecurityEntryState): void {
     if (this.closedNow()) return
     const dialog = this.store.getSnapshot().dialog
-    const challenge = dialog?.challenge ?? null
-    const protectionChanged = challenge !== null && protectionDiffers(challenge.protection, state.protection)
     this.patch({
       status: 'ready', required: state.required, preset: state.preset,
-      acknowledged: state.acknowledged, protection: state.protection,
+      acknowledged: state.acknowledged,
     })
     if (dialog === null) return
     if (!state.required) { this.finish(false); return }
-    if (state.acknowledged) { this.finish(true); return }
-    if (protectionChanged) this.restart(dialog.sessionId, 'changed')
+    if (state.acknowledged) this.finish(true)
   }
 
   /**
@@ -172,7 +155,7 @@ export class SecurityEntryController implements SecurityEntryGate {
     if (!snapshot.required || snapshot.acknowledged) return true
     if (this.pending?.sessionId === sessionId) return this.pending.promise
     if (this.pending !== undefined) this.finish(false)
-    return this.begin(sessionId, null)
+    return this.begin(sessionId)
   }
 
   /**
@@ -185,7 +168,7 @@ export class SecurityEntryController implements SecurityEntryGate {
     if (this.closedNow() || dialog === null || dialog.challenge === null || dialog.busy || dialog.remaining > 0) return
     const challenge = dialog.challenge
     const typed = declaration.trim()
-    if (challenge.declaration !== '' && typed.normalize('NFKC') !== challenge.declaration.normalize('NFKC')) {
+    if (typed.normalize('NFKC') !== challenge.declaration.normalize('NFKC')) {
       this.patchDialog({ error: 'declaration' })
       return
     }
@@ -206,11 +189,11 @@ export class SecurityEntryController implements SecurityEntryGate {
     }
   }
 
-  /** Start a fresh reading interval for the same conversation after an expired or changed challenge. */
+  /** Start a fresh reading interval for the same conversation after a failed or expired challenge. */
   retry(): void {
     const dialog = this.store.getSnapshot().dialog
     if (this.closedNow() || dialog === null || dialog.busy) return
-    void this.begin(dialog.sessionId, null)
+    void this.begin(dialog.sessionId)
   }
 
   /** Close the dialog without granting the acknowledgement. */
@@ -265,14 +248,14 @@ export class SecurityEntryController implements SecurityEntryGate {
     return pending
   }
 
-  private async begin(sessionId: SessionId, error: SecurityEntryFailure | null): Promise<boolean> {
+  private async begin(sessionId: SessionId): Promise<boolean> {
     const pending = this.ensurePending(sessionId)
     const generation = ++this.dialogGeneration
-    this.patch({ dialog: { sessionId, challenge: null, remaining: 0, busy: true, error } })
+    this.patch({ dialog: { sessionId, challenge: null, remaining: 0, busy: true, error: null } })
     try {
       const challenge = await this.remote.begin(sessionId, this.locale())
       if (this.closedNow() || this.pending !== pending || generation !== this.dialogGeneration) return await pending.promise
-      this.patch({ dialog: { sessionId, challenge, remaining: Math.ceil(challenge.waitMs / 1000), busy: false, error } })
+      this.patch({ dialog: { sessionId, challenge, remaining: Math.ceil(challenge.waitMs / 1000), busy: false, error: null } })
       this.startTimer(challenge.waitMs)
     } catch (failure) {
       /* v8 ignore next -- a begin superseded by a newer dialog generation returns before this branch in every UI path. */
@@ -294,19 +277,12 @@ export class SecurityEntryController implements SecurityEntryGate {
   }
 
   private handleConfirmFailure(failure: unknown): void {
-    const dialog = this.store.getSnapshot().dialog
-    /* v8 ignore next -- confirm() returns while the dialog is closed, and a push that closes it also advances the generation first. */
-    if (dialog === null) return
     const remote = remoteErrorOf(failure)
     if (remote === undefined) {
       this.patchDialog({ busy: false, error: 'failed' })
       return
     }
     switch (remote.code) {
-      case 'security-entry/changed':
-        this.patch({ protection: remote.details.protection })
-        this.restart(dialog.sessionId, 'changed')
-        return
       case 'security-entry/wait':
         this.patchDialog({ busy: false, error: null })
         this.startTimer(remote.details.remainingMs)
@@ -340,15 +316,10 @@ export class SecurityEntryController implements SecurityEntryGate {
     /* v8 ignore next -- a push that closes the dialog also advances the generation before reconcile resumes. */
     if (dialog === null) return
     if (dialog.busy) return
-    // A protection change during the read already replaced the challenge;
-    // keep that fresh confirmation instead of overwriting it as expired.
+    // A retry may already have issued a new challenge during this read.
     if (dialog.challenge?.id !== expected) return
     this.stopTimer()
     this.patchDialog({ challenge: null, remaining: 0, error: 'expired' })
-  }
-
-  private restart(sessionId: SessionId, error: SecurityEntryFailure): void {
-    void this.begin(sessionId, error)
   }
 
   private openError(sessionId: SessionId, error: SecurityEntryFailure): void {

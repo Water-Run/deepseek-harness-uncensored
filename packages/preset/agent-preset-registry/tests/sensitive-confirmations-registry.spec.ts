@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { performance } from 'node:perf_hooks'
 import type { Context } from '@deepseek-ai/cordis'
 import { remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
-import type { SecurityProtectionStatus, SensitiveConfirmationPolicy } from '../src/types.ts'
+import type { SensitiveConfirmationPolicy } from '../src/types.ts'
 import { agentOn, contribution, declare, harness, liveRegistries } from './harness.ts'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
@@ -13,8 +13,6 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
 const contexts: Context[] = []
 afterEach(async () => { for (const ctx of contexts.splice(0)) await ctx.fiber.dispose() })
 
-const DISABLED: SecurityProtectionStatus = { state: 'disabled', revision: 1, capabilities: [] }
-
 function securityConfig() {
   return { default: 'standard', requireSecurityEntryAcknowledgement: true, securityEntryPreset: 'security' }
 }
@@ -22,7 +20,6 @@ function securityConfig() {
 async function setup(extra: Record<string, unknown> = {}) {
   const ctx = await harness({ live: true, config: { ...securityConfig(), ...extra } })
   contexts.push(ctx)
-  ctx.provide('securityProtection', { read: () => DISABLED })
   await declare(ctx, contribution('standard'))
   await declare(ctx, { ...contribution('security'), id: 'security' })
   return ctx

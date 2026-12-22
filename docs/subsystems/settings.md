@@ -453,7 +453,7 @@ Source: [`packages/guard/spend-limit/src/index.ts`](../../packages/guard/spend-l
 
 ### `ctx.targetProtectionSettings` — `TargetProtectionSettings`
 
-Connect durable rules and verified transport readiness to owner settings and Security entry, and switch the guarded execution rows of this profile on and off for the owner.
+Connect durable rules and verified transport readiness to owner settings, and switch the guarded execution rows of this profile on and off for the owner.
 
 ```ts cordis-catalog
 /**

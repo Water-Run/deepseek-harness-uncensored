@@ -5403,8 +5403,6 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     declaredBy: 'an entry in \'settings.section\' (client-ui-agent-preset), so it exists while that entry is mounted',
     occupants: [
       'client-ui-mode-materials panel.component',
-      'client-ui-security-proxy TargetProtectionSection id \'security-target-protection\'',
-      'client-ui-security-proxy TargetAuditSection id \'security-target-audit\'',
       'client-ui-security-proxy SecurityProxySection id \'security-proxy\'',
     ],
     replaceRisk: 'none',
@@ -5506,7 +5504,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'settings.models.footer\', () => ctx.slots.register(\n      { name: \'settings.models.footer\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/client/ui-settings-models/src/client/slot-contract.ts:42',
+    source: 'packages/client/ui-settings-models/src/client/slot-contract.ts:57',
   },
   {
     key: 'settings.models.provider-card',
@@ -5552,7 +5550,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     occupants: [],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'settings.models.provider-card\', () => ctx.slots.register(\n      { name: \'settings.models.provider-card\', key: \'<one key the owner dispatches>\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/client/ui-settings-models/src/client/slot-contract.ts:35',
+    source: 'packages/client/ui-settings-models/src/client/slot-contract.ts:50',
   },
   {
     key: 'settings.models.sign-in',
@@ -5589,7 +5587,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ],
     replaceRisk: 'shadows-shipped-ui',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'settings.models.sign-in\', () => ctx.slots.register(\n      { name: \'settings.models.sign-in\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/client/ui-settings-models/src/client/slot-contract.ts:37',
+    source: 'packages/client/ui-settings-models/src/client/slot-contract.ts:52',
   },
   {
     key: 'settings.onboarding',
@@ -6506,7 +6504,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'sidebar.footer.budget\', () => ctx.slots.register(\n      { name: \'sidebar.footer.budget\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/client/ui-settings-account/src/client/index.ts:70',
+    source: 'packages/client/ui-settings-account/src/client/index.ts:60',
   },
   {
     key: 'sidebar.panellist',

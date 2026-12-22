@@ -3,7 +3,6 @@ import { performance } from 'node:perf_hooks'
 import type { Context } from '@deepseek-ai/cordis'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
-import type { SecurityProtectionStatus } from '../src/types.ts'
 import { agentOn, contribution, declare, harness } from './harness.ts'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
@@ -13,16 +12,13 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
 const contexts: Context[] = []
 afterEach(async () => { for (const ctx of contexts.splice(0)) await ctx.fiber.dispose() })
 
-const DISABLED: SecurityProtectionStatus = { state: 'disabled', revision: 1, capabilities: [] }
-
 function securityConfig() {
   return { default: 'standard', requireSecurityEntryAcknowledgement: true, securityEntryPreset: 'security' }
 }
 
-async function setup(protection: () => SecurityProtectionStatus = () => DISABLED) {
+async function setup() {
   const ctx = await harness({ live: true, config: securityConfig() })
   contexts.push(ctx)
-  ctx.provide('securityProtection', { read: protection })
   await declare(ctx, contribution('standard'))
   await declare(ctx, { ...contribution('security'), id: 'security' })
   return ctx
@@ -51,11 +47,11 @@ describe('Security first-entry policy in the preset registry', () => {
     const ctx = await setup()
     const agent = await agentOn(ctx, 'first-security-entry')
     await expect(ctx.agentPresets.select(agent, 'security')).rejects.toMatchObject({
-      code: 'security-entry/required', details: { protection: DISABLED },
+      code: 'security-entry/required', details: {},
     })
     expect(ctx.agentPresets.composedPreset(agent.ctx)).toBe('standard')
     expect(ctx.agentPresets.securityEntryState()).toEqual({
-      required: true, preset: 'security', acknowledged: false, protection: DISABLED,
+      required: true, preset: 'security', acknowledged: false,
     })
   })
 
@@ -138,40 +134,13 @@ describe('Security first-entry policy in the preset registry', () => {
     expect(ctx.agentPresets.securityEntryState().acknowledged).toBe(false)
   })
 
-  it('invalidates the challenge when the provider changes during the reading interval', async () => {
-    let protection = DISABLED
-    const ctx = await setup(() => protection)
-    const agent = await agentOn(ctx, 'changing-protection')
-    const challenge = ctx.agentPresets.beginSecurityEntry(agent.id, 'zh')
-    protection = { state: 'enabled', revision: 2, capabilities: ['mainland-domains'] }
-    const clock = afterWait()
-    try {
-      expect(() => { ctx.agentPresets.confirmSecurityEntry(challenge.id, agent.id, challenge.declaration) }).toThrow(/Protection changed/)
-    } finally { clock.mockRestore() }
-    expect(ctx.agentPresets.securityEntryState()).toMatchObject({
-      acknowledged: false, protection: { state: 'enabled', revision: 2, capabilities: ['mainland-domains'] },
-    })
-  })
-
-  it('reports an unavailable protection backend instead of claiming it is enabled', async () => {
-    const ctx = await harness({ live: true, config: securityConfig() })
-    contexts.push(ctx)
-    ctx.provide('securityProtection', { read: () => { throw new Error('backend down') } })
-    expect(ctx.agentPresets.securityEntryState().protection).toEqual({
-      state: 'unavailable', revision: 0, capabilities: [],
-    })
-  })
-
-  it('publishes acknowledgement and protection changes to observers', async () => {
-    let protection = DISABLED
-    const ctx = await setup(() => protection)
+  it('publishes the acknowledgement to observers', async () => {
+    const ctx = await setup()
     const events: boolean[] = []
     ctx.on('agent-preset/security-entry', (state) => { events.push(state.acknowledged) })
     const agent = await agentOn(ctx, 'event-security')
     confirm(ctx, agent.id)
-    protection = { state: 'enabled', revision: 2, capabilities: [] }
-    ctx.emit('security-protection/changed')
-    expect(events).toEqual([true, true])
+    expect(events).toEqual([true])
   })
 
   it('reports an already acknowledged launch when a window opens late', async () => {

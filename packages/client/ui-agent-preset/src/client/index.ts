@@ -329,10 +329,6 @@ export function apply(ctx: ClientContext): void {
     confirm: (declaration) => { void securityEntry.confirm(declaration) },
     cancel: () => { securityEntry.cancel() },
     retry: () => { securityEntry.retry() },
-    openSettings: () => {
-      securityEntry.cancel()
-      ctx.get('settingsNavigation')?.openSection('agent-presets')
-    },
   })
   ctx.slots.inject('shell.overlay', () => ctx.slots.register({
     name: 'shell.overlay', id: 'security-entry', order: 20, locale: 'settings.agentPreset', inject: entryInjected,

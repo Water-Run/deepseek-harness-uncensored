@@ -83,12 +83,22 @@
   padding-left: .21em;
 }
 
+.version {
+  display: block;
+  margin-top: clamp(6px, 1.2vh, 12px);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .08em;
+  line-height: 1.5;
+  opacity: .7;
+}
+
 .enter {
   flex: none;
   min-width: 138px;
   min-height: 46px;
   max-width: 100%;
-  margin: clamp(35px, 7vh, 75px) auto auto;
+  margin: clamp(26px, 5vh, 56px) auto auto;
   padding: 10px 30px;
   border: 1px solid transparent;
   border-radius: 9px;
@@ -104,6 +114,7 @@
 .enter:focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
 .enter:hover { background: white; }
 .enter:active { background: #d5d7da; }
+.enter[aria-busy='true'] { visibility: hidden; }
 .enter:disabled { cursor: progress; opacity: .7; }
 .error { margin: 14px 0 0; }
 
@@ -144,6 +155,7 @@
     transform-origin: 50% var(--axis, 36%);
     transform: scale(var(--load, 1));
   }
+  .stage[data-filling] .version,
   .stage[data-filling] .motto { opacity: 0; }
   .stage[data-filling] .emblem { visibility: hidden; }
   .stage[data-filling] .mark {
@@ -163,6 +175,7 @@
   .stage[data-entering] .enter { animation: dismissAction 170ms ease-out both; }
   .stage[data-landed] .emblem { animation: impact 630ms cubic-bezier(.12, .87, .29, 1) both; }
   .stage[data-landed] .mark { animation: stamp 550ms cubic-bezier(.16, .88, .25, 1) both; }
+  .stage[data-landed] .version,
   .stage[data-landed] .motto {
     animation: reveal 780ms 220ms ease both;
   }

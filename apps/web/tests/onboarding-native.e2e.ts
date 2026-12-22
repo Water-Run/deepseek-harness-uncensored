@@ -40,7 +40,7 @@ describe.skipIf(MODE === 'record').each([false, true])('web e2e: native credenti
     await scaffold?.close()
   })
 
-  it('keeps the notice and Models settings without another credential dialog or credential write', async () => {
+  it('offers account login from the welcome page without changing credentials', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-onboarding-native'))
     const credentialPath = join(scaffold.harnessHome, '.credentials.yaml')
     // The token exchange registers a browser device before onboarding starts.
@@ -58,11 +58,15 @@ describe.skipIf(MODE === 'record').each([false, true])('web e2e: native credenti
       await welcome.locator('[data-landed]').waitFor({ timeout: 16_000 })
       expect(await welcome.getByRole('button').count()).toBe(0)
     }
-    await welcome.getByRole('button', { name: WELCOME_NOTICE_COPY.zh.continueLabel }).waitFor({ timeout: 3000 })
-    expect(await welcome.getByRole('button').allTextContents()).toEqual([WELCOME_NOTICE_COPY.zh.continueLabel])
+    await welcome.getByRole('button', { name: '登录' }).waitFor({ timeout: 3000 })
+    expect(await welcome.getByRole('button').allTextContents()).toEqual(['登录'])
     expect(await welcome.locator('input,select,textarea').count()).toBe(0)
+    const version = welcome.locator('span').filter({ hasText: /^\d{4}\.\d{2}\.\d{2}\.\d+$/u })
+    await version.waitFor()
+    await saveFailureShot(page, desktop ? 'screenshots/welcome-desktop' : 'screenshots/welcome-web')
     await page.setViewportSize({ width: 390, height: 844 })
-    const enter = welcome.getByRole('button', { name: WELCOME_NOTICE_COPY.zh.continueLabel })
+    await saveFailureShot(page, desktop ? 'screenshots/welcome-desktop-narrow' : 'screenshots/welcome-web-narrow')
+    const enter = welcome.getByRole('button', { name: '登录' })
     const bounds = await enter.boundingBox()
     expect(bounds && bounds.y + bounds.height).toBeLessThanOrEqual(844)
     expect(await welcome.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
@@ -75,6 +79,12 @@ describe.skipIf(MODE === 'record').each([false, true])('web e2e: native credenti
     await welcome.waitFor({ state: 'detached' })
     if (desktop) expect(await page.evaluate(() => performance.now()) - clickedAt).toBeGreaterThanOrEqual(300)
     await page.setViewportSize({ width: 1440, height: 960 })
+
+    const signIn = page.getByRole('dialog', { name: '开始使用', exact: true })
+    await signIn.getByRole('button', { name: '添加 API Key' }).waitFor()
+    await saveFailureShot(page, 'screenshots/welcome-sign-in')
+    await signIn.getByRole('button', { name: '关闭' }).click()
+    await signIn.waitFor({ state: 'detached' })
 
     for (const reload of [false, true]) {
       if (reload) {

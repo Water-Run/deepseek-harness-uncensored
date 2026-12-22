@@ -25,7 +25,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用此包
 
-首次网安确认在去除首尾空白并进行 NFKC 规范化后比较声明。字符宽度不影响结果；签发的声明、阅读间隔、会话身份和保护版本仍须匹配。
+Host 对去除首尾空白的声明执行 NFKC 规范化后再比较。全角与半角等效。
 
 公开选择列表不包含标记为 `hidden` 的定义。历史解析和挂载仍使用它们各自的插件组成，因此从选择器隐藏旧选项不会把旧会话的工具集替换成另一模式。
 
@@ -61,11 +61,11 @@ Web 内置定义来自 `dsh-web-app` bundle。定义使用普通插件行；注�
 
 ### 网安首次进入确认
 
-Web 配置开启 `requireSecurityEntryAcknowledgement: true`。新主对话首次进入 `securityEntryPreset` 前，`select` 会以 `security-entry/required` 拒绝选择，直到 Host 记录本次启动的确认。`beginSecurityEntry` 签发一次性挑战，绑定应用所有者、注册表生命周期、一个空白主对话以及保护提供方的修订号。`confirmSecurityEntry` 校验单调时钟计时已满十秒、消费挑战，并在保护修订号变化时以 `security-entry/changed` 拒绝。`cancelSecurityEntry` 丢弃挑战但不授予确认。只有应用所有者可开始、确认或取消。
+Web 默认开启 `requireSecurityEntryAcknowledgement`。新主对话首次进入 `securityEntryPreset` 前，`select` 会以 `security-entry/required` 拒绝未经确认的选择。只有应用所有者可以调用 `beginSecurityEntry`、`confirmSecurityEntry` 和 `cancelSecurityEntry`。每次确认只对当前 Host 中指定的空白主对话有效。所有者须等待十秒并输入 Host 签发的声明。取消会作废本次请求。
 
 确认仅保存在内存中，同一 Host 的所有窗口共享。Host 重启后重新询问；页面刷新只读取现有状态。已有对话继续使用独立的临时切换权限，不走这项确认。`assertNewConversationPreset` 对显式创建网安对话的调用方施加同一要求。
 
-`securityEntryState()` 同时报告部署策略和实时保护状态。部署可提供 `securityProtection` 服务，其 `read(): SecurityProtectionStatus` 返回状态；状态或修订号变化后，提供方必须发出 `security-protection/changed`，使已打开的挑战失效并让客户端重新计时。没有提供方时状态为 `unavailable`，对话框按未启用处理，挑战要求输入本地化声明。声明文本由 Host 签发，经 NFKC 规范化并去除首尾空白后比较，客户端不另存一份。
+`securityEntryState()` 返回策略 `required`、预设 `preset` 和确认状态 `acknowledged`。`beginSecurityEntry` 返回一次性标识 `id`、阅读时长 `waitMs` 和必填声明 `declaration`。
 
 注册表不写入任何声明。`read` Remote 把一条声明的子插件列表按 entry-list YAML 方言（含 `!!js` 条件）渲染回来，供客户端展示 preset 的组成；没有任何接口接受 YAML 写回。新建 preset 或覆盖内置 preset 都是 bundle 补丁：插入一行 `@deepseek-ai/dsh-agent-preset`，或按该行 id 写覆盖补丁，再用 `plugin_manager` 安装到 profile；创造模式在对话中编写这类 bundle。
 
@@ -122,8 +122,7 @@ preset 的服务提供方及其消费方必须共享同一个 `cordis:group` 隔
 <a id="known-limitations-and-deferred-work"></a>
 
 - preset 不是安全沙箱：YAML 及插件可以执行 Host 代码。用户覆盖替换完整子插件列表，不自动合并内置列表的未来更新。进程退出后不保存旧代际的插件实现。
-- Web 产品尚未组合 `securityProtection` 提供方，首次进入对话框因此显示保护不可用并要求输入声明；保护开启分支目前只由测试提供方覆盖，需等延后的目标保护执行工作恢复后才有生产实现。
-- 确认只记录操作者在本次 Host 生命周期内的声明，不执行目标保护，也不构成对任何第三方目标的事实授权证明。
+- 首次确认记录操作者的声明。操作者仍须核实授权范围。
 - `sensitiveConfirmations` 只取消弹窗，不改变能力。它是 profile patch 中的设置字段，直接编辑该文件的部署或操作者无需经过倒计时即可修改；倒计时保护的是产品设置界面，不是文件本身。
 
 <a id="dev-note"></a>

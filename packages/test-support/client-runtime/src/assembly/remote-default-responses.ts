@@ -39,7 +39,6 @@ export const remoteDefaultResponses: RemoteTable = {
     'agentPresets/sensitiveConfirmationPolicy': ok({ confirmations: true }),
     'agentPresets/securityEntryState': ok({
       required: false, preset: 'security', acknowledged: true,
-      protection: { state: 'unavailable', revision: 0, capabilities: [] },
     }),
     // ui-agent-preset reads the new-conversation default tier at apply and on `connection/reset`.
     'agentPresets/newConversationDefaultPolicy': ok({ mode: 'always-default' }),
@@ -64,10 +63,6 @@ export const remoteDefaultResponses: RemoteTable = {
       paused: false, pending: 0, waiting: 0, pausedSessions: [], nextExpiry: null, updatedAt: 0,
     }),
     'spending/sessionUsage': ok({ total: 0, requests: 0, unpricedRequests: 0, points: [] }),
-    // The Security settings panel can report an off profile before any guarded providers start.
-    'targetProtectionSettings/get': { ok: false,
-      error: { code: 'target-protection/not-mounted', message: 'Target protection is off.', details: {} } },
-    'targetProtectionSettings/assembly': ok({ state: 'off', problems: [] }),
     // cordis-client-runner `ClientCordisInspectRegistry.sync` at apply and on `connection/reset`.
     'dynamicCordisRunner/syncInspectManifest': ok(null),
     // ui-cordis inventory at apply and on `connection/reset`.

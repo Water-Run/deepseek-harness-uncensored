@@ -1,10 +1,22 @@
 // @vitest-environment jsdom
 /** Account surfaces follow `account/watch` access: a revocation withdraws them and a later grant restores them. */
 import { afterEach, expect, it, vi } from 'vitest'
+import type { Context } from '@deepseek-ai/cordis'
 import type { AccountView } from '@deepseek-ai/dsh-deepseek-account/types'
 import { apply, type AccountSectionInjected } from '../src/client/index.ts'
 
 afterEach(() => { vi.unstubAllEnvs() })
+
+function accountServices() {
+  const active = new Map<string, Context['accountSignIn']>()
+  return {
+    active,
+    provide(name: string, value: Context['accountSignIn']) {
+      active.set(name, value)
+      return () => { active.delete(name) }
+    },
+  }
+}
 
 type AccessEffect = (() => void) | Iterable<() => void>
 
@@ -48,6 +60,7 @@ it('withdraws every account surface and the account stream on revocation, and re
   const ctx = {
     // Optional balance and spending services are absent in this account-only fixture.
     inject: vi.fn(),
+    reflect: accountServices(),
     on: () => () => {}, provide: () => {}, emit: () => {}, parallel: async () => [],
     effect: (install: () => (() => void) | undefined) => { const dispose = install(); if (dispose) lifetime.push(dispose) },
     locale: { register: () => () => {}, bind: () => (key: string) => key, getSnapshot: () => ({ active: 'en' }) },
@@ -101,14 +114,17 @@ it('withdraws every account surface and the account stream on revocation, and re
     expect(new Set(guards.map(guard => guard.action))).toEqual(new Set(['account/watch']))
     grant(guards)
     await streams[0]!.accepted
+    expect(ctx.reflect.active.get('accountSignIn')?.signedIn.getSnapshot()).toBe(true)
     expect(surfaces()).toEqual({ 'settings.launcher': 1, 'shell.quota-notice': 1, 'settings.models.sign-in': 1, 'settings.models.account': 1 })
 
     revoke(guards)
+    expect(ctx.reflect.active.has('accountSignIn')).toBe(false)
     expect(streams[0]!.signal.aborted).toBe(true)
     expect(surfaces()).toEqual({ 'settings.launcher': 0, 'shell.quota-notice': 0, 'settings.models.sign-in': 0, 'settings.models.account': 0 })
 
     grant(guards)
     await streams[1]!.accepted
+    expect(ctx.reflect.active.has('accountSignIn')).toBe(true)
     expect(surfaces()).toEqual({ 'settings.launcher': 1, 'shell.quota-notice': 1, 'settings.models.sign-in': 1, 'settings.models.account': 1 })
   } finally {
     revoke(guards)
@@ -129,6 +145,7 @@ it('drops reads a revoked grant started, and the next grant shows no account sec
   const ctx = {
     // Optional balance and spending services are absent in this account-only fixture.
     inject: vi.fn(),
+    reflect: accountServices(),
     on: () => () => {}, provide: () => {}, emit: () => {}, parallel: async () => [],
     effect: (install: () => (() => void) | undefined) => { const dispose = install(); if (dispose) lifetime.push(dispose) },
     locale: { register: () => () => {}, bind: () => (key: string) => key, getSnapshot: () => ({ active: 'en' }) },
@@ -225,6 +242,7 @@ function revocationHarness(scripts: StreamScript[]) {
   const ctx = {
     // Optional balance and spending services are absent in this account-only fixture.
     inject: vi.fn(),
+    reflect: accountServices(),
     on: () => () => {}, provide: () => {}, emit: () => {}, parallel: async () => [],
     effect: (install: () => (() => void) | undefined) => { const dispose = install(); if (dispose) lifetime.push(dispose) },
     locale: { register: () => () => {}, bind: () => (key: string) => key, getSnapshot: () => ({ active: 'en' }) },

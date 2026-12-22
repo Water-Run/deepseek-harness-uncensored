@@ -107,7 +107,7 @@ Concurrent `ModelsSettingsStore.load()` callers resolve after the current refres
 
 ### Onboarding coordinator
 
-Inside a fixed white tile the whale arches and beats its tail against a single stream. Two surges recede before the last one covers it. The background turns black as DSH becomes DSHU. Reduced motion shows the final page immediately. Start appears after the mark and tagline settle. Selecting it records only `ui-settings-general.welcomeNoticeVersion`. On Desktop, returning users see the film once when their installed DSHU version changes. The first display records an upgrade. Both new and returning users select Start to fade into the workspace. On Windows the acknowledgement also includes the local installation key when supplied. Reinstalling after removal prompts for Start again without clearing existing data. Web keeps the existing copy-based acknowledgement. If saving fails, the page reports the failure and still allows entry for this session.
+The welcome page shows the DSHU mark, tagline and the same product version as About. Reduced motion shows the final frame immediately. The page checks the Models snapshot on first display and after an upgrade. Start enters the workspace when an account, API key, third-party provider or keyless local route is available. When credentials are missing, Sign in opens the account and API key choices. A failed check leaves the workspace accessible. Only `ui-settings-general.welcomeNoticeVersion` is saved. Desktop records the release and, on Windows, the installation key when available. Web records the notice version. If saving fails, the user can continue with another click.
 
 </details>
 

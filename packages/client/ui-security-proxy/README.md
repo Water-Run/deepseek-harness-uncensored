@@ -27,21 +27,11 @@ This plugin renders the security mode's own network settings under the mode card
 
 The Web app loads it as a browser row; nothing else to install. The area registers into `settings.mode.materials`, the mode-materials seat under the preset cards, and paints only while the selected mode is `security`. Its Remote namespace is `securityProxy` from [`@deepseek-ai/dsh-security-proxy-local`](../../guard/security-proxy-local/README.md).
 
-Target settings stay unread until the panel is opened. Reconnecting refreshes only previously used settings and discards replies from the departed connection. The owner can turn [target protection](../../guard/target-protection/README.md#use-this-package) on or off after confirming its impact across conversations. A connection change cancels a pending confirmation. An application owner can configure mainland protection, add and edit production or test rules, manage aliases, and view the active revision and country data. Check for update refreshes the managed data independently of the rule draft. The panel reports the guarded web fetch and independent proxy mounts separately. If either route is withdrawn, the panel refreshes its status, retains the draft and disables saving. Edits remain drafts until Save rules. A conflict or connection change keeps the draft visible and prevents it from replacing the current Host rules.
-
-Admission audit starts collapsed. Opening it loads the latest 100 records, and Host status changes refresh the open panel. Collapsing it suspends automatic reads. Filter by decision, or search a target, fingerprint, peer, rule ID, reason code or conversation. Each record expands to show the rule revision, check stage and complete identifiers. A failed refresh preserves the previously read page. Reconnecting clears the previous Host's records. An unavailable audit writer has a persistent notice.
-
-The local execution rows display the Host's mounted file provider and its command/terminal policy. Admission checks, native gateway egress and native execution with networking disabled have distinct labels. Native commands still check platform support and target rules when launched. Older Hosts that omit execution status show only their reported HTTP routes.
-
-SSH and database coverage is collapsed by default. SSH reports verified connections and connections with remote path rules; disconnect or revocation removes their count. SQLite, PostgreSQL and MySQL report configured binding counts separately from missing providers. Actual operations still check target, connection and access permissions. Older Hosts without these fields omit the group.
-
 The shell coverage row includes one-shot commands and persistent shell terminals. They require applications to honor proxy environment variables; captured HTTP and opaque HTTPS tunnels retain their distinct labels.
 
 Native desktop pages appear as Sidebar browser in the traffic list; desktop tabs reconnect after proxy or mode changes. Web iframes do not use this proxy. Playwright MCP, Chrome DevTools MCP and Stagehand start no browser and refuse their calls while the independent proxy is enabled for a security conversation, because their browsers cannot use the session proxy.
 
 With the independent proxy enabled, Security sessions use per-Agent connections for MCP tools and resources. Streamable HTTP requests use the session proxy. Stdio children receive proxy variables and must honor them for their traffic to be routed. Discovery, calls without an Agent and ordinary sessions use the application network.
-
-In SSH and databases, owners can request verified SSH endpoints and configured databases to prefill a rule draft. Listing targets opens no connections. Rules take effect only after saving.
 
 The external delegate row covers proxy-aware child processes launched by ACP, Codex, Claude Code, and DSH SDK providers.
 

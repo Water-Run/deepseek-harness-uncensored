@@ -30,13 +30,9 @@
     path: ':memory:'
     openAt: never
 
-# The target-protection settings Remote is declared in the guarded package's
-# typert manifest. Registering that package explicitly keeps the definitions
-# available while the owner switches the guarded rows on and off; without it
-# they are withdrawn when those rows stop, and the switch could not be used.
 - id: typert-loader
   config:
-    packages: ['@deepseek-ai/dsh-file-reference', '@deepseek-ai/dsh-target-protection']
+    packages: ['@deepseek-ai/dsh-file-reference']
 
 # ── web-only host rows, the transport layer, and the browser roster ─────────
 
@@ -548,11 +544,6 @@
     # connection check, and the bounded captured-traffic viewer.
     - id: ui-security-proxy
       name: '@deepseek-ai/dsh-client-ui-security-proxy'
-    # Owner rule settings and the on/off switch for the optional guarded execution
-    # providers. Until the owner switches them on, the row only reports that
-    # target protection is off; it changes no other behavior.
-    - id: target-protection-settings
-      name: '@deepseek-ai/dsh-target-protection/settings'
     # Region-local More menus: pin or unpin plugin launchers and start a
     # plugin draft.
     - id: entry-customization

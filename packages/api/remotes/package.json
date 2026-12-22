@@ -111,7 +111,6 @@
     "@deepseek-ai/dsh-api-mode-dossiers": "workspace:*",
     "@deepseek-ai/dsh-security-proxy": "workspace:*",
     "@deepseek-ai/dsh-security-proxy-local": "workspace:*",
-    "@deepseek-ai/dsh-target-protection": "workspace:*",
     "@deepseek-ai/dsh-balance": "workspace:*",
     "@deepseek-ai/dsh-spend-limit": "workspace:*",
     "@deepseek-ai/dsh-action-cards": "workspace:*",

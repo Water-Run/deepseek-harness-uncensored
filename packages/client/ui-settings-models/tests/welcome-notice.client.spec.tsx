@@ -15,6 +15,8 @@ const usePanelInfo: GlobalStandardProps['usePanelInfo'] = selector => selector({
 
 /** Stateless schema service for scope construction in this jsdom fixture. */
 const schemaService = new SettingsSchemaService(new Context())
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import type { ModelsSettingsState, ProviderRow } from '../src/client/store.ts'
 import { WelcomeNotice } from '../src/client/WelcomeNotice.tsx'
 import type { WelcomeNoticeProps } from '../src/client/WelcomeNotice.tsx'
 import { decodeWelcomeSection, WelcomeNoticeStore } from '../src/client/welcome-store.ts'
@@ -59,11 +61,21 @@ type AttentionSnapshot = Parameters<Parameters<WelcomeNoticeProps['useSessionSta
 const noAttention: AttentionSnapshot = new Map()
 const useSessionStatus: WelcomeNoticeProps['useSessionStatus'] = selector => selector(noAttention)
 
+function model(provider: string, key: boolean | undefined): ProviderRow {
+  return {
+    entry: { provider, displayName: provider, settingsNs: 'llm-deepseek', settingsPath: [], active: true },
+    configured: true, removable: false, adapterNs: 'llm-deepseek',
+    apiKeyEnv: key === undefined ? undefined : 'API_KEY',
+    credential: key === undefined ? undefined : { configured: key, writable: true },
+  }
+}
+
 function mount(
   version?: string,
   mutateImpl: () => Promise<unknown> = () =>
     Promise.resolve(remoteAnswer(welcomeView({ [WELCOME_NOTICE_ACK_FIELD]: WELCOME_NOTICE_VERSION }, 1))),
   desktop = false,
+  rows: ProviderRow[] = [model('deepseek-official', true)],
 ) {
   vi.stubGlobal('matchMedia', () => ({ matches: false }))
   const appRoot = document.createElement('div')
@@ -92,7 +104,15 @@ function mount(
   void mirror.load()
   const complete = vi.fn()
   const unusedHook = (() => { throw new Error('unused standard hook') }) as never
+  const signedIn = createSnapshotStore(false)
+  const showLogin = vi.fn(() => true)
+  const loadModels = vi.fn(async () => {})
+  const models = createSnapshotStore<ModelsSettingsState>({
+    status: 'ready', error: null, credentialError: null, writable: true, rows, namespaces: new Map(),
+  })
   const props: WelcomeNoticeProps = {
+    useSignedIn: bindSnapshotSelector(signedIn),
+    showLogin, loadModels, useModels: bindSnapshotSelector(models),
     stepId: 'welcome-notice',
     complete,
     openSection: vi.fn(),
@@ -108,7 +128,7 @@ function mount(
     useWelcome: bindSnapshotSelector(controller.store),
     t: key => zh[key],
   }
-  return { ...render(<WelcomeNotice {...props} />), complete, controller, mirror, mutate, appRoot }
+  return { ...render(<WelcomeNotice {...props} />), complete, controller, mirror, mutate, appRoot, showLogin, models, signedIn }
 }
 
 describe('WelcomeNotice', () => {
@@ -139,6 +159,37 @@ describe('WelcomeNotice', () => {
     fireEvent.click(document.querySelector('[class*="mask"]')!)
     expect(h.complete).not.toHaveBeenCalled()
     expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('offers login on an unconfigured installation and opens it after acknowledgement', async () => {
+    vi.stubEnv('DSH_CLIENT_FORK_VERSION', '2026.12.19.0')
+    const h = mount(undefined, undefined, false, [model('deepseek-official', false)])
+    const action = await screen.findByRole('button', { name: '登录' })
+    expect(screen.getByText('2026.12.19.0')).toBeTruthy()
+    expect(h.showLogin).not.toHaveBeenCalled()
+    fireEvent.click(action)
+    await waitFor(() => { expect(h.showLogin).toHaveBeenCalledOnce() })
+    expect(h.complete).toHaveBeenCalledOnce()
+    expect(h.mutate).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    { ...model('deepseek-account', undefined), accountAvailable: true },
+    model('third-party', true), model('local', undefined),
+  ])('retains Start for an available $entry.provider route', async (row) => {
+    const h = mount(undefined, undefined, false, [model('deepseek-official', false), row])
+    fireEvent.click(await screen.findByRole('button', { name: '开始' }))
+    await waitFor(() => { expect(h.complete).toHaveBeenCalledOnce() })
+    expect(h.showLogin).not.toHaveBeenCalled()
+  })
+
+  it('keeps Start after account sign-in even when the model catalog has no account route', async () => {
+    const h = mount(undefined, undefined, false, [model('deepseek-official', false)])
+    await screen.findByRole('button', { name: '登录' })
+    act(() => { h.signedIn.set(true) })
+    fireEvent.click(screen.getByRole('button', { name: '开始' }))
+    await waitFor(() => { expect(h.complete).toHaveBeenCalledOnce() })
+    expect(h.showLogin).not.toHaveBeenCalled()
   })
 
   it('requires a fresh acknowledgement after the 0.1 notice', async () => {

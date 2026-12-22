@@ -3,22 +3,21 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
-  SecurityEntryChallenge, SecurityEntryChallengeId, SecurityEntryState, SecurityProtectionStatus,
+  SecurityEntryChallenge, SecurityEntryChallengeId, SecurityEntryState,
 } from '@deepseek-ai/dsh-agent-preset-registry/types'
-import { SecurityEntryController, protectionDiffers, type SecurityEntryRemote } from '../src/client/security-entry-controller.ts'
+import { SecurityEntryController, type SecurityEntryRemote } from '../src/client/security-entry-controller.ts'
 
 afterEach(() => { vi.useRealTimers() })
 
 const session = SessionId('session-security-client')
 const other = SessionId('session-security-client-other')
 const challengeId = brandString<SecurityEntryChallengeId>('challenge-security-client')
-const DISABLED: SecurityProtectionStatus = { state: 'disabled', revision: 1, capabilities: [] }
-const DECLARATION = '我确认已获得相应操作授权，并了解当前保护未启用'
+const DECLARATION = '我确认已获得授权，并将严格遵守授权范围'
 
-const STATE: SecurityEntryState = { required: true, preset: 'security', acknowledged: false, protection: DISABLED }
+const STATE: SecurityEntryState = { required: true, preset: 'security', acknowledged: false }
 
-function challenge(id = challengeId, protection = DISABLED): SecurityEntryChallenge {
-  return { id, waitMs: 10_000, declaration: DECLARATION, protection }
+function challenge(id = challengeId): SecurityEntryChallenge {
+  return { id, waitMs: 10_000, declaration: DECLARATION }
 }
 
 function setup() {
@@ -128,27 +127,6 @@ describe('Security entry controller', () => {
       response.resolve({ ...STATE, acknowledged: true })
       await submitting
       expect(await gate).toBe(true)
-    } finally { controller.dispose() }
-  })
-
-  it('refreshes the challenge and countdown when protection changes', async () => {
-    const { remote, controller } = setup()
-    const nextId = brandString<SecurityEntryChallengeId>('challenge-security-client-2')
-    const enabled: SecurityProtectionStatus = { state: 'enabled', revision: 2, capabilities: ['mainland-domains'] }
-    remote.begin.mockResolvedValueOnce(challenge()).mockResolvedValueOnce(challenge(nextId, enabled))
-    try {
-      const gate = controller.request(session)
-      await flush()
-      controller.accept({ ...STATE, protection: enabled })
-      await flush()
-      const dialog = controller.store.getSnapshot().dialog
-      expect(dialog?.challenge?.id).toBe(nextId)
-      expect(dialog?.challenge?.declaration).toBe(DECLARATION)
-      expect(dialog?.remaining).toBe(10)
-      expect(dialog?.error).toBe('changed')
-      expect(controller.store.getSnapshot().protection).toEqual(enabled)
-      controller.cancel()
-      expect(await gate).toBe(false)
     } finally { controller.dispose() }
   })
 
@@ -441,25 +419,6 @@ describe('Security entry controller', () => {
     } finally { controller.dispose() }
   })
 
-  it('restarts from a Host changed rejection', async () => {
-    const { remote, controller } = setup()
-    const next = brandString<SecurityEntryChallengeId>('challenge-security-client-changed')
-    const enabled: SecurityProtectionStatus = { state: 'enabled', revision: 9, capabilities: [] }
-    remote.begin.mockResolvedValueOnce(challenge()).mockResolvedValueOnce(challenge(next, enabled))
-    remote.confirm.mockRejectedValueOnce(new RemoteError('security-entry/changed', 'changed', { protection: enabled }))
-    try {
-      const gate = controller.request(session)
-      await flush()
-      await vi.advanceTimersByTimeAsync(10_000)
-      await controller.confirm(DECLARATION)
-      await flush()
-      expect(controller.store.getSnapshot().dialog).toMatchObject({ error: 'changed', remaining: 10 })
-      expect(controller.store.getSnapshot().dialog?.challenge?.id).toBe(next)
-      controller.cancel()
-      expect(await gate).toBe(false)
-    } finally { controller.dispose() }
-  })
-
   it('ignores operations after disposal', async () => {
     const { controller } = setup()
     controller.dispose()
@@ -521,15 +480,6 @@ describe('Security entry controller', () => {
     controller.dispose()
   })
 
-  it('compares complete protection snapshots', () => {
-    const mainland: SecurityProtectionStatus = { state: 'disabled', revision: 1, capabilities: ['mainland-domains'] }
-    const targets: SecurityProtectionStatus = { state: 'disabled', revision: 1, capabilities: ['target-rules'] }
-    expect(protectionDiffers(mainland, { ...mainland })).toBe(false)
-    expect(protectionDiffers(mainland, targets)).toBe(true)
-    expect(protectionDiffers(mainland, { ...mainland, revision: 2 })).toBe(true)
-    expect(protectionDiffers(mainland, { ...mainland, capabilities: [] })).toBe(true)
-  })
-
   it('ignores a stale policy read that rejects after a newer read', async () => {
     const { remote, controller } = setup()
     const stale = Promise.withResolvers<SecurityEntryState>()
@@ -559,23 +509,6 @@ describe('Security entry controller', () => {
     } finally { controller.dispose() }
   })
 
-  it('treats a capability-only change as a changed challenge', async () => {
-    const { remote, controller } = setup()
-    const mainland: SecurityProtectionStatus = { state: 'disabled', revision: 1, capabilities: ['mainland-domains'] }
-    const targets: SecurityProtectionStatus = { state: 'disabled', revision: 1, capabilities: ['target-rules'] }
-    remote.begin.mockResolvedValueOnce(challenge(undefined, mainland)).mockResolvedValueOnce(challenge(undefined, mainland))
-    try {
-      const gate = controller.request(session)
-      await flush()
-      controller.accept({ ...STATE, protection: targets })
-      await flush()
-      expect(controller.store.getSnapshot().protection).toEqual(targets)
-      expect(controller.store.getSnapshot().dialog?.error).toBe('changed')
-      controller.cancel()
-      expect(await gate).toBe(false)
-    } finally { controller.dispose() }
-  })
-
   it('lets an acknowledged or disabled policy proceed without a challenge', async () => {
     const { controller } = setup()
     try {
@@ -590,27 +523,24 @@ describe('Security entry controller', () => {
     const { remote, controller } = setup()
     const rejection = Promise.withResolvers<SecurityEntryState>()
     remote.confirm.mockReturnValueOnce(rejection.promise)
-    const enabled: SecurityProtectionStatus = { state: 'enabled', revision: 8, capabilities: [] }
-    remote.begin.mockResolvedValueOnce(challenge()).mockResolvedValueOnce(challenge(undefined, undefined))
     try {
       const gate = controller.request(session)
       await flush()
       await vi.advanceTimersByTimeAsync(10_000)
       const submitting = controller.confirm(DECLARATION)
-      controller.accept({ ...STATE, protection: enabled })
+      controller.accept({ ...STATE, required: false })
       rejection.reject(new RemoteError('security-entry/declaration', 'stale', { declaration: DECLARATION }))
       await submitting
       await flush()
-      expect(controller.store.getSnapshot().dialog?.error).toBe('changed')
-      controller.cancel()
+      expect(controller.store.getSnapshot().dialog).toBeNull()
       expect(await gate).toBe(false)
     } finally { controller.dispose() }
   })
 
   it('leaves a fresh restart alone when a consumed reconciliation lands', async () => {
     const { remote, controller } = setup()
-    const enabled: SecurityProtectionStatus = { state: 'enabled', revision: 8, capabilities: [] }
-    remote.read.mockResolvedValueOnce(STATE).mockResolvedValueOnce({ ...STATE, protection: enabled })
+    const read = Promise.withResolvers<SecurityEntryState>()
+    remote.read.mockResolvedValueOnce(STATE).mockReturnValueOnce(read.promise)
     remote.confirm.mockRejectedValueOnce(new RemoteError('security-entry/consumed', 'consumed', { acknowledged: false }))
     remote.begin.mockResolvedValueOnce(challenge()).mockResolvedValueOnce(challenge(brandString<SecurityEntryChallengeId>('challenge-fresh')))
     try {
@@ -618,8 +548,11 @@ describe('Security entry controller', () => {
       await flush()
       await vi.advanceTimersByTimeAsync(10_000)
       await controller.confirm(DECLARATION)
+      controller.retry()
       await flush()
-      expect(controller.store.getSnapshot().dialog?.error).toBe('changed')
+      read.resolve(STATE)
+      await flush()
+      expect(controller.store.getSnapshot().dialog?.challenge?.id).toBe('challenge-fresh')
       expect(controller.store.getSnapshot().dialog?.challenge).not.toBeNull()
       controller.cancel()
       expect(await gate).toBe(false)
@@ -628,9 +561,9 @@ describe('Security entry controller', () => {
 
   it('does not expire a dialog while its replacement challenge is still opening', async () => {
     const { remote, controller } = setup()
-    const enabled: SecurityProtectionStatus = { state: 'enabled', revision: 8, capabilities: [] }
     const replacement = Promise.withResolvers<SecurityEntryChallenge>()
-    remote.read.mockResolvedValueOnce(STATE).mockResolvedValueOnce({ ...STATE, protection: enabled })
+    const read = Promise.withResolvers<SecurityEntryState>()
+    remote.read.mockResolvedValueOnce(STATE).mockReturnValueOnce(read.promise)
     remote.confirm.mockRejectedValueOnce(new RemoteError('security-entry/consumed', 'consumed', { acknowledged: false }))
     remote.begin.mockResolvedValueOnce(challenge()).mockReturnValueOnce(replacement.promise)
     try {
@@ -638,8 +571,10 @@ describe('Security entry controller', () => {
       await flush()
       await vi.advanceTimersByTimeAsync(10_000)
       await controller.confirm(DECLARATION)
+      controller.retry()
+      read.resolve(STATE)
       await flush()
-      expect(controller.store.getSnapshot().dialog).toMatchObject({ busy: true, error: 'changed' })
+      expect(controller.store.getSnapshot().dialog).toMatchObject({ busy: true, error: null })
       replacement.resolve(challenge(brandString<SecurityEntryChallengeId>('challenge-replacement')))
       await flush()
       expect(controller.store.getSnapshot().dialog?.challenge?.id).toBe('challenge-replacement')

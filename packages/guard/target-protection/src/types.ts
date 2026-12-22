@@ -1,12 +1,45 @@
 /** Owner rules and executor-supplied target identities. @module */
 import type { CountryDatabaseStatus } from './country.ts'
-import type { SecurityProtectionStatus } from '@deepseek-ai/dsh-agent-preset-registry/types'
 import type {} from '@deepseek-ai/dsh-typert-protocol'
 export type { TargetAuditHistory, TargetAuditRecord, TargetAuditEntry, TargetAuditId } from './audit.ts'
 import type { Branded } from '@deepseek-ai/dsh-brand'
 
+/** Runtime state of the protection backend that watches domestic websites. */
+export type SecurityProtectionState = 'enabled' | 'disabled' | 'unavailable'
+
+/** One protection capability the provider currently enforces. */
+export type SecurityProtectionCapability = 'mainland-domains' | 'target-rules'
+
+/** Live status and revision of the mounted execution providers. */
+export interface SecurityProtectionStatus {
+  /** Enabled and usable, explicitly disabled, or unknown because no backend answered. */
+  readonly state: SecurityProtectionState
+  /** Monotonic provider revision of the complete status. */
+  readonly revision: number
+  /** Capabilities the running backend enforces. */
+  readonly capabilities: readonly SecurityProtectionCapability[]
+}
+
+/** Mounted backend that publishes status through security-protection/changed. */
+export interface SecurityProtectionProvider {
+  /**
+   * Read backend-enforced protection availability.
+   * @returns Current runtime status of the guarded providers.
+   */
+  read(): SecurityProtectionStatus
+}
+
 declare module '@deepseek-ai/cordis' {
+  interface Context {
+    /** Status reader available while the guarded registry and its settings are mounted. */
+    securityProtection: SecurityProtectionProvider
+  }
   interface Events {
+    /**
+     * The protection provider's runtime status or revision changed.
+     * @mode emit
+     */
+    'security-protection/changed'(): void
     /**
      * Invalidate a previously read owner settings snapshot without sending its contents.
      * @mode emit

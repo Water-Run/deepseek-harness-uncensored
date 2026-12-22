@@ -21,6 +21,11 @@ it('uses guarded local fetching exclusively for the bundled Web providers under 
     ...base, loadOverlayPatches('dsh', overlayPath),
   ], message => warnings.push(message))
 
+  expect(original.some(row => row.id === 'target-protection-settings')).toBe(false)
+  expect(original.find(row => row.id === 'typert-loader')?.config).toEqual({ packages: ['@deepseek-ai/dsh-file-reference'] })
+  expect(protectedRows.filter(row => row.id === 'target-protection-settings')).toEqual([
+    { id: 'target-protection-settings', name: '@deepseek-ai/dsh-target-protection/settings' },
+  ])
   for (const id of ['web-search-deepseek', 'web-deepseek-api', 'web-fetch-http']) {
     const ordinary = original.find(row => row.id === id)
     expect(ordinary, id).toBeDefined()

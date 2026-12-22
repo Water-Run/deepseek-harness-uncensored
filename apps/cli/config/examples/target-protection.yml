@@ -1,7 +1,5 @@
 # Opt-in composition for a Web profile. Rules start empty and mainland protection starts disabled.
 # Only the local provider can validate the address of each connection and redirect.
-# The web-app bundle mounts `target-protection-settings`; a profile with that bundle
-# needs no second insert of this row.
 - id: web-search-deepseek
   disabled: true
 - id: web-deepseek-api
@@ -26,6 +24,8 @@
 - id: plugin-manager
   disabled: true
 - insert:
+    - id: target-protection-settings
+      name: '@deepseek-ai/dsh-target-protection/settings'
     - id: target-protection
       name: '@deepseek-ai/dsh-target-protection'
       config:

@@ -5,6 +5,12 @@
 import type { ParityException } from './parity.ts'
 
 const modelSelection = 'Desktop enables subagent model selection and discovery; SDK delegation inherits the caller model by default.'
+const nativeDesktop = 'Desktop loads native Computer Use on Windows and macOS. The SDK has no desktop input or capture provider.'
+const computerUse: readonly ParityException[] = process.platform === 'win32' || process.platform === 'darwin' ? [
+  { kind: 'tool', key: 'cua_run_code', side: 'desktop', reason: nativeDesktop },
+  { kind: 'section', key: 'computer-use:dsh-cua', side: 'desktop', reason: nativeDesktop },
+  { kind: 'skill', key: 'computer-use', side: 'desktop', reason: nativeDesktop },
+] : []
 const webSurface = 'Desktop tells the model about the Web GUI that serves it; the SDK has no graphical surface.'
 const harnessSource = 'Desktop composes harness-dev-context to name the Harness checkout that serves its GUI; SDK embedders do not run the GUI.'
 const primaryRuntime = 'Desktop always ships the primary runtime and selects it for the desktop profile; the SDK uses it only when the caller provides DSH_PRIMARY_RUNTIME or downloads it, and otherwise points the Office skills at the user Python.'
@@ -26,6 +32,7 @@ export const parityExceptions: readonly ParityException[] = [
   { kind: 'schema', key: 'subagent:/parameters/properties/reasoning_effort', reason: modelSelection },
   { kind: 'config', key: 'tool-subagent:/config/modelSelection', reason: modelSelection },
   { kind: 'config', key: 'tool-subagent:/config/modelDiscovery', reason: modelSelection },
+  ...computerUse,
   { kind: 'section', key: 'app:web-surface', side: 'desktop', reason: webSurface },
   { kind: 'section', key: 'runtime-context/app:web-surface', side: 'desktop', reason: webSurface },
   { kind: 'section', key: 'harness:source', side: 'desktop', reason: harnessSource },
@@ -47,7 +54,5 @@ export const parityExceptions: readonly ParityException[] = [
   { kind: 'config', key: 'agent-preset-registry:/disabled', reason: presetRegistry },
   { kind: 'config', key: 'agent-preset-registry:/config', reason: presetRegistry },
   { kind: 'config', key: 'agent-team:/config/delegationTools', reason: teamDelegation },
-  { kind: 'config', key: 'typert-loader:/config/packages',
-    reason: 'Desktop keeps owner settings available when target protection is off. The SDK has no settings panel or provider switch.' },
   { kind: 'config', key: 'connection:/config', reason: 'Desktop passes the trusted hosts of its Web server to the client connection; the SDK has no browser transport.' },
 ]

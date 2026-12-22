@@ -10,7 +10,7 @@ import {
 } from '@deepseek-ai/dsh-session'
 import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
 import type { SessionListMetadata } from '@deepseek-ai/dsh-session-query'
-import type { NewConversationDefaultPolicy, SecurityProtectionStatus } from '../src/types.ts'
+import type { NewConversationDefaultPolicy } from '../src/types.ts'
 import { agentOn, contribution, declare, harness, liveRegistries } from './harness.ts'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
@@ -19,8 +19,6 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
 
 const contexts: Context[] = []
 afterEach(async () => { for (const ctx of contexts.splice(0)) await ctx.fiber.dispose() })
-
-const DISABLED: SecurityProtectionStatus = { state: 'disabled', revision: 1, capabilities: [] }
 
 const factsSchema: z.ZodType<SessionListMetadata> = z.object({
   blank: z.boolean(),
@@ -205,7 +203,6 @@ describe('the mode a new conversation starts under', () => {
       requireSecurityEntryAcknowledgement: true,
       securityEntryPreset: 'security',
     })
-    ctx.provide('securityProtection', { read: () => DISABLED })
     await declare(ctx, contribution('security'))
     await declare(ctx, { id: 'broken', plugins: [{ name: 'missing-preset-plugin-for-test' }] })
     const setCorpus = corpus(ctx)

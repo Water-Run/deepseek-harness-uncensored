@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type {
-  SecurityEntryChallenge, SecurityEntryChallengeId, SecurityProtectionStatus,
+  SecurityEntryChallenge, SecurityEntryChallengeId,
 } from '@deepseek-ai/dsh-agent-preset-registry/types'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import { SecurityEntryDialog, type SecurityEntryDialogProps } from '../src/client/SecurityEntryDialog.tsx'
@@ -14,9 +14,7 @@ import { en } from '../src/client/locales.ts'
 afterEach(cleanup)
 
 const session = SessionId('session-security-dialog')
-const DECLARATION = '我确认已获得相应操作授权，并了解当前保护未启用'
-const UNAVAILABLE: SecurityProtectionStatus = { state: 'unavailable', revision: 0, capabilities: [] }
-const ENABLED: SecurityProtectionStatus = { state: 'enabled', revision: 3, capabilities: ['mainland-domains'] }
+const DECLARATION = '我确认已获得授权，并将严格遵守授权范围'
 
 function translate(key: keyof typeof en, params?: Record<string, unknown>): string {
   const template = en[key]
@@ -24,15 +22,15 @@ function translate(key: keyof typeof en, params?: Record<string, unknown>): stri
   return template.replace(/\{(\w+)\}/g, (match, name: string) => name in params ? String(params[name]) : match)
 }
 
-function challenge(protection: SecurityProtectionStatus = UNAVAILABLE, declaration = DECLARATION): SecurityEntryChallenge {
-  return { id: 'challenge-dialog' as SecurityEntryChallengeId, waitMs: 10_000, declaration, protection }
+function challenge(): SecurityEntryChallenge {
+  return { id: 'challenge-dialog' as SecurityEntryChallengeId, waitMs: 10_000, declaration: DECLARATION }
 }
 
 function view(snapshot: Partial<SecurityEntrySnapshot>) {
   const store = createSnapshotStore<SecurityEntrySnapshot>({
-    status: 'ready', required: true, preset: 'security', acknowledged: false, protection: UNAVAILABLE, dialog: null, ...snapshot,
+    status: 'ready', required: true, preset: 'security', acknowledged: false, dialog: null, ...snapshot,
   })
-  const actions = { confirm: vi.fn(), cancel: vi.fn(), retry: vi.fn(), openSettings: vi.fn() }
+  const actions = { confirm: vi.fn(), cancel: vi.fn(), retry: vi.fn() }
   const props = {
     ...actions,
     useSecurityEntry: bindSnapshotSelector(store),
@@ -43,13 +41,11 @@ function view(snapshot: Partial<SecurityEntrySnapshot>) {
 }
 
 describe('Security entry dialog', () => {
-  it('renders the responsibility, unavailable protection and countdown', () => {
+  it('renders the responsibility, scope and countdown', () => {
     view({ dialog: { sessionId: session, challenge: challenge(), remaining: 10, busy: false, error: null } })
     expect(screen.getByText(en['securityEntry.title'])).toBeTruthy()
     expect(screen.getByText(en['securityEntry.responsibility'])).toBeTruthy()
     expect(screen.getByText(en['securityEntry.scope'])).toBeTruthy()
-    expect(screen.getByText(en['securityEntry.protection.unavailable'])).toBeTruthy()
-    expect(screen.getByText(en['securityEntry.protection.unavailableDetail'])).toBeTruthy()
     expect(screen.getByPlaceholderText(DECLARATION)).toBeTruthy()
     expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: en['securityEntry.declarationLabel'] })).toBeTruthy()
     const confirm = screen.getByRole<HTMLButtonElement>('button', { name: en['securityEntry.countdown'].replace('{seconds}', '10') })
@@ -78,28 +74,11 @@ describe('Security entry dialog', () => {
     expect(actions.confirm).toHaveBeenCalledExactlyOnceWith(DECLARATION.replace('，', ','))
   })
 
-  it('enables confirmation after the countdown when protection is enabled', () => {
-    const actions = view({
-      protection: ENABLED,
-      dialog: { sessionId: session, challenge: challenge(ENABLED, ''), remaining: 0, busy: false, error: null },
-    })
-    expect(screen.getByText(en['securityEntry.protection.enabled'])).toBeTruthy()
-    expect(screen.queryByRole('textbox', { name: en['securityEntry.declarationLabel'] })).toBeNull()
-    expect(screen.getByText(en['securityEntry.capability.mainlandDomains'])).toBeTruthy()
-    const confirm = screen.getByRole<HTMLButtonElement>('button', { name: en['securityEntry.confirm'] })
-    expect(confirm.disabled).toBe(false)
-    fireEvent.click(confirm)
-    expect(actions.confirm).toHaveBeenCalledExactlyOnceWith('')
-  })
-
-  it('shows the disabled protection branch and the settings entry', () => {
-    const actions = view({
-      protection: { state: 'disabled', revision: 1, capabilities: [] },
-      dialog: { sessionId: session, challenge: challenge({ state: 'disabled', revision: 1, capabilities: [] }), remaining: 0, busy: false, error: null },
-    })
-    expect(screen.getByText(en['securityEntry.protection.disabled'])).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: en['securityEntry.settings'] }))
-    expect(actions.openSettings).toHaveBeenCalledOnce()
+  it('requires an acknowledgement after the countdown without a settings shortcut', () => {
+    view({ dialog: { sessionId: session, challenge: challenge(), remaining: 0, busy: false, error: null } })
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: en['securityEntry.confirm'] }).disabled).toBe(true)
+    expect(screen.queryByText(/protection/i)).toBeNull()
+    expect(screen.queryByRole('button', { name: /settings/i })).toBeNull()
   })
 
   it('keeps declaration errors visible while the confirm action stays available', () => {
@@ -110,8 +89,8 @@ describe('Security entry dialog', () => {
   })
 
   it('offers retry when the challenge is absent', () => {
-    const actions = view({ dialog: { sessionId: session, challenge: null, remaining: 0, busy: false, error: 'changed' } })
-    expect(screen.getByRole('alert').textContent).toBe(en['securityEntry.error.changed'])
+    const actions = view({ dialog: { sessionId: session, challenge: null, remaining: 0, busy: false, error: 'expired' } })
+    expect(screen.getByRole('alert').textContent).toBe(en['securityEntry.error.expired'])
     fireEvent.click(screen.getByRole('button', { name: en['securityEntry.retry'] }))
     expect(actions.retry).toHaveBeenCalledOnce()
   })
@@ -134,9 +113,8 @@ describe('Security entry dialog', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('shows the loading state before the protection status arrives', () => {
-    view({ protection: null, dialog: { sessionId: session, challenge: null, remaining: 0, busy: true, error: null } })
-    expect(screen.getByText(en['securityEntry.protection.checking'])).toBeTruthy()
+  it('shows the loading state before the challenge arrives', () => {
+    view({ dialog: { sessionId: session, challenge: null, remaining: 0, busy: true, error: null } })
     expect(screen.getByText(en['securityEntry.loading'])).toBeTruthy()
     expect(screen.getByRole<HTMLButtonElement>('button', { name: en['securityEntry.retry'] }).disabled).toBe(true)
   })
@@ -145,20 +123,6 @@ describe('Security entry dialog', () => {
     const actions = view({ dialog: { sessionId: session, challenge: challenge(), remaining: 3, busy: false, error: null } })
     fireEvent.click(screen.getByRole('button', { name: en['close'] }))
     expect(actions.cancel).toHaveBeenCalledOnce()
-  })
-
-  it('lists every protection capability without hardcoded separators', () => {
-    view({
-      protection: { state: 'enabled', revision: 4, capabilities: ['mainland-domains', 'target-rules'] },
-      dialog: {
-        sessionId: session,
-        challenge: challenge({ state: 'enabled', revision: 4, capabilities: ['mainland-domains', 'target-rules'] }, ''),
-        remaining: 0, busy: false, error: null,
-      },
-    })
-    expect(screen.getByText(en['securityEntry.capability.mainlandDomains'])).toBeTruthy()
-    expect(screen.getByText(en['securityEntry.capability.targetRules'])).toBeTruthy()
-    expect(screen.getByText(en['securityEntry.protection.capabilitiesLabel'])).toBeTruthy()
   })
 
   it('shows the retry hint when a non-busy dialog has no challenge', () => {

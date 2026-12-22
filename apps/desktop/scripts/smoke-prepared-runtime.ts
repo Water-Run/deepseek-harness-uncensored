@@ -10,6 +10,7 @@ import { desktopHostNode } from '../src/runtime-resources.ts'
 import type { DesktopRuntimeDescriptor } from '../src/runtime-tree.ts'
 import { scrubWindowsSigningEnvironment } from './windows-sign.mjs'
 import { hostRuntimeDirectory, smokeDesktopRuntime } from './smoke-runtime.ts'
+import { smokeHeadlessExport } from './smoke-headless-export.ts'
 import { verifyRuntimeArchive } from './verify-runtime-archive.ts'
 import { verifySnapshotMetadata } from './verify-snapshot-metadata.ts'
 
@@ -19,7 +20,7 @@ import { verifySnapshotMetadata } from './verify-snapshot-metadata.ts'
  * @param node Target Electron executable.
  * @param resourcesRuntime External runtime directory beside the archive.
  * @param descriptor Runtime descriptor already verified against the selected target, which may differ from the build host.
- * @returns Resolves after archive integrity, payload checks, Host startup, Office conversion and teardown.
+ * @returns Resolves after archive and payload checks, Host startup, Office conversion, packaged headless export and teardown.
  */
 export async function smokePreparedRuntime(
   root: string, node: string, resourcesRuntime: string, descriptor: DesktopRuntimeDescriptor,
@@ -56,6 +57,8 @@ export async function smokePreparedRuntime(
     ], { timeout: 30_000, windowsHide: true, env: desktopNodeEnvironment(hostNode, join(resourcesRuntime, 'bin'), environment) })
     process.stdout.write('desktop runtime: sharp PNG round-trip passed on the Host executable\n')
     await smokeDesktopRuntime(runtimeDir, hostNode, descriptor, environment, resourcesRuntime)
+    // Only the packaged layout keeps `dsh` inside `app.asar`, which the export must walk entry by entry.
+    if (archive !== undefined) await smokeHeadlessExport(node, resourcesRuntime, descriptor, environment)
   } finally {
     await rm(cache, { recursive: true, force: true })
   }

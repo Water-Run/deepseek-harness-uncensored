@@ -5,7 +5,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
-  SecurityEntryChallenge, SecurityEntryChallengeId, SecurityEntryLocale, SecurityProtectionStatus,
+  SecurityEntryChallenge, SecurityEntryChallengeId, SecurityEntryLocale,
 } from './types.ts'
 
 /** Reading interval required before any acknowledgement. */
@@ -13,14 +13,9 @@ export const SECURITY_ENTRY_WAIT_MS = 10_000
 /** Maximum time between opening a challenge and consuming it. */
 export const SECURITY_ENTRY_CHALLENGE_LIFETIME_MS = 300_000
 
-/** Status reported when no protection backend answers. */
-export const UNAVAILABLE_PROTECTION: SecurityProtectionStatus = Object.freeze({
-  state: 'unavailable', revision: 0, capabilities: Object.freeze([]),
-})
-
 const DECLARATIONS: Readonly<Record<SecurityEntryLocale, string>> = Object.freeze({
-  zh: '我确认已获得相应操作授权，并了解当前保护未启用',
-  en: 'I confirm I have the required authorization and understand that protection is not enabled',
+  zh: '我确认已获得授权，并将严格遵守授权范围',
+  en: 'I am authorized to perform these actions and will stay within the agreed scope',
 })
 
 /**
@@ -35,28 +30,13 @@ interface PendingChallenge {
   readonly sessionId: SessionId
   readonly started: number
   readonly waitMs: number
-  readonly protection: SecurityProtectionStatus
   readonly declaration: string
 }
 
-/** Runtime acknowledgement and live protection, before deployment policy is applied. */
+/** Runtime acknowledgement, before deployment policy is applied. */
 export interface SecurityEntryPermissionState {
   /** Whether this Host lifetime already acknowledged the first entry. */
   readonly acknowledged: boolean
-  /** Live protection state at read time. */
-  readonly protection: SecurityProtectionStatus
-}
-
-/**
- * Whether two protection snapshots describe the same conditions.
- * @param left - Snapshot recorded with the challenge.
- * @param right - Snapshot read at confirmation time.
- * @returns true when state, revision, and capabilities are unchanged.
- */
-export function sameProtection(left: SecurityProtectionStatus, right: SecurityProtectionStatus): boolean {
-  return left.state === right.state && left.revision === right.revision
-    && left.capabilities.length === right.capabilities.length
-    && left.capabilities.every((capability, index) => capability === right.capabilities[index])
 }
 
 /**
@@ -64,25 +44,22 @@ export function sameProtection(left: SecurityProtectionStatus, right: SecurityPr
  *
  * The clock is monotonic so a client cannot shorten the reading interval by
  * changing system time. Every challenge is single-use and bound to one session
- * and one protection snapshot.
+ * and one declaration.
  */
 export class SecurityEntryPermission {
   private acknowledged = false
   private challenge: PendingChallenge | undefined
 
   /**
-   * @param protection - Reads the live protection provider state.
    * @param now - Monotonic clock used for the reading interval and challenge lifetime.
    */
-  constructor(private readonly protection: () => SecurityProtectionStatus,
-    private readonly now: () => number = () => performance.now()) {}
+  constructor(private readonly now: () => number = () => performance.now()) {}
 
   /**
-   * Read this launch's acknowledgement alongside the current protection state.
-   * @returns Current runtime acknowledgement and live protection state.
+   * @returns Acknowledgement for this Host lifetime.
    */
   read(): SecurityEntryPermissionState {
-    return { acknowledged: this.acknowledged, protection: this.protection() }
+    return { acknowledged: this.acknowledged }
   }
 
   /**
@@ -90,26 +67,24 @@ export class SecurityEntryPermission {
    * @param sessionId - New conversation the challenge belongs to.
    * @param locale - Language of the declaration the Host will accept.
    * @param waitMs - Reading duration this deployment requires; zero when no confirmation is asked for.
-   * @returns Challenge carrying the live protection snapshot.
+   * @returns Challenge with the required authorization declaration.
    */
   begin(sessionId: SessionId, locale: SecurityEntryLocale, waitMs: number = SECURITY_ENTRY_WAIT_MS): SecurityEntryChallenge {
-    const protection = this.protection()
     const id = brandString<SecurityEntryChallengeId>(randomUUID())
-    const declaration = protection.state === 'enabled' ? '' : securityEntryDeclaration(locale)
-    this.challenge = { id, sessionId, started: this.now(), waitMs, protection, declaration }
-    return { id, waitMs, declaration, protection }
+    const declaration = securityEntryDeclaration(locale)
+    this.challenge = { id, sessionId, started: this.now(), waitMs, declaration }
+    return { id, waitMs, declaration }
   }
 
   /**
-   * Consume the challenge after the reading interval and any declaration.
+   * Consume the challenge after the reading interval and a matching declaration.
    * @param sessionId - Conversation the caller is confirming.
    * @param id - Challenge issued by begin.
-   * @param declaration - Typed declaration; empty only when protection is enabled.
+   * @param declaration - Typed authorization declaration.
    * @returns Acknowledged runtime state.
    * @throws RemoteError `security-entry/consumed` when this Host already acknowledged the launch.
    * @throws RemoteError `security-entry/confirmation` when the challenge is absent or expired.
    * @throws RemoteError `security-entry/session` when the challenge belongs to another conversation.
-   * @throws RemoteError `security-entry/changed` when protection changed after the challenge.
    * @throws RemoteError `security-entry/wait` before the reading interval elapsed.
    * @throws RemoteError `security-entry/declaration` when the NFKC-normalized statement does not match.
    */
@@ -129,15 +104,10 @@ export class SecurityEntryPermission {
     if (challenge.sessionId !== sessionId) {
       throw new RemoteError('security-entry/session', 'This confirmation belongs to another conversation.', { sessionId: challenge.sessionId })
     }
-    const protection = this.protection()
-    if (!sameProtection(challenge.protection, protection)) {
-      this.challenge = undefined
-      throw new RemoteError('security-entry/changed', 'Protection changed while the confirmation was open. Read the updated status and confirm again.', { protection })
-    }
     if (elapsed < challenge.waitMs) {
       throw new RemoteError('security-entry/wait', 'Wait for the confirmation countdown.', { remainingMs: Math.ceil(challenge.waitMs - elapsed) })
     }
-    if (challenge.declaration !== '' && declaration.normalize('NFKC').trim() !== challenge.declaration.normalize('NFKC')) {
+    if (declaration.normalize('NFKC').trim() !== challenge.declaration.normalize('NFKC')) {
       throw new RemoteError('security-entry/declaration', 'Type the declaration exactly as shown.', { declaration: challenge.declaration })
     }
     this.challenge = undefined
@@ -155,6 +125,6 @@ export class SecurityEntryPermission {
     return this.read()
   }
 
-  /** Drop a pending challenge whose protection conditions changed. */
+  /** Drop a pending challenge when the confirmation preference changes. */
   invalidate(): void { this.challenge = undefined }
 }

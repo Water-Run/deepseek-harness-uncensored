@@ -20,12 +20,12 @@ import type {} from '@deepseek-ai/dsh-tools'
 import type {
   AgentPresetDocument, AgentPresetRoster, ModeSwitchChallenge, ModeSwitchChallengeId, ModeSwitchPolicy,
   NewConversationDefaultMode, NewConversationDefaultPolicy,
-  SecurityEntryChallenge, SecurityEntryChallengeId, SecurityEntryLocale, SecurityEntryState, SecurityProtectionStatus,
+  SecurityEntryChallenge, SecurityEntryChallengeId, SecurityEntryLocale, SecurityEntryState,
   SensitiveConfirmationChallenge, SensitiveConfirmationChallengeId, SensitiveConfirmationPolicy,
 } from './types.ts'
 import { inheritanceSourceOf, newestInheritanceSource, type InheritanceSource } from './new-conversation-default.ts'
 import { ModeSwitchPermission } from './switch-policy.ts'
-import { SecurityEntryPermission, UNAVAILABLE_PROTECTION } from './security-entry.ts'
+import { SecurityEntryPermission } from './security-entry.ts'
 import { SensitiveConfirmationPermission } from './sensitive-confirmations.ts'
 import { entryListProblem, type PresetDefinition } from './definition.ts'
 import type { AgentPreset, Config } from './preset.ts'
@@ -91,7 +91,7 @@ export class AgentPresetRegistry extends TypertRemoteService {
   private readonly bindings = new WeakMap<ScopeKey, Binding>()
   private readonly switches = new Map<string, Promise<unknown>>()
   private readonly switchPermission = new ModeSwitchPermission()
-  private readonly securityEntry = new SecurityEntryPermission(() => this.readProtection())
+  private readonly securityEntry = new SecurityEntryPermission()
   // Set only when the preference cannot be persisted: a deployment composing no
   // settings service still honors the owner's choice for this Host lifetime.
   private sensitiveOverride: boolean | undefined
@@ -112,12 +112,6 @@ export class AgentPresetRegistry extends TypertRemoteService {
     ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })
     ctx.on('session/event', (session, event) => {
       if (event.type === 'agent-preset/selected') ctx.emit('agent-preset/selected', session.id, event.data.agentPreset)
-    })
-    // A provider that changes conditions invalidates any open challenge; the
-    // client refetches and starts a fresh reading interval.
-    ctx.on('security-protection/changed', () => {
-      this.securityEntry.invalidate()
-      this.publishSecurityEntry()
     })
   }
 
@@ -300,8 +294,8 @@ export class AgentPresetRegistry extends TypertRemoteService {
   }
 
   /**
-   * Read the first-entry policy and the live protection state.
-   * @returns Deployment policy, runtime acknowledgement, and provider status.
+   * Read the first-entry policy and the current acknowledgement.
+   * @returns Deployment policy and runtime acknowledgement.
    */
   @Remote('securityEntryState')
   securityEntryState(): SecurityEntryState { return this.readSecurityEntry() }
@@ -310,7 +304,7 @@ export class AgentPresetRegistry extends TypertRemoteService {
    * Open the first-entry challenge for one new main conversation.
    * @param sessionId - Blank top-level conversation the confirmation belongs to.
    * @param locale - Language of the declaration the Host will accept.
-   * @returns Single-use challenge with the current protection snapshot.
+   * @returns Single-use challenge with the required authorization declaration.
    * @throws RemoteError `security-entry/disabled` when this deployment does not require the acknowledgement.
    * @throws RemoteError `security-entry/consumed` when this Host lifetime already acknowledged it.
    * @throws RemoteError `security-entry/session` when the target is not a new main conversation.
@@ -330,7 +324,7 @@ export class AgentPresetRegistry extends TypertRemoteService {
    * Record the Host-lifetime acknowledgement after the reading interval and any declaration.
    * @param id - Challenge returned by beginSecurityEntry.
    * @param sessionId - Same conversation the challenge was opened for.
-   * @param declaration - Exact declaration the challenge issued, or empty when protection is enabled.
+   * @param declaration - Exact declaration the challenge issued.
    * @returns Updated runtime state.
    */
   @Remote('confirmSecurityEntry')
@@ -360,10 +354,7 @@ export class AgentPresetRegistry extends TypertRemoteService {
    */
   assertNewConversationPreset(preset: string | undefined): void {
     if (preset === undefined || this.mayStartNewConversation(preset)) return
-    const state = this.securityEntry.read()
-    throw new RemoteError('security-entry/required', 'Confirm the security-mode notice before starting this conversation.', {
-      protection: state.protection,
-    })
+    throw new RemoteError('security-entry/required', 'Confirm the security-mode notice before starting this conversation.', {})
   }
 
   /**
@@ -412,9 +403,7 @@ export class AgentPresetRegistry extends TypertRemoteService {
     if (boundary.openTurnStartSeq !== null || boundary.lastTurn > 0) return
     const state = this.securityEntry.read()
     if (state.acknowledged) return
-    throw new RemoteError('security-entry/required', 'Confirm the security-mode notice before starting this conversation.', {
-      protection: state.protection,
-    })
+    throw new RemoteError('security-entry/required', 'Confirm the security-mode notice before starting this conversation.', {})
   }
 
   private readSecurityEntry(): SecurityEntryState {
@@ -430,18 +419,6 @@ export class AgentPresetRegistry extends TypertRemoteService {
     try { this.owner.emit('agent-preset/security-entry', state) }
     catch (error) { this.owner.logger.warn('Security-entry state observer failed.', error) }
     return state
-  }
-
-  private readProtection(): SecurityProtectionStatus {
-    const provider = this.ctx.get('securityProtection')
-    if (provider === undefined) return UNAVAILABLE_PROTECTION
-    try {
-      const status = provider.read()
-      return { state: status.state, revision: status.revision, capabilities: [...status.capabilities] }
-    } catch (error) {
-      this.ctx.logger.warn('Security protection status is unavailable.', error)
-      return UNAVAILABLE_PROTECTION
-    }
   }
 
   /**

@@ -10,6 +10,8 @@ import Include from '@deepseek-ai/cordis-plugin-include'
 import LlmRuntime from '@deepseek-ai/dsh-llm'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import { SessionId } from '@deepseek-ai/dsh-session'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
@@ -17,7 +19,6 @@ import AgentRegistry from '@deepseek-ai/dsh-agent'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import AgentPreset from '@deepseek-ai/dsh-agent-preset'
 import AgentPresets from '../src/index.ts'
-import type { SecurityProtectionStatus } from '../src/types.ts'
 
 let context: Context | undefined
 let root: string | undefined
@@ -29,7 +30,7 @@ afterEach(async () => {
 })
 
 describe('Security first-entry policy through the real Loader', () => {
-  it('boots the shipped registry, reads the composed provider, and removes the service on unload', async () => {
+  it('boots the shipped registry, confirms a new conversation, and removes the service on unload', async () => {
     root = await mkdtemp(join(tmpdir(), 'dsh-security-entry-'))
     const configPath = join(root, 'cordis.yml')
     await copyFile(new URL('./fixtures/security-entry/cordis.yml', import.meta.url), configPath)
@@ -39,6 +40,8 @@ describe('Security first-entry policy through the real Loader', () => {
     context.loader.builtins.include = Include
     context.loader.builtins.llm = LlmRuntime
     context.loader.builtins.session = SessionStore
+    context.loader.builtins['session-data'] = PersistedSessionDataService
+    context.loader.builtins['tool-registry'] = NativeToolRegistry
     context.loader.builtins['session-projection'] = SessionProjectionRegistry
     context.loader.builtins['system-prompt'] = SystemPrompt
     context.loader.builtins.tools = ToolRuntime
@@ -46,13 +49,6 @@ describe('Security first-entry policy through the real Loader', () => {
     context.loader.builtins['agent-loop'] = AgentLoop
     context.loader.builtins['agent-presets'] = AgentPresets
     context.loader.builtins['agent-preset'] = AgentPreset
-    let protection: SecurityProtectionStatus = { state: 'disabled', revision: 4, capabilities: [] }
-    context.loader.builtins['security-protection'] = {
-      name: 'security-protection-fixture',
-      apply(scope: Context) {
-        scope.effect(() => scope.provide('securityProtection', { read: () => protection }), 'security-protection-fixture')
-      },
-    }
     await context.loader.create({
       name: 'cordis:include',
       config: { path: pathToFileURL(configPath).href },
@@ -67,11 +63,11 @@ describe('Security first-entry policy through the real Loader', () => {
     })
     await expect(ctx.agentPresets.select(agent.agent, 'security')).rejects.toMatchObject({
       code: 'security-entry/required',
-      details: { protection },
+      details: {},
     })
     const challenge = ctx.agentPresets.beginSecurityEntry(agent.agent.id, 'zh')
     expect(challenge.declaration).toContain('我确认')
-    expect(challenge.protection).toEqual(protection)
+    expect(challenge).not.toHaveProperty('protection')
 
     const clock = vi.spyOn(performance, 'now')
     const base = performance.now()
@@ -79,10 +75,8 @@ describe('Security first-entry policy through the real Loader', () => {
     try {
       expect(ctx.agentPresets.confirmSecurityEntry(challenge.id, agent.agent.id, challenge.declaration))
         .toMatchObject({ acknowledged: true })
-      protection = { state: 'enabled', revision: 5, capabilities: ['mainland-domains'] }
-      ctx.emit('security-protection/changed')
     } finally { clock.mockRestore() }
-    expect(ctx.agentPresets.securityEntryState().protection).toEqual(protection)
+    expect(ctx.agentPresets.securityEntryState()).toEqual({ preset: 'security', required: true, acknowledged: true })
     expect(await ctx.agentPresets.select(agent.agent, 'security')).toBe('security')
 
     const entry = [...ctx.loader.entries()].find(row => row.options.name === 'cordis:agent-presets')

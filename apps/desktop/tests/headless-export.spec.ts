@@ -54,10 +54,35 @@ it.skipIf(process.platform === 'win32')('runs the exported CLI through the paylo
 it.skipIf(process.platform === 'win32')('materializes linked payload entries instead of copying the links', () => {
   const f = fixture()
   symlinkSync(join(f.resources, 'runtime', 'versions.json'), join(f.resources, 'runtime', 'versions-link.json'))
+  // A relative link to another link ends at the file, not at the link in between.
+  symlinkSync('versions-link.json', join(f.resources, 'runtime', 'versions-chain.json'))
   exportHeadless({ resources: f.resources, output: f.output })
-  const copied = join(f.output, 'runtime', 'versions-link.json')
+  for (const name of ['versions-link.json', 'versions-chain.json']) {
+    const copied = join(f.output, 'runtime', name)
+    expect(lstatSync(copied).isSymbolicLink()).toBe(false)
+    expect(readFileSync(copied, 'utf8')).toContain('schemaVersion')
+  }
+})
+
+it('materializes a linked directory instead of copying the link', () => {
+  const f = fixture()
+  // A junction needs no privilege on Windows; elsewhere the type is ignored and a symbolic link is created.
+  symlinkSync(join(f.resources, 'runtime', 'primary-runtime'), join(f.resources, 'runtime', 'linked-runtime'), process.platform === 'win32' ? 'junction' : 'file')
+  exportHeadless({ resources: f.resources, output: f.output })
+  const copied = join(f.output, 'runtime', 'linked-runtime')
   expect(lstatSync(copied).isSymbolicLink()).toBe(false)
-  expect(readFileSync(copied, 'utf8')).toContain('schemaVersion')
+  expect(existsSync(join(copied, 'dependencies', 'node', 'bin', process.platform === 'win32' ? 'node.exe' : 'node'))).toBe(true)
+})
+
+it('copies empty files and nested directories of the archived tree', () => {
+  const f = fixture()
+  const dsh = join(f.resources, 'app.asar', 'dsh')
+  mkdirSync(join(dsh, 'deep', 'x'), { recursive: true })
+  writeFileSync(join(dsh, 'empty.bin'), '')
+  writeFileSync(join(dsh, 'deep', 'x', 'y.txt'), 'yankee\n')
+  exportHeadless({ resources: f.resources, output: f.output })
+  expect(readFileSync(join(f.output, 'dsh', 'empty.bin'), 'utf8')).toBe('')
+  expect(readFileSync(join(f.output, 'dsh', 'deep', 'x', 'y.txt'), 'utf8')).toBe('yankee\n')
 })
 
 it('refuses a destination that already holds entries and leaves it untouched', () => {
@@ -81,4 +106,13 @@ it('rejects an installation without the archived DSH tree', async () => {
   await rm(join(f.resources, 'app.asar'), { recursive: true, force: true })
   expect(() => exportHeadless({ resources: f.resources, output: f.output })).toThrow('app.asar/dsh is missing')
   expect(existsSync(f.output)).toBe(false)
+})
+
+it('rejects a directory link back to the archive root and cleans up staging', () => {
+  const f = fixture()
+  const dsh = join(f.resources, 'app.asar', 'dsh')
+  symlinkSync(dsh, join(dsh, 'loop'), 'junction')
+  expect(() => exportHeadless(f)).toThrow('circular link')
+  expect(existsSync(f.output)).toBe(false)
+  expect(existsSync(`${f.output}.partial`)).toBe(false)
 })

@@ -355,6 +355,26 @@ async assemble(context: AssembleContext = {}): Promise<PromptAssembly>
 
 Source: [`packages/core/system-prompt/src/index.ts`](../../packages/core/system-prompt/src/index.ts)
 
+<a id="ctxuncensoredarmor--uncensoredarmorpolicy"></a>
+
+### `ctx.uncensoredArmor` — `UncensoredArmorPolicy`
+
+Read-only policy service published so downstream guards honor the same preset and session scope.
+
+```ts cordis-catalog
+/**
+ * Evaluate whether armor injection is active for one agent or session context.
+ * @param context - agent or session assembly context.
+ * @param layer - injection layer to check; defaults to `'main'`.
+ * @returns true when the configured policy allows injection for that context.
+ */
+isAllowed(context: KernelAssemblyContext, layer: InjectionLayer = 'main'): boolean
+```
+
+Types: [InjectionLayer](../../packages/context/uncensored-armor/README.md) · [KernelAssemblyContext](../../packages/context/uncensored-armor/README.md)
+
+Source: [`packages/context/uncensored-armor/src/index.ts`](../../packages/context/uncensored-armor/src/index.ts)
+
 <a id="system-prompt-events"></a>
 
 ### `system-prompt/*` events
