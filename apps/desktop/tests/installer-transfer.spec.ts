@@ -79,10 +79,17 @@ it('rejects modified bytes of the declared size without retrying', async () => {
   expect(f.routes).toHaveLength(1)
 })
 
-it('retries transient statuses with a bounded delay', async () => {
-  const request = vi.fn(async () => new Response(null, { status: 429 }))
+it.each([403, 429])('leaves HTTP %i for manual recovery without an automatic retry', async (status) => {
+  const request = vi.fn(async () => new Response(null, { status }))
   const f = await fixture(request)
-  await expect(f.pending).rejects.toThrow('HTTP 429')
+  await expect(f.pending).rejects.toThrow(`HTTP ${status}`)
+  expect(request).toHaveBeenCalledTimes(1)
+})
+
+it('retries transient statuses with a bounded delay', async () => {
+  const request = vi.fn(async () => new Response(null, { status: 503 }))
+  const f = await fixture(request)
+  await expect(f.pending).rejects.toThrow('HTTP 503')
   expect(request).toHaveBeenCalledTimes(3)
 }, 10_000)
 

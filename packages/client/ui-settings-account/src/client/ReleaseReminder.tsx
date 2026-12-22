@@ -2,7 +2,9 @@
 import { useEffect, useState } from 'react'
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { AccountMenuProps } from './AccountMenu.tsx'
-import { loadForkRelease, type ReleaseNotice } from './release-status.ts'
+import { parseCalendarVersion } from '@deepseek-ai/dsh-product-version'
+import type { ReleaseNotice } from './release-status.ts'
+import { checkRelease } from './release-check.ts'
 import { publicContactConfig } from './public-config.ts'
 import { GitHubIcon } from './GitHubIcon.tsx'
 import css from './ReleaseReminder.module.css'
@@ -19,7 +21,12 @@ export function ReleaseReminder({ t }: { t: AccountMenuProps['t'] }) {
   const [open, setOpen] = useState(false)
   useEffect(() => {
     const controller = new AbortController()
-    void loadForkRelease(fetch, process.env.DSH_CLIENT_FORK_VERSION ?? '', { signal: controller.signal, timeoutMs: publicContactConfig().releaseCheckTimeoutMs }).then((next) => {
+    const version = process.env.DSH_CLIENT_FORK_VERSION ?? ''
+    // Calendar updates have no semantic major/minor reminder. Desktop discovery is native.
+    if (parseCalendarVersion(version)) return
+    void checkRelease(fetch, version, {
+      signal: controller.signal, timeoutMs: publicContactConfig().releaseCheckTimeoutMs,
+    }).then((next) => {
       if (controller.signal.aborted) return
       setNotice(next)
       if (next.phase !== 'available' || next.version === undefined || (next.severity !== 'minor' && next.severity !== 'major')) return

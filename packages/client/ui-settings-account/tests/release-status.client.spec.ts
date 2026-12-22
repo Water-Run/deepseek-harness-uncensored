@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
+import { checkRelease } from '../src/client/release-check.ts'
 import { assertForkReleaseUrl, classifyReleases, FORK_RELEASES_URL, loadForkRelease } from '../src/client/release-status.ts'
 
 const release = (version: string, prerelease = false) => ({ version, prerelease, url: `https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/${version}` })
@@ -118,4 +119,47 @@ it('orders calendar tags numerically and presents ordinary date updates without 
   expect(classifyReleases('0.1.0-test.20261113.5', [release('2026.11.14.1')]).phase).toBe('available')
   expect(classifyReleases('2026.11.14.10', [release('2026.1114.10')]).phase).toBe('latest')
   expect(classifyReleases('2026.11.14.1', [release('2026.02.30.99')]).phase).toBe('unpublished')
+})
+
+it('checks only the latest stable calendar release and shares active and recent reads', async () => {
+  const current = '2026.12.19.0'
+  const target = release('v2026.12.22.1')
+  const fetcher = vi.fn<typeof fetch>(async () => Response.json({ tag_name: target.version, html_url: target.url, prerelease: false }))
+  const first = new AbortController(), second = new AbortController()
+  const one = checkRelease(fetcher, current, { signal: first.signal, timeoutMs: 1000 })
+  const opts = { signal: second.signal, timeoutMs: 1000 }
+  const two = checkRelease(fetcher, current, opts)
+  first.abort()
+  expect(await one).toMatchObject({ message: 'cancelled' })
+  expect(await two).toMatchObject({ phase: 'available', version: '2026.12.22.1' })
+  expect(await checkRelease(fetcher, current, opts)).toMatchObject({ phase: 'available' })
+  expect(fetcher).toHaveBeenCalledTimes(1)
+  expect(fetcher.mock.calls[0]?.[0]).toBe('https://api.github.com/repos/Water-Run/deepseek-harness-uncensored/releases/latest')
+  await checkRelease(fetcher, current, { ...opts, manual: true })
+  expect(fetcher).toHaveBeenCalledTimes(2)
+})
+
+it.each([403, 429])('retains a %i deadline across reload and uses the archive only to suggest a newer release', async (status) => {
+  const data = new Map<string, string>()
+  vi.stubGlobal('localStorage', { getItem: (key: string) => data.get(key), setItem: (key: string, value: string) => data.set(key, value) })
+  try {
+    const options = { signal: new AbortController().signal, timeoutMs: 1000, manual: true }
+    const fetcher = vi.fn<typeof fetch>(async url => typeof url === 'string' && url.startsWith('https://raw.githubusercontent.com/')
+      ? new Response('| [2026.12.22.0](Release-2026.12.22.0.md) | receipt |')
+      : new Response(null, { status, headers: { 'retry-after': '180' } }))
+    const current = '2026.12.19.0'
+    expect(await checkRelease(fetcher, current, options)).toMatchObject({
+      phase: 'available', version: '2026.12.22.0',
+      url: 'https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.22.0',
+    })
+    expect(await checkRelease(fetcher, current, options)).toMatchObject({ phase: 'available' })
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    const reload = vi.fn<typeof fetch>()
+    expect(await checkRelease(reload, current, options)).toMatchObject({ phase: 'failed', message: 'rate-limited' })
+    expect(reload).not.toHaveBeenCalled()
+    data.clear()
+    const stale = vi.fn<typeof fetch>(async url => typeof url === 'string' && url.startsWith('https://raw.githubusercontent.com/')
+      ? new Response('| [2026.12.19.0](Release-2026.12.19.0.md) | receipt |') : new Response(null, { status: 429 }))
+    expect(await checkRelease(stale, current, options)).toMatchObject({ phase: 'failed', message: 'rate-limited' })
+  } finally { vi.unstubAllGlobals() }
 })

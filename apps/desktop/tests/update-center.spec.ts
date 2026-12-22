@@ -102,3 +102,20 @@ it('requires an explicit action on a ready release and opens only a pinned notes
   expect(h.center.isOpen).toBe(false)
   expect(h.updates.install).toHaveBeenCalledExactlyOnceWith(version, 1)
 })
+
+it('changes only the update language and rejects unsupported and unowned choices', async () => {
+  const h = setup()
+  await h.center.open(false)
+  const select = handlers.get(UPDATE_CENTER.language)
+  const sender = h.sender()
+  for (const locale of ['en', 'zh-CN', 'ja', 'es', 'fr', 'de', 'ru', 'pt']) {
+    expect(select?.(sender, locale)).toBe(true)
+    expect(h.view()).toMatchObject({ locale, language: locale })
+  }
+  expect(select?.(sender, '__proto__')).toBe(false)
+  expect(select?.(sender, '')).toBe(true)
+  expect(h.view()).toMatchObject({ locale: 'zh-CN', language: '' })
+  h.center.close()
+  expect(() => select?.(sender, 'ja')).toThrow('unowned')
+  expect(h.updates.download).not.toHaveBeenCalled()
+})

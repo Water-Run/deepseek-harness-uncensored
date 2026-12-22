@@ -8,8 +8,11 @@ import { Provider, type ProviderRuntimeOptions } from 'electron-updater/out/prov
 import { load } from 'js-yaml'
 import { gt } from 'semver'
 import { z } from 'zod'
+import { GithubCooldown, UpdateCooldownError } from './github-cooldown.ts'
 
 const repository = 'Water-Run/deepseek-harness-uncensored'
+// The coordinator creates a provider per check. Only share verified REST fallback responses within one updater.
+const recent = new WeakMap<AppUpdater, { time: number; raw: string }>()
 const releaseSchema = z.object({
   tag_name: z.string(), published_at: z.iso.datetime(), draft: z.literal(false), prerelease: z.literal(false),
   body: z.string().nullable(), assets: z.array(z.object({
@@ -122,7 +125,7 @@ export function feedUpdateInfo(document: unknown, installedVersion: string,
 function transient(error: unknown): boolean {
   if (!(error instanceof Error)) return false
   if ('statusCode' in error && typeof error.statusCode === 'number') {
-    return [403, 408, 429, 500, 502, 503, 504].includes(error.statusCode)
+    return [408, 500, 502, 503, 504].includes(error.statusCode)
   }
   return /ERR_(?:CONNECTION|NETWORK|TIMED_OUT|INTERNET|NAME_NOT_RESOLVED)|ETIMEDOUT|ECONNRESET|timed out/iu.test(error.message)
 }
@@ -134,6 +137,9 @@ export class GithubInstallerProvider extends Provider<UpdateInfo> {
   }
 
   private async metadata(url: URL, accept: string): Promise<string> {
+    const source = url.hostname === 'api.github.com' ? 'api' : 'feed'
+    const limits = GithubCooldown.forUpdater(this.updater)
+    limits.check(source)
     for (let attempt = 0; ; attempt++) {
       const token = new CancellationToken()
       const timer = setTimeout(() => { token.cancel() }, 15_000)
@@ -143,7 +149,9 @@ export class GithubInstallerProvider extends Provider<UpdateInfo> {
         return result
       } catch (error) {
         const failure = token.cancelled ? new Error('desktop update: metadata request timed out') : error
-        if (attempt > 0 || !transient(failure)) throw failure
+        const cooldown = limits.observe(source, failure)
+        if (cooldown) throw cooldown
+        if (source === 'api' || attempt > 0 || !transient(failure)) throw failure
       } finally { clearTimeout(timer); token.dispose() }
       await delay(1000)
     }
@@ -155,18 +163,36 @@ export class GithubInstallerProvider extends Provider<UpdateInfo> {
     const index = platform === 'win32' ? 'latest.yml' : platform === 'darwin' ? 'latest-mac.yml'
       : process.arch === 'arm64' ? 'latest-linux-arm64.yml' : 'latest-linux.yml'
     let yaml: string | undefined
+    let feedLimit: UpdateCooldownError | undefined
     try {
       yaml = await this.metadata(new URL('https://github.com/' + repository + '/releases/latest/download/' + index), 'application/octet-stream')
     } catch (error) {
       if (!(error instanceof Error)) throw error
+      if (error instanceof UpdateCooldownError) feedLimit = error
       // The public API is independent of the release-asset CDN. Validation errors below never use the fallback.
     }
     if (yaml !== undefined) {
       const info = feedUpdateInfo(load(yaml), installed, platform, process.arch)
-      if (info) return info
+      if (info) {
+        recent.delete(this.updater)
+        return info
+      }
     }
-    const raw = await this.metadata(new URL('https://api.github.com/repos/' + repository + '/releases/latest'), 'application/vnd.github+json')
-    return installerUpdateInfo(JSON.parse(raw), installed, platform, process.arch)
+    const cached = recent.get(this.updater)
+    const now = Date.now()
+    if (cached && now >= cached.time && now - cached.time < 60_000) {
+      return installerUpdateInfo(JSON.parse(cached.raw), installed, platform, process.arch)
+    }
+    let raw: string
+    try {
+      raw = await this.metadata(new URL('https://api.github.com/repos/' + repository + '/releases/latest'), 'application/vnd.github+json')
+    } catch (error) {
+      if (feedLimit && error instanceof UpdateCooldownError) throw new UpdateCooldownError(Math.min(feedLimit.retryAt, error.retryAt))
+      throw error
+    }
+    const info = installerUpdateInfo(JSON.parse(raw), installed, platform, process.arch)
+    recent.set(this.updater, { raw, time: Date.now() })
+    return info
   }
 
   override resolveFiles(info: UpdateInfo): ResolvedUpdateFileInfo[] {

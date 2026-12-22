@@ -6,11 +6,10 @@
 
 ## 下一版
 
-截至 2026-12-22，本轮按 09 → 04 和 05 → 08 → 11 → 01 → 03 推进。**11 开发完成待实装，05 部分实现，03 原需求未交付，另有 3 项持续跟进或待定义。** 下一版尚未发布。
+截至 2026-12-22，11 的开发、12 的底栏与样式调整、10 的关于页和 05 的更新窗口验收已完成。**03 原需求未交付，02、06、07 待跟进。** 下一版尚未打包发布。
 
 ### 本轮未完成
 
-- [ ] **05 更新窗口语言** 八套文案已写，产品入口只开放中英文。其余六种语言尚未接通和实窗验收。[语言范围](requirements/2026-12-22-next-release-gaps.md#04-和-05-更新验收)
 - [ ] **11 费用验收** 补候选包升级、真实读屏软件、低干扰环境的首屏与导出计时，以及更多实账场景。[实测与限制](requirements/2026-12-22-costs.md)
 - [ ] **03 网安资料** PayloadsAllTheThings 随包资料、检索和预设引导未接入，收录 0 篇。单独交付的「修复验收」页只提供防御性说明。[来源与范围](requirements/2026-12-22-security-review-guide.md)
 
@@ -22,9 +21,9 @@
 
 ### 发布与验证待办
 
-- [ ] **04 和 05** 复验 [#66](https://github.com/Water-Run/deepseek-harness-uncensored/issues/66) 大包慢下载、暂停换线、取消重下、窗口关闭重开、安装确认及重启。补齐平台、语言、主题、窄屏和减少动态效果检查。[更新验收](requirements/2026-12-22-next-release-gaps.md#04-和-05-更新验收)
+- [ ] **04 和 05 发布验收** 用最终大包复验 [#66](https://github.com/Water-Run/deepseek-harness-uncensored/issues/66)，核对实际代理、旧客户端在线升级、安装、重启和资料保留。[更新验收](requirements/2026-12-22-next-release-gaps.md#04-和-05-更新验收)
 - [ ] **01、08、09 和首次导引** 复查真实模型对照、来源提示开关、余额五档历史、登录分流和版本号。网安首次确认及无界面导出也要随新包复验。[逐项缺口](requirements/2026-12-22-next-release-gaps.md#本轮七项)
-- [ ] **仓库检查** 处理 JSDoc、配置依赖和文档链接四项失败，核销 GUI、SDK 与工作流遗留。[复跑记录](requirements/2026-12-22-next-release-gaps.md#仓库检查与历史遗留)
+- [ ] **仓库检查** 处理 JSDoc、配置依赖和文档链接三项失败，核销 GUI、SDK 与工作流遗留。[复跑记录](requirements/2026-12-22-next-release-gaps.md#仓库检查与历史遗留)
 - [ ] **发版前** 确定版本，更新[发行稿](../发布稿/Release-下一版.md)，同一提交构建五个包，执行实装、升级、重启、导出和资料保留检查。[平台验收表](requirements/2026-12-22-next-release-gaps.md#发版前与发布后)
 - [ ] **发布与发布后** 核对 12 个附件、四份索引、公开下载和 Latest，从旧客户端实测在线升级，留存回执并清理产物。[发布步骤](HANDOFF.md#下一正式版)
 
@@ -33,7 +32,7 @@
 - [x] **12 和 10** 底栏按可用宽度稳定分列，关于页保留核心布局并可切换概览、完整提交与许可。[实测记录](requirements/2026-12-22-footer-about.md)
 - [x] **前序修复** `172eede11a` 修复无界面导出，网安首次确认与目标保护解耦。首次导引显示版本号，未登录且无可用模型时进入登录。[导出、确认与导引](requirements/2026-12-22-headless-and-security-entry.md)
 - [x] **09** `2651a5f61a` 余额侧栏支持半天、一天、一周、半个月、一个月。[浏览器回归](../apps/web/tests/balance-history-layout.e2e.ts)
-- [x] **04 和 05 已交付部分** `4a47321848` 静态索引优先，更新窗口可查看进度、暂停、取消、换线、续传及确认安装。[开发验收](requirements/2026-12-22-update-center.md)
+- [x] **04 和 05** 静态更新索引优先、跨重启限流等待、独立窗口八语言切换、暂停换线和续传。Windows 10、macOS、Linux 三平台 48 组窗口验收通过。[实测记录](requirements/2026-12-22-update-center.md)
 - [x] **08** `415ebef131` 模型来源提示及独立开关。[#67 开发验收](requirements/2026-12-22-model-source.md)
 - [x] **11 费用** 会话与账号报表、CSV、实时用量、精度提示、逐轮分页与账本 v5 滚动历史。[费用验收](requirements/2026-12-22-costs.md) · [账本升级](../docs/upgrade-guide/v0.3.0-rc.4/spending-ledger/guide.zh.md)
 - [x] **01** `621f245366` Community 基线升至 1.8.20，核对五份归档、默认正文及原生压缩行为。[逐版记录](requirements/2026-12-22-community-release.md)

@@ -11,6 +11,8 @@ body {
 }
 main { display: flex; flex-direction: column; min-height: 100vh; padding: clamp(18px, 5vw, 30px); gap: 18px; overflow-wrap: anywhere; }
 header, .line, footer { display: flex; align-items: center; gap: 12px; }
+.locale { display: flex; justify-content: flex-end; margin-block: -6px -10px; }
+.locale select { min-width: 110px; max-width: 100%; padding: 4px 8px; font-size: 12px; color: var(--hint); }
 header { gap: 16px; padding-bottom: 6px; }
 .line { justify-content: space-between; flex-wrap: wrap; gap: 6px; }
 h1, h2, p { margin: 0; }

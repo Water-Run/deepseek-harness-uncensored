@@ -9,6 +9,7 @@ import { DESKTOP_UPDATE_ERROR_CODES, type DesktopUpdateState } from './ipc.ts'
 import { forkUpdateSource, readInstalledUpdateSource } from './update-source.ts'
 import { DmgMacUpdater } from './updates/electron-updater/mac-dmg.ts'
 import { InstallerTransfer, type DownloadRoute } from './updates/installer-transfer.ts'
+import { GithubCooldown, UpdateCooldownError } from './updates/github-cooldown.ts'
 import { GithubInstallerProvider } from './updates/github-release.ts'
 import { DesktopUpdateHttpExecutor } from './updates/electron-updater/http-executor.ts'
 import { DesktopUpdatePreparationError, downloadFailureDetails } from './update-error.ts'
@@ -103,6 +104,7 @@ export class DesktopUpdateCoordinator {
     },
   ) {
     if (updater === autoUpdater) {
+      if (app.isPackaged) GithubCooldown.forUpdater(updater, join(app.getPath('userData'), 'desktop'))
       // electron-updater omits this internal transport property from its public declarations.
       // Real-Electron qualification exercises the pinned dependency integration.
       const transportOwner = updater as AppUpdater & { httpExecutor: DesktopUpdateHttpExecutor }
@@ -401,6 +403,7 @@ export class DesktopUpdateCoordinator {
     return { phase: 'error', ...this.target(), failedOperation,
       message: error instanceof Error ? error.message : String(error),
       ...errorCode === undefined ? {} : { errorCode },
+      ...error instanceof UpdateCooldownError ? { checkRetryAt: error.retryAt } : {},
       ...(failedOperation === 'download' ? downloadFailureDetails(error) : {}),
       ...preparationFailure === undefined ? {} : { preparationFailure },
       ...preparation?.technicalDetails === undefined ? {} : { technicalDetails: preparation.technicalDetails } }

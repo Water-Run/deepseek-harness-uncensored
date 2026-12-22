@@ -4,12 +4,14 @@ import { displayProductVersion, parseCalendarVersion } from '@deepseek-ai/dsh-pr
 import type { DesktopLocale } from './locale.ts'
 import type { DesktopUpdateCoordinator } from './update-coordinator.ts'
 import { desktopUpdateErrorSummary } from './update-presentation.ts'
+import { UpdateLanguage, updateLanguages } from './update-languages.ts'
 import { UPDATE_CENTER } from './update-center-ipc.ts'
 import { downloadRoute } from './updates/installer-transfer.ts'
 
 type Action = 'check' | 'notes' | 'download' | 'pause' | 'resume' | 'cancel' | 'restart' | 'install'
 
 interface Options {
+  readonly userData?: string
   readonly preload: string
   readonly installed: string
   readonly locale: () => DesktopLocale
@@ -25,12 +27,20 @@ export class DesktopUpdateCenter {
   private window: BrowserWindow | undefined
   private revision = 0
   private previous = ''
+  private readonly language: UpdateLanguage
   private checking = false
   private active = false
   private disposed = false
 
   /** @param options - Main-owned coordinator, lifecycle policy and window configuration. */
   constructor(private readonly options: Options) {
+    this.language = new UpdateLanguage(options.userData)
+    ipcMain.handle(UPDATE_CENTER.language, (event, choice: unknown) => {
+      this.owned(event)
+      if (!this.language.set(choice)) return false
+      this.sync()
+      return true
+    })
     ipcMain.handle(UPDATE_CENTER.status, (event) => { this.owned(event); return this.snapshot() })
     ipcMain.handle(UPDATE_CENTER.action, (event, revision: unknown, action: unknown, route: unknown) => {
       this.owned(event)
@@ -99,6 +109,7 @@ export class DesktopUpdateCenter {
     if (this.disposed) return
     this.disposed = true
     this.close()
+    ipcMain.removeHandler(UPDATE_CENTER.language)
     ipcMain.removeHandler(UPDATE_CENTER.status)
     ipcMain.removeHandler(UPDATE_CENTER.action)
   }
@@ -113,7 +124,10 @@ export class DesktopUpdateCenter {
 
   private snapshot() {
     const { updates } = this.options
-    const { messages: m, id } = this.options.locale()
+    const fallback = this.options.locale()
+    const id = this.language.value || fallback.id
+    const language = updateLanguages[id]
+    const m = language?.messages ?? fallback.messages
     const state = updates.state
     const phase = this.checking ? 'checking' : state.phase
     const version = state.version && displayProductVersion(state.version)
@@ -147,7 +161,9 @@ export class DesktopUpdateCenter {
         break
       case 'installing': heading = m.updateInstalling; break
       case 'error':
-        heading = desktopUpdateErrorSummary(state, m)
+        heading = state.checkRetryAt && state.checkRetryAt > Date.now() && language
+          ? `${language.limited} · ${new Date(state.checkRetryAt).toLocaleTimeString(id)}`
+          : desktopUpdateErrorSummary(state, m)
         if (state.preparationFailure !== 'installer-handoff' && state.failedOperation !== 'configuration') {
           const retry = state.failedOperation === 'download' || state.preparationFailure === 'installer-integrity' ? 'download'
             : state.failedOperation === 'install' ? 'install' : 'check'
@@ -161,6 +177,8 @@ export class DesktopUpdateCenter {
     if (identity !== this.previous) { this.previous = identity; this.revision++ }
     return {
       revision: this.revision, locale: id, phase, heading, labels, actions, version,
+      language: this.language.value, languageLabel: language?.label, followLabel: language?.follow,
+      languages: Object.entries(updateLanguages).map(([value, item]) => ({ value, name: item.name })),
       installed: displayProductVersion(this.options.installed), total: state.total ?? file?.size,
       transferred: state.transferred, speed: state.bytesPerSecond, percent: state.percent, paused: state.paused,
       route: updates.downloadRoute, notes,

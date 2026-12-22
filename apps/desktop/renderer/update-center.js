@@ -49,6 +49,23 @@ function render(view) {
   const stamp = seconds => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     .map(n => String(n).padStart(2, '0')).join(':')
   document.documentElement.lang = view.locale
+  const language = byId('locale')
+  if (first) {
+    language.append(new Option(view.followLabel, ''))
+    for (const choice of view.languages) language.append(new Option(choice.name, choice.value))
+    language.onchange = async () => {
+      language.disabled = true
+      try {
+        if (!await api.language(language.value)) throw new Error('Unknown language')
+      } catch {
+        language.value = current.language
+        showError(current.text.error)
+      } finally { language.disabled = false }
+    }
+  }
+  language.setAttribute('aria-label', view.languageLabel)
+  language.options[0].textContent = view.followLabel
+  if (language.value !== view.language) language.value = view.language
   document.title = text.title
   main.hidden = false
   main.dataset.phase = view.paused ? 'paused' : phase

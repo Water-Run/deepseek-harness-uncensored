@@ -29,6 +29,7 @@ export interface ReleaseNotice {
 
 const FORK_RELEASE_HOST = 'api.github.com'
 const FORK_RELEASE_PATH = '/repos/Water-Run/deepseek-harness-uncensored/releases'
+const LATEST = `https://${FORK_RELEASE_HOST}${FORK_RELEASE_PATH}/latest`
 
 /** Releases API for this repository. No other host is an update source. */
 export const FORK_RELEASES_URL = `https://${FORK_RELEASE_HOST}${FORK_RELEASE_PATH}?per_page=100`
@@ -61,7 +62,7 @@ export function assertForkReleaseUrl(url: string): void {
     throw new Error('this fork does not use the official DeepSeek or COS update host')
   }
   if (parsed.origin !== `https://${FORK_RELEASE_HOST}` || parsed.username !== '' || parsed.password !== ''
-    || parsed.hash !== '' || parsed.pathname !== FORK_RELEASE_PATH) {
+    || parsed.hash !== '' || (parsed.pathname !== FORK_RELEASE_PATH && parsed.href !== LATEST)) {
     throw new Error('update discovery only reads this repository on GitHub')
   }
 }
@@ -126,7 +127,8 @@ export async function loadForkRelease(
   try {
     signal.throwIfAborted()
     const releases: ReleaseRecord[] = []
-    let page: string | undefined = FORK_RELEASES_URL
+    const calendar = parseCalendarVersion(current) !== undefined
+    let page: string | undefined = calendar ? LATEST : FORK_RELEASES_URL
     const visited = new Set<string>()
     while (page !== undefined) {
       assertForkReleaseUrl(page)
@@ -134,7 +136,8 @@ export async function loadForkRelease(
       visited.add(page)
       const response: Response = await fetchImpl(page, { headers: { accept: 'application/vnd.github+json' }, signal, redirect: 'error' })
       if (!response.ok) return releaseFailure(response)
-      const body: unknown = await response.json()
+      const payload: unknown = await response.json()
+      const body = calendar ? [payload] : payload
       signal.throwIfAborted()
       if (!Array.isArray(body)) return { phase: 'failed', message: 'invalid-body' }
       for (const entry of body) {
@@ -146,6 +149,15 @@ export async function loadForkRelease(
         if (url.origin !== 'https://github.com' || url.username !== '' || url.password !== ''
         || !url.pathname.startsWith('/Water-Run/deepseek-harness-uncensored/releases/tag/')) return { phase: 'failed', message: 'invalid-release-link' }
         releases.push({ version: record.tag_name, prerelease: record.prerelease, url: record.html_url })
+      }
+      if (calendar) {
+        const entry = releases[0]
+        const version = entry && parseCalendarVersion(entry.version.replace(/^v/u, ''))
+        if (!entry || entry.prerelease || !version || entry.version !== 'v' + version.display
+          || entry.url !== 'https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/' + entry.version) {
+          return { phase: 'failed', message: 'invalid-release-link' }
+        }
+        break
       }
       const link = response.headers.get('link') ?? ''
       page = /<([^>]+)>;\s*rel="next"/u.exec(link)?.[1]

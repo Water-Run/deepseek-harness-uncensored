@@ -76,6 +76,8 @@ export interface DesktopUpdateState {
   readonly total?: number
   readonly bytesPerSecond?: number
   readonly paused?: boolean
+  /** Time in milliseconds when a limited public release source can be queried again. */
+  readonly checkRetryAt?: number
   readonly failedOperation?: typeof DESKTOP_UPDATE_OPERATIONS[number]
   /** Known machine code supplied by the current failure, independent of its display message. */
   readonly errorCode?: typeof DESKTOP_UPDATE_ERROR_CODES[number]

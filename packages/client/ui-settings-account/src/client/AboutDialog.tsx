@@ -3,7 +3,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Button, FishLogo, IconCloseOutlineRegular, Modal, SegmentedTabs } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { AccountMenuProps } from './AccountMenu.tsx'
 import { GitHubIcon } from './GitHubIcon.tsx'
-import { loadForkRelease, type ReleaseNotice, type ReleaseSeverity } from './release-status.ts'
+import { checkRelease } from './release-check.ts'
+import type { ReleaseNotice, ReleaseSeverity } from './release-status.ts'
 import { publicContactConfig } from './public-config.ts'
 import css from './AboutDialog.module.css'
 
@@ -82,11 +83,16 @@ export function AboutDialog({ t, close, open = true, openUpdates }: {
   const [check, setCheck] = useState(0)
   const [now, setNow] = useState(Date.now)
   const retryDeadline = useRef(0)
+  const checked = useRef(0)
   useEffect(() => {
     if (!open || openUpdates || retryDeadline.current > Date.now()) return
     const controller = new AbortController()
     setNotice({ phase: 'checking' })
-    void loadForkRelease(fetch, version ?? '', { signal: controller.signal, timeoutMs: publicContactConfig().releaseCheckTimeoutMs }).then((next) => {
+    const manual = check > checked.current
+    checked.current = check
+    void checkRelease(fetch, version ?? '', {
+      signal: controller.signal, timeoutMs: publicContactConfig().releaseCheckTimeoutMs, manual,
+    }).then((next) => {
       if (!controller.signal.aborted) {
         retryDeadline.current = next.retryAt ?? 0
         setNotice(next)

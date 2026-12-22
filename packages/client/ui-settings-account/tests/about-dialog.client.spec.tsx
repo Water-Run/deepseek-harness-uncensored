@@ -5,15 +5,18 @@ import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { AboutDialog } from '../src/client/AboutDialog.tsx'
 import { en, zh } from '../src/client/locales.ts'
 
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
+afterEach(() => { cleanup(); localStorage.removeItem('dshu.update.github.retry'); vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
 
 it.each([en, zh])('retains a rate limit across closing and reopens manual checking after its deadline', async (locale) => {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-11-16T10:00:00Z'))
   vi.stubEnv('DSH_CLIENT_FORK_VERSION', '2026.11.16.3')
   const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'retry-after': '60' } }))
-    .mockResolvedValueOnce(Response.json([]))
-  vi.stubGlobal('fetch', fetcher)
+    .mockResolvedValueOnce(Response.json({ tag_name: 'v2026.11.16.3', prerelease: false,
+      html_url: 'https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.11.16.3' }))
+  const archive = vi.fn(async () => new Response('not available', { status: 404 }))
+  vi.stubGlobal('fetch', (url: string, init: RequestInit) => url.startsWith('https://raw.githubusercontent.com/')
+    ? archive() : fetcher(url, init))
   const props = { t: makeTranslate(locale), close: vi.fn() }
   let view: ReturnType<typeof render>
   await act(async () => { view = render(<AboutDialog {...props} />) })
@@ -30,7 +33,8 @@ it.each([en, zh])('retains a rate limit across closing and reopens manual checki
   expect(fetcher).toHaveBeenCalledTimes(1)
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: locale.aboutCheck })) })
   expect(fetcher).toHaveBeenCalledTimes(2)
-  expect(screen.getByText(locale.aboutNoRelease)).toBeTruthy()
+  expect(archive).toHaveBeenCalledTimes(1)
+  expect(screen.getByText(locale.aboutLatest)).toBeTruthy()
 })
 
 it.each([en, zh])('distinguishes a forbidden check from a proven rate limit', async (locale) => {

@@ -1,3 +1,4 @@
+import { UpdateLanguage } from '../src/update-languages.ts'
 import { SHIPPED_LOCALE_IDS } from '../../../scripts/shipped-locales.ts'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -62,4 +63,16 @@ it('keeps read and write failures from blocking recovery', () => {
   expect(() => { writeDesktopLocaleCache(directory, 'zh-CN') }).not.toThrow()
   expect(readDesktopLocaleCache(directory)).toBeUndefined()
   expect(warn).toHaveBeenCalled()
+})
+
+it('persists the optional update language separately from the Desktop language', () => {
+  const profile = fixture()
+  writeDesktopLocaleCache(profile, 'zh-CN')
+  const selected = new UpdateLanguage(profile)
+  expect(selected.value).toBe('')
+  expect(selected.set('pt')).toBe(true)
+  expect(new UpdateLanguage(profile).value).toBe('pt')
+  expect(readDesktopLocaleCache(profile)).toBe('zh-CN')
+  expect(selected.set('')).toBe(true)
+  expect(new UpdateLanguage(profile).value).toBe('')
 })

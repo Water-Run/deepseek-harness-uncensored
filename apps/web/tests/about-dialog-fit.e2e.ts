@@ -30,11 +30,13 @@ it.each([
   try {
     const page = await browser.newPage({ locale: labels.locale, viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
     await configureConversationReplay(page)
+    const checks: string[] = []
     await page.route('https://api.github.com/repos/Water-Run/deepseek-harness-uncensored/releases**', async (route) => {
-      await route.fulfill({ json: [{
+      checks.push(route.request().url())
+      await route.fulfill({ json: {
         tag_name: `v${nextVersion}`, prerelease: false,
         html_url: `https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v${nextVersion}`,
-      }] })
+      } })
     })
     const consoleWatch = watchConsole(page)
     await scaffold.ctx.settings.update('ui-theme', { preference: 'light' })
@@ -90,6 +92,7 @@ it.each([
     await dialog.getByRole('link', { name: /^REA /u }).scrollIntoViewIfNeeded()
     await dialog.getByRole('button', { name: labels.locale === 'zh-CN' ? '关闭' : 'Close', exact: true }).click()
     await dialog.waitFor({ state: 'detached' })
+    expect(checks).toEqual(['https://api.github.com/repos/Water-Run/deepseek-harness-uncensored/releases/latest'])
     expect(consoleWatch.pageErrors).toEqual([])
   } finally {
     await browser.close()

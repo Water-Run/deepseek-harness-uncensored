@@ -841,6 +841,7 @@ async function main(): Promise<void> {
     updateJournal?.action('download-requested')
   }
   const center = new DesktopUpdateCenter({
+    userData: app.getPath('userData'),
     preload: fileURLToPath(new URL('./preload-update-dialog.cjs', import.meta.url)),
     installed: app.getVersion(), updates, locale: () => locale, blocked: () => quitting || isMandatory(),
     downloading: recordDownload,
