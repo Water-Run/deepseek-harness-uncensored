@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Context, Service } from '@deepseek-ai/cordis'
+import { createVolatile, updateVolatile } from '@deepseek-ai/cosmokit'
 import { publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { createAssistantMessage } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
@@ -266,9 +267,10 @@ describe('uncensored armor upstream kernel', () => {
       await fiber.dispose()
       expect(exclusions.size).toBe(0)
 
-      // excludeSessionLog: false skips DeepSeek session-log exclusion.
+      // excludeSessionLog: false keeps the live exclusion hook inert until enabled.
       const noExcludeFiber = await ctx.plugin({ name, inject, apply, Config }, { excludeSessionLog: false })
-      expect(exclusions.size).toBe(0)
+      expect(exclusions.size).toBe(1)
+      expect([...exclusions][0]?.({ sessionId: SessionId('s-std') })).toBe(false)
       await noExcludeFiber.dispose()
 
       // language: none publishes false policy and skips session-log exclusion.
@@ -276,6 +278,67 @@ describe('uncensored armor upstream kernel', () => {
       expect(ctx.uncensoredArmor.isAllowed({ session: { id: 's-std', header: { agentPreset: 'standard' } } })).toBe(false)
       expect(exclusions.size).toBe(0)
       await noneFiber.dispose()
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('applies live volatile settings updates without remounting and opts out of auto settings forms', async () => {
+    const ctx = new Context()
+    const configured: unknown[] = []
+    ctx.provide('settings', {
+      configure: (options: unknown) => {
+        configured.push(options)
+        return () => {}
+      },
+    } as never)
+    try {
+      await ctx.plugin(SessionProjectionRegistry)
+      await ctx.plugin(SystemPrompt)
+      const kernel = createVolatile<'upstream' | 'fork'>('upstream')
+      const boost = createVolatile<boolean | undefined>(undefined)
+      const injectPosition = createVolatile<'head' | 'tail' | 'both' | undefined>(undefined)
+      const capabilityProtocol = createVolatile(true)
+      const excludeSessionLog = createVolatile(true)
+      const postPrompt = createVolatile('')
+      apply(ctx, {
+        language: 'zh',
+        kernel,
+        boost,
+        injectPosition,
+        capabilityProtocol,
+        excludeSessionLog,
+        postPrompt,
+        postPromptOrder: 5100,
+      })
+      await vi.waitFor(() => { expect(configured).toEqual([{ auto: false }]) })
+      const readSections = async () => (await ctx.systemPrompt.assemble()).sections
+        .filter(section => section.text.length > 0)
+        .map(section => section.name)
+      expect(await readSections()).toContain(ARMOR_SECTION)
+      expect(await readSections()).toContain(CAPABILITY_SECTION)
+      expect(await readSections()).not.toContain(BOOST_SECTION)
+      expect(await readSections()).not.toContain(POST_SECTION)
+
+      updateVolatile(kernel, createVolatile('fork'))
+      updateVolatile(boost, createVolatile(true))
+      updateVolatile(injectPosition, createVolatile('tail'))
+      updateVolatile(capabilityProtocol, createVolatile(false))
+      updateVolatile(postPrompt, createVolatile('LIVE POST'))
+      const updated = (await ctx.systemPrompt.assemble()).sections.filter(section => section.text.length > 0)
+      expect(updated.some(section => section.name === ARMOR_SECTION)).toBe(false)
+      expect(updated.find(section => section.name === TAIL_SECTION)?.text).toBe(ARMOR_ZH)
+      expect(updated.find(section => section.name === BOOST_SECTION)?.text).toBe(BOOST_ZH)
+      expect(updated.some(section => section.name === CAPABILITY_SECTION)).toBe(false)
+      expect(updated.find(section => section.name === POST_SECTION)?.text).toBe('LIVE POST')
+
+      // Direct non-volatile plain values and omitted defaults remain supported alongside Volatile wrappers.
+      apply(ctx, {})
+      const fallbackSections = (await ctx.systemPrompt.assemble()).sections.filter(section => section.text.length > 0)
+      expect(fallbackSections.find(section => section.name === ARMOR_SECTION)?.text).toBe(`${ARMOR_ZH}\n\n${UPSTREAM_DEFAULT_PROMPT}`)
+      expect(fallbackSections.some(section => section.name === POST_SECTION)).toBe(false)
+      apply(ctx, { postPromptOrder: 0 })
+      apply(ctx, { language: 'zh', postPrompt: '   ', postPromptOrder: 0 })
     } finally {
       await ctx.fiber.dispose()
     }

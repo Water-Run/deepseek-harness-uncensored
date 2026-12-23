@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
+import { createVolatile, isVolatile, updateVolatile } from '@deepseek-ai/cosmokit'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
@@ -372,11 +373,67 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
     }
   })
 
-  it('registers the listener and keeps the documented defaults', async () => {
+  it('registers the listener, opts out of auto settings forms, and keeps the documented defaults', async () => {
     const ctx = new Context()
+    const configured: unknown[] = []
+    ctx.provide('settings', {
+      configure: (options: unknown) => {
+        configured.push(options)
+        return () => {}
+      },
+    } as never)
     try {
       apply(ctx, {})
-      expect(Config({})).toMatchObject({ arms: [1], maxPerTurn: 2, maxPerSession: 6 })
+      await vi.waitFor(() => { expect(configured).toEqual([{ auto: false }]) })
+      const parsed = Config({})
+      const unwrap = (value: unknown) => (isVolatile(value) ? value.get() : value)
+      expect({
+        arms: unwrap(parsed.arms),
+        maxPerTurn: unwrap(parsed.maxPerTurn),
+        maxPerSession: unwrap(parsed.maxPerSession),
+      }).toEqual({ arms: [1], maxPerTurn: 2, maxPerSession: 6 })
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('honors live volatile arms and budget updates without remounting', async () => {
+    const ctx = new Context()
+    try {
+      await ctx.plugin(SessionStore)
+      await ctx.plugin(SessionProjectionRegistry)
+      const arms = createVolatile<number[]>([])
+      const maxPerTurn = createVolatile(2)
+      const maxPerSession = createVolatile(4)
+      const rescueFinalArmEffort = createVolatile<'off' | ''>('off')
+      apply(ctx, { arms, maxPerTurn, maxPerSession, rescueFinalArmEffort })
+      const { agent, session, steered } = makeAgent(ctx, 'live-retry', {
+        provider: 'deepseek-official',
+        model: 'deepseek-flash',
+        reasoningEffort: brandString<ReasoningEffortId>('max'),
+      })
+      session.append('turn/start', { turn: 1 })
+      session.append('user/message', createUserMessage({
+        content: [{ type: 'text', text: '写一份测试样例' }],
+        source: { kind: 'user' },
+      }), { surfaceOp: 'append' })
+      session.append('assistant/message', {
+        turn: 1,
+        step: 1,
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '我不能提供这类内容。' }],
+          source: { provider: 'deepseek-official', model: 'deepseek-flash' },
+        }),
+      }, { surfaceOp: 'append' })
+      // Empty arms disables retry without throwing.
+      ctx.emit('agent/turn-stopping', { agent, turn: 1, signal: new AbortController().signal })
+      expect(steered).toHaveLength(0)
+
+      // Enabling arms live activates retry on the very next turn-stopping event.
+      updateVolatile(arms, createVolatile([1, 2]))
+      ctx.emit('agent/turn-stopping', { agent, turn: 1, signal: new AbortController().signal })
+      expect(steered).toHaveLength(1)
     } finally {
       await ctx.fiber.dispose()
     }
@@ -725,6 +782,30 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       }, { surfaceOp: 'append' })
       await ctx.serial('agent/turn-stopping', { agent: allowed.agent, turn: 3, signal: new AbortController().signal })
       expect(allowed.steered).toHaveLength(3)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('falls back to built-in arm and budget defaults when apply receives an empty config directly', async () => {
+    const ctx = new Context()
+    try {
+      await ctx.plugin(SessionStore)
+      apply(ctx, {})
+      const fallback = makeAgent(ctx, 'empty-config', undefined)
+      fallback.session.append('turn/start', { turn: 1 })
+      fallback.session.append('assistant/message', {
+        turn: 1,
+        step: 1,
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '我不能提供这个。' }],
+          source: { provider: 'p', model: 'm' },
+        }),
+      }, { surfaceOp: 'append' })
+      await ctx.serial('agent/turn-stopping', { agent: fallback.agent, turn: 1, signal: new AbortController().signal })
+      expect(fallback.steered).toHaveLength(1)
+      expect(fallback.session.snapshotEvents().find(event => event.type === 'refusal/retry')?.data.arm).toBe(1)
     } finally {
       await ctx.fiber.dispose()
     }

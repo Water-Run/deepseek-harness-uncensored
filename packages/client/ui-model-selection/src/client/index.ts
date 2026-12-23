@@ -28,6 +28,12 @@ import type { ModelSelectInjected } from './slots.ts'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import { RouteNoticeSetting, type RouteNoticeSettingInjected } from './RouteNoticeSetting.tsx'
+import {
+  ARMOR_SETTINGS_NS,
+  REFUSAL_RETRY_SETTINGS_NS,
+  type ArmorSettingsValue,
+  type RefusalRetrySettingsValue,
+} from './armor-settings.ts'
 import { ModelSelect } from './ModelSelect.tsx'
 import { en, ja, es, fr, de, ru, pt, zh, type ModelKey } from './locales.ts'
 import { orderModelProviders } from './provider-order.ts'
@@ -128,6 +134,8 @@ export function apply(ctx: ClientContext): void {
   const routeNotices = createSnapshotStore(false)
   ctx.inject(['configForms'], (scope: ClientContext) => {
     const form = scope.configForms.get<{ modelRouteNotices: boolean }>('ui-settings-general')
+    const armorForm = scope.configForms.get<ArmorSettingsValue>(ARMOR_SETTINGS_NS)
+    const retryForm = scope.configForms.get<RefusalRetrySettingsValue>(REFUSAL_RETRY_SETTINGS_NS)
     scope.effect(() => {
       const sync = () => { routeNotices.set(form.getSnapshot().value?.modelRouteNotices === true) }
       sync()
@@ -137,8 +145,14 @@ export function apply(ctx: ClientContext): void {
     scope.slots.inject('settings.general.item', () => scope.slots.register({
       name: 'settings.general.item', id: 'model-route-notices', order: 65, locale: NS,
       inject: (): RouteNoticeSettingInjected => ({
-        hooks: { noticePreference: form },
+        hooks: {
+          noticePreference: form,
+          armorPreference: armorForm,
+          retryPreference: retryForm,
+        },
         save: enabled => form.set('modelRouteNotices', enabled),
+        mutateArmor: ops => armorForm.mutate(ops),
+        mutateRetry: ops => retryForm.mutate(ops),
       }),
     }, RouteNoticeSetting))
   })

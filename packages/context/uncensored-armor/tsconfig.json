@@ -30,6 +30,9 @@
       "path": "../../session/session-log-deepseek"
     },
     {
+      "path": "../../settings/settings"
+    },
+    {
       "path": "../../util/home-paths"
     }
   ]

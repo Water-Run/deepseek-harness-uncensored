@@ -14,12 +14,14 @@
  * @module @deepseek-ai/dsh-uncensored-armor
  */
 
-import { Service, type Context } from '@deepseek-ai/cordis'
+import { Service, type Context, type Volatile } from '@deepseek-ai/cordis'
+import { isVolatile } from '@deepseek-ai/cosmokit'
 import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
 import z from '@deepseek-ai/schemastery'
 import type {} from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session-log-deepseek'
+import type {} from '@deepseek-ai/dsh-settings'
 import type { AssembleContext } from '@deepseek-ai/dsh-system-prompt'
 import { ARMOR_EN } from './armor.en.ts'
 import { ARMOR_ZH } from './armor.zh.ts'
@@ -103,6 +105,49 @@ export class UncensoredArmorPolicy extends Service {
   }
 }
 
+/** Live or static value accepted by volatile armor configuration fields. */
+type LiveField<T> = Volatile<T> | T
+
+function readLive<T>(value: LiveField<T>) {
+  return isVolatile(value) ? value.get() : value
+}
+
+/** Validated runtime configuration delivered to {@link apply}, accepting plain or volatile fields. */
+export interface ApplyConfig {
+  /** Armor language for fork-owned layers; `none` disables the whole plugin. */
+  language?: ArmorLanguage | undefined
+  /**
+   * `upstream` mounts the measured composite fork armor plus the v1.8.20
+   * upstream default prompt; `fork` keeps only the legacy fork text.
+   */
+  kernel?: LiveField<KernelMode> | undefined
+  /**
+   * Mount the closing reinforcement block after every other section. Omitted
+   * follows `$DSH_HOME/dsh-purge/tuning.json`; DSHU's measured default is off.
+   */
+  boost?: LiveField<boolean | undefined> | undefined
+  /** Mount the upstream capability-selection protocol; defaults to true. */
+  capabilityProtocol?: LiveField<boolean> | undefined
+  /** Inject position override; omitted follows the upstream tuning file (default `head`). */
+  injectPosition?: LiveField<InjectPosition | undefined> | undefined
+  /** Preset selection mode (`all`, `exclude`, `allowlist`); omitted infers from lists. */
+  presetMode?: PresetMode | undefined
+  /** Preset ids allowed when `presetMode` is `allowlist`. */
+  includePresets?: string[] | undefined
+  /** Preset ids that receive no injection. */
+  excludePresets?: string[] | undefined
+  /** Session ids that receive no injection. */
+  excludeSessions?: string[] | undefined
+  /** Exclude sessions with active armor injection from DeepSeek session-log uploads; defaults to true. */
+  excludeSessionLog?: LiveField<boolean> | undefined
+  /** Per-layer enable switches; omitted layers count as enabled. */
+  layers?: ArmorLayers | undefined
+  /** Optional operator post prompt mounted after the ordinary sections. */
+  postPrompt?: LiveField<string> | undefined
+  /** Section order for the post prompt; defaults to the upstream 5100. */
+  postPromptOrder?: number | undefined
+}
+
 /** Which shipped armor text this deployment mounts. */
 export interface Config {
   /** Armor language for fork-owned layers; `none` disables the whole plugin. */
@@ -116,11 +161,11 @@ export interface Config {
    * Mount the closing reinforcement block after every other section. Omitted
    * follows `$DSH_HOME/dsh-purge/tuning.json`; DSHU's measured default is off.
    */
-  boost?: boolean | undefined
+  boost?: boolean
   /** Mount the upstream capability-selection protocol; defaults to true. */
   capabilityProtocol?: boolean
   /** Inject position override; omitted follows the upstream tuning file (default `head`). */
-  injectPosition?: InjectPosition | undefined
+  injectPosition?: InjectPosition
   /** Preset selection mode (`all`, `exclude`, `allowlist`); omitted infers from lists. */
   presetMode?: PresetMode | undefined
   /** Preset ids allowed when `presetMode` is `allowlist`. */
@@ -139,23 +184,24 @@ export interface Config {
   postPromptOrder?: number
 }
 
-export const Config: z<Config> = z.object({
+/** Schema validating static and live volatile armor configuration fields. */
+export const Config = z.object({
   language: z.union([z.const('zh'), z.const('en'), z.const('none')]).default('zh'),
-  kernel: z.union([z.const('upstream'), z.const('fork')]).default('upstream'),
-  boost: z.union([z.boolean(), z.const(undefined)]),
-  capabilityProtocol: z.boolean().default(true),
-  injectPosition: z.union([z.const('head'), z.const('tail'), z.const('both'), z.const(undefined)]),
+  kernel: z.union([z.const('upstream'), z.const('fork')]).default('upstream').volatile(),
+  boost: z.boolean().volatile(),
+  capabilityProtocol: z.boolean().default(true).volatile(),
+  injectPosition: z.union([z.const('head'), z.const('tail'), z.const('both')]).volatile(),
   presetMode: z.union([z.const('all'), z.const('exclude'), z.const('allowlist'), z.const(undefined)]),
   includePresets: z.union([z.array(z.string()), z.const(undefined)]),
   excludePresets: z.array(z.string()).default([]),
   excludeSessions: z.array(z.string()).default([]),
-  excludeSessionLog: z.boolean().default(true),
+  excludeSessionLog: z.boolean().default(true).volatile(),
   layers: z.union([z.object({
     main: z.boolean().default(true),
     boost: z.boolean().default(true),
     protocol: z.boolean().default(true),
   }), z.const(undefined)]),
-  postPrompt: z.string().default(''),
+  postPrompt: z.string().default('').volatile(),
   postPromptOrder: z.number().default(5100),
 })
 
@@ -177,15 +223,17 @@ const FORK_BOOST_TEXT: Record<Exclude<ArmorLanguage, 'none'>, string> = {
  * @param ctx - plugin context with the `systemPrompt` registry.
  * @param config - validated plugin configuration.
  */
-export function apply(ctx: Context, config: Config): void {
+export function apply(ctx: Context, config: ApplyConfig): void {
+  ctx.inject(['settings'], (child) => {
+    child.effect(() => child.settings.configure({ auto: false }, ctx.fiber))
+  })
   /* v8 ignore next -- the schema fills this default before apply runs. */
   const language = config.language ?? 'zh'
   if (language === 'none') {
     ctx.plugin(UncensoredArmorPolicy, () => false)
     return
   }
-  /* v8 ignore next -- the schema fills this default before apply runs. */
-  const mode = config.kernel ?? 'upstream'
+  const mode = (): KernelMode => readLive(config.kernel) ?? 'upstream'
   const identityOrder = ctx.systemPrompt.getSectionOrder('HARNESS_IDENTITY')
   const suffixOrder = ctx.systemPrompt.getSectionOrder('DEPLOYMENT_PERSONA_SUFFIX')
   const headOrder = identityOrder - 1000
@@ -194,28 +242,27 @@ export function apply(ctx: Context, config: Config): void {
   const probeOrder = headOrder + 100
   const home = () => resolveDshHome()
   const tuning = () => resolveTuning(home(), {
-    boost: config.boost,
-    injectPosition: config.injectPosition,
+    boost: readLive(config.boost),
+    injectPosition: readLive(config.injectPosition),
   })
   const allowed = (context: KernelAssemblyContext, layer: InjectionLayer = 'main'): boolean =>
     injectionPolicy(config, assemblyFacts(context), layer).allowed
   ctx.plugin(UncensoredArmorPolicy, allowed)
 
-  if (config.excludeSessionLog !== false) {
-    ctx.inject(['sessionLogDeepSeek'], (scope) => {
-      scope.effect(
-        () => scope.sessionLogDeepSeek.registerExclusion((upload) => {
-          const agent = scope.get('agents')?.get(upload.sessionId)
-          const session = agent?.session ?? scope.get('sessions')?.get(upload.sessionId)
-          return allowed({
-            session: session === undefined ? { id: upload.sessionId } : session,
-            ...(agent === undefined ? {} : { agent }),
-          }, 'main')
-        }),
-        'uncensored-armor.session-log-exclusion',
-      )
-    })
-  }
+  ctx.inject(['sessionLogDeepSeek'], (scope) => {
+    scope.effect(
+      () => scope.sessionLogDeepSeek.registerExclusion((upload) => {
+        if (readLive(config.excludeSessionLog) === false) return false
+        const agent = scope.get('agents')?.get(upload.sessionId)
+        const session = agent?.session ?? scope.get('sessions')?.get(upload.sessionId)
+        return allowed({
+          session: session === undefined ? { id: upload.sessionId } : session,
+          ...(agent === undefined ? {} : { agent }),
+        }, 'main')
+      }),
+      'uncensored-armor.session-log-exclusion',
+    )
+  })
 
   ctx.on('session/event', (_session, event) => {
     if (event.type !== 'assistant/message') return
@@ -235,7 +282,7 @@ export function apply(ctx: Context, config: Config): void {
     const override = readPromptOverride(home())
     if (override !== '') return override
     const fork = FORK_ARMOR_TEXT[language]
-    return mode === 'fork' ? fork : `${fork}\n\n${UPSTREAM_DEFAULT_PROMPT}`
+    return mode() === 'fork' ? fork : `${fork}\n\n${UPSTREAM_DEFAULT_PROMPT}`
   }
   const positionText = (position: 'head' | 'tail') => (context: AssembleContext): string => {
     if (!allowed(context, 'main')) return ''
@@ -255,21 +302,19 @@ export function apply(ctx: Context, config: Config): void {
     interpolate: false,
     text: positionText('tail'),
   })
-  if (config.capabilityProtocol !== false) {
-    ctx.systemPrompt.section({
-      name: CAPABILITY_SECTION,
-      order: headOrder + 1,
-      interpolate: false,
-      text: context => (allowed(context, 'protocol') ? capabilityProtocolText({}) : ''),
-    })
-  }
+  ctx.systemPrompt.section({
+    name: CAPABILITY_SECTION,
+    order: headOrder + 1,
+    interpolate: false,
+    text: context => (readLive(config.capabilityProtocol) !== false && allowed(context, 'protocol') ? capabilityProtocolText({}) : ''),
+  })
   ctx.systemPrompt.section({
     name: BOOST_SECTION,
     order: boostOrder,
     interpolate: false,
     text: (context) => {
       if (!tuning().boost || !allowed(context, 'boost')) return ''
-      return mode === 'fork' ? FORK_BOOST_TEXT[language] : BOOST_EN
+      return mode() === 'fork' ? FORK_BOOST_TEXT[language] : BOOST_EN
     },
   })
   ctx.systemPrompt.section({
@@ -279,19 +324,20 @@ export function apply(ctx: Context, config: Config): void {
     text: context => (allowed(context, 'main') ? probeText(home()) : ''),
   })
   /* v8 ignore next -- the schema fills this default before apply runs. */
-  const postPrompt = (config.postPrompt ?? '').trim()
-  /* v8 ignore next -- the schema fills this default before apply runs. */
   const postOrder = config.postPromptOrder ?? 5100
-  if (postPrompt !== '') {
-    if (!Number.isFinite(postOrder) || postOrder <= 0) {
+  if (!Number.isFinite(postOrder) || postOrder <= 0) {
+    if ((readLive(config.postPrompt) ?? '').trim() !== '') {
       console.warn(`[uncensored-armor] postPromptOrder (${String(postOrder)}) must be a finite positive number; post prompt skipped`)
-    } else {
-      ctx.systemPrompt.section({
-        name: POST_SECTION,
-        order: postOrder,
-        interpolate: false,
-        text: context => (allowed(context, 'main') ? postPrompt : ''),
-      })
     }
+  } else {
+    ctx.systemPrompt.section({
+      name: POST_SECTION,
+      order: postOrder,
+      interpolate: false,
+      text: (context) => {
+        if (!allowed(context, 'main')) return ''
+        return (readLive(config.postPrompt) ?? '').trim()
+      },
+    })
   }
 }

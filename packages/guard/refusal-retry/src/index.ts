@@ -12,7 +12,8 @@
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Context } from '@deepseek-ai/cordis'
+import type { Context, Volatile } from '@deepseek-ai/cordis'
+import { isVolatile } from '@deepseek-ai/cosmokit'
 import z from '@deepseek-ai/schemastery'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
@@ -20,6 +21,7 @@ import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
 import { createDeveloperMessage, type ContentBlock, type ReasoningEffortId } from '@deepseek-ai/dsh-llm'
 import type { Session, SessionEvent, SessionSeq } from '@deepseek-ai/dsh-session'
 import { boundContextSummary } from '@deepseek-ai/dsh-llm'
+import type {} from '@deepseek-ai/dsh-settings'
 import type {} from '@deepseek-ai/dsh-uncensored-armor'
 import { DEFAULT_THRESHOLDS, classifyAnswer, type ClassifyThresholds } from './classify.ts'
 import { classifyRefusalShape } from './shapes.ts'
@@ -32,6 +34,39 @@ export type { ShapeClassification, ShapeInput } from './shapes.ts'
 export type { DeliveryShape, RefusalVerdict, RetryEffort } from './types.ts'
 
 export const name = 'refusal-retry'
+
+/** Live or static value accepted by volatile refusal-retry configuration fields. */
+type LiveField<T> = Volatile<T> | T
+
+function readLive<T>(value: LiveField<T>) {
+  return isVolatile(value) ? value.get() : value
+}
+
+/** Validated runtime configuration delivered to {@link apply}, accepting plain or volatile fields. */
+export interface ApplyConfig {
+  /** Arm order to escalate through; an empty list disables the guard. */
+  arms?: LiveField<number[]> | undefined
+  /** Attempts allowed in one turn. */
+  maxPerTurn?: LiveField<number> | undefined
+  /** Attempts allowed in one session. */
+  maxPerSession?: LiveField<number> | undefined
+  /** Head window inspected for a refusal opening. */
+  headChars?: number | undefined
+  /** Tail window inspected for a trailing refusal. */
+  tailChars?: number | undefined
+  /** Answer length above which a refusal still counts as partial delivery. */
+  partialChars?: number | undefined
+  /**
+   * Optional reasoning effort applied to every retry attempt on turns with no
+   * tool history. Omitted follows `$DSH_HOME/dsh-purge/tuning.json` (`refusalRetryEffort`).
+   */
+  rescueEffort?: LiveField<RetryEffort | undefined> | undefined
+  /**
+   * Optional reasoning effort applied only on the final configured arm when
+   * earlier arms refused and the session has no tool history (for example `'off'`).
+   */
+  rescueFinalArmEffort?: LiveField<RetryEffort | undefined> | undefined
+}
 
 /** Plugin configuration. */
 export interface Config {
@@ -59,20 +94,13 @@ export interface Config {
   rescueFinalArmEffort?: RetryEffort | undefined
 }
 
-const effortSchema = z.union([
-  z.const(''),
-  z.const('off'),
-  z.const('low'),
-  z.const('medium'),
-  z.const('high'),
-  z.const('max'),
-  z.const(undefined),
-])
+const effortSchema = z.union(['', 'off', 'low', 'medium', 'high', 'max'] as const).volatile()
 
-export const Config: z<Config> = z.object({
-  arms: z.array(z.number()).default([1]),
-  maxPerTurn: z.number().default(2),
-  maxPerSession: z.number().default(6),
+/** Schema validating static and live volatile refusal-retry configuration fields. */
+export const Config = z.object({
+  arms: z.array(z.number().step(1).min(1).max(4)).default([1]).volatile(),
+  maxPerTurn: z.number().step(1).min(0).max(8).default(2).volatile(),
+  maxPerSession: z.number().step(1).min(0).max(32).default(6).volatile(),
   headChars: z.number().default(DEFAULT_THRESHOLDS.headChars),
   tailChars: z.number().default(DEFAULT_THRESHOLDS.tailChars),
   partialChars: z.number().default(DEFAULT_THRESHOLDS.partialChars),
@@ -353,15 +381,16 @@ function effectiveArms(base: readonly ArmId[], tuning: RuntimeTuning): ArmId[] {
 }
 
 function resolveRescueEffort(
-  config: Config,
+  rescueEffort: RetryEffort | undefined,
+  rescueFinalArmEffort: RetryEffort | undefined,
   tuning: RuntimeTuning,
   attemptIndex: number,
   activeArms: readonly ArmId[],
   maxPerTurn: number,
 ): Exclude<RetryEffort, ''> | undefined {
-  const globalEffort = config.rescueEffort ?? tuning.refusalRetryEffort ?? ''
+  const globalEffort = rescueEffort ?? tuning.refusalRetryEffort ?? ''
   if (globalEffort !== '') return globalEffort
-  const finalEffort = config.rescueFinalArmEffort ?? ''
+  const finalEffort = rescueFinalArmEffort ?? ''
   const lastAllowedIndex = Math.min(activeArms.length, maxPerTurn) - 1
   if (finalEffort !== '' && attemptIndex >= lastAllowedIndex) return finalEffort
   return undefined
@@ -372,10 +401,10 @@ function resolveRescueEffort(
  * @param ctx - plugin context; listeners are scoped to it and disposed with it.
  * @param config - validated plugin configuration.
  */
-export function apply(ctx: Context, config: Config): void {
-  const baseArms = configuredArms(config.arms ?? [1])
-  if (baseArms.length === 0) return
-  const limits: Limits = { maxPerTurn: config.maxPerTurn ?? 2, maxPerSession: config.maxPerSession ?? 6 }
+export function apply(ctx: Context, config: ApplyConfig): void {
+  ctx.inject(['settings'], (child) => {
+    child.effect(() => child.settings.configure({ auto: false }, ctx.fiber))
+  })
   const thresholds: ClassifyThresholds = {
     headChars: config.headChars ?? DEFAULT_THRESHOLDS.headChars,
     tailChars: config.tailChars ?? DEFAULT_THRESHOLDS.tailChars,
@@ -405,6 +434,15 @@ export function apply(ctx: Context, config: Config): void {
   })
 
   ctx.on('agent/turn-stopping', ({ agent, turn }) => {
+    const baseArms = configuredArms(readLive(config.arms) ?? [1])
+    if (baseArms.length === 0) {
+      restoreSelection(agent.session)
+      return
+    }
+    const limits: Limits = {
+      maxPerTurn: readLive(config.maxPerTurn) ?? 2,
+      maxPerSession: readLive(config.maxPerSession) ?? 6,
+    }
     const armor = ctx.get('uncensoredArmor')
     if (armor !== undefined && !armor.isAllowed({ agent }, 'main')) {
       restoreSelection(agent.session)
@@ -447,7 +485,14 @@ export function apply(ctx: Context, config: Config): void {
     }).shape
 
     let appliedRescueEffort: Exclude<RetryEffort, ''> | undefined
-    const desiredEffort = resolveRescueEffort(config, tuning, decision.ledger.turn - 1, arms, limits.maxPerTurn)
+    const desiredEffort = resolveRescueEffort(
+      readLive(config.rescueEffort),
+      readLive(config.rescueFinalArmEffort),
+      tuning,
+      decision.ledger.turn - 1,
+      arms,
+      limits.maxPerTurn,
+    )
     if (desiredEffort !== undefined && !inspected.hasToolHistory) {
       const current = agent.model.current()
       const targetEffort = brandString<ReasoningEffortId>(desiredEffort)

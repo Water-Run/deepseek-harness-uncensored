@@ -39,7 +39,7 @@ The upstream plugin shell is not ported: the host string-patch engine, rule-set 
 | `postPrompt` | text | `""` | Operator post prompt mounted after the ordinary sections |
 | `postPromptOrder` | number | `5100` | Order for the post prompt; must be finite and positive |
 
-Excluded presets are matched case-insensitively. When exclusions are configured and an assembly cannot identify its preset, injection is withheld for that assembly. Explicit `boost` and `injectPosition` configuration take precedence over the tuning file; omitted fields follow it.
+Excluded presets are matched case-insensitively. When exclusions are configured and an assembly cannot identify its preset, injection is withheld for that assembly. Explicit `boost` and `injectPosition` configuration take precedence over the tuning file; omitted fields follow it. The `kernel`, `boost`, `capabilityProtocol`, `injectPosition`, `excludeSessionLog`, and `postPrompt` fields are declared `.volatile()` so settings writes take effect on the next prompt assembly without remounting the plugin; `settings.configure({ auto: false })` keeps the plugin out of the auto-generated Plugins page because the independent Armor panel owns its UI.
 
 ## Fork-owned guidance
 
