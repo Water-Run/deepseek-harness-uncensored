@@ -1207,6 +1207,15 @@ describe('model source notices', () => {
     expect(routeNotice({ id: 'third' }, 'anthropic/claude-sonnet', t)).toContain('Claude')
     expect(routeNotice({ id: 'third' }, 'Qwen3', t)).toContain(zh['route.other'])
     expect(routeNotice({ id: 'third' }, 'not-deepseek', t)).toContain(zh['route.unknown'])
+    expect(routeNotice({ id: 'bedrock' }, 'us.deepseek.r1-v1:0', t)).toBe(zh['route.external'])
+    expect(routeNotice({ id: 'deepseek-official' }, 'deepseekv3', t)).toBeUndefined()
+    expect(routeNotice({ id: 'bedrock' }, 'us.anthropic.claude-3-7-sonnet', t)).toContain('Claude')
+    expect(routeNotice({ id: 'third' }, 'o5-mini', t)).toContain(zh['route.other'])
+    expect(routeNotice({ id: 'third' }, 'minimax-m1', t)).toContain(zh['route.other'])
+    expect(routeNotice({ id: 'third' }, 'doubao-pro-32k', t)).toContain(zh['route.other'])
+    expect(routeNotice({ id: 'third' }, 'hunyuan-turbo', t)).toContain(zh['route.other'])
+    expect(routeNotice({ id: 'third' }, 'moonshot-v1-8k', t)).toContain(zh['route.other'])
+    expect(routeNotice({ id: 'deepseek-official' }, 'gpt-5', t)).toBe(t('route.family', { family: 'GPT' }))
   })
 
   it('uses the committed route, ignores reasoning changes and dismisses a notice when disabled', async () => {

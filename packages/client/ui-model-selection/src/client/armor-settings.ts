@@ -20,14 +20,16 @@ export type RetryFinalEffortOption = 'none' | 'off' | 'low' | 'medium' | 'high' 
 /** All supported refusal-retry escalation arms in order. */
 export const ALL_RETRY_ARMS = [1, 2, 3, 4] as const
 
-/** Editable live fields exposed by `@deepseek-ai/dsh-uncensored-armor`. */
+/** Editable live fields and effective guard metadata exposed by `@deepseek-ai/dsh-uncensored-armor`. */
 export interface ArmorSettingsValue {
+  language?: 'zh' | 'en' | 'none'
   kernel?: ArmorKernelOption
   boost?: boolean
   capabilityProtocol?: boolean
   injectPosition?: 'head' | 'tail' | 'both'
   excludeSessionLog?: boolean
   postPrompt?: string
+  postPromptOrder?: number
 }
 
 /** Editable live fields exposed by `@deepseek-ai/dsh-refusal-retry`. */
@@ -62,8 +64,40 @@ export interface ArmorDraftValidation {
 }
 
 const ARMOR_KEYS = ['kernel', 'boost', 'capabilityProtocol', 'injectPosition', 'excludeSessionLog', 'postPrompt'] as const
-const RETRY_KEYS = ['arms', 'maxPerTurn', 'maxPerSession', 'rescueFinalArmEffort'] as const
+const RETRY_KEYS = ['arms', 'maxPerTurn', 'maxPerSession', 'rescueEffort', 'rescueFinalArmEffort'] as const
 
+/**
+ * Report whether `uncensored-armor` is completely disabled via `language: 'none'`.
+ * @param armor - Resolved `uncensored-armor` config values, when served.
+ * @returns True when `language` is `'none'`, which disables both armor sections and refusal retries.
+ */
+export function isArmorDisabledByLanguage(armor: ArmorSettingsValue | undefined): boolean {
+  return armor?.language === 'none'
+}
+
+/**
+ * Report whether `postPromptOrder` disables live `postPrompt` mounting.
+ * @param armor - Resolved `uncensored-armor` config values, when served.
+ * @returns True when `postPromptOrder` is configured to a non-positive or non-finite value.
+ */
+export function isPostPromptOrderDisabled(armor: ArmorSettingsValue | undefined): boolean {
+  const order = armor?.postPromptOrder
+  return order !== undefined && (!Number.isFinite(order) || order <= 0)
+}
+
+/**
+ * Extract the active higher-precedence global `rescueEffort` override when configured.
+ * @param retry - Resolved `refusal-retry` config values, when served.
+ * @returns The active effort id shadowing `rescueFinalArmEffort`, or undefined when unset.
+ */
+export function activeGlobalRescueEffort(
+  retry: RefusalRetrySettingsValue | undefined,
+): Exclude<RetryFinalEffortOption, 'none'> | undefined {
+  const value = retry?.rescueEffort
+  return value === 'off' || value === 'low' || value === 'medium' || value === 'high' || value === 'max'
+    ? value
+    : undefined
+}
 const MAX_PER_TURN_LIMIT = 8
 const MAX_PER_SESSION_LIMIT = 32
 
@@ -191,6 +225,9 @@ export function buildRetryOps(
       path: ['rescueFinalArmEffort'],
       value: draft.rescueFinalArmEffort === 'none' ? '' : draft.rescueFinalArmEffort,
     })
+    if (typeof snapshot.user === 'object' && snapshot.user !== null && Object.hasOwn(snapshot.user, 'rescueEffort')) {
+      ops.push({ op: 'unset', path: ['rescueEffort'] })
+    }
   }
   return ops
 }

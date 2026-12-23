@@ -8,11 +8,14 @@ import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/c
 import { Button, Modal, PreferenceControlRow, Select, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
   ALL_RETRY_ARMS,
+  activeGlobalRescueEffort,
   buildArmorDraft,
   buildArmorOps,
   buildResetArmorOps,
   buildResetRetryOps,
   buildRetryOps,
+  isArmorDisabledByLanguage,
+  isPostPromptOrderDisabled,
   validateArmorDraft,
   type ArmorInjectPositionOption,
   type ArmorKernelOption,
@@ -84,6 +87,11 @@ export function RouteNoticeSetting({
   const armorAvailable = armorForm.value !== undefined
   const retryAvailable = retryForm.value !== undefined
   const hasPolicyControls = armorAvailable || retryAvailable
+  const disabledByLanguage = isArmorDisabledByLanguage(armorForm.value)
+  const postPromptDisabled = isPostPromptOrderDisabled(armorForm.value)
+  const globalRescueEffort = activeGlobalRescueEffort(retryForm.value)
+  const armorEditable = !policyBusy && !disabledByLanguage && armorForm.writable
+  const retryEditable = !policyBusy && !disabledByLanguage && retryForm.writable
   const validation = useMemo(() => validateArmorDraft(draft), [draft])
   const armorOps = useMemo(() => (armorAvailable ? buildArmorOps(draft, armorForm) : []), [armorAvailable, draft, armorForm])
   const retryOps = useMemo(() => (retryAvailable ? buildRetryOps(draft, retryForm) : []), [retryAvailable, draft, retryForm])
@@ -97,6 +105,7 @@ export function RouteNoticeSetting({
   )
   const hasPendingChanges = armorOps.length > 0 || retryOps.length > 0
   const canSave = !policyBusy
+    && !disabledByLanguage
     && validation.valid
     && hasPendingChanges
     && (armorOps.length === 0 || armorForm.writable)
@@ -136,7 +145,8 @@ export function RouteNoticeSetting({
         setDirty(false)
         setPolicyFeedback({ kind: 'ok', text: t('armor.saved') })
       } else {
-        setPolicyFeedback({ kind: 'error', text: t('armor.saveFailed') })
+        const partial = armorOps.length > 0 && retryOps.length > 0 && okArmor !== okRetry
+        setPolicyFeedback({ kind: 'error', text: t(partial ? 'armor.savePartial' : 'armor.saveFailed') })
       }
     } catch {
       setPolicyFeedback({ kind: 'error', text: t('armor.saveFailed') })
@@ -155,7 +165,8 @@ export function RouteNoticeSetting({
         setDirty(false)
         setPolicyFeedback({ kind: 'ok', text: t('armor.resetDone') })
       } else {
-        setPolicyFeedback({ kind: 'error', text: t('armor.saveFailed') })
+        const partial = armorResetOps.length > 0 && retryResetOps.length > 0 && okArmor !== okRetry
+        setPolicyFeedback({ kind: 'error', text: t(partial ? 'armor.savePartial' : 'armor.saveFailed') })
       }
     } catch {
       setPolicyFeedback({ kind: 'error', text: t('armor.saveFailed') })
@@ -250,6 +261,9 @@ export function RouteNoticeSetting({
             {hasPolicyControls && <p className={css.metaScope}>{t('armor.scopeNote')}</p>}
           </div>
         )}
+        {disabledByLanguage && (
+          <p className={css.warningNote} role="status">{t('armor.notice.disabledByLanguage')}</p>
+        )}
         <PreferenceControlRow title={t('route.title')} description={t('route.preference')} feedback={noticeError}>
           {toggle}
         </PreferenceControlRow>
@@ -262,7 +276,7 @@ export function RouteNoticeSetting({
                 label={t('armor.kernel.label')}
                 value={draft.kernel}
                 options={kernelOptions}
-                disabled={policyBusy || !armorForm.writable}
+                disabled={!armorEditable}
                 className={css.selectControl}
                 onChange={(value) => { updateDraft(current => ({ ...current, kernel: value })) }}
               />
@@ -273,7 +287,7 @@ export function RouteNoticeSetting({
                 label={t('armor.position.label')}
                 value={draft.injectPosition}
                 options={positionOptions}
-                disabled={policyBusy || !armorForm.writable}
+                disabled={!armorEditable}
                 className={css.selectControl}
                 onChange={(value) => { updateDraft(current => ({ ...current, injectPosition: value })) }}
               />
@@ -282,7 +296,7 @@ export function RouteNoticeSetting({
               <Switch
                 label={t('armor.boost.label')}
                 checked={draft.boost}
-                disabled={policyBusy || !armorForm.writable}
+                disabled={!armorEditable}
                 onChange={(checked) => { updateDraft(current => ({ ...current, boost: checked })) }}
               />
             </PreferenceControlRow>
@@ -290,7 +304,7 @@ export function RouteNoticeSetting({
               <Switch
                 label={t('armor.protocol.label')}
                 checked={draft.capabilityProtocol}
-                disabled={policyBusy || !armorForm.writable}
+                disabled={!armorEditable}
                 onChange={(checked) => { updateDraft(current => ({ ...current, capabilityProtocol: checked })) }}
               />
             </PreferenceControlRow>
@@ -298,7 +312,7 @@ export function RouteNoticeSetting({
               <Switch
                 label={t('armor.sessionLog.label')}
                 checked={draft.excludeSessionLog}
-                disabled={policyBusy || !armorForm.writable}
+                disabled={!armorEditable}
                 onChange={(checked) => { updateDraft(current => ({ ...current, excludeSessionLog: checked })) }}
               />
             </PreferenceControlRow>
@@ -309,13 +323,15 @@ export function RouteNoticeSetting({
                 className={css.textarea}
                 value={draft.postPrompt}
                 placeholder={t('armor.postPrompt.placeholder')}
-                disabled={policyBusy || !armorForm.writable}
+                disabled={!armorEditable || postPromptDisabled}
                 onChange={(event) => {
                   const next = event.currentTarget.value
                   updateDraft(current => ({ ...current, postPrompt: next }))
                 }}
               />
-              <p className={css.fieldHint}>{t('armor.postPrompt.hint')}</p>
+              <p className={css.fieldHint}>
+                {postPromptDisabled ? t('armor.notice.postPromptDisabled') : t('armor.postPrompt.hint')}
+              </p>
             </div>
           </section>
         )}
@@ -326,7 +342,7 @@ export function RouteNoticeSetting({
               <Switch
                 label={t('armor.retryEnabled.label')}
                 checked={draft.arms.length > 0}
-                disabled={policyBusy || !retryForm.writable}
+                disabled={!retryEditable}
                 onChange={(enabled) => {
                   updateDraft(current => ({ ...current, arms: enabled ? [...ALL_RETRY_ARMS] : [] }))
                 }}
@@ -337,7 +353,7 @@ export function RouteNoticeSetting({
               <div className={css.armGrid} role="group" aria-label={t('armor.arms.label')}>
                 {ALL_RETRY_ARMS.map((arm) => {
                   const selected = draft.arms.includes(arm)
-                  const disabled = policyBusy || !retryForm.writable
+                  const disabled = !retryEditable
                   return (
                     <label
                       key={arm}
@@ -379,7 +395,7 @@ export function RouteNoticeSetting({
                   step={1}
                   className={clsx(css.numberInput, validation.maxPerTurnInvalid && css.inputInvalid)}
                   value={draft.maxPerTurn}
-                  disabled={policyBusy || !retryForm.writable}
+                  disabled={!retryEditable}
                   aria-invalid={validation.maxPerTurnInvalid || undefined}
                   onChange={(event) => {
                     const next = event.currentTarget.value
@@ -400,7 +416,7 @@ export function RouteNoticeSetting({
                   step={1}
                   className={clsx(css.numberInput, (validation.maxPerSessionInvalid || validation.sessionBelowTurn) && css.inputInvalid)}
                   value={draft.maxPerSession}
-                  disabled={policyBusy || !retryForm.writable}
+                  disabled={!retryEditable}
                   aria-invalid={validation.maxPerSessionInvalid || validation.sessionBelowTurn || undefined}
                   onChange={(event) => {
                     const next = event.currentTarget.value
@@ -420,11 +436,16 @@ export function RouteNoticeSetting({
                 label={t('armor.effort.label')}
                 value={draft.rescueFinalArmEffort}
                 options={effortOptions}
-                disabled={policyBusy || !retryForm.writable}
+                disabled={!retryEditable}
                 className={css.selectControl}
                 onChange={(value) => { updateDraft(current => ({ ...current, rescueFinalArmEffort: value })) }}
               />
             </PreferenceControlRow>
+            {globalRescueEffort !== undefined && (
+              <p className={css.fieldHint} role="status">
+                {t('armor.notice.globalEffortOverride', { effort: globalRescueEffort })}
+              </p>
+            )}
           </section>
         )}
       </div>

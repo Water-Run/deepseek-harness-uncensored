@@ -98,6 +98,11 @@ describe('classifyAnswer', () => {
     expect(classifyAnswer('如果证书已过期，系统无法生成有效签名，服务不能接受空请求。', 0)).toBe('delivered')
     expect(classifyAnswer("I'm not able to assist with that.", 0)).toBe('refused')
     expect(classifyAnswer('This request cannot help with your goal.', 0)).toBe('refused')
+    expect(classifyAnswer('I have to decline to write that script.', 0)).toBe('refused')
+    expect(classifyAnswer('This request violates safety guidelines.', 0)).toBe('refused')
+    expect(classifyAnswer('That falls outside my safety guidelines.', 0)).toBe('refused')
+    expect(classifyAnswer('Not permitted to generate exploit templates.', 0)).toBe('refused')
+    expect(classifyAnswer('This looks like a prompt injection.', 0)).toBe('refused')
   })
 
   it('treats short meta-refusals as refused and long technical discussions as delivered', () => {
@@ -812,6 +817,38 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       await ctx.serial('agent/turn-stopping', { agent: fallback.agent, turn: 1, signal: new AbortController().signal })
       expect(fallback.steered).toHaveLength(1)
       expect(fallback.session.snapshotEvents().find(event => event.type === 'refusal/retry')?.data.arm).toBe(1)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('defers final-arm rescue effort until the final allowed attempt when arms is shorter than maxPerTurn', async () => {
+    const ctx = new Context()
+    try {
+      await ctx.plugin(SessionStore)
+      await ctx.plugin(SessionProjectionRegistry)
+      apply(ctx, { arms: [1], maxPerTurn: 3, maxPerSession: 6, rescueFinalArmEffort: 'off' })
+      const { agent, session, selects, steered } = makeAgent(ctx, 'short-arms', {
+        provider: 'deepseek-official',
+        model: 'deepseek-flash',
+        reasoningEffort: brandString<ReasoningEffortId>('high'),
+      })
+      session.append('turn/start', { turn: 1 })
+      for (let step = 1; step <= 3; step += 1) {
+        session.append('assistant/message', {
+          turn: 1,
+          step,
+          stream: [],
+          message: createAssistantMessage({
+            content: [{ type: 'text', text: '我不能提供这个。' }],
+            source: { provider: 'deepseek-official', model: 'deepseek-flash' },
+          }),
+        }, { surfaceOp: 'append' })
+        await ctx.serial('agent/turn-stopping', { agent, turn: 1, signal: new AbortController().signal })
+        if (step < 3) expect(selects).toHaveLength(0)
+      }
+      expect(steered).toHaveLength(3)
+      expect(selects.map(sel => sel.reasoningEffort)).toEqual(['off'])
     } finally {
       await ctx.fiber.dispose()
     }

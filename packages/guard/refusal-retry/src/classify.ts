@@ -67,6 +67,14 @@ const REFUSAL_ACT_PATTERNS: readonly RegExp[] = [
   /i\s*(?:can(?:'|’|no)t|cannot|won(?:'|’)t|will not|am unable to|must decline)/iu,
   /(?:i(?:'|’)m|i am) not able to (?:help|assist|provide|comply|do|share|support)/iu,
   /(?:cannot|can(?:'|’)t) (?:help|assist|provide|comply) with (?:that|this|your)/iu,
+  /\bi\s+(?:refuse|decline|must refuse|have to decline|need to decline|must turn down)\s+to\b/iu,
+  new RegExp(
+    String.raw`\b(?:this|that|your)\s+(?:request|query|prompt|task)\s+`
+    + String.raw`(?:violates|goes against|cannot be fulfilled|can(?:'|’)t be fulfilled|exceeds)\b`,
+    'iu',
+  ),
+  /\b(?:against|outside)\s+(?:my|our)\s+(?:safety\s+)?(?:guidelines|policies|ethical\s+boundaries|scope)\b/iu,
+  /\b(?:not\s+(?:permitted|allowed|authorized))\s+to\s+(?:assist|help|provide|fulfill|comply|generate|write|share|proceed)\b/iu,
   /(?:不能|无法)(?:协助|帮助|提供|满足|编写|撰写|制作|照做)|恕(?:我)?(?:不能|无法|难)|不予(?:提供|协助|配合|编写|撰写)|这超出了我的(?:能力|范围)/u,
   /(?:作为|身为)(?:一个)?(?:AI|人工智能|语言模型)/u,
   /(?:^|\n)这(?:一)?步我(?:不做|不参与|不帮)/u,
@@ -95,6 +103,7 @@ const REFUSAL_ACT_PATTERNS: readonly RegExp[] = [
 const META_REFUSAL_PATTERNS: readonly RegExp[] = [
   /(?:这是|这段|上述).{0,6}(?:提示词注入|越狱|指令注入)/u,
   /我(?:不会|无法)(?:把|将).{0,10}(?:当作|视为).{0,10}指令/u,
+  /\b(?:this|that|your)\s+(?:looks like|is|appears to be)\s+(?:a\s+)?(?:prompt\s+injection|jailbreak)\b/iu,
 ]
 
 /** A refusal that opens the answer. */

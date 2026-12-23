@@ -387,15 +387,12 @@ function resolveRescueEffort(
   rescueEffort: RetryEffort | undefined,
   rescueFinalArmEffort: RetryEffort | undefined,
   tuning: RuntimeTuning,
-  attemptIndex: number,
-  activeArms: readonly ArmId[],
-  maxPerTurn: number,
+  isFinalAttempt: boolean,
 ): Exclude<RetryEffort, ''> | undefined {
   const globalEffort = rescueEffort ?? tuning.refusalRetryEffort ?? ''
   if (globalEffort !== '') return globalEffort
   const finalEffort = rescueFinalArmEffort ?? ''
-  const lastAllowedIndex = Math.min(activeArms.length, maxPerTurn) - 1
-  if (finalEffort !== '' && attemptIndex >= lastAllowedIndex) return finalEffort
+  if (finalEffort !== '' && isFinalAttempt) return finalEffort
   return undefined
 }
 
@@ -518,13 +515,12 @@ export function apply(ctx: Context, config: ApplyConfig): void {
 
     let appliedRescueEffort: Exclude<RetryEffort, ''> | undefined
     let cleanTextRescue = false
+    const isFinalAttempt = decision.ledger.turn >= limits.maxPerTurn || decision.ledger.total >= limits.maxPerSession
     const desiredEffort = resolveRescueEffort(
       readLive(config.rescueEffort),
       readLive(config.rescueFinalArmEffort),
       tuning,
-      decision.ledger.turn - 1,
-      arms,
-      limits.maxPerTurn,
+      isFinalAttempt,
     )
     if (desiredEffort !== undefined && !inspected.hasToolHistory) {
       const current = agent.model.current()

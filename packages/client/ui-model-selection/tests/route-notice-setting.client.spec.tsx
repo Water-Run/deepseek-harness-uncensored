@@ -11,11 +11,14 @@ import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts
 import {
   ARMOR_SETTINGS_NS,
   REFUSAL_RETRY_SETTINGS_NS,
+  activeGlobalRescueEffort,
   buildArmorDraft,
   buildArmorOps,
   buildResetArmorOps,
   buildResetRetryOps,
   buildRetryOps,
+  isArmorDisabledByLanguage,
+  isPostPromptOrderDisabled,
   validateArmorDraft,
   type ArmorSettingsValue,
   type RefusalRetrySettingsValue,
@@ -266,11 +269,32 @@ describe('armor-settings pure helpers', () => {
     expect(buildResetRetryOps(undefined)).toEqual([])
     expect(buildResetRetryOps(formSnapshot(defaultRetryValue(), { user: null }))).toEqual([])
     expect(buildResetRetryOps(formSnapshot(defaultRetryValue(), {
-      user: { arms: [1], maxPerTurn: 1 },
+      user: { arms: [1], maxPerTurn: 1, rescueEffort: 'low' },
     }))).toEqual([
       { op: 'unset', path: ['arms'] },
       { op: 'unset', path: ['maxPerTurn'] },
+      { op: 'unset', path: ['rescueEffort'] },
     ])
+
+    expect(buildRetryOps(
+      { ...baseDraft, rescueFinalArmEffort: 'low' },
+      formSnapshot(defaultRetryValue(), { user: { rescueEffort: 'high' } }),
+    )).toEqual([
+      { op: 'set', path: ['rescueFinalArmEffort'], value: 'low' },
+      { op: 'unset', path: ['rescueEffort'] },
+    ])
+
+    expect(isArmorDisabledByLanguage(undefined)).toBe(false)
+    expect(isArmorDisabledByLanguage({ language: 'zh' })).toBe(false)
+    expect(isArmorDisabledByLanguage({ language: 'none' })).toBe(true)
+    expect(isPostPromptOrderDisabled(undefined)).toBe(false)
+    expect(isPostPromptOrderDisabled({ postPromptOrder: 5100 })).toBe(false)
+    expect(isPostPromptOrderDisabled({ postPromptOrder: 0 })).toBe(true)
+    expect(isPostPromptOrderDisabled({ postPromptOrder: -10 })).toBe(true)
+    expect(isPostPromptOrderDisabled({ postPromptOrder: Number.NaN })).toBe(true)
+    expect(activeGlobalRescueEffort(undefined)).toBeUndefined()
+    expect(activeGlobalRescueEffort({ rescueEffort: '' })).toBeUndefined()
+    expect(activeGlobalRescueEffort({ rescueEffort: 'low' })).toBe('low')
   })
 })
 
@@ -519,6 +543,41 @@ describe('RouteNoticeSetting component', () => {
     await waitFor(() => { expect(within(dialog).getByRole('status').textContent).toBe(zh['armor.resetDone']) })
     expect(mutateArmor).not.toHaveBeenCalled()
     expect(mutateRetry).toHaveBeenLastCalledWith([{ op: 'unset', path: ['maxPerTurn'] }])
+  })
+
+  it('disables controls when language is none, flags disabled postPromptOrder, surfaces rescueEffort override, and reports partial dual-form saves', async () => {
+    const disabledMount = mountSetting({
+      armor: formSnapshot({ ...defaultArmorValue(), language: 'none', postPromptOrder: 0 }),
+      retry: formSnapshot({ ...defaultRetryValue(), rescueEffort: 'low' }),
+    })
+    fireEvent.click(screen.getByRole('button', { name: zh['route.panel'] }))
+    const disabledDialog = screen.getByRole('dialog', { name: zh['route.panel'] })
+    expect(within(disabledDialog).getByText(zh['armor.notice.disabledByLanguage'])).toBeTruthy()
+    expect(within(disabledDialog).getByText(zh['armor.notice.postPromptDisabled'])).toBeTruthy()
+    expect(within(disabledDialog).getByText(t('armor.notice.globalEffortOverride', { effort: 'low' }))).toBeTruthy()
+    expect(within(disabledDialog).getByLabelText(zh['armor.postPrompt.label']).hasAttribute('disabled')).toBe(true)
+    expect(within(disabledDialog).getByRole('switch', { name: zh['armor.boost.label'] }).hasAttribute('disabled')).toBe(true)
+    expect(within(disabledDialog).getByRole('button', { name: zh['armor.save'] }).hasAttribute('disabled')).toBe(true)
+    disabledMount.renderResult.unmount()
+
+    // Partial failure across armor + retry reports partial save on both save and reset.
+    const mutateArmor = vi.fn<RouteNoticeSettingInjected['mutateArmor']>().mockResolvedValue(true)
+    const mutateRetry = vi.fn<RouteNoticeSettingInjected['mutateRetry']>().mockResolvedValue(false)
+    mountSetting({
+      armor: formSnapshot(defaultArmorValue(), { user: { boost: true } }),
+      retry: formSnapshot(defaultRetryValue(), { user: { maxPerTurn: 2 } }),
+      mutateArmor,
+      mutateRetry,
+    })
+    fireEvent.click(screen.getByRole('button', { name: zh['route.panel'] }))
+    const dialog = screen.getByRole('dialog', { name: zh['route.panel'] })
+    fireEvent.click(within(dialog).getByRole('switch', { name: zh['armor.boost.label'] }))
+    fireEvent.change(within(dialog).getByLabelText(zh['armor.maxPerTurn.label']), { target: { value: '3' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: zh['armor.save'] }))
+    await waitFor(() => { expect(within(dialog).getByRole('alert').textContent).toBe(zh['armor.savePartial']) })
+
+    fireEvent.click(within(dialog).getByRole('button', { name: zh['armor.reset'] }))
+    await waitFor(() => { expect(within(dialog).getByRole('alert').textContent).toBe(zh['armor.savePartial']) })
   })
 })
 
