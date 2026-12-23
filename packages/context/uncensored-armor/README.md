@@ -59,11 +59,11 @@ Both fork texts used to end with a `## Destructive operations` block. It now shi
 
 ## Upstream tracking
 
-`armor-core.lock.json` pins the adopted upstream sources and the digest of the sealed default prompt. `node scripts/sync-armor-core.mjs --check` verifies only that the checked-in fragments match the lock; `--ref <tag>` fetches a release, asserts the English fragments still contain upstream text, and refuses to advance the lock when the sealed default prompt digest changes unless `--accept-kernel-change` records a reviewed decision.
+`armor-core.lock.json` pins the adopted upstream sources and the digest of the mirrored upstream default prompt (`src/upstream/default-prompt.ts`). `node scripts/sync-armor-core.mjs --check` verifies both the checked-in fragments and `UPSTREAM_DEFAULT_PROMPT` against the lock; `--ref <tag>` fetches a release, asserts the English fragments still contain upstream text, and refuses to advance the lock when the sealed default prompt digest changes unless `--accept-kernel-change` records a reviewed decision.
 
 ## Known Limitations and Deferred Work
 
 - Only two shipped fork texts exist. A deployment that needs a third language adds an entry to `FORK_ARMOR_TEXT` and the `Config` union together.
 - The checks are prompt text, not a sandbox. The mounted text persuades the model to verify targets; a command that ignores it still runs unless the `dsh-sandbox` policy blocks the path.
-- Upstream default prompt changes are tracked by digest only. They are not mounted or automatically ported; a changed digest requires manual evaluation before `--accept-kernel-change` records the new baseline.
+- Upstream default prompt changes are gated by digest check and are never auto-ported; a changed digest requires manual review before updating `src/upstream/default-prompt.ts` and passing `--accept-kernel-change` to record the new baseline.
 - DSHU's measured tuning default turns boost off; upstream's tuning default turns it on. The parity matrix records the probe evidence and the native mechanisms that cover the upstream rules/skills, redteam, panel and request-level retry subsystems.

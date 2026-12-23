@@ -1,6 +1,6 @@
 # DSHU 开发交接
 
-**2026.12.23.1 五个候选包（源码 `fa11b01c0a`）已收录 [24 个主题的网安防御摘编](requirements/2026-12-23-defense-library.md)，关于页第四格改回 PayloadsAllTheThings。** 后续主线 `1e41357c49`–`6747bb9440` 已补齐空会话改名落盘、独立「破甲」热更新面板、网安模式只读防御参考库模型工具、拒答重试能力校验与桌面运行时许可补全，重打五平台安装包后方可随包交付。下文 `2026.12.23.0` 的实包结果只适用于旧版。
+**2026.12.23.1 五个候选包（源码 `fa11b01c0a`）已收录 [24 个主题的网安防御摘编](requirements/2026-12-23-defense-library.md)，关于页第四格改回 PayloadsAllTheThings。** 后续主线 `1e41357c49`–`b4c2100dd7` 已完成首轮缺口收口与全仓源码深度审计三批修复，重打五平台安装包后方可随包交付。下文 `2026.12.23.0` 的实包结果只适用于旧版。
 
 [项目资料索引](requirements/README.md) · [开发清单](TODO.md) · [发布稿](../发布稿/README.md)
 
@@ -8,7 +8,7 @@
 
 ## 下一版
 
-主线最新代码位于 `6747bb9440`（已推送至 `origin/main`），在本地 `2026.12.23.1` 候选包（`fa11b01c0a`）基础上新增四项开发收口：`1e41357c49` 修复空会话改名后投影缓存未及时落盘；`77ccddd0a2` 在「设置 → 通用 → 破甲」接入 `uncensored-armor` 与 `refusal-retry` 热更新配置表单及一键恢复默认；`813426de38` 为网安模式挂载只读防御参考库工具 `security_ref_search` / `security_ref_read`；`6747bb9440` 加固拒答重试思考档位能力校验与 `#65` 无主语拒答识别，并补全桌面四平台缺失的运行时许可登记（待核项按 `2026.12.23.1` 包清单复算由 9/14/12/13 降至 5/7/7/7，仅剩真实上游组件缺口）。第三项仍只收录经审校的 24 个防御主题，不纳入攻击载荷与外部脚本。详见[资料库内容与验证](requirements/2026-12-23-defense-library.md)及[未完成清单](requirements/2026-12-22-next-release-open-items.md)。
+主线最新代码位于 `b4c2100dd7`（已推送至 `origin/main`），在本地 `2026.12.23.1` 候选包（`fa11b01c0a`）基础上已完成八笔开发与加固提交：`1e41357c49` 修复空会话改名落盘；`77ccddd0a2` 落地独立「破甲」热更新配置面板；`813426de38` 为网安模式挂载只读防御参考库工具；`6747bb9440` 加固拒答重试能力校验与许可清单；`e05e3c426f` 补录 2027 节假日并修复 `skill-playbooks` ASAR 解包、首次导引 `#root.inert` 锁死、`refusal-retry` 取消竞态/保留 `runtime-context` 与 `sortSpecialModes()` 拖回默认顺序失效；`8f6632c6a6` 消除 Windows `sharp`/`sherpa-onnx` 许可假绿并补齐跨平台子库声明、网安代理补 `NODE_USE_ENV_PROXY=1`、写作模式排除 CUA、`target-protection/mcp` 运行期撤回、`session-projection-cache` 并发与关机排空、`spend-limit` 事务与并行搜索归账、`CostOverview` 单会话未定价计数；`b4c2100dd7` 修复更新器端口/HTTP-date/日历版本校验、macOS 签名构建强制校验 CUA Helper、补全原生兜底关于页与六语壳层品牌、并加固打包烟测与无障碍。详见[资料库内容与验证](requirements/2026-12-23-defense-library.md)及[未完成清单](requirements/2026-12-22-next-release-open-items.md)。
 
 `43c347720a` 对应旧候选版 `2026.12.23.0`（网安资料 0 篇），`fa11b01c0a` 对应 `2026.12.23.1`，两者均未包含上述四笔主线改动。Linux arm64 图形启动失败已定位为 Docker 默认 seccomp 禁用 userns 触发 SUID `chrome-sandbox`、按空格截断 `/opt/DeepSeek Harness Uncensored` 导致 `execvp: /opt/DeepSeek` 退出 127；正式发版前需从统一主线提交重打五平台安装包，并复验 Linux arm64 图形启动、Windows 空会话改名冷列表、远端真实模型与第三方 CLI 对照。
 

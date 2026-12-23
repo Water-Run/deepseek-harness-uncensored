@@ -7,9 +7,9 @@
  * catalog summary is always visible; a full playbook body, its references, and
  * its helper scripts load only when the model selects the skill.
  *
- * Playbook text is first-party work of this fork. Third-party tools are named,
- * never vendored: no external code is copied into these assets, so the pack
- * carries no upstream license obligation beyond the repository's own.
+ * Playbook manuals and helper scripts are first-party work of this fork. The
+ * optional Security reference corpus (`assets/shared/security-references.json`)
+ * bundles reviewed PayloadsAllTheThings MIT excerpts with preserved attribution.
  *
  * @module @deepseek-ai/dsh-skill-playbooks
  */

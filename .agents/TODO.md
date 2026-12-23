@@ -1,6 +1,6 @@
 # 下一版 TODO
 
-**2026.12.23.1 五个候选包（源码 `fa11b01c0a`）已收录 [24 个主题的网安防御摘编](requirements/2026-12-23-defense-library.md)，关于页第四格改回 PayloadsAllTheThings。** 后续主线 `1e41357c49`–`6747bb9440` 已补齐空会话改名落盘、独立「破甲」策略配置面板、网安模式只读防御参考库模型工具、拒答重试能力校验与桌面运行时许可登记，需基于最新主线重新打五平台候选包验收。全量上游文档、攻击载荷与外部脚本仍不纳入。下文 `2026.12.23.0` 的实包结果只适用于旧版。
+**2026.12.23.1 五个候选包（源码 `fa11b01c0a`）已收录 [24 个主题的网安防御摘编](requirements/2026-12-23-defense-library.md)，关于页第四格改回 PayloadsAllTheThings。** 后续主线 `1e41357c49`–`b4c2100dd7` 已补齐空会话改名与缓存并发加固、独立「破甲」策略面板、网安只读参考库模型工具与 ASAR 解包、2027 年节假日时段表、首次导引共享 `inert`、拒答重试与模式排序修复、代理防漏、写作模式排除 CUA、MCP 运行期撤回、账本与关于页/更新器加固及四平台许可真实登记，需基于最新主线重打五平台候选包验收。全量上游文档、攻击载荷与外部脚本仍不纳入。下文 `2026.12.23.0` 的实包结果只适用于旧版。
 
 [纯缺口清单](requirements/2026-12-22-next-release-open-items.md) · [下一版缺口与验收清单](requirements/2026-12-22-next-release-gaps.md) · [开发交接](HANDOFF.md) · [项目资料索引](requirements/README.md) · [历史发行说明](../发布稿/README.md)
 
@@ -8,7 +8,7 @@
 
 ## 下一版
 
-当前主线开发头为 `6747bb9440`（已推送至 `origin/main`），领先于本地已打出的 `2026.12.23.1` 候选包（`fa11b01c0a`）。[五包内容实测](requirements/2026-12-23-defense-library.md#成品回读) · [逐项进度](requirements/2026-12-22-next-release-gaps.md) · [未完成项](requirements/2026-12-22-next-release-open-items.md)。
+当前主线开发头为 `b4c2100dd7`（已推送至 `origin/main`），领先于本地已打出的 `2026.12.23.1` 候选包（`fa11b01c0a`）。[五包内容实测](requirements/2026-12-23-defense-library.md#成品回读) · [逐项进度](requirements/2026-12-22-next-release-gaps.md) · [未完成项](requirements/2026-12-22-next-release-open-items.md)。
 
 ### 未交付或仅部分实现
 
@@ -28,7 +28,8 @@
 - [x] **会话改名落盘修复** `1e41357c49` 在 `session-projection-cache` 将 `session/title` 纳入强制落盘检查点，并在 `session-controller` 的 `rename()` 刷盘后再写投影缓存，修复空会话改名冷重启后首次列表缺标题的问题（待随新 Windows 实包复验）。
 - [x] **06 独立破甲面板** `77ccddd0a2` 将 `uncensored-armor` 与 `refusal-retry` 热更新字段标为 `.volatile()` 并退出自动插件配置页，通用设置「破甲」弹窗支持直接编辑提示词内核、注入位置、增强项、能力协议、会话日志排除、自定义后置提示词与拒答重试阶梯/上限/思考档位，写入 `cordis.patch.yml` 并支持一键恢复默认（100% 单测覆盖与 Chromium E2E 通过）。
 - [x] **03 模型侧防御参考库工具** `813426de38` 将经审校的 24 主题防御参考库镜像至 `skill-playbooks`，仅在网安模式挂载只读工具 `security_ref_search` 与 `security_ref_read`，并在网安预设引导词增加单行提示（100% 单测覆盖与 SHA-256 一致性校验通过）。
-- [x] **07 拒答重试加固与运行时许可补全** `6747bb9440` 在末臂下调思考档位前查询 `ctx.llm.resolveModelInfo()` 校验模型能力、补齐 `#65` 无主语拒答句式；同步补齐 `koffi@3.1.1/3.3.8`、`@earendil-works/pi-*@1.8.0`、`@deepseek-ai/dsh-cua-macos@0.3.0-rc.4`、`@deepseek-ai/libreoffice-kit-*@0.2.4` 与 `sherpa-onnx-*@1.13.8` 运行时许可登记，清空四平台零声明缺口。
+- [x] **07 拒答重试加固与运行时许可补全** `6747bb9440`、`e05e3c426f`、`8f6632c6a6` 在末臂下调思考档位前查询 `ctx.llm.resolveModelInfo()`、修复取消竞态与清面救援保留 `runtime-context`、解耦非推理模型清面救援、防止恢复覆盖并发模型切换并补齐 `#65` 无主语拒答句式；同步补全四平台 `koffi`/`pi`/`cua-macos`/`libreoffice-kit`/`sharp`/`sherpa-onnx` 许可文本并消除 Windows 假绿。
+- [x] **深度源码审计三批收口** `e05e3c426f`、`8f6632c6a6`、`b4c2100dd7` 补录 2027 年国务院节假日（国办发明电〔2026〕10号）、解包 `skill-playbooks/assets` 修复 Win/macOS ASAR 脚本 `ENOENT`、统一 `acquireOverlayInert` 消除首次导引 `#root.inert` 锁死、修复 `sortSpecialModes()` 拖回默认顺序失效与剩余消费者排序、为网安代理补 `NODE_USE_ENV_PROXY=1`、写作模式排除 CUA、加固 `target-protection/mcp` 运行期撤回与 `session-projection-cache` 并发/关机排空、修复 `spend-limit` 事务与并行搜索归账、`CostOverview` 单会话未定价计数、更新器端口/HTTP-date/版本校验、macOS 签名构建强制校验 CUA Helper、原生兜底关于页补 Kuna 与 PayloadsAllTheThings 并清理六语壳层上游品牌，以及补齐 `smoke-headless-export` / `sync-armor-core.mjs --check` / `verify-dshu-product-rows` 门禁。
 
 - [x] **02** 复核 DSH 与 REA，逐包核查 Community 1.8.21、1.8.22 后保留 1.8.20。[差异记录](requirements/2026-12-22-community-release.md#后续两版复核)
 - [x] **回归** 修复 487 MiB 安装包断流后无法恢复的问题，核对四条线路、取消、续传及摘要。修正热更新配置隔离、命名空间释放、组件样式与系统消息显示。
@@ -98,11 +99,12 @@
 - [ ] **构建产物清理**（17.09）。WSL 专用缓存已归档清理，VHDX 缩小约 153.3 GiB。历史重复安装器与失败解包目录的保留路径、审批回执见[清理与工作约束](HANDOFF.md#清理与工作约束)。当前工作区待核对的文件见[2026.12.12.2 台账第十二节](requirements/2026-12-08-next-release-todo.md#十二发版)。[设备与回收](requirements/2026-11-18-linux-test-host.md)
 - [ ] **稳定性与完整需求总验收**（00.08、05.08、05.10、17.01、17.03–17.08）：完整 Web、桌面单元与 Windows 数据保全已验收；Frida 关闭修复、SSH 清理与审计已交付；工作区文件密集变更的 Host 与预览客户端合并已随包实装；PostgreSQL 16.15／MySQL 8.0.46 共 14 项真实引擎场景通过，含数据独立回读与存储重开。剩余原生/关机、任意已有进程、远程设备与商业引擎等场景。[稳定性](requirements/2026-11-06-stability.md) · [真实数据库](requirements/2026-11-17-native-database-engines.md) · [SSH 关闭](requirements/2026-11-17-ssh-shutdown.md)
 - [ ] **更新下载与发布路径**（15.06）：日期版原生比较、限流反馈、直接安装、更新渠道与重定向修复、差分索引校验、发布者配置、缓存签名与 SHA-512 复验、失败重试与清单重定向取消均已验收；换目录失败保留旧安装。新包与 DSHU 发布证书的在线升级待验收。[记录](requirements/2026-11-16-release-check.md)
-- [ ] **依赖许可证审计**（16.07）：Windows 实包含 920 个 npm 包与 23 份补充声明，931 个声明文件摘要一致；此前已补入 Frida 及其内嵌组件、Fontkit 解码器与 Unicode 数据、dfa 内嵌解析器与代理认证原始实现的许可；主线 `6747bb9440` 继续补齐 `koffi@3.1.1/3.3.8`、`@earendil-works/pi-*@1.8.0`、`@deepseek-ai/dsh-cua-macos@0.3.0-rc.4`、`@deepseek-ai/libreoffice-kit-*@0.2.4` 与 `sherpa-onnx-*@1.13.8` 登记，按候选包元数据复算四平台待核项由 9/14/12/13 降至 5/7/7/7（零声明缺口已清空，仅剩真实上游二进制缺口）。新包分发、剩余上游缺口与对应源码范围待验收。[明细](requirements/2026-11-03-dependency-notices.md)
+- [ ] **依赖许可证审计**（16.07）：Windows 实包含 920 个 npm 包与 23 份补充声明，931 个声明文件摘要一致；此前已补入 Frida 及其内嵌组件、Fontkit 解码器与 Unicode 数据、dfa 内嵌解析器与代理认证原始实现的许可；主线 `6747bb9440` 与 `8f6632c6a6` 继续补齐 `koffi@3.1.1/3.3.8`、`@earendil-works/pi-*@1.8.0`、`@deepseek-ai/dsh-cua-macos`（跨版本匹配）、`@deepseek-ai/libreoffice-kit-*@0.2.4` 以及全部五平台目标的 `sharp-libvips`/`sharp-win32-x64`（11 份）与 `sherpa-onnx`（7 份）子库声明，并将 Windows `sharp-win32-x64@0.35.5` 与 `sherpa-onnx-win-x64@1.13.8` 如实纳入 `UPSTREAM_GAPS` 消除假绿；四平台剩余待核项均为真实上游二进制缺口（win-x64 7 项、mac-arm64 7 项、linux-x64 7 项、linux-arm64 7 项），待新包复算。新包分发、剩余上游缺口与对应源码范围待验收。[明细](requirements/2026-11-03-dependency-notices.md)
 - [ ] **保护审计与各功能联动**（05.06、09.09–09.11、10.05）：默认关闭，普通调试入口不隐式受保护。SSH 匹配 UUID 与原生 PostgreSQL/MySQL 资源关联已交付，双平台回归、Session 重放与实包检查通过。剩余独立 Worker 部署、数据库物理身份、入站、其他协议与最终装配。[文件回执](requirements/2026-11-17-ssh-resource-receipts.md) · [数据库关联](requirements/2026-11-17-database-resource-bindings.md)
 
-### 后续版本（3 项）
+### 后续版本（2 项）
 
 - [ ] **全新独立安装器**；当前继续维护现有 DSHU NSIS 安装器。[计划](requirements/desktop-installer-plan.md)
-- [ ] **PTC Python 运行时**（[交接记录](HANDOFF.md#202612154-正式版)列为仍未交付）。
-- [ ] **个性化推荐**（[交接记录](HANDOFF.md#202612154-正式版)列为仍未交付）。
+- [ ] **PTC Python 运行时**（[交接记录](HANDOFF.md#202612154-正式版)列为仍未交付；`packages/experimental/ptc-runtime-python` 仅限 Unix 且与 `workflow-ptc` 不兼容）。
+
+（注：历史遗留项「个性化推荐」能力已随上游升格并默认接入 `packages/bundle/web-app` 的 `action-cards` / `creation-recommendations` / `plugin-recommendations`，原实验包 `packages/experimental/personalized-recommendations` 已列为 `RETIRED_BUNDLES`。）
