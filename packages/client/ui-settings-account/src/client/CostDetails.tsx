@@ -25,6 +25,7 @@ export function CostDetails({ rows, t, saveCsv }: { rows: Charge[]; t: T; saveCs
   const [kind, setKind] = useState('')
   const [page, setPage] = useState(0)
   const [failed, setFailed] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const [sort, setSort] = useState<{ key: Column; ascending: boolean }>({ key: 'time', ascending: false })
   const filtered = useMemo(() => {
     const query = filter.trim().toLocaleLowerCase()
@@ -45,20 +46,21 @@ export function CostDetails({ rows, t, saveCsv }: { rows: Charge[]; t: T; saveCs
       <Select label={t('cost.kind')} value={kind} options={[{ value: '', label: t('cost.all') },
         ...[...activities, 'unpriced' as const].map(value => ({ value, label: t(value === 'title' ? 'cost.titleGen' : `cost.${value}`) }))]}
       onChange={(value) => { setPage(0); setKind(value) }} />
-      <Button size="sm" disabled={!filtered.length} onClick={() => {
+      <Button size="sm" disabled={!filtered.length || exporting} onClick={() => {
         setFailed(false)
-        void saveCsv(filtered).catch(() => { setFailed(true) })
+        setExporting(true)
+        void saveCsv(filtered).catch(() => { setFailed(true) }).finally(() => { setExporting(false) })
       }}>{t('cost.export')}</Button>
     </div>
     {failed && <p role="alert">{t('cost.exportFailed')}</p>}
     <div className={css.scroll} tabIndex={0} role="region" aria-label={t('cost.details')}>
-      <table className={css.table}><thead><tr>
-        {columns.map(key => <th key={key} aria-sort={sort.key === key ? sort.ascending ? 'ascending' : 'descending' : 'none'}>
+      <table className={css.table} aria-label={t('cost.details')}><thead><tr>
+        {columns.map(key => <th key={key} scope="col" aria-sort={sort.key === key ? sort.ascending ? 'ascending' : 'descending' : 'none'}>
           <button type="button" onClick={() => { setPage(0); setSort({ key, ascending: sort.key === key && !sort.ascending }) }}>
-            {t(`cost.${key}`)} {sort.key === key && (sort.ascending ? '↑' : '↓')}
+            {t(`cost.${key}`)} {sort.key === key && <span aria-hidden="true">{sort.ascending ? '↑' : '↓'}</span>}
           </button>
         </th>)}
-        {components.map(key => <th key={key}>{t(`cost.${key}`)} (¥)</th>)}
+        {components.map(key => <th key={key} scope="col">{t(`cost.${key}`)} (¥)</th>)}
       </tr></thead>
       <tbody>{filtered.slice(active * limit, (active + 1) * limit).map(row => <tr key={row.sessionId + ':' + String(row.seq)}>
         {columns.map(key => <td key={key}>{display(t, row, key)}</td>)}

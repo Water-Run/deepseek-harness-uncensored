@@ -23,7 +23,7 @@ const argv = process.argv.slice(2)
 const jsonMode = argv.includes('--json')
 const homeIndex = argv.indexOf('--home')
 const explicitHome = homeIndex >= 0 ? argv[homeIndex + 1] : undefined
-const dshHome = explicitHome ?? process.env['DSH_HOME'] ?? join(homedir(), '.dsh')
+const dshHome = explicitHome ?? process.env['DSH_UNCENSORED_HOME'] ?? process.env['DSH_HOME'] ?? join(homedir(), '.dsh-uncensored')
 
 function readJson(path) {
   if (!existsSync(path)) return { status: 'missing' }

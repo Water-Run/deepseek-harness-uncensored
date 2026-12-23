@@ -17,6 +17,8 @@ export function desktopAboutDetails(manifest: unknown, version: string, messages
   const purge = typeof fork.purge === 'object' && fork.purge !== null ? fork.purge as Record<string, unknown> : {}
   const rea = typeof fork.rea === 'object' && fork.rea !== null ? fork.rea as Record<string, unknown> : {}
   const seep = typeof fork.seep === 'object' && fork.seep !== null ? fork.seep as Record<string, unknown> : {}
+  const kuna = typeof fork.kuna === 'object' && fork.kuna !== null ? fork.kuna as Record<string, unknown> : {}
+  const payloads = typeof fork.payloads === 'object' && fork.payloads !== null ? fork.payloads as Record<string, unknown> : {}
   const text = (value: unknown) => typeof value === 'string' && value !== '' ? value : messages.aboutUnknown
   const count = (value: unknown, fallback: string | undefined): string => {
     const selected = typeof value === 'number' || typeof value === 'string' ? value : fallback
@@ -39,11 +41,16 @@ export function desktopAboutDetails(manifest: unknown, version: string, messages
     reaCommit: text(rea.commit ?? process.env.DSH_CLIENT_REA_COMMIT),
     reaDate: text(rea.commitTime ?? process.env.DSH_CLIENT_REA_DATE),
     reaRepository: text(rea.repository ?? process.env.DSH_CLIENT_REA_REPOSITORY),
+    kuna: text(kuna.version ?? process.env.DSH_CLIENT_KUNA_VERSION),
+    kunaLicense: text(kuna.license ?? process.env.DSH_CLIENT_KUNA_LICENSE),
     seepCommit: text(seep.commit ?? process.env.DSH_CLIENT_SEEP_COMMIT),
     seepDate: text(seep.commitTime ?? process.env.DSH_CLIENT_SEEP_DATE),
     seepRepository: text(seep.repository ?? process.env.DSH_CLIENT_SEEP_REPOSITORY),
     seepArticles: count(seep.knowledgeBaseArticles, process.env.DSH_CLIENT_SEEP_ARTICLES),
     seepNotes: count(seep.softseepNotes, process.env.DSH_CLIENT_SEEP_NOTES),
     seepReferences: count(seep.exeReverseReferences, process.env.DSH_CLIENT_SEEP_REFERENCES),
+    defenseCount: count(payloads.count, process.env.DSH_CLIENT_DEFENSE_COUNT),
+    defenseCommit: text(payloads.commit ?? process.env.DSH_CLIENT_DEFENSE_COMMIT),
+    defenseRepository: text(payloads.repository ?? process.env.DSH_CLIENT_DEFENSE_REPOSITORY),
   })
 }

@@ -162,7 +162,7 @@ async function main(): Promise<void> {
       if (typeof officeManifest.version !== 'string') throw new Error('desktop runtime: missing LibreOffice Kit version')
       verifyAppCastHelper(DSH_OUTPUT_ROOT, target.arch, officeManifest.version)
     }
-    if (target.platform === 'darwin' && process.env.DSH_DESKTOP_UNSIGNED === '1') {
+    if (target.platform === 'darwin') {
       verifyMacOSCuaHelper(DSH_OUTPUT_ROOT, target.arch)
     }
     if (target.platform === 'darwin' || target.platform === 'win32') {

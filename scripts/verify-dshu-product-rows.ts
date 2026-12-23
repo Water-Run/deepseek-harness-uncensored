@@ -23,6 +23,7 @@ export const PRODUCT_ROWS: readonly ProductRow[] = [
   { bundle: 'packages/bundle/base', id: 'prompt-appends', name: '@deepseek-ai/dsh-prompt-appends' },
   { bundle: 'packages/bundle/web-app', id: 'rea', name: '@deepseek-ai/dsh-rea' },
   { bundle: 'packages/bundle/web-app', id: 'seep-knowledge', name: '@deepseek-ai/dsh-skill-seep-knowledge' },
+  { bundle: 'packages/bundle/web-app', id: 'skill-playbooks', name: '@deepseek-ai/dsh-skill-playbooks' },
 ]
 
 /** What the composition check found for one row. */

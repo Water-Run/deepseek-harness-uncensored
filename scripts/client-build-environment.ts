@@ -40,7 +40,7 @@ const FORK_BUILD_KEYS = ['DSH_CLIENT_FORK_VERSION', 'DSH_CLIENT_UPSTREAM_VERSION
   'DSH_CLIENT_REA_VERSION', 'DSH_CLIENT_REA_COMMIT', 'DSH_CLIENT_REA_DATE', 'DSH_CLIENT_REA_REPOSITORY',
   'DSH_CLIENT_SEEP_COMMIT', 'DSH_CLIENT_SEEP_DATE', 'DSH_CLIENT_SEEP_REPOSITORY',
   'DSH_CLIENT_SEEP_ARTICLES', 'DSH_CLIENT_SEEP_NOTES', 'DSH_CLIENT_SEEP_REFERENCES',
-  'DSH_CLIENT_DEFENSE_COUNT', 'DSH_CLIENT_DEFENSE_COMMIT',
+  'DSH_CLIENT_DEFENSE_COUNT', 'DSH_CLIENT_DEFENSE_COMMIT', 'DSH_CLIENT_DEFENSE_REPOSITORY',
   'DSH_CLIENT_KUNA_VERSION', 'DSH_CLIENT_KUNA_LICENSE', 'DSH_CLIENT_KUNA_REPOSITORY'] as const
 
 /** Verify the exact text that ships in the Security guide before advertising it in About. */
@@ -55,6 +55,10 @@ function defenseEnvironment(root: string, pin: unknown): Record<string, string> 
   const bytes = readFileSync(path)
   if (createHash('sha256').update(bytes).digest('hex') !== pin.sha256) {
     throw new Error('PayloadsAllTheThings excerpt digest differs from product.json')
+  }
+  const mirrorPath = resolve(root, 'packages/skill/skill-playbooks/assets/shared/security-references.json')
+  if (existsSync(mirrorPath) && createHash('sha256').update(readFileSync(mirrorPath)).digest('hex') !== pin.sha256) {
+    throw new Error('PayloadsAllTheThings playbooks excerpt digest differs from product.json')
   }
   const data: unknown = JSON.parse(bytes.toString('utf8'))
   if (!isObject(data) || data.project !== 'PayloadsAllTheThings' || data.revision !== pin.commit
@@ -74,7 +78,11 @@ function defenseEnvironment(root: string, pin: unknown): Record<string, string> 
     }
     topics.add(entry.topic)
   }
-  return { DSH_CLIENT_DEFENSE_COUNT: String(topics.size), DSH_CLIENT_DEFENSE_COMMIT: pin.commit }
+  return {
+    DSH_CLIENT_DEFENSE_COUNT: String(topics.size),
+    DSH_CLIENT_DEFENSE_COMMIT: pin.commit,
+    DSH_CLIENT_DEFENSE_REPOSITORY: pin.repository,
+  }
 }
 
 /** Product-owned fork labels; repositories without product.json retain their selected build identity. */

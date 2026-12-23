@@ -13,9 +13,13 @@ export type DownloadRoute = 'system' | 'direct' | { readonly proxy: string }
  */
 export function downloadRoute(value: unknown): DownloadRoute {
   if (value === 'system' || value === 'direct') return value
-  if (typeof value === 'string' && /^((http|socks5):\/\/)(127\.0\.0\.1|localhost|\[::1\]):[1-9]\d{0,4}$/u.test(value)) {
-    const url = new URL(value)
-    return { proxy: url.protocol + '//' + url.hostname + ':' + (url.port || '80') }
+  if (typeof value === 'string') {
+    const match = /^((?:http|socks5):\/\/)(127\.0\.0\.1|localhost|\[::1\]):([1-9]\d{0,4})$/u.exec(value)
+    const port = match === null ? Number.NaN : Number(match[3])
+    if (match !== null && port >= 1 && port <= 65_535) {
+      const url = new URL(value)
+      return { proxy: url.protocol + '//' + url.hostname + ':' + (url.port || '80') }
+    }
   }
   throw new Error('desktop update: invalid local proxy')
 }

@@ -65,7 +65,7 @@ export const Config = schema.object({
 export const name = 'balance'
 export const inject = ['storage', 'storageDomain', 'deepseekAccount', 'credentials', 'settings']
 
-const domainSpec = defineDomain({ name: 'uncensored_balance', version: 1, layout: 'per-record',
+const domainSpec = defineDomain({ name: 'uncensored_balance', version: 1, layout: 'per-record', invalidRecords: 'backup-and-skip',
   tables: { samples: domainTable<string, readonly BalanceSample[]>(z.array(balanceSample).max(HISTORY_CAPACITY)) } })
 const responseSchema = z.object({ balance_infos: z.array(z.object({
   currency: z.enum(['CNY', 'USD']), topped_up_balance: balanceAmount, granted_balance: balanceAmount,

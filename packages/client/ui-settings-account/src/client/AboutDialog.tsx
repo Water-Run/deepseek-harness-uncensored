@@ -203,7 +203,9 @@ export function AboutDialog({ t, close, open = true, openUpdates }: {
                 <dt className={css.srOnly}>{t('aboutSectionSource')}</dt>
                 <dd className={css.badge}>{t('aboutDefenseCount', { count: defenseCount })}</dd>
                 <dt className={css.srOnly}>{t('buildCommit')}</dt>
-                <dd className={css.commit} title={defenseCommit}>{defenseCommit.slice(0, 12)}</dd>
+                <dd className={css.commit} title={defenseCommit}>{process.env.DSH_CLIENT_DEFENSE_REPOSITORY === undefined
+                  ? defenseCommit.slice(0, 12)
+                  : <a href={`${process.env.DSH_CLIENT_DEFENSE_REPOSITORY}/commit/${defenseCommit}`} target="_blank" rel="noreferrer">{defenseCommit.slice(0, 12)}</a>}</dd>
               </div>
             </dl>
             <p className={css.dependencyNote}>{t('aboutDefenseScope')}</p>

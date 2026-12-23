@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { app, autoUpdater as nativeAutoUpdater, session } from 'electron'
 import electronUpdater, { type AppUpdater, type ProgressInfo, type UpdateInfo, type UpdateCheckResult } from 'electron-updater'
 import { gt, valid } from 'semver'
+import { runtimeProductVersion } from '@deepseek-ai/dsh-product-version/bootstrap'
 import { DESKTOP_UPDATE_ERROR_CODES, type DesktopUpdateState } from './ipc.ts'
 import { forkUpdateSource, readInstalledUpdateSource } from './update-source.ts'
 import { DmgMacUpdater } from './updates/electron-updater/mac-dmg.ts'
@@ -432,7 +433,7 @@ export class DesktopUpdateCoordinator {
       this.cancellation = result.cancellationToken
       const version = result.updateInfo.version
       if (valid(version) === null) throw new Error('desktop update: feed version is invalid')
-      this.release = result.isUpdateAvailable && gt(version, this.currentVersion())
+      this.release = result.isUpdateAvailable && gt(version, runtimeProductVersion(this.currentVersion()))
         ? { kind: 'checked', version } : { kind: 'none' }
       return this.setState(this.candidate === undefined ? { phase: 'idle' } : { phase: 'available', version })
     } catch (error) {

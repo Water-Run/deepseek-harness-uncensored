@@ -86,7 +86,7 @@ function Ranking({ rows, label, t, samples, showSession }: Scope & {
         <button type="button" key={entry.id} className={css.rank} onClick={() => { showSession(entry.id) }}>
           <span className={css.row}><span>{i + 1}　{label(entry.id)}</span>
             <span>{entry.items.some(r => r.cost === null) && '≥ '}{money(entry.cost)}</span></span>
-          <span className={css.track}>
+          <span className={css.track} aria-hidden="true">
             <span style={{ width: share(entry.cost / (ranked[0]?.cost || 1)), background: paint(Math.min(5, i)) }} /></span>
         </button>)}
       {ranked.length > 8 && <Button size="sm" variant="ghost" onClick={() => { expand(!expanded) }}>{t(expanded ? 'cost.less' : 'cost.all')}</Button>}
@@ -106,15 +106,20 @@ export function CostOverview(props: Scope & {
   return <>
     {id && <section className={css.card}>
       <div className={css.split}>
-        <div className={css.ring} style={{ background: `conic-gradient(${paint(0)} ${share(ratio)}, var(--dsw-alias-border-l2) 0)` }}>
-          <span>{total ? share(ratio) : '—'}</span>
+        <div
+          className={css.ring}
+          role="img"
+          aria-label={`${t('cost.share')}: ${total ? share(ratio) : '—'}`}
+          style={{ background: `conic-gradient(${paint(0)} ${share(ratio)}, var(--dsw-alias-border-l2) 0)` }}
+        >
+          <span aria-hidden="true">{total ? share(ratio) : '—'}</span>
         </div>
         <div className={css.stack}>
           <h3>{t('cost.share')}</h3>
           <div className={css.row}>{t('cost.current')}<strong>{money(known)}</strong></div>
           <div className={css.row}>{t('cost.other')}<strong>{money(total - known)}</strong></div>
           <div className={css.row}>{t('cost.unpriced')}<strong>{unknown} / {rows.length}</strong></div>
-          {unknown > 0 && <div className={css.track}><span style={{ width: share(unknown / rows.length), background: paint(2) }} /></div>}
+          {unknown > 0 && <div className={css.track} aria-hidden="true"><span style={{ width: share(unknown / rows.length), background: paint(2) }} /></div>}
         </div>
       </div>
     </section>}

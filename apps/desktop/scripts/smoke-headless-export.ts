@@ -1,4 +1,5 @@
 /** Export a headless tree from the packaged application with its own entry, then run the CLI the export carries. */
+import { createHash } from 'node:crypto'
 import { execFile } from 'node:child_process'
 import { lstat, mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -10,7 +11,13 @@ import type { DesktopRuntimeDescriptor } from '../src/runtime-tree.ts'
 import library from '../../../packages/client/ui-agent-preset/src/client/security-references.json' with { type: 'json' }
 
 /** Entries that the launcher and the runtime read from every export. */
-const REQUIRED = ['dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js', 'runtime/versions.json', 'bin/dsh', 'bin/dsh.cmd']
+const REQUIRED = [
+  'dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js',
+  'dsh/node_modules/@deepseek-ai/dsh-skill-playbooks/assets/shared/security-references.json',
+  'runtime/versions.json',
+  'bin/dsh',
+  'bin/dsh.cmd',
+]
 
 /**
  * Verify that the shipped guide actually contains the reviewed text after bundling and archive extraction.
@@ -61,6 +68,13 @@ export async function smokeHeadlessExport(
     if (missing.length > 0) throw new Error(`desktop runtime: headless export is missing ${missing.join(', ')}`)
     const client = join(output, 'dsh/node_modules/@deepseek-ai/dsh-client-ui-agent-preset/lib/client.js')
     const topics = verifySecurityExcerpts(await readFile(client, 'utf8'))
+    const playbooksLibrary = join(output, 'dsh/node_modules/@deepseek-ai/dsh-skill-playbooks/assets/shared/security-references.json')
+    const expectedLibraryBytes = await readFile(new URL('../../../packages/client/ui-agent-preset/src/client/security-references.json', import.meta.url))
+    const actualDigest = createHash('sha256').update(await readFile(playbooksLibrary)).digest('hex')
+    const expectedDigest = createHash('sha256').update(expectedLibraryBytes).digest('hex')
+    if (actualDigest !== expectedDigest) {
+      throw new Error(`desktop runtime: exported skill-playbooks security-references.json digest mismatch (${actualDigest} != ${expectedDigest})`)
+    }
     process.stdout.write(`desktop runtime: verified ${topics} offline Security guide excerpts with bilingual notes\n`)
     const launcher = join(output, 'bin', 'dsh')
     if (descriptor.platform !== 'win32' && ((await lstat(launcher)).mode & 0o111) === 0) {

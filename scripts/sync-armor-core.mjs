@@ -35,8 +35,9 @@ const UPSTREAM_SOURCES = [
   'lib/table-key.js',
   'lib/table-read.js',
 ]
-/** The sealed upstream default prompt; this build tracks it but does not mount it. */
+/** The sealed upstream default prompt mirrored in `src/upstream/default-prompt.ts`. */
 const KERNEL_SOURCE = 'lib/asset-table.js'
+const KERNEL_MODULE = { file: 'src/upstream/default-prompt.ts', name: 'UPSTREAM_DEFAULT_PROMPT' }
 
 /** One generated fragment: its exporting module and the constant name. */
 const FRAGMENTS = [
@@ -212,6 +213,13 @@ function runCheck() {
   }
   if (!/^[a-f0-9]{64}$/u.test(lock.kernel?.defaultPromptSha256 ?? '') || !Number.isInteger(lock.kernel?.defaultPromptBytes)) {
     drifted.push('kernel: missing upstream default prompt digest')
+  } else {
+    const prompt = fragmentText(KERNEL_MODULE.file, KERNEL_MODULE.name)
+    const actualDigest = digest(prompt)
+    const actualBytes = Buffer.byteLength(prompt, 'utf8')
+    if (actualDigest !== lock.kernel.defaultPromptSha256 || actualBytes !== lock.kernel.defaultPromptBytes) {
+      drifted.push(`kernel.UPSTREAM_DEFAULT_PROMPT: ${lock.kernel.defaultPromptSha256} (${lock.kernel.defaultPromptBytes} bytes) -> ${actualDigest} (${actualBytes} bytes)`)
+    }
   }
   if (drifted.length > 0) {
     process.stderr.write(`armor core drift against ${lock.tag ?? 'the lock'}:\n${drifted.join('\n')}\n`)

@@ -99,7 +99,7 @@ it('accepts system, direct and local proxy settings only', () => {
   expect(downloadRoute('http://127.0.0.1:7890')).toEqual({ proxy: 'http://127.0.0.1:7890' })
   expect(downloadRoute('socks5://localhost:1080')).toEqual({ proxy: 'socks5://localhost:1080' })
   for (const invalid of ['https://mirror.example', 'http://user@localhost:123', 'http://localhost:66000', 'file:///temp', {}]) {
-    expect(() => downloadRoute(invalid)).toThrow()
+    expect(() => downloadRoute(invalid)).toThrow('desktop update: invalid local proxy')
   }
 })
 

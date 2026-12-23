@@ -31,7 +31,9 @@ function readHeaders(error: Error): Headers {
     for (const [name, value] of Object.entries(parsed.data)) {
       if (!['retry-after', 'x-ratelimit-reset', 'x-ratelimit-remaining'].includes(name.toLowerCase())) continue
       const first = Array.isArray(value) ? value[0] : value
-      if (first && /^\d+$/u.test(first)) result.set(name, first)
+      if (first && (/^\d+$/u.test(first) || (name.toLowerCase() === 'retry-after' && Number.isFinite(Date.parse(first))))) {
+        result.set(name, first)
+      }
     }
   }
   return result
@@ -85,7 +87,9 @@ export class GithubCooldown {
     if (!(error instanceof Error) || !('statusCode' in error) || (error.statusCode !== 403 && error.statusCode !== 429)) return
     const fields = readHeaders(error)
     const now = Date.now()
-    const retry = Number(fields.get('retry-after')) * 1000 + now
+    const retryHeader = fields.get('retry-after')
+    const retry = retryHeader === null ? Number.NaN
+      : /^\d+$/u.test(retryHeader) ? Number(retryHeader) * 1000 + now : Date.parse(retryHeader)
     const reset = fields.get('x-ratelimit-remaining') === '0' ? Number(fields.get('x-ratelimit-reset')) * 1000 : 0
     const valid = [retry, reset].filter(time => time > now && time <= 8.64e15)
     this.until[source] = Math.max(this.until[source], valid.length ? Math.max(...valid) : now + 60_000)
