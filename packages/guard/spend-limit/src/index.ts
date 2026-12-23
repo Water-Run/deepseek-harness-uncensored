@@ -167,7 +167,7 @@ export class SpendLimitRemote extends TypertRemoteService {
         const rows = await this.charges(gate, id, !live)
         const requests = rows.slice(offset, offset + remaining)
         const parent = header.parentSession
-        const billingId = parent && sideGeneration(id, parent) !== undefined ? parent : id
+        const billingId = parent && (header.origin === 'side' || sideGeneration(id, parent) !== undefined) ? parent : id
         if (requests.length) result.series.push({ sessionId: id, billingId, requests })
         remaining -= requests.length
         if (offset + requests.length < rows.length) {

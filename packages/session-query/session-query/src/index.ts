@@ -226,7 +226,8 @@ export abstract class SessionQueryEngine extends Service {
    */
   async listSideSessions(parent: SessionId): Promise<SessionId[]> {
     const records = await this.listSessions()
-    return records.flatMap(({ header }) => header.parentSession === parent && sideGeneration(header.id, parent) !== undefined
+    return records.flatMap(({ header }) => header.parentSession === parent
+      && (header.origin === 'side' || sideGeneration(header.id, parent) !== undefined)
       ? [header.id] : [])
   }
 

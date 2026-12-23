@@ -6,6 +6,7 @@ import { SessionId } from '@deepseek-ai/dsh-session/types'
 import { CostAnalysis } from '../src/client/CostAnalysis.tsx'
 import { CostOverview } from '../src/client/CostOverview.tsx'
 import { CostDetails } from '../src/client/CostDetails.tsx'
+import { CostPlot } from '../src/client/CostPlot.tsx'
 import { en, zh, ja, de, fr, pt, es, ru } from '../src/client/locales.ts'
 import type { Charge } from '../src/client/cost-report.ts'
 
@@ -56,4 +57,27 @@ it('counts only current-session unpriced requests in the session share card', ()
   ]
   render(<CostOverview id={id} label={key => key} t={t} rows={sessionRows} all={accountRows} samples={[]} showSession={vi.fn()} />)
   expect(screen.getByText('0 / 1')).toBeTruthy()
+  expect(screen.getByText(en['cost.other']).querySelector('strong')?.textContent).toBe('≥ ¥0.00')
+  expect(screen.getByText(en['cost.current']).querySelector('strong')?.textContent).toBe('¥0.000048')
+})
+
+it('prefixes current session share total with ≥ when unpriced requests exist and closes step fills at first non-null x', () => {
+  const t = makeTranslate(en)
+  const unpricedRow: Charge = {
+    ...rows[0]!, seq: 2, cost: null,
+    parts: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, search: 0 },
+  }
+  const unpriced = [rows[0]!, unpricedRow]
+  const view = render(
+    <CostOverview id={id} label={key => key} t={t} rows={unpriced} all={unpriced} samples={[]} showSession={vi.fn()} />,
+  )
+  expect(screen.getByText(en['cost.current']).querySelector('strong')?.textContent).toBe('≥ ¥0.000048')
+
+  view.rerender(<CostPlot title="Step" mode="step" format={value => String(value)} names={['Total']} points={[
+    { label: 't0', x: 0, values: [null] },
+    { label: 't1', x: 100, values: [10] },
+    { label: 't2', x: 200, values: [20] },
+  ]} />)
+  const area = document.querySelector('svg path[opacity=".1"]')
+  expect(area?.getAttribute('d')).toMatch(/^M300 .*H300Z$/u)
 })

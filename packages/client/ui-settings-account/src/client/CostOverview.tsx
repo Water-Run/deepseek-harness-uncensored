@@ -102,6 +102,7 @@ export function CostOverview(props: Scope & {
   const { all, rows, samples, id, t } = props
   const known = sum(rows), total = sum(all), ratio = total ? known / total : 0
   const unknown = rows.filter(row => row.cost === null).length
+  const otherUnknown = id ? all.filter(row => row.billingId !== id && row.cost === null).length : 0
   const audit = reconcile(all, samples)
   return <>
     {id && <section className={css.card}>
@@ -116,8 +117,8 @@ export function CostOverview(props: Scope & {
         </div>
         <div className={css.stack}>
           <h3>{t('cost.share')}</h3>
-          <div className={css.row}>{t('cost.current')}<strong>{money(known)}</strong></div>
-          <div className={css.row}>{t('cost.other')}<strong>{money(total - known)}</strong></div>
+          <div className={css.row}>{t('cost.current')}<strong>{unknown > 0 && '≥ '}{money(known)}</strong></div>
+          <div className={css.row}>{t('cost.other')}<strong>{otherUnknown > 0 && '≥ '}{money(total - known)}</strong></div>
           <div className={css.row}>{t('cost.unpriced')}<strong>{unknown} / {rows.length}</strong></div>
           {unknown > 0 && <div className={css.track} aria-hidden="true"><span style={{ width: share(unknown / rows.length), background: paint(2) }} /></div>}
         </div>

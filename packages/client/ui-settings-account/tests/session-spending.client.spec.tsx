@@ -108,6 +108,28 @@ it('bills a side conversation to the conversation it was opened from', () => {
   expect(screen.getByRole('button', { name: 'Conversation cost: ￥0.07' })).toBeTruthy()
 })
 
+it('fetches the parent bill even while a side conversation itself is still blank', () => {
+  const sideId = SessionId('cost-blank-side')
+  const parentId = SessionId('cost-blank-parent')
+  const session = createSnapshotStore({ sessionId: sideId, running: false, blank: true, pendingSubmissions: [],
+    removed: false, subagent: null, openState: 'open' as const, openError: null, hasMore: false, loadingOlder: false,
+    promptError: null, lastAgentError: null, promptAttempted: false, awaitingFirstTurn: false })
+  const state = createSnapshotStore<SpendingState>({ failed: false, saving: false, toast: null, data: undefined })
+  const cost = { total: 0.19, requests: 2, unpricedRequests: 0, points: [{ time: 1000, total: 0.19 }] }
+  const listing = createSnapshotStore({ ids: [sideId], byId: { [sideId]: { id: sideId, parentId, origin: 'side' as const } },
+    phase: 'ready' as const, projectionsBySession: {} })
+  const addresses: string[] = []
+  const props = { sessionId: sideId, useSession: bindSnapshotSelector(session), useSpending: bindSnapshotSelector(state),
+    useProjection: () => undefined, useSessions: bindSnapshotSelector(listing),
+    useResource: (address: string) => { addresses.push(address); return { status: 'live' as const, value: address ? cost : undefined } },
+    t: makeTranslate(en),
+  } as Parameters<typeof SessionSpending>[0]
+  render(<SessionSpending {...props} occurrence="main" />)
+  expect(addresses).toHaveLength(1)
+  expect(addresses[0]).toMatch(new RegExp(`^dsh-resource://session-cost/${parentId}`))
+  expect(screen.getByRole('button', { name: 'Conversation cost: ￥0.19' })).toBeTruthy()
+})
+
 it('keeps every reading out of a side conversation composer', () => {
   const cost = { total: 0.04, requests: 1, unpricedRequests: 0, points: [{ time: 1000, total: 0.04 }] }
   const props = { sessionId: SessionId('cost-side'), useSession: bindSnapshotSelector(createSnapshotStore({ blank: false, running: false })),

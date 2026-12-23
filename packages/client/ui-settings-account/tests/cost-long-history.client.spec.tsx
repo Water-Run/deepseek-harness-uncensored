@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -80,4 +80,59 @@ it('keeps complete totals and CSV rows across refreshed, paged histories', () =>
   expect(lines).toHaveLength(10_005)
   expect(lines[1]).toContain('"long-conversation",10003,3335,2,')
   expect(lines.at(-1)).toContain('"long-conversation",0,1,1,')
+})
+
+it('ignores unrelated session revisions and coalesces active-turn cost-history refetches', () => {
+  vi.useFakeTimers()
+  try {
+    const t = makeTranslate(en)
+    const otherId = SessionId('unrelated-session')
+    const session = createSnapshotStore({ sessionId, running: true })
+    const listing = createSnapshotStore({
+      ids: [sessionId, otherId],
+      byId: {
+        [sessionId]: { id: sessionId, displayTitle: 'Active', projectionValues: { sessionSpendRevision: 1 } },
+        [otherId]: { id: otherId, displayTitle: 'Other', projectionValues: { sessionSpendRevision: 1 } },
+      },
+    })
+    const state = createSnapshotStore<SpendingState>({ failed: false, saving: false, toast: null, data: undefined })
+    const historyAddresses: string[] = []
+    const sample = charges(2)
+    const props = (revision: number) => ({
+      t, sessionId, saveCsv: async () => {}, useProjection: () => revision,
+      useSession: bindSnapshotSelector(session), useSessions: bindSnapshotSelector(listing),
+      useSpending: bindSnapshotSelector(state), useWallet: () => undefined,
+      useResource: (address: string) => {
+        if (address.startsWith('dsh-resource://cost-history/')) historyAddresses.push(address)
+        return { status: 'live' as const, failure: undefined, value: address.startsWith('dsh-resource://cost-history/') ? sample : undefined }
+      },
+    }) as Parameters<typeof SessionCosts>[0]
+
+    const view = render(<SessionCosts {...props(1)} />)
+    const initialAddress = historyAddresses.at(-1)!
+    expect(initialAddress).not.toContain(otherId)
+
+    // Unrelated session activity must not churn the current conversation's cost-history address.
+    act(() => {
+      listing.set({
+        ids: [sessionId, otherId],
+        byId: {
+          [sessionId]: { id: sessionId, displayTitle: 'Active', projectionValues: { sessionSpendRevision: 1 } },
+          [otherId]: { id: otherId, displayTitle: 'Other', projectionValues: { sessionSpendRevision: 99 } },
+        },
+      })
+    })
+    expect(historyAddresses.at(-1)).toBe(initialAddress)
+
+    // Active-turn bursts coalesce instead of changing the address on every intermediate step.
+    view.rerender(<SessionCosts {...props(2)} />)
+    view.rerender(<SessionCosts {...props(3)} />)
+    expect(historyAddresses.at(-1)).toBe(initialAddress)
+
+    // Finishing the turn flushes immediately without waiting for the debounce timer.
+    act(() => { session.set({ sessionId, running: false }) })
+    expect(historyAddresses.at(-1)).not.toBe(initialAddress)
+  } finally {
+    vi.useRealTimers()
+  }
 })

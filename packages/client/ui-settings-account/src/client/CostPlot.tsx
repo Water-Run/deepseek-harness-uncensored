@@ -37,6 +37,32 @@ function path(points: CostPoint[], index: number, x: (i: number) => number, y: (
   return result
 }
 
+function stepAreaPath(points: CostPoint[], index: number, x: (i: number) => number, y: (value: number) => number): string {
+  let result = '', segment = '', startX = 0, drawing = false
+  for (const [i, point] of points.entries()) {
+    const value = point.values[index]
+    if (value == null) {
+      if (drawing) {
+        result += `${segment}V128H${String(startX)}Z`
+        segment = ''
+        drawing = false
+      }
+      continue
+    }
+    const px = x(i)
+    const py = y(value)
+    if (!drawing) {
+      startX = px
+      segment = `M${String(px)} ${String(py)}`
+      drawing = true
+    } else {
+      segment += `H${String(px)}V${String(py)}`
+    }
+  }
+  if (drawing) result += `${segment}V128H${String(startX)}Z`
+  return result
+}
+
 /** @param props - Ordered series, units and translated labels. @returns A responsive plot with exact point values. */
 export function CostPlot({ title, points, names, format, mode = 'stack', right, mark }: PlotProps) {
   const [selected, select] = useState<number>()
@@ -88,8 +114,9 @@ export function CostPlot({ title, points, names, format, mode = 'stack', right, 
           })}</g>
         }) : names.map((_, i) => {
           const d = path(points, i, x, y, mode === 'step')
+          const fill = mode === 'step' ? stepAreaPath(points, i, x, y) : ''
           return <g key={i}>
-            {mode === 'step' && d && <path d={d + `V128H${x(0)}Z`} fill={paint(i)} opacity=".1" />}
+            {fill && <path d={fill} fill={paint(i)} opacity=".1" />}
             <path d={d} stroke={paint(i)} fill="none" strokeWidth="2" vectorEffect="non-scaling-stroke" />
             {current.values[i] != null && <circle cx={x(focus)} cy={y(current.values[i])} r="3.5" fill={paint(i)} />}
           </g>

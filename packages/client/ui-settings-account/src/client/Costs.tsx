@@ -33,6 +33,21 @@ type ReportProps = Shared & Pick<PropsRuntime<'shell.overlay'>, 'useSessions' | 
 }
 const sections = ['overview', 'analysis', 'details'] as const
 const ranges = ['0.5', '1', '7', '15', '30'] as const
+const REFETCH_COALESCE_MS = 2_000
+
+function digestRevisions(entries: readonly string[]): string {
+  let hash = 2166136261
+  for (const entry of entries) {
+    for (let index = 0; index < entry.length; index++) {
+      hash ^= entry.charCodeAt(index)
+      hash = Math.imul(hash, 16777619)
+    }
+    hash ^= 0xff
+    hash = Math.imul(hash, 16777619)
+  }
+  return `${entries.length}-${(hash >>> 0).toString(36)}`
+}
+
 function useRetained<T>(value: T | undefined) {
   const last = useRef<T | undefined>(undefined)
   useEffect(() => { if (value !== undefined) last.current = value }, [value])
@@ -46,9 +61,34 @@ function Report({ id, revision, running, usage, useSessions, useResource, t, use
   const [tick, update] = useState(0)
   const [now, setNow] = useState(Date.now)
   const sessions = useSessions(list => list.byId)
-  const version = useSessions(list => list.ids.map(key =>
-    key + '/' + String(list.byId[key]?.projectionValues?.sessionSpendRevision ?? -1)).join(','))
-  const result = useResource<'cost-history'>(`dsh-resource://cost-history/all?rev=${revision ?? 0}-${tick}&sessions=${encodeURIComponent(version)}`)
+  const scopeVersion = useSessions((list) => {
+    if (id !== undefined) {
+      const entries = [`${id}/${String(revision ?? list.byId[id]?.projectionValues?.sessionSpendRevision ?? -1)}`]
+      for (const key of list.ids) {
+        const entry = list.byId[key]
+        if (entry?.parentId !== id) continue
+        if (entry.origin === 'side' || entry.projectionValues?.sessionListMetadata?.side !== undefined) {
+          entries.push(`${key}/${String(entry.projectionValues?.sessionSpendRevision ?? -1)}`)
+        }
+      }
+      return digestRevisions(entries)
+    }
+    return digestRevisions(list.ids.map(key =>
+      `${key}/${String(list.byId[key]?.projectionValues?.sessionSpendRevision ?? -1)}`))
+  })
+  const [fetched, setFetched] = useState(() => ({ id, scope: scopeVersion }))
+  const immediate = id !== fetched.id || (id !== undefined && !running)
+  useEffect(() => {
+    if (scopeVersion === fetched.scope && id === fetched.id) return
+    if (immediate) {
+      setFetched({ id, scope: scopeVersion })
+      return
+    }
+    const timer = setTimeout(() => { setFetched({ id, scope: scopeVersion }) }, REFETCH_COALESCE_MS)
+    return () => { clearTimeout(timer) }
+  }, [scopeVersion, fetched.scope, id, fetched.id, immediate])
+  const activeScope = immediate ? scopeVersion : fetched.scope
+  const result = useResource<'cost-history'>(`dsh-resource://cost-history/all?t=${tick}&scope=${activeScope}`)
   const data = useRetained(result.value)
   const wallet = useWallet(state => state)
   const bound = wallet !== undefined
@@ -87,7 +127,7 @@ function Report({ id, revision, running, usage, useSessions, useResource, t, use
           onClick={() => { setTab(name) }}>{t(`cost.${name}`)}</button>)}</div>
         <div className={css.actions}>
           <Select label={t('cost.range')} options={options} value={period} onChange={setPeriod} />
-          <Button variant="ghost" size="sm" onClick={() => { update(n => n + 1); refreshLimits(); setNow(Date.now()) }}>{t('balance.refresh')}</Button>
+          <Button variant="ghost" size="sm" onClick={() => { setFetched({ id, scope: scopeVersion }); update(n => n + 1); refreshLimits(); setNow(Date.now()) }}>{t('balance.refresh')}</Button>
         </div>
       </div>
       {result.status === 'failed' && <p role="alert">{t('cost.failed')}</p>}

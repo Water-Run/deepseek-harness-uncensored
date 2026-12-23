@@ -47,10 +47,11 @@ PropsRuntime<'conversation.composer.dock'> & InjectFace<SpendingInjected> & Prop
   ].join('-')
   const sideRevision = useSessions(list => list.ids.flatMap((id) => {
     const side = list.byId[id]
-    if (side?.parentId !== billingId || side.projectionValues?.sessionListMetadata?.side === undefined) return []
-    return [`${id}:${side.projectionValues.sessionSpendRevision ?? side.updatedAt}`]
+    const isSide = side?.origin === 'side' || side?.projectionValues?.sessionListMetadata?.side !== undefined
+    if (side?.parentId !== billingId || !isSide) return []
+    return [`${id}:${side.projectionValues?.sessionSpendRevision ?? side.updatedAt}`]
   }).sort().join(','))
-  const result = useResource<'session-cost'>(blank ? '' : `dsh-resource://session-cost/${encodeURIComponent(billingId)}?v=${costRevision}-${revision}&side=${encodeURIComponent(sideRevision)}`)
+  const result = useResource<'session-cost'>(blank && parentId === undefined ? '' : `dsh-resource://session-cost/${encodeURIComponent(billingId)}?v=${costRevision}-${revision}&side=${encodeURIComponent(sideRevision)}`)
   const limitState = useSpending(value => value)
   // The address carries the revision, so every billing change opens a new
   // resource whose first frame has not arrived yet. Keep the last published
