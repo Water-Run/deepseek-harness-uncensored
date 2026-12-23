@@ -1,15 +1,29 @@
+import { createHash } from 'node:crypto'
 import { EventEmitter } from 'node:events'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AppUpdater } from 'electron-updater'
 import { DESKTOP_HOST_PROTOCOL_VERSION } from '../src/host-protocol.ts'
 import { parseDesktopRelease } from '../src/release.ts'
 import type { DesktopUpdateState } from '../src/ipc.ts'
 import { DesktopUpdatePreparationError } from '../src/update-error.ts'
+import { DesktopUpdateHttpExecutor } from '../src/updates/electron-updater/http-executor.ts'
+import type { DownloadRoute } from '../src/updates/installer-transfer.ts'
 import { zh } from '../src/locale.ts'
+
+class MockDebUpdater extends EventEmitter {}
+class MockRpmUpdater extends EventEmitter {}
 
 vi.mock('electron', () => ({ app: { isPackaged: false } }))
 vi.mock('electron-updater', () => ({
-  default: { autoUpdater: { autoDownload: true, autoInstallOnAppQuit: true }, NsisUpdater: vi.fn() },
+  default: {
+    autoUpdater: { autoDownload: true, autoInstallOnAppQuit: true },
+    NsisUpdater: vi.fn(),
+    DebUpdater: MockDebUpdater,
+    RpmUpdater: MockRpmUpdater,
+  },
 }))
 
 const { DesktopUpdateCoordinator } = await import('../src/update-coordinator.ts')
@@ -557,4 +571,115 @@ it('joins cancellation, ignores late progress and refreshes the checked target b
   f.checkForUpdates.mockResolvedValueOnce({ isUpdateAvailable: true, updateInfo: { version: '1.2.0' } })
   expect(await f.coordinator.download('1.1.0-rc.2')).toEqual({ phase: 'available', version: '1.2.0' })
   expect(f.downloadUpdate).toHaveBeenCalledOnce()
+})
+
+it('routes public update checks through the selected route and records download quota cooldowns', async () => {
+  const events = new EventEmitter()
+  const executor = new DesktopUpdateHttpExecutor(5000)
+  const usedRoutes: DownloadRoute[] = []
+  const openRoute = vi.fn(async (route: DownloadRoute) => {
+    usedRoutes.push(route)
+    return async () => new Response('version: 1.1.0-rc.2\n', { status: 200 })
+  })
+  const checkForUpdates = vi.fn(async () => {
+    const body = await executor.request({ protocol: 'https:', hostname: 'github.com', path: '/Water-Run/deepseek-harness-uncensored/releases/latest/download/latest.yml' })
+    expect(body).toContain('1.1.0-rc.2')
+    return { isUpdateAvailable: true, updateInfo: { version: '1.1.0-rc.2', files: [] } }
+  })
+  const downloadUpdate = vi.fn(async () => {
+    throw Object.assign(new Error('desktop update: HTTP 429'), { statusCode: 429, headers: { 'retry-after': '120' } })
+  })
+  Object.assign(events, {
+    httpExecutor: executor,
+    checkForUpdates,
+    downloadUpdate,
+    quitAndInstall: vi.fn(),
+    setFeedURL: vi.fn(),
+    getFeedURL: () => 'Deprecated. Do not use it.',
+  })
+  const states: DesktopUpdateState[] = []
+  const coordinator = new DesktopUpdateCoordinator(
+    (state) => { states.push(state); return state },
+    async () => true,
+    events as object as AppUpdater,
+    () => true,
+    () => '1.1.0-alpha.1',
+    undefined,
+    'latest',
+    undefined,
+    async () => ({ provider: 'github', owner: 'Water-Run', repo: 'deepseek-harness-uncensored' }),
+    undefined,
+    undefined,
+    openRoute,
+  )
+  coordinators.push(coordinator)
+  coordinator.selectRoute({ proxy: 'http://127.0.0.1:7890' })
+  expect(await coordinator.check(true)).toMatchObject({ phase: 'available', version: '1.1.0-rc.2' })
+  expect(usedRoutes).toEqual([{ proxy: 'http://127.0.0.1:7890' }])
+
+  const failed = await coordinator.download('1.1.0-rc.2')
+  expect(failed).toMatchObject({ phase: 'error', failedOperation: 'download' })
+  expect(failed.checkRetryAt).toBeGreaterThan(Date.now() + 60_000)
+})
+
+it.each(['deb', 'rpm'] as const)('verifies pending Linux %s SHA-512 before quitAndInstall and retires corrupt cache', async (format) => {
+  const dir = await mkdtemp(join(tmpdir(), `dshu-linux-verify-${format}-`))
+  try {
+    const payload = Buffer.from(`linux-${format}-installer`)
+    const sha512 = createHash('sha512').update(payload).digest('base64')
+    const file = join(dir, `update.${format}`)
+    const infoFile = join(dir, 'update-info.json')
+    await writeFile(file, payload)
+    await writeFile(infoFile, JSON.stringify({ fileName: `update.${format}`, sha512 }))
+
+    const createCoordinator = (expectedSha512: string) => {
+      const updater = format === 'deb' ? new MockDebUpdater() : new MockRpmUpdater()
+      const quitAndInstall = vi.fn()
+      Object.assign(updater, {
+        checkForUpdates: vi.fn(async () => ({ isUpdateAvailable: true, updateInfo: { version: '1.1.0-rc.2' } })),
+        downloadUpdate: vi.fn(async () => {
+          updater.emit('update-downloaded', { version: '1.1.0-rc.2' })
+          return [file]
+        }),
+        quitAndInstall,
+        setFeedURL: vi.fn(),
+        downloadedUpdateHelper: {
+          file,
+          packageFile: null,
+          cacheDirForPendingUpdate: dir,
+          downloadedFileInfo: { sha512: expectedSha512 },
+        },
+      })
+      const coordinator = new DesktopUpdateCoordinator(
+        state => state,
+        async () => true,
+        updater as object as AppUpdater,
+        () => true,
+        () => '1.1.0-alpha.1',
+        undefined,
+        'latest',
+        undefined,
+        async () => ({ provider: 'github', owner: 'Water-Run', repo: 'deepseek-harness-uncensored' }),
+      )
+      coordinators.push(coordinator)
+      return { coordinator, updater, quitAndInstall }
+    }
+
+    const bad = createCoordinator(createHash('sha512').update('different').digest('base64'))
+    await bad.coordinator.check()
+    await bad.coordinator.download('1.1.0-rc.2')
+    const rejected = await bad.coordinator.install('1.1.0-rc.2')
+    expect(rejected).toMatchObject({ phase: 'error', failedOperation: 'install', preparationFailure: 'installer-integrity' })
+    expect(bad.quitAndInstall).not.toHaveBeenCalled()
+    await expect(readFile(infoFile, 'utf8')).rejects.toMatchObject({ code: 'ENOENT' })
+
+    await writeFile(infoFile, JSON.stringify({ fileName: `update.${format}`, sha512 }))
+    const good = createCoordinator(sha512)
+    await good.coordinator.check()
+    await good.coordinator.download('1.1.0-rc.2')
+    expect(await good.coordinator.install('1.1.0-rc.2')).toEqual({ phase: 'installing', version: '1.1.0-rc.2' })
+    expect(good.quitAndInstall).toHaveBeenCalledWith(true, true)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
 })

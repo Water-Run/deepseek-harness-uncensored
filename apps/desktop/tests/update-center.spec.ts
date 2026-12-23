@@ -119,3 +119,15 @@ it('changes only the update language and rejects unsupported and unowned choices
   expect(() => select?.(sender, 'ja')).toThrow('unowned')
   expect(h.updates.download).not.toHaveBeenCalled()
 })
+
+it('applies the selected route before manual checks and rejects invalid routes', async () => {
+  const h = setup()
+  h.updates.state = { phase: 'idle' }
+  await h.center.open(false)
+  expect(h.updates.selectRoute).not.toHaveBeenCalled()
+  await expect(h.request('check', h.view().revision, 'http://127.0.0.1:7890')).resolves.toBe(true)
+  expect(h.updates.selectRoute).toHaveBeenCalledWith({ proxy: 'http://127.0.0.1:7890' })
+  await expect(h.request('check', h.view().revision, 'direct')).resolves.toBe(true)
+  expect(h.updates.selectRoute).toHaveBeenLastCalledWith('direct')
+  await expect(h.request('check', h.view().revision, 'https://mirror.example')).rejects.toThrow('invalid local proxy')
+})

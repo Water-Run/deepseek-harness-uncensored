@@ -127,7 +127,8 @@ function transient(error: unknown): boolean {
   if ('statusCode' in error && typeof error.statusCode === 'number') {
     return [408, 500, 502, 503, 504].includes(error.statusCode)
   }
-  return /ERR_(?:CONNECTION|NETWORK|TIMED_OUT|INTERNET|NAME_NOT_RESOLVED)|ETIMEDOUT|ECONNRESET|timed out/iu.test(error.message)
+  const re = /ERR_(?:CONNECTION|NETWORK|TIMED_OUT|INTERNET|NAME_NOT_RESOLVED|PROXY|TUNNEL)|ETIMEDOUT|ECONNRESET|timed out|fetch failed/iu
+  return re.test(error.message)
 }
 
 /** Resolve only tag-pinned installers for the checked public release and running platform. */

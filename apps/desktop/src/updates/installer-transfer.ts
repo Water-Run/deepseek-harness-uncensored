@@ -143,7 +143,12 @@ export class InstallerTransfer {
         })
         signal.throwIfAborted()
         if (response.status === 403 || response.status === 429) {
-          throw new Error(`desktop update: HTTP ${response.status}`)
+          const responseHeaders = Object.fromEntries(response.headers.entries())
+          await response.body?.cancel().catch((_error: unknown) => { /* Discard unread rate-limit response body. */ })
+          throw Object.assign(new Error(`desktop update: HTTP ${response.status}`), {
+            statusCode: response.status,
+            headers: responseHeaders,
+          })
         }
         if ([408, 500, 502, 503, 504].includes(response.status)) {
           throw new Interrupted(`desktop update: HTTP ${response.status}`)

@@ -80,9 +80,13 @@ it('rejects modified bytes of the declared size without retrying', async () => {
 })
 
 it.each([403, 429])('leaves HTTP %i for manual recovery without an automatic retry', async (status) => {
-  const request = vi.fn(async () => new Response(null, { status }))
+  const request = vi.fn(async () => new Response(null, { status, headers: { 'retry-after': '90' } }))
   const f = await fixture(request)
-  await expect(f.pending).rejects.toThrow(`HTTP ${status}`)
+  await expect(f.pending).rejects.toMatchObject({
+    message: `desktop update: HTTP ${status}`,
+    statusCode: status,
+    headers: { 'retry-after': '90' },
+  })
   expect(request).toHaveBeenCalledTimes(1)
 })
 

@@ -17,12 +17,27 @@ import { DesktopUpdatePreparationError, downloadFailureDetails } from './update-
 import type { DesktopUpdateChannel } from './update-channel.ts'
 import { selectUpdateChannel } from './updates/electron-updater/channel.ts'
 import { discardDesktopUpdate } from './updates/electron-updater/discard.ts'
-import { verifyWindowsUpdateInstaller } from './updates/electron-updater/verify-installer.ts'
+import { verifyLinuxUpdateInstaller, verifyWindowsUpdateInstaller } from './updates/electron-updater/verify-installer.ts'
 import { launchWindowsUpdateInstaller } from './updates/electron-updater/launch-installer.ts'
 import { verifyWindowsUpdatePublisher } from './updates/electron-updater/windows-publisher.ts'
 
-const { NsisUpdater } = electronUpdater
+const { DebUpdater, NsisUpdater, RpmUpdater } = electronUpdater
 const autoUpdater = process.platform === 'darwin' ? new DmgMacUpdater() : electronUpdater.autoUpdater
+
+type RouteOpener = (route: DownloadRoute) => Promise<(url: string, init: RequestInit) => Promise<Response>>
+
+async function defaultOpenRoute(route: DownloadRoute): Promise<(url: string, init: RequestInit) => Promise<Response>> {
+  const network = session.fromPartition('dshu-update-installer', { cache: false })
+  await network.closeAllConnections()
+  await network.setProxy(typeof route === 'string' ? { mode: route } : { mode: 'fixed_servers', proxyRules: route.proxy })
+  if (route === 'system') await network.forceReloadProxyConfig()
+  return (url, init) => network.fetch(url, init)
+}
+
+function isLinuxPackageUpdater(updater: AppUpdater): boolean {
+  return (typeof DebUpdater === 'function' && updater instanceof DebUpdater)
+    || (typeof RpmUpdater === 'function' && updater instanceof RpmUpdater)
+}
 
 interface WindowsUpdateHandoff {
   launch(file: string): Promise<void>
@@ -84,6 +99,7 @@ export class DesktopUpdateCoordinator {
    * @param readSource - Installed update configuration, read and validated before any network request.
    * @param prepareHandoff - Supplies a callback that transfers quit ownership when the shell is able to start the handoff.
    * @param windowsHandoff - Starts the verified Windows installer and requests quit after it starts.
+   * @param openRoute - Opens an isolated network fetcher configured with the selected update route.
    */
   constructor(
     private readonly publish: (state: DesktopUpdateState) => DesktopUpdateState,
@@ -103,6 +119,7 @@ export class DesktopUpdateCoordinator {
         app.quit()
       },
     },
+    private readonly openRoute: RouteOpener = defaultOpenRoute,
   ) {
     if (updater === autoUpdater) {
       if (app.isPackaged) GithubCooldown.forUpdater(updater, join(app.getPath('userData'), 'desktop'))
@@ -134,7 +151,7 @@ export class DesktopUpdateCoordinator {
   /** Metadata bound to the current checked version, without privileged transport headers. */
   get checkedInfo(): UpdateInfo | undefined { return this.metadata?.version === this.candidate ? this.metadata : undefined }
 
-  /** Route for installer requests only. */
+  /** Selected route for public update checks and installer requests. */
   get downloadRoute(): DownloadRoute { return this.route }
 
   /** Distinguish the two x64 Linux installers when both share an index. */
@@ -284,13 +301,8 @@ export class DesktopUpdateCoordinator {
       if (this.publicRelease && files?.length && transport instanceof DesktopUpdateHttpExecutor) {
         const targets = files.flatMap(file => file.size && file.sha512
           ? [{ url: file.url, size: file.size, sha512: file.sha512 }] : [])
-        this.transfer = new InstallerTransfer(targets, this.route, async (route) => {
-          const network = session.fromPartition('dshu-update-installer', { cache: false })
-          await network.closeAllConnections()
-          await network.setProxy(typeof route === 'string' ? { mode: route } : { mode: 'fixed_servers', proxyRules: route.proxy })
-          if (route === 'system') await network.forceReloadProxyConfig()
-          return (url, init) => network.fetch(url, init)
-        }, Number(process.env.DSH_DESKTOP_UPDATE_HTTP_IDLE_TIMEOUT_MS ?? 60_000))
+        this.transfer = new InstallerTransfer(targets, this.route, route => this.openRoute(route),
+          Number(process.env.DSH_DESKTOP_UPDATE_HTTP_IDLE_TIMEOUT_MS ?? 60_000))
       }
       this.setState({ phase: 'downloading', version, percent: 0 })
       try {
@@ -306,8 +318,10 @@ export class DesktopUpdateCoordinator {
         if (!this.isActiveGeneration(generation)) return this.current
         if (this.wasCancelled()) return this.afterCancel(version)
         this.release = { kind: 'checked', version }
-        this.downloadResult?.(false, error instanceof DesktopUpdatePreparationError ? error.kind : 'download_failed')
-        return this.setState(this.failure(error, 'download'))
+        const observed = this.publicRelease ? GithubCooldown.forUpdater(this.updater).observe('feed', error) : undefined
+        const reported = observed ?? error
+        this.downloadResult?.(false, reported instanceof DesktopUpdatePreparationError ? reported.kind : 'download_failed')
+        return this.setState(this.failure(reported, 'download'))
       }
     }).finally(() => { this.transfer = undefined; this.downloadOperation = undefined })
     return this.downloadOperation
@@ -336,6 +350,9 @@ export class DesktopUpdateCoordinator {
         if (!await this.beforeRestart()) return this.setState({ phase: 'ready', version })
         this.assertLive()
         const installer = this.updater instanceof NsisUpdater ? await verifyWindowsUpdateInstaller(this.updater) : undefined
+        if (installer === undefined && isLinuxPackageUpdater(this.updater)) {
+          await verifyLinuxUpdateInstaller(this.updater)
+        }
         this.assertLive()
         const transferQuit = this.prepareHandoff()
         if (transferQuit === undefined) return this.setState({ phase: 'ready', version })
@@ -425,7 +442,11 @@ export class DesktopUpdateCoordinator {
       const publicRelease = source.provider === 'github' || new URL(source.url).pathname.replace(/\/$/u, '').endsWith('/releases/latest/download')
       this.updater.disableDifferentialDownload = publicRelease
       this.updater.setFeedURL(publicRelease ? { provider: 'custom', updateProvider: GithubInstallerProvider } : source)
-      const result = await this.updater.checkForUpdates()
+      const transport = (this.updater as AppUpdater & { httpExecutor?: DesktopUpdateHttpExecutor }).httpExecutor
+      const check = () => this.updater.checkForUpdates()
+      const result = await (publicRelease && transport instanceof DesktopUpdateHttpExecutor
+        ? transport.runMetadata(() => this.openRoute(this.route), check)
+        : check())
       if (!this.isActiveGeneration(generation)) return this.current
       if (result === null) throw new Error('desktop update: no check result was returned')
       this.metadata = result.updateInfo

@@ -21,11 +21,17 @@ function refreshRoute() {
 route.onchange = refreshRoute
 proxy.oninput = () => showError('')
 
+function validLocalProxy(value) {
+  const match = /^(http|socks5):\/\/(localhost|127\.0\.0\.1|\[::1\]):([1-9]\d{0,4})$/u.exec(value)
+  if (!match) return false
+  const port = Number(match[3])
+  return port >= 1 && port <= 65535
+}
+
 async function choose(id, button) {
   if (id === 'close') { window.close(); return }
   const selected = route.value === 'proxy' ? proxy.value.trim() : route.value
-  if (['download', 'restart', 'resume'].includes(id) && route.value === 'proxy'
-    && !/^(http|socks5):\/\/(localhost|127\.0\.0\.1|\[::1\]):[1-9]\d{0,4}$/u.test(selected)) {
+  if (['check', 'download', 'restart', 'resume'].includes(id) && route.value === 'proxy' && !validLocalProxy(selected)) {
     showError(current.text.invalidProxy)
     proxy.focus()
     return
@@ -92,7 +98,7 @@ function render(view) {
   byId('notes-link').onclick = event => choose('notes', event.currentTarget)
   if (byId('notes').textContent !== view.notes) byId('notes').textContent = view.notes
   byId('notes').hidden = !view.notes
-  byId('network').hidden = !actions.some(action => ['resume', 'download', 'restart'].includes(action))
+  byId('network').hidden = !actions.some(action => ['check', 'resume', 'download', 'restart'].includes(action))
   byId('route-label').textContent = text.route
   proxy.setAttribute('aria-label', text.proxy)
   for (const option of route.options) option.textContent = text[option.value]

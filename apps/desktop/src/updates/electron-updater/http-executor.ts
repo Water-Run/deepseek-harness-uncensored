@@ -1,7 +1,7 @@
 /** Electron-native inactivity deadlines and cancellation for updater requests. */
 import { ElectronHttpExecutor } from 'electron-updater/out/electronHttpExecutor.js'
-import { CancellationError, configureRequestOptions, configureRequestUrl, DigestTransform, ProgressCallbackTransform,
-  safeGetHeader, type DownloadOptions } from 'builder-util-runtime'
+import { CancellationError, configureRequestOptions, configureRequestUrl, DigestTransform, HttpError,
+  ProgressCallbackTransform, safeGetHeader, type DownloadOptions } from 'builder-util-runtime'
 import type { ClientRequest, IncomingMessage } from 'electron'
 import type { InstallerTransfer } from '../installer-transfer.ts'
 import { AsyncLocalStorage } from 'node:async_hooks'
@@ -12,8 +12,34 @@ import { pipeline } from 'node:stream/promises'
 
 type ApiRequestToken = Parameters<ElectronHttpExecutor['doApiRequest']>[1]
 type ApiRequestProcessor = Parameters<ElectronHttpExecutor['doApiRequest']>[2]
+type RequestPayload = Parameters<ElectronHttpExecutor['request']>[2]
 type DownloadCall = Parameters<ElectronHttpExecutor['doDownload']>[1]
 type ResponseCallback = Parameters<ElectronHttpExecutor['createRequest']>[1]
+type RouteFetcher = () => Promise<(url: string, init: RequestInit) => Promise<Response>>
+
+function formatRequestUrl(options: RequestOptions): string {
+  const protocol = options.protocol ?? 'https:'
+  const rawHost = options.hostname ?? options.host
+  if (!rawHost) throw new Error('desktop update: missing metadata request host')
+  const host = options.hostname !== undefined && rawHost.includes(':') && !rawHost.startsWith('[') ? `[${rawHost}]` : rawHost
+  const port = options.port !== undefined && options.port !== null && String(options.port) !== '' && options.hostname !== undefined
+    ? `:${String(options.port)}` : ''
+  return `${protocol}//${host}${port}${options.path ?? '/'}`
+}
+
+function toFetchHeaders(raw: RequestOptions['headers']): Headers {
+  const result = new Headers()
+  if (!raw) return result
+  for (const [name, value] of Object.entries(raw)) {
+    if (value === undefined) continue
+    if (Array.isArray(value)) {
+      for (const item of value) result.append(name, item)
+    } else {
+      result.set(name, String(value))
+    }
+  }
+  return result
+}
 
 /** Retains electron-updater transport and proxy handling while bounding silent connections. */
 export class DesktopUpdateHttpExecutor extends ElectronHttpExecutor {
@@ -22,6 +48,7 @@ export class DesktopUpdateHttpExecutor extends ElectronHttpExecutor {
   private readonly downloadCancellations = new WeakMap<RequestOptions, DownloadCall['onCancel']>()
   private readonly downloadScope = new AsyncLocalStorage<ApiRequestToken | undefined>()
   private readonly installer = new AsyncLocalStorage<InstallerTransfer>()
+  private readonly metadataRoute = new AsyncLocalStorage<RouteFetcher>()
   private readonly rangeOwners = new WeakMap<ClientRequest, ApiRequestToken>()
 
   /**
@@ -44,6 +71,56 @@ export class DesktopUpdateHttpExecutor extends ElectronHttpExecutor {
    */
   runDownload<T>(token: ApiRequestToken | undefined, download: () => Promise<T>, transfer?: InstallerTransfer): Promise<T> {
     return this.downloadScope.run(token, () => transfer ? this.installer.run(transfer, download) : download())
+  }
+
+  /**
+   * Route metadata checks in this async scope through an isolated session fetcher.
+   * @param connect - Opens a fetch implementation configured with the selected update route.
+   * @param check - Library metadata check operation.
+   * @returns The metadata check result.
+   */
+  runMetadata<T>(connect: RouteFetcher, check: () => Promise<T>): Promise<T> {
+    return this.metadataRoute.run(connect, check)
+  }
+
+  override async request(options: RequestOptions, cancellationToken?: ApiRequestToken, data?: RequestPayload): Promise<string | null> {
+    const connect = this.metadataRoute.getStore()
+    if (!connect || data != null) return super.request(options, cancellationToken, data)
+    const controller = new AbortController()
+    const onCancel = (): void => { controller.abort(new CancellationError()) }
+    if (cancellationToken?.cancelled) onCancel()
+    cancellationToken?.once('cancel', onCancel)
+    const timer = setTimeout(() => {
+      controller.abort(Object.assign(new Error('Desktop update connection timed out'), { code: 'ETIMEDOUT' }))
+    }, this.idleTimeoutMs)
+    try {
+      controller.signal.throwIfAborted()
+      const request = await connect()
+      controller.signal.throwIfAborted()
+      const response = await request(formatRequestUrl(options), {
+        method: options.method ?? 'GET',
+        headers: toFetchHeaders(options.headers),
+        credentials: 'omit',
+        cache: 'no-store',
+        signal: controller.signal,
+      })
+      const responseHeaders = Object.fromEntries(response.headers.entries())
+      if (!response.ok) {
+        await response.body?.cancel().catch((_error: unknown) => { /* Discard unread error response body. */ })
+        throw Object.assign(
+          new HttpError(response.status, `${response.status} ${response.statusText}\nHeaders: ${JSON.stringify(responseHeaders)}`),
+          { headers: responseHeaders },
+        )
+      }
+      if (response.status === 204) return null
+      return await response.text()
+    } catch (error) {
+      if (controller.signal.aborted) throw controller.signal.reason
+      throw error
+    } finally {
+      clearTimeout(timer)
+      cancellationToken?.removeListener('cancel', onCancel)
+    }
   }
 
   override async doApiRequest(options: RequestOptions, token: ApiRequestToken, requestProcessor: ApiRequestProcessor,

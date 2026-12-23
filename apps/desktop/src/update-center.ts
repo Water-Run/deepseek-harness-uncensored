@@ -219,6 +219,7 @@ export class DesktopUpdateCenter {
     this.active = true
     try {
       if (action === 'check') {
+        if (selection !== undefined) updates.selectRoute(downloadRoute(selection))
         this.checking = true
         this.sync()
         await this.options.check()
