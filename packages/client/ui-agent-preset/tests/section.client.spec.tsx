@@ -702,3 +702,16 @@ it('coalesces rapid keyboard presses into the latest queued write after the acti
   expect(actions.saveModeOrder).toHaveBeenLastCalledWith(['reverse', 'writing', 'security'])
   await waitFor(() => { expect(reverseHandle.getAttribute('aria-disabled')).toBeNull() })
 })
+
+it('reorders configuration tabs immediately during live optimistic card reordering before save settles', async () => {
+  const gate = Promise.withResolvers<boolean>()
+  const actions = view({ rows: fourModeRows() }, undefined, undefined, true, ['security', 'reverse', 'writing'])
+  actions.saveModeOrder.mockImplementationOnce(async () => gate.promise)
+  const tabLabels = () => Array.from(document.querySelectorAll<HTMLElement>('[class*="configTabs"] [role="tab"]')).map(tab => tab.textContent)
+  expect(tabLabels()).toEqual([en.presetSecurityName, en.presetReverseName, en.presetWritingName])
+  fireEvent.keyDown(screen.getByRole('button', { name: reorderName(en.presetWritingName) }), { key: 'ArrowLeft' })
+  // Before saveModeOrder resolves and storedOrder updates, configuration tabs already match live cardOrder.
+  expect(tabLabels()).toEqual([en.presetSecurityName, en.presetWritingName, en.presetReverseName])
+  gate.resolve(true)
+  await waitFor(() => { expect(actions.saveModeOrder).toHaveBeenCalledWith(['security', 'writing', 'reverse']) })
+})

@@ -26,13 +26,14 @@
 .dock[data-readings] {
   container: composer-readings / inline-size;
   display: grid;
-  width: min(100%, var(--dsh-composer-card-max-width, 740px), 760px);
+  width: min(100%, var(--dsh-composer-card-max-width, 740px));
   grid-template-columns: repeat(24, minmax(0, 1fr));
-  grid-auto-rows: minmax(calc(22px + var(--dsh-content-font-delta-secondary, 0px)), auto);
+  grid-auto-rows: auto;
   justify-items: stretch;
   column-gap: 0;
   font-variant-numeric: tabular-nums;
 }
+.dock[data-readings] > * { grid-column: 1 / -1; }
 .dock[data-readings] [data-composer-stat='activity'] { grid-area: 1 / 1 / 2 / 8; }
 .dock[data-readings] [data-composer-stat='usage'] { grid-area: 1 / 8 / 2 / 15; }
 .dock[data-readings] [data-composer-budget] { grid-area: 1 / 15 / 2 / 22; }

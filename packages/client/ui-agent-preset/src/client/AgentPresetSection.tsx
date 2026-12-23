@@ -139,7 +139,11 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
   const mainPositions = new Map(cardOrder.items.map(item => item.row.id)
     .filter(id => id === 'standard' || isSpecialModeId(id))
     .map((id, index): [string, number] => [id, index + 1]))
-  const configRows = sortSpecialModes(state.rows.filter(row => configurableModes.includes(row.id)), storedOrder)
+  const liveSpecialOrder = cardOrder.items.map(item => item.row.id).filter(isSpecialModeId)
+  const configRows = sortSpecialModes(
+    state.rows.filter(row => configurableModes.includes(row.id)),
+    liveSpecialOrder.length > 0 ? liveSpecialOrder : storedOrder,
+  )
   // Until someone picks a tab, the page opens on the mode in use (when that
   // mode has configuration) and otherwise on the first configurable one.
   const configRow = configRows.find(row => row.id === (configChoice ?? selectedId)) ?? configRows[0]

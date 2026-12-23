@@ -71,6 +71,43 @@ function raise(error: unknown, memoryId?: MemoryId): never {
   throw error
 }
 
+const SPECIAL_MODE_ORDER = ['security', 'reverse', 'writing'] as const
+
+function isSpecialMode(id: string): boolean {
+  return id === 'security' || id === 'reverse' || id === 'writing'
+}
+
+function readModeOrder(descriptors: readonly { ns: string; value: unknown }[] | undefined): readonly string[] | undefined {
+  const value = descriptors?.find(row => row.ns === 'agent-preset-registry')?.value
+  if (typeof value !== 'object' || value === null || !('modeOrder' in value)) return undefined
+  const raw = (value as { modeOrder?: unknown }).modeOrder
+  return Array.isArray(raw) ? raw.filter((item): item is string => typeof item === 'string') : undefined
+}
+
+function sortModeOptions(options: readonly MemoryScopeOption[], order: readonly string[] | undefined): MemoryScopeOption[] {
+  const normalized: string[] = []
+  for (const id of order ?? []) {
+    if (isSpecialMode(id) && !normalized.includes(id)) normalized.push(id)
+  }
+  for (const id of SPECIAL_MODE_ORDER) {
+    if (!normalized.includes(id)) normalized.push(id)
+  }
+  const byValue = new Map(options.map(option => [option.value, option]))
+  const queue: MemoryScopeOption[] = []
+  for (const id of normalized) {
+    const option = byValue.get(id)
+    if (option !== undefined) queue.push(option)
+  }
+  let next = 0
+  return options.map((option) => {
+    if (!isSpecialMode(option.value)) return option
+    const replacement = queue[next]
+    next += 1
+    /* v8 ignore next -- queue contains every special mode present in options. */
+    return replacement ?? option
+  })
+}
+
 /**
  * Host service behind `ctx.remote.memory` (namespace `memory`). Management
  * reads and writes are owner-only because records can span private workspaces.
@@ -109,9 +146,10 @@ export class MemoryController extends TypertRemoteService {
       if (mode !== undefined && !modes.has(mode)) modes.set(mode, { value: mode, label: mode })
     }
     const ns = this.ctx.memory.settingsNamespace()
-    const descriptor = ns === undefined ? undefined : this.ctx.get('settings')?.describe().find(row => row.ns === ns)
+    const descriptors = this.ctx.get('settings')?.describe()
+    const descriptor = ns === undefined ? undefined : descriptors?.find(row => row.ns === ns)
     return { enabled: this.ctx.memory.enabled, totalRecords: records.length, limits: this.ctx.memory.limits(),
-      workspaces, modes: [...modes.values()],
+      workspaces, modes: sortModeOptions([...modes.values()], readModeOrder(descriptors)),
       extraction: { enabled: this.ctx.memory.extractionOptions().enabled, revision: descriptor?.revision ?? null },
       extractions: this.ctx.memory.extractionStatuses() }
   }

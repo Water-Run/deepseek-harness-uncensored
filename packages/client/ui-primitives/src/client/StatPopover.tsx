@@ -30,7 +30,8 @@ export function StatPopover({ label, title, icon, children, onOpen }: {
   useDismissOnOutsidePointer(root, open, setOpen, panel)
   useModalLayer(panel, open && position !== null, () => { setOpen(false) })
   return <span ref={root} className={css.root}>
-    <button type="button" className={css.trigger} aria-label={`${title}: ${label}`} aria-haspopup="dialog" aria-expanded={open}
+    <button type="button" className={css.trigger} aria-label={`${title}: ${label}`} title={open ? undefined : `${title}: ${label}`}
+      aria-haspopup="dialog" aria-expanded={open}
       onClick={(event) => {
         const control = event.currentTarget
         if (!open && control.ownerDocument.activeElement !== control) focusWithoutRing(control, { preventScroll: true })

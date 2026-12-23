@@ -114,4 +114,22 @@ describe('composer control row measurement', () => {
     await Promise.resolve()
     expect(row.hasAttribute('data-model-compact')).toBe(false)
   })
+
+  it('measures and cleans up safely when ResizeObserver is unavailable', () => {
+    const row = document.createElement('div')
+    row.style.padding = '2px 8px 6px'
+    row.style.columnGap = '12px'
+    const left = document.createElement('div')
+    const right = document.createElement('div')
+    row.append(left, right)
+    document.body.append(row)
+    row.getBoundingClientRect = () => new DOMRect(0, 0, 200, 36)
+    left.getBoundingClientRect = () => new DOMRect(0, 0, 120, 28)
+    right.getBoundingClientRect = () => new DOMRect(0, 0, 120, 28)
+    vi.stubGlobal('ResizeObserver', undefined)
+    const dispose = observeControlRow(row)
+    onTestFinished(dispose)
+    expect(row.hasAttribute('data-model-compact')).toBe(true)
+    dispose()
+  })
 })

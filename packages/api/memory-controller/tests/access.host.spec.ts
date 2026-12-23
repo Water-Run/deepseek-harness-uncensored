@@ -38,3 +38,39 @@ it('allows owner management but denies delegated reads before inspecting stored 
     expect(limits).not.toHaveBeenCalled()
   } finally { await ctx.fiber.dispose() }
 })
+
+it('orders specialized modes in describe() by persisted modeOrder while keeping other modes in place', async () => {
+  const ctx = new Context()
+  const storedRecords = [
+    { scope: { mode: 'standard' } },
+    { scope: { mode: 'writing' } },
+    { scope: { mode: 'custom-mode' } },
+    { scope: { mode: 'reverse' } },
+    { scope: { mode: 'security' } },
+  ]
+  let modeOrder: unknown = undefined
+  try {
+    ctx.provide('memory', {
+      enabled: true,
+      list: () => [],
+      records: () => storedRecords,
+      limits: () => ({ maxEntries: 6, maxEntryChars: 800, maxContextBytes: 4096, minRelevance: 0.2, maxContentChars: 4000 }),
+      settingsNamespace: () => undefined,
+      extractionOptions: () => ({ enabled: false }),
+      extractionStatuses: () => [],
+    })
+    ctx.provide('settings', {
+      describe: () => [{ ns: 'agent-preset-registry', value: modeOrder === undefined ? {} : { modeOrder } }],
+    } as never)
+    new MemoryController(ctx)
+
+    // Without an explicit modeOrder, specialized modes follow canonical shipped order while others keep their slots.
+    expect(ctx.memoryController.describe().modes.map(item => item.value))
+      .toEqual(['standard', 'security', 'custom-mode', 'reverse', 'writing'])
+
+    // With a custom modeOrder, specialized slots permute to match the user preference.
+    modeOrder = ['reverse', 'writing', 'security']
+    expect(ctx.memoryController.describe().modes.map(item => item.value))
+      .toEqual(['standard', 'reverse', 'custom-mode', 'writing', 'security'])
+  } finally { await ctx.fiber.dispose() }
+})

@@ -24,14 +24,17 @@ export function observeControlRow(row: HTMLElement): () => void {
     row.toggleAttribute('data-model-compact', needed > available)
   }
   let frame: number | undefined
-  const resize = new ResizeObserver(() => {
-    frame ??= requestAnimationFrame(() => {
-      frame = undefined
-      measure()
+  let resize: ResizeObserver | undefined
+  if (typeof ResizeObserver !== 'undefined') {
+    resize = new ResizeObserver(() => {
+      frame ??= requestAnimationFrame(() => {
+        frame = undefined
+        measure()
+      })
     })
-  })
-  resize.observe(row)
-  for (const child of row.children) resize.observe(child)
+    resize.observe(row)
+    for (const child of row.children) resize.observe(child)
+  }
   const mutation = new MutationObserver(measure)
   mutation.observe(row, {
     subtree: true, childList: true, characterData: true,
@@ -42,7 +45,7 @@ export function observeControlRow(row: HTMLElement): () => void {
   measure()
   return () => {
     if (frame !== undefined) cancelAnimationFrame(frame)
-    resize.disconnect()
+    resize?.disconnect()
     mutation.disconnect()
     fonts.removeEventListener('loadingdone', measure)
   }
