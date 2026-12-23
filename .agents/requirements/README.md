@@ -6,6 +6,7 @@
 
 | 任务 | 从这里开始 |
 | --- | --- |
+| 2026.12.23.1 候选版 | [网安防御摘编、已收录清单和新包验证](2026-12-23-defense-library.md) |
 | 2026.12.23.0 候选版 | [构建、回归与实装验收](2026-12-23-candidate-acceptance.md) |
 | 下一版缺口 | [纯缺口清单](2026-12-22-next-release-open-items.md) · [2026-12-23 编号 01–13、上游版本、仓库检查与五包验收](2026-12-22-next-release-gaps.md) · [待办清单](../TODO.md#下一版) |
 | Android | [产品定位](2026-12-16-next-release-gaps.md#android-产品定位) · [Linux 专用网关](2026-12-16-next-release-gaps.md#linux-专用网络网关) · [手机与平板](2026-12-16-next-release-gaps.md#手机与带键盘的平板) |

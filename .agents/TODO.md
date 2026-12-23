@@ -1,6 +1,6 @@
 # 下一版 TODO
 
-**2026.12.23.1 源码已接入 [24 个主题的网安防御摘编](requirements/2026-12-23-defense-library.md)，关于页第四格改回 PayloadsAllTheThings。** 全量文档、攻击载荷、脚本与模型主动调用未接入。下文 `2026.12.23.0` 的实包结果只适用于旧版。
+**2026.12.23.1 五个候选包均已收录 [24 个主题的网安防御摘编](requirements/2026-12-23-defense-library.md)，关于页第四格改回 PayloadsAllTheThings。** 全量文档、攻击载荷、脚本与模型主动调用未接入。下文 `2026.12.23.0` 的实包结果只适用于旧版。
 
 [纯缺口清单](requirements/2026-12-22-next-release-open-items.md) · [下一版缺口与验收清单](requirements/2026-12-22-next-release-gaps.md) · [开发交接](HANDOFF.md) · [项目资料索引](requirements/README.md) · [历史发行说明](../发布稿/README.md)
 
@@ -8,11 +8,11 @@
 
 ## 下一版
 
-候选版 `2026.12.23.0` 已固定源码 `43c347720a`。上版仍为当前正式版。[逐项证据](requirements/2026-12-22-next-release-gaps.md#逐项进度) · [候选版验收](requirements/2026-12-23-candidate-acceptance.md) · [未完成项](requirements/2026-12-22-next-release-open-items.md)
+当前候选版 `2026.12.23.1` 使用源码 `fa11b01c0a`。[五包内容实测](requirements/2026-12-23-defense-library.md#成品回读) · [逐项进度](requirements/2026-12-22-next-release-gaps.md) · [未完成项](requirements/2026-12-22-next-release-open-items.md)。
 
 ### 未交付或仅部分实现
 
-- [ ] **03 网安组件** 现有候选包未接入 PayloadsAllTheThings，收录 0 篇。关于页第四格显示桌面反编译组件 Kuna，自编「修复验收」页单独计算。[逐项缺口](requirements/2026-12-22-next-release-open-items.md#03-和-10-关于页与网安资料)
+- [ ] **03 仅部分接入** 24 个防御主题已收录。全量文档、载荷、外部脚本与模型检索未接入。旧包 `2026.12.23.0` 仍为 0 篇。[逐项缺口](requirements/2026-12-22-next-release-open-items.md#03-和-10-关于页与网安资料)
 - [ ] **06、07** 只提供版本、兼容性说明和模型来源提示开关。完整配置面板未交付，第三方路由未确认修复。[未实现范围](requirements/2026-12-22-next-release-open-items.md#其他未接入或未实现的范围)
 
 ### 发布前处理

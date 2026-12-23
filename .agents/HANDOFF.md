@@ -1,6 +1,6 @@
 # DSHU 开发交接
 
-**2026.12.23.1 源码已接入 [24 个主题的网安防御摘编](requirements/2026-12-23-defense-library.md)，关于页第四格改回 PayloadsAllTheThings。** 全量文档、攻击载荷、脚本与模型主动调用未接入。下文 `2026.12.23.0` 的实包结果只适用于旧版。
+**2026.12.23.1 五个候选包均已收录 [24 个主题的网安防御摘编](requirements/2026-12-23-defense-library.md)，关于页第四格改回 PayloadsAllTheThings。** 全量文档、攻击载荷、脚本与模型主动调用未接入。下文 `2026.12.23.0` 的实包结果只适用于旧版。
 
 [项目资料索引](requirements/README.md) · [开发清单](TODO.md) · [发布稿](../发布稿/README.md)
 
@@ -8,11 +8,9 @@
 
 ## 下一版
 
-**候选包内的 PayloadsAllTheThings 收录量为 0，关于页第四格为 Kuna。** 06 完整面板、07 第三方复验均未完成。详见[未交付清单](requirements/2026-12-22-next-release-open-items.md)。
+当前候选版 `2026.12.23.1` 由 `fa11b01c0a` 构建。第三项只接入用户可查阅的防御摘编。第四格展示 PayloadsAllTheThings，Kuna 列在 REA 之下。详见[资料库内容与验证](requirements/2026-12-23-defense-library.md)及[未完成清单](requirements/2026-12-22-next-release-open-items.md)。
 
-候选源码 `43c347720a`，版本 `2026.12.23.0`，尚未发布。先看[本轮验收](requirements/2026-12-23-candidate-acceptance.md)，再按[纯缺口清单](requirements/2026-12-22-next-release-open-items.md)接手。Linux arm64 图形窗口未通过，前版同环境也未启动。保留沙箱和失败证据。04、05 的本机大包传输及 13 的跨进程设置已复测，公开通道在线升级仍需等发布后核对。Android 和实时摘要仍列为 [Future](TODO.md#future)。
-
-已暂存五个安装包和七个更新附件，逐一回读摘要。Windows 打包内的沙盒步骤遇到单实例冲突，同一 EXE 独立复跑通过。Windows 首次打开旧空会话时，列表标题与实际会话事件存在差异。详见[实装与保留范围](requirements/2026-12-23-candidate-acceptance.md#windows-实际使用与升级)。
+`43c347720a` 对应旧候选版 `2026.12.23.0`，网安资料实际收录 0 篇。该版的[五包验收](requirements/2026-12-23-candidate-acceptance.md)保留作对照。Linux arm64 图形启动失败、Windows 旧空会话标题异常与远端真实模型缺测均需复验。
 
 ## 发布定义（强制）
 
