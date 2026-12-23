@@ -1,15 +1,34 @@
 /** Export a headless tree from the packaged application with its own entry, then run the CLI the export carries. */
 import { execFile } from 'node:child_process'
-import { lstat, mkdtemp, readdir, rm } from 'node:fs/promises'
+import { lstat, mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { displayProductVersion } from '@deepseek-ai/dsh-product-version/bootstrap'
 import { desktopNodeEnvironment } from '../src/node-environment.ts'
 import type { DesktopRuntimeDescriptor } from '../src/runtime-tree.ts'
+import library from '../../../packages/client/ui-agent-preset/src/client/security-references.json' with { type: 'json' }
 
 /** Entries that the launcher and the runtime read from every export. */
 const REQUIRED = ['dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js', 'runtime/versions.json', 'bin/dsh', 'bin/dsh.cmd']
+
+/**
+ * Verify that the shipped guide actually contains the reviewed text after bundling and archive extraction.
+ * @param script - Extracted preset client module, without its source map.
+ * @returns Number of distinct topics checked.
+ */
+export function verifySecurityExcerpts(script: string): number {
+  if (!script.includes(library.revision) || !script.includes('Copyright (c) 2019 Swissky')) {
+    throw new Error('desktop runtime: missing Security library attribution')
+  }
+  for (const item of library.entries) {
+    if (![item.blob, item.topic, item.excerpt, item.zh.title, item.zh.fix, item.zh.verify, item.en.fix, item.en.verify]
+      .every(text => script.includes(text))) {
+      throw new Error(`desktop runtime: incomplete Security library topic ${item.topic}`)
+    }
+  }
+  return library.entries.length
+}
 
 /**
  * Export the packaged application's headless tree and run the CLI that the export carries.
@@ -40,6 +59,9 @@ export async function smokeHeadlessExport(
     const files = await realFiles(output)
     const missing = REQUIRED.filter(file => !files.has(file))
     if (missing.length > 0) throw new Error(`desktop runtime: headless export is missing ${missing.join(', ')}`)
+    const client = join(output, 'dsh/node_modules/@deepseek-ai/dsh-client-ui-agent-preset/lib/client.js')
+    const topics = verifySecurityExcerpts(await readFile(client, 'utf8'))
+    process.stdout.write(`desktop runtime: verified ${topics} offline Security guide excerpts with bilingual notes\n`)
     const launcher = join(output, 'bin', 'dsh')
     if (descriptor.platform !== 'win32' && ((await lstat(launcher)).mode & 0o111) === 0) {
       throw new Error('desktop runtime: exported bin/dsh is not executable')

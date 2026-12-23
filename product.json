@@ -1,6 +1,6 @@
 {
   "name": "DeepSeek Harness Uncensored",
-  "version": "2026.12.23.0",
+  "version": "2026.12.23.1",
   "upstreamVersion": "0.3.0-rc.4",
   "upstreamCommit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
   "repository": "https://github.com/Water-Run/deepseek-harness-uncensored",
@@ -39,6 +39,13 @@
       "softseep": "GPL-3.0",
       "exeReverse": "MIT"
     }
+  },
+  "payloads": {
+    "repository": "https://github.com/swisskyrepo/PayloadsAllTheThings",
+    "commit": "22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a",
+    "license": "MIT",
+    "edition": "defensive-excerpts",
+    "sha256": "1c25c3a24d7b3722609a8721c6d209f096fa0022b4301aad64fd981a80b2d016"
   },
   "kuna": {
     "repository": "https://github.com/Noelo-Lab/kuna",

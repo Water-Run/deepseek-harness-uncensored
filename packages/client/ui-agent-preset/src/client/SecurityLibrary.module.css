@@ -1,0 +1,41 @@
+/* Keep the search and match count together when the guide switches to a narrow layout. */
+.library { min-width: 0; overflow-wrap: anywhere; }
+.search {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-bottom: 14px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+}
+.search input {
+  flex: 1 1 180px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  font: inherit;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+}
+.search input:focus-visible, .article summary:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);
+  outline-offset: 1px;
+}
+.article { border-top: 0.5px solid var(--dsw-alias-border-l2); }
+.article summary {
+  padding-block: 12px;
+  cursor: pointer;
+  line-height: 1.5;
+  font-weight: 500;
+}
+.article summary::marker { color: var(--guide-accent); }
+@media (hover: hover) {
+  .article summary:hover { color: var(--guide-accent); }
+}
+.article h4 { margin: 12px 0 4px; color: var(--guide-accent); font-weight: 500; }
+.article blockquote { font-size: 13px; line-height: 1.6; }
+.source { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.5; }
+.article .license { white-space: pre-wrap; font-size: 12px; margin-top: 10px; }

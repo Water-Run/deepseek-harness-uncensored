@@ -366,6 +366,32 @@ The [shared runtime lock](scripts/primary-runtime/lock.json) records each distri
 | [`tzdata`](https://github.com/python/tzdata) | 2025.2 | Apache-2.0 |
 | [`xlsxwriter`](https://github.com/jmcnamara/XlsxWriter) | 3.2.9 | BSD-2-Clause |
 
+## PayloadsAllTheThings defensive excerpts
+
+The Security guide contains short excerpts from 24 introductions in PayloadsAllTheThings at revision `22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a`. The library identifies each source file and line. DSHU supplies the accompanying remediation and verification notes.
+
+MIT License
+
+Copyright (c) 2019 Swissky
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 ## Bundled Kuna decompiler
 
 The Desktop payload carries [Kuna](https://github.com/Noelo-Lab/kuna) 1.1000 as a standalone executable under `dependencies/kuna` of the primary runtime, together with the release's `LICENSE` and `NOTICE`. Kuna is Apache-2.0 and is not an npm package, so it does not appear in the tables above; the [shared runtime lock](scripts/primary-runtime/lock.json) records its version and one archive digest per platform, and REA invokes it as a native decompiler. The executable runs on the local host with the same access as the rest of the payload.

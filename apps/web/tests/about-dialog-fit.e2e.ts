@@ -22,15 +22,15 @@ async function scrollableDescendants(dialog: Locator): Promise<string[]> {
 const nextVersion = '2099.01.01.0'
 
 it.each([
-  { locale: 'zh-CN', close: '关闭', account: '账号菜单', about: '关于', status: '有新版本', kuna: 'Kuna（桌面版）' },
-  { locale: 'en-US', close: 'Close', account: 'Account menu', about: 'About', status: 'A new version is available', kuna: 'Kuna (desktop)' },
+  { locale: 'zh-CN', close: '关闭', account: '账号菜单', about: '关于', status: '有新版本', topics: '24 篇', kuna: 'Kuna（桌面版）' },
+  { locale: 'en-US', close: 'Close', account: 'Account menu', about: 'About', status: 'A new version is available', topics: '24 topics', kuna: 'Kuna (desktop)' },
   ...[
-    { locale: 'ja-JP', close: '閉じる', account: 'アカウントメニュー', kuna: 'Kuna（デスクトップ版）' },
-    { locale: 'es-ES', close: 'Cerrar', account: 'Menú de cuenta', kuna: 'Kuna (escritorio)' },
-    { locale: 'fr-FR', close: 'Fermer', account: 'Menu du compte', kuna: 'Kuna (bureau)' },
-    { locale: 'de-DE', close: 'Schließen', account: 'Kontomenü', kuna: 'Kuna (Desktop)' },
-    { locale: 'ru-RU', close: 'Закрыть', account: 'Меню аккаунта', kuna: 'Kuna (настольная версия)' },
-    { locale: 'pt-BR', close: 'Fechar', account: 'Menu da conta', kuna: 'Kuna (desktop)' },
+    { locale: 'ja-JP', close: '閉じる', account: 'アカウントメニュー', topics: '24 件', kuna: 'Kuna（デスクトップ版）' },
+    { locale: 'es-ES', close: 'Cerrar', account: 'Menú de cuenta', topics: '24 temas', kuna: 'Kuna (escritorio)' },
+    { locale: 'fr-FR', close: 'Fermer', account: 'Menu du compte', topics: '24 thèmes', kuna: 'Kuna (bureau)' },
+    { locale: 'de-DE', close: 'Schließen', account: 'Kontomenü', topics: '24 Themen', kuna: 'Kuna (Desktop)' },
+    { locale: 'ru-RU', close: 'Закрыть', account: 'Меню аккаунта', topics: 'Темы: 24', kuna: 'Kuna (настольная версия)' },
+    { locale: 'pt-BR', close: 'Fechar', account: 'Menu da conta', topics: '24 tópicos', kuna: 'Kuna (desktop)' },
   ].map(labels => ({ ...labels, about: 'About', status: 'A new version is available' })),
 ])('keeps the About dialog scroll-free at full-screen heights ($locale)', async (labels) => {
   const languagePack = fileURLToPath(new URL('./fixtures/plugins/fixture-language-pack', import.meta.url))
@@ -66,9 +66,11 @@ it.each([
     expect(await dialog.getByText(version, { exact: true }).count()).toBe(1)
     const source = dialog.getByRole('link', { name: commit.slice(0, 12), exact: true })
     expect(await source.getAttribute('href')).toBe(`${repository}/commit/${commit}`)
-    await dialog.getByRole('heading', { name: labels.kuna, exact: true }).waitFor()
+    await dialog.getByRole('heading', { name: 'PayloadsAllTheThings', exact: true }).waitFor()
+    expect(await dialog.getByText(labels.kuna, { exact: false }).count()).toBe(1)
     expect(await dialog.getByRole('link', { name: manifest.kuna.version, exact: true }).getAttribute('href')).toBe(manifest.kuna.repository)
-    expect(await dialog.getByText('PayloadsAllTheThings', { exact: false }).count()).toBe(0)
+    expect(await dialog.getByText(manifest.payloads.commit.slice(0, 12), { exact: true }).count()).toBe(1)
+    expect(await dialog.getByText(labels.topics, { exact: true }).count()).toBe(1)
     expect(await dialog.getByRole('tab').count()).toBe(0)
 
     const shots = fileURLToPath(new URL('../../../.artifacts/screenshots/about', import.meta.url))

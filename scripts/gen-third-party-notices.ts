@@ -14,6 +14,7 @@ import * as yaml from 'js-yaml'
 import { parse as parseToml, type TomlTableWithoutBigInt, type TomlValueWithoutBigInt } from 'smol-toml'
 import parseSpdx from 'spdx-expression-parse'
 import primaryRuntimeLock from './primary-runtime/lock.json' with { type: 'json' }
+import securityReferences from '../packages/client/ui-agent-preset/src/client/security-references.json' with { type: 'json' }
 import { browserBundledExternals } from './browser-bundled-externals.ts'
 import { DEVTOOLS_NPM_VERSION, DEVTOOLS_SOURCE_REVISION } from '../packages/experimental/inspector/scripts/devtools/source.ts'
 
@@ -904,6 +905,12 @@ The [shared runtime lock](scripts/primary-runtime/lock.json) records each distri
 | Distribution | Locked version | Project license |
 | --- | --- | --- |
 ${bundledPython.map(dep => `| [\`${dep.name}\`](${dep.repo}) | ${dep.version} | ${dep.license} |`).join('\n')}
+
+## PayloadsAllTheThings defensive excerpts
+
+The Security guide contains short excerpts from ${securityReferences.entries.length} introductions in PayloadsAllTheThings at revision \`${securityReferences.revision}\`. The library identifies each source file and line. DSHU supplies the accompanying remediation and verification notes.
+
+${securityReferences.license}
 
 ${KUNA_VERSION === undefined ? '' : `## Bundled Kuna decompiler
 

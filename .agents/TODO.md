@@ -1,5 +1,7 @@
 # 下一版 TODO
 
+**2026.12.23.1 源码已接入 [24 个主题的网安防御摘编](requirements/2026-12-23-defense-library.md)，关于页第四格改回 PayloadsAllTheThings。** 全量文档、攻击载荷、脚本与模型主动调用未接入。下文 `2026.12.23.0` 的实包结果只适用于旧版。
+
 [纯缺口清单](requirements/2026-12-22-next-release-open-items.md) · [下一版缺口与验收清单](requirements/2026-12-22-next-release-gaps.md) · [开发交接](HANDOFF.md) · [项目资料索引](requirements/README.md) · [历史发行说明](../发布稿/README.md)
 
 正式版基线为 [v2026.12.19.0](../发布稿/Release-2026.12.19.0.md)，见[发布验收](requirements/2026-12-19-release-acceptance.md)。本页保留原计划的 01–12 编号，后续新增项从 13 起编号。勾选的开发项仍需随最终安装包验收。

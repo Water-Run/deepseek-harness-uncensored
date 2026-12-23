@@ -33,6 +33,9 @@ export const en = {
   aboutSeep: 'Seep knowledge text',
   aboutSeepNote: 'Includes {articles} knowledge-base articles, {notes} softseep notes, and {references} exe-reverse references. The knowledge base and softseep notes are GPL-3.0. The exe-reverse references are MIT. No MCP server, jadx, apktool, radare2, or JRE is included.',
   aboutKuna: 'Kuna (desktop)',
+  aboutDefenseLibrary: 'PayloadsAllTheThings',
+  aboutDefenseCount: '{count} topics',
+  aboutDefenseScope: 'Defensive excerpts · MIT. Open Security → Mode details → Library for offline reading. No payloads or scripts.',
   aboutFoundation: 'Foundation and license', aboutBasedOn: 'Based on DeepSeek Harness {version}', aboutPurge: 'dsh-purge Community integration',
   developmentBuild: 'Development build', unknownBuild: 'Not recorded', modifiedBuild: 'Local changes',
   modelSignInRequired: 'Model unavailable. Please sign in and try again.',
@@ -97,6 +100,9 @@ export const zh: Record<AccountKey, string> = {
   aboutSeep: 'Seep 知识文本',
   aboutSeepNote: '随包收录知识库 {articles} 篇、softseep 笔记 {notes} 篇、exe-reverse 资料 {references} 篇。知识库与 softseep 为 GPL-3.0，exe-reverse 为 MIT。不含 MCP 服务、jadx、apktool、radare2 或 JRE。',
   aboutKuna: 'Kuna（桌面版）',
+  aboutDefenseLibrary: en.aboutDefenseLibrary,
+  aboutDefenseCount: '{count} 篇',
+  aboutDefenseScope: '防御摘编 · MIT。在网安模式说明的「资料库」中离线查阅，不含攻击载荷或脚本。',
   aboutFoundation: '基础与许可', aboutBasedOn: '基于 DeepSeek Harness {version}', aboutPurge: 'dsh-purge Community 集成',
   developmentBuild: '开发版', unknownBuild: '未记录', modifiedBuild: '含本地修改',
   modelSignInRequired: '当前模型暂不可用，请登录后再试',
@@ -135,6 +141,8 @@ export const zh: Record<AccountKey, string> = {
 export const ja = {
   ...en,
   aboutKuna: 'Kuna（デスクトップ版）',
+  aboutDefenseCount: '{count} 件',
+  aboutDefenseScope: '防御用の抜粋 · MIT。セキュリティモードの資料でオフライン閲覧できます。ペイロードやスクリプトは含みません。',
   ...costsJa,
   'balance.window': 'サイドバーの履歴',
   'balance.0.5': '半日',
@@ -203,6 +211,8 @@ export const ja = {
 export const es = {
   ...en,
   aboutKuna: 'Kuna (escritorio)',
+  aboutDefenseCount: '{count} temas',
+  aboutDefenseScope: 'Extractos defensivos · MIT. Consulta la biblioteca del modo de seguridad sin conexión. Sin cargas ni scripts.',
   ...costsEs,
   'balance.window': 'Historial en la barra lateral',
   'balance.0.5': 'Medio día',
@@ -246,6 +256,8 @@ export const es = {
 export const fr = {
   ...en,
   aboutKuna: 'Kuna (bureau)',
+  aboutDefenseCount: '{count} thèmes',
+  aboutDefenseScope: 'Extraits défensifs · MIT. Lecture hors ligne dans la bibliothèque du mode sécurité. Sans charges utiles ni scripts.',
   ...costsFr,
   'balance.window': 'Historique dans la barre latérale',
   'balance.0.5': 'Une demi-journée',
@@ -289,6 +301,8 @@ export const fr = {
 export const de = {
   ...en,
   aboutKuna: 'Kuna (Desktop)',
+  aboutDefenseCount: '{count} Themen',
+  aboutDefenseScope: 'Auszüge zum Schutz · MIT. Offline in der Bibliothek des Sicherheitsmodus. Ohne Payloads oder Skripte.',
   ...costsDe,
   'balance.window': 'Verlauf in der Seitenleiste',
   'balance.0.5': 'Halber Tag',
@@ -332,6 +346,8 @@ export const de = {
 export const ru = {
   ...en,
   aboutKuna: 'Kuna (настольная версия)',
+  aboutDefenseCount: 'Темы: {count}',
+  aboutDefenseScope: 'Защита · MIT. Доступно офлайн в библиотеке режима безопасности. Без полезных нагрузок и скриптов.',
   ...costsRu,
   'balance.window': 'История на боковой панели',
   'balance.0.5': 'Полдня',
@@ -375,6 +391,8 @@ export const ru = {
 export const pt = {
   ...en,
   aboutKuna: 'Kuna (desktop)',
+  aboutDefenseCount: '{count} tópicos',
+  aboutDefenseScope: 'Trechos de defesa · MIT. Consulte a biblioteca do modo de segurança offline. Sem cargas ou scripts.',
   ...costsPt,
   'balance.window': 'Histórico na barra lateral',
   'balance.0.5': 'Meio dia',

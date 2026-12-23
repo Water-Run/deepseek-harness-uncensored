@@ -1,4 +1,6 @@
 import manifest from '../product.json' with { type: 'json' }
+import library from '../packages/client/ui-agent-preset/src/client/security-references.json' with { type: 'json' }
+import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -119,6 +121,43 @@ describe('client build environment', () => {
       write(join(root, 'product.json'), JSON.stringify({ ...product, purge: { ...purge, ...patch } }))
       expect(() => officialClientBuildEnvironment(root)).toThrow('purge')
     }
+  })
+  it('derives the About count from verified Security guide text and rejects inconsistent entries', () => {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-defense-library-'))
+    roots.push(root)
+    const environment = { DSH_CLIENT_COMMIT_HASH: COMMIT_HASH }
+    write(join(root, 'package.json'), JSON.stringify({ version: '1.2.3' }))
+    const asset = join(root, 'packages/client/ui-agent-preset/src/client/security-references.json')
+    const pin = manifest.payloads
+    const product = { version: '0.1.0', upstreamVersion: '1.2.3' }
+    write(join(root, 'apps/desktop/package.json'), JSON.stringify({ version: product.version }))
+    write(join(root, 'apps/cli/package.json'), JSON.stringify({ dshProductVersion: product.version }))
+    const stage = (data: object, change: Partial<typeof pin> = {}) => {
+      const text = JSON.stringify(data)
+      const sha256 = createHash('sha256').update(text).digest('hex')
+      write(asset, text)
+      write(join(root, 'product.json'), JSON.stringify({ ...product, payloads: { ...pin, sha256, ...change } }))
+    }
+    const first = library.entries[0]!
+    stage({ ...library, entries: [first] })
+    expect(officialClientBuildEnvironment(root, environment)).toMatchObject({
+      DSH_CLIENT_DEFENSE_COUNT: '1', DSH_CLIENT_DEFENSE_COMMIT: library.revision,
+    })
+    write(asset, '{}')
+    expect(() => officialClientBuildEnvironment(root, environment)).toThrow('digest')
+    stage(library, { edition: 'unreviewed' })
+    expect(() => officialClientBuildEnvironment(root, environment)).toThrow('defensive excerpts')
+    for (const change of [
+      { entries: [] }, { revision: 'invalid' }, { license: '' }, { entries: [first, first] },
+      { entries: [{ ...first, line: 0 }] }, { entries: [{ ...first, excerpt: '' }] },
+      { entries: [{ ...first, zh: { ...first.zh, verify: '' } }] },
+    ]) {
+      stage({ ...library, ...change })
+      expect(() => officialClientBuildEnvironment(root, environment)).toThrow('PayloadsAllTheThings')
+    }
+    expect(officialClientBuildEnvironment(resolve(import.meta.dirname, '..'), environment)).toMatchObject({
+      DSH_CLIENT_DEFENSE_COUNT: String(library.entries.length), DSH_CLIENT_DEFENSE_COMMIT: library.revision,
+    })
   })
   it('publishes the desktop Kuna version only when the runtime lock and notices agree', () => {
     const root = repositoryFixture()

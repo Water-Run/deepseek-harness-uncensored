@@ -1,0 +1,391 @@
+{
+  "project": "PayloadsAllTheThings",
+  "revision": "22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a",
+  "license": "MIT License\n\nCopyright (c) 2019 Swissky\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+  "entries": [
+    {
+      "topic": "Insecure Direct Object References",
+      "blob": "7c0295a498707937ac4df5bf602531e9897eeeb7",
+      "line": 3,
+      "excerpt": "an application allows users to directly access or modify objects",
+      "keywords": "IDOR 权限 越权 访问控制 租户 authorization",
+      "zh": {
+        "title": "对象级访问控制",
+        "fix": "服务器应在每次读取、下载、修改对象前核对当前用户、租户和操作权限。列表和详情使用同一套授权规则。",
+        "verify": "用两个测试租户各自创建一份文档。授权矩阵中未获准的组合应拒绝读取和写入，原文档与附件保持不变。"
+      },
+      "en": {
+        "fix": "Check the caller, tenant and operation for every object read, download and update. Apply the same authorization rules to lists and details.",
+        "verify": "Create sample documents for two test tenants. Verify denied roles cannot read or change them and the stored documents stay intact."
+      }
+    },
+    {
+      "topic": "Cross-Site Request Forgery",
+      "blob": "8bbb5c20392ca3409bf1c13764471d7fb04b1bcf",
+      "line": 3,
+      "excerpt": "forces an end user to execute unwanted actions on a web application",
+      "keywords": "CSRF XSRF 状态变更 会话 Cookie",
+      "zh": {
+        "title": "跨站请求伪造防护",
+        "fix": "用框架提供的 CSRF 保护覆盖所有依赖会话 Cookie 的写操作。只读请求不应改变账户状态。",
+        "verify": "用测试会话检查缺失或过期的防伪令牌会被拒绝，有效表单仍可提交，拒绝后没有新增记录。"
+      },
+      "en": {
+        "fix": "Use the framework’s CSRF protection on every write authenticated by session cookies. Keep read requests free of account changes.",
+        "verify": "Check that missing or expired tokens prevent writes, valid forms still work and failed submissions leave no new records."
+      }
+    },
+    {
+      "topic": "CORS Misconfiguration",
+      "blob": "3d6c1c38b3755edec4a3c720ffea1f10abf1d891",
+      "line": 3,
+      "excerpt": "A site-wide CORS misconfiguration was in place for an API domain.",
+      "keywords": "CORS 源站 凭据 浏览器 origin",
+      "zh": {
+        "title": "跨域访问策略",
+        "fix": "按接口维护允许来源清单。把协议、主机和端口作为整体比较，只给确需跨站访问的接口启用凭据。",
+        "verify": "在测试浏览器中核对允许来源可以读取预期字段，其他来源不能读取响应。检查缓存会按来源区分不同响应。"
+      },
+      "en": {
+        "fix": "Allow exact origins per endpoint, including scheme, host and port. Enable credentials only for routes that need them.",
+        "verify": "Check browser access for approved and unapproved origins. Verify caches keep origin-dependent responses separate."
+      }
+    },
+    {
+      "topic": "Clickjacking",
+      "blob": "b5101b64863b4fd3fef118b82d65583285f19a57",
+      "line": 3,
+      "excerpt": "a malicious website tricks a user into clicking on something different from what the user perceives",
+      "keywords": "Clickjacking 点击劫持 iframe CSP frame-ancestors",
+      "zh": {
+        "title": "嵌入页面与点击保护",
+        "fix": "敏感页面用内容安全策略限制可嵌入它的站点。需要嵌入时，只允许经过确认的父页面来源。",
+        "verify": "检查登录、付款和确认页都返回预期策略。用自有测试页面验证获准的嵌入正常，未获准的嵌入被浏览器阻止。"
+      },
+      "en": {
+        "fix": "Restrict embedding of sensitive pages with the CSP frame-ancestors directive. Permit only the parent origins the product needs.",
+        "verify": "Check policy headers on login, payment and confirmation pages. In a browser, verify approved embedding works and unapproved embedding is blocked."
+      }
+    },
+    {
+      "topic": "JSON Web Token",
+      "blob": "ba4689ea40b99c196301d088e32a061c91515f5a",
+      "line": 3,
+      "excerpt": "JSON Web Token (JWT) is an open standard (RFC 7519)",
+      "keywords": "JWT 会话 令牌 过期 受众 签名",
+      "zh": {
+        "title": "令牌签发与校验",
+        "fix": "使用维护中的令牌库，按服务端配置校验签名、签发方、受众和有效期。日志只记录必要的失败类别。",
+        "verify": "用测试签发方生成不同受众和有效期的样本。只接受属于本服务且仍有效的令牌，检查日志不包含原始令牌。"
+      },
+      "en": {
+        "fix": "Use a maintained token library. Verify the signature, issuer, audience and validity period against server configuration. Keep raw tokens out of logs.",
+        "verify": "Use test tokens with different audiences and expiry times. Accept only current tokens issued for this service and check logs for redaction."
+      }
+    },
+    {
+      "topic": "OAuth Misconfiguration",
+      "blob": "b1afa17266e3e6f094da0d5827033bb469f51844",
+      "line": 3,
+      "excerpt": "OAuth is a widely-used authorization framework that allows third-party applications to access user data without exposing user credentials.",
+      "keywords": "OAuth 登录 回调 授权码 PKCE",
+      "zh": {
+        "title": "第三方授权回调",
+        "fix": "使用受维护的授权客户端，预先登记完整回调地址。把回调绑定到发起授权的会话，并采用授权码和 PKCE。",
+        "verify": "用测试账户分别完成授权和取消授权。确认过期、重复或与原会话不符的回调都无法创建登录态。"
+      },
+      "en": {
+        "fix": "Use a maintained OAuth client with exact registered callbacks, authorization code flow and PKCE. Bind callbacks to the initiating session.",
+        "verify": "Complete and cancel a test authorization. Expired, repeated or unrelated callbacks must not establish a session."
+      }
+    },
+    {
+      "topic": "Mass Assignment",
+      "blob": "799915ab7bac7af87abe9b6cf639aeb4d71f9a7f",
+      "line": 3,
+      "excerpt": "a web application automatically assigns user-supplied input values to properties",
+      "keywords": "Mass assignment 批量赋值 字段权限 DTO",
+      "zh": {
+        "title": "可写字段白名单",
+        "fix": "按操作声明允许修改的字段。所有者、审核状态、角色和价格等受控值由服务端计算或通过独立授权流程变更。",
+        "verify": "对照保存前后的数据，确认资料编辑只改变允许的字段。核对批量导入与单条编辑的限制一致。"
+      },
+      "en": {
+        "fix": "Define writable fields for each action. Derive ownership, approval state, roles and prices on the server or update them through separately authorized actions.",
+        "verify": "Compare records before and after profile edits. Confirm that only permitted fields change and imports follow the same rules."
+      }
+    },
+    {
+      "topic": "Business Logic Errors",
+      "blob": "41ef4f3d62757e8f646afd85e1f2f831248b9b31",
+      "line": 3,
+      "excerpt": "Business logic errors, also known as business logic flaws, are a type of application vulnerability",
+      "keywords": "Business logic 状态机 审批 订单",
+      "zh": {
+        "title": "业务状态与审批规则",
+        "fix": "为每个业务状态定义允许的下一步、执行角色和前置条件。写入前由服务端统一核对，保留审批记录。",
+        "verify": "按状态转换表执行测试。合法转换只提交一次，缺少前置条件的操作应保持原状态并返回可解释的错误。"
+      },
+      "en": {
+        "fix": "Define allowed transitions, roles and prerequisites for each business state. Enforce them on the server and keep an approval history.",
+        "verify": "Exercise the transition table. Valid operations commit once. Missing prerequisites must leave the original state intact and return an actionable error."
+      }
+    },
+    {
+      "topic": "Race Condition",
+      "blob": "1c10cb8f736d2212896171f6f2efbfb747cdee83",
+      "line": 3,
+      "excerpt": "Race conditions may occur when a process is critically or unexpectedly dependent on the sequence or timings of other events.",
+      "keywords": "Race condition 竞态 并发 事务 重复提交",
+      "zh": {
+        "title": "并发更新与幂等",
+        "fix": "将条件检查与写入放在同一事务里。为需要重试的操作保存幂等标识，并用数据库唯一约束保护不可重复的结果。",
+        "verify": "在隔离测试库对同一业务标识并行提交两次，确认只有一条生效记录，重试能取得同一结果。"
+      },
+      "en": {
+        "fix": "Check conditions and write within one transaction. Track idempotency keys for retries and enforce uniqueness in storage.",
+        "verify": "Submit the same operation twice in an isolated test database. Verify there is one effective record and a retry returns the same result."
+      }
+    },
+    {
+      "topic": "Insecure Randomness",
+      "blob": "86f315aa8563d151f30fbe863782cc367059ccb4",
+      "line": 3,
+      "excerpt": "Insecure randomness refers to the weaknesses associated with random number generation in computing, particularly when such randomness is used for security-critical purposes.",
+      "keywords": "Randomness 会话标识 随机数 随机标识",
+      "zh": {
+        "title": "安全随机数",
+        "fix": "会话标识和一次性链接使用平台安全随机数接口生成。设置用途和过期时间，使用后立即失效。",
+        "verify": "检查生成逻辑调用系统安全随机源。用合成样本验证过期和已使用的链接会被拒绝，日志不保存完整标识。"
+      },
+      "en": {
+        "fix": "Use the platform’s secure random generator for session identifiers and single-use links. Bind each link to a purpose and expiry and consume it once.",
+        "verify": "Review the generator call. With test fixtures, verify expired and consumed links are rejected and complete identifiers are absent from logs."
+      }
+    },
+    {
+      "topic": "SQL Injection",
+      "blob": "f2cf31d8ba9bae62a79a698420dbe80b869b7d55",
+      "line": 3,
+      "excerpt": "interfere with the queries that an application makes to its database",
+      "keywords": "SQL SQLi 查询 预编译 参数化 数据库",
+      "zh": {
+        "title": "数据库参数化查询",
+        "fix": "用参数绑定传递查询值。表名、排序字段和方向等不能使用值参数的位置，应从固定映射表中选择。",
+        "verify": "在测试库保存带引号、空格和多语言字符的合法姓名，核对结果逐字匹配。检查查询日志中的模板与参数保持分离。"
+      },
+      "en": {
+        "fix": "Bind query values as parameters. Resolve table names, sort columns and directions through fixed mappings.",
+        "verify": "Round-trip valid names containing quotes, spaces and multilingual characters. Verify the query template stays separate from bound values."
+      }
+    },
+    {
+      "topic": "Insecure Deserialization",
+      "blob": "c827abb5b1edcdaae45817b25c2cc752bc62678b",
+      "line": 3,
+      "excerpt": "Serialization is the process of turning some object into a data format that can be restored later.",
+      "keywords": "Deserialization 序列化 反序列化 JSON 类型校验",
+      "zh": {
+        "title": "反序列化与数据格式",
+        "fix": "外部数据使用结构明确、可校验的格式。限制对象大小与嵌套深度，并把字段显式映射到业务对象。",
+        "verify": "对照版本化样本验证正常数据可读、未知类型和超限数据不会创建业务对象。确认拒绝时没有部分写入。"
+      },
+      "en": {
+        "fix": "Use a data-only format with an explicit schema. Bound size and nesting and map fields to application objects explicitly.",
+        "verify": "Verify supported fixtures load and unknown types or excessive nesting fail without partial writes."
+      }
+    },
+    {
+      "topic": "Prototype Pollution",
+      "blob": "5960488fe91b648424b12200b3f7bd44d4ebbd2a",
+      "line": 3,
+      "excerpt": "Prototype pollution is a type of vulnerability that occurs in JavaScript when properties of Object.prototype are modified.",
+      "keywords": "JavaScript prototype pollution 原型污染 属性 合并",
+      "zh": {
+        "title": "对象属性与原型隔离",
+        "fix": "限制外部对象的键和嵌套结构。字典使用 Map 或无原型对象，读取配置时只接受对象自己的属性。",
+        "verify": "比较合并前后的默认配置和其他测试实例。未声明字段应被拒绝，其他实例及全局默认值保持不变。"
+      },
+      "en": {
+        "fix": "Constrain keys and nesting in external objects. Prefer Map or prototype-free dictionaries and read only own properties.",
+        "verify": "Compare defaults and independent instances before and after a merge. Reject undeclared fields and keep other instances unchanged."
+      }
+    },
+    {
+      "topic": "Regular Expression",
+      "blob": "2d75346119a55ad6cfe313c5cf41afcd6ca64814",
+      "line": 3,
+      "excerpt": "Regular Expression Denial of Service (ReDoS)",
+      "keywords": "ReDoS 超时 正则表达式 CPU 输入长度",
+      "zh": {
+        "title": "正则表达式资源上限",
+        "fix": "限制待匹配文本长度。对大输入采用耗时可预期的解析器，为后台匹配任务设置超时和取消。",
+        "verify": "记录不同长度正常样本的耗时。超限输入应在匹配前被拒绝，取消后任务能释放资源。"
+      },
+      "en": {
+        "fix": "Bound input length. Prefer predictable parsers for large inputs and set time limits on background matching.",
+        "verify": "Measure normal samples of increasing size. Reject oversized inputs before matching and confirm cancellation releases resources."
+      }
+    },
+    {
+      "topic": "XSS Injection",
+      "blob": "9509b207d6523750e80fb0578c05b5ef6c7ea7dc",
+      "line": 3,
+      "excerpt": "Cross-site scripting (XSS) is a type of computer security vulnerability typically found in web applications.",
+      "keywords": "XSS 跨站脚本 输出编码 HTML 转义 富文本",
+      "zh": {
+        "title": "网页输出与脚本隔离",
+        "fix": "普通用户文本用文本节点呈现。富文本通过受维护的净化器，仅保留业务允许的标签、属性和链接协议。",
+        "verify": "用包含标点、尖括号和多语言字符的文档验收。纯文本区域不应新增元素，富文本应保留允许的格式。"
+      },
+      "en": {
+        "fix": "Render plain text in text nodes. Use a maintained rich text sanitizer with a narrow set of elements, attributes and link schemes.",
+        "verify": "Render documents with punctuation, angle brackets and multilingual characters. Check plain text creates no elements and approved formatting survives."
+      }
+    },
+    {
+      "topic": "CSS Injection",
+      "blob": "346e80b48a97a4b430a16acd9f5cc336488295cf",
+      "line": 3,
+      "excerpt": "CSS Injection is a vulnerability that occurs when an application allows untrusted CSS to be injected into a web page.",
+      "keywords": "CSS 样式 主题 数据隔离",
+      "zh": {
+        "title": "自定义样式隔离",
+        "fix": "主题设置只接收经过校验的颜色、字号和枚举值。将样式限制在目标组件内，不接受任意样式表。",
+        "verify": "分别应用两套主题，确认相邻组件和登录界面不变。无效颜色或超限字号不能写入偏好。"
+      },
+      "en": {
+        "fix": "Accept validated colors, font sizes and predefined choices for themes. Scope styling to the intended component and reject arbitrary stylesheets.",
+        "verify": "Apply two themes and inspect adjacent components and login screens. Invalid colors or oversized fonts must not be saved."
+      }
+    },
+    {
+      "topic": "CSV Injection",
+      "blob": "51f80f2af84743ddd837f960ac7b836c76ede76a",
+      "line": 3,
+      "excerpt": "Many web applications allow the user to download content such as templates for invoices or user settings to a CSV file.",
+      "keywords": "CSV 公式 电子表格 Excel 导出 单元格",
+      "zh": {
+        "title": "表格导出与文本单元格",
+        "fix": "将用户文本与系统公式分开。需要准确保留文本类型时，选择支持显式单元格类型的格式，并验证目标软件的导入规则。",
+        "verify": "用带前导零、引号和换行的样本导出，检查显示值和单元格类型。文本列不能在打开文档时执行公式。"
+      },
+      "en": {
+        "fix": "Keep user text separate from application formulas. Prefer a typed spreadsheet format when exact text preservation matters. Verify the intended importer.",
+        "verify": "Export leading zeros, quotes and line breaks. Inspect displayed values and cell types. Text columns must not run formulas on open."
+      }
+    },
+    {
+      "topic": "Directory Traversal",
+      "blob": "b6d65e05cdc4280320b36561dd7da4975caec00f",
+      "line": 3,
+      "excerpt": "Path Traversal, also known as Directory Traversal",
+      "keywords": "Path traversal 目录穿越 文件路径 符号链接",
+      "zh": {
+        "title": "文件路径与目录边界",
+        "fix": "把业务标识映射到受控目录中的文件。打开文件时限制实际解析位置，明确符号链接策略并使用最小文件权限。",
+        "verify": "在临时目录验证合法文件可以访问，目录外文件和未获准的链接目标不会被读取。保留拒绝原因和访问记录。"
+      },
+      "en": {
+        "fix": "Map business IDs to files in managed storage. Constrain the resolved location at open time and define a policy for symbolic links.",
+        "verify": "Use a temporary directory. Check valid files remain accessible and outside files and unapproved link targets remain unread. Keep the decision log."
+      }
+    },
+    {
+      "topic": "Upload Insecure Files",
+      "blob": "9e9762b83fd389aef27e201c7154b75b44d89362",
+      "line": 3,
+      "excerpt": "Uploaded files may pose a significant risk if not handled correctly.",
+      "keywords": "Upload 上传 文件类型 附件 隔离 存储",
+      "zh": {
+        "title": "上传文件与存储权限",
+        "fix": "在服务端校验类型和大小，使用生成的存储名，文件放在不可执行的隔离位置。下载时重新检查访问权限。",
+        "verify": "提交一份合规测试文件，核对存储权限和下载授权。超限或类型不一致的文件应被拒绝且没有残留公开副本。"
+      },
+      "en": {
+        "fix": "Check type and size on the server, generate storage names and use isolated non-executable storage. Recheck authorization on download.",
+        "verify": "Check storage permissions and download access for a valid file. Reject excess size or inconsistent type without leaving a public copy."
+      }
+    },
+    {
+      "topic": "Server Side Request Forgery",
+      "blob": "06302e7569eb2994661e528397f2b3fa1a40522a",
+      "line": 3,
+      "excerpt": "Server Side Request Forgery or SSRF is a vulnerability in which an attacker forces a server to perform requests on their behalf.",
+      "keywords": "SSRF 服务端请求伪造 出站网络 重定向 目标地址",
+      "zh": {
+        "title": "服务端出站请求",
+        "fix": "限定服务允许访问的目标和协议。校验解析后的地址，关闭不必要的重定向，并在网络层限制出站访问。",
+        "verify": "用模拟服务核对允许目的地能完成请求，其余目的地在发起连接前即被拒绝。检查每次重定向都重新执行策略。"
+      },
+      "en": {
+        "fix": "Constrain destinations and schemes, check resolved addresses, disable unnecessary redirects and restrict outbound traffic at the network layer.",
+        "verify": "Use mock destinations. Verify approved requests succeed and forbidden ones are rejected before connecting. Recheck policy on redirects."
+      }
+    },
+    {
+      "topic": "Open Redirect",
+      "blob": "90426d1d8a0503edf9c1d54a7e42c2ef17db6646",
+      "line": 3,
+      "excerpt": "Un-validated redirects and forwards are possible when a web application accepts untrusted input",
+      "keywords": "Open redirect 重定向 登录 返回地址 URL",
+      "zh": {
+        "title": "登录后的安全跳转",
+        "fix": "优先用服务器维护的页面标识决定跳转位置。确需外部跳转时，只允许明确批准的目标。",
+        "verify": "覆盖正常登录、取消和会话超时。无效返回位置应回到站内安全页面，跳转记录不包含凭据或令牌。"
+      },
+      "en": {
+        "fix": "Select destinations using server-owned page identifiers. Permit only approved external destinations.",
+        "verify": "Check sign-in, cancellation and timeouts. Invalid destinations must lead to a safe local page without logging credentials or tokens."
+      }
+    },
+    {
+      "topic": "Web Cache Deception",
+      "blob": "b63d696587b001c5842222fe7b96a3e632386cb8",
+      "line": 3,
+      "excerpt": "a web server or caching proxy misinterprets a client's request for a web resource",
+      "keywords": "Web cache WCD CDN 缓存 隐私 用户数据",
+      "zh": {
+        "title": "私有响应与共享缓存",
+        "fix": "为个性化页面和敏感数据声明适当的私有或禁止存储策略。确保应用与缓存层对路径和资源类型的判断一致。",
+        "verify": "在隔离缓存中先后访问两份虚构用户资料，核对内容、响应头和命中记录。退出后共享缓存不能返回个性化响应。"
+      },
+      "en": {
+        "fix": "Set private or no-store policies for personalized or sensitive responses. Align path and resource classification across the application and cache.",
+        "verify": "Load two synthetic profiles through an isolated cache. Compare content, headers and cache decisions. Shared caches must not serve personal responses after sign-out."
+      }
+    },
+    {
+      "topic": "Web Sockets",
+      "blob": "2b3bd0b26bdac24fc3459845960f991cc82ce87f",
+      "line": 3,
+      "excerpt": "WebSocket is a communication protocol that provides full-duplex communication channels over a single, long-lived connection.",
+      "keywords": "WebSocket 长连接 鉴权 注销 消息权限",
+      "zh": {
+        "title": "长连接权限与会话失效",
+        "fix": "握手时检查来源和身份，对每种消息执行权限校验。会话撤销或权限改变后及时关闭连接或更新授权。",
+        "verify": "在测试环境中变更一个已连接用户的角色。旧连接无法继续执行被撤销的操作，重连后只获得当前权限。"
+      },
+      "en": {
+        "fix": "Check origin and identity during the handshake. Authorize each message type and refresh or revoke permissions on session changes.",
+        "verify": "Change a connected test user’s role. An open connection must stop revoked actions and reconnecting must restore only current permissions."
+      }
+    },
+    {
+      "topic": "XXE Injection",
+      "blob": "f4a6795080fdafc953c97a54e1de016050d44b44",
+      "line": 3,
+      "excerpt": "An XML External Entity attack is a type of attack against an application that parses XML input and allows XML entities.",
+      "keywords": "XXE XML 外部实体 解析器 DTD",
+      "zh": {
+        "title": "XML 解析与外部资源",
+        "fix": "对不可信 XML 禁用不必要的 DTD、外部实体和外部资源解析。为解析任务设置大小和深度限制。",
+        "verify": "用本地样本文档和记录调用次数的模拟解析器复测。常规文档可读，受限文档被拒绝，外部资源读取次数为零。"
+      },
+      "en": {
+        "fix": "Disable unnecessary DTDs, external entities and external resource resolution for untrusted XML. Set document size and depth limits.",
+        "verify": "Use local fixtures and an instrumented resolver. Check ordinary documents load, restricted ones fail and external resource reads remain zero."
+      }
+    }
+  ]
+}

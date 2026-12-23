@@ -55,6 +55,8 @@ Known shipped presets offer mode details and usage examples in a read-only dialo
 
 The built-in Security guide has a Verify fixes tab with offline checks for access decisions, uploaded files and evidence handling. Keyboard navigation works across the three pages. Readers can follow the OWASP links separately. Opening the guide runs no tools or models and leaves the case untouched.
 
+Security → Mode details → Library includes 24 short English excerpts from PayloadsAllTheThings introductions. Each topic retains the source file and line and adds DSHU remediation and verification notes in English and Chinese. Search keywords, titles and text offline. Expand the source section for the revision and MIT license. The library excludes payloads and executable scripts. Searching and reading stay local and create no session, model request or prompt content.
+
 **Let the agent create a plugin** in the Plugins page's **Add plugin** arrow menu enters the same Creator flow as Settings. It closes Settings, submits no message and preserves unsent drafts. Blank conversations in the same Workspace share its new-conversation draft; opening Creator in that Workspace restores that text without sending it. While the roster loads or Creator is unavailable, the menu item is disabled with an explanation. Both entries show a Toast with the reason if the Host refuses the preset switch.
 
 Entering Creator selects `cordis` for the receiving blank Session without changing the new-task default or Coding Tools setting. If no workspace or blank Session is bound yet, the choice waits for that binding. After the choice is applied, the Creator Session keeps its preset; a later newly created Session uses Default.

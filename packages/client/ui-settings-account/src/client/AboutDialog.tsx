@@ -67,6 +67,8 @@ export function AboutDialog({ t, close, open = true, openUpdates }: {
   const seepCommit = process.env.DSH_CLIENT_SEEP_COMMIT
   const hasSeepMetadata = seepCommit !== undefined
   const kunaVersion = process.env.DSH_CLIENT_KUNA_VERSION
+  const defenseCount = process.env.DSH_CLIENT_DEFENSE_COUNT
+  const defenseCommit = process.env.DSH_CLIENT_DEFENSE_COMMIT
   const [notice, setNotice] = useState<ReleaseNotice>({ phase: 'checking' })
   const [check, setCheck] = useState(0)
   const [now, setNow] = useState(Date.now)
@@ -170,6 +172,10 @@ export function AboutDialog({ t, close, open = true, openUpdates }: {
               </div>
             </dl>
             <p className={css.dependencyNote}>{t('aboutReaEngines')}</p>
+            {kunaVersion !== undefined && <p className={css.dependencyNote}>
+              {t('aboutKuna')} <a href={process.env.DSH_CLIENT_KUNA_REPOSITORY} target="_blank" rel="noreferrer">{kunaVersion}</a>
+              {' · '}{process.env.DSH_CLIENT_KUNA_LICENSE}
+            </p>}
           </section>}
           {hasSeepMetadata && <section className={css.cell}>
             <h3>{t('aboutSeep')}</h3>
@@ -190,21 +196,17 @@ export function AboutDialog({ t, close, open = true, openUpdates }: {
               references: recorded(process.env.DSH_CLIENT_SEEP_REFERENCES, t('unknownBuild')),
             })}</p>
           </section>}
-          {kunaVersion !== undefined && <section className={css.cell}>
-            <h3>{t('aboutKuna')}</h3>
+          {defenseCount !== undefined && defenseCommit !== undefined && <section className={css.cell}>
+            <h3>{t('aboutDefenseLibrary')}</h3>
             <dl className={css.metadata}>
               <div className={css.primaryMeta}>
-                <dt className={css.srOnly}>{t('aboutSectionVersion')}</dt>
-                <dd className={css.dependencyHeading}>
-                  <a href={process.env.DSH_CLIENT_KUNA_REPOSITORY} target="_blank" rel="noreferrer">{kunaVersion}</a>
-                  <GitHubIcon />
-                </dd>
-              </div>
-              <div className={css.metaRow}>
-                <dt className={css.srOnly}>{t('license')}</dt>
-                <dd className={css.date}>{process.env.DSH_CLIENT_KUNA_LICENSE}</dd>
+                <dt className={css.srOnly}>{t('aboutSectionSource')}</dt>
+                <dd className={css.badge}>{t('aboutDefenseCount', { count: defenseCount })}</dd>
+                <dt className={css.srOnly}>{t('buildCommit')}</dt>
+                <dd className={css.commit} title={defenseCommit}>{defenseCommit.slice(0, 12)}</dd>
               </div>
             </dl>
+            <p className={css.dependencyNote}>{t('aboutDefenseScope')}</p>
           </section>}
         </div>
       </div>

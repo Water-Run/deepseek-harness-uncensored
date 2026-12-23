@@ -5,6 +5,7 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { Button, IconCloseOutlineRegular, IconListPenOutlineRegular, MarkdownText, Modal, SegmentedTabs, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { AgentPresetSettingsKey } from './locales.ts'
 import { PresetIcon } from './PresetIcon.tsx'
+import { SecurityLibrary } from './SecurityLibrary.tsx'
 import { modeTone } from './mode-tone.ts'
 import modeCard from './ModeCard.module.css'
 import css from './PresetGuideDialog.module.css'
@@ -47,7 +48,7 @@ export function presetGuide(id: string, trust: string): PresetGuide | undefined 
 export function trapPresetReaderTab(event: KeyboardEvent<HTMLDivElement>): void {
   if (event.key !== 'Tab') return
   const targets = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
-    'button:not([disabled]):not([tabindex="-1"]), [tabindex="0"]',
+    'button:not([disabled]):not([tabindex="-1"]), [tabindex="0"], summary, input:not([disabled])',
   )).filter(element => !element.closest('[hidden]'))
   const first = targets[0]
   const last = targets[targets.length - 1]
@@ -98,14 +99,14 @@ export function PresetGuideDialog({ guide, initialPage, t, onClose }: {
   t: TranslateNS<'settings.agentPreset'>
   onClose: () => void
 }): ReactNode {
-  const [page, setPage] = useState<PresetGuidePage | 'review'>(initialPage)
+  const [page, setPage] = useState<PresetGuidePage | 'library' | 'review'>(initialPage)
   const guideId = useId()
   const tab = (value: typeof page, label: string) => ({
     value, label, id: `${guideId}-${value}-tab`, panelId: `${guideId}-${value}-panel`,
   })
   const pages = [
     tab('explanation', t('modeExplanation')), tab('usage', t('howToUse')),
-    ...guide.id === 'security' ? [tab('review', t('guideReview'))] : [],
+    ...guide.id === 'security' ? [tab('library', t('guideLibrary')), tab('review', t('guideReview'))] : [],
   ] as const
   const content = useRef<HTMLDivElement>(null)
 
@@ -157,7 +158,7 @@ export function PresetGuideDialog({ guide, initialPage, t, onClose }: {
           >
             {section === 'usage'
               ? <GuideUsage text={t(guide.usage)} t={t} />
-              : (
+              : section === 'library' ? <SecurityLibrary t={t} /> : (
                 <MarkdownText
                   text={t(section === 'review' ? 'guideSecurityChecks' : guide.explanation)}
                   labels={{

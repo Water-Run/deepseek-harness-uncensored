@@ -7,6 +7,17 @@ const references = [
 
 /** Curated help for shipped presets, kept separate from their short picker copy. */
 export const guideEn = {
+  guideLibrary: 'Library',
+  libraryTitle: 'PayloadsAllTheThings · Defensive excerpts',
+  libraryText: '{english}',
+  libraryIntro: 'Short English excerpts with DSHU remediation and verification notes. Available offline.',
+  librarySearch: 'Search topics, excerpts and fixes',
+  libraryCount: '{shown} of {total} topics',
+  libraryEmpty: 'No matching topics. Try a different word or abbreviation.',
+  libraryFix: 'How to fix',
+  libraryCheck: 'How to verify',
+  librarySource: 'Source and MIT license',
+  libraryLine: '{topic}/README.md · line {line}',
   guideReview: 'Verify fixes',
   guideSecurityChecks: [
     '### Access decisions',
@@ -211,6 +222,17 @@ export type PresetGuideKey = keyof typeof guideEn
 
 /** Simplified Chinese help. Examples describe suggested tasks, not recorded runs. */
 export const guideZh: Record<PresetGuideKey, string> = {
+  guideLibrary: '资料库',
+  libraryTitle: 'PayloadsAllTheThings · 防御摘编',
+  libraryText: '{chinese}',
+  libraryIntro: '收录上游英文短摘，修复建议和验收步骤由 DSHU 编写，可离线阅读。',
+  librarySearch: '搜索主题、原文或修复建议',
+  libraryCount: '{shown} / {total} 篇',
+  libraryEmpty: '没有匹配的资料，试试其他关键词或缩写。',
+  libraryFix: '修复建议',
+  libraryCheck: '如何验收',
+  librarySource: '来源与 MIT 许可',
+  libraryLine: '{topic}/README.md · 第 {line} 行',
   guideReview: '修复验收',
   guideSecurityChecks: [
     '### 权限是否生效',
@@ -413,6 +435,16 @@ export const guideZh: Record<PresetGuideKey, string> = {
 /** Japanese copy, checked against the English keys. */
 export const guideJa = {
   ...guideEn,
+  guideLibrary: '資料庫',
+  libraryTitle: 'PayloadsAllTheThings · 防御編',
+  libraryIntro: '英語の原文抜粋と DSHU による対策・確認手順をオフラインで読めます。',
+  librarySearch: 'トピック・抜粋・対策を検索',
+  libraryCount: '{shown} / {total} 件',
+  libraryEmpty: '該当する資料がありません。別のキーワードをお試しください。',
+  libraryFix: '対策',
+  libraryCheck: '確認手順',
+  librarySource: '出典と MIT ライセンス',
+  libraryLine: '{topic}/README.md · {line} 行目',
   guideReview: '修正確認',
   guideSecurityChecks: [
     '### 権限の確認',
@@ -447,6 +479,16 @@ export const guideJa = {
 /** Spanish dictionary, checked against the English keys. */
 export const guideEs = {
   ...guideEn,
+  guideLibrary: 'Biblioteca',
+  libraryTitle: 'PayloadsAllTheThings · Defensa',
+  libraryIntro: 'Extractos en inglés con notas de DSHU sobre corrección y verificación. Disponibles sin conexión.',
+  librarySearch: 'Buscar temas, extractos y soluciones',
+  libraryCount: '{shown} de {total} temas',
+  libraryEmpty: 'Sin resultados. Prueba con otro término.',
+  libraryFix: 'Corrección',
+  libraryCheck: 'Verificación',
+  librarySource: 'Fuente y licencia MIT',
+  libraryLine: '{topic}/README.md · línea {line}',
   guideReview: 'Verificar',
   guideSecurityChecks: [
     '### Permisos',
@@ -533,6 +575,16 @@ export const guideEs = {
 /** French dictionary, checked against the English keys. */
 export const guideFr = {
   ...guideEn,
+  guideLibrary: 'Bibliothèque',
+  libraryTitle: 'PayloadsAllTheThings · Défense',
+  libraryIntro: 'Extraits en anglais et notes de correction et de vérification de DSHU. Lecture hors ligne.',
+  librarySearch: 'Rechercher des sujets et des correctifs',
+  libraryCount: '{shown} sur {total} thèmes',
+  libraryEmpty: 'Aucun résultat. Essayez un autre terme.',
+  libraryFix: 'Correction',
+  libraryCheck: 'Vérification',
+  librarySource: 'Source et licence MIT',
+  libraryLine: '{topic}/README.md · ligne {line}',
   guideReview: 'Vérifier',
   guideSecurityChecks: [
     '### Autorisations',
@@ -619,6 +671,16 @@ export const guideFr = {
 /** German dictionary, checked against the English keys. */
 export const guideDe = {
   ...guideEn,
+  guideLibrary: 'Bibliothek',
+  libraryTitle: 'PayloadsAllTheThings · Schutzmaßnahmen',
+  libraryIntro: 'Englische Auszüge mit Hinweisen von DSHU zu Abhilfe und Prüfung. Offline verfügbar.',
+  librarySearch: 'Themen und Maßnahmen durchsuchen',
+  libraryCount: '{shown} von {total} Themen',
+  libraryEmpty: 'Keine Treffer. Versuche einen anderen Begriff.',
+  libraryFix: 'Abhilfe',
+  libraryCheck: 'Prüfung',
+  librarySource: 'Quelle und MIT-Lizenz',
+  libraryLine: '{topic}/README.md · Zeile {line}',
   guideReview: 'Prüfen',
   guideSecurityChecks: [
     '### Zugriffsrechte',
@@ -705,6 +767,16 @@ export const guideDe = {
 /** Russian dictionary, checked against the English keys. */
 export const guideRu = {
   ...guideEn,
+  guideLibrary: 'Библиотека',
+  libraryTitle: 'PayloadsAllTheThings · Защита',
+  libraryIntro: 'Выдержки на английском и рекомендации DSHU по исправлению и проверке. Доступны офлайн.',
+  librarySearch: 'Поиск по темам и рекомендациям',
+  libraryCount: 'Темы: {shown} из {total}',
+  libraryEmpty: 'Ничего не найдено. Попробуйте другой запрос.',
+  libraryFix: 'Исправление',
+  libraryCheck: 'Проверка',
+  librarySource: 'Источник и лицензия MIT',
+  libraryLine: '{topic}/README.md · строка {line}',
   guideReview: 'Проверка',
   guideSecurityChecks: [
     '### Права доступа',
@@ -791,6 +863,16 @@ export const guideRu = {
 /** Portuguese dictionary, checked against the English keys. */
 export const guidePt = {
   ...guideEn,
+  guideLibrary: 'Biblioteca',
+  libraryTitle: 'PayloadsAllTheThings · Defesa',
+  libraryIntro: 'Trechos em inglês e orientações de correção e verificação da DSHU. Disponíveis offline.',
+  librarySearch: 'Pesquisar tópicos, trechos e correções',
+  libraryCount: '{shown} de {total} tópicos',
+  libraryEmpty: 'Nenhum resultado. Tente outro termo.',
+  libraryFix: 'Correção',
+  libraryCheck: 'Verificação',
+  librarySource: 'Fonte e licença MIT',
+  libraryLine: '{topic}/README.md · linha {line}',
   guideReview: 'Verificar',
   guideSecurityChecks: [
     '### Permissões',

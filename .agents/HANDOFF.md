@@ -1,5 +1,7 @@
 # DSHU 开发交接
 
+**2026.12.23.1 源码已接入 [24 个主题的网安防御摘编](requirements/2026-12-23-defense-library.md)，关于页第四格改回 PayloadsAllTheThings。** 全量文档、攻击载荷、脚本与模型主动调用未接入。下文 `2026.12.23.0` 的实包结果只适用于旧版。
+
 [项目资料索引](requirements/README.md) · [开发清单](TODO.md) · [发布稿](../发布稿/README.md)
 
 当前正式版为 [v2026.12.19.0](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.19.0)。查看[五包验收记录](requirements/2026-12-19-release-acceptance.md)、[发行说明](../发布稿/Release-2026.12.19.0.md)。
