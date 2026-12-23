@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The package ships three original playbook packs and registers the selected pack on `ctx.skills`. A preset mounts one pack, so the security, reverse-engineering, and writing modes each carry a dozen field manuals, reference tables, and dependency-free Node scripts. The catalog summary is always visible; a playbook body loads only when the model selects it. No third-party code is vendored: tools are named in prose, and every shipped script is first-party.
+The package ships three original playbook packs and registers the selected pack on `ctx.skills`. A preset mounts one pack, so the security, reverse-engineering, and writing modes each carry a dozen field manuals, reference tables, and dependency-free Node scripts. The catalog summary is always visible; a playbook body loads only when the model selects it. When the `security` pack is mounted alongside `ctx.tools`, this package also registers `security_ref_search` and `security_ref_read` over the 24 reviewed defensive security reference topics (MIT-licensed PayloadsAllTheThings introduction excerpts paired with DSHU remediation and verification checklists; no exploit payloads or third-party code).
 
 ## Table of Contents
 
@@ -38,6 +38,9 @@ Mount it beside the skill registry and `dsh-tool-skill`. The preset rows in `@de
 |---|---|---|
 | `packs` | none | Packs to expose. An empty list mounts no provider, so a composition can keep local discovery only. |
 | `assetRoot` | packaged `assets/` | Absolute directory containing the three pack folders. |
+| `securityReferences` | `true` | When `packs` includes `security` and `ctx.tools` is present, register `security_ref_search` and `security_ref_read`. |
+| `referencesMaxResults` | `10` | Maximum topics returned by `security_ref_search` (`1`–`24`). |
+| `referencesPath` | packaged `assets/shared/security-references.json` | Absolute path to the reviewed defensive reference JSON corpus. |
 
 | Pack | Skills | Helper scripts |
 |---|---|---|
@@ -57,8 +60,9 @@ Registration reads each configured pack's skill directories synchronously, parse
 
 | File | Responsibility |
 |---|---|
-| [`src/index.ts`](src/index.ts) | Pack discovery, frontmatter parsing, catalog candidates, on-demand loading. |
-| [`assets/`](assets/) | Three playbook packs plus shared scripts. |
+| [`src/index.ts`](src/index.ts) | Pack discovery, frontmatter parsing, catalog candidates, on-demand loading, and optional security reference tool wiring. |
+| [`src/security-references.ts`](src/security-references.ts) | Validation, ranked search, exact lookup, and read-only `security_ref_search` / `security_ref_read` tool definitions. |
+| [`assets/`](assets/) | Three playbook packs, shared scripts, and the 24-topic reviewed defensive security reference JSON. |
 
 </details>
 
@@ -99,5 +103,5 @@ Skill results append to history without changing tool declarations. Catalog summ
 <details>
 <summary>Working context for maintainers — click to expand</summary>
 
-Open-source references used to shape the packs (REA, ida-pro-mcp, GhidraMCP, PayloadsAllTheThings and the named tools) are cited in `.agents/notes/` with their licenses. Nothing from those projects is copied into the assets; the scripts are original.
+Open-source references used to shape the packs (REA, ida-pro-mcp, GhidraMCP, PayloadsAllTheThings and the named tools) are cited in `.agents/notes/` with their licenses. Playbook Markdown and scripts are first-party; `assets/shared/security-references.json` mirrors the 24 reviewed PayloadsAllTheThings MIT introduction excerpts (commit `22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a`) and DSHU defensive checklists shipped in the Security guide.
 </details>

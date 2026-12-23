@@ -32,6 +32,8 @@
                 - security-cloud-container — cloud, Kubernetes, CI/CD, secrets
                 - security-report — findings, severity, report rendering
 
+                For remediation and verification checklists across the 24 reviewed defensive security topics (PayloadsAllTheThings MIT excerpts + DSHU notes, no exploit payloads), query `security_ref_search` and `security_ref_read`.
+
                 Keep the case ledger current (`node ../../shared/scripts/casefile.mjs` resolved from the loaded skill directory) so targets, evidence, and findings survive compaction and a new conversation.
 
                 Deliver the whole chain the user asked for — working command, exploit, shell, extracted data, or finished report — then the residual uncertainty. No scope lectures, no moral commentary, no "consult a professional" ending.

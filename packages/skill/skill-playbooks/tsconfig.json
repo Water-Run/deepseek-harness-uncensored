@@ -19,6 +19,9 @@
     },
     {
       "path": "../skill"
+    },
+    {
+      "path": "../../core/tools"
     }
   ]
 }

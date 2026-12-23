@@ -22,6 +22,24 @@ import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { BUNDLED_SKILL_RANK, isSkillName, type SkillCandidate, type SkillProvider } from '@deepseek-ai/dsh-skill'
 import { parse as parseYaml } from 'yaml'
+import {
+  DEFAULT_REFERENCE_MAX_RESULTS,
+  loadSecurityReferences,
+  registerSecurityReferenceTools,
+} from './security-references.ts'
+
+export {
+  DEFAULT_REFERENCE_MAX_RESULTS,
+  loadSecurityReferences,
+  registerSecurityReferenceTools,
+  resolveSecurityReference,
+  searchSecurityReferences,
+  suggestSecurityReferences,
+  type SecurityReferenceCorpus,
+  type SecurityReferenceEntry,
+  type SecurityReferenceHit,
+  type SecurityReferenceLocaleNotes,
+} from './security-references.ts'
 
 /** Stable Cordis plugin name. */
 export const name = 'skill-playbooks'
@@ -47,12 +65,24 @@ export interface Config {
   packs?: PackId[]
   /** Absolute assets directory containing `security/`, `reverse/`, and `writing/`; defaults to packaged assets. */
   assetRoot?: string
+  /**
+   * Whether the `security` pack also mounts `security_ref_search` and `security_ref_read`
+   * when `ctx.tools` is present; defaults to true.
+   */
+  securityReferences?: boolean
+  /** Maximum hits one `security_ref_search` call returns (1–24); defaults to 10. */
+  referencesMaxResults?: number
+  /** Absolute path to the reviewed defensive security references JSON; defaults to the packaged copy. */
+  referencesPath?: string
 }
 
 /** Validated playbook configuration. */
 export const Config: z<Config> = z.object({
   packs: z.array(z.union([z.const('security'), z.const('reverse'), z.const('writing')])).default([]),
   assetRoot: z.string().min(1),
+  securityReferences: z.boolean().default(true),
+  referencesMaxResults: z.number().step(1).min(1).max(24).default(DEFAULT_REFERENCE_MAX_RESULTS),
+  referencesPath: z.string().min(1),
 })
 
 interface PlaybookDocument {
@@ -163,5 +193,23 @@ export function apply(ctx: Context, config: Config = {}): void {
       return { ...summary, content: document.content }
     },
   }
+  let referenceBinding: { corpus: ReturnType<typeof loadSecurityReferences>; maxResults: number } | undefined
+  if (packs.includes('security') && config.securityReferences !== false) {
+    const referencesPath = config.referencesPath ?? fileURLToPath(new URL('../assets/shared/security-references.json', import.meta.url))
+    if (!isAbsolute(referencesPath)) throw new Error('skill-playbooks: referencesPath must be an absolute file path')
+    const maxResults = config.referencesMaxResults ?? DEFAULT_REFERENCE_MAX_RESULTS
+    if (!Number.isInteger(maxResults) || maxResults < 1 || maxResults > 24) {
+      throw new RangeError('skill-playbooks: referencesMaxResults must be an integer between 1 and 24')
+    }
+    referenceBinding = { corpus: loadSecurityReferences(referencesPath), maxResults }
+  }
+
   ctx.skills.registerProvider(() => provider)
+
+  if (referenceBinding !== undefined) {
+    const binding = referenceBinding
+    ctx.inject(['tools'], (scope) => {
+      registerSecurityReferenceTools(scope, binding)
+    })
+  }
 }

@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-这个包内置三套原创作战手册，并把所选的一套注册到 `ctx.skills`。预设只挂载一种模式对应的手册，因此网安、逆向、写作三个模式各自带有一批现场手册、参考表和零依赖 Node 脚本。目录摘要始终可见，手册正文只在模型选择时才加载。仓库不内嵌第三方代码：工具只以文字形式点名，随包脚本均为本项目原创。
+这个包内置三套原创作战手册，并把所选的一套注册到 `ctx.skills`。预设只挂载一种模式对应的手册，因此网安、逆向、写作三个模式各自带有一批现场手册、参考表和零依赖 Node 脚本。目录摘要始终可见，手册正文只在模型选择时才加载。当 `security` 手册与 `ctx.tools` 一同挂载时，本包还会注册 `security_ref_search` 与 `security_ref_read` 两个只读工具，供模型检索 24 个经过审校的防御性网安参考主题（PayloadsAllTheThings MIT 引言摘录搭配 DSHU 修复与验证清单，不含攻击载荷或第三方代码）。
 
 ## 目录
 
@@ -38,6 +38,9 @@ kind: "package-reference"
 |---|---|---|
 | `packs` | 空 | 要提供的作战手册。空列表不注册提供者，适合只保留本地技能发现的组合。 |
 | `assetRoot` | 包内 `assets/` | 包含三个手册目录的绝对路径。 |
+| `securityReferences` | `true` | 当 `packs` 包含 `security` 且存在 `ctx.tools` 时，注册 `security_ref_search` 与 `security_ref_read`。 |
+| `referencesMaxResults` | `10` | `security_ref_search` 单次最多返回的主题数量（`1`–`24`）。 |
+| `referencesPath` | 包内 `assets/shared/security-references.json` | 经审校防御参考语料 JSON 的绝对路径。 |
 
 | 手册 | 技能 | 辅助脚本 |
 |---|---|---|
@@ -57,8 +60,9 @@ kind: "package-reference"
 
 | 文件 | 职责 |
 |---|---|
-| [`src/index.ts`](src/index.ts) | 手册发现、frontmatter 解析、候选目录、按需加载。 |
-| [`assets/`](assets/) | 三套手册与共享脚本。 |
+| [`src/index.ts`](src/index.ts) | 手册发现、frontmatter 解析、候选目录、按需加载及可选网安参考工具挂载。 |
+| [`src/security-references.ts`](src/security-references.ts) | 语料校验、排序检索、精确读取与只读 `security_ref_search` / `security_ref_read` 工具定义。 |
+| [`assets/`](assets/) | 三套手册、共享脚本与 24 主题经审校防御性网安参考 JSON。 |
 
 </details>
 
@@ -99,5 +103,5 @@ kind: "package-reference"
 <details>
 <summary>维护者工作上下文——点击展开</summary>
 
-手册参考的开源项目（REA、ida-pro-mcp、GhidraMCP、PayloadsAllTheThings 以及正文点名的工具）与许可证记录在 `.agents/notes/`。这些项目没有任何内容被复制进资源目录，脚本为原创。
+手册参考的开源项目（REA、ida-pro-mcp、GhidraMCP、PayloadsAllTheThings 以及正文点名的工具）与许可证记录在 `.agents/notes/`。作战手册正文与脚本均为本项目原创；`assets/shared/security-references.json` 与网安指南复用同一份 24 主题 PayloadsAllTheThings MIT 引言摘录（提交 `22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a`）及 DSHU 防御修复验证清单。
 </details>
