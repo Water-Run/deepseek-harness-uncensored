@@ -8,11 +8,16 @@ The [`weighted-approval` workflow](https://github.com/deepseek-ai/deepseek-harne
 
 ## Table of Contents
 
+- [Fork workflow](#fork-workflow)
 - [Approval scoring](#approval-scoring)
 - [Delegating points](#delegating-points)
 - [Security](#security)
 - [Verification](#verification)
 - [Dev Note](#dev-note)
+
+## Fork workflow
+
+DSHU uses [the machine workflow](../workflows/weighted-approval-machine.yml). The upstream status publisher and review-event sender are absent. The publisher reads ownership and merged history through the read client. Its own account cannot contribute points or delegate them. A confirmed delegated dismissal sets the refresh output immediately, including when a later operation fails.
 
 <a id="approval-scoring"></a>
 

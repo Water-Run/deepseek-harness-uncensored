@@ -8,7 +8,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This page describes upstream DeepSeek Harness issue automation.
+This page describes upstream DeepSeek Harness issue automation. This fork keeps the policy library for local checks. It does not install the upstream Issue policy and lifecycle workflows or mint Project tokens.
 
 Contributors can link Issues as context without coupling pull-request validation to Project availability. Resolving references additionally enforce Project Priority. The required `Issue policy` job and the separate lifecycle workflow use trusted default-branch code.
 

@@ -11,6 +11,8 @@ const API_VERSION = '2026-03-10'
 const MAX_PULL_REQUEST_RECORDS = 3_000
 const PAGE_SIZE = 100
 const STATUS_CONTEXT = 'weighted approval'
+export const PUBLISHER_LOGIN = 'deepseek-ai-harness'
+export const PUBLISHER_USER_ID = 359_032_549
 const WRITABLE_PERMISSIONS = new Set(['admin', 'write'])
 const REVIEW_STATES = new Set(['APPROVED', 'CHANGES_REQUESTED', 'COMMENTED', 'DISMISSED', 'PENDING'])
 
@@ -60,6 +62,7 @@ export function effectiveReviewDecisions(reviews) {
     if (!isRecord(review.user) || typeof review.user.login !== 'string') {
       throw new Error('pull-request review has no reviewer login')
     }
+    accountId(review.user, 'pull-request reviewer')
     const login = validateLogin(review.user.login, 'pull-request reviewer')
     if (typeof review.state !== 'string' || !REVIEW_STATES.has(review.state.toUpperCase())) {
       throw new Error(`pull-request review by @${login} has an invalid state`)
@@ -138,6 +141,7 @@ async function delegationCommands(api, comments) {
     if (!isRecord(comment)) throw new Error('pull-request comment is not an object')
     if (comment.user === null) continue
     if (typeof comment.body !== 'string') throw new Error('pull-request comment has no body')
+    accountId(comment.user, 'delegation author')
     const match = /^\/delegate @([^\s]+)$/u.exec(comment.body.trim())
     if (!match || !LOGIN.test(match[1])) continue
     const login = validateLogin(comment.user?.login, 'delegation author')
@@ -208,10 +212,10 @@ function timestamp(value, subject) {
 
 /**
  * Evaluate approval points from current reviews and repository permissions.
- * @param {{event: unknown, policySource: string, api: (path: string, options?: {method?: string, body?: unknown}) => Promise<unknown>, getOwnership?: typeof productionOwnership, getMergedCount?: typeof countMergedAuthorPulls}} options Runtime inputs.
+ * @param {{event: unknown, policySource: string, api: (path: string, options?: {method?: string, body?: unknown}) => Promise<unknown>, readApi?: (path: string, options?: {method?: string, body?: unknown}) => Promise<unknown>, getOwnership?: typeof productionOwnership, getMergedCount?: typeof countMergedAuthorPulls}} options Runtime inputs.
  * @returns {Promise<{pull: {repository: string, number: number, headSha: string}, state: 'pending' | 'success', description: string, points: number, authorCredit: {mergedCount: number | null, points: number} | null, requiredPoints: number, approvals: Array<{login: string, points: number, delegatedTo?: string, ownership?: {ownedLines: number, totalLines: number}}>, delegations: Array<{login: string, delegatedTo: string, commentId: number, reviewIds: number[], approved: boolean}>, blockers: string[], ignoredReviewers: string[]}>} Approval decision and status payload fields; approval login owns the points, delegatedTo supplies its decision, delegations contains eligible active commands and their superseded decision review IDs, null author credit means credit was not evaluated, and null mergedCount means fixed author points.
  */
-export async function evaluateApproval({ event, policySource, api, getOwnership = productionOwnership, getMergedCount = countMergedAuthorPulls }) {
+export async function evaluateApproval({ event, policySource, api, readApi = api, getOwnership = productionOwnership, getMergedCount = countMergedAuthorPulls }) {
   const pull = pullRequestFromEvent(event)
   const policy = parseApprovalPolicy(policySource)
   if (pull.draft) {
@@ -219,16 +223,19 @@ export async function evaluateApproval({ event, policySource, api, getOwnership 
   }
 
   const reviews = await listPullRequestReviews(api, pull.repository, pull.number)
-  const decisions = effectiveReviewDecisions(reviews)
+  // An automatic review records the decision and cannot contribute points to it.
+  const reviewerReviews = reviews.filter(review => !isPublisherAuthored(review))
+  const decisions = effectiveReviewDecisions(reviewerReviews)
     .filter(({ login }) => login.toLowerCase() !== pull.author.toLowerCase())
   const comments = await listRecords(api, `/repos/${pull.repository}/issues/${pull.number}/comments`, 'pull-request comments')
-  const commands = await delegationCommands(api, comments)
+  const commands = await delegationCommands(api, comments.filter(comment => !isPublisherAuthored(comment)))
   const participants = new Map(decisions.map(({ login }) => [login.toLowerCase(), login]))
   for (const { login, delegate } of commands) {
     participants.set(login.toLowerCase(), participants.get(login.toLowerCase()) ?? login)
     participants.set(delegate.toLowerCase(), participants.get(delegate.toLowerCase()) ?? delegate)
   }
   participants.delete(pull.author.toLowerCase())
+  participants.delete(PUBLISHER_LOGIN)
   const writers = new Set()
   const ignoredReviewers = []
   for (const [key, login] of participants) {
@@ -236,7 +243,7 @@ export async function evaluateApproval({ event, policySource, api, getOwnership 
     if (WRITABLE_PERMISSIONS.has(permission)) writers.add(key)
     else ignoredReviewers.push(login)
   }
-  const delegations = effectiveDelegations(commands, reviews, writers)
+  const delegations = effectiveDelegations(commands, reviewerReviews, writers)
   const approvals = []
   const activeDelegations = []
   const blockers = decisions.filter(({ login, state }) => writers.has(login.toLowerCase()) && state === 'CHANGES_REQUESTED')
@@ -248,7 +255,7 @@ export async function evaluateApproval({ event, policySource, api, getOwnership 
     const delegatedTo = writers.has(target) ? target : undefined
     if (delegatedTo) activeDelegations.push({
       login: participants.get(key), delegatedTo: participants.get(delegatedTo), commentId: delegation.commentId, approved: approved.has(delegatedTo),
-      reviewIds: reviews.filter(review => review.user?.login.toLowerCase() === key
+      reviewIds: reviewerReviews.filter(review => review.user?.login.toLowerCase() === key
         && ['APPROVED', 'CHANGES_REQUESTED'].includes(review.state.toUpperCase()))
         .map(review => positiveInteger(review.id, 'delegated review ID')),
     })
@@ -263,13 +270,13 @@ export async function evaluateApproval({ event, policySource, api, getOwnership 
   const reviewerPoints = approvals.reduce((sum, approval) => sum + approval.points, 0)
   if (blockers.length === 0 && reviewerPoints < policy.requiredPoints) {
     const fixedPoints = FIXED_AUTHOR_POINTS.get(pull.author.toLowerCase())
-    const mergedCount = fixedPoints === undefined ? await getMergedCount(pull, api) : null
+    const mergedCount = fixedPoints === undefined ? await getMergedCount(pull, readApi) : null
     authorCredit = { mergedCount, points: fixedPoints ?? authorCreditPoints(mergedCount) }
   }
   const pointsBeforeOwnership = reviewerPoints + (authorCredit?.points ?? 0)
   if (blockers.length === 0 && pointsBeforeOwnership < policy.requiredPoints
     && approvals.some(approval => approval.points === policy.defaultPoints)) {
-    const ownership = await getOwnership(pull, api)
+    const ownership = await getOwnership(pull, readApi)
     for (const approval of approvals) {
       if (approval.points !== policy.defaultPoints) continue
       const ownedLines = ownership.reviewerLines[approval.login.toLowerCase()] ?? 0
@@ -292,6 +299,8 @@ export async function evaluateApproval({ event, policySource, api, getOwnership 
   }
   // Tolerate floating-point addition error without rounding approval scores.
   const state = points + 1e-12 >= policy.requiredPoints ? 'success' : 'pending'
+  const shownPoints = state === 'pending' && formatPoints(points) >= policy.requiredPoints
+    ? displayedPoints(points) : formatPoints(points)
   return approvalResult(
     pull,
     policy.requiredPoints,
@@ -299,7 +308,7 @@ export async function evaluateApproval({ event, policySource, api, getOwnership 
     blockers,
     ignoredReviewers,
     state,
-    `${Number(points.toFixed(3))}/${policy.requiredPoints} approval points${authorCredit ? ` (author ${authorCredit.points})` : ''}`,
+    `${shownPoints}/${policy.requiredPoints} approval points${authorCredit ? ` (author ${authorCredit.points})` : ''}`,
     authorCredit,
     activeDelegations,
   )
@@ -316,6 +325,7 @@ export async function runApprovalCheck({ event, policySource, api, runUrl, getOw
   let result
   try {
     result = await evaluateApproval({ event, policySource, api, getOwnership, getMergedCount })
+    let dismissedDelegation = false
     for (const delegation of result.delegations) {
       for (const reviewId of delegation.reviewIds) {
         const dismissed = await api(`/repos/${pull.repository}/pulls/${pull.number}/reviews/${reviewId}/dismissals`, {
@@ -325,10 +335,15 @@ export async function runApprovalCheck({ event, policySource, api, runUrl, getOw
         if (!isRecord(dismissed) || dismissed.id !== reviewId || dismissed.state !== 'DISMISSED') {
           throw new Error('delegated review dismissal was not confirmed')
         }
+        // Preserve the first confirmed dismissal even if a later request fails.
+        if (!dismissedDelegation) {
+          dismissedDelegation = true
+          if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'dismissed=true\n')
+        }
         write(`Dismissed @${delegation.login}'s review ${reviewId} for delegation to @${delegation.delegatedTo}.`)
       }
     }
-    if (result.delegations.some(({ reviewIds }) => reviewIds.length)) {
+    if (dismissedDelegation) {
       result = await evaluateApproval({ event, policySource, api, getOwnership, getMergedCount })
     }
   } catch (error) {
@@ -545,6 +560,25 @@ function writeList(write, title, entries) {
   else for (const entry of entries) write(`- ${entry}`)
 }
 
+function accountId(user, subject) {
+  if (!isRecord(user) || !Number.isSafeInteger(user.id) || user.id <= 0) {
+    throw new Error(`${subject} has no valid account ID`)
+  }
+  return user.id
+}
+
+export function isPublisherAuthored(record) {
+  return isRecord(record) && isRecord(record.user) && record.user.id === PUBLISHER_USER_ID
+}
+
+function formatPoints(points) {
+  return Number(points.toFixed(3))
+}
+
+function displayedPoints(points) {
+  return Number((Math.floor(points * 1000) / 1000).toFixed(3))
+}
+
 function isRecord(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -589,3 +623,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1
   })
 }
+
+export { displayedPoints, formatPoints, isRecord, listRecords, positiveInteger, pullRequestFromEvent, writeList }

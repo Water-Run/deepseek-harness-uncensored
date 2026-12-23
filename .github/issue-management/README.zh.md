@@ -8,7 +8,7 @@ description: "面向仓库维护者的 Issue 策略强制范围、Project 访问
 
 ## 摘要
 
-本文描述上游 DeepSeek Harness 的 Issue 自动化。
+本文描述上游 DeepSeek Harness 的 Issue 自动化。本仓保留用于本地检查的策略库，未启用上游 Issue 策略与生命周期工作流，也不签发 Project 令牌。
 
 贡献者可以引用 Issue 作为背景，而无需让 PR（Pull Request）校验依赖 Project 可用性。解决型引用还会强制检查 Project Priority。必需的 `Issue policy` job 与独立的生命周期工作流使用受信任的默认分支代码。
 
