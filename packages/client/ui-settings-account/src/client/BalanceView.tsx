@@ -71,21 +71,28 @@ function BalanceDetails({ data, refreshing = false, sidebarDays, t }: { sidebarD
   const wallet = latest?.wallets.find(entry => entry.currency === currency)
   const series = useMemo(() => {
     const observations = data?.samples ?? []
-    const cutoff = sidebarDays === undefined ? 0 : (observations.at(-1)?.time ?? 0) - Number(sidebarDays) * 86_400_000
-    return observations.flatMap((sample) => {
-      if (sample.time < cutoff) return []
+    const all = observations.flatMap((sample) => {
       const entry = sample.wallets.find(value => value.currency === currency)
       if (!entry) return []
       const value = total(entry)
       return [{ time: sample.time, value: value.toNumber(), exactValue: value.toString() }]
     })
+    if (sidebarDays === undefined || all.length === 0) return all
+    const latestPoint = all[all.length - 1]
+    if (latestPoint === undefined) return all
+    const cutoff = latestPoint.time - Number(sidebarDays) * 86_400_000
+    const first = all.findIndex(point => point.time >= cutoff)
+    const start = first > 0 && all.length - first === 1 ? first - 1 : first
+    return all.slice(start)
   }, [currency, data?.samples, sidebarDays])
   const [bounds, setBounds] = useState<{ start?: number | undefined; end?: number | undefined }>({})
   const lastIndex = Math.max(0, series.length - 1)
   const { start: from = 0, end: through = Infinity } = bounds
-  const end = Math.max(0, series.findLastIndex(point => point.time <= through))
+  const endIndex = series.findLastIndex(point => point.time <= through)
+  const end = lastIndex > 0 && endIndex < 1 ? lastIndex : Math.max(0, endIndex)
   const firstIndex = series.findIndex(point => point.time >= from)
-  const start = Math.min(end, firstIndex < 0 ? lastIndex : firstIndex)
+  const rawStart = firstIndex < 0 ? 0 : firstIndex
+  const start = lastIndex > 0 && rawStart >= end ? Math.max(0, end - 1) : Math.min(end, rawStart)
   const samples = useMemo(() => series.slice(start, end + 1), [series, start, end])
   const firstVisible = series[start]
   const lastVisible = series[end]
@@ -165,7 +172,7 @@ function BalanceDetails({ data, refreshing = false, sidebarDays, t }: { sidebarD
     {series.length === 1 && <p className={css.hint}>{t('balance.single')}</p>}
     <dl className={css.stats}>
       <div><dt>{t('balance.change')}</dt><dd>{change.head}{change.tail !== '' && <span className={css.subCent}>{change.tail}</span>}</dd></div>
-      <div><dt>{t('balance.samples')}</dt><dd>{data.sampleCount}</dd></div>
+      <div><dt>{t('balance.samples')}</dt><dd>{sidebarDays === undefined ? data.sampleCount : (data.windowSampleCount ?? series.length)}</dd></div>
       <div><dt>{t('balance.updated')}</dt><dd>{new Date(latest.time).toLocaleString()}</dd></div>
     </dl>
     <p className={css.hint}>{t('balance.changeHint')}</p>

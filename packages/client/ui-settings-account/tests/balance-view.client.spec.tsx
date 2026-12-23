@@ -214,3 +214,68 @@ it('keeps automatic cleanup drafts per mode and saves the field of the active mo
   act(() => { form.publish({ value: preferences('age'), writable: true }) })
   expect(field(en['balance.keepDays']).value).toBe('15')
 })
+
+it('recovers the settings range slider when cleanup removes every sample up to the selected end', () => {
+  const { props, state } = fixture()
+  state.set({
+    ...state.getSnapshot(),
+    data: {
+      historyTag: 'test-history' as NonNullable<BalanceSnapshot['historyTag']>,
+      status: 'ready', source: 'api', account: 'api-key', sampleCount: 5,
+      samples: [1, 2, 3, 4, 5].map(minute => ({
+        time: minute * 60_000, wallets: [{ currency: 'CNY', toppedUp: String(20 - minute), granted: '0' }],
+      })),
+    },
+  })
+  render(<BalanceSettings {...props} />)
+  const startSlider = screen.getByRole<HTMLInputElement>('slider', { name: en['balance.start'] })
+  const endSlider = screen.getByRole<HTMLInputElement>('slider', { name: en['balance.end'] })
+  fireEvent.change(endSlider, { target: { value: '1' } })
+  expect(startSlider.value).toBe('0')
+  expect(endSlider.value).toBe('1')
+  act(() => {
+    state.set({
+      ...state.getSnapshot(),
+      data: {
+        historyTag: 'test-history' as NonNullable<BalanceSnapshot['historyTag']>,
+        status: 'ready', source: 'api', account: 'api-key', sampleCount: 2,
+        samples: [4, 5].map(minute => ({
+          time: minute * 60_000, wallets: [{ currency: 'CNY', toppedUp: String(20 - minute), granted: '0' }],
+        })),
+      },
+    })
+  })
+  expect(startSlider.value).toBe('0')
+  expect(endSlider.value).toBe('1')
+  const change = screen.getByText(en['balance.change']).parentElement!.querySelector('dd')!
+  expect(change.textContent).toBe('-¥1.00')
+})
+
+it('keeps the carry-in baseline and displays the window sample count for sparse sidebar ranges', () => {
+  const { props, state, form } = fixture()
+  const baseline = 1_700_000_000_000
+  const latest = baseline + 14 * 3_600_000
+  form.publish({
+    value: {
+      enabled: true, source: 'api', refreshSeconds: 15, showInSidebar: true, sidebarDays: '0.5',
+      autoCleanup: 'off', retainCount: 2000, retainDays: 30,
+    },
+  })
+  state.set({
+    ...state.getSnapshot(),
+    data: {
+      historyTag: 'test-history' as NonNullable<BalanceSnapshot['historyTag']>,
+      status: 'ready', source: 'api', account: 'api-key', sampleCount: 10, windowSampleCount: 2,
+      samples: [
+        { time: baseline, wallets: [{ currency: 'CNY', toppedUp: '50.00', granted: '0' }] },
+        { time: latest, wallets: [{ currency: 'CNY', toppedUp: '48.50', granted: '0' }] },
+      ],
+    },
+  })
+  vi.useFakeTimers()
+  render(<BalanceSidebar {...props} wide />)
+  fireEvent.pointerEnter(screen.getByRole('button', { name: en['balance.title'] }))
+  act(() => { vi.advanceTimersByTime(500) })
+  expect(screen.getByText(en['balance.change']).parentElement!.querySelector('dd')!.textContent).toBe('-¥1.50')
+  expect(screen.getByText(en['balance.samples']).parentElement!.querySelector('dd')!.textContent).toBe('2')
+})

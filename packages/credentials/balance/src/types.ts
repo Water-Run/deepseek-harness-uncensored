@@ -51,6 +51,8 @@ export interface BalanceSnapshot {
   readonly account: 'account' | 'api-key' | null
   readonly samples: readonly BalanceSample[]
   readonly sampleCount: number
+  /** Pre-downsampled observation count inside a ranged sidebar view, when requested. */
+  readonly windowSampleCount?: number
   /** Opaque cleanup precondition for a history resolved by this Host. */
   readonly historyTag?: BalanceHistoryTag
   readonly error?: 'request' | 'storage' | 'changed'

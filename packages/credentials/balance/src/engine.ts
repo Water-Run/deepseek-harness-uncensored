@@ -110,10 +110,30 @@ function atIndex<T>(items: readonly T[], index: number): T {
   return item
 }
 
+function parseDecimal(value: string): { mantissa: bigint; scale: number } {
+  const [coefficient = '', exponent] = value.toLowerCase().split('e')
+  const negative = coefficient.startsWith('-')
+  const unsigned = negative ? coefficient.slice(1) : coefficient
+  const [whole = '', fraction = ''] = unsigned.split('.')
+  const mantissa = BigInt(whole + fraction)
+  if (mantissa === 0n) return { mantissa: 0n, scale: 0 }
+  return {
+    mantissa: negative ? -mantissa : mantissa,
+    scale: (exponent === undefined ? 0 : Number(exponent)) - fraction.length,
+  }
+}
+
 function increased(previous: BalanceSample, current: BalanceSample): boolean {
   return current.wallets.some((wallet) => {
     const prior = previous.wallets.find(entry => entry.currency === wallet.currency)
-    return prior !== undefined && Number(wallet.toppedUp) + Number(wallet.granted) > Number(prior.toppedUp) + Number(prior.granted)
+    if (prior === undefined) return false
+    const curTop = parseDecimal(wallet.toppedUp)
+    const curGrant = parseDecimal(wallet.granted)
+    const prevTop = parseDecimal(prior.toppedUp)
+    const prevGrant = parseDecimal(prior.granted)
+    const minScale = Math.min(curTop.scale, curGrant.scale, prevTop.scale, prevGrant.scale)
+    const scale = (part: { mantissa: bigint; scale: number }): bigint => part.mantissa * 10n ** BigInt(part.scale - minScale)
+    return scale(curTop) + scale(curGrant) > scale(prevTop) + scale(prevGrant)
   })
 }
 
@@ -138,12 +158,18 @@ function displaySamples(samples: readonly BalanceSample[], limit: number): reado
   return samples.filter((_sample, index) => selected.has(index))
 }
 
-function snapshotSamples(samples: readonly BalanceSample[], limit: number, view?: 'history' | BalanceSidebarRange) {
-  if (view === 'history') return samples
+function snapshotSamples(samples: readonly BalanceSample[], limit: number, view?: 'history' | BalanceSidebarRange): {
+  samples: readonly BalanceSample[]
+  windowSampleCount?: number
+} {
+  if (view === 'history') return { samples }
   const latest = samples.at(-1)
-  if (view === undefined || latest === undefined) return displaySamples(samples, limit)
+  if (view === undefined || latest === undefined) return { samples: displaySamples(samples, limit) }
   const cutoff = latest.time - Number(view) * DAY_MS
-  return displaySamples(samples.filter(sample => sample.time >= cutoff), limit)
+  const first = samples.findIndex(sample => sample.time >= cutoff)
+  const start = first > 0 && samples.length - first === 1 ? first - 1 : first
+  const windowed = samples.slice(start)
+  return { samples: displaySamples(windowed, limit), windowSampleCount: windowed.length }
 }
 
 /** Owns sampling, credential-change checks, and write settlement before disposal. */
@@ -166,11 +192,15 @@ export class BalanceEngine {
    * @returns Credential-free state; failures never fabricate a zero balance.
    */
   read(client: AccountClientMetadata, source: 'local' | 'api', view?: 'history' | BalanceSidebarRange): Promise<BalanceSnapshot> {
-    const operation = this.tail.then(() => this.query(client, source)).then(result => ({
-      ...result,
-      sampleCount: result.samples.length,
-      samples: snapshotSamples(result.samples, this.options.displayLimit, view),
-    }))
+    const operation = this.tail.then(() => this.query(client, source)).then((result) => {
+      const projected = snapshotSamples(result.samples, this.options.displayLimit, view)
+      return {
+        ...result,
+        sampleCount: result.samples.length,
+        samples: projected.samples,
+        ...(projected.windowSampleCount === undefined ? {} : { windowSampleCount: projected.windowSampleCount }),
+      }
+    })
     this.tail = operation.then(() => undefined, () => undefined)
     return operation
   }
@@ -226,11 +256,15 @@ export class BalanceEngine {
   clear(client: AccountClientMetadata, request: BalanceCleanupRequest, view?: 'history' | BalanceSidebarRange, expectedHistory?: BalanceHistoryTag): Promise<BalanceCleanupSnapshot> {
     // Older clients omit the tag. Capture their target before waiting for pending writes.
     const target = this.lifetime.signal.aborted ? undefined : this.options.identify(client, false).catch(() => undefined)
-    const operation = this.tail.then(async () => this.remove(await target, request, expectedHistory)).then(result => ({
-      ...result,
-      sampleCount: result.samples.length,
-      samples: snapshotSamples(result.samples, this.options.displayLimit, view),
-    }))
+    const operation = this.tail.then(async () => this.remove(await target, request, expectedHistory)).then((result) => {
+      const projected = snapshotSamples(result.samples, this.options.displayLimit, view)
+      return {
+        ...result,
+        sampleCount: result.samples.length,
+        samples: projected.samples,
+        ...(projected.windowSampleCount === undefined ? {} : { windowSampleCount: projected.windowSampleCount }),
+      }
+    })
     this.tail = operation.then(() => undefined, () => undefined)
     return operation
   }

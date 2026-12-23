@@ -81,10 +81,51 @@ it.each([['0.5', 12], ['15', 360]] as const)('includes the exact %s-day cutoff b
   const { engine } = setup(samples, 3)
   const sidebar = await engine.read(client, 'local', view)
   expect(sidebar.sampleCount).toBe(5)
+  expect(sidebar.windowSampleCount).toBe(4)
   expect(sidebar.samples).toHaveLength(3)
   expect(sidebar.samples[0]?.time).toBe(cutoff)
   expect(sidebar.samples.at(-1)?.time).toBe(latest)
   expect((await engine.read(client, 'local', 'history')).samples).toEqual(samples)
+})
+
+it('preserves the preceding baseline observation when a sparse sidebar window has only one sample', async () => {
+  const baseline = 1_700_000_000_000
+  const latest = baseline + 14 * 3_600_000
+  const samples: BalanceSample[] = [
+    { time: baseline - 3_600_000, wallets: [{ currency: 'CNY', toppedUp: '60', granted: '0' }] },
+    { time: baseline, wallets: [{ currency: 'CNY', toppedUp: '50', granted: '0' }] },
+    { time: latest, wallets: [{ currency: 'CNY', toppedUp: '48.50', granted: '0' }] },
+  ]
+  const { engine } = setup(samples, 5)
+  const sidebar = await engine.read(client, 'local', '0.5')
+  expect(sidebar.sampleCount).toBe(3)
+  expect(sidebar.windowSampleCount).toBe(2)
+  expect(sidebar.samples.map(sample => sample.time)).toEqual([baseline, latest])
+  const cleared = await engine.clear(client, { mode: 'count', keep: 2 }, '0.5')
+  expect(cleared.windowSampleCount).toBe(2)
+  expect(cleared.samples.map(sample => sample.time)).toEqual([baseline, latest])
+})
+
+it('compares exact decimals including scientific notation and negative values without float drift', async () => {
+  const samples: BalanceSample[] = [
+    { time: 1, wallets: [{ currency: 'CNY', toppedUp: '9007199254740992', granted: '0' }] },
+    { time: 2, wallets: [{ currency: 'CNY', toppedUp: '9007199254740992', granted: '1' }] },
+    { time: 3, wallets: [{ currency: 'CNY', toppedUp: '-1e-6', granted: '0E-16' }] },
+    { time: 4, wallets: [{ currency: 'CNY', toppedUp: '0', granted: '0' }] },
+    { time: 5, wallets: [{ currency: 'USD', toppedUp: '10', granted: '0' }] },
+  ]
+  const { engine } = setup(samples, 4)
+  const local = await engine.read(client, 'local')
+  expect(local.samples.map(sample => sample.time)).toEqual([1, 3, 4, 5])
+  const precisionSamples: BalanceSample[] = [
+    { time: 1, wallets: [{ currency: 'CNY', toppedUp: '9007199254740992', granted: '0' }] },
+    { time: 2, wallets: [{ currency: 'CNY', toppedUp: '9007199254740992', granted: '0' }] },
+    { time: 3, wallets: [{ currency: 'CNY', toppedUp: '9007199254740992', granted: '1' }] },
+    { time: 4, wallets: [{ currency: 'CNY', toppedUp: '9007199254740992', granted: '0' }] },
+    { time: 5, wallets: [{ currency: 'CNY', toppedUp: '9007199254740992', granted: '0' }] },
+  ]
+  const exact = setup(precisionSamples, 4)
+  expect((await exact.engine.read(client, 'local')).samples.map(sample => sample.time)).toEqual([1, 2, 3, 5])
 })
 
 it('delivers every retained observation in settings and bounds the sidebar by time before downsampling', async () => {
