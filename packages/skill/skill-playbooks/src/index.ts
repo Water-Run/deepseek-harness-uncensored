@@ -146,6 +146,11 @@ function isAbsentPathError(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT'
 }
 
+/** Rewrite Electron ASAR asset directories to their sibling unpacked path for external shell/Node commands. */
+function unpackedAssetPath(path: string): string {
+  return path.replace(/([\\/])app\.asar(?=[\\/])/u, '$1app.asar.unpacked')
+}
+
 /**
  * Mount the configured playbook packs as bundled skills.
  * @param ctx - context carrying the skill registry.
@@ -170,7 +175,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     provider: PROVIDER_NAME,
     source: 'bundled',
     rank: BUNDLED_SKILL_RANK,
-    resourceBase: { kind: 'directory', path: skill.directory.split(sep).join('/') },
+    resourceBase: { kind: 'directory', path: unpackedAssetPath(skill.directory).split(sep).join('/') },
     locator: skill.path,
   }))
   const byName = new Map(candidates.map(candidate => [candidate.name, candidate]))

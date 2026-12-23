@@ -827,10 +827,12 @@ export class AgentPresetRegistry extends TypertRemoteService {
   }
 
   /** Read plugin rows without creating an Agent.
-   * @returns Current declaration metadata and activation states.
+   * @returns Current declaration metadata and activation states in display order.
    */
-  compositionInventory(): Promise<AgentPresetComposition[]> {
-    return Promise.all([...this.definitions.values()].map(async (record) => {
+  async compositionInventory(): Promise<AgentPresetComposition[]> {
+    const records = [...this.definitions.values()].sort((a, b) =>
+      (a.config.order ?? Infinity) - (b.config.order ?? Infinity) || a.config.id.localeCompare(b.config.id))
+    const rows = await Promise.all(records.map(async (record) => {
       const { id, name, description } = record.config
       const broken = await this.diagnostic(record)
       const read = definitionComposition(record.config.plugins, () => { throw new Error('Inactive definition') })
@@ -839,6 +841,7 @@ export class AgentPresetRegistry extends TypertRemoteService {
         ...(broken === undefined ? {} : { broken }),
         rows: record.generation === undefined ? ('rows' in read ? read.rows : []) : mountedCompositionRows(record.generation.mount.tree) }
     }))
+    return sortSpecialModes(rows, this.config.modeOrder.get())
   }
 }
 export default AgentPresetRegistry

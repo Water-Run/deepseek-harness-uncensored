@@ -48,7 +48,6 @@ export function sortSpecialModes<T extends { readonly id: string }>(
   order: readonly string[] | undefined,
 ): T[] {
   const normalized = normalizeModeOrder(order)
-  if (normalized.every((id, index) => id === SPECIAL_MODE_IDS[index])) return [...rows]
   const byId = new Map(rows.map(row => [row.id, row]))
   const queue: T[] = []
   for (const id of normalized) {

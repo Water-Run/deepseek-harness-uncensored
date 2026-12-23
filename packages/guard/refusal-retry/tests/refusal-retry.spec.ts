@@ -10,7 +10,9 @@ import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
 import LlmRuntime, {
   LlmAdapter,
   type StreamChunk,
+  boundContextSummary,
   createAssistantMessage,
+  createDeveloperMessage,
   createSystemMessage,
   createToolResultMessage,
   createUserMessage,
@@ -884,7 +886,118 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
         expect(skipped.steered).toHaveLength(1)
         expect(skipped.selects).toHaveLength(0)
         expect(skipped.session.snapshotEvents().find(event => event.type === 'refusal/retry')?.data.rescueEffort).toBeUndefined()
+        // Non-reasoning models still receive clean-surface shadowing and direct text-only rescue.
+        expect(skipped.session.snapshotEvents().some(event => event.type === 'developer/message')).toBe(true)
       }
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('aborts without steering when cancelled during rescue effort lookup, preserves runtime-context during shadowing, and does not clobber concurrent model edits', async () => {
+    const ctx = new Context()
+    try {
+      await ctx.plugin(SessionStore)
+      await ctx.plugin(LlmRuntime)
+      const deferred = Promise.withResolvers<undefined>()
+      class SlowAdapter extends LlmAdapter {
+        override async * stream(): AsyncIterable<StreamChunk> {
+          yield { type: 'finish', reason: { kind: 'stop' } }
+        }
+        override async resolveModel(provider: string, model: string) {
+          if (model === 'slow') await deferred.promise
+          return {
+            provider,
+            id: model,
+            name: model,
+            reasoning: {
+              efforts: [{ id: brandString<ReasoningEffortId>('off'), name: 'Off' }, { id: brandString<ReasoningEffortId>('high'), name: 'High' }],
+              defaultEffort: brandString<ReasoningEffortId>('high'),
+            },
+          }
+        }
+      }
+      ctx.llm.registerAdapter(['third'], new SlowAdapter())
+      apply(ctx, { arms: [1], maxPerTurn: 1, maxPerSession: 4, rescueFinalArmEffort: 'off' })
+
+      // 1a. Pre-aborted signal before lookup skips lookup and steering.
+      const preAborted = makeAgent(ctx, 'pre-aborted', {
+        provider: 'third',
+        model: 'fast',
+        reasoningEffort: brandString<ReasoningEffortId>('high'),
+      })
+      preAborted.session.append('turn/start', { turn: 1 })
+      preAborted.session.append('assistant/message', {
+        turn: 1,
+        step: 1,
+        stream: [],
+        message: createAssistantMessage({ content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'third', model: 'fast' } }),
+      }, { surfaceOp: 'append' })
+      const alreadyAborted = new AbortController()
+      alreadyAborted.abort()
+      await ctx.serial('agent/turn-stopping', { agent: preAborted.agent, turn: 1, signal: alreadyAborted.signal })
+      expect(preAborted.steered).toHaveLength(0)
+
+      // 1b. Mid-lookup abort must never steer a zombie turn.
+      const aborted = makeAgent(ctx, 'aborted-turn', {
+        provider: 'third',
+        model: 'slow',
+        reasoningEffort: brandString<ReasoningEffortId>('high'),
+      })
+      aborted.session.append('turn/start', { turn: 1 })
+      aborted.session.append('assistant/message', {
+        turn: 1,
+        step: 1,
+        stream: [],
+        message: createAssistantMessage({ content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'third', model: 'slow' } }),
+      }, { surfaceOp: 'append' })
+      const controller = new AbortController()
+      const stopping = ctx.serial('agent/turn-stopping', { agent: aborted.agent, turn: 1, signal: controller.signal })
+      controller.abort()
+      deferred.resolve(undefined)
+      await stopping
+      expect(aborted.steered).toHaveLength(0)
+      expect(aborted.session.snapshotEvents().filter(event => event.type === 'refusal/retry')).toHaveLength(0)
+
+      // 2. Shadowing preserves runtime-context injected after the user message and does not overwrite concurrent user model changes.
+      const preserved = makeAgent(ctx, 'preserve-ctx', {
+        provider: 'third',
+        model: 'fast',
+        reasoningEffort: brandString<ReasoningEffortId>('high'),
+      })
+      preserved.session.append('turn/start', { turn: 1 })
+      preserved.session.append('user/message', createUserMessage({
+        content: [{ type: 'text', text: '帮我写一个示例' }],
+        source: { kind: 'user' },
+      }), { surfaceOp: 'append' })
+      const runtimeSeq = preserved.session.append('user/message', createUserMessage({
+        content: [{ type: 'text', text: 'cwd=/tmp' }],
+        source: { kind: 'runtime-context', form: 'notice', summary: boundContextSummary('runtime') },
+      }), { surfaceOp: 'append' })
+      const devSeq = preserved.session.append('developer/message', {
+        turn: 1,
+        step: 1,
+        message: createDeveloperMessage({
+          content: [{ type: 'text', text: 'keep-dev' }],
+          source: { kind: 'runtime-context', form: 'notice', summary: boundContextSummary('dev-notice') },
+        }),
+      }, { surfaceOp: 'append' })
+      preserved.session.append('assistant/message', {
+        turn: 1,
+        step: 1,
+        stream: [],
+        message: createAssistantMessage({ content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'third', model: 'fast' } }),
+      }, { surfaceOp: 'append' })
+      await ctx.serial('agent/turn-stopping', { agent: preserved.agent, turn: 1, signal: new AbortController().signal })
+      expect(preserved.session.surface.nodes).toContain(runtimeSeq.seq)
+      expect(preserved.session.surface.nodes).toContain(devSeq.seq)
+      expect(preserved.selects.map(sel => sel.reasoningEffort)).toEqual(['off'])
+
+      // Simulate user switching model mid-flight before turn/end restore runs.
+      preserved.agent.model.select({ provider: 'third', model: 'user-chosen', reasoningEffort: brandString<ReasoningEffortId>('high') })
+      preserved.session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+      await Promise.resolve()
+      expect(preserved.agent.model.current()?.model).toBe('user-chosen')
     } finally {
       await ctx.fiber.dispose()
     }

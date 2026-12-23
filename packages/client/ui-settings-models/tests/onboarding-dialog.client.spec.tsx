@@ -317,3 +317,21 @@ it('keeps explicit API key setup available when automatic onboarding is disabled
   await waitFor(() => { expect(screen.getByRole('dialog')).toBeTruthy() })
   expect(h.complete).not.toHaveBeenCalled()
 })
+
+it('coordinates #root inert ownership with overlapping overlays released out of order', async () => {
+  const { acquireOverlayInert } = await import('@deepseek-ai/dsh-client-ui-primitives/client')
+  const h = harness()
+  h.props.explicit = true
+  const appRoot = document.getElementById('root')!
+  appRoot.inert = false
+  const view = render(<DeepSeekOnboardingDialog {...h.props} />)
+  await waitFor(() => { expect(screen.getByRole('dialog')).toBeTruthy() })
+  expect(appRoot.inert).toBe(true)
+
+  const releaseSibling = acquireOverlayInert(appRoot)
+  view.unmount()
+  expect(appRoot.inert).toBe(true)
+
+  releaseSibling()
+  expect(appRoot.inert).toBe(false)
+})

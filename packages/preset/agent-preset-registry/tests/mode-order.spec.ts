@@ -38,6 +38,9 @@ describe('special mode display order', () => {
     expect(sorted[0]).toBe(rows[0])
     expect(sorted[2]).toBe(rows[2])
     expect(sorted[4]).toBe(rows[4])
+    // Reverting an already-permuted roster back to the default order restores the default slots.
+    expect(ids(sortSpecialModes(sorted, ['security', 'reverse', 'writing'])))
+      .toEqual(['standard', 'security', 'mine', 'reverse', 'ptc', 'writing'])
   })
 
   it('skips specialized ids absent from the roster without shifting non-specialized rows', () => {
@@ -84,6 +87,8 @@ describe('remote roster display order', () => {
     await declare(ctx, { ...contribution('writing'), id: 'writing', order: 4 })
 
     expect(await rosterIds(ctx)).toEqual(['standard', 'writing', 'mine', 'security', 'reverse'])
+    expect((await ctx.agentPresets.compositionInventory()).map(row => row.id))
+      .toEqual(['standard', 'writing', 'mine', 'security', 'reverse'])
     expect(ids(await ctx.agentPresets.list())).toEqual(['standard', 'security', 'mine', 'reverse', 'writing'])
     const roster = await ctx.agentPresets.remoteExportList()
     expect(roster.presets.find(row => row.id === 'standard')?.isDefault).toBe(true)

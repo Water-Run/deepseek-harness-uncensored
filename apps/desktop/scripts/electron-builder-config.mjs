@@ -94,6 +94,9 @@ export function createElectronBuilderConfig(
     '**/node_modules/@deepseek-ai/dsh-cua-animations/native/bin/**/*',
     '**/node_modules/@deepseek-ai/dsh-app-cast/native/bin/**/*',
     '**/node_modules/@deepseek-ai/dsh-workspace-changes/snapshot-metadata/**/*',
+    // Security and reverse playbooks direct shell tools to execute bundled Node scripts and read reference files
+    // outside Electron, where paths inside app.asar are unreadable.
+    '**/node_modules/@deepseek-ai/dsh-skill-playbooks/assets/**/*',
     // Standalone Linux Node reads the whole dsh tree from app.asar.unpacked.
     ...(resolvedPlatform === 'linux' ? ['**/dsh/**/*'] : []),
   ]

@@ -6,6 +6,7 @@ import { Button, Menu, Modal, Switch, Toast, Tooltip, IconWarningOutlineRegular 
 import { AgentPresetLabel, type AgentPresetLabelProps } from './AgentPresetLabel.tsx'
 import { PresetIcon } from './PresetIcon.tsx'
 import { presetDisplayText } from './locales.ts'
+import { requiresCodingTools } from './settings-store.ts'
 import { modeTone } from './mode-tone.ts'
 import type { ModeSwitchController } from './mode-policy-controller.ts'
 import card from './ModeCard.module.css'
@@ -31,14 +32,19 @@ export interface ModeSwitchInjected {
 type Common = InjectFace<ModeSwitchInjected> & PropsLocale<'settings.agentPreset'>
 
 /** Existing conversations expose a selector only when the user enabled it in Settings. */
-export function SessionModeControl(props: AgentPresetLabelProps & Common & { selectPreset(id: string): Promise<void> }) {
-  const { sessionId, useSessions, useSession, useAgentPresets, useModePolicy, useModeSwitchState, t, load } = props
+export function SessionModeControl(props: AgentPresetLabelProps & Common & {
+  useDeveloperTools: <R>(select: (state: boolean) => R) => R
+  selectPreset(id: string): Promise<void>
+}) {
+  const { sessionId, useSessions, useSession, useAgentPresets, useDeveloperTools, useModePolicy, useModeSwitchState, t, load } = props
   const [open, setOpen] = useState(false)
   const allowed = useModePolicy(state => state.status === 'ready' && state.value.allowExistingSessionSwitch)
   const busy = useModeSwitchState(state => state.busy.has(sessionId))
   const running = useSession(state => state.running)
+  const developerTools = useDeveloperTools(value => value)
   const mode = useSessions(state => state.byId[sessionId]?.projectionValues?.agentPreset)
   const options = useAgentPresets(state => state.options)
+  const visibleOptions = options.filter(item => developerTools || !requiresCodingTools(item))
   useEffect(() => { void load() }, [load])
   // The control stays on screen while switching is off, inert: hiding it left
   // no hint that existing conversations are locked or where to unlock them.
@@ -49,7 +55,7 @@ export function SessionModeControl(props: AgentPresetLabelProps & Common & { sel
   // conversation's mode rather than as a select box. Clicking still opens the
   // roster, which keeps in-place switching available where it is allowed.
   return <Menu open={open && !running && !busy} onClose={() => { setOpen(false) }} selectedId={mode ?? undefined}
-    items={options.map(item => ({ id: item.id, label: presetDisplayText(item, t).name, icon: <PresetIcon id={item.id} /> }))}
+    items={visibleOptions.map(item => ({ id: item.id, label: presetDisplayText(item, t).name, icon: <PresetIcon id={item.id} /> }))}
     onSelect={(id) => { setOpen(false); void props.selectPreset(id) }} align="start" portal
     anchor={<Tooltip label={running ? t('modeSwitch.running') : t('modeSwitch.choose')} side="bottom" portal>
       <button type="button" className={`${card.card} ${card[modeTone(mode)]}`} disabled={running || busy}

@@ -1,8 +1,14 @@
 /** DeepSeek pricing windows: https://api-docs.deepseek.com/quick_start/pricing/ */
 
-// 2026 public holidays: 国办发明电〔2025〕7号
-// https://www.gov.cn/zhengce/zhengceku/202511/content_7047091.htm
-const HOLIDAYS_2026 = [[1, 1, 3], [2, 15, 23], [4, 4, 6], [5, 1, 5], [6, 19, 21], [9, 25, 27], [10, 1, 7]] as const
+type HolidaySpan = readonly [month: number, firstDay: number, lastDay: number]
+
+// Published China public holiday schedules:
+// - 2026: 国办发明电〔2025〕7号 (https://www.gov.cn/zhengce/zhengceku/202511/content_7047091.htm)
+// - 2027: 国办发明电〔2026〕10号 (国务院办公厅关于2027年部分节假日安排的通知)
+const HOLIDAYS_BY_YEAR: Readonly<Record<number, readonly HolidaySpan[]>> = {
+  2026: [[1, 1, 3], [2, 15, 23], [4, 4, 6], [5, 1, 5], [6, 19, 21], [9, 25, 27], [10, 1, 7]],
+  2027: [[1, 1, 3], [2, 5, 13], [4, 3, 5], [5, 1, 5], [6, 9, 9], [9, 15, 15], [10, 1, 7]],
+}
 const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000
 const DAY_MS = 24 * 60 * 60 * 1000
 /** Published window boundaries in Beijing minutes: 09:00, 12:00, 14:00, 18:00. */
@@ -10,7 +16,7 @@ const BOUNDARY_MINUTES = [540, 720, 840, 1080] as const
 
 /**
  * Classify published Beijing-time windows without guessing an unrecorded holiday calendar.
- * Peak is 09:00–12:00 and 14:00–18:00 on weekdays. 2026 holidays are off-peak.
+ * Peak is 09:00–12:00 and 14:00–18:00 on weekdays. Recorded public holidays (2026–2027) are off-peak.
  * Weekends, including makeup workdays, are off-peak under the API pricing rules.
  * Other years stay unknown during a weekday peak window.
  * @param time - Current timestamp.
@@ -26,8 +32,9 @@ export function balancePeriod(time: number): 'peak' | 'valley' | 'unknown' {
   const peak = (minute >= 540 && minute < 720) || (minute >= 840 && minute < 1080)
   if (!Number.isFinite(time)) return 'unknown'
   if (!peak || weekday === 0 || weekday === 6) return 'valley'
-  if (year !== 2026) return 'unknown'
-  const holiday = HOLIDAYS_2026.some(([holidayMonth, first, last]) => month === holidayMonth && day >= first && day <= last)
+  const holidays = HOLIDAYS_BY_YEAR[year]
+  if (holidays === undefined) return 'unknown'
+  const holiday = holidays.some(([holidayMonth, first, last]) => month === holidayMonth && day >= first && day <= last)
   if (holiday) return 'valley'
   return 'peak'
 }

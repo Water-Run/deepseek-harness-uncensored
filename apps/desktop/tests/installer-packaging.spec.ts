@@ -41,6 +41,7 @@ describe('installer preparation preserves application dependencies', () => {
     const { asarUnpack } = createElectronBuilderConfig({ DSH_DESKTOP_UNSIGNED: '1' }, platform, 'x64')
     expect(asarUnpack).toContain('**/node_modules/@deepseek-ai/dsh-cua-windows/native/bin/**/*')
     expect(asarUnpack).toContain('**/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/**/*')
+    expect(asarUnpack).toContain('**/node_modules/@deepseek-ai/dsh-skill-playbooks/assets/**/*')
     expect(asarUnpack.includes('**/dsh/**/*')).toBe(platform === 'linux')
   })
   it.each(['win32', 'darwin'] as const)('requires the independent product signing configuration on %s', async (platform) => {

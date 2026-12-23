@@ -453,4 +453,25 @@ describe('asset integrity', () => {
     const standard = await readFile(join(presets, 'standard.patch.yml'), 'utf8')
     expect(standard).not.toContain('dsh-skill-playbooks')
   })
+
+  it('rewrites Electron app.asar asset directories to app.asar.unpacked in resourceBase', async () => {
+    const tmp = await mkdtemp(join(tmpdir(), 'dsh-playbooks-asar-'))
+    const asarAssets = join(tmp, 'resources', 'app.asar', 'dsh', 'node_modules', '@deepseek-ai', 'dsh-skill-playbooks', 'assets')
+    const skillDir = join(asarAssets, 'security', 'security-probe')
+    await mkdir(skillDir, { recursive: true })
+    await writeFile(join(skillDir, 'SKILL.md'), '---\nname: security-probe\ndescription: Probe skill inside simulated Electron archive.\n---\n\nBody.\n')
+    const ctx = new Context()
+    try {
+      await ctx.plugin(SkillRegistry)
+      await ctx.plugin(SkillPlaybooks, { packs: ['security'], assetRoot: asarAssets, securityReferences: false })
+      const [skill] = await ctx.skills.list()
+      expect(skill?.resourceBase).toEqual({
+        kind: 'directory',
+        path: join(tmp, 'resources', 'app.asar.unpacked', 'dsh', 'node_modules', '@deepseek-ai', 'dsh-skill-playbooks', 'assets', 'security', 'security-probe').split(sep).join('/'),
+      })
+    } finally {
+      await ctx.fiber.dispose()
+      await rm(tmp, { recursive: true, force: true })
+    }
+  })
 })

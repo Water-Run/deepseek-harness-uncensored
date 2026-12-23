@@ -5,7 +5,7 @@
 import type { SessionBinding } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { WeakMapWithValues } from '@deepseek-ai/dsh-util-values'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 // Type-only: pulls the ctx.remote merge and the forwarded-event key face
@@ -428,10 +428,11 @@ export function apply(ctx: ClientContext): void {
     }
 
     const labelInjected = (sessionId: SessionId): AgentPresetLabelInjected & ModeSwitchInjected & {
+      hooks: AgentPresetLabelInjected['hooks'] & ModeSwitchInjected['hooks'] & { developerTools: ObservableSnapshot<boolean> }
       selectPreset(id: string): Promise<void>
     } => ({
       ...modeInjected(),
-      hooks: { ...modeInjected().hooks, agentPresets: controller.store },
+      hooks: { ...modeInjected().hooks, agentPresets: controller.store, developerTools: ctx.configForms.developerTools.enabled },
       load: () => controller.load(),
       selectPreset: id => modeSwitch.change(sessionId, id),
     })

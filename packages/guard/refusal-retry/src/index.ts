@@ -328,12 +328,15 @@ function inspectTurn(agent: Agent): {
     }
   }
   if (answer === undefined) return undefined
-  const eventTypes = new Map(events.map(event => [event.seq, event.type]))
-  const turnRefusalSeqs = agent.session.surface.nodes.filter((seq) => {
-    if (seq <= afterSeq) return false
-    const kind = eventTypes.get(seq)
-    return kind === 'assistant/message' || kind === 'user/message' || kind === 'developer/message'
-  })
+  const surfaceSet = new Set(agent.session.surface.nodes)
+  const turnRefusalSeqs = events
+    .filter((event) => {
+      if (event.seq <= afterSeq || !surfaceSet.has(event.seq)) return false
+      if (event.type === 'assistant/message') return true
+      if (event.type === 'user/message') return event.data.source.kind === 'refusal-retry'
+      return event.type === 'developer/message' && event.data.message.source.kind === 'refusal-retry'
+    })
+    .map(event => event.seq)
   return { answer, step, reasoningChars, hasToolHistory: sessionHasToolHistory(events), turnRefusalSeqs }
 }
 
@@ -402,6 +405,7 @@ async function supportsRescueEffort(
   targetEffort: ReasoningEffortId,
   signal: AbortSignal,
 ): Promise<boolean> {
+  if (signal.aborted) return false
   const llm = ctx.get('llm')
   if (llm === undefined) return true
   try {
@@ -429,14 +433,24 @@ export function apply(ctx: Context, config: ApplyConfig): void {
     partialChars: config.partialChars ?? DEFAULT_THRESHOLDS.partialChars,
   }
   const budgets = new WeakMap<Agent, Ledger>()
-  const pendingRestores = new WeakMap<Session, { agent: Agent; selection: ModelSelection }>()
+  const pendingRestores = new WeakMap<Session, {
+    agent: Agent
+    selection: ModelSelection
+    appliedEffort: ReasoningEffortId
+  }>()
 
   const restoreSelection = (session: Session): void => {
     const saved = pendingRestores.get(session)
     if (saved === undefined) return
     pendingRestores.delete(session)
     try {
-      saved.agent.model.select(saved.selection)
+      const current = saved.agent.model.current()
+      if (current !== undefined
+        && current.provider === saved.selection.provider
+        && current.model === saved.selection.model
+        && current.reasoningEffort === saved.appliedEffort) {
+        saved.agent.model.select(saved.selection)
+      }
     } catch (error) {
       // Session may already be detached or disposed after an aborted turn.
       /* v8 ignore next -- detached-session restore only occurs after disposal races. */
@@ -503,6 +517,7 @@ export function apply(ctx: Context, config: ApplyConfig): void {
     }).shape
 
     let appliedRescueEffort: Exclude<RetryEffort, ''> | undefined
+    let cleanTextRescue = false
     const desiredEffort = resolveRescueEffort(
       readLive(config.rescueEffort),
       readLive(config.rescueFinalArmEffort),
@@ -513,16 +528,19 @@ export function apply(ctx: Context, config: ApplyConfig): void {
     )
     if (desiredEffort !== undefined && !inspected.hasToolHistory) {
       const current = agent.model.current()
-      const targetEffort = brandString<ReasoningEffortId>(desiredEffort)
-      if (current !== undefined && await supportsRescueEffort(ctx, current, targetEffort, signal)) {
-        if (!pendingRestores.has(agent.session)) {
-          pendingRestores.set(agent.session, { agent, selection: { ...current } })
+      if (current !== undefined) {
+        const targetEffort = brandString<ReasoningEffortId>(desiredEffort)
+        const canSwitchEffort = await supportsRescueEffort(ctx, current, targetEffort, signal)
+        if (signal.aborted) return
+        if (canSwitchEffort) {
+          if (current.reasoningEffort !== targetEffort) {
+            pendingRestores.set(agent.session, { agent, selection: { ...current }, appliedEffort: targetEffort })
+            agent.model.select({ ...current, reasoningEffort: targetEffort })
+          }
+          appliedRescueEffort = desiredEffort
         }
-        if (current.reasoningEffort !== targetEffort) {
-          agent.model.select({ ...current, reasoningEffort: targetEffort })
-        }
-        appliedRescueEffort = desiredEffort
         shadowRefusedAttempts(agent.session, turn, inspected.step, decision.arm, inspected.turnRefusalSeqs)
+        cleanTextRescue = true
       }
     }
 
@@ -539,7 +557,7 @@ export function apply(ctx: Context, config: ApplyConfig): void {
       appliedRescueEffort === undefined
         ? `refusal retry · arm ${String(decision.arm)}`
         : `refusal retry · arm ${String(decision.arm)} · ${appliedRescueEffort}`,
-      { textOnlyRescue: appliedRescueEffort !== undefined },
+      { textOnlyRescue: cleanTextRescue },
     ))
   })
   // A provider content refusal arrives as `CONTENT_REFUSED` on `agent/error`,
