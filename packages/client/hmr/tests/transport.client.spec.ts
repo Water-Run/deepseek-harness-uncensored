@@ -39,7 +39,7 @@ function fakeStream() {
   }
 }
 
-function harness() {
+function harness(registerOnMount = true) {
   const ctx = new Context()
   const sync = vi.fn(async (_graph: unknown) => {})
   const reload = vi.fn(async (_id: string, _rev: string) => {})
@@ -50,7 +50,10 @@ function harness() {
   const follow = vi.fn(async function *(_signal: AbortSignal): AsyncIterable<unknown> { yield 'frame' })
   const pluginEvents = { follow }
   ctx.provide('remote', {
-    $mount: vi.fn(async () => unmount),
+    $mount: vi.fn(async () => {
+      if (registerOnMount) ctx.provide('remote.pluginEvents', pluginEvents as never)
+      return unmount
+    }),
     $stream: (streamOptions: (typeof opened)[number]) => { opened.push(streamOptions); return stream.stream },
     pluginEvents,
   } as never)
@@ -65,7 +68,16 @@ function harness() {
 
 const baseline: PluginsEventFrame = { type: 'baseline', graph: { rev: 'g1', entries: [], batches: [] } }
 
-it('forwards the baseline and increments to the entry controller while access allows the stream, and unmounts its namespace', async () => {
+it('unmounts a namespace it acquired on activation', async () => {
+  const h = harness()
+  const fiber = h.ctx.plugin({ apply, inject })
+  await fiber.await()
+  await fiber.dispose()
+  expect(h.unmount).toHaveBeenCalledOnce()
+  await h.ctx.fiber.dispose()
+})
+
+it('forwards baseline and increments while access allows the stream and preserves a pre-mounted namespace', async () => {
   const h = harness()
   h.provideNamespace()
   const fiber = h.ctx.plugin({ apply, inject })
@@ -96,7 +108,7 @@ it('forwards the baseline and increments to the entry controller while access al
   await h.revoke[0]!()
   expect(h.stream.disposed).toHaveBeenCalledOnce()
   await fiber.dispose()
-  expect(h.unmount).toHaveBeenCalledOnce()
+  expect(h.unmount).not.toHaveBeenCalled()
   await h.ctx.fiber.dispose()
 })
 
@@ -118,7 +130,7 @@ it('reports controller failures, including a synchronous parse failure, and igno
 })
 
 it('fails loudly when the mounted namespace service is missing', async () => {
-  const h = harness()
+  const h = harness(false)
   const errors = vi.spyOn(h.ctx.logger, 'error').mockImplementation(() => {})
   const fiber = h.ctx.plugin({ apply, inject })
   await expect(fiber.await()).rejects.toThrow('the mounted pluginEvents namespace is not registered')

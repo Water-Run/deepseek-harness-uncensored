@@ -21,14 +21,17 @@
   en: 5b153545db34aefa
   zh: db931b520eacf12e
 /deepseek-ai-dsh-client-ui-renderer/use-this-package/for-business-plugins:
-  en: 15a2bfee2c0bd051
-  zh: 0c5b336fc5afbbc6
+  en: 889eac5c15f274f2
+  zh: 9c659f586c45eba3
 /deepseek-ai-dsh-client-ui-renderer/understand-the-implementation:
   en: 0de0a8ad857b93f6
   zh: 98a0fae2d6606a7d
 /deepseek-ai-dsh-client-ui-renderer/understand-the-implementation/activation-and-mount:
-  en: 002496a4609490f6
-  zh: bab3626fbe30ff55
+  en: b1a6808af9be860e
+  zh: 79e0c23a9afccbe6
+/deepseek-ai-dsh-client-ui-renderer/understand-the-implementation/package-style-isolation:
+  en: a860d0c90026baed
+  zh: 78f7aea0a94219fb
 /deepseek-ai-dsh-client-ui-renderer/understand-the-implementation/slot-bindings:
   en: 6ab26cf5744a23d4
   zh: 84a531322a724a84

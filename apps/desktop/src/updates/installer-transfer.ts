@@ -77,6 +77,7 @@ export class InstallerTransfer {
 
   /**
    * Stream the selected installer to the updater's private temporary file.
+   * A failed body read before completion resumes at the last written byte within the retry budget.
    * @param url - Original release URL before redirects.
    * @param destination - Unoccupied updater staging path.
    * @param options - Library cancellation, expected digest and progress events.
@@ -156,7 +157,11 @@ export class InstallerTransfer {
         try {
           for (;;) {
             arm()
-            const { value, done } = await reader.read()
+            const { value, done } = await reader.read().catch((cause: unknown) => {
+              signal.throwIfAborted()
+              if (offset === file.size) throw cause
+              throw new Interrupted('desktop update: interrupted response body', { cause })
+            })
             clearTimeout(timer)
             signal.throwIfAborted()
             if (done) break

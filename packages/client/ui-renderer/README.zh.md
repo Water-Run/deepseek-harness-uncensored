@@ -35,7 +35,7 @@ Web 载体把 `entries.onTeardown` 作为可选第二参数传入。渲染器在
 
 ### 对业务插件
 
-业务插件注册普通 Slot entry 或可复用 Component Factory；渲染器在渲染位置把运行时的会话与 Workspace observable source 绑定为 selector 钩子。插件通过推导出的 Component props 收到标准 scope props——它绝不导入渲染器，也不触碰 React 内部机制。每个由 renderer 创建的 Component 都能渲染 Factory occurrence，Factory 也能暴露由调用方选择的局部 Component，而无需在包之间共享实现值。
+业务插件注册普通 Slot entry 或可复用 Component Factory；渲染器在渲染位置把运行时的会话与 Workspace observable source 绑定为 selector 钩子。插件通过推导出的 Component props 收到标准 scope props——它绝不导入渲染器，也不触碰 React 内部机制。每个由 renderer 创建的 Component 都能渲染 Factory occurrence，Factory 也能暴露由调用方选择的局部 Component，而无需在包之间共享实现值。工厂注册保留所属浏览器包的标识，嵌套插槽遇到其他提供方的根时结束本包的样式作用域。
 
 -----
 
@@ -50,6 +50,11 @@ Web 载体把 `entries.onTeardown` 作为可选第二参数传入。渲染器在
 ### 激活与挂载
 
 插件在 `slots`、`sessions` 与 `layout` 就绪后激活；它安装 `createSlotRenderer()` 并 reflect `uiRenderer` 服务。`mountApp` 会查找启动内核的 `[data-dsh-boot]` 元素：存在时经 `BootHandoff`（一个保留加载 DOM 的单帧透传）hydrate，否则创建全新的根节点并同步提交渲染。
+
+<a id="package-style-isolation"></a>
+### 包样式隔离
+
+对于启用选择器隔离的包，[样式加载器](src/client/styles/style-scope.ts)用原生 CSS `@scope` 限制样式的作用范围。标有本包 `data-plugin` 的根开始一个作用域，遇到不同包的根时结束。嵌套的本包根会重新开始作用域。
 
 ### Slot 绑定
 

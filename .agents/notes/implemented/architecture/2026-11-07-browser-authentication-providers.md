@@ -64,7 +64,7 @@ The before/after comparison uses the original built-in-authentication design as 
 | Browser startup | WebApp printed/opened one Connection-produced URL | WebApp keeps its defaults and readiness rules while publishing ordered Provider contributions |
 | Desktop startup | Desktop exchanged the launch URL for a Cookie | Desktop uses private IPC credentials; normal early shutdown is acknowledged |
 
-The [Connection tests](../../../../packages/client/connection/tests/authentication.host.spec.ts), [real transport composition](../../../../packages/api/gateway/tests/authentication-provider.host.spec.ts), [mux lifecycle tests](../../../../packages/api/gateway/tests/operator-connect.host.spec.ts), and [WebApp isolation tests](../../../../packages/bundle/web-app/tests/event-isolation.host.spec.ts) cover these behaviors. The integration note covers callback and custom-carrier verification.
+The [Connection tests](../../../../packages/client/connection/tests/authentication.host.spec.ts), [real transport composition](../../../../packages/api/gateway/tests/authentication-provider.host.spec.ts), [mux lifecycle tests](../../../../packages/api/gateway/tests/operator-connect.host.spec.ts), and [WebApp isolation tests](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/bundle/web-app/tests/event-isolation.host.spec.ts) cover these behaviors. The integration note covers callback and custom-carrier verification.
 
 ## Alternatives considered
 

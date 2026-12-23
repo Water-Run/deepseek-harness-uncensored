@@ -48,6 +48,7 @@ Schedule 在指定时间或按重复计划发送指令。可以请 Agent 创建�
 
 Schedule 拥有任务存储与投递。Agent 工具和 Web UI 使用同一管理 API。
 
+<a id="source-delivery"></a>
 ### 配置与管理 API
 
 来源插件可通过 `ctx.schedule.submit(id, { text })` 将观察到的文本投递给指定的已有任务。任务原有指令和观察结果一起进入目标会话。收件箱及投递回执持久化后，调用完成，任务保留下一次计划执行时间。任务停用、忙碌或不可用时会拒绝投递。文本编码为 JSON 字符串后的 UTF-8 大小上限为 10 MiB。

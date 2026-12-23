@@ -30,7 +30,7 @@ Web 应用 bundle 挂载此 Client 插件，无需配置字段。它发布两个
 ### 选择 prop 还是 CSS
 
 - `useMediaQuery(query)` 返回 CSS 媒体查询当前是否在页面窗口中匹配，结果变化时组件重新渲染。只有当结果决定渲染结构或行为时才使用它，例如在 `(prefers-reduced-motion: reduce)` 下跳过入场动画。纯样式差异保留在 CSS `@media` 规则中。
-- `useMobile()` 返回 [ui-primitives](../ui-primitives/README.zh.md) 的 `isMobileDevice()` 判断：按 user agent 识别的手机和平板，包括桌面模式的 iPad。该结果在页面生命周期内固定不变。它只用于自动聚焦、软键盘等行为；布局按宽度媒体查询选择断点，这是[响应式规则](../../../.agents/skills/dsh-responsive-ui/SKILL.md#9-input-capabilities-and-mobile-text-fields)的要求。
+- `useMobile()` 返回 [ui-primitives](../ui-primitives/README.zh.md) 的 `isMobileDevice()` 判断：按 user agent 识别的手机和平板，包括桌面模式的 iPad。该结果在页面生命周期内固定不变。它只用于自动聚焦、软键盘等行为；布局按宽度媒体查询选择断点，这是[响应式规则](../../../.agents/skills/dsh-responsive-ui/SKILL.md#8-mobile-keyboard)的要求。
 
 ### 组合与测试
 

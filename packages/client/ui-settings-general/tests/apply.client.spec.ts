@@ -237,7 +237,9 @@ describe('ui-settings-general apply', () => {
     expect(c.ctx.slots.entries('shell.overlay').some(entry => entry.options.id === 'desktop-channel-toast')).toBe(true)
     const select = row.inject!().select as DesktopChannelRowInjected['select']
     await select('latest')
-    expect(save).toHaveBeenCalledWith('latest')
+    expect(save).not.toHaveBeenCalled()
+    await select('nightly')
+    expect(save).toHaveBeenCalledWith('nightly')
     const toast = c.ctx.slots.entries('shell.overlay').find(entry => entry.options.id === 'desktop-channel-toast')!
     const injected = toast.inject!()
     const hooks = injected.hooks as DesktopChannelToastInjected['hooks']
@@ -245,8 +247,9 @@ describe('ui-settings-general apply', () => {
     const openConfiguration = injected.openConfiguration as DesktopChannelToastInjected['openConfiguration']
     openConfiguration()
     expect(open).toHaveBeenCalledOnce()
-    expect(hooks.channel.getSnapshot().notice?.outcome).toBe('applied')
-    dismiss(2)
+    const notice = hooks.channel.getSnapshot().notice
+    expect(notice?.outcome).toBe('applied')
+    dismiss(notice!.sequence)
     expect(hooks.channel.getSnapshot().notice).toBeUndefined()
     await c.unload(SELF)
     await c.flush()

@@ -100,6 +100,6 @@ C 返回的是 B 组装的这组内容。“更多”留在 B 的范围内；“
 
 **构建后的 Web 应用。** [Chromium 集成测试](../../../../apps/web/tests/client-style-scope.e2e.ts)比较 A → B → A 三处元素的非继承属性。全局表为三处增加 7px 内边距；B 的隔离表使左外边距依次为 0、23、0px。Host 改为全局设置时，已加载包保留原表和按钮状态，随后加载的分片也沿用该包的设置。重新打开页面或重建包后，替换记录生成全局样式。
 
-**渲染器与安装器回归。** [DOM 归属测试](../../../../packages/client/ui-renderer/tests/module-anchors.client.spec.tsx)检查切换 `only` 后保留列表控件、HOC 转发和崩溃回退、同一 Factory 局部组件的不同调用方，以及错误元素不带包名。[样式表测试](../../../../packages/client/ui-renderer/tests/module-styles.client.spec.ts)覆盖生成函数缓存、依赖包的全局样式、同一路径上的样式冲突，以及无法隔离的样式表。
+**渲染器与安装器回归。** [DOM 归属测试](../../../../packages/client/ui-renderer/tests/module-anchors.client.spec.tsx)检查切换 `only` 后保留列表控件、HOC 转发和崩溃回退、同一 Factory 局部组件的不同调用方，以及错误元素不带包名。[样式表测试](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/client/ui-renderer/tests/module-styles.client.spec.ts)覆盖生成函数缓存、依赖包的全局样式、同一路径上的样式冲突，以及无法隔离的样式表。
 
 这些检查不代表所有浏览器的行为、样式重算成本或每个包的宿主布局都已验证。给某个宿主包开启隔离时，测量控件本身，而不是没有布局盒的[列表项](../../../../docs/upgrade-guide/v0.2.3-alpha.2/list-item-roots/guide.zh.md)：例如，[会话面板的指示点](../../../../packages/client/ui-session-panel/src/client/SessionPanelToggle.module.css)应为 6px，[设置列表最后一条分隔线](../../../../packages/client/ui-settings-general/src/client/GeneralSection.module.css)的位置取决于哪些行实际有内容，[文件栏的空操作行](../../../../packages/client/ui-sidebar-files/src/client/FilesBody.module.css)也不应留出多余间距。

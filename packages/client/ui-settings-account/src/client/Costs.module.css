@@ -2,6 +2,8 @@
 .content { min-height: 0; height: 100%; }
 .content > div:last-child { flex: 1; min-height: 0; padding: 0; margin-top: 10px; }
 .report {
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   --cost-0: var(--dsw-alias-state-business-primary);
   --cost-1: var(--dsw-alias-state-success-primary);
   --cost-2: var(--dsw-alias-state-warn-primary);
@@ -59,6 +61,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  corner-shape: round;
 }
 .live [data-active='true']::before { background: var(--cost-1); margin-right: 6px; }
 .segment { padding: 3px; border-radius: var(--dsw-radius-md); background: var(--dsw-alias-interactive-bg-hover); gap: 2px; }
@@ -81,7 +84,7 @@
 .card, .hero, .stack, .plot { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .card, .hero {
   padding: 18px 20px;
-  border: 1px solid var(--dsw-alias-border-l2);
+  border: 0.5px solid var(--dsw-alias-border-l2);
   border-radius: var(--dsw-radius-xl);
   background: var(--dsw-alias-bg-layer-2);
 }
@@ -101,19 +104,19 @@
 .ring span { width: 80%; height: 80%; background: var(--dsw-alias-bg-layer-2); font-size: 19px; font-weight: 500; }
 .compare { align-self: flex-end; max-width: 100%; }
 .plot { gap: 8px; }
-.plot + .plot { border-top: 1px solid var(--dsw-alias-border-l2); padding-top: 16px; }
+.plot + .plot { border-top: 0.5px solid var(--dsw-alias-border-l2); padding-top: 16px; }
 .graph { touch-action: pan-y; cursor: crosshair; }
 .graph svg { display: block; height: 156px; width: 100%; }
 .range { flex-wrap: nowrap; }
 .range input { min-width: 0; flex: 1; cursor: pointer; accent-color: var(--cost-0); }
 .rank, .window { display: grid; gap: 6px; min-width: 0; border-radius: var(--dsw-radius-md); padding: 6px 8px; }
-.window { border: 1px solid var(--dsw-alias-border-l2); padding: 10px; }
+.window { border: 0.5px solid var(--dsw-alias-border-l2); padding: 10px; }
 .window[aria-pressed='true'] { border-color: var(--cost-0); }
 .track { display: flex; background: var(--dsw-alias-border-l2); height: 6px; overflow: hidden; border-radius: 3px; margin-block: 4px; }
 .track span { display: block; height: 100%; background: var(--cost-0); }
 .scroll { overflow: auto; max-height: 55vh; min-height: 48px; }
 .table { min-width: 100%; border-collapse: collapse; white-space: nowrap; font-size: 13px; text-align: start; }
-.table th, .table td { border-bottom: 1px solid var(--dsw-alias-border-l2); padding: 9px; text-align: start; }
+.table th, .table td { border-bottom: 0.5px solid var(--dsw-alias-border-l2); padding: 9px; text-align: start; }
 .table th { position: sticky; top: 0; background: var(--dsw-alias-bg-layer-2); }
 .barCell { min-width: 108px; }
 .report :focus-visible { outline: 2px solid var(--dsw-focus-ring-color); outline-offset: 1px; }

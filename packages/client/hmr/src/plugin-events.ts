@@ -74,7 +74,7 @@ export class PluginEvents extends TypertRemoteService {
     const abort = (): void => { follower.close() }
     signal.addEventListener('abort', abort, { once: true })
     try {
-      yield { type: 'baseline', graph: this.ctx.clientModules.graph() }
+      yield { type: 'baseline', graph: this.ctx.clientModules.graphFor(follower.principal) }
       // The increments are yielded from this generator itself, with no delegated generator adding a step before each
       // reaches the Gateway's write queue.
       while (!follower.closed) {
@@ -94,7 +94,9 @@ export class PluginEvents extends TypertRemoteService {
   }
 
   private publishGraph(): void {
-    for (const follower of this.followers) follower.push({ type: 'graph', graph: this.ctx.clientModules.graph() })
+    for (const follower of this.followers) {
+      follower.push({ type: 'graph', graph: this.ctx.clientModules.graphFor(follower.principal) })
+    }
   }
 }
 

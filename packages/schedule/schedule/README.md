@@ -48,6 +48,7 @@ The [Automation tasks page](../../client/ui-schedule/README.md) also provides ma
 
 Schedule owns task storage and delivery. Agent tools and the Web UI use the same management API.
 
+<a id="source-delivery"></a>
 ### Configuration and management API
 
 Source plugins submit observed text to a specific existing task with `ctx.schedule.submit(id, { text })`. The stored instruction and observation enter the target Session together. Submission resolves after the inbox and delivery receipt are durable. The task keeps its next scheduled occurrence. Inactive, busy or unavailable tasks reject submission. The UTF-8 encoding of the JSON string must fit within 10 MiB.

@@ -66,9 +66,7 @@ export function AboutDialog({ t, close, open = true, openUpdates }: {
   const seepRepository = process.env.DSH_CLIENT_SEEP_REPOSITORY
   const seepCommit = process.env.DSH_CLIENT_SEEP_COMMIT
   const hasSeepMetadata = seepCommit !== undefined
-  const payloadsRepository = process.env.DSH_CLIENT_PAYLOADS_REPOSITORY
-  const payloadsCommit = process.env.DSH_CLIENT_PAYLOADS_COMMIT
-  const hasPayloadsMetadata = payloadsCommit !== undefined
+  const kunaVersion = process.env.DSH_CLIENT_KUNA_VERSION
   const [notice, setNotice] = useState<ReleaseNotice>({ phase: 'checking' })
   const [check, setCheck] = useState(0)
   const [now, setNow] = useState(Date.now)
@@ -192,20 +190,21 @@ export function AboutDialog({ t, close, open = true, openUpdates }: {
               references: recorded(process.env.DSH_CLIENT_SEEP_REFERENCES, t('unknownBuild')),
             })}</p>
           </section>}
-          {hasPayloadsMetadata && <section className={css.cell}>
-            <h3>{t('aboutPayloads')}</h3>
+          {kunaVersion !== undefined && <section className={css.cell}>
+            <h3>{t('aboutKuna')}</h3>
             <dl className={css.metadata}>
               <div className={css.primaryMeta}>
-                <dt className={css.srOnly}>{t('buildCommit')}</dt>
-                <dd className={css.commit}>{payloadsRepository === undefined ? t('unknownBuild')
-                  : <a href={`${payloadsRepository}/commit/${payloadsCommit}`} target="_blank" rel="noreferrer">{payloadsCommit.slice(0, 12)}</a>}</dd>
+                <dt className={css.srOnly}>{t('aboutSectionVersion')}</dt>
+                <dd className={css.dependencyHeading}>
+                  <a href={process.env.DSH_CLIENT_KUNA_REPOSITORY} target="_blank" rel="noreferrer">{kunaVersion}</a>
+                  <GitHubIcon />
+                </dd>
               </div>
               <div className={css.metaRow}>
-                <dt className={css.srOnly}>{t('commitDate')}</dt>
-                <dd className={css.date}>{formatWhen(process.env.DSH_CLIENT_PAYLOADS_DATE, t('unknownBuild'), t)}</dd>
+                <dt className={css.srOnly}>{t('license')}</dt>
+                <dd className={css.date}>{process.env.DSH_CLIENT_KUNA_LICENSE}</dd>
               </div>
             </dl>
-            <p className={css.dependencyNote}>{t('aboutPayloadsNote')}</p>
           </section>}
         </div>
       </div>

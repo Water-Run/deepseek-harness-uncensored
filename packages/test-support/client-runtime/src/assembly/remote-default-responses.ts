@@ -69,6 +69,9 @@ export const remoteDefaultResponses: RemoteTable = {
     'dynamicCordisRunner/inventory': ok([]),
     // ui-settings-web-search page `readCredential()` when the settings mirror first publishes.
     'credentials/describe': ok({}),
+    // Model settings refresh both catalogs when a connection is restored.
+    'llm/listProviders': ok([]),
+    'llm/listConfigurableProviders': ok([]),
     // ui-settings-web-search page provider options at apply and on `connection/reset`.
     'web/listProviders': ok({ search: [], fetch: [] }),
     // ui-permission-presets `PermissionCatalogDirectory` on its first read for a connection generation.

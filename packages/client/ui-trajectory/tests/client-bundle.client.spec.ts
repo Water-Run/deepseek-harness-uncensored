@@ -17,7 +17,11 @@ import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 
 const PLUGIN_ID = '@deepseek-ai/dsh-client-ui-trajectory'
 
-interface Handoff { id: string; factory: (require: (spec: string) => unknown) => Record<string, unknown> }
+interface Handoff {
+  id: string
+  factory: (require: (spec: string) => unknown) => Record<string, unknown>
+  meta: () => { stylesheets: Record<string, { text: (context: object) => string }> }
+}
 type Win = { __ModuleLoader__?: { load(h: Handoff): void } }
 
 function readBundle(): string | undefined {
@@ -107,9 +111,10 @@ describe('tsdown client artifact', () => {
     expect(views.entries()).toEqual([])
   })
 
-  it.skipIf(code === undefined)('injects plugin-tagged module CSS during factory execution', async () => {
-    await loadArtifact()
-    const tags = document.querySelectorAll(`style[data-plugin=${JSON.stringify(PLUGIN_ID)}]`)
-    expect(tags.length).toBeGreaterThan(0)
+  it.skipIf(code === undefined)('hands module stylesheets to the renderer without installing global styles in the factory', async () => {
+    const { handoff } = await loadArtifact()
+    const { stylesheets } = handoff.meta()
+    expect(stylesheets['src/client/TrajectoryTable.module.css']?.text({})).toContain('grid')
+    expect(document.querySelectorAll(`style[data-plugin=${JSON.stringify(PLUGIN_ID)}]`)).toHaveLength(0)
   })
 })

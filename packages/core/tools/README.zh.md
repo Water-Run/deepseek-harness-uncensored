@@ -83,9 +83,15 @@ ctx.tools.register(defineTool({
 
 Agent 步骤的并发上限使用 [agent-loop 配置](../agent-loop/README.zh.md)。执行器设置参见[原生](../tool-registry-native/README.zh.md)或 [PTC](../tool-registry-ptc/README.zh.md) 包。自定义提供者只需实现 `describe(definitions)` 和 `execute(batch)`，共享流水线为可选项。注册表分别为提示词描述和每次 `ctx.tools.execute()` 批次选择当前作用域的执行器。已接纳批次仍由所选提供者结算，即使该提供者已卸载；根据提供者的卸载策略，结果可能包含取消错误。注册替代提供者之前，新批次会被拒绝。执行器提示词段遵循普通[段生命周期规则](../system-prompt/README.zh.md)：清理会移除注册，下一次组装再比较替代注册或准备退役通知。
 
+<a id="per-agent-tools"></a>
 ### 按 agent 限制工具
 
 `ctx.tools.restrict(filter)` 对单个 agent 继承的全局工具应用允许或拒绝掩码；掩码取交集，作用域注册保持可见，限制在 dispose（资源释放）时解除。`ctx.tools.get(name, scope)` 按一个作用域的视角解析工具。使用 Host 本地展示转换器的消费方如需匹配实际执行的定义，会传入发起调用的 agent。`ctx.tools.schemas(scope)` 返回可见 schema（不含 `execute` 函数）。
+
+<a id="compose-registries"></a>
+### 组合工具注册表
+
+每个作用域只能通过 `ctx.tools.setRoot(registry)` 安装一个根注册表。Agent 使用最近的根。根可读取该作用域的工具注册项，不能反过来读取 `ctx.tools`。卸载根后需要重新选择。
 
 ### 对调用实施策略
 

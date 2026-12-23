@@ -32,7 +32,7 @@ export const en = {
   aboutReaVersion: 'REA {version}', aboutReaEngines: 'REA and Node are included. Ghidra/Java, IDA or Hopper are configured separately when needed.',
   aboutSeep: 'Seep knowledge text',
   aboutSeepNote: 'Includes {articles} knowledge-base articles, {notes} softseep notes, and {references} exe-reverse references. The knowledge base and softseep notes are GPL-3.0. The exe-reverse references are MIT. No MCP server, jadx, apktool, radare2, or JRE is included.',
-  aboutPayloads: 'Bundled PayloadsAllTheThings', aboutPayloadsNote: 'The payload reference ships with this build under MIT.',
+  aboutKuna: 'Kuna (desktop)',
   aboutFoundation: 'Foundation and license', aboutBasedOn: 'Based on DeepSeek Harness {version}', aboutPurge: 'dsh-purge Community integration',
   developmentBuild: 'Development build', unknownBuild: 'Not recorded', modifiedBuild: 'Local changes',
   modelSignInRequired: 'Model unavailable. Please sign in and try again.',
@@ -96,7 +96,7 @@ export const zh: Record<AccountKey, string> = {
   aboutReaVersion: 'REA {version}', aboutReaEngines: 'REA 与 Node 随应用提供。Ghidra/Java、IDA 或 Hopper 按需另行配置。',
   aboutSeep: 'Seep 知识文本',
   aboutSeepNote: '随包收录知识库 {articles} 篇、softseep 笔记 {notes} 篇、exe-reverse 资料 {references} 篇。知识库与 softseep 为 GPL-3.0，exe-reverse 为 MIT。不含 MCP 服务、jadx、apktool、radare2 或 JRE。',
-  aboutPayloads: '内置 PayloadsAllTheThings', aboutPayloadsNote: '载荷资料按 MIT 许可随本构建提供。',
+  aboutKuna: 'Kuna（桌面版）',
   aboutFoundation: '基础与许可', aboutBasedOn: '基于 DeepSeek Harness {version}', aboutPurge: 'dsh-purge Community 集成',
   developmentBuild: '开发版', unknownBuild: '未记录', modifiedBuild: '含本地修改',
   modelSignInRequired: '当前模型暂不可用，请登录后再试',
@@ -134,6 +134,7 @@ export const zh: Record<AccountKey, string> = {
 /** Japanese copy, checked against the English keys. */
 export const ja = {
   ...en,
+  aboutKuna: 'Kuna（デスクトップ版）',
   ...costsJa,
   'balance.window': 'サイドバーの履歴',
   'balance.0.5': '半日',
@@ -201,6 +202,7 @@ export const ja = {
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
   ...en,
+  aboutKuna: 'Kuna (escritorio)',
   ...costsEs,
   'balance.window': 'Historial en la barra lateral',
   'balance.0.5': 'Medio día',
@@ -243,6 +245,7 @@ export const es = {
 /** French dictionary, checked against the English keys. */
 export const fr = {
   ...en,
+  aboutKuna: 'Kuna (bureau)',
   ...costsFr,
   'balance.window': 'Historique dans la barre latérale',
   'balance.0.5': 'Une demi-journée',
@@ -285,6 +288,7 @@ export const fr = {
 /** German dictionary, checked against the English keys. */
 export const de = {
   ...en,
+  aboutKuna: 'Kuna (Desktop)',
   ...costsDe,
   'balance.window': 'Verlauf in der Seitenleiste',
   'balance.0.5': 'Halber Tag',
@@ -327,6 +331,7 @@ export const de = {
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
   ...en,
+  aboutKuna: 'Kuna (настольная версия)',
   ...costsRu,
   'balance.window': 'История на боковой панели',
   'balance.0.5': 'Полдня',
@@ -369,6 +374,7 @@ export const ru = {
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {
   ...en,
+  aboutKuna: 'Kuna (desktop)',
   ...costsPt,
   'balance.window': 'Histórico na barra lateral',
   'balance.0.5': 'Meio dia',

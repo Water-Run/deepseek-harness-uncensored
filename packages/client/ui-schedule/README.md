@@ -25,7 +25,7 @@ The Automation tasks page and right Sidebar task tab use the same editor for tas
 <a id="use-this-package"></a>
 ## Use this package
 
-Below 768px, the task list uses 20px horizontal insets, matching the Plugins page.
+Below 768px, the task list uses 20px horizontal insets, matching the Plugins page. Task controls use the theme radius scale. The interval and calendar day controls share the same capsule radius.
 
 The weekday controls move below their label when both cannot fit in the task pane. Day labels and selection remain visible without horizontal scrolling or smaller click targets.
 

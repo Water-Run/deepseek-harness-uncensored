@@ -9,7 +9,17 @@ function ease(t: number, start: number, end: number): number {
  * @param t - Seconds since the first paint.
  * @returns Inlet position and thickness, retained fill, recoil, and backdrop shade.
  */
-export function inkState(t: number) {
+export function inkState(t: number): {
+  fill: number
+  reach: number
+  retreat: number
+  pressure: number
+  shade: number
+  letter: number
+  takeover: number
+  anticipation: number
+  impact: boolean
+} {
   const first = pulse(t, 2.65, 3.31, 4.18)
   const second = pulse(t, 5.13, 5.84, 6.63)
   const fill = .31 * ease(t, 1.95, 2.85) - .22 * ease(t, 2.88, 3.55)

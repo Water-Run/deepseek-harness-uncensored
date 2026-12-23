@@ -83,9 +83,15 @@ Mount one executor in the deployment, preset, or Agent scope. The nearest scope 
 
 Agent-step concurrency uses the [agent-loop configuration](../agent-loop/README.md). See the [native](../tool-registry-native/README.md) or [PTC](../tool-registry-ptc/README.md) package for executor settings. Custom providers implement only `describe(definitions)` and `execute(batch)`; the shared pipeline is optional. The registry selects the current scoped executor separately for prompt descriptions and each `ctx.tools.execute()` batch. An accepted batch settles through its selected provider even if that provider unloads; settlement may include cancellation errors according to the provider’s disposal policy. New batches reject until a replacement is registered. Executor prompt sections follow ordinary [section lifecycle rules](../system-prompt/README.md): teardown removes registrations, and the next assembly compares any replacement registrations or prepares retirement notices.
 
+<a id="per-agent-tools"></a>
 ### Restrict tools per agent
 
 `ctx.tools.restrict(filter)` applies an allow or deny mask to the global tools one agent inherits; masks intersect, scoped registrations stay visible, and the restriction lifts when disposed. `ctx.tools.get(name, scope)` resolves a tool as one scope sees it. A Host-local presenter consumer passes the calling agent when it must match the definition that executed. `ctx.tools.schemas(scope)` returns the visible schemas without the `execute` functions.
+
+<a id="compose-registries"></a>
+### Compose registries
+
+Install one root per scope with `ctx.tools.setRoot(registry)`. Agents use the nearest root. A root can read the registrations in its scope but must never read `ctx.tools` itself. Unloading the root leaves its selection unavailable until replaced.
 
 ### Enforce policy on calls
 

@@ -1,5 +1,24 @@
 /* Onboarding palette and themed materials; card geometry and animation belong to the feature. */
 body {
+  --dsw-gradient-welcome-night: radial-gradient(ellipse 52% 82% at 50% 44%, #090a0c 0%, #0a0b0ee6 34%, #090b1052 67%, transparent 100%),
+    linear-gradient(122deg, #101114 0%, #2a2d32 12%, #17191e 21%, #0d0f11 38%, #070809 59%, #15171a 77%, #2a2c30 86%, #121316 97%);
+  --dsw-gradient-welcome-day: radial-gradient(ellipse 49% 79% at 50% 37%, #fff 0%, #f4f5f6d9 52%, transparent 95%),
+    linear-gradient(123deg, #e1e3e5, #fdfdfd 19%, #d6d9dc 35%, #fff 57%, #e5e7e9 77%, #fdfdfd 88%, #d3d6d9);
+  --dsw-alias-welcome-foreground: white;
+  --dsw-alias-welcome-mark-top: #f9fafb;
+  --dsw-alias-welcome-mark-mid: #c7ccd2;
+  --dsw-alias-welcome-mark-light: #fff;
+  --dsw-alias-welcome-mark-bottom: #abb1b8;
+  --dsw-alias-welcome-motto: #c6c9cd;
+  --dsw-alias-welcome-button: #f6f6f7;
+  --dsw-alias-welcome-button-label: #101114;
+  --dsw-alias-welcome-button-active: #d5d7da;
+  --dsw-alias-welcome-day-foreground: #090909;
+  --dsw-alias-welcome-ink-top: #15171a;
+  --dsw-alias-welcome-ink-mid: #3c3e42;
+  --dsw-alias-welcome-ink-light: #121315;
+  --dsw-alias-welcome-ink-bottom: #050506;
+  --dsw-alias-welcome-shadow: rgb(0 0 0 / .38);
   --dsw-alias-onboarding-accent: rgb(57, 100, 254);
   --dsw-gradient-onboarding-violet-stops: #2a2fb6 33.102%, #8b76f6 50.954%, #c5c0ff 85.326%, #2a2fb6;
   --dsw-gradient-onboarding-blue-stops: #3964fe 18.75%, #398efe 51.78%, #6dccff 86.252%, #3964fe;

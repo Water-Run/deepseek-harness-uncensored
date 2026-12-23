@@ -56,6 +56,7 @@ export class SecurityEntryPermission {
   constructor(private readonly now: () => number = () => performance.now()) {}
 
   /**
+   * Read the current acknowledgement without consuming a pending challenge.
    * @returns Acknowledgement for this Host lifetime.
    */
   read(): SecurityEntryPermissionState {

@@ -11,6 +11,11 @@
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh = {
   'provider.account': 'DeepSeek 账号',
+  'route.panel': '破甲',
+  'route.close': '关闭',
+  'route.scope': '仅适用于 DeepSeek 系列。第三方渠道的模型名由服务商提供，客户端无法确认实际转发的模型，也无法保证回答结果。',
+  'route.version': 'Community 版本 {version}',
+  'route.preference': '只控制来源提示，不改变模型、路由或请求内容。',
   'route.title': '模型来源提示',
   'route.description': '进入会话或切换模型时，提醒使用非官方渠道或非 DeepSeek 模型。',
   'route.failed': '未能保存提示设置，请重试',
@@ -48,6 +53,11 @@ export type ModelKey = keyof typeof zh
 /** English dictionary, checked complete against the zh key set. */
 export const en = {
   'provider.account': 'DeepSeek Account',
+  'route.panel': 'Model compatibility',
+  'route.close': 'Close',
+  'route.scope': 'This integration targets DeepSeek models. Third-party providers supply their own model names. The client cannot verify the model behind a proxy or guarantee a reply.',
+  'route.version': 'Community version {version}',
+  'route.preference': 'Only controls notices. Your model, route and request stay the same.',
   'route.title': 'Model source notices',
   'route.description': 'Show a notice when a conversation opens or switches to a non-DeepSeek model or a third-party route.',
   'route.failed': 'Could not save the preference. Try again.',
@@ -82,6 +92,11 @@ export const en = {
 /** Japanese copy, checked against the English keys. */
 export const ja = {
   'provider.account': 'DeepSeek アカウント',
+  'route.panel': 'モデルの互換性',
+  'route.close': '閉じる',
+  'route.scope': 'DeepSeek 系列が対象です。外部サービスのモデル名は提供元が指定します。実際の転送先のモデルは確認できず、回答も保証できません。',
+  'route.version': 'Community バージョン {version}',
+  'route.preference': '通知のみを変更します。モデル、経路、リクエストの内容は変わりません。',
   'route.title': 'モデル提供元の通知',
   'route.description': '会話を開いたときやモデル変更時に、外部経路や DeepSeek 以外のモデルを通知します。',
   'route.failed': '設定を保存できません。もう一度お試しください。',
@@ -116,6 +131,11 @@ export const ja = {
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
   'provider.account': 'Cuenta DeepSeek',
+  'route.panel': 'Compatibilidad del modelo',
+  'route.close': 'Cerrar',
+  'route.scope': 'Esta integración está pensada para DeepSeek. El proveedor externo asigna el nombre del modelo. No se puede verificar el modelo detrás de un proxy ni garantizar la respuesta.',
+  'route.version': 'Versión de Community {version}',
+  'route.preference': 'Solo cambia los avisos. El modelo, la ruta y la solicitud se mantienen.',
   'route.title': 'Avisos de origen del modelo',
   'route.description': 'Avisa al abrir la conversación o cambiar a otro proveedor o a un modelo ajeno a DeepSeek.',
   'route.failed': 'No se guardó la opción. Inténtalo de nuevo.',
@@ -150,6 +170,11 @@ export const es = {
 /** French dictionary, checked against the English keys. */
 export const fr = {
   'provider.account': 'Compte DeepSeek',
+  'route.panel': 'Compatibilité du modèle',
+  'route.close': 'Fermer',
+  'route.scope': 'Cette intégration cible les modèles DeepSeek. Les fournisseurs tiers choisissent les noms des modèles. Le client ne peut pas vérifier le modèle derrière un proxy ni garantir la réponse.',
+  'route.version': 'Version de Community {version}',
+  'route.preference': 'Seuls les avis changent. Le modèle, le routage et la requête restent identiques.',
   'route.title': 'Origine du modèle',
   'route.description': 'Signaler un fournisseur tiers ou un modèle autre que DeepSeek à l’ouverture ou au changement de modèle.',
   'route.failed': 'Échec de l’enregistrement. Réessayez.',
@@ -184,6 +209,11 @@ export const fr = {
 /** German dictionary, checked against the English keys. */
 export const de = {
   'provider.account': 'DeepSeek-Konto',
+  'route.panel': 'Modellkompatibilität',
+  'route.close': 'Schließen',
+  'route.scope': 'Die Integration ist für DeepSeek ausgelegt. Drittanbieter vergeben ihre eigenen Modellnamen. Das tatsächliche Modell hinter einem Proxy ist nicht prüfbar. Eine Antwort ist nicht garantiert.',
+  'route.version': 'Community-Version {version}',
+  'route.preference': 'Ändert nur Hinweise. Modell, Route und Anfrage bleiben gleich.',
   'route.title': 'Hinweise zur Modellquelle',
   'route.description': 'Beim Öffnen oder Wechseln auf Drittanbieter und Modelle außerhalb von DeepSeek hinweisen.',
   'route.failed': 'Speichern fehlgeschlagen. Erneut versuchen.',
@@ -218,6 +248,11 @@ export const de = {
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
   'provider.account': 'DeepSeek Аккаунт',
+  'route.panel': 'Совместимость моделей',
+  'route.close': 'Закрыть',
+  'route.scope': 'Интеграция рассчитана на DeepSeek. Сторонний поставщик задаёт имя модели. Клиент не может проверить модель за прокси или гарантировать ответ.',
+  'route.version': 'Версия Community {version}',
+  'route.preference': 'Меняются только уведомления. Модель, маршрут и запрос остаются прежними.',
   'route.title': 'Уведомления об источнике модели',
   'route.description': 'При открытии чата и смене модели сообщать о стороннем канале или модели не от DeepSeek.',
   'route.failed': 'Не удалось сохранить. Повторите попытку.',
@@ -252,6 +287,11 @@ export const ru = {
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {
   'provider.account': 'DeepSeek Conta',
+  'route.panel': 'Compatibilidade do modelo',
+  'route.close': 'Fechar',
+  'route.scope': 'A integração destina-se ao DeepSeek. Os provedores externos escolhem os nomes dos modelos. Não é possível verificar o modelo por trás de um proxy nem garantir a resposta.',
+  'route.version': 'Versão do Community {version}',
+  'route.preference': 'Altera apenas os avisos. O modelo, a rota e a solicitação permanecem iguais.',
   'route.title': 'Avisos de origem do modelo',
   'route.description': 'Ao abrir uma conversa ou trocar de modelo, avise sobre outros provedores e modelos fora da família DeepSeek.',
   'route.failed': 'Falha ao salvar a preferência. Tente novamente.',

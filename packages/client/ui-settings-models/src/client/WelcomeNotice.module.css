@@ -10,10 +10,8 @@
   gap: 0;
   border-radius: 0;
   box-shadow: none;
-  background:
-    radial-gradient(ellipse 52% 82% at 50% 44%, #090a0c 0%, #0a0b0ee6 34%, #090b1052 67%, transparent 100%),
-    linear-gradient(122deg, #101114 0%, #2a2d32 12%, #17191e 21%, #0d0f11 38%, #070809 59%, #15171a 77%, #2a2c30 86%, #121316 97%);
-  color: white;
+  background: var(--dsw-gradient-welcome-night);
+  color: var(--dsw-alias-welcome-foreground);
   font-family: "Segoe UI Variable", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", sans-serif;
   color-scheme: dark;
   animation: none;
@@ -45,7 +43,7 @@
   display: grid;
   place-items: center;
   border-radius: 23.33%;
-  box-shadow: 0 18px 44px rgb(0 0 0 / .38);
+  box-shadow: 0 18px 44px var(--dsw-alias-welcome-shadow);
 }
 
 .emblem svg {
@@ -59,10 +57,10 @@
   margin: auto;
   overflow: visible;
   transform: translateX(var(--offset, 0));
-  --brushed-top: #f9fafb;
-  --brushed-mid: #c7ccd2;
-  --brushed-light: #fff;
-  --brushed-bottom: #abb1b8;
+  --brushed-top: var(--dsw-alias-welcome-mark-top);
+  --brushed-mid: var(--dsw-alias-welcome-mark-mid);
+  --brushed-light: var(--dsw-alias-welcome-mark-light);
+  --brushed-bottom: var(--dsw-alias-welcome-mark-bottom);
 }
 
 .echo { opacity: calc(.24 * var(--letter, 0)); }
@@ -73,7 +71,7 @@
   text-wrap: balance;
   font-size: clamp(15px, 2vh, 19px);
   font-weight: 500;
-  color: #c6c9cd;
+  color: var(--dsw-alias-welcome-motto);
   letter-spacing: .04em;
   line-height: 1.6;
 }
@@ -101,9 +99,9 @@
   margin: clamp(26px, 5vh, 56px) auto auto;
   padding: 10px 30px;
   border: 1px solid transparent;
-  border-radius: 9px;
-  background: #f6f6f7;
-  color: #101114;
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-welcome-button);
+  color: var(--dsw-alias-welcome-button-label);
   cursor: pointer;
   font: inherit;
   font-size: 16px;
@@ -111,9 +109,11 @@
 }
 
 .enter:lang(zh) { letter-spacing: .14em; padding-left: calc(30px + .14em); }
-.enter:focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
-.enter:hover { background: white; }
-.enter:active { background: #d5d7da; }
+.enter:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color); outline-offset: 5px; }
+@media (hover: hover) {
+  .enter:hover { background: var(--dsw-alias-welcome-foreground); }
+}
+.enter:active { background: var(--dsw-alias-welcome-button-active); }
 .enter[aria-busy='true'] { visibility: hidden; }
 .enter:disabled { cursor: progress; opacity: .7; }
 .error { margin: 14px 0 0; }
@@ -136,19 +136,17 @@
 }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  .stage[data-filling] { color: #090909; }
+  .stage[data-filling] { color: var(--dsw-alias-welcome-day-foreground); }
   .stage[data-filling]::before {
     content: '';
     position: absolute;
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background:
-      radial-gradient(ellipse 49% 79% at 50% 37%, #fff 0%, #f4f5f6d9 52%, transparent 95%),
-      linear-gradient(123deg, #e1e3e5, #fdfdfd 19%, #d6d9dc 35%, #fff 57%, #e5e7e9 77%, #fdfdfd 88%, #d3d6d9);
+    background: var(--dsw-gradient-welcome-day);
     opacity: calc(1 - var(--shade, 0));
     mask-image: radial-gradient(ellipse farthest-corner at 50% var(--axis, 36%),
-      transparent var(--front, -15%), black calc(var(--front, -15%) + 15%));
+      transparent var(--front, -15%), currentColor calc(var(--front, -15%) + 15%));
   }
   .stage[data-filling] .stream {
     visibility: visible;
@@ -159,10 +157,10 @@
   .stage[data-filling] .motto { opacity: 0; }
   .stage[data-filling] .emblem { visibility: hidden; }
   .stage[data-filling] .mark {
-    --brushed-top: #15171a;
-    --brushed-mid: #3c3e42;
-    --brushed-light: #121315;
-    --brushed-bottom: #050506;
+    --brushed-top: var(--dsw-alias-welcome-ink-top);
+    --brushed-mid: var(--dsw-alias-welcome-ink-mid);
+    --brushed-light: var(--dsw-alias-welcome-ink-light);
+    --brushed-bottom: var(--dsw-alias-welcome-ink-bottom);
     filter: invert(var(--polarity, 0));
   }
   /* Reserve the button's space without exposing a focus target before the mark settles. */

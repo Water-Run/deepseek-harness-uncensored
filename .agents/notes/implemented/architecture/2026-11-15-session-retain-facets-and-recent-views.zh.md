@@ -43,8 +43,8 @@ export interface SessionRetainInfo {
 |---|---|
 | 连接 | 连接指 Session 自己的 follow 流及其维持最新的事件窗口，不是页面传输连接。第一个保留连接的引用出现时建立；作用域仍在而最后一个保留连接的引用被释放时，`Session.disconnect()` 关闭连接、清空窗口，并让 Session 回到 cold 状态，发送回显保留；下一个保留连接的引用按首次打开的流程重新连接 |
 | 子要素 | owner 包通过声明合并把子要素加入 `SessionRetainFacetMap`；Controller 不赋予任何子要素含义。未写的键不计算；子要素基于连接保有的数据计算，没有数据就无从计算 |
-| 缓冲的更早页 | 连接仍在而最后一个子要素被释放时，`Session.bufferOlder()` 只让按 Turn 对齐的最后一页可见，并把更早的条目交给它的 `SessionEventStream`。Session 的翻页逻辑不变；stream 读页时先按请求的 Turn 窗口从这些缓冲记录中切一页返回，不发请求，用完后再读 Host 分页。窗口被整体替换时丢弃缓冲，resync、断开或销毁时随 stream 一起丢弃。[`buffered-pages.ts`](../../../../packages/api/session-controller/src/client/sessions/buffered-pages.ts) 负责分页切点 |
-| 计数 | [`shiftFacetCounts`](../../../../packages/api/session-controller/src/client/sessions/facets.ts) 在 generation 的 `SessionRetainInfo` 中为每个子要素记一个计数，与 `connectionCount` 和按来源的 `retainedBy` 并列；`retainInfo(id)` 发布每次变化，owner 根据该快照与当前 binding 推导自己的子要素，因此 `SessionBinding` 不变 |
+| 缓冲的更早页 | 连接仍在而最后一个子要素被释放时，`Session.bufferOlder()` 只让按 Turn 对齐的最后一页可见，并把更早的条目交给它的 `SessionEventStream`。Session 的翻页逻辑不变；stream 读页时先按请求的 Turn 窗口从这些缓冲记录中切一页返回，不发请求，用完后再读 Host 分页。窗口被整体替换时丢弃缓冲，resync、断开或销毁时随 stream 一起丢弃。[`buffered-pages.ts`](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/api/session-controller/src/client/sessions/buffered-pages.ts) 负责分页切点 |
+| 计数 | [`shiftFacetCounts`](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/api/session-controller/src/client/sessions/facets.ts) 在 generation 的 `SessionRetainInfo` 中为每个子要素记一个计数，与 `connectionCount` 和按来源的 `retainedBy` 并列；`retainInfo(id)` 发布每次变化，owner 根据该快照与当前 binding 推导自己的子要素，因此 `SessionBinding` 不变 |
 | 不可变 | 一条引用的选项在创建时固定；更改时先 retain 新引用，再 release 旧引用 |
 | `using()` | 签名不变；借出的引用默认保留连接，不请求子要素 |
 | `retainAgentScope` | 既不保留连接，也不保留子要素 |
@@ -78,7 +78,7 @@ export interface SessionRetainInfo {
 
 ### 最近访问会话 `recentViews`
 
-ui-workspace 的 [navigation](../../../../packages/client/ui-workspace/src/client/navigation.ts) 持有一个 [`RecentSessionViews`](../../../../packages/client/ui-workspace/src/client/recent-views.ts)，为每个最近访问会话持有一条 `recentViews` 引用。
+ui-workspace 的 [navigation](../../../../packages/client/ui-workspace/src/client/navigation.ts) 持有一个 [`RecentSessionViews`](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/client/ui-workspace/src/client/recent-views.ts)，为每个最近访问会话持有一条 `recentViews` 引用。
 
 它的状态只记录用户做过什么：Session 离开主视图的顺序，以及主视图当前显示的 Session。一个幂等的 `sync()` 根据这些状态和当前的 Session 列表、Workspace 列表与 Session UI 状态算出应持有的 Session，先 retain 缺少的，再释放其余的。导航在 retain 新的 `mainView` 引用之后、释放上一个之前调用 `show(sessionId)`；Session 列表、Workspace 列表和状态变化时调用 `sync()`。retain 会同步发布 Session 列表，因此重入的 `sync()` 只标记状态已变化，正在执行的一轮会重复，直到选择稳定。
 
@@ -127,6 +127,6 @@ ui-workspace 的 [navigation](../../../../packages/client/ui-workspace/src/clien
 ## 测试
 
 - [reference-ownership.client.spec.ts](../../../../packages/api/session-controller/tests/reference-ownership.client.spec.ts) 覆盖按子要素与连接计数、不建立连接地持有 Session、最后一个保留连接的引用释放后断开、最后一个子要素释放后缓冲更早页，以及计数随 generation 退役与根释放结束；[session.client.spec.ts](../../../../packages/api/session-controller/tests/session.client.spec.ts) 覆盖缓冲页翻页、Turn 跳转、缓冲页用完后的 Host 分页、实时增长后再次缓冲，以及断开后重新连接。
-- [conversation-registry.client.spec.ts](../../../../packages/client/ui-conversation/tests/conversation-registry.client.spec.ts) 覆盖释放时丢弃折叠、保留时同步折叠一次、与持续跟随结果一致、未跟随期间的激活与注册表变化、分发中途的释放、被取消的 rAF 发布、折叠失败，以及首次折叠失败不残留订阅；[draft-attachment-retention.client.spec.ts](../../../../packages/client/ui-conversation/tests/draft-attachment-retention.client.spec.ts) 覆盖 `draft` 引用、其释放、被移除的 Session 与卸载标记。
+- [conversation-registry.client.spec.ts](../../../../packages/client/ui-conversation/tests/conversation-registry.client.spec.ts) 覆盖释放时丢弃折叠、保留时同步折叠一次、与持续跟随结果一致、未跟随期间的激活与注册表变化、分发中途的释放、被取消的 rAF 发布、折叠失败，以及首次折叠失败不残留订阅；[draft-attachment-retention.client.spec.ts](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/client/ui-conversation/tests/draft-attachment-retention.client.spec.ts) 覆盖 `draft` 引用、其释放、被移除的 Session 与卸载标记。
 - [quota-notice.client.spec.tsx](../../../../packages/client/ui-chat/tests/quota-notice.client.spec.tsx) 覆盖 quota 提示只在子要素被保留时发布。
-- [recent-views.client.spec.ts](../../../../packages/client/ui-workspace/tests/recent-views.client.spec.ts) 与 [workspaces-service.client.spec.ts](../../../../packages/client/ui-workspace/tests/workspaces-service.client.spec.ts) 覆盖关注与置顶规则、retain 期间的同步重入、主视图 Session 不计数、淘汰后不自动回来、配置、由列表变化驱动的对账，以及经由同一 generation 切回最近访问会话且不重新打开历史。
+- [recent-views.client.spec.ts](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.4/packages/client/ui-workspace/tests/recent-views.client.spec.ts) 与 [workspaces-service.client.spec.ts](../../../../packages/client/ui-workspace/tests/workspaces-service.client.spec.ts) 覆盖关注与置顶规则、retain 期间的同步重入、主视图 Session 不计数、淘汰后不自动回来、配置、由列表变化驱动的对账，以及经由同一 generation 切回最近访问会话且不重新打开历史。

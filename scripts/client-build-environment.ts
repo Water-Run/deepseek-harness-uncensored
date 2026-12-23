@@ -40,7 +40,7 @@ const FORK_BUILD_KEYS = ['DSH_CLIENT_FORK_VERSION', 'DSH_CLIENT_UPSTREAM_VERSION
   'DSH_CLIENT_REA_VERSION', 'DSH_CLIENT_REA_COMMIT', 'DSH_CLIENT_REA_DATE', 'DSH_CLIENT_REA_REPOSITORY',
   'DSH_CLIENT_SEEP_COMMIT', 'DSH_CLIENT_SEEP_DATE', 'DSH_CLIENT_SEEP_REPOSITORY',
   'DSH_CLIENT_SEEP_ARTICLES', 'DSH_CLIENT_SEEP_NOTES', 'DSH_CLIENT_SEEP_REFERENCES',
-  'DSH_CLIENT_PAYLOADS_COMMIT', 'DSH_CLIENT_PAYLOADS_DATE', 'DSH_CLIENT_PAYLOADS_REPOSITORY'] as const
+  'DSH_CLIENT_KUNA_VERSION', 'DSH_CLIENT_KUNA_LICENSE', 'DSH_CLIENT_KUNA_REPOSITORY'] as const
 
 /** Product-owned fork labels; repositories without product.json retain their selected build identity. */
 function forkBuildEnvironment(root: string, environment: NodeJS.ProcessEnv): ClientBuildEnvironment {
@@ -106,18 +106,21 @@ function forkBuildEnvironment(root: string, environment: NodeJS.ProcessEnv): Cli
       DSH_CLIENT_SEEP_REFERENCES: String(articles.exeReverseReferences),
     })
   }
-  const payloads: Record<string, string> = {}
-  if (product.payloads !== undefined) {
-    const reference = product.payloads
-    if (!isObject(reference) || typeof reference.commit !== 'string' || !/^[a-f0-9]{40}$/u.test(reference.commit)
-      || typeof reference.commitTime !== 'string' || !Number.isFinite(Date.parse(reference.commitTime))
-      || typeof reference.repository !== 'string' || !/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/u.test(reference.repository)) {
-      throw new Error('product.json must record the PayloadsAllTheThings commit, commitTime and GitHub repository')
+  const kuna: Record<string, string> = {}
+  if (product.kuna !== undefined) {
+    const component = product.kuna
+    if (!isObject(component) || typeof component.version !== 'string' || !component.version.trim()
+      || component.license !== 'Apache-2.0' || component.repository !== 'https://github.com/Noelo-Lab/kuna') {
+      throw new Error('product.json must record the Kuna version, license and repository from the third-party notices')
     }
-    Object.assign(payloads, {
-      DSH_CLIENT_PAYLOADS_COMMIT: reference.commit,
-      DSH_CLIENT_PAYLOADS_DATE: reference.commitTime,
-      DSH_CLIENT_PAYLOADS_REPOSITORY: reference.repository,
+    const runtime: unknown = JSON.parse(readFileSync(resolve(root, 'scripts/primary-runtime/lock.json'), 'utf8'))
+    if (!isObject(runtime) || runtime.kunaVersion !== component.version) {
+      throw new Error('The desktop runtime Kuna version must match product.json')
+    }
+    Object.assign(kuna, {
+      DSH_CLIENT_KUNA_VERSION: component.version,
+      DSH_CLIENT_KUNA_LICENSE: component.license,
+      DSH_CLIENT_KUNA_REPOSITORY: component.repository,
     })
   }
   const desktop: unknown = JSON.parse(readFileSync(resolve(root, 'apps/desktop/package.json'), 'utf8'))
@@ -137,7 +140,7 @@ function forkBuildEnvironment(root: string, environment: NodeJS.ProcessEnv): Cli
     ...OFFICIAL_CLIENT_BUILD_ENVIRONMENT,
     ...rea,
     ...seep,
-    ...payloads,
+    ...kuna,
     DSH_CLIENT_FORK_VERSION: displayProductVersion(environment.DSH_DESKTOP_BUILD_VERSION ?? product.version),
     DSH_CLIENT_UPSTREAM_VERSION: product.upstreamVersion,
     ...(upstreamCommit === undefined ? {} : { DSH_CLIENT_UPSTREAM_COMMIT: upstreamCommit }),

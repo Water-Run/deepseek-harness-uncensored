@@ -319,11 +319,18 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
     return () => { element.style.setProperty('anchor-name', previous, priority) }
   })
   useEffect(() => {
-    if (!open || !portal || exiting !== undefined) return
+    if (!open || !portal || exiting !== undefined || anchorPoint !== undefined) return
     const currentAnchor = (): HTMLElement | null => returnFocus?.() ?? (anchorRef === undefined ? rootRef.current : anchorRef.current)
     const element = currentAnchor()
     if (element === null) return
     let dismissed = false
+    const visibility = typeof IntersectionObserver === 'undefined' ? undefined : new IntersectionObserver((entries) => {
+      const last = entries.at(-1)
+      if (dismissed || last?.target !== element || last.isIntersecting || currentAnchor() !== element) return
+      dismissed = true
+      close.current()
+    })
+    visibility?.observe(element)
     const check = (): void => {
       const current = currentAnchor()
       if (dismissed || (current !== null && current.isConnected && current.closest('[inert], [hidden]') === null)) return
@@ -335,8 +342,12 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
       subtree: true, childList: true, attributes: true, attributeFilter: ['inert', 'hidden'],
     })
     check()
-    return () => { observer.disconnect() }
-  }, [open, portal, exiting, anchorRef, externalAnchor, returnFocus])
+    return () => {
+      dismissed = true
+      visibility?.disconnect()
+      observer.disconnect()
+    }
+  }, [open, portal, exiting, anchorRef, externalAnchor, returnFocus, anchorPoint])
   const { arm: armClose, cancel: cancelClose } = usePointerGrace(onClose)
 
   // Opening remembers where the keyboard was, so closing can hand it back to

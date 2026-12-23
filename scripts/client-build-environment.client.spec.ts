@@ -120,6 +120,22 @@ describe('client build environment', () => {
       expect(() => officialClientBuildEnvironment(root)).toThrow('purge')
     }
   })
+  it('publishes the desktop Kuna version only when the runtime lock and notices agree', () => {
+    const root = repositoryFixture()
+    const kuna = manifest.kuna
+    const product = { version: '0.1.0', upstreamVersion: '1.2.3', kuna }
+    write(join(root, 'apps/desktop/package.json'), JSON.stringify({ version: product.version }))
+    write(join(root, 'apps/cli/package.json'), JSON.stringify({ dshProductVersion: product.version }))
+    write(join(root, 'scripts/primary-runtime/lock.json'), JSON.stringify({ kunaVersion: kuna.version }))
+    write(join(root, 'product.json'), JSON.stringify(product))
+    expect(officialClientBuildEnvironment(root)).toMatchObject({
+      DSH_CLIENT_KUNA_VERSION: kuna.version, DSH_CLIENT_KUNA_LICENSE: kuna.license, DSH_CLIENT_KUNA_REPOSITORY: kuna.repository,
+    })
+    for (const patch of [{ version: 'different' }, { version: ' ' }, { license: 'MIT' }, { repository: 'https://example.org' }]) {
+      write(join(root, 'product.json'), JSON.stringify({ ...product, kuna: { ...kuna, ...patch } }))
+      expect(() => officialClientBuildEnvironment(root)).toThrow('Kuna')
+    }
+  })
   it('publishes Seep reference-text counts and rejects an incomplete record', () => {
     const root = repositoryFixture()
     const seep = {

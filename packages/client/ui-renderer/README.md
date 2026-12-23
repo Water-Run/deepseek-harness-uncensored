@@ -35,7 +35,7 @@ The Web carrier supplies `entries.onTeardown` as the optional second argument. T
 
 ### For business plugins
 
-A business plugin registers an ordinary Slot entry or a reusable Component Factory; the renderer binds the runtime's session and workspace observable sources into selector hooks at the render position. The plugin receives standard scope props through its derived Component props — it never imports the renderer or touches React internals. Every renderer-created Component can render a Factory occurrence, and a Factory can expose caller-selected local Components without sharing implementation values between packages.
+A business plugin registers an ordinary Slot entry or a reusable Component Factory; the renderer binds the runtime's session and workspace observable sources into selector hooks at the render position. The plugin receives standard scope props through its derived Component props — it never imports the renderer or touches React internals. Every renderer-created Component can render a Factory occurrence, and a Factory can expose caller-selected local Components without sharing implementation values between packages. Factory registrations carry the owning browser package through nested slots so its scoped styles end at another supplier’s root.
 
 -----
 
@@ -50,6 +50,11 @@ The package realizes one boundary: the object layer (runtime, React-free) owns b
 ### Activation and mount
 
 The plugin activates after `slots`, `sessions`, and `layout`; it installs `createSlotRenderer()` and reflects the `uiRenderer` service. `mountApp` looks for the boot kernel's `[data-dsh-boot]` element: when present it hydrates through `BootHandoff` (a one-frame pass-through that preserves the loading DOM), otherwise it creates a fresh root and flushes the render synchronously.
+
+<a id="package-style-isolation"></a>
+### Package style isolation
+
+For packages that opt in, the [stylesheet loader](src/client/styles/style-scope.ts) wraps selectors in native CSS `@scope`. A root marked with the package’s `data-plugin` starts the scope. A different package root ends it, and a nested root of the original package starts a new scope.
 
 ### Slot bindings
 

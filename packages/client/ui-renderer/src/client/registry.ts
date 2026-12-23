@@ -529,6 +529,7 @@ export class SlotRegistry extends Service {
     const registrant = (this.ctx.fiber as { name?: string } | undefined)?.name
     const erased = {
       ...options,
+      module: entryName(this.ctx),
       ...(registrant === undefined ? {} : { registrant }),
     }
     const dispose = (this._core as ErasedFactoryCore).registerFactory(erased, component)

@@ -24,11 +24,14 @@
   en: eb80334754c2493a
   zh: b431635ec1f4664f
 /deepseek-ai-dsh-tools/use-this-package/select-an-executor:
-  en: e124ed6274c415cd
-  zh: c1a6a73d8dcebb00
+  en: 550e81f649ea1acf
+  zh: 9f21de5c8dc77296
 /deepseek-ai-dsh-tools/use-this-package/restrict-tools-per-agent:
-  en: c6f98b2283cc2e47
-  zh: c2cdce5d13473f15
+  en: 092fd5f2aea44623
+  zh: 66b2e9e3c854c07e
+/deepseek-ai-dsh-tools/use-this-package/compose-registries:
+  en: 7a7f10ed1af745fd
+  zh: c7874cac2d5eb7ab
 /deepseek-ai-dsh-tools/use-this-package/enforce-policy-on-calls:
   en: cbfe8317565ac62d
   zh: 1e71c66941e50881

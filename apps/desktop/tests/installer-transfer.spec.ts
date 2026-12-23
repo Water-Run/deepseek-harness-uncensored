@@ -103,11 +103,17 @@ it('accepts system, direct and local proxy settings only', () => {
   }
 })
 
-it('uses the retained offset after a broken connection and verifies all bytes', async () => {
+it.each(['early EOF', 'rejected read'])('resumes from the last written byte after %s and verifies all bytes', async (kind) => {
   const response = vi.fn(async (_url: string, init: RequestInit) => {
     const offset = new Headers(init.headers).get('range')
-    return offset === null ? new Response(bytes.subarray(0, 6))
-      : new Response(bytes.subarray(6), { status: 206, headers: { 'Content-Range': 'bytes 6-11/12' } })
+    if (offset !== null) return new Response(bytes.subarray(6), { status: 206, headers: { 'Content-Range': 'bytes 6-11/12' } })
+    return new Response(new ReadableStream<Uint8Array>({
+      start(controller) { controller.enqueue(bytes.subarray(0, 6)) },
+      pull(controller) {
+        if (kind === 'early EOF') controller.close()
+        else controller.error(new Error('net::ERR_CONTENT_LENGTH_MISMATCH'))
+      },
+    }, { highWaterMark: 0 }))
   })
   const f = await fixture(response)
   expect(await readFile(await f.pending)).toEqual(bytes)

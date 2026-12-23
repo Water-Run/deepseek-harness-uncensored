@@ -1202,6 +1202,7 @@ describe('model source notices', () => {
     expect(routeNotice({ id: 'deepseek-official' }, 'deepseek-v4-pro', t)).toBeUndefined()
     expect(routeNotice({ id: 'deepseek-official', customEndpoint: true }, 'deepseek-flash', t)).toBe(zh['route.external'])
     expect(routeNotice({ id: 'gateway' }, 'deepseek/deepseek-v4.1-flash-fast', t)).toBe(zh['route.external'])
+    expect(routeNotice({ id: 'commandcode' }, 'deepseek/deepseek-v4.1-flash-fast', t)).toBe(zh['route.external'])
     expect(routeNotice({ id: 'third' }, 'openai/gpt-6.2', t)).toContain('GPT')
     expect(routeNotice({ id: 'third' }, 'anthropic/claude-sonnet', t)).toContain('Claude')
     expect(routeNotice({ id: 'third' }, 'Qwen3', t)).toContain(zh['route.other'])

@@ -255,10 +255,8 @@ function bench(over?: BenchOptions) {
   const view = render(<InputBar {...props} />)
   const textarea = view.container.querySelector<HTMLDivElement>('[data-composer-input]')!
   const sendableDraft = (over?.draft?.trim() ?? '') !== '' || (over?.attachments?.length ?? 0) > 0
-  // Ordinary Sessions and continuable children share one primary seat: Stop
-  // on an empty or blocked running draft, Send on actionable input.
   const steeringAvailable = over?.subagent === undefined || over.subagent.address.mode === 'continuable'
-  const primaryStops = over?.running === true && steeringAvailable
+  const primaryStops = over?.running === true && over.subagent === undefined
     && (!sendableDraft || over.blocked !== undefined)
   // A running steer-capable composer (ordinary session or continuable child)
   // labels Send by the delivery mode it performs over a plain message draft;
@@ -511,6 +509,8 @@ describe('composer focus handoff', () => {
     ['mobile acceptance', { kind: 'success' }, true],
     ['mobile failure', { kind: 'error', text: 'send failed' }, true],
   ])('returns focus within the composer after %s', async (_label, outcome, mobile) => {
+    const device = vi.spyOn(uiPrimitives, 'isMobileDevice').mockReturnValue(mobile)
+    onTestFinished(() => { device.mockRestore() })
     const { view, shell, textarea, sink } = bench({ mobile })
     writeDraft(shell, 'draft text')
     act(() => { shell.focus() })
@@ -1503,27 +1503,20 @@ describe('running and lock semantics', () => {
     expect(ctrl.sink).toHaveBeenCalledWith('also queue', [], 'queue', expect.any(AbortSignal), expect.any(Function))
   })
 
-  it('running continuable subagent uses the ordinary Stop/Send primary seat', async () => {
-    const subagent = {
-      address: {
-        parentSessionId: 'parent' as SessionId,
-        childSessionId: SID,
-        mode: 'continuable' as const,
-      },
-    }
-    const { button, textarea, sink, stop, view, shell } = bench({ running: true, subagent })
+  it('keeps Stop available beside the continuable child’s Send action', async () => {
+    const { button, interruptButton, textarea, sink, stop, shell } = bench({ running: true, subagent: CONTINUABLE_CHILD })
     expect(textarea.getAttribute('aria-disabled')).not.toBe('true')
-    expect(button.getAttribute('aria-label')).toBe('停止生成')
-    expect(view.queryByRole('button', { name: '发送消息' })).toBeNull()
-    fireEvent.click(button)
+    expect(button.getAttribute('aria-label')).toBe('发送消息')
+    expect(button.disabled).toBe(true)
+    fireEvent.click(interruptButton!)
     expect(stop).toHaveBeenCalledTimes(1)
-
     writeDraft(shell, '后续消息')
     expect(button.getAttribute('aria-label')).toBe('排队发送')
-    expect(view.queryByRole('button', { name: '停止生成' })).toBeNull()
+    expect(interruptButton!.isConnected).toBe(true)
     fireEvent.click(button)
     expect(sink).toHaveBeenCalledWith('后续消息', [], 'queue', expect.any(AbortSignal), expect.any(Function))
-    await vi.waitFor(() => { expect(button.getAttribute('aria-label')).toBe('停止生成') })
+    await vi.waitFor(() => { expect(button.disabled).toBe(true) })
+    expect(interruptButton!.disabled).toBe(false)
   })
 
   it('running continuable subagent Send follows the Steer preference like an ordinary session', () => {
@@ -1539,11 +1532,10 @@ describe('running and lock semantics', () => {
     fireEvent.click(button)
     expect(sink).toHaveBeenCalledWith('子代理插话', [], 'steer', expect.any(AbortSignal), expect.any(Function))
 
-    // Empty: the shared primary seat becomes the enabled Stop action.
     const empty = bench({ running: true, busyEnter: 'steer', subagent })
-    expect(empty.button.getAttribute('aria-label')).toBe('停止生成')
-    expect(empty.button.disabled).toBe(false)
-    expect(empty.view.queryByRole('button', { name: '发送消息' })).toBeNull()
+    expect(empty.button.getAttribute('aria-label')).toBe('发送消息')
+    expect(empty.button.disabled).toBe(true)
+    expect(empty.interruptButton!.disabled).toBe(false)
   })
 
   it.each([
@@ -1563,17 +1555,15 @@ describe('running and lock semantics', () => {
     click.mockRestore()
   })
 
-  it('offers a continuable child an image-only File picker', () => {
+  it('keeps image drop available to a continuable child without opening the general file picker', () => {
     const { view, shell, slotCalls } = bench({ subagent: CONTINUABLE_CHILD, addFiles: () => null })
-    const file = view.container.querySelector<HTMLInputElement>('input[type="file"]')!
-    expect(file.disabled).toBe(false)
-    expect(file.accept).toBe('image/png,image/jpeg,image/webp,image/gif')
+    expect(view.container.querySelector<HTMLInputElement>('input[type="file"]')!.disabled).toBe(true)
     expect(attachmentOwner(slotCalls).canAcceptDrop).toBe(true)
     const click = vi.spyOn(HTMLInputElement.prototype, 'click')
     onTestFinished(() => { click.mockRestore() })
-    expect(shell.canPickFiles()).toBe(true)
-    expect(shell.pickFiles()).toBe(true)
-    expect(click).toHaveBeenCalledOnce()
+    expect(shell.canPickFiles()).toBe(false)
+    expect(shell.pickFiles()).toBe(false)
+    expect(click).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -1606,14 +1596,14 @@ describe('running and lock semantics', () => {
     expect(drafted.textarea.getAttribute('aria-disabled')).not.toBe('true')
     expect(drafted.button.getAttribute('aria-label')).toBe('排队发送')
     expect(drafted.button.disabled).toBe(false)
-    expect(drafted.view.queryByRole('button', { name: '停止生成' })).toBeNull()
+    expect(drafted.interruptButton!.disabled).toBe(false)
     fireEvent.click(drafted.button)
     expect(drafted.sink).toHaveBeenCalledWith('continue', [], 'queue', expect.any(AbortSignal), expect.any(Function))
 
     const empty = bench({ running: true, subagent: CONTINUABLE_CHILD })
-    expect(empty.button.getAttribute('aria-label')).toBe('停止生成')
-    expect(empty.button.disabled).toBe(false)
-    fireEvent.click(empty.button)
+    expect(empty.button.disabled).toBe(true)
+    expect(empty.interruptButton!.disabled).toBe(false)
+    fireEvent.click(empty.interruptButton!)
     expect(empty.stop).toHaveBeenCalledTimes(1)
   })
 

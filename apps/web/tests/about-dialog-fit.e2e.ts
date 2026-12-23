@@ -22,8 +22,8 @@ async function scrollableDescendants(dialog: Locator): Promise<string[]> {
 const nextVersion = '2099.01.01.0'
 
 it.each([
-  { locale: 'zh-CN', account: '账号菜单', about: '关于', status: '有新版本', payloads: '内置 PayloadsAllTheThings' },
-  { locale: 'en-US', account: 'Account menu', about: 'About', status: 'A new version is available', payloads: 'Bundled PayloadsAllTheThings' },
+  { locale: 'zh-CN', account: '账号菜单', about: '关于', status: '有新版本', kuna: 'Kuna（桌面版）' },
+  { locale: 'en-US', account: 'Account menu', about: 'About', status: 'A new version is available', kuna: 'Kuna (desktop)' },
 ])('keeps the About dialog scroll-free at full-screen heights ($locale)', async (labels) => {
   const scaffold = await launchWebScaffold({ extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)) })
   const browser = await chromium.launch()
@@ -52,7 +52,9 @@ it.each([
     expect(await dialog.getByText(version, { exact: true }).count()).toBe(1)
     const source = dialog.getByRole('link', { name: commit.slice(0, 12), exact: true })
     expect(await source.getAttribute('href')).toBe(`${repository}/commit/${commit}`)
-    await dialog.getByRole('heading', { name: labels.payloads, exact: true }).waitFor()
+    await dialog.getByRole('heading', { name: labels.kuna, exact: true }).waitFor()
+    expect(await dialog.getByRole('link', { name: manifest.kuna.version, exact: true }).getAttribute('href')).toBe(manifest.kuna.repository)
+    expect(await dialog.getByText('PayloadsAllTheThings', { exact: false }).count()).toBe(0)
     expect(await dialog.getByRole('tab').count()).toBe(0)
 
     const shots = fileURLToPath(new URL('../../../.artifacts/screenshots/about', import.meta.url))
