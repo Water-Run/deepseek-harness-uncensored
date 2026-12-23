@@ -1,6 +1,6 @@
 # DSHU 开发交接
 
-**2026.12.23.1 五个候选包均已收录 [24 个主题的网安防御摘编](requirements/2026-12-23-defense-library.md)，关于页第四格改回 PayloadsAllTheThings。** 全量文档、攻击载荷、脚本与模型主动调用未接入。下文 `2026.12.23.0` 的实包结果只适用于旧版。
+**2026.12.23.1 五个候选包（源码 `fa11b01c0a`）已收录 [24 个主题的网安防御摘编](requirements/2026-12-23-defense-library.md)，关于页第四格改回 PayloadsAllTheThings。** 后续主线 `1e41357c49`–`6747bb9440` 已补齐空会话改名落盘、独立「破甲」热更新面板、网安模式只读防御参考库模型工具、拒答重试能力校验与桌面运行时许可补全，重打五平台安装包后方可随包交付。下文 `2026.12.23.0` 的实包结果只适用于旧版。
 
 [项目资料索引](requirements/README.md) · [开发清单](TODO.md) · [发布稿](../发布稿/README.md)
 
@@ -8,9 +8,9 @@
 
 ## 下一版
 
-当前候选版 `2026.12.23.1` 由 `fa11b01c0a` 构建。第三项只接入用户可查阅的防御摘编。第四格展示 PayloadsAllTheThings，Kuna 列在 REA 之下。详见[资料库内容与验证](requirements/2026-12-23-defense-library.md)及[未完成清单](requirements/2026-12-22-next-release-open-items.md)。
+主线最新代码位于 `6747bb9440`（已推送至 `origin/main`），在本地 `2026.12.23.1` 候选包（`fa11b01c0a`）基础上新增四项开发收口：`1e41357c49` 修复空会话改名后投影缓存未及时落盘；`77ccddd0a2` 在「设置 → 通用 → 破甲」接入 `uncensored-armor` 与 `refusal-retry` 热更新配置表单及一键恢复默认；`813426de38` 为网安模式挂载只读防御参考库工具 `security_ref_search` / `security_ref_read`；`6747bb9440` 加固拒答重试思考档位能力校验与 `#65` 无主语拒答识别，并补全桌面四平台缺失的运行时许可登记（待核项按 `2026.12.23.1` 包清单复算由 9/14/12/13 降至 5/7/7/7，仅剩真实上游组件缺口）。第三项仍只收录经审校的 24 个防御主题，不纳入攻击载荷与外部脚本。详见[资料库内容与验证](requirements/2026-12-23-defense-library.md)及[未完成清单](requirements/2026-12-22-next-release-open-items.md)。
 
-`43c347720a` 对应旧候选版 `2026.12.23.0`，网安资料实际收录 0 篇。该版的[五包验收](requirements/2026-12-23-candidate-acceptance.md)保留作对照。Linux arm64 图形启动失败、Windows 旧空会话标题异常与远端真实模型缺测均需复验。
+`43c347720a` 对应旧候选版 `2026.12.23.0`（网安资料 0 篇），`fa11b01c0a` 对应 `2026.12.23.1`，两者均未包含上述四笔主线改动。Linux arm64 图形启动失败已定位为 Docker 默认 seccomp 禁用 userns 触发 SUID `chrome-sandbox`、按空格截断 `/opt/DeepSeek Harness Uncensored` 导致 `execvp: /opt/DeepSeek` 退出 127；正式发版前需从统一主线提交重打五平台安装包，并复验 Linux arm64 图形启动、Windows 空会话改名冷列表、远端真实模型与第三方 CLI 对照。
 
 ## 发布定义（强制）
 
