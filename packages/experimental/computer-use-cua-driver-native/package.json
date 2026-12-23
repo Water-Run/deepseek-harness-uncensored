@@ -20,16 +20,11 @@
     },
     "./src/*": "./src/*",
     "./package.json": "./package.json",
-    "./locale/*.json": "./locale/*.json",
-    "./protected": {
-      "types": "./lib/types/protected.d.ts",
-      "default": "./lib/protected.js"
-    }
+    "./locale/*.json": "./locale/*.json"
   },
   "files": [
     "locale/*.json",
     "lib/index.js",
-    "lib/protected.js",
     "lib/types/**/*.d.ts",
     "lib/types/**/*.d.ts.map",
     "lib/**/*.js.map",
@@ -42,7 +37,6 @@
     "@deepseek-ai/dsh-system-prompt": "workspace:*",
     "@deepseek-ai/dsh-tools": "workspace:*",
     "@deepseek-ai/dsh-error": "workspace:*",
-    "@deepseek-ai/dsh-target-protection": "workspace:*",
     "@deepseek-ai/dsh-llm": "workspace:*"
   },
   "dependencies": {
@@ -70,13 +64,7 @@
     "@deepseek-ai/dsh-tool-testkit": "workspace:*",
     "@deepseek-ai/dsh-tools": "workspace:*",
     "@deepseek-ai/dsh-error": "workspace:*",
-    "@deepseek-ai/dsh-target-protection": "workspace:*",
     "@deepseek-ai/dsh-session-store": "workspace:*",
     "@deepseek-ai/dsh-session-data-persisted": "workspace:*"
-  },
-  "peerDependenciesMeta": {
-    "@deepseek-ai/dsh-target-protection": {
-      "optional": true
-    }
   }
 }

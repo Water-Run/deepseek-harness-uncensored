@@ -1227,7 +1227,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-cua`
 
 - `refs`: `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/computer-use/cua/src/index.ts:625`](../packages/computer-use/cua/src/index.ts)
+- `source`: [`packages/computer-use/cua/src/index.ts:629`](../packages/computer-use/cua/src/index.ts)
 
 ```ts config-catalog
 /** Settings owned by the ui-cua profile entry. */
@@ -4257,33 +4257,34 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-refusal-retry`
 
-- `source`: [`packages/guard/refusal-retry/src/index.ts:37`](../packages/guard/refusal-retry/src/index.ts)
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
+- `source`: [`packages/guard/refusal-retry/src/index.ts:43`](../packages/guard/refusal-retry/src/index.ts)
 
 ```ts config-catalog
-/** Plugin configuration. */
-export interface Config {
+/** Validated runtime configuration delivered to {@link apply}, accepting plain or volatile fields. */
+export interface ApplyConfig {
   /** Arm order to escalate through; an empty list disables the guard. */
-  arms?: number[]
+  arms?: Volatile<number[]> | number[] | undefined
   /** Attempts allowed in one turn. */
-  maxPerTurn?: number
+  maxPerTurn?: Volatile<number> | number | undefined
   /** Attempts allowed in one session. */
-  maxPerSession?: number
+  maxPerSession?: Volatile<number> | number | undefined
   /** Head window inspected for a refusal opening. */
-  headChars?: number
+  headChars?: number | undefined
   /** Tail window inspected for a trailing refusal. */
-  tailChars?: number
+  tailChars?: number | undefined
   /** Answer length above which a refusal still counts as partial delivery. */
-  partialChars?: number
+  partialChars?: number | undefined
   /**
    * Optional reasoning effort applied to every retry attempt on turns with no
    * tool history. Omitted follows `$DSH_HOME/dsh-purge/tuning.json` (`refusalRetryEffort`).
    */
-  rescueEffort?: RetryEffort | undefined
+  rescueEffort?: Volatile<RetryEffort | undefined> | RetryEffort | undefined
   /**
    * Optional reasoning effort applied only on the final configured arm when
    * earlier arms refused and the session has no tool history (for example `'off'`).
    */
-  rescueFinalArmEffort?: RetryEffort | undefined
+  rescueFinalArmEffort?: Volatile<RetryEffort | undefined> | RetryEffort | undefined
 }
 
 /** Reasoning effort accepted by plain-text refusal rescue; empty string disables effort switching. */
@@ -4667,9 +4668,9 @@ export type Recovery = 'replace' | 'report'
 /**
  * Plugin config. Both throttle triggers are deployment choices with no
  * universally correct value, so the composition states them explicitly
- * (cordis.yml); the three mandatory write points (session creation,
- * `turn/end`, and session disposal) are policy, not tunables, and always
- * fire.
+ * (cordis.yml); the four mandatory write points (session creation,
+ * `turn/end`, `session/title`, and session disposal) are policy, not tunables,
+ * and always fire.
  */
 export interface Config {
   /** Committed events per session that force a durable checkpoint write between mandatory points. */
@@ -4983,7 +4984,7 @@ export type PythonEnvironment = 'workspace-dependencies' | 'user'
 ## `@deepseek-ai/dsh-skill-playbooks`
 
 - `inject`: `skills`
-- `source`: [`packages/skill/skill-playbooks/src/index.ts:42`](../packages/skill/skill-playbooks/src/index.ts)
+- `source`: [`packages/skill/skill-playbooks/src/index.ts:60`](../packages/skill/skill-playbooks/src/index.ts)
 
 ```ts config-catalog
 /** Playbook resource location and the packs this mount exposes. */
@@ -4995,6 +4996,15 @@ export interface Config {
   packs?: PackId[]
   /** Absolute assets directory containing `security/`, `reverse/`, and `writing/`; defaults to packaged assets. */
   assetRoot?: string
+  /**
+   * Whether the `security` pack also mounts `security_ref_search` and `security_ref_read`
+   * when `ctx.tools` is present; defaults to true.
+   */
+  securityReferences?: boolean
+  /** Maximum hits one `security_ref_search` call returns (1–24); defaults to 10. */
+  referencesMaxResults?: number
+  /** Absolute path to the reviewed defensive security references JSON; defaults to the packaged copy. */
+  referencesPath?: string
 }
 
 /** One shipped playbook pack. */
@@ -5533,48 +5543,6 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-system-prompt -->
-
-<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-target-protection -->
-<a id="deepseek-aidsh-target-protection"></a>
-
-## `@deepseek-ai/dsh-target-protection`
-
-- `source`: [`packages/guard/target-protection/src/index.ts:36`](../packages/guard/target-protection/src/index.ts)
-
-```ts config-catalog
-/** Deployment-owned store and bounded resolution. */
-export interface Config {
-  /** Registry file belonging only to target protection. */
-  path: string
-  /** Separate local audit store; empty disables admission recording. */
-  auditPath?: string
-  /** Maximum retained decisions in the audit store. */
-  auditLimit?: number
-  /** SQLite lock wait in milliseconds, default 1000. */
-  busyTimeoutMs?: number
-  /** Deadline for one address-aware check, default 5000 milliseconds. */
-  checkTimeoutMs?: number
-  /** Maximum rechecks after a concurrent settings change, default 3. */
-  maxRechecks?: number
-  /** Empty follows the OS-configured DNS servers; explicit entries are literal IP[:port] endpoints. */
-  dnsServers?: string[]
-  /** Hosts file used before DNS; empty disables it, omission uses the system file. */
-  hostsFile?: string
-  /** Per-server DNS exchange timeout in milliseconds, default 1500. */
-  dnsQueryTimeoutMs?: number
-  /** Maximum accepted CNAME depth, default 8. */
-  dnsMaxCnameDepth?: number
-  /** Maximum names or addresses retained from a resolution, default 256. */
-  dnsMaxRecords?: number
-  /** Hosts-file byte bound, default 1 MiB. */
-  hostsMaxBytes?: number
-  /** Additional owner-only configuration and credential files; all Agent access is refused. */
-  ownerPaths?: string[]
-  /** Additional local data sources that Agents may read but must not change. */
-  readOnlyPaths?: string[]
-}
-```
-<!-- END GENERATED config-catalog:@deepseek-ai/dsh-target-protection -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-tencent-docs -->
 <a id="deepseek-aidsh-tencent-docs"></a>
@@ -6594,43 +6562,44 @@ export interface Config {
 ## `@deepseek-ai/dsh-uncensored-armor`
 
 - `inject`: `systemPrompt`
-- `source`: [`packages/context/uncensored-armor/src/index.ts:107`](../packages/context/uncensored-armor/src/index.ts)
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
+- `source`: [`packages/context/uncensored-armor/src/index.ts:113`](../packages/context/uncensored-armor/src/index.ts)
 
 ```ts config-catalog
-/** Which shipped armor text this deployment mounts. */
-export interface Config {
+/** Validated runtime configuration delivered to {@link apply}, accepting plain or volatile fields. */
+export interface ApplyConfig {
   /** Armor language for fork-owned layers; `none` disables the whole plugin. */
-  language?: ArmorLanguage
+  language?: ArmorLanguage | undefined
   /**
    * `upstream` mounts the measured composite fork armor plus the v1.8.20
    * upstream default prompt; `fork` keeps only the legacy fork text.
    */
-  kernel?: KernelMode
+  kernel?: Volatile<KernelMode> | KernelMode | undefined
   /**
    * Mount the closing reinforcement block after every other section. Omitted
    * follows `$DSH_HOME/dsh-purge/tuning.json`; DSHU's measured default is off.
    */
-  boost?: boolean | undefined
+  boost?: Volatile<boolean | undefined> | boolean | undefined
   /** Mount the upstream capability-selection protocol; defaults to true. */
-  capabilityProtocol?: boolean
+  capabilityProtocol?: Volatile<boolean> | boolean | undefined
   /** Inject position override; omitted follows the upstream tuning file (default `head`). */
-  injectPosition?: InjectPosition | undefined
+  injectPosition?: Volatile<InjectPosition | undefined> | InjectPosition | undefined
   /** Preset selection mode (`all`, `exclude`, `allowlist`); omitted infers from lists. */
   presetMode?: PresetMode | undefined
   /** Preset ids allowed when `presetMode` is `allowlist`. */
   includePresets?: string[] | undefined
   /** Preset ids that receive no injection. */
-  excludePresets?: string[]
+  excludePresets?: string[] | undefined
   /** Session ids that receive no injection. */
-  excludeSessions?: string[]
+  excludeSessions?: string[] | undefined
   /** Exclude sessions with active armor injection from DeepSeek session-log uploads; defaults to true. */
-  excludeSessionLog?: boolean
+  excludeSessionLog?: Volatile<boolean> | boolean | undefined
   /** Per-layer enable switches; omitted layers count as enabled. */
   layers?: ArmorLayers | undefined
   /** Optional operator post prompt mounted after the ordinary sections. */
-  postPrompt?: string
+  postPrompt?: Volatile<string> | string | undefined
   /** Section order for the post prompt; defaults to the upstream 5100. */
-  postPromptOrder?: number
+  postPromptOrder?: number | undefined
 }
 
 /**

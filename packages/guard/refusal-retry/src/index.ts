@@ -35,21 +35,18 @@ export type { DeliveryShape, RefusalVerdict, RetryEffort } from './types.ts'
 
 export const name = 'refusal-retry'
 
-/** Live or static value accepted by volatile refusal-retry configuration fields. */
-type LiveField<T> = Volatile<T> | T
-
-function readLive<T>(value: LiveField<T>) {
+function readLive<T>(value: Volatile<T> | T) {
   return isVolatile(value) ? value.get() : value
 }
 
 /** Validated runtime configuration delivered to {@link apply}, accepting plain or volatile fields. */
 export interface ApplyConfig {
   /** Arm order to escalate through; an empty list disables the guard. */
-  arms?: LiveField<number[]> | undefined
+  arms?: Volatile<number[]> | number[] | undefined
   /** Attempts allowed in one turn. */
-  maxPerTurn?: LiveField<number> | undefined
+  maxPerTurn?: Volatile<number> | number | undefined
   /** Attempts allowed in one session. */
-  maxPerSession?: LiveField<number> | undefined
+  maxPerSession?: Volatile<number> | number | undefined
   /** Head window inspected for a refusal opening. */
   headChars?: number | undefined
   /** Tail window inspected for a trailing refusal. */
@@ -60,12 +57,12 @@ export interface ApplyConfig {
    * Optional reasoning effort applied to every retry attempt on turns with no
    * tool history. Omitted follows `$DSH_HOME/dsh-purge/tuning.json` (`refusalRetryEffort`).
    */
-  rescueEffort?: LiveField<RetryEffort | undefined> | undefined
+  rescueEffort?: Volatile<RetryEffort | undefined> | RetryEffort | undefined
   /**
    * Optional reasoning effort applied only on the final configured arm when
    * earlier arms refused and the session has no tool history (for example `'off'`).
    */
-  rescueFinalArmEffort?: LiveField<RetryEffort | undefined> | undefined
+  rescueFinalArmEffort?: Volatile<RetryEffort | undefined> | RetryEffort | undefined
 }
 
 /** Plugin configuration. */

@@ -15,7 +15,6 @@ const FORK_MODULES = new Set([
   'packages/guard/security-proxy-local/package.json',
   'packages/guard/security-proxy/package.json',
   'packages/guard/spend-limit/package.json',
-  'packages/guard/target-protection/package.json',
   'packages/mcp/rea/package.json',
   'packages/memory/memory/package.json',
   'packages/skill/skill-playbooks/package.json',

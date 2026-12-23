@@ -289,9 +289,9 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: '@Remote(\'list\') async remoteExportList(): Promise<AgentPresetRoster>',
-        description: 'Read the selection roster.',
+        description: 'Read the selection roster in the configured display order.',
         parameters: [],
-        returns: 'Current presets, each marked when it is the default.',
+        returns: 'Current presets, each marked when it is the default; only `security`, `reverse`, and `writing` permute their slots.',
       },
       {
         signature: 'async resolve(id?: string): Promise<AgentPreset>',
@@ -355,10 +355,10 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'A revision lease; dispose it after the scoped read completes.',
       },
       {
-        signature: 'compositionInventory(): Promise<AgentPresetComposition[]>',
+        signature: 'async compositionInventory(): Promise<AgentPresetComposition[]>',
         description: 'Read plugin rows without creating an Agent.',
         parameters: [],
-        returns: 'Current declaration metadata and activation states.',
+        returns: 'Current declaration metadata and activation states in display order.',
       },
     ],
   },
@@ -3888,43 +3888,6 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
-    key: 'mysqlAudit',
-    summary: 'Fixed audits and explicit test writes over verified TLS, with endpoint admission and revocation.',
-    description: 'Fixed audits and explicit test writes over verified TLS, with endpoint admission and revocation.',
-    methods: [
-      {
-        signature: 'names(): string[]',
-        description: 'List owner-configured bindings available for catalogue audits.',
-        parameters: [],
-        returns: 'Binding names without endpoint or credential data.',
-      },
-      {
-        signature: 'bindingTargets(): TargetBinding[]',
-        description: 'List configured databases for rule drafts without opening a connection.',
-        parameters: [],
-        returns: 'Detached endpoint selectors without credentials or connection options.',
-      },
-      {
-        signature: 'testWriteNames(): string[]',
-        description: 'List bindings configured for structured test writes.',
-        parameters: [],
-        returns: 'Names of bindings with at least one writable test table.',
-      },
-      {
-        signature: 'inspect(name: string, signal: AbortSignal): Promise<MysqlAudit>',
-        description: 'Audit one bound database using executor-owned catalogue statements.',
-        parameters: [{ name: 'name', description: 'Configured binding name.' }, { name: 'signal', description: 'Request cancellation.' }],
-        returns: 'Verified identity and bounded table metadata.',
-      },
-      {
-        signature: 'async writeTest(name: string, input: unknown, signal: AbortSignal): Promise<MysqlWriteResult>',
-        description: 'Apply one structured mutation after test target, grant and table checks.',
-        parameters: [{ name: 'name', description: 'Configured test binding.' }, { name: 'input', description: 'JSON mutation with values and an equality filter for update or delete.' }, { name: 'signal', description: 'Request cancellation.' }],
-        returns: 'Result after MySQL confirms the commit.',
-      },
-    ],
-  },
-  {
     key: 'officeKit',
     summary: 'A provider lifetime owns all converters, Poppler processes, queued calls, and temporary files.',
     description: 'A provider lifetime owns all converters, Poppler processes, queued calls, and temporary files.',
@@ -4261,55 +4224,6 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [],
         returns: 'the first registry with a successful response, or null when disabled or neither responds successfully; results are cached.',
         throws: ['rejects when the service has been unloaded.'],
-      },
-    ],
-  },
-  {
-    key: 'postgresAudit',
-    summary: 'Optional database provider with fixed SQL, mandatory TLS, name verification and revocation.',
-    description: 'Optional database provider with fixed SQL, mandatory TLS, name verification and revocation.',
-    methods: [
-      {
-        signature: 'names(): string[]',
-        description: 'Return owner binding names.',
-        parameters: [],
-        returns: 'Names without endpoint or credential details.',
-      },
-      {
-        signature: 'bindingTargets(): TargetBinding[]',
-        description: 'List configured databases for rule drafts without opening a connection.',
-        parameters: [],
-        returns: 'Detached endpoint selectors without credentials or connection options.',
-      },
-      {
-        signature: 'testSqlNames(): string[]',
-        description: 'List configured test bindings for tool registration. Target rules are checked at dispatch.',
-        parameters: [],
-        returns: 'Names whose owners opted into test SQL.',
-      },
-      {
-        signature: 'sharedWriteNames(): string[]',
-        description: 'List configured shared test bindings for tool registration.',
-        parameters: [],
-        returns: 'Names whose owners enabled structured writes for specific test tables.',
-      },
-      {
-        signature: 'inspect(name: string, signal: AbortSignal): Promise<PostgresAudit>',
-        description: 'Inspect the selected database using only fixed built-in catalogue queries.',
-        parameters: [{ name: 'name', description: 'Owner-configured binding name, never a connection string.' }, { name: 'signal', description: 'Caller cancellation and deadline.' }],
-        returns: 'Verified identity, table metadata and selected security settings; no arbitrary SQL is accepted.',
-      },
-      {
-        signature: 'async executeTestSql(name: string, sql: string, parameters: unknown, signal: AbortSignal): Promise<PostgresTestResult>',
-        description: 'Execute and commit one statement against an owner-isolated test database.',
-        parameters: [{ name: 'name', description: 'Configured test binding.' }, { name: 'sql', description: 'One statement, with optional $1-style placeholders.' }, { name: 'parameters', description: 'JSON values passed separately to the PostgreSQL driver.' }, { name: 'signal', description: 'Cancellation and deadline.' }],
-        returns: 'A result after PostgreSQL confirms the commit. A lost commit acknowledgement is reported separately.',
-      },
-      {
-        signature: 'async writeSharedTest(name: string, input: unknown, signal: AbortSignal): Promise<PostgresWriteResult>',
-        description: 'Apply one bounded mutation to an explicitly allowed table in an exact test database.',
-        parameters: [{ name: 'name', description: 'Configured PostgreSQL binding name.' }, { name: 'input', description: 'Schema and structured mutation from the tool request.' }, { name: 'signal', description: 'Caller cancellation and deadline.' }],
-        returns: 'Affected rows after PostgreSQL acknowledges the commit.',
       },
     ],
   },
@@ -4705,19 +4619,6 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Update or delete one task and record the acting Agent\'s Session as involved; the Remote form omits that Session.\n\nAn update applies every patch field in one write and recomputes the next occurrence when the rule changes or the task resumes. A supplied `expectedUpdatedAt` that differs from the stored value returns `schedule_conflict`.',
         parameters: [{ name: 'request', description: 'Task identity and one update or delete operation.' }, { name: 'actorSessionId', description: 'Session of the acting Agent, or undefined for a human caller.' }, { name: 'signal', description: 'Cancellation checked before the durable write begins, including after FIFO waits.' }],
         returns: 'The updated task, the deletion outcome, or a non-mutating miss or conflict.',
-      },
-    ],
-  },
-  {
-    key: 'securityProtection',
-    summary: 'Mounted backend that publishes status through security-protection/changed.',
-    description: 'Mounted backend that publishes status through security-protection/changed.',
-    methods: [
-      {
-        signature: 'read(): SecurityProtectionStatus',
-        description: 'Read backend-enforced protection availability.',
-        parameters: [],
-        returns: 'Current runtime status of the guarded providers.',
       },
     ],
   },
@@ -5121,7 +5022,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
   {
     key: 'sessionProjectionCache',
     summary: 'The persisted projection cache service.',
-    description: 'The persisted projection cache service. Opens the `session_projcache` domain at init, checkpoints live sessions on a throttled write-behind (count/interval triggers from Config) plus three mandatory points — session creation, `turn/end`, and session disposal (the live-to-cold moment) — and serves the cached rows for a session header. Every durable write is fail-soft: failures log a warning and the cache self-heals on the next write.',
+    description: 'The persisted projection cache service. Opens the `session_projcache` domain at init, checkpoints live sessions on a throttled write-behind (count/interval triggers from Config) plus four mandatory points — session creation, `turn/end`, `session/title`, and session disposal (the live-to-cold moment) — and serves the cached rows for a session header. Every durable write is fail-soft: failures log a warning and the cache self-heals on the next write.',
     methods: [
       {
         signature: 'async forgetSessions(ids: readonly SessionId[]): Promise<void>',
@@ -5927,31 +5828,6 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
-    key: 'sqliteDatabase',
-    summary: 'Optional structured database executor; no raw SQL can attach another file or control commit.',
-    description: 'Optional structured database executor; no raw SQL can attach another file or control commit.',
-    methods: [
-      {
-        signature: 'names(): string[]',
-        description: 'Return owner-configured names without file or credential paths.',
-        parameters: [],
-        returns: 'Configured database names.',
-      },
-      {
-        signature: 'bindingTargets(): TargetBinding[]',
-        description: 'List configured files for rule drafts without opening a connection.',
-        parameters: [],
-        returns: 'Detached file selectors without credentials or connection options.',
-      },
-      {
-        signature: 'async execute(name: string, request: SqliteRequest, signal: AbortSignal): Promise<SqliteResult>',
-        description: 'Execute an atomic batch against one configured database with engine-level authorization.',
-        parameters: [{ name: 'name', description: 'Owner-configured database name.' }, { name: 'request', description: 'One or more parameterized statements; transaction and cross-file control are unsupported.' }, { name: 'signal', description: 'Caller cancellation, combined with the bound audit Session before commit authorization.' }],
-        returns: 'Bounded rows after confirmed commit; unknown outcomes reject and must not be replayed automatically.',
-      },
-    ],
-  },
-  {
     key: 'ssh',
     summary: 'Provider-neutral SSH helper operations consumed by files, processes and sandbox adapters.',
     description: 'Provider-neutral SSH helper operations consumed by files, processes and sandbox adapters.',
@@ -6253,266 +6129,6 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Assemble global and scoped providers, detach tool parameters, apply canonical ordering, then run the presentation waterfall. Scoped variables shadow globals; section IDs have one effective owner. The waterfall\'s text is authoritative except that an effective complete section is restored afterwards as the sole prompt section; tool declarations stay provider-owned. Section text and lifecycle are fixed here; `systemUpdates()` compares them with committed state later.',
         parameters: [{ name: 'context', description: 'the optional scope, model step, and plugin-defined assembly fields.' }],
         returns: 'the post-waterfall presentation and the system updates for the supplied Session.',
-      },
-    ],
-  },
-  {
-    key: 'targetCountryData',
-    summary: 'Country data is independent of the durable target-rule owner and never supplies a permissive fallback.',
-    description: 'Country data is independent of the durable target-rule owner and never supplies a permissive fallback.',
-    methods: [
-      {
-        signature: 'canUpdate(): boolean',
-        description: 'Report whether the Host can check for a managed DB-IP update.',
-        parameters: [],
-        returns: 'Whether this active provider has an owner-managed DB-IP cache.',
-      },
-      {
-        signature: 'async update(caller: AbortSignal): Promise<CountryDatabaseStatus>',
-        description: 'Acquire a newer official dataset and atomically replace the managed cache after validation.',
-        parameters: [{ name: 'caller', description: 'Owner request cancellation.' }],
-        returns: 'Status of the currently accepted database, including when it is already current.',
-      },
-      {
-        signature: 'status(): CountryDatabaseStatus',
-        description: 'Read current freshness and attribution for management and audit.',
-        parameters: [],
-        returns: 'The actual local source status; a disposed provider throws.',
-      },
-      {
-        signature: 'sourcePaths(): readonly string[]',
-        description: 'Identify the local source that guarded file executors must preserve.',
-        parameters: [],
-        returns: 'The configured or bundled source and, when present, the managed cache directory.',
-      },
-      {
-        signature: 'mainland(addresses: readonly string[]): \'yes\' | \'no\' | \'unknown\'',
-        description: 'Classify actual pinned addresses without a remote geolocation request.',
-        parameters: [{ name: 'addresses', description: 'Every address the transport may connect to.' }],
-        returns: 'CN, outside or unknown; disposal and expired data return unknown.',
-      },
-    ],
-  },
-  {
-    key: 'targetProtection',
-    summary: 'Root owner; the HTTP consumer requires this service and cannot fall back after its removal.',
-    description: 'Root owner; the HTTP consumer requires this service and cannot fall back after its removal.',
-    methods: [
-      {
-        signature: 'registerSshCoverage(pathRules: boolean, target?: { hostname: string; port: number }): () => void',
-        description: 'Retain one verified SSH connection in the owner\'s coverage summary.',
-        parameters: [{ name: 'pathRules', description: 'Whether the helper accepted remote path protection.' }, { name: 'target', description: 'Verified endpoint for owner rule import, without credentials.' }],
-        returns: 'Idempotent removal, owned by the connection and called when it stops accepting requests.',
-      },
-      {
-        signature: 'sshCoverage(): TargetSshCoverage',
-        description: 'Read verified SSH coverage retained by this policy owner.',
-        parameters: [],
-        returns: 'Connection counts, including the subset with remote path rules.',
-      },
-      {
-        signature: 'sshTargets(): TargetBinding[]',
-        description: 'List active verified SSH endpoints for rule drafts.',
-        parameters: [],
-        returns: 'One detached selector per distinct hostname and port.',
-      },
-      {
-        signature: 'currentExecutionAgent(): Agent | undefined',
-        description: 'Read a live initiating Agent for Host callbacks, including Worker message handlers. Explicit audit scopes can suppress inherited identity but cannot establish an Agent.',
-        parameters: [],
-        returns: 'The exact registered Agent, or undefined for Host and audit-only calls.',
-        throws: ['When the inherited Agent or its Session has been withdrawn or replaced.'],
-      },
-      {
-        signature: 'currentAuditSessionId(): SessionId | null',
-        description: 'Capture the current audit Session before work enters a background preparation queue.',
-        parameters: [],
-        returns: 'Its ID, or null when audit recording or conversation attribution is absent.',
-      },
-      {
-        signature: 'bindAuditSession(sessionId: SessionId | undefined): TargetAuditExecution',
-        description: 'Bind trusted listener ownership for admission logging, without granting target access. An enabled audit refuses a missing or replaced Session before running the operation.',
-        parameters: [{ name: 'sessionId', description: 'Owner-established Session identity; undefined clears inherited attribution for Host checks.' }],
-        returns: 'A request runner retaining the exact Session and checking its membership on each invocation.',
-      },
-      {
-        signature: 'auditWriteState(): TargetAuditHistory[\'state\']',
-        description: 'Read audit write availability without loading stored decisions.',
-        parameters: [],
-        returns: 'Off for unconfigured auditing, or the current writer state.',
-      },
-      {
-        signature: 'auditHistory(): TargetAuditHistory',
-        description: 'Read the local protection admission log without exposing raw targets or the fingerprint key.',
-        parameters: [],
-        returns: 'The audit state and up to 100 newest accepted records.',
-        throws: ['When the stored records cannot be read or validated.'],
-      },
-      {
-        signature: 'auditRemoteFile<T>(identity: readonly (string | number | undefined)[], effect: \'observe\' | \'mutate\', signal: AbortSignal, execute: (signal: AbortSignal, reportMatches: (ids: readonly TargetRuleId[]) => void) => Promise<T>): Promise<T>',
-        description: 'Record a guarded remote file request after its validated result or refusal, retaining its exact audit owner through cleanup. Connection admission must still succeed and persist before I/O; resource IDs must come from verified helper matches.',
-        parameters: [{ name: 'identity', description: 'Executor-selected SSH destination and requested file identities; only their keyed fingerprint is stored.' }, { name: 'effect', description: 'Effect selected by the structured protocol method.' }, { name: 'signal', description: 'Request cancellation.' }, { name: 'execute', description: 'Guarded executor observing the supplied lifetime and reporting resources matched by its verified helper.' }],
-        returns: 'The validated result; executor failures retain their original identity and never imply rollback.',
-        throws: ['TARGET_AUDIT_UNCONFIRMED if the executor returned but its final audit acknowledgement failed; verify files before retrying.'],
-      },
-      {
-        signature: 'checkUnconfined(): TargetDecision',
-        description: 'Admit only executions whose effects are bounded by a structured adapter. Arbitrary code cannot establish a target set.',
-        parameters: [],
-        returns: 'Denial while any production or mainland rule is active; otherwise permission.',
-        throws: ['When initialization, durable settings or the service lifetime is unavailable.'],
-      },
-      {
-        signature: 'checkLocalFile(path: string, operation: LocalTargetOperation, signal: AbortSignal): Promise<LocalFileAdmission>',
-        description: 'Check a host-local operation against current path rules and protected owner files.',
-        parameters: [{ name: 'path', description: 'Absolute path supplied by the local executing provider.' }, { name: 'operation', description: 'Actual operation implemented by that provider.' }, { name: 'signal', description: 'Operation lifetime, including policy-change cancellation.' }],
-        returns: 'The checked canonical path, current revision and decision; unavailable identity rejects.',
-      },
-      {
-        signature: 'async continueLocalFile(path: string, operation: LocalTargetOperation, signal: AbortSignal): Promise<LocalFileAdmission>',
-        description: 'Recheck an already-admitted local operation while its stream continues. The opening decision remains the stream\'s single admission record; a later refusal is recorded and returned, and a closed conversation or a failed audit writer stops the operation.',
-        parameters: [{ name: 'path', description: 'Absolute path the opening admission returned.' }, { name: 'operation', description: 'The admitted operation.' }, { name: 'signal', description: 'Stream lifetime, including policy-change cancellation.' }],
-        returns: 'The current revision and decision for the same file.',
-        throws: ['When the service lifetime ended, the conversation closed or the audit writer failed.'],
-      },
-      {
-        signature: 'async snapshot(): Promise<TargetSnapshot>',
-        description: 'Read current committed settings; shutdown never supplies empty defaults.',
-        parameters: [],
-        returns: 'The latest durable revision and rule values.',
-      },
-      {
-        signature: 'currentSnapshot(): TargetSnapshot',
-        description: 'Read the active registry for synchronous runtime status consumers.',
-        parameters: [],
-        returns: 'The committed preferences and revision; unavailable before readiness or after withdrawal.',
-      },
-      {
-        signature: 'async nativeFileConstraints(): Promise<NativeFileConstraints>',
-        description: 'Read the file restrictions a native executor must expand before launch.',
-        parameters: [],
-        returns: 'One committed rule revision and immutable owner/production paths, without runtime grants.',
-      },
-      {
-        signature: 'async configure(preferences: TargetPreferences, expectedRevision: number, signal?: AbortSignal): Promise<TargetSnapshot>',
-        description: 'Save owner-selected preferences after a revision check.',
-        parameters: [{ name: 'preferences', description: 'Complete normalized rules.' }, { name: 'expectedRevision', description: 'The caller\'s previously read revision.' }, { name: 'signal', description: 'Optional cancellation checked before any durable commit.' }],
-        returns: 'Committed successor settings.',
-      },
-      {
-        signature: 'executionSignal(): AbortSignal',
-        description: 'Capture cancellation for one operation using the current policy and country-data generation.',
-        parameters: [],
-        returns: 'A signal aborted on local configuration change, country-source replacement or shutdown.',
-      },
-      {
-        signature: 'retainExecution(): () => void',
-        description: 'Retain rule resources for an executing adapter until its native I/O and cleanup have settled.',
-        parameters: [],
-        returns: 'An idempotent release function; obtain it before starting I/O and release it in finally.',
-        throws: ['When protection is closing and cannot admit another operation.'],
-      },
-      {
-        signature: 'retainSnapshot(revision: number): () => void',
-        description: 'Retain the checked revision and prevent policy writers during a final executor commit.',
-        parameters: [{ name: 'revision', description: 'Revision returned by completed target checks.' }],
-        returns: 'Idempotent release, required after native execution and cleanup settle.',
-      },
-      {
-        signature: 'retainNativeExecution(revision: number, stop: () => Promise<void>): () => void',
-        description: 'Retain a native command\'s immutable policy until its entire process range and transport have closed.',
-        parameters: [{ name: 'revision', description: 'Revision used to construct the command\'s native policy.' }, { name: 'stop', description: 'Idempotent cancellation; rejection without a physical-closure acknowledgement disables new admission.' }],
-        returns: 'Idempotent release. Call only after physical shutdown is confirmed, including startup failure cleanup.',
-      },
-      {
-        signature: 'checkHttp(destination: HttpFetchDestination, signal: AbortSignal, resolution?: TargetHttpResolution): Promise<TargetDecision>',
-        description: 'Check the actual HTTP destination. Ordinary GET is treated as an unverified effect.',
-        parameters: [{ name: 'destination', description: 'Authority and pinned-address facts from the HTTP transport.' }, { name: 'signal', description: 'Request cancellation and deadline.' }, { name: 'resolution', description: 'Name evidence produced by the actual address-pinning resolver, when available.' }],
-        returns: 'Stable rule decision; unavailable stores reject rather than granting permission.',
-      },
-      {
-        signature: 'resolveHttpTarget(hostname: string, signal: AbortSignal): Promise<TargetHttpResolution>',
-        description: 'Resolve names and addresses together, retaining the shared public-address and NAT64 protections.',
-        parameters: [{ name: 'hostname', description: 'URL hostname to resolve.' }, { name: 'signal', description: 'Request cancellation and deadline.' }],
-        returns: 'Bound DNS evidence and the exact validated address set for connection pinning.',
-      },
-      {
-        signature: 'resolveConnectionTarget(hostname: string, signal: AbortSignal): Promise<TargetConnectionResolution>',
-        description: 'Resolve an owner-configured endpoint in the current client\'s network, without relaxing anonymous HTTP SSRF checks.',
-        parameters: [{ name: 'hostname', description: 'Explicit deployment target; never an arbitrary fetch URL.' }, { name: 'signal', description: 'Connection cancellation and deadline.' }],
-        returns: 'Names and literal addresses that the connection consumer must authorize and pin.',
-      },
-      {
-        signature: 'checkConnection( hostname: string, port: number | undefined, resolution: TargetConnectionResolution | undefined, scope: \'endpoint\' | \'filesystem\' | \'database\', effect: TargetEffect, signal: AbortSignal, database?: string, foldDatabaseCase: boolean = false, databaseResources?: readonly DatabaseResourceBinding[], ): Promise<TargetDecision>',
-        description: 'Check a pinned connection or an operation on its authenticated peer.',
-        parameters: [{ name: 'hostname', description: 'Original configured host.' }, { name: 'port', description: 'Known service port; omission requires decisions without a verified port scope.' }, { name: 'resolution', description: 'Actual pinned address evidence; omission performs only pre-resolution checks.' }, { name: 'scope', description: 'Whether effects stay on one port, use a native database protocol, or may access the peer filesystem.' }, { name: 'effect', description: 'Effect guaranteed by the protocol executor, not supplied by the model.' }, { name: 'signal', description: 'Operation cancellation and deadline.' }, { name: 'database', description: 'Executor-selected protocol database, verified before application queries; omission leaves database scope unknown.' }, { name: 'foldDatabaseCase', description: 'Treat database names that differ only in case as possible aliases.' }, { name: 'databaseResources', description: 'Associations for database scope; path-only production resources without a known endpoint remain unverified.' }],
-        returns: 'A current rule decision; unavailable identity and registry failures never authorize fallback.',
-        throws: ['TARGET_IDENTITY_UNVERIFIED when an associated resource is missing or is a domain resource.'],
-      },
-      {
-        signature: 'bindRemoteFilesystem(binding: RemoteFilesystemBinding): RemoteFilesystemPolicy',
-        description: 'Bind central path resources to one verified SSH executor without changing ordinary connection admission.',
-        parameters: [{ name: 'binding', description: 'Destination and mapped resource IDs selected by the owner; retain its revision before calling.' }],
-        returns: 'A prepared policy. Call activate only after the digest-verified helper acknowledges its exact path rules.',
-        throws: ['When a resource is not an active production path, the revision changed or an owner is unavailable.'],
-      },
-    ],
-  },
-  {
-    key: 'targetProtectionSettings',
-    summary: 'Connect durable rules and verified transport readiness to owner settings, and switch the guarded execution rows of this profile on and off for the owner.',
-    description: 'Connect durable rules and verified transport readiness to owner settings, and switch the guarded execution rows of this profile on and off for the owner.',
-    methods: [
-      {
-        signature: '@Remote get(): TargetProtectionSettingsState',
-        description: 'Return the editable rule revision and current enforcement availability to the owner.',
-        parameters: [],
-        returns: 'Durable rule snapshot and live protected-route and country status.',
-      },
-      {
-        signature: '@Remote getWithBindings(): TargetProtectionSettingsState',
-        description: 'Read current connection selectors only when the owner asks to create a rule from one.',
-        parameters: [],
-        returns: 'The current settings with verified SSH and configured database targets.',
-      },
-      {
-        signature: '@Remote auditHistory(): TargetAuditHistory',
-        description: 'Read recent protection decisions for the authenticated owner.',
-        parameters: [],
-        returns: 'The audit availability and latest decisions, newest first.',
-        throws: ['When the stored records cannot be read or validated.'],
-      },
-      {
-        signature: '@Remote async configure(update: TargetProtectionSettingsUpdate): Promise<TargetProtectionSettingsState>',
-        description: 'Save one versioned rule edit for an authenticated owner.',
-        parameters: [{ name: 'update', description: 'Replacement settings and their expected revision.' }],
-        returns: 'The new rule revision with the effective protection status.',
-      },
-      {
-        signature: '@Remote async updateCountry(): Promise<TargetProtectionSettingsState>',
-        description: 'Check the official DB-IP release and apply a verified newer country database for this Host.',
-        parameters: [],
-        returns: 'Live protection and country data status after the check.',
-      },
-      {
-        signature: '@Remote assembly(): TargetProtectionAssembly',
-        description: 'Report which guarded rows this profile mounts and what keeps the assembly from being switched on.',
-        parameters: [],
-        returns: 'The assembly state and its blocking rows.',
-      },
-      {
-        signature: '@Remote async enable(): Promise<TargetProtectionAssembly>',
-        description: 'Activate guarded providers with the saved rules, initially empty.',
-        parameters: [],
-        returns: 'The verified provider state.',
-        throws: ['When this profile cannot switch or another switch is pending.'],
-      },
-      {
-        signature: '@Remote async disable(): Promise<TargetProtectionAssembly>',
-        description: 'Restore the ordinary providers without deleting saved rules or audit records.',
-        parameters: [],
-        returns: 'The verified provider state.',
-        throws: ['When another switch is pending or the profile no longer owns the replacement rows.'],
       },
     ],
   },
@@ -8235,14 +7851,6 @@ export const EVENT_API: readonly EventApiEntry[] = [
     parameters: [{ name: 'sessionId', description: 'Original Session receiving the reminder.' }],
   },
   {
-    name: 'security-protection/changed',
-    mode: 'emit',
-    signature: '\'security-protection/changed\'(): void',
-    summary: 'The protection provider\'s runtime status or revision changed.',
-    description: 'The protection provider\'s runtime status or revision changed.',
-    parameters: [],
-  },
-  {
     name: 'security-proxy/transport-changed',
     mode: 'emit',
     signature: '\'security-proxy/transport-changed\'(): void',
@@ -8368,38 +7976,6 @@ export const EVENT_API: readonly EventApiEntry[] = [
     signature: '\'system-prompt/change\'(): void',
     summary: 'Emitted when any prompt provider changes.',
     description: 'Emitted when any prompt provider changes. This registry notification is unfiltered because a global change affects every scope.',
-    parameters: [],
-  },
-  {
-    name: 'target-country/changed',
-    mode: 'emit',
-    signature: '\'target-country/changed\'(): void',
-    summary: 'Invalidate operations using a country-data generation when it activates or is withdrawn.',
-    description: 'Invalidate operations using a country-data generation when it activates or is withdrawn.',
-    parameters: [],
-  },
-  {
-    name: 'target-protection/changed',
-    mode: 'emit',
-    signature: '\'target-protection/changed\'(): void',
-    summary: 'Notify status consumers after a rule revision is committed.',
-    description: 'Notify status consumers after a rule revision is committed.',
-    parameters: [],
-  },
-  {
-    name: 'target-protection/execution-changed',
-    mode: 'emit',
-    signature: '\'target-protection/execution-changed\'(): void',
-    summary: 'Notify owner settings when execution coverage or audit write availability changes.',
-    description: 'Notify owner settings when execution coverage or audit write availability changes.',
-    parameters: [],
-  },
-  {
-    name: 'target-protection/status-changed',
-    mode: 'emit',
-    signature: '\'target-protection/status-changed\'(): void',
-    summary: 'Invalidate a previously read owner settings snapshot without sending its contents.',
-    description: 'Invalidate a previously read owner settings snapshot without sending its contents.',
     parameters: [],
   },
   {
@@ -9068,7 +8644,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'BalanceSnapshot',
-    declaration: 'export interface BalanceSnapshot {\n    readonly status: \'ready\' | \'empty\' | \'signed-out\' | \'disabled\' | \'unavailable\';\n    readonly source: \'local\' | \'api\';\n    readonly account: \'account\' | \'api-key\' | null;\n    readonly samples: readonly BalanceSample[];\n    readonly sampleCount: number;\n    readonly historyTag?: BalanceHistoryTag;\n    readonly error?: \'request\' | \'storage\' | \'changed\';\n}',
+    declaration: 'export interface BalanceSnapshot {\n    readonly status: \'ready\' | \'empty\' | \'signed-out\' | \'disabled\' | \'unavailable\';\n    readonly source: \'local\' | \'api\';\n    readonly account: \'account\' | \'api-key\' | null;\n    readonly samples: readonly BalanceSample[];\n    readonly sampleCount: number;\n    readonly windowSampleCount?: number;\n    readonly historyTag?: BalanceHistoryTag;\n    readonly error?: \'request\' | \'storage\' | \'changed\';\n}',
   },
   {
     name: 'BalanceWallet',
@@ -9675,10 +9251,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface CotTranslationSnapshot {\n    maxTextChars: number;\n    preferences: CotTranslationPreferences;\n    availableProviders: readonly TranslationProvider[];\n}',
   },
   {
-    name: 'CountryDatabaseStatus',
-    declaration: 'export interface CountryDatabaseStatus {\n    state: \'ready\' | \'expired\' | \'future\';\n    databaseType: string;\n    builtAt: string;\n    sha256: string;\n    bundled: boolean;\n    attribution: string;\n    attributionUrl: string;\n}',
-  },
-  {
     name: 'CreateAgentFromDataOptions',
     declaration: 'export interface CreateAgentFromDataOptions {\n    readonly mode: \'create\' | \'restore\';\n    readonly agentOptions?: AgentOptions;\n    readonly signal?: AbortSignal;\n    readonly setup?: AgentSetup;\n}',
   },
@@ -9817,10 +9389,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'DailyScheduleRecord',
     declaration: 'export interface DailyScheduleRecord {\n    readonly id: ScheduleId;\n    readonly kind: \'daily\';\n    readonly title: string;\n    readonly prompt: string;\n    readonly time: string;\n    readonly timeZone: string;\n    readonly scheduledAt: string;\n}',
-  },
-  {
-    name: 'DatabaseResourceBinding',
-    declaration: 'export interface DatabaseResourceBinding {\n    readonly ruleId: TargetRuleId;\n    readonly hostname: string;\n    readonly port: number;\n    readonly database: string;\n}',
   },
   {
     name: 'DeepSeekApiKeyHeader',
@@ -11635,16 +11203,8 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface LocalAtInput {\n    readonly date: string;\n    readonly time: string;\n    readonly time_zone: string;\n}',
   },
   {
-    name: 'LocalFileAdmission',
-    declaration: 'export interface LocalFileAdmission {\n    path: string;\n    revision: number;\n    decision: TargetDecision;\n}',
-  },
-  {
     name: 'LocalizedText',
     declaration: 'export type LocalizedText = string | {\n    readonly en: string;\n    readonly [locale: string]: string;\n};',
-  },
-  {
-    name: 'LocalTargetOperation',
-    declaration: 'export type LocalTargetOperation = \'metadata\' | \'read\' | \'list\' | \'watch\' | \'mutate\';',
   },
   {
     name: 'LogExporterOptions',
@@ -12183,24 +11743,8 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type ModTier = \'prepend\' | \'user\' | \'append\' | \'builtin\' | \'core\';',
   },
   {
-    name: 'MysqlAudit',
-    declaration: 'export interface MysqlAudit {\n    database: string;\n    account: string;\n    serverVersion: string;\n    tlsCipher: string;\n    tables: {\n        name: string;\n        kind: string;\n        engine: string | null;\n    }[];\n}',
-  },
-  {
-    name: 'MysqlWriteResult',
-    declaration: 'export interface MysqlWriteResult {\n    database: string;\n    table: string;\n    operation: \'insert\' | \'update\' | \'delete\';\n    affectedRows: number;\n}',
-  },
-  {
     name: 'NativeFileApplication',
     declaration: 'export interface NativeFileApplication {\n    readonly id: string;\n    readonly name: string;\n    readonly default: boolean;\n    readonly icon: string | null;\n}',
-  },
-  {
-    name: 'NativeFileConstraint',
-    declaration: 'export interface NativeFileConstraint {\n    path: string;\n    access: \'deny\' | \'read-only\';\n    database?: boolean;\n}',
-  },
-  {
-    name: 'NativeFileConstraints',
-    declaration: 'export interface NativeFileConstraints {\n    revision: number;\n    entries: readonly NativeFileConstraint[];\n}',
   },
   {
     name: 'NativePrepare',
@@ -12595,18 +12139,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type PluginVersionList = {\n    readonly status: \'listed\';\n    readonly installed: string;\n    readonly registry: Registry;\n    readonly attempts: readonly RegistryAttempt[];\n    readonly versions: readonly PluginVersion[];\n    readonly omitted: number;\n} | {\n    readonly status: \'refused\';\n    readonly problem: \'not-updatable\' | \'not-found\' | \'network\' | \'unknown\';\n    readonly reason: string;\n    readonly attempts: readonly RegistryAttempt[];\n};',
   },
   {
-    name: 'PostgresAudit',
-    declaration: 'export interface PostgresAudit {\n    database: string;\n    username: string;\n    serverVersion: string;\n    tables: {\n        schema: string;\n        name: string;\n        kind: string;\n        rowSecurity: boolean;\n    }[];\n    settings: {\n        name: string;\n        value: string;\n        unit: string | null;\n    }[];\n}',
-  },
-  {
-    name: 'PostgresTestResult',
-    declaration: 'export interface PostgresTestResult {\n    columns: string[];\n    rows: (string | null)[][];\n    command: string;\n    rowCount: number | null;\n}',
-  },
-  {
-    name: 'PostgresWriteResult',
-    declaration: 'export interface PostgresWriteResult {\n    operation: \'insert\' | \'update\' | \'delete\';\n    affectedRows: number;\n}',
-  },
-  {
     name: 'PostToolDecision',
     declaration: 'export type PostToolDecision = {\n    kind: \'accept\';\n    content?: ContentBlock[];\n    value?: never;\n    additionalContexts?: UserMessage[];\n} | {\n    kind: \'accept\';\n    value: JsonValue;\n    content?: never;\n    additionalContexts?: UserMessage[];\n} | {\n    kind: \'block\';\n    feedback: ContentBlock[];\n    info?: ToolErrorInfo;\n    additionalContexts?: UserMessage[];\n};',
   },
@@ -12761,10 +12293,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ProviderRequestId',
     declaration: 'export type ProviderRequestId = Branded<\'ProviderRequestId\'>;',
-  },
-  {
-    name: 'ProxyExecutionScope',
-    declaration: 'export interface ProxyExecutionScope {\n    <T>(operation: (signal: AbortSignal) => Promise<T>): Promise<T>;\n}',
   },
   {
     name: 'PrunedEntry',
@@ -13021,14 +12549,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'RemoteEventHostInfo',
     declaration: 'export interface RemoteEventHostInfo {\n    readonly home: string;\n}',
-  },
-  {
-    name: 'RemoteFilesystemBinding',
-    declaration: 'export interface RemoteFilesystemBinding {\n    readonly revision: number;\n    readonly ruleIds: readonly TargetRuleId[];\n    readonly hostname: string;\n    readonly port: number;\n    readonly resolution: TargetConnectionResolution;\n    readonly signal: AbortSignal;\n}',
-  },
-  {
-    name: 'RemoteFilesystemPolicy',
-    declaration: 'export interface RemoteFilesystemPolicy {\n    activate(): void;\n    checkHelper(signal: AbortSignal): Promise<TargetDecision>;\n    checkFile(effect: \'observe\' | \'mutate\', signal: AbortSignal): Promise<TargetDecision>;\n}',
   },
   {
     name: 'RemoteLoginId',
@@ -13369,18 +12889,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SecurityEntryState',
     declaration: 'export interface SecurityEntryState {\n    readonly required: boolean;\n    readonly preset: string;\n    readonly acknowledged: boolean;\n}',
-  },
-  {
-    name: 'SecurityProtectionCapability',
-    declaration: 'export type SecurityProtectionCapability = \'mainland-domains\' | \'target-rules\';',
-  },
-  {
-    name: 'SecurityProtectionState',
-    declaration: 'export type SecurityProtectionState = \'enabled\' | \'disabled\' | \'unavailable\';',
-  },
-  {
-    name: 'SecurityProtectionStatus',
-    declaration: 'export interface SecurityProtectionStatus {\n    readonly state: SecurityProtectionState;\n    readonly revision: number;\n    readonly capabilities: readonly SecurityProtectionCapability[];\n}',
   },
   {
     name: 'SecurityProxyBodyLimits',
@@ -14671,14 +14179,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type SpillSource = {\n    kind: \'tool\';\n    toolName: string;\n    callId: ToolCallId;\n    label: string;\n} | {\n    kind: \'session-reference\';\n    sessionId: SessionId;\n    label: string;\n};',
   },
   {
-    name: 'SqliteRequest',
-    declaration: 'export type SqliteRequest = z.input<typeof requestSchema>;',
-  },
-  {
-    name: 'SqliteResult',
-    declaration: 'export type SqliteResult = z.infer<typeof resultsSchema>;',
-  },
-  {
     name: 'SshConnection',
     declaration: 'export class SshConnection extends Service {\n    static Config: schema<Config>;\n    readonly ready: Promise<Hello>;\n    constructor(ctx: Context, config: Config);\n    async [Service.init](): Promise<void>;\n    get ptcLaunch(): {\n        kind: \'embedded\';\n        executable: string;\n    } | {\n        kind: \'node-script\';\n        executable: string;\n        bootstrapPath: string;\n    };\n    async request<T>(method: string, params: unknown, result: z.ZodType<T>, signal?: AbortSignal, wait: boolean = false): Promise<T>;\n    async connectStream(endpoint: SshStreamEndpoint, signal?: AbortSignal): Promise<Socket>;\n    dispose(): Promise<void>;\n}',
   },
@@ -15037,106 +14537,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'TableValueOf',
     declaration: 'export type TableValueOf<S extends DomainSpec, N extends keyof S[\'tables\']> = S[\'tables\'][N] extends DomainTableSpec<string, infer V> ? V : never;',
-  },
-  {
-    name: 'TargetAuditEntry',
-    declaration: 'export type TargetAuditEntry = TargetAuditRecord & {\n    id: TargetAuditId;\n};',
-  },
-  {
-    name: 'TargetAuditExecution',
-    declaration: 'export interface TargetAuditExecution extends ProxyExecutionScope {\n}',
-  },
-  {
-    name: 'TargetAuditHistory',
-    declaration: 'export interface TargetAuditHistory {\n    state: \'off\' | \'ready\' | \'unavailable\';\n    entries: TargetAuditEntry[];\n}',
-  },
-  {
-    name: 'TargetAuditId',
-    declaration: 'export type TargetAuditId = Branded<\'TargetAuditId\'>;',
-  },
-  {
-    name: 'TargetAuditRecord',
-    declaration: 'export type TargetAuditRecord = z.infer<typeof recordSchema>;',
-  },
-  {
-    name: 'TargetBinding',
-    declaration: 'export interface TargetBinding {\n    readonly provider: \'ssh\' | \'postgres\' | \'mysql\' | \'sqlite\';\n    readonly name: string;\n    readonly selector: TargetSelector;\n}',
-  },
-  {
-    name: 'TargetConnectionResolution',
-    declaration: 'export interface TargetConnectionResolution extends Omit<TargetDnsResolution, \'addresses\'> {\n    addresses: readonly ResolvedSocketAddress[];\n    attestedNames?: readonly string[];\n}',
-  },
-  {
-    name: 'TargetDecision',
-    declaration: 'export type TargetDecision = {\n    allowed: true;\n    ruleIds: readonly TargetRuleId[];\n} | {\n    allowed: false;\n    code: TargetDenialCode;\n    ruleIds: readonly TargetRuleId[];\n};',
-  },
-  {
-    name: 'TargetDenialCode',
-    declaration: 'export type TargetDenialCode = \'TARGET_FULLY_PROTECTED\' | \'TARGET_READ_ONLY\' | \'TARGET_IDENTITY_UNVERIFIED\' | \'TARGET_MAINLAND_PROTECTED\' | \'TARGET_OWNER_RESOURCE\' | \'TARGET_EXECUTION_UNCONFINED\';',
-  },
-  {
-    name: 'TargetDnsResolution',
-    declaration: 'export interface TargetDnsResolution {\n    hostname: string;\n    names: readonly string[];\n    addresses: readonly {\n        address: string;\n        family: 4 | 6;\n    }[];\n    source: \'literal\' | \'localhost\' | \'hosts\' | \'dns\';\n}',
-  },
-  {
-    name: 'TargetEffect',
-    declaration: 'export type TargetEffect = \'observe\' | \'mutate\' | \'unconfined\' | \'unknown\';',
-  },
-  {
-    name: 'TargetHttpResolution',
-    declaration: 'export interface TargetHttpResolution extends Omit<TargetDnsResolution, \'addresses\'> {\n    addresses: readonly PublicAddress[];\n}',
-  },
-  {
-    name: 'TargetPreferences',
-    declaration: 'export interface TargetPreferences {\n    mainlandEnabled: boolean;\n    rules: TargetRule[];\n}',
-  },
-  {
-    name: 'TargetProtectedProcessMode',
-    declaration: 'export type TargetProtectedProcessMode = \'missing\' | \'admission-only\' | \'native-gateway\' | \'native-offline\';',
-  },
-  {
-    name: 'TargetProtectionAssembly',
-    declaration: 'export interface TargetProtectionAssembly {\n    readonly state: \'on\' | \'off\' | \'partial\';\n    readonly problems: readonly TargetProtectionAssemblyProblem[];\n}',
-  },
-  {
-    name: 'TargetProtectionAssemblyProblem',
-    declaration: 'export interface TargetProtectionAssemblyProblem {\n    readonly row: string;\n    readonly problem: \'missing\' | \'off\' | \'added\' | \'fetch-provider\' | \'editor\' | \'custom\' | \'inactive\';\n}',
-  },
-  {
-    name: 'TargetProtectionExecution',
-    declaration: 'export interface TargetProtectionExecution {\n    readonly files: boolean;\n    readonly processes: TargetProtectedProcessMode;\n    readonly ssh?: TargetSshCoverage;\n    readonly databases?: {\n        readonly sqlite: number | null;\n        readonly postgres: number | null;\n        readonly mysql: number | null;\n    };\n}',
-  },
-  {
-    name: 'TargetProtectionRoutes',
-    declaration: 'export interface TargetProtectionRoutes {\n    readonly webFetch: boolean;\n    readonly independentProxy: boolean;\n}',
-  },
-  {
-    name: 'TargetProtectionSettingsState',
-    declaration: 'export interface TargetProtectionSettingsState {\n    snapshot: TargetSnapshot;\n    bindings?: readonly TargetBinding[];\n    bindingImportAvailable?: true;\n    protection: SecurityProtectionStatus;\n    country: CountryDatabaseStatus | null;\n    routes?: TargetProtectionRoutes;\n    execution?: TargetProtectionExecution;\n    countryUpdateAvailable?: true;\n}',
-  },
-  {
-    name: 'TargetProtectionSettingsUpdate',
-    declaration: 'export interface TargetProtectionSettingsUpdate {\n    preferences: TargetPreferences;\n    expectedRevision: number;\n}',
-  },
-  {
-    name: 'TargetRule',
-    declaration: 'export interface TargetRule extends TargetSelector {\n    id: TargetRuleId;\n    name: string;\n    enabled: boolean;\n    kind: \'domain\' | \'server\' | \'database\';\n    environment: \'production\' | \'test\';\n    protection: \'full\' | \'audit\';\n    aliases?: TargetSelector[];\n}',
-  },
-  {
-    name: 'TargetRuleId',
-    declaration: 'export type TargetRuleId = Branded<\'TargetRuleId\'>;',
-  },
-  {
-    name: 'TargetSelector',
-    declaration: 'export interface TargetSelector {\n    match: \'host\' | \'domain\' | \'regex\' | \'cidr\' | \'path\';\n    address: string;\n    port?: number;\n    database?: string;\n}',
-  },
-  {
-    name: 'TargetSnapshot',
-    declaration: 'export interface TargetSnapshot {\n    revision: number;\n    preferences: TargetPreferences;\n}',
-  },
-  {
-    name: 'TargetSshCoverage',
-    declaration: 'export interface TargetSshCoverage {\n    readonly connections: number;\n    readonly pathProtectedConnections: number;\n}',
   },
   {
     name: 'TeamTaskAction',

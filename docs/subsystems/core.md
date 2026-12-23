@@ -710,8 +710,8 @@ inspectCompositions(ctx?: Context): AgentPresetInspection[]
  */
 async list(): Promise<AgentPreset[]>
 
-/** Read the selection roster.
- * @returns Current presets, each marked when it is the default.
+/** Read the selection roster in the configured display order.
+ * @returns Current presets, each marked when it is the default; only `security`, `reverse`, and `writing` permute their slots.
  */
 @Remote('list') async remoteExportList(): Promise<AgentPresetRoster>
 
@@ -793,9 +793,9 @@ async recompose(ctx: Context, id: string): Promise<AgentPreset>
 async acquireScope(id?: string): Promise<{ key: ScopeKey } & AsyncDisposable>
 
 /** Read plugin rows without creating an Agent.
- * @returns Current declaration metadata and activation states.
+ * @returns Current declaration metadata and activation states in display order.
  */
-compositionInventory(): Promise<AgentPresetComposition[]>
+async compositionInventory(): Promise<AgentPresetComposition[]>
 ```
 
 Types: [ModeSwitchChallenge](../../packages/preset/agent-preset-registry/README.md) · [ModeSwitchChallengeId](../../packages/preset/agent-preset-registry/README.md) · [ModeSwitchPolicy](../../packages/preset/agent-preset-registry/README.md) · [NewConversationDefaultMode](../../packages/preset/agent-preset-registry/README.md) · [NewConversationDefaultPolicy](../../packages/preset/agent-preset-registry/README.md) · [ScopeKey](scope.md) · [SecurityEntryChallenge](../../packages/preset/agent-preset-registry/README.md) · [SecurityEntryChallengeId](../../packages/preset/agent-preset-registry/README.md) · [SecurityEntryLocale](../../packages/preset/agent-preset-registry/README.md) · [SecurityEntryState](../../packages/preset/agent-preset-registry/README.md) · [SensitiveConfirmationChallenge](../../packages/preset/agent-preset-registry/README.md) · [SensitiveConfirmationChallengeId](../../packages/preset/agent-preset-registry/README.md) · [SensitiveConfirmationPolicy](../../packages/preset/agent-preset-registry/README.md) · [Session](session.md)

@@ -90,7 +90,7 @@ const localArtifactDirs = new Set(['node_modules'])
 const appPackageFiles: Readonly<Record<string, readonly string[]>> = {
   // Only `prepack` stages `docs`; every other reader of this directory sees
   // whatever the checkout holds.
-  '@deepseek-ai/dsh': ['lib/*.js', 'lib/*.js.map', 'lib/types/*.d.ts', 'lib/types/*.d.ts.map', 'docs', 'src', 'config/examples/target-protection.yml'],
+  '@deepseek-ai/dsh': ['lib/*.js', 'lib/*.js.map', 'lib/types/*.d.ts', 'lib/types/*.d.ts.map', 'docs', 'src'],
   '@deepseek-ai/dsh-desktop-host': [
     'lib/index.js', 'lib/cli.js',
   ],
@@ -206,7 +206,6 @@ export function readWorkspaceManifests(repositoryRoot: string): WorkspaceManifes
 const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   '@deepseek-ai/dsh-workspace-changes': ['snapshot-metadata'],
   '@deepseek-ai/dsh-client-ui-settings-account': ['GITHUB-MARK-LICENSE.txt'],
-  '@deepseek-ai/dsh-experimental-computer-use-cua-driver-native': ['lib/protected.js'],
   // Tools entry points share error classes and invocation stages through runtime chunks.
   '@deepseek-ai/dsh-tools': ['lib/pipeline.js', 'lib/shared-*.js'],
   // The embedded OAR implementation retains its upstream license.
@@ -251,7 +250,7 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   // Node profile configuration and process bootstraps have separate bundles.
   '@deepseek-ai/dsh-ptc-runtime-node': ['lib/configuration.js', 'lib/process.js', 'lib/persistent-process.js'],
   // The Inspector owns a Worker and a mirrored frontend outside package export paths.
-  '@deepseek-ai/dsh-experimental-inspector': ['lib/protected.js', 'lib/types-*.js', 'lib/client.*.js', 'lib/worker.js', 'lib/devtools/**'],
+  '@deepseek-ai/dsh-experimental-inspector': ['lib/types-*.js', 'lib/client.*.js', 'lib/worker.js', 'lib/devtools/**'],
   // Creator's composition guidance travels with the declaration package.
   '@deepseek-ai/dsh-agent-preset': ['skills'],
   // Personalized pages ship the location guidance used by their Creator.
@@ -281,7 +280,6 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   '@deepseek-ai/dsh-skill-playbooks': ['assets/writing', 'assets/security', 'assets/reverse', 'assets/shared'],
   '@deepseek-ai/dsh-skill-seep-knowledge': ['assets', 'seep-knowledge.lock.json'],
   '@deepseek-ai/dsh-experimental-ptc-runtime-python': ['py/**/*.py'],
-  '@deepseek-ai/dsh-target-protection': ['assets'],
   '@deepseek-ai/dsh-subprocess': ['lib/control.js'],
   // The private bootstrap must run before source hooks or target code can create processes.
   '@deepseek-ai/dsh-win32-process': ['assets/native-bootstrap.mjs'],

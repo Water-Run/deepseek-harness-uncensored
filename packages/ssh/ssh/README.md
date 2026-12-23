@@ -67,16 +67,16 @@ The direct provider retains the helper and limit fields above, replacing `host` 
 | `passphraseRef` | omitted | Credential reference for the key passphrase; requires `privateKeyRef` |
 | `passwordRef` | omitted | Credential reference containing the account password |
 
-At least one authentication reference is required. Credentials are resolved for each connection; established connections do not silently reauthenticate or reconnect. The direct transport is not routed through the security-mode HTTP proxy. For target admission, mount [`target-protection/ssh`](../../guard/target-protection/README.md) instead; loading the rule service alone does not guard an ordinary SSH provider. That protected provider also accepts an explicit HTTP(S) CONNECT route; its original target and SSH host key remain verified and failure never falls back to direct TCP. Optional Linux file rules are installed on the verified helper before readiness.
+At least one authentication reference is required. Credentials are resolved for each connection; established connections do not silently reauthenticate or reconnect. The direct transport is not routed through the security-mode HTTP proxy.
 
 -----
 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-`resolveSshExecution(service)` selects the current execution's connection before resource allocation. Fixed providers omit `captureExecution` and remain unchanged. A selecting provider returns a bound `SshService`; files, processes and terminals retain that service through later reads, control requests and cleanup. A selector failure never falls back to the deployment connection. The optional [session SSH provider](../../guard/target-protection/README.md#session-ssh-connections) supplies exact Agent ownership and Security-mode proxy selection.
+`resolveSshExecution(service)` selects the current execution's connection before resource allocation. Fixed providers omit `captureExecution` and remain unchanged. A selecting provider returns a bound `SshService`; files, processes and terminals retain that service through later reads, control requests and cleanup. A selector failure never falls back to the deployment connection.
 
-The helper dispatches `fs.patch`, `fs.delete`, and `fs.move` through its sandboxed filesystem provider; strict schemas validate hunks, source/destination guards, and complete or partial move outcomes. Hunk payloads share the connection frame limit. One helper accepts at most 128 file protection rules; this includes both static paths and central resource mappings.
+The helper dispatches `fs.patch`, `fs.delete`, and `fs.move` through its sandboxed filesystem provider; strict schemas validate hunks, source/destination guards, and complete or partial move outcomes. Hunk payloads share the connection frame limit.
 
 <details>
 <summary>Implementation internals — click to expand</summary>

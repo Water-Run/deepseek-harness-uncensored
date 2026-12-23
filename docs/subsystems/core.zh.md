@@ -722,8 +722,8 @@ inspectCompositions(ctx?: Context): AgentPresetInspection[]
  */
 async list(): Promise<AgentPreset[]>
 
-/** Read the selection roster.
- * @returns Current presets, each marked when it is the default.
+/** Read the selection roster in the configured display order.
+ * @returns Current presets, each marked when it is the default; only `security`, `reverse`, and `writing` permute their slots.
  */
 @Remote('list') async remoteExportList(): Promise<AgentPresetRoster>
 
@@ -805,9 +805,9 @@ async recompose(ctx: Context, id: string): Promise<AgentPreset>
 async acquireScope(id?: string): Promise<{ key: ScopeKey } & AsyncDisposable>
 
 /** Read plugin rows without creating an Agent.
- * @returns Current declaration metadata and activation states.
+ * @returns Current declaration metadata and activation states in display order.
  */
-compositionInventory(): Promise<AgentPresetComposition[]>
+async compositionInventory(): Promise<AgentPresetComposition[]>
 ```
 
 Types: [ModeSwitchChallenge](../../packages/preset/agent-preset-registry/README.zh.md) · [ModeSwitchChallengeId](../../packages/preset/agent-preset-registry/README.zh.md) · [ModeSwitchPolicy](../../packages/preset/agent-preset-registry/README.zh.md) · [NewConversationDefaultMode](../../packages/preset/agent-preset-registry/README.zh.md) · [NewConversationDefaultPolicy](../../packages/preset/agent-preset-registry/README.zh.md) · [ScopeKey](scope.zh.md) · [SecurityEntryChallenge](../../packages/preset/agent-preset-registry/README.zh.md) · [SecurityEntryChallengeId](../../packages/preset/agent-preset-registry/README.zh.md) · [SecurityEntryLocale](../../packages/preset/agent-preset-registry/README.zh.md) · [SecurityEntryState](../../packages/preset/agent-preset-registry/README.zh.md) · [SensitiveConfirmationChallenge](../../packages/preset/agent-preset-registry/README.zh.md) · [SensitiveConfirmationChallengeId](../../packages/preset/agent-preset-registry/README.zh.md) · [SensitiveConfirmationPolicy](../../packages/preset/agent-preset-registry/README.zh.md) · [Session](session.zh.md)

@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.4/security-entry/guide.md
 /:
-  en: cc3a88ab5cbae4b6
-  zh: a0aa43e14d7b8ecd
-/security-entry-and-optional-target-settings:
-  en: a68c593b99cb609a
-  zh: 9f4062517922482e
-/security-entry-and-optional-target-settings/change:
-  en: a03bf86d2cf48e09
-  zh: d94ddc05dcb2e35c
-/security-entry-and-optional-target-settings/migration:
-  en: 3617b1ead3ab536e
-  zh: f851bdc64d36af14
+  en: c99fead78bb81d59
+  zh: d34b80c6dd612877
+/security-entry-and-removal-of-target-protection:
+  en: 59c0485c25edfff7
+  zh: 52881ac94aee499a
+/security-entry-and-removal-of-target-protection/change:
+  en: ee49228d72f96014
+  zh: 265ed7522aa54fb3
+/security-entry-and-removal-of-target-protection/migration:
+  en: 3fd6cff1c86fbef8
+  zh: a536239a9216820d

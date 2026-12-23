@@ -65,13 +65,13 @@ Settings, password and capture-preference writes are serialized. Changing the up
 
 Native egress leases share this upstream and capture store without adding another session listener. Their writer binds conversation/tool attribution and applies the same pause and retention controls. Reconfiguration, conversation withdrawal and provider shutdown cancel the lease and join the delegate's complete cleanup before releasing dependencies. A failed cleanup remains visible and prevents new native delegation until the Host restarts. A pending credential lookup is cancelled before delegation, without invoking a stop callback for work that was not published.
 
-`mountSecurityProxy` accepts an explicit engine factory. The engine's HTTP, opaque-tunnel and connection-probe methods provide execution points for an enforcing implementation. Tunnel byte counts include payload bytes that arrive with the CONNECT request. Use [the guarded provider](../target-protection/README.md) to apply mandatory target rules to these operations.
+`mountSecurityProxy` accepts an explicit engine factory. The engine's HTTP, opaque-tunnel and connection-probe methods provide execution points for custom transport implementations. Tunnel byte counts include payload bytes that arrive with the CONNECT request.
 
-The protected `executionScope` hook binds a route's Session before publishing its listener, and runs controlled fetches and relay callbacks in that scope. Connection checks use an explicitly unassigned scope. The default hook leaves requests unchanged; the guarded provider validates ownership for its audit store. Leaving Security mode withdraws that Session's listeners. A retiring or replaced listener rejects new forwarding immediately, and a pending listener cannot publish its address after withdrawal.
+The protected `executionScope` hook binds a route's Session before publishing its listener, and runs controlled fetches and relay callbacks in that scope. Connection checks use an explicitly unassigned scope. The default hook leaves requests unchanged. Leaving Security mode withdraws that Session's listeners. A retiring or replaced listener rejects new forwarding immediately, and a pending listener cannot publish its address after withdrawal.
 
 `ChainOptions.executionScope` encloses each complete HTTP exchange or CONNECT tunnel, including response bodies and inspected requests. The callback receives an owner cancellation signal, combined with the listener's existing signals. Omitting this option preserves the listener's transport behavior. Cancellation after headers still closes both downstream and upstream before the scope settles.
 
-The exported `SessionChainProxy` owns loopback listening, forwarding, capture and socket cleanup. Its `ChainOptions` transport callbacks select and authorize their own route; the listener neither creates a dispatcher nor assumes an upstream. The Security engine supplies its private upstream, while native target protection can supply a per-execution pinned route. Both owners retain their resources through forwarding and closure.
+The exported `SessionChainProxy` owns loopback listening, forwarding, capture and socket cleanup. Its `ChainOptions` transport callbacks select and authorize their own route; the listener neither creates a dispatcher nor assumes an upstream. The Security engine supplies its private upstream and retains its resources through forwarding and closure.
 
 Generic non-session callers use `sessionId: null`. A missing capture sink disables retention; the Security engine continues to provide its bounded store and pause callback.
 
@@ -109,7 +109,6 @@ No effect: routing changes no request content.
 - **No interception** — HTTPS bodies carried by child processes stay sealed. Only the plaintext this application writes is captured.
 - Each loopback listener requires its own Basic proxy credentials for HTTP and CONNECT. Use the full proxy URL issued for the Session. The credentials stay on the local hop and are removed before forwarding or capture.
 - **Record lifetime** — flows live in memory only and are lost on restart. Retention is capped by count, body bytes, and age.
-- **Target protection** — this ordinary provider does not enforce target rules. The optional `dsh-target-protection/security-proxy` implementation is mounted separately and has its own documented restrictions.
 
 <a id="dev-note"></a>
 ### Dev Note

@@ -87,7 +87,6 @@ No effect: the seam changes no request content and no tool catalog.
 
 - **Mode authority** — coverage comes from the session's committed preset and the recorded selection events; a tool argument cannot claim a mode.
 - **No interception** — a covered HTTPS fetch is recorded at the controlled Client layer. Tunnel-only traffic stays opaque by design.
-- **No target-protection coupling** — the seam exposes no protection hook because this build mounts no enforced target-protection provider.
 
 <a id="dev-note"></a>
 ### Dev Note

@@ -85,7 +85,6 @@
     "@deepseek-ai/dsh-tools": "workspace:*",
     "@deepseek-ai/cordis-plugin-loader": "workspace:~",
     "@deepseek-ai/cordis-plugin-include": "workspace:~",
-    "@deepseek-ai/dsh-target-protection": "workspace:*",
     "@types/ssh2": "1.15.6",
     "@deepseek-ai/dsh-credentials": "workspace:*",
     "@deepseek-ai/dsh-credentials-local": "workspace:*",

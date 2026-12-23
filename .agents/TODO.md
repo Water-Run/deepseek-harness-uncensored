@@ -30,6 +30,7 @@
 - [x] **03 模型侧防御参考库工具** `813426de38` 将经审校的 24 主题防御参考库镜像至 `skill-playbooks`，仅在网安模式挂载只读工具 `security_ref_search` 与 `security_ref_read`，并在网安预设引导词增加单行提示（100% 单测覆盖与 SHA-256 一致性校验通过）。
 - [x] **07 拒答重试加固与运行时许可补全** `6747bb9440`、`e05e3c426f`、`8f6632c6a6` 在末臂下调思考档位前查询 `ctx.llm.resolveModelInfo()`、修复取消竞态与清面救援保留 `runtime-context`、解耦非推理模型清面救援、防止恢复覆盖并发模型切换并补齐 `#65` 无主语拒答句式；同步补全四平台 `koffi`/`pi`/`cua-macos`/`libreoffice-kit`/`sharp`/`sherpa-onnx` 许可文本并消除 Windows 假绿。
 - [x] **深度源码审计三批收口** `e05e3c426f`、`8f6632c6a6`、`b4c2100dd7` 补录 2027 年国务院节假日（国办发明电〔2026〕10号）、解包 `skill-playbooks/assets` 修复 Win/macOS ASAR 脚本 `ENOENT`、统一 `acquireOverlayInert` 消除首次导引 `#root.inert` 锁死、修复 `sortSpecialModes()` 拖回默认顺序失效与剩余消费者排序、为网安代理补 `NODE_USE_ENV_PROXY=1`、写作模式排除 CUA、加固 `target-protection/mcp` 运行期撤回与 `session-projection-cache` 并发/关机排空、修复 `spend-limit` 事务与并行搜索归账、`CostOverview` 单会话未定价计数、更新器端口/HTTP-date/版本校验、macOS 签名构建强制校验 CUA Helper、原生兜底关于页补 Kuna 与 PayloadsAllTheThings 并清理六语壳层上游品牌，以及补齐 `smoke-headless-export` / `sync-armor-core.mjs --check` / `verify-dshu-product-rows` 门禁。
+- [x] **彻底清理真实目标保护残余**：移除 `@deepseek-ai/dsh-target-protection`、`native/target-guard`、`apps/cli/config/examples/target-protection.yml`、`.agents/pending/target-protection-2026-10-24.zip`、12 组目标保护会话快照、实验包 `./protected` 入口与 SSH 远端文件保护钩子，保留 `dsh-session` 中只读历史 `target/admission` 事件类型确保已有 v4 会话日志无损可读，并同步更新锁文件、目录与文档。
 - [x] **TODO 高优先级缺口五组收口** `e4efa4651e`–`910e616621` 依次完成：① 更新检查 `metadata()` 接入所选代理/直连路线、更新窗检查/错误态开放路线切换与端口校验、下载 HTTP 403/429 记入限流冷却、Linux `DebUpdater`/`RpmUpdater` 安装前 SHA-512 与文件身份复验；② 余额稀疏窗口保留左边界基线点、精确 `BigInt` 十进制比较、侧栏窗口样本计数 `windowSampleCount` 与清理后滑块防锁死；③ 费用报表范围摘要节流与无关会话隔离、后端与前端统一 `origin === 'side'` 旁问归账、修复空白旁问拉取父账单、`CostOverview` 补未定价 `≥ ` 前缀与 `CostPlot` 空起点阶梯填充；④ 破甲面板感知 `language=none`/`postPromptOrder<=0`/高优先级 `rescueEffort` 与部分保存反馈、拒答重试补强英文句式与短 `arms` 末臂判定、模型来源识别扩展 Bedrock 前缀与常见家族；⑤ 底栏去除 `760px` 封顶与窄屏 `22px` 空首行、额外 dock 插件全宽兜底、`control-row-layout` 补 `ResizeObserver` 防护、`StatPopover` 补截断提示，以及记忆页 `describe().modes` 和模式配置页签对齐实时 `modeOrder`。
 
 - [x] **02** 复核 DSH 与 REA，逐包核查 Community 1.8.21、1.8.22 后保留 1.8.20。[差异记录](requirements/2026-12-22-community-release.md#后续两版复核)
@@ -92,16 +93,14 @@
 
 长期项不随单版关闭，也不阻塞本版发布；状态以实际执行与验收记录为准。
 
-### 进行中（8 项）
+### 进行中（6 项）
 
-- [ ] **真实目标保护**（09.01–09.11、05.06、10.05）：默认关闭。默认 Web 配置已移除目标设置入口，受控配置可按需加载所有者设置。Inspector 可选入口随包，Cua Driver 独立归档准入已验收，桌面包不分发该提供方。Windows 本地文件与 SQLite 规则、审计、文件监听与规则撤销已通过独立 Host 冷重启与实包验证；SSH 映射、PostgreSQL/MySQL 中央关联与未知路径拒绝已交付。远端执行、远端数据库重启、入站、部署、其他协议、物理身份与实体服务器验收继续保留。[本地冷重启](requirements/2026-11-18-protection-cold-restart.md) · [数据库关联](requirements/2026-11-17-database-resource-bindings.md) · [执行层](requirements/2026-11-02-native-execution.md)
 - [ ] **网安特化与独立代理**（10.01–10.08）：正式 npm 四包的安装与注册、Codex 移除回装与不兼容恢复已验收；流量筛选、详情、清理与连接重置竞态已修复，详情与 JSON 导出保留留存记录原文及截断标记，正式插件更高版本升级通过。当前默认网安设置只保留独立代理，旧版开关验收见历史记录。其他协议与外部插件仍按实际覆盖范围跟进。[流量查看与导出](requirements/2026-11-18-proxy-traffic-requests.md) · [原始记录](requirements/2026-11-03-browser-proxy.md)
 - [ ] **官方版并存与桌面交付**（02.02、02.04、02.06、02.09、02.12、17.07）：保留资料更新、安装目录回退、双实装 Host 资料隔离、两版 Cookie 与 `localStorage`、Platform 存储清理与长路径偏好已用原生 Electron 验证；配置损坏后的诊断、备份与自动重启已通过。Linux x64 与 macOS arm64 已随 `v2026.12.05.0`／`v2026.12.07.0` 发布安装包。剩余是真实登录态、系统重启、签名与正式在线升级。[并存验收](requirements/2026-11-06-stability.md#windows-并存与重启2026-11-18) · [启动恢复](requirements/2026-11-18.9-delivery.md#启动时的配置恢复)
 - [ ] **构建产物清理**（17.09）。WSL 专用缓存已归档清理，VHDX 缩小约 153.3 GiB。历史重复安装器与失败解包目录的保留路径、审批回执见[清理与工作约束](HANDOFF.md#清理与工作约束)。当前工作区待核对的文件见[2026.12.12.2 台账第十二节](requirements/2026-12-08-next-release-todo.md#十二发版)。[设备与回收](requirements/2026-11-18-linux-test-host.md)
 - [ ] **稳定性与完整需求总验收**（00.08、05.08、05.10、17.01、17.03–17.08）：完整 Web、桌面单元与 Windows 数据保全已验收；Frida 关闭修复、SSH 清理与审计已交付；工作区文件密集变更的 Host 与预览客户端合并已随包实装；PostgreSQL 16.15／MySQL 8.0.46 共 14 项真实引擎场景通过，含数据独立回读与存储重开。剩余原生/关机、任意已有进程、远程设备与商业引擎等场景。[稳定性](requirements/2026-11-06-stability.md) · [真实数据库](requirements/2026-11-17-native-database-engines.md) · [SSH 关闭](requirements/2026-11-17-ssh-shutdown.md)
 - [ ] **更新下载与发布路径**（15.06）：日期版原生比较、限流反馈、直接安装、更新渠道与重定向修复、差分索引校验、发布者配置、缓存签名与 SHA-512 复验、失败重试与清单重定向取消均已验收；换目录失败保留旧安装。新包与 DSHU 发布证书的在线升级待验收。[记录](requirements/2026-11-16-release-check.md)
 - [ ] **依赖许可证审计**（16.07）：Windows 实包含 920 个 npm 包与 23 份补充声明，931 个声明文件摘要一致；此前已补入 Frida 及其内嵌组件、Fontkit 解码器与 Unicode 数据、dfa 内嵌解析器与代理认证原始实现的许可；主线 `6747bb9440` 与 `8f6632c6a6` 继续补齐 `koffi@3.1.1/3.3.8`、`@earendil-works/pi-*@1.8.0`、`@deepseek-ai/dsh-cua-macos`（跨版本匹配）、`@deepseek-ai/libreoffice-kit-*@0.2.4` 以及全部五平台目标的 `sharp-libvips`/`sharp-win32-x64`（11 份）与 `sherpa-onnx`（7 份）子库声明，并将 Windows `sharp-win32-x64@0.35.5` 与 `sherpa-onnx-win-x64@1.13.8` 如实纳入 `UPSTREAM_GAPS` 消除假绿；四平台剩余待核项均为真实上游二进制缺口（win-x64 7 项、mac-arm64 7 项、linux-x64 7 项、linux-arm64 7 项），待新包复算。新包分发、剩余上游缺口与对应源码范围待验收。[明细](requirements/2026-11-03-dependency-notices.md)
-- [ ] **保护审计与各功能联动**（05.06、09.09–09.11、10.05）：默认关闭，普通调试入口不隐式受保护。SSH 匹配 UUID 与原生 PostgreSQL/MySQL 资源关联已交付，双平台回归、Session 重放与实包检查通过。剩余独立 Worker 部署、数据库物理身份、入站、其他协议与最终装配。[文件回执](requirements/2026-11-17-ssh-resource-receipts.md) · [数据库关联](requirements/2026-11-17-database-resource-bindings.md)
 
 ### 后续版本（2 项）
 

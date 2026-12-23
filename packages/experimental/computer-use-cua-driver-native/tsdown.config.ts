@@ -1,8 +1,8 @@
 import { defineConfig } from 'tsdown'
 
 /** Each public entry bundles its implementation without requiring unpublished chunks. */
-export default defineConfig(['index', 'protected'].map(entry => ({
-  entry: [`lib/types/${entry}.js`],
+export default defineConfig({
+  entry: ['lib/types/index.js'],
   outDir: 'lib',
   format: ['esm'],
   platform: 'node',
@@ -11,4 +11,4 @@ export default defineConfig(['index', 'protected'].map(entry => ({
   dts: false,
   clean: false,
   outputOptions: { inlineDynamicImports: true },
-})))
+})

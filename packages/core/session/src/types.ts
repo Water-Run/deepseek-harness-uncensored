@@ -22,6 +22,9 @@ export * from './surface.ts'
 /** Identifies one session in the store (and its persistence artifacts). */
 export type SessionId = Branded<'SessionId'>
 
+/** Stable row identity of a retired target-protection admission record. */
+export type TargetAuditId = Branded<'TargetAuditId'>
+
 /**
  * Brand a string as a {@link SessionId}.
  * @param id - the raw session id string.
@@ -417,6 +420,42 @@ export interface SessionEventMap {
    * so tolerating concurrent writers needs a signal beyond the log.
    */
   'session/end-seed': { inherited?: true }
+  /**
+   * Retired log-only admission record from earlier DSHU v4 sessions.
+   * No runtime producer remains; retained so v4 readers open released logs losslessly.
+   */
+  'target/admission': {
+    at: number
+    revision: number | null
+    operation: 'http' | 'proxy-http' | 'connection' | 'file' | 'unconfined' | 'http-dns' | 'connection-dns'
+    effect: 'observe' | 'mutate' | 'unknown' | 'unconfined' | 'metadata' | 'read' | 'list' | 'watch'
+    phase: 'preflight' | 'execution'
+    fingerprint: string | null
+    peerFingerprint: string | null
+    target?: string | null
+    peers?: string | null
+    decision: 'allow' | 'deny' | 'cancelled' | 'error'
+    code:
+      | 'TARGET_FULLY_PROTECTED'
+      | 'TARGET_READ_ONLY'
+      | 'TARGET_IDENTITY_UNVERIFIED'
+      | 'TARGET_MAINLAND_PROTECTED'
+      | 'TARGET_OWNER_RESOURCE'
+      | 'TARGET_EXECUTION_UNCONFINED'
+      | 'TARGET_CHECK_CANCELLED'
+      | 'TARGET_SETTINGS_CHANGED'
+      | 'TARGET_CHECK_FAILED'
+      | 'TARGET_RESOLUTION_FAILED'
+      | 'TARGET_CHECK_TIMEOUT'
+      | null
+    ruleIds: string[]
+    matchedRules: number
+    source?: {
+      sessionId: SessionId
+      parentSessionId?: SessionId
+    }
+    id: TargetAuditId
+  }
 }
 
 /** The appendable event-type keys of {@link SessionEventMap}, plugin-merged extensions included. */

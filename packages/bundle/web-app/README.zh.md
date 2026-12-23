@@ -31,7 +31,7 @@ kind: "package-bundle"
 
 Uncensored 选择器提供缺省、网安、逆向和写作。隐藏的 PTC 和极简定义为已有 Session 保留历史工具，支持相邻代际中 `code` 到 `ptc` 的格式迁移。极简在 POSIX 使用持久 Bash，在 Windows 使用持久 PowerShell，并提供图片读取和压缩。
 
-网安设置提供[独立代理](../../client/ui-security-proxy/README.zh.md)，默认关闭。[可选 Web 配置](../../../apps/cli/config/examples/target-protection.yml)单独装配受控服务及其所有者设置。首次启动只展示 DSHU 介绍。可按需配置账号和 API 密钥。
+网安设置提供[独立代理](../../client/ui-security-proxy/README.zh.md)，默认关闭。首次启动只展示 DSHU 介绍。可按需配置账号和 API 密钥。
 
 启动 GUI、打开浏览器，然后开始与 agent（智能体）对话。flag 用于微调本次调用。
 

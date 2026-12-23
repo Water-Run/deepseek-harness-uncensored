@@ -17,21 +17,14 @@ flowchart LR
   svc_memoryController["ctx.memoryController<br/>Memory settings"]
   pkg_api_mode_dossiers["api-mode-dossiers"]
   svc_modeDossiers["ctx.modeDossiers<br/>Mode records"]
-  pkg_target_protection["target-protection"]
-  svc_mysqlAudit["ctx.mysqlAudit<br/>MySQL audit"]
-  svc_postgresAudit["ctx.postgresAudit<br/>PostgreSQL audit"]
   pkg_rea["rea"]
   svc_rea["ctx.rea<br/>REA connection"]
-  pkg_agent_preset_registry["agent-preset-registry"]
-  svc_securityProtection["ctx.securityProtection<br/>Protection status"]
   pkg_security_proxy["security-proxy"]
   svc_securityProxy["ctx.securityProxy<br/>Proxy settings"]
   pkg_spend_limit["spend-limit"]
   svc_spendLimit["ctx.spendLimit<br/>Spending limits"]
-  svc_sqliteDatabase["ctx.sqliteDatabase<br/>SQLite storage"]
-  svc_targetCountryData["ctx.targetCountryData<br/>Country data"]
-  svc_targetProtection["ctx.targetProtection<br/>Target protection"]
-  svc_targetProtectionSettings["ctx.targetProtectionSettings<br/>Target protection preferences"]
+  pkg_uncensored_armor["uncensored-armor"]
+  svc_uncensoredArmor["ctx.uncensoredArmor<br/>Armor policy"]
   pkg_balance["balance"]
   svc_uncensoredBalance["ctx.uncensoredBalance<br/>Account balance"]
   pkg_client_remote_connection["client-remote-connection"]
@@ -279,6 +272,7 @@ flowchart LR
   svc_userQuestions["ctx.userQuestions<br/>Human question/answer seam"]
   pkg_plan_mode["plan-mode"]
   svc_planMode["ctx.planMode<br/>Plan collaboration state"]
+  pkg_agent_preset_registry["agent-preset-registry"]
   svc_agentPresets["ctx.agentPresets<br/>Per-session agent composition"]
   pkg_commands["commands"]
   svc_commands["ctx.commands<br/>Human command registry"]
@@ -414,7 +408,6 @@ flowchart LR
   pkg_agent_default_model --> svc_agentDefaultModel
   pkg_agent_loop --> svc_agentLoop
   pkg_agent_preset_registry --> svc_agentPresets
-  pkg_agent_preset_registry --> svc_securityProtection
   pkg_agent_team --> svc_agentTeams
   pkg_api_gateway --> svc_typertGateway
   pkg_api_job_controller --> svc_jobController
@@ -599,12 +592,6 @@ flowchart LR
   pkg_subprocess_local --> svc_subprocess
   pkg_subprocess_ssh --> svc_subprocess
   pkg_system_prompt --> svc_systemPrompt
-  pkg_target_protection --> svc_mysqlAudit
-  pkg_target_protection --> svc_postgresAudit
-  pkg_target_protection --> svc_sqliteDatabase
-  pkg_target_protection --> svc_targetCountryData
-  pkg_target_protection --> svc_targetProtection
-  pkg_target_protection --> svc_targetProtectionSettings
   pkg_terminal --> svc_terminals
   pkg_terminal_bash --> svc_terminals
   pkg_terminal_panel --> svc_terminals
@@ -615,6 +602,7 @@ flowchart LR
   pkg_tool_subagent --> svc_subagentModelSelection
   pkg_tools --> svc_tools
   pkg_typert_registry --> svc_typert
+  pkg_uncensored_armor --> svc_uncensoredArmor
   pkg_upstream_skills --> svc_upstreamSkills
   pkg_user_approval --> svc_approval
   pkg_user_questions --> svc_userQuestions
@@ -835,16 +823,10 @@ flowchart LR
 | `ctx.memory` | `service` | [`memory`](../packages/memory/memory) | - | - | - | 按会话选择记忆，管理提取和存储。 |
 | `ctx.memoryController` | `service` | [`api-memory-controller`](../packages/api/memory-controller) | - | - | - | 列出、编辑和移除已保存的记忆。 |
 | `ctx.modeDossiers` | `service` | [`api-mode-dossiers`](../packages/api/mode-dossiers) | - | - | - | 读取和更新模式资料与写作文件。 |
-| `ctx.mysqlAudit` | `service` | [`target-protection`](../packages/guard/target-protection) | - | - | - | 记录已授权 MySQL 操作的结果。 |
-| `ctx.postgresAudit` | `service` | [`target-protection`](../packages/guard/target-protection) | - | - | - | 记录已授权 PostgreSQL 操作的结果。 |
 | `ctx.rea` | `service` | [`rea`](../packages/mcp/rea) | - | - | - | 管理可选的 REA 工具连接。 |
-| `ctx.securityProtection` | `service` | [`agent-preset-registry`](../packages/preset/agent-preset-registry) | - | - | - | 为模式选择报告当前保护状态。 |
 | `ctx.securityProxy` | `service` | [`security-proxy`](../packages/guard/security-proxy) | - | - | - | 管理代理设置与本地请求记录。 |
 | `ctx.spendLimit` | `service` | [`spend-limit`](../packages/guard/spend-limit) | - | - | - | 在任务启动前检查适用的额度周期。 |
-| `ctx.sqliteDatabase` | `service` | [`target-protection`](../packages/guard/target-protection) | - | - | - | 挂载后为目标保护提供数据库。 |
-| `ctx.targetCountryData` | `service` | [`target-protection`](../packages/guard/target-protection) | - | - | - | 报告可选地区数据库的状态。 |
-| `ctx.targetProtection` | `service` | [`target-protection`](../packages/guard/target-protection) | - | - | - | 挂载后按配置的策略检查操作。 |
-| `ctx.targetProtectionSettings` | `service` | [`target-protection`](../packages/guard/target-protection) | - | - | - | 提供可选保护服务的偏好设置。 |
+| `ctx.uncensoredArmor` | `service` | [`uncensored-armor`](../packages/context/uncensored-armor) | - | - | - | 评估内置破甲层是否适用于指定 Agent 或会话上下文。 |
 | `ctx.uncensoredBalance` | `service` | [`balance`](../packages/credentials/balance) | - | - | - | 为侧边栏提供余额与本地支出记录。 |
 | `ctx.remoteConnection` | `service` | [`client-remote-connection`](../packages/client/remote-connection) | - | - | - | 管理二维码邀请、获批的配对申请、Remote 浏览器凭据和匿名登录文档；Client 提供审批控件及独立的 Token 链接入口。 |
 | `ctx.actionCards` | `service` | [`action-cards`](../packages/interaction/action-cards) | - | [`creation-recommendations`](../packages/extensions/creation-recommendations), [`client-ui-action-cards`](../packages/client/ui-action-cards) | - | 负责卡片状态、用户操作和状态通知；各卡片种类注册自己的动作和处理器。 |

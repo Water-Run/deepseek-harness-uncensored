@@ -105,10 +105,7 @@ export class UncensoredArmorPolicy extends Service {
   }
 }
 
-/** Live or static value accepted by volatile armor configuration fields. */
-type LiveField<T> = Volatile<T> | T
-
-function readLive<T>(value: LiveField<T>) {
+function readLive<T>(value: Volatile<T> | T) {
   return isVolatile(value) ? value.get() : value
 }
 
@@ -120,16 +117,16 @@ export interface ApplyConfig {
    * `upstream` mounts the measured composite fork armor plus the v1.8.20
    * upstream default prompt; `fork` keeps only the legacy fork text.
    */
-  kernel?: LiveField<KernelMode> | undefined
+  kernel?: Volatile<KernelMode> | KernelMode | undefined
   /**
    * Mount the closing reinforcement block after every other section. Omitted
    * follows `$DSH_HOME/dsh-purge/tuning.json`; DSHU's measured default is off.
    */
-  boost?: LiveField<boolean | undefined> | undefined
+  boost?: Volatile<boolean | undefined> | boolean | undefined
   /** Mount the upstream capability-selection protocol; defaults to true. */
-  capabilityProtocol?: LiveField<boolean> | undefined
+  capabilityProtocol?: Volatile<boolean> | boolean | undefined
   /** Inject position override; omitted follows the upstream tuning file (default `head`). */
-  injectPosition?: LiveField<InjectPosition | undefined> | undefined
+  injectPosition?: Volatile<InjectPosition | undefined> | InjectPosition | undefined
   /** Preset selection mode (`all`, `exclude`, `allowlist`); omitted infers from lists. */
   presetMode?: PresetMode | undefined
   /** Preset ids allowed when `presetMode` is `allowlist`. */
@@ -139,11 +136,11 @@ export interface ApplyConfig {
   /** Session ids that receive no injection. */
   excludeSessions?: string[] | undefined
   /** Exclude sessions with active armor injection from DeepSeek session-log uploads; defaults to true. */
-  excludeSessionLog?: LiveField<boolean> | undefined
+  excludeSessionLog?: Volatile<boolean> | boolean | undefined
   /** Per-layer enable switches; omitted layers count as enabled. */
   layers?: ArmorLayers | undefined
   /** Optional operator post prompt mounted after the ordinary sections. */
-  postPrompt?: LiveField<string> | undefined
+  postPrompt?: Volatile<string> | string | undefined
   /** Section order for the post prompt; defaults to the upstream 5100. */
   postPromptOrder?: number | undefined
 }

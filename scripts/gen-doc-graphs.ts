@@ -127,20 +127,8 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Reads and updates the records and writing files attached to a mode.',
   },
   {
-    key: 'mysqlAudit', pkg: 'target-protection', title: 'MySQL audit', mode: 'service',
-    note: 'Records the outcomes of authorized MySQL operations.',
-  },
-  {
-    key: 'postgresAudit', pkg: 'target-protection', title: 'PostgreSQL audit', mode: 'service',
-    note: 'Records the outcomes of authorized PostgreSQL operations.',
-  },
-  {
     key: 'rea', pkg: 'rea', title: 'REA connection', mode: 'service',
     note: 'Manages the optional REA tool connection.',
-  },
-  {
-    key: 'securityProtection', pkg: 'agent-preset-registry', title: 'Protection status', mode: 'service',
-    note: 'Reports whether protection is active for preset selection.',
   },
   {
     key: 'securityProxy', pkg: 'security-proxy', title: 'Proxy settings', mode: 'service',
@@ -151,20 +139,8 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Checks the applicable spending window before starting work.',
   },
   {
-    key: 'sqliteDatabase', pkg: 'target-protection', title: 'SQLite storage', mode: 'service',
-    note: 'Provides the database used by target protection when mounted.',
-  },
-  {
-    key: 'targetCountryData', pkg: 'target-protection', title: 'Country data', mode: 'service',
-    note: 'Reports the status of the optional country database.',
-  },
-  {
-    key: 'targetProtection', pkg: 'target-protection', title: 'Target protection', mode: 'service',
-    note: 'Checks operations against the configured policy when mounted.',
-  },
-  {
-    key: 'targetProtectionSettings', pkg: 'target-protection', title: 'Target protection preferences', mode: 'service',
-    note: 'Exposes the preferences of the optional protection service.',
+    key: 'uncensoredArmor', pkg: 'uncensored-armor', title: 'Armor policy', mode: 'service',
+    note: 'Evaluates whether built-in armor layers apply to an agent or session context.',
   },
   {
     key: 'uncensoredBalance', pkg: 'balance', title: 'Account balance', mode: 'service',

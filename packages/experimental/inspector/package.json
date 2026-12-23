@@ -25,11 +25,7 @@
     },
     "./locale/*.json": "./locale/*.json",
     "./src/*": "./src/*",
-    "./package.json": "./package.json",
-    "./protected": {
-      "types": "./lib/types/protected.d.ts",
-      "default": "./lib/protected.js"
-    }
+    "./package.json": "./package.json"
   },
   "dsh": {
     "client": {
@@ -43,7 +39,6 @@
     "locale/*.json",
     "lib/index.js",
     "lib/client.js",
-    "lib/protected.js",
     "lib/types-*.js",
     "lib/client.*.js",
     "lib/worker.js",
@@ -63,8 +58,7 @@
     "ws": "^8.21.3"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-error": "workspace:*"
+    "@deepseek-ai/cordis": "workspace:~"
   },
   "devDependencies": {
     "chrome-devtools-frontend": "1.0.1638082",
@@ -89,8 +83,6 @@
     "playwright": "^1.49.0",
     "tsx": "^4.23.13",
     "@deepseek-ai/dsh-brand": "workspace:*",
-    "@deepseek-ai/dsh-client-modules": "workspace:*",
-    "@deepseek-ai/dsh-target-protection": "workspace:*",
-    "@deepseek-ai/dsh-error": "workspace:*"
+    "@deepseek-ai/dsh-client-modules": "workspace:*"
   }
 }

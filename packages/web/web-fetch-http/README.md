@@ -105,11 +105,11 @@ The fourth constructor argument, `literal-connect`, resolves and authorizes prox
 
 The exported `requestPinned` and `requestPinnedViaProxy` helpers accept a structured HTTP method and optional body bytes. The latter fixes Host to the original URL and removes proxy authorization from origin headers. Callers own admission, validated address selection and response cleanup; the anonymous fetch provider still uses GET and public-address checks. Native execution may use an owner-authorized private test endpoint without changing anonymous fetch policy.
 
-`resolveHttpFetchLimits(config)` supplies the same defaults and validation to alternate consumers, including the mandatory target-protection wrapper. Creating a wrapper does not bypass the shared transport limits.
+`resolveHttpFetchLimits(config)` supplies the same defaults and validation to alternate consumers. Creating a wrapper does not bypass the shared transport limits.
 
 `resolvePublicAddresses` is exported for consumers supplying verified DNS evidence. Its optional `translatedIpv4` metadata retains a discovered NAT64 destination for policy checks; transport pinning still uses the original IPv6 address.
 
-The default resolver uses `resolveConnectionAddresses`, which permits private addresses while retaining known and discovered NAT64 aliases. Direct requests pin the returned addresses; configured proxies retain their routing policy. Unverified transition addresses are refused. Deployments requiring public destinations can supply `resolvePublicAddresses`; the mandatory target-protection provider supplies its own resolver and checks each connection against its rules.
+The default resolver uses `resolveConnectionAddresses`, which permits private addresses while retaining known and discovered NAT64 aliases. Direct requests pin the returned addresses; configured proxies retain their routing policy. Unverified transition addresses are refused. Deployments requiring public destinations can supply `resolvePublicAddresses`.
 
 </details>
 

@@ -27,7 +27,7 @@ kind: "package-reference"
 
 需要检查注册表及其 Host 提供方，或需要程序侧动态包生命周期时，在 Host 组合中挂载一次此插件。浏览器生命周期消费者还需要 Client runner 和 UI 包。内置 Creator 流程使用已安装 bundle，不使用此定义注册表。
 
-受控提供方在 `run`、`runHostHalf`、`getClientCode` 和 `invoke` 前覆写 `assertExecutionAllowed()`。默认提供方不增加限制。可选[目标保护提供方](../../guard/target-protection/README.zh.md)拒绝这些操作，保留定义和只读检查。Client 审批不能限定任一部分的文件、网络或配置效果。
+受控提供方可在 `run`、`runHostHalf`、`getClientCode` 和 `invoke` 前覆写 `assertExecutionAllowed()`。默认提供方不增加限制。Client 审批不能限定任一部分的文件、网络或配置效果。
 
 ### 最小配置
 

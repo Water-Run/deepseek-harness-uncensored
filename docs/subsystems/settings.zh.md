@@ -465,67 +465,6 @@ Types: [SessionId](core.zh.md) · [SessionSpendUsage](../../packages/guard/spend
 
 Source: [`packages/guard/spend-limit/src/index.ts`](../../packages/guard/spend-limit/src/index.ts)
 
-<a id="ctxtargetprotectionsettings--targetprotectionsettings"></a>
-
-### `ctx.targetProtectionSettings` — `TargetProtectionSettings`
-
-Connect durable rules and verified transport readiness to owner settings, and switch the guarded execution rows of this profile on and off for the owner.
-
-```ts cordis-catalog
-/**
- * Return the editable rule revision and current enforcement availability to the owner.
- * @returns Durable rule snapshot and live protected-route and country status.
- */
-@Remote get(): TargetProtectionSettingsState
-
-/** Read current connection selectors only when the owner asks to create a rule from one.
- * @returns The current settings with verified SSH and configured database targets.
- */
-@Remote getWithBindings(): TargetProtectionSettingsState
-
-/**
- * Read recent protection decisions for the authenticated owner.
- * @returns The audit availability and latest decisions, newest first.
- * @throws When the stored records cannot be read or validated.
- */
-@Remote auditHistory(): TargetAuditHistory
-
-/**
- * Save one versioned rule edit for an authenticated owner.
- * @param update - Replacement settings and their expected revision.
- * @returns The new rule revision with the effective protection status.
- */
-@Remote async configure(update: TargetProtectionSettingsUpdate): Promise<TargetProtectionSettingsState>
-
-/**
- * Check the official DB-IP release and apply a verified newer country database for this Host.
- * @returns Live protection and country data status after the check.
- */
-@Remote async updateCountry(): Promise<TargetProtectionSettingsState>
-
-/**
- * Report which guarded rows this profile mounts and what keeps the assembly from being switched on.
- * @returns The assembly state and its blocking rows.
- */
-@Remote assembly(): TargetProtectionAssembly
-
-/** Activate guarded providers with the saved rules, initially empty.
- * @returns The verified provider state.
- * @throws When this profile cannot switch or another switch is pending.
- */
-@Remote async enable(): Promise<TargetProtectionAssembly>
-
-/** Restore the ordinary providers without deleting saved rules or audit records.
- * @returns The verified provider state.
- * @throws When another switch is pending or the profile no longer owns the replacement rows.
- */
-@Remote async disable(): Promise<TargetProtectionAssembly>
-```
-
-Types: [TargetAuditHistory](../../packages/guard/target-protection/README.zh.md) · [TargetProtectionAssembly](../../packages/guard/target-protection/README.zh.md) · [TargetProtectionSettingsState](../../packages/guard/target-protection/README.zh.md) · [TargetProtectionSettingsUpdate](../../packages/guard/target-protection/README.zh.md)
-
-Source: [`packages/guard/target-protection/src/settings.ts`](../../packages/guard/target-protection/src/settings.ts)
-
 <a id="settings-events"></a>
 
 ### `settings/*` events

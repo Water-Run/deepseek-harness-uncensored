@@ -11,7 +11,7 @@ import { HttpFetchProvider, type HttpFetchLimits } from '../src/provider.ts'
 import type { HttpFetchAuthorizer, HttpFetchDestination } from '../src/authorization.ts'
 import { httpNetwork } from '../src/network.ts'
 
-const limits: HttpFetchLimits = { maxResponseBytes: 10000, maxBodyChars: 10000, timeoutMs: 5000, maxRedirects: 5, userAgent: 'target-guard-test' }
+const limits: HttpFetchLimits = { maxResponseBytes: 10000, maxBodyChars: 10000, timeoutMs: 5000, maxRedirects: 5, userAgent: 'web-fetch-auth-test' }
 const contexts: Context[] = []
 const servers: Server[] = []
 afterEach(async () => {

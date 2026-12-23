@@ -13,5 +13,5 @@ description: "可选目标保护配置停用内置服务端搜索与抓取提供
 
 ## 迁移
 
-1. 如果你复制过示例，请从[当前目标保护配置](../../../../apps/cli/config/examples/target-protection.yml)同步 `web`、`web-search-deepseek` 和 `web-deepseek-api` 三项。
+1. 如果你复制过示例，请从历史配置 `apps/cli/config/examples/target-protection.yml` 同步 `web`、`web-search-deepseek` 和 `web-deepseek-api` 三项（该配置已在 `v0.3.0-rc.4` 移除）。
 2. 在网页搜索与抓取设置中，清除已保存的 DeepSeek 抓取 API 选项，或选择本机 HTTP 提供方。确认 `web_fetch` 能打开已知且获准的网址，并且提供方菜单中已移除这两个内置搜索选项。

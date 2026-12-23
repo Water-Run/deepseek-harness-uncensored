@@ -20,6 +20,6 @@ SSH 客户端与 helper 使用协议 4，旧协议对端在就绪前拒绝握手
 1. 停止远端工作，将匹配的 [helper 运行时](../../../../packages/ssh/ssh-helper-runtime/README.zh.md) 部署到 Agent 不可写的位置，并将 `cordis.yml` 或 profile patch 中的 `helperHash` 更新为其 SHA-256。升级客户端并确认就绪；保留独立核验的主机密钥及凭据。
 2. 确保配置的 `auditPath` 可由 Host 写入，并与规则注册库分开。发生审计故障后恢复审计存储，再重新启动受影响的提供方。
 3. 消费者遇到 `TARGET_AUDIT_UNCONFIRMED` 时，须先检查远端文件状态再重试。不得自动重放变更或继续受影响的流。`TARGET_AUDIT_UNAVAILABLE` 表示该请求尚未开始。
-4. 使用临时目标验证：拒绝写入后文件不变；允许的审计读取仅记录命中的中央资源；注入最终审计故障后，应报告不确定状态且保留实际文件结果。参见[资源检查](../../../../packages/ssh/ssh/tests/direct/central-file-mapping.spec.ts)、[执行检查](../../../../packages/guard/target-protection/tests/remote-audit.spec.ts)及[流清理检查](../../../../packages/ssh/ssh/tests/direct/audit.spec.ts)。
+4. 使用临时目标验证：拒绝写入后文件不变；允许的审计读取仅记录命中的中央资源；注入最终审计故障后，应报告不确定状态且保留实际文件结果。参见历史资源检查（`packages/ssh/ssh/tests/direct/central-file-mapping.spec.ts`）、执行检查（`packages/guard/target-protection/tests/remote-audit.spec.ts`）及流清理检查（`packages/ssh/ssh/tests/direct/audit.spec.ts`）（已在 `v0.3.0-rc.4` 移除）。
 
 文件身份是经认证端点及请求路径的带密钥指纹。资源 ID 仅来自经核验的 helper 实际匹配；静态路径规则没有中央 UUID。审计记录不增加密钥、路径明文或文件内容。

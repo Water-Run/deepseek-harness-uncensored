@@ -288,7 +288,6 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-repeat-tool-reminder` | yes | Repeat-tool-call guard plugin: advisory reminders when an agent loops on identical tool calls |
 | `@deepseek-ai/dsh-security-proxy-local` | yes | Security-mode egress proxy provider: upstream HTTP(S) proxy, loopback chain proxy, and bounded traffic capture |
 | `@deepseek-ai/dsh-spend-limit` | yes | Transactional CNY request budgets shared across conversations and local processes |
-| `@deepseek-ai/dsh-target-protection` | yes | Persistent target rules and mandatory execution admission |
 | `@deepseek-ai/dsh-tool-call-timeout-policy` | no | Tool-call timeout policy: a tools/execute wrapper that arms a per-tool deadline on exec.signal and returns TOOL_TIMEOUT when it wins |
 
 ## host

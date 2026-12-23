@@ -988,9 +988,6 @@
       "path": "./packages/mcp/rea"
     },
     {
-      "path": "./packages/guard/target-protection"
-    },
-    {
       "path": "./packages/api/memory-controller"
     },
     {

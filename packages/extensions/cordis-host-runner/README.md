@@ -27,7 +27,7 @@ English | [中文](README.zh.md)
 
 Mount this plugin once in the Host composition for the inspection registry and its Host providers, or for the programmatic dynamic-package lifecycle. Browser lifecycle consumers also require the Client runner and UI package. The shipped Creator workflow uses installed bundles instead of this definition registry.
 
-Constrained providers override `assertExecutionAllowed()` before `run`, `runHostHalf`, `getClientCode` and `invoke`. The default provider adds no restriction. The optional [target-protection provider](../../guard/target-protection/README.md) refuses these operations while retaining definitions and read-only inspection. Client approval does not confine either half's file, network or configuration effects.
+Constrained providers can override `assertExecutionAllowed()` before `run`, `runHostHalf`, `getClientCode` and `invoke`. The default provider adds no restriction. Client approval does not confine either half's file, network or configuration effects.
 
 ### Minimal configuration
 

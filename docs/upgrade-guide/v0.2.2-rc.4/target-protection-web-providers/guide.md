@@ -13,5 +13,5 @@ The optional `target-protection.yml` overlay used to leave the bundled Messages 
 
 ## Migration
 
-1. If you copied the example, bring its `web`, `web-search-deepseek`, and `web-deepseek-api` entries into your copy from the [current target protection overlay](../../../../apps/cli/config/examples/target-protection.yml).
+1. If you copied the example, bring its `web`, `web-search-deepseek`, and `web-deepseek-api` entries into your copy from the historical `apps/cli/config/examples/target-protection.yml` overlay (removed in `v0.3.0-rc.4`).
 2. In the Web search and fetch settings, clear any saved DeepSeek Fetch API selection or select the local HTTP provider. Confirm that a known permitted URL opens with `web_fetch` and that the two bundled search providers are absent from the provider menu.

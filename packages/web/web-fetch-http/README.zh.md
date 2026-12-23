@@ -105,11 +105,11 @@ const page = await ctx.web.fetch({ url: 'https://example.com' })
 
 导出的 `requestPinned` 和 `requestPinnedViaProxy` 接收结构化 HTTP 方法和可选正文字节。后者将 Host 固定为原始 URL，并从源站请求头中移除代理授权。调用方负责准入、选择已校验地址及响应清理；匿名抓取仍使用 GET 和公网地址检查。原生执行可使用所有者明确授权的私网测试端点，不改变匿名抓取策略。
 
-`resolveHttpFetchLimits(config)` 向其他消费者提供相同的默认值与校验，包括必须依赖目标保护的包装提供方。包装提供方不会绕过共享传输限制。
+`resolveHttpFetchLimits(config)` 向其他消费者提供相同的默认值与校验。包装提供方不会绕过共享传输限制。
 
 `resolvePublicAddresses` 供提供已核实 DNS 证据的消费者复用；可选的 `translatedIpv4` 元数据保留已发现的 NAT64 目标以供策略检查，实际连接仍固定到原 IPv6 地址。
 
-默认解析器使用 `resolveConnectionAddresses`，允许私有地址并保留已知及已发现的 NAT64 别名。直连固定到返回的地址；已配置的代理仍遵循其路由策略。无法确认的转换地址会被拒绝。需要限制公网目标的部署可传入 `resolvePublicAddresses`；强制目标保护提供方使用自己的解析器，并按规则检查每次连接。
+默认解析器使用 `resolveConnectionAddresses`，允许私有地址并保留已知及已发现的 NAT64 别名。直连固定到返回的地址；已配置的代理仍遵循其路由策略。无法确认的转换地址会被拒绝。需要限制公网目标的部署可传入 `resolvePublicAddresses`。
 
 </details>
 

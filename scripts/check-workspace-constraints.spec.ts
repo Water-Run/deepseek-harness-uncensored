@@ -353,7 +353,6 @@ describe('package payload constraints', () => {
   })
 
   it.each([
-    ['packages/guard/target-protection', 'assets'],
     ['packages/skill/skill-playbooks', 'assets/writing'],
   ])(
     'requires owned data assets in %s', (dir, assets) => {
@@ -574,14 +573,11 @@ describe('package payload constraints', () => {
   )
 })
 
-it('publishes CLI declarations and the opt-in target overlay without allowing arbitrary config payloads', () => {
+it('publishes CLI declarations without allowing arbitrary config payloads', () => {
   const manifest = JSON.parse(readFileSync(new URL('../apps/cli/package.json', import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
   expect(checkWorkspaceManifest({ dir: 'apps/cli', manifest })).toEqual([])
   expect(checkWorkspaceManifest({ dir: 'apps/cli', manifest: { ...manifest, files: ['lib/*.js'] } }))
     .toEqual([expect.stringContaining('package.json files must be')])
-  expect(checkWorkspaceManifest({ dir: 'apps/cli', manifest: {
-    ...manifest, files: manifest.files!.filter(file => file !== 'config/examples/target-protection.yml'),
-  } })).toEqual([expect.stringContaining('package.json files must be')])
   expect(checkWorkspaceManifest({ dir: 'apps/cli', manifest: {
     ...manifest, files: [...manifest.files!, 'config/examples/unrelated.yml'],
   } })).toEqual([expect.stringContaining('package.json files must be')])
@@ -672,7 +668,7 @@ it('requires the Inspector Worker, Client chunks, and mirrored DevTools resource
   const dir = 'packages/experimental/inspector'
   const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
   expect(checkWorkspaceManifest({ dir, manifest })).toEqual([])
-  for (const omitted of ['lib/protected.js', 'lib/types-*.js', 'lib/client.*.js', 'lib/worker.js', 'lib/devtools/**']) {
+  for (const omitted of ['lib/types-*.js', 'lib/client.*.js', 'lib/worker.js', 'lib/devtools/**']) {
     expect(checkWorkspaceManifest({ dir, manifest: { ...manifest, files: manifest.files!.filter(file => file !== omitted) } }))
       .toEqual([expect.stringContaining('package.json files must be')])
   }

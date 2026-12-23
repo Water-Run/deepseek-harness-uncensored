@@ -1,5 +1,5 @@
 ---
-description: "执行策略、额度限制、网安代理与目标保护的包映射。"
+description: "执行策略、额度限制与网安代理的包映射。"
 kind: "package-group"
 ---
 
@@ -9,7 +9,7 @@ kind: "package-group"
 
 ## 概述
 
-`guard/` 组负责工具重复提醒、调用期限、额度限制、网安代理与目标策略执行。各包 README 说明实际覆盖范围和启用方式。目标保护仍是开发中的可选集成，默认产品尚未启用。
+`guard/` 组负责工具重复提醒、调用期限、额度限制与网安代理。各包 README 说明实际覆盖范围和启用方式。
 
 ## 目录
 
@@ -31,7 +31,6 @@ kind: "package-group"
 | [`spend-limit/`](https://github.com/Water-Run/deepseek-harness-uncensored/blob/main/packages/guard/spend-limit/README.md) | 预留与结算模型费用，暂停并恢复请求（中文说明） |
 | [`security-proxy/`](security-proxy/README.zh.md) | 定义网安模式的代理路由与流量采集操作 |
 | [`security-proxy-local/`](security-proxy-local/README.zh.md) | 配置本地代理并保存有界流量记录 |
-| [`target-protection/`](target-protection/README.zh.md) | 持久保存目标规则并校验 HTTP 连接；其他执行适配器尚未完成 |
 
 -----
 

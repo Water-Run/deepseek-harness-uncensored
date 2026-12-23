@@ -1,5 +1,5 @@
 ---
-description: "Package map for execution policies, spending limits, security proxying and target protection."
+description: "Package map for execution policies, spending limits and security proxying."
 kind: "package-group"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The `guard/` group owns tool repetition reminders, call deadlines, spending limits, security-mode proxying and target-policy enforcement. Package READMEs describe their actual coverage and activation. Target protection is an optional integration under development and is not enabled in the default product.
+The `guard/` group owns tool repetition reminders, call deadlines, spending limits and security-mode proxying. Package READMEs describe their actual coverage and activation.
 
 ## Table of Contents
 
@@ -31,7 +31,6 @@ Each package owns its policy or execution capability.
 | [`spend-limit/`](https://github.com/Water-Run/deepseek-harness-uncensored/blob/main/packages/guard/spend-limit/README.md) | Reserve and account for model spending, pause and resume requests (Chinese reference) |
 | [`security-proxy/`](security-proxy/README.md) | Define security-mode proxy routing and capture operations |
 | [`security-proxy-local/`](security-proxy-local/README.md) | Configure the local proxy and retain bounded traffic records |
-| [`target-protection/`](target-protection/README.md) | Persist target rules and guard HTTP connections; other execution adapters remain unfinished |
 
 -----
 

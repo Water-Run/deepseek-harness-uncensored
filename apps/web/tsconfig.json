@@ -338,7 +338,6 @@
     "tests/product-calendar-version.e2e.ts",
     "tests/security-case-memory.e2e.ts",
     "tests/side-clear.e2e.ts",
-    "tests/target-protection-settings.e2e.ts",
     "tests/uncensored-recovery.e2e.ts",
     "tests/balance-history-layout.e2e.ts",
     "tests/mcp-schema-recovery.e2e.ts",
