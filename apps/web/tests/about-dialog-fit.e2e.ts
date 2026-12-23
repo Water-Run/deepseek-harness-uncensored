@@ -22,10 +22,24 @@ async function scrollableDescendants(dialog: Locator): Promise<string[]> {
 const nextVersion = '2099.01.01.0'
 
 it.each([
-  { locale: 'zh-CN', account: '账号菜单', about: '关于', status: '有新版本', kuna: 'Kuna（桌面版）' },
-  { locale: 'en-US', account: 'Account menu', about: 'About', status: 'A new version is available', kuna: 'Kuna (desktop)' },
+  { locale: 'zh-CN', close: '关闭', account: '账号菜单', about: '关于', status: '有新版本', kuna: 'Kuna（桌面版）' },
+  { locale: 'en-US', close: 'Close', account: 'Account menu', about: 'About', status: 'A new version is available', kuna: 'Kuna (desktop)' },
+  ...[
+    { locale: 'ja-JP', close: '閉じる', account: 'アカウントメニュー', kuna: 'Kuna（デスクトップ版）' },
+    { locale: 'es-ES', close: 'Cerrar', account: 'Menú de cuenta', kuna: 'Kuna (escritorio)' },
+    { locale: 'fr-FR', close: 'Fermer', account: 'Menu du compte', kuna: 'Kuna (bureau)' },
+    { locale: 'de-DE', close: 'Schließen', account: 'Kontomenü', kuna: 'Kuna (Desktop)' },
+    { locale: 'ru-RU', close: 'Закрыть', account: 'Меню аккаунта', kuna: 'Kuna (настольная версия)' },
+    { locale: 'pt-BR', close: 'Fechar', account: 'Menu da conta', kuna: 'Kuna (desktop)' },
+  ].map(labels => ({ ...labels, about: 'About', status: 'A new version is available' })),
 ])('keeps the About dialog scroll-free at full-screen heights ($locale)', async (labels) => {
-  const scaffold = await launchWebScaffold({ extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)) })
+  const languagePack = fileURLToPath(new URL('./fixtures/plugins/fixture-language-pack', import.meta.url))
+  const scaffold = await launchWebScaffold({
+    extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+    ...(labels.locale === 'zh-CN' || labels.locale === 'en-US' ? {} : {
+      profile: { packages: [{ dir: languagePack, enabled: true }] },
+    }),
+  })
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ locale: labels.locale, viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
@@ -81,7 +95,7 @@ it.each([
     expect(brand.width).toBeCloseTo(frame.width, 0)
     await dialog.screenshot({ path: join(shots, labels.locale + '-390.png') })
     await dialog.getByRole('link', { name: /^REA /u }).scrollIntoViewIfNeeded()
-    await dialog.getByRole('button', { name: labels.locale === 'zh-CN' ? '关闭' : 'Close', exact: true }).click()
+    await dialog.getByRole('button', { name: labels.close, exact: true }).click()
     await dialog.waitFor({ state: 'detached' })
     expect(checks).toEqual(['https://api.github.com/repos/Water-Run/deepseek-harness-uncensored/releases/latest'])
     expect(consoleWatch.pageErrors).toEqual([])

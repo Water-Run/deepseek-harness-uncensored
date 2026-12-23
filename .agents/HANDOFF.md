@@ -6,7 +6,11 @@
 
 ## 下一版
 
-先看[下一版缺口与验收清单](requirements/2026-12-22-next-release-gaps.md)，再从[编号 TODO](TODO.md#下一版)接手。2026-12-22 已补充费用、统计条、关于页和更新检查的验收记录。11 已升级至账本 v5，待候选包与实账复测，03 原需求仍开放。05 的八语言更新窗口已通过三平台开发验收，04 与 05 仍需用正式候选包验证实装升级。旧版五个安装包替换入口后的导出回归不能代替新包实装。下一版还需确定版本、按[发布稿规范](../发布稿/README.md)更新文稿并补齐五个平台回执。Android 和实时摘要仍列为 [Future](TODO.md#future)。
+**候选包内的 PayloadsAllTheThings 收录量为 0，关于页第四格为 Kuna。** 06 完整面板、07 第三方复验均未完成。详见[未交付清单](requirements/2026-12-22-next-release-open-items.md)。
+
+候选源码 `43c347720a`，版本 `2026.12.23.0`，尚未发布。先看[本轮验收](requirements/2026-12-23-candidate-acceptance.md)，再按[纯缺口清单](requirements/2026-12-22-next-release-open-items.md)接手。Linux arm64 图形窗口未通过，前版同环境也未启动。保留沙箱和失败证据。04、05 的本机大包传输及 13 的跨进程设置已复测，公开通道在线升级仍需等发布后核对。Android 和实时摘要仍列为 [Future](TODO.md#future)。
+
+已暂存五个安装包和七个更新附件，逐一回读摘要。Windows 打包内的沙盒步骤遇到单实例冲突，同一 EXE 独立复跑通过。Windows 首次打开旧空会话时，列表标题与实际会话事件存在差异。详见[实装与保留范围](requirements/2026-12-23-candidate-acceptance.md#windows-实际使用与升级)。
 
 ## 发布定义（强制）
 

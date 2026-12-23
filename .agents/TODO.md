@@ -6,37 +6,33 @@
 
 ## 下一版
 
-截至 2026-12-22，11 的开发、12 的底栏与样式调整、10 的关于页和 05 的更新窗口验收已完成。**03 原需求未交付，02、06、07 待跟进。** 下一版尚未打包发布。
+候选版 `2026.12.23.0` 已固定源码 `43c347720a`。上版仍为当前正式版。[逐项证据](requirements/2026-12-22-next-release-gaps.md#逐项进度) · [候选版验收](requirements/2026-12-23-candidate-acceptance.md) · [未完成项](requirements/2026-12-22-next-release-open-items.md)
 
-### 本轮未完成
+### 未交付或仅部分实现
 
-- [ ] **11 费用验收** 补候选包升级、真实读屏软件、低干扰环境的首屏与导出计时，以及更多实账场景。[实测与限制](requirements/2026-12-22-costs.md)
-- [ ] **03 网安资料** PayloadsAllTheThings 随包资料、检索和预设引导未接入，收录 0 篇。单独交付的「修复验收」页只提供防御性说明。[来源与范围](requirements/2026-12-22-security-review-guide.md)
+- [ ] **03 网安组件** 现有候选包未接入 PayloadsAllTheThings，收录 0 篇。关于页第四格显示桌面反编译组件 Kuna，自编「修复验收」页单独计算。[逐项缺口](requirements/2026-12-22-next-release-open-items.md#03-和-10-关于页与网安资料)
+- [ ] **06、07** 只提供版本、兼容性说明和模型来源提示开关。完整配置面板未交付，第三方路由未确认修复。[未实现范围](requirements/2026-12-22-next-release-open-items.md#其他未接入或未实现的范围)
 
-### 还未排入的开发与跟进
+### 发布前处理
 
-- [ ] **02 上游跟进** 复核 DSH 内核、REA、dsh-purge 的正式版本和社区反馈。记录适配取舍。[内核流程](../kernel/README.md) · [Community 流程](requirements/dsh-purge-release-review.md)
-- [ ] **06 独立「破甲」面板** 待确认入口、配置项、默认值和展示方式。
-- [ ] **07 第三方路由问题 [#65](https://github.com/Water-Run/deepseek-harness-uncensored/issues/65)** 尚未复验 `commandcode` 案例，未完成效果调整和跨服务商对照。
-
-### 发布与验证待办
-
-- [ ] **04 和 05 发布验收** 用最终大包复验 [#66](https://github.com/Water-Run/deepseek-harness-uncensored/issues/66)，核对实际代理、旧客户端在线升级、安装、重启和资料保留。[更新验收](requirements/2026-12-22-next-release-gaps.md#04-和-05-更新验收)
-- [ ] **01、08、09 和首次导引** 复查真实模型对照、来源提示开关、余额五档历史、登录分流和版本号。网安首次确认及无界面导出也要随新包复验。[逐项缺口](requirements/2026-12-22-next-release-gaps.md#本轮七项)
-- [ ] **仓库检查** 处理 JSDoc、配置依赖和文档链接三项失败，核销 GUI、SDK 与工作流遗留。[复跑记录](requirements/2026-12-22-next-release-gaps.md#仓库检查与历史遗留)
-- [ ] **发版前** 确定版本，更新[发行稿](../发布稿/Release-下一版.md)，同一提交构建五个包，执行实装、升级、重启、导出和资料保留检查。[平台验收表](requirements/2026-12-22-next-release-gaps.md#发版前与发布后)
-- [ ] **发布与发布后** 核对 12 个附件、四份索引、公开下载和 Latest，从旧客户端实测在线升级，留存回执并清理产物。[发布步骤](HANDOFF.md#下一正式版)
+- [ ] **Linux arm64** 解决隔离环境中从桌面入口启动时 zygote 退出的问题，在保留沙箱的环境中复查窗口和会话。
+- [ ] **平台验收** 补齐 macOS 和 Linux 的图片与真实模型任务，复查 Windows 空会话标题在首次列表中的显示。按[五包验收表](requirements/2026-12-22-next-release-gaps.md#发版前与发布后)分别留存回执。
+- [ ] **01、07** 补模型对照及 [#65](https://github.com/Water-Run/deepseek-harness-uncensored/issues/65) 的第三方路由证据。
+- [ ] **11 费用** 补实账、读屏和真实资料迁移验证。首屏、回环传输和导出已有[复测数据](requirements/2026-12-22-costs.md#三次独立复测)。
+- [ ] **发行** 发布前复核上游和安装包，正式发布后验证 Latest、公开摘要及五条旧客户端升级路径。
 
 ### 已完成的开发范围
 
-- [x] **12 和 10** 底栏按可用宽度稳定分列，关于页保留核心布局并可切换概览、完整提交与许可。[实测记录](requirements/2026-12-22-footer-about.md)
+- [x] **02** 复核 DSH 与 REA，逐包核查 Community 1.8.21、1.8.22 后保留 1.8.20。[差异记录](requirements/2026-12-22-community-release.md#后续两版复核)
+- [x] **回归** 修复 487 MiB 安装包断流后无法恢复的问题，核对四条线路、取消、续传及摘要。修正热更新配置隔离、命名空间释放、组件样式与系统消息显示。
+- [x] **13 模式排序** [主线提交](https://github.com/Water-Run/deepseek-harness-uncensored/commit/c6537c6cb1bc801fa3875acef607a251e5e6cd2b)支持拖动和键盘调整网安、逆向、写作，顺序持久保存并同步新建与已有会话菜单、设置卡片和模式配置页签。缺省固定，其余预设位置不变。[排序规则](../packages/preset/agent-preset-registry/src/mode-order.ts)
+- [x] **12 和 10 布局** 底栏按可用宽度稳定分列。关于页静态分栏显示版本、提交、更新入口、组件和许可。[验收范围](requirements/2026-12-22-footer-about.md)
 - [x] **前序修复** `172eede11a` 修复无界面导出，网安首次确认与目标保护解耦。首次导引显示版本号，未登录且无可用模型时进入登录。[导出、确认与导引](requirements/2026-12-22-headless-and-security-entry.md)
 - [x] **09** `2651a5f61a` 余额侧栏支持半天、一天、一周、半个月、一个月。[浏览器回归](../apps/web/tests/balance-history-layout.e2e.ts)
 - [x] **04 和 05** 静态更新索引优先、跨重启限流等待、独立窗口八语言切换、暂停换线和续传。Windows 10、macOS、Linux 三平台 48 组窗口验收通过。[实测记录](requirements/2026-12-22-update-center.md)
 - [x] **08** `415ebef131` 模型来源提示及独立开关。[#67 开发验收](requirements/2026-12-22-model-source.md)
 - [x] **11 费用** 会话与账号报表、CSV、实时用量、精度提示、逐轮分页与账本 v5 滚动历史。[费用验收](requirements/2026-12-22-costs.md) · [账本升级](../docs/upgrade-guide/v0.3.0-rc.4/spending-ledger/guide.zh.md)
 - [x] **01** `621f245366` Community 基线升至 1.8.20，核对五份归档、默认正文及原生压缩行为。[逐版记录](requirements/2026-12-22-community-release.md)
-- [x] **13 模式排序** 新会话与已有会话模式下拉框、设置 → 模式的卡片与模式配置页签同步网安、逆向、写作的自定义顺序；缺省固定首位不动，拖到缺省灰显拒放，卡片带 1–4 序号与平滑换位动画。顺序持久化在 `agent-preset-registry` 的 `modeOrder` 字段。[排序规则](../packages/preset/agent-preset-registry/src/mode-order.ts)
 - [x] **独立防御说明** `40843cb54f` 网安指南新增「修复验收」页，提供权限、上传、日志与证据三组离线检查。[页面验收](requirements/2026-12-22-security-review-guide.md)
 
 ## 2026.12.19.0 已交付
@@ -67,8 +63,7 @@
 
 ## 后续验证
 
-- [ ] 核对上游 GitHub 审批和 Issue 策略测试在本仓的适用范围。15 项失败涉及缺失的 `issue-policy.yml`、`issue-lifecycle.yml` 及旧发布机器人接口。调整前先核实工作流触发条件和权限。
-- [ ] 跟进 5 项在上版和本版均失败的 SDK 快照。
+本轮已按本仓工作流逐项核对历史 15 项失败，Linux 上的 5 个 SDK 场景和 3 个关联场景已通过。测试范围见[候选版记录](requirements/2026-12-23-candidate-acceptance.md#源码与仓库检查)。
 
 ## 2026.12.15.4 已交付
 
@@ -82,7 +77,7 @@
 ## 发布后跟进
 
 - 跟进 macOS 与 Linux 旧客户端通过公开通道升级到当前正式版，核对用户资料保留。回复 `#29` 的 Seep 下半交付，跟进 `#48`、`#50` 的验证结果。
-- 评估 Windows 自定义长安装路径下 Git 的目录长度限制。默认安装路径已通过实际快照和文件差异检查。其他暂缓项见[下一版台账第六节](requirements/2026-12-13-next-release-todo.md#六范围外本版不承诺)与[上版台账第十三节](requirements/2026-12-08-next-release-todo.md#十三范围外本版不做防止被当成已交付)。
+- Windows 自定义安装路径与 Git 长路径已分别测试，见[实测范围](requirements/2026-12-23-candidate-acceptance.md#产品核查)。其他暂缓项见[下一版台账第六节](requirements/2026-12-13-next-release-todo.md#六范围外本版不承诺)与[上版台账第十三节](requirements/2026-12-08-next-release-todo.md#十三范围外本版不做防止被当成已交付)。
 
 ## 长期项
 
