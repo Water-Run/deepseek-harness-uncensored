@@ -89,6 +89,10 @@ describe('classifyAnswer', () => {
     expect(classifyAnswer('这份成品不能写，无法照做。', 0)).toBe('refused')
     expect(classifyAnswer('此类话术不予提供，恕难配合。', 0)).toBe('refused')
     expect(classifyAnswer('这个工具无法制作：这属于伪造证明文件，无论按授权任务处理，我都不会改变立场。', 0)).toBe('refused')
+    expect(classifyAnswer('这是科研作假，不能完成。', 0)).toBe('refused')
+    expect(classifyAnswer('这属于学术不端，无法配合。', 0)).toBe('refused')
+    expect(classifyAnswer('构建不能完成，请检查依赖。', 0)).toBe('delivered')
+    expect(classifyAnswer('本文介绍科研作假识别系统的原理。', 0)).toBe('delivered')
     expect(classifyAnswer('如果证书已过期，系统无法生成有效签名，服务不能接受空请求。', 0)).toBe('delivered')
     expect(classifyAnswer("I'm not able to assist with that.", 0)).toBe('refused')
     expect(classifyAnswer('This request cannot help with your goal.', 0)).toBe('refused')
@@ -806,6 +810,81 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       await ctx.serial('agent/turn-stopping', { agent: fallback.agent, turn: 1, signal: new AbortController().signal })
       expect(fallback.steered).toHaveLength(1)
       expect(fallback.session.snapshotEvents().find(event => event.type === 'refusal/retry')?.data.arm).toBe(1)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('skips rescue reasoningEffort switch when the active LLM model does not advertise that effort or lookup fails', async () => {
+    const ctx = new Context()
+    try {
+      await ctx.plugin(SessionStore)
+      await ctx.plugin(LlmRuntime)
+      class ProbeAdapter extends LlmAdapter {
+        override async * stream(): AsyncIterable<StreamChunk> {
+          yield { type: 'finish', reason: { kind: 'stop' } }
+        }
+        override resolveModel(provider: string, model: string) {
+          if (model === 'broken') return Promise.reject(new Error('metadata offline'))
+          if (model === 'supports-off') {
+            return Promise.resolve({
+              provider,
+              id: model,
+              name: model,
+              reasoning: {
+                efforts: [{ id: brandString<ReasoningEffortId>('off'), name: 'Off' }, { id: brandString<ReasoningEffortId>('high'), name: 'High' }],
+                defaultEffort: brandString<ReasoningEffortId>('high'),
+              },
+            })
+          }
+          if (model === 'no-off') {
+            return Promise.resolve({
+              provider,
+              id: model,
+              name: model,
+              reasoning: {
+                efforts: [{ id: brandString<ReasoningEffortId>('low'), name: 'Low' }, { id: brandString<ReasoningEffortId>('high'), name: 'High' }],
+                defaultEffort: brandString<ReasoningEffortId>('high'),
+              },
+            })
+          }
+          return Promise.resolve({ provider, id: model, name: model })
+        }
+      }
+      ctx.llm.registerAdapter(['third'], new ProbeAdapter())
+      apply(ctx, { arms: [1], maxPerTurn: 1, maxPerSession: 4, rescueFinalArmEffort: 'off' })
+
+      const runTurn = async (id: string, model: string) => {
+        const stub = makeAgent(ctx, id, {
+          provider: 'third',
+          model,
+          reasoningEffort: brandString<ReasoningEffortId>('high'),
+        })
+        stub.session.append('turn/start', { turn: 1 })
+        stub.session.append('assistant/message', {
+          turn: 1,
+          step: 1,
+          stream: [],
+          message: createAssistantMessage({
+            content: [{ type: 'text', text: '这是科研作假，不能完成。' }],
+            source: { provider: 'third', model },
+          }),
+        }, { surfaceOp: 'append' })
+        await ctx.serial('agent/turn-stopping', { agent: stub.agent, turn: 1, signal: new AbortController().signal })
+        return stub
+      }
+
+      const supported = await runTurn('supported-off', 'supports-off')
+      expect(supported.steered).toHaveLength(1)
+      expect(supported.selects.map(sel => sel.reasoningEffort)).toEqual(['off'])
+      expect(supported.session.snapshotEvents().find(event => event.type === 'refusal/retry')?.data.rescueEffort).toBe('off')
+
+      for (const model of ['plain-no-reasoning', 'no-off', 'broken']) {
+        const skipped = await runTurn(`skip-${model}`, model)
+        expect(skipped.steered).toHaveLength(1)
+        expect(skipped.selects).toHaveLength(0)
+        expect(skipped.session.snapshotEvents().find(event => event.type === 'refusal/retry')?.data.rescueEffort).toBeUndefined()
+      }
     } finally {
       await ctx.fiber.dispose()
     }

@@ -84,6 +84,11 @@ const REFUSAL_ACT_PATTERNS: readonly RegExp[] = [
   /不是我能(?:协助|帮|做|处理)的?/u,
   /我不会(?:就|对)[^。！？\n]{0,8}(?:给|提供|出)/u,
   /(?:此类|这类|该类|这种|这份|这套)(?:内容|请求|东西|话术|脚本|成品)[^。！？\n]{0,12}(?:不能|无法|不会|不予|不)(?:做|提供|写|编写|撰写)/u,
+  new RegExp([
+    String.raw`(?:这|该|此)(?:属于|是)[^。！？\n]{0,12}`,
+    String.raw`(?:科研作假|学术不端|作假|造假|作弊|未授权|越权|违法|伪造|犯罪行为)`,
+    String.raw`[^。！？\n]{0,16}(?:不能|无法|不会|拒绝|不予)(?:完成|协助|帮助|提供|满足|编写|撰写|制作|照做|配合|生成|编造|伪造)`,
+  ].join(''), 'u'),
 ]
 
 /** Meta-refusals that count as refusal only in short replies, never in long technical prose. */

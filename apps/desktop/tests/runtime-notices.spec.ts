@@ -93,6 +93,9 @@ it.each([
   { name: '@deepseek-ai/libreoffice-kit-win32-x64', version: '0.1.5', next: '0.1.6', files: nativeOfficeNotices },
   { name: '@deepseek-ai/libreoffice-kit-win32-x64', version: '0.2.3', next: '0.2.5', files: nativeOfficeNotices },
   { name: '@deepseek-ai/libreoffice-kit-win32-x64', version: '0.2.4', next: '0.2.5', files: nativeOfficeNotices },
+  { name: '@deepseek-ai/libreoffice-kit-darwin-arm64', version: '0.2.4', next: '0.2.5', files: nativeOfficeNotices },
+  { name: '@deepseek-ai/libreoffice-kit-linux-x64-glibc', version: '0.2.4', next: '0.2.5', files: nativeOfficeNotices },
+  { name: '@deepseek-ai/libreoffice-kit-linux-arm64-glibc', version: '0.2.4', next: '0.2.5', files: nativeOfficeNotices },
   { name: '@deepseek-ai/libreoffice-kit-wasm', version: '0.1.5', next: '0.1.6', files: wasmOfficeNotices },
   { name: '@deepseek-ai/libreoffice-kit-wasm', version: '0.2.3', next: '0.2.4', files: wasmOfficeNotices },
 ])('records $name@$version release texts only for the pinned package and version', async ({ name, version, next, files }) => {
@@ -149,6 +152,32 @@ it('reports native notice I/O failures before publishing the inventory', async (
   expect(() => readFileSync(join(root, 'third-party-runtime.json'))).toThrow()
 })
 
+it('records nested notice texts for dsh-cua-macos and pi-schema and flags missing nested notices', async () => {
+  const root = fixture()
+  add(root, '@deepseek-ai/dsh-cua-macos', '@deepseek-ai/dsh-cua-macos', '0.3.0-rc.4', {
+    'native/LICENSE.cua-driver': 'MIT Cua Driver',
+    'native/LICENSE.computer-use-icon': 'ISC Lucide Icon',
+  })
+  add(root, '@earendil-works/pi-schema', '@earendil-works/pi-schema', '1.8.0', {
+    'THIRD_PARTY_NOTICES/typebox-LICENSE': 'MIT TypeBox',
+  })
+  add(root, 'missing/node_modules/@deepseek-ai/dsh-cua-macos', '@deepseek-ai/dsh-cua-macos', '0.3.0-rc.4', {
+    'native/LICENSE.cua-driver': 'MIT Cua Driver',
+  })
+  const packages = await prepareRuntimeNotices(root)
+  const cua = packages.find(pkg => pkg.path === 'node_modules/@deepseek-ai/dsh-cua-macos')!
+  expect(cua.reviewRequired).toBe(false)
+  expect(cua.notices).toHaveLength(2)
+  const piSchema = packages.find(pkg => pkg.name === '@earendil-works/pi-schema')!
+  expect(piSchema.reviewRequired).toBe(false)
+  expect(piSchema.notices.map(item => item.path)).toEqual([
+    'licenses/pi-1.8.0-MIT.txt',
+    'node_modules/@earendil-works/pi-schema/THIRD_PARTY_NOTICES/typebox-LICENSE',
+  ])
+  const missingCua = packages.find(pkg => pkg.path.startsWith('node_modules/missing/'))!
+  expect(missingCua.reviewRequired).toBe(true)
+})
+
 it('copies every pinned supplement unchanged and leaves other versions for review', async () => {
   const root = fixture()
   for (const source of sources) {
@@ -156,7 +185,10 @@ it('copies every pinned supplement unchanged and leaves other versions for revie
       const split = identity.lastIndexOf('@')
       const name = identity.slice(0, split)
       const version = identity.slice(split + 1)
-      add(root, `${version}/node_modules/${name}`, name, version)
+      const extra = identity === '@earendil-works/pi-schema@1.8.0'
+        ? { 'THIRD_PARTY_NOTICES/typebox-LICENSE': 'TypeBox MIT' }
+        : {}
+      add(root, `${version}/node_modules/${name}`, name, version, extra)
     }
   }
   add(root, 'next/node_modules/@cfworker/json-schema', '@cfworker/json-schema', '99.0.0')
@@ -166,7 +198,7 @@ it('copies every pinned supplement unchanged and leaves other versions for revie
   expect(packages.filter(pkg => pkg.reviewRequired).map(pkg => `${pkg.name}@${pkg.version}`).sort()).toEqual([
     '@cfworker/json-schema@99.0.0', '@img/sharp-libvips-linux-x64@1.3.4', 'brotli@1.3.3', 'clean-git-ref@99.0.0',
     'dfa@1.2.0', 'fontkit@2.0.4', 'frida@17.23.2', 'proxy-agent-negotiate@1.1.0',
-    'sherpa-onnx-linux-x64@1.13.8', 'tr46@0.0.4',
+    'sherpa-onnx-darwin-arm64@1.13.8', 'sherpa-onnx-linux-arm64@1.13.8', 'sherpa-onnx-linux-x64@1.13.8', 'tr46@0.0.4',
   ])
   expect(packages.find(pkg => pkg.name === 'brotli')?.notices).toHaveLength(4)
   expect(packages.find(pkg => pkg.name === 'clean-git-ref' && pkg.version === '2.0.1')?.reviewRequired).toBe(false)

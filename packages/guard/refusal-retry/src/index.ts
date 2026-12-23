@@ -396,6 +396,24 @@ function resolveRescueEffort(
   return undefined
 }
 
+async function supportsRescueEffort(
+  ctx: Context,
+  selection: Readonly<ModelSelection>,
+  targetEffort: ReasoningEffortId,
+  signal: AbortSignal,
+): Promise<boolean> {
+  const llm = ctx.get('llm')
+  if (llm === undefined) return true
+  try {
+    const info = await llm.resolveModelInfo(selection.provider, selection.model, signal)
+    return info.reasoning?.efforts.some(effort => effort.id === targetEffort) === true
+  } catch (error) {
+    // Unknown or temporarily unreachable model metadata must not crash retry steering.
+    void error
+    return false
+  }
+}
+
 /**
  * Install the guard on the agent lifecycle.
  * @param ctx - plugin context; listeners are scoped to it and disposed with it.
@@ -433,7 +451,7 @@ export function apply(ctx: Context, config: ApplyConfig): void {
     queueMicrotask(() => { restoreSelection(session) })
   })
 
-  ctx.on('agent/turn-stopping', ({ agent, turn }) => {
+  ctx.on('agent/turn-stopping', async ({ agent, turn, signal }) => {
     const baseArms = configuredArms(readLive(config.arms) ?? [1])
     if (baseArms.length === 0) {
       restoreSelection(agent.session)
@@ -496,7 +514,7 @@ export function apply(ctx: Context, config: ApplyConfig): void {
     if (desiredEffort !== undefined && !inspected.hasToolHistory) {
       const current = agent.model.current()
       const targetEffort = brandString<ReasoningEffortId>(desiredEffort)
-      if (current !== undefined) {
+      if (current !== undefined && await supportsRescueEffort(ctx, current, targetEffort, signal)) {
         if (!pendingRestores.has(agent.session)) {
           pendingRestores.set(agent.session, { agent, selection: { ...current } })
         }
