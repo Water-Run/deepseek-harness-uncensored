@@ -152,9 +152,9 @@ it('reports native notice I/O failures before publishing the inventory', async (
   expect(() => readFileSync(join(root, 'third-party-runtime.json'))).toThrow()
 })
 
-it('records nested notice texts for dsh-cua-macos and pi-schema and flags missing nested notices', async () => {
+it('records nested notice texts for dsh-cua-macos (across versions) and pi-schema and flags missing nested notices', async () => {
   const root = fixture()
-  add(root, '@deepseek-ai/dsh-cua-macos', '@deepseek-ai/dsh-cua-macos', '0.3.0-rc.4', {
+  add(root, '@deepseek-ai/dsh-cua-macos', '@deepseek-ai/dsh-cua-macos', '0.3.0-rc.5', {
     'native/LICENSE.cua-driver': 'MIT Cua Driver',
     'native/LICENSE.computer-use-icon': 'ISC Lucide Icon',
   })
@@ -196,10 +196,14 @@ it('copies every pinned supplement unchanged and leaves other versions for revie
   add(root, 'next/node_modules/tr46', 'tr46', '0.0.4')
   const packages = await prepareRuntimeNotices(root)
   expect(packages.filter(pkg => pkg.reviewRequired).map(pkg => `${pkg.name}@${pkg.version}`).sort()).toEqual([
-    '@cfworker/json-schema@99.0.0', '@img/sharp-libvips-linux-x64@1.3.4', 'brotli@1.3.3', 'clean-git-ref@99.0.0',
-    'dfa@1.2.0', 'fontkit@2.0.4', 'frida@17.23.2', 'proxy-agent-negotiate@1.1.0',
-    'sherpa-onnx-darwin-arm64@1.13.8', 'sherpa-onnx-linux-arm64@1.13.8', 'sherpa-onnx-linux-x64@1.13.8', 'tr46@0.0.4',
+    '@cfworker/json-schema@99.0.0', '@img/sharp-libvips-darwin-arm64@1.3.4', '@img/sharp-libvips-darwin-x64@1.3.4',
+    '@img/sharp-libvips-linux-arm64@1.3.4', '@img/sharp-libvips-linux-x64@1.3.4', '@img/sharp-win32-x64@0.35.5',
+    'brotli@1.3.3', 'clean-git-ref@99.0.0', 'dfa@1.2.0', 'fontkit@2.0.4', 'frida@17.23.2', 'proxy-agent-negotiate@1.1.0',
+    'sherpa-onnx-darwin-arm64@1.13.8', 'sherpa-onnx-darwin-x64@1.13.8', 'sherpa-onnx-linux-arm64@1.13.8',
+    'sherpa-onnx-linux-x64@1.13.8', 'sherpa-onnx-win-x64@1.13.8', 'tr46@0.0.4',
   ])
+  expect(packages.find(pkg => pkg.name === '@img/sharp-win32-x64')?.notices).toHaveLength(11)
+  expect(packages.find(pkg => pkg.name === 'sherpa-onnx-win-x64')?.notices).toHaveLength(8)
   expect(packages.find(pkg => pkg.name === 'brotli')?.notices).toHaveLength(4)
   expect(packages.find(pkg => pkg.name === 'clean-git-ref' && pkg.version === '2.0.1')?.reviewRequired).toBe(false)
   for (const source of sources) {

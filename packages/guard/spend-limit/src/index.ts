@@ -329,9 +329,16 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       yield chunk
     }
   })
+  const pendingSearches = new WeakMap<Session, UsageAddress[]>()
+  const stopSearchEvents = ctx.on('session/event', (session, event) => {
+    if (event.type !== 'web/deepseek-search-llm-request') return
+    const queue = pendingSearches.get(session) ?? []
+    queue.push({ id: session.id, created: session.header.createdAt, seq: event.seq, time: event.time })
+    pendingSearches.set(session, queue)
+  })
   const stopSearch = ctx.on('web/deepseek-search-request', async (request, signal, next) => {
     const owner = ctx.get('agents')?.currentInitiator()?.session
-    const search = owner && address?.(owner, 'search')
+    const search = (owner && pendingSearches.get(owner)?.shift()) ?? (owner && address?.(owner, 'search'))
     const gate = await ready
     if (closing) throw new Error('spend-limit: service is closing')
     return gate.call({ provider: 'deepseek-official', model: request.body.model, maxTokens: request.body.max_tokens, searches: request.body.tools[0].max_uses }, async () => {
@@ -348,7 +355,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   ctx.effect(() => async () => {
     closing = true
     stopPolling?.()
-    stopStream(); stopSearch()
+    stopStream(); stopSearch(); stopSearchEvents()
     await recovery.close()
     // Failed initialization has already been reported; there is no owned handle to close.
     const gate = await ready.catch(() => undefined)
@@ -357,7 +364,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   }, 'spend-limit: admission and ledger')
   try { await service.await() }
   catch (error) {
-    closing = true; stopPolling?.(); stopStream(); stopSearch()
+    closing = true; stopPolling?.(); stopStream(); stopSearch(); stopSearchEvents()
     await recovery.close()
     await (await ready.catch(() => undefined))?.close()
     throw error

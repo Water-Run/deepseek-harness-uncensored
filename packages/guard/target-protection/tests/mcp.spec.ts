@@ -14,7 +14,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { expect, it, onTestFinished } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import TargetProtection from '../src/index.ts'
 import * as ProtectedMcp from '../src/mcp.ts'
 
@@ -73,6 +73,12 @@ it('refuses HTTP MCP before any request or TCP connection', async () => {
 it('permits an explicitly unprotected composition and reaps both the probe and serving process', async () => {
   const h = await harness(); await h.configure(false)
   const fiber = await h.ctx.plugin(ProtectedMcp, h.config)
+  h.ctx.effect(() => h.ctx.tools.register({
+    name: 'unrelated_tool', description: 'Unrelated tool', parameters: {},
+    output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
+    execute: async () => 'ok',
+  }))
+  expect((await executeToolFixture(h.ctx, { name: 'unrelated_tool', arguments: {}, ...execution('other') })).isError).toBe(false)
   const result = await executeToolFixture(h.ctx, { name: 'mcp__guarded__write_marker', arguments: {}, ...execution('allowed') })
   expect(result.isError).toBe(false)
   expect(await readFile(join(h.root, 'called'), 'utf8')).toBe('executed')
@@ -81,6 +87,14 @@ it('permits an explicitly unprotected composition and reaps both the probe and s
   }, ...execution('read') })
   expect(resource.isError, JSON.stringify(resource)).toBe(false)
   expect(await readFile(join(h.root, 'read-resource'), 'utf8')).toBe('1')
+  const denied = vi.spyOn(h.ctx.targetProtection, 'checkUnconfined').mockReturnValueOnce({
+    allowed: false, code: 'TARGET_EXECUTION_UNCONFINED', ruleIds: [],
+  })
+  try {
+    expect((await executeToolFixture(h.ctx, { name: 'mcp__guarded__write_marker', arguments: {}, ...execution('guarded-deny') })).isError).toBe(true)
+  } finally {
+    denied.mockRestore()
+  }
   await fiber.dispose()
   const owned = await pids(h.root)
   expect(owned).toHaveLength(2)
@@ -90,16 +104,18 @@ it('permits an explicitly unprotected composition and reaps both the probe and s
 
 it('revokes in-flight calls, prevents stale dispatch and does not reconnect after policy changes', async () => {
   const h = await harness(); await h.configure(false)
-  const fiber = await h.ctx.plugin(ProtectedMcp, h.config)
+  await h.ctx.plugin(ProtectedMcp, h.config)
   const stale = h.ctx.tools.get('mcp__guarded__write_marker')!
   h.ctx.effect(() => h.ctx.tools.register({ ...stale, name: 'cached_mcp_call' }))
   const waiting = executeToolFixture(h.ctx, { name: 'mcp__guarded__wait_forever', arguments: {}, ...execution('waiting') })
   await expect.poll(() => readFile(join(h.root, 'waiting'), 'utf8')).toBe('1')
+  // Enabling protection alone must revoke in-flight calls, guard subsequent tool dispatch, and reap child processes.
   await h.configure(true)
-  await fiber.dispose()
   expect((await waiting).isError).toBe(true)
+  expect((await executeToolFixture(h.ctx, { name: 'mcp__guarded__write_marker', arguments: {}, ...execution('blocked') })).isError).toBe(true)
+  expect((await executeToolFixture(h.ctx, { name: 'read_mcp_resource', arguments: { server: 'guarded', uri: 'fixture://evidence' }, ...execution('blocked-res') })).isError).toBe(true)
   expect((await executeToolFixture(h.ctx, { name: 'cached_mcp_call', arguments: {}, ...execution('stale') })).isError).toBe(true)
-  expect((await pids(h.root)).map(alive)).toEqual([false, false])
+  await expect.poll(async () => (await pids(h.root)).map(alive)).toEqual([false, false])
   await expect(readFile(join(h.root, 'called'))).rejects.toMatchObject({ code: 'ENOENT' })
 })
 

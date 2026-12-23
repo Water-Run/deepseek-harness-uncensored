@@ -458,6 +458,7 @@ export class SecurityProxyEngine {
         // specially; a target on loopback is still a target of this engagement.
         NO_PROXY: '',
         no_proxy: '',
+        NODE_USE_ENV_PROXY: '1',
         ...certificate === undefined ? {} : { DSH_SECURITY_PROXY_CA_PEM: certificate },
       }
     })

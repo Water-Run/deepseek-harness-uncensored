@@ -88,10 +88,10 @@ export class SpendLedger {
     const db = new DatabaseSync(file)
     try {
       db.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON')
-      const version = z.object({ user_version: z.number() }).parse(db.prepare('PRAGMA user_version').get()).user_version
-      if (!Number.isInteger(version) || version < 0 || version > SCHEMA_VERSION) throw new Error(`spend-limit: unsupported ledger version ${version}`)
       const ledger = new SpendLedger(db, now, isAlive)
       ledger.transaction(() => {
+        const version = z.object({ user_version: z.number() }).parse(db.prepare('PRAGMA user_version').get()).user_version
+        if (!Number.isInteger(version) || version < 0 || version > SCHEMA_VERSION) throw new Error(`spend-limit: unsupported ledger version ${version}`)
         db.exec('CREATE TABLE IF NOT EXISTS preferences (id INTEGER PRIMARY KEY CHECK(id = 1), value TEXT NOT NULL) STRICT')
         db.exec("CREATE TABLE IF NOT EXISTS charges (id TEXT PRIMARY KEY, owner TEXT NOT NULL, pid INTEGER NOT NULL, time INTEGER NOT NULL, reserved INTEGER NOT NULL CHECK(reserved >= 0), cost INTEGER, state TEXT NOT NULL CHECK(state IN ('pending', 'settled', 'uncertain'))) STRICT")
         db.exec('CREATE INDEX IF NOT EXISTS charges_time ON charges(time)')
@@ -128,7 +128,11 @@ export class SpendLedger {
     if (this.closed) throw new Error('spend-limit: ledger is closed')
     this.db.exec('BEGIN IMMEDIATE')
     try { const result = operation(); this.db.exec('COMMIT'); return result }
-    catch (error) { this.db.exec('ROLLBACK'); throw error }
+    catch (error) {
+      /* v8 ignore next -- SQLite auto-rollbacks (e.g. SQLITE_FULL) leave isTransaction false */
+      if (this.db.isTransaction) this.db.exec('ROLLBACK')
+      throw error
+    }
   }
 
   private settings(): Settings {

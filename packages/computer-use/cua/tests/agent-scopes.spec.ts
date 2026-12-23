@@ -578,6 +578,19 @@ it.each([
   expect(prompt).not.toContain('Raw tools use { method, params }')
 })
 
+it('excludes configured presets from both raw CUA and cua_run_code registration', async () => {
+  const { ctx, create } = await setup(['ptc', 'standard', 'writing'])
+  await ctx.plugin(provider, { agentPreset: 'ptc', excludePresets: ['writing'] })
+  const ptc = await create('cua-ex-ptc', 'ptc')
+  const standard = await create('cua-ex-std', 'standard')
+  const writing = await create('cua-ex-writing', 'writing')
+  await expect.poll(() => ctx.tools.get('cua_run_code', standard.agent)).toBeDefined()
+  expect(ctx.tools.get('cua', ptc.agent)).toBeDefined()
+  expect(ctx.tools.get('cua', writing.agent)).toBeUndefined()
+  expect(ctx.tools.get('cua_run_code', writing.agent)).toBeUndefined()
+  expect(await cuaPrompts(ctx, writing.agent)).toEqual([])
+})
+
 function admittedMessages(assembly: import('@deepseek-ai/dsh-system-prompt').PromptAssembly) {
   return assembly.systemUpdates(false).map(update => update.message)
 }

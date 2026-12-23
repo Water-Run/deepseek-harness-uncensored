@@ -119,12 +119,16 @@ var cua = connectCua(() => tools.cua);
     let program: PtcToolRegistry | undefined
     let programs: Fiber | undefined
     let closing = false
+    const excluded = new Set(config.excludePresets ?? [])
     // The preset registry is optional; while none is mounted no Agent runs the configured preset.
-    const modeOf = (agent: Agent): 'raw' | 'program' =>
-      base.get('agentPresets')?.composedPreset(agent.ctx) === config.agentPreset ? 'raw' : 'program'
+    const modeOf = (agent: Agent): 'raw' | 'program' | 'none' => {
+      const preset = base.get('agentPresets')?.composedPreset(agent.ctx)
+      if (preset !== undefined && excluded.has(preset)) return 'none'
+      return preset === config.agentPreset ? 'raw' : 'program'
+    }
     const sync = (agent: Agent): void => {
       const mode = modeOf(agent)
-      const source = mode === 'raw' ? tool : program
+      const source = mode === 'none' ? undefined : mode === 'raw' ? tool : program
       let entry = scopes.get(agent)
       if (entry?.current?.source === source) return
       if (entry?.current !== undefined) { entry.current.remove(); delete entry.current }

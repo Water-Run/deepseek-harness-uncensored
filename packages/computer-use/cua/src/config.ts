@@ -47,6 +47,7 @@ export const CuaConfigFields = {
     Schema.const(false),
   ]).default(30_000),
   agentPreset: Schema.union([Schema.string().min(1), Schema.const(false)]).default('ptc'),
+  excludePresets: Schema.array(Schema.string().min(1)).default([]),
   offerSkill: Schema.boolean().default(true),
   standaloneRunCode: CuaStandaloneRunCodeConfig.default({}),
   screenshotTarget: Schema.union([CuaScreenshotTargetConfig, Schema.const(undefined)]),

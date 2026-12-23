@@ -55,6 +55,10 @@ export interface CuaConfig {
    */
   agentPreset: string | false
   /**
+   * Presets excluded from CUA tool registration (both raw `cua` and `cua_run_code`).
+   */
+  excludePresets?: string[] | undefined
+  /**
    * Register the `computer-use` skill by default while this provider runs and a skill registry is mounted.
    * Set this field in Cordis configuration files. It is absent from settings forms and changes reload the provider.
    */

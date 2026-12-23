@@ -310,7 +310,12 @@ describe('child-process coverage', () => {
   it('forwards plain HTTP through the per-session listener and attributes it', async () => {
     const h = await build()
     const env = await h.engine.environment(subject('sess-a'), 'bash')
-    expect(env).toMatchObject({ HTTP_PROXY: h.chain.href.slice(0, -1), HTTPS_PROXY: h.chain.href.slice(0, -1), NO_PROXY: '' })
+    expect(env).toMatchObject({
+      HTTP_PROXY: h.chain.href.slice(0, -1),
+      HTTPS_PROXY: h.chain.href.slice(0, -1),
+      NO_PROXY: '',
+      NODE_USE_ENV_PROXY: '1',
+    })
     expect(h.upstream.requests).toHaveLength(0)
     const response = await throughChain(h.chain, h.target.url)
     expect(response).toEqual({ status: 200, body: 'target body' })

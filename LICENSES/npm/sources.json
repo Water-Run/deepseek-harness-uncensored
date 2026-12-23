@@ -224,6 +224,7 @@
   {
     "packages": [
       "@koromix/koffi-darwin-arm64@3.1.1",
+      "@koromix/koffi-darwin-x64@3.1.1",
       "@koromix/koffi-linux-arm64@3.1.1",
       "@koromix/koffi-linux-x64@3.1.1",
       "@koromix/koffi-win32-x64@3.1.1"
@@ -235,6 +236,7 @@
   {
     "packages": [
       "@koromix/koffi-darwin-arm64@3.1.1",
+      "@koromix/koffi-darwin-x64@3.1.1",
       "@koromix/koffi-linux-arm64@3.1.1",
       "@koromix/koffi-linux-x64@3.1.1",
       "@koromix/koffi-win32-x64@3.1.1"
@@ -246,6 +248,7 @@
   {
     "packages": [
       "@koromix/koffi-darwin-arm64@3.1.1",
+      "@koromix/koffi-darwin-x64@3.1.1",
       "@koromix/koffi-linux-arm64@3.1.1",
       "@koromix/koffi-linux-x64@3.1.1",
       "@koromix/koffi-win32-x64@3.1.1"
@@ -284,6 +287,7 @@
   {
     "packages": [
       "@koromix/koffi-darwin-arm64@3.3.8",
+      "@koromix/koffi-darwin-x64@3.3.8",
       "@koromix/koffi-linux-arm64@3.3.8",
       "@koromix/koffi-linux-x64@3.3.8",
       "@koromix/koffi-win32-x64@3.3.8"
@@ -295,6 +299,7 @@
   {
     "packages": [
       "@koromix/koffi-darwin-arm64@3.3.8",
+      "@koromix/koffi-darwin-x64@3.3.8",
       "@koromix/koffi-linux-arm64@3.3.8",
       "@koromix/koffi-linux-x64@3.3.8",
       "@koromix/koffi-win32-x64@3.3.8"
@@ -306,6 +311,7 @@
   {
     "packages": [
       "@koromix/koffi-darwin-arm64@3.3.8",
+      "@koromix/koffi-darwin-x64@3.3.8",
       "@koromix/koffi-linux-arm64@3.3.8",
       "@koromix/koffi-linux-x64@3.3.8",
       "@koromix/koffi-win32-x64@3.3.8"
@@ -343,7 +349,11 @@
   },
   {
     "packages": [
-      "@img/sharp-libvips-linux-x64@1.3.4"
+      "@img/sharp-libvips-darwin-arm64@1.3.4",
+      "@img/sharp-libvips-darwin-x64@1.3.4",
+      "@img/sharp-libvips-linux-arm64@1.3.4",
+      "@img/sharp-libvips-linux-x64@1.3.4",
+      "@img/sharp-win32-x64@0.35.5"
     ],
     "file": "sharp-libvips-1.3.4-THIRD-PARTY-NOTICES.txt",
     "source": "https://raw.githubusercontent.com/lovell/sharp-libvips/ebb95f8add54eee8bed840e3fb587e4cbec857d7/THIRD-PARTY-NOTICES.md",
@@ -351,7 +361,11 @@
   },
   {
     "packages": [
-      "@img/sharp-libvips-linux-x64@1.3.4"
+      "@img/sharp-libvips-darwin-arm64@1.3.4",
+      "@img/sharp-libvips-darwin-x64@1.3.4",
+      "@img/sharp-libvips-linux-arm64@1.3.4",
+      "@img/sharp-libvips-linux-x64@1.3.4",
+      "@img/sharp-win32-x64@0.35.5"
     ],
     "file": "libvips-8.18.7-LICENSE.txt",
     "source": "https://raw.githubusercontent.com/libvips/libvips/24ad4d042940e6bf99a68871ba886ca8847c9c82/LICENSE",
@@ -359,7 +373,11 @@
   },
   {
     "packages": [
-      "@img/sharp-libvips-linux-x64@1.3.4"
+      "@img/sharp-libvips-darwin-arm64@1.3.4",
+      "@img/sharp-libvips-darwin-x64@1.3.4",
+      "@img/sharp-libvips-linux-arm64@1.3.4",
+      "@img/sharp-libvips-linux-x64@1.3.4",
+      "@img/sharp-win32-x64@0.35.5"
     ],
     "file": "sharp-libvips-1.3.4-LGPL-3.0.txt",
     "source": "https://www.gnu.org/licenses/lgpl-3.0.txt",
@@ -367,7 +385,11 @@
   },
   {
     "packages": [
-      "@img/sharp-libvips-linux-x64@1.3.4"
+      "@img/sharp-libvips-darwin-arm64@1.3.4",
+      "@img/sharp-libvips-darwin-x64@1.3.4",
+      "@img/sharp-libvips-linux-arm64@1.3.4",
+      "@img/sharp-libvips-linux-x64@1.3.4",
+      "@img/sharp-win32-x64@0.35.5"
     ],
     "file": "sharp-libvips-libpng-1.6.58-LICENSE.txt",
     "source": "https://raw.githubusercontent.com/pnggroup/libpng/3061454d980de7d53608f594194cfac722721d2a/LICENSE",
@@ -375,7 +397,11 @@
   },
   {
     "packages": [
-      "@img/sharp-libvips-linux-x64@1.3.4"
+      "@img/sharp-libvips-darwin-arm64@1.3.4",
+      "@img/sharp-libvips-darwin-x64@1.3.4",
+      "@img/sharp-libvips-linux-arm64@1.3.4",
+      "@img/sharp-libvips-linux-x64@1.3.4",
+      "@img/sharp-win32-x64@0.35.5"
     ],
     "file": "sharp-libvips-libimagequant-2.4.1-COPYRIGHT.txt",
     "source": "https://raw.githubusercontent.com/lovell/libimagequant/ce5fdeb1ccd9db288950faa21fd09c42c0a59bbb/COPYRIGHT",
@@ -383,7 +409,11 @@
   },
   {
     "packages": [
-      "@img/sharp-libvips-linux-x64@1.3.4"
+      "@img/sharp-libvips-darwin-arm64@1.3.4",
+      "@img/sharp-libvips-darwin-x64@1.3.4",
+      "@img/sharp-libvips-linux-arm64@1.3.4",
+      "@img/sharp-libvips-linux-x64@1.3.4",
+      "@img/sharp-win32-x64@0.35.5"
     ],
     "file": "sharp-libvips-mozjpeg-0826579-LICENSE.txt",
     "source": "https://raw.githubusercontent.com/mozilla/mozjpeg/08265790774cd0714832c9e675522acbe5581437/LICENSE.md",
@@ -391,7 +421,11 @@
   },
   {
     "packages": [
-      "@img/sharp-libvips-linux-x64@1.3.4"
+      "@img/sharp-libvips-darwin-arm64@1.3.4",
+      "@img/sharp-libvips-darwin-x64@1.3.4",
+      "@img/sharp-libvips-linux-arm64@1.3.4",
+      "@img/sharp-libvips-linux-x64@1.3.4",
+      "@img/sharp-win32-x64@0.35.5"
     ],
     "file": "sharp-libvips-mozjpeg-0826579-README-IJG.txt",
     "source": "https://raw.githubusercontent.com/mozilla/mozjpeg/08265790774cd0714832c9e675522acbe5581437/README.ijg",
@@ -399,7 +433,11 @@
   },
   {
     "packages": [
-      "@img/sharp-libvips-linux-x64@1.3.4"
+      "@img/sharp-libvips-darwin-arm64@1.3.4",
+      "@img/sharp-libvips-darwin-x64@1.3.4",
+      "@img/sharp-libvips-linux-arm64@1.3.4",
+      "@img/sharp-libvips-linux-x64@1.3.4",
+      "@img/sharp-win32-x64@0.35.5"
     ],
     "file": "sharp-libvips-libaom-3.15.1-LICENSE.txt",
     "source": "https://aomedia.googlesource.com/aom/+/44d0a57786f432d933ff64b653347c66f4d0fa1d/LICENSE",
@@ -407,7 +445,11 @@
   },
   {
     "packages": [
-      "@img/sharp-libvips-linux-x64@1.3.4"
+      "@img/sharp-libvips-darwin-arm64@1.3.4",
+      "@img/sharp-libvips-darwin-x64@1.3.4",
+      "@img/sharp-libvips-linux-arm64@1.3.4",
+      "@img/sharp-libvips-linux-x64@1.3.4",
+      "@img/sharp-win32-x64@0.35.5"
     ],
     "file": "sharp-libvips-libaom-3.15.1-PATENTS.txt",
     "source": "https://aomedia.googlesource.com/aom/+/44d0a57786f432d933ff64b653347c66f4d0fa1d/PATENTS",
@@ -415,7 +457,11 @@
   },
   {
     "packages": [
-      "@img/sharp-libvips-linux-x64@1.3.4"
+      "@img/sharp-libvips-darwin-arm64@1.3.4",
+      "@img/sharp-libvips-darwin-x64@1.3.4",
+      "@img/sharp-libvips-linux-arm64@1.3.4",
+      "@img/sharp-libvips-linux-x64@1.3.4",
+      "@img/sharp-win32-x64@0.35.5"
     ],
     "file": "sharp-libvips-libwebp-1.6.0-COPYING.txt",
     "source": "https://chromium.googlesource.com/webm/libwebp/+/4fa21912338357f89e4fd51cf2368325b59e9bd9/COPYING",
@@ -423,7 +469,11 @@
   },
   {
     "packages": [
-      "@img/sharp-libvips-linux-x64@1.3.4"
+      "@img/sharp-libvips-darwin-arm64@1.3.4",
+      "@img/sharp-libvips-darwin-x64@1.3.4",
+      "@img/sharp-libvips-linux-arm64@1.3.4",
+      "@img/sharp-libvips-linux-x64@1.3.4",
+      "@img/sharp-win32-x64@0.35.5"
     ],
     "file": "sharp-libvips-libwebp-1.6.0-PATENTS.txt",
     "source": "https://chromium.googlesource.com/webm/libwebp/+/4fa21912338357f89e4fd51cf2368325b59e9bd9/PATENTS",
@@ -431,10 +481,11 @@
   },
   {
     "packages": [
-      "sherpa-onnx-node@1.13.8",
       "sherpa-onnx-darwin-arm64@1.13.8",
+      "sherpa-onnx-darwin-x64@1.13.8",
       "sherpa-onnx-linux-arm64@1.13.8",
       "sherpa-onnx-linux-x64@1.13.8",
+      "sherpa-onnx-node@1.13.8",
       "sherpa-onnx-win-x64@1.13.8"
     ],
     "file": "sherpa-onnx-1.13.8-Apache-2.0.txt",
@@ -443,7 +494,11 @@
   },
   {
     "packages": [
-      "sherpa-onnx-linux-x64@1.13.8"
+      "sherpa-onnx-darwin-arm64@1.13.8",
+      "sherpa-onnx-darwin-x64@1.13.8",
+      "sherpa-onnx-linux-arm64@1.13.8",
+      "sherpa-onnx-linux-x64@1.13.8",
+      "sherpa-onnx-win-x64@1.13.8"
     ],
     "file": "onnxruntime-1.28.2-LICENSE.txt",
     "source": "https://github.com/csukuangfj/onnxruntime-libs/releases/download/v1.28.2/onnxruntime-linux-x64-glibc2_17-Release-1.28.2.zip",
@@ -451,7 +506,11 @@
   },
   {
     "packages": [
-      "sherpa-onnx-linux-x64@1.13.8"
+      "sherpa-onnx-darwin-arm64@1.13.8",
+      "sherpa-onnx-darwin-x64@1.13.8",
+      "sherpa-onnx-linux-arm64@1.13.8",
+      "sherpa-onnx-linux-x64@1.13.8",
+      "sherpa-onnx-win-x64@1.13.8"
     ],
     "file": "onnxruntime-1.28.2-ThirdPartyNotices.txt",
     "source": "https://github.com/csukuangfj/onnxruntime-libs/releases/download/v1.28.2/onnxruntime-linux-x64-glibc2_17-Release-1.28.2.zip",
@@ -459,7 +518,11 @@
   },
   {
     "packages": [
-      "sherpa-onnx-linux-x64@1.13.8"
+      "sherpa-onnx-darwin-arm64@1.13.8",
+      "sherpa-onnx-darwin-x64@1.13.8",
+      "sherpa-onnx-linux-arm64@1.13.8",
+      "sherpa-onnx-linux-x64@1.13.8",
+      "sherpa-onnx-win-x64@1.13.8"
     ],
     "file": "sherpa-piper-phonemize-f3ff95a-MIT.txt",
     "source": "https://raw.githubusercontent.com/csukuangfj/piper-phonemize/f3ff95afc03640bc1399e113e83361192a2fafb4/LICENSE.md",
@@ -467,7 +530,11 @@
   },
   {
     "packages": [
-      "sherpa-onnx-linux-x64@1.13.8"
+      "sherpa-onnx-darwin-arm64@1.13.8",
+      "sherpa-onnx-darwin-x64@1.13.8",
+      "sherpa-onnx-linux-arm64@1.13.8",
+      "sherpa-onnx-linux-x64@1.13.8",
+      "sherpa-onnx-win-x64@1.13.8"
     ],
     "file": "sherpa-piper-uni-algo-f3ff95a-LICENSE.txt",
     "source": "https://raw.githubusercontent.com/csukuangfj/piper-phonemize/f3ff95afc03640bc1399e113e83361192a2fafb4/licenses/uni-algo/LICENSE.md",
@@ -475,7 +542,11 @@
   },
   {
     "packages": [
-      "sherpa-onnx-linux-x64@1.13.8"
+      "sherpa-onnx-darwin-arm64@1.13.8",
+      "sherpa-onnx-darwin-x64@1.13.8",
+      "sherpa-onnx-linux-arm64@1.13.8",
+      "sherpa-onnx-linux-x64@1.13.8",
+      "sherpa-onnx-win-x64@1.13.8"
     ],
     "file": "sherpa-espeak-ng-ed530aa-COPYING.txt",
     "source": "https://raw.githubusercontent.com/csukuangfj/espeak-ng/ed530aa113046142eb5115cf2fc9157854d0ffe1/COPYING",
@@ -483,7 +554,11 @@
   },
   {
     "packages": [
-      "sherpa-onnx-linux-x64@1.13.8"
+      "sherpa-onnx-darwin-arm64@1.13.8",
+      "sherpa-onnx-darwin-x64@1.13.8",
+      "sherpa-onnx-linux-arm64@1.13.8",
+      "sherpa-onnx-linux-x64@1.13.8",
+      "sherpa-onnx-win-x64@1.13.8"
     ],
     "file": "sherpa-kissfft-febd4ca-COPYING.txt",
     "source": "https://raw.githubusercontent.com/mborgerding/kissfft/febd4caeed32e33ad8b2e0bb5ea77542c40f18ec/COPYING",
@@ -491,7 +566,11 @@
   },
   {
     "packages": [
-      "sherpa-onnx-linux-x64@1.13.8"
+      "sherpa-onnx-darwin-arm64@1.13.8",
+      "sherpa-onnx-darwin-x64@1.13.8",
+      "sherpa-onnx-linux-arm64@1.13.8",
+      "sherpa-onnx-linux-x64@1.13.8",
+      "sherpa-onnx-win-x64@1.13.8"
     ],
     "file": "sherpa-kissfft-febd4ca-BSD-3-Clause.txt",
     "source": "https://raw.githubusercontent.com/mborgerding/kissfft/febd4caeed32e33ad8b2e0bb5ea77542c40f18ec/LICENSES/BSD-3-Clause",

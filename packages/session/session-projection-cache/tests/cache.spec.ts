@@ -1024,4 +1024,37 @@ describe('SessionProjectionCache summary reads', () => {
     // No record for this id: a key-subset read reports absence like the complete face.
     expect(cache.cachedSnapshot(headerOf(brandString<SessionId>('summary-absent')), summaryKeys)).toBeUndefined()
   })
+
+  it('hides forgotten sessions from cachedSnapshot and keeps newer detach checkpoints ahead of slower earlier writes', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dsh-projcache-'))
+    roots.push(root)
+    const { ctx, cache } = await harness({ root })
+    const { session, owner } = await ownedSession(ctx, brandString<SessionId>('race-session'))
+    await expect.poll(() => cache.cachedSnapshot(session.header)).toBeDefined()
+    const flushGate = Promise.withResolvers<undefined>()
+    let releaseOnce = true
+    const originalFlush = ctx.sessions.flush.bind(ctx.sessions)
+    vi.spyOn(ctx.sessions, 'flush').mockImplementation(async (target) => {
+      if (releaseOnce && target.id === session.id) {
+        releaseOnce = false
+        await flushGate.promise
+        return true
+      }
+      return await originalFlush(target)
+    })
+
+    session.append('cache-test/mark', { marks: ['stale'] })
+    const slowWrite = cache.write(session)
+    session.append('cache-test/mark', { marks: ['latest'] })
+    // Disposing the owner detaches the session from the live store and triggers the newer detach write.
+    await owner.dispose()
+    flushGate.resolve(undefined)
+    await slowWrite
+
+    await expect.poll(() => cache.cachedSnapshot(session.header)?.values['cache-test/marks']).toEqual({ marks: ['latest'] })
+    const forgetting = cache.forgetSessions([session.id])
+    expect(cache.cachedSnapshot(session.header)).toBeUndefined()
+    await forgetting
+    expect(cache.cachedSnapshot(session.header)).toBeUndefined()
+  })
 })

@@ -23,16 +23,20 @@ const REA_AGGREGATE = 'node_modules/rea-agents/licenses/npm-runtime-notices.txt'
 // These packages have incomplete upstream notice coverage even with the pinned supplements.
 const UPSTREAM_GAPS = new Set([
   '@img/sharp-libvips-darwin-arm64@1.3.4',
+  '@img/sharp-libvips-darwin-x64@1.3.4',
   '@img/sharp-libvips-linux-arm64@1.3.4',
   '@img/sharp-libvips-linux-x64@1.3.4',
+  '@img/sharp-win32-x64@0.35.5',
   'brotli@1.3.3',
   'dfa@1.2.0',
   'fontkit@2.0.4',
   'frida@17.23.2',
   'proxy-agent-negotiate@1.1.0',
   'sherpa-onnx-darwin-arm64@1.13.8',
+  'sherpa-onnx-darwin-x64@1.13.8',
   'sherpa-onnx-linux-arm64@1.13.8',
   'sherpa-onnx-linux-x64@1.13.8',
+  'sherpa-onnx-win-x64@1.13.8',
 ])
 const SUPPLEMENTS_ROOT = join(import.meta.dirname, '../../../LICENSES/npm')
 const NATIVE_OFFICE_NOTICE_FILES = [
@@ -56,10 +60,10 @@ const PI_SCHEMA_NOTICE_FILES = [
 ]
 // Engine and native-helper releases ship their notice collections below the package root.
 const NESTED_NOTICE_FILES: Readonly<Record<string, readonly string[]>> = {
-  '@deepseek-ai/dsh-cua-macos@0.3.0-rc.4': CUA_MACOS_NOTICE_FILES,
   '@deepseek-ai/libreoffice-kit-wasm@0.1.5': WASM_OFFICE_NOTICE_FILES,
   '@deepseek-ai/libreoffice-kit-wasm@0.2.3': WASM_OFFICE_NOTICE_FILES,
   '@deepseek-ai/libreoffice-kit-darwin-arm64@0.2.4': NATIVE_OFFICE_NOTICE_FILES,
+  '@deepseek-ai/libreoffice-kit-darwin-x64@0.2.4': NATIVE_OFFICE_NOTICE_FILES,
   '@deepseek-ai/libreoffice-kit-linux-arm64-glibc@0.2.4': NATIVE_OFFICE_NOTICE_FILES,
   '@deepseek-ai/libreoffice-kit-linux-x64-glibc@0.2.4': NATIVE_OFFICE_NOTICE_FILES,
   '@deepseek-ai/libreoffice-kit-win32-x64@0.1.5': NATIVE_OFFICE_NOTICE_FILES,
@@ -106,6 +110,7 @@ export async function prepareRuntimeNotices(root: string, sourceDirectory = SUPP
     const identity = `${manifest.name}@${manifest.version}`
     const notices: NoticeFile[] = []
     const engineCollection = NESTED_NOTICE_FILES[identity]
+      ?? (manifest.name === '@deepseek-ai/dsh-cua-macos' ? CUA_MACOS_NOTICE_FILES : undefined)
     const officeEngine = manifest.name.startsWith('@deepseek-ai/libreoffice-kit-')
     let missingExpectedText = officeEngine && engineCollection === undefined
     for (const file of await readdir(directory, { withFileTypes: true })) {

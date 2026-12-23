@@ -42,3 +42,18 @@ it.each([en, zh, ja, de, fr, pt, es, ru].map(labels => [labels['cost.title'], la
     expect(save).toHaveBeenCalledWith(rows.toReversed())
   },
 )
+
+it('counts only current-session unpriced requests in the session share card', () => {
+  const t = makeTranslate(en)
+  const otherId = SessionId('other')
+  const sessionRows: Charge[] = [rows[0]!]
+  const accountRows: Charge[] = [
+    rows[0]!,
+    {
+      ...rows[0]!, sessionId: otherId, billingId: otherId, seq: 1, cost: null,
+      parts: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, search: 0 },
+    },
+  ]
+  render(<CostOverview id={id} label={key => key} t={t} rows={sessionRows} all={accountRows} samples={[]} showSession={vi.fn()} />)
+  expect(screen.getByText('0 / 1')).toBeTruthy()
+})
