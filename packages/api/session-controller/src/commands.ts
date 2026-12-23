@@ -1,6 +1,7 @@
 /** Session commands whose activation policy is explicit at each Remote method. */
 
 import type {} from '@deepseek-ai/dsh-session/context'
+import type {} from '@deepseek-ai/dsh-session-projection-cache'
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import { continuationProjectionDefinition, type ContinuationState } from './continuation.ts'
 
@@ -197,7 +198,9 @@ export class SessionCommandController {
   }
 
   /**
-   * Normalize and append a user-owned Session title.
+   * Normalize, append, and durably flush a user-owned Session title, then
+   * refresh the persisted projection checkpoint when mounted (fail-soft on
+   * cache write errors so a cold list sees the title immediately after restart).
    * @param request - Session identity and proposed title.
    * @returns the accepted title and durable event sequence.
    */
@@ -209,6 +212,17 @@ export class SessionCommandController {
     }
     try {
       const accepted = titles.rename(agent.session, request.title)
+      await this.ctx.sessions.flush(agent.session)
+      const cache = this.ctx.get('sessionProjectionCache')
+      if (cache !== undefined) {
+        try {
+          await cache.write(agent.session)
+        } catch (error) {
+          this.ctx.logger.warn(
+            `session-controller: projection checkpoint after renaming "${request.sessionId}" failed (cache stays stale): ${String(error)}`,
+          )
+        }
+      }
       return { title: accepted.title, seq: accepted.eventSeq }
     } catch (error) {
       if (error instanceof SessionTitleInvalidError) {

@@ -7,18 +7,29 @@
  * it, rename included.
  */
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import { createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import SessionProjectionCache from '@deepseek-ai/dsh-session-projection-cache'
+import Storage from '@deepseek-ai/dsh-storage'
+import {
+  apply as storageJsonApply, Config as storageJsonConfig, inject as storageJsonInject, name as storageJsonName,
+} from '@deepseek-ai/dsh-storage-json'
+import {
+  apply as storageDomainApply, Config as storageDomainConfig, inject as storageDomainInject, name as storageDomainName,
+} from '@deepseek-ai/dsh-storage-domain'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import type { Agent, AgentHandle, CreateAgentOptions } from '@deepseek-ai/dsh-agent'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import SessionTitleService from '@deepseek-ai/dsh-session-title'
 import type { Session, SessionId } from '@deepseek-ai/dsh-session'
-import { createSessionTestRemote } from './test-remote.ts'
+import { createSessionTestRemote, testSessionPersistence } from './test-remote.ts'
 
 const sid = (id: string): SessionId => id as SessionId
 
@@ -71,6 +82,21 @@ async function liveAgent(ctx: Context, id: string, turns: number): Promise<Sessi
 }
 
 const remote = async (ctx: Context) => await createSessionTestRemote(ctx, { defaultModelSelection: () => ({ provider: 'p', model: 'm' }), cwd: '/tmp' })
+
+const tempRoots: string[] = []
+const activeContexts: Context[] = []
+
+afterEach(async () => {
+  await Promise.all(activeContexts.splice(0).map(ctx => ctx.fiber.dispose()))
+  await Promise.all(tempRoots.splice(0).map(root => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })))
+})
+
+async function mountProjectionCache(ctx: Context, root: string): Promise<void> {
+  await ctx.plugin(Storage)
+  await ctx.plugin({ name: storageJsonName, inject: storageJsonInject, apply: storageJsonApply, Config: storageJsonConfig }, { root })
+  await ctx.plugin({ name: storageDomainName, inject: storageDomainInject, apply: storageDomainApply, Config: storageDomainConfig }, { backend: 'json' })
+  await ctx.plugin(SessionProjectionCache, { writeEveryEvents: 200, writeIntervalMs: 60_000 })
+}
 
 describe('sessions.rename', () => {
   it('accepts through the composed title service: normalized user-source event, echoed seq', async () => {
@@ -127,5 +153,64 @@ describe('sessions.rename', () => {
       expect(response.error.code).toBe('gateway/internal')
       expect(response.error.message).toMatch(/mounts no session-title service/)
     }
+  })
+
+  it('flushes a renamed blank session and checkpoints its title for cold listing before returning', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dsh-rename-cache-'))
+    tempRoots.push(root)
+    const ctx = await composed()
+    activeContexts.push(ctx)
+    await mountProjectionCache(ctx, root)
+    const blank = await liveAgent(ctx, 'session-blank-rename', 0)
+    const flush = vi.spyOn(ctx.sessions, 'flush')
+
+    const renamed = await (await remote(ctx)).rename(request({ sessionId: blank.id, title: 'RC predecessor sample' }))
+    expect(renamed.ok).toBe(true)
+    expect(flush).toHaveBeenCalledWith(blank)
+
+    // Simulate an immediate restart into a fresh Host that only opens the
+    // persisted projection cache and lists the cold blank session.
+    const coldCtx = new Context()
+    activeContexts.push(coldCtx)
+    await coldCtx.plugin(SessionStore)
+    await coldCtx.plugin(PersistedSessionDataService)
+    await coldCtx.plugin(SessionProjectionRegistry)
+    await coldCtx.plugin(AgentRegistry)
+    await coldCtx.plugin(SessionTitleService, { fallbackMaxWords: 5, fallbackMaxBytes: 40, maxTitleBytes: 40 })
+    await mountProjectionCache(coldCtx, root)
+    coldCtx.provide('sessionPersistence', testSessionPersistence(coldCtx, {
+      list: () => Promise.resolve([blank.header]),
+    }) as never)
+
+    const coldRemote = await remote(coldCtx)
+    const listed = await coldRemote.list(request({}))
+    expect(listed.ok).toBe(true)
+    if (!listed.ok) return
+    expect(listed.value.items).toEqual([
+      expect.objectContaining({
+        sessionId: blank.id,
+        projections: expect.objectContaining({
+          kind: 'cached',
+          values: expect.objectContaining({ title: 'RC predecessor sample' }),
+        }),
+      }),
+    ])
+  })
+
+  it('keeps rename successful and logs a warning when projection checkpointing fails', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dsh-rename-cache-fail-'))
+    tempRoots.push(root)
+    const ctx = await composed()
+    activeContexts.push(ctx)
+    await mountProjectionCache(ctx, root)
+    const blank = await liveAgent(ctx, 'session-blank-rename-fail', 0)
+    const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
+    vi.spyOn(ctx.sessionProjectionCache, 'write').mockRejectedValue(new Error('disk full'))
+
+    const renamed = await (await remote(ctx)).rename(request({ sessionId: blank.id, title: 'Survives cache error' }))
+    expect(renamed.ok).toBe(true)
+    if (!renamed.ok) return
+    expect(renamed.value.title).toBe('Survives cache error')
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('projection checkpoint after renaming'))
   })
 })
