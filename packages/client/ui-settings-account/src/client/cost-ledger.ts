@@ -224,7 +224,10 @@ export class CostIndex {
     this.fold(row, -1)
   }
 
-  /** @returns Totals of every row inside the window. */
+  /**
+   * Sum every row the window covers.
+   * @returns Totals of every row inside the window.
+   */
   totals(): CostTotals {
     return this.all.freeze()
   }
@@ -239,12 +242,18 @@ export class CostIndex {
     return [...map].sort((left, right) => left[0] - right[0]).map(([time, accumulator]) => ({ time, ...accumulator.freeze() }))
   }
 
-  /** @returns Local-hour distribution, 24 entries from midnight. */
+  /**
+   * Read the distribution over local hours.
+   * @returns Local-hour distribution, 24 entries from midnight.
+   */
   hours(): readonly CostTotals[] {
     return Array.from({ length: 24 }, (_, hour) => this.byHourOfDay.get(hour)?.freeze() ?? emptyTotals())
   }
 
-  /** @returns Weekday by local hour matrix; row 0 is Sunday. */
+  /**
+   * Read the weekday by local hour matrix.
+   * @returns Weekday by local hour matrix; row 0 is Sunday.
+   */
   weekdays(): readonly (readonly CostTotals[])[] {
     return Array.from({ length: 7 }, (_, day) =>
       Array.from({ length: 24 }, (_, hour) => this.byWeekdayHour.get(day * 24 + hour)?.freeze() ?? emptyTotals()))
@@ -260,7 +269,10 @@ export class CostIndex {
       .sort((left, right) => right.cost - left.cost || left.id.localeCompare(right.id))
   }
 
-  /** @returns Per-request cost histogram; entry i counts priced rows below HISTOGRAM_EDGES[i], the last entry the rest. */
+  /**
+   * Read the fixed per-request cost histogram.
+   * @returns Per-request cost histogram; entry i counts priced rows below HISTOGRAM_EDGES[i], the last entry the rest.
+   */
   histogramCounts(): readonly number[] {
     return Array.from({ length: HISTOGRAM_EDGES.length + 1 }, (_, bucket) => this.histogram.get(bucket) ?? 0)
   }
@@ -344,12 +356,16 @@ export class CostLedgerStore {
   private active: { window: CostWindow; index: CostIndex } | undefined
   private rowsCache: { version: number; rows: readonly Charge[] } | undefined
 
-  /** @returns The current immutable view. */
+  /**
+   * Read the ledger's current view.
+   * @returns The current immutable view.
+   */
   getSnapshot(): CostLedgerState {
     return this.state
   }
 
   /**
+   * Observe every applied change.
    * @param listener - Called after every applied change.
    * @returns Unsubscribe function.
    */
@@ -414,7 +430,10 @@ export class CostLedgerStore {
     return { dirty: change.sessions, resync }
   }
 
-  /** @returns Every priced row, oldest first. */
+  /**
+   * Read every row the ledger holds, in settlement order.
+   * @returns Every priced row, oldest first.
+   */
   rows(): readonly Charge[] {
     const cached = this.rowsCache
     if (cached !== undefined && cached.version === this.state.version) return cached.rows
