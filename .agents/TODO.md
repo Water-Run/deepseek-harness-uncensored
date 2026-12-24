@@ -12,7 +12,7 @@
 
 ### 未交付或仅部分实现
 
-- [ ] **03 仅部分接入** 24 个防御主题已收录于网安资料库，主线 `813426de38` 已补齐网安模式模型侧只读检索与读取工具（`security_ref_search`、`security_ref_read`）。全量上游文档、攻击载荷与外部脚本仍不纳入；`2026.12.23.1` 候选包尚未包含模型工具，旧包 `2026.12.23.0` 仍为 0 篇。[逐项缺口](requirements/2026-12-22-next-release-open-items.md#03-和-10-关于页与网安资料)
+- [x] **03 PayloadsAllTheThings 全量 Markdown 文档已接入** 新增 [`@deepseek-ai/dsh-skill-payloads-knowledge`](../packages/skill/payloads-knowledge/README.zh.md)，锁定 `22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a` 收录全部 144 篇 Markdown 文档（专题 104 篇、方法论 33 篇、总览与说明 7 篇）及 MIT 许可（不含字典 `.txt`、脚本、压缩包、图片或可执行工具），在网安模式挂载 `pat_search` / `pat_read` 与入口技能；原有 24 篇双语防御清单仍通过资料库与 `security_ref_search` / `security_ref_read` 保留，关于页文案已对齐 Seep 风格。待随新五平台包复验。[逐项缺口](requirements/2026-12-22-next-release-open-items.md#03-和-10-关于页与网安资料)
 - [ ] **07 第三方路由（待实测）** 主线 `6747bb9440` 已补齐非推理/第三方模型末臂 `rescueFinalArmEffort` 思考档位能力校验（防止触发 `LlmError`）以及 [#65](https://github.com/Water-Run/deepseek-harness-uncensored/issues/65) 无主语拒答句式覆盖；尚缺报告所用第三方 CLI 与真实服务商复现对照，暂不标为已确认修复。[未实现范围](requirements/2026-12-22-next-release-open-items.md#其他未接入或未实现的范围)
 
 ### 发布前处理

@@ -28,7 +28,11 @@ it('keeps author and REA source information available before the product rendere
     version: '0.1.0', upstreamVersion: '0.2.2-alpha.2',
     rea: { version: '6.8.0', commit: '160d821ac9a0', commitTime: '2026-10-25T08:35:15Z', repository: 'https://github.com/morluto/rea' },
     kuna: { version: '1.1000', license: 'Apache-2.0' },
-    payloads: { count: 24, commit: '22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a', repository: 'https://github.com/swisskyrepo/PayloadsAllTheThings' },
+    payloads: {
+      count: 24, commit: '22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a', commitTime: '2026-12-18T13:15:14Z',
+      repository: 'https://github.com/swisskyrepo/PayloadsAllTheThings',
+      topicsArticles: 104, methodologyNotes: 33, guideDocuments: 7,
+    },
     seep: {
       commit: '8d28320793ed566b04634259217769cb9d5945de', commitTime: '2026-12-07T12:46:19Z',
       repository: 'https://github.com/angusdevgo/Seep-Reverse-Lab',
@@ -36,7 +40,8 @@ it('keeps author and REA source information available before the product rendere
     },
   } }, '0.1.0', zh)
   for (const text of ['WaterRun', 'REA 6.8.0', '160d821ac9a0', 'https://github.com/morluto/rea', '2026-11-02T07:00:00Z',
-    'Kuna（桌面端）：1.1000（Apache-2.0）', 'PayloadsAllTheThings 防御摘编（24 篇，MIT）：22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a',
+    'Kuna（桌面端）：1.1000（Apache-2.0）', 'PayloadsAllTheThings 知识文本：22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a',
+    '专题文档 104 篇', '方法论笔记 33 篇', '总览与说明 7 篇', '不含字典、脚本',
     '8d28320793ed566b04634259217769cb9d5945de', '知识库 294 篇', '不含 MCP 服务']) {
     expect(result).toContain(text)
   }

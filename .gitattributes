@@ -34,3 +34,7 @@ kernel/*/dshu.patch whitespace=-blank-at-eol
 # Vendored Seep knowledge text stays byte-identical to upstream: seep-knowledge.lock.json records
 # every file's sha256, so its trailing spaces and blank EOF lines are not ours to trim.
 packages/skill/seep-knowledge/assets/** whitespace=-blank-at-eol,-blank-at-eof
+
+# Vendored PayloadsAllTheThings Markdown text stays byte-identical to upstream (including CRLF
+# files and trailing spaces) so payloads-knowledge.lock.json SHA-256 checks pass on every OS.
+packages/skill/payloads-knowledge/assets/** -text whitespace=-blank-at-eol,-blank-at-eof

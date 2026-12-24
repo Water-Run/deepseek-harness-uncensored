@@ -51,6 +51,10 @@ export function desktopAboutDetails(manifest: unknown, version: string, messages
     seepReferences: count(seep.exeReverseReferences, process.env.DSH_CLIENT_SEEP_REFERENCES),
     defenseCount: count(payloads.count, process.env.DSH_CLIENT_DEFENSE_COUNT),
     defenseCommit: text(payloads.commit ?? process.env.DSH_CLIENT_DEFENSE_COMMIT),
+    defenseDate: text(payloads.commitTime ?? process.env.DSH_CLIENT_DEFENSE_DATE),
     defenseRepository: text(payloads.repository ?? process.env.DSH_CLIENT_DEFENSE_REPOSITORY),
+    defenseTopics: count(payloads.topicsArticles, process.env.DSH_CLIENT_DEFENSE_TOPICS),
+    defenseMethodology: count(payloads.methodologyNotes, process.env.DSH_CLIENT_DEFENSE_METHODOLOGY),
+    defenseGuides: count(payloads.guideDocuments, process.env.DSH_CLIENT_DEFENSE_GUIDES),
   })
 }

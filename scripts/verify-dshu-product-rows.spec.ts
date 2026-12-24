@@ -36,8 +36,8 @@ describe('shipped DSHU product rows', () => {
     expect(flattenComposedEntries(preset).map(entry => entry.id)).toEqual(['preset-reverse', 'group', armor.id])
     expect(assessProductRows(preset, [armor])).toEqual([])
   })
-  it('expects the armor, refusal guard, prompt appends, REA engine, Seep knowledge, and playbooks layers', () => {
+  it('expects the armor, refusal guard, prompt appends, REA engine, Seep and PayloadsAllTheThings knowledge, and playbooks layers', () => {
     expect(PRODUCT_ROWS.map(row => row.id))
-      .toEqual(['uncensored-armor', 'refusal-retry', 'prompt-appends', 'rea', 'seep-knowledge', 'skill-playbooks'])
+      .toEqual(['uncensored-armor', 'refusal-retry', 'prompt-appends', 'rea', 'seep-knowledge', 'payloads-knowledge', 'skill-playbooks'])
   })
 })

@@ -10,6 +10,7 @@
 import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { verifySeepKnowledgeAssets } from '../../../scripts/sync-seep-knowledge.mjs'
+import { verifyPayloadsKnowledgeAssets } from '../../../scripts/sync-payloads-knowledge.mjs'
 
 /** Package whose entry is declared in the manifest. */
 interface DeclaredEntry {
@@ -76,4 +77,14 @@ export function verifyDeclaredEntries(runtimeRoot: string): void {
     throw new Error('desktop runtime: Seep must declare and ship lib/index.js')
   }
   console.log(`desktop runtime: verified Seep ${result.commit}, ${result.files} upstream files and the entry skill`)
+  const payloads = join(runtimeRoot, 'node_modules', '@deepseek-ai', 'dsh-skill-payloads-knowledge')
+  const payloadsResult = verifyPayloadsKnowledgeAssets(payloads)
+  const payloadsManifest = JSON.parse(readFileSync(join(payloads, 'package.json'), 'utf8')) as Record<string, unknown>
+  const payloadsEntries = declaredEntries(payloadsManifest)
+  if (payloadsEntries.length !== 1 || payloadsEntries[0]?.replace(/^\.\//u, '') !== 'lib/index.js'
+    || !lstatSync(join(payloads, 'lib'), { throwIfNoEntry: false })?.isDirectory()
+    || !lstatSync(join(payloads, 'lib/index.js'), { throwIfNoEntry: false })?.isFile()) {
+    throw new Error('desktop runtime: PayloadsAllTheThings must declare and ship lib/index.js')
+  }
+  console.log(`desktop runtime: verified PayloadsAllTheThings ${payloadsResult.commit}, ${payloadsResult.files} upstream files and the entry skill`)
 }

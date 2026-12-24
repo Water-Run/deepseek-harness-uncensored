@@ -40,7 +40,8 @@ const FORK_BUILD_KEYS = ['DSH_CLIENT_FORK_VERSION', 'DSH_CLIENT_UPSTREAM_VERSION
   'DSH_CLIENT_REA_VERSION', 'DSH_CLIENT_REA_COMMIT', 'DSH_CLIENT_REA_DATE', 'DSH_CLIENT_REA_REPOSITORY',
   'DSH_CLIENT_SEEP_COMMIT', 'DSH_CLIENT_SEEP_DATE', 'DSH_CLIENT_SEEP_REPOSITORY',
   'DSH_CLIENT_SEEP_ARTICLES', 'DSH_CLIENT_SEEP_NOTES', 'DSH_CLIENT_SEEP_REFERENCES',
-  'DSH_CLIENT_DEFENSE_COUNT', 'DSH_CLIENT_DEFENSE_COMMIT', 'DSH_CLIENT_DEFENSE_REPOSITORY',
+  'DSH_CLIENT_DEFENSE_COUNT', 'DSH_CLIENT_DEFENSE_COMMIT', 'DSH_CLIENT_DEFENSE_DATE', 'DSH_CLIENT_DEFENSE_REPOSITORY',
+  'DSH_CLIENT_DEFENSE_TOPICS', 'DSH_CLIENT_DEFENSE_METHODOLOGY', 'DSH_CLIENT_DEFENSE_GUIDES',
   'DSH_CLIENT_KUNA_VERSION', 'DSH_CLIENT_KUNA_LICENSE', 'DSH_CLIENT_KUNA_REPOSITORY'] as const
 
 /** Verify the exact text that ships in the Security guide before advertising it in About. */
@@ -48,7 +49,8 @@ function defenseEnvironment(root: string, pin: unknown): Record<string, string> 
   const path = resolve(root, 'packages/client/ui-agent-preset/src/client/security-references.json')
   if (pin === undefined && !existsSync(path)) return {}
   if (!isObject(pin) || pin.repository !== 'https://github.com/swisskyrepo/PayloadsAllTheThings'
-    || pin.edition !== 'defensive-excerpts' || pin.license !== 'MIT'
+    || (pin.edition !== 'defensive-excerpts' && pin.edition !== 'full-markdown-and-defensive-excerpts')
+    || pin.license !== 'MIT'
     || typeof pin.commit !== 'string' || !/^[a-f0-9]{40}$/u.test(pin.commit)) {
     throw new Error('product.json must identify the PayloadsAllTheThings defensive excerpts and MIT license')
   }
@@ -78,10 +80,25 @@ function defenseEnvironment(root: string, pin: unknown): Record<string, string> 
     }
     topics.add(entry.topic)
   }
+  const knowledge: Record<string, string> = {}
+  if (pin.topicsArticles !== undefined || pin.methodologyNotes !== undefined || pin.guideDocuments !== undefined) {
+    if (typeof pin.commitTime !== 'string' || !Number.isFinite(Date.parse(pin.commitTime))
+      || !isNonNegativeInteger(pin.topicsArticles) || !isNonNegativeInteger(pin.methodologyNotes)
+      || !isNonNegativeInteger(pin.guideDocuments)) {
+      throw new Error('product.json must record the PayloadsAllTheThings commitTime and Markdown document counts')
+    }
+    Object.assign(knowledge, {
+      DSH_CLIENT_DEFENSE_DATE: pin.commitTime,
+      DSH_CLIENT_DEFENSE_TOPICS: String(pin.topicsArticles),
+      DSH_CLIENT_DEFENSE_METHODOLOGY: String(pin.methodologyNotes),
+      DSH_CLIENT_DEFENSE_GUIDES: String(pin.guideDocuments),
+    })
+  }
   return {
     DSH_CLIENT_DEFENSE_COUNT: String(topics.size),
     DSH_CLIENT_DEFENSE_COMMIT: pin.commit,
     DSH_CLIENT_DEFENSE_REPOSITORY: pin.repository,
+    ...knowledge,
   }
 }
 

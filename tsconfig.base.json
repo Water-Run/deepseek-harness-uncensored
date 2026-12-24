@@ -547,6 +547,7 @@
       // The package directory is `seep-knowledge`, so the name/directory rule
       // that gen-tsconfig-paths expands cannot derive this alias.
       "@deepseek-ai/dsh-skill-seep-knowledge": ["./packages/skill/seep-knowledge/src"],
+      "@deepseek-ai/dsh-skill-payloads-knowledge": ["./packages/skill/payloads-knowledge/src"],
       "@deepseek-ai/dsh-tool-working-directory": ["./packages/session/tool-working-directory/src"],
       "@deepseek-ai/dsh-session-query-sqlite": ["./packages/session-query/session-query-sqlite/src"],
       "@deepseek-ai/dsh-im-bundle/src/*": ["./packages/experimental/im-bundle/src/*"],

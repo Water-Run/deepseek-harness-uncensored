@@ -7,6 +7,7 @@ import { missingDeclaredEntries, verifyDeclaredEntries } from '../scripts/shippe
 
 const roots: string[] = []
 const seepSource = resolve(import.meta.dirname, '../../../packages/skill/seep-knowledge')
+const payloadsSource = resolve(import.meta.dirname, '../../../packages/skill/payloads-knowledge')
 
 /** Build a runtime root with one scoped package and the files it declares. */
 function runtimeWith(manifest: Record<string, unknown>, entryFile: string | undefined): string {
@@ -73,8 +74,19 @@ describe('shipped Seep reference text', () => {
     writeFileSync(join(pkg, 'lib/index.js'), 'export {}\n')
     for (const name of ['package.json', 'seep-knowledge.lock.json']) copyFileSync(join(seepSource, name), join(pkg, name))
     cpSync(join(seepSource, 'assets'), join(pkg, 'assets'), { recursive: true })
-    return { root, pkg }
+    const payloads = join(root, 'node_modules', '@deepseek-ai', 'dsh-skill-payloads-knowledge')
+    mkdirSync(join(payloads, 'lib'), { recursive: true })
+    writeFileSync(join(payloads, 'lib/index.js'), 'export {}\n')
+    for (const name of ['package.json', 'payloads-knowledge.lock.json']) copyFileSync(join(payloadsSource, name), join(payloads, name))
+    cpSync(join(payloadsSource, 'assets'), join(payloads, 'assets'), { recursive: true })
+    return { root, pkg, payloads }
   }
+
+  it('rejects a runtime that omits the PayloadsAllTheThings package', () => {
+    const { root, payloads } = staged()
+    rmSync(payloads, { recursive: true, force: true })
+    expect(() => { verifyDeclaredEntries(root) }).toThrow(/PayloadsAllTheThings: .*directory/u)
+  })
 
   it('accepts the pinned corpus, licenses and entry skill', () => {
     expect(() => { verifyDeclaredEntries(staged().root) }).not.toThrow()

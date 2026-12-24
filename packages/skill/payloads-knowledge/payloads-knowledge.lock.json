@@ -1,0 +1,612 @@
+{
+  "repository": "https://github.com/swisskyrepo/PayloadsAllTheThings",
+  "commit": "22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a",
+  "commitTime": "2026-12-18T13:15:14Z",
+  "license": "MIT",
+  "roots": [
+    {
+      "id": "topics",
+      "local": "assets/topics",
+      "files": 104
+    },
+    {
+      "id": "methodology",
+      "local": "assets/methodology",
+      "files": 33
+    },
+    {
+      "id": "guides",
+      "local": "assets/guides",
+      "files": 7
+    }
+  ],
+  "licenses": [
+    {
+      "upstream": "LICENSE",
+      "local": "assets/licenses/payloads-all-the-things-MIT.txt",
+      "sha256": "f21ad49cdad2bf18c06543fb064a81d04bd2bff497dd20a1ecc45c5df8643691"
+    }
+  ],
+  "files": {
+    "_LEARNING_AND_SOCIALS/BOOKS.md": {
+      "local": "assets/guides/_LEARNING_AND_SOCIALS/BOOKS.md",
+      "sha256": "b60e89af11a1d112122581208986f23acfd034cad45bb078d7e5957d1ada8a3a"
+    },
+    "_LEARNING_AND_SOCIALS/TWITTER.md": {
+      "local": "assets/guides/_LEARNING_AND_SOCIALS/TWITTER.md",
+      "sha256": "7f991ddf444c6b8b75cfacf327143235d80ac0ed0146f80ea3ec8c4c77da7053"
+    },
+    "_LEARNING_AND_SOCIALS/YOUTUBE.md": {
+      "local": "assets/guides/_LEARNING_AND_SOCIALS/YOUTUBE.md",
+      "sha256": "4abe26a1312632fe99765f3de2b1543f705ec75e5aeceb2a84c4edfa3037cde6"
+    },
+    "_template_vuln/README.md": {
+      "local": "assets/guides/_template_vuln/README.md",
+      "sha256": "ca5b191c2607b3269ad4ecd9520e6d46dcdea240caec5a96ada9ccc99d479065"
+    },
+    "Account Takeover/mfa-bypass.md": {
+      "local": "assets/topics/Account Takeover/mfa-bypass.md",
+      "sha256": "298301035c16c445da52890b72d6f524cb569763fac7b178f7dac0c8e93517ec"
+    },
+    "Account Takeover/README.md": {
+      "local": "assets/topics/Account Takeover/README.md",
+      "sha256": "4cbbbf410977aa3cf3ec0b1b28b2b81cae06791e278a4ac8f1e264394ed30f39"
+    },
+    "API Key Leaks/IIS-Machine-Keys.md": {
+      "local": "assets/topics/API Key Leaks/IIS-Machine-Keys.md",
+      "sha256": "7ae1747f27a5fe4692c8a6daa22d3d11505ead181f4b6063fdeb132f580e8885"
+    },
+    "API Key Leaks/README.md": {
+      "local": "assets/topics/API Key Leaks/README.md",
+      "sha256": "1604e553317491b96849cc1e287c4d6212424dfc8e7d64bd26b71ef0a787cee1"
+    },
+    "Brute Force Rate Limit/README.md": {
+      "local": "assets/topics/Brute Force Rate Limit/README.md",
+      "sha256": "df39f00ed2aea192992aab3f29ee0a2bec54da871f7f5215bc004e25bc6adcdd"
+    },
+    "Business Logic Errors/README.md": {
+      "local": "assets/topics/Business Logic Errors/README.md",
+      "sha256": "7a7db6f29968d37cead314573594e58dba91245bfba9e6ae4e4c95a74bed983c"
+    },
+    "Clickjacking/README.md": {
+      "local": "assets/topics/Clickjacking/README.md",
+      "sha256": "b200da842d971ca200512cdbe6067dfdad717ea936d72e34f4e7bc7c4f57337a"
+    },
+    "Client Side Path Traversal/README.md": {
+      "local": "assets/topics/Client Side Path Traversal/README.md",
+      "sha256": "98ed7e265f375a5251e95ba225255697a69c37a533092a820e94ae2d9b4b1e51"
+    },
+    "Command Injection/README.md": {
+      "local": "assets/topics/Command Injection/README.md",
+      "sha256": "90ce8a7d48c390dc897de5e62576de27c9ec049dd588ae85438a932bb556c87c"
+    },
+    "CONTRIBUTING.md": {
+      "local": "assets/guides/CONTRIBUTING.md",
+      "sha256": "93075f96b921a586af07ca228f1d2e3ddc0cb79983277d764e2a92e55263519f"
+    },
+    "CORS Misconfiguration/README.md": {
+      "local": "assets/topics/CORS Misconfiguration/README.md",
+      "sha256": "94ee394db1519e9f93ecb4f26f150b9cebaad41affee10d828e150dd817cfb47"
+    },
+    "CRLF Injection/README.md": {
+      "local": "assets/topics/CRLF Injection/README.md",
+      "sha256": "79b2c5896102877d5b972088978e4c6adc1b8bf86dd648dde32d6e1cb380b430"
+    },
+    "Cross-Site Request Forgery/README.md": {
+      "local": "assets/topics/Cross-Site Request Forgery/README.md",
+      "sha256": "7b0b71b42e81ca1a22c867e8a0e98cfb8ca312d2af778f27ba711eb2db0c189a"
+    },
+    "CSS Injection/README.md": {
+      "local": "assets/topics/CSS Injection/README.md",
+      "sha256": "d7082957df7f9de34dd8c68cd1766b630f32fb917ea632ee325290173909b31d"
+    },
+    "CSV Injection/README.md": {
+      "local": "assets/topics/CSV Injection/README.md",
+      "sha256": "34c678abf833bcd25ad2a026e8e6d73899ebe7859245681adb32ec4bfd956062"
+    },
+    "CVE Exploits/Log4Shell.md": {
+      "local": "assets/topics/CVE Exploits/Log4Shell.md",
+      "sha256": "84e012f5e37d6fb35ca9cafc24cdcad767ec90aa9eb498bca6fc80d02f6ebb7e"
+    },
+    "CVE Exploits/Next.js Middleware Bypass.md": {
+      "local": "assets/topics/CVE Exploits/Next.js Middleware Bypass.md",
+      "sha256": "3ab681fd62bfa941877d84abc8986eaee6d8548fc3b7a4e525ff606cbce54c26"
+    },
+    "CVE Exploits/React2Shell.md": {
+      "local": "assets/topics/CVE Exploits/React2Shell.md",
+      "sha256": "4d833897df25f295813a0590d721ca923bf443e16d13dbd86fdd96e013ca5012"
+    },
+    "CVE Exploits/README.md": {
+      "local": "assets/topics/CVE Exploits/README.md",
+      "sha256": "c2d862086113eb673943c22215cdaa3ade1eecddc2fc379e69352c41174f3ecb"
+    },
+    "Denial of Service/README.md": {
+      "local": "assets/topics/Denial of Service/README.md",
+      "sha256": "17ca81128966f9e9b88dc4fe3482692d791951a1b2a2ef75dc5af876805937cb"
+    },
+    "Dependency Confusion/README.md": {
+      "local": "assets/topics/Dependency Confusion/README.md",
+      "sha256": "fa5e5f25de9bb031b44aa1b9ab946236a4da89461005fe4764d672abd757a1ac"
+    },
+    "Directory Traversal/README.md": {
+      "local": "assets/topics/Directory Traversal/README.md",
+      "sha256": "e32fcb1d1744bf133cc112062015dc5686a280ebc48d1cc3befeba0c5eef24bb"
+    },
+    "DISCLAIMER.md": {
+      "local": "assets/guides/DISCLAIMER.md",
+      "sha256": "20ac5b5c63a98a1126ad002ca96de7956a4dd8ebde435e6843d9a30aed577b0d"
+    },
+    "DNS Rebinding/README.md": {
+      "local": "assets/topics/DNS Rebinding/README.md",
+      "sha256": "da778b0373fb6862a5e2f8fcfb3bde5a179e0022fc635ee00242ce3f422ef111"
+    },
+    "DOM Clobbering/README.md": {
+      "local": "assets/topics/DOM Clobbering/README.md",
+      "sha256": "01c6e092db337007adf9edb029c53687ba16917c1388c16309c0ff3e3c10cb42"
+    },
+    "Encoding Transformations/README.md": {
+      "local": "assets/topics/Encoding Transformations/README.md",
+      "sha256": "4def2e1d6b9cefa074952b536eced85ac87939cef5ad5b05d00c323fa47c65e1"
+    },
+    "External Variable Modification/README.md": {
+      "local": "assets/topics/External Variable Modification/README.md",
+      "sha256": "d7d1a6cb10ad6185e515825877d081cfcb31b5ac1fa023ee314134a9c4d2b10a"
+    },
+    "File Inclusion/LFI-to-RCE.md": {
+      "local": "assets/topics/File Inclusion/LFI-to-RCE.md",
+      "sha256": "92c90735331c2a90700f3bdf49b6317e86174f0278b0c8dce85166908818ecd1"
+    },
+    "File Inclusion/README.md": {
+      "local": "assets/topics/File Inclusion/README.md",
+      "sha256": "ef8cf45b3453ecd8baea2413ccb0e400e33fe7ae86cd7bd731af342db2a892b5"
+    },
+    "File Inclusion/Wrappers.md": {
+      "local": "assets/topics/File Inclusion/Wrappers.md",
+      "sha256": "35ca7f5a54ffaf5c90458c2f2a799afd8667c52e62a7cd2623ad9c3ae2098d34"
+    },
+    "Google Web Toolkit/README.md": {
+      "local": "assets/topics/Google Web Toolkit/README.md",
+      "sha256": "7086ba96670836ab0d331c637980fd42ac1174ebd854208360e0df5718e71b10"
+    },
+    "GraphQL Injection/README.md": {
+      "local": "assets/topics/GraphQL Injection/README.md",
+      "sha256": "0c1fd369383ad9fbcbcac588b1fffc5e6763a2fb24ad18fc5382e7b2f02e7fbc"
+    },
+    "Headless Browser/README.md": {
+      "local": "assets/topics/Headless Browser/README.md",
+      "sha256": "095345f4549ed6a340023ea74f55d3bc242a52661b3757cc3e1cebae211cd401"
+    },
+    "Hidden Parameters/README.md": {
+      "local": "assets/topics/Hidden Parameters/README.md",
+      "sha256": "09a89cf3f7f041757590a113ca95beb9d188e4d63a42c6bfe88c41550f1dbea8"
+    },
+    "HTTP Parameter Pollution/README.md": {
+      "local": "assets/topics/HTTP Parameter Pollution/README.md",
+      "sha256": "b9ac161c484969cabcd3a181fdad8f999e2cc42009bd6b4c51765c4d687ec18b"
+    },
+    "Insecure Deserialization/DotNET.md": {
+      "local": "assets/topics/Insecure Deserialization/DotNET.md",
+      "sha256": "29cd146d289842134a9bc18a42b4ad7328dd7f1822aebb62e8b9bfb409f472b3"
+    },
+    "Insecure Deserialization/Java.md": {
+      "local": "assets/topics/Insecure Deserialization/Java.md",
+      "sha256": "6475f474434227e927ba33ccfc80fcbb2a667ffe63ced49773004ccceeab405c"
+    },
+    "Insecure Deserialization/Node.md": {
+      "local": "assets/topics/Insecure Deserialization/Node.md",
+      "sha256": "8f3cfe140e8743e4fe3f55c3c2dd88ee84293779a2f2d13ad04824f8ae8165d2"
+    },
+    "Insecure Deserialization/PHP.md": {
+      "local": "assets/topics/Insecure Deserialization/PHP.md",
+      "sha256": "7de3402e2bdd408178d506c3eeaa00460a3f3a9e91abff66c6ed12e324cea63b"
+    },
+    "Insecure Deserialization/Python.md": {
+      "local": "assets/topics/Insecure Deserialization/Python.md",
+      "sha256": "4d94cca75d54064108e4fe054e20813017dd34cba39aac43246e6e5ffc822d93"
+    },
+    "Insecure Deserialization/README.md": {
+      "local": "assets/topics/Insecure Deserialization/README.md",
+      "sha256": "e357dbbb23e4c19f398fa5b3de7514e3eea4e1613d548b930fe32e2d67e0d593"
+    },
+    "Insecure Deserialization/Ruby.md": {
+      "local": "assets/topics/Insecure Deserialization/Ruby.md",
+      "sha256": "bfffb350e2298d1d2ba66cb3f4f0154830918c817a661a325191c0c9fb7485d7"
+    },
+    "Insecure Direct Object References/README.md": {
+      "local": "assets/topics/Insecure Direct Object References/README.md",
+      "sha256": "b30662eb9a7a201c2eb15e320e777269c365f37ca793de5a39ecc758f4f01150"
+    },
+    "Insecure Management Interface/README.md": {
+      "local": "assets/topics/Insecure Management Interface/README.md",
+      "sha256": "ad92fd867e7cc75857b9d4279e31479ed81b3084196122717fd80ba26f8cf90f"
+    },
+    "Insecure Randomness/README.md": {
+      "local": "assets/topics/Insecure Randomness/README.md",
+      "sha256": "32da36c173a20756b52b4b2749b4c42010e9a4773843fde255abfbd1a96d963f"
+    },
+    "Insecure Source Code Management/Bazaar.md": {
+      "local": "assets/topics/Insecure Source Code Management/Bazaar.md",
+      "sha256": "4a4ec21bc396f5ebda4cd01b588331278c17d1ce07edf29db858719ec8978ec2"
+    },
+    "Insecure Source Code Management/Git.md": {
+      "local": "assets/topics/Insecure Source Code Management/Git.md",
+      "sha256": "06a5b707e327a211722aae8474e143c7bdbd7e42f9e24d010c9a8c57c7001b1e"
+    },
+    "Insecure Source Code Management/Mercurial.md": {
+      "local": "assets/topics/Insecure Source Code Management/Mercurial.md",
+      "sha256": "af28e529aa640dbad4e63c4d1a5fca0bc32ea0ee6e9c19211c86b4f82922de3b"
+    },
+    "Insecure Source Code Management/README.md": {
+      "local": "assets/topics/Insecure Source Code Management/README.md",
+      "sha256": "a795b519d25bb311a0dee5d382246cbfea6ae21838ffc3261281751f15c12b00"
+    },
+    "Insecure Source Code Management/Subversion.md": {
+      "local": "assets/topics/Insecure Source Code Management/Subversion.md",
+      "sha256": "f424c8149f1ebb1aa6ad7ba6e27ad408e1c4825e215f513e818a8fc92611507f"
+    },
+    "Java RMI/README.md": {
+      "local": "assets/topics/Java RMI/README.md",
+      "sha256": "77b7f2f95bda57a4c52de8c1b411607f15b0efa0c24b85265e60ec3eddc8de00"
+    },
+    "JSON Web Token/README.md": {
+      "local": "assets/topics/JSON Web Token/README.md",
+      "sha256": "72a9a3a755682c462d324f564c0181466fcb1253c8352157c0b894e84bfcb2eb"
+    },
+    "LaTeX Injection/README.md": {
+      "local": "assets/topics/LaTeX Injection/README.md",
+      "sha256": "2d55a7d76ea6b407f132450641e5f22870c9f99760295c88ff70d3a108e71224"
+    },
+    "LDAP Injection/README.md": {
+      "local": "assets/topics/LDAP Injection/README.md",
+      "sha256": "225a07254406adc7bfc57d34d9266548a94ecdfc4d58f497d1ee0df32b1a511b"
+    },
+    "LICENSE": {
+      "local": "assets/licenses/payloads-all-the-things-MIT.txt",
+      "sha256": "f21ad49cdad2bf18c06543fb064a81d04bd2bff497dd20a1ecc45c5df8643691"
+    },
+    "Mass Assignment/README.md": {
+      "local": "assets/topics/Mass Assignment/README.md",
+      "sha256": "11350bc21519f91a0df19b2a743e02306cbbc3274e088a5f375bfee2ecc79251"
+    },
+    "Methodology and Resources/Active Directory Attack.md": {
+      "local": "assets/methodology/Active Directory Attack.md",
+      "sha256": "9f3040a20bd3f2348e0e2852c2d5de18c557d2dcc51912a338878c67a5625c99"
+    },
+    "Methodology and Resources/Bind Shell Cheatsheet.md": {
+      "local": "assets/methodology/Bind Shell Cheatsheet.md",
+      "sha256": "2cf75854ebeb16a0f94b82e7d811961e232b4b0aed12a99dd57c478988461b81"
+    },
+    "Methodology and Resources/Cloud - AWS Pentest.md": {
+      "local": "assets/methodology/Cloud - AWS Pentest.md",
+      "sha256": "ce86955f8c00f8a26e42874405e85b021772caf9d89ee2bd1a389fbc40cfc681"
+    },
+    "Methodology and Resources/Cloud - Azure Pentest.md": {
+      "local": "assets/methodology/Cloud - Azure Pentest.md",
+      "sha256": "ce96412fcb91b27ba9c9c094ddd09a0797290300294036518a70fbf62733f057"
+    },
+    "Methodology and Resources/Cobalt Strike - Cheatsheet.md": {
+      "local": "assets/methodology/Cobalt Strike - Cheatsheet.md",
+      "sha256": "b61cec1a8ded58d43698e8e1340f1fd7cbb60dfc47a364e2cca4229adc6ba2f3"
+    },
+    "Methodology and Resources/Container - Docker Pentest.md": {
+      "local": "assets/methodology/Container - Docker Pentest.md",
+      "sha256": "2c1f40e8cd44b6725ae208bfb6109791504d968e310fdd577bbdef161db763ca"
+    },
+    "Methodology and Resources/Container - Kubernetes Pentest.md": {
+      "local": "assets/methodology/Container - Kubernetes Pentest.md",
+      "sha256": "aaf315f2a23d68bf7ea1d4a8f094f4f49f6e2631c81ceff35fb7685444e2861f"
+    },
+    "Methodology and Resources/Escape Breakout.md": {
+      "local": "assets/methodology/Escape Breakout.md",
+      "sha256": "0a9a2687108ec571b80361d18463dc566a5097372962766197b12a2aaec879eb"
+    },
+    "Methodology and Resources/Hash Cracking.md": {
+      "local": "assets/methodology/Hash Cracking.md",
+      "sha256": "1fbdd12a6955833eb69bf18192b7a6dfe4313e17abe0fb7eb51306f4f5100968"
+    },
+    "Methodology and Resources/HTML Smuggling.md": {
+      "local": "assets/methodology/HTML Smuggling.md",
+      "sha256": "fdbfe7797d4e63c9908b41e503854d4bd45862ccaf0cd3e6c5b69d07eb6df6f7"
+    },
+    "Methodology and Resources/Initial Access.md": {
+      "local": "assets/methodology/Initial Access.md",
+      "sha256": "4e70a312866367d736374f54e7b36c637363b19b9aece666ab9b830f7f46cce5"
+    },
+    "Methodology and Resources/Linux - Evasion.md": {
+      "local": "assets/methodology/Linux - Evasion.md",
+      "sha256": "1daa5b1061ab575da8f934eb102d958cfb32325eae92de72e6e8957608f3e8b7"
+    },
+    "Methodology and Resources/Linux - Persistence.md": {
+      "local": "assets/methodology/Linux - Persistence.md",
+      "sha256": "924b24b5c77c3248a5d27e274675c78b9b06f0174429372c195a82b400db0d1b"
+    },
+    "Methodology and Resources/Linux - Privilege Escalation.md": {
+      "local": "assets/methodology/Linux - Privilege Escalation.md",
+      "sha256": "492074ae106f8a5107b03026ef13bf59bb8207571c0216a7093ed51864cd6a3b"
+    },
+    "Methodology and Resources/Metasploit - Cheatsheet.md": {
+      "local": "assets/methodology/Metasploit - Cheatsheet.md",
+      "sha256": "5581114b116c0c56a0440cf53c9f4c955c0184db04e6b4dc0704a295c5d7d4e0"
+    },
+    "Methodology and Resources/Methodology and enumeration.md": {
+      "local": "assets/methodology/Methodology and enumeration.md",
+      "sha256": "9657987f2858e3ab5b7cefb0291dc6da39fa8fa2d36d7f474f10879fde3aa794"
+    },
+    "Methodology and Resources/MSSQL Server - Cheatsheet.md": {
+      "local": "assets/methodology/MSSQL Server - Cheatsheet.md",
+      "sha256": "61551f86aefce30653d9aa3665513440708913e66092bd2d805d9e2580c3125b"
+    },
+    "Methodology and Resources/Network Discovery.md": {
+      "local": "assets/methodology/Network Discovery.md",
+      "sha256": "b449a9db3c78329a82701aa0dfcbf191d6423b11681cdca74ba123cddbe61f57"
+    },
+    "Methodology and Resources/Network Pivoting Techniques.md": {
+      "local": "assets/methodology/Network Pivoting Techniques.md",
+      "sha256": "1285a53e997df38af1fb153bcb6c4a24aedfd96dcdd897db0dc130c4e1fd5eb4"
+    },
+    "Methodology and Resources/Office - Attacks.md": {
+      "local": "assets/methodology/Office - Attacks.md",
+      "sha256": "2322c8f489feaf810c7678b90452a4d5156ce608bd9af3a42c5d9a23b423f282"
+    },
+    "Methodology and Resources/Powershell - Cheatsheet.md": {
+      "local": "assets/methodology/Powershell - Cheatsheet.md",
+      "sha256": "83ce2205b27fee06bc95f1ce4cce2010be9485e8aadfaacd46b115dea3e0aef1"
+    },
+    "Methodology and Resources/Reverse Shell Cheatsheet.md": {
+      "local": "assets/methodology/Reverse Shell Cheatsheet.md",
+      "sha256": "c579d1dd7e83cb33836f7aec4111fdd99b070d81336990130e5241ea41e014b1"
+    },
+    "Methodology and Resources/Source Code Management.md": {
+      "local": "assets/methodology/Source Code Management.md",
+      "sha256": "d0d58a3ea925c429479bdef6b55ca73d675d5e712ccbe9bbcac264d6ac6af811"
+    },
+    "Methodology and Resources/Vulnerability Reports.md": {
+      "local": "assets/methodology/Vulnerability Reports.md",
+      "sha256": "c07b7fe3030c60e2e9c7603055360f318f894946df2d3ed3d6ec0dbe0e0dbfd5"
+    },
+    "Methodology and Resources/Web Attack Surface.md": {
+      "local": "assets/methodology/Web Attack Surface.md",
+      "sha256": "490a51111be2cfcbd4b7f9e66c3defcedb71ec1782b39375ed10c7c7d1d61069"
+    },
+    "Methodology and Resources/Windows - AMSI Bypass.md": {
+      "local": "assets/methodology/Windows - AMSI Bypass.md",
+      "sha256": "1affeaeb6ff0863abb70b7d62e0943055f7f86c35c6fe111eb98be0095057d27"
+    },
+    "Methodology and Resources/Windows - Defenses.md": {
+      "local": "assets/methodology/Windows - Defenses.md",
+      "sha256": "ece4f5e73fd92e24569bf98174d5bd9dfb6fab0f4a0064318836d0f00ac3435d"
+    },
+    "Methodology and Resources/Windows - Download and Execute.md": {
+      "local": "assets/methodology/Windows - Download and Execute.md",
+      "sha256": "a1492d31cb6a5fe3a85dd493ace093aa656be002b0a5dcc638af8efa21c331eb"
+    },
+    "Methodology and Resources/Windows - DPAPI.md": {
+      "local": "assets/methodology/Windows - DPAPI.md",
+      "sha256": "3e8b4702b13a0d488af480361e6112d72fbc816fe0dffea8bb8a22835ed00972"
+    },
+    "Methodology and Resources/Windows - Mimikatz.md": {
+      "local": "assets/methodology/Windows - Mimikatz.md",
+      "sha256": "9d57d841aa3f27b6dece3aaec1dce8795954421e72b921d60eb445f9f937780a"
+    },
+    "Methodology and Resources/Windows - Persistence.md": {
+      "local": "assets/methodology/Windows - Persistence.md",
+      "sha256": "5829bc963944523150e1326767f493d2d2d058363b6f8897f398ed2bb072938c"
+    },
+    "Methodology and Resources/Windows - Privilege Escalation.md": {
+      "local": "assets/methodology/Windows - Privilege Escalation.md",
+      "sha256": "61252e2a0fae9e68979ea487263583d2424bba6a800abeca3b4cbf25794afac9"
+    },
+    "Methodology and Resources/Windows - Using credentials.md": {
+      "local": "assets/methodology/Windows - Using credentials.md",
+      "sha256": "31e3835bf9dbcbb8a4968433da0230d25bf6a2183b48aeeceaed85d6c4662d61"
+    },
+    "NoSQL Injection/README.md": {
+      "local": "assets/topics/NoSQL Injection/README.md",
+      "sha256": "74f4d5ae8022206c8c6a164a95d1622788e7c5c1f661f6abf25e80e99e1fac7d"
+    },
+    "OAuth Misconfiguration/README.md": {
+      "local": "assets/topics/OAuth Misconfiguration/README.md",
+      "sha256": "5f440f52e4d05a3c980c0189c3ecd3b0dd320b79e1fe6fdf14d8d44cb646c827"
+    },
+    "Open Redirect/README.md": {
+      "local": "assets/topics/Open Redirect/README.md",
+      "sha256": "d46052ffaa71ad7b29fd36f22c0bb2f013e36d04b337af9016386e0ba1ae2889"
+    },
+    "ORM Leak/README.md": {
+      "local": "assets/topics/ORM Leak/README.md",
+      "sha256": "7afcd36940d72e5e448197314c15c48bb53ee0d7d100c121c96c6e4313ce69d8"
+    },
+    "Prompt Injection/README.md": {
+      "local": "assets/topics/Prompt Injection/README.md",
+      "sha256": "92e2b7615fbc8d8da02261be1a2e47b5d229766a56c038bffb6c7493cc2ac899"
+    },
+    "Prototype Pollution/README.md": {
+      "local": "assets/topics/Prototype Pollution/README.md",
+      "sha256": "93d6a3bc7c4db3e6ae430933ecb71547992a4b5c2daf77fd38fd68a4da82b3ef"
+    },
+    "Race Condition/README.md": {
+      "local": "assets/topics/Race Condition/README.md",
+      "sha256": "38541defa5c86d0c878e8824861055c4616f756657621781668e1b9c5e9b1e3f"
+    },
+    "README.md": {
+      "local": "assets/guides/README.md",
+      "sha256": "06839699ccb5b5adc279883e88e4c348a3344526c65ee0c5e041bed147def0cd"
+    },
+    "Regular Expression/README.md": {
+      "local": "assets/topics/Regular Expression/README.md",
+      "sha256": "f964a81d986574ef18922340e0b49c3831de25e6ca29f0df79902f52c489a64c"
+    },
+    "Request Smuggling/README.md": {
+      "local": "assets/topics/Request Smuggling/README.md",
+      "sha256": "9cc766741e4587e3a294034dbb2c4e917724039aa64d18de5123da40fce74f3c"
+    },
+    "Reverse Proxy Misconfigurations/README.md": {
+      "local": "assets/topics/Reverse Proxy Misconfigurations/README.md",
+      "sha256": "4b115b6ec779894ff2077ae19f85f78f69008a61e31f3ce734361af9289249fe"
+    },
+    "SAML Injection/README.md": {
+      "local": "assets/topics/SAML Injection/README.md",
+      "sha256": "22b784d03e007a5221a8737d6f176734d22d9915309adf72552b73c7afa3bc00"
+    },
+    "Server Side Include Injection/README.md": {
+      "local": "assets/topics/Server Side Include Injection/README.md",
+      "sha256": "1bf33a1dd59c1714814e1895c6af20cf4081a5452085a133a6358408f4c74e61"
+    },
+    "Server Side Request Forgery/README.md": {
+      "local": "assets/topics/Server Side Request Forgery/README.md",
+      "sha256": "265259bb7c56d035225381d6df4bbfc84f29cd77a056634affaecd3cbc2e1e31"
+    },
+    "Server Side Request Forgery/SSRF-Advanced-Exploitation.md": {
+      "local": "assets/topics/Server Side Request Forgery/SSRF-Advanced-Exploitation.md",
+      "sha256": "59e7475347527cdb94edbb810856d56ef9e677c542f5b01246db328474f029e7"
+    },
+    "Server Side Request Forgery/SSRF-Cloud-Instances.md": {
+      "local": "assets/topics/Server Side Request Forgery/SSRF-Cloud-Instances.md",
+      "sha256": "f6b20e634d4ae9864a356146b2b5d66a5f17ac690c359fc4fdeb506976db8c17"
+    },
+    "Server Side Template Injection/ASP.md": {
+      "local": "assets/topics/Server Side Template Injection/ASP.md",
+      "sha256": "0d97a2de9133f2837f9dd47ce48eba652b2e71b5a2d32760dce41b81727f3dcf"
+    },
+    "Server Side Template Injection/Elixir.md": {
+      "local": "assets/topics/Server Side Template Injection/Elixir.md",
+      "sha256": "a29d7eefc8c665627c9323fe9f10111eab443e7ab4a87eff145302c7530f13e5"
+    },
+    "Server Side Template Injection/Java.md": {
+      "local": "assets/topics/Server Side Template Injection/Java.md",
+      "sha256": "19ee3b4f55b6becd396c3c1d24e4bc9206faaa355673880307bdd1cd049d157a"
+    },
+    "Server Side Template Injection/JavaScript.md": {
+      "local": "assets/topics/Server Side Template Injection/JavaScript.md",
+      "sha256": "0bfcd42e2dd6be8e112ccc7ceeac4a2db8f373c3faaa7b5c1a0504516377d592"
+    },
+    "Server Side Template Injection/PHP.md": {
+      "local": "assets/topics/Server Side Template Injection/PHP.md",
+      "sha256": "189cf30c7e41cdc74e910d8e27de21526b656c17e2966aaab677616289dcaf43"
+    },
+    "Server Side Template Injection/Python.md": {
+      "local": "assets/topics/Server Side Template Injection/Python.md",
+      "sha256": "c4b2c65a28f1e723a5271d30760f7b936f302648683061a7e9b8489d1a1f1b30"
+    },
+    "Server Side Template Injection/README.md": {
+      "local": "assets/topics/Server Side Template Injection/README.md",
+      "sha256": "04f98964df72bd8701e348fd5533985c3e588fa299972c3b7e1008df3d6f3cf0"
+    },
+    "Server Side Template Injection/Ruby.md": {
+      "local": "assets/topics/Server Side Template Injection/Ruby.md",
+      "sha256": "1d541d983ca86c72f28efddc368502c53f087a4a787306c2c7bc48b7f3fe1d32"
+    },
+    "SQL Injection/BigQuery Injection.md": {
+      "local": "assets/topics/SQL Injection/BigQuery Injection.md",
+      "sha256": "fc9cef25a620ae18f26192c9d8edf2701617b157d942a47bce1d1fdea1df328f"
+    },
+    "SQL Injection/Cassandra Injection.md": {
+      "local": "assets/topics/SQL Injection/Cassandra Injection.md",
+      "sha256": "882be729ef636092c63f4f8998d9b44692957f459050f419c23191990e50e319"
+    },
+    "SQL Injection/DB2 Injection.md": {
+      "local": "assets/topics/SQL Injection/DB2 Injection.md",
+      "sha256": "0aa65437f7b0161c3d22dc8b13ce82a8ec73068c9980721c5695e7dbabade9eb"
+    },
+    "SQL Injection/MSSQL Injection.md": {
+      "local": "assets/topics/SQL Injection/MSSQL Injection.md",
+      "sha256": "8aa71b7ce2f251cd54853739f81aeefe7b9e0deae493bdaeca10fd1e7fbadbf1"
+    },
+    "SQL Injection/MySQL Injection.md": {
+      "local": "assets/topics/SQL Injection/MySQL Injection.md",
+      "sha256": "8fd90e87a6ccce3dde2b673492c0b975296a16d90f1c8f5833a63e4b2f0fc6d9"
+    },
+    "SQL Injection/OracleSQL Injection.md": {
+      "local": "assets/topics/SQL Injection/OracleSQL Injection.md",
+      "sha256": "d11a3b01c41ca38acba3ec20c5b3985cfd4a81269c285ce9ce1c05ba2e851871"
+    },
+    "SQL Injection/PostgreSQL Injection.md": {
+      "local": "assets/topics/SQL Injection/PostgreSQL Injection.md",
+      "sha256": "df10acafdc75ef880f8090df8a65424b692785f8fbf497e5656dc900e7ba3265"
+    },
+    "SQL Injection/README.md": {
+      "local": "assets/topics/SQL Injection/README.md",
+      "sha256": "a0cd3c42c423f9199c74b65c814f72d7f4ad67c1c8b343110008a17bc9521af8"
+    },
+    "SQL Injection/SQLite Injection.md": {
+      "local": "assets/topics/SQL Injection/SQLite Injection.md",
+      "sha256": "f6bad93117b22ac5575260d55967cb030f2780d8dcb70f5a9a5e16e82f1dbf36"
+    },
+    "SQL Injection/SQLmap.md": {
+      "local": "assets/topics/SQL Injection/SQLmap.md",
+      "sha256": "180fc46b1dcae16dff1c0fd4bf4b731c9d25377cc9baa6caeb19be6c20c9a5f4"
+    },
+    "Tabnabbing/README.md": {
+      "local": "assets/topics/Tabnabbing/README.md",
+      "sha256": "465f8693ecc4b10f20fc5cdc2115268e19b3df0783218447ac391eaa79ac4b2f"
+    },
+    "Type Juggling/README.md": {
+      "local": "assets/topics/Type Juggling/README.md",
+      "sha256": "35479a824e9f29eef432a410a04d8cc261ca5f162a94f6b36017d94780c49867"
+    },
+    "Upload Insecure Files/Configuration Apache .htaccess/README.md": {
+      "local": "assets/topics/Upload Insecure Files/Configuration Apache .htaccess/README.md",
+      "sha256": "f2befce91aaa42bb0edb5915543c1f856b080acfd6d0e2aeac9f1fb2a9052047"
+    },
+    "Upload Insecure Files/README.md": {
+      "local": "assets/topics/Upload Insecure Files/README.md",
+      "sha256": "29fbcad7a82b6a76400d6422265a034103feee954f6ab9882c21ad0b87df5c23"
+    },
+    "Virtual Hosts/README.md": {
+      "local": "assets/topics/Virtual Hosts/README.md",
+      "sha256": "65a86ba2ec291682100f7d5cf24b0c1697567affda262edb3d57a679ccd23cd3"
+    },
+    "Web Cache Deception/README.md": {
+      "local": "assets/topics/Web Cache Deception/README.md",
+      "sha256": "c140312d14ec74b56ba45a2c04d86c9cfaba457262b72c0fdc1f8c2bc7bbbec3"
+    },
+    "Web Sockets/README.md": {
+      "local": "assets/topics/Web Sockets/README.md",
+      "sha256": "1ba3caa102fa5779d7e93d4f4dcf793676e8c22e43345a26fa34399d66de90c7"
+    },
+    "XPATH Injection/README.md": {
+      "local": "assets/topics/XPATH Injection/README.md",
+      "sha256": "ffb4813b1ee0f69fad39b3aadb97029382dc2c916fc282626bac982c5b4ca5b0"
+    },
+    "XS-Leak/README.md": {
+      "local": "assets/topics/XS-Leak/README.md",
+      "sha256": "b2cd0f6486bc0a4488d593e9c94907efbd6cb7b9795a244a492e094adf697a5c"
+    },
+    "XSLT Injection/README.md": {
+      "local": "assets/topics/XSLT Injection/README.md",
+      "sha256": "dfd3ed5d4b961692758f1fe3a7d84d5e04e0e8ed492cf60e4183e898efe221d9"
+    },
+    "XSS Injection/1 - XSS Filter Bypass.md": {
+      "local": "assets/topics/XSS Injection/1 - XSS Filter Bypass.md",
+      "sha256": "f8e40d7dbdff25eae40ab8fb8c2e9833c9c6a86d1e81c48536ac03b2254c7fb2"
+    },
+    "XSS Injection/2 - XSS Polyglot.md": {
+      "local": "assets/topics/XSS Injection/2 - XSS Polyglot.md",
+      "sha256": "e41979c882cc807edb05464575894e87c410ab7444facd45d35accc2bda9dcb1"
+    },
+    "XSS Injection/3 - XSS Common WAF Bypass.md": {
+      "local": "assets/topics/XSS Injection/3 - XSS Common WAF Bypass.md",
+      "sha256": "3ae9c2aed72e2dc37fb3fe12eea34de6c2be7cbe4966552da9693010d79fb6fa"
+    },
+    "XSS Injection/4 - CSP Bypass.md": {
+      "local": "assets/topics/XSS Injection/4 - CSP Bypass.md",
+      "sha256": "8c8b411bf02615f4b63f59800a2c7082bd54ce2cb60400b988bf24b1f143b558"
+    },
+    "XSS Injection/5 - XSS in Angular.md": {
+      "local": "assets/topics/XSS Injection/5 - XSS in Angular.md",
+      "sha256": "7ca2092189240095a7b1235ee3d82fa515a2efe82d8185df81d4b524d9c23b32"
+    },
+    "XSS Injection/README.md": {
+      "local": "assets/topics/XSS Injection/README.md",
+      "sha256": "c91931c0c75171cbad660b9eaf0483fe56013e9e98e9d229e25e9c25e9a49cdb"
+    },
+    "XXE Injection/README.md": {
+      "local": "assets/topics/XXE Injection/README.md",
+      "sha256": "f45c8be89e2b9ca59181eee970c872fe94d7c249a38a827ab06b71a6311c05ec"
+    },
+    "Zip Slip/README.md": {
+      "local": "assets/topics/Zip Slip/README.md",
+      "sha256": "5eb17ea19e7a5da8762bceedf4957e84d2f1d7feeaf370b3d8d33be7f970a884"
+    }
+  }
+}

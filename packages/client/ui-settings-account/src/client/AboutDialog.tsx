@@ -200,15 +200,22 @@ export function AboutDialog({ t, close, open = true, openUpdates }: {
             <h3>{t('aboutDefenseLibrary')}</h3>
             <dl className={css.metadata}>
               <div className={css.primaryMeta}>
-                <dt className={css.srOnly}>{t('aboutSectionSource')}</dt>
-                <dd className={css.badge}>{t('aboutDefenseCount', { count: defenseCount })}</dd>
                 <dt className={css.srOnly}>{t('buildCommit')}</dt>
                 <dd className={css.commit} title={defenseCommit}>{process.env.DSH_CLIENT_DEFENSE_REPOSITORY === undefined
                   ? defenseCommit.slice(0, 12)
                   : <a href={`${process.env.DSH_CLIENT_DEFENSE_REPOSITORY}/commit/${defenseCommit}`} target="_blank" rel="noreferrer">{defenseCommit.slice(0, 12)}</a>}</dd>
               </div>
+              {process.env.DSH_CLIENT_DEFENSE_DATE !== undefined && <div className={css.metaRow}>
+                <dt className={css.srOnly}>{t('commitDate')}</dt>
+                <dd className={css.date}>{formatWhen(process.env.DSH_CLIENT_DEFENSE_DATE, t('unknownBuild'), t)}</dd>
+              </div>}
             </dl>
-            <p className={css.dependencyNote}>{t('aboutDefenseScope')}</p>
+            <p className={css.dependencyNote}>{t('aboutDefenseScope', {
+              topics: recorded(process.env.DSH_CLIENT_DEFENSE_TOPICS, t('unknownBuild')),
+              methodology: recorded(process.env.DSH_CLIENT_DEFENSE_METHODOLOGY, t('unknownBuild')),
+              guides: recorded(process.env.DSH_CLIENT_DEFENSE_GUIDES, t('unknownBuild')),
+              count: defenseCount,
+            })}</p>
           </section>}
         </div>
       </div>

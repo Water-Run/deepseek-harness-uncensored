@@ -392,6 +392,12 @@ The Desktop payload carries [Kuna](https://github.com/Noelo-Lab/kuna) 1.1000 as 
 
 The knowledge base and the softseep notes are GPL-3.0; the exe-reverse references are MIT. The package preserves all three upstream license texts under `packages/skill/seep-knowledge/assets/licenses/`, and [seep-knowledge.lock.json](packages/skill/seep-knowledge/seep-knowledge.lock.json) records one SHA-256 per vendored file. [product.json](product.json) records the pinned commit. This project's GPL declaration does not replace those terms.
 
+## Vendored PayloadsAllTheThings knowledge text
+
+`@deepseek-ai/dsh-skill-payloads-knowledge` vendors 104 topic articles, 33 methodology notes, and 7 overview guides as Markdown reference text from [PayloadsAllTheThings](https://github.com/swisskyrepo/PayloadsAllTheThings) at commit `22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a`. Only Markdown text and the upstream MIT license are vendored: no wordlists (`.txt`), scripts, archives, images, or executable tools ship here, and the entry skill this package ships is written for this fork rather than copied from upstream.
+
+The upstream license text is preserved under `packages/skill/payloads-knowledge/assets/licenses/payloads-all-the-things-MIT.txt`, and [payloads-knowledge.lock.json](packages/skill/payloads-knowledge/payloads-knowledge.lock.json) records one SHA-256 per vendored file. [product.json](product.json) records the pinned commit. This project's GPL declaration does not replace those terms.
+
 ## First-party native packages
 
 `@deepseek-ai/node-addon-system` (and its platform packages) is built and released from this repository under BSD 3-Clause. It is listed here for completeness; it is first-party, not third-party.

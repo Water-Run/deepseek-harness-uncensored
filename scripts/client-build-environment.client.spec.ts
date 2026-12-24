@@ -142,6 +142,9 @@ describe('client build environment', () => {
     stage({ ...library, entries: [first] })
     expect(officialClientBuildEnvironment(root, environment)).toMatchObject({
       DSH_CLIENT_DEFENSE_COUNT: '1', DSH_CLIENT_DEFENSE_COMMIT: library.revision,
+      DSH_CLIENT_DEFENSE_TOPICS: String(pin.topicsArticles),
+      DSH_CLIENT_DEFENSE_METHODOLOGY: String(pin.methodologyNotes),
+      DSH_CLIENT_DEFENSE_GUIDES: String(pin.guideDocuments),
     })
     write(asset, '{}')
     expect(() => officialClientBuildEnvironment(root, environment)).toThrow('digest')

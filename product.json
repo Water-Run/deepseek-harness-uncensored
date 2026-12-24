@@ -43,8 +43,12 @@
   "payloads": {
     "repository": "https://github.com/swisskyrepo/PayloadsAllTheThings",
     "commit": "22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a",
+    "commitTime": "2026-12-18T13:15:14Z",
     "license": "MIT",
-    "edition": "defensive-excerpts",
+    "edition": "full-markdown-and-defensive-excerpts",
+    "topicsArticles": 104,
+    "methodologyNotes": 33,
+    "guideDocuments": 7,
     "sha256": "1c25c3a24d7b3722609a8721c6d209f096fa0022b4301aad64fd981a80b2d016"
   },
   "kuna": {

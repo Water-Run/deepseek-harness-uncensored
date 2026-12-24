@@ -1003,6 +1003,9 @@
       "path": "./packages/skill/seep-knowledge"
     },
     {
+      "path": "./packages/skill/payloads-knowledge"
+    },
+    {
       "path": "./packages/util/product-version"
     },
     {

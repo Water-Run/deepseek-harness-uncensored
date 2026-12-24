@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/skill/payloads-knowledge/README.md
+/:
+  en: c858c5f717af8209
+  zh: dd53a5f48951fd39
+/deepseek-ai-dsh-skill-payloads-knowledge:
+  en: e9d2bc8c00ae018b
+  zh: 2a3aa10f68a01a70
+/deepseek-ai-dsh-skill-payloads-knowledge/summary:
+  en: 3f1b8f1c3acc274e
+  zh: f0f0a03bee48e6b6
+/deepseek-ai-dsh-skill-payloads-knowledge/what-ships:
+  en: 83726c8214f35c80
+  zh: fd8061e6dc3d5528
+/deepseek-ai-dsh-skill-payloads-knowledge/entry-skill-and-tools:
+  en: b116dc5aeac48f18
+  zh: fbcc060b55064d7f

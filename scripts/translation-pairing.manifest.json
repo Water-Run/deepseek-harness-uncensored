@@ -18,6 +18,7 @@
     "packages/guard/spend-limit/README.md",
     "packages/memory/memory/README.md",
     "docs/user/guide/dshu.md",
-    "packages/skill/seep-knowledge/assets/"
+    "packages/skill/seep-knowledge/assets/",
+    "packages/skill/payloads-knowledge/assets/"
   ]
 }
