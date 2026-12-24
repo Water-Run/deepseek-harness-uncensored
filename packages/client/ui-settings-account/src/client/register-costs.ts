@@ -30,9 +30,11 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
  * @param controller - Rolling window controller.
  * @param open - Account menu request.
  * @param balance - Shared balance polling and identity lifetime.
+ * @param showCostsPanel - Exposes the session tab and the account panel; hidden by default for this release.
  */
 export function registerCosts(ctx: Context, controller: SpendingController, open: SnapshotStore<boolean>,
-  balance: ReturnType<typeof registerBalance>): void {
+  balance: ReturnType<typeof registerBalance>, showCostsPanel = false): void {
+  if (!showCostsPanel) return
   ctx.remoteAccess.whenAccess('spending/costPage', function* () {
     const provider: ResourceProvider<'cost-history'> = {
       protocol: 'cost-history',

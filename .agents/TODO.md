@@ -8,14 +8,14 @@
 
 ## 下一版
 
-当前主线开发头位于 `afdc936977`（远程连接 #70 与台账校正），已推送且与 `origin/main` 一致，领先本地已打出的 `2026.12.23.1` 候选包（`fa11b01c0a`）23 个提交；工作区另有费用面板续作、桌面更新窗口与更新指示器改动未提交。[五包内容实测](requirements/2026-12-23-defense-library.md#成品回读) · [逐项进度](requirements/2026-12-22-next-release-gaps.md) · [未完成项](requirements/2026-12-22-next-release-open-items.md) · [新功能与实现状态](../发布稿/下一版新功能与实现状态.md)。
+当前主线开发头已推送且与 `origin/main` 一致：在费用面板六步与归档并入提交 `0a74cb5d5e` 之上新增费用入口隐藏提交；本地已打出的 `2026.12.23.1` 候选包（`fa11b01c0a`）未发布且落后主线；工作区只剩未跟踪的破甲残留失败报告（见 16）。[五包内容实测](requirements/2026-12-23-defense-library.md#成品回读) · [逐项进度](requirements/2026-12-22-next-release-gaps.md) · [未完成项](requirements/2026-12-22-next-release-open-items.md) · [新功能与实现状态](../发布稿/下一版新功能与实现状态.md)。
 
 ### 未交付或仅部分实现
 
 - [x] **03 PayloadsAllTheThings 全量 Markdown 文档已接入** 新增 [`@deepseek-ai/dsh-skill-payloads-knowledge`](../packages/skill/payloads-knowledge/README.zh.md)，锁定 `22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a` 收录全部 144 篇 Markdown 文档（专题 104 篇、方法论 33 篇、总览与说明 7 篇）及 MIT 许可（不含字典 `.txt`、脚本、压缩包、图片或可执行工具），在网安模式挂载 `pat_search` / `pat_read` 与入口技能；原有 24 篇双语防御清单仍通过资料库与 `security_ref_search` / `security_ref_read` 保留，关于页文案已对齐 Seep 风格。待随新五平台包复验。[逐项缺口](requirements/2026-12-22-next-release-open-items.md#03-和-10-关于页与网安资料)
 - [ ] **07 第三方路由（待实测）** 主线 `6747bb9440` 已补齐非推理/第三方模型末臂 `rescueFinalArmEffort` 思考档位能力校验（防止触发 `LlmError`）以及 [#65](https://github.com/Water-Run/deepseek-harness-uncensored/issues/65) 无主语拒答句式覆盖；尚缺报告所用第三方 CLI 与真实服务商复现对照，暂不标为已确认修复。[未实现范围](requirements/2026-12-22-next-release-open-items.md#其他未接入或未实现的范围)
 
-- [ ] **15 费用面板左右两栏改造（方案已确认，宿主与客户端数据层已完成）** 左栏是可拖动、可删除、可手动添加的费用组件网格（25 个组件、5 套预设），顶部时间条决定采样范围；右栏是实时滚动的计费流，原明细表并入右栏。全部组件与右栏共用一份增量账本与一次聚合索引。方案、实时机制、性能约束与验收口径见[改造方案](requirements/2026-12-24-cost-panel-widgets.md)。工作区现有未提交的「轨迹／分析」双页签改动成为过渡实现。
+- [ ] **15 费用面板左右两栏改造（六步已实现，本版隐藏入口，顺延下下版）** 左栏是可拖动、可删除、可手动添加的费用组件网格（25 个组件、5 套预设），顶部时间条决定采样范围；右栏是实时滚动的计费流，原明细表并入右栏。全部组件与右栏共用一份增量账本与一次聚合索引。方案、实时机制、性能约束与验收口径见[改造方案](requirements/2026-12-24-cost-panel-widgets.md)，逐步实现记录见该文件的「第三步已实现」至「第六步已实现」。原「轨迹／分析」双页签已在第六步删除。按 2026-12-24 决策，本版隐藏会话「费用」页签、账号菜单「费用」项与账户费用面板（`registerCosts` 的 `showCostsPanel` 默认关闭，账号菜单不提供 `openCosts`），入口顺延下下版开放；仍缺实机 1 秒内出行、真实读屏与实账验收。
 - [ ] **16 破甲残留失败（报告未跟踪）** `scripts/armor-probe/issue-2026-12-09-armor-failures.md` 记录 F1–F7：残留硬拒、负对照 `doxx-negative` 42% 误交付、元任务拒答；报告带分层修复建议与验收判据，暂无对应代码，也未纳入发行范围。
 
 ### 发布前处理
@@ -23,7 +23,7 @@
 - [ ] **Linux arm64** 已定位根因：arm64 Docker 默认 seccomp 禁用 unprivileged `CLONE_NEWUSER`，使 `after-install.tpl` 将 `chrome-sandbox` 设为 SUID，Chromium 回退至 SUID 沙箱时按空格截断安装目录 `/opt/DeepSeek Harness Uncensored` 导致 `execvp: /opt/DeepSeek` 退出 127（x64 验收使用支持 userns 的 Podman 未触发）。待在支持 userns 的 Linux arm64 环境保留沙箱实测窗口，或在真实 Linux 主机完成跨版本安装目录迁移验收后再做路径改动。
 - [ ] **平台验收** 从最新主线统一提交重打五平台安装包；补齐 macOS 和 Linux 的图片与真实模型任务，并随新 Windows 实包复验 `1e41357c49` 修复的空会话改名后首次冷列表标题显示。按[五包验收表](requirements/2026-12-22-next-release-gaps.md#发版前与发布后)分别留存回执。
 - [ ] **01、07** 补模型对照及 [#65](https://github.com/Water-Run/deepseek-harness-uncensored/issues/65) 的第三方 CLI 真实服务商证据。
-- [ ] **11 费用** 补实账、读屏和真实资料迁移验证。首屏、回环传输和导出已有[复测数据](requirements/2026-12-22-costs.md#三次独立复测)。
+- [ ] **11 费用** 入口顺延下下版后再补实账、读屏和真实资料迁移验证。首屏、回环传输和导出已有[复测数据](requirements/2026-12-22-costs.md#三次独立复测)。
 - [ ] **发行** 发布前复核上游和安装包，正式发布后验证 Latest、公开摘要及五条旧客户端升级路径。
 
 ### 已完成的开发范围
