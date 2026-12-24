@@ -158,6 +158,11 @@
     - id: balance
       name: '@deepseek-ai/dsh-balance'
 
+    # The cost panel's layout namespace: the selected preset, the placed
+    # widgets and the time-bar sampling window, edited live from the browser.
+    - id: costs
+      name: '@deepseek-ai/dsh-costs'
+
     - id: ui-settings-account
       name: '@deepseek-ai/dsh-client-ui-settings-account'
       config:

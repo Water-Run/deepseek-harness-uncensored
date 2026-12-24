@@ -1199,6 +1199,45 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-cordis-host-runner -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-costs -->
+<a id="deepseek-aidsh-costs"></a>
+
+## `@deepseek-ai/dsh-costs`
+
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
+- `source`: [`packages/settings/costs/src/index.ts:10`](../packages/settings/costs/src/index.ts)
+
+```ts config-catalog
+/** Live cost panel layout: the selected preset, the placed widgets and the sampling window. */
+export interface Config {
+  /** Preset the layout follows; `custom` once the user edits the placement list. */
+  preset: Volatile<string>
+  /** Placed widgets in display order. */
+  widgets: Volatile<CostWidgetPlacement[]>
+  /** Time-bar selection every widget and the billing stream sample. */
+  range: Volatile<CostRangePreference>
+}
+
+/** One widget placed in the cost panel grid. */
+export interface CostWidgetPlacement {
+  /** Widget id from the client catalog; the Host stores it verbatim. */
+  readonly id: string
+  /** Grid size tier the client renders the widget at. */
+  readonly size: string
+}
+
+/** The time bar's selection, shared by every widget and the billing stream. */
+export interface CostRangePreference {
+  /** Tier id from the client catalog, such as a day count or `all`. */
+  readonly tier: string
+  /** First visible percentage of the tier window. */
+  readonly start: number
+  /** Last visible percentage of the tier window. */
+  readonly end: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-costs -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-credentials-local -->
 <a id="deepseek-aidsh-credentials-local"></a>
 
@@ -4977,6 +5016,27 @@ export interface Config {
 export type PythonEnvironment = 'workspace-dependencies' | 'user'
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-skill-office -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-skill-payloads-knowledge -->
+<a id="deepseek-aidsh-skill-payloads-knowledge"></a>
+
+## `@deepseek-ai/dsh-skill-payloads-knowledge`
+
+- `inject`: `tools`
+- `source`: [`packages/skill/payloads-knowledge/src/index.ts:41`](../packages/skill/payloads-knowledge/src/index.ts)
+
+```ts config-catalog
+/** Vendored corpus location and the per-call result caps. */
+export interface Config {
+  /** Maximum hits one `pat_search` call returns; defaults to 10. */
+  searchMaxResults?: number
+  /** Maximum characters one `pat_read` call returns; defaults to 6000. */
+  readMaxChars?: number
+  /** Absolute directory holding the vendored roots; defaults to the packaged assets directory. */
+  assetRoot?: string
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-skill-payloads-knowledge -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-skill-playbooks -->
 <a id="deepseek-aidsh-skill-playbooks"></a>

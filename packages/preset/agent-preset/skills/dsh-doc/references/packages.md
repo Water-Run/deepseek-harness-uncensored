@@ -491,6 +491,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 
 | Package | Config | Description |
 |---|---|---|
+| `@deepseek-ai/dsh-costs` | yes | Live settings namespace for the cost panel: preset, widget placements and time-bar sampling window |
 | `@deepseek-ai/dsh-settings` | no | Abstract user-settings seam (ctx.settings) for the DeepSeek Harness |
 
 ## shared-texture
@@ -521,6 +522,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-skill` | yes | Agent skill provider registry for the DeepSeek Harness |
 | `@deepseek-ai/dsh-skill-filesystem` | yes | Local filesystem skill provider for the DeepSeek Harness |
 | `@deepseek-ai/dsh-skill-office` | yes | Bundled Word, PowerPoint, and Excel workflows and Office operation guidance |
+| `@deepseek-ai/dsh-skill-payloads-knowledge` | yes | Vendored PayloadsAllTheThings Markdown knowledge text with ranked search and single-article reads |
 | `@deepseek-ai/dsh-skill-playbooks` | yes | Bundled security, reverse-engineering, and writing playbooks that give the specialized session modes real field manuals instead of persona text alone |
 | `@deepseek-ai/dsh-skill-seep-knowledge` | yes | Vendored Seep reverse-engineering knowledge text with ranked search and single-article reads |
 | `@deepseek-ai/dsh-tool-skill` | yes | Model-facing skill loading tool for the DeepSeek Harness |

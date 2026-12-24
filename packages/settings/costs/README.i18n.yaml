@@ -1,0 +1,46 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/settings/costs/README.md
+/:
+  en: 8e47d49a39ed8a9c
+  zh: 251469d9f88acc41
+/deepseek-ai-dsh-costs:
+  en: a5784c0749314bd1
+  zh: 895fbf9598821768
+/deepseek-ai-dsh-costs/summary:
+  en: bfa79ea825a6c209
+  zh: 77f4617ce1acbdc4
+/deepseek-ai-dsh-costs/table-of-contents:
+  en: 76368b6b1da79c80
+  zh: 52384aee991ac542
+/deepseek-ai-dsh-costs/use-this-package:
+  en: a82a4f08a41efe31
+  zh: b2967742e2aa4c54
+/deepseek-ai-dsh-costs/use-this-package/what-the-namespace-stores:
+  en: fd10ceee574f9084
+  zh: 5561f3d002bc01a2
+/deepseek-ai-dsh-costs/use-this-package/who-owns-the-vocabulary:
+  en: c9c39b2825591b84
+  zh: 5988e2379132d7e0
+/deepseek-ai-dsh-costs/understand-the-implementation:
+  en: 42b15ac6321706aa
+  zh: 4ed0861911abaf5d
+/deepseek-ai-dsh-costs/understand-the-implementation/design-concept:
+  en: f9fe8707ff58680b
+  zh: 0ecedd5d1ef92e83
+/deepseek-ai-dsh-costs/understand-the-implementation/source-map:
+  en: f40be05af7f73337
+  zh: 41c5f49c2060c536
+/deepseek-ai-dsh-costs/model-experience:
+  en: 6dee8f2c89a934db
+  zh: ae4672d06f268cec
+/deepseek-ai-dsh-costs/model-experience/kv-cache-effect:
+  en: ca75c51c89c2c9b0
+  zh: de54f3467ef3b9be
+/deepseek-ai-dsh-costs/known-limitations-and-deferred-work:
+  en: fc87ac40f5904d2e
+  zh: 472747bf0874064e
+/deepseek-ai-dsh-costs/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 3bb0c20c93f16f98

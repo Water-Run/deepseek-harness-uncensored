@@ -406,6 +406,9 @@
       "path": "./packages/settings/settings"
     },
     {
+      "path": "./packages/settings/costs"
+    },
+    {
       "path": "./packages/credentials/credentials"
     },
     {
