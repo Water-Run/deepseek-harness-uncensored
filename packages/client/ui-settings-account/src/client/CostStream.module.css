@@ -1,0 +1,177 @@
+/* The billing stream: a virtualized tape of settled requests, group headers and in-flight rows. */
+.stream { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+.toolbar, .modes, .filters, .actions, .meta, .notice, .title, .sub, .batchBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.toolbar { gap: 6px 12px; }
+.filters { flex: 1 1 auto; justify-content: flex-end; gap: 6px; }
+.actions { flex: none; margin-inline-start: auto; gap: 6px; }
+.meta { justify-content: space-between; min-height: 24px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.meta small { color: inherit; font-size: 12px; }
+.notice {
+  padding: 4px 6px 4px 12px;
+  border-radius: var(--dsw-radius-md);
+  color: var(--dsw-alias-state-error-primary);
+  background: color-mix(in srgb, var(--cost-3) 8%, var(--dsw-alias-bg-layer-2));
+}
+
+.search { position: relative; display: inline-flex; flex: 0 1 200px; min-width: 140px; }
+.search > :first-child { box-sizing: border-box; width: 100%; height: 28px; padding-inline-end: 28px; border-radius: var(--dsw-radius-sm); }
+.search input { font-size: 13px; appearance: none; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search button {
+  position: absolute;
+  inset-block: 2px;
+  inset-inline-end: 2px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  border: none;
+  border-radius: var(--dsw-radius-xs);
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+}
+.select[aria-haspopup] { min-height: 28px; max-width: 196px; padding: 3px 8px; gap: 6px; border-radius: var(--dsw-radius-sm); font-size: 12px; line-height: 18px; }
+.chip {
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 9px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chip[aria-pressed='true'] {
+  border-color: var(--cost-0);
+  color: var(--cost-0);
+  background: color-mix(in srgb, var(--cost-0) 8%, transparent);
+}
+.refreshBtn { display: inline-flex; align-items: center; gap: 5px; }
+.btnIcon { display: inline-grid; place-items: center; flex: none; width: 14px; height: 14px; }
+
+.viewportWrap { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.viewport {
+  position: relative;
+  height: clamp(360px, 62vh, 720px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-bg-layer-2);
+}
+.batchBar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+.canvas { position: relative; width: 100%; }
+.empty { padding: 16px 12px; color: var(--dsw-alias-label-secondary); }
+
+/* Every line is placed by the virtual layout; its height is fixed so the tape never reflows. */
+.line {
+  position: absolute;
+  inset-inline: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  overflow: hidden;
+}
+.line[data-kind='row'] { border-bottom: 0.5px solid color-mix(in srgb, var(--dsw-alias-border-l2) 60%, transparent); }
+.line[data-kind='head'] {
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+  background: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 55%, transparent);
+}
+.line[data-kind='live'] { background: color-mix(in srgb, var(--cost-1) 8%, transparent); }
+
+.headToggle {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.chevron {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: var(--dsw-alias-label-tertiary);
+  transition: transform 140ms ease;
+}
+.chevron[data-open='true'] { transform: rotate(90deg); }
+.headMain, .main { display: flex; flex: 1 1 auto; flex-direction: column; gap: 1px; min-width: 0; }
+.headTitle, .kind { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; line-height: 17px; color: var(--dsw-alias-label-primary); }
+.headSub, .sub { gap: 2px 8px; font-size: 11px; line-height: 15px; color: var(--dsw-alias-label-secondary); }
+.headSub { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+.headCost, .cost { flex: none; min-width: 72px; text-align: end; font-size: 13px; line-height: 17px; color: var(--dsw-alias-label-primary); }
+.openBtn { flex: none; white-space: nowrap; }
+
+.dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; corner-shape: round; }
+.title { flex-wrap: nowrap; gap: 6px; }
+.model { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; line-height: 17px; color: var(--dsw-alias-label-secondary); }
+.origin, .liveBadge, .unpriced {
+  flex: none;
+  padding: 0 5px;
+  border-radius: var(--dsw-radius-xs);
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+.origin[data-origin='side'] { color: var(--cost-1); }
+.origin[data-origin='btw'] { color: var(--cost-2); }
+.liveBadge { color: var(--cost-1); background: color-mix(in srgb, var(--cost-1) 14%, transparent); }
+.unpriced { color: var(--cost-2); }
+
+.jump {
+  position: absolute;
+  inset-block-end: 12px;
+  inset-inline-end: 16px;
+  z-index: 3;
+  box-shadow: var(--dsw-elevation-soft);
+}
+
+.stream :focus-visible { outline: 2px solid var(--dsw-focus-ring-color); outline-offset: 1px; }
+.viewport:focus-visible { outline-offset: -2px; }
+
+@media (hover: hover) {
+  .chip:hover, .search button:hover, .headToggle:hover { color: var(--dsw-alias-label-primary); }
+  .line[data-kind='row']:hover { background: var(--dsw-alias-interactive-bg-hover); }
+}
+@media (pointer: coarse) {
+  .chip { height: 32px; }
+  .search input { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chevron { transition: none; }
+}
+@container (max-width: 720px) {
+  .filters { flex-basis: 100%; justify-content: flex-start; }
+  .search { flex: 1 1 100%; }
+  .headCost, .cost { min-width: 56px; }
+}

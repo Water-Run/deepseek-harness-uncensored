@@ -199,6 +199,11 @@ export const costsEn = {
   'cost.noPaused': 'No paused conversations.',
   'cost.noLive': 'No request in flight.',
   'cost.shareOfRequests': '{share} of requests',
+  'cost.stream': 'Billing stream',
+  'cost.loaded': 'Loaded {count} of {total}',
+  'cost.loadEarlier': 'Load earlier',
+  'cost.unread': '{count} unread',
+  'cost.backToBottom': 'Back to bottom',
 }
 
 /** Chinese cost report labels. */
@@ -402,6 +407,11 @@ export const costsZh: Record<keyof typeof costsEn, string> = {
   'cost.noPaused': '没有暂停的对话。',
   'cost.noLive': '没有进行中的请求。',
   'cost.shareOfRequests': '请求占比 {share}',
+  'cost.stream': '计费流',
+  'cost.loaded': '已加载 {count} / {total}',
+  'cost.loadEarlier': '加载更早',
+  'cost.unread': '{count} 条未读',
+  'cost.backToBottom': '回到底部',
 }
 
 /** Japanese cost report labels. */
@@ -605,6 +615,11 @@ export const costsJa: Record<keyof typeof costsEn, string> = {
   'cost.noPaused': '一時停止中の会話はありません。',
   'cost.noLive': '処理中のリクエストはありません。',
   'cost.shareOfRequests': 'リクエストの割合 {share}',
+  'cost.stream': '課金ストリーム',
+  'cost.loaded': '{total} 件中 {count} 件を読み込み済み',
+  'cost.loadEarlier': '以前を読み込む',
+  'cost.unread': '未読 {count} 件',
+  'cost.backToBottom': '末尾へ戻る',
 }
 
 /** Spanish cost report labels. */
@@ -808,6 +823,11 @@ export const costsEs: Record<keyof typeof costsEn, string> = {
   'cost.noPaused': 'Sin conversaciones en pausa.',
   'cost.noLive': 'Sin solicitudes en curso.',
   'cost.shareOfRequests': '{share} de las solicitudes',
+  'cost.stream': 'Flujo de facturación',
+  'cost.loaded': '{count} de {total} cargadas',
+  'cost.loadEarlier': 'Cargar anteriores',
+  'cost.unread': '{count} sin leer',
+  'cost.backToBottom': 'Volver al final',
 }
 
 /** French cost report labels. */
@@ -1011,6 +1031,11 @@ export const costsFr: Record<keyof typeof costsEn, string> = {
   'cost.noPaused': 'Aucune conversation en pause.',
   'cost.noLive': 'Aucune requête en cours.',
   'cost.shareOfRequests': '{share} des requêtes',
+  'cost.stream': 'Flux de facturation',
+  'cost.loaded': '{count} sur {total} chargées',
+  'cost.loadEarlier': 'Charger les précédentes',
+  'cost.unread': '{count} non lues',
+  'cost.backToBottom': 'Retour en bas',
 }
 
 /** German cost report labels. */
@@ -1214,6 +1239,11 @@ export const costsDe: Record<keyof typeof costsEn, string> = {
   'cost.noPaused': 'Keine pausierten Gespräche.',
   'cost.noLive': 'Keine laufende Anfrage.',
   'cost.shareOfRequests': '{share} der Anfragen',
+  'cost.stream': 'Abrechnungsstrom',
+  'cost.loaded': '{count} von {total} geladen',
+  'cost.loadEarlier': 'Frühere laden',
+  'cost.unread': '{count} ungelesen',
+  'cost.backToBottom': 'Nach unten',
 }
 
 /** Russian cost report labels. */
@@ -1417,6 +1447,11 @@ export const costsRu: Record<keyof typeof costsEn, string> = {
   'cost.noPaused': 'Нет приостановленных диалогов.',
   'cost.noLive': 'Нет текущих запросов.',
   'cost.shareOfRequests': '{share} запросов',
+  'cost.stream': 'Поток начислений',
+  'cost.loaded': 'Загружено {count} из {total}',
+  'cost.loadEarlier': 'Загрузить более ранние',
+  'cost.unread': 'Непрочитанных: {count}',
+  'cost.backToBottom': 'Вниз',
 }
 
 /** Portuguese cost report labels. */
@@ -1620,4 +1655,9 @@ export const costsPt: Record<keyof typeof costsEn, string> = {
   'cost.noPaused': 'Sem conversas em pausa.',
   'cost.noLive': 'Sem pedidos em curso.',
   'cost.shareOfRequests': '{share} dos pedidos',
+  'cost.stream': 'Fluxo de faturação',
+  'cost.loaded': '{count} de {total} carregados',
+  'cost.loadEarlier': 'Carregar anteriores',
+  'cost.unread': '{count} por ler',
+  'cost.backToBottom': 'Voltar ao fundo',
 }

@@ -8,6 +8,7 @@ import type { SpendRequest, SpendSeries } from '@deepseek-ai/dsh-spend-limit/typ
 import type { SpendingState } from '../src/client/spending-controller.ts'
 import type { CostLayoutSnapshot } from '../src/client/cost-layout.ts'
 import { CostLedgerStore, type CostScope, type CostWindow } from '../src/client/cost-ledger.ts'
+import { BATCH_ITEMS } from '../src/client/cost-stream-model.ts'
 import { SessionCosts } from '../src/client/Costs.tsx'
 import { costCsv, type Charge } from '../src/client/cost-report.ts'
 import { en } from '../src/client/locales.ts'
@@ -23,7 +24,8 @@ const ledger = new CostLedgerStore()
 const ledgerProps = {
   useLedger: bindSnapshotSelector(ledger),
   ledgerIndex: (window: CostWindow, scope?: CostScope) => ledger.index(window, scope),
-  feedLedger: () => {},
+  ledgerRows: () => ledger.rows(),
+  feedLedger: (series: readonly SpendSeries[], unavailable: readonly SessionId[]) => { ledger.replaceAll(series, unavailable) },
 }
 const layoutWrites = {
   preset: () => Promise.resolve(true),
@@ -56,6 +58,22 @@ function charges(count: number) {
   return { series, unavailable: [] }
 }
 
+/** The panel's resource hook: no Host stream, so the full history read feeds the shared ledger. */
+function resources(data: ReturnType<typeof charges> | undefined, record?: string[]) {
+  return (address: string) => {
+    if (address.startsWith('dsh-resource://cost-stream/')) {
+      return { status: 'none' as const, failure: undefined, value: undefined }
+    }
+    const history = address.startsWith('dsh-resource://cost-history/')
+    if (history) record?.push(address)
+    return {
+      status: data ? 'live' as const : 'loading' as const,
+      failure: undefined,
+      value: history ? data : undefined,
+    }
+  }
+}
+
 it('keeps complete totals and CSV rows across refreshed, paged histories', () => {
   const t = makeTranslate(en)
   const session = createSnapshotStore({ sessionId, running: false })
@@ -63,44 +81,32 @@ it('keeps complete totals and CSV rows across refreshed, paged histories', () =>
   const state = createSnapshotStore<SpendingState>({ failed: false, saving: false, toast: null, data: undefined })
   let csv = ''
   const saveCsv = async (rows: Charge[]) => { csv = costCsv(rows) }
-  // Only the owner history is available on this fixture's resource hook.
   const props = (revision: number, data: ReturnType<typeof charges> | undefined) => ({
     t, sessionId, saveCsv, useProjection: () => revision,
     useSession: bindSnapshotSelector(session), useSessions: bindSnapshotSelector(listing),
     useSpending: bindSnapshotSelector(state), useWallet: () => undefined,
     useLayout: bindSnapshotSelector(layout), layoutWrites, ...ledgerProps,
-    useResource: (address: string) => ({ status: data ? 'live' : 'loading', failure: undefined,
-      value: address.startsWith('dsh-resource://cost-history/') ? data : undefined }),
+    useResource: resources(data),
   }) as Parameters<typeof SessionCosts>[0]
 
   const view = render(<SessionCosts {...props(10_000, charges(10_000))} />)
-  // Primary ledger lands on turns; inspect paging and exact batch totals, then switch to Analysis for the cumulative slider.
-  const turnsRegion = () => within(screen.getByRole('region', { name: t('cost.details') }))
-  expect(turnsRegion().getAllByRole('button', { expanded: false })).toHaveLength(25)
-  fireEvent.click(screen.getByRole('tab', { name: t('cost.viewAnalysis') }))
-  const cumulative = () => screen.getByRole('slider', { name: t('cost.cumulative') }).getAttribute('aria-valuetext')
-  expect(cumulative()).toContain('¥15.83116')
-  for (const count of [10_001, 10_002, 10_003]) {
-    const previous = cumulative()
-    view.rerender(<SessionCosts {...props(count, undefined)} />)
-    expect(cumulative()).toBe(previous)
-    view.rerender(<SessionCosts {...props(count, charges(count))} />)
-    expect(cumulative()).not.toBe(previous)
-  }
-  expect(cumulative()).toContain('¥15.832726')
-
-  fireEvent.click(screen.getByRole('tab', { name: t('cost.viewLedger') }))
+  // The stream starts on turns and loads one exact batch of the newest groups.
+  expect(screen.getByRole('button', { name: t('cost.loadEarlier') })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: t('cost.byRequest') }))
+  expect(screen.getByText(t('cost.loaded', { count: BATCH_ITEMS, total: 10_000 }))).toBeTruthy()
+  for (const count of [10_001, 10_002, 10_003]) {
+    view.rerender(<SessionCosts {...props(count, charges(count))} />)
+    expect(screen.getByText(t('cost.loaded', { count: BATCH_ITEMS, total: count }))).toBeTruthy()
+  }
   view.rerender(<SessionCosts {...props(10_004, charges(10_004))} />)
-  expect(within(screen.getByRole('table', { name: t('cost.details') })).getAllByRole('row')).toHaveLength(26)
   fireEvent.click(screen.getByRole('button', { name: t('cost.export') }))
   const lines = csv.trimEnd().split('\r\n')
   expect(lines).toHaveLength(10_005)
-  expect(lines[1]).toContain('"long-conversation",10003,3335,2,')
-  expect(lines.at(-1)).toContain('"long-conversation",0,1,1,')
+  expect(lines[1]).toContain('"long-conversation",0,1,1,')
+  expect(lines.at(-1)).toContain('"long-conversation",10003,3335,2,')
 }, 60_000)
 
-it('keeps tiles, table filters and the export on one selection', () => {
+it('keeps the surface filter, the stream and the export on one selection', () => {
   const t = makeTranslate(en)
   const quick = SessionId('session-btw-0f8fad5b-d9cb-469f-a165-70867728950e')
   const sample = charges(4)
@@ -113,26 +119,18 @@ it('keeps tiles, table filters and the export on one selection', () => {
     useSession: bindSnapshotSelector(createSnapshotStore({ sessionId, running: false })), useSessions: bindSnapshotSelector(listing),
     useSpending: bindSnapshotSelector(state), useWallet: () => undefined,
     useLayout: bindSnapshotSelector(layout), layoutWrites, ...ledgerProps,
-    useResource: (address: string) => ({ status: 'live', failure: undefined, value: address.startsWith('dsh-resource://cost-history/') ? sample : undefined }),
+    useResource: resources(sample),
   } as Parameters<typeof SessionCosts>[0]
-  render(<SessionCosts {...props} />)
-  fireEvent.click(screen.getByRole('tab', { name: t('cost.viewAnalysis') }))
-  const tile = screen.getByRole('button', { name: new RegExp(`^${t('cost.btw')} /btw`, 'u') })
-  fireEvent.click(tile)
-  expect(tile.getAttribute('aria-pressed')).toBe('true')
-  expect(screen.getByRole('status').textContent).toContain('2 of 6')
-  fireEvent.click(screen.getByRole('button', { name: t('cost.viewDetails') }))
-  expect(screen.getByRole('tab', { name: t('cost.viewLedger') }).getAttribute('aria-selected')).toBe('true')
-  const chip = screen.getByRole('button', { name: t('cost.btw') })
-  expect(chip.getAttribute('aria-pressed')).toBe('true')
+  const { container } = render(<SessionCosts {...props} />)
+  const origins = screen.getByRole('group', { name: t('cost.sources') })
+  fireEvent.click(within(origins).getByRole('button', { name: t('cost.btw') }))
+  expect(screen.getByText(t('cost.filtered', { count: 2, total: 6 }))).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: t('cost.byRequest') }))
-  const details = () => within(screen.getByRole('table', { name: t('cost.details') })).getAllByRole('row').length - 1
-  expect(details()).toBe(2)
+  expect(container.querySelectorAll('[data-kind="row"]')).toHaveLength(2)
   fireEvent.click(screen.getByRole('button', { name: t('cost.export') }))
   expect(saved.map(row => [row.sessionId, row.origin])).toEqual([[quick, 'btw'], [quick, 'btw']])
   fireEvent.click(screen.getByRole('button', { name: t('cost.clearFilter') }))
-  expect(chip.getAttribute('aria-pressed')).toBe('false')
-  expect(details()).toBe(6)
+  expect(container.querySelectorAll('[data-kind="row"]')).toHaveLength(6)
 })
 
 it('ignores unrelated session revisions, throttles active turns without starving, and flushes on completion', () => {
@@ -156,10 +154,7 @@ it('ignores unrelated session revisions, throttles active turns without starving
       useSession: bindSnapshotSelector(session), useSessions: bindSnapshotSelector(listing),
       useSpending: bindSnapshotSelector(state), useWallet: () => undefined,
       useLayout: bindSnapshotSelector(layout), layoutWrites, ...ledgerProps,
-      useResource: (address: string) => {
-        if (address.startsWith('dsh-resource://cost-history/')) historyAddresses.push(address)
-        return { status: 'live' as const, failure: undefined, value: address.startsWith('dsh-resource://cost-history/') ? sample : undefined }
-      },
+      useResource: resources(sample, historyAddresses),
     }) as Parameters<typeof SessionCosts>[0]
 
     const view = render(<SessionCosts {...props(1)} />)

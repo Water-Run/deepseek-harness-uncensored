@@ -76,6 +76,7 @@ export function registerCosts(ctx: Context, controller: SpendingController, open
         discard: () => { layout.discardDraft() },
       },
       ledgerIndex: (window, scope) => ledger.index(window, scope),
+      ledgerRows: () => ledger.rows(),
       feedLedger: (series, unavailable) => { ledger.replaceAll(series, unavailable) },
       inspectHistory: balance.inspectHistory,
       closeCosts: () => { open.set(false) },

@@ -172,6 +172,7 @@ it('mounts a placed widget from the shared ledger inside the panel', () => {
     },
     useLedger: bindSnapshotSelector(ledger),
     ledgerIndex: (window: CostWindow, scope?: CostScope) => ledger.index(window, scope),
+    ledgerRows: () => ledger.rows(),
     feedLedger: () => {},
     useResource: () => ({ status: 'live', failure: undefined, value: undefined }),
   } as Parameters<typeof SessionCosts>[0]

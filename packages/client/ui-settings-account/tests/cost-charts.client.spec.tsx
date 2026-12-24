@@ -5,6 +5,7 @@ import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { CostDonut, CostPie, MAX_ARC_SEGMENTS } from '../src/client/CostArcs.tsx'
 import { CostStackedArea, MAX_AREA_POINTS, MAX_AREA_SERIES } from '../src/client/CostAreas.tsx'
 import { CostHeatmap, MAX_HEAT_COLUMNS, MAX_HEAT_ROWS } from '../src/client/CostHeatmap.tsx'
+import { CostPlot } from '../src/client/CostPlot.tsx'
 import type { CostBucket, CostTotals } from '../src/client/cost-ledger.ts'
 import { money, percent } from '../src/client/cost-report.ts'
 import { en } from '../src/client/locales.ts'
@@ -226,4 +227,14 @@ it('shows the translated empty message when the grid has no row or no column', (
     other={t('cost.other')} empty={t('cost.empty')} />)
   expect(screen.getByText(t('cost.empty'))).toBeTruthy()
   expect(screen.queryByRole('slider')).toBeNull()
+})
+
+it('closes step fills at the first non-null x', () => {
+  render(<CostPlot title="Step" mode="step" format={value => String(value)} names={['Total']} points={[
+    { label: 't0', x: 0, values: [null] },
+    { label: 't1', x: 100, values: [10] },
+    { label: 't2', x: 200, values: [20] },
+  ]} />)
+  const area = document.querySelector('svg path[opacity=".1"]')
+  expect(area?.getAttribute('d')).toMatch(/^M300 .*H300Z$/u)
 })

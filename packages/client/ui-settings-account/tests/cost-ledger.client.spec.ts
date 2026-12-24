@@ -140,6 +140,13 @@ it('plans a full read only when a durable change names no conversation', () => {
   expect(ledger.getSnapshot()).toMatchObject({ revision: 4, historyRevision: 3, complete: true })
 })
 
+it('keeps every page of one conversation', () => {
+  const ledger = new CostLedgerStore()
+  ledger.replaceAll([series(main, [row(1), row(2)]), series(main, [row(3)]), series(side, [row(1)], 'side')], [])
+  expect(ledger.rows().map(entry => `${entry.sessionId}:${String(entry.seq)}`)).toEqual(['main:1', 'side:1', 'main:2', 'main:3'])
+  expect(ledger.index(everything).totals()).toMatchObject({ requests: 4, cost: 24_000 })
+})
+
 it('notifies subscribers once per applied change', () => {
   const ledger = new CostLedgerStore()
   let calls = 0

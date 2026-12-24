@@ -2,6 +2,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { CostRange, fullRange } from '../src/client/CostRange.tsx'
+import { CostSegments } from '../src/client/CostSegments.tsx'
 import { CostTimeBar } from '../src/client/CostTimeBar.tsx'
 import { en } from '../src/client/locales.ts'
 
@@ -37,4 +39,50 @@ it('reads the resolved window out in text', () => {
   const anchor = Math.floor(NOW / 60_000) * 60_000 - 7 * 86_400_000
   expect(container.querySelector('small')?.textContent)
     .toBe(`${new Date(anchor).toLocaleString()} – ${new Date(NOW).toLocaleString()}`)
+})
+
+it('keeps the two range handles apart and shifts the selection by dragging', () => {
+  const change = vi.fn()
+  const label = (position: number) => `${position}%`
+  const view = render(<CostRange range={fullRange} label={label} change={change} t={t} />)
+  const [from, to] = screen.getAllByRole('slider')
+  fireEvent.change(from!, { target: { value: '100' } })
+  expect(change).toHaveBeenLastCalledWith({ start: 99, end: 100 })
+  fireEvent.change(to!, { target: { value: '0' } })
+  expect(change).toHaveBeenLastCalledWith({ start: 0, end: 1 })
+
+  view.rerender(<CostRange range={{ start: 20, end: 40 }} label={label} change={change} t={t} />)
+  expect(from!.getAttribute('aria-valuetext')).toBe('20%')
+  const selection = view.container.querySelector<HTMLElement>('[data-dragging]')!
+  selection.setPointerCapture = vi.fn()
+  vi.spyOn(selection.parentElement!, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 28))
+  fireEvent.pointerDown(selection, { pointerId: 1, button: 0, clientX: 50 })
+  fireEvent.pointerMove(selection, { pointerId: 1, clientX: 80 })
+  expect(change).toHaveBeenLastCalledWith({ start: 35, end: 55 })
+  fireEvent.pointerMove(selection, { pointerId: 1, clientX: 900 })
+  expect(change).toHaveBeenLastCalledWith({ start: 80, end: 100 })
+  change.mockClear()
+  fireEvent.pointerUp(selection, { pointerId: 1 })
+  fireEvent.pointerMove(selection, { pointerId: 1, clientX: 60 })
+  expect(change).not.toHaveBeenCalled()
+})
+
+it('renders equal-width segment metadata and tracks the selected sliding index', () => {
+  const onChange = vi.fn()
+  const { rerender } = render(<CostSegments value="all" label="Range" onChange={onChange} options={[
+    { value: 'all', label: 'All' },
+    { value: '7', label: '1 week' },
+    { value: '30', label: '1 month' },
+  ]} />)
+  const group = screen.getByRole('group', { name: 'Range' })
+  expect(group.style.getPropertyValue('--seg-count')).toBe('3')
+  expect(group.style.getPropertyValue('--seg-index')).toBe('0')
+  fireEvent.click(screen.getByRole('button', { name: '1 month' }))
+  expect(onChange).toHaveBeenCalledWith('30')
+  rerender(<CostSegments value="30" label="Range" onChange={onChange} options={[
+    { value: 'all', label: 'All' },
+    { value: '7', label: '1 week' },
+    { value: '30', label: '1 month' },
+  ]} />)
+  expect(group.style.getPropertyValue('--seg-index')).toBe('2')
 })

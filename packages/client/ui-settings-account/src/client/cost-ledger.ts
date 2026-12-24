@@ -560,8 +560,15 @@ export class CostLedgerStore {
    * @param unavailable - Conversations whose ledger could not be read.
    */
   replaceAll(series: readonly SpendSeries[], unavailable: readonly SessionId[]): void {
+    // One conversation may span several pages, so its rows accumulate instead of the last page winning.
+    const paged = new Map<SessionId, Charge[]>()
+    for (const item of series) {
+      const rows = paged.get(item.sessionId)
+      if (rows === undefined) paged.set(item.sessionId, rowsOf(item))
+      else rows.push(...rowsOf(item))
+    }
     const sessions = new Map<SessionId, readonly Charge[]>()
-    for (const item of series) sessions.set(item.sessionId, sortRows(rowsOf(item)))
+    for (const [sessionId, rows] of paged) sessions.set(sessionId, sortRows(rows))
     this.active.clear()
     this.rowsCache = undefined
     this.publish({ ...this.state, sessions, unavailable: [...unavailable], complete: true })
