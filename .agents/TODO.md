@@ -26,7 +26,7 @@
 ### 已完成的开发范围
 
 - [x] **会话改名落盘修复** `1e41357c49` 在 `session-projection-cache` 将 `session/title` 纳入强制落盘检查点，并在 `session-controller` 的 `rename()` 刷盘后再写投影缓存，修复空会话改名冷重启后首次列表缺标题的问题（待随新 Windows 实包复验）。
-- [x] **06 独立破甲面板** `77ccddd0a2` 将 `uncensored-armor` 与 `refusal-retry` 热更新字段标为 `.volatile()` 并退出自动插件配置页，通用设置「破甲」弹窗支持直接编辑提示词内核、注入位置、增强项、能力协议、会话日志排除、自定义后置提示词与拒答重试阶梯/上限/思考档位，写入 `cordis.patch.yml` 并支持一键恢复默认（100% 单测覆盖与 Chromium E2E 通过）。
+- [ ] **06 独立破甲面板（本版隐藏入口，顺延下一版）** 底层热更新字段与弹窗实现已保留（`77ccddd0a2`、`d3e99f49eb`）；按 2026-12-24 决策，本版通过 `RouteNoticeSetting` 的 `showArmorPanel = false` 隐藏「设置 → 通用 → 破甲」按钮入口（`模型来源提示` 开关保留），下一版再开放入口并复验样式。
 - [x] **03 模型侧防御参考库工具** `813426de38` 将经审校的 24 主题防御参考库镜像至 `skill-playbooks`，仅在网安模式挂载只读工具 `security_ref_search` 与 `security_ref_read`，并在网安预设引导词增加单行提示（100% 单测覆盖与 SHA-256 一致性校验通过）。
 - [x] **07 拒答重试加固与运行时许可补全** `6747bb9440`、`e05e3c426f`、`8f6632c6a6` 在末臂下调思考档位前查询 `ctx.llm.resolveModelInfo()`、修复取消竞态与清面救援保留 `runtime-context`、解耦非推理模型清面救援、防止恢复覆盖并发模型切换并补齐 `#65` 无主语拒答句式；同步补全四平台 `koffi`/`pi`/`cua-macos`/`libreoffice-kit`/`sharp`/`sherpa-onnx` 许可文本并消除 Windows 假绿。
 - [x] **深度源码审计三批收口** `e05e3c426f`、`8f6632c6a6`、`b4c2100dd7` 补录 2027 年国务院节假日（国办发明电〔2026〕10号）、解包 `skill-playbooks/assets` 修复 Win/macOS ASAR 脚本 `ENOENT`、统一 `acquireOverlayInert` 消除首次导引 `#root.inert` 锁死、修复 `sortSpecialModes()` 拖回默认顺序失效与剩余消费者排序、为网安代理补 `NODE_USE_ENV_PROXY=1`、写作模式排除 CUA、加固 `target-protection/mcp` 运行期撤回与 `session-projection-cache` 并发/关机排空、修复 `spend-limit` 事务与并行搜索归账、`CostOverview` 单会话未定价计数、更新器端口/HTTP-date/版本校验、macOS 签名构建强制校验 CUA Helper、原生兜底关于页补 Kuna 与 PayloadsAllTheThings 并清理六语壳层上游品牌，以及补齐 `smoke-headless-export` / `sync-armor-core.mjs --check` / `verify-dshu-product-rows` 门禁。

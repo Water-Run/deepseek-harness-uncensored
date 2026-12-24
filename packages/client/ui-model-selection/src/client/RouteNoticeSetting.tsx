@@ -50,8 +50,8 @@ const ARM_KEYS = {
 
 /**
  * General Settings row for model source notices and the full armor policy dialog.
- * @param props - Settings forms, mutation callbacks, and localized controls.
- * @returns Model source switch and independent armor policy modal when settings are available.
+ * @param props - Settings forms, mutation callbacks, localized controls, and optional panel visibility.
+ * @returns Model source switch, plus the independent armor policy modal when `showArmorPanel` is enabled.
  */
 export function RouteNoticeSetting({
   useNoticePreference,
@@ -60,8 +60,12 @@ export function RouteNoticeSetting({
   save,
   mutateArmor,
   mutateRetry,
+  showArmorPanel = false,
   t,
-}: PropsLocale<'model'> & InjectFace<RouteNoticeSettingInjected>) {
+}: PropsLocale<'model'> & InjectFace<RouteNoticeSettingInjected> & {
+  /** Exposes the independent armor policy panel entry; hidden by default for this release. */
+  showArmorPanel?: boolean
+}) {
   const form = useNoticePreference(value => value)
   const armorForm = useArmorPreference(value => value)
   const retryForm = useRetryPreference(value => value)
@@ -238,6 +242,14 @@ export function RouteNoticeSetting({
       </div>
     )
     : undefined
+
+  if (!showArmorPanel) {
+    return (
+      <PreferenceControlRow title={t('route.title')} description={t('route.description')} feedback={noticeError}>
+        {toggle}
+      </PreferenceControlRow>
+    )
+  }
 
   return <>
     <PreferenceControlRow title={t('route.title')} description={t('route.description')} feedback={noticeError}>

@@ -76,7 +76,9 @@ function mountSetting(options: {
   save?: (enabled: boolean) => Promise<boolean>
   mutateArmor?: (ops: readonly SettingsPathOpView[]) => Promise<boolean>
   mutateRetry?: (ops: readonly SettingsPathOpView[]) => Promise<boolean>
+  showArmorPanel?: boolean
 } = {}) {
+  const showArmorPanel = options.showArmorPanel ?? true
   const noticeStore = createSnapshotStore(
     options.notice ?? formSnapshot({ modelRouteNotices: true }),
   )
@@ -106,6 +108,7 @@ function mountSetting(options: {
       save={save}
       mutateArmor={mutateArmor}
       mutateRetry={mutateRetry}
+      showArmorPanel={showArmorPanel}
     />,
   )
 
@@ -119,6 +122,7 @@ function mountSetting(options: {
         save={save}
         mutateArmor={mutateArmor}
         mutateRetry={mutateRetry}
+        showArmorPanel={showArmorPanel}
       />,
     )
   }
@@ -299,6 +303,15 @@ describe('armor-settings pure helpers', () => {
 })
 
 describe('RouteNoticeSetting component', () => {
+  it('hides the armor policy panel entry by default while keeping the model route notice switch active', async () => {
+    const save = vi.fn(async () => true)
+    mountSetting({ save, showArmorPanel: false })
+    expect(screen.queryByRole('button', { name: zh['route.panel'] })).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(screen.getByRole('switch', { name: zh['route.title'] }))
+    await waitFor(() => { expect(save).toHaveBeenCalledWith(false) })
+  })
+
   it('renders nothing before the general notice preference snapshot loads', () => {
     const { renderResult } = mountSetting({
       notice: formSnapshot<{ modelRouteNotices: boolean }>(undefined),
