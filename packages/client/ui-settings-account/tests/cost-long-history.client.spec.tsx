@@ -64,7 +64,6 @@ it('keeps complete totals and CSV rows across refreshed, paged histories', () =>
   }
   expect(cumulative()).toContain('¥15.832726')
 
-  fireEvent.click(screen.getByRole('button', { name: t('cost.analysis') }))
   const turns = () => within(screen.getByRole('region', { name: t('cost.turns') }))
   expect(turns().getAllByRole('row')).toHaveLength(61)
   expect(turns().getByRole('cell', { name: '3335' })).toBeTruthy()
@@ -73,13 +72,48 @@ it('keeps complete totals and CSV rows across refreshed, paged histories', () =>
   expect(turns().queryByRole('cell', { name: '3335' })).toBeNull()
   view.rerender(<SessionCosts {...props(10_004, charges(10_004))} />)
   expect(turns().getAllByRole('row')).toHaveLength(61)
-  fireEvent.click(screen.getByRole('button', { name: t('cost.details') }))
-  expect(screen.getAllByRole('row')).toHaveLength(26)
+  expect(within(screen.getByRole('table', { name: t('cost.details') })).getAllByRole('row')).toHaveLength(26)
   fireEvent.click(screen.getByRole('button', { name: t('cost.export') }))
   const lines = csv.trimEnd().split('\r\n')
   expect(lines).toHaveLength(10_005)
   expect(lines[1]).toContain('"long-conversation",10003,3335,2,')
   expect(lines.at(-1)).toContain('"long-conversation",0,1,1,')
+})
+
+it('keeps tiles, table filters and the export on one selection', () => {
+  const t = makeTranslate(en)
+  const quick = SessionId('session-btw-0f8fad5b-d9cb-469f-a165-70867728950e')
+  const sample = charges(4)
+  sample.series.push({ ...sample.series[0]!, sessionId: quick, origin: 'btw', requests: sample.series[0]!.requests.slice(1, 3) })
+  const listing = createSnapshotStore({ ids: [sessionId], byId: { [sessionId]: { id: sessionId, displayTitle: 'History' } } })
+  const state = createSnapshotStore<SpendingState>({ failed: false, saving: false, toast: null, data: undefined })
+  let saved: Charge[] = []
+  const props = {
+    t, sessionId, saveCsv: async (rows: Charge[]) => { saved = rows }, useProjection: () => 1,
+    useSession: bindSnapshotSelector(createSnapshotStore({ sessionId, running: false })), useSessions: bindSnapshotSelector(listing),
+    useSpending: bindSnapshotSelector(state), useWallet: () => undefined,
+    useResource: (address: string) => ({ status: 'live', failure: undefined, value: address.startsWith('dsh-resource://cost-history/') ? sample : undefined }),
+  } as Parameters<typeof SessionCosts>[0]
+  render(<SessionCosts {...props} />)
+  const details = () => within(screen.getByRole('table', { name: t('cost.details') })).getAllByRole('row').length - 1
+  const chip = screen.getByRole('button', { name: t('cost.btw') })
+  const tile = screen.getByRole('button', { name: new RegExp(`^${t('cost.btw')} /btw`, 'u') })
+  expect(details()).toBe(6)
+  fireEvent.click(tile)
+  expect([tile, chip].map(node => node.getAttribute('aria-pressed'))).toEqual(['true', 'true'])
+  expect(details()).toBe(2)
+  expect(screen.getByRole('status').textContent).toContain('2 of 6')
+  fireEvent.click(screen.getByRole('button', { name: t('cost.export') }))
+  expect(saved.map(row => [row.sessionId, row.origin])).toEqual([[quick, 'btw'], [quick, 'btw']])
+  fireEvent.click(screen.getByRole('button', { name: t('cost.clearFilter') }))
+  expect([tile, chip].map(node => node.getAttribute('aria-pressed'))).toEqual(['false', 'false'])
+  expect(details()).toBe(6)
+
+  const scroll = vi.fn()
+  Element.prototype.scrollIntoView = scroll
+  fireEvent.click(within(screen.getByRole('navigation', { name: t('cost.jump') })).getByRole('button', { name: t('cost.details') }))
+  expect(scroll.mock.contexts).toEqual([document.activeElement])
+  expect(document.activeElement?.getAttribute('aria-label')).toBe(t('cost.details'))
 })
 
 it('ignores unrelated session revisions and coalesces active-turn cost-history refetches', () => {

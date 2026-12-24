@@ -407,7 +407,7 @@ async forgetSession(sessionId: SessionId, retainUsage: boolean = false): Promise
 @Remote async windowHistory(period: SpendPeriod, start: number): Promise<SpendWindowPoint[]>
 
 /**
- * Read recorded estimates for a conversation and all its side generations, even when limits are off.
+ * Read recorded estimates for a conversation, all its side generations and its quick questions, even when limits are off.
  * @param sessionId - Conversation to inspect; only the application owner may read it.
  * @returns CNY estimate and bounded cumulative history, with missing usage or rates counted explicitly.
  */

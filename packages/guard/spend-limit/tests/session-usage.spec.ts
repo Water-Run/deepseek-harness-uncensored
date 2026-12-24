@@ -122,7 +122,7 @@ class BillingSessionQuery extends SessionQueryEngine {
   override searchEvents(): never { throw new Error('Search is not used for billing') }
 }
 
-it('counts every native side generation once and preserves the separate cost of a normal fork', async () => {
+it('bills side generations and quick questions to their parent and preserves the separate cost of a normal fork', async () => {
   const ctx = new Context()
   try {
     await ctx.plugin(SessionStore)
@@ -147,23 +147,40 @@ it('counts every native side generation once and preserves the separate cost of 
     })
     forkedSide.append('request/header', header(0).data)
     forkedSide.append('assistant/attempt', attempt(1).data)
+    const quick = publishMemorySession(ctx, brandString<typeof root.id>('session-btw-0f8fad5b-d9cb-469f-a165-70867728950e'), {
+      meta: { parentSession: root.id },
+    })
+    quick.append('request/header', header(0).data)
+    quick.append('assistant/attempt', attempt(1).data)
+    // Neither a reserved prefix without the generated identity nor a missing parent makes a quick question.
+    const lookalike = publishMemorySession(ctx, brandString<typeof root.id>('session-btw-notes'), { meta: { parentSession: root.id } })
+    const orphan = publishMemorySession(ctx, brandString<typeof root.id>('session-btw-7c9e6679-7425-40de-944b-e07fc1f90ae7'))
+    for (const separate of [lookalike, orphan]) {
+      separate.append('request/header', header(0).data)
+      separate.append('assistant/attempt', attempt(1).data)
+    }
     const fork = forkMemorySession(ctx, root)
     fork.append('assistant/attempt', attempt(1).data)
 
     const page = await ctx.spendLimit.costPage()
     expect(page.next).toBeNull()
     expect(page.unavailable).toEqual([])
-    expect(page.series.filter(s => s.billingId === root.id)).toHaveLength(4)
+    expect(new Map(page.series.filter(s => s.billingId === root.id).map(s => [s.sessionId, s.origin]))).toEqual(new Map([
+      [root.id, 'main'], [side.id, 'side'], [cleared.id, 'side'], [forkedSide.id, 'side'], [quick.id, 'btw'],
+    ]))
+    for (const { id } of [lookalike, orphan, fork]) {
+      expect(page.series.find(s => s.sessionId === id)).toMatchObject({ billingId: id, origin: 'main' })
+    }
     expect(page.series.find(s => s.billingId === fork.id)?.requests).toMatchObject([{ cost: 360, step: 1, turn: 1 }])
     const total = await ctx.spendLimit.sessionUsage(root.id)
-    expect(total).toMatchObject({ total: .00144, requests: 4, unpricedRequests: 0 })
-    expect(total.points.map(point => point.total)).toEqual([.00036, .00072, .00108, .00144])
+    expect(total).toMatchObject({ total: .0018, requests: 5, unpricedRequests: 0 })
+    expect(total.points.map(point => point.total)).toEqual([.00036, .00072, .00108, .00144, .0018])
     expect(await ctx.spendLimit.sessionUsage(fork.id)).toMatchObject({ total: .00036, requests: 1 })
     for (let i = 2; i <= 501; i++) root.append('assistant/attempt', attempt(i, i).data)
     const first = await ctx.spendLimit.costPage()
     expect(first.series.flatMap(item => item.requests)).toHaveLength(500)
     const last = await ctx.spendLimit.costPage(first.next ?? undefined)
-    expect(last.series.flatMap(item => item.requests)).toHaveLength(5)
+    expect(last.series.flatMap(item => item.requests)).toHaveLength(8)
     expect(last.next).toBeNull()
     await expect(ctx.spendLimit.costPage({ sessionId: root.id, offset: -1 })).rejects.toThrow('offset')
   } finally { await ctx.fiber.dispose() }

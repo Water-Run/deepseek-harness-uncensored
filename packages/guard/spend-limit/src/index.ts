@@ -4,17 +4,17 @@ import schema from '@deepseek-ai/schemastery'
 import { principalOf, Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import type {} from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-web-search-deepseek'
-import { sideGeneration } from '@deepseek-ai/dsh-session-query'
+import { nativeAsideKind } from '@deepseek-ai/dsh-session-query'
 import type {} from '@deepseek-ai/dsh-session-projection'
 import { z } from 'zod'
 import { SpendRecovery, type SpendContinuationHandler } from './continuation.ts'
-import type { Session, SessionId } from '@deepseek-ai/dsh-session'
+import type { Session, SessionHeader, SessionId } from '@deepseek-ai/dsh-session'
 import { SpendLedger } from './ledger.ts'
 import { SpendGate } from './gate.ts'
 import type { AuxiliaryUsage } from './session-usage.ts'
 import { spendFacts, spendRows, spendSummary } from './session-usage.ts'
 import type { UsageAddress } from './usage-index.ts'
-import type { SpendCursor, SpendReport, SpendRequest, SpendWindowPoint } from './types.ts'
+import type { SpendCursor, SpendReport, SpendRequest, SpendSeries, SpendWindowPoint } from './types.ts'
 import { DEFAULT_RATES } from './pricing.ts'
 import type { SessionSpendUsage, SpendPeriod, SpendPreferences, SpendRate, SpendSnapshot, SpendWindowUpdate } from './types.ts'
 export type * from './types.ts'
@@ -43,6 +43,12 @@ declare module '@deepseek-ai/cordis' { interface Context { spendLimit: SpendLimi
 interface SpendRuntime { ready: Promise<SpendGate>; recovery: SpendRecovery }
 // The title producer extends the purpose map only in profiles which install it.
 function auxiliaryTitle(purpose?: string): boolean { return purpose === 'session-title' }
+/** Side conversations and quick questions share their parent's bill. Forks and subagents keep their own. */
+function billOf({ id, parentSession, origin }: SessionHeader): Required<Pick<SpendSeries, 'billingId' | 'origin'>> {
+  const aside = origin === 'side' ? origin : nativeAsideKind(id, parentSession)
+  return parentSession === undefined || aside === undefined ? { billingId: id, origin: 'main' }
+    : { billingId: parentSession, origin: aside }
+}
 const count = z.number().int().nonnegative()
 const usageSchema = z.object({ input_tokens: count, output_tokens: count,
   cache_read_input_tokens: count.optional(), cache_creation_input_tokens: count.optional() })
@@ -100,7 +106,7 @@ export class SpendLimitRemote extends TypertRemoteService {
   }
 
   /**
-   * Read recorded estimates for a conversation and all its side generations, even when limits are off.
+   * Read recorded estimates for a conversation, all its side generations and its quick questions, even when limits are off.
    * @param sessionId - Conversation to inspect; only the application owner may read it.
    * @returns CNY estimate and bounded cumulative history, with missing usage or rates counted explicitly.
    */
@@ -109,9 +115,11 @@ export class SpendLimitRemote extends TypertRemoteService {
     this.assertOwner('spending/sessionUsage')
     const query = this.queries()
     const gate = await this.runtime.ready
-    const rows = await this.charges(gate, sessionId)
-    for (const id of await query.listSideSessions(sessionId)) {
-      for (const row of await this.charges(gate, id)) rows.push(row)
+    const rows = [...await this.charges(gate, sessionId)]
+    for (const { header, live } of await query.listSessions()) {
+      if (header.parentSession !== sessionId || billOf(header).billingId !== sessionId) continue
+      // Quick questions add one session each. Stored ones that did not change are read from the index.
+      for (const row of await this.charges(gate, header.id, !live)) rows.push(row)
     }
     return spendSummary(rows)
   }
@@ -166,9 +174,7 @@ export class SpendLimitRemote extends TypertRemoteService {
       try {
         const rows = await this.charges(gate, id, !live)
         const requests = rows.slice(offset, offset + remaining)
-        const parent = header.parentSession
-        const billingId = parent && (header.origin === 'side' || sideGeneration(id, parent) !== undefined) ? parent : id
-        if (requests.length) result.series.push({ sessionId: id, billingId, requests })
+        if (requests.length) result.series.push({ sessionId: id, ...billOf(header), requests })
         remaining -= requests.length
         if (offset + requests.length < rows.length) {
           result.next = { sessionId: id, offset: offset + requests.length }

@@ -1,4 +1,4 @@
-/** Durable identities of native side-conversation generations. */
+/** Durable identities of native side-conversation generations and one-shot quick questions. */
 import { createHash } from 'node:crypto'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session'
@@ -28,4 +28,16 @@ export function sideGeneration(id: SessionId, parent: SessionId): number | undef
   if (!/^[1-9][0-9]*$/u.test(suffix)) return undefined
   const generation = Number(suffix)
   return Number.isSafeInteger(generation) ? generation : undefined
+}
+
+/**
+ * Classify a reserved aside against its recorded parent.
+ * @param id - Child Session identity.
+ * @param parent - Recorded direct parent.
+ * @returns Native aside kind, or undefined for ordinary conversations and forks.
+ */
+export function nativeAsideKind(id: SessionId, parent: SessionId | undefined): 'side' | 'btw' | undefined {
+  if (parent === undefined) return undefined
+  if (sideGeneration(id, parent) !== undefined) return 'side'
+  return /^session-btw-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u.test(id) ? 'btw' : undefined
 }

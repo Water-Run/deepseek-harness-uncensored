@@ -5766,7 +5766,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: '@Remote async sessionUsage(sessionId: SessionId): Promise<SessionSpendUsage>',
-        description: 'Read recorded estimates for a conversation and all its side generations, even when limits are off.',
+        description: 'Read recorded estimates for a conversation, all its side generations and its quick questions, even when limits are off.',
         parameters: [{ name: 'sessionId', description: 'Conversation to inspect; only the application owner may read it.' }],
         returns: 'CNY estimate and bounded cumulative history, with missing usage or rates counted explicitly.',
       },
@@ -14111,6 +14111,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SpendLive {\n    sessionId: SessionId;\n    time: number;\n    tokensPerSecond: number | null;\n    costPerMinute: number | null;\n}',
   },
   {
+    name: 'SpendOrigin',
+    declaration: 'export type SpendOrigin = \'main\' | \'side\' | \'btw\';',
+  },
+  {
     name: 'SpendParts',
     declaration: 'export interface SpendParts {\n    input: number;\n    cacheRead: number;\n    cacheWrite: number;\n    output: number;\n    search: number;\n}',
   },
@@ -14144,7 +14148,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SpendSeries',
-    declaration: 'export interface SpendSeries {\n    sessionId: SessionId;\n    billingId: SessionId;\n    requests: SpendRequest[];\n}',
+    declaration: 'export interface SpendSeries {\n    sessionId: SessionId;\n    billingId: SessionId;\n    origin?: SpendOrigin;\n    requests: SpendRequest[];\n}',
   },
   {
     name: 'SpendSnapshot',

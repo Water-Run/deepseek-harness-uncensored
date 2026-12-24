@@ -2,19 +2,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { SessionHeader, SessionId } from '@deepseek-ai/dsh-session'
 import { sideGeneration } from '@deepseek-ai/dsh-session-query'
-export { sideGeneration, sideIdentity } from '@deepseek-ai/dsh-session-query'
-
-/**
- * Classify a reserved aside against its recorded parent.
- * @param id - Child Session identity.
- * @param parent - Recorded direct parent.
- * @returns Native aside kind, or undefined for ordinary conversations and forks.
- */
-export function nativeAsideKind(id: SessionId, parent: SessionId | undefined): 'side' | 'btw' | undefined {
-  if (parent === undefined) return undefined
-  if (sideGeneration(id, parent) !== undefined) return 'side'
-  return /^session-btw-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u.test(id) ? 'btw' : undefined
-}
+export { nativeAsideKind, sideGeneration, sideIdentity } from '@deepseek-ai/dsh-session-query'
 
 /**
  * Read the latest context from durable headers and exact live Sessions, without resuming an Agent.

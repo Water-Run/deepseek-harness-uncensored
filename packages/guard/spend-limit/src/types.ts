@@ -137,10 +137,15 @@ export interface SpendRequest {
   cost: number | null
 }
 
+/** Surface that made a request: the main conversation, a `/side` conversation or a `/btw` quick question. */
+export type SpendOrigin = 'main' | 'side' | 'btw'
+
 /** A page may split a long session. Only its new, locally authored requests are included. */
 export interface SpendSeries {
   sessionId: SessionId
   billingId: SessionId
+  /** Older Hosts omit it. */
+  origin?: SpendOrigin
   requests: SpendRequest[]
 }
 

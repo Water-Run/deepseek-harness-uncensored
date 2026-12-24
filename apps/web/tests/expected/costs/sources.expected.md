@@ -1,0 +1,12 @@
+- region "来源拆分":
+  - heading "来源拆分" [level=3]
+  - text: 辅助合计 ¥0.00 · 标题、压缩、预测与记忆
+  - button "主对话 3 次 · 66.7% ≥ ¥0.08":
+    - text: 主对话 3 次 · 66.7%
+    - strong: ≥ ¥0.08
+  - button "旁问 /side 0 次 · 0.0% ¥0.00":
+    - text: 旁问 /side 0 次 · 0.0%
+    - strong: ¥0.00
+  - button "随问 /btw 1 次 · 33.3% ¥0.04":
+    - text: 随问 /btw 1 次 · 33.3%
+    - strong: ¥0.04

@@ -5,7 +5,7 @@
  */
 
 import { sideGeneration } from './side-identity.ts'
-export { sideGeneration, sideIdentity } from './side-identity.ts'
+export { nativeAsideKind, sideGeneration, sideIdentity } from './side-identity.ts'
 import { currentSessionMessageProjections } from '@deepseek-ai/dsh-session-format-catalog/message-projections'
 import { Context, Service } from '@deepseek-ai/cordis'
 import {

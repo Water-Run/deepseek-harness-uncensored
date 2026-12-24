@@ -1,16 +1,35 @@
 /** Report calculations use integer millionths of a yuan until formatting. */
 import Big from 'big.js'
 import type { BalanceSnapshot } from '@deepseek-ai/dsh-balance/types'
-import type { SpendKind, SpendParts, SpendRequest, SpendSeries } from '@deepseek-ai/dsh-spend-limit/types'
+import type { SpendKind, SpendOrigin, SpendParts, SpendRequest, SpendSeries } from '@deepseek-ai/dsh-spend-limit/types'
 
-/** A request keeps both the bill owner and the conversation that generated it. */
-export type Charge = Omit<SpendSeries, 'requests'> & SpendRequest
+/** A request keeps the bill owner, the conversation that generated it and the surface it came from. */
+export type Charge = Required<Omit<SpendSeries, 'requests'>> & SpendRequest
+/** Display order of the surfaces sharing one bill. */
+export const origins = ['main', 'side', 'btw'] as const satisfies readonly SpendOrigin[]
 /** Display order of disjoint usage charges. */
 export const components = ['input', 'cacheRead', 'cacheWrite', 'output', 'search'] as const satisfies readonly (keyof SpendParts)[]
 /** Display order of activities in the time breakdown. */
 export const activities = ['answer', 'retry', 'title', 'summary', 'prediction', 'memory', 'search'] as const satisfies readonly SpendKind[]
+/** Background activities that support a conversation without answering the user. */
+export const auxiliary: readonly SpendKind[] = ['title', 'summary', 'prediction', 'memory']
+/** Label keys of the activities. `cost.title` names the report itself. */
+export const activityLabels = {
+  answer: 'cost.answer', retry: 'cost.retry', title: 'cost.titleGen', summary: 'cost.summary',
+  prediction: 'cost.prediction', memory: 'cost.memory', search: 'cost.search',
+} as const satisfies Record<SpendKind, string>
 /** Milliseconds in one day of a rolling window. */
 export const day = 86_400_000
+
+/**
+ * Attribute every page row to its bill.
+ * @param series - Pages from the Host. Hosts before origins only separate a side question by its parent bill.
+ * @returns Charges in settlement order.
+ */
+export function chargesOf(series: readonly SpendSeries[]): Charge[] {
+  return series.flatMap(({ sessionId, billingId, origin = sessionId === billingId ? 'main' : 'side', requests }) =>
+    requests.map(row => ({ sessionId, billingId, origin, ...row }))).sort((a, b) => a.time - b.time)
+}
 
 /**
  * Combine prices without charging unpriced requests.
@@ -26,9 +45,38 @@ export function sum(rows: readonly SpendRequest[]): number {
  * @param value - Integer micro-CNY.
  * @returns The shortest exact currency display with at least two decimals.
  */
-export function money(value: number): string {
-  return '¥' + (value / 1_000_000).toFixed(6).replace(/(\.\d{2}\d*?)0+$/u, '$1')
+export function money(value: number): string { return yuan(value, 6) }
+
+function yuan(value: number, digits: number): string {
+  return (value < 0 ? '-¥' : '¥') + (Math.abs(value) / 1_000_000).toFixed(digits).replace(/(\.\d{2}\d*?)0+$/u, '$1')
 }
+
+/**
+ * Format an amount for a summary or legend. The exact amount belongs in the element's title.
+ * @param value - Integer micro-CNY.
+ * @returns Two to four decimals by magnitude. Amounts that would round to zero keep every decimal.
+ */
+export function briefMoney(value: number): string {
+  const size = Math.abs(value)
+  return yuan(value, size >= 100_000_000 ? 2 : size >= 1_000_000 ? 3 : size >= 100 ? 4 : 6)
+}
+
+/**
+ * Format a token total for a summary.
+ * @param value - Exact token count.
+ * @returns The count, abbreviated from ten thousand.
+ */
+export function briefCount(value: number): string {
+  if (value < 10_000) return value.toLocaleString()
+  return value < 1_000_000 ? (value / 1000).toFixed(1) + 'k' : (value / 1_000_000).toFixed(2) + 'M'
+}
+
+/**
+ * Format a share or rate.
+ * @param value - Fraction of one.
+ * @returns Percentage with one decimal.
+ */
+export function percent(value: number): string { return (value * 100).toFixed(1) + '%' }
 
 /**
  * Derive timing and cache metrics from reported counters.
@@ -132,13 +180,13 @@ function cell(value: string | number | null): string {
 /**
  * Escape quotation marks and guard spreadsheet formula prefixes.
  * @param rows - Filtered requests in the selected sort order.
- * @returns UTF-8 CSV with explicit units and empty missing fields.
+ * @returns UTF-8 CSV with explicit units and empty missing fields. The origin follows the established columns.
  */
 export function costCsv(rows: Charge[]): string {
-  const lines = [['timeUTC', ...fields, 'costCNY', ...components.map(key => key + 'CNY')].join(',')]
+  const lines = [['timeUTC', ...fields, 'costCNY', ...components.map(key => key + 'CNY'), 'origin'].join(',')]
   for (const row of rows) {
     lines.push([new Date(row.time).toISOString(), ...fields.map(key => row[key]),
-      row.cost === null ? null : row.cost / 1_000_000, ...components.map(key => row.parts ? row.parts[key] / 1_000_000 : null)].map(cell).join(','))
+      row.cost === null ? null : row.cost / 1_000_000, ...components.map(key => row.parts ? row.parts[key] / 1_000_000 : null), row.origin].map(cell).join(','))
   }
   return '\uFEFF' + lines.join('\r\n') + '\r\n'
 }
