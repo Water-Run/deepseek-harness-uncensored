@@ -5,12 +5,14 @@ import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type {} from '@deepseek-ai/dsh-client-ui-file-actions/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type { SpendCursor, SpendPeriod, SpendReport, SpendWindowPoint } from '@deepseek-ai/dsh-spend-limit/types'
+import type { SpendChange, SpendCursor, SpendPeriod, SpendReport, SpendWindowPoint } from '@deepseek-ai/dsh-spend-limit/types'
 import { RemoteError, remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
 import type { SpendingController } from './spending-controller.ts'
 import type { registerBalance } from './balance.ts'
 import { AccountCosts, SessionCosts, type CostInjected } from './Costs.tsx'
 import { costCsv } from './cost-report.ts'
+import { CostLedgerStore } from './cost-ledger.ts'
+import { costStreamProvider } from './cost-stream.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface ResourceProtocolMap {
@@ -49,8 +51,20 @@ export function registerCosts(ctx: Context, controller: SpendingController, open
         }
       },
     }
+    const ledger = new CostLedgerStore()
+    const stream = costStreamProvider(ledger, {
+      page: cursor => ctx.remote.spending.costPage(cursor),
+      session: id => ctx.remote.spending.sessionCost(id),
+      stream: () => ctx.remote.$stream<SpendChange>({
+        name: 'cost ledger changes',
+        open: signal => ctx.remote.spending.watch(signal),
+        ended: () => new Error('cost ledger stream ended'),
+        carrierFailed: (error) => { ctx.logger.warn('account: cost ledger carrier lost', error) },
+      }),
+      warn: (message, error) => { ctx.logger.warn(message, error) },
+    })
     const inject = (): CostInjected => ({
-      hooks: { spending: controller.state, wallet: balance.history, costsOpen: open },
+      hooks: { spending: controller.state, wallet: balance.history, costsOpen: open, ledger },
       inspectHistory: balance.inspectHistory,
       closeCosts: () => { open.set(false) },
       showSession: (id) => {
@@ -70,6 +84,7 @@ export function registerCosts(ctx: Context, controller: SpendingController, open
     })
     yield () => { open.set(false) }
     yield ctx.resources.register(provider)
+    yield ctx.resources.register(stream)
     const history: ResourceProvider<'window-history'> = {
       protocol: 'window-history',
       async *open(address, { signal }) {

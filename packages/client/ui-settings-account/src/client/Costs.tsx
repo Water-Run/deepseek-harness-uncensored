@@ -10,6 +10,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SessionSpendUsage, SpendKind, SpendOrigin } from '@deepseek-ai/dsh-spend-limit/types'
 import type { SpendingState } from './spending-controller.ts'
 import type { registerBalance } from './balance.ts'
+import type { CostLedgerStore } from './cost-ledger.ts'
 import { balances, chargesOf, day, payerOf, reconcile, sum, type Charge } from './cost-report.ts'
 import { CostSources, CostSummary, CostTrends } from './CostOverview.tsx'
 import { allRequests, selectRequests, type RequestView } from './CostDetails.tsx'
@@ -21,7 +22,7 @@ import css from './Costs.module.css'
 type Wallet = ReturnType<typeof registerBalance>
 /** Cost views share one access grant and the existing balance and limit controllers. */
 export interface CostInjected {
-  hooks: { spending: SnapshotStore<SpendingState>; wallet: Wallet['history']; costsOpen: SnapshotStore<boolean> }
+  hooks: { spending: SnapshotStore<SpendingState>; wallet: Wallet['history']; costsOpen: SnapshotStore<boolean>; ledger: CostLedgerStore }
   inspectHistory: Wallet['inspectHistory']
   refreshLimits: () => void
   closeCosts: () => void
