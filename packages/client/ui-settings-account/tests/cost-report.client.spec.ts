@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
-import { balances, briefCount, briefMoney, buckets, chargesOf, costCsv, day, metrics, money, rank, reconcile, sum, type Charge } from '../src/client/cost-report.ts'
+import { balances, briefCount, briefMoney, buckets, costCsv, day, metrics, money, reconcile, sum, type Charge } from '../src/client/cost-report.ts'
 import { costsEn, costsZh, costsJa, costsDe, costsEs, costsFr, costsPt, costsRu } from '../src/client/cost-locales.ts'
 
 const bill = SessionId('bill')
@@ -33,10 +33,9 @@ it('pairs only measured CNY declines with requests in the sample interval and le
   expect(reconcile(rows, [])).toBeUndefined()
 })
 
-it('groups local days and ranks conversations independently', () => {
+it('groups rows into local days', () => {
   const rows = [charge(0, 10), charge(day - 1, 20), { ...charge(day, 50), billingId: SessionId('separate') }]
   expect(buckets(rows, true).length).toBe(2)
-  expect(rank(rows, row => row.billingId).map(group => group.cost)).toEqual([50, 30])
 })
 
 it('provides every report label and the count placeholder in all eight dictionaries', () => {
@@ -58,14 +57,4 @@ it('shortens summary amounts without hiding small costs', () => {
   expect([0, 7, 425, 1_234_567, 123_456_789, -20].map(briefMoney)).toEqual(['¥0.00', '¥0.000007', '¥0.0004', '¥1.235', '¥123.46', '-¥0.00002'])
   expect(money(-1_500_000)).toBe('-¥1.50')
   expect([999, 12_345, 2_500_000].map(briefCount)).toEqual(['999', '12.3k', '2.50M'])
-})
-
-it('derives origins for Hosts that only report the paying conversation', () => {
-  const { sessionId: _, billingId: __, origin: ___, ...request } = charge(5, 1)
-  const side = SessionId('side')
-  expect(chargesOf([
-    { sessionId: side, billingId: bill, requests: [request] },
-    { sessionId: bill, billingId: bill, requests: [{ ...request, time: 1 }] },
-    { sessionId: side, billingId: bill, origin: 'btw', requests: [{ ...request, time: 9 }] },
-  ]).map(row => [row.time, row.origin])).toEqual([[1, 'main'], [5, 'side'], [9, 'btw']])
 })

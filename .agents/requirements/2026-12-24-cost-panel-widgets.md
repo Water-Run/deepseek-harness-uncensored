@@ -56,7 +56,7 @@
   - 派生序列（累计金额、token 构成、命中率、上下文、速率、首字与耗时）；
   - 分布（每请求金额直方图、二十四小时分布、周几乘小时矩阵、模型乘类别矩阵）；
   - 汇总（总额、请求数、未定价数、token、缓存命中率、耗时）。
-- 组件只读索引：每个组件通过 selector 读取自己那一片，结果未变时不重渲染；组件不持有自己的聚合状态，也不自己调 `rank`、`buckets`、`metrics`。
+- 组件只读索引：每个组件通过 selector 读取自己那一片，结果未变时不重渲染；组件不持有自己的聚合状态，也不自己调 `buckets`、`metrics`。
 - 增量更新：增量帧只把新增或更新的行合并进受影响的桶与分组，不重建整份索引；只有时间窗变化、历史补齐或账本重置时才整体重建。
 - 帧合并：同一事件循环内的多帧合并为一次索引更新与一次渲染；在途读数与时钟刷新走同一通道，不各自起定时器。
 - 口径一致：金额一律用整数微元累加，格式化只在展示层；比例与均值的分母在聚合器里定义一次。
@@ -150,6 +150,29 @@
 - `cost-stream.ts` 注册 `cost-stream` 资源协议：先取流的首帧作基线，再分页读全量历史，之后按帧只重取被点名的会话；持久修订变化而未点名会话时整页重读。
 - `register-costs.ts` 在访问授权内创建账本、注册该资源，并把 `ledger` 注入组件钩子；组件与右栏改读这份账本属于第四到六步。
 
+第三步已实现（2026-12-24）：
+
+- `CostArcs.tsx` 提供多段圆环与饼图，`CostAreas.tsx` 提供堆叠面积，`CostHeatmap.tsx` 提供热力图网格；三者共用 `CostCharts.module.css`，配色沿用 `paint(index)` 与 `--cost-*`。
+- 绘制规模有上限：圆环与饼图最多六个命名段，面积最多六条序列与一百二十个桶（超出按步长抽稀并保留最新桶），热力图最多十二行与二十四列；超出的部分并入一个汇总段、行或列。
+- 三个原语都能用键盘取到数值：圆环与饼图逐段读数，面积读出聚焦桶的每条序列，热力图逐格可达。
+
+第四步已实现（2026-12-24）：
+
+- 宿主包 `packages/settings/costs` 提供 `configForms` 命名空间 `costs`，字段为 `preset`、`widgets` 与 `range`，组件、预设与档位词汇由客户端拥有；`docs/config-catalog.md` 与其中文版已登记。
+- 客户端 `cost-layout.ts` 负责命名空间归一、纯编辑与写入队列；`CostGrid.tsx` 提供预设切换、指针与键盘排序、删除、尺寸与组件库面板；`CostTimeBar.tsx` 与 `cost-window.ts` 把档位与双滑块解析成组件、右栏与导出共用的一个窗口。
+
+第五步已实现（2026-12-24）：
+
+- 25 个组件按分类落在 `cost-widget-balance.tsx`、`cost-widget-models.tsx`、`cost-widget-time.tsx`、`cost-widget-sessions.tsx` 与 `cost-widget-mix.tsx`；目录、尺寸档位与五套预设（总览、模型与路由、时间与强度、会话与额度、构成与分布）在 `cost-widgets.ts`。
+- 组件经 `cost-widget-props.ts` 读取共享账本索引与最新帧，不各自聚合，也不各自保存聚合状态。
+
+第六步已实现（2026-12-24）：
+
+- 右栏改为 `CostStream.tsx` 与 `cost-stream-model.ts`：四种分组、关键词与来源、类别、未定价过滤、精确分批、虚拟滚动（行高固定）、底部跟随与未读回到底部、在途行与 CSV 导出；右栏始终打开 `cost-stream`，只有流不可用时才读 `cost-history` 兜底。
+- 删除 `CostLedger.tsx`、`CostDetails.tsx`、`CostAnalysis.tsx`、`CostOverview.tsx` 与 `tests/cost-views.client.spec.tsx`，`Costs.module.css` 随之裁剪；`CostSegments.tsx` 留作分段控件。
+- `CostLedgerStore.replaceAll` 改为按会话累加各页再排序，同一会话的多页不再后页覆盖前页。
+- 八语文案补 `cost.stream`、`cost.loaded`、`cost.loadEarlier`、`cost.unread`、`cost.backToBottom`。
+
 ## 性能约束
 
 - 聚合预算：万笔记录下，一次窗口聚合与首帧渲染的耗时要实测并登记为门槛；建议聚合不超过 50 毫秒、单个增量帧处理不超过 16 毫秒，实测后校准。
@@ -162,7 +185,7 @@
 
 ## 与工作区未提交改动的关系
 
-明细表并入右栏后，工作区未提交的 `CostLedger.tsx`、`CostSegments.tsx` 与「轨迹／分析」双页签成为过渡实现；落地时决定就地改造还是重写。本方案不回退它们。
+明细表并入右栏后，工作区未提交的 `CostLedger.tsx`、`CostSegments.tsx` 与「轨迹／分析」双页签成为过渡实现。第六步重写右栏，删除 `CostLedger.tsx`、`CostDetails.tsx`、`CostAnalysis.tsx`、`CostOverview.tsx` 与双页签；`CostSegments.tsx` 保留为分段控件。
 
 ## 验收口径
 
@@ -181,7 +204,11 @@
 
 1. 账本变更通知与 `watch()` 流式方法，先验证权限与取消语义。（已完成）
 2. 客户端增量账本 store、`cost-stream` 资源与统一聚合索引。（已完成）
-3. 图表原语：多段圆环、饼图、堆叠面积、热力图。
-4. `costs` 设置命名空间、组件网格与时间条。
-5. 25 个组件。
-6. 右栏实时流与明细视图并入，CSV 导出移入。
+3. 图表原语：多段圆环、饼图、堆叠面积、热力图。（已完成）
+4. `costs` 设置命名空间、组件网格与时间条。（已完成）
+5. 25 个组件。（已完成）
+6. 右栏实时流与明细视图并入，CSV 导出移入。（已完成）
+
+## 后续整理（future 分支）
+
+- `cost-report.ts` 删除已无源码引用的 `chargesOf` 与 `rank`，连同 `tests/cost-report.client.spec.ts` 中只覆盖这两个导出的用例；`sum`、`buckets`、`metrics` 等其余导出不变。

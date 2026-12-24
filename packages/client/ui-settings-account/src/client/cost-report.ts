@@ -43,16 +43,6 @@ export const activityLabels = {
 export const day = 86_400_000
 
 /**
- * Attribute every page row to its bill.
- * @param series - Pages from the Host. Hosts before origins only separate a side question by its parent bill.
- * @returns Charges in settlement order.
- */
-export function chargesOf(series: readonly SpendSeries[]): Charge[] {
-  return series.flatMap(({ sessionId, billingId, origin = sessionId === billingId ? 'main' : 'side', requests }) =>
-    requests.map(row => ({ sessionId, billingId, origin, ...row }))).sort((a, b) => a.time - b.time)
-}
-
-/**
  * Combine prices without charging unpriced requests.
  * @param rows - Rows with or without prices.
  * @returns Sum of the known costs.
@@ -122,17 +112,6 @@ export function metrics(rows: readonly SpendRequest[]): {
   }
   return { context: measured ? context : null, hit: context ? hits / context : null,
     tokens: measured ? context + output : null, ms: timed ? ms : null }
-}
-
-/**
- * Group related charges before comparing their totals.
- * @param rows - Filtered charges.
- * @param key - Grouping criterion.
- * @returns Groups ranked by known cost.
- */
-export function rank<K>(rows: Charge[], key: (row: Charge) => K): { id: K; items: Charge[]; cost: number }[] {
-  return Array.from(Map.groupBy(rows, key), ([id, items]) => ({ id, items, cost: sum(items) }))
-    .sort((a, b) => b.cost - a.cost)
 }
 
 /**
