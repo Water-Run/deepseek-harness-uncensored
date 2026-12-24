@@ -148,6 +148,8 @@ DEEPSEEK_BASE_URL=https://... # optional
 
 上游改动以单父提交导入，提交说明记录上游版本和源提交。把上游提交接为合并父提交，会将上游仓库的历史纳入派生仓库的 `main`。
 
+后续只跟进上游 DeepSeek Harness 的 `rc` 版本（及后续正式版），不跟进 `alpha` 版本（例如 `0.4.0-alpha.1`）。记录上游状态时可注明跳过的 `alpha` 版本，但不将其破坏性变更引入本分支基线。
+
 DSHU 贡献者限 Water-Run 和已合并 PR 的作者。首次合入某位贡献者的 PR 时，先在 GitHub 核对作者和目标分支。保留原作者署名，将 PR 和主线可达的署名样本提交登记在[贡献者名单](../CONTRIBUTORS.md)，同步 README。上游署名保留在来源记录和许可中。不要追加工具生成的联合署名。只推送核对过的主线或单个 DSHU 发行标签，禁止把上游引用镜像推送到本仓库。
 
 当 `origin` 指向 DSHU 正式仓库时，本地推送检查读取 Git 发来的引用变更，按待推送版本里的名单核对 `main` 新增的每条提交，包括合并带入的其他分支。非快进更新、引入无关根提交、作者或联合作者邮箱未登记、标签指向主线外的历史都会被拦截。可运行 `node scripts/verify-dshu-history.mjs origin/main HEAD` 复查提交范围。发现异常先查来源，不要改署他人的提交。推送后回读 [GitHub 贡献者列表](https://api.github.com/repos/Water-Run/deepseek-harness-uncensored/contributors)。侧栏超过 24 小时仍未刷新时按 [GitHub 的排查说明](https://docs.github.com/en/repositories/viewing-activity-and-data-for-your-repository/viewing-a-projects-contributors#troubleshooting-contributors)处理，保留公开提交和发行标签。

@@ -27,7 +27,7 @@
 
 ## 下一正式版
 
-1. 在[开发清单](TODO.md#下一版)确认范围，核对[内核记录](../kernel/README.md)和[上游版本](requirements/dsh-purge-release-review.md)。从同一个干净提交打包，所有机器显式指定相同的 `--build-version`。
+1. 在[开发清单](TODO.md#下一版)确认范围，核对[内核记录](../kernel/README.md)和[上游版本](requirements/dsh-purge-release-review.md)（DSH 内核只跟进 `rc` / 正式版，不跟进 `alpha`）。从同一个干净提交打包，所有机器显式指定相同的 `--build-version`。
 2. 按[真机验收](requirements/2026-12-06-real-usage-acceptance.md)验证最终安装包，记录来源提交和文件摘要。覆盖旧版升级、会话与用户资料保留、图片发送、真实模型、子进程启动和平台依赖。分机操作参考[远端打包手册](requirements/2026-12-07-remote-packaging-runbook.md)，按当次实际主机核实路径。
 3. 确认[下一版 Release 说明](../发布稿/Release-下一版.md)已替换为本轮版本和内容，再按[收集和暂存](../apps/desktop/publishing/README.zh.md)生成下载表、校验值和更新器清单。发布后复核公开下载、Latest、标签和[旧客户端的更新路径](requirements/2026-11-25-release-handoff.md#两个已发布版本如何发现新安装包)。
 4. 公开下载与摘要核对通过后，立即按[构建后清理规范](requirements/post-build-cleanup.md)清理 `%USERPROFILE%/DSHU-Deliveries/` 及各打包机上的大体积安装包与中间构建目录，只保留轻量回执和验收记录，避免堆积占满 C 盘。

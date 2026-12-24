@@ -20,13 +20,14 @@
 
 [构建校验](../../scripts/client-build-environment.client.spec.ts)覆盖错误标签、短提交、无效时间、归档名和摘要。桌面打包、发布族、同步夹具与客户端使用同一份产品清单。[关于页检查](../../apps/web/tests/about-dialog-fit.e2e.ts)核对版本号和链接对应的完整提交。正式发布前仍需复查最新版本，并在实际安装包上完成旧版、上游与候选版同题对照。此次核验没有对真实模型输出作效果承诺。
 
-## 后续两版复核
+## 后续三版复核与升级至 1.8.23
 
-2026-12-23 对照 1.8.20，核对 GitHub 正式发行页、解引用标签、本地下载的版本归档和各版公开的 SHA256SUMS。逐文件比对常规文件，未执行上游安装器。三份包的五个锁定源和 MIT 许可文件摘要一致。
+2026-12-23 至 2026-12-24 对照 1.8.20，核对 GitHub 正式发行页、解引用标签、发行归档和各版公开的 SHA256SUMS。未执行上游安装器。四份包的五个锁定源和 MIT 许可文件摘要一致（`1aa8847f960d236c300a89939174c91c34e52a9d73a2d5d0652a367d322a781b`），默认正文仍为 37,204 字节（`3d0fd89d569fcc1c341066c8b88adadbd72c53574de66ddcc0374d14f998d58d`）。
 
 | 上游版本 | 提交与发行包 SHA-256 | 逐版差异与取舍 |
 | --- | --- | --- |
 | [1.8.21](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.8.21) | `6e142123dfb0d51669c7dce997a2c345e5846bf8` · `e1b93a2b6536a5280fcd62da490d677e16756eeab0fba9cf28e4325f5582841d` | 相对 1.8.20 有 17 个文件新增或变化，涉及 Windows 换包助手、界面、版本和说明。DSHU 独立安装程序不使用该助手。 |
 | [1.8.22](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.8.22) | `1ef536a6df80e09db1d488bc5b5dd37a0c36548c` · `4dc12e78212d536f836aa209aca5df83a7fc8b490eb3b310e3c7c9e257c803c7` | 相对 1.8.21 有 13 个文件新增或变化，涉及上游插件安装时的目录识别、自检、按钮和文档。DSHU 不运行其补丁应用流程。 |
+| [1.8.23](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.8.23) | `e32fecb7dc496031530b05731cbeafa45040b0e2` · `168e7504f7aa56ca1af33b006689c240cb4613601c9bc12d81706fc91c68a2e1` | 提交时间 2026-12-23T15:39:36Z。相对 1.8.22 涉及 41 个文件（适配 DSH Desktop 0.3.0-rc.5、市场安装 Windows 换包助手、侧栏/设置页并发覆盖提醒、关闭上下文管理修复、英文诊断与分类计数）。DSHU 保留独立安装器与破甲配置面板，已同步版本锁与产品清单至 `1.8.23`。 |
 
-候选版保留已采用的 1.8.20 版本及摘要。两版未直接引入，公开发布前需重新查询上游。真实模型三方同题对照仍待验。
+已将 `product.json`、`armor-core.lock.json` 与文档/注释基线推进至 `1.8.23`；`node scripts/sync-armor-core.mjs --check` 通过。真实模型三方同题对照仍待验。

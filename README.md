@@ -311,8 +311,8 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 | 组成 | 版本 |
 | --- | --- |
 | DSHU 正式版 | `2026.12.19.0` |
-| DeepSeek Harness | [`0.3.0-rc.4`，按项适配](kernel/0.3.0-rc.4/review.md) |
-| 提示词基线 | dsh-purge Community `v1.8.20` |
+| DeepSeek Harness | [`0.3.0-rc.5`，按项适配](kernel/0.3.0-rc.5/review.md) |
+| 提示词基线 | dsh-purge Community `v1.8.23` |
 | REA | `7.2.0` |
 
 ## Credit
@@ -323,7 +323,7 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 - **DeepSeek**：提供原始的 DeepSeek Harness 和鲸鱼轮廓，DSHU 图标在此基础上改为黑底。上游代码保留 [MIT 许可](LICENSES/deepseek-harness-MIT.txt)。
 - **小杨（YuJunZhiXue）**：[dsh-purge](https://github.com/YuJunZhiXue/dsh-purge) 的原作者，提供破甲提示词的初代实现。DSHU 沿用其 MIT 历史版本并保留[原许可](LICENSES/dsh-purge-MIT.txt)。
-- **kingcharleslzy-ai 与 dsh-purge 社区贡献者**：[dsh-purge Community](https://github.com/kingcharleslzy-ai/dsh-purge) 维护社区版。DSHU 使用 [v1.8.20](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.8.20) 的默认提示词与核心片段，保留 MIT 许可。
+- **kingcharleslzy-ai 与 dsh-purge 社区贡献者**：[dsh-purge Community](https://github.com/kingcharleslzy-ai/dsh-purge) 维护社区版。DSHU 使用 [v1.8.23](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.8.23) 的默认提示词与核心片段，保留 MIT 许可。
 - **JeffKeeping**：[dsh-purge-plus](https://github.com/JeffKeeping/dsh-purge-plus) 提供历史提示词的补充参考。
 - **morluto**：维护 [REA](https://github.com/morluto/rea)。DSHU 内置版本保留其 MIT 许可和第三方声明。
 - **其他组件**：可选保护使用 [DB-IP Lite](https://db-ip.com/db/download/ip-to-country-lite)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）以及 [QuickJS](https://bellard.org/quickjs/) / [quickjs-emscripten](https://github.com/justjake/quickjs-emscripten)（[MIT 声明](LICENSES/quickjs-wasm-MIT.txt)）。GitHub 标志来自 [Octicons](https://github.com/primer/octicons)，保留 [MIT 许可](packages/client/ui-settings-account/GITHUB-MARK-LICENSE.txt)。
