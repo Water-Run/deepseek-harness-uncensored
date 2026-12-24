@@ -165,6 +165,36 @@ export function balances(samples: BalanceSnapshot['samples'], start: number): { 
   })
 }
 
+/** One CNY balance observation split into purchased and granted credit, in micro-CNY. */
+export interface BalanceParts {
+  readonly time: number
+  readonly toppedUp: number
+  readonly granted: number
+}
+
+/**
+ * @param amount - Decimal CNY amount.
+ * @returns The amount in integer micro-CNY.
+ */
+function micro(amount: string): number {
+  return new Big(amount).times(1_000_000).round().toNumber()
+}
+
+/**
+ * Split every CNY observation into purchased and granted credit.
+ * @param samples - Official balance observations.
+ * @param start - Earliest visible time.
+ * @returns Observations inside the interval, oldest first.
+ */
+export function balanceParts(samples: BalanceSnapshot['samples'], start: number): BalanceParts[] {
+  return samples.flatMap((sample) => {
+    if (sample.time < start) return []
+    const wallet = sample.wallets.find(entry => entry.currency === 'CNY')
+    if (!wallet) return []
+    return [{ time: sample.time, toppedUp: micro(wallet.toppedUp), granted: micro(wallet.granted) }]
+  })
+}
+
 /**
  * Compare reported debits over the interval that is actually covered by balance samples.
  * @param rows - Account-wide requests, ordered by settlement time.

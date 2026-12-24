@@ -39,6 +39,8 @@ export interface CostArcsProps {
   other: string
   /** Translated message shown when no share carries a value. */
   empty: string
+  /** Leave the title out of the heading row; the read-out keeps its accessible name. */
+  hideTitle?: boolean
   /** Controls sharing the title row. */
   children?: ReactNode
 }
@@ -97,7 +99,7 @@ function segmentsOf(shares: readonly CostShare[], other: string): CostShare[] {
  * @param props - Shares, translated labels, value formatters and whether the segments leave an open centre.
  * @returns A ring or pie whose drawn segments and legend follow one selected segment.
  */
-function Arcs({ title, shares, format = money, brief = briefMoney, other, empty, ring, children }: CostArcsProps & {
+function Arcs({ title, shares, format = money, brief = briefMoney, other, empty, ring, hideTitle = false, children }: CostArcsProps & {
   ring: boolean
 }): ReactElement {
   const [selected, select] = useState<number>()
@@ -106,7 +108,9 @@ function Arcs({ title, shares, format = money, brief = briefMoney, other, empty,
   const last = segments.length - 1
   const focus = Math.min(selected ?? 0, Math.max(0, last))
   const current = segments[focus]
-  const head = <div className={css.head}><h3 className={css.title}>{title}</h3>{children}</div>
+  const head = hideTitle
+    ? (children === undefined ? null : <div className={css.head}>{children}</div>)
+    : <div className={css.head}><h3 className={css.title}>{title}</h3>{children}</div>
   if (current === undefined) return <div className={css.chart}>{head}<p className={css.empty}>{empty}</p></div>
   const steps: Record<string, number> = {
     ArrowLeft: focus - 1, ArrowDown: focus - 1, ArrowRight: focus + 1, ArrowUp: focus + 1, Home: 0, End: last,

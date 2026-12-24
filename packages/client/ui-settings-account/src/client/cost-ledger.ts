@@ -1,7 +1,7 @@
 /** One incremental cost ledger shared by every widget, the billing stream and CSV export, with its aggregation index. */
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SpendChange, SpendLive, SpendParts, SpendSnapshot, SpendSeries } from '@deepseek-ai/dsh-spend-limit/types'
-import type { Charge } from './cost-report.ts'
+import { origins, type Charge } from './cost-report.ts'
 
 /** Half-open sampling window shared by every reader; an unbounded `to` means everything recorded so far. */
 export interface CostWindow {
@@ -38,6 +38,29 @@ export interface CostBucket extends CostTotals {
 /** One dimension group's totals. */
 export interface CostGroup extends CostTotals {
   readonly id: string
+}
+
+/** One point of a running total. */
+export interface CostSeriesPoint {
+  readonly time: number
+  readonly value: number
+}
+
+/** One time bucket's cost per origin, in {@link origins} order. */
+export interface CostOriginBucket {
+  readonly time: number
+  readonly cost: readonly number[]
+}
+
+/** Row predicate that narrows an index to the rows one reader keeps. */
+export type CostRowFilter = (row: Charge) => boolean
+
+/** One index's scope: a stable key plus the rows it keeps. */
+export interface CostScope {
+  /** Identity of the scope; two reads with one key share one cached index. */
+  readonly key: string
+  /** Rows the index keeps. */
+  readonly accept: CostRowFilter
 }
 
 /** Dimension groupings the index maintains. */
@@ -88,9 +111,19 @@ export function meanOf(sum: number, count: number): number | null {
 }
 
 /**
- * @returns Zeroed totals for a bucket no row reached.
+ * Decoded tokens per second of one total.
+ * @param total - Totals of a bucket, group or window.
+ * @returns Tokens per second over the measured time, or null without a duration.
  */
-function emptyTotals(): CostTotals {
+export function throughputOf(total: CostTotals): number | null {
+  return total.durationMs > 0 ? tokensOf(total) / (total.durationMs / 1000) : null
+}
+
+/**
+ * Zeroed totals for a bucket no row reached.
+ * @returns Totals with every counter at zero.
+ */
+export function zeroTotals(): CostTotals {
   return {
     cost: 0, requests: 0, unpriced: 0, input: 0, cacheRead: 0, cacheWrite: 0, output: 0, searches: 0,
     measured: 0, durationMs: 0, timed: 0, firstTokenMs: 0, firstTimed: 0,
@@ -184,6 +217,62 @@ function fold<Key>(map: Map<Key, Accumulator>, key: Key, row: Charge, sign: 1 | 
 }
 
 /**
+ * Fold one row into one time bucket's slice for one origin.
+ * @param map - Per-bucket origin slices.
+ * @param time - Bucket start.
+ * @param origin - Position of the row's origin in {@link origins}.
+ * @param row - Priced row.
+ * @param sign - 1 to add the row, -1 to take it back out.
+ */
+function foldOrigin(map: Map<number, Map<number, Accumulator>>, time: number, origin: number, row: Charge, sign: 1 | -1): void {
+  const slices = map.get(time) ?? new Map<number, Accumulator>()
+  const accumulator = slices.get(origin) ?? new Accumulator()
+  accumulator.apply(row, sign)
+  if (accumulator.requests === 0) slices.delete(origin)
+  else slices.set(origin, accumulator)
+  if (slices.size === 0) map.delete(time)
+  else map.set(time, slices)
+}
+
+/** One derived view of an index slice, rebuilt only when the index folds a row in or out. */
+class Slice<T> {
+  private entry: { version: number; value: T } | undefined
+
+  /**
+   * @param version - Current index version.
+   * @param build - Builds the view.
+   * @returns The cached view while the index is unchanged, otherwise a freshly built one.
+   */
+  read(version: number, build: () => T): T {
+    const entry = this.entry
+    if (entry !== undefined && entry.version === version) return entry.value
+    const value = build()
+    this.entry = { version, value }
+    return value
+  }
+}
+
+/**
+ * @param rows - Rows in settlement order.
+ * @param from - Inclusive lower bound.
+ * @param to - Exclusive upper bound.
+ * @returns The rows inside the half-open range.
+ */
+function between(rows: readonly Charge[], from: number, to: number): readonly Charge[] {
+  if (to <= from) return []
+  let low = 0
+  let high = rows.length
+  while (low < high) {
+    const middle = (low + high) >>> 1
+    if ((rows[middle]?.time ?? Number.POSITIVE_INFINITY) < from) low = middle + 1
+    else high = middle
+  }
+  let end = low
+  while (end < rows.length && (rows[end]?.time ?? Number.POSITIVE_INFINITY) < to) end++
+  return rows.slice(low, end)
+}
+
+/**
  * The one aggregation index every widget, the billing stream and CSV export read.
  *
  * Rows fold in and out of fixed buckets and groups, so a frame touches only what its rows touch; only a new window
@@ -192,11 +281,27 @@ function fold<Key>(map: Map<Key, Accumulator>, key: Key, row: Charge, sign: 1 | 
 export class CostIndex {
   /** Bumped by every applied row change; readers memoize their derived views on it. */
   version = 0
+  private current: CostWindow
   private readonly all = new Accumulator()
   private readonly hourly = new Map<number, Accumulator>()
   private readonly daily = new Map<number, Accumulator>()
   private readonly byHourOfDay = new Map<number, Accumulator>()
   private readonly byWeekdayHour = new Map<number, Accumulator>()
+  private readonly originHourly = new Map<number, Map<number, Accumulator>>()
+  private readonly originDaily = new Map<number, Map<number, Accumulator>>()
+  private readonly totalsSlice = new Slice<CostTotals>()
+  private readonly hourlySlice = new Slice<readonly CostBucket[]>()
+  private readonly dailySlice = new Slice<readonly CostBucket[]>()
+  private readonly hoursSlice = new Slice<readonly CostTotals[]>()
+  private readonly weekdaysSlice = new Slice<readonly (readonly CostTotals[])[]>()
+  private readonly histogramSlice = new Slice<readonly number[]>()
+  private readonly cumulativeHourly = new Slice<readonly CostSeriesPoint[]>()
+  private readonly cumulativeDaily = new Slice<readonly CostSeriesPoint[]>()
+  private readonly originHourlySlice = new Slice<readonly CostOriginBucket[]>()
+  private readonly originDailySlice = new Slice<readonly CostOriginBucket[]>()
+  private readonly originCumulativeHourly = new Slice<readonly CostOriginBucket[]>()
+  private readonly originCumulativeDaily = new Slice<readonly CostOriginBucket[]>()
+  private readonly groupSlices = new Map<CostGroupKind, Slice<readonly CostGroup[]>>()
   private readonly grouped: Record<CostGroupKind, Map<string, Accumulator>> = {
     model: new Map(), kind: new Map(), origin: new Map(), session: new Map(),
     bill: new Map(), turn: new Map(), modelKind: new Map(),
@@ -205,8 +310,24 @@ export class CostIndex {
 
   /**
    * @param window - Half-open sampling window this index covers.
+   * @param accept - Rows the index keeps; every row by default.
    */
-  constructor(readonly window: CostWindow) {}
+  constructor(window: CostWindow, private readonly accept: CostRowFilter = () => true) {
+    this.current = window
+  }
+
+  /** Half-open window this index covers; widening it does not fold in the newly covered rows. */
+  get window(): CostWindow {
+    return this.current
+  }
+
+  /**
+   * Widen the covered window; the caller folds in the rows of the newly covered ranges.
+   * @param window - Window that contains the one this index covers.
+   */
+  widen(window: CostWindow): void {
+    this.current = window
+  }
 
   /**
    * Fold one row in; rows outside the window are ignored.
@@ -229,7 +350,7 @@ export class CostIndex {
    * @returns Totals of every row inside the window.
    */
   totals(): CostTotals {
-    return this.all.freeze()
+    return this.totalsSlice.read(this.version, () => this.all.freeze())
   }
 
   /**
@@ -239,7 +360,8 @@ export class CostIndex {
    */
   buckets(daily = false): readonly CostBucket[] {
     const map = daily ? this.daily : this.hourly
-    return [...map].sort((left, right) => left[0] - right[0]).map(([time, accumulator]) => ({ time, ...accumulator.freeze() }))
+    return (daily ? this.dailySlice : this.hourlySlice).read(this.version, () =>
+      [...map].sort((left, right) => left[0] - right[0]).map(([time, accumulator]) => ({ time, ...accumulator.freeze() })))
   }
 
   /**
@@ -247,7 +369,8 @@ export class CostIndex {
    * @returns Local-hour distribution, 24 entries from midnight.
    */
   hours(): readonly CostTotals[] {
-    return Array.from({ length: 24 }, (_, hour) => this.byHourOfDay.get(hour)?.freeze() ?? emptyTotals())
+    return this.hoursSlice.read(this.version, () =>
+      Array.from({ length: 24 }, (_, hour) => this.byHourOfDay.get(hour)?.freeze() ?? zeroTotals()))
   }
 
   /**
@@ -255,8 +378,8 @@ export class CostIndex {
    * @returns Weekday by local hour matrix; row 0 is Sunday.
    */
   weekdays(): readonly (readonly CostTotals[])[] {
-    return Array.from({ length: 7 }, (_, day) =>
-      Array.from({ length: 24 }, (_, hour) => this.byWeekdayHour.get(day * 24 + hour)?.freeze() ?? emptyTotals()))
+    return this.weekdaysSlice.read(this.version, () => Array.from({ length: 7 }, (_, day) =>
+      Array.from({ length: 24 }, (_, hour) => this.byWeekdayHour.get(day * 24 + hour)?.freeze() ?? zeroTotals())))
   }
 
   /**
@@ -265,8 +388,13 @@ export class CostIndex {
    * @returns Groups with their totals.
    */
   groups(kind: CostGroupKind): readonly CostGroup[] {
-    return [...this.grouped[kind]].map(([id, accumulator]) => ({ id, ...accumulator.freeze() }))
-      .sort((left, right) => right.cost - left.cost || left.id.localeCompare(right.id))
+    let slice = this.groupSlices.get(kind)
+    if (slice === undefined) {
+      slice = new Slice<readonly CostGroup[]>()
+      this.groupSlices.set(kind, slice)
+    }
+    return slice.read(this.version, () => [...this.grouped[kind]].map(([id, accumulator]) => ({ id, ...accumulator.freeze() }))
+      .sort((left, right) => right.cost - left.cost || left.id.localeCompare(right.id)))
   }
 
   /**
@@ -274,7 +402,8 @@ export class CostIndex {
    * @returns Per-request cost histogram; entry i counts priced rows below HISTOGRAM_EDGES[i], the last entry the rest.
    */
   histogramCounts(): readonly number[] {
-    return Array.from({ length: HISTOGRAM_EDGES.length + 1 }, (_, bucket) => this.histogram.get(bucket) ?? 0)
+    return this.histogramSlice.read(this.version, () =>
+      Array.from({ length: HISTOGRAM_EDGES.length + 1 }, (_, bucket) => this.histogram.get(bucket) ?? 0))
   }
 
   /**
@@ -282,25 +411,68 @@ export class CostIndex {
    * @param daily - Bucket by local calendar day instead of local hour.
    * @returns Cumulative amount at each bucket start.
    */
-  cumulative(daily = false): readonly { time: number; value: number }[] {
-    let value = 0
-    return this.buckets(daily).map((bucket) => {
-      value += bucket.cost
-      return { time: bucket.time, value }
+  cumulative(daily = false): readonly CostSeriesPoint[] {
+    return (daily ? this.cumulativeDaily : this.cumulativeHourly).read(this.version, () => {
+      let value = 0
+      return this.buckets(daily).map((bucket) => {
+        value += bucket.cost
+        return { time: bucket.time, value }
+      })
+    })
+  }
+
+  /**
+   * Per-origin cost of every time bucket, in {@link origins} order.
+   * @param daily - Bucket by local calendar day instead of local hour.
+   * @returns Buckets ordered by start, each carrying one cost per origin.
+   */
+  originBuckets(daily = false): readonly CostOriginBucket[] {
+    const map = daily ? this.originDaily : this.originHourly
+    return (daily ? this.originDailySlice : this.originHourlySlice).read(this.version, () =>
+      [...map].sort((left, right) => left[0] - right[0]).map(([time, slices]) => ({
+        time, cost: origins.map((_, position) => slices.get(position)?.freeze().cost ?? 0),
+      })))
+  }
+
+  /**
+   * Running cost per origin at every bucket start, in {@link origins} order.
+   * @param daily - Bucket by local calendar day instead of local hour.
+   * @returns Cumulative buckets ordered by start.
+   */
+  originCumulative(daily = false): readonly CostOriginBucket[] {
+    return (daily ? this.originCumulativeDaily : this.originCumulativeHourly).read(this.version, () => {
+      const running: number[] = origins.map(() => 0)
+      return this.originBuckets(daily).map((bucket) => {
+        const cost: number[] = []
+        for (const [position, value] of bucket.cost.entries()) {
+          const total = (running[position] ?? 0) + value
+          running[position] = total
+          cost.push(total)
+        }
+        return { time: bucket.time, cost }
+      })
     })
   }
 
   private fold(row: Charge, sign: 1 | -1): void {
-    if (row.time < this.window.from || row.time >= this.window.to) return
+    if (!this.accept(row)) return
+    if (row.time < this.current.from || row.time >= this.current.to) return
     this.version++
     this.all.apply(row, sign)
     const date = new Date(row.time)
     const hour = date.getHours()
+    const weekday = date.getDay()
     const hourStart = row.time - (date.getMinutes() * 60_000 + date.getSeconds() * 1000 + date.getMilliseconds())
+    const dayStart = date.setHours(0, 0, 0, 0)
     fold(this.hourly, hourStart, row, sign)
-    fold(this.daily, date.setHours(0, 0, 0, 0), row, sign)
+    fold(this.daily, dayStart, row, sign)
     fold(this.byHourOfDay, hour, row, sign)
-    fold(this.byWeekdayHour, date.getDay() * 24 + hour, row, sign)
+    fold(this.byWeekdayHour, weekday * 24 + hour, row, sign)
+    const origin = origins.indexOf(row.origin)
+    if (origin >= 0) {
+      foldOrigin(this.originHourly, hourStart, origin, row, sign)
+      foldOrigin(this.originDaily, dayStart, origin, row, sign)
+    }
     for (const kind of GROUP_KINDS) fold(this.grouped[kind], groupKey[kind](row), row, sign)
     const cost = row.cost
     if (cost !== null) {
@@ -338,6 +510,16 @@ export interface CostFramePlan {
   readonly resync: boolean
 }
 
+/** Most scopes the store keeps an index for at once. */
+const MAX_ACTIVE_INDEXES = 4
+
+/** One cached index and the row changes it has not folded in yet. */
+interface ActiveIndex {
+  readonly index: CostIndex
+  removed: Charge[]
+  added: Charge[]
+}
+
 /**
  * The single incremental ledger behind every cost view.
  *
@@ -351,9 +533,7 @@ export class CostLedgerStore {
     live: [], unavailable: [], sessions: new Map(), version: 0,
   }
   private readonly listeners = new Set<() => void>()
-  private removed: Charge[] = []
-  private added: Charge[] = []
-  private active: { window: CostWindow; index: CostIndex } | undefined
+  private readonly active = new Map<string, ActiveIndex>()
   private rowsCache: { version: number; rows: readonly Charge[] } | undefined
 
   /**
@@ -382,9 +562,7 @@ export class CostLedgerStore {
   replaceAll(series: readonly SpendSeries[], unavailable: readonly SessionId[]): void {
     const sessions = new Map<SessionId, readonly Charge[]>()
     for (const item of series) sessions.set(item.sessionId, sortRows(rowsOf(item)))
-    this.removed = []
-    this.added = []
-    this.active = undefined
+    this.active.clear()
     this.rowsCache = undefined
     this.publish({ ...this.state, sessions, unavailable: [...unavailable], complete: true })
   }
@@ -399,14 +577,17 @@ export class CostLedgerStore {
     const next = series === null ? [] : sortRows(rowsOf(series))
     const before = keyed(previous)
     const after = keyed(next)
+    const removed: Charge[] = []
+    const added: Charge[] = []
     for (const [key, row] of before) {
       const match = after.get(key)
-      if (match === undefined || !sameRow(row, match)) this.removed.push(row)
+      if (match === undefined || !sameRow(row, match)) removed.push(row)
     }
     for (const [key, row] of after) {
       const match = before.get(key)
-      if (match === undefined || !sameRow(row, match)) this.added.push(row)
+      if (match === undefined || !sameRow(row, match)) added.push(row)
     }
+    this.record(removed, added)
     const sessions = new Map(this.state.sessions)
     if (next.length === 0) sessions.delete(sessionId)
     else sessions.set(sessionId, next)
@@ -443,25 +624,72 @@ export class CostLedgerStore {
   }
 
   /**
-   * The aggregation index for one window; a new window rebuilds it, an unchanged window folds pending row changes.
+   * The aggregation index for one window and scope: an unchanged window folds pending row changes, a wider window
+   * folds in only the rows it newly covers, and any other window rebuilds the index from the ledger.
    * @param window - Half-open sampling window every reader shares.
-   * @returns The index covering that window.
+   * @param scope - Rows the reader keeps, or undefined for every row.
+   * @returns The index covering that window and scope.
    */
-  index(window: CostWindow): CostIndex {
-    const active = this.active
-    if (active === undefined || active.window.from !== window.from || active.window.to !== window.to) {
-      const index = new CostIndex(window)
-      for (const row of this.rows()) index.add(row)
-      this.active = { window, index }
-      this.removed = []
-      this.added = []
-      return index
+  index(window: CostWindow, scope?: CostScope): CostIndex {
+    const key = scope?.key ?? ''
+    const cached = this.active.get(key)
+    if (cached !== undefined) {
+      this.sync(cached)
+      const covered = cached.index.window
+      if (covered.from === window.from && covered.to === window.to) {
+        this.remember(key, cached)
+        return cached.index
+      }
+      if (window.from <= covered.from && window.to >= covered.to) {
+        const rows = this.rows()
+        cached.index.widen(window)
+        for (const row of between(rows, window.from, covered.from)) cached.index.add(row)
+        for (const row of between(rows, covered.to, window.to)) cached.index.add(row)
+        this.remember(key, cached)
+        return cached.index
+      }
     }
-    for (const row of this.removed) active.index.remove(row)
-    for (const row of this.added) active.index.add(row)
-    this.removed = []
-    this.added = []
-    return active.index
+    const index = new CostIndex(window, scope?.accept)
+    for (const row of this.rows()) index.add(row)
+    this.remember(key, { index, removed: [], added: [] })
+    return index
+  }
+
+  /**
+   * Fold the row changes recorded since the last read into one cached index.
+   * @param entry - Cached index to bring up to date.
+   */
+  private sync(entry: ActiveIndex): void {
+    for (const row of entry.removed) entry.index.remove(row)
+    for (const row of entry.added) entry.index.add(row)
+    entry.removed = []
+    entry.added = []
+  }
+
+  /**
+   * Queue row changes for every cached index.
+   * @param removed - Rows that left the ledger or changed.
+   * @param added - Rows that entered the ledger or changed.
+   */
+  private record(removed: readonly Charge[], added: readonly Charge[]): void {
+    for (const entry of this.active.values()) {
+      entry.removed = entry.removed.concat(removed)
+      entry.added = entry.added.concat(added)
+    }
+  }
+
+  /**
+   * Keep one entry per scope, most recently read last, and drop the oldest beyond the cap.
+   * @param key - Scope key of the entry.
+   * @param entry - Cached index to keep.
+   */
+  private remember(key: string, entry: ActiveIndex): void {
+    this.active.delete(key)
+    this.active.set(key, entry)
+    for (const stale of this.active.keys()) {
+      if (this.active.size <= MAX_ACTIVE_INDEXES) break
+      this.active.delete(stale)
+    }
   }
 
   private publish(next: Omit<CostLedgerState, 'version'>): void {

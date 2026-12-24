@@ -2,14 +2,18 @@
 import { useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { paint } from './CostPlot.tsx'
-import type { CostBucket } from './cost-ledger.ts'
 import { briefMoney, money } from './cost-report.ts'
 import css from './CostCharts.module.css'
 
-/** One stacked series: a translated name and the measure it reads from every bucket. */
-export interface CostAreaSeries {
+/** Least one plotted point carries: the start of its bucket. */
+export interface CostAreaPoint {
+  readonly time: number
+}
+
+/** One stacked series: a translated name and the measure it reads from every point. */
+export interface CostAreaSeries<Point extends CostAreaPoint> {
   readonly name: string
-  readonly value: (bucket: CostBucket) => number
+  readonly value: (point: Point) => number
 }
 
 /**
@@ -28,15 +32,15 @@ const BASE = 128
 const SPAN = 120
 
 /** Props of {@link CostStackedArea}. */
-export interface CostStackedAreaProps {
+export interface CostStackedAreaProps<Point extends CostAreaPoint> {
   /** Translated chart title, also the accessible name of the read-out. */
   title: string
-  /** Time buckets in order, as the aggregation index produces them. */
-  buckets: readonly CostBucket[]
+  /** Points in order, as the aggregation index or a balance series produces them. */
+  buckets: readonly Point[]
   /** Series in display order; the order decides which series survive {@link MAX_AREA_SERIES}. Names must be unique. */
-  series: readonly CostAreaSeries[]
-  /** Translated label of one bucket. */
-  label: (bucket: CostBucket) => string
+  series: readonly CostAreaSeries<Point>[]
+  /** Translated label of one point. */
+  label: (point: Point) => string
   /** Exact values, read by assistive technology and shown on hover. */
   format?: ((value: number) => string) | undefined
   /** Shorter values for the axis and legend. */
@@ -45,6 +49,8 @@ export interface CostStackedAreaProps {
   other: string
   /** Translated message shown when the window holds no bucket. */
   empty: string
+  /** Leave the title out of the heading row; the read-out keeps its accessible name. */
+  hideTitle?: boolean
   /** Controls sharing the title row. */
   children?: ReactNode
 }
@@ -82,10 +88,10 @@ interface SeriesStack {
  * @param other - Translated name of the rollup series.
  * @returns At most {@link MAX_AREA_POINTS} points, each carrying one value per drawn series.
  */
-function pointsOf(
-  buckets: readonly CostBucket[],
-  series: readonly CostAreaSeries[],
-  label: (bucket: CostBucket) => string,
+function pointsOf<Point extends CostAreaPoint>(
+  buckets: readonly Point[],
+  series: readonly CostAreaSeries<Point>[],
+  label: (point: Point) => string,
   other: string,
 ): AreaPoint[] {
   const kept = series.slice(0, MAX_AREA_SERIES)
@@ -154,15 +160,17 @@ function endsOf(points: readonly AreaPoint[]): { first: string; newest: string }
  * @param props - Buckets, series, translated labels and value formatters.
  * @returns A stacked area whose focused bucket is readable from the keyboard and in the legend.
  */
-export function CostStackedArea({
-  title, buckets, series, label, format = money, brief = briefMoney, other, empty, children,
-}: CostStackedAreaProps): ReactElement {
+export function CostStackedArea<Point extends CostAreaPoint>({
+  title, buckets, series, label, format = money, brief = briefMoney, other, empty, hideTitle = false, children,
+}: CostStackedAreaProps<Point>): ReactElement {
   const [selected, select] = useState<number>()
   const points = pointsOf(buckets, series, label, other)
   const last = points.length - 1
   const focus = Math.min(selected ?? last, last)
   const current = points[focus]
-  const head = <div className={css.head}><h3 className={css.title}>{title}</h3>{children}</div>
+  const head = hideTitle
+    ? (children === undefined ? null : <div className={css.head}>{children}</div>)
+    : <div className={css.head}><h3 className={css.title}>{title}</h3>{children}</div>
   if (current === undefined) return <div className={css.chart}>{head}<p className={css.empty}>{empty}</p></div>
   const top = points.reduce((max, point) => Math.max(max, point.values.reduce((sum, entry) => sum + entry.value, 0)), 0)
   const x = (index: number): number => points.length === 1 ? WIDTH / 2 : index * WIDTH / (points.length - 1)

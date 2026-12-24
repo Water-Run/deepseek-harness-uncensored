@@ -27,6 +27,8 @@ interface PlotProps {
   mode?: 'stack' | 'line' | 'step'
   right?: { name: string; format: Format; brief?: Format; maximum?: number }
   mark?: string
+  /** Leave the title out of the heading row; the read-out keeps its accessible name. */
+  hideTitle?: boolean
   /** Controls sharing the title row. */
   children?: ReactNode
 }
@@ -73,7 +75,7 @@ function stepAreaPath(points: CostPoint[], index: number, x: (i: number) => numb
 }
 
 /** @param props - Ordered series, units and translated labels. @returns A responsive plot with exact point values. */
-export function CostPlot({ title, points, names, format, brief = format, mode = 'stack', right, mark, children }: PlotProps) {
+export function CostPlot({ title, points, names, format, brief = format, mode = 'stack', right, mark, hideTitle = false, children }: PlotProps) {
   const [selected, select] = useState<number>()
   const last = points.length - 1
   const focus = Math.min(selected ?? last, last)
@@ -95,7 +97,9 @@ export function CostPlot({ title, points, names, format, brief = format, mode = 
   const dots = [...(mode === 'stack' ? [] : names.map((_, i) => ({ paint: paint(i), value: current.values[i], at: y }))),
     ...(right ? [{ paint: overlay, value: current.right, at: yr }] : [])]
   return <div className={css.plot}>
-    <div className={css.head}><h3>{title}</h3>{children}</div>
+    {hideTitle
+      ? (children === undefined ? null : <div className={css.head}>{children}</div>)
+      : <div className={css.head}><h3>{title}</h3>{children}</div>}
     <div className={css.axis}><span title={format(top)}>{brief(top)}</span>
       {right && <span title={right.format(maxRight)}>{(right.brief ?? right.format)(maxRight)}</span>}</div>
     <div className={css.graph} role="slider" tabIndex={0} aria-label={title} aria-valuemin={1} aria-valuemax={points.length}

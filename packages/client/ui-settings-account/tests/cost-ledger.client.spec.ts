@@ -2,6 +2,7 @@ import { expect, it } from 'vitest'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SpendOrigin, SpendRequest, SpendSeries, SpendSnapshot } from '@deepseek-ai/dsh-spend-limit/types'
 import { CostLedgerStore, HISTOGRAM_EDGES, contextOf, hitOf, meanOf, tokensOf, type CostWindow } from '../src/client/cost-ledger.ts'
+import type { Charge } from '../src/client/cost-report.ts'
 
 const main = SessionId('main')
 const side = SessionId('side')
@@ -77,18 +78,56 @@ it('replaces a changed row instead of counting it twice', () => {
   expect(ledger.rows().map(entry => entry.cost)).toEqual([6_000, 9_000])
 })
 
-it('keeps rows outside the window out and rebuilds for a new window', () => {
+it('keeps rows outside the window out, extends a wider window and rebuilds a narrower one', () => {
   const ledger = new CostLedgerStore()
   ledger.replaceAll([series(main, [row(1), row(5)])], [])
   const narrow = ledger.index({ from: 0, to: 120_000 })
   expect(narrow.totals()).toMatchObject({ cost: 6_000, requests: 1 })
+  const version = narrow.version
   const wide = ledger.index({ from: 0, to: 600_000 })
-  expect(wide).not.toBe(narrow)
+  expect(wide).toBe(narrow)
+  expect(wide.version).toBe(version + 1)
   expect(wide.totals()).toMatchObject({ cost: 12_000, requests: 2 })
   expect(ledger.index({ from: 0, to: 600_000 })).toBe(wide)
+  const shrunk = ledger.index({ from: 0, to: 300_000 })
+  expect(shrunk).not.toBe(wide)
+  expect(shrunk.totals()).toMatchObject({ cost: 6_000, requests: 1 })
   ledger.mergeSession(main, series(main, [row(1), row(5), row(15)]))
   expect(ledger.index({ from: 0, to: 600_000 }).totals()).toMatchObject({ requests: 2 })
   expect(ledger.index({ from: 0, to: 1_000_000 }).totals()).toMatchObject({ requests: 3 })
+})
+
+it('keeps one index per scope and folds new rows into every scope', () => {
+  const ledger = new CostLedgerStore()
+  ledger.replaceAll([series(main, [row(1)]), series(side, [row(2, { cost: 9_000 })], 'side')], [])
+  const scope = { key: 'session:' + main, accept: (entry: Charge) => entry.sessionId === main }
+  const all = ledger.index(everything)
+  const scoped = ledger.index(everything, scope)
+  expect(scoped).not.toBe(all)
+  expect(all.totals()).toMatchObject({ requests: 2, cost: 15_000 })
+  expect(scoped.totals()).toMatchObject({ requests: 1, cost: 6_000 })
+  ledger.mergeSession(side, series(side, [row(2, { cost: 9_000 }), row(3)], 'side'))
+  expect(ledger.index(everything).totals()).toMatchObject({ requests: 3 })
+  expect(ledger.index(everything, scope).totals()).toMatchObject({ requests: 1 })
+})
+
+it('splits every time bucket by origin and keeps a running total per origin', () => {
+  const ledger = new CostLedgerStore()
+  ledger.replaceAll([series(main, [row(1), row(61)]), series(side, [row(1, { cost: 1_000 })], 'side')], [])
+  const index = ledger.index(everything)
+  expect(index.originBuckets().map(bucket => bucket.cost)).toEqual([[6_000, 1_000, 0], [6_000, 0, 0]])
+  expect(index.originCumulative().map(bucket => bucket.cost)).toEqual([[6_000, 1_000, 0], [12_000, 1_000, 0]])
+})
+
+it('reuses a derived view until a row changes', () => {
+  const ledger = new CostLedgerStore()
+  ledger.replaceAll([series(main, [row(1)])], [])
+  const index = ledger.index(everything)
+  const groups = index.groups('model')
+  expect(index.groups('model')).toBe(groups)
+  expect(index.totals()).toBe(index.totals())
+  ledger.mergeSession(main, series(main, [row(1), row(2)]))
+  expect(ledger.index(everything).groups('model')).not.toBe(groups)
 })
 
 it('plans a full read only when a durable change names no conversation', () => {

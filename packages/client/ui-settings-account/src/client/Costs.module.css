@@ -462,7 +462,6 @@
   background: var(--dsw-alias-bg-layer-2);
 }
 .timeBarWindow { color: var(--dsw-alias-label-secondary); font-size: 12px; }
-.widgetPending { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
 @container (max-width: 1080px) {
   .columns { grid-template-columns: minmax(0, 1fr); }
 }

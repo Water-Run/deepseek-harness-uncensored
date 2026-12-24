@@ -36,6 +36,8 @@ export interface CostHeatmapProps {
   other: string
   /** Translated message shown when the grid has no row or no column. */
   empty: string
+  /** Leave the title out of the heading row; the read-out keeps its accessible name. */
+  hideTitle?: boolean
   /** Controls sharing the title row. */
   children?: ReactNode
 }
@@ -114,7 +116,7 @@ function gridOf(
  * @returns A heat grid whose focused cell is readable from the keyboard and in the legend.
  */
 export function CostHeatmap({
-  title, rows, columns, measure, format = money, brief = briefMoney, other, empty, children,
+  title, rows, columns, measure, format = money, brief = briefMoney, other, empty, hideTitle = false, children,
 }: CostHeatmapProps): ReactElement {
   const [selected, select] = useState<number>()
   const grid = gridOf(rows, columns, measure, other)
@@ -123,7 +125,9 @@ export function CostHeatmap({
   const last = cells.length - 1
   const focus = Math.min(selected ?? 0, last)
   const current = cells[focus]
-  const head = <div className={css.head}><h3 className={css.title}>{title}</h3>{children}</div>
+  const head = hideTitle
+    ? (children === undefined ? null : <div className={css.head}>{children}</div>)
+    : <div className={css.head}><h3 className={css.title}>{title}</h3>{children}</div>
   if (current === undefined) return <div className={css.chart}>{head}<p className={css.empty}>{empty}</p></div>
   const max = cells.reduce((top, cell) => Math.max(top, cell.value), 0)
   const focusRow = Math.floor(focus / width)

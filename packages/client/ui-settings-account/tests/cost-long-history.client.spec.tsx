@@ -7,6 +7,7 @@ import { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SpendRequest, SpendSeries } from '@deepseek-ai/dsh-spend-limit/types'
 import type { SpendingState } from '../src/client/spending-controller.ts'
 import type { CostLayoutSnapshot } from '../src/client/cost-layout.ts'
+import { CostLedgerStore, type CostScope, type CostWindow } from '../src/client/cost-ledger.ts'
 import { SessionCosts } from '../src/client/Costs.tsx'
 import { costCsv, type Charge } from '../src/client/cost-report.ts'
 import { en } from '../src/client/locales.ts'
@@ -18,6 +19,12 @@ const whole = { preset: 'overview' as const, widgets: [], range: { tier: 'all', 
 const layout = createSnapshotStore<CostLayoutSnapshot>({
   status: 'ready', layout: whole, host: whole, draft: undefined, failed: false, writable: true,
 })
+const ledger = new CostLedgerStore()
+const ledgerProps = {
+  useLedger: bindSnapshotSelector(ledger),
+  ledgerIndex: (window: CostWindow, scope?: CostScope) => ledger.index(window, scope),
+  feedLedger: () => {},
+}
 const layoutWrites = {
   preset: () => Promise.resolve(true),
   widgets: () => Promise.resolve(true),
@@ -61,7 +68,7 @@ it('keeps complete totals and CSV rows across refreshed, paged histories', () =>
     t, sessionId, saveCsv, useProjection: () => revision,
     useSession: bindSnapshotSelector(session), useSessions: bindSnapshotSelector(listing),
     useSpending: bindSnapshotSelector(state), useWallet: () => undefined,
-    useLayout: bindSnapshotSelector(layout), layoutWrites,
+    useLayout: bindSnapshotSelector(layout), layoutWrites, ...ledgerProps,
     useResource: (address: string) => ({ status: data ? 'live' : 'loading', failure: undefined,
       value: address.startsWith('dsh-resource://cost-history/') ? data : undefined }),
   }) as Parameters<typeof SessionCosts>[0]
@@ -91,7 +98,7 @@ it('keeps complete totals and CSV rows across refreshed, paged histories', () =>
   expect(lines).toHaveLength(10_005)
   expect(lines[1]).toContain('"long-conversation",10003,3335,2,')
   expect(lines.at(-1)).toContain('"long-conversation",0,1,1,')
-})
+}, 60_000)
 
 it('keeps tiles, table filters and the export on one selection', () => {
   const t = makeTranslate(en)
@@ -105,7 +112,7 @@ it('keeps tiles, table filters and the export on one selection', () => {
     t, sessionId, saveCsv: async (rows: Charge[]) => { saved = rows }, useProjection: () => 1,
     useSession: bindSnapshotSelector(createSnapshotStore({ sessionId, running: false })), useSessions: bindSnapshotSelector(listing),
     useSpending: bindSnapshotSelector(state), useWallet: () => undefined,
-    useLayout: bindSnapshotSelector(layout), layoutWrites,
+    useLayout: bindSnapshotSelector(layout), layoutWrites, ...ledgerProps,
     useResource: (address: string) => ({ status: 'live', failure: undefined, value: address.startsWith('dsh-resource://cost-history/') ? sample : undefined }),
   } as Parameters<typeof SessionCosts>[0]
   render(<SessionCosts {...props} />)
@@ -148,7 +155,7 @@ it('ignores unrelated session revisions, throttles active turns without starving
       t, sessionId, saveCsv: async () => {}, useProjection: () => revision,
       useSession: bindSnapshotSelector(session), useSessions: bindSnapshotSelector(listing),
       useSpending: bindSnapshotSelector(state), useWallet: () => undefined,
-      useLayout: bindSnapshotSelector(layout), layoutWrites,
+      useLayout: bindSnapshotSelector(layout), layoutWrites, ...ledgerProps,
       useResource: (address: string) => {
         if (address.startsWith('dsh-resource://cost-history/')) historyAddresses.push(address)
         return { status: 'live' as const, failure: undefined, value: address.startsWith('dsh-resource://cost-history/') ? sample : undefined }

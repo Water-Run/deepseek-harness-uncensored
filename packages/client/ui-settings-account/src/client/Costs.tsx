@@ -8,12 +8,13 @@ import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-cli
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { CostRangePreference, CostWidgetPlacement } from '@deepseek-ai/dsh-costs/types'
-import type { SessionSpendUsage, SpendKind, SpendOrigin } from '@deepseek-ai/dsh-spend-limit/types'
+import type { SessionSpendUsage, SpendKind, SpendOrigin, SpendSeries } from '@deepseek-ai/dsh-spend-limit/types'
 import type { SpendingState } from './spending-controller.ts'
 import type { registerBalance } from './balance.ts'
-import type { CostLedgerStore } from './cost-ledger.ts'
+import type { CostIndex, CostLedgerStore, CostScope, CostWindow } from './cost-ledger.ts'
 import type { CostLayoutController } from './cost-layout.ts'
 import type { CostPresetId } from './cost-widgets.ts'
+import type { CostWidgetProps } from './cost-widget-props.ts'
 import { balances, chargesOf, payerOf, reconcile, sum, type Charge } from './cost-report.ts'
 import { resolveCostWindow, resolveTier } from './cost-window.ts'
 import { CostSources, CostSummary, CostTrends } from './CostOverview.tsx'
@@ -22,6 +23,7 @@ import { CostLimits, CostMakeup, CostRequests } from './CostAnalysis.tsx'
 import { CostLedger } from './CostLedger.tsx'
 import { CostGrid } from './CostGrid.tsx'
 import { CostTimeBar } from './CostTimeBar.tsx'
+import { CostWidget, CostWidgetScope } from './CostWidgets.tsx'
 import css from './Costs.module.css'
 
 type Wallet = ReturnType<typeof registerBalance>
@@ -35,6 +37,10 @@ export interface CostInjected {
     range: (range: CostRangePreference) => Promise<boolean>
     discard: () => void
   }
+  /** The shared aggregation index for one window and scope. */
+  ledgerIndex: (window: CostWindow, scope?: CostScope) => CostIndex
+  /** Replace the shared ledger from a full history read; the fallback path uses it. */
+  feedLedger: (series: readonly SpendSeries[], unavailable: readonly SessionId[]) => void
   inspectHistory: Wallet['inspectHistory']
   refreshLimits: () => void
   closeCosts: () => void
@@ -52,6 +58,8 @@ type ReportProps = Shared & Pick<PropsRuntime<'shell.overlay'>, 'useSessions' | 
 type ViewMode = 'ledger' | 'analysis'
 
 const REFETCH_COALESCE_MS = 1_500
+/** Address of the shared ledger stream; every reader of one panel shares one open stream. */
+const COST_STREAM_ADDRESS = 'dsh-resource://cost-stream/ledger'
 
 function digestRevisions(entries: readonly string[]): string {
   let hash = 2166136261
@@ -97,7 +105,7 @@ function LedgerSkeleton({ label }: { label: string }) {
 }
 
 function Report({ id, revision, running = false, usage, useSessions, useResource, t, useWallet, useSpending, useLayout,
-  inspectHistory, layoutWrites, refreshLimits, showSession, saveCsv }: ReportProps) {
+  useLedger, ledgerIndex, feedLedger, inspectHistory, layoutWrites, refreshLimits, showSession, saveCsv }: ReportProps) {
   const root = useRef<HTMLDivElement>(null)
   const [mode, setMode] = useState<ViewMode>('ledger')
   const [view, setView] = useState(allRequests)
@@ -175,8 +183,22 @@ function Report({ id, revision, running = false, usage, useSessions, useResource
   const all = useMemo(() => history.filter(row => row.time >= sampling.from && row.time <= sampling.to),
     [history, sampling.from, sampling.to])
   const rows = useMemo(() => id ? all.filter(r => r.billingId === id) : all, [all, id])
+  // Widgets and the reconciliation read the shared ledger: the stream feeds it, and a full history read stands in
+  // while no stream is open.
+  const stream = useResource<'cost-stream'>(layoutState.layout.widgets.length > 0 ? COST_STREAM_ADDRESS : '')
+  const ledgerState = useLedger(state => state)
+  useEffect(() => {
+    if (stream.status === 'live' || stream.status === 'loading' || data === undefined) return
+    feedLedger(data.series, data.unavailable)
+  }, [stream.status, data, feedLedger])
+  const scope = useMemo<CostScope | undefined>(() => id === undefined ? undefined
+    : { key: 'bill:' + id, accept: row => row.billingId === id }, [id])
+  const index = ledgerIndex(sampling, scope)
+  const ledgerRows = useMemo(() => [...ledgerState.sessions.values()].flat(), [ledgerState])
+  const windowRows = useMemo(() => ledgerRows.filter(row => row.time >= sampling.from && row.time < sampling.to),
+    [ledgerRows, sampling.from, sampling.to])
   const samples = useMemo(() => balances(wallet?.data?.samples ?? [], start), [wallet?.data, start])
-  const audit = useMemo(() => reconcile(all, samples), [all, samples])
+  const audit = useMemo(() => reconcile(windowRows, samples), [windowRows, samples])
   const latestWallet = wallet?.data?.samples.at(-1)?.time
   const billed = useMemo(() => new Map(data?.series.map(item => [item.sessionId, item.billingId])), [data])
   const live = useMemo(() => limits.failed ? [] : limits.data?.live?.filter(item =>
@@ -201,9 +223,15 @@ function Report({ id, revision, running = false, usage, useSessions, useResource
     { value: 'ledger' as const, label: t('cost.viewLedger') },
     { value: 'analysis' as const, label: t('cost.viewAnalysis') },
   ], [t])
-  const renderWidget = useCallback((placement: CostWidgetPlacement) => (
-    <p className={css.widgetPending} data-widget={placement.id}>{t('cost.widgetPending')}</p>
-  ), [t])
+  const widgetProps: CostWidgetProps = {
+    index,
+    snapshot: ledgerState.snapshot ?? limits.data,
+    live: ledgerState.snapshot === undefined ? (limits.failed ? [] : limits.data?.live ?? []) : ledgerState.live,
+    unavailable: ledgerState.complete ? ledgerState.unavailable : data?.unavailable ?? [],
+    wallet: wallet?.data?.samples ?? [],
+    samples, audit, now, bill: id, label, showSession, useResource, t,
+  }
+  const renderWidget = useCallback((placement: CostWidgetPlacement) => <CostWidget id={placement.id} />, [])
   const refresh = () => {
     if (throttleRef.current !== undefined) { clearTimeout(throttleRef.current); throttleRef.current = undefined }
     setFetched({ id, scope: scopeVersion })
@@ -227,9 +255,11 @@ function Report({ id, revision, running = false, usage, useSessions, useResource
       <div className={css.columns}>
         <section className={css.left} aria-label={t('cost.panel')}>
           <CostTimeBar range={range} session={session} now={now} change={(next) => { void layoutWrites.range(next) }} t={t} />
-          <CostGrid layout={layoutState.layout} render={renderWidget} failed={layoutState.failed}
-            editable={layoutState.writable} change={(widgets) => { void layoutWrites.widgets(widgets) }}
-            preset={(preset) => { void layoutWrites.preset(preset) }} discard={layoutWrites.discard} t={t} />
+          <CostWidgetScope value={widgetProps}>
+            <CostGrid layout={layoutState.layout} render={renderWidget} failed={layoutState.failed}
+              editable={layoutState.writable} change={(widgets) => { void layoutWrites.widgets(widgets) }}
+              preset={(preset) => { void layoutWrites.preset(preset) }} discard={layoutWrites.discard} t={t} />
+          </CostWidgetScope>
         </section>
         <div className={css.right}>
           <div className={css.toolbar}>

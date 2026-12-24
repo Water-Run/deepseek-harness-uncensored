@@ -82,7 +82,7 @@ export function costWidget(id: string): CostWidgetMeta | undefined {
  * @param id - candidate widget id.
  * @returns whether this client can render the widget.
  */
-export function isCostWidgetId(id: string): boolean {
+export function isCostWidgetId(id: string): id is CostWidgetId {
   return BY_ID.has(id)
 }
 
