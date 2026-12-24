@@ -1,0 +1,35 @@
+{
+  "source": "introduced",
+  "tag": "dsh-v0.3.0-rc.5",
+  "upstream": "https://github.com/deepseek-ai/deepseek-harness.git",
+  "base": "42235f1263a2e7bd2e07617d27f498dcbb77a261",
+  "previousBase": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
+  "introduced": [
+    {
+      "commit": "a4b3f482842d7e368ad7149c468db9e069be3813",
+      "downstream": "c3394fa0942e4b8ab0c2bfe3358a2e0bae2f628b",
+      "reason": "PowerShell 工具执行与回放允许省略 description 参数（模型 Schema 保持必填），终端卡片按结果绝对 cwd 识别一次性 pwsh 调用。"
+    },
+    {
+      "commit": "258e1bd9cdfe26fd8b0325ea4d0812ee2c4891c2",
+      "downstream": "c3394fa0942e4b8ab0c2bfe3358a2e0bae2f628b",
+      "reason": "前台 bash/pwsh 超时转入后台任务时保留通用输入输出展示，避免误判为退出码 0。"
+    },
+    {
+      "commit": "33b5be954033588a5227a604ba72becb012ba1ed",
+      "downstream": "c3394fa0942e4b8ab0c2bfe3358a2e0bae2f628b",
+      "reason": "预览示例补充省略 description 的一次性 pwsh 与超时转后台命令样本及断言。"
+    },
+    {
+      "commit": "b9be366212cc8a9329b8d71c314bcd81941dad91",
+      "downstream": "c3394fa0942e4b8ab0c2bfe3358a2e0bae2f628b",
+      "reason": "对齐 pwsh-omitted-description 会话快照的 0.3.0 系统提示段。"
+    },
+    {
+      "commit": "70e4c2ebb98220759053e97bb3034a13f7cc2498",
+      "downstream": "c3394fa0942e4b8ab0c2bfe3358a2e0bae2f628b",
+      "reason": "同步工作区 464 份内核包版本声明与 product.json 到 0.3.0-rc.5。"
+    }
+  ],
+  "skipped": []
+}

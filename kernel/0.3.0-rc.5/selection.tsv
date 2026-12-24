@@ -1,0 +1,6 @@
+序号	上游提交	上游标题	结论	DSHU 提交	理由
+1	a4b3f482842d7e368ad7149c468db9e069be3813	fix(pwsh): accept an omitted description at execution while keeping the model schema strict	引入	c3394fa0942e4b8ab0c2bfe3358a2e0bae2f628b	PowerShell 工具执行与回放允许省略 description 参数（模型 Schema 保持必填），终端卡片按结果绝对 cwd 识别一次性 pwsh 调用。
+2	258e1bd9cdfe26fd8b0325ea4d0812ee2c4891c2	fix(ui-tool): keep a shell result moved to a background job generic instead of reporting it as done	引入	c3394fa0942e4b8ab0c2bfe3358a2e0bae2f628b	前台 bash/pwsh 超时转入后台任务时保留通用输入输出展示，避免误判为退出码 0。
+3	33b5be954033588a5227a604ba72becb012ba1ed	test(webworker-runtime): add one-shot shell result samples to the preview showcase	引入	c3394fa0942e4b8ab0c2bfe3358a2e0bae2f628b	预览示例补充省略 description 的一次性 pwsh 与超时转后台命令样本及断言。
+4	b9be366212cc8a9329b8d71c314bcd81941dad91	test(snapshots): align pwsh-omitted-description system sections with 0.3.0	引入	c3394fa0942e4b8ab0c2bfe3358a2e0bae2f628b	对齐 pwsh-omitted-description 会话快照的 0.3.0 系统提示段。
+5	70e4c2ebb98220759053e97bb3034a13f7cc2498	release(dsh): 0.3.0-rc.5	引入	c3394fa0942e4b8ab0c2bfe3358a2e0bae2f628b	同步工作区 464 份内核包版本声明与 product.json 到 0.3.0-rc.5，保留 DSHU 独立产品版本与 GPL-3.0-or-later。
