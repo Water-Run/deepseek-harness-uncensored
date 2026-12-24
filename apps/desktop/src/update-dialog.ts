@@ -21,6 +21,8 @@ export interface UpdateDialogView {
   readonly closeLabel: string
   readonly technicalDetails: string
   readonly technicalDetailsLabel: string
+  /** Brand panel identity shown beside the confirmation. */
+  readonly brand: { readonly installed: string; readonly installedLabel: string }
 }
 
 /** Electron message options with separately expandable, main-owned diagnostics. */
@@ -69,9 +71,10 @@ export class DesktopUpdateDialog {
    * @param preload - Bundled isolated preload.
    * @param locale - Shell-owned copy or a reader of the current UI language.
    * @param overlays - Application-owned view creation and input tracking.
+   * @param installed - Reader of the display-formatted running version for the brand panel.
    */
   constructor(private readonly preload: string, private readonly locale: DesktopLocale | (() => DesktopLocale),
-    private readonly overlays: Pick<DesktopUpdateOverlays, 'create'>) {
+    private readonly overlays: Pick<DesktopUpdateOverlays, 'create'>, private readonly installed: () => string = () => '') {
     ipcMain.handle(UPDATE_DIALOG_IPC.status, (event) => { this.owned(event); return this.active?.view ?? null })
     ipcMain.handle(UPDATE_DIALOG_IPC.respond, (event, revision: unknown, index: unknown) => {
       this.owned(event)
@@ -108,7 +111,8 @@ export class DesktopUpdateDialog {
     this.parent = parent
     let view: UpdateDialogView = { revision: ++this.revision, locale: locale.id, title: options.title ?? '', message: options.message,
       detail: options.detail ?? '', buttons, cancelId, closeLabel: locale.messages.updateClose,
-      technicalDetails: options.technicalDetails ?? '', technicalDetailsLabel: locale.messages.updateTechnicalDetails }
+      technicalDetails: options.technicalDetails ?? '', technicalDetailsLabel: locale.messages.updateTechnicalDetails,
+      brand: { installed: this.installed(), installedLabel: locale.messages.transferNow } }
     return new Promise((resolve) => {
       const abort = (): void => { finish(cancelId) }
       const finish = (response: number, retain = false): void => {

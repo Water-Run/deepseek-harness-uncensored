@@ -1,0 +1,176 @@
+/* Shared About-style card shell for the isolated update documents. */
+body.update-card {
+  --brand-panel-label: var(--dsw-static-neutral-bluish-00, #fff);
+  --brand-panel-start: var(--dsw-static-neutral-bluish-900, rgb(27, 27, 28));
+  --brand-panel-end: var(--dsw-static-neutral-bluish-1000, rgb(15, 17, 21));
+  --mode-accent: #15803d;
+  margin: 0;
+  height: 100vh;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  color-scheme: light;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+body.update-card[data-ds-dark-theme] { --mode-accent: #4ade80; color-scheme: dark; }
+body.update-card::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--dsw-alias-bg-mask-1); }
+body.update-card [hidden] { display: none !important; }
+
+body.update-card main {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  width: min(960px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--dsw-alias-bg-layer-1);
+}
+body.update-card[data-ds-dark-theme] main { box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l2); }
+
+/* Brand panel: the About identity surface, kept dark in either theme. */
+.identity {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 0 0 41.5%;
+  min-width: 0;
+  gap: 14px;
+  padding: 32px;
+  overflow: hidden auto;
+  color: var(--brand-panel-label);
+  background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--mode-accent) 44%, transparent), transparent 67%),
+    linear-gradient(155deg, var(--brand-panel-start), var(--brand-panel-end));
+}
+.identity::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 280px;
+  height: 280px;
+  right: -170px;
+  top: 90px;
+  border: 1px solid color-mix(in srgb, var(--brand-panel-label) 8%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 42px color-mix(in srgb, var(--brand-panel-label) 2%, transparent),
+    0 0 0 84px color-mix(in srgb, var(--brand-panel-label) 2%, transparent);
+  pointer-events: none;
+}
+.identity::-webkit-scrollbar { width: 0; height: 0; }
+.brand-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.brand-row .logo { width: 40px; height: 30px; fill: currentColor; }
+.brand-row .edition { font-size: 12px; font-weight: 600; letter-spacing: .18em; }
+.identity .product {
+  margin: 0;
+  max-width: 14em;
+  font-size: clamp(28px, 3vw, 36px);
+  line-height: 1.07;
+  letter-spacing: -.04em;
+  font-weight: 550;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.identity .build { width: 100%; margin: auto 0 0; padding-top: 18px; display: grid; gap: 6px; font-size: 12px; }
+.identity .build > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.identity .build dt { color: color-mix(in srgb, var(--brand-panel-label) 70%, transparent); }
+.identity .build dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.identity .build .version { font-size: clamp(26px, 2.8vw, 34px); line-height: 1.1; letter-spacing: -.04em; font-weight: 500; }
+.identity .update-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--brand-panel-label) 18%, transparent);
+  font-size: 12px;
+}
+.identity .status {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: color-mix(in srgb, var(--brand-panel-label) 80%, transparent);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.identity .status-dot { flex: none; width: 6px; height: 6px; margin-top: 6px; border-radius: 50%; background: currentColor; }
+.identity .status[data-phase="available"] .status-dot,
+.identity .status[data-phase="ready"] .status-dot { color: #4ade80; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 16%, transparent); }
+.identity .status[data-phase="error"] .status-dot { color: #f87171; }
+
+/* Content column: the body scrolls, the action bar and close control stay reachable. */
+.details { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; min-height: 0; padding: 28px 32px 24px; }
+.details .scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: -5px -5px 0;
+  padding: 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+}
+.details .scroll::-webkit-scrollbar, .details pre::-webkit-scrollbar { width: 5px; height: 5px; }
+.details .scroll::-webkit-scrollbar-thumb, .details pre::-webkit-scrollbar-thumb {
+  border-radius: 5px;
+  background: var(--dsw-alias-scrollbar-bg-l2);
+}
+.details footer { flex: none; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding-top: 18px; }
+body.update-card button.close {
+  position: absolute;
+  z-index: 2;
+  inset: 14px 14px auto auto;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--dsw-alias-bg-layer-2);
+  cursor: pointer;
+}
+.close::before { content: ""; width: 14px; height: 14px; background: currentColor; mask: url("update-close.svg") center / contain no-repeat; }
+
+/* Actions use the design system's own fills. */
+body.update-card button {
+  min-height: 36px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--dsw-alias-button-primary-dimmed);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+body.update-card button:disabled { opacity: .55; cursor: default; }
+body.update-card :focus-visible { outline: 2px solid var(--dsw-alias-link); outline-offset: 3px; }
+body.update-card button.primary {
+  background: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-label-primary-inverted);
+}
+@media (hover: hover) {
+  body.update-card button:not(.primary):not(.close):not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); }
+  body.update-card button.primary:not(:disabled):hover { background: var(--dsw-alias-button-primary-hover); }
+  body.update-card button.close:hover { background: var(--dsw-alias-interactive-bg-hover); }
+  .details .scroll::-webkit-scrollbar-thumb:hover, .details pre::-webkit-scrollbar-thumb:hover { background: var(--dsw-alias-scrollbar-hover-l2); }
+}
+
+@media (max-width: 720px) {
+  body.update-card main { flex-direction: column; max-height: calc(100vh - 32px); }
+  .identity { flex: none; }
+  .details { flex: 1 1 auto; }
+  .identity { padding: 24px; gap: 10px; }
+  .identity .product { font-size: 24px; }
+  .identity .build .version { font-size: 22px; }
+  .details { padding: 20px 24px 18px; }
+}
+@media (prefers-reduced-motion: reduce) { body.update-card * { transition: none !important; animation: none !important; } }

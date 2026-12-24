@@ -31,7 +31,8 @@ async function main() {
   })
   ipcMain.handle(UPDATE_DIALOG_IPC.status, () => ({ revision: 1, locale: locale.id,
     title: 'Check for updates', message: 'Update ready', detail: 'Shell palette qualification',
-    buttons: ['Install', 'Later'], cancelId: 1, closeLabel: 'Close', technicalDetails: details, technicalDetailsLabel: 'Details' }))
+    buttons: ['Install', 'Later'], cancelId: 1, closeLabel: 'Close', technicalDetails: details, technicalDetailsLabel: 'Details',
+    brand: { installed: '2026.12.18.1', installedLabel: 'Installed' } }))
   ipcMain.handle(MANDATORY_IPC.status, () => ({ locale, policy: { blocking: true, checking: false },
     update: { phase: 'error', failedOperation: 'download', version: '1.0.0', technicalDetails: details }, deferred: false }))
   try {
@@ -61,30 +62,39 @@ async function main() {
               const card = getComputedStyle(document.querySelector('main'));
               const primary = getComputedStyle(document.querySelector('.primary'));
               resolve({ dark, surface: card.backgroundColor, label: card.color, primary: primary.backgroundColor,
-                primaryLabel: primary.color, boxShadow: card.boxShadow,
+                primaryLabel: primary.color, primaryImage: primary.backgroundImage, boxShadow: card.boxShadow,
                 diagnostic: getComputedStyle(document.querySelector('pre, #address')).backgroundColor, body: getComputedStyle(document.body).backgroundColor,
                 mask: getComputedStyle(document.body, '::before').backgroundColor,
                 close: document.querySelector('.close') ? getComputedStyle(document.querySelector('.close'), '::before').backgroundColor : null });
             }
             observer.observe(document.body, { attributes: true }); check();
           })`)
-          const { boxShadow, ...palette } = colors
+          const { boxShadow, primaryImage, ...palette } = colors
           if (dark) assert.match(boxShadow, /0px 0px 0px 1px inset$/)
           else assert.equal(boxShadow, 'none')
-          assert.deepEqual(palette, { dark, surface: dark ? 'rgb(35, 35, 36)' : 'rgb(255, 255, 255)',
-            label: dark ? 'rgb(249, 250, 251)' : 'rgb(15, 17, 21)',
-            primary: dark ? 'rgb(249, 250, 251)' : 'rgb(15, 17, 21)',
-            primaryLabel: dark ? 'rgb(53, 54, 56)' : 'rgb(255, 255, 255)',
-            diagnostic: dark ? 'rgb(27, 27, 28)' : 'rgb(249, 250, 251)', body: 'rgba(0, 0, 0, 0)',
-            mask: dark ? 'rgba(0, 0, 0, 0.5)' : 'rgba(0, 0, 0, 0.24)',
-            close: document === 'update-dialog' ? dark ? 'rgb(249, 250, 251)' : 'rgb(15, 17, 21)' : null })
+          // Both documents use the design system's own primary fill; the sidebar entry owns the metal plate.
+          assert.equal(primaryImage, 'none')
+          assert.deepEqual(palette, document === 'update-dialog'
+            ? { dark, surface: dark ? 'rgb(35, 35, 36)' : 'rgb(255, 255, 255)',
+              label: dark ? 'rgb(249, 250, 251)' : 'rgb(15, 17, 21)',
+              primary: dark ? 'rgb(249, 250, 251)' : 'rgb(15, 17, 21)',
+              primaryLabel: dark ? 'rgb(53, 54, 56)' : 'rgb(255, 255, 255)',
+              diagnostic: dark ? 'rgb(27, 27, 28)' : 'rgb(249, 250, 251)', body: 'rgba(0, 0, 0, 0)',
+              mask: dark ? 'rgba(0, 0, 0, 0.5)' : 'rgba(0, 0, 0, 0.24)',
+              close: dark ? 'rgb(249, 250, 251)' : 'rgb(15, 17, 21)' }
+            : { dark, surface: dark ? 'rgb(35, 35, 36)' : 'rgb(255, 255, 255)',
+              label: dark ? 'rgb(249, 250, 251)' : 'rgb(15, 17, 21)',
+              primary: dark ? 'rgb(249, 250, 251)' : 'rgb(15, 17, 21)',
+              primaryLabel: dark ? 'rgb(53, 54, 56)' : 'rgb(255, 255, 255)',
+              diagnostic: dark ? 'rgb(27, 27, 28)' : 'rgb(249, 250, 251)', body: 'rgba(0, 0, 0, 0)',
+              mask: dark ? 'rgba(0, 0, 0, 0.5)' : 'rgba(0, 0, 0, 0.24)', close: null })
           const layout = await window.webContents.executeJavaScript(`(() => {
             const card = document.querySelector('main');
             const details = document.querySelector('details');
             const diagnostic = details.querySelector('pre');
             if (${compact} && !details.open) details.querySelector('summary').click();
             const bounds = card.getBoundingClientRect();
-            const content = card.querySelector('.dialog-content');
+            const content = card.querySelector('.dialog-content, #dialog-content');
             const footer = document.getElementById('actions');
             const primary = document.querySelector('.primary');
             const button = primary.getBoundingClientRect();

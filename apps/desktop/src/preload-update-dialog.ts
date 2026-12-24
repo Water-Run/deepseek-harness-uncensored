@@ -15,7 +15,6 @@ const api: UpdateDialogApi = {
 if (location.href === 'dsh-app://shell/update-dialog.html') contextBridge.exposeInMainWorld('dshUpdateDialog', api)
 
 if (location.href === UPDATE_CENTER.url) contextBridge.exposeInMainWorld('dshuUpdates', {
-  language: (choice: string) => ipcRenderer.invoke(UPDATE_CENTER.language, choice),
   status: () => ipcRenderer.invoke(UPDATE_CENTER.status),
   action: (revision: number, action: string, route: string) => ipcRenderer.invoke(UPDATE_CENTER.action, revision, action, route),
   subscribe(listener: (view: unknown) => void) {

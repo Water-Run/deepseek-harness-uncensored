@@ -28,14 +28,15 @@ export async function qualifyUpdateDialogs(root, fixture, hiddenWindows) {
   const screenshots = []
   protocol.handle('dsh-app', async request => {
     const name = new URL(request.url).pathname.slice(1)
-    assert.ok(['design-platform.css', 'shell-theme.js', 'update-dialog.html', 'update-dialog.js', 'update-dialog.css', 'update-close.svg'].includes(name))
+    assert.ok(['design-platform.css', 'shell-theme.js', 'update-dialog.html', 'update-dialog.js', 'update-dialog.css', 'update-card.css', 'update-close.svg'].includes(name))
     const mime = name.endsWith('.js') ? 'text/javascript' : name.endsWith('.css') ? 'text/css'
       : name.endsWith('.svg') ? 'image/svg+xml' : 'text/html'
     return new Response(await readFile(new URL(`${name === 'design-platform.css' ? '../../lib/welcome' : '../../renderer'}/${name}`, import.meta.url)), { headers: { 'content-type': mime } })
   })
   const parent = new BrowserWindow({ show: !hiddenWindows, skipTaskbar: hiddenWindows, width: 900, height: 650,
     webPreferences: { backgroundThrottling: !hiddenWindows } })
-  const dialogs = new DesktopUpdateDialog(fileURLToPath(new URL('../../lib/preload-update-dialog.cjs', import.meta.url)), locale, new DesktopUpdateOverlays())
+  const dialogs = new DesktopUpdateDialog(fileURLToPath(new URL('../../lib/preload-update-dialog.cjs', import.meta.url)), locale,
+    new DesktopUpdateOverlays(), () => '2026.12.18.1')
   async function capture(contents, name) {
     if (hiddenWindows) return
     const image = await contents.capturePage()
@@ -69,17 +70,29 @@ export async function qualifyUpdateDialogs(root, fixture, hiddenWindows) {
       const window = { webContents: contents, isDestroyed: () => contents.isDestroyed() }
       await once(window.webContents, 'did-finish-load', { signal: AbortSignal.timeout(10_000) })
       await rendered(window)
-      const view = await window.webContents.executeJavaScript(`({
-        title: document.getElementById('title').textContent,
-        detail: document.getElementById('detail').textContent,
-        buttons: [...document.querySelectorAll('#actions button')].map(button => button.textContent),
-        width: document.querySelector('main').getBoundingClientRect().width,
-        radius: getComputedStyle(document.querySelector('main')).borderRadius,
-        primary: getComputedStyle(document.querySelector('.primary')).backgroundColor,
-        focused: document.activeElement.id, isolated: typeof window.require === 'undefined',
-      })`)
+      const view = await window.webContents.executeJavaScript(`(() => {
+        const card = document.querySelector('main');
+        const bounds = card.getBoundingClientRect();
+        const identity = document.querySelector('.identity').getBoundingClientRect();
+        const primary = getComputedStyle(document.querySelector('.primary'));
+        return {
+          title: document.getElementById('title').textContent,
+          detail: document.getElementById('detail').textContent,
+          buttons: [...document.querySelectorAll('#actions button')].map(button => button.textContent),
+          installed: document.getElementById('installed').textContent,
+          status: document.getElementById('status-text').textContent,
+          width: Math.abs(bounds.width - Math.min(960, innerWidth - 48)) <= 1,
+          radius: getComputedStyle(card).borderRadius,
+          branded: Math.abs(identity.left - bounds.left) <= 1 && identity.width > 0 && identity.right < bounds.right,
+          primary: primary.backgroundColor,
+          primaryImage: primary.backgroundImage,
+          primaryLabel: primary.color,
+          focused: document.activeElement.id, isolated: typeof window.require === 'undefined',
+        };
+      })()`)
       assert.deepEqual(view, { title: options.message, detail: options.detail, buttons: options.buttons,
-        width: 380, radius: '24px', primary: 'rgb(15, 17, 21)', focused: 'dialog', isolated: true })
+        installed: '2026.12.18.1', status: options.title, width: true, radius: '24px', branded: true,
+        primary: 'rgb(15, 17, 21)', primaryImage: 'none', primaryLabel: 'rgb(255, 255, 255)', focused: 'dialog', isolated: true })
       assert.equal(await parent.webContents.executeJavaScript('getComputedStyle(document.body).filter'), 'none')
       assert.equal(f.installations.length, 0)
       assert.equal(await window.webContents.executeJavaScript(`

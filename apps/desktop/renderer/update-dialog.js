@@ -30,6 +30,9 @@ function render(state) {
   view = state
   document.documentElement.lang = state.locale
   document.title = state.title
+  document.getElementById('installed-label').textContent = state.brand.installedLabel
+  document.getElementById('installed').textContent = state.brand.installed
+  document.getElementById('status-text').textContent = state.title
   document.getElementById('title').textContent = state.message
   document.getElementById('detail').textContent = state.detail
   document.getElementById('detail').hidden = state.detail === ''

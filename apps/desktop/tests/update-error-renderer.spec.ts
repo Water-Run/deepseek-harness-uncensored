@@ -28,7 +28,8 @@ it.each(['en', 'zh-CN'])('keeps ordinary diagnostics folded, text-only, and keyb
   const state: UpdateDialogView = { revision: 1, locale: locale.id, title: locale.messages.updateFailedTitle,
     message: locale.messages.updateStopFailed, detail: '', buttons: [locale.messages.updateAcknowledge], cancelId: 0,
     closeLabel: locale.messages.updateClose, technicalDetailsLabel: locale.messages.updateTechnicalDetails,
-    technicalDetails: '<img src=x onerror="window.compromised=true">\nexit 0; shutdown acknowledged false' }
+    technicalDetails: '<img src=x onerror="window.compromised=true">\nexit 0; shutdown acknowledged false',
+    brand: { installed: '2026.12.18.1', installedLabel: locale.messages.transferNow } }
   const respond = vi.fn(async () => {})
   let publish!: (view: UpdateDialogView | null) => void
   const api: UpdateDialogApi = { status: async () => state, respond, subscribe: (listener) => { publish = listener; return () => {} } }
@@ -284,7 +285,8 @@ it('accepts another response after a keep-open action publishes its next revisio
   const p = page('update-dialog')
   const locale = resolveDesktopLocale('zh-CN')
   let state: UpdateDialogView = { revision: 1, locale: locale.id, title: 'Settings', message: 'Settings error', detail: '',
-    buttons: ['Reload', 'Show file', 'Close'], cancelId: 2, closeLabel: 'Close', technicalDetails: '', technicalDetailsLabel: '' }
+    buttons: ['Reload', 'Show file', 'Close'], cancelId: 2, closeLabel: 'Close', technicalDetails: '', technicalDetailsLabel: '',
+    brand: { installed: '2026.12.18.1', installedLabel: locale.messages.transferNow } }
   let publish!: (view: UpdateDialogView | null) => void
   const respond = vi.fn(async (_revision: number, index: number) => {
     if (index === 1) { state = { ...state, revision: state.revision + 1 }; publish(state) }

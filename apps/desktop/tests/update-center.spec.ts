@@ -1,28 +1,30 @@
-/** The update window owns presentation and a fixed action set. Only the coordinator owns files and versions. */
+/** The update card owns presentation and a fixed action set. Only the coordinator owns files and versions. */
 import { EventEmitter } from 'node:events'
 import { expect, it, vi, onTestFinished } from 'vitest'
+import type { BrowserWindow } from 'electron'
 import type { DesktopUpdateState } from '../src/ipc.ts'
 import { UPDATE_CENTER } from '../src/update-center-ipc.ts'
+import type { DesktopUpdateOverlay } from '../src/update-overlay.ts'
 import { resolveDesktopLocale } from '../src/locale.ts'
 
-const { handlers, windows, openExternal } = vi.hoisted(() => ({
-  handlers: new Map<string, (...args: unknown[]) => unknown>(), windows: [] as TestWindow[], openExternal: vi.fn(),
+const { handlers, views, openExternal } = vi.hoisted(() => ({
+  handlers: new Map<string, (...args: unknown[]) => unknown>(), views: [] as TestView[], openExternal: vi.fn(),
 }))
-class TestWindow extends EventEmitter {
+class TestView {
   destroyed = false
   readonly webContents = Object.assign(new EventEmitter(), {
     mainFrame: { url: UPDATE_CENTER.url }, send: vi.fn(), setWindowOpenHandler: vi.fn(),
   })
-  constructor() { super(); windows.push(this) }
+  constructor() { views.push(this) }
   async loadURL() {}
   isDestroyed() { return this.destroyed }
-  destroy() { this.destroyed = true; this.emit('closed') }
-  show() {}
+  destroy() { if (this.destroyed) return; this.destroyed = true; this.webContents.emit('destroyed') }
   focus() {}
 }
+const overlays = { create: () => new TestView() as unknown as DesktopUpdateOverlay }
+const parent = { isDestroyed: () => false } as unknown as BrowserWindow
 
 vi.mock('electron', () => ({
-  get BrowserWindow() { return TestWindow },
   ipcMain: {
     handle(name: string, fn: (...args: unknown[]) => unknown) { handlers.set(name, fn) },
     removeHandler(name: string) { handlers.delete(name) },
@@ -42,12 +44,12 @@ function setup() {
   }
   let blocked = false
   const center = new DesktopUpdateCenter({
-    updates, installed: '2026.1218.1',
-    preload: 'test', locale: () => resolveDesktopLocale('zh'), blocked: () => blocked, check: vi.fn(), downloading: vi.fn(),
+    updates, installed: '2026.1218.1', preload: 'test', locale: () => resolveDesktopLocale('zh'), blocked: () => blocked,
+    overlays, parent: () => parent, check: vi.fn(), downloading: vi.fn(),
   })
-  onTestFinished(() => { center.dispose(); windows.length = 0 })
+  onTestFinished(() => { center.dispose(); views.length = 0 })
   const sender = () => {
-    const contents = windows.at(-1)!.webContents
+    const contents = views.at(-1)!.webContents
     return { sender: contents, senderFrame: contents.mainFrame }
   }
   const view = () => handlers.get(UPDATE_CENTER.status)!(sender()) as {
@@ -60,7 +62,7 @@ function setup() {
   return { updates, center, sender, view, request, block: () => { blocked = true } }
 }
 
-it('retains an active transfer across close, validates the sender and ignores stale approvals', async () => {
+it('retains an active transfer across collapse, validates the sender and ignores stale approvals', async () => {
   const h = setup()
   await h.center.open(false)
   const old = h.sender()
@@ -90,6 +92,18 @@ it('retains an active transfer across close, validates the sender and ignores st
   expect(h.updates.install).not.toHaveBeenCalled()
 })
 
+it('collapses on the close action and reopens on the next request', async () => {
+  const h = setup()
+  await h.center.open(false)
+  expect(h.center.isOpen).toBe(true)
+  expect(h.view().actions).toContain('close')
+  await expect(h.request('close')).resolves.toBe(true)
+  expect(h.center.isOpen).toBe(false)
+  expect(h.updates.cancelDownload).not.toHaveBeenCalled()
+  await h.center.open(false)
+  expect(h.center.isOpen).toBe(true)
+})
+
 it('requires an explicit action on a ready release and opens only a pinned notes page', async () => {
   const h = setup()
   await h.center.open(false)
@@ -101,23 +115,6 @@ it('requires an explicit action on a ready release and opens only a pinned notes
   await h.request('install')
   expect(h.center.isOpen).toBe(false)
   expect(h.updates.install).toHaveBeenCalledExactlyOnceWith(version, 1)
-})
-
-it('changes only the update language and rejects unsupported and unowned choices', async () => {
-  const h = setup()
-  await h.center.open(false)
-  const select = handlers.get(UPDATE_CENTER.language)
-  const sender = h.sender()
-  for (const locale of ['en', 'zh-CN', 'ja', 'es', 'fr', 'de', 'ru', 'pt']) {
-    expect(select?.(sender, locale)).toBe(true)
-    expect(h.view()).toMatchObject({ locale, language: locale })
-  }
-  expect(select?.(sender, '__proto__')).toBe(false)
-  expect(select?.(sender, '')).toBe(true)
-  expect(h.view()).toMatchObject({ locale: 'zh-CN', language: '' })
-  h.center.close()
-  expect(() => select?.(sender, 'ja')).toThrow('unowned')
-  expect(h.updates.download).not.toHaveBeenCalled()
 })
 
 it('applies the selected route before manual checks and rejects invalid routes', async () => {

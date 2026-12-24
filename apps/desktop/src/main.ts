@@ -477,7 +477,8 @@ async function main(): Promise<void> {
   const ordinaryDialogs = new Set<AbortController>()
   const currentDialogWindow = (): BrowserWindow | undefined => welcomeWindow ?? mainWindow
   const updateOverlays = new DesktopUpdateOverlays()
-  const updateDialog = new DesktopUpdateDialog(fileURLToPath(new URL('./preload-update-dialog.cjs', import.meta.url)), () => locale, updateOverlays)
+  const updateDialog = new DesktopUpdateDialog(fileURLToPath(new URL('./preload-update-dialog.cjs', import.meta.url)), () => locale, updateOverlays,
+    () => displayProductVersion(app.getVersion()))
   const isMandatory = (): boolean => mandatoryPolicy?.state.blocking === true
   const ordinaryMessageBox = async (options: UpdateDialogOptions,
     parent = currentDialogWindow()): Promise<Electron.MessageBoxReturnValue> => {
@@ -841,9 +842,9 @@ async function main(): Promise<void> {
     updateJournal?.action('download-requested')
   }
   const center = new DesktopUpdateCenter({
-    userData: app.getPath('userData'),
     preload: fileURLToPath(new URL('./preload-update-dialog.cjs', import.meta.url)),
     installed: app.getVersion(), updates, locale: () => locale, blocked: () => quitting || isMandatory(),
+    overlays: updateOverlays, parent: currentDialogWindow,
     downloading: recordDownload,
     check: async () => {
       updateJournal?.action('check-requested')

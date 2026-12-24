@@ -6,8 +6,21 @@ const footer = document.querySelector('footer')
 const error = document.querySelector('[role="alert"]')
 const route = byId('route')
 const proxy = byId('proxy')
+const close = byId('close')
 let current
 let sequence = 0
+let notesSource
+
+function formatDate(value, locale) {
+  const date = new Date(value ?? '')
+  if (!value || Number.isNaN(date.getTime())) return ''
+  return date.toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' })
+}
+
+function releasedAt(value, locale, label) {
+  const date = formatDate(value, locale)
+  return date === '' ? '' : label + ' · ' + date
+}
 
 function showError(message) {
   error.textContent = message
@@ -29,7 +42,6 @@ function validLocalProxy(value) {
 }
 
 async function choose(id, button) {
-  if (id === 'close') { window.close(); return }
   const selected = route.value === 'proxy' ? proxy.value.trim() : route.value
   if (['check', 'download', 'restart', 'resume'].includes(id) && route.value === 'proxy' && !validLocalProxy(selected)) {
     showError(current.text.invalidProxy)
@@ -37,14 +49,17 @@ async function choose(id, button) {
     return
   }
   const revision = current.revision
-  button.disabled = true
+  if (button) button.disabled = true
   showError('')
   try {
     if (!await api.action(revision, id, selected)) render(await api.status())
   } catch {
     if (revision === current.revision) showError(current.text.error)
-  } finally { button.disabled = false }
+  } finally {
+    if (button) button.disabled = false
+  }
 }
+close.onclick = () => { void choose('close') }
 
 function render(view) {
   if (current && view.revision < current.revision) return
@@ -55,32 +70,37 @@ function render(view) {
   const stamp = seconds => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     .map(n => String(n).padStart(2, '0')).join(':')
   document.documentElement.lang = view.locale
-  const language = byId('locale')
-  if (first) {
-    language.append(new Option(view.followLabel, ''))
-    for (const choice of view.languages) language.append(new Option(choice.name, choice.value))
-    language.onchange = async () => {
-      language.disabled = true
-      try {
-        if (!await api.language(language.value)) throw new Error('Unknown language')
-      } catch {
-        language.value = current.language
-        showError(current.text.error)
-      } finally { language.disabled = false }
-    }
-  }
-  language.setAttribute('aria-label', view.languageLabel)
-  language.options[0].textContent = view.followLabel
-  if (language.value !== view.language) language.value = view.language
   document.title = text.title
   main.hidden = false
-  main.dataset.phase = view.paused ? 'paused' : phase
-  byId('installed').textContent = text.now + ' · ' + view.installed
+  const shown = view.paused ? 'paused' : phase
+  main.dataset.phase = shown
+  byId('status').dataset.phase = shown
+  const wordmark = text.wordmark ?? ''
+  const letters = wordmark.replace(/\s+/gu, '').length
+  byId('wordmark').textContent = wordmark
+  byId('wordmark').dataset.size = letters <= 2 ? 'xl' : letters <= 6 ? 'l' : letters <= 10 ? 'm' : 's'
+  byId('installed-label').textContent = text.versionChange ?? text.now
+  byId('installed').textContent = view.installed
+  byId('next').textContent = view.version ?? ''
+  byId('next').hidden = !view.version
+  byId('version-arrow').hidden = !view.version
+  const releasedDate = formatDate(view.released, view.locale)
+  byId('released-label').textContent = text.released
+  byId('released-side').textContent = releasedDate
+  byId('released-row').hidden = releasedDate === ''
+  byId('size-label').textContent = text.size
+  byId('size-side').textContent = total ? bytes(total) : ''
+  byId('size-row').hidden = !total
   byId('heading').textContent = view.heading
-  byId('version').textContent = view.version ? text.product + ' ' + view.version : ''
-  byId('transfer').hidden = !view.version
+  close.setAttribute('aria-label', text.close)
+  byId('product').textContent = text.product
+  byId('version').textContent = view.version ?? ''
+  byId('head').hidden = !view.version
+  const released = releasedAt(view.released, view.locale, text.released)
+  byId('released').textContent = released
+  byId('released').hidden = released === ''
   byId('size').textContent = total ? text.size + ' · ' + bytes(total) : ''
-  byId('progress').hidden = phase !== 'downloading' && phase !== 'verifying'
+  byId('transfer').hidden = phase !== 'downloading' && phase !== 'verifying'
   const progress = document.querySelector('progress')
   progress.value = percent
   progress.setAttribute('aria-label', view.heading)
@@ -96,7 +116,10 @@ function render(view) {
   byId('notes-link').textContent = view.labels.notes
   byId('notes-link').hidden = !actions.includes('notes')
   byId('notes-link').onclick = event => choose('notes', event.currentTarget)
-  if (byId('notes').textContent !== view.notes) byId('notes').textContent = view.notes
+  if (view.notes !== notesSource) {
+    notesSource = view.notes
+    window.dshuMarkdown.render(byId('notes'), view.notes, view.version)
+  }
   byId('notes').hidden = !view.notes
   byId('network').hidden = !actions.some(action => ['check', 'resume', 'download', 'restart'].includes(action))
   byId('route-label').textContent = text.route
@@ -112,13 +135,13 @@ function render(view) {
   if (!rebuild) return
   showError('')
   const focus = footer.contains(document.activeElement)
-  const choices = actions.filter(id => id !== 'notes')
+  const choices = actions.filter(id => id !== 'notes' && id !== 'close')
   const primary = choices.shift()
   footer.replaceChildren()
-  for (const id of ['close', ...choices, ...(primary ? [primary] : [])]) {
+  for (const id of [...choices, ...(primary ? [primary] : [])]) {
     const button = document.createElement('button')
     button.type = 'button'
-    button.textContent = id === 'close' ? text.close : view.labels[id]
+    button.textContent = view.labels[id]
     if (id === primary) button.className = 'primary'
     button.onclick = () => choose(id, button)
     footer.append(button)
@@ -127,5 +150,5 @@ function render(view) {
 }
 const unsubscribe = api.subscribe(view => { sequence++; render(view) })
 window.addEventListener('pagehide', unsubscribe, { once: true })
-window.addEventListener('keydown', event => { if (event.key === 'Escape') window.close() })
+window.addEventListener('keydown', event => { if (event.key === 'Escape') void choose('close') })
 api.status().then(view => { if (!sequence) render(view) })

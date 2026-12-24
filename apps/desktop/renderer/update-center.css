@@ -1,52 +1,81 @@
-:root { color-scheme: light dark; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-body {
-  margin: 0;
-  background: var(--dsw-alias-bg-layer-1, Canvas);
-  color: var(--dsw-alias-label-primary, CanvasText);
-  --hint: var(--dsw-alias-label-secondary, GrayText);
-  --accent: var(--dsw-alias-link, LinkText);
-  --line: var(--dsw-alias-border-l2, ButtonBorder);
-}
-main { display: flex; flex-direction: column; min-height: 100vh; padding: clamp(18px, 5vw, 30px); gap: 18px; overflow-wrap: anywhere; }
-header, .line, footer { display: flex; align-items: center; gap: 12px; }
-.locale { display: flex; justify-content: flex-end; margin-block: -6px -10px; }
-.locale select { min-width: 110px; max-width: 100%; padding: 4px 8px; font-size: 12px; color: var(--hint); }
-header { gap: 16px; padding-bottom: 6px; }
-.line { justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+/* Update card content: transfer, release notes and route controls inside the shared shell. */
+main { --hint: var(--dsw-alias-label-secondary); --accent: var(--dsw-alias-link); --line: var(--dsw-alias-border-l2); }
 h1, h2, p { margin: 0; }
-h1 { font-size: 20px; font-weight: 500; line-height: 1.35; }
 h2, strong { font: inherit; font-weight: 500; }
-#installed, #detail, #size, #progress, #notes { color: var(--hint); font-size: 13px; }
-#installed { margin-bottom: 3px; }
-#transfer { font-variant-numeric: tabular-nums; background: var(--dsw-alias-bg-skeleton, ButtonFace); padding: 14px 16px; border-radius: 14px; }
-#progress .line + .line { margin-top: 5px; }
-progress { appearance: none; display: block; width: 100%; height: 8px; margin: 12px 0; accent-color: var(--accent); }
+.line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
+#head { display: grid; gap: 6px; }
+#product { font-size: 12px; font-weight: 600; letter-spacing: .16em; color: var(--hint); }
+#version { font-size: 28px; line-height: 1.15; letter-spacing: -.02em; font-weight: 550; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#head .meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--hint); }
+#installed-label, #size, #progress, #detail { color: var(--hint); }
+/* The transfer sits under the scrolling notes, so long notes never slide beneath it. */
+#transfer {
+  flex: none;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--dsw-alias-bg-layer-1);
+  font-variant-numeric: tabular-nums;
+}
+progress { appearance: none; display: block; width: 100%; height: 8px; margin: 0 0 12px; accent-color: var(--accent); }
 progress::-webkit-progress-bar { border-radius: 6px; background: var(--line); }
 progress::-webkit-progress-value { border-radius: 6px; background: var(--accent); transition: width .22s ease; }
-#release { border-top: 1px solid var(--line); padding-top: 14px; }
-#notes { overflow-y: auto; white-space: pre-wrap; max-height: 24vh; margin-top: 8px; padding-right: 4px; }
+#progress .line + .line { margin-top: 5px; }
+#detail { margin-top: 14px; font-size: 13px; }
+#release { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+#notes { margin-top: 8px; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+#notes > :first-child { margin-top: 0; }
+#notes h1, #notes h2, #notes h3, #notes h4, #notes h5, #notes h6 { margin: 14px 0 6px; font-size: 14px; font-weight: 600; line-height: 1.4; }
+#notes h1, #notes h2 { font-size: 15px; }
+#notes p { margin: 8px 0 0; }
+#notes ul, #notes ol { margin: 8px 0 0; padding-left: 20px; }
+#notes li { margin-top: 4px; }
+#notes li > ul, #notes li > ol { margin-top: 4px; }
+#notes code { padding: 1px 5px; border-radius: 5px; background: var(--dsw-alias-markdown-code-block); font: 12px/1.5 monospace; }
+#notes pre { margin: 8px 0 0; padding: 10px; border-radius: 8px; background: var(--dsw-alias-markdown-code-block); overflow: auto; }
+#notes pre code { padding: 0; background: none; }
+#notes blockquote { margin: 8px 0 0; padding-left: 12px; border-left: 2px solid var(--line); color: var(--hint); }
+#notes hr { margin: 12px 0; border: 0; border-top: 1px solid var(--line); }
+#notes .md-link { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+#notes .md-url { color: var(--hint); }
+#network { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 #proxy { margin-top: 10px; width: 100%; }
-footer { justify-content: flex-end; flex-wrap: wrap; margin-top: auto; gap: 8px; }
-button, input, select { padding: 7px 12px; color: inherit; background: transparent; font: inherit; font-size: 13px; border-radius: 9px; border: 1px solid var(--line); }
-select { max-width: 100%; background: var(--dsw-alias-bg-layer-1, Canvas); }
-button { cursor: pointer; min-height: 34px; }
-button.primary { color: var(--dsw-alias-bg-layer-1, Canvas); background: var(--dsw-alias-label-primary, CanvasText); }
-button.link { color: var(--accent); border: 0; padding: 0; min-height: 22px; }
-button:disabled { opacity: .55; cursor: default; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-[role="alert"], [data-phase="error"] svg { color: var(--dsw-alias-state-error-primary, MarkText); }
-svg { width: 48px; height: 48px; flex: none; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; color: var(--accent); }
-circle { opacity: .18; }
-svg path { display: none; transform-origin: center; }
-[data-phase="checking"] .spinner, [data-phase="installing"] .spinner, [data-phase="verifying"] .spinner { display: block; animation: spin 1s linear infinite; }
-[data-phase="available"] .download, [data-phase="paused"] .pause, [data-phase="error"] .failure { display: block; }
-[data-phase="downloading"] .download { display: block; animation: move 1.4s ease-in-out infinite; }
-[data-phase="ready"] .check, [data-phase="idle"] .check, [data-phase="verifying"] .check { display: block; stroke-dasharray: 30; animation: draw .45s ease-out; }
-[data-phase="error"] .failure { animation: move .35s ease-in-out; }
-@keyframes spin { to { transform: rotate(360deg); } }
-@keyframes move { 50% { transform: translateY(2px); } }
-@keyframes draw { from { stroke-dashoffset: 30; } }
-@media (prefers-reduced-motion: reduce) { svg path { animation: none !important; } progress::-webkit-progress-value { transition: none; } }
-@media (hover: hover) { button:not(:disabled):hover { opacity: .78; } }
+select, input {
+  max-width: 100%;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+body.update-card button.link { min-height: 22px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--accent); font-size: 13px; }
+[role="alert"] { margin-top: 12px; color: var(--dsw-alias-state-error-primary, MarkText); font-size: 13px; }
+
+/* Brand panel summary: installed → new, then the facts worth reading before the notes. */
+.identity .build .transition { display: grid; gap: 4px; }
+.identity .build .transition dd { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; margin: 0; }
+.identity .build .transition .version { font-size: clamp(17px, 1.9vw, 21px); }
+.identity .build .transition .from { color: color-mix(in srgb, var(--brand-panel-label) 62%, transparent); }
+.identity .build .transition .arrow { color: color-mix(in srgb, var(--brand-panel-label) 55%, transparent); }
+.identity .build .transition .to { color: var(--brand-panel-label); }
+.identity .build > div:not(.transition) dd { font-variant-numeric: tabular-nums; }
+
+/* The wordmark anchors the panel's open space: large for two-character words, smaller as they grow. */
+.identity .wordmark {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: flex-start;
+  margin: 12px 0 0;
+  color: var(--brand-panel-label);
+  font-weight: 550;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  user-select: none;
+}
+.identity .wordmark[data-size="xl"] { font-size: clamp(60px, 7.6vw, 100px); letter-spacing: .12em; }
+.identity .wordmark[data-size="l"] { font-size: clamp(40px, 4.8vw, 60px); letter-spacing: .04em; }
+.identity .wordmark[data-size="m"] { font-size: clamp(30px, 3.4vw, 42px); letter-spacing: .01em; }
+.identity .wordmark[data-size="s"] { font-size: clamp(24px, 2.6vw, 32px); }
