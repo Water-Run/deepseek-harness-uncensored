@@ -378,6 +378,13 @@ Authenticated settings and observations; no request content or credentials are s
 
 ```ts cordis-catalog
 /**
+ * Record that durable totals or one conversation's priced rows changed.
+ * Open `watch` streams coalesce the mark into their next frame.
+ * @param sessionId - Conversation whose rows changed; omit for a totals-only change.
+ */
+markChanged(sessionId?: SessionId): void
+
+/**
  * Register the lifecycle owner that captures and restores ordinary conversations.
  * @param handler - Normal conversation restoration path.
  * @param capture - Tests ownership of a live Session before creating a durable pause.
@@ -421,6 +428,20 @@ async forgetSession(sessionId: SessionId, retainUsage: boolean = false): Promise
 @Remote async costPage(cursor?: SpendCursor): Promise<SpendReport>
 
 /**
+ * Read one conversation's priced rows for an incremental refresh.
+ * @param sessionId - Conversation to read; only the application owner may read it.
+ * @returns The conversation's rows with its bill owner, or null when it no longer exists.
+ */
+@Remote async sessionCost(sessionId: SessionId): Promise<SpendSeries | null>
+
+/**
+ * Follow durable totals and conversation changes without polling.
+ * @param signal - Client stream cancellation, including disconnect.
+ * @returns The current state, then one frame per coalesced change; in-flight readings refresh once a second while a request streams.
+ */
+@Remote({ mode: 'stream' }) async *watch(signal: AbortSignal): AsyncIterable<SpendChange>
+
+/**
  * Save user preferences across local processes.
  * @param preferences - Complete user limits.
  * @returns Committed settings and totals.
@@ -461,7 +482,7 @@ async forgetSession(sessionId: SessionId, retainUsage: boolean = false): Promise
 @Remote async reset(period?: SpendPeriod): Promise<SpendSnapshot>
 ```
 
-Types: [SessionId](core.zh.md) · [SessionSpendUsage](../../packages/guard/spend-limit/README.md) · [SpendContinuationHandler](../../packages/guard/spend-limit/README.md) · [SpendCursor](../../packages/guard/spend-limit/README.md) · [SpendPeriod](../../packages/guard/spend-limit/README.md) · [SpendPreferences](../../packages/guard/spend-limit/README.md) · [SpendReport](../../packages/guard/spend-limit/README.md) · [SpendSnapshot](../../packages/guard/spend-limit/README.md) · [SpendWindowPoint](../../packages/guard/spend-limit/README.md) · [SpendWindowUpdate](../../packages/guard/spend-limit/README.md)
+Types: [SessionId](core.zh.md) · [SessionSpendUsage](../../packages/guard/spend-limit/README.md) · [SpendChange](../../packages/guard/spend-limit/README.md) · [SpendContinuationHandler](../../packages/guard/spend-limit/README.md) · [SpendCursor](../../packages/guard/spend-limit/README.md) · [SpendPeriod](../../packages/guard/spend-limit/README.md) · [SpendPreferences](../../packages/guard/spend-limit/README.md) · [SpendReport](../../packages/guard/spend-limit/README.md) · [SpendSeries](../../packages/guard/spend-limit/README.md) · [SpendSnapshot](../../packages/guard/spend-limit/README.md) · [SpendWindowPoint](../../packages/guard/spend-limit/README.md) · [SpendWindowUpdate](../../packages/guard/spend-limit/README.md)
 
 Source: [`packages/guard/spend-limit/src/index.ts`](../../packages/guard/spend-limit/src/index.ts)
 

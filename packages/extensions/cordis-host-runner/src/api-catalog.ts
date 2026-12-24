@@ -5742,6 +5742,11 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Authenticated settings and observations; no request content or credentials are stored.',
     methods: [
       {
+        signature: 'markChanged(sessionId?: SessionId): void',
+        description: 'Record that durable totals or one conversation\'s priced rows changed. Open `watch` streams coalesce the mark into their next frame.',
+        parameters: [{ name: 'sessionId', description: 'Conversation whose rows changed; omit for a totals-only change.' }],
+      },
+      {
         signature: 'registerContinuation(handler: SpendContinuationHandler, capture: (id: SessionId) => boolean): () => Promise<void>',
         description: 'Register the lifecycle owner that captures and restores ordinary conversations.',
         parameters: [{ name: 'handler', description: 'Normal conversation restoration path.' }, { name: 'capture', description: 'Tests ownership of a live Session before creating a durable pause.' }],
@@ -5775,6 +5780,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Read request-level costs for the application owner. Each page contains at most 500 rows.',
         parameters: [{ name: 'cursor', description: 'Resume a previous read at the named session and local offset.' }],
         returns: 'Price estimates grouped by billing conversation, the next cursor, and unreadable session ids.',
+      },
+      {
+        signature: '@Remote async sessionCost(sessionId: SessionId): Promise<SpendSeries | null>',
+        description: 'Read one conversation\'s priced rows for an incremental refresh.',
+        parameters: [{ name: 'sessionId', description: 'Conversation to read; only the application owner may read it.' }],
+        returns: 'The conversation\'s rows with its bill owner, or null when it no longer exists.',
+      },
+      {
+        signature: '@Remote({ mode: \'stream\' }) async *watch(signal: AbortSignal): AsyncIterable<SpendChange>',
+        description: 'Follow durable totals and conversation changes without polling.',
+        parameters: [{ name: 'signal', description: 'Client stream cancellation, including disconnect.' }],
+        returns: 'The current state, then one frame per coalesced change; in-flight readings refresh once a second while a request streams.',
       },
       {
         signature: '@Remote async configure(preferences: SpendPreferences): Promise<SpendSnapshot>',
@@ -14089,6 +14106,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SpeechUnavailableReason',
     declaration: 'export type SpeechUnavailableReason = \'sign-in-required\';',
+  },
+  {
+    name: 'SpendChange',
+    declaration: 'export interface SpendChange {\n    revision: number;\n    sessions: SessionId[];\n    snapshot: SpendSnapshot;\n}',
   },
   {
     name: 'SpendContinuationHandler',
