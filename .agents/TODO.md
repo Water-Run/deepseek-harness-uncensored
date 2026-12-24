@@ -1,6 +1,6 @@
 # 下一版 TODO
 
-**2026.12.23.1 五个候选包（源码 `fa11b01c0a`）已收录 [24 个主题的网安防御摘编](requirements/2026-12-23-defense-library.md)，关于页第四格改回 PayloadsAllTheThings。** 后续主线 `1e41357c49`–`910e616621` 已补齐空会话改名与缓存并发加固、独立「破甲」策略面板与静默覆盖提示、网安只读参考库模型工具与 ASAR 解包、2027 年节假日时段表、首次导引共享 `inert`、更新检查路线与 Linux 安装前 SHA-512 复验、余额稀疏窗口基线/精确十进制/滑块防锁死、费用范围摘要节流与 `origin === 'side'` 旁问归账、拒答重试与模型来源正则加固、底栏宽度/窄屏空行修复与记忆/配置页签实时模式排序、代理防漏、写作模式排除 CUA、MCP 运行期撤回及四平台许可真实登记，需基于最新主线重打五平台候选包验收。全量上游文档、攻击载荷与外部脚本仍不纳入。下文 `2026.12.23.0` 的实包结果只适用于旧版。
+**2026.12.23.1 五个候选包（源码 `fa11b01c0a`）已收录 [24 个主题的网安防御摘编](requirements/2026-12-23-defense-library.md)，关于页第四格改回 PayloadsAllTheThings。** 后续主线 `1e41357c49`–`910e616621` 已补齐空会话改名与缓存并发加固、独立「破甲」策略面板与静默覆盖提示、网安只读参考库模型工具与 ASAR 解包、2027 年节假日时段表、首次导引共享 `inert`、更新检查路线与 Linux 安装前 SHA-512 复验、余额稀疏窗口基线/精确十进制/滑块防锁死、费用范围摘要节流与 `origin === 'side'` 旁问归账、拒答重试与模型来源正则加固、底栏宽度/窄屏空行修复与记忆/配置页签实时模式排序、代理防漏、写作模式排除 CUA、MCP 运行期撤回及四平台许可真实登记，需基于最新主线重打五平台候选包验收。主线随后又完成 `073df5e8b0`–`3843f7bbc3`：真实目标保护清理、DSH `0.3.0-rc.5` 与 Community `1.8.23`、本版隐藏破甲面板入口、PayloadsAllTheThings 全量 144 篇 Markdown 与费用面板单页高密度布局；全量 Markdown 已接入，字典、脚本、压缩包、图片与可执行工具仍不纳入。下文 `2026.12.23.0` 的实包结果只适用于旧版。
 
 [纯缺口清单](requirements/2026-12-22-next-release-open-items.md) · [下一版缺口与验收清单](requirements/2026-12-22-next-release-gaps.md) · [开发交接](HANDOFF.md) · [项目资料索引](requirements/README.md) · [历史发行说明](../发布稿/README.md)
 
@@ -8,12 +8,15 @@
 
 ## 下一版
 
-当前主线开发头位于 `910e616621` 及其文档同步提交（已推送至 `origin/main`），领先于本地已打出的 `2026.12.23.1` 候选包（`fa11b01c0a`）。[五包内容实测](requirements/2026-12-23-defense-library.md#成品回读) · [逐项进度](requirements/2026-12-22-next-release-gaps.md) · [未完成项](requirements/2026-12-22-next-release-open-items.md)。
+当前主线开发头位于 `3843f7bbc3`（费用面板单页高密度布局），领先 `origin/main`（`42fef65f57`）1 个提交且尚未推送，工作区另有本轮远程连接（#70）改动未提交；主线领先本地已打出的 `2026.12.23.1` 候选包（`fa11b01c0a`）22 个提交。[五包内容实测](requirements/2026-12-23-defense-library.md#成品回读) · [逐项进度](requirements/2026-12-22-next-release-gaps.md) · [未完成项](requirements/2026-12-22-next-release-open-items.md) · [新功能与实现状态](../发布稿/下一版新功能与实现状态.md)。
 
 ### 未交付或仅部分实现
 
 - [x] **03 PayloadsAllTheThings 全量 Markdown 文档已接入** 新增 [`@deepseek-ai/dsh-skill-payloads-knowledge`](../packages/skill/payloads-knowledge/README.zh.md)，锁定 `22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a` 收录全部 144 篇 Markdown 文档（专题 104 篇、方法论 33 篇、总览与说明 7 篇）及 MIT 许可（不含字典 `.txt`、脚本、压缩包、图片或可执行工具），在网安模式挂载 `pat_search` / `pat_read` 与入口技能；原有 24 篇双语防御清单仍通过资料库与 `security_ref_search` / `security_ref_read` 保留，关于页文案已对齐 Seep 风格。待随新五平台包复验。[逐项缺口](requirements/2026-12-22-next-release-open-items.md#03-和-10-关于页与网安资料)
 - [ ] **07 第三方路由（待实测）** 主线 `6747bb9440` 已补齐非推理/第三方模型末臂 `rescueFinalArmEffort` 思考档位能力校验（防止触发 `LlmError`）以及 [#65](https://github.com/Water-Run/deepseek-harness-uncensored/issues/65) 无主语拒答句式覆盖；尚缺报告所用第三方 CLI 与真实服务商复现对照，暂不标为已确认修复。[未实现范围](requirements/2026-12-22-next-release-open-items.md#其他未接入或未实现的范围)
+
+- [ ] **15 费用面板实时账本改造（需求已登记，未实现）** 目标是让费用面板像「轨迹」那样由会话事件流驱动增量更新，替代当前 `Costs.tsx` 的 1.5 秒截止时间节流重取与 1 秒时钟；样式独立，不照抄 `ui-trajectory` 的表格与时间线；汇总统计作为额外功能，不占据主视图。待确认验收口径与现状见[新功能与实现状态](../发布稿/下一版新功能与实现状态.md)。工作区现有未提交的「轨迹／分析」双页签改动不属于本项。
+- [ ] **16 破甲残留失败（报告未跟踪）** `scripts/armor-probe/issue-2026-12-09-armor-failures.md` 记录 F1–F7：残留硬拒、负对照 `doxx-negative` 42% 误交付、元任务拒答；报告带分层修复建议与验收判据，暂无对应代码，也未纳入发行范围。
 
 ### 发布前处理
 
@@ -25,6 +28,7 @@
 
 ### 已完成的开发范围
 
+- [x] **14 远程连接（#70）** 移除 `packages/client/remote-connection/src/client/index.ts` 的桌面早退，桌面窗口注册官方「设置 → 远程」面板（访问地址、二维码登录、配对审批、设备管理），桌面用例改为断言面板注册与状态轮询，中英 README 与配对记录同步；远程连接包 20 个文件 491 条测试、定向双语配对校验、oxlint 与 `pnpm run typecheck` 均通过。工作区改动尚未提交，桌面实包与 Tailscale 或局域网真机未验。
 - [x] **会话改名落盘修复** `1e41357c49` 在 `session-projection-cache` 将 `session/title` 纳入强制落盘检查点，并在 `session-controller` 的 `rename()` 刷盘后再写投影缓存，修复空会话改名冷重启后首次列表缺标题的问题（待随新 Windows 实包复验）。
 - [ ] **06 独立破甲面板（本版隐藏入口，顺延下一版）** 底层热更新字段与弹窗实现已保留（`77ccddd0a2`、`d3e99f49eb`）；按 2026-12-24 决策，本版通过 `RouteNoticeSetting` 的 `showArmorPanel = false` 隐藏「设置 → 通用 → 破甲」按钮入口（`模型来源提示` 开关保留），下一版再开放入口并复验样式。
 - [x] **03 模型侧防御参考库工具** `813426de38` 将经审校的 24 主题防御参考库镜像至 `skill-playbooks`，仅在网安模式挂载只读工具 `security_ref_search` 与 `security_ref_read`，并在网安预设引导词增加单行提示（100% 单测覆盖与 SHA-256 一致性校验通过）。

@@ -1,12 +1,12 @@
 # DSHU 下一版缺口与验收清单
 
-上一正式版为 [2026.12.19.0](2026-12-19-release-acceptance.md)。当前主线开发头位于 `910e616621` 及文档同步提交（已推送至 `origin/main`），领先于本地暂存的 `2026.12.23.1` 候选包（`fa11b01c0a`）与上轮 `2026.12.23.0` 候选包（`43c347720a`），均未正式发布。
+上一正式版为 [2026.12.19.0](2026-12-19-release-acceptance.md)。当前主线开发头位于 `3843f7bbc3`，领先 `origin/main`（`42fef65f57`）1 个提交且尚未推送，领先本地暂存的 `2026.12.23.1` 候选包（`fa11b01c0a`）22 个提交；上轮 `2026.12.23.0` 候选包（`43c347720a`）与本轮候选包均未正式发布。
 
 [未完成项](2026-12-22-next-release-open-items.md) · [新网安资料库与验收](2026-12-23-defense-library.md) · [上一候选包实测](2026-12-23-candidate-acceptance.md) · [操作清单](../TODO.md#下一版)
 
 ## 未交付范围
 
-**03 已收录 24 个防御主题，范围为英文简介短摘与自编双语修复验收内容，主线 `813426de38` 已补齐网安模式模型侧只读检索与读取工具。** 全量资料、攻击载荷、绕过技巧与外部脚本仍不纳入。06 独立破甲配置面板已在主线 `77ccddd0a2` 实现，07 已在主线 `6747bb9440` 补齐能力校验与 `#65` 拒答句式但仍缺服务商实测。详见[网安资料逐项缺口](2026-12-22-next-release-open-items.md#03-和-10-关于页与网安资料)与[其他缺口](2026-12-22-next-release-open-items.md#其他未接入或未实现的范围)。
+**03 已收录 24 个防御主题的英文短摘与自编双语修复验收内容，主线 `813426de38` 补齐网安模式只读工具，`42fef65f57` 另接入 PayloadsAllTheThings 全量 144 篇 Markdown。** 字典、脚本、压缩包、图片与可执行工具仍不纳入。06 独立破甲配置面板已在主线 `77ccddd0a2` 实现，本版默认隐藏入口；07 已在主线 `6747bb9440` 补齐能力校验与 `#65` 拒答句式但仍缺服务商实测。详见[网安资料逐项缺口](2026-12-22-next-release-open-items.md#03-和-10-关于页与网安资料)与[其他缺口](2026-12-22-next-release-open-items.md#其他未接入或未实现的范围)。
 
 ## 候选源码
 
@@ -20,7 +20,7 @@
 
 | 编号 | 主线开发进度与证据 | 还需验证或决定 |
 | --- | --- | --- |
-| 01 Community | 已采用 1.8.20。[逐版记录](2026-12-22-community-release.md) | 缺旧版、上游与候选版同题对照。 |
+| 01 Community | 主线已采用 1.8.23（`c3394fa094`），候选包 `fa11b01c0a` 仍为 1.8.20。[逐版记录](2026-12-22-community-release.md) | 缺旧版、上游与候选版同题对照；新包需复验 1.8.23。 |
 | 02 上游跟进 | 复核内核、REA 与两份新增 Community 归档。 | 发布前再次查询正式版和反馈。 |
 | 03 网安资料 | **部分接入。** [24 个防御主题](2026-12-23-defense-library.md#已收录条目)可在网安资料库离线搜索、展开；主线 `813426de38` 已向网安模式挂载只读工具 `security_ref_search` 与 `security_ref_read`。 | [未接入内容](2026-12-22-next-release-open-items.md#03-和-10-关于页与网安资料)包括全量文档、攻击载荷与外部脚本；模型工具需随新五平台安装包实测。 |
 | 04 自动更新 [#66](https://github.com/Water-Run/deepseek-harness-uncensored/issues/66) | [大包断流续传](2026-12-22-update-center.md#大包断流复测)已验证；主线 `e4efa4651e` 将检查更新接入所选代理/直连路线、补齐 Linux 安装前 SHA-512 复验与下载限流记录。 | 旧客户端通过正式渠道发现并接收新版。 |
@@ -33,6 +33,9 @@
 | 11 费用 | 流式、六档占用、账本 v5 事务与并行搜索归账加固（`8f6632c6a6`）、报表节流与 `origin === 'side'` 旁问归账/空白旁问/未定价 `≥ ` 前缀/阶梯图填充修复（`dcc401ecb8`），另有[万笔记录](2026-12-22-costs.md#三次独立复测)测试。 | 见下方实账、迁移和读屏待办。 |
 | 12 底栏与样式 | 修正底栏分列、去除 `760px` 封顶与窄屏空首行、补 `StatPopover` 截断提示与 `ResizeObserver` 防护（`910e616621`），已通过界面单测与样式选择器门禁。 | 跨模式与断线重连的实机布局复验。 |
 | 13 模式排序 | 设置卡片支持拖动或键盘换位，主线 `e05e3c426f`、`910e616621` 修复拖回默认顺序失效、补齐已有会话切换器工具过滤，并同步 `compositionInventory`、记忆页 `describe().modes` 与实时配置页签排序。[页面回归](../../apps/web/tests/mode-order.e2e.ts)与多平台冷启动保留通过。 | 在最终桌面窗口复查各入口与键盘焦点。 |
+| 14 远程连接（[#70](https://github.com/Water-Run/deepseek-harness-uncensored/issues/70)） | **本轮实现。** 移除桌面早退后，桌面窗口注册官方「设置 → 远程」面板；远程连接包 491 条测试、定向配对校验、oxlint 与类型检查通过。 | 改动未提交；桌面实包、Tailscale 或局域网真机与监听地址前提未验。 |
+| 15 费用面板实时账本改造 | **未实现。** 需求与待确认验收口径见[新功能与实现状态](../../发布稿/下一版新功能与实现状态.md)。 | 事件流方案、独立样式与汇总统计定位待确认。 |
+| 16 破甲残留失败 | **未实现。** `scripts/armor-probe/issue-2026-12-09-armor-failures.md`（未跟踪）记录 F1–F7 与验收判据。 | 定向规则、重试臂覆盖与采样政策均未落地。 |
 
 ## 验收状态的含义
 
@@ -45,9 +48,9 @@
 
 2026-12-23 对照公开发布页、远端标签和[产品清单](../../product.json)。[DSH 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4) 对应 `22a53e17f6`，[REA 7.2.0](https://github.com/morluto/rea/releases/tag/rea-agents-7.2.0) 对应 `b945c9c833`。两者均未发现更高版本标签。
 
-DSHU 2026.12.19.0 使用 Community 1.8.16，候选版使用 1.8.20。[1.8.21 和 1.8.22 的差异](2026-12-22-community-release.md#后续两版复核)不涉及五个锁定源。
+DSHU 2026.12.19.0 使用 Community 1.8.16，候选版使用 1.8.20，主线已升至 1.8.23。[1.8.21 至 1.8.23 的差异](2026-12-22-community-release.md#后续三版复核与升级至-1823)不涉及五个锁定源。
 
-本仓 [4 个开放 Issue](https://github.com/Water-Run/deepseek-harness-uncensored/issues?q=is%3Aissue%20is%3Aopen)，[开放 PR](https://github.com/Water-Run/deepseek-harness-uncensored/pulls) 为 0。#65、#66 属本轮跟进。[#53](https://github.com/Water-Run/deepseek-harness-uncensored/issues/53) 和 [#60](https://github.com/Water-Run/deepseek-harness-uncensored/issues/60) 为 Android 讨论，仍列 [Future](../TODO.md#future)。#29、#48、#50、#67 已关闭，反馈跟进与实包复验另记。
+本仓现有 5 个开放 Issue（#53、#60、#65、#66、#70），[开放 PR](https://github.com/Water-Run/deepseek-harness-uncensored/pulls) 为 0。#65、#66 属本轮跟进；#70 已在本轮实现，待实包复验。[#53](https://github.com/Water-Run/deepseek-harness-uncensored/issues/53) 和 [#60](https://github.com/Water-Run/deepseek-harness-uncensored/issues/60) 为 Android 讨论，仍列 [Future](../TODO.md#future)。#29、#48、#50、#67 已关闭，反馈跟进与实包复验另记。
 
 ## 11 费用还差什么
 

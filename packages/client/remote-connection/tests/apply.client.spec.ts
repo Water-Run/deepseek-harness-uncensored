@@ -139,15 +139,23 @@ async function bench(call: ConnectionHandle['rpc']['call'], beforeMount?: (ctx: 
 }
 
 describe('remote connection settings registration', () => {
-  it('keeps the Remote mounted without registering settings or polling in Desktop', async () => {
+  it('registers the settings section and status polling in Desktop', async () => {
     vi.stubGlobal('dshDesktop', { protocolVersion: 1 })
     onTestFinished(() => { vi.unstubAllGlobals() })
-    const call = vi.fn<ConnectionHandle['rpc']['call']>()
+    const status = { url: 'https://host.example/', availability: 'available', loginUrlAllowed: true, ticket: 'none', pollIntervalMs: 1000 }
+    const call = vi.fn<ConnectionHandle['rpc']['call']>().mockImplementation(async (_channel, endpoint) => ({
+      ok: true,
+      value: endpoint === 'remoteConnection/pairingRequests' ? { requests: [], pollIntervalMs: 1000 }
+        : endpoint === 'remoteConnection/loginUrl' ? 'https://host.example/?token=private' : status,
+    }))
     const { ctx, slots } = await bench(call)
-    expect(slots.entries('settings.section')).toHaveLength(0)
-    expect(slots.entries('shell.overlay')).toHaveLength(0)
-    expect(call).not.toHaveBeenCalled()
+    expect(slots.entries('settings.section')).toHaveLength(1)
     expect(ctx.get('remote.remoteConnection')).toBeDefined()
+    render(slots.renderSlot('root', {}))
+    expect(await screen.findByRole('region', { name: zh.addressTitle })).toBeTruthy()
+    await vi.waitFor(() => {
+      expect(call).toHaveBeenCalledWith('/api', 'remoteConnection/status', { args: { id: null } }, expect.any(AbortSignal))
+    })
   })
 
   it.each([true, false])('follows Device Hub directory access across plugin activation and disposal (list allowed: %s)', async (allowed) => {

@@ -46,7 +46,6 @@ export const inject = ['slots', 'locale', 'remote', 'remoteAccess', 'resources',
  */
 export async function apply(ctx: Context): Promise<void> {
   await ctx.remote.$mount(remoteConnectionRemote)
-  if ('dshDesktop' in globalThis) return
   ctx.effect(() => ctx.locale.register('remoteConnection', { en, zh, ja, es, fr, de, ru, pt }), 'remote-connection: dictionaries')
   ctx.inject(['configForms'], (scope) => {
     scope.remoteAccess.whenAccess('settings/mutate', () => scope.slots.inject('settings.remoteConnection.extensions', () =>
