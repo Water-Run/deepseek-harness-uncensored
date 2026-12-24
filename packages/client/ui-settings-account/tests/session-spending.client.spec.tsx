@@ -152,3 +152,52 @@ it('keeps every reading out of a side conversation composer', () => {
   expect(screen.getByRole('button', { name: 'Conversation cost: ￥0.04' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Spending limits: Off' })).toBeTruthy()
 })
+
+it('refreshes the parent footer when a quick-question child updates, while ignoring lookalike session ids', () => {
+  const parentId = SessionId('cost-btw-parent')
+  const quickId = SessionId('session-btw-0f8fad5b-d9cb-469f-a165-70867728950e')
+  const lookalikeId = SessionId('session-btw-notes')
+  const session = createSnapshotStore({ sessionId: parentId, running: false, blank: false, pendingSubmissions: [],
+    removed: false, subagent: null, openState: 'open' as const, openError: null, hasMore: false, loadingOlder: false,
+    promptError: null, lastAgentError: null, promptAttempted: true, awaitingFirstTurn: false })
+  const state = createSnapshotStore<SpendingState>({ failed: false, saving: false, toast: null, data: undefined })
+  const listing = createSnapshotStore({
+    ids: [parentId, quickId, lookalikeId],
+    byId: {
+      [parentId]: { id: parentId, projectionValues: { sessionSpendRevision: 1 } },
+      [quickId]: { id: quickId, parentId, projectionValues: { sessionSpendRevision: 1 } },
+      [lookalikeId]: { id: lookalikeId, parentId, projectionValues: { sessionSpendRevision: 1 } },
+    },
+    phase: 'ready' as const, projectionsBySession: {},
+  })
+  const addresses: string[] = []
+  const cost = { total: 0.12, requests: 2, unpricedRequests: 0, points: [{ time: 1000, total: 0.12 }] }
+  const props = { sessionId: parentId, useSession: bindSnapshotSelector(session), useSpending: bindSnapshotSelector(state),
+    useProjection: () => 1, useSessions: bindSnapshotSelector(listing),
+    useResource: (address: string) => { addresses.push(address); return { status: 'live' as const, value: cost } },
+    t: makeTranslate(en),
+  } as Parameters<typeof SessionSpending>[0]
+  render(<SessionSpending {...props} occurrence="main" />)
+  const initial = addresses.at(-1)!
+  act(() => {
+    listing.set({
+      ...listing.getSnapshot(),
+      byId: {
+        ...listing.getSnapshot().byId,
+        [lookalikeId]: { id: lookalikeId, parentId, projectionValues: { sessionSpendRevision: 9 } },
+      },
+    })
+  })
+  expect(addresses.at(-1)).toBe(initial)
+  act(() => {
+    listing.set({
+      ...listing.getSnapshot(),
+      byId: {
+        ...listing.getSnapshot().byId,
+        [quickId]: { id: quickId, parentId, projectionValues: { sessionSpendRevision: 2 } },
+      },
+    })
+  })
+  expect(addresses.at(-1)).not.toBe(initial)
+  expect(addresses.at(-1)).toContain(encodeURIComponent(quickId))
+})

@@ -1,7 +1,28 @@
 /** Report calculations use integer millionths of a yuan until formatting. */
 import Big from 'big.js'
 import type { BalanceSnapshot } from '@deepseek-ai/dsh-balance/types'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SpendKind, SpendOrigin, SpendParts, SpendRequest, SpendSeries } from '@deepseek-ai/dsh-spend-limit/types'
+
+const quickQuestionPattern = /^session-btw-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u
+
+/**
+ * Identify the owning conversation billed for a side or quick question.
+ * @param entry - Session summary carrying optional origin, side metadata, and parent link.
+ * @returns The paying parent session id, or undefined when the entry pays for itself.
+ */
+export function payerOf(entry: {
+  id: SessionId
+  origin?: string | undefined
+  parentId?: SessionId | undefined
+  projectionValues?: { sessionListMetadata?: { side?: unknown } | undefined } | undefined
+} | undefined): SessionId | undefined {
+  if (entry === undefined) return undefined
+  const aside = entry.origin === 'side'
+    || entry.projectionValues?.sessionListMetadata?.side !== undefined
+    || quickQuestionPattern.test(entry.id)
+  return aside ? entry.parentId : undefined
+}
 
 /** A request keeps the bill owner, the conversation that generated it and the surface it came from. */
 export type Charge = Required<Omit<SpendSeries, 'requests'>> & SpendRequest

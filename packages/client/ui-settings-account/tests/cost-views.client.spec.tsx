@@ -8,6 +8,8 @@ import type { SpendSnapshot } from '@deepseek-ai/dsh-spend-limit/types'
 import { CostLimits, CostMakeup, CostRequests, CostTurns } from '../src/client/CostAnalysis.tsx'
 import { CostSources, CostSummary, CostTrends } from '../src/client/CostOverview.tsx'
 import { allRequests, CostDetails, selectRequests, type RequestView } from '../src/client/CostDetails.tsx'
+import { CostLedger } from '../src/client/CostLedger.tsx'
+import { CostSegments } from '../src/client/CostSegments.tsx'
 import { CostPlot } from '../src/client/CostPlot.tsx'
 import { CostRange, fullRange } from '../src/client/CostRange.tsx'
 import { en, zh, ja, de, fr, pt, es, ru } from '../src/client/locales.ts'
@@ -211,4 +213,60 @@ it('closes step fills at the first non-null x', () => {
   ]} />)
   const area = document.querySelector('svg path[opacity=".1"]')
   expect(area?.getAttribute('d')).toMatch(/^M300 .*H300Z$/u)
+})
+
+it('renders equal-width segment metadata and tracks the selected sliding index', () => {
+  const onChange = vi.fn()
+  const { rerender } = render(<CostSegments value="all" label="Range" onChange={onChange} options={[
+    { value: 'all', label: 'All' },
+    { value: '7', label: '1 week' },
+    { value: '30', label: '1 month' },
+  ]} />)
+  const group = screen.getByRole('group', { name: 'Range' })
+  expect(group.style.getPropertyValue('--seg-count')).toBe('3')
+  expect(group.style.getPropertyValue('--seg-index')).toBe('0')
+  fireEvent.click(screen.getByRole('button', { name: '1 month' }))
+  expect(onChange).toHaveBeenCalledWith('30')
+  rerender(<CostSegments value="30" label="Range" onChange={onChange} options={[
+    { value: 'all', label: 'All' },
+    { value: '7', label: '1 week' },
+    { value: '30', label: '1 month' },
+  ]} />)
+  expect(group.style.getPropertyValue('--seg-index')).toBe('2')
+})
+
+it('groups the primary billing ledger by session or time, expands nested requests, and shows active requests', () => {
+  const t = makeTranslate(en)
+  const otherId = SessionId('second')
+  const showSession = vi.fn()
+  const sample: Charge[] = [
+    { ...rows[0]!, time: 1_700_000_000_000, turn: 1, seq: 1 },
+    { ...rows[1]!, sessionId: otherId, billingId: otherId, origin: 'main', time: 1_700_000_100_000, turn: 1, seq: 2 },
+    { ...rows[2]!, sessionId: SessionId('btw-1'), billingId: id, origin: 'btw', time: 1_700_000_200_000, turn: 1, seq: 3 },
+  ]
+  const live = [{ sessionId: otherId, time: 1_700_000_201_000, tokensPerSecond: 18.4, costPerMinute: 2_000 }]
+  const billed = new Map(sample.map(row => [row.sessionId, row.billingId]))
+  const labels: Record<string, string> = { main: 'Alpha', second: 'Beta' }
+  render(<CostLedger
+    id={undefined}
+    rows={sample}
+    live={live}
+    billed={billed}
+    view={allRequests}
+    change={vi.fn()}
+    label={key => labels[key] ?? key}
+    showSession={showSession}
+    t={t}
+  />)
+  expect(screen.getByRole('status', { name: t('cost.liveNow') }).textContent).toContain('18.4')
+  const alphaToggle = screen.getByRole('button', { name: /Alpha/u })
+  fireEvent.click(alphaToggle)
+  expect(alphaToggle.getAttribute('aria-expanded')).toBe('true')
+  expect(screen.getAllByText('test / model')).toHaveLength(2)
+  fireEvent.click(screen.getAllByRole('button', { name: t('cost.openSession') })[0]!)
+  expect(showSession).toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: t('cost.byTime') }))
+  expect(screen.getByRole('group', { name: t('cost.granularity') })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: t('cost.granularityDay') }))
+  expect(screen.getAllByRole('button', { expanded: false }).length).toBeGreaterThanOrEqual(1)
 })

@@ -1,7 +1,7 @@
 /** Cost makeup, rolling limits, and per-request and per-turn readings. Long histories stay navigable in exact batches. */
 import { memo, useEffect, useRef, useState } from 'react'
 import type { UseResource } from '@deepseek-ai/dsh-client-resources/client'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SpendKind, SpendSnapshot, SpendWindowPoint } from '@deepseek-ai/dsh-spend-limit/types'
 import { CostPlot, paint } from './CostPlot.tsx'
@@ -149,8 +149,9 @@ export const CostLimits = memo(function CostLimits({ data, t, start, account, us
         <small>{amounts.map(briefMoney).join(' / ')}</small>
       </button>
     })}</div>
-    {history && <CostPlot mode="step" title={`${t(`spending.${selected}`)} · ${t('cost.rolling')}`} format={money} brief={briefMoney} names={[t('cost.rolling')]}
-      points={history.map(p => ({ label: stamp(p.time), x: p.time, values: [p.total] }))} />}
+    {history ? <CostPlot mode="step" title={`${t(`spending.${selected}`)} · ${t('cost.rolling')}`} format={money} brief={briefMoney} names={[t('cost.rolling')]}
+      points={history.map(p => ({ label: stamp(p.time), x: p.time, values: [p.total] }))} />
+      : result.status !== 'failed' && <div className={css.plotLoading} role="status" aria-label={t('cost.loading')}><StateDot state="ongoing" size={16} /></div>}
     {result.status === 'failed' && <p role="alert">{t('cost.failed')}</p>}
     <small>{t('cost.rollingNote')}</small>
   </section>

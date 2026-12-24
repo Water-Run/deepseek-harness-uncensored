@@ -64,11 +64,12 @@ function walk<Value extends string>(
  * @param props.label - localized accessible name of the tablist.
  * @param props.disabled - lock every segment, typically while the shown panel
  * has a write or a fetch in flight that switching would orphan.
+ * @param props.size - `sm` draws 24px tabs with a 2px inset (28px tall); default `md` draws 28px tabs with a 4px inset (36px tall).
  * @param props.className - extra class for layout placement.
  * @returns the tablist element.
  */
 export function SegmentedControl<Value extends string>({
-  id, value, options, onChange, label, disabled = false, className,
+  id, value, options, onChange, label, disabled = false, size = 'md', className,
 }: {
   id: string
   value: Value
@@ -76,6 +77,7 @@ export function SegmentedControl<Value extends string>({
   onChange: (next: Value) => void
   label: string
   disabled?: boolean
+  size?: 'md' | 'sm' | undefined
   // `| undefined` so a caller can forward an optional class straight through
   // under exactOptionalPropertyTypes (a CSS-module lookup is string|undefined).
   className?: string | undefined
@@ -109,6 +111,7 @@ export function SegmentedControl<Value extends string>({
     <div
       ref={list}
       role="tablist"
+      data-size={size}
       aria-label={label}
       className={clsx(css.control, className)}
       style={indicator}

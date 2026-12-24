@@ -7,6 +7,7 @@ import type {} from '@deepseek-ai/dsh-token-meter/client'
 import type { SpendingInjected } from './SpendingView.tsx'
 import { BalanceHistory } from './BalanceHistory.tsx'
 import { ExpenseIcon, LimitIcon } from './BudgetIcons.tsx'
+import { payerOf } from './cost-report.ts'
 import css from './SessionSpending.module.css'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
@@ -34,12 +35,9 @@ PropsRuntime<'conversation.composer.dock'> & InjectFace<SpendingInjected> & Prop
   const usage = useProjection('tokenUsage')
   const running = useSession(value => value.running)
   const [revision, refresh] = useState(0)
-  // A side conversation is billed to the conversation it was opened from: the
-  // footer reports the parent's total instead of opening a second bill.
-  const parentId = useSessions((list) => {
-    const entry = list.byId[sessionId]
-    return entry?.origin === 'side' || entry?.projectionValues?.sessionListMetadata?.side !== undefined ? entry.parentId : undefined
-  })
+  // A side or quick question is billed to the conversation it was opened from:
+  // the footer reports the parent's total instead of opening a second bill.
+  const parentId = useSessions(list => payerOf(list.byId[sessionId]))
   const billingId = parentId ?? sessionId
   // Earlier Hosts publish only the token meter and turn state.
   const costRevision = recorded ?? [
@@ -47,9 +45,8 @@ PropsRuntime<'conversation.composer.dock'> & InjectFace<SpendingInjected> & Prop
   ].join('-')
   const sideRevision = useSessions(list => list.ids.flatMap((id) => {
     const side = list.byId[id]
-    const isSide = side?.origin === 'side' || side?.projectionValues?.sessionListMetadata?.side !== undefined
-    if (side?.parentId !== billingId || !isSide) return []
-    return [`${id}:${side.projectionValues?.sessionSpendRevision ?? side.updatedAt}`]
+    if (payerOf(side) !== billingId) return []
+    return [`${id}:${side?.projectionValues?.sessionSpendRevision ?? side?.updatedAt}`]
   }).sort().join(','))
   const result = useResource<'session-cost'>(blank && parentId === undefined ? '' : `dsh-resource://session-cost/${encodeURIComponent(billingId)}?v=${costRevision}-${revision}&side=${encodeURIComponent(sideRevision)}`)
   const limitState = useSpending(value => value)

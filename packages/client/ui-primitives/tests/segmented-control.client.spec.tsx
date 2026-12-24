@@ -177,4 +177,11 @@ describe('SegmentedControl', () => {
     fireEvent.click(tab('Custom'))
     expect(onSubmit).not.toHaveBeenCalled()
   })
+
+  it('exposes the selected size variant on the tablist element', () => {
+    render(
+      <SegmentedControl id="compact" label="View" value="catalog" options={OPTIONS} size="sm" onChange={() => {}} />,
+    )
+    expect(screen.getByRole('tablist', { name: 'View' }).getAttribute('data-size')).toBe('sm')
+  })
 })

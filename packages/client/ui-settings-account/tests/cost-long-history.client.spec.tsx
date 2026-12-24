@@ -53,6 +53,10 @@ it('keeps complete totals and CSV rows across refreshed, paged histories', () =>
   }) as Parameters<typeof SessionCosts>[0]
 
   const view = render(<SessionCosts {...props(10_000, charges(10_000))} />)
+  // Primary ledger lands on turns; inspect paging and exact batch totals, then switch to Analysis for the cumulative slider.
+  const turnsRegion = () => within(screen.getByRole('region', { name: t('cost.details') }))
+  expect(turnsRegion().getAllByRole('button', { expanded: false })).toHaveLength(25)
+  fireEvent.click(screen.getByRole('tab', { name: t('cost.viewAnalysis') }))
   const cumulative = () => screen.getByRole('slider', { name: t('cost.cumulative') }).getAttribute('aria-valuetext')
   expect(cumulative()).toContain('¥15.83116')
   for (const count of [10_001, 10_002, 10_003]) {
@@ -64,14 +68,9 @@ it('keeps complete totals and CSV rows across refreshed, paged histories', () =>
   }
   expect(cumulative()).toContain('¥15.832726')
 
-  const turns = () => within(screen.getByRole('region', { name: t('cost.turns') }))
-  expect(turns().getAllByRole('row')).toHaveLength(61)
-  expect(turns().getByRole('cell', { name: '3335' })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: t('cost.turns') + ' · ' + t('cost.prev') }))
-  expect(turns().getByRole('cell', { name: '3275' })).toBeTruthy()
-  expect(turns().queryByRole('cell', { name: '3335' })).toBeNull()
+  fireEvent.click(screen.getByRole('tab', { name: t('cost.viewLedger') }))
+  fireEvent.click(screen.getByRole('button', { name: t('cost.byRequest') }))
   view.rerender(<SessionCosts {...props(10_004, charges(10_004))} />)
-  expect(turns().getAllByRole('row')).toHaveLength(61)
   expect(within(screen.getByRole('table', { name: t('cost.details') })).getAllByRole('row')).toHaveLength(26)
   fireEvent.click(screen.getByRole('button', { name: t('cost.export') }))
   const lines = csv.trimEnd().split('\r\n')
@@ -95,28 +94,26 @@ it('keeps tiles, table filters and the export on one selection', () => {
     useResource: (address: string) => ({ status: 'live', failure: undefined, value: address.startsWith('dsh-resource://cost-history/') ? sample : undefined }),
   } as Parameters<typeof SessionCosts>[0]
   render(<SessionCosts {...props} />)
-  const details = () => within(screen.getByRole('table', { name: t('cost.details') })).getAllByRole('row').length - 1
-  const chip = screen.getByRole('button', { name: t('cost.btw') })
+  fireEvent.click(screen.getByRole('tab', { name: t('cost.viewAnalysis') }))
   const tile = screen.getByRole('button', { name: new RegExp(`^${t('cost.btw')} /btw`, 'u') })
-  expect(details()).toBe(6)
   fireEvent.click(tile)
-  expect([tile, chip].map(node => node.getAttribute('aria-pressed'))).toEqual(['true', 'true'])
-  expect(details()).toBe(2)
+  expect(tile.getAttribute('aria-pressed')).toBe('true')
   expect(screen.getByRole('status').textContent).toContain('2 of 6')
+  fireEvent.click(screen.getByRole('button', { name: t('cost.viewDetails') }))
+  expect(screen.getByRole('tab', { name: t('cost.viewLedger') }).getAttribute('aria-selected')).toBe('true')
+  const chip = screen.getByRole('button', { name: t('cost.btw') })
+  expect(chip.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: t('cost.byRequest') }))
+  const details = () => within(screen.getByRole('table', { name: t('cost.details') })).getAllByRole('row').length - 1
+  expect(details()).toBe(2)
   fireEvent.click(screen.getByRole('button', { name: t('cost.export') }))
   expect(saved.map(row => [row.sessionId, row.origin])).toEqual([[quick, 'btw'], [quick, 'btw']])
   fireEvent.click(screen.getByRole('button', { name: t('cost.clearFilter') }))
-  expect([tile, chip].map(node => node.getAttribute('aria-pressed'))).toEqual(['false', 'false'])
+  expect(chip.getAttribute('aria-pressed')).toBe('false')
   expect(details()).toBe(6)
-
-  const scroll = vi.fn()
-  Element.prototype.scrollIntoView = scroll
-  fireEvent.click(within(screen.getByRole('navigation', { name: t('cost.jump') })).getByRole('button', { name: t('cost.details') }))
-  expect(scroll.mock.contexts).toEqual([document.activeElement])
-  expect(document.activeElement?.getAttribute('aria-label')).toBe(t('cost.details'))
 })
 
-it('ignores unrelated session revisions and coalesces active-turn cost-history refetches', () => {
+it('ignores unrelated session revisions, throttles active turns without starving, and flushes on completion', () => {
   vi.useFakeTimers()
   try {
     const t = makeTranslate(en)
@@ -160,12 +157,20 @@ it('ignores unrelated session revisions and coalesces active-turn cost-history r
 
     // Active-turn bursts coalesce instead of changing the address on every intermediate step.
     view.rerender(<SessionCosts {...props(2)} />)
+    act(() => { vi.advanceTimersByTime(900) })
     view.rerender(<SessionCosts {...props(3)} />)
     expect(historyAddresses.at(-1)).toBe(initialAddress)
 
-    // Finishing the turn flushes immediately without waiting for the debounce timer.
+    // Deadline throttle fires without being reset by intermediate bursts.
+    act(() => { vi.advanceTimersByTime(600) })
+    const throttledAddress = historyAddresses.at(-1)!
+    expect(throttledAddress).not.toBe(initialAddress)
+
+    // Finishing the turn flushes immediately without waiting for the next interval.
+    view.rerender(<SessionCosts {...props(4)} />)
+    expect(historyAddresses.at(-1)).toBe(throttledAddress)
     act(() => { session.set({ sessionId, running: false }) })
-    expect(historyAddresses.at(-1)).not.toBe(initialAddress)
+    expect(historyAddresses.at(-1)).not.toBe(throttledAddress)
   } finally {
     vi.useRealTimers()
   }

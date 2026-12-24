@@ -1,16 +1,21 @@
-/** Costs are read on demand. Retain the last complete page set while its replacement is in flight. */
+/**
+ * Costs are read on demand with deadline-throttled live refreshes.
+ * The primary tab is a Trajectory-style billing ledger; charts live on the secondary analysis tab.
+ */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, IconRefreshOutlineRegular, Modal, SegmentedControl, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SessionSpendUsage, SpendKind, SpendOrigin } from '@deepseek-ai/dsh-spend-limit/types'
 import type { SpendingState } from './spending-controller.ts'
 import type { registerBalance } from './balance.ts'
-import { balances, chargesOf, day, reconcile, sum, type Charge } from './cost-report.ts'
+import { balances, chargesOf, day, payerOf, reconcile, sum, type Charge } from './cost-report.ts'
 import { CostSources, CostSummary, CostTrends } from './CostOverview.tsx'
-import { allRequests, CostDetails, selectRequests, type RequestView } from './CostDetails.tsx'
-import { CostLimits, CostMakeup, CostRequests, CostTurns } from './CostAnalysis.tsx'
+import { allRequests, selectRequests, type RequestView } from './CostDetails.tsx'
+import { CostLimits, CostMakeup, CostRequests } from './CostAnalysis.tsx'
+import { CostLedger } from './CostLedger.tsx'
+import { CostSegments } from './CostSegments.tsx'
 import css from './Costs.module.css'
 
 type Wallet = ReturnType<typeof registerBalance>
@@ -31,10 +36,10 @@ type ReportProps = Shared & Pick<PropsRuntime<'shell.overlay'>, 'useSessions' | 
   running?: boolean
   usage?: SessionSpendUsage | undefined
 }
-/** Jump targets, matched to the sections' `data-cost-section`. */
-const sections = { trends: 'cost.jumpTrends', sources: 'cost.jumpSources', makeup: 'cost.jumpMakeup', tokens: 'cost.jumpTokens', details: 'cost.details' } as const
+type ViewMode = 'ledger' | 'analysis'
+
 const ranges = ['0.5', '1', '7', '15', '30'] as const
-const REFETCH_COALESCE_MS = 2_000
+const REFETCH_COALESCE_MS = 1_500
 
 function digestRevisions(entries: readonly string[]): string {
   let hash = 2166136261
@@ -49,24 +54,41 @@ function digestRevisions(entries: readonly string[]): string {
   return `${entries.length}-${(hash >>> 0).toString(36)}`
 }
 
-type SessionList = Parameters<Parameters<ReportProps['useSessions']>[0]>[0]
-
-/** The conversation that pays for an aside, matching the Host's billing. Quick questions carry only their reserved identity. */
-function payerOf(entry: SessionList['byId'][SessionId] | undefined): SessionId | undefined {
-  return entry?.origin === 'side' || entry?.projectionValues?.sessionListMetadata?.side !== undefined || entry?.id.startsWith('session-btw-')
-    ? entry.parentId : undefined
-}
-
 function useRetained<T>(value: T | undefined) {
   const last = useRef<T | undefined>(undefined)
   useEffect(() => { if (value !== undefined) last.current = value }, [value])
   return value ?? last.current
 }
 
+function LedgerSkeleton({ label }: { label: string }) {
+  return (
+    <div className={css.skeletonWrap} role="status" aria-label={label} aria-busy="true">
+      <div className={css.skeletonKpis}>
+        {[0, 1, 2, 3, 4].map(item => (
+          <div key={item} className={css.skeletonCard}>
+            <span className={css.skeletonBar} />
+            <span className={css.skeletonBarLg} />
+          </div>
+        ))}
+      </div>
+      <div className={css.card}>
+        <div className={css.skeletonToolbar}><span className={css.skeletonBar} /><span className={css.skeletonBarWide} /></div>
+        {[0, 1, 2, 3, 4, 5].map(item => (
+          <div key={item} className={css.skeletonRow}>
+            <span className={css.skeletonBarWide} />
+            <span className={css.skeletonBarShort} />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function Report({ id, revision, running = false, usage, useSessions, useResource, t, useWallet, useSpending, inspectHistory,
   refreshLimits, showSession, saveCsv }: ReportProps) {
   const root = useRef<HTMLDivElement>(null)
   const [period, setPeriod] = useState(id ? 'all' : '7')
+  const [mode, setMode] = useState<ViewMode>('ledger')
   const [view, setView] = useState(allRequests)
   const [exporting, setExporting] = useState<'busy' | 'failed'>()
   const [tick, update] = useState(0)
@@ -89,28 +111,47 @@ function Report({ id, revision, running = false, usage, useSessions, useResource
     return digestRevisions(list.ids.map(key =>
       `${key}/${String(list.byId[key]?.projectionValues?.sessionSpendRevision ?? -1)}`))
   })
+
+  // Deadline throttle: bursts during active turns coalesce into one refetch per interval without starving continuous streams.
   const [fetched, setFetched] = useState(() => ({ id, scope: scopeVersion }))
+  const throttleRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const latestScopeRef = useRef({ id, scope: scopeVersion })
+  latestScopeRef.current = { id, scope: scopeVersion }
   const immediate = id !== fetched.id || (id !== undefined && !running)
   useEffect(() => {
-    if (scopeVersion === fetched.scope && id === fetched.id) return
+    if (scopeVersion === fetched.scope && id === fetched.id) {
+      if (throttleRef.current !== undefined) { clearTimeout(throttleRef.current); throttleRef.current = undefined }
+      return
+    }
     if (immediate) {
+      if (throttleRef.current !== undefined) { clearTimeout(throttleRef.current); throttleRef.current = undefined }
       setFetched({ id, scope: scopeVersion })
       return
     }
-    const timer = setTimeout(() => { setFetched({ id, scope: scopeVersion }) }, REFETCH_COALESCE_MS)
-    return () => { clearTimeout(timer) }
+    if (throttleRef.current === undefined) {
+      throttleRef.current = setTimeout(() => {
+        throttleRef.current = undefined
+        setFetched(latestScopeRef.current)
+      }, REFETCH_COALESCE_MS)
+    }
   }, [scopeVersion, fetched.scope, id, fetched.id, immediate])
+  useEffect(() => () => {
+    if (throttleRef.current !== undefined) { clearTimeout(throttleRef.current); throttleRef.current = undefined }
+  }, [])
+
   const activeScope = immediate ? scopeVersion : fetched.scope
   const result = useResource<'cost-history'>(`dsh-resource://cost-history/all?t=${tick}&scope=${activeScope}`)
+  const loading = result.status === 'loading'
   const data = useRetained(result.value)
   const wallet = useWallet(state => state)
   const bound = wallet !== undefined
   useEffect(() => bound ? inspectHistory() : undefined, [bound, inspectHistory])
   const limits = useSpending(state => state)
+  const hasLive = !limits.failed && (limits.data?.live?.length ?? 0) > 0
   useEffect(() => {
-    const timer = setInterval(() => { setNow(Date.now()) }, running ? 1000 : 30_000)
+    const timer = setInterval(() => { setNow(Date.now()) }, running || hasLive ? 1000 : 30_000)
     return () => { clearInterval(timer) }
-  }, [running])
+  }, [running, hasLive])
   useEffect(() => { setNow(Date.now()) }, [data])
   const history = useMemo(() => data ? chargesOf(data.series) : [], [data])
   // Rolling periods advance once a minute, so the per-second clock does not rebuild every chart.
@@ -122,8 +163,8 @@ function Report({ id, revision, running = false, usage, useSessions, useResource
   const audit = useMemo(() => reconcile(all, samples), [all, samples])
   const latestWallet = wallet?.data?.samples.at(-1)?.time
   const billed = useMemo(() => new Map(data?.series.map(item => [item.sessionId, item.billingId])), [data])
-  const live = limits.failed ? [] : limits.data?.live?.filter(item =>
-    id === undefined || item.sessionId === id || billed.get(item.sessionId) === id) ?? []
+  const live = useMemo(() => limits.failed ? [] : limits.data?.live?.filter(item =>
+    id === undefined || item.sessionId === id || billed.get(item.sessionId) === id) ?? [], [limits.failed, limits.data, id, billed])
   const summary = period === 'all' && data === undefined ? usage : undefined
   const unknown = summary?.unpricedRequests ?? rows.filter(row => row.cost === null).length
   const total = summary ? Math.round(summary.total * 1_000_000) : sum(rows)
@@ -142,61 +183,108 @@ function Report({ id, revision, running = false, usage, useSessions, useResource
   const selectKind = useCallback((next: SpendKind | '') => { change({ kind: next }) }, [change])
   const options = [{ value: 'all', label: t('cost.all') }, ...(id ? [{ value: 'today', label: t('cost.today') }] : []),
     ...ranges.filter(n => !id || n === '7' || n === '30').map(value => ({ value, label: t(`balance.${value}`) }))]
-  const refresh = () => { setFetched({ id, scope: scopeVersion }); update(n => n + 1); refreshLimits(); setNow(Date.now()) }
-  const jump = (name: string) => {
-    const section = root.current?.querySelector<HTMLElement>(`[data-cost-section='${name}']`)
-    section?.scrollIntoView()
-    section?.focus({ preventScroll: true })
+  const viewOptions = useMemo(() => [
+    { value: 'ledger' as const, label: t('cost.viewLedger') },
+    { value: 'analysis' as const, label: t('cost.viewAnalysis') },
+  ], [t])
+  const refresh = () => {
+    if (throttleRef.current !== undefined) { clearTimeout(throttleRef.current); throttleRef.current = undefined }
+    setFetched({ id, scope: scopeVersion })
+    update(n => n + 1)
+    refreshLimits()
+    setNow(Date.now())
+  }
+  const openLedger = () => {
+    setMode('ledger')
+    requestAnimationFrame(() => {
+      const section = root.current?.querySelector<HTMLElement>("[data-cost-section='ledger']")
+      section?.scrollIntoView({ block: 'nearest' })
+      section?.focus({ preventScroll: true })
+    })
   }
   const failures = [result.status === 'failed' && t('cost.failed'), limits.failed && t('spending.failed')].filter(text => text !== false)
   const filtered = requests.length !== rows.length
-  return <div className={css.report} ref={root} data-conversation-composer-overlay={id ? '' : undefined}>
+  const viewId = id ? `cost-view-${id}` : 'cost-view-account'
+  return <div className={css.report} ref={root} data-conversation-composer-overlay={id ? '' : undefined} aria-busy={loading || undefined}>
     <div className={css.body}>
       <div className={css.toolbar}>
-        <div className={css.segment} role="group" aria-label={t('cost.range')}>{options.map(option => <button type="button" key={option.value}
-          aria-pressed={option.value === period} onClick={() => { setPeriod(option.value); change({}) }}>{option.label}</button>)}</div>
-        <span className={css.scope} title={id && label(id)}>{id ? label(id) : t('cost.conversations', { count: conversations })}</span>
-        {rows.length > 0 && <nav className={css.jump} aria-label={t('cost.jump')}>{Object.entries(sections).map(([name, key]) =>
-          <button type="button" key={name} onClick={() => { jump(name) }}>{t(key)}</button>)}</nav>}
+        <CostSegments value={period} options={options} label={t('cost.range')} onChange={(value) => { setPeriod(value); change({}) }} />
+        <SegmentedControl id={viewId} size="sm" value={mode} options={viewOptions} label={t('cost.viewMode')} onChange={setMode} />
         <div className={css.actions}>
-          <Button size="sm" onClick={refresh}>{t('balance.refresh')}</Button>
+          <Button size="sm" className={css.refreshBtn} aria-busy={loading || undefined} onClick={refresh}>
+            <span className={css.btnIcon} aria-hidden="true">
+              {loading ? <StateDot state="ongoing" size={13} /> : <IconRefreshOutlineRegular size={13} />}
+            </span>
+            <span>{t('balance.refresh')}</span>
+          </Button>
           <Button size="sm" variant="outline" disabled={!requests.length || exporting === 'busy'} title={t('cost.exportHint', { count: requests.length })}
             onClick={() => {
               setExporting('busy')
               void saveCsv(requests).then(() => { setExporting(undefined) }, () => { setExporting('failed') })
             }}>{t('cost.export')}</Button>
         </div>
+        {loading && <span className={css.progressTrack} aria-hidden="true"><span className={css.progressBar} /></span>}
       </div>
       {failures.length > 0 && <div role="alert" className={css.notice}>{failures.join(' ')}<Button size="sm" onClick={refresh}>{t('spending.retry')}</Button></div>}
       {exporting === 'failed' && <div role="alert" className={css.notice}>{t('cost.exportFailed')}</div>}
       {unavailable > 0 && <div role="alert" className={css.notice}>{t('cost.partial', { count: unavailable })}</div>}
-      {data === undefined && summary === undefined ? result.status !== 'failed' && <p role="status">{t('cost.loading')}</p> :
-        <CostSummary id={id} rows={rows} all={all} loaded={data !== undefined} total={total} requests={summary?.requests ?? rows.length}
-          unknown={unknown} partial={unknown > 0 || unavailable > 0} live={live} running={running} now={now} audit={audit} t={t} />}
-      {data && <>
-        <div className={css.meta}>
-          <small>{t('cost.note')}
-            {start > 0 && <span> · {t('cost.range')} {new Date(start).toLocaleString()} – {new Date(now).toLocaleString()}</span>}
-            {latestWallet !== undefined && <span> · {t('balance.current')} {new Date(latestWallet).toLocaleString()}</span>}</small>
-          {filtered && <div className={css.filtered} role="status">
-            <span>{t('cost.filtered', { count: requests.length, total: rows.length })}</span>
-            <Button size="sm" onClick={() => { jump('details') }}>{t('cost.viewDetails')}</Button>
-            <Button size="sm" onClick={() => { change({ ...allRequests, sort }) }}>{t('cost.clearFilter')}</Button></div>}
-        </div>
-        {rows.length === 0 ? <p className={css.card}>{t('cost.empty')}</p> : <>
-          <CostSources rows={rows} selected={origin} select={selectOrigin} t={t} />
-          <CostTrends id={id} rows={rows} all={all} period={period} label={label} samples={samples} showSession={showSession} t={t} />
-        </>}
-        <div className={css.pair} data-cost-section="makeup" tabIndex={-1} role="group" aria-label={t('cost.jumpMakeup')}>
-          <CostMakeup rows={rows} share={share} audit={audit} selected={kind} select={selectKind} t={t} />
-          {limits.data && <CostLimits data={limits.data} useResource={useResource} t={t} start={start} account={!id} />}
-        </div>
-        {rows.length > 0 && <>
-          <CostRequests rows={rows} t={t} />
-          {id && <CostTurns rows={rows} t={t} />}
-          <CostDetails rows={requests} view={view} change={change} t={t} />
-        </>}
-      </>}
+      {data === undefined && summary === undefined ? (
+        result.status !== 'failed' && (mode === 'ledger'
+          ? <LedgerSkeleton label={t('cost.loading')} />
+          : <div className={css.spinnerPanel} role="status" aria-label={t('cost.loading')}><StateDot state="ongoing" size={20} /><span>{t('cost.loading')}</span></div>)
+      ) : (
+        <>
+          <CostSummary id={id} rows={rows} all={all} loaded={data !== undefined} total={total} requests={summary?.requests ?? rows.length}
+            unknown={unknown} partial={unknown > 0 || unavailable > 0} live={live} running={running} now={now} audit={audit} t={t} />
+          {data && (
+            <>
+              <div className={css.meta}>
+                <small>
+                  <span>{id ? label(id) : t('cost.conversations', { count: conversations })}</span>
+                  {' · '}{t('cost.note')}
+                  {start > 0 && <span> · {t('cost.range')} {new Date(start).toLocaleString()} – {new Date(now).toLocaleString()}</span>}
+                  {latestWallet !== undefined && <span> · {t('balance.current')} {new Date(latestWallet).toLocaleString()}</span>}
+                  {loading && <span> · {t('cost.updating')}</span>}
+                </small>
+                {filtered && <div className={css.filtered} role="status">
+                  <span>{t('cost.filtered', { count: requests.length, total: rows.length })}</span>
+                  {mode === 'analysis' && <Button size="sm" onClick={openLedger}>{t('cost.viewDetails')}</Button>}
+                  <Button size="sm" onClick={() => { change({ ...allRequests, sort }) }}>{t('cost.clearFilter')}</Button>
+                </div>}
+              </div>
+              {mode === 'ledger' ? (
+                <div id={`${viewId}-ledger-panel`} role="tabpanel" aria-labelledby={`${viewId}-ledger`} className={css.panel}>
+                  {rows.length === 0 && live.length === 0
+                    ? <p className={css.card}>{t('cost.empty')}</p>
+                    : <CostLedger id={id} rows={requests} live={live} billed={billed} view={view} change={change}
+                      label={label} showSession={showSession} t={t} />}
+                </div>
+              ) : (
+                <div id={`${viewId}-analysis-panel`} role="tabpanel" aria-labelledby={`${viewId}-analysis`} className={css.panel}>
+                  {rows.length === 0 ? <p className={css.card}>{t('cost.empty')}</p> : <>
+                    <CostSources rows={rows} selected={origin} select={selectOrigin} t={t} />
+                    <CostTrends
+                      id={id}
+                      rows={rows}
+                      all={all}
+                      period={period}
+                      label={label}
+                      samples={samples}
+                      showSession={showSession}
+                      t={t}
+                    />
+                  </>}
+                  <div className={css.pair} data-cost-section="makeup" tabIndex={-1} role="group" aria-label={t('cost.jumpMakeup')}>
+                    <CostMakeup rows={rows} share={share} audit={audit} selected={kind} select={selectKind} t={t} />
+                    {limits.data && <CostLimits data={limits.data} useResource={useResource} t={t} start={start} account={!id} />}
+                  </div>
+                  {rows.length > 0 && <CostRequests rows={rows} t={t} />}
+                </div>
+              )}
+            </>
+          )}
+        </>
+      )}
     </div>
   </div>
 }

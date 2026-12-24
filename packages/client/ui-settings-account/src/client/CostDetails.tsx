@@ -4,6 +4,7 @@ import { Button, IconCloseFillRegular, IconSearchOutlineRegular, Input, Select }
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SpendKind, SpendOrigin } from '@deepseek-ai/dsh-spend-limit/types'
 import { OriginBadge } from './CostOverview.tsx'
+import { CostSegments } from './CostSegments.tsx'
 import { activities, activityLabels, components, money, origins, type Charge } from './cost-report.ts'
 import css from './Costs.module.css'
 
@@ -59,47 +60,24 @@ function display(t: T, row: Charge, column: Column) {
  * @param props - Requests matching the view, the view itself and its change callback.
  * @returns The filters, the pager and the table.
  */
-export const CostDetails = memo(function CostDetails({ rows, view, change, t }: {
+export const CostDetails = memo(function CostDetails({ rows, view, change, t, showHeader = true }: {
   rows: Charge[]
   view: RequestView
   /** Any change other than turning the page returns to the first page. */
   change: (patch: Partial<RequestView>) => void
   t: T
+  showHeader?: boolean
 }) {
   const search = useRef<HTMLInputElement>(null)
   const { sort } = view
   const pages = Math.max(1, Math.ceil(rows.length / limit))
   const active = Math.min(pages - 1, view.page)
   const clear = () => { change({ query: '' }); search.current?.focus() }
-  return <section className={css.card} data-cost-section="details" tabIndex={-1} aria-label={t('cost.details')}>
-    <div className={css.head}>
-      <h3>{t('cost.details')}</h3>
-      <div className={css.filters}>
-        <span className={css.search}>
-          <Input ref={search} type="search" icon={<IconSearchOutlineRegular size={14} />} aria-label={t('cost.filter')} placeholder={t('cost.filter')} value={view.query}
-            onChange={(event) => { change({ query: event.currentTarget.value }) }}
-            onKeyDown={(event) => {
-              // The first Escape clears the search. The next one may close the dialog around it.
-              if (event.key !== 'Escape' || !view.query || event.nativeEvent.isComposing) return
-              event.preventDefault()
-              clear()
-            }} />
-          {view.query && <button type="button" aria-label={t('cost.clearSearch')} onClick={clear}><IconCloseFillRegular size={14} /></button>}
-        </span>
-        <Select className={css.select} label={t('cost.kind')} value={view.kind} onChange={(kind) => { change({ kind }) }}
-          options={[{ value: '', label: t('cost.allKinds') }, ...activities.map(value => ({ value, label: t(activityLabels[value]) }))]} />
-        <div className={css.segment} role="group" aria-label={t('cost.sources')}>{(['', ...origins] as const).map(origin =>
-          <button type="button" key={origin} aria-pressed={view.origin === origin} onClick={() => { change({ origin }) }}>
-            {t(origin === '' ? 'cost.all' : origin === 'main' ? 'cost.mainShort' : `cost.${origin}`)}</button>)}</div>
-        <button type="button" className={css.chip} aria-pressed={view.unpriced} onClick={() => { change({ unpriced: !view.unpriced }) }}>{t('cost.onlyUnpriced')}</button>
-      </div>
-      <div className={css.actions}>
-        <small>{t('cost.times', { count: rows.length })}</small>
-        <Button size="sm" disabled={active === 0} onClick={() => { change({ page: active - 1 }) }}>{t('cost.prev')}</Button>
-        <span>{active + 1} / {pages}</span>
-        <Button size="sm" disabled={active + 1 >= pages} onClick={() => { change({ page: active + 1 }) }}>{t('cost.next')}</Button>
-      </div>
-    </div>
+  const originOptions = ([ '', ...origins ] as const).map(origin => ({
+    value: origin,
+    label: t(origin === '' ? 'cost.all' : origin === 'main' ? 'cost.mainShort' : `cost.${origin}`),
+  }))
+  const table = (
     <div className={css.scroll} tabIndex={0} role="region" aria-label={t('cost.details')}>
       <table className={css.table} aria-label={t('cost.details')}><thead><tr>
         {columns.map(key => <th key={key} scope="col" data-number={text.has(key) ? undefined : ''}
@@ -117,5 +95,45 @@ export const CostDetails = memo(function CostDetails({ rows, view, change, t }: 
       </tr>)}</tbody></table>
       {rows.length === 0 && <p>{t('cost.noMatch')}</p>}
     </div>
+  )
+  if (!showHeader) return <>
+    {table}
+    <div className={css.pagerRow}>
+      <small>{t('cost.times', { count: rows.length })}</small>
+      <div className={css.actions}>
+        <Button size="sm" disabled={active === 0} onClick={() => { change({ page: active - 1 }) }}>{t('cost.prev')}</Button>
+        <span className={css.pageCount}>{active + 1} / {pages}</span>
+        <Button size="sm" disabled={active + 1 >= pages} onClick={() => { change({ page: active + 1 }) }}>{t('cost.next')}</Button>
+      </div>
+    </div>
+  </>
+  return <section className={css.card} data-cost-section="details" tabIndex={-1} aria-label={t('cost.details')}>
+    <div className={css.head}>
+      <h3>{t('cost.details')}</h3>
+      <div className={css.filters}>
+        <span className={css.search}>
+          <Input ref={search} type="search" icon={<IconSearchOutlineRegular size={14} />} aria-label={t('cost.filter')} placeholder={t('cost.filter')} value={view.query}
+            onChange={(event) => { change({ query: event.currentTarget.value }) }}
+            onKeyDown={(event) => {
+              // The first Escape clears the search. The next one may close the dialog around it.
+              if (event.key !== 'Escape' || !view.query || event.nativeEvent.isComposing) return
+              event.preventDefault()
+              clear()
+            }} />
+          {view.query && <button type="button" aria-label={t('cost.clearSearch')} onClick={clear}><IconCloseFillRegular size={14} /></button>}
+        </span>
+        <Select className={css.select} label={t('cost.kind')} value={view.kind} onChange={(kind) => { change({ kind }) }}
+          options={[{ value: '', label: t('cost.allKinds') }, ...activities.map(value => ({ value, label: t(activityLabels[value]) }))]} />
+        <CostSegments value={view.origin} options={originOptions} onChange={(origin) => { change({ origin }) }} label={t('cost.sources')} />
+        <button type="button" className={css.chip} aria-pressed={view.unpriced} onClick={() => { change({ unpriced: !view.unpriced }) }}>{t('cost.onlyUnpriced')}</button>
+      </div>
+      <div className={css.actions}>
+        <small>{t('cost.times', { count: rows.length })}</small>
+        <Button size="sm" disabled={active === 0} onClick={() => { change({ page: active - 1 }) }}>{t('cost.prev')}</Button>
+        <span className={css.pageCount}>{active + 1} / {pages}</span>
+        <Button size="sm" disabled={active + 1 >= pages} onClick={() => { change({ page: active + 1 }) }}>{t('cost.next')}</Button>
+      </div>
+    </div>
+    {table}
   </section>
 })

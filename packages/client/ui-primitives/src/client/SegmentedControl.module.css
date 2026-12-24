@@ -9,22 +9,27 @@
  * segment count and the selected index as custom properties, and the indicator
  * derives its width and offset from them instead of measuring the DOM. */
 .control {
+  --dsh-segment-pad: 4px;
   position: relative;
   display: inline-grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   gap: 2px;
-  padding: 4px;
+  padding: var(--dsh-segment-pad);
   border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-interactive-bg-hover);
 }
 
+.control[data-size='sm'] {
+  --dsh-segment-pad: 2px;
+}
+
 .indicator {
   position: absolute;
-  top: 4px;
-  left: 4px;
-  width: calc((100% - 8px - 2px * (var(--dsh-segment-count) - 1)) / var(--dsh-segment-count));
-  height: calc(100% - 8px);
+  top: var(--dsh-segment-pad);
+  left: var(--dsh-segment-pad);
+  width: calc((100% - 2 * var(--dsh-segment-pad) - 2px * (var(--dsh-segment-count) - 1)) / var(--dsh-segment-count));
+  height: calc(100% - 2 * var(--dsh-segment-pad));
   border: 0;
   border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-bg-layer-1);
@@ -51,6 +56,13 @@
   white-space: nowrap;
   cursor: pointer;
   transition: color 120ms ease;
+}
+
+.control[data-size='sm'] .tab {
+  height: 24px;
+  padding: 0 10px;
+  font-size: 12px;
+  line-height: 18px;
 }
 
 .tab[aria-selected='true'] {
