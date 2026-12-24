@@ -14,7 +14,7 @@ import { SpendGate } from './gate.ts'
 import type { AuxiliaryUsage } from './session-usage.ts'
 import { spendFacts, spendRows, spendSummary } from './session-usage.ts'
 import type { UsageAddress } from './usage-index.ts'
-import type { SpendCursor, SpendReport, SpendRequest, SpendSeries, SpendWindowPoint } from './types.ts'
+import type { SpendChange, SpendCursor, SpendReport, SpendRequest, SpendSeries, SpendWindowPoint } from './types.ts'
 import { DEFAULT_RATES } from './pricing.ts'
 import type { SessionSpendUsage, SpendPeriod, SpendPreferences, SpendRate, SpendSnapshot, SpendWindowUpdate } from './types.ts'
 export type * from './types.ts'
@@ -52,11 +52,31 @@ function billOf({ id, parentSession, origin }: SessionHeader): Required<Pick<Spe
 const count = z.number().int().nonnegative()
 const usageSchema = z.object({ input_tokens: count, output_tokens: count,
   cache_read_input_tokens: count.optional(), cache_creation_input_tokens: count.optional() })
+/** Session events that can change a conversation's priced rows; see `spendFacts.apply`. */
+const rowEvents = new Set(['request/header', 'step/start', 'llm/retry-started', 'assistant/attempt', 'assistant/message',
+  'memory/extraction', 'input/prediction', 'compaction/summary', 'session/title-llm-request', 'session/title',
+  'web/deepseek-search-llm-request'])
+/** In-flight readings refresh at this interval while a request streams. */
+const LIVE_FRAME_MS = 1_000
 
 /** Authenticated settings and observations; no request content or credentials are stored. */
 export class SpendLimitRemote extends TypertRemoteService {
+  private readonly lifetime = new AbortController()
+  private readonly changes = new Set<(sessionId?: SessionId) => void>()
+  private frames = 0
   /** @param ctx - Service owner. @param runtime - Owned ledger and recovery worker. */
-  constructor(ctx: Context, private readonly runtime: SpendRuntime) { super(ctx, 'spendLimit', { namespace: 'spending' }) }
+  constructor(ctx: Context, private readonly runtime: SpendRuntime) {
+    super(ctx, 'spendLimit', { namespace: 'spending' })
+    ctx.effect(() => () => { this.lifetime.abort() }, 'spend-limit: end change streams')
+  }
+  /**
+   * Record that durable totals or one conversation's priced rows changed.
+   * Open `watch` streams coalesce the mark into their next frame.
+   * @param sessionId - Conversation whose rows changed; omit for a totals-only change.
+   */
+  markChanged(sessionId?: SessionId): void {
+    for (const listener of [...this.changes]) listener(sessionId)
+  }
   private assertOwner(action: string): void {
     if (principalOf(this.ctx.invocation) !== undefined) throw new RemoteError('spending/owner-required',
       'Only the application owner can access this spending operation.', { action })
@@ -79,6 +99,7 @@ export class SpendLimitRemote extends TypertRemoteService {
     const { ledger } = await this.runtime.ready
     ledger.clearSession(sessionId)
     if (!retainUsage) ledger.usage.forget(sessionId)
+    this.markChanged(sessionId)
   }
   /**
    * Read the durable ledger; initialization failures remain visible to every caller.
@@ -87,6 +108,10 @@ export class SpendLimitRemote extends TypertRemoteService {
   @Remote
   async get(): Promise<SpendSnapshot> {
     this.assertOwner('spending/get')
+    return this.read()
+  }
+
+  private async read(): Promise<SpendSnapshot> {
     const gate = await this.runtime.ready
     const snapshot = gate.ledger.snapshot(gate.waiting)
     const live = gate.liveUsage()
@@ -187,6 +212,74 @@ export class SpendLimitRemote extends TypertRemoteService {
       }
     }
     return result
+  }
+
+  /**
+   * Read one conversation's priced rows for an incremental refresh.
+   * @param sessionId - Conversation to read; only the application owner may read it.
+   * @returns The conversation's rows with its bill owner, or null when it no longer exists.
+   */
+  @Remote
+  async sessionCost(sessionId: SessionId): Promise<SpendSeries | null> {
+    this.assertOwner('spending/sessionCost')
+    const gate = await this.runtime.ready
+    const signal = this.ctx.invocation?.signal
+    const entry = (await this.queries().listSessions(signal)).find(item => item.header.id === sessionId)
+    if (entry === undefined) return null
+    return { sessionId, ...billOf(entry.header), requests: await this.charges(gate, sessionId, !entry.live) }
+  }
+
+  /**
+   * Follow durable totals and conversation changes without polling.
+   * @param signal - Client stream cancellation, including disconnect.
+   * @returns The current state, then one frame per coalesced change; in-flight readings refresh once a second while a request streams.
+   */
+  @Remote({ mode: 'stream' })
+  async *watch(signal: AbortSignal): AsyncIterable<SpendChange> {
+    this.assertOwner('spending/watch')
+    const gate = await this.runtime.ready
+    const combined = AbortSignal.any([signal, this.lifetime.signal])
+    const sessions = new Set<SessionId>()
+    let wake = Promise.withResolvers<void>()
+    let version = 0
+    let seen = -1
+    let live = ''
+    let timer: ReturnType<typeof setInterval> | undefined
+    const notify = (sessionId?: SessionId): void => {
+      if (sessionId !== undefined) sessions.add(sessionId)
+      version++
+      wake.resolve()
+    }
+    const stopLedger = gate.ledger.onChange(() => { notify() })
+    const cancelled = (): void => { notify() }
+    this.changes.add(notify)
+    combined.addEventListener('abort', cancelled, { once: true })
+    try {
+      for (;;) {
+        if (seen === version) await wake.promise
+        if (combined.aborted) break
+        wake = Promise.withResolvers<void>()
+        seen = version
+        const readings = gate.liveUsage()
+        const snapshot = gate.ledger.snapshot(gate.waiting)
+        const dirty = [...sessions]
+        sessions.clear()
+        yield { revision: ++this.frames, sessions: dirty, snapshot: readings.length ? { ...snapshot, live: readings } : snapshot }
+        clearInterval(timer)
+        timer = readings.length === 0 ? undefined : setInterval(() => {
+          const next = JSON.stringify(gate.liveUsage())
+          if (next === live) return
+          live = next
+          notify()
+        }, LIVE_FRAME_MS)
+        live = JSON.stringify(readings)
+      }
+    } finally {
+      clearInterval(timer)
+      stopLedger()
+      this.changes.delete(notify)
+      combined.removeEventListener('abort', cancelled)
+    }
   }
 
   /**
@@ -315,8 +408,11 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     stopPolling = () => { clearInterval(timer) }
   }, () => { /* Initialization failure is reported above and blocks paid requests. */ })
   const service = ctx.plugin(SpendLimitRemote, { ready, recovery })
+  // The plugin handle is not the service instance; live marks reach streams through the registered service.
+  let changes: SpendLimitRemote | undefined
+  const mark = (sessionId?: SessionId): void => { changes?.markChanged(sessionId) }
   const record = (gate: SpendGate, stamp: UsageAddress, data: AuxiliaryUsage): void => {
-    try { gate.ledger.usage.record(stamp, data) }
+    try { gate.ledger.usage.record(stamp, data); mark(stamp.id) }
     catch (error) {
       // A missing receipt stays unpriced. Replaying a successful provider call could charge the user twice.
       ctx.logger.warn('spend-limit: could not save auxiliary usage', error)
@@ -342,6 +438,9 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     queue.push({ id: session.id, created: session.header.createdAt, seq: event.seq, time: event.time })
     pendingSearches.set(session, queue)
   })
+  const stopRowEvents = ctx.on('session/event', (session, event) => {
+    if (rowEvents.has(event.type)) mark(session.id)
+  })
   const stopSearch = ctx.on('web/deepseek-search-request', async (request, signal, next) => {
     const owner = ctx.get('agents')?.currentInitiator()?.session
     const search = (owner && pendingSearches.get(owner)?.shift()) ?? (owner && address?.(owner, 'search'))
@@ -361,16 +460,17 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   ctx.effect(() => async () => {
     closing = true
     stopPolling?.()
-    stopStream(); stopSearch(); stopSearchEvents()
+    stopStream(); stopSearch(); stopSearchEvents(); stopRowEvents()
+    changes = undefined
     await recovery.close()
     // Failed initialization has already been reported; there is no owned handle to close.
     const gate = await ready.catch(() => undefined)
     await gate?.close()
     await service.dispose()
   }, 'spend-limit: admission and ledger')
-  try { await service.await() }
+  try { await service.await(); changes = ctx.get('spendLimit') }
   catch (error) {
-    closing = true; stopPolling?.(); stopStream(); stopSearch(); stopSearchEvents()
+    closing = true; stopPolling?.(); stopStream(); stopSearch(); stopSearchEvents(); stopRowEvents()
     await recovery.close()
     await (await ready.catch(() => undefined))?.close()
     throw error

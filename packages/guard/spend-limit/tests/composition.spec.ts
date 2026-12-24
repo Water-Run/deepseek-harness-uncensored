@@ -11,6 +11,7 @@ import type { StreamChunk } from '@deepseek-ai/dsh-llm'
 import * as spending from '../src/index.ts'
 import { DEFAULT_PREFERENCES } from '../src/ledger.ts'
 import { DEFAULT_RATES } from '../src/pricing.ts'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import type { PeerId, RemoteInvocation } from '@deepseek-ai/dsh-typert-protocol'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
@@ -39,6 +40,9 @@ it('refuses budget mutations from an agent or delegated viewer', async () => {
     await expect(viewer.configureWindow({ period: '5h', enabled: true })).rejects.toMatchObject({ code: 'spending/owner-required' })
     await expect(viewer.setAutoResume(true)).rejects.toMatchObject({ code: 'spending/owner-required' })
     await expect(viewer.disableAll()).rejects.toMatchObject({ code: 'spending/owner-required' })
+    await expect(viewer.sessionCost(SessionId('any-conversation'))).rejects.toMatchObject({ code: 'spending/owner-required' })
+    const stream = viewer.watch(new AbortController().signal)[Symbol.asyncIterator]()
+    await expect(stream.next()).rejects.toMatchObject({ code: 'spending/owner-required' })
     expect((await ctx.spendLimit.get()).preferences).toEqual(DEFAULT_PREFERENCES)
   } finally { await ctx.fiber.dispose() }
 })

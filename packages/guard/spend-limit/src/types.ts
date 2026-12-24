@@ -162,6 +162,16 @@ export interface SpendReport {
   unavailable: SessionId[]
 }
 
+/** One coalesced durable change for a live cost view. */
+export interface SpendChange {
+  /** Monotonic sequence of this Host's frames; a reconnecting Client can detect a gap. */
+  revision: number
+  /** Conversations whose priced rows may have changed since the previous frame. */
+  sessions: SessionId[]
+  /** Durable totals and in-flight readings at this frame. */
+  snapshot: SpendSnapshot
+}
+
 /** Actual occupancy of a rolling ledger window, in millionths of a yuan. */
 export interface SpendWindowPoint {
   time: number

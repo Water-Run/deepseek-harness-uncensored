@@ -28,6 +28,28 @@ it('starts disabled with the six requested limits and no automatic recovery', as
   expect(ledger.snapshot().pending).toBe(0)
 })
 
+it('notifies subscribers after committed changes and stays silent on reads', async () => {
+  const ledger = await setup()
+  let changes = 0
+  const stop = ledger.onChange(() => { changes++ })
+  ledger.snapshot()
+  ledger.windowHistory('1d', 0)
+  expect(changes).toBe(0)
+  enable(ledger)
+  expect(changes).toBe(1)
+  const id = reservation(ledger.reserve(MICRO_CNY))
+  expect(changes).toBe(2)
+  ledger.settle(id, MICRO_CNY)
+  expect(changes).toBe(3)
+  ledger.reset('1h')
+  expect(changes).toBe(4)
+  ledger.waitForSession(SessionId('waiting-listener'), MICRO_CNY)
+  expect(changes).toBe(5)
+  stop()
+  ledger.reserve(MICRO_CNY)
+  expect(changes).toBe(5)
+})
+
 it('estimates admission only when every enabled window can fit the waiting request', async () => {
   let now = 1000
   const ledger = await setup(':memory:', () => now)

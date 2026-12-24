@@ -66,10 +66,31 @@ export class SpendLedger {
   readonly usage: UsageIndex
   private readonly history: WindowHistory
   private readonly owner = randomUUID()
+  private readonly listeners = new Set<() => void>()
+  private changed = false
   private closed = false
   private constructor(
     private readonly db: DatabaseSync, private readonly now: () => number, private readonly isAlive: (pid: number) => boolean,
   ) { this.usage = new UsageIndex(db); this.history = new WindowHistory(db, SPEND_PERIODS) }
+
+  /**
+   * Observe committed changes to durable state.
+   * @param listener - Runs after each transaction that changed reservations, charges, pauses or settings.
+   * @returns A disposer that removes this listener.
+   */
+  onChange(listener: () => void): () => void {
+    this.listeners.add(listener)
+    return () => { this.listeners.delete(listener) }
+  }
+
+  /** Mark the running transaction as a durable change; listeners run after it commits. */
+  private touch(): void { this.changed = true }
+
+  private publish(): void {
+    if (!this.changed) return
+    this.changed = false
+    for (const listener of [...this.listeners]) listener()
+  }
 
   /**
    * Open an independent ledger; malformed or unsupported data fails without resetting totals.
@@ -127,8 +148,9 @@ export class SpendLedger {
   private transaction<T>(operation: () => T): T {
     if (this.closed) throw new Error('spend-limit: ledger is closed')
     this.db.exec('BEGIN IMMEDIATE')
-    try { const result = operation(); this.db.exec('COMMIT'); return result }
+    try { const result = operation(); this.db.exec('COMMIT'); this.publish(); return result }
     catch (error) {
+      this.changed = false
       /* v8 ignore next -- SQLite auto-rollbacks (e.g. SQLITE_FULL) leave isTransaction false */
       if (this.db.isTransaction) this.db.exec('ROLLBACK')
       throw error
@@ -151,6 +173,7 @@ export class SpendLedger {
       if (entry.state !== 'pending' || entry.owner === this.owner || this.isAlive(entry.pid)) continue
       this.db.prepare("UPDATE charges SET state = 'uncertain', cost = reserved, time = ? WHERE id = ?").run(time, entry.id)
       this.history.settle(entry.id, time, entry.reserved)
+      this.touch()
       entry.state = 'uncertain'; entry.cost = entry.reserved; entry.time = time
     }
     return entries
@@ -167,6 +190,7 @@ export class SpendLedger {
       let state = row.state
       if (state === 'waiting' && row.owner !== this.owner && !this.isAlive(row.pid)) {
         this.db.prepare("UPDATE session_pauses SET state = 'blocked', updated_at = ? WHERE session_id = ?").run(time, row.session_id)
+        this.touch()
         state = 'blocked'
       }
       return { sessionId: brandString<SessionId>(row.session_id), state,
@@ -250,12 +274,13 @@ export class SpendLedger {
       if (active.some(window => microCny > Math.round(window.remaining * MICRO_CNY))) {
         const exhausted = active.some(window =>
           Math.round(window.spent * MICRO_CNY) + microCny > Math.round(window.limit * MICRO_CNY))
-        if (!settings.preferences.autoResume && exhausted) this.writeSettings({ ...settings, paused: true })
+        if (!settings.preferences.autoResume && exhausted) { this.writeSettings({ ...settings, paused: true }); this.touch() }
         return { kind: 'waiting', reason: 'limit' }
       }
       const id = randomUUID() as SpendReservationId
       this.db.prepare("INSERT INTO charges VALUES (?, ?, ?, ?, ?, NULL, 'pending')").run(id, this.owner, process.pid, time, microCny)
       this.history.reserve(id, time, microCny)
+      this.touch()
       return { kind: 'reserved', id }
     })
   }
@@ -273,9 +298,11 @@ export class SpendLedger {
       const time = this.now()
       this.db.prepare('UPDATE charges SET cost = ?, state = ?, time = ? WHERE id = ?').run(microCny ?? entry.reserved, microCny === null ? 'uncertain' : 'settled', time, id)
       this.history.settle(id, time, microCny ?? entry.reserved)
+      this.touch()
       const settings = this.settings()
       if (microCny !== null && microCny > entry.reserved && settings.preferences.enabledPeriods.length > 0) {
         this.writeSettings({ ...settings, paused: true })
+        this.touch()
       }
     })
   }
@@ -323,6 +350,7 @@ export class SpendLedger {
       const removed = current.preferences.enabledPeriods.some(period => !preferences.enabledPeriods.includes(period))
       const paused = preferences.enabledPeriods.length > 0 && !preferences.autoResume && !removed && current.paused
       this.writeSettings({ preferences, paused })
+      this.touch()
     })
     return this.snapshot()
   }
@@ -344,6 +372,7 @@ export class SpendLedger {
         ON CONFLICT(session_id) DO UPDATE SET state = excluded.state, pid = excluded.pid, updated_at = excluded.updated_at,
         ticket = excluded.ticket, owner = excluded.owner, required = excluded.required, manual_only = 0, claim_owner = NULL, claim_pid = NULL`)
         .run(sessionId, process.pid, this.now(), id, this.owner, required)
+      this.touch()
       return id
     })
   }
@@ -353,7 +382,10 @@ export class SpendLedger {
    * @param id - Owned waiter interrupted by application shutdown.
    */
   blockSession(id: SpendPauseId): void {
-    this.transaction(() => { this.db.prepare("UPDATE session_pauses SET state = 'blocked', updated_at = ? WHERE ticket = ? AND owner = ?").run(this.now(), id, this.owner) })
+    this.transaction(() => {
+      this.db.prepare("UPDATE session_pauses SET state = 'blocked', updated_at = ? WHERE ticket = ? AND owner = ?").run(this.now(), id, this.owner)
+      this.touch()
+    })
   }
 
   /**
@@ -365,6 +397,7 @@ export class SpendLedger {
     this.transaction(() => {
       if (id === undefined) this.db.prepare('DELETE FROM session_pauses WHERE session_id = ?').run(sessionId)
       else this.db.prepare('DELETE FROM session_pauses WHERE session_id = ? AND ticket = ?').run(sessionId, id)
+      this.touch()
     })
   }
 
@@ -387,6 +420,7 @@ export class SpendLedger {
         && !exceedsEnabledLimit(row.required, settings.preferences)
         && active.some(window => Math.round(window.spent * MICRO_CNY) + row.required > Math.round(window.limit * MICRO_CNY)))) {
         this.writeSettings({ ...settings, paused: true })
+        this.touch()
         return []
       }
       for (const row of pauses) {
@@ -394,6 +428,7 @@ export class SpendLedger {
           || (row.claim_pid !== null && this.isAlive(row.claim_pid))) continue
         if (enabled && active.some(window => Math.round(window.remaining * MICRO_CNY) < row.required)) continue
         this.db.prepare('UPDATE session_pauses SET claim_owner = ?, claim_pid = ? WHERE ticket = ?').run(this.owner, process.pid, row.ticket)
+        this.touch()
         claims.push({ id: brandString<SpendPauseId>(row.ticket), sessionId: brandString<SessionId>(row.session_id) })
       }
       return claims
@@ -414,7 +449,10 @@ export class SpendLedger {
    * @param id - Claim whose continuation was accepted or whose session was deleted.
    */
   completeClaim(id: SpendPauseId): void {
-    this.transaction(() => { this.db.prepare('DELETE FROM session_pauses WHERE ticket = ? AND claim_owner = ?').run(id, this.owner) })
+    this.transaction(() => {
+      this.db.prepare('DELETE FROM session_pauses WHERE ticket = ? AND claim_owner = ?').run(id, this.owner)
+      this.touch()
+    })
   }
 
   /**
@@ -422,11 +460,20 @@ export class SpendLedger {
    * @param id - Claim that could not continue and must remain available for retry.
    */
   releaseClaim(id: SpendPauseId): void {
-    this.transaction(() => { this.db.prepare('UPDATE session_pauses SET claim_owner = NULL, claim_pid = NULL WHERE ticket = ? AND claim_owner = ?').run(id, this.owner) })
+    this.transaction(() => {
+      this.db.prepare('UPDATE session_pauses SET claim_owner = NULL, claim_pid = NULL WHERE ticket = ? AND claim_owner = ?').run(id, this.owner)
+      this.touch()
+    })
   }
 
   /** Clear the manual pause without bypassing any remaining window limit. */
-  resume(): void { this.transaction(() => { this.writeSettings({ ...this.settings(), paused: false }); this.db.exec('UPDATE session_pauses SET manual_only = 0') }) }
+  resume(): void {
+    this.transaction(() => {
+      this.writeSettings({ ...this.settings(), paused: false })
+      this.db.exec('UPDATE session_pauses SET manual_only = 0')
+      this.touch()
+    })
+  }
 
   /**
    * Reset completed statistics while preserving every active request reservation.
@@ -440,6 +487,7 @@ export class SpendLedger {
       if (period === undefined) this.db.exec("DELETE FROM charges WHERE state != 'pending'")
       else this.db.prepare("INSERT OR IGNORE INTO window_exclusions SELECT ?, id FROM charges WHERE state != 'pending'").run(period)
       this.writeSettings({ ...this.settings(), paused: false })
+      this.touch()
     })
   }
 
@@ -467,6 +515,7 @@ export class SpendLedger {
       this.db.prepare("UPDATE charges SET state = 'uncertain', cost = reserved, time = ? WHERE owner = ? AND state = 'pending'").run(time, this.owner)
       this.db.prepare("UPDATE session_pauses SET state = 'blocked' WHERE owner = ? AND state = 'waiting'").run(this.owner)
       this.db.prepare('UPDATE session_pauses SET claim_owner = NULL, claim_pid = NULL WHERE claim_owner = ?').run(this.owner)
+      this.touch()
     }) }
     finally { this.closed = true; this.db.close() }
   }
