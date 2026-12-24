@@ -1,4 +1,4 @@
-.dialog[data-enter] { width: min(1160px, 100%); height: min(880px, 100%); padding-bottom: 8px; }
+.dialog[data-enter] { width: min(1400px, 100%); height: min(880px, 100%); padding-bottom: 8px; }
 .content { min-height: 0; height: 100%; }
 .content > div:last-child { flex: 1; min-height: 0; padding: 0; margin-top: 6px; }
 .report {
@@ -38,7 +38,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-width: 1120px;
+  max-width: 1440px;
   margin-inline: auto;
   padding: 0 20px 24px;
 }
@@ -442,4 +442,27 @@
   .audit, .purposes { grid-template-columns: minmax(0, 1fr); }
   .split { flex-direction: column; }
   .routes { width: 100%; }
+}
+
+/* Two columns: the time bar and widget grid on the left, the ledger and analysis on the right. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.left, .right { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.timeBar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-bg-layer-2);
+}
+.timeBarWindow { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.widgetPending { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+@container (max-width: 1080px) {
+  .columns { grid-template-columns: minmax(0, 1fr); }
 }

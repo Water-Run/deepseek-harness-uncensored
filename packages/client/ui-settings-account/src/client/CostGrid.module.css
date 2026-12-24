@@ -1,0 +1,112 @@
+.root {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; min-width: 0; }
+.custom { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.libraryToggle {
+  margin-inline-start: auto;
+  height: 24px;
+  padding: 0 10px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.conflict {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 4px 6px 4px 12px;
+  border-radius: var(--dsw-radius-md);
+  color: var(--dsw-alias-state-error-primary);
+  background: color-mix(in srgb, var(--cost-3) 8%, var(--dsw-alias-bg-layer-2));
+}
+.conflict button, .library button, .empty button {
+  height: 24px;
+  padding: 0 8px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.library { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; min-width: 0; }
+.libraryGroup { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.libraryGroup h4 { margin: 0; font-size: 12px; font-weight: 500; color: var(--dsw-alias-label-secondary); }
+.libraryGroup ul { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.libraryGroup li { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; font-size: 12px; }
+.libraryGroup li > span:first-child { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.added { flex: none; color: var(--dsw-alias-label-tertiary); }
+.empty { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; min-width: 0; }
+.frame {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-bg-layer-2);
+}
+.frame[data-size='M'] { grid-column: span 2; }
+.frame[data-size='L'] { grid-column: 1 / -1; }
+.frame[data-dragging] { position: relative; z-index: 2; box-shadow: var(--dsw-elevation-soft); }
+.frameHead { display: flex; align-items: center; gap: 6px; min-width: 0; cursor: grab; touch-action: none; }
+.frameHead button { cursor: pointer; }
+.frameHead button:disabled { cursor: default; }
+.frameTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.frameActions { display: inline-flex; flex: none; align-items: center; gap: 2px; }
+.handle, .sizeButton, .remove {
+  display: inline-grid;
+  place-items: center;
+  height: 22px;
+  border: none;
+  border-radius: var(--dsw-radius-xs);
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  font: inherit;
+  font-size: 12px;
+}
+.handle { width: 18px; }
+.grip {
+  width: 8px;
+  height: 12px;
+  background-image: radial-gradient(circle, currentColor 1px, transparent 1.2px);
+  background-size: 4px 4px;
+}
+.sizeButton { padding: 0 5px; }
+.sizeButton[aria-pressed='true'] { color: var(--cost-0); background: color-mix(in srgb, var(--cost-0) 10%, transparent); }
+.remove { width: 22px; font-size: 14px; }
+.frameBody { min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.root :focus-visible { outline: 2px solid var(--dsw-focus-ring-color); outline-offset: 1px; }
+
+@container (max-width: 720px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .frame[data-size='M'], .frame[data-size='L'] { grid-column: 1 / -1; }
+}
+@container (max-width: 420px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .frame[data-size='S'] { grid-column: 1 / -1; }
+}

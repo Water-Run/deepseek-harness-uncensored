@@ -1,28 +1,40 @@
 /**
  * Costs are read on demand with deadline-throttled live refreshes.
- * The primary tab is a Trajectory-style billing ledger; charts live on the secondary analysis tab.
+ * The left column is the time bar over the widget grid; the right column keeps the ledger and analysis views.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, IconRefreshOutlineRegular, Modal, SegmentedControl, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { CostRangePreference, CostWidgetPlacement } from '@deepseek-ai/dsh-costs/types'
 import type { SessionSpendUsage, SpendKind, SpendOrigin } from '@deepseek-ai/dsh-spend-limit/types'
 import type { SpendingState } from './spending-controller.ts'
 import type { registerBalance } from './balance.ts'
 import type { CostLedgerStore } from './cost-ledger.ts'
-import { balances, chargesOf, day, payerOf, reconcile, sum, type Charge } from './cost-report.ts'
+import type { CostLayoutController } from './cost-layout.ts'
+import type { CostPresetId } from './cost-widgets.ts'
+import { balances, chargesOf, payerOf, reconcile, sum, type Charge } from './cost-report.ts'
+import { resolveCostWindow, resolveTier } from './cost-window.ts'
 import { CostSources, CostSummary, CostTrends } from './CostOverview.tsx'
 import { allRequests, selectRequests, type RequestView } from './CostDetails.tsx'
 import { CostLimits, CostMakeup, CostRequests } from './CostAnalysis.tsx'
 import { CostLedger } from './CostLedger.tsx'
-import { CostSegments } from './CostSegments.tsx'
+import { CostGrid } from './CostGrid.tsx'
+import { CostTimeBar } from './CostTimeBar.tsx'
 import css from './Costs.module.css'
 
 type Wallet = ReturnType<typeof registerBalance>
 /** Cost views share one access grant and the existing balance and limit controllers. */
 export interface CostInjected {
-  hooks: { spending: SnapshotStore<SpendingState>; wallet: Wallet['history']; costsOpen: SnapshotStore<boolean>; ledger: CostLedgerStore }
+  hooks: { spending: SnapshotStore<SpendingState>; wallet: Wallet['history']; costsOpen: SnapshotStore<boolean>; ledger: CostLedgerStore; layout: CostLayoutController }
+  /** Layout writes of the cost panel. */
+  layoutWrites: {
+    preset: (id: CostPresetId) => Promise<boolean>
+    widgets: (widgets: readonly CostWidgetPlacement[]) => Promise<boolean>
+    range: (range: CostRangePreference) => Promise<boolean>
+    discard: () => void
+  }
   inspectHistory: Wallet['inspectHistory']
   refreshLimits: () => void
   closeCosts: () => void
@@ -39,7 +51,6 @@ type ReportProps = Shared & Pick<PropsRuntime<'shell.overlay'>, 'useSessions' | 
 }
 type ViewMode = 'ledger' | 'analysis'
 
-const ranges = ['0.5', '1', '7', '15', '30'] as const
 const REFETCH_COALESCE_MS = 1_500
 
 function digestRevisions(entries: readonly string[]): string {
@@ -85,15 +96,18 @@ function LedgerSkeleton({ label }: { label: string }) {
   )
 }
 
-function Report({ id, revision, running = false, usage, useSessions, useResource, t, useWallet, useSpending, inspectHistory,
-  refreshLimits, showSession, saveCsv }: ReportProps) {
+function Report({ id, revision, running = false, usage, useSessions, useResource, t, useWallet, useSpending, useLayout,
+  inspectHistory, layoutWrites, refreshLimits, showSession, saveCsv }: ReportProps) {
   const root = useRef<HTMLDivElement>(null)
-  const [period, setPeriod] = useState(id ? 'all' : '7')
   const [mode, setMode] = useState<ViewMode>('ledger')
   const [view, setView] = useState(allRequests)
   const [exporting, setExporting] = useState<'busy' | 'failed'>()
   const [tick, update] = useState(0)
   const [now, setNow] = useState(Date.now)
+  const layoutState = useLayout(state => state)
+  const range = layoutState.layout.range
+  const session = id !== undefined
+  const period = resolveTier(range.tier, session)
   // Session rows change on every streamed event. The report depends only on their titles and billing.
   const titles = useSessions(list => JSON.stringify(Object.values(list.byId).map(entry => [entry.id, entry.displayTitle])))
   const label = useMemo(() => {
@@ -155,10 +169,11 @@ function Report({ id, revision, running = false, usage, useSessions, useResource
   }, [running, hasLive])
   useEffect(() => { setNow(Date.now()) }, [data])
   const history = useMemo(() => data ? chargesOf(data.series) : [], [data])
-  // Rolling periods advance once a minute, so the per-second clock does not rebuild every chart.
-  const start = period === 'all' ? 0 : period === 'today' ? new Date(now).setHours(0, 0, 0, 0)
-    : Math.floor(now / 60_000) * 60_000 - Number(period) * day
-  const all = useMemo(() => history.filter(row => row.time >= start), [history, start])
+  // One window drives every widget, the ledger and the export; the handles narrow it inside the tier.
+  const sampling = resolveCostWindow(range, { now, session })
+  const start = sampling.from
+  const all = useMemo(() => history.filter(row => row.time >= sampling.from && row.time <= sampling.to),
+    [history, sampling.from, sampling.to])
   const rows = useMemo(() => id ? all.filter(r => r.billingId === id) : all, [all, id])
   const samples = useMemo(() => balances(wallet?.data?.samples ?? [], start), [wallet?.data, start])
   const audit = useMemo(() => reconcile(all, samples), [all, samples])
@@ -182,12 +197,13 @@ function Report({ id, revision, running = false, usage, useSessions, useResource
   const change = useCallback((patch: Partial<RequestView>) => { setView(previous => ({ ...previous, page: 0, ...patch })) }, [])
   const selectOrigin = useCallback((next: SpendOrigin | '') => { change({ origin: next }) }, [change])
   const selectKind = useCallback((next: SpendKind | '') => { change({ kind: next }) }, [change])
-  const options = [{ value: 'all', label: t('cost.all') }, ...(id ? [{ value: 'today', label: t('cost.today') }] : []),
-    ...ranges.filter(n => !id || n === '7' || n === '30').map(value => ({ value, label: t(`balance.${value}`) }))]
   const viewOptions = useMemo(() => [
     { value: 'ledger' as const, label: t('cost.viewLedger') },
     { value: 'analysis' as const, label: t('cost.viewAnalysis') },
   ], [t])
+  const renderWidget = useCallback((placement: CostWidgetPlacement) => (
+    <p className={css.widgetPending} data-widget={placement.id}>{t('cost.widgetPending')}</p>
+  ), [t])
   const refresh = () => {
     if (throttleRef.current !== undefined) { clearTimeout(throttleRef.current); throttleRef.current = undefined }
     setFetched({ id, scope: scopeVersion })
@@ -208,84 +224,98 @@ function Report({ id, revision, running = false, usage, useSessions, useResource
   const viewId = id ? `cost-view-${id}` : 'cost-view-account'
   return <div className={css.report} ref={root} data-conversation-composer-overlay={id ? '' : undefined} aria-busy={loading || undefined}>
     <div className={css.body}>
-      <div className={css.toolbar}>
-        <CostSegments value={period} options={options} label={t('cost.range')} onChange={(value) => { setPeriod(value); change({}) }} />
-        <SegmentedControl id={viewId} size="sm" value={mode} options={viewOptions} label={t('cost.viewMode')} onChange={setMode} />
-        <div className={css.actions}>
-          <Button size="sm" className={css.refreshBtn} aria-busy={loading || undefined} onClick={refresh}>
-            <span className={css.btnIcon} aria-hidden="true">
-              {loading ? <StateDot state="ongoing" size={13} /> : <IconRefreshOutlineRegular size={13} />}
-            </span>
-            <span>{t('balance.refresh')}</span>
-          </Button>
-          <Button size="sm" variant="outline" disabled={!requests.length || exporting === 'busy'} title={t('cost.exportHint', { count: requests.length })}
-            onClick={() => {
-              setExporting('busy')
-              void saveCsv(requests).then(() => { setExporting(undefined) }, () => { setExporting('failed') })
-            }}>{t('cost.export')}</Button>
-        </div>
-        {loading && <span className={css.progressTrack} aria-hidden="true"><span className={css.progressBar} /></span>}
-      </div>
-      {failures.length > 0 && <div role="alert" className={css.notice}>{failures.join(' ')}<Button size="sm" onClick={refresh}>{t('spending.retry')}</Button></div>}
-      {exporting === 'failed' && <div role="alert" className={css.notice}>{t('cost.exportFailed')}</div>}
-      {unavailable > 0 && <div role="alert" className={css.notice}>{t('cost.partial', { count: unavailable })}</div>}
-      {data === undefined && summary === undefined ? (
-        result.status !== 'failed' && (mode === 'ledger'
-          ? <LedgerSkeleton label={t('cost.loading')} />
-          : <div className={css.spinnerPanel} role="status" aria-label={t('cost.loading')}><StateDot state="ongoing" size={20} /><span>{t('cost.loading')}</span></div>)
-      ) : (
-        <>
-          <CostSummary id={id} rows={rows} all={all} loaded={data !== undefined} total={total} requests={summary?.requests ?? rows.length}
-            unknown={unknown} partial={unknown > 0 || unavailable > 0} live={live} running={running} now={now} audit={audit} t={t} />
-          {data && (
+      <div className={css.columns}>
+        <section className={css.left} aria-label={t('cost.panel')}>
+          <CostTimeBar range={range} session={session} now={now} change={(next) => { void layoutWrites.range(next) }} t={t} />
+          <CostGrid layout={layoutState.layout} render={renderWidget} failed={layoutState.failed}
+            editable={layoutState.writable} change={(widgets) => { void layoutWrites.widgets(widgets) }}
+            preset={(preset) => { void layoutWrites.preset(preset) }} discard={layoutWrites.discard} t={t} />
+        </section>
+        <div className={css.right}>
+          <div className={css.toolbar}>
+            <SegmentedControl id={viewId} size="sm" value={mode} options={viewOptions} label={t('cost.viewMode')} onChange={setMode} />
+            <div className={css.actions}>
+              <Button size="sm" className={css.refreshBtn} aria-busy={loading || undefined} onClick={refresh}>
+                <span className={css.btnIcon} aria-hidden="true">
+                  {loading ? <StateDot state="ongoing" size={13} /> : <IconRefreshOutlineRegular size={13} />}
+                </span>
+                <span>{t('balance.refresh')}</span>
+              </Button>
+              <Button size="sm" variant="outline" disabled={!requests.length || exporting === 'busy'} title={t('cost.exportHint', { count: requests.length })}
+                onClick={() => {
+                  setExporting('busy')
+                  void saveCsv(requests).then(() => { setExporting(undefined) }, () => { setExporting('failed') })
+                }}>{t('cost.export')}</Button>
+            </div>
+            {loading && <span className={css.progressTrack} aria-hidden="true"><span className={css.progressBar} /></span>}
+          </div>
+          {failures.length > 0 && <div role="alert" className={css.notice}>
+            {failures.join(' ')}<Button size="sm" onClick={refresh}>{t('spending.retry')}</Button>
+          </div>}
+          {exporting === 'failed' && <div role="alert" className={css.notice}>{t('cost.exportFailed')}</div>}
+          {unavailable > 0 && <div role="alert" className={css.notice}>{t('cost.partial', { count: unavailable })}</div>}
+          {data === undefined && summary === undefined ? (
+            result.status !== 'failed' && (mode === 'ledger'
+              ? <LedgerSkeleton label={t('cost.loading')} />
+              : <div className={css.spinnerPanel} role="status" aria-label={t('cost.loading')}>
+                <StateDot state="ongoing" size={20} /><span>{t('cost.loading')}</span>
+              </div>)
+          ) : (
             <>
-              <div className={css.meta}>
-                <small>
-                  <span>{id ? label(id) : t('cost.conversations', { count: conversations })}</span>
-                  {' · '}{t('cost.note')}
-                  {start > 0 && <span> · {t('cost.range')} {new Date(start).toLocaleString()} – {new Date(now).toLocaleString()}</span>}
-                  {latestWallet !== undefined && <span> · {t('balance.current')} {new Date(latestWallet).toLocaleString()}</span>}
-                  {loading && <span> · {t('cost.updating')}</span>}
-                </small>
-                {filtered && <div className={css.filtered} role="status">
-                  <span>{t('cost.filtered', { count: requests.length, total: rows.length })}</span>
-                  {mode === 'analysis' && <Button size="sm" onClick={openLedger}>{t('cost.viewDetails')}</Button>}
-                  <Button size="sm" onClick={() => { change({ ...allRequests, sort }) }}>{t('cost.clearFilter')}</Button>
-                </div>}
-              </div>
-              {mode === 'ledger' ? (
-                <div id={`${viewId}-ledger-panel`} role="tabpanel" aria-labelledby={`${viewId}-ledger`} className={css.panel}>
-                  {rows.length === 0 && live.length === 0
-                    ? <p className={css.card}>{t('cost.empty')}</p>
-                    : <CostLedger id={id} rows={requests} live={live} billed={billed} view={view} change={change}
-                      label={label} showSession={showSession} t={t} />}
-                </div>
-              ) : (
-                <div id={`${viewId}-analysis-panel`} role="tabpanel" aria-labelledby={`${viewId}-analysis`} className={css.panel}>
-                  {rows.length === 0 ? <p className={css.card}>{t('cost.empty')}</p> : <>
-                    <CostSources rows={rows} selected={origin} select={selectOrigin} t={t} />
-                    <CostTrends
-                      id={id}
-                      rows={rows}
-                      all={all}
-                      period={period}
-                      label={label}
-                      samples={samples}
-                      showSession={showSession}
-                      t={t}
-                    />
-                  </>}
-                  <div className={css.pair} data-cost-section="makeup" tabIndex={-1} role="group" aria-label={t('cost.jumpMakeup')}>
-                    <CostMakeup rows={rows} share={share} audit={audit} selected={kind} select={selectKind} t={t} />
-                    {limits.data && <CostLimits data={limits.data} useResource={useResource} t={t} start={start} account={!id} />}
+              <CostSummary id={id} rows={rows} all={all} loaded={data !== undefined} total={total}
+                requests={summary?.requests ?? rows.length}
+                unknown={unknown} partial={unknown > 0 || unavailable > 0} live={live} running={running} now={now} audit={audit} t={t} />
+              {data && (
+                <>
+                  <div className={css.meta}>
+                    <small>
+                      <span>{id ? label(id) : t('cost.conversations', { count: conversations })}</span>
+                      {' · '}{t('cost.note')}
+                      {start > 0 && <span> · {t('cost.range')} {new Date(start).toLocaleString()} – {new Date(sampling.to).toLocaleString()}</span>}
+                      {latestWallet !== undefined && <span> · {t('balance.current')} {new Date(latestWallet).toLocaleString()}</span>}
+                      {loading && <span> · {t('cost.updating')}</span>}
+                    </small>
+                    {filtered && <div className={css.filtered} role="status">
+                      <span>{t('cost.filtered', { count: requests.length, total: rows.length })}</span>
+                      {mode === 'analysis' && <Button size="sm" onClick={openLedger}>{t('cost.viewDetails')}</Button>}
+                      <Button size="sm" onClick={() => { change({ ...allRequests, sort }) }}>{t('cost.clearFilter')}</Button>
+                    </div>}
                   </div>
-                  {rows.length > 0 && <CostRequests rows={rows} t={t} />}
-                </div>
+                  {mode === 'ledger' ? (
+                    <div id={`${viewId}-ledger-panel`} role="tabpanel" aria-labelledby={`${viewId}-ledger`} className={css.panel}>
+                      {rows.length === 0 && live.length === 0
+                        ? <p className={css.card}>{t('cost.empty')}</p>
+                        : <CostLedger id={id} rows={requests} live={live} billed={billed} view={view} change={change}
+                          label={label} showSession={showSession} t={t} />}
+                    </div>
+                  ) : (
+                    <div id={`${viewId}-analysis-panel`} role="tabpanel" aria-labelledby={`${viewId}-analysis`} className={css.panel}>
+                      {rows.length === 0 ? <p className={css.card}>{t('cost.empty')}</p> : <>
+                        <CostSources rows={rows} selected={origin} select={selectOrigin} t={t} />
+                        <CostTrends
+                          id={id}
+                          rows={rows}
+                          all={all}
+                          period={period}
+                          label={label}
+                          samples={samples}
+                          showSession={showSession}
+                          t={t}
+                        />
+                      </>}
+                      <div className={css.pair} data-cost-section="makeup" tabIndex={-1} role="group" aria-label={t('cost.jumpMakeup')}>
+                        <CostMakeup rows={rows} share={share} audit={audit} selected={kind} select={selectKind} t={t} />
+                        {limits.data && <CostLimits data={limits.data} useResource={useResource} t={t} start={start} account={!id} />}
+                      </div>
+                      {rows.length > 0 && <CostRequests rows={rows} t={t} />}
+                    </div>
+                  )}
+                </>
               )}
             </>
           )}
-        </>
-      )}
+        </div>
+      </div>
     </div>
   </div>
 }

@@ -6,11 +6,24 @@ import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-tes
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SpendRequest, SpendSeries } from '@deepseek-ai/dsh-spend-limit/types'
 import type { SpendingState } from '../src/client/spending-controller.ts'
+import type { CostLayoutSnapshot } from '../src/client/cost-layout.ts'
 import { SessionCosts } from '../src/client/Costs.tsx'
 import { costCsv, type Charge } from '../src/client/cost-report.ts'
 import { en } from '../src/client/locales.ts'
 
 afterEach(cleanup)
+
+// One shared layout: the whole conversation is sampled until a test narrows it.
+const whole = { preset: 'overview' as const, widgets: [], range: { tier: 'all', start: 0, end: 100 } }
+const layout = createSnapshotStore<CostLayoutSnapshot>({
+  status: 'ready', layout: whole, host: whole, draft: undefined, failed: false, writable: true,
+})
+const layoutWrites = {
+  preset: () => Promise.resolve(true),
+  widgets: () => Promise.resolve(true),
+  range: () => Promise.resolve(true),
+  discard: () => {},
+}
 
 const sessionId = SessionId('long-conversation')
 function charges(count: number) {
@@ -48,6 +61,7 @@ it('keeps complete totals and CSV rows across refreshed, paged histories', () =>
     t, sessionId, saveCsv, useProjection: () => revision,
     useSession: bindSnapshotSelector(session), useSessions: bindSnapshotSelector(listing),
     useSpending: bindSnapshotSelector(state), useWallet: () => undefined,
+    useLayout: bindSnapshotSelector(layout), layoutWrites,
     useResource: (address: string) => ({ status: data ? 'live' : 'loading', failure: undefined,
       value: address.startsWith('dsh-resource://cost-history/') ? data : undefined }),
   }) as Parameters<typeof SessionCosts>[0]
@@ -91,6 +105,7 @@ it('keeps tiles, table filters and the export on one selection', () => {
     t, sessionId, saveCsv: async (rows: Charge[]) => { saved = rows }, useProjection: () => 1,
     useSession: bindSnapshotSelector(createSnapshotStore({ sessionId, running: false })), useSessions: bindSnapshotSelector(listing),
     useSpending: bindSnapshotSelector(state), useWallet: () => undefined,
+    useLayout: bindSnapshotSelector(layout), layoutWrites,
     useResource: (address: string) => ({ status: 'live', failure: undefined, value: address.startsWith('dsh-resource://cost-history/') ? sample : undefined }),
   } as Parameters<typeof SessionCosts>[0]
   render(<SessionCosts {...props} />)
@@ -133,6 +148,7 @@ it('ignores unrelated session revisions, throttles active turns without starving
       t, sessionId, saveCsv: async () => {}, useProjection: () => revision,
       useSession: bindSnapshotSelector(session), useSessions: bindSnapshotSelector(listing),
       useSpending: bindSnapshotSelector(state), useWallet: () => undefined,
+      useLayout: bindSnapshotSelector(layout), layoutWrites,
       useResource: (address: string) => {
         if (address.startsWith('dsh-resource://cost-history/')) historyAddresses.push(address)
         return { status: 'live' as const, failure: undefined, value: address.startsWith('dsh-resource://cost-history/') ? sample : undefined }

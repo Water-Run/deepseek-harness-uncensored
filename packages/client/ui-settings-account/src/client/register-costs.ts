@@ -2,6 +2,8 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { ResourceProvider } from '@deepseek-ai/dsh-client-resources/client'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
+import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
+import type { CostLayout } from '@deepseek-ai/dsh-costs/types'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type {} from '@deepseek-ai/dsh-client-ui-file-actions/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
@@ -12,6 +14,7 @@ import type { registerBalance } from './balance.ts'
 import { AccountCosts, SessionCosts, type CostInjected } from './Costs.tsx'
 import { costCsv } from './cost-report.ts'
 import { CostLedgerStore } from './cost-ledger.ts'
+import { CostLayoutController } from './cost-layout.ts'
 import { costStreamProvider } from './cost-stream.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
@@ -52,6 +55,7 @@ export function registerCosts(ctx: Context, controller: SpendingController, open
       },
     }
     const ledger = new CostLedgerStore()
+    const layout = new CostLayoutController(ctx.configForms.get<CostLayout>('costs'))
     const stream = costStreamProvider(ledger, {
       page: cursor => ctx.remote.spending.costPage(cursor),
       session: id => ctx.remote.spending.sessionCost(id),
@@ -64,7 +68,13 @@ export function registerCosts(ctx: Context, controller: SpendingController, open
       warn: (message, error) => { ctx.logger.warn(message, error) },
     })
     const inject = (): CostInjected => ({
-      hooks: { spending: controller.state, wallet: balance.history, costsOpen: open, ledger },
+      hooks: { spending: controller.state, wallet: balance.history, costsOpen: open, ledger, layout },
+      layoutWrites: {
+        preset: id => layout.applyPreset(id),
+        widgets: widgets => layout.setWidgets(widgets),
+        range: range => layout.setRange(range),
+        discard: () => { layout.discardDraft() },
+      },
       inspectHistory: balance.inspectHistory,
       closeCosts: () => { open.set(false) },
       showSession: (id) => {
@@ -82,7 +92,7 @@ export function registerCosts(ctx: Context, controller: SpendingController, open
         }, 'download')
       },
     })
-    yield () => { open.set(false) }
+    yield () => { layout.dispose(); open.set(false) }
     yield ctx.resources.register(provider)
     yield ctx.resources.register(stream)
     const history: ResourceProvider<'window-history'> = {
