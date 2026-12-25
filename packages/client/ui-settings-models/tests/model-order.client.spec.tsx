@@ -8,6 +8,9 @@ import type { DeepSeekModelDraft } from '../src/client/DeepSeekModelsEditor.tsx'
 import { ModelListEditor } from '../src/client/ModelListEditor.tsx'
 import { en } from '../src/client/locales.ts'
 
+/** A model this editor cannot confirm as DeepSeek carries this source badge in its row text. */
+const SOURCE = en.modelSourceOther
+
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 function Editor(props: {
@@ -18,7 +21,7 @@ function Editor(props: {
 }) {
   const [models, setModels] = useState(props.initial)
   const shared = {
-    models, disabled: props.disabled === true, overridden: true, attempt: 0,
+    models, disabled: props.disabled === true, overridden: true, attempt: 0, external: false,
     t: (key: keyof typeof en) => en[key],
     onChange: (next: DeepSeekModelDraft[]): void => { props.changed(next); setModels(next) },
     onReset: (): void => { setModels(props.initial) },
@@ -110,7 +113,7 @@ describe.each(['deepseek', 'pi-ai'] as const)('%s model ordering', (family) => {
     fireEvent.click(toggle(1))
     expect(toggle(1).getAttribute('aria-expanded')).toBe('false')
     expect(document.activeElement).toBe(toggle(1))
-    expect(entry(1).textContent).toBe('second')
+    expect(entry(1).textContent).toBe(`second${SOURCE}`)
     fireEvent.click(toggle(1))
     expect(toggle(1).getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByLabelText<HTMLInputElement>(`${en.modelId} 1`).value).toBe('second')
@@ -171,7 +174,7 @@ describe.each(['deepseek', 'pi-ai'] as const)('%s model ordering', (family) => {
     expect(screen.getByLabelText(`${en.modelId} 3`)).toBe(identity)
     expect(screen.getByLabelText<HTMLInputElement>(`${en.contextWindow} 3`).value).toBe('unfinished')
     expect(toggle(2).getAttribute('aria-expanded')).toBe('false')
-    expect(entry(2).textContent).toBe('third')
+    expect(entry(2).textContent).toBe(`third${SOURCE}`)
   })
 
   it('marks and inserts before or after a row, ignoring adjacent insertions that keep the order', () => {
@@ -219,7 +222,7 @@ describe.each(['deepseek', 'pi-ai'] as const)('%s model ordering', (family) => {
     expect(preview.inert).toBe(true)
     expect(preview.getAttribute('aria-hidden')).toBe('true')
     expect(preview.querySelector('[data-row-key]')).toBeNull()
-    expect(preview.textContent).toBe('first First')
+    expect(preview.textContent).toBe(`first First${SOURCE}`)
     expect(within(preview).getByLabelText(`${en.modelAdvanced} 1`).tabIndex).toBe(-1)
     fireEvent.dragEnd(source)
     expect(preview.isConnected).toBe(false)
@@ -235,8 +238,8 @@ describe.each(['deepseek', 'pi-ai'] as const)('%s model ordering', (family) => {
     const view = render(<Editor family={family} initial={models} changed={vi.fn()} />)
     const mark = (position: number) => entry(position).querySelector('[data-icon^="dsw-icon-drag-dots-fill"]')
     expect(mark(1)?.parentElement?.getAttribute('aria-hidden')).toBe('true')
-    // The mark names nothing: the row's text stays the model alone.
-    expect(entry(1).textContent).toBe('first')
+    // The mark names nothing: the row's text stays the model and its source badge.
+    expect(entry(1).textContent).toBe(`first${SOURCE}`)
 
     fireEvent.click(toggle(1))
     expect(mark(1)).toBeNull()
@@ -363,10 +366,10 @@ describe.each(['deepseek', 'pi-ai'] as const)('%s model ordering', (family) => {
     fireEvent.click(toggle(1))
     fireEvent.change(screen.getByLabelText(`${en.contextWindow} 1`), { target: { value: 'bad' } })
     dragTo(entry(2), entry(1), 'before')
-    expect(entry(1).textContent).toBe('second')
+    expect(entry(1).textContent).toBe(`second${SOURCE}`)
     fireEvent.click(screen.getByRole('button', { name: `${en.removeModel} 1` }))
     fireEvent.click(screen.getByRole('button', { name: en.resetModels }))
-    expect([entry(1).textContent, entry(2).textContent]).toEqual(['first', 'second'])
+    expect([entry(1).textContent, entry(2).textContent]).toEqual([`first${SOURCE}`, `second${SOURCE}`])
     expect(screen.queryByLabelText(`${en.contextWindow} 1`)).toBeNull()
     fireEvent.click(toggle(1))
     expect(screen.getByLabelText<HTMLInputElement>(`${en.contextWindow} 1`).value).toBe('')

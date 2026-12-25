@@ -21,6 +21,7 @@ export type SubagentSettingsLocaleKey =
   | 'subagentModelSelectionPartial' | 'subagentModelSelectionUnavailable'
   | 'subagentModelSelectionUnavailableGroup' | 'subagentModelSelectionEmpty'
   | 'subagentModelSelectionRequired' | 'subagentModelSelectionConflict' | 'subagentModelSelectionOff'
+  | 'modelSourceExternal' | 'modelSourceFenced' | 'modelSourceOther'
 
 /** English copy. */
 export const en: Record<SubagentSettingsLocaleKey, string> = {
@@ -62,6 +63,9 @@ export const en: Record<SubagentSettingsLocaleKey, string> = {
   subagentModelSelectionRequired: 'Select at least one model before saving.',
   subagentModelSelectionConflict: 'Settings changed elsewhere. Discard your draft and try again.',
   subagentModelSelectionOff: 'Subagents use configured defaults or inherit the parent agent\'s model. Saved model choices are retained.',
+  modelSourceExternal: 'Third-party channel',
+  modelSourceFenced: 'Safety fence',
+  modelSourceOther: 'Not DeepSeek',
 }
 
 /** Simplified Chinese copy. */
@@ -104,6 +108,9 @@ export const zh: Record<SubagentSettingsLocaleKey, string> = {
   subagentModelSelectionRequired: '保存前请至少选择一个模型。',
   subagentModelSelectionConflict: '设置已在其他位置更新。请放弃修改后重试。',
   subagentModelSelectionOff: '关闭后，子智能体使用配置的默认模型或继承父 Agent 的模型。',
+  modelSourceExternal: '第三方渠道',
+  modelSourceFenced: '安全围栏',
+  modelSourceOther: '非 DeepSeek',
 }
 
 /**
@@ -155,6 +162,9 @@ export const ja = {
   'subagentModelSelectionRequired': '保存する前に少なくとも1つのモデルを選択してください。',
   'subagentModelSelectionConflict': '設定が別の場所で変更されました。下書きを破棄して再試行してください。',
   'subagentModelSelectionOff': 'サブエージェントは設定済みのデフォルトを使用するか、親エージェントのモデルを継承します。保存済みのモデル選択は保持されます。',
+  modelSourceExternal: 'サードパーティ経路',
+  modelSourceFenced: '安全フェンス',
+  modelSourceOther: 'DeepSeek 以外',
 } satisfies Record<keyof typeof en, string>
 
 /** Spanish dictionary, checked against the English keys. */
@@ -197,6 +207,9 @@ export const es = {
   subagentModelSelectionRequired: 'Seleccione al menos un modelo antes de guardar.',
   subagentModelSelectionConflict: 'La configuración cambió en otros lugares. Descarta tu borrador y vuelve a intentarlo.',
   subagentModelSelectionOff: 'Los subagentes utilizan valores predeterminados configurados o heredan el modelo del agente principal. Las opciones de modelo guardadas se conservan.',
+  modelSourceExternal: 'Canal de terceros',
+  modelSourceFenced: 'Valla de seguridad',
+  modelSourceOther: 'No es DeepSeek',
 } satisfies Record<keyof typeof en, string>
 
 /** French dictionary, checked against the English keys. */
@@ -239,6 +252,9 @@ export const fr = {
   subagentModelSelectionRequired: 'Sélectionnez au moins un modèle avant de sauvegarder.',
   subagentModelSelectionConflict: 'Paramètres modifiés ailleurs. Supprimez votre brouillon et réessayez.',
   subagentModelSelectionOff: "Les sous-agents utilisent les valeurs par défaut configurées ou héritent du modèle de l'agent parent. Les choix de modèles enregistrés sont conservés.",
+  modelSourceExternal: 'Canal tiers',
+  modelSourceFenced: 'Garde-fou de sécurité',
+  modelSourceOther: 'Pas DeepSeek',
 } satisfies Record<keyof typeof en, string>
 
 /** German dictionary, checked against the English keys. */
@@ -281,6 +297,9 @@ export const de = {
   subagentModelSelectionRequired: 'Wählen Sie vor dem Speichern mindestens ein Modell aus.',
   subagentModelSelectionConflict: 'Einstellungen wurden an anderer Stelle geändert. Verwerfen Sie Ihren Entwurf und versuchen Sie es erneut.',
   subagentModelSelectionOff: 'Subagenten verwenden konfigurierte Standardwerte oder erben das Modell des übergeordneten Agenten. Gespeicherte Modellauswahlen bleiben erhalten.',
+  modelSourceExternal: 'Drittanbieter-Kanal',
+  modelSourceFenced: 'Sicherheitszaun',
+  modelSourceOther: 'Nicht DeepSeek',
 } satisfies Record<keyof typeof en, string>
 
 /** Russian dictionary, checked against the English keys. */
@@ -323,6 +342,9 @@ export const ru = {
   subagentModelSelectionRequired: 'Прежде чем сохранить, выберите хотя бы одну модель.',
   subagentModelSelectionConflict: 'Настройки изменены в другом месте. Отмените черновик и повторите попытку.',
   subagentModelSelectionOff: 'Субагенты используют настроенные значения по умолчанию или наследуют модель родительского агента. Сохраненные варианты моделей сохраняются.',
+  modelSourceExternal: 'Сторонний канал',
+  modelSourceFenced: 'Защитный барьер',
+  modelSourceOther: 'Не DeepSeek',
 } satisfies Record<keyof typeof en, string>
 
 /** Portuguese dictionary, checked against the English keys. */
@@ -365,4 +387,7 @@ export const pt = {
   subagentModelSelectionRequired: 'Selecione pelo menos um modelo antes de salvar.',
   subagentModelSelectionConflict: 'Configurações alteradas em outro lugar. Descarte seu rascunho e tente novamente.',
   subagentModelSelectionOff: 'Os subagentes usam padrões configurados ou herdam o modelo do agente pai. As opções de modelo salvas são mantidas.',
+  modelSourceExternal: 'Canal de terceiros',
+  modelSourceFenced: 'Cerca de segurança',
+  modelSourceOther: 'Não é DeepSeek',
 } satisfies Record<keyof typeof en, string>

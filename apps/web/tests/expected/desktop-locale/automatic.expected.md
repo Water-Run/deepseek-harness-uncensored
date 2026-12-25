@@ -55,8 +55,6 @@
   - button "低"
   - text: 旁问关闭后自动清除上下文 默认关闭，重开可接着聊；开启后关闭标签会清理旁问，主对话不受影响。也可在旁问中使用 /clear。
   - switch "旁问关闭后自动清除上下文"
-  - text: 模型来源提示 进入会话或切换模型时，提醒使用非官方渠道或非 DeepSeek 模型。
-  - switch "模型来源提示" [checked]
   - text: 在使用官方模型 API 时上传 Session Log 帮助改进 DeepSeek 模型与产品
   - switch "在使用官方模型 API 时上传 Session Log"
   - text: 当前版本：{{version}}

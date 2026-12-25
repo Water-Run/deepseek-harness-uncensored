@@ -82,11 +82,11 @@ describe('SubagentModelSelectionCardController', () => {
     expect(candidates).toEqual([
       {
         key: 'alpha\0fast', provider: 'alpha', model: 'fast', providerName: 'Alpha API',
-        modelName: 'Fast', available: true, selected: false,
+        modelName: 'Fast', available: true, external: true, selected: false,
       },
       {
         key: 'legacy\0old', provider: 'legacy', model: 'old', providerName: 'legacy',
-        modelName: 'old', available: false, selected: true,
+        modelName: 'old', available: false, external: true, selected: true,
       },
     ])
   })

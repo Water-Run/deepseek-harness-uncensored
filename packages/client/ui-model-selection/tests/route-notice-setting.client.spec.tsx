@@ -1,16 +1,12 @@
 // @vitest-environment jsdom
 import type {} from '../src/client/index.ts'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { SettingsPathOpView } from '@deepseek-ai/dsh-api-remotes/client'
 import type { ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-settings/client'
-import { Context } from '@deepseek-ai/cordis'
-import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
 import {
-  ARMOR_SETTINGS_NS,
-  REFUSAL_RETRY_SETTINGS_NS,
   activeGlobalRescueEffort,
   buildArmorDraft,
   buildArmorOps,
@@ -24,7 +20,6 @@ import {
   type RefusalRetrySettingsValue,
 } from '../src/client/armor-settings.ts'
 import { RouteNoticeSetting, type RouteNoticeSettingInjected } from '../src/client/RouteNoticeSetting.tsx'
-import { apply as applyModelSelection, inject as modelInject } from '../src/client/index.ts'
 import { de, en, es, fr, ja, pt, ru, zh } from '../src/client/locales.ts'
 import type { ComponentProps } from 'react'
 
@@ -70,30 +65,22 @@ function defaultRetryValue(): RefusalRetrySettingsValue {
 }
 
 function mountSetting(options: {
-  notice?: ConfigFormSnapshot<{ modelRouteNotices: boolean }>
   armor?: ConfigFormSnapshot<ArmorSettingsValue>
   retry?: ConfigFormSnapshot<RefusalRetrySettingsValue>
-  save?: (enabled: boolean) => Promise<boolean>
   mutateArmor?: (ops: readonly SettingsPathOpView[]) => Promise<boolean>
   mutateRetry?: (ops: readonly SettingsPathOpView[]) => Promise<boolean>
   showArmorPanel?: boolean
 } = {}) {
   const showArmorPanel = options.showArmorPanel ?? true
-  const noticeStore = createSnapshotStore(
-    options.notice ?? formSnapshot({ modelRouteNotices: true }),
-  )
   const armorStore = createSnapshotStore(
     options.armor ?? formSnapshot(defaultArmorValue()),
   )
   const retryStore = createSnapshotStore(
     options.retry ?? formSnapshot(defaultRetryValue()),
   )
-  const save = vi.fn(options.save ?? (async () => true))
   const mutateArmor = vi.fn(options.mutateArmor ?? (async () => true))
   const mutateRetry = vi.fn(options.mutateRetry ?? (async () => true))
 
-  const useNoticePreference = <R,>(selector: (v: ConfigFormSnapshot<{ modelRouteNotices: boolean }>) => R): R =>
-    selector(noticeStore.getSnapshot())
   const useArmorPreference = <R,>(selector: (v: ConfigFormSnapshot<ArmorSettingsValue>) => R): R =>
     selector(armorStore.getSnapshot())
   const useRetryPreference = <R,>(selector: (v: ConfigFormSnapshot<RefusalRetrySettingsValue>) => R): R =>
@@ -102,10 +89,8 @@ function mountSetting(options: {
   const renderResult = render(
     <RouteNoticeSetting
       t={t}
-      useNoticePreference={useNoticePreference}
       useArmorPreference={useArmorPreference}
       useRetryPreference={useRetryPreference}
-      save={save}
       mutateArmor={mutateArmor}
       mutateRetry={mutateRetry}
       showArmorPanel={showArmorPanel}
@@ -116,10 +101,8 @@ function mountSetting(options: {
     renderResult.rerender(
       <RouteNoticeSetting
         t={t}
-        useNoticePreference={useNoticePreference}
         useArmorPreference={useArmorPreference}
         useRetryPreference={useRetryPreference}
-        save={save}
         mutateArmor={mutateArmor}
         mutateRetry={mutateRetry}
         showArmorPanel={showArmorPanel}
@@ -127,7 +110,7 @@ function mountSetting(options: {
     )
   }
 
-  return { noticeStore, armorStore, retryStore, save, mutateArmor, mutateRetry, sync, renderResult }
+  return { armorStore, retryStore, mutateArmor, mutateRetry, sync, renderResult }
 }
 
 afterEach(() => {
@@ -303,40 +286,10 @@ describe('armor-settings pure helpers', () => {
 })
 
 describe('RouteNoticeSetting component', () => {
-  it('hides the armor policy panel entry by default while keeping the model route notice switch active', async () => {
-    const save = vi.fn(async () => true)
-    mountSetting({ save, showArmorPanel: false })
-    expect(screen.queryByRole('button', { name: zh['route.panel'] })).toBeNull()
-    expect(screen.queryByRole('dialog')).toBeNull()
-    fireEvent.click(screen.getByRole('switch', { name: zh['route.title'] }))
-    await waitFor(() => { expect(save).toHaveBeenCalledWith(false) })
-  })
-
-  it('renders nothing before the general notice preference snapshot loads', () => {
-    const { renderResult } = mountSetting({
-      notice: formSnapshot<{ modelRouteNotices: boolean }>(undefined),
-    })
+  it('renders nothing unless the armor policy panel entry is enabled', () => {
+    const { renderResult } = mountSetting({ showArmorPanel: false })
     expect(renderResult.container.firstChild).toBeNull()
-  })
-
-  it('saves model source notice toggles and reports rejected or false results', async () => {
-    const { save } = mountSetting({
-      save: vi.fn()
-        .mockResolvedValueOnce(true)
-        .mockResolvedValueOnce(false)
-        .mockRejectedValueOnce(new Error('network')),
-    })
-    const toggle = screen.getByRole('switch', { name: zh['route.title'] })
-    fireEvent.click(toggle)
-    await waitFor(() => { expect(save).toHaveBeenCalledWith(false) })
-    expect(screen.queryByText(zh['route.failed'])).toBeNull()
-
-    fireEvent.click(toggle)
-    await waitFor(() => { expect(screen.getByText(zh['route.failed'])).toBeTruthy() })
-
-    fireEvent.click(toggle)
-    await waitFor(() => { expect(save).toHaveBeenCalledTimes(3) })
-    expect(screen.getByText(zh['route.failed'])).toBeTruthy()
+    expect(screen.queryByRole('switch')).toBeNull()
   })
 
   it('degrades gracefully when armor and refusal-retry config forms are unavailable', () => {
@@ -603,60 +556,5 @@ describe('model locale completeness', () => {
         expect((locale as Record<string, string>)[key]!.trim().length).toBeGreaterThan(0)
       }
     }
-  })
-})
-
-describe('ui-model-selection configForms wiring', () => {
-  it('binds notice, armor, and refusal-retry config forms to the settings.general.item slot', async () => {
-    const ctx = new Context()
-    onTestFinished(() => ctx.fiber.dispose())
-    const generalStore = createSnapshotStore(formSnapshot({ modelRouteNotices: true }))
-    const armorStore = createSnapshotStore(formSnapshot(defaultArmorValue()))
-    const retryStore = createSnapshotStore(formSnapshot(defaultRetryValue()))
-    const generalSet = vi.fn(async () => true)
-    const armorMutate = vi.fn(async () => true)
-    const retryMutate = vi.fn(async () => true)
-
-    const seats = new Map<string, () => RouteNoticeSettingInjected>()
-    ctx.provide('commandUi', { register: () => () => {} })
-    ctx.provide('locale', new LocaleRuntime(ctx))
-    ctx.provide('sessions', { scope: () => undefined, binding: () => undefined, subagentAddress: () => undefined })
-    ctx.provide('slots', {
-      inject(_name: string, callback: () => () => void) { return callback() },
-      register(options: { name: string; inject?: () => RouteNoticeSettingInjected }) {
-        if (options.inject !== undefined) seats.set(options.name, options.inject)
-        return () => { seats.delete(options.name) }
-      },
-    })
-    ctx.provide('remote', { on: () => () => {} })
-    ctx.reflect.provide('remote.session', {})
-    ctx.reflect.provide('remote.models', {})
-    ctx.reflect.provide('remote.subagents', {})
-    ctx.provide('uiResponsive', {})
-    ctx.provide('configForms', {
-      get: (ns: string) => {
-        if (ns === 'ui-settings-general') return Object.assign(generalStore, { set: generalSet })
-        if (ns === ARMOR_SETTINGS_NS) return Object.assign(armorStore, { mutate: armorMutate })
-        if (ns === REFUSAL_RETRY_SETTINGS_NS) return Object.assign(retryStore, { mutate: retryMutate })
-        throw new Error(`unexpected settings namespace: ${ns}`)
-      },
-    })
-
-    const fiber = ctx.plugin({ inject: [...modelInject], apply: applyModelSelection })
-    await fiber.await()
-    const injectFn = await vi.waitFor(() => {
-      const fn = seats.get('settings.general.item')
-      expect(fn).toBeDefined()
-      return fn!
-    })
-    const injected = injectFn()
-    expect(await injected.save(false)).toBe(true)
-    expect(generalSet).toHaveBeenCalledWith('modelRouteNotices', false)
-    const ops: SettingsPathOpView[] = [{ op: 'set', path: ['boost'], value: true }]
-    expect(await injected.mutateArmor(ops)).toBe(true)
-    expect(armorMutate).toHaveBeenCalledWith(ops)
-    const retryOps: SettingsPathOpView[] = [{ op: 'set', path: ['maxPerTurn'], value: 2 }]
-    expect(await injected.mutateRetry(retryOps)).toBe(true)
-    expect(retryMutate).toHaveBeenCalledWith(retryOps)
   })
 })

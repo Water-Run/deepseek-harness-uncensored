@@ -22,6 +22,9 @@ afterEach(cleanup)
 
 const t: ModelsSectionInjected['t'] = key => en[key]
 
+/** A model this page cannot confirm as DeepSeek on a third-party route carries both badges in its row text. */
+const SOURCE = `${en.modelSourceExternal}${en.modelSourceOther}`
+
 const PROTOCOLS = ['openai-completions', 'openai-responses', 'anthropic-messages', 'google-generative-ai']
 const LEVELS = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
 
@@ -658,7 +661,7 @@ describe('model list editing', () => {
     // moved to position 2 and stays folded.
     expect(screen.getByLabelText<HTMLInputElement>(`${en.modelId} 1`).value).toBe('second')
     expect(screen.queryByLabelText(`${en.contextWindow} 1`)).not.toBeNull()
-    expect(modelRow(2).textContent).toBe('third')
+    expect(modelRow(2).textContent).toBe(`third${SOURCE}`)
     expect(modelRow(2).querySelector('input')).toBeNull()
   })
 
@@ -682,7 +685,7 @@ describe('model list editing', () => {
     // Removing the expanded row itself drops that state rather than handing it
     // to whichever row slides into the position.
     fireEvent.click(screen.getByLabelText(`${en.removeModel} 1`))
-    expect(modelRow(1).textContent).toBe('third')
+    expect(modelRow(1).textContent).toBe(`third${SOURCE}`)
     expect(modelRow(1).querySelector('input')).toBeNull()
   })
 
@@ -866,7 +869,7 @@ describe('endpoint interrogation', () => {
     fireEvent.click(screen.getByText(en.fetchAdopt))
 
     // An adopted model joins the list folded, named by its ID and display name.
-    expect(modelRow(2).textContent).toBe('fresh Fresh')
+    expect(modelRow(2).textContent).toBe(`fresh Fresh${SOURCE}`)
     expect(modelRow(2).querySelector('input')).toBeNull()
     expandModel(2)
     expect(screen.getByLabelText<HTMLInputElement>(`${en.modelId} 2`).value).toBe('fresh')
@@ -950,7 +953,7 @@ describe('endpoint interrogation', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'c' }))
     expect(adopt.disabled).toBe(false)
     fireEvent.click(adopt)
-    expect(modelRow(1).textContent).toBe('c')
+    expect(modelRow(1).textContent).toBe(`c${SOURCE}`)
     expect(screen.queryByLabelText(`${en.modelAdvanced} 2`)).toBeNull()
   })
 
@@ -966,7 +969,7 @@ describe('endpoint interrogation', () => {
     fireEvent.click(screen.getByText(en.fetchAdopt))
     // The blank row keeps its fields open; the adopted model joins it folded.
     expect(screen.getByLabelText<HTMLInputElement>(`${en.modelId} 1`).value).toBe('')
-    expect(modelRow(2).textContent).toBe('x')
+    expect(modelRow(2).textContent).toBe(`x${SOURCE}`)
     expect(screen.queryByLabelText(`${en.modelAdvanced} 3`)).toBeNull()
   })
 
@@ -1060,8 +1063,8 @@ describe('endpoint interrogation', () => {
     // display name is named by its ID alone.
     const toggle = screen.getByLabelText(`${en.modelAdvanced} 1`)
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
-    expect(modelRow(1).textContent).toBe('only Only model')
-    expect(modelRow(2).textContent).toBe('bare')
+    expect(modelRow(1).textContent).toBe(`only Only model${SOURCE}`)
+    expect(modelRow(2).textContent).toBe(`bare${SOURCE}`)
     expect(screen.getByRole('region', { name: en.models }).querySelector('input')).toBeNull()
 
     fireEvent.click(toggle)
@@ -1091,7 +1094,7 @@ describe('endpoint interrogation', () => {
     expect(screen.getByLabelText(`${en.modelAdvanced} 2`).getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByLabelText<HTMLInputElement>(`${en.modelId} 2`).value).toBe('')
     expect(screen.getByLabelText(`${en.contextWindow} 2`)).toBeTruthy()
-    expect(modelRow(1).textContent).toBe('kept')
+    expect(modelRow(1).textContent).toBe(`kept${SOURCE}`)
     expect(modelRow(1).querySelector('input')).toBeNull()
 
     // Naming the model does not fold the row being typed in.

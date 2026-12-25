@@ -78,6 +78,13 @@
   letter-spacing: 0.2px;
 }
 
+.badges {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
 .detail {
   flex: 1;
   min-width: 0;

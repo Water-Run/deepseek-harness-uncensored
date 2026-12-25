@@ -1,4 +1,4 @@
-/** General Settings row and independent armor policy panel. */
+/** Independent armor policy panel; the model source notices are always on and own no setting. */
 import { useEffect, useId, useMemo, useState } from 'react'
 import clsx from 'clsx'
 import type { SettingsPathOpView } from '@deepseek-ai/dsh-api-remotes/client'
@@ -26,15 +26,12 @@ import {
 } from './armor-settings.ts'
 import css from './RouteNoticeSetting.module.css'
 
-/** Live preferences and revision-checked writers injected for the General row and armor modal. */
+/** Live preferences and revision-checked writers injected for the armor modal. */
 export interface RouteNoticeSettingInjected {
   hooks: {
-    noticePreference: ObservableSnapshot<ConfigFormSnapshot<{ modelRouteNotices: boolean }>>
     armorPreference: ObservableSnapshot<ConfigFormSnapshot<ArmorSettingsValue>>
     retryPreference: ObservableSnapshot<ConfigFormSnapshot<RefusalRetrySettingsValue>>
   }
-  /** @param enabled - Whether to display route notices. @returns Whether the setting was saved. */
-  save(enabled: boolean): Promise<boolean>
   /** @param ops - Atomic patch ops for `uncensored-armor`. @returns Whether the Host accepted the write. */
   mutateArmor(ops: readonly SettingsPathOpView[]): Promise<boolean>
   /** @param ops - Atomic patch ops for `refusal-retry`. @returns Whether the Host accepted the write. */
@@ -49,15 +46,13 @@ const ARM_KEYS = {
 } as const
 
 /**
- * General Settings row for model source notices and the full armor policy dialog.
+ * General Settings row that opens the armor policy dialog.
  * @param props - Settings forms, mutation callbacks, localized controls, and optional panel visibility.
- * @returns Model source switch, plus the independent armor policy modal when `showArmorPanel` is enabled.
+ * @returns The panel entry and its modal when `showArmorPanel` is enabled; nothing otherwise.
  */
 export function RouteNoticeSetting({
-  useNoticePreference,
   useArmorPreference,
   useRetryPreference,
-  save,
   mutateArmor,
   mutateRetry,
   showArmorPanel = false,
@@ -66,11 +61,8 @@ export function RouteNoticeSetting({
   /** Exposes the independent armor policy panel entry; hidden by default for this release. */
   showArmorPanel?: boolean
 }) {
-  const form = useNoticePreference(value => value)
   const armorForm = useArmorPreference(value => value)
   const retryForm = useRetryPreference(value => value)
-  const [noticeBusy, setNoticeBusy] = useState(false)
-  const [noticeFailed, setNoticeFailed] = useState(false)
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<ArmorPolicyDraft>(() => buildArmorDraft(armorForm.value, retryForm.value))
   const [dirty, setDirty] = useState(false)
@@ -116,9 +108,7 @@ export function RouteNoticeSetting({
     && (retryOps.length === 0 || retryForm.writable)
   const canReset = !policyBusy && (armorResetOps.length > 0 || retryResetOps.length > 0)
 
-  if (!form.value) return null
   const version = process.env.DSH_CLIENT_PURGE_VERSION
-  const noticeError = noticeFailed ? t('route.failed') : undefined
 
   const updateDraft = (updater: (current: ArmorPolicyDraft) => ArmorPolicyDraft): void => {
     setDirty(true)
@@ -179,19 +169,6 @@ export function RouteNoticeSetting({
     }
   }
 
-  const toggle = (
-    <Switch
-      label={t('route.title')}
-      checked={form.value.modelRouteNotices}
-      disabled={noticeBusy || !form.writable}
-      onChange={(enabled) => {
-        setNoticeFailed(false)
-        setNoticeBusy(true)
-        void save(enabled).then((ok) => { setNoticeFailed(!ok) }, () => { setNoticeFailed(true) }).finally(() => { setNoticeBusy(false) })
-      }}
-    />
-  )
-
   const kernelOptions: readonly { value: ArmorKernelOption; label: string }[] = [
     { value: 'upstream', label: t('armor.kernel.upstream') },
     { value: 'fork', label: t('armor.kernel.fork') },
@@ -243,18 +220,11 @@ export function RouteNoticeSetting({
     )
     : undefined
 
-  if (!showArmorPanel) {
-    return (
-      <PreferenceControlRow title={t('route.title')} description={t('route.description')} feedback={noticeError}>
-        {toggle}
-      </PreferenceControlRow>
-    )
-  }
+  if (!showArmorPanel) return null
 
   return <>
-    <PreferenceControlRow title={t('route.title')} description={t('route.description')} feedback={noticeError}>
+    <PreferenceControlRow title={t('route.panel')} description={t('route.scope')}>
       <Button size="sm" variant="ghost" aria-haspopup="dialog" onClick={handleOpen}>{t('route.panel')}</Button>
-      {toggle}
     </PreferenceControlRow>
     <Modal
       open={open}
@@ -276,9 +246,6 @@ export function RouteNoticeSetting({
         {disabledByLanguage && (
           <p className={css.warningNote} role="status">{t('armor.notice.disabledByLanguage')}</p>
         )}
-        <PreferenceControlRow title={t('route.title')} description={t('route.preference')} feedback={noticeError}>
-          {toggle}
-        </PreferenceControlRow>
         {armorAvailable && (
           <section className={css.section} aria-label={t('armor.section.prompt')}>
             <h3 className={css.sectionTitle}>{t('armor.section.prompt')}</h3>

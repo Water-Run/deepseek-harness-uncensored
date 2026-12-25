@@ -6,7 +6,7 @@
 import type { ComponentType } from 'react'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { ClientSessionContext, SubmitAttachment, SubmitOutcome } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
-import type { IconProps } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { IconProps, NoticeDialogCopy, TagTone } from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 /** Copy for an option that must be acknowledged before onSelect can run. */
 export interface SelectConfirmation {
@@ -15,6 +15,12 @@ export interface SelectConfirmation {
   readonly acknowledgeLabel: string
   readonly cancelLabel: string
   readonly confirmLabel: string
+}
+
+/** One read-only marker rendered beside an option's label. */
+export interface SelectOptionBadge {
+  readonly label: string
+  readonly tone: TagTone
 }
 
 /** Caller-owned group name and localized heading for popup options. */
@@ -32,6 +38,14 @@ export interface SelectOption {
   readonly label: string
   /** Optional short marker rendered as a superscript beside the label. */
   readonly badge?: string
+  /** Read-only markers rendered beside the label, in display order. */
+  readonly badges?: readonly SelectOptionBadge[]
+  /**
+   * Blocking notice shown before this option settles. Selecting the row opens
+   * the notice instead of running onSelect; its confirm choice settles the row
+   * and its cancel choice returns to the picker.
+   */
+  readonly notice?: NoticeDialogCopy
   readonly detail?: string
   /** Equal group names share a sticky heading; groups retain first-occurrence order. */
   readonly group?: SelectOptionGroup

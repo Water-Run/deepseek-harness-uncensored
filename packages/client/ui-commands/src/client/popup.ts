@@ -256,7 +256,7 @@ export class PopupSelectController<TCtx = unknown> {
     if (binding === null || !s.open || s.status !== 'ready' || s.submitting || s.confirming !== null) return
     const option = filterOptions(s.options, s.search, s.searchMode)[index]
     if (option === undefined) return
-    if (option.confirmation !== undefined) {
+    if (option.confirmation !== undefined || option.notice !== undefined) {
       this.state.set({ ...s, confirming: option, acknowledged: false, error: null })
       return
     }
@@ -280,11 +280,15 @@ export class PopupSelectController<TCtx = unknown> {
     this.state.set({ ...s, confirming: null, acknowledged: false })
   }
 
-  /** Settle the gated option only after the checkbox is acknowledged. */
+  /**
+   * Settle the gated option: a checkbox gate only after its acknowledgement,
+   * a notice gate on its own confirm choice.
+   */
   async confirm(): Promise<void> {
     const binding = this.binding
     const s = this.state.getSnapshot()
-    if (binding === null || !s.open || s.submitting || s.confirming === null || !s.acknowledged) return
+    if (binding === null || !s.open || s.submitting || s.confirming === null) return
+    if (s.confirming.confirmation !== undefined && !s.acknowledged) return
     await this.settle(binding, s.confirming)
   }
 

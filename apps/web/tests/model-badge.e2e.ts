@@ -14,6 +14,13 @@ const LONG_NAME = 'DeepSeek model with a very long release and capability descri
 const FIXTURE = fileURLToPath(new URL('./fixtures/model-badge/session.v4.jsonl', import.meta.url))
 const EXPECTED = fileURLToPath(new URL('./expected/model-badge/models.expected.md', import.meta.url))
 const MODE = webSnapshotMode()
+/** The source badges a row appends to its own text: the channel first, then the family. */
+const CHANNEL = '第三方渠道'
+const NOT_DEEPSEEK = '非 DeepSeek'
+/** Both badges as one row's text content spells them, with nothing between the elements. */
+const SOURCE_TEXT = `${CHANNEL}${NOT_DEEPSEEK}`
+/** Both badges as an accessible name spells them, where adjacent elements read with a space. */
+const SOURCE_NAME = `${CHANNEL} ${NOT_DEEPSEEK}`
 
 /** DeepSeek fixture declarations pass through the production wire decoder before replay. */
 function listedModel(id: string, name: string, badge: unknown) {
@@ -70,9 +77,16 @@ describe.skipIf(MODE === 'record')('web e2e: catalog model badges', () => {
       await current.click()
       const menu = page.getByRole('menu', { name: '模型', exact: true })
       await compareOrRefreshGolden(EXPECTED, await captureStableAria(page, '[role="menu"][aria-label="模型"]', scaffold.workspaceCwd), MODE)
-      expect(await menu.getByRole('group', { name: 'External', exact: true }).locator('[data-tone]').count()).toBe(0)
-      expect(await menu.getByRole('menuitemradio', { name: 'Invalid badge model', exact: true }).locator('[data-tone]').count()).toBe(0)
-      expect(await menu.getByRole('menuitemradio', { name: `${LONG_NAME} Preview`, exact: true }).locator('[data-tone]').getAttribute('data-tone')).toBe('neutral')
+      // A DeepSeek model on a third-party channel keeps the channel badge alone;
+      // an alias the client cannot confirm also carries the family badge.
+      const externalRow = menu.getByRole('group', { name: 'External', exact: true }).getByRole('menuitemradio')
+      expect(await externalRow.locator('[data-tone]').count()).toBe(1)
+      expect(await externalRow.getByText(CHANNEL, { exact: true }).getAttribute('data-tone')).toBe('neutral')
+      const invalid = menu.getByRole('menuitemradio', { name: `Invalid badge model ${NOT_DEEPSEEK}`, exact: true })
+      expect(await invalid.locator('[data-tone]').count()).toBe(1)
+      expect(await invalid.getByText(NOT_DEEPSEEK, { exact: true }).getAttribute('data-tone')).toBe('warning')
+      const long = menu.getByRole('menuitemradio', { name: `${LONG_NAME} Preview ${NOT_DEEPSEEK}`, exact: true })
+      expect(await long.getByText('Preview', { exact: true }).getAttribute('data-tone')).toBe('neutral')
       const account = menu.getByRole('group', { name: 'DeepSeek 账号', exact: true })
       expect(await account.getByText('1017', { exact: true }).getAttribute('data-tone')).toBe('info')
       await account.getByRole('menuitemradio', { name: `${NAME} 1017`, exact: true }).click()
@@ -101,22 +115,23 @@ describe.skipIf(MODE === 'record')('web e2e: catalog model badges', () => {
     try {
       await trigger.click()
       await page.getByRole('menuitem', { name: /^模型/ }).click()
-      await page.getByRole('menuitemradio', { name: 'Live model New', exact: true }).click()
+      await page.getByRole('menuitemradio', { name: `Live model New ${SOURCE_NAME}`, exact: true }).click()
       await expect.poll(() => trigger.textContent()).toContain('New Live model')
       await trigger.click()
       await page.getByRole('menuitem', { name: /^模型/ }).click()
       adapter.badge = { text: 'Updated', tone: 'success' }
       scaffold.ctx.emit('llm/models-updated', provider)
       await expect.poll(() => trigger.textContent()).toContain('Updated Live model')
-      const updated = page.getByRole('menuitemradio', { name: 'Live model Updated', exact: true })
+      const updated = page.getByRole('menuitemradio', { name: `Live model Updated ${SOURCE_NAME}`, exact: true })
       await updated.waitFor()
-      expect(await updated.locator('[data-tone]').getAttribute('data-tone')).toBe('success')
+      expect(await updated.getByText('Updated', { exact: true }).getAttribute('data-tone')).toBe('success')
       adapter.badge = undefined
       scaffold.ctx.emit('llm/models-updated', provider)
-      await expect.poll(() => trigger.textContent()).toBe('Live model')
-      const cleared = page.getByRole('menuitemradio', { name: 'Live model', exact: true })
+      await expect.poll(() => trigger.textContent()).toBe(`Live model${SOURCE_TEXT}`)
+      const cleared = page.getByRole('menuitemradio', { name: `Live model ${SOURCE_NAME}`, exact: true })
       await cleared.waitFor()
-      expect(await cleared.locator('[data-tone]').count()).toBe(0)
+      // The catalog badge is gone; the two source badges remain.
+      expect(await cleared.locator('[data-tone]').count()).toBe(2)
     } finally {
       await page.keyboard.press('Escape')
       await page.keyboard.press('Escape')
@@ -132,8 +147,8 @@ describe.skipIf(MODE === 'record')('web e2e: catalog model badges', () => {
     try {
       await trigger.click()
       await page.getByRole('menuitem', { name: /^模型/ }).click()
-      await page.getByRole('menuitemradio', { name: `${LONG_NAME} Preview`, exact: true }).click()
-      await expect.poll(() => trigger.textContent()).toBe(`Preview ${LONG_NAME}`)
+      await page.getByRole('menuitemradio', { name: `${LONG_NAME} Preview ${NOT_DEEPSEEK}`, exact: true }).click()
+      await expect.poll(() => trigger.textContent()).toBe(`Preview ${LONG_NAME}${NOT_DEEPSEEK}`)
       const triggerBadge = trigger.getByText('Preview', { exact: true })
       const triggerBox = (await trigger.boundingBox())!
       const triggerBadgeBox = (await triggerBadge.boundingBox())!
@@ -152,7 +167,7 @@ describe.skipIf(MODE === 'record')('web e2e: catalog model badges', () => {
       expect(await current.getByText(LONG_NAME, { exact: true }).evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true)
       await current.click()
       const menu = page.getByRole('menu', { name: '模型', exact: true })
-      const option = menu.getByRole('menuitemradio', { name: `${LONG_NAME} Preview`, exact: true })
+      const option = menu.getByRole('menuitemradio', { name: `${LONG_NAME} Preview ${NOT_DEEPSEEK}`, exact: true })
       const badge = option.getByText('Preview', { exact: true })
       const box = await badge.boundingBox()
       expect(box).not.toBeNull()

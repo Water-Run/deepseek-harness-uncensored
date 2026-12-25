@@ -1604,6 +1604,7 @@ describe('ModelsSection', () => {
     render(<DeepSeekModelsEditor
       models={[{}]}
       overridden={false}
+      external={false}
       defaultContextWindow={undefined}
       defaultMaxTokens={undefined}
       t={t}

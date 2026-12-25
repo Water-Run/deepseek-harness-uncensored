@@ -25,15 +25,7 @@ import { IconDataOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/cl
 import { modelSelectable, type ModelDirectoryState } from './directory.ts'
 import { ModelDirectoryResolver } from './service.ts'
 import type { ModelSelectInjected } from './slots.ts'
-import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
-import { RouteNoticeSetting, type RouteNoticeSettingInjected } from './RouteNoticeSetting.tsx'
-import {
-  ARMOR_SETTINGS_NS,
-  REFUSAL_RETRY_SETTINGS_NS,
-  type ArmorSettingsValue,
-  type RefusalRetrySettingsValue,
-} from './armor-settings.ts'
+import { fenceNoticeCopy, needsFenceConfirmation, sourceBadges } from './source-notice.ts'
 import { ModelSelect } from './ModelSelect.tsx'
 import { en, ja, es, fr, de, ru, pt, zh, type ModelKey } from './locales.ts'
 import { orderModelProviders } from './provider-order.ts'
@@ -66,6 +58,8 @@ function optionsOf(directory: ModelDirectoryState, t: TranslateNS<'model'>): Sel
         id: rowId(group.id, model.id),
         label: model.name,
         group: { name: group.id, label: name },
+        badges: sourceBadges(group, model.id, t),
+        ...(needsFenceConfirmation(model.id) ? { notice: fenceNoticeCopy(t) } : {}),
         ...(directory.current !== null
           && directory.current.provider === group.id
           && directory.current.model === model.id
@@ -131,31 +125,6 @@ export function apply(ctx: ClientContext): void {
   const t = ctx.locale.bind(NS)
 
   ctx.plugin(ModelDirectoryResolver)
-  const routeNotices = createSnapshotStore(false)
-  ctx.inject(['configForms'], (scope: ClientContext) => {
-    const form = scope.configForms.get<{ modelRouteNotices: boolean }>('ui-settings-general')
-    const armorForm = scope.configForms.get<ArmorSettingsValue>(ARMOR_SETTINGS_NS)
-    const retryForm = scope.configForms.get<RefusalRetrySettingsValue>(REFUSAL_RETRY_SETTINGS_NS)
-    scope.effect(() => {
-      const sync = () => { routeNotices.set(form.getSnapshot().value?.modelRouteNotices === true) }
-      sync()
-      const stop = form.subscribe(sync)
-      return () => { stop(); routeNotices.set(false) }
-    }, 'model: source notice preference')
-    scope.slots.inject('settings.general.item', () => scope.slots.register({
-      name: 'settings.general.item', id: 'model-route-notices', order: 65, locale: NS,
-      inject: (): RouteNoticeSettingInjected => ({
-        hooks: {
-          noticePreference: form,
-          armorPreference: armorForm,
-          retryPreference: retryForm,
-        },
-        save: enabled => form.set('modelRouteNotices', enabled),
-        mutateArmor: ops => armorForm.mutate(ops),
-        mutateRetry: ops => retryForm.mutate(ops),
-      }),
-    }, RouteNoticeSetting))
-  })
 
   // Entry 1: the /model popupSelect over the shared directory.
   ctx.inject(['commandUi', 'modelDirectories'], (scope: ClientContext) => {
@@ -219,7 +188,6 @@ export function apply(ctx: ClientContext): void {
         return {
           available,
           directory: directory.store,
-          routeNotices,
           load: () => {
             if (available) directory.load().catch(() => { /* surfaced on the store */ })
           },

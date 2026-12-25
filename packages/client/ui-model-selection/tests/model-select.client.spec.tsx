@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type {} from '../src/client/index.ts'
 import * as uiPrimitives from '@deepseek-ai/dsh-client-ui-primitives/client'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { RemoteError, SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -10,7 +10,6 @@ import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { ComponentProps } from 'react'
 import type { OwnerOf } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ModelDirectoryState } from '../src/client/directory.ts'
-import { routeNotice } from '../src/client/route-notice.ts'
 import { ModelSelect } from '../src/client/ModelSelect.tsx'
 import { en, zh } from '../src/client/locales.ts'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
@@ -29,6 +28,11 @@ const t: ComponentProps<typeof ModelSelect>['t'] = (key, params) => {
 const renderLabel: ComponentProps<typeof ModelSelect>['renderSlot'] = (_name, _owner, options) => options?.fallback ?? null
 
 const resolveText: ComponentProps<typeof ModelSelect>['resolveText'] = text => typeof text === 'string' ? text : text.en
+
+// Source badges append to a row's own text: the channel first, then the family.
+const EXTERNAL = zh['source.external']
+const FENCED = zh['source.fenced']
+const OTHER = zh['source.other']
 
 const reasoning = {
   efforts: [
@@ -108,7 +112,7 @@ describe('ModelSelect label slot', () => {
     </SessionProvider>)
     runtime.renderRoot()
     const trigger = screen.getByRole('button', { name: '选择模型，当前 Same model' })
-    expect(trigger.textContent).toBe('Same model')
+    expect(trigger.textContent).toBe(`Same model${EXTERNAL}${OTHER}`)
     const plugin = await runtime.mount({ inject: ['slots'], apply(ctx) {
       ctx.slots.inject('conversation.input.model.label', () => ctx.slots.register({
         name: 'conversation.input.model.label',
@@ -126,10 +130,10 @@ describe('ModelSelect label slot', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: /^模型/ }))
     expect(screen.getByTestId('option-trusted').getAttribute('data-selected')).toBe('true')
     expect(screen.getByTestId('option-external').getAttribute('data-selected')).toBe('false')
-    const external = screen.getByRole('menuitemradio', { name: 'external: Same model' })
+    const external = screen.getByRole('menuitemradio', { name: /^external: Same model/ })
     expect(external.querySelector('[data-provider-id="external"][data-model-id="same-model"]')).toBeTruthy()
     expect(external.querySelector('div')).toBeNull()
-    fireEvent.keyDown(screen.getByRole('menuitemradio', { name: 'trusted: Same model' }), { key: 'ArrowDown' })
+    fireEvent.keyDown(screen.getByRole('menuitemradio', { name: /^trusted: Same model/ }), { key: 'ArrowDown' })
     expect(document.activeElement).toBe(external)
     fireEvent.keyDown(external, { key: 'Tab' })
     await waitFor(() => { expect(screen.getByTestId('trigger-external')).toBeTruthy() })
@@ -137,11 +141,12 @@ describe('ModelSelect label slot', () => {
     await waitFor(() => { expect(document.activeElement).toBe(trigger) })
     await act(async () => { await plugin.dispose() })
     expect(runtime.slots.entries('conversation.input.model.label')).toHaveLength(0)
-    expect(trigger.textContent).toBe('Same model')
+    expect(trigger.textContent).toBe(`Same model${EXTERNAL}${OTHER}`)
     expect(trigger.querySelector('[data-provider-id="external"][data-model-id="same-model"]')).toBeTruthy()
     fireEvent.click(trigger)
     fireEvent.click(screen.getByRole('menuitem', { name: /^模型/ }))
-    expect(screen.getAllByRole('menuitemradio').map(row => row.textContent)).toEqual(['Same model', 'Same model'])
+    expect(screen.getAllByRole('menuitemradio').map(row => row.textContent))
+      .toEqual([`Same model${EXTERNAL}${OTHER}`, `Same model${EXTERNAL}${OTHER}`])
   })
 
   it('does not decorate loading or missing selections with a stale provider', () => {
@@ -925,7 +930,7 @@ describe('ModelSelect catalog size', () => {
       load={vi.fn()} resolveText={resolveText} select={select} t={t} />)
     fireEvent.click(screen.getByRole('button', { name: /选择模型/ }))
     fireEvent.click(screen.getByRole('menuitem', { name: /^模型/ }))
-    const row = screen.getByRole('menuitemradio', { name: 'Model 3' })
+    const row = screen.getByRole('menuitemradio', { name: /^Model 3/ })
     fireEvent.mouseMove(row)
     expect(document.activeElement).toBe(row)
     expect(row.hasAttribute('data-highlighted')).toBe(true)
@@ -1040,7 +1045,7 @@ describe('ModelSelect search', () => {
     fireEvent.keyDown(search, { key: 'ArrowDown', isComposing: true })
     expect(search.getAttribute('aria-activedescendant')).toBe(gamma!.id)
     fireEvent.change(search, { target: { value: 'alp' } })
-    expect(search.getAttribute('aria-activedescendant')).toBe(screen.getByRole('menuitemradio', { name: 'Alpha' }).id)
+    expect(search.getAttribute('aria-activedescendant')).toBe(screen.getByRole('menuitemradio', { name: /^Alpha/ }).id)
     fireEvent.change(search, { target: { value: 'zzzz' } })
     expect(search.hasAttribute('aria-activedescendant')).toBe(false)
     fireEvent.keyDown(search, { key: 'Enter' })
@@ -1077,7 +1082,7 @@ describe('ModelSelect search', () => {
     expect(fireEvent.keyDown(search, { key: 'ArrowDown', isComposing: true })).toBe(true)
     expect(document.activeElement).toBe(search)
     fireEvent.change(search, { target: { value: '  GMFL  ' } })
-    expect(screen.getAllByRole('menuitemradio').map(row => row.textContent)).toEqual(['Gemini Flash'])
+    expect(screen.getAllByRole('menuitemradio').map(row => row.textContent)).toEqual([`Gemini Flash${EXTERNAL}${FENCED}`])
     expect(screen.getByRole('searchbox')).toBe(search)
     expect(document.activeElement).toBe(search)
     expect(screen.queryByRole('group', { name: 'DeepSeek' })).toBeNull()
@@ -1100,14 +1105,18 @@ describe('ModelSelect search', () => {
     expect(screen.getByRole('searchbox').getAttribute('value')).toBe('')
     const reopened = screen.getByRole('searchbox')
     fireEvent.change(reopened, { target: { value: 'gmfl' } })
-    const row = screen.getByRole('menuitemradio', { name: 'Gemini Flash' })
+    const row = screen.getByRole('menuitemradio', { name: /^Gemini Flash/ })
     expect(screen.getByRole('menu', { name: '模型' }).contains(row)).toBe(true)
     fireEvent.keyDown(reopened, { key: 'ArrowDown' })
     expect(document.activeElement).toBe(reopened)
     expect(reopened.getAttribute('aria-activedescendant')).toBe(row.id)
     fireEvent.keyDown(reopened, { key: 'Tab' })
     await waitFor(() => { expect(screen.queryByRole('menu')).toBeNull() })
-    expect(select).toHaveBeenCalledWith({ provider: 'other', model: 'gemini' })
+    // Gemini keeps its safety fence, so the switch waits for the blocking notice.
+    const notice = screen.getByRole('dialog', { name: zh['notice.title'] })
+    expect(select).not.toHaveBeenCalled()
+    fireEvent.click(within(notice).getByRole('button', { name: zh['notice.confirm'] }))
+    await waitFor(() => { expect(select).toHaveBeenCalledWith({ provider: 'other', model: 'gemini' }) })
   })
 })
 
@@ -1144,7 +1153,8 @@ it('places account and official models before third-party models', async () => {
   const names = screen.getAllByRole('menuitemradio').map(row => row.textContent)
   expect(names).toEqual([
     'deepseek-account-1', 'deepseek-account-2', 'deepseek-official-1', 'deepseek-official-2',
-    'custom-1', 'custom-2', 'another-1', 'another-2',
+    `custom-1${EXTERNAL}${OTHER}`, `custom-2${EXTERNAL}${OTHER}`,
+    `another-1${EXTERNAL}${OTHER}`, `another-2${EXTERNAL}${OTHER}`,
   ])
   expect(groups.map(group => group.id)).toEqual(['custom', 'deepseek-official', 'deepseek-account', 'another'])
   await expect(`${names.join('\n')}\n`).toMatchFileSnapshot('./expected/account-first.txt')
@@ -1197,48 +1207,85 @@ it('dismisses contributed options with focus on the trigger before opening anoth
 })
 
 describe('model source notices', () => {
-  it('classifies the model identifier independently from the channel', () => {
-    expect(routeNotice({ id: 'deepseek-account' }, 'deepseek-flash', t)).toBeUndefined()
-    expect(routeNotice({ id: 'deepseek-official' }, 'deepseek-v4-pro', t)).toBeUndefined()
-    expect(routeNotice({ id: 'deepseek-official', customEndpoint: true }, 'deepseek-flash', t)).toBe(zh['route.external'])
-    expect(routeNotice({ id: 'gateway' }, 'deepseek/deepseek-v4.1-flash-fast', t)).toBe(zh['route.external'])
-    expect(routeNotice({ id: 'commandcode' }, 'deepseek/deepseek-v4.1-flash-fast', t)).toBe(zh['route.external'])
-    expect(routeNotice({ id: 'third' }, 'openai/gpt-6.2', t)).toContain('GPT')
-    expect(routeNotice({ id: 'third' }, 'anthropic/claude-sonnet', t)).toContain('Claude')
-    expect(routeNotice({ id: 'third' }, 'Qwen3', t)).toContain(zh['route.other'])
-    expect(routeNotice({ id: 'third' }, 'not-deepseek', t)).toContain(zh['route.unknown'])
-    expect(routeNotice({ id: 'bedrock' }, 'us.deepseek.r1-v1:0', t)).toBe(zh['route.external'])
-    expect(routeNotice({ id: 'deepseek-official' }, 'deepseekv3', t)).toBeUndefined()
-    expect(routeNotice({ id: 'bedrock' }, 'us.anthropic.claude-3-7-sonnet', t)).toContain('Claude')
-    expect(routeNotice({ id: 'third' }, 'o5-mini', t)).toContain(zh['route.other'])
-    expect(routeNotice({ id: 'third' }, 'minimax-m1', t)).toContain(zh['route.other'])
-    expect(routeNotice({ id: 'third' }, 'doubao-pro-32k', t)).toContain(zh['route.other'])
-    expect(routeNotice({ id: 'third' }, 'hunyuan-turbo', t)).toContain(zh['route.other'])
-    expect(routeNotice({ id: 'third' }, 'moonshot-v1-8k', t)).toContain(zh['route.other'])
-    expect(routeNotice({ id: 'deepseek-official' }, 'gpt-5', t)).toBe(t('route.family', { family: 'GPT' }))
+  /** The badge texts one row shows, in display order, each with its tone. */
+  const badgesOf = (row: HTMLElement): string[] =>
+    [...row.querySelectorAll('[data-tone]')].map(tag => `${tag.textContent}:${tag.getAttribute('data-tone')}`)
+
+  it('badges the channel and the family, and leaves a DeepSeek model on an official route unmarked', () => {
+    const directory = createSnapshotStore(state({
+      groups: [
+        { id: 'deepseek-official', name: 'DeepSeek', models: [{ id: 'deepseek-v4-flash', name: 'DeepSeek' }] },
+        { id: 'gateway', name: 'Gateway', models: [
+          { id: 'deepseek/deepseek-v4-flash', name: 'Proxied DeepSeek' },
+          { id: 'qwen3-max', name: 'Qwen' },
+        ] },
+        { id: 'anthropic', name: 'Anthropic', models: [{ id: 'us.anthropic.claude-sonnet-4-5', name: 'Claude' }] },
+      ],
+    }))
+    render(<ModelSelect renderSlot={renderLabel} locked={false} available directory={directory} load={vi.fn()}
+      resolveText={resolveText} select={vi.fn()} t={t} />)
+    const trigger = screen.getByRole('button', { name: /^选择模型/ })
+    expect(trigger.textContent).toBe('DeepSeek')
+    fireEvent.click(trigger)
+    fireEvent.click(screen.getByRole('menuitem', { name: /^模型/ }))
+    const rows = screen.getAllByRole('menuitemradio')
+    expect(rows.map(badgesOf)).toEqual([
+      // A DeepSeek model on a third-party channel keeps the channel badge alone.
+      [],
+      [`${EXTERNAL}:neutral`],
+      [`${EXTERNAL}:neutral`, `${OTHER}:warning`],
+      [`${EXTERNAL}:neutral`, `${FENCED}:danger`],
+    ])
   })
 
-  it('uses the committed route, ignores reasoning changes and dismisses a notice when disabled', async () => {
-    const notices = createSnapshotStore(true)
-    const selected = { provider: 'gateway', model: 'gpt-6.2' }
+  it('blocks a switch to a fenced model until the notice is confirmed', async () => {
+    const select = vi.fn().mockResolvedValue({ ok: true, value: undefined })
     const directory = createSnapshotStore(state({
-      current: selected,
-      groups: [{ id: selected.provider, name: 'DeepSeek', models: [{ id: selected.model, name: 'Alias' }] }],
+      groups: [
+        { id: 'deepseek-official', name: 'DeepSeek', models: [{ id: 'deepseek-v4-flash', name: 'DeepSeek-V4-Flash' }] },
+        { id: 'anthropic', name: 'Anthropic', models: [{ id: 'claude-sonnet-4-5', name: 'Claude Sonnet 4.5' }] },
+      ],
     }))
-    render(<ModelSelect renderSlot={renderLabel} locked={false} available directory={directory}
-      load={vi.fn()} resolveText={resolveText} select={vi.fn()} t={t} routeNotices={notices} />)
-    const notice = await screen.findByRole('alert')
-    expect(notice.textContent).toContain('GPT')
-    expect(notice.textContent).toContain(zh['route.external'])
-    act(() => { directory.set({ ...directory.getSnapshot(), current: { ...selected, reasoningEffort: 'high' } }) })
-    expect(screen.getByRole('alert')).toBe(notice)
-    act(() => { directory.set(state()) })
-    expect(screen.queryByRole('alert')).toBeNull()
-    act(() => {
-      directory.set(state({ groups: [{ ...state().groups[0]!, customEndpoint: true }] }))
+    render(<ModelSelect renderSlot={renderLabel} locked={false} available directory={directory} load={vi.fn()}
+      resolveText={resolveText} select={select} t={t} />)
+    const trigger = screen.getByRole('button', { name: /^选择模型/ })
+    const pick = (): void => {
+      fireEvent.click(trigger)
+      fireEvent.click(screen.getByRole('menuitem', { name: /^模型/ }))
+      fireEvent.click(screen.getByRole('menuitemradio', { name: /^Claude Sonnet 4\.5/ }))
+    }
+    pick()
+    expect(select).not.toHaveBeenCalled()
+    const dialog = screen.getByRole('dialog', { name: zh['notice.title'] })
+    expect(dialog.textContent).toContain(zh['notice.body'])
+    expect(within(dialog).getByText('Claude Sonnet 4.5')).toBeTruthy()
+    expect(within(dialog).getByText('Anthropic')).toBeTruthy()
+    // Cancel keeps the model in use and selects nothing.
+    fireEvent.click(within(dialog).getByRole('button', { name: zh['notice.cancel'] }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(select).not.toHaveBeenCalled()
+
+    pick()
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: zh['notice.confirm'] }))
+    await waitFor(() => {
+      expect(select).toHaveBeenCalledWith({ provider: 'anthropic', model: 'claude-sonnet-4-5' })
     })
-    expect((await screen.findByRole('alert')).textContent).toBe(zh['route.external'])
-    act(() => { notices.set(false) })
-    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('selects a non-fenced model on the picking gesture alone', () => {
+    const select = vi.fn().mockResolvedValue({ ok: true, value: undefined })
+    const directory = createSnapshotStore(state({
+      groups: [
+        { id: 'deepseek-official', name: 'DeepSeek', models: [{ id: 'deepseek-v4-flash', name: 'DeepSeek-V4-Flash' }] },
+        { id: 'gateway', name: 'Gateway', models: [{ id: 'qwen3-max', name: 'Qwen' }] },
+      ],
+    }))
+    render(<ModelSelect renderSlot={renderLabel} locked={false} available directory={directory} load={vi.fn()}
+      resolveText={resolveText} select={select} t={t} />)
+    fireEvent.click(screen.getByRole('button', { name: /^选择模型/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: /^模型/ }))
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /^Qwen/ }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(select).toHaveBeenCalledWith({ provider: 'gateway', model: 'qwen3-max' })
   })
 })

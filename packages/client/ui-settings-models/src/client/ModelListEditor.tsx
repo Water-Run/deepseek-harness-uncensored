@@ -111,6 +111,8 @@ export interface ModelListEditorProps {
   operations: ModelsOperations
   /** Section copy. */
   t: (key: keyof typeof en) => string
+  /** Whether this catalog belongs to a route outside DeepSeek's own service. */
+  external: boolean
   /** Disable every control (read-only deployment or a pending write). */
   disabled: boolean
   /**
@@ -382,6 +384,7 @@ export function ModelListEditor(props: ModelListEditorProps): ReactNode {
             model={model}
             position={index + 1}
             inputField="input"
+            external={props.external}
             inputFallback={inputDefaults.get(textOf(model, 'id')) ?? props.defaultInput}
             inputLoading={catalogProvider !== undefined && catalog === undefined}
             reasoningLevels={props.reasoningLevels}

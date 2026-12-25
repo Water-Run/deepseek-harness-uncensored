@@ -144,6 +144,8 @@ export interface DeepSeekModelsEditorProps {
   defaultMaxTokens: number | undefined
   /** Section copy. */
   t: (key: keyof typeof en) => string
+  /** Whether this catalog belongs to a route outside DeepSeek's own service. */
+  external: boolean
   /** Disable every mutation. */
   disabled: boolean
   /** Count of the card's refused saves; each one marks the fields that fail on their rows. */
@@ -243,6 +245,7 @@ export function DeepSeekModelsEditor(props: DeepSeekModelsEditorProps): ReactNod
             model={model}
             position={index + 1}
             inputField="inputModalities"
+            external={props.external}
             expanded={expanded}
             failures={shownFailures(marked, failures[index] as ModelRowFailures)}
             disabled={props.disabled}

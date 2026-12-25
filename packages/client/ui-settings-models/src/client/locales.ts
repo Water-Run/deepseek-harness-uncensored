@@ -181,6 +181,9 @@ export const en = {
   onboardingSave: 'Save and continue',
   onboardingSaving: 'Saving…',
   keyRequired: 'Enter an API key to continue.',
+  modelSourceExternal: 'Third-party channel',
+  modelSourceFenced: 'Safety fence',
+  modelSourceOther: 'Not DeepSeek',
 }
 
 /** The settings.models namespace key union. */
@@ -367,6 +370,9 @@ export const zh: { [Key in keyof typeof en]: string } = {
   onboardingSave: '保存并继续',
   onboardingSaving: '保存中…',
   keyRequired: '请输入 API 密钥后继续。',
+  modelSourceExternal: '第三方渠道',
+  modelSourceFenced: '安全围栏',
+  modelSourceOther: '非 DeepSeek',
 }
 
 /** Japanese copy, checked against the English keys. */
@@ -550,6 +556,9 @@ export const ja = {
   'onboardingSave': '保存して続ける',
   'onboardingSaving': '保存中…',
   'keyRequired': '続けるにはAPIキーを入力してください。',
+  modelSourceExternal: 'サードパーティ経路',
+  modelSourceFenced: '安全フェンス',
+  modelSourceOther: 'DeepSeek 以外',
 } satisfies Record<keyof typeof en, string>
 
 /** Spanish dictionary, checked against the English keys. */
@@ -733,6 +742,9 @@ export const es = {
   onboardingSave: 'Guardar y continuar',
   onboardingSaving: 'Guardando…',
   keyRequired: 'Ingrese una clave API para continuar.',
+  modelSourceExternal: 'Canal de terceros',
+  modelSourceFenced: 'Valla de seguridad',
+  modelSourceOther: 'No es DeepSeek',
 } satisfies Record<keyof typeof en, string>
 
 /** French dictionary, checked against the English keys. */
@@ -916,6 +928,9 @@ export const fr = {
   onboardingSave: 'Enregistrer et continuer',
   onboardingSaving: 'Sauvegarde…',
   keyRequired: 'Entrez une clé API pour continuer.',
+  modelSourceExternal: 'Canal tiers',
+  modelSourceFenced: 'Garde-fou de sécurité',
+  modelSourceOther: 'Pas DeepSeek',
 } satisfies Record<keyof typeof en, string>
 
 /** German dictionary, checked against the English keys. */
@@ -1099,6 +1114,9 @@ export const de = {
   onboardingSave: 'Speichern und fortfahren',
   onboardingSaving: 'Speichern…',
   keyRequired: 'Geben Sie einen API-Schlüssel ein, um fortzufahren.',
+  modelSourceExternal: 'Drittanbieter-Kanal',
+  modelSourceFenced: 'Sicherheitszaun',
+  modelSourceOther: 'Nicht DeepSeek',
 } satisfies Record<keyof typeof en, string>
 
 /** Russian dictionary, checked against the English keys. */
@@ -1282,6 +1300,9 @@ export const ru = {
   onboardingSave: 'Сохранить и продолжить',
   onboardingSaving: 'Сохранение…',
   keyRequired: 'Введите ключ API, чтобы продолжить.',
+  modelSourceExternal: 'Сторонний канал',
+  modelSourceFenced: 'Защитный барьер',
+  modelSourceOther: 'Не DeepSeek',
 } satisfies Record<keyof typeof en, string>
 
 /** Portuguese dictionary, checked against the English keys. */
@@ -1465,4 +1486,7 @@ export const pt = {
   onboardingSave: 'Salvar e continuar',
   onboardingSaving: 'Salvando…',
   keyRequired: 'Insira uma chave de API para continuar.',
+  modelSourceExternal: 'Canal de terceiros',
+  modelSourceFenced: 'Cerca de segurança',
+  modelSourceOther: 'Não é DeepSeek',
 } satisfies Record<keyof typeof en, string>

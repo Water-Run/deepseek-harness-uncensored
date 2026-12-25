@@ -317,6 +317,7 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
       <ModelListEditor
         models={models}
         onChange={setModels}
+        external
         collapsible={false}
         attempt={refused.attempt}
         listFailure={reported('models') ? t('customNeedsModels') : undefined}

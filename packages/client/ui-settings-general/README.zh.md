@@ -98,7 +98,7 @@ DSHU 在通用设置显示当前版本，桌面版从安装包指定的统一来
 
 ### 宿主端
 
-宿主端在 `ui-settings-general` 条目的 Config 中把 `welcomeNoticeVersion` 声明为 volatile 字段。`ui-settings-models` 提供的欢迎步骤通过既有公开 settings 边界读写其中的 `welcomeNoticeVersion`；外壳本身仍不持有产品策略。实时开关 `modelRouteNotices` 默认开启。[模型选择器](../ui-model-selection/README.zh.md)通过同一表单读写该选项。
+宿主端在 `ui-settings-general` 条目的 Config 中把 `welcomeNoticeVersion` 声明为 volatile 字段。`ui-settings-models` 提供的欢迎步骤通过既有公开 settings 边界读写其中的 `welcomeNoticeVersion`；外壳本身仍不持有产品策略。
 
 </details>
 

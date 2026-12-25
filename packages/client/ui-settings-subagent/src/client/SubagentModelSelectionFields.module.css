@@ -132,6 +132,12 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
+.trailing {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .unavailable {
   font-size: 11px;
   color: var(--dsw-alias-label-tertiary);

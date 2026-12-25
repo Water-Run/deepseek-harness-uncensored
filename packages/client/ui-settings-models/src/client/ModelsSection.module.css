@@ -831,6 +831,14 @@
   }
 }
 
+/* The row's own grid leaves its right-hand columns free, so the source
+   badges sit there instead of squeezing the summary's id and name. */
+.modelSourceBadges {
+  grid-column: 2 / -1;
+  justify-self: end;
+  align-self: center;
+}
+
 .modelEntry[data-dragging] {
   opacity: 0.5;
 }

@@ -1,7 +1,9 @@
 /** User controls for the default subagent route and model-selectable delegation in every session. */
 
 import { useCallback, useId, useState } from 'react'
-import { IconChevronDownOutlineRegular, Menu, type MenuEntry, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import {
+  IconChevronDownOutlineRegular, Menu, type MenuEntry, ModelSourceBadges, modelSourceBadges, modelSourceKind, Switch,
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {
   SubagentModelCandidate,
@@ -91,9 +93,18 @@ export function SubagentModelSelectionFields(props: SubagentModelSelectionFields
         <span className={css.modelName}>{candidate.modelName}</span>
         <span className={css.route}>{`${candidate.providerName} · ${candidate.provider}/${candidate.model}`}</span>
       </span>
-      {!candidate.available
-        ? <span className={css.unavailable}>{t('subagentModelSelectionUnavailable')}</span>
-        : null}
+      {/* One trailing cell: the grid's third column holds both the unavailable
+          mark and the source badges, so they cannot wrap onto a second row. */}
+      <span className={css.trailing}>
+        {!candidate.available
+          ? <span className={css.unavailable}>{t('subagentModelSelectionUnavailable')}</span>
+          : null}
+        <ModelSourceBadges badges={modelSourceBadges(modelSourceKind(candidate.model), candidate.external, {
+          external: t('modelSourceExternal'),
+          fenced: t('modelSourceFenced'),
+          other: t('modelSourceOther'),
+        })} />
+      </span>
     </label>
   )
   const catalogFeedback = (

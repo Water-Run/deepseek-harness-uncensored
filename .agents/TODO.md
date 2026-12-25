@@ -30,7 +30,7 @@
 
 - [x] **14 远程连接（#70）** 移除 `packages/client/remote-connection/src/client/index.ts` 的桌面早退，桌面窗口注册官方「设置 → 远程」面板（访问地址、二维码登录、配对审批、设备管理），桌面用例改为断言面板注册与状态轮询，中英 README 与配对记录同步；远程连接包 20 个文件 491 条测试、定向双语配对校验、oxlint 与 `pnpm run typecheck` 均通过。改动已随 `afdc936977` 推送，桌面实包与 Tailscale 或局域网真机未验。
 - [x] **会话改名落盘修复** `1e41357c49` 在 `session-projection-cache` 将 `session/title` 纳入强制落盘检查点，并在 `session-controller` 的 `rename()` 刷盘后再写投影缓存，修复空会话改名冷重启后首次列表缺标题的问题（待随新 Windows 实包复验）。
-- [ ] **06 独立破甲面板（本版隐藏入口，顺延下一版）** 底层热更新字段与弹窗实现已保留（`77ccddd0a2`、`d3e99f49eb`）；按 2026-12-24 决策，本版通过 `RouteNoticeSetting` 的 `showArmorPanel = false` 隐藏「设置 → 通用 → 破甲」按钮入口（`模型来源提示` 开关保留），下一版再开放入口并复验样式。
+- [ ] **06 独立破甲面板（本版隐藏入口，顺延下一版）** 底层热更新字段与弹窗实现已保留（`77ccddd0a2`、`d3e99f49eb`）；按 2026-12-24 决策，本版通过 `RouteNoticeSetting` 的 `showArmorPanel = false` 隐藏「设置 → 通用 → 破甲」按钮入口（来源徽标与阻断提示已改为常开，不再有开关），下一版再开放入口并复验样式。
 - [x] **03 模型侧防御参考库工具** `813426de38` 将经审校的 24 主题防御参考库镜像至 `skill-playbooks`，仅在网安模式挂载只读工具 `security_ref_search` 与 `security_ref_read`，并在网安预设引导词增加单行提示（100% 单测覆盖与 SHA-256 一致性校验通过）。
 - [x] **07 拒答重试加固与运行时许可补全** `6747bb9440`、`e05e3c426f`、`8f6632c6a6` 在末臂下调思考档位前查询 `ctx.llm.resolveModelInfo()`、修复取消竞态与清面救援保留 `runtime-context`、解耦非推理模型清面救援、防止恢复覆盖并发模型切换并补齐 `#65` 无主语拒答句式；同步补全四平台 `koffi`/`pi`/`cua-macos`/`libreoffice-kit`/`sharp`/`sherpa-onnx` 许可文本并消除 Windows 假绿。
 - [x] **深度源码审计三批收口** `e05e3c426f`、`8f6632c6a6`、`b4c2100dd7` 补录 2027 年国务院节假日（国办发明电〔2026〕10号）、解包 `skill-playbooks/assets` 修复 Win/macOS ASAR 脚本 `ENOENT`、统一 `acquireOverlayInert` 消除首次导引 `#root.inert` 锁死、修复 `sortSpecialModes()` 拖回默认顺序失效与剩余消费者排序、为网安代理补 `NODE_USE_ENV_PROXY=1`、写作模式排除 CUA、加固 `target-protection/mcp` 运行期撤回与 `session-projection-cache` 并发/关机排空、修复 `spend-limit` 事务与并行搜索归账、`CostOverview` 单会话未定价计数、更新器端口/HTTP-date/版本校验、macOS 签名构建强制校验 CUA Helper、原生兜底关于页补 Kuna 与 PayloadsAllTheThings 并清理六语壳层上游品牌，以及补齐 `smoke-headless-export` / `sync-armor-core.mjs --check` / `verify-dshu-product-rows` 门禁。
@@ -44,7 +44,7 @@
 - [x] **前序修复** `172eede11a` 修复无界面导出，网安首次确认与目标保护解耦。首次导引显示版本号，未登录且无可用模型时进入登录。[导出、确认与导引](requirements/2026-12-22-headless-and-security-entry.md)
 - [x] **09** `2651a5f61a` 余额侧栏支持半天、一天、一周、半个月、一个月。[浏览器回归](../apps/web/tests/balance-history-layout.e2e.ts)
 - [x] **04 和 05** 静态更新索引优先、跨重启限流等待、独立窗口八语言切换、暂停换线和续传。Windows 10、macOS、Linux 三平台 48 组窗口验收通过。[实测记录](requirements/2026-12-22-update-center.md)
-- [x] **08** `415ebef131` 模型来源提示及独立开关。[#67 开发验收](requirements/2026-12-22-model-source.md)
+- [x] **08** `415ebef131` 模型来源提示；后续改为常开的来源徽标与安全围栏阻断提示，原独立开关已移除。[#67 开发验收](requirements/2026-12-22-model-source.md)
 - [x] **11 费用** 会话与账号报表、CSV、实时用量、精度提示、逐轮分页与账本 v5 滚动历史。[费用验收](requirements/2026-12-22-costs.md) · [账本升级](../docs/upgrade-guide/v0.3.0-rc.4/spending-ledger/guide.zh.md)
 - [x] **01** `621f245366` Community 基线升至 1.8.20，核对五份归档、默认正文及原生压缩行为。[逐版记录](requirements/2026-12-22-community-release.md)
 - [x] **独立防御说明** `40843cb54f` 网安指南新增「修复验收」页，提供权限、上传、日志与证据三组离线检查。[页面验收](requirements/2026-12-22-security-review-guide.md)

@@ -1,6 +1,7 @@
 /** Staged editor for the Host-owned subagent default route and model allowlist. */
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
+import { isOfficialModelRoute } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ModelProviderGroup } from '@deepseek-ai/dsh-api-settings-controller/types'
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { SettingsFormScope, SettingsFormShell } from '@deepseek-ai/dsh-client-ui-primitives/client'
@@ -34,6 +35,8 @@ export interface SubagentModelCandidate extends AllowedSubagentModel {
   modelName: string
   /** Whether the current adapter catalog advertises this exact route. */
   available: boolean
+  /** Whether the route is outside DeepSeek's own service. */
+  external: boolean
   /** Whether the current draft authorizes this route. */
   selected: boolean
 }
@@ -108,6 +111,7 @@ export function subagentModelCandidates(
       providerName: group.name,
       modelName: model.name,
       available: true,
+      external: !isOfficialModelRoute(group),
       selected: selected.has(key),
     }
   }))
@@ -119,6 +123,9 @@ export function subagentModelCandidates(
       providerName: route.provider,
       modelName: route.model,
       available: false,
+      // A stored route the catalog no longer advertises cannot be confirmed as
+      // DeepSeek's own service, so it reads as an outside channel.
+      external: !isOfficialModelRoute({ id: route.provider }),
       selected: selected.has(key),
     })
   }

@@ -25,7 +25,7 @@ it('ignores a late catalog response after the provider changes', async () => {
     .mockReturnValueOnce(newCatalog.promise))
   const onChange = vi.fn()
   const props = {
-    models: [{ id: 'm' }], onChange, operations: actions,
+    models: [{ id: 'm' }], onChange, operations: actions, external: false,
     disabled: false, attempt: 0, t: (key: keyof typeof en) => en[key], onBusyChange: () => {},
   }
   const { rerender } = render(<ModelListEditor {...props} catalogProvider="old" probe={{ settingsNs: 'llm-pi-ai', provider: 'old' }} />)
@@ -42,7 +42,7 @@ it('ignores a late catalog response after the provider changes', async () => {
 it('uses provider input defaults for a model absent from the installed catalog', async () => {
   const onChange = vi.fn()
   render(<ModelListEditor
-    models={[{ id: 'custom' }]} onChange={onChange} defaultInput={['image']} catalogProvider="openai"
+    models={[{ id: 'custom' }]} onChange={onChange} external={false} defaultInput={['image']} catalogProvider="openai"
     probe={{ settingsNs: 'llm-pi-ai', provider: 'openai' }} disabled={false} attempt={0} t={key => en[key]} onBusyChange={() => {}}
     operations={operations(() => Promise.resolve({ kind: 'found', models: [] }))}
   />)
@@ -57,7 +57,7 @@ it('uses provider input defaults for a model absent from the installed catalog',
 it('inherits catalog inputs once an incomplete draft has a model id', async () => {
   const onChange = vi.fn()
   const props = {
-    onChange, catalogProvider: 'openai',
+    onChange, catalogProvider: 'openai', external: false,
     probe: { settingsNs: 'llm-pi-ai', provider: 'openai' },
     disabled: false, attempt: 0, t: (key: keyof typeof en) => en[key], onBusyChange: () => {},
     operations: operations(() => Promise.resolve({
@@ -87,7 +87,7 @@ it('restores inherited image input after a failed catalog read is retried manual
     .mockResolvedValueOnce({ kind: 'found', models: [{ id: 'vision', inputModalities: ['text', 'image'] }] })
   const onChange = vi.fn()
   render(<ModelListEditor
-    models={[{ id: 'vision' }]} onChange={onChange} catalogProvider="openai"
+    models={[{ id: 'vision' }]} onChange={onChange} external={false} catalogProvider="openai"
     probe={{ settingsNs: 'llm-pi-ai', provider: 'openai' }} disabled={false} attempt={0} t={key => en[key]} onBusyChange={() => {}}
     operations={operations(discover)}
   />)

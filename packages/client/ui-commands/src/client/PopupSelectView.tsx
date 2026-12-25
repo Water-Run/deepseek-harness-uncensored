@@ -15,7 +15,9 @@ import { MenuGroup, MenuSurface, observeStickyMenuGroups } from '@deepseek-ai/ds
 import { Fragment, useEffect, useMemo, useRef } from 'react'
 import { useSyncExternalStore } from 'react'
 import clsx from 'clsx'
-import { IconCheckOutlineRegular, isMobileDevice, RiskConfirmation, useAnchoredMaxHeight } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import {
+  IconCheckOutlineRegular, isMobileDevice, NoticeDialog, RiskConfirmation, Tag, useAnchoredMaxHeight,
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { filterOptions } from './popup.ts'
 import type { SelectOption } from './contract.ts'
@@ -92,6 +94,7 @@ export function PopupSelectView({ popup, t }: PopupSelectViewProps) {
   if (!state.open) return null
 
   const confirmation = state.confirming?.confirmation
+  const notice = state.confirming?.notice
   const emptyLabel = state.searchLabels === null
     ? t('status.empty')
     : state.options.length === 0 ? state.searchLabels.empty : state.searchLabels.noResults
@@ -133,24 +136,37 @@ export function PopupSelectView({ popup, t }: PopupSelectViewProps) {
     }
   }
 
-  const renderOption = (option: SelectOption, index: number) => (
-    <div
-      key={option.id}
-      role="option"
-      aria-selected={index === state.active}
-      aria-label={option.badge === undefined ? undefined : `${option.label} ${option.badge}`}
-      className={clsx(css.row, index === state.active && css.rowActive)}
-      onClick={() => { void popup.select(index) }}
-      onMouseEnter={() => { popup.highlight(index) }}
-    >
-      <span className={css.label}>
-        <span className={css.labelText}>{option.label}</span>
-        {option.badge !== undefined && <sup className={css.badge}>{option.badge}</sup>}
-      </span>
-      {option.detail !== undefined && <span className={css.detail}>{option.detail}</span>}
-      {option.active === true && <span className={css.check}><IconCheckOutlineRegular /></span>}
-    </div>
-  )
+  const renderOption = (option: SelectOption, index: number) => {
+    const markers = [
+      ...option.badge === undefined ? [] : [option.badge],
+      ...(option.badges ?? []).map(badge => badge.label),
+    ]
+    return (
+      <div
+        key={option.id}
+        role="option"
+        aria-selected={index === state.active}
+        aria-label={markers.length === 0 ? undefined : `${option.label} ${markers.join(' ')}`}
+        className={clsx(css.row, index === state.active && css.rowActive)}
+        onClick={() => { void popup.select(index) }}
+        onMouseEnter={() => { popup.highlight(index) }}
+      >
+        <span className={css.label}>
+          <span className={css.labelText}>{option.label}</span>
+          {option.badge !== undefined && <sup className={css.badge}>{option.badge}</sup>}
+        </span>
+        {option.badges !== undefined && option.badges.length > 0 && (
+          <span className={css.badges}>
+            {option.badges.map(badge => (
+              <Tag key={`${badge.tone}:${badge.label}`} tone={badge.tone}>{badge.label}</Tag>
+            ))}
+          </span>
+        )}
+        {option.detail !== undefined && <span className={css.detail}>{option.detail}</span>}
+        {option.active === true && <span className={css.check}><IconCheckOutlineRegular /></span>}
+      </div>
+    )
+  }
   let optionIndex = 0
   return (
     <>
@@ -193,6 +209,16 @@ export function PopupSelectView({ popup, t }: PopupSelectViewProps) {
             </div>
           )}
         </MenuSurface>
+      )}
+      {notice !== undefined && state.confirming !== null && (
+        <NoticeDialog
+          open
+          copy={notice}
+          targetName={state.confirming.label}
+          targetRoute={state.confirming.group?.label}
+          onCancel={() => { popup.cancelConfirmation() }}
+          onConfirm={() => { void popup.confirm() }}
+        />
       )}
       {confirmation !== undefined && (
         <RiskConfirmation

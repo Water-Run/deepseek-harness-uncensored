@@ -6,8 +6,8 @@
     - text: DeepSeek
     - menuitemradio "DeepSeek-V4.1-Flash 新" [checked]
     - menuitemradio "DeepSeek-V4-Pro"
-    - menuitemradio "DeepSeek model with a very long release and capability description that exceeds the selector width Preview"
-    - menuitemradio "Invalid badge model"
+    - menuitemradio "DeepSeek model with a very long release and capability description that exceeds the selector width Preview 非 DeepSeek"
+    - menuitemradio "Invalid badge model 非 DeepSeek"
   - group "External":
     - text: External
-    - menuitemradio "DeepSeek-V4.1-Flash"
+    - menuitemradio "DeepSeek-V4.1-Flash 第三方渠道"

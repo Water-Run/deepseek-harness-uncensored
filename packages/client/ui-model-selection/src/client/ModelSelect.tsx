@@ -35,20 +35,32 @@ import {
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import type { ModelSelection } from '@deepseek-ai/dsh-api-remotes/client'
-import type { ModelReasoningEffort } from '@deepseek-ai/dsh-api-settings-controller/types'
+import type { ModelProviderGroup, ModelReasoningEffort } from '@deepseek-ai/dsh-api-settings-controller/types'
 import {
   IconCheckOutlineRegular, IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconCloseFillRegular,
-  IconDataOutlineRegular, IconWarningOutlineRegular, Input, isMobileDevice, rankByName, StateDot, Tag, Toast,
+  IconDataOutlineRegular, IconWarningOutlineRegular, Input, isMobileDevice, ModelSourceBadges, NoticeDialog,
+  rankByName, StateDot, Tag, Toast,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ModelLabelOwner, ModelSelectInjected } from './slots.ts'
 import css from './ModelSelect.module.css'
-import { routeNotice } from './route-notice.ts'
+import { fenceNoticeCopy, needsFenceConfirmation, sourceBadges } from './source-notice.ts'
 import { orderModelProviders } from './provider-order.ts'
 
 /** Which pane the dropdown shows: the two-row root or one drilled-in list. */
 type Pane = 'root' | 'model' | 'effort'
 
+
+/** One provider group as the seat renders it: the catalog facts plus the localized provider label. */
+type LabelGroup = ModelLabelOwner['provider'] & Pick<ModelProviderGroup, 'customEndpoint'>
+
+/** One visible model row, with what choosing it needs to name and to warn about. */
+interface ModelRowChoice {
+  readonly provider: string
+  readonly model: string
+  readonly name: string
+  readonly route: string
+}
 
 /** One dynamic effort row; undefined means preserve the provider default. */
 interface EffortChoice {
@@ -64,7 +76,7 @@ interface EffortChoice {
  * @returns the trigger and, while open, the two-level menu.
  */
 export function ModelSelect(
-  { locked, available, directory, load, select, resolveText, t, renderSlot, routeNotices }:
+  { locked, available, directory, load, select, resolveText, t, renderSlot }:
   ModelSelectInjected & Pick<PropsRuntime<'conversation.input.model'>, 'locked'> & PropsLocale<'model'>
     & Omit<PropsRenderSlots<'conversation.input.model.label' | 'conversation.input.model.options'>, 'SessionProvider'>,
 ) {
@@ -82,7 +94,10 @@ export function ModelSelect(
   // instead, so the strip renders only while the latest failure-capable
   // action was a load.
   const lastActionRef = useRef<'load' | 'select'>('load')
-  const [toast, setToast] = useState<{ seq: number; text: string; route?: boolean } | null>(null)
+  const [toast, setToast] = useState<{ seq: number; text: string } | null>(null)
+  // A fenced model is never selected on the picking gesture alone: the menu
+  // closes and the blocking notice decides.
+  const [pendingFence, setPendingFence] = useState<{ selection: ModelSelection; name: string; route: string } | null>(null)
   const toastSeq = useRef(0)
   const rootRef = useRef<HTMLDivElement | null>(null)
   const triggerRef = useRef<HTMLButtonElement | null>(null)
@@ -120,7 +135,7 @@ export function ModelSelect(
     ...group, models: rankByName(group.models, showSearch ? query.trim() : ''),
   })).filter(group => group.models.length > 0), [groups, query, showSearch])
   const visibleModels = useMemo(() => filteredGroups.flatMap(group => group.models.map(model => ({
-    provider: group.id, model: model.id,
+    provider: group.id, model: model.id, name: model.name, route: group.provider.name,
   }))), [filteredGroups])
   const currentVisibleIndex = visibleModels.findIndex(model =>
     model.provider === state.current?.provider && model.model === state.current.model)
@@ -225,27 +240,6 @@ export function ModelSelect(
   const updateQuery = useCallback((event: ChangeEvent<HTMLInputElement>): void => {
     changeQuery(event.target.value)
   }, [changeQuery])
-  const notices = useSyncExternalStore(
-    notify => routeNotices?.subscribe(notify) ?? (() => {}),
-    () => routeNotices?.getSnapshot() ?? false,
-  )
-  const lastRoute = useRef<{ directory: typeof directory; key: string } | undefined>(undefined)
-  useEffect(() => {
-    if (!notices || !available) {
-      lastRoute.current = undefined
-      setToast(previous => previous?.route ? null : previous)
-      return
-    }
-    if (!currentChoice || state.status !== 'ready' || !state.routable) return
-    const { group, model } = currentChoice
-    const key = JSON.stringify([group.id, model.id, group.customEndpoint])
-    if (lastRoute.current?.directory === directory && lastRoute.current.key === key) return
-    lastRoute.current = { directory, key }
-    const text = routeNotice(group, model.id, t)
-    if (text) setToast({ seq: ++toastSeq.current, text, route: true })
-    else setToast(previous => previous?.route ? null : previous)
-  }, [available, currentChoice, directory, notices, state.routable, state.status, t])
-
   const dismissToast = useCallback((): void => { setToast(null) }, [])
 
   if (!available) return null
@@ -399,12 +393,27 @@ export function ModelSelect(
     void select(selection).then(settleSelection)
   }
 
-  const choose = (selection: ModelSelection): void => {
-    if (state.current?.provider === selection.provider && state.current.model === selection.model) {
+  const choose = (row: ModelRowChoice): void => {
+    if (state.current?.provider === row.provider && state.current.model === row.model) {
       closeAfterSelection()
       return
     }
+    const selection: ModelSelection = { provider: row.provider, model: row.model }
+    if (needsFenceConfirmation(row.model)) {
+      // The menu card floats above a dialog's mask, so it closes first; a
+      // cancelled notice leaves the model in use untouched.
+      close(true)
+      setPendingFence({ selection, name: row.name, route: row.route })
+      return
+    }
     submit(selection)
+  }
+
+  const confirmFence = (): void => {
+    const pending = pendingFence
+    if (pending === null) return
+    setPendingFence(null)
+    submit(pending.selection)
   }
 
   const chooseEffort = (effort: string | undefined): void => {
@@ -435,21 +444,25 @@ export function ModelSelect(
         ? t('trigger.aria', { model: modelLabel })
         : t('trigger.ariaEffort', { model: modelLabel, effort: effortLabel })
   const renderModelLabel = (
-    provider: ModelLabelOwner['provider'], model: ModelLabelOwner['model'],
+    group: LabelGroup, model: ModelLabelOwner['model'],
     placement: ModelLabelOwner['placement'], selected: boolean,
   ) => (
-    <span data-provider-id={provider.id} data-model-id={model.id}>
-      {renderSlot('conversation.input.model.label', {
-        provider, model, placement, selected,
-      }, {
-        fallback: model.badge === undefined ? model.name : (
-          <span className={css.badgedName}>
-            {placement === 'trigger' ? <><Tag className={css.badge} tone={model.badge.tone}>{resolveText(model.badge.text)}</Tag>{' '}</> : null}
-            <span className={css.badgedNameText}>{model.name}</span>
-            {placement === 'trigger' ? null : <>{' '}<Tag className={css.badge} tone={model.badge.tone}>{resolveText(model.badge.text)}</Tag></>}
-          </span>
-        ),
-      })}
+    <span className={css.badgedName} data-provider-id={group.id} data-model-id={model.id}>
+      <span className={css.badgedNameText}>
+        {renderSlot('conversation.input.model.label', {
+          provider: group, model, placement, selected,
+        }, {
+          fallback: model.badge === undefined ? model.name : (
+            <span className={css.badgedName}>
+              {placement === 'trigger' ? <><Tag className={css.badge} tone={model.badge.tone}>{resolveText(model.badge.text)}</Tag>{' '}</> : null}
+              <span className={css.badgedNameText}>{model.name}</span>
+              {placement === 'trigger' ? null : <>{' '}<Tag className={css.badge} tone={model.badge.tone}>{resolveText(model.badge.text)}</Tag></>}
+            </span>
+          ),
+        })}
+      </span>
+      {/* Outside the label slot: a contribution replaces the name, never the source notice. */}
+      <ModelSourceBadges badges={sourceBadges(group, model.id, t)} />
     </span>
   )
   let itemIndex = 0
@@ -494,7 +507,7 @@ export function ModelSelect(
       >
         <IconDataOutlineRegular className={css.triggerIcon} size={16} />
         <span className={css.triggerLabel}>
-          {currentChoice === undefined ? modelLabel : renderModelLabel(currentChoice.group.provider, currentChoice.model, 'trigger', true)}
+          {currentChoice === undefined ? modelLabel : renderModelLabel(currentChoice.group, currentChoice.model, 'trigger', true)}
         </span>
         {effortLabel !== undefined && <span className={css.triggerEffort}>{effortLabel}</span>}
         {busy
@@ -520,7 +533,7 @@ export function ModelSelect(
               <button ref={itemRef()} type="button" role="menuitem" className={css.cell} onClick={() => { drill('model') }}>
                 <span className={css.cellLabel}>{t('menu.model')}</span>
                 <span className={css.cellValue}>
-                  {currentChoice === undefined ? modelLabel : renderModelLabel(currentChoice.group.provider, currentChoice.model, 'menu', true)}
+                  {currentChoice === undefined ? modelLabel : renderModelLabel(currentChoice.group, currentChoice.model, 'menu', true)}
                 </span>
                 <IconChevronRightOutlineRegular className={css.cellChevron} />
               </button>
@@ -622,10 +635,12 @@ export function ModelSelect(
                             key={model.id}
                             title={model.name}
                             disabled={busy}
-                            onClick={() => { choose({ provider: group.id, model: model.id }) }}
+                            onClick={() => {
+                              choose({ provider: group.id, model: model.id, name: model.name, route: group.provider.name })
+                            }}
                           >
                             <span className={css.optionCopy}>
-                              <span className={css.modelName}>{renderModelLabel(group.provider, model, 'option', selected)}</span>
+                              <span className={css.modelName}>{renderModelLabel(group, model, 'option', selected)}</span>
                             </span>
                             <span className={css.check}>
                               {pending?.provider === group.id && pending.model === model.id
@@ -683,6 +698,16 @@ export function ModelSelect(
           )}
         </MenuSurface>,
         document.body,
+      )}
+      {pendingFence !== null && (
+        <NoticeDialog
+          open
+          copy={fenceNoticeCopy(t)}
+          targetName={pendingFence.name}
+          targetRoute={pendingFence.route}
+          onCancel={() => { setPendingFence(null) }}
+          onConfirm={confirmFence}
+        />
       )}
       {toast !== null && (
         <Toast

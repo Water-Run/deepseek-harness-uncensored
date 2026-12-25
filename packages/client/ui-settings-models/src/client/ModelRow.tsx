@@ -10,7 +10,7 @@ import { useId } from 'react'
 import type { DragEvent, ReactNode } from 'react'
 import {
   IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconDragDotsFillRegular, IconTrashOutlineRegular,
-  useRowDragPreview,
+  ModelSourceBadges, modelSourceBadges, modelSourceKind, useRowDragPreview,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { DeepSeekModelDraft, ModelFailureField } from './DeepSeekModelsEditor.tsx'
 import type { ModelsKey } from './locales.ts'
@@ -41,6 +41,8 @@ interface ModelRowProps {
   /** Whether the route's protocol accepts only {@link reasoningLevels}, each sent under its own name. */
   reasoningLevelsOnly?: boolean | undefined
   expanded: boolean
+  /** Whether this catalog belongs to a route outside DeepSeek's own service. */
+  external: boolean
   /** The fields the card's last save refused that still fail, each with its message key. */
   failures: ReadonlyMap<ModelFailureField, ModelsKey>
   disabled: boolean
@@ -220,6 +222,20 @@ export function ModelRow(props: ModelRowProps): ReactNode {
           )
           : null}
       </div>
+      {id.length === 0
+        ? null
+        : (
+          // The entry's own grid keeps its right-hand columns free, so the
+          // badges sit beside the row rather than squeezing its summary.
+          <ModelSourceBadges
+            className={styles['modelSourceBadges']}
+            badges={modelSourceBadges(modelSourceKind(id), props.external, {
+              external: t('modelSourceExternal'),
+              fenced: t('modelSourceFenced'),
+              other: t('modelSourceOther'),
+            })}
+          />
+        )}
     </div>
   )
 }

@@ -96,11 +96,11 @@ describe('Subagent model selection fields', () => {
       defaultCandidates: [
         {
           key: 'alpha\0fast', provider: 'alpha', model: 'fast', providerName: 'Alpha API',
-          modelName: 'Fast', available: true, selected: false,
+          modelName: 'Fast', available: true, external: true, selected: false,
         },
         {
           key: 'legacy\0old', provider: 'legacy', model: 'old', providerName: 'legacy',
-          modelName: 'old', available: false, selected: true,
+          modelName: 'old', available: false, external: true, selected: true,
         },
       ],
     })
@@ -149,6 +149,7 @@ describe('Subagent model selection fields', () => {
           providerName: 'Alpha API',
           modelName: 'Fast',
           available: true,
+          external: true,
           selected: true,
         },
         {
@@ -158,6 +159,7 @@ describe('Subagent model selection fields', () => {
           providerName: 'Alpha API',
           modelName: 'Deep',
           available: true,
+          external: true,
           selected: false,
         },
       ],
@@ -166,8 +168,10 @@ describe('Subagent model selection fields', () => {
 
     expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true')
     expect(screen.getByText('Alpha API', { exact: true })).toBeTruthy()
-    fireEvent.click(screen.getByRole('checkbox', { name: /Fast/ }))
-    fireEvent.click(screen.getByRole('checkbox', { name: /Deep/ }))
+    // Each row names its channel and its family, so a row query anchors on the model name.
+    expect(screen.getAllByText(en.modelSourceOther)).toHaveLength(2)
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Fast/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Deep/ }))
     expect(actions.toggleModel).toHaveBeenCalledWith('alpha\0fast')
     expect(actions.toggleModel).toHaveBeenCalledWith('alpha\0deep')
   })
@@ -194,6 +198,7 @@ describe('Subagent model selection fields', () => {
         providerName: 'legacy',
         modelName: 'old',
         available: false,
+        external: true,
         selected: true,
       }],
     })

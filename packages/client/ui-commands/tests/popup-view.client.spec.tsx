@@ -329,6 +329,56 @@ describe('PopupSelectView', () => {
     expect(screen.getByRole<HTMLInputElement>('checkbox').checked).toBe(false)
   })
 
+  it('renders source badges on a row and names them in its accessible name', async () => {
+    await mountOpen({
+      options: () => Promise.resolve([{
+        id: 'claude', label: 'Claude Sonnet 4.5',
+        group: { name: 'anthropic', label: 'Anthropic' },
+        badges: [
+          { label: '第三方渠道', tone: 'neutral' },
+          { label: '安全围栏', tone: 'danger' },
+        ],
+      }]),
+    })
+    const row = screen.getByRole('option', { name: 'Claude Sonnet 4.5 第三方渠道 安全围栏' })
+    expect([...row.querySelectorAll('[data-tone]')].map(tag => `${tag.textContent}:${tag.getAttribute('data-tone')}`))
+      .toEqual(['第三方渠道:neutral', '安全围栏:danger'])
+  })
+
+  it('blocks a notice-gated row until its own confirm choice, and cancel returns to the picker', async () => {
+    const onSelect = vi.fn()
+    const option: SelectOption = {
+      id: 'claude', label: 'Claude Sonnet 4.5',
+      group: { name: 'anthropic', label: 'Anthropic' },
+      notice: {
+        title: '破甲可能不可用',
+        closeLabel: '关闭',
+        description: '破甲可能不可用, 并导致账号封禁等风险.',
+        emphasis: ['破甲可能不可用', '账号封禁等风险'],
+        targetLabel: '当前模型',
+        cancelLabel: '取消',
+        confirmLabel: '仍要使用',
+      },
+    }
+    const { popup, consume } = await mountOpen({ options: () => Promise.resolve([option]), onSelect })
+    await act(async () => { fireEvent.click(screen.getByRole('option', { name: 'Claude Sonnet 4.5' })) })
+    // The card steps aside; the notice decides on its own confirm choice, with no checkbox to tick.
+    expect(screen.queryByLabelText('/theme 选项')).toBeNull()
+    expect(screen.getByRole('dialog', { name: '破甲可能不可用' })).toBeTruthy()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(onSelect).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: '取消' }))
+    expect(screen.getByLabelText('/theme 选项')).toBeTruthy()
+    expect(onSelect).not.toHaveBeenCalled()
+
+    await act(async () => { fireEvent.click(screen.getByRole('option', { name: 'Claude Sonnet 4.5' })) })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '仍要使用' })) })
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(option, 'ctx-A')
+    expect(consume).toHaveBeenCalledExactlyOnceWith(SEGMENT)
+    expect(popup.state.getSnapshot().open).toBe(false)
+  })
+
   it('submitting shows pending, locks the search input, and further Enter/click no-op', async () => {
     let release!: () => void
     const onSelect = vi.fn(() => new Promise<void>((resolve) => { release = resolve }))

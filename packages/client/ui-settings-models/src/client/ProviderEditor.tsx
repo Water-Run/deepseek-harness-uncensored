@@ -30,7 +30,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { CredentialInfo, LlmNativeAuth, SettingsNamespaceView, SettingsPathOpView } from '@deepseek-ai/dsh-api-remotes/client'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
-import { Select, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { isOfficialModelRoute, Select, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
   DeepSeekModelsEditor, modelDrafts, validateDeepSeekModels,
 } from './DeepSeekModelsEditor.tsx'
@@ -496,6 +496,9 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
       models,
       overridden: modelsOverridden,
       t,
+      // A built-in DeepSeek route that keeps its own endpoint is the only
+      // catalog that is not an outside channel.
+      external: !isOfficialModelRoute({ id: props.provider }) || (probeBaseURL ?? '').length > 0,
       disabled,
       attempt: refused.attempt,
       onChange: (next: Record<string, unknown>[]) => {
