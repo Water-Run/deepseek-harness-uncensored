@@ -7,7 +7,7 @@ import { en } from '../src/client/locales.ts'
 import {
   ReverseMaterials, SecurityMaterials, WritingMaterials, type ModeMaterialsProps,
 } from '../src/client/ModeMaterials.tsx'
-import type { MaterialsState } from '../src/client/contract.ts'
+import type { MandateSnapshot, MaterialsState } from '../src/client/contract.ts'
 import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type {
   CaseCollectionView, CaseSummary, DossierCaseView, DossierInventory, StoryListing,
@@ -105,11 +105,20 @@ interface Surface {
   readonly operations: Record<string, ReturnType<typeof vi.fn>>
 }
 
+/** Mandate namespace state of a deployment that never composed the owner. */
+const UNSERVED_MANDATE: MandateSnapshot = { status: 'unavailable', value: undefined, writable: false }
+
 /** Build one panel's props with the actions a test asserts on. */
-function surface(modeId: string | undefined, loaded: DossierInventory | undefined, workspaceId: string | null = 'w1'): Surface {
+function surface(
+  modeId: string | undefined,
+  loaded: DossierInventory | undefined,
+  workspaceId: string | null = 'w1',
+  mandate: MandateSnapshot = UNSERVED_MANDATE,
+): Surface {
   const store = createSnapshotStore<MaterialsState>({
     workspaceId: workspaceId ?? undefined, phase: 'ready', inventory: loaded, error: undefined,
   })
+  const mandateStore = createSnapshotStore<MandateSnapshot>(mandate)
   const operations = {
     load: vi.fn(async () => {}),
     readCase: vi.fn(async () => caseView()),
@@ -137,6 +146,7 @@ function surface(modeId: string | undefined, loaded: DossierInventory | undefine
     pickDirectory: vi.fn(async () => '/work/other'),
     openMemory: vi.fn(),
     draftCaseNote: vi.fn(),
+    setMandate: vi.fn(async () => true),
   }
   const workspaceSnapshot: WorkspaceSnapshot = {
     items: [{ workspaceId: 'w1' as WorkspaceSnapshot['items'][number]['workspaceId'], path: '/work/novel', title: 'Novel', sessionIds: [], createdAt: 'c', updatedAt: 'u' }],
@@ -150,6 +160,7 @@ function surface(modeId: string | undefined, loaded: DossierInventory | undefine
     modeId,
     ...operations,
     useMaterials: bindSnapshotSelector(store),
+    useMandate: bindSnapshotSelector(mandateStore),
     useWorkspaces: selector => selector(workspaceSnapshot),
     usePanelInfo: unusedHook,
     useSessions: unusedHook,
@@ -617,4 +628,50 @@ it('reports a clipboard that refuses the report', async () => {
   fireEvent.click(within(dialog).getByRole('button', { name: en['security.copyReport'] }))
   const alert = await screen.findByRole('alert')
   expect(alert.textContent).toContain('denied')
+})
+
+it('renders the mandate switches only inside the modes that own them', () => {
+  const served: MandateSnapshot = {
+    status: 'ready',
+    value: { reaTools: false, seepKnowledge: true, payloadsKnowledge: false },
+    writable: true,
+  }
+  const reverse = surface('reverse', inventory(), 'w1', served)
+  const reverseView = render(<ReverseMaterials {...reverse.props} />)
+  const reverseSwitches = within(reverseView.container).getAllByRole('switch')
+  expect(reverseSwitches.map(node => node.getAttribute('aria-label'))).toEqual([
+    en['mandate.reaTools'], en['mandate.seepKnowledge'],
+  ])
+  expect(within(reverseView.container).getByRole('switch', { name: en['mandate.seepKnowledge'] })
+    .getAttribute('aria-checked')).toBe('true')
+  reverseView.unmount()
+
+  const security = surface('security', inventory(), 'w1', served)
+  const securityView = render(<SecurityMaterials {...security.props} />)
+  expect(within(securityView.container).getAllByRole('switch')
+    .map(node => node.getAttribute('aria-label'))).toEqual([en['mandate.payloadsKnowledge']])
+  securityView.unmount()
+
+  const writing = surface('writing', inventory(), 'w1', served)
+  const writingView = render(<WritingMaterials {...writing.props} />)
+  expect(within(writingView.container).queryByRole('switch')).toBeNull()
+})
+
+it('writes one mandate switch through the Host settings namespace', async () => {
+  const served: MandateSnapshot = {
+    status: 'ready',
+    value: { reaTools: false, seepKnowledge: false, payloadsKnowledge: false },
+    writable: true,
+  }
+  const { props, operations } = surface('reverse', inventory(), 'w1', served)
+  render(<ReverseMaterials {...props} />)
+  fireEvent.click(screen.getByRole('switch', { name: en['mandate.reaTools'] }))
+  await waitFor(() => { expect(operations.setMandate).toHaveBeenCalledWith('reaTools', true) })
+})
+
+it('shows no mandate switches while the namespace is unserved', () => {
+  const { props } = surface('reverse', inventory())
+  const view = render(<ReverseMaterials {...props} />)
+  expect(within(view.container).queryByRole('switch')).toBeNull()
+  expect(within(view.container).queryByText(en['mandate.title'])).toBeNull()
 })

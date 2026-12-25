@@ -1,0 +1,49 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/context/mode-tool-mandate/README.md
+/:
+  en: ba264c85c1b016b0
+  zh: ba264c85c1b016b0
+/deepseek-ai-dsh-mode-tool-mandate:
+  en: 7a140fc9ee2ca58d
+  zh: 3d3bcc19096b27d9
+/deepseek-ai-dsh-mode-tool-mandate/summary:
+  en: 5fc078907c25987b
+  zh: e4ef93e76e8ef54d
+/deepseek-ai-dsh-mode-tool-mandate/table-of-contents:
+  en: 3460b3e585e0c020
+  zh: c0b5e09740750bc8
+/deepseek-ai-dsh-mode-tool-mandate/use-this-package:
+  en: 70ad91ffda847cc5
+  zh: 9aca3042ff9045a0
+/deepseek-ai-dsh-mode-tool-mandate/understand-the-implementation:
+  en: 8e7c0122e8a322d6
+  zh: d58c99e67576bfc7
+/deepseek-ai-dsh-mode-tool-mandate/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-mode-tool-mandate/model-experience/mode-gated-system-prompt-sections:
+  en: 946e96214a5b656c
+  zh: 36f275edb7a5677f
+/deepseek-ai-dsh-mode-tool-mandate/model-experience/mode-gated-system-prompt-sections/what-the-model-sees:
+  en: fe5b57737bf198ed
+  zh: 41ce93f1018b26a9
+/deepseek-ai-dsh-mode-tool-mandate/model-experience/mode-gated-system-prompt-sections/what-the-model-sees/reverse-rea-mandate:
+  en: 38f076a16f3b2964
+  zh: 38f076a16f3b2964
+/deepseek-ai-dsh-mode-tool-mandate/model-experience/mode-gated-system-prompt-sections/what-the-model-sees/reverse-seep-knowledge-mandate:
+  en: a0e5392f73bca2ea
+  zh: a0e5392f73bca2ea
+/deepseek-ai-dsh-mode-tool-mandate/model-experience/mode-gated-system-prompt-sections/what-the-model-sees/security-payloadsallthethings-mandate:
+  en: 11a70f26e2fc2e08
+  zh: 11a70f26e2fc2e08
+/deepseek-ai-dsh-mode-tool-mandate/model-experience/mode-gated-system-prompt-sections/token-effect:
+  en: 7c85f6154ade8536
+  zh: 948cb1dc482d9dc3
+/deepseek-ai-dsh-mode-tool-mandate/model-experience/mode-gated-system-prompt-sections/kv-cache-effect:
+  en: 06baf643d8d219ce
+  zh: 73c43bbad92d1f9e
+/deepseek-ai-dsh-mode-tool-mandate/known-limitations-and-deferred-work:
+  en: 45780ded5337eeea
+  zh: 6a7ebb609edf8510

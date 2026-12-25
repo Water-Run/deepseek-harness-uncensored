@@ -1018,6 +1018,9 @@
       "path": "./packages/context/uncensored-armor"
     },
     {
+      "path": "./packages/context/mode-tool-mandate"
+    },
+    {
       "path": "./packages/context/prompt-appends"
     },
     {

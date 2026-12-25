@@ -683,6 +683,7 @@
       "@deepseek-ai/dsh-memory": ["./packages/memory/memory/src"],
       "@deepseek-ai/dsh-message-feedback": ["./packages/feedback/message-feedback/src"],
       "@deepseek-ai/dsh-message-quotes": ["./packages/session/message-quotes/src"],
+      "@deepseek-ai/dsh-mode-tool-mandate": ["./packages/context/mode-tool-mandate/src"],
       "@deepseek-ai/dsh-native-command": ["./packages/util/native-command/src"],
       "@deepseek-ai/dsh-office-frame-forwarding-bundle": ["./packages/experimental/office-frame-forwarding-bundle/src"],
       "@deepseek-ai/dsh-office-kit": ["./packages/document/office-kit/src"],

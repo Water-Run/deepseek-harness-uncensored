@@ -32,6 +32,11 @@ export type ModeMaterialsKey =
   | 'rea.engineNote'
   | 'rea.catalog'
   | 'rea.search'
+  | 'mandate.title' | 'mandate.intro'
+  | 'mandate.reaTools' | 'mandate.reaToolsHint'
+  | 'mandate.seepKnowledge' | 'mandate.seepKnowledgeHint'
+  | 'mandate.payloadsKnowledge' | 'mandate.payloadsKnowledgeHint'
+  | 'mandate.failed' | 'mandate.refused'
   | 'nav'
   | 'memory.manage'
   | 'scope.label' | 'scope.none' | 'scope.noneHint' | 'scope.choose' | 'scope.pickFailed' | 'scope.range'
@@ -109,6 +114,16 @@ export const en: Record<ModeMaterialsKey, string> = {
   'rea.engineNote': 'The connection check confirms REA availability. Optional engines such as Ghidra, IDA and Hopper validate versions and dependencies when opening a sample and report missing requirements. Automatic selection uses the configured Ghidra or IDA engine, otherwise Kuna.',
   'rea.catalog': 'View tool catalog',
   'rea.search': 'Search tool names',
+  'mandate.title': 'Tool and knowledge mandates',
+  'mandate.intro': 'Each switch adds one instruction: check the listed items before answering, and use every item that applies.',
+  'mandate.reaTools': 'Check the REA workbench first',
+  'mandate.reaToolsHint': 'Reverse mode: the model walks every REA item and calls each one that applies before it concludes.',
+  'mandate.seepKnowledge': 'Check the Seep knowledge base first',
+  'mandate.seepKnowledgeHint': 'Reverse mode: the model walks kb_search and kb_read before it answers from memory.',
+  'mandate.payloadsKnowledge': 'Check the PayloadsAllTheThings knowledge base first',
+  'mandate.payloadsKnowledgeHint': 'Security mode: the model walks pat_search and pat_read before it answers from memory.',
+  'mandate.failed': 'The switch could not be saved: {reason}',
+  'mandate.refused': 'The Host refused the change; reload the settings and try again.',
   'memory.manage': 'Manage memory for this mode',
   nav: 'Mode materials',
   'scope.label': 'Workspace',
@@ -303,6 +318,16 @@ export const zh: Record<ModeMaterialsKey, string> = {
   'rea.engineNote': '连接成功仅确认 REA 可用。Ghidra、IDA、Hopper 等可选引擎在实际打开样本时检查版本和依赖；缺失时会返回具体原因。自动选择使用已配置的 Ghidra 或 IDA 引擎，未配置时使用 Kuna。',
   'rea.catalog': '查看工具目录',
   'rea.search': '搜索工具名称',
+  'mandate.title': '工具与知识强制检查',
+  'mandate.intro': '每个开关都会加入一段指令：回答前逐项判断，适用的项必须使用。',
+  'mandate.reaTools': '优先检查 REA 工作台',
+  'mandate.reaToolsHint': '逆向模式：模型先逐项判断 REA 的每个能力，适用的必须先调用再下结论。',
+  'mandate.seepKnowledge': '优先查阅 Seep 知识库',
+  'mandate.seepKnowledgeHint': '逆向模式：模型先逐项判断 kb_search 与 kb_read，不能凭记忆作答。',
+  'mandate.payloadsKnowledge': '优先查阅 PayloadsAllTheThings 知识库',
+  'mandate.payloadsKnowledgeHint': '网安模式：模型先逐项判断 pat_search 与 pat_read，不能凭记忆作答。',
+  'mandate.failed': '开关保存失败：{reason}',
+  'mandate.refused': 'Host 拒绝了本次修改，请重新读取设置后再试。',
   'memory.manage': '管理此模式的记忆',
   nav: '模式资料',
   'scope.label': '工作区',

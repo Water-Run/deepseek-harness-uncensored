@@ -25,7 +25,9 @@ import type {} from '@deepseek-ai/dsh-api-workspace-controller/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { en, zh, type ModeMaterialsKey } from './locales.ts'
 import { ReverseMaterials, SecurityMaterials, WritingMaterials } from './ModeMaterials.tsx'
-import type { MaterialsFailure, MaterialsState, ModeMaterialsInjected } from './contract.ts'
+import type {
+  MandateField, MandateSettings, MandateSnapshot, MaterialsFailure, MaterialsState, ModeMaterialsInjected,
+} from './contract.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
@@ -36,6 +38,9 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 
 /** Required services: the slot registry, dictionaries, Remote, and Workspace UI. */
 export const inject = ['slots', 'locale', 'remote', 'remote.modeDossiers', 'workspaces', 'uiWorkspace']
+
+/** Host profile entry whose volatile fields the mandate switches write through. */
+const MANDATE_SETTINGS_NAMESPACE = 'mode-tool-mandate'
 
 /** One rejected operation, carrying the Host's failure code. */
 class MaterialsFailureError extends Error implements MaterialsFailure {
@@ -63,6 +68,27 @@ async function unwrap<T>(operation: Promise<RemoteResult<T>>): Promise<T> {
  */
 export function apply(ctx: ClientContext): void {
   const store = createSnapshotStore<MaterialsState>({ workspaceId: undefined, phase: 'idle', inventory: undefined, error: undefined })
+  // The mandate switches live in a Host namespace another plugin owns, so the
+  // mirror stays unavailable until that namespace is actually served.
+  const mandate = createSnapshotStore<MandateSnapshot>({ status: 'unavailable', value: undefined, writable: false })
+  let writeMandate: ((field: MandateField, value: boolean) => Promise<boolean>) | undefined
+  ctx.inject(['configForms'], (scope: ClientContext) => {
+    const form = scope.configForms.get<MandateSettings>(MANDATE_SETTINGS_NAMESPACE)
+    scope.effect(() => {
+      const sync = (): void => {
+        const snapshot = form.getSnapshot()
+        mandate.set({ status: snapshot.status, value: snapshot.value, writable: snapshot.writable })
+      }
+      sync()
+      writeMandate = (field, value) => form.set(field, value)
+      const stop = form.subscribe(sync)
+      return () => {
+        stop()
+        writeMandate = undefined
+        mandate.set({ status: 'unavailable', value: undefined, writable: false })
+      }
+    }, 'mode-dossiers: mandate settings')
+  })
   let generation = 0
   // One request per call: these operations are short reads and writes, and a
   // superseded load is discarded through the generation guard.
@@ -104,7 +130,8 @@ export function apply(ctx: ClientContext): void {
         topic: `case:${slug}:note:${note.id}`,
       })
     },
-    hooks: { materials: store },
+    hooks: { materials: store, mandate },
+    setMandate: async (field, value) => (writeMandate === undefined ? false : writeMandate(field, value)),
     load,
     readCase: request => unwrap(ctx.remote.modeDossiers.readCase({ ...request }, signal())),
     mutateCase: request => unwrap(ctx.remote.modeDossiers.mutateCase({ ...request }, signal())),

@@ -146,6 +146,12 @@
     # preset's `rea_tools` consumer starts, and the settings page's probe.
     - id: rea
       name: '@deepseek-ai/dsh-rea'
+    # Mode-gated mandates: the reverse and security settings pages switch the
+    # per-item REA, Seep, and PayloadsAllTheThings checks on. This row's id is
+    # the settings namespace every switch writes through, so it stays a
+    # root-level profile entry rather than a preset row.
+    - id: mode-tool-mandate
+      name: '@deepseek-ai/dsh-mode-tool-mandate'
 
     # The Schedule service owns the task store and delivers each due occurrence
     # as a follow-up to the task's target Session. Clock and reminder tools

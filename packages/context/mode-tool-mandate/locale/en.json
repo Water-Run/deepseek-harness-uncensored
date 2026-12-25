@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Mode tool mandates",
+    "description": "Force a per-item check of a mode's tool and knowledge surfaces before the model answers."
+  }
+}

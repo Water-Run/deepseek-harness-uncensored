@@ -109,10 +109,37 @@ export interface MaterialsOperations {
   pickDirectory(): Promise<string | null>
 }
 
+/** Host settings values behind the mode tool mandates; every switch defaults to off. */
+export interface MandateSettings {
+  /** Force a per-item REA workbench check before answering in reverse mode. */
+  readonly reaTools?: boolean
+  /** Force a per-item Seep knowledge check before answering in reverse mode. */
+  readonly seepKnowledge?: boolean
+  /** Force a per-item PayloadsAllTheThings check before answering in security mode. */
+  readonly payloadsKnowledge?: boolean
+}
+
+/** One switchable mandate field. */
+export type MandateField = keyof MandateSettings
+
+/** Client-side sync state of the mandate settings namespace. */
+export interface MandateSnapshot {
+  /** `loading` until the first Host view, `ready` while one stands, `unavailable` when the namespace is not served. */
+  readonly status: 'loading' | 'ready' | 'unavailable'
+  /** Last accepted namespace values. */
+  readonly value: MandateSettings | undefined
+  /** Whether the Host document accepts writes. */
+  readonly writable: boolean
+}
+
 /** Props every mode-materials panel receives. */
 export interface ModeMaterialsInjected extends MaterialsOperations {
   hooks: {
     /** Inventory of the selected workspace. */
     materials: SnapshotStore<MaterialsState>
+    /** Mode tool-mandate switches mirrored from the Host settings namespace. */
+    mandate: SnapshotStore<MandateSnapshot>
   }
+  /** Write one mandate switch through the Host settings namespace. */
+  setMandate(field: MandateField, value: boolean): Promise<boolean>
 }

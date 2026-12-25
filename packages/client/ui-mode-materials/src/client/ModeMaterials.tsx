@@ -14,6 +14,7 @@ import type {} from '@deepseek-ai/dsh-agent-preset-registry/types'
 import type { MaterialsState, MaterialScope, ModeMaterialsInjected } from './contract.ts'
 import type { WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import { CaseWorkbench } from './CaseWorkbench.tsx'
+import { MandatePanel } from './MandatePanel.tsx'
 import { ReversePanel } from './ReversePanel.tsx'
 import { ScopeBar } from './scope.tsx'
 import { WritingPanel } from './WritingPanel.tsx'
@@ -63,12 +64,14 @@ function PanelFrame({ props, state, items, children }: {
 export function SecurityMaterials(props: ModeMaterialsProps): ReactNode {
   const state = props.useMaterials(value => value)
   const items = props.useWorkspaces(snapshot => snapshot.items)
+  const mandate = props.useMandate(value => value)
   if (props.modeId !== 'security') return null
   return <PanelFrame props={props} state={state} items={items}>
     <CaseWorkbench kind="security" operations={props} t={props.t} scope={scopeOf(state)}
       collection={state.inventory?.security}
       title={props.t('security.title')} intro={props.t('security.intro')}
       emptyText={props.t('security.empty')} />
+    <MandatePanel modeId={props.modeId} snapshot={mandate} setMandate={props.setMandate} t={props.t} />
   </PanelFrame>
 }
 
@@ -76,10 +79,12 @@ export function SecurityMaterials(props: ModeMaterialsProps): ReactNode {
 export function ReverseMaterials(props: ModeMaterialsProps): ReactNode {
   const state = props.useMaterials(value => value)
   const items = props.useWorkspaces(snapshot => snapshot.items)
+  const mandate = props.useMandate(value => value)
   if (props.modeId !== 'reverse') return null
   return <PanelFrame props={props} state={state} items={items}>
     <ReversePanel operations={props} t={props.t} scope={scopeOf(state)}
       collection={state.inventory?.reverse} tools={state.inventory?.tools ?? []} />
+    <MandatePanel modeId={props.modeId} snapshot={mandate} setMandate={props.setMandate} t={props.t} />
   </PanelFrame>
 }
 
