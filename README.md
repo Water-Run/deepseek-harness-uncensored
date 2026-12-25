@@ -6,9 +6,9 @@
 
 **更自由的探索未至之境**
 
-[![正式版](https://img.shields.io/badge/%E6%AD%A3%E5%BC%8F%E7%89%88-2026.12.19.0-2563EB?style=flat-square)](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.19.0) ![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-0F172A?style=flat-square) ![架构](https://img.shields.io/badge/%E6%9E%B6%E6%9E%84-x64%20%C2%B7%20arm64-334155?style=flat-square) [![基于](https://img.shields.io/badge/%E5%9F%BA%E4%BA%8E-DeepSeek%20Harness%200.3.0--rc.4-15803D?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4) [![许可](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-GPL--3.0--or--later-A16207?style=flat-square)](LICENSE)
+[![正式版](https://img.shields.io/badge/%E6%AD%A3%E5%BC%8F%E7%89%88-2026.12.25.0-2563EB?style=flat-square)](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.25.0) ![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-0F172A?style=flat-square) ![架构](https://img.shields.io/badge/%E6%9E%B6%E6%9E%84-x64%20%C2%B7%20arm64-334155?style=flat-square) [![基于](https://img.shields.io/badge/%E5%9F%BA%E4%BA%8E-DeepSeek%20Harness%200.3.0--rc.5-15803D?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5) [![许可](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-GPL--3.0--or--later-A16207?style=flat-square)](LICENSE)
 
-[四种模式](#四种模式) · [安装与导引](#独立安装与卸载) · [旁问与随问](#旁问与随问) · [余额与限额](#余额与额度限制) · [跨对话记忆](#跨对话记忆) · [输入预测](#输入预测) · [使用手册](docs/user/guide/dshu.md) · [下载](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.19.0)
+[四种模式](#四种模式) · [更新与远程](#桌面独立更新中心) · [模型来源提示](#模型来源与安全围栏提示) · [旁问与随问](#旁问与随问) · [余额与限额](#余额与额度限制) · [跨对话记忆](#跨对话记忆) · [使用手册](docs/user/guide/dshu.md) · [下载](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.25.0)
 
 </div>
 
@@ -28,7 +28,7 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 **DeepSeek Harness Uncensored（DSHU）** 是基于 DeepSeek Harness 的桌面智能体工作台。破甲提示词已经内置，装好就是**开箱即用的破甲体验**，不用再自己找提示词、改配置。软件开发、网络安全、逆向工程和创作写作各有一套专属模式，选好模式就能直接上手。
 
-另外还有几项日常用得上的增强：任务运行中也能提问的**旁问**和**随问**、余额曲线、可选的额度限制、跨对话记忆，以及帮你补全后半句的输入预测。
+另外还有几项日常用得上的增强：任务运行中也能提问的**旁问**和**随问**、双栏品牌**桌面独立更新中心**、**远程访问**面板、**模型来源与安全围栏提示**、余额曲线、可选额度限制、跨对话记忆，以及帮你补全后半句的输入预测。
 
 ## 四种模式
 
@@ -64,14 +64,13 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 用于网络安全审计和攻击：应用审查、配置检查、问题复现、修复验证。手册给方法，案件记录留证据，需要时还能让目标流量走单独的代理。目标、证据和发现都写进案件文件，下次接着查，最后整理成报告。
 
+- **参考文档与防御摘编**：内置 PayloadsAllTheThings 全量 144 篇参考文档（104 专题、33 方法论、7 总览）与 24 主题离线防御摘编；在「设置 → 模式 → 网安 → 模式说明」打开「修复验收」，可离线查看权限、上传文件、日志与证据检查要点，也可开启更积极使用内置工具与文档的选项。
 - **案件记录**：每个案件一个 `.security/<案件>/case.json`，记下目标、证据、发现和备注，可以生成 Markdown 报告；审阅过的备注能存进记忆。
 - **独立代理**默认关闭。可让网安会话的受控流量走指定代理，筛选和查看流量详情，或导出 JSON。模型请求、登录和余额查询沿用应用网络。可单独开启未启用代理时的提醒。
-- **进入确认**：应用每次启动后第一次进入网安，会先请你读完责任说明，必要时输入一段声明。
+- **进入确认**：开启敏感操作确认时，应用每次启动后第一次进入网安，须读完责任说明、输入授权声明并等待倒计时结束。
 
 > [!WARNING]
 >
-在「设置 → 模式 → 网安 → 模式说明」打开「修复验收」，可离线查看权限、上传文件、日志与证据的检查要点。
-
 > 网安模式会执行真实命令、访问真实目标。软件不会替你判断目标是否已获授权，请只在授权范围内使用。
 
 <img src="docs/assets/dshu/mode-security.webp" alt="网安模式会话：给出路径穿越成立的结论和本机复现请求，标题栏显示后台任务数">
@@ -100,7 +99,7 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 逆向你要逆向的程序：二进制、文件格式、协议都行。结论要落到**地址、偏移或运行观察**上，推测和已验证的内容分开写，没确认的记进案件，下次接着来。
 
-- **内置 REA**，装好就有，不用另装。每个逆向会话独占一个分析进程。另有八类分析手册、Seep 资料和[文件头识别](.agents/requirements/2026-11-25-release-handoff.md#issue-22-的首轮文件头识别)。
+- **内置 REA 7.2.0 与 Kuna 反编译器**：装好就有，桌面版随包 Kuna（Apache-2.0），读取 x86-64 PE、ELF 与单架构 Mach-O 无需另装 Java 或 Ghidra；每个逆向会话独占一个分析进程。另有八类分析手册、Seep 345 篇逆向参考文本和[文件头识别](.agents/requirements/2026-11-25-release-handoff.md#issue-22-的首轮文件头识别)，可在设置中开启更积极使用内置工具与资料的选项。
 - **样本清点**：只读样本字节，算出 SHA-256、格式、熵和可打印字符串，不执行样本。
 - **分析案件**：`.reverse/<案件>/case.json` 记下样本、证据、发现和待验证的假设。
 
@@ -127,7 +126,7 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 ### 模式说明与设置
 
-每种模式都附有说明，分“模式说明”和“如何使用”两页，后者有可以直接复制的示例任务。在 *设置 → 模式*，带勾的卡片是当前对话使用的模式。点击卡片底部的“配置”可在下方的“模式配置”里查看该模式的资料，当前对话继续使用原模式。
+每种模式都附有说明，分“模式说明”和“如何使用”两页（网安模式另含“资料库”与“修复验收”两页），示例任务可直接复制。在 *设置 → 模式*，带勾的卡片是当前对话使用的模式；网安、逆向和写作卡片支持拖动或聚焦右下角手柄按方向键排序（缺省固定首位），新顺序会同步到新会话菜单、切换菜单和配置页签。点击卡片底部的“配置”可在下方“模式配置”里管理资料、代理、引擎与“更积极使用内置工具与文档”选项，当前对话继续使用原模式。
 
 <details>
 <summary>查看四种模式的说明弹窗与模式设置页</summary>
@@ -165,7 +164,7 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 ### 首次启动导引
 
-黑水注入图标，鲸鱼几次将它推开，最后画面转黑，DSH 变成 DSHU。动画结束后，标语下方显示当前版本号。已登录或已配置可用模型时，点击「开始」进入工作区。尚未配置时，点击「登录」可选择 DeepSeek 账号或添加 API Key。
+黑水注入图标，鲸鱼几次将它推开，最后画面转黑，DSH 变成 DSHU。已登录或已配置可用模型时，点击「开始」进入工作区。尚未配置时，点击「登录」可选择 DeepSeek 账号或添加 API Key。
 
 <img src="docs/assets/dshu/startup.webp" alt="DSHU 首次启动实录，鲸鱼抵抗黑水，画面转黑后显示开始按钮，点击后平滑进入工作区">
 
@@ -173,6 +172,35 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 - **升级后首次打开**，已完成导引的用户会看到一次动画。
 - **日常启动和同版修复**，直接进入工作区。
 - **系统开启减少动态效果**，直接显示终帧。
+
+### 桌面独立更新中心
+
+桌面端采用双栏品牌独立更新窗口，并在账号旁提供金属更新按钮，集中展示版本变更、发行说明与安装包大小。下载时可实时查看速度与剩余时间，支持暂停、取消、切换线路（系统代理、直连或本地代理）和断流续传；关闭窗口不中断下载，校验通过后可一键安装并重启（#66）。
+
+<img src="docs/assets/dshu/update-center.webp" alt="DSHU 桌面独立更新中心：左侧版本变更与下载控制，右侧完整发行说明与进度">
+<p align="center"><sub>双栏独立更新窗口：支持暂停、取消、切换线路、断流续传与本地校验安装</sub></p>
+
+### 远程访问
+
+桌面窗口与 Web 服务提供 **设置 → 远程** 面板，可查看访问地址、复制登录链接、生成一次性登录二维码、审批设备配对，并在设备管理里查看已登录设备及连接状态，或让指定设备退出登录（#70）。
+
+<img src="docs/assets/dshu/remote-settings.webp" alt="设置 → 远程面板：访问地址、登录二维码与设备管理">
+<p align="center"><sub>设置 → 远程：查看访问地址、生成一次性登录二维码并管理已登录设备</sub></p>
+
+### 模型来源与安全围栏提示
+
+模型选择器、`/model` 弹窗、子代理与设置模型页始终标出模型来源徽标：区分**第三方渠道**、**非 DeepSeek** 与**安全围栏**（GPT、Claude、Gemini 等；官方渠道上的 DeepSeek 模型不标徽标）。切换到安全围栏模型前会弹出阻断提示，说明破甲可能不可用及账号封禁风险，取消则保持当前模型（#67）。
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/assets/dshu/model-source-badge.webp" alt="模型选择器中的来源徽标：第三方渠道、非 DeepSeek 与安全围栏"></td>
+<td width="50%" valign="top"><img src="docs/assets/dshu/model-source-notice.webp" alt="切换到安全围栏模型前的阻断提示弹窗：破甲可能不可用"></td>
+</tr>
+<tr>
+<td align="center"><sub>模型菜单常驻来源徽标</sub></td>
+<td align="center"><sub>切至安全围栏模型前弹出确认</sub></td>
+</tr>
+</table>
 
 ### 旁问与随问
 
@@ -196,7 +224,7 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 想从头开始，在旁问里发 `/clear` 或点顶部的“清理对话记录”，都会开始新的讨论。也可以在 *设置 → 通用* 打开“旁问关闭后自动清除上下文”（默认关闭），关掉旁问标签时清空。
 
-旁问底栏只显示轮次、token 和上下文用量，不显示费用与额度。旁问和随问产生的费用都计入主对话，清理旁问记录后也不会扣回。主对话的「费用」页签会分开列出两者的花费。
+旁问底栏只显示轮次、token 和上下文用量，不显示费用与额度。旁问和随问产生的费用都计入主对话，清理旁问记录后也不会扣回。
 
 回到主会话，可以说“读一下刚才旁问里选的方案”。主会话按需读取旁问已结束的轮次，读取结果记在主会话的工具记录里。
 
@@ -274,7 +302,7 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 | 无界面导出 | 安装版自带 `export-headless`，能把运行时复制成一份不含 Electron 的目录，在服务器或 WSL 上只跑 CLI 与 Web（#37、#31），见[使用手册](docs/user/guide/dshu.md#headless) |
 | 敏感操作确认 | 进入网安、切换已有会话的模式前要求确认，默认开启 |
 | PowerShell 防误删 | 递归删除前检查内置只读变量赋值、受保护根目录、通配符目标以及本地链接和 junction 目标；PowerShell 工具遇错即停 |
-| 关于页 | 查看 DSHU、内核、dsh-purge 和 REA 的版本与来源。[桌面预览](docs/assets/dshu/about.webp) · [窄屏预览](docs/assets/dshu/about-mobile.webp) |
+| 关于页 | 查看 DSHU、内核、dsh-purge、REA/Kuna 与 Seep/PayloadsAllTheThings 文本版本与来源。[桌面预览](docs/assets/dshu/about.webp) · [窄屏预览](docs/assets/dshu/about-mobile.webp) |
 
 <details>
 <summary>查看侧栏、会话菜单、底栏限额、删除确认、外观与关于页</summary>
@@ -303,17 +331,18 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 | [使用手册](docs/user/guide/dshu.md) | 第一个任务、各模式用法、默认值、数据恢复、故障排查和功能入口速查 |
 | [模型配置](docs/user/guide/providers.zh.md) | 模型提供方、凭据与自定义接口 |
 | [模式资料](packages/client/ui-mode-materials/README.zh.md) · [REA 接入](packages/mcp/rea/README.zh.md) | 专项功能的技术说明 |
-| [本版验收记录](.agents/requirements/2026-12-19-release-acceptance.md) · [开发清单](.agents/TODO.md) | 发行验收和后续计划 |
+| [本版验收记录](.agents/requirements/2026-12-25-release-acceptance.md) · [开发清单](.agents/TODO.md) | 发行验收和后续计划 |
 | [反馈问题](https://github.com/Water-Run/deepseek-harness-uncensored/issues/new/choose) | 缺陷报告与功能建议 |
 
 ## 版本基线
 
 | 组成 | 版本 |
 | --- | --- |
-| DSHU 正式版 | `2026.12.19.0` |
+| DSHU 正式版 | `2026.12.25.0` |
 | DeepSeek Harness | [`0.3.0-rc.5`，按项适配](kernel/0.3.0-rc.5/review.md) |
 | 提示词基线 | dsh-purge Community `v1.8.24` |
-| REA | `7.2.0` |
+| REA / Kuna | REA `7.2.0` · Kuna `1.1000` |
+| 内置参考文本 | PayloadsAllTheThings `144` 篇 · Seep `345` 篇 |
 
 ## Credit
 
@@ -326,7 +355,10 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 - **kingcharleslzy-ai 与 dsh-purge 社区贡献者**：[dsh-purge Community](https://github.com/kingcharleslzy-ai/dsh-purge) 维护社区版。DSHU 使用 [v1.8.24](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.8.24) 的默认提示词与核心片段，保留 MIT 许可。
 - **JeffKeeping**：[dsh-purge-plus](https://github.com/JeffKeeping/dsh-purge-plus) 提供历史提示词的补充参考。
 - **morluto**：维护 [REA](https://github.com/morluto/rea)。DSHU 内置版本保留其 MIT 许可和第三方声明。
-- **其他组件**：可选保护使用 [DB-IP Lite](https://db-ip.com/db/download/ip-to-country-lite)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）以及 [QuickJS](https://bellard.org/quickjs/) / [quickjs-emscripten](https://github.com/justjake/quickjs-emscripten)（[MIT 声明](LICENSES/quickjs-wasm-MIT.txt)）。GitHub 标志来自 [Octicons](https://github.com/primer/octicons)，保留 [MIT 许可](packages/client/ui-settings-account/GITHUB-MARK-LICENSE.txt)。
+- **Noelo-Lab**：维护 [Kuna](https://github.com/Noelo-Lab/kuna) 反编译器。桌面版随包提供 `1.1000`，保留 Apache-2.0 许可与 `NOTICE`。
+- **Swissky / PayloadsAllTheThings**：[PayloadsAllTheThings](https://github.com/swisskyrepo/PayloadsAllTheThings) 提供网安模式内置的 144 篇参考文本与 24 主题防御摘编，保留 MIT 许可。
+- **Seep-Reverse-Lab**：[Seep-Reverse-Lab](https://github.com/angusdevgo/Seep-Reverse-Lab) 提供逆向模式内置的 345 篇参考文本（知识库与 softseep 为 GPL-3.0，exe-reverse 为 MIT）。
+- **其他组件**：GitHub 标志来自 [Octicons](https://github.com/primer/octicons)，保留 [MIT 许可](packages/client/ui-settings-account/GITHUB-MARK-LICENSE.txt)；完整清单见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 DSHU 以 [GPL-3.0-or-later](LICENSE) 发布，上游和第三方组件保留各自的许可与署名。
 

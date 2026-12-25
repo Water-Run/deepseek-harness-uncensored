@@ -8,6 +8,7 @@
 
 | 版本 | 验收或核查 |
 | --- | --- |
+| [2026.12.25.0](Release-2026.12.25.0.md) | [五包与公开下载](../.agents/requirements/2026-12-25-release-acceptance.md) |
 | [2026.12.19.0](Release-2026.12.19.0.md) | [五包与公开下载](../.agents/requirements/2026-12-19-release-acceptance.md) |
 | [2026.12.16.2](Release-2026.12.16.2.md) | [五包与公开下载](../.agents/requirements/2026-12-16-release-acceptance.md) |
 | [2026.12.15.4](Release-2026.12.15.4.md) | [发布验收](../.agents/requirements/2026-12-15-release-acceptance.md) |
