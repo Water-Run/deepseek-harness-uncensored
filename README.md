@@ -8,7 +8,7 @@
 
 [![正式版](https://img.shields.io/badge/%E6%AD%A3%E5%BC%8F%E7%89%88-2026.12.25.0-2563EB?style=flat-square)](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.25.0) ![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-0F172A?style=flat-square) ![架构](https://img.shields.io/badge/%E6%9E%B6%E6%9E%84-x64%20%C2%B7%20arm64-334155?style=flat-square) [![基于](https://img.shields.io/badge/%E5%9F%BA%E4%BA%8E-DeepSeek%20Harness%200.3.0--rc.5-15803D?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5) [![许可](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-GPL--3.0--or--later-A16207?style=flat-square)](LICENSE)
 
-[四种模式](#四种模式) · [更新与远程](#桌面独立更新中心) · [模型来源提示](#模型来源与安全围栏提示) · [旁问与随问](#旁问与随问) · [余额与限额](#余额与额度限制) · [跨对话记忆](#跨对话记忆) · [使用手册](docs/user/guide/dshu.md) · [下载](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.25.0)
+[四种模式](#四种模式) · [桌面更新中心](#桌面独立更新中心) · [模型来源提示](#模型来源与安全围栏提示) · [旁问与随问](#旁问与随问) · [余额与限额](#余额与额度限制) · [跨对话记忆](#跨对话记忆) · [使用手册](docs/user/guide/dshu.md) · [下载](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.25.0)
 
 </div>
 
@@ -28,7 +28,7 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 **DeepSeek Harness Uncensored（DSHU）** 是基于 DeepSeek Harness 的桌面智能体工作台。破甲提示词已经内置，装好就是**开箱即用的破甲体验**，不用再自己找提示词、改配置。软件开发、网络安全、逆向工程和创作写作各有一套专属模式，选好模式就能直接上手。
 
-另外还有几项日常用得上的增强：任务运行中也能提问的**旁问**和**随问**、双栏品牌**桌面独立更新中心**、**远程访问**面板、**模型来源与安全围栏提示**、余额曲线、可选额度限制、跨对话记忆，以及帮你补全后半句的输入预测。
+另外还有几项日常用得上的增强：任务运行中也能提问的**旁问**和**随问**、双栏品牌**桌面独立更新中心**、**模型来源与安全围栏提示**、余额曲线、可选额度限制、跨对话记忆，以及帮你补全后半句的输入预测。
 
 ## 四种模式
 
@@ -175,17 +175,10 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 ### 桌面独立更新中心
 
-桌面端采用双栏品牌独立更新窗口，并在账号旁提供金属更新按钮，集中展示版本变更、发行说明与安装包大小。下载时可实时查看速度与剩余时间，支持暂停、取消、切换线路（系统代理、直连或本地代理）和断流续传；关闭窗口不中断下载，校验通过后可一键安装并重启（#66）。
+桌面端采用双栏品牌独立更新窗口，并在账号旁提供金属更新按钮，集中展示版本变更、发行说明与安装包大小。下载时可实时查看速度与剩余时间，支持暂停、取消、切换线路（系统代理、直连或本地代理）和断流续传；关闭窗口不中断下载，校验通过后可一键安装并重启。
 
 <img src="docs/assets/dshu/update-center.webp" alt="DSHU 桌面独立更新中心：左侧版本变更与下载控制，右侧完整发行说明与进度">
 <p align="center"><sub>双栏独立更新窗口：支持暂停、取消、切换线路、断流续传与本地校验安装</sub></p>
-
-### 远程访问
-
-桌面窗口与 Web 服务提供 **设置 → 远程** 面板，可查看访问地址、复制登录链接、生成一次性登录二维码、审批设备配对，并在设备管理里查看已登录设备及连接状态，或让指定设备退出登录（#70）。
-
-<img src="docs/assets/dshu/remote-settings.webp" alt="设置 → 远程面板：访问地址、登录二维码与设备管理">
-<p align="center"><sub>设置 → 远程：查看访问地址、生成一次性登录二维码并管理已登录设备</sub></p>
 
 ### 模型来源与安全围栏提示
 
