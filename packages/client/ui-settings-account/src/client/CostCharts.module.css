@@ -12,7 +12,7 @@
   font-size: 12px;
 }
 .figure { position: relative; min-width: 0; touch-action: pan-y; }
-.figure:focus-visible { outline: 2px solid var(--dsh-focus-ring-color); outline-offset: 1px; }
+.figure:focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 1px; }
 .arcs { display: block; width: 100%; max-width: 160px; height: auto; margin-inline: auto; }
 .area { display: block; width: 100%; height: 132px; }
 .legend {
@@ -29,7 +29,12 @@
 .legendName { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .chip { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; corner-shape: round; }
 .empty { margin: 0; padding: 12px 8px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
-.heat { min-width: 0; overflow: auto; }
+.heat {
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  min-width: 0;
+  overflow: auto;
+}
 .heatTable { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; }
 .heatCorner, .heatHead, .heatRowHead {
   padding: 0;
@@ -40,4 +45,4 @@
 }
 .heatRowHead { width: 56px; padding-inline-end: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .heatCell { height: 18px; padding: 0; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-bg-layer-2); }
-.heatCell[data-selected='true'] { outline: 2px solid var(--dsh-focus-ring-color); outline-offset: -2px; }
+.heatCell[data-selected='true'] { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: -2px; }

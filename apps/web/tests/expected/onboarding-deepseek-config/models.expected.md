@@ -50,6 +50,7 @@
           - text: 文本
           - checkbox "图片" [checked]
           - text: 图片
+        - text: 非 DeepSeek
         - button "添加模型"
       - region "高级设置":
         - button "高级设置"

@@ -63,8 +63,7 @@ describe.skipIf(MODE === 'record')('web e2e: opt-in DeepSeek credential setup', 
     }
     await welcome.getByRole('button', { name: '登录' }).waitFor()
     const welcomeAria = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
-    const version = await welcome.locator('span').filter({ hasText: /^\d{4}\.\d{2}\.\d{2}\.\d+$/u }).innerText()
-    await compareOrRefreshGolden(WELCOME_EXPECTED, welcomeAria.replace(version, '<version>'), MODE)
+    await compareOrRefreshGolden(WELCOME_EXPECTED, welcomeAria, MODE)
 
     // Observation is not acknowledgement: the exact version is persisted
     // only by the explicit action, so a reload still presents this dialog.

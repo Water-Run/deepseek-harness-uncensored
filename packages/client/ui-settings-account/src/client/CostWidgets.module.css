@@ -1,6 +1,6 @@
 /* Bodies of the cost panel's widgets: figure rows, ranked bars, rolling-window tiles and short lists. */
 .widget { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.widget :focus-visible { outline: 2px solid var(--dsh-focus-ring-color); outline-offset: 1px; }
+.widget :focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 1px; }
 .stats { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; min-width: 0; }
 .stat { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .stat dt { color: var(--dsw-alias-label-secondary); font-size: 11px; }

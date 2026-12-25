@@ -324,6 +324,27 @@ body {
   --dsw-specific-sidebar-nav-item-active-accent: var(--dsw-static-deepseek-100);
   --dsw-specific-sidebar-nav-item-active: var(--dsw-static-neutral-bluish-100);
   --dsw-specific-tip: var(--dsw-static-neutral-bluish-60);
+  --dsw-alias-update-metal-label: #141923;
+  --dsw-gradient-update-metal-sheen:
+    linear-gradient(112deg, transparent 14%, rgb(255 255 255 / 92%) 42%, transparent 64%);
+  --dsw-gradient-update-metal-sheen-hover:
+    linear-gradient(112deg, transparent 18%, rgb(255 255 255 / 98%) 48%, transparent 70%);
+  --dsw-gradient-update-metal-fill:
+    linear-gradient(130deg, #ffffff 0%, #f3f6fb 28%, #ffffff 50%, #e5ebf4 78%, #f8fafe 100%);
+  --dsw-gradient-update-metal-fill-hover:
+    linear-gradient(130deg, #ffffff 0%, #f6f9fe 28%, #ffffff 52%, #ebf1fa 78%, #ffffff 100%);
+  --dsw-gradient-update-metal-border:
+    linear-gradient(132deg, #c6d0df 0%, #ffffff 30%, #aebbc9 62%, #dae2ee 100%);
+  --dsw-shadow-update-metal:
+    inset 0 1px 0 rgb(255 255 255 / 92%),
+    inset 0 -0.5px 0 rgb(155 169 190 / 14%),
+    0 1px 2px rgb(15 23 42 / 5%),
+    0 4px 12px -4px rgb(30 41 59 / 11%);
+  --dsw-shadow-update-metal-hover:
+    inset 0 1px 0 rgb(255 255 255 / 100%),
+    inset 0 -0.5px 0 rgb(148 163 184 / 18%),
+    0 2px 5px rgb(15 23 42 / 7%),
+    0 6px 16px -5px rgb(30 41 59 / 15%);
 
   background-color: var(--dsw-alias-bg-base);
 }
@@ -478,6 +499,27 @@ body[data-ds-dark-theme] {
   --dsw-specific-sidebar-nav-item-active-accent: var(--dsw-static-neutral-bluish-800);
   --dsw-specific-sidebar-nav-item-active: var(--dsw-static-neutral-bluish-750);
   --dsw-specific-tip: var(--dsw-static-neutral-bluish-800);
+  --dsw-alias-update-metal-label: #ffffff;
+  --dsw-gradient-update-metal-sheen:
+    linear-gradient(112deg, transparent 14%, rgb(255 255 255 / 26%) 42%, transparent 64%);
+  --dsw-gradient-update-metal-sheen-hover:
+    linear-gradient(112deg, transparent 18%, rgb(255 255 255 / 34%) 48%, transparent 70%);
+  --dsw-gradient-update-metal-fill:
+    linear-gradient(130deg, #626c7e 0%, #444b59 28%, #707b90 50%, #3b424f 78%, #5b6577 100%);
+  --dsw-gradient-update-metal-fill-hover:
+    linear-gradient(130deg, #6f7a8e 0%, #4e5666 28%, #7e8aa1 52%, #444c5b 78%, #677286 100%);
+  --dsw-gradient-update-metal-border:
+    linear-gradient(132deg, rgb(255 255 255 / 54%) 0%, rgb(206 218 238 / 24%) 36%, rgb(255 255 255 / 44%) 68%, rgb(192 206 228 / 26%) 100%);
+  --dsw-shadow-update-metal:
+    inset 0 0.5px 0 rgb(255 255 255 / 22%),
+    inset 0 -0.5px 0 rgb(0 0 0 / 22%),
+    0 1px 3px rgb(0 0 0 / 40%),
+    0 6px 16px -6px rgb(190 210 242 / 22%);
+  --dsw-shadow-update-metal-hover:
+    inset 0 0.5px 0 rgb(255 255 255 / 32%),
+    inset 0 -0.5px 0 rgb(0 0 0 / 18%),
+    0 2px 6px rgb(0 0 0 / 46%),
+    0 8px 20px -6px rgb(205 224 252 / 30%);
 }
 
 /* Overlays without MenuSurface's opaque backing cannot blur page content over

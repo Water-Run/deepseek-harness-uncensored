@@ -165,7 +165,7 @@ describe('WelcomeNotice', () => {
     vi.stubEnv('DSH_CLIENT_FORK_VERSION', '2026.12.19.0')
     const h = mount(undefined, undefined, false, [model('deepseek-official', false)])
     const action = await screen.findByRole('button', { name: '登录' })
-    expect(screen.getByText('2026.12.19.0')).toBeTruthy()
+    expect(screen.queryByText('2026.12.19.0')).toBeNull()
     expect(h.showLogin).not.toHaveBeenCalled()
     fireEvent.click(action)
     await waitFor(() => { expect(h.showLogin).toHaveBeenCalledOnce() })

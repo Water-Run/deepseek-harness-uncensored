@@ -81,69 +81,12 @@
   padding-left: .21em;
 }
 
-.version {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin-top: clamp(14px, 2.4vh, 22px);
-}
-
-.version::before,
-.version::after {
-  content: '';
-  width: clamp(20px, 4vw, 36px);
-  height: 1px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--dsw-alias-welcome-mark-top) 22%, transparent));
-}
-
-.version::after {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--dsw-alias-welcome-mark-top) 22%, transparent), transparent);
-}
-
-.versionPlate {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 14px 5px 12px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-welcome-mark-top) 16%, transparent);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-welcome-mark-light) 11%, transparent) 0%, transparent 55%),
-    color-mix(in srgb, var(--dsw-alias-welcome-button-label) 76%, var(--dsw-alias-welcome-mark-bottom) 8%);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--dsw-alias-welcome-mark-light) 18%, transparent),
-    0 8px 22px -10px var(--dsw-alias-welcome-shadow);
-}
-
-.versionDot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--dsw-alias-welcome-mark-light);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--dsw-alias-welcome-mark-light) 70%, transparent);
-  opacity: .85;
-}
-
-.versionText {
-  font-size: 12px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: .14em;
-  line-height: 1.25;
-  padding-left: .14em;
-  background: linear-gradient(180deg, var(--dsw-alias-welcome-mark-top) 0%, var(--dsw-alias-welcome-mark-mid) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 .enter {
   flex: none;
   min-width: 138px;
   min-height: 46px;
   max-width: 100%;
-  margin: clamp(26px, 5vh, 56px) auto auto;
+  margin: clamp(35px, 7vh, 75px) auto auto;
   padding: 10px 30px;
   border: 1px solid transparent;
   border-radius: var(--dsw-radius-sm);
@@ -170,7 +113,6 @@
   .emblem { width: 88px; margin-bottom: 14px; }
   .mark { width: 172px; }
   .motto { margin-top: 10px; }
-  .version { margin-top: 10px; }
   .enter { margin-top: 22px; min-height: 44px; padding-block: 8px; }
 }
 
@@ -201,7 +143,6 @@
     transform-origin: 50% var(--axis, 36%);
     transform: scale(var(--load, 1));
   }
-  .stage[data-filling] .version,
   .stage[data-filling] .motto { opacity: 0; }
   .stage[data-filling] .emblem { visibility: hidden; }
   .stage[data-filling] .mark {
@@ -223,9 +164,6 @@
   .stage[data-landed] .mark { animation: stamp 550ms cubic-bezier(.16, .88, .25, 1) both; }
   .stage[data-landed] .motto {
     animation: reveal 780ms 220ms ease both;
-  }
-  .stage[data-landed] .version {
-    animation: reveal 780ms 340ms ease both;
   }
 }
 
@@ -269,7 +207,4 @@
   .emblem { forced-color-adjust: none; }
   .mark { forced-color-adjust: none; }
   .mark path { fill: CanvasText; }
-  .versionPlate { background: none; border-color: CanvasText; box-shadow: none; }
-  .versionDot { background: CanvasText; box-shadow: none; }
-  .versionText { background: none; color: CanvasText; }
 }

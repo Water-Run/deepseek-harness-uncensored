@@ -107,7 +107,7 @@ Concurrent `ModelsSettingsStore.load()` callers resolve after the current refres
 
 ### Onboarding coordinator
 
-The welcome page shows the DSHU mark, tagline and the same product version as About. Reduced motion shows the final frame immediately. The page checks the Models snapshot on first display and after an upgrade. Start enters the workspace when an account, API key, third-party provider or keyless local route is available. When credentials are missing, Sign in opens the account and API key choices. A failed check leaves the workspace accessible. Only `ui-settings-general.welcomeNoticeVersion` is saved. Desktop records the release and, on Windows, the installation key when available. Web records the notice version. If saving fails, the user can continue with another click. The welcome action follows the page focus ring and only shows hover feedback for a hover-capable input.
+The welcome page shows the DSHU mark and tagline. Reduced motion shows the final frame immediately. The page checks the Models snapshot on first display and after an upgrade. Start enters the workspace when an account, API key, third-party provider or keyless local route is available. When credentials are missing, Sign in opens the account and API key choices. A failed check leaves the workspace accessible. Only `ui-settings-general.welcomeNoticeVersion` is saved. Desktop records the release and, on Windows, the installation key when available. Web records the notice version. If saving fails, the user can continue with another click. The welcome action follows the page focus ring and only shows hover feedback for a hover-capable input.
 
 </details>
 
