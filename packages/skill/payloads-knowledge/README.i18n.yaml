@@ -3,17 +3,71 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/skill/payloads-knowledge/README.md
 /:
-  en: c858c5f717af8209
-  zh: dd53a5f48951fd39
+  en: f35581ad9e01819b
+  zh: ddf5294e33a6e593
 /deepseek-ai-dsh-skill-payloads-knowledge:
   en: e9d2bc8c00ae018b
   zh: 2a3aa10f68a01a70
 /deepseek-ai-dsh-skill-payloads-knowledge/summary:
-  en: 3f1b8f1c3acc274e
-  zh: f0f0a03bee48e6b6
-/deepseek-ai-dsh-skill-payloads-knowledge/what-ships:
-  en: 83726c8214f35c80
-  zh: fd8061e6dc3d5528
-/deepseek-ai-dsh-skill-payloads-knowledge/entry-skill-and-tools:
-  en: b116dc5aeac48f18
-  zh: fbcc060b55064d7f
+  en: 9d58cf66a5b2a922
+  zh: 9ecc1256bf21bddd
+/deepseek-ai-dsh-skill-payloads-knowledge/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/deepseek-ai-dsh-skill-payloads-knowledge/use-this-package:
+  en: c210e94cfaf54ed2
+  zh: 406fa59e08cc7fb5
+/deepseek-ai-dsh-skill-payloads-knowledge/use-this-package/what-the-corpus-contains:
+  en: 20e4a5c8e5f55c3e
+  zh: e55561c33b263f0a
+/deepseek-ai-dsh-skill-payloads-knowledge/use-this-package/entry-skill-and-defensive-checklists:
+  en: 415cb4b2c246ebf4
+  zh: b94b180290f6d05a
+/deepseek-ai-dsh-skill-payloads-knowledge/understand-the-implementation:
+  en: da6575093c431506
+  zh: da3c5bc53bcef576
+/deepseek-ai-dsh-skill-payloads-knowledge/understand-the-implementation/lazy-index:
+  en: 9dfca8b3b0eb8d14
+  zh: 951914d381c77e8f
+/deepseek-ai-dsh-skill-payloads-knowledge/understand-the-implementation/ranking:
+  en: 2e4fa695422453f1
+  zh: c6d3cbc77693b87b
+/deepseek-ai-dsh-skill-payloads-knowledge/understand-the-implementation/path-safety:
+  en: 55aeaea5e9d29ce9
+  zh: b27ab0ef0c261e96
+/deepseek-ai-dsh-skill-payloads-knowledge/further-exploration:
+  en: df0b98f4395d55cb
+  zh: 7bab10720f3027e3
+/deepseek-ai-dsh-skill-payloads-knowledge/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-skill-payloads-knowledge/model-experience/tool-descriptions-and-parameters:
+  en: ad1fe17aa4f39413
+  zh: 13e3e5631b1b2cc4
+/deepseek-ai-dsh-skill-payloads-knowledge/model-experience/tool-descriptions-and-parameters/what-the-model-sees:
+  en: 582af840b9c752a3
+  zh: c94b6b48ad24311e
+/deepseek-ai-dsh-skill-payloads-knowledge/model-experience/tool-descriptions-and-parameters/token-effect:
+  en: bf8710e86d208d6f
+  zh: e4b3274116acbdcb
+/deepseek-ai-dsh-skill-payloads-knowledge/model-experience/tool-descriptions-and-parameters/kv-cache-effect:
+  en: ebe20a489f27dfb6
+  zh: 61668dd87969d7d5
+/deepseek-ai-dsh-skill-payloads-knowledge/model-experience/tool-call-history-and-result:
+  en: 9717b983b6a857e3
+  zh: 611a2dadf7c0c706
+/deepseek-ai-dsh-skill-payloads-knowledge/model-experience/tool-call-history-and-result/what-the-model-sees:
+  en: 1784afce2dac94e7
+  zh: 8f1b50f0c710d327
+/deepseek-ai-dsh-skill-payloads-knowledge/model-experience/tool-call-history-and-result/token-effect:
+  en: c351e0b479c4d14c
+  zh: b5cd120655a6da75
+/deepseek-ai-dsh-skill-payloads-knowledge/model-experience/tool-call-history-and-result/kv-cache-effect:
+  en: 1f549b19e5f83a67
+  zh: 95b27b477abb2aed
+/deepseek-ai-dsh-skill-payloads-knowledge/known-limitations-and-deferred-work:
+  en: 666eabf8330bbd1f
+  zh: fcd0dc6a642c4ae8
+/deepseek-ai-dsh-skill-payloads-knowledge/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: e88aeb617ffb74ea

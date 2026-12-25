@@ -113,6 +113,7 @@
     "@deepseek-ai/dsh-skill": "workspace:*",
     "@deepseek-ai/dsh-skill-filesystem": "workspace:*",
     "@deepseek-ai/dsh-skill-office": "workspace:*",
+    "@deepseek-ai/dsh-skill-payloads-knowledge": "workspace:*",
     "@deepseek-ai/dsh-skill-playbooks": "workspace:*",
     "@deepseek-ai/dsh-skill-seep-knowledge": "workspace:*",
     "@deepseek-ai/dsh-spill": "workspace:*",

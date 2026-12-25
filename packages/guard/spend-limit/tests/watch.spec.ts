@@ -1,9 +1,9 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import SessionQueryEngine from '@deepseek-ai/dsh-session-query'
-import LlmRuntime from '@deepseek-ai/dsh-llm'
+import LlmRuntime, { LlmAdapter, reportUsageProgress, type GenerateOptions, type StreamChunk } from '@deepseek-ai/dsh-llm'
 import { publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
@@ -76,4 +76,53 @@ it('streams the current state, then one frame per coalesced change', async () =>
     expect(forgotten.revision).toBeGreaterThan(marked.revision)
     await stream.return?.(undefined)
   } finally { await ctx.fiber.dispose() }
+})
+
+it('streams in-flight live usage while spend limits are disabled', async () => {
+  const ctx = await setup()
+  vi.useFakeTimers()
+  const release = Promise.withResolvers<undefined>()
+  class LiveAdapter extends LlmAdapter {
+    override async *stream(request: GenerateOptions): AsyncGenerator<StreamChunk> {
+      yield { type: 'text-delta', index: 0, text: 'hello' }
+      vi.advanceTimersByTime(200)
+      reportUsageProgress(request, { inputTokens: 100, outputTokens: 40 })
+      await release.promise
+      yield { type: 'usage', usage: { inputTokens: 100, outputTokens: 40 } }
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    }
+  }
+  ctx.llm.registerAdapter(['deepseek-official'], new LiveAdapter())
+  try {
+    const session = publishMemorySession(ctx)
+    const watch = ctx.spendLimit.watch(new AbortController().signal)[Symbol.asyncIterator]()
+    const opening = await nextFrame(watch)
+    expect(opening.snapshot.preferences.enabledPeriods).toEqual([])
+    expect(opening.snapshot.live).toBeUndefined()
+
+    const active = ctx.llm.stream({
+      provider: 'deepseek-official', model: 'deepseek-flash', sessionId: session.id,
+      messages: [], maxTokens: 256,
+    })[Symbol.asyncIterator]()
+    expect((await active.next()).value).toEqual({ type: 'text-delta', index: 0, text: 'hello' })
+    const started = await nextFrame(watch)
+    expect(started.snapshot.live).toBeUndefined()
+
+    const secondChunk = active.next()
+    await vi.advanceTimersByTimeAsync(1000)
+    const inFlight = await nextFrame(watch)
+    expect(inFlight.snapshot.live).toEqual([expect.objectContaining({ sessionId: session.id })])
+
+    release.resolve(undefined)
+    while (!(await secondChunk).done && !(await active.next()).done) {
+      // Drain remaining chunks so the observed reader detaches cleanly.
+    }
+    const settled = await nextFrame(watch)
+    expect(settled.snapshot.live).toBeUndefined()
+    await watch.return?.(undefined)
+  } finally {
+    release.resolve(undefined)
+    vi.useRealTimers()
+    await ctx.fiber.dispose()
+  }
 })

@@ -25616,6 +25616,9 @@ importers:
       '@deepseek-ai/dsh-skill-office':
         specifier: workspace:*
         version: link:../../packages/skill/skill-office
+      '@deepseek-ai/dsh-skill-payloads-knowledge':
+        specifier: workspace:*
+        version: link:../../packages/skill/payloads-knowledge
       '@deepseek-ai/dsh-skill-playbooks':
         specifier: workspace:*
         version: link:../../packages/skill/skill-playbooks

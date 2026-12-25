@@ -94,7 +94,6 @@
 .input:focus,
 .input[data-state='progress'] { border-color: var(--dsw-alias-state-business-primary); }
 .input[data-state='progress'] { color: var(--dsw-alias-state-business-primary); }
-:global(body[data-ds-dark-theme]) .input[data-state='progress'] { color: var(--dsw-alias-state-business-primary); }
 .input[data-state='error'] { color: var(--dsw-alias-state-error-primary); border-color: var(--dsw-alias-state-error-primary); }
 
 .hint,

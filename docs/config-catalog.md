@@ -6651,7 +6651,7 @@ export interface ApplyConfig {
   /** Armor language for fork-owned layers; `none` disables the whole plugin. */
   language?: ArmorLanguage | undefined
   /**
-   * `upstream` mounts the measured composite fork armor plus the v1.8.23
+   * `upstream` mounts the measured composite fork armor plus the v1.8.24
    * upstream default prompt; `fork` keeps only the legacy fork text.
    */
   kernel?: Volatile<KernelMode> | KernelMode | undefined

@@ -404,7 +404,7 @@ function RequestLine({ row, t }: { row: Charge; t: T }): ReactElement {
           <span>{t('cost.turn')} {row.turn ?? '—'} · {t('cost.step')} {row.step ?? '—'}</span>
           {tokens !== null && <span>{briefCount(tokens)} {t('cost.tokens')}</span>}
           {row.searches !== null && row.searches > 0 && <span>{t('cost.searches')} {row.searches}</span>}
-          {row.durationMs !== null && <span>{Math.round(row.durationMs).toLocaleString()} ms</span>}
+          {row.durationMs !== null && <span>{Math.round(row.durationMs).toLocaleString()} {t('cost.unitMs')}</span>}
         </span>
       </span>
       <span className={css.cost} title={row.cost === null ? undefined : money(row.cost)}>

@@ -186,15 +186,12 @@ describe('sessions.rename', () => {
     const listed = await coldRemote.list(request({}))
     expect(listed.ok).toBe(true)
     if (!listed.ok) return
-    expect(listed.value.items).toEqual([
-      expect.objectContaining({
-        sessionId: blank.id,
-        projections: expect.objectContaining({
-          kind: 'cached',
-          values: expect.objectContaining({ title: 'RC predecessor sample' }),
-        }),
-      }),
-    ])
+    expect(listed.value.items).toHaveLength(1)
+    const [item] = listed.value.items
+    expect(item?.sessionId).toBe(blank.id)
+    expect(item?.projections?.kind).toBe('cached')
+    if (item?.projections?.kind !== 'cached') return
+    expect(item.projections.values.title).toBe('RC predecessor sample')
   })
 
   it('keeps rename successful and logs a warning when projection checkpointing fails', async () => {

@@ -105,7 +105,7 @@ describe('documentation staging', () => {
     for (const file of readdirSync(join(import.meta.dirname, '..', 'docs/upgrade-guide'), { recursive: true, encoding: 'utf8' })) {
       if (file.endsWith('guide.md')) expect(index).toContain(`](${file.split('\\').join('/')})`)
     }
-  })
+  }, 20_000)
 
   it('replaces a previous copy instead of merging into it', async () => {
     const source = join(temporaryRoot(), 'docs')

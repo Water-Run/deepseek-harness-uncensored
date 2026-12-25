@@ -110,16 +110,21 @@ function atIndex<T>(items: readonly T[], index: number): T {
   return item
 }
 
-function parseDecimal(value: string): { mantissa: bigint; scale: number } {
-  const [coefficient = '', exponent] = value.toLowerCase().split('e')
-  const negative = coefficient.startsWith('-')
-  const unsigned = negative ? coefficient.slice(1) : coefficient
-  const [whole = '', fraction = ''] = unsigned.split('.')
+const DECIMAL_LITERAL = /^([+-])?(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:e([+-]?\d+))?$/iu
+const MAX_DECIMAL_EXPONENT = 1_000
+
+function parseDecimal(value: string): { mantissa: bigint; scale: number } | null {
+  const match = DECIMAL_LITERAL.exec(value.trim())
+  if (match === null) return null
+  const [, sign, whole = '', fracA = '', fracB = '', rawExponent] = match
+  const fraction = fracA + fracB
+  const exponent = rawExponent === undefined ? 0 : Number(rawExponent)
+  if (!Number.isSafeInteger(exponent) || Math.abs(exponent) > MAX_DECIMAL_EXPONENT) return null
   const mantissa = BigInt(whole + fraction)
   if (mantissa === 0n) return { mantissa: 0n, scale: 0 }
   return {
-    mantissa: negative ? -mantissa : mantissa,
-    scale: (exponent === undefined ? 0 : Number(exponent)) - fraction.length,
+    mantissa: sign === '-' ? -mantissa : mantissa,
+    scale: exponent - fraction.length,
   }
 }
 
@@ -131,6 +136,7 @@ function increased(previous: BalanceSample, current: BalanceSample): boolean {
     const curGrant = parseDecimal(wallet.granted)
     const prevTop = parseDecimal(prior.toppedUp)
     const prevGrant = parseDecimal(prior.granted)
+    if (curTop === null || curGrant === null || prevTop === null || prevGrant === null) return false
     const minScale = Math.min(curTop.scale, curGrant.scale, prevTop.scale, prevGrant.scale)
     const scale = (part: { mantissa: bigint; scale: number }): bigint => part.mantissa * 10n ** BigInt(part.scale - minScale)
     return scale(curTop) + scale(curGrant) > scale(prevTop) + scale(prevGrant)

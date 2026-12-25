@@ -34,7 +34,6 @@ export const en = {
   aboutSeepNote: 'Includes {articles} knowledge-base articles, {notes} softseep notes, and {references} exe-reverse references. The knowledge base and softseep notes are GPL-3.0. The exe-reverse references are MIT. No MCP server, jadx, apktool, radare2, or JRE is included.',
   aboutKuna: 'Kuna (desktop)',
   aboutDefenseLibrary: 'PayloadsAllTheThings knowledge text',
-  aboutDefenseCount: '{count} topics',
   aboutDefenseScope: 'Includes {topics} topic articles, {methodology} methodology notes, and {guides} overview guides (MIT), plus {count} offline defensive checklists. No wordlists, scripts, archives, images, or executable tools are included.',
   aboutFoundation: 'Foundation and license', aboutBasedOn: 'Based on DeepSeek Harness {version}', aboutPurge: 'dsh-purge Community integration',
   developmentBuild: 'Development build', unknownBuild: 'Not recorded', modifiedBuild: 'Local changes',
@@ -101,7 +100,6 @@ export const zh: Record<AccountKey, string> = {
   aboutSeepNote: '随包收录知识库 {articles} 篇、softseep 笔记 {notes} 篇、exe-reverse 资料 {references} 篇。知识库与 softseep 为 GPL-3.0，exe-reverse 为 MIT。不含 MCP 服务、jadx、apktool、radare2 或 JRE。',
   aboutKuna: 'Kuna（桌面版）',
   aboutDefenseLibrary: 'PayloadsAllTheThings 知识文本',
-  aboutDefenseCount: '{count} 篇',
   aboutDefenseScope: '随包收录专题文档 {topics} 篇、方法论笔记 {methodology} 篇、总览与说明 {guides} 篇（MIT），另含 {count} 篇离线防御清单。不含字典、脚本、压缩包、图片或可执行工具。',
   aboutFoundation: '基础与许可', aboutBasedOn: '基于 DeepSeek Harness {version}', aboutPurge: 'dsh-purge Community 集成',
   developmentBuild: '开发版', unknownBuild: '未记录', modifiedBuild: '含本地修改',
@@ -141,7 +139,6 @@ export const zh: Record<AccountKey, string> = {
 export const ja = {
   ...en,
   aboutKuna: 'Kuna（デスクトップ版）',
-  aboutDefenseCount: '{count} 件',
   aboutDefenseScope: 'トピック {topics} 件・手法メモ {methodology} 件・概要ガイド {guides} 件（MIT）とオフライン防御チェック {count} 件を収録。辞書・スクリプト・アーカイブ・画像・実行ツールは含みません。',
   ...costsJa,
   'balance.window': 'サイドバーの履歴',
@@ -211,7 +208,6 @@ export const ja = {
 export const es = {
   ...en,
   aboutKuna: 'Kuna (escritorio)',
-  aboutDefenseCount: '{count} temas',
   aboutDefenseScope: 'Incluye {topics} temas, {methodology} notas metodológicas y {guides} guías generales (MIT), además de {count} listas defensivas sin conexión. No incluye diccionarios, scripts, archivos, imágenes ni herramientas ejecutables.',
   ...costsEs,
   'balance.window': 'Historial en la barra lateral',
@@ -256,7 +252,6 @@ export const es = {
 export const fr = {
   ...en,
   aboutKuna: 'Kuna (bureau)',
-  aboutDefenseCount: '{count} thèmes',
   aboutDefenseScope: 'Inclut {topics} sujets, {methodology} notes méthodologiques et {guides} guides généraux (MIT), plus {count} fiches défensives hors ligne. Aucun dictionnaire, script, archive, image ni outil exécutable n’est inclus.',
   ...costsFr,
   'balance.window': 'Historique dans la barre latérale',
@@ -301,7 +296,6 @@ export const fr = {
 export const de = {
   ...en,
   aboutKuna: 'Kuna (Desktop)',
-  aboutDefenseCount: '{count} Themen',
   aboutDefenseScope: 'Enthält {topics} Themen, {methodology} Methodennotizen und {guides} Übersichtsdokumente (MIT) sowie {count} Offline-Schutzlisten. Keine Wortlisten, Skripte, Archive, Bilder oder ausführbaren Werkzeuge.',
   ...costsDe,
   'balance.window': 'Verlauf in der Seitenleiste',
@@ -346,7 +340,6 @@ export const de = {
 export const ru = {
   ...en,
   aboutKuna: 'Kuna (настольная версия)',
-  aboutDefenseCount: 'Темы: {count}',
   aboutDefenseScope: 'Включает {topics} тем, {methodology} заметок по методологии и {guides} обзорных документов (MIT), а также {count} офлайн-чек-листов защиты. Словари, скрипты, архивы, изображения и исполняемые инструменты не входят.',
   ...costsRu,
   'balance.window': 'История на боковой панели',
@@ -391,7 +384,6 @@ export const ru = {
 export const pt = {
   ...en,
   aboutKuna: 'Kuna (desktop)',
-  aboutDefenseCount: '{count} tópicos',
   aboutDefenseScope: 'Inclui {topics} tópicos, {methodology} notas metodológicas e {guides} guias gerais (MIT), além de {count} listas defensivas offline. Não inclui dicionários, scripts, arquivos, imagens ou ferramentas executáveis.',
   ...costsPt,
   'balance.window': 'Histórico na barra lateral',

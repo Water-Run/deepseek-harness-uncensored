@@ -94,3 +94,21 @@ it('fills the brand panel with the version change and the release facts', async 
   expect(p.document.getElementById('released-row')!.hidden).toBe(false)
   expect(p.document.getElementById('size-row')!.hidden).toBe(false)
 })
+
+it('closes cleanly on Escape before the initial status read settles and keeps longer outer code fences intact', async () => {
+  const p = page()
+  const state = view(['````', '```', 'nested fence line', '```', '````'].join('\n'))
+  const statusGate = Promise.withResolvers<typeof state>()
+  const actions: Array<[number, string, string]> = []
+  Object.defineProperty(p.dom.window, 'dshuUpdates', { value: {
+    status: () => statusGate.promise,
+    action: async (revision: number, id: string, selected: string) => { actions.push([revision, id, selected]); return true },
+    subscribe: () => () => {},
+  } })
+  p.run('update-markdown')
+  p.run('update-center')
+  p.dom.window.dispatchEvent(new p.dom.window.KeyboardEvent('keydown', { key: 'Escape' }))
+  statusGate.resolve(state)
+  await expect.poll(() => actions).toEqual([[1, 'close', 'system']])
+  expect(p.document.querySelector('#notes pre code')?.textContent).toBe('```\nnested fence line\n```')
+})

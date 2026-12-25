@@ -15,6 +15,14 @@ export class SpendGate {
   private readonly readers = new Set<() => SpendLive | undefined>()
 
   /**
+   * Whether at least one model stream is currently registered for live usage observation.
+   * @returns True while an observed stream is in flight.
+   */
+  hasLiveReaders(): boolean {
+    return this.readers.size > 0
+  }
+
+  /**
    * Collect current provider observations without triggering model calls.
    * @returns In-flight rates for sessions with intermediate counters.
    */
@@ -44,13 +52,17 @@ export class SpendGate {
       }
     }
     this.readers.add(read)
+    this.onLiveChange?.()
     try {
       for await (const chunk of next()) {
         if (first === undefined && (chunk.type === 'text-delta' || chunk.type === 'reasoning-delta'
           || chunk.type === 'tool-call-delta')) first = Date.now()
         yield chunk
       }
-    } finally { this.readers.delete(read) }
+    } finally {
+      this.readers.delete(read)
+      this.onLiveChange?.()
+    }
   }
   /**
    * Bind admission to a shared ledger and its conversation recovery policy.
@@ -58,9 +70,10 @@ export class SpendGate {
    * @param rates - Deployment prices.
    * @param pollMs - Cross-process admission polling interval.
    * @param canRecover - Whether a lifecycle provider owns this live conversation.
+   * @param onLiveChange - Optional observer notified when an observed stream starts or finishes.
    */
   constructor(readonly ledger: SpendLedger, readonly rates: readonly SpendRate[], private readonly pollMs: number,
-    private readonly canRecover: (id: SessionId) => boolean) {}
+    private readonly canRecover: (id: SessionId) => boolean, private readonly onLiveChange?: () => void) {}
   /** Locally waiting requests, excluding requests already sent to a provider. */
   get waiting(): number { return this.waiters }
 

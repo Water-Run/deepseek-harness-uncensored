@@ -36,7 +36,8 @@ describe.skipIf(MODE === 'record')('web e2e: catalog model badges', () => {
 
   beforeAll(async () => {
     scaffold = await launchWebScaffold({
-      extraOverlayPath: fileURLToPath(new URL('./fixtures/model-badge/account.overlay.yml', import.meta.url)),
+      extraOverlayPath: ['./fixtures/model-badge/account.overlay.yml', './pin-browse-picker.overlay.yml']
+        .map(path => fileURLToPath(new URL(path, import.meta.url))),
       replayFixture: FIXTURE,
       replayProvidersOnly: true,
       replayProviders: [

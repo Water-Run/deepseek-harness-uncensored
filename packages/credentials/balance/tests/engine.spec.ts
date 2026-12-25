@@ -286,3 +286,18 @@ it('acknowledges a committed cleanup without disclosing the previous account aft
     expect(b.rows.get('two')).toEqual(spaced(2))
   } finally { finish.resolve(undefined); await clearing }
 })
+
+it('handles plus-prefixed, padded, and malformed decimal amounts during downsampling without throwing', async () => {
+  const samples = [
+    { time: 1_000, wallets: [{ currency: 'CNY' as const, total: '10.00', granted: '.50', toppedUp: '9.50' }] },
+    { time: 2_000, wallets: [{ currency: 'CNY' as const, total: '9.00', granted: 'NaN', toppedUp: '1e5000' }] },
+    { time: 2_500, wallets: [{ currency: 'CNY' as const, total: '9.00', granted: '-1.00', toppedUp: '10.00' }] },
+    { time: 3_000, wallets: [{ currency: 'CNY' as const, total: '15.00', granted: ' +5.00 ', toppedUp: '+10.00' }] },
+    { time: 4_000, wallets: [{ currency: 'CNY' as const, total: '15.50', granted: '5.50', toppedUp: '10.00' }] },
+    { time: 5_000, wallets: [{ currency: 'CNY' as const, total: '14.00', granted: '4.00', toppedUp: '10.00' }] },
+  ]
+  const b = setup(samples, 4)
+  const snapshot = await b.engine.read(client, 'local')
+  expect(snapshot.status).toBe('ready')
+  expect(snapshot.samples.some(sample => sample.time === 4_000)).toBe(true)
+})

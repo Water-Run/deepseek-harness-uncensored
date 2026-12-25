@@ -42,6 +42,10 @@ function validLocalProxy(value) {
 }
 
 async function choose(id, button) {
+  if (!current) {
+    try { render(await api.status()) } catch (err) { void err; return }
+    if (!current) return
+  }
   const selected = route.value === 'proxy' ? proxy.value.trim() : route.value
   if (['check', 'download', 'restart', 'resume'].includes(id) && route.value === 'proxy' && !validLocalProxy(selected)) {
     showError(current.text.invalidProxy)
@@ -127,7 +131,7 @@ function render(view) {
   for (const option of route.options) option.textContent = text[option.value]
   if (first) {
     route.value = typeof view.route === 'string' ? view.route : 'proxy'
-    proxy.value = view.route.proxy || ''
+    proxy.value = typeof view.route === 'object' && view.route !== null ? view.route.proxy || '' : ''
     refreshRoute()
   }
   const rebuild = !current || view.revision !== current.revision || view.locale !== current.locale

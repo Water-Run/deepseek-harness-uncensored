@@ -1,15 +1,14 @@
 .guideDialog {
-  --guide-accent: color-mix(in srgb, var(--mode-fill) 76%, var(--dsw-alias-label-primary));
+  --guide-accent: light-dark(
+    color-mix(in srgb, var(--mode-fill) 76%, var(--dsw-alias-label-primary)),
+    color-mix(in srgb, var(--mode-fill) 60%, var(--dsw-mode-label-ink))
+  );
   box-sizing: border-box;
   width: min(720px, 100%);
   overflow: hidden;
   max-height: 100%;
   padding: 0;
   gap: 0;
-}
-
-:global(body[data-ds-dark-theme]) .guideDialog {
-  --guide-accent: color-mix(in srgb, var(--mode-fill) 60%, var(--dsw-mode-label-ink));
 }
 
 .guideLayout {

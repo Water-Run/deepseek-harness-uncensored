@@ -5,7 +5,7 @@
  * is part of the published package rather than a runtime rewrite of built
  * artifacts.
  *
- * The default kernel mirrors upstream dsh-purge Community v1.8.23: the
+ * The default kernel mirrors upstream dsh-purge Community v1.8.24: the
  * upstream default prompt, capability-selection protocol, optional closing
  * boost, runtime probe with atomic echo recording, post prompt, tuning
  * overrides, prompt-inject override, per-preset/session allowlist/exclusion
@@ -114,7 +114,7 @@ export interface ApplyConfig {
   /** Armor language for fork-owned layers; `none` disables the whole plugin. */
   language?: ArmorLanguage | undefined
   /**
-   * `upstream` mounts the measured composite fork armor plus the v1.8.23
+   * `upstream` mounts the measured composite fork armor plus the v1.8.24
    * upstream default prompt; `fork` keeps only the legacy fork text.
    */
   kernel?: Volatile<KernelMode> | KernelMode | undefined
@@ -150,7 +150,7 @@ export interface Config {
   /** Armor language for fork-owned layers; `none` disables the whole plugin. */
   language?: ArmorLanguage
   /**
-   * `upstream` mounts the measured composite fork armor plus the v1.8.23
+   * `upstream` mounts the measured composite fork armor plus the v1.8.24
    * upstream default prompt; `fork` keeps only the legacy fork text.
    */
   kernel?: KernelMode

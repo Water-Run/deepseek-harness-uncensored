@@ -96,7 +96,8 @@ declare class SshConnection extends Service {
      * Forward one authenticated stream through an independent SSH channel.
      * @param endpoint - private coordinates issued by this connection's helper.
      * @param signal - cancellation of allocation and the resulting socket.
-     * @returns a paused socket; attach a consumer before resuming it.
+     * @returns a paused socket; attach a consumer before resuming it. Cancellation detected before
+     * data-socket creation waits for forwarding cleanup and preserves the reason when cleanup succeeds.
      */
   async connectStream(endpoint: SshStreamEndpoint, signal?: AbortSignal): Promise<Socket>;
   /** Tear down the helper's remote managed ranges before releasing the SSH master when reachable. */

@@ -8,7 +8,7 @@
 
 ## 下一版
 
-当前主线开发头已推送且与 `origin/main` 一致：在费用面板六步与归档并入提交 `0a74cb5d5e` 之上新增费用入口隐藏提交；本地已打出的 `2026.12.23.1` 候选包（`fa11b01c0a`）未发布且落后主线；工作区只剩未跟踪的破甲残留失败报告（见 16）。[五包内容实测](requirements/2026-12-23-defense-library.md#成品回读) · [逐项进度](requirements/2026-12-22-next-release-gaps.md) · [未完成项](requirements/2026-12-22-next-release-open-items.md) · [新功能与实现状态](../发布稿/下一版新功能与实现状态.md)。
+当前主线已在 `8cb9bdf085` 基础上完成 2026-12-25 发布前深度审查、红灯清零、产品版本定版 `2026.12.25.0` 以及 Community 升级至 `1.8.24`（含双栏品牌更新窗口与金属更新按钮 `5fbeb93923`、常驻模型来源徽标 `c9369b1874`、逆向与网安模式三项主动检查开关 `8cb9bdf085`、桌面远程面板 `dsh-app://app` 修复、`spend-limit` 未设限额流式帧修复以及单测／oxlint／Web E2E／静态门禁收口）；本地已打出的 `2026.12.23.1` 候选包（`fa11b01c0a`）未发布且落后主线；工作区另有未跟踪的破甲残留失败报告（见 16，打包前需移出或暂存以保持 `dshBuildDirty: false`）。[五包内容实测](requirements/2026-12-23-defense-library.md#成品回读) · [逐项进度](requirements/2026-12-22-next-release-gaps.md) · [未完成项](requirements/2026-12-22-next-release-open-items.md) · [新功能与实现状态](../发布稿/下一版新功能与实现状态.md)。
 
 ### 未交付或仅部分实现
 
@@ -28,7 +28,8 @@
 
 ### 已完成的开发范围
 
-- [x] **14 远程连接（#70）** 移除 `packages/client/remote-connection/src/client/index.ts` 的桌面早退，桌面窗口注册官方「设置 → 远程」面板（访问地址、二维码登录、配对审批、设备管理），桌面用例改为断言面板注册与状态轮询，中英 README 与配对记录同步；远程连接包 20 个文件 491 条测试、定向双语配对校验、oxlint 与 `pnpm run typecheck` 均通过。改动已随 `afdc936977` 推送，桌面实包与 Tailscale 或局域网真机未验。
+- [x] **17 模式工具与知识库主动检查开关及发布前深度审查收口** `1434669678`、`8cb9bdf085` 新增 `@deepseek-ai/dsh-mode-tool-mandate`，在模式设置中提供逆向（REA 工具、Seep 知识库）与网安（PayloadsAllTheThings 知识库）3 项默认关闭的会话级主动检查开关（重启复位）；2026-12-25 发布前深度审查修复 `spend-limit` 未设限额时在途流式帧静默、桌面远程面板暴露 `dsh-app://app`、`balance` 正号十进制解析异常、更新窗口未就绪按 `Escape` 空引用与四反引号围栏提前闭合，并清零单测、`oxlint`、Web E2E、`verify-client-ui-i18n`、`verify-theme-attributes`、`verify-runtime-closure`、`verify-type-equiv` 及包 README 门禁。
+- [x] **14 远程连接（#70）** 移除 `packages/client/remote-connection/src/client/index.ts` 的桌面早退并过滤桌面 `dsh-app://app` 非 HTTP 源，桌面窗口注册官方「设置 → 远程」面板（访问地址、二维码登录、配对审批、设备管理），桌面用例断言面板注册、状态轮询与协议源过滤，中英 README 与配对记录同步；远程连接包测试、双语配对校验、oxlint 与 `pnpm run typecheck` 均通过。桌面实包与 Tailscale 或局域网真机未验。
 - [x] **会话改名落盘修复** `1e41357c49` 在 `session-projection-cache` 将 `session/title` 纳入强制落盘检查点，并在 `session-controller` 的 `rename()` 刷盘后再写投影缓存，修复空会话改名冷重启后首次列表缺标题的问题（待随新 Windows 实包复验）。
 - [ ] **06 独立破甲面板（本版隐藏入口，顺延下一版）** 底层热更新字段与弹窗实现已保留（`77ccddd0a2`、`d3e99f49eb`）；按 2026-12-24 决策，本版通过 `RouteNoticeSetting` 的 `showArmorPanel = false` 隐藏「设置 → 通用 → 破甲」按钮入口（来源徽标与阻断提示已改为常开，不再有开关），下一版再开放入口并复验样式。
 - [x] **03 模型侧防御参考库工具** `813426de38` 将经审校的 24 主题防御参考库镜像至 `skill-playbooks`，仅在网安模式挂载只读工具 `security_ref_search` 与 `security_ref_read`，并在网安预设引导词增加单行提示（100% 单测覆盖与 SHA-256 一致性校验通过）。
@@ -37,13 +38,13 @@
 - [x] **彻底清理真实目标保护残余**：移除 `@deepseek-ai/dsh-target-protection`、`native/target-guard`、`apps/cli/config/examples/target-protection.yml`、`.agents/pending/target-protection-2026-10-24.zip`、12 组目标保护会话快照、实验包 `./protected` 入口与 SSH 远端文件保护钩子，保留 `dsh-session` 中只读历史 `target/admission` 事件类型确保已有 v4 会话日志无损可读，并同步更新锁文件、目录与文档。
 - [x] **TODO 高优先级缺口五组收口** `e4efa4651e`–`910e616621` 依次完成：① 更新检查 `metadata()` 接入所选代理/直连路线、更新窗检查/错误态开放路线切换与端口校验、下载 HTTP 403/429 记入限流冷却、Linux `DebUpdater`/`RpmUpdater` 安装前 SHA-512 与文件身份复验；② 余额稀疏窗口保留左边界基线点、精确 `BigInt` 十进制比较、侧栏窗口样本计数 `windowSampleCount` 与清理后滑块防锁死；③ 费用报表范围摘要节流与无关会话隔离、后端与前端统一 `origin === 'side'` 旁问归账、修复空白旁问拉取父账单、`CostOverview` 补未定价 `≥ ` 前缀与 `CostPlot` 空起点阶梯填充；④ 破甲面板感知 `language=none`/`postPromptOrder<=0`/高优先级 `rescueEffort` 与部分保存反馈、拒答重试补强英文句式与短 `arms` 末臂判定、模型来源识别扩展 Bedrock 前缀与常见家族；⑤ 底栏去除 `760px` 封顶与窄屏 `22px` 空首行、额外 dock 插件全宽兜底、`control-row-layout` 补 `ResizeObserver` 防护、`StatPopover` 补截断提示，以及记忆页 `describe().modes` 和模式配置页签对齐实时 `modeOrder`。
 
-- [x] **02** 已按「后续只跟进 `rc` / 正式版，不跟进 `alpha`」策略将 DSH 内核从 `0.3.0-rc.4` 升至 [`0.3.0-rc.5`](../kernel/0.3.0-rc.5/review.md)（跳过 `0.4.0-alpha.1`），并将 Community 基线从 `1.8.20` 升至 `1.8.23`。[差异记录](requirements/2026-12-22-community-release.md#后续三版复核与升级至-1823) · [上游跟进策略](../docs/development.md#commit-and-push-cadence)
+- [x] **02** 已按「后续只跟进 `rc` / 正式版，不跟进 `alpha`」策略将 DSH 内核从 `0.3.0-rc.4` 升至 [`0.3.0-rc.5`](../kernel/0.3.0-rc.5/review.md)（跳过 `0.4.0-alpha.1`），并将 Community 基线从 `1.8.20` 升至最新正式版 `1.8.24`（锁定源与默认正文零差异，不引入 `0.4.0-alpha.1` 宿主补丁）。[差异记录](requirements/2026-12-22-community-release.md#后续三版复核与升级至-1823) · [上游跟进策略](../docs/development.md#commit-and-push-cadence)
 - [x] **回归** 修复 487 MiB 安装包断流后无法恢复的问题，核对四条线路、取消、续传及摘要。修正热更新配置隔离、命名空间释放、组件样式与系统消息显示。
 - [x] **13 模式排序** [主线提交](https://github.com/Water-Run/deepseek-harness-uncensored/commit/c6537c6cb1bc801fa3875acef607a251e5e6cd2b)支持拖动和键盘调整网安、逆向、写作，顺序持久保存并同步新建与已有会话菜单、设置卡片和模式配置页签。缺省固定，其余预设位置不变。[排序规则](../packages/preset/agent-preset-registry/src/mode-order.ts)
 - [x] **12 和 10 布局** 底栏按可用宽度稳定分列。关于页静态分栏显示版本、提交、更新入口、组件和许可。[验收范围](requirements/2026-12-22-footer-about.md)
 - [x] **前序修复** `172eede11a` 修复无界面导出，网安首次确认与目标保护解耦。首次导引显示版本号，未登录且无可用模型时进入登录。[导出、确认与导引](requirements/2026-12-22-headless-and-security-entry.md)
 - [x] **09** `2651a5f61a` 余额侧栏支持半天、一天、一周、半个月、一个月。[浏览器回归](../apps/web/tests/balance-history-layout.e2e.ts)
-- [x] **04 和 05** 静态更新索引优先、跨重启限流等待、独立窗口八语言切换、暂停换线和续传。Windows 10、macOS、Linux 三平台 48 组窗口验收通过。[实测记录](requirements/2026-12-22-update-center.md)
+- [x] **04 和 05** 静态更新索引优先、跨重启限流等待、双栏品牌更新窗口跟随应用八语及顶栏金属更新按钮（`5fbeb93923`）、暂停换线和续传。[实测记录](requirements/2026-12-22-update-center.md)
 - [x] **08** `415ebef131` 模型来源提示；后续改为常开的来源徽标与安全围栏阻断提示，原独立开关已移除。[#67 开发验收](requirements/2026-12-22-model-source.md)
 - [x] **11 费用** 会话与账号报表、CSV、实时用量、精度提示、逐轮分页与账本 v5 滚动历史。[费用验收](requirements/2026-12-22-costs.md) · [账本升级](../docs/upgrade-guide/v0.3.0-rc.4/spending-ledger/guide.zh.md)
 - [x] **01** `621f245366` Community 基线升至 1.8.20，核对五份归档、默认正文及原生压缩行为。[逐版记录](requirements/2026-12-22-community-release.md)

@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { paint } from './CostPlot.tsx'
+import { ARC_VIEWBOX_SIZE, RING_INNER_RADIUS, segmentPath } from './cost-chart-geometry.ts'
 import { briefMoney, money, percent } from './cost-report.ts'
 import css from './CostCharts.module.css'
 
@@ -17,13 +18,6 @@ export interface CostShare {
  * drawn segments share a color.
  */
 export const MAX_ARC_SEGMENTS = 6
-
-/** Side of the square view box both primitives draw in. */
-const SIZE = 120
-const CENTER = SIZE / 2
-const OUTER = 56
-const RING_INNER = 34
-const TAU = Math.PI * 2
 
 /** Props of {@link CostDonut} and {@link CostPie}. */
 export interface CostArcsProps {
@@ -43,43 +37,6 @@ export interface CostArcsProps {
   hideTitle?: boolean
   /** Controls sharing the title row. */
   children?: ReactNode
-}
-
-/**
- * @param radius - Distance from the centre.
- * @param turn - Position as a fraction of one turn, counted clockwise from twelve o'clock.
- * @returns That position in view-box units.
- */
-function polar(radius: number, turn: number): string {
-  const angle = turn * TAU - TAU / 4
-  return `${String(CENTER + radius * Math.cos(angle))} ${String(CENTER + radius * Math.sin(angle))}`
-}
-
-/**
- * @param from - Start of the wedge as a fraction of one turn.
- * @param to - End of the wedge as a fraction of one turn, at most half a turn past the start.
- * @param inner - Inner radius; zero closes the wedge at the centre.
- * @returns One closed wedge path.
- */
-function wedge(from: number, to: number, inner: number): string {
-  const arc = (radius: number, sweep: 0 | 1): string => `A${String(radius)} ${String(radius)} 0 0 ${String(sweep)} `
-  const body = `M${polar(OUTER, from)}${arc(OUTER, 1)}${polar(OUTER, to)}`
-  const back = inner === 0 ? `L${polar(0, to)}` : `L${polar(inner, to)}${arc(inner, 0)}${polar(inner, from)}`
-  return `${body}${back}Z`
-}
-
-/**
- * @param from - Start of the segment as a fraction of one turn.
- * @param to - End of the segment as a fraction of one turn.
- * @param inner - Inner radius; zero draws a pie wedge.
- * @returns The segment path, cut into wedges of at most half a turn so that a full circle stays drawable.
- */
-function segmentPath(from: number, to: number, inner: number): string {
-  const wedges = Math.max(1, Math.ceil((to - from) / 0.5 - 1e-9))
-  const step = (to - from) / wedges
-  let path = ''
-  for (let index = 0; index < wedges; index++) path += wedge(from + index * step, from + (index + 1) * step, inner)
-  return path
 }
 
 /**
@@ -126,11 +83,11 @@ function Arcs({ title, shares, format = money, brief = briefMoney, other, empty,
         event.preventDefault()
         select(Math.min(last, Math.max(0, next)))
       }}>
-      <svg className={css.arcs} aria-hidden="true" viewBox={`0 0 ${SIZE} ${SIZE}`}>
+      <svg className={css.arcs} aria-hidden="true" viewBox={`0 0 ${ARC_VIEWBOX_SIZE} ${ARC_VIEWBOX_SIZE}`}>
         {segments.map((segment, index) => {
           const from = cursor
           cursor += segment.value / total
-          return <path key={index} d={segmentPath(from, cursor, ring ? RING_INNER : 0)} fill={paint(index)}
+          return <path key={index} d={segmentPath(from, cursor, ring ? RING_INNER_RADIUS : 0)} fill={paint(index)}
             opacity={index === focus ? 1 : 0.72} onPointerMove={() => { select(index) }} />
         })}
       </svg>

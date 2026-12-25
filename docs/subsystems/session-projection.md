@@ -16,8 +16,11 @@ interface ProjectionHandle<S> {
    * Session events with this handle's original unit. Do not mutate the live value.
    * After the final release, a read also advances the released cell that
    * `checkpoint(session)` serves, until the key registers again.
+   * A unit whose transition threw stays at the prefix it accepted; reading it
+   * throws that value.
    * @param session - Session whose committed events are folded.
    * @returns the projection state at the Session's current cursor.
+   * @throws the value the unit's `apply` threw, once it has thrown for this Session.
    */
   stateOf(session: Session): S
   /**
@@ -111,23 +114,34 @@ Every served projection value is a complete read model. A source event may carry
 
 ```ts type-equiv
 /**
- * One consistent read cut over every registered client-visible unit for one session.
- * `asOfSeq` is the shared watermark — the seq of the last event every value
- * reflects (`-1` for an empty log).
+ * One consistent read cut over one session. `asOfSeq` is the shared watermark —
+ * the seq of the last event every live value reflects (`-1` for an empty log).
+ * `values` holds the client-visible units only; `meta` covers every key the read
+ * folded or decoded, so a selection-free fold also reports its host-only keys.
  */
 interface ProjectionSnapshot {
-  /** Seq of the last event the values reflect; -1 for an empty log. */
+  /** Seq of the last event the values reflect; -1 for an empty log. A stopped key's value reflects only `meta[key].seq`. */
   asOfSeq: SessionSeqCursor
   /** Whole current client value per registered key. */
   values: Partial<SessionProjectionMap>
+  /** Position and status per key the read folded or decoded; a superset of the `values` keys. */
+  meta: Record<string, ProjectionStateMeta>
+  /**
+   * The value the first stopped key among those in `values` threw, present exactly when
+   * such a key failed; a caller that treats any failed transition as its own failure throws
+   * it. A Host-only key's stop shows in `meta` only, so a client-visible read never fails
+   * for a unit it does not serve.
+   */
+  error?: unknown
 }
 ```
 
 ```ts type-equiv
 /**
  * Change-feed listener: one unit's raw `view` result changed by `Object.is`
- * for one session. `value` is the schema-validated output; `seq` is the
- * unit's watermark at emission (the seq of the event that caused the change).
+ * for one session, or this view pass compared the unit for the first time.
+ * `value` is the schema-validated output; `seq` is the unit's watermark at
+ * emission: the driven event's seq, the log position the value reflects through.
  */
 type ProjectionChangeListener = (
   session: Session,
@@ -139,11 +153,12 @@ type ProjectionChangeListener = (
 
 ```ts type-equiv
 /**
- * Event-level change-feed listener: one committed event changed the raw `view`
- * result of at least one client-visible unit by `Object.is` for one session.
+ * Event-level change-feed listener: one driven event changed the raw `view`
+ * result of at least one client-visible unit by `Object.is`, or compared a
+ * unit for the first time, for one session.
  * `changes` holds one entry per such unit in registration order, each with the
  * unit's `key` and its schema-validated view as `val`; `seq` is the seq of the
- * causing event.
+ * driven event, the log position the values reflect through.
  */
 type ProjectionEventChangeListener = (
   session: Session,

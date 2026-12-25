@@ -91,10 +91,13 @@ export async function apply(ctx: Context): Promise<void> {
     const controller = new RemoteConnectionController({
       status: checkOnFailure(remote.status), create: checkOnFailure(remote.create), cancel: checkOnFailure(remote.cancel),
     })
+    const pageOrigin = window.location.protocol === 'http:' || window.location.protocol === 'https:'
+      ? window.location.origin
+      : ''
     const link = new LoginLinkController(remote, writeClipboard,
       () => controller.store.getSnapshot().deployment?.url ?? null,
       () => controller.store.getSnapshot().deployment?.loginUrlAllowed === true,
-      window.location.origin,
+      pageOrigin,
       async signal => (await fetch(new URL('.', document.baseURI), {
         method: 'HEAD', credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal,
       })).ok)

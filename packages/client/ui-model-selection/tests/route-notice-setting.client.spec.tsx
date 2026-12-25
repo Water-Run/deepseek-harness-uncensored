@@ -293,14 +293,14 @@ describe('RouteNoticeSetting component', () => {
   })
 
   it('degrades gracefully when armor and refusal-retry config forms are unavailable', () => {
-    vi.stubEnv('DSH_CLIENT_PURGE_VERSION', '1.8.23')
+    vi.stubEnv('DSH_CLIENT_PURGE_VERSION', '1.8.24')
     const { renderResult } = mountSetting({
       armor: formSnapshot<ArmorSettingsValue>(undefined),
       retry: formSnapshot<RefusalRetrySettingsValue>(undefined),
     })
     fireEvent.click(screen.getByRole('button', { name: zh['route.panel'] }))
     const dialog = screen.getByRole('dialog', { name: zh['route.panel'] })
-    expect(within(dialog).getByText(t('route.version', { version: '1.8.23' }))).toBeTruthy()
+    expect(within(dialog).getByText(t('route.version', { version: '1.8.24' }))).toBeTruthy()
     expect(within(dialog).queryByText(zh['armor.save'])).toBeNull()
     expect(within(dialog).queryByText(zh['armor.section.prompt'])).toBeNull()
     fireEvent.click(within(dialog).getByRole('button', { name: zh['route.close'] }))
@@ -318,7 +318,7 @@ describe('RouteNoticeSetting component', () => {
   })
 
   it('edits all armor and refusal-retry fields, validates bounds, saves, and resets defaults', async () => {
-    vi.stubEnv('DSH_CLIENT_PURGE_VERSION', '1.8.23')
+    vi.stubEnv('DSH_CLIENT_PURGE_VERSION', '1.8.24')
     const armorOpsLog: Array<readonly SettingsPathOpView[]> = []
     const retryOpsLog: Array<readonly SettingsPathOpView[]> = []
     const mounted = mountSetting({

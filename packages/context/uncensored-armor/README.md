@@ -4,7 +4,7 @@ The built-in armor prompt of this build. It mounts the operator's prompt as an o
 
 ## Upstream kernel
 
-The [Community v1.8.23 release](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.8.23) retains the five source files pinned by [the lock](armor-core.lock.json). The default text is 37,204 bytes. The fork loads its own localized text first, then the upstream default and the capability-selection section. The optional boost is off by default. DSHU ships the recorded content under its existing license and manages its own installation and updates.
+The [Community v1.8.24 release](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.8.24) retains the five source files pinned by [the lock](armor-core.lock.json). The default text is 37,204 bytes. The fork loads its own localized text first, then the upstream default and the capability-selection section. The optional boost is off by default. DSHU ships the recorded content under its existing license and manages its own installation and updates.
 
 `$DSH_HOME/prompt-inject.md` overrides the whole default prompt when non-empty. `$DSH_HOME/dsh-purge/tuning.json` controls `boost` (DSHU default `false`) and `injectPosition` (`head` default, or `tail`/`both`); the legacy `boost.json` switch is honored only when `tuning.json` is absent. An explicit `boost: true` in tuning still enables the closing segment, which uses the upstream `BOOST_TEXT`; `kernel: fork` keeps the legacy localized boost. `$DSH_HOME/dsh-purge/probe.json` mounts a temporary probe section while its nonce is younger than 30 minutes, and assistant replies echoing `[<nonce>]` record an atomic `probe-echo-<hash>.json` proof without storing reply prose.
 

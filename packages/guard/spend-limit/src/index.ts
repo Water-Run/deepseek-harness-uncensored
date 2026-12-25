@@ -266,7 +266,7 @@ export class SpendLimitRemote extends TypertRemoteService {
         sessions.clear()
         yield { revision: ++this.frames, sessions: dirty, snapshot: readings.length ? { ...snapshot, live: readings } : snapshot }
         clearInterval(timer)
-        timer = readings.length === 0 ? undefined : setInterval(() => {
+        timer = !gate.hasLiveReaders() && readings.length === 0 ? undefined : setInterval(() => {
           const next = JSON.stringify(gate.liveUsage())
           if (next === live) return
           live = next
@@ -393,9 +393,12 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       return () => { address = undefined }
     }, 'spend-limit: bind auxiliary request positions')
   })
+  // The plugin handle is not the service instance; live marks reach streams through the registered service.
+  let changes: SpendLimitRemote | undefined
+  const mark = (sessionId?: SessionId): void => { changes?.markChanged(sessionId) }
   let closing = false
   const ready = SpendLedger.open(config.path)
-    .then(ledger => new SpendGate(ledger, config.rates, config.pollMs, id => recovery.canCapture(id)))
+    .then(ledger => new SpendGate(ledger, config.rates, config.pollMs, id => recovery.canCapture(id), () => { mark() }))
   void ready.catch((error: unknown) => { ctx.logger.error('spend-limit: ledger unavailable; paid requests remain blocked'); ctx.logger.error(error) })
   const recovery = new SpendRecovery((error) => {
     ctx.logger.error('spend-limit: paused conversation remains pending; recovery failed')
@@ -408,9 +411,6 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     stopPolling = () => { clearInterval(timer) }
   }, () => { /* Initialization failure is reported above and blocks paid requests. */ })
   const service = ctx.plugin(SpendLimitRemote, { ready, recovery })
-  // The plugin handle is not the service instance; live marks reach streams through the registered service.
-  let changes: SpendLimitRemote | undefined
-  const mark = (sessionId?: SessionId): void => { changes?.markChanged(sessionId) }
   const record = (gate: SpendGate, stamp: UsageAddress, data: AuxiliaryUsage): void => {
     try { gate.ledger.usage.record(stamp, data); mark(stamp.id) }
     catch (error) {

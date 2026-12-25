@@ -139,22 +139,37 @@ async function bench(call: ConnectionHandle['rpc']['call'], beforeMount?: (ctx: 
 }
 
 describe('remote connection settings registration', () => {
-  it('registers the settings section and status polling in Desktop', async () => {
+  it('registers the settings section and status polling in Desktop without exposing the custom shell scheme', async () => {
     vi.stubGlobal('dshDesktop', { protocolVersion: 1 })
-    onTestFinished(() => { vi.unstubAllGlobals() })
+    const originalLocation = window.location
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: new URL('dsh-app://app/'),
+    })
+    onTestFinished(() => {
+      Object.defineProperty(window, 'location', { configurable: true, value: originalLocation })
+      vi.unstubAllGlobals()
+    })
+    const statusGate = Promise.withResolvers<undefined>()
     const status = { url: 'https://host.example/', availability: 'available', loginUrlAllowed: true, ticket: 'none', pollIntervalMs: 1000 }
-    const call = vi.fn<ConnectionHandle['rpc']['call']>().mockImplementation(async (_channel, endpoint) => ({
-      ok: true,
-      value: endpoint === 'remoteConnection/pairingRequests' ? { requests: [], pollIntervalMs: 1000 }
-        : endpoint === 'remoteConnection/loginUrl' ? 'https://host.example/?token=private' : status,
-    }))
+    const call = vi.fn<ConnectionHandle['rpc']['call']>().mockImplementation(async (_channel, endpoint) => {
+      await statusGate.promise
+      return {
+        ok: true,
+        value: endpoint === 'remoteConnection/pairingRequests' ? { requests: [], pollIntervalMs: 1000 }
+          : endpoint === 'remoteConnection/loginUrl' ? 'https://host.example/?token=private' : status,
+      }
+    })
     const { ctx, slots } = await bench(call)
     expect(slots.entries('settings.section')).toHaveLength(1)
     expect(ctx.get('remote.remoteConnection')).toBeDefined()
     render(slots.renderSlot('root', {}))
-    expect(await screen.findByRole('region', { name: zh.addressTitle })).toBeTruthy()
+    const addressRegion = await screen.findByRole('region', { name: zh.addressTitle })
+    expect(addressRegion.textContent).not.toContain('dsh-app://app')
+    statusGate.resolve(undefined)
     await vi.waitFor(() => {
       expect(call).toHaveBeenCalledWith('/api', 'remoteConnection/status', { args: { id: null } }, expect.any(AbortSignal))
+      expect(screen.getByRole('region', { name: zh.addressTitle }).textContent).toContain('https://host.example/?token=private')
     })
   })
 

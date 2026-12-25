@@ -170,6 +170,42 @@ interface SessionEventMap {
    * so tolerating concurrent writers needs a signal beyond the log.
    */
   'session/end-seed': { inherited?: true }
+  /**
+   * Retired log-only admission record from earlier DSHU v4 sessions.
+   * No runtime producer remains; retained so v4 readers open released logs losslessly.
+   */
+  'target/admission': {
+    at: number
+    revision: number | null
+    operation: 'http' | 'proxy-http' | 'connection' | 'file' | 'unconfined' | 'http-dns' | 'connection-dns'
+    effect: 'observe' | 'mutate' | 'unknown' | 'unconfined' | 'metadata' | 'read' | 'list' | 'watch'
+    phase: 'preflight' | 'execution'
+    fingerprint: string | null
+    peerFingerprint: string | null
+    target?: string | null
+    peers?: string | null
+    decision: 'allow' | 'deny' | 'cancelled' | 'error'
+    code:
+      | 'TARGET_FULLY_PROTECTED'
+      | 'TARGET_READ_ONLY'
+      | 'TARGET_IDENTITY_UNVERIFIED'
+      | 'TARGET_MAINLAND_PROTECTED'
+      | 'TARGET_OWNER_RESOURCE'
+      | 'TARGET_EXECUTION_UNCONFINED'
+      | 'TARGET_CHECK_CANCELLED'
+      | 'TARGET_SETTINGS_CHANGED'
+      | 'TARGET_CHECK_FAILED'
+      | 'TARGET_RESOLUTION_FAILED'
+      | 'TARGET_CHECK_TIMEOUT'
+      | null
+    ruleIds: string[]
+    matchedRules: number
+    source?: {
+      sessionId: SessionId
+      parentSessionId?: SessionId
+    }
+    id: TargetAuditId
+  }
 }
 ```
 
@@ -890,9 +926,10 @@ interface ReadonlySessionData {
   /**
    * Create writable child data whose log inherits events `[0..at]`, marks the
    * inherited cut, and closes a turn left open at `at` with forked results.
-   * Service-backed data creates the child through the `sessionData` service of
-   * its context with this Session as the parent source, so storage receives the
-   * complete child log at creation; the shared parent prefix ends at `at + 1`,
+   * Service-backed data creates the child through the `create` of the
+   * `sessionData` service bound at its construction, with this Session as the
+   * parent source, so storage receives the complete child log at creation; the
+   * child binds that same service. The shared parent prefix ends at `at + 1`,
    * or at {@link ReadonlySessionData.persistedEventCount} when that is smaller.
    * The child inherits the source header's `cwd` unless `options.meta.cwd`
    * overrides it; other header fields come only from `options.meta`.
@@ -900,7 +937,8 @@ interface ReadonlySessionData {
    * @param options - fork point and child header fields.
    * @returns writable child data owned by the caller until handed to `agents.createFromData`.
    * @throws {@link SessionForkError} with code `INVALID_BOUNDARY` when `at` is not an event of this data.
-   * @throws `HarnessError` with code {@link SESSION_DATA_SERVICE_UNAVAILABLE} when no `sessionData` service backs the data.
+   * @throws `HarnessError` with code {@link SESSION_DATA_SERVICE_UNAVAILABLE} from array data, which does not implement
+   *   fork, and when the bound service has expired; nothing is stored then.
    */
   fork(childId: SessionId, options: SessionForkOptions): Promise<SessionData>
 }

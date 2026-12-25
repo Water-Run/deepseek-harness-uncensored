@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import type { CostTotals } from './cost-ledger.ts'
+import { heatCellTint } from './cost-chart-geometry.ts'
 import { briefMoney, money } from './cost-report.ts'
 import css from './CostCharts.module.css'
 
@@ -58,15 +59,6 @@ interface HeatGridRow {
 interface HeatGrid {
   readonly columns: readonly string[]
   readonly rows: readonly HeatGridRow[]
-}
-
-/**
- * @param ratio - Cell value over the largest cell of the grid.
- * @returns A fill between the card surface and the first series color.
- */
-function tint(ratio: number): string {
-  const share = Math.min(1, Math.max(0, ratio)) * 100
-  return `color-mix(in srgb, var(--cost-0) ${String(Math.round(share))}%, var(--dsw-alias-bg-layer-2))`
 }
 
 /**
@@ -160,7 +152,7 @@ export function CostHeatmap({
             {row.cells.map((cell, columnIndex) => <td key={columnIndex} className={css.heatCell}
               data-selected={rowIndex === focusRow && columnIndex === focusColumn ? 'true' : 'false'}
               title={`${row.label} ${cell.column} ${format(cell.value)}`}
-              style={{ background: tint(cell.value / (max || 1)) }}
+              style={{ background: heatCellTint(cell.value / (max || 1)) }}
               onPointerMove={() => { select(rowIndex * width + columnIndex) }} />)}
           </tr>)}
         </tbody>

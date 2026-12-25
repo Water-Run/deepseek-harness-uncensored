@@ -1,10 +1,9 @@
 /** The update card owns presentation and a fixed action set. Only the coordinator owns files and versions. */
 import { EventEmitter } from 'node:events'
 import { expect, it, vi, onTestFinished } from 'vitest'
-import type { BrowserWindow } from 'electron'
+import type { WebFrameMain } from 'electron'
 import type { DesktopUpdateState } from '../src/ipc.ts'
 import { UPDATE_CENTER } from '../src/update-center-ipc.ts'
-import type { DesktopUpdateOverlay } from '../src/update-overlay.ts'
 import { resolveDesktopLocale } from '../src/locale.ts'
 
 const { handlers, views, openExternal } = vi.hoisted(() => ({
@@ -13,7 +12,9 @@ const { handlers, views, openExternal } = vi.hoisted(() => ({
 class TestView {
   destroyed = false
   readonly webContents = Object.assign(new EventEmitter(), {
-    mainFrame: { url: UPDATE_CENTER.url }, send: vi.fn(), setWindowOpenHandler: vi.fn(),
+    mainFrame: { url: UPDATE_CENTER.url } as WebFrameMain,
+    send: vi.fn(),
+    setWindowOpenHandler: vi.fn(),
   })
   constructor() { views.push(this) }
   async loadURL() {}
@@ -21,8 +22,8 @@ class TestView {
   destroy() { if (this.destroyed) return; this.destroyed = true; this.webContents.emit('destroyed') }
   focus() {}
 }
-const overlays = { create: () => new TestView() as unknown as DesktopUpdateOverlay }
-const parent = { isDestroyed: () => false } as unknown as BrowserWindow
+const overlays = { create: () => new TestView() }
+const parent = { isDestroyed: () => false }
 
 vi.mock('electron', () => ({
   ipcMain: {

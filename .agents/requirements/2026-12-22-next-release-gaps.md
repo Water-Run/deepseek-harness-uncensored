@@ -1,6 +1,6 @@
 # DSHU 下一版缺口与验收清单
 
-上一正式版为 [2026.12.19.0](2026-12-19-release-acceptance.md)。当前主线开发头位于 `afdc936977`，已推送且与 `origin/main` 一致，领先本地暂存的 `2026.12.23.1` 候选包（`fa11b01c0a`）23 个提交；上轮 `2026.12.23.0` 候选包（`43c347720a`）与本轮候选包均未正式发布。
+上一正式版为 [2026.12.19.0](2026-12-19-release-acceptance.md)。当前主线已在 `8cb9bdf085` 基础上完成 2026-12-25 发布前深度审查与红灯清零，领先本地暂存的 `2026.12.23.1` 候选包（`fa11b01c0a`）；上轮 `2026.12.23.0` 候选包（`43c347720a`）与本轮旧候选包均未正式发布。
 
 [未完成项](2026-12-22-next-release-open-items.md) · [新网安资料库与验收](2026-12-23-defense-library.md) · [上一候选包实测](2026-12-23-candidate-acceptance.md) · [操作清单](../TODO.md#下一版)
 
@@ -20,22 +20,23 @@
 
 | 编号 | 主线开发进度与证据 | 还需验证或决定 |
 | --- | --- | --- |
-| 01 Community | 主线已采用 1.8.23（`c3394fa094`），候选包 `fa11b01c0a` 仍为 1.8.20。[逐版记录](2026-12-22-community-release.md) | 缺旧版、上游与候选版同题对照；新包需复验 1.8.23。 |
-| 02 上游跟进 | 复核内核、REA 与两份新增 Community 归档。 | 发布前再次查询正式版和反馈。 |
-| 03 网安资料 | **部分接入。** [24 个防御主题](2026-12-23-defense-library.md#已收录条目)可在网安资料库离线搜索、展开；主线 `813426de38` 已向网安模式挂载只读工具 `security_ref_search` 与 `security_ref_read`。 | [未接入内容](2026-12-22-next-release-open-items.md#03-和-10-关于页与网安资料)包括全量文档、攻击载荷与外部脚本；模型工具需随新五平台安装包实测。 |
-| 04 自动更新 [#66](https://github.com/Water-Run/deepseek-harness-uncensored/issues/66) | [大包断流续传](2026-12-22-update-center.md#大包断流复测)已验证；主线 `e4efa4651e` 将检查更新接入所选代理/直连路线、补齐 Linux 安装前 SHA-512 复验与下载限流记录。 | 旧客户端通过正式渠道发现并接收新版。 |
-| 05 更新窗口 | [三平台窗口验收](2026-12-22-update-center.md#05-三平台窗口验收)和四线路本地传输通过；主线 `e4efa4651e` 在检查/错误态开放路线切换并补齐端口校验。 | 实际安装交接、重启与下次检查。 |
-| 06 独立面板 | **开发完成。** 主线 `77ccddd0a2`、`d3e99f49eb` 在「设置 → 通用 → 破甲」接入 `uncensored-armor` 与 `refusal-retry` 热更新配置表单、一键恢复默认以及 `language=none`/`postPromptOrder<=0`/高优先级 `rescueEffort` 与部分保存提示，通过 100% 覆盖单测与浏览器 E2E。 | 随新五平台桌面安装包复验配置持久化与热更新。 |
+| 01 Community | 主线已升级至最新正式版 `1.8.24`（旧候选包 `fa11b01c0a` 仍为 `1.8.20`）。[逐版记录](2026-12-22-community-release.md) | 缺旧版、上游与候选版同题对照；新包需复验 `1.8.24`。 |
+| 02 上游跟进 | DSH 内核升至 `0.3.0-rc.5`（跳过 `0.4.0-alpha.1`），REA `7.2.0`，Community 升至最新正式版 `1.8.24`（锁定源零差异）。 | 正式打包与发布前再次复核最新标签。 |
+| 03 网安资料 | **已接入全量 Markdown 与防御摘编。** [24 个防御主题](2026-12-23-defense-library.md#已收录条目)支持资料库离线查阅与 `security_ref_search`／`security_ref_read`；`42fef65f57` 另接入 PayloadsAllTheThings 全量 144 篇 Markdown 与 `pat_search`／`pat_read`。 | 字典 `.txt`、脚本、压缩包、图片与可执行工具不纳入；模型工具需随新五平台安装包实测。 |
+| 04 自动更新 [#66](https://github.com/Water-Run/deepseek-harness-uncensored/issues/66) | [大包断流续传](2026-12-22-update-center.md#大包断流复测)已验证；主线 `e4efa4651e` 将检查更新接入所选代理/直连路线、补齐 Linux 安装前 SHA-512 复验与下载限流记录，并修复未就绪早按 `Escape` 空引用。 | 旧客户端通过正式渠道发现并接收新版。 |
+| 05 更新窗口 | `5fbeb93923` 升级为双栏品牌更新卡片与顶栏账号旁金属更新按钮，界面跟随应用八语（移除卡片内独立语言下拉）；四线路本地传输通过。 | 实际安装交接、重启与下次检查。 |
+| 06 独立面板 | **已实现，本版默认隐藏入口。** 主线 `77ccddd0a2`、`d3e99f49eb` 完成热更新表单与恢复默认，`c9369b1874` 起设置 `showArmorPanel = false` 顺延下一版开放。 | 下一版开放入口后再随桌面安装包复验。 |
 | 07 第三方路由 [#65](https://github.com/Water-Run/deepseek-harness-uncensored/issues/65) | 原报告模型标识的路由归类已测试；主线 `6747bb9440`、`d3e99f49eb` 补齐末臂思考档位能力校验、短阶梯末臂判定与中英文拒答句式覆盖。 | 未安装报告所用 CLI，缺真实服务商会话对照，未确认修复。 |
-| 08 模型来源 [#67](https://github.com/Water-Run/deepseek-harness-uncensored/issues/67) | [识别与开关](2026-12-22-model-source.md)通过模拟网关回归，主线 `d3e99f49eb` 扩展 Bedrock 前缀与常见非 DeepSeek 家族正则。 | 真实代理后端无法仅凭别名确认。 |
+| 08 模型来源 [#67](https://github.com/Water-Run/deepseek-harness-uncensored/issues/67) | [识别与阻断提示](2026-12-22-model-source.md)通过模拟网关与 Web E2E 回归，`c9369b1874` 起改为常驻开启（移除独立开关）。 | 真实代理后端无法仅凭别名确认。 |
 | 09 余额 | 五档范围、2026–2027 节假日时段表（`e05e3c426f`）、坏记录容错（`b4c2100dd7`）及稀疏窗口基线/精确十进制/窗口样本计数/滑块防锁死（`0c75a1de30`）完成，浏览器和[旧资料复测](2026-12-23-candidate-acceptance.md#旧资料和冷重启)通过。 | 真实余额采样历史另验。 |
 | 10 关于页 | 第四格展示 PayloadsAllTheThings 防御摘编、篇数和可点击提交（`b4c2100dd7`）；原生兜底关于页补全 Kuna 与 PayloadsAllTheThings，六语壳层完成去品牌。Kuna 列在 REA 说明下。 | 真实读屏另验。旧版第四格为 Kuna，不含资料库。 |
 | 11 费用 | 流式、六档占用、账本 v5 事务与并行搜索归账加固（`8f6632c6a6`）、报表节流与 `origin === 'side'` 旁问归账/空白旁问/未定价 `≥ ` 前缀/阶梯图填充修复（`dcc401ecb8`），另有[万笔记录](2026-12-22-costs.md#三次独立复测)测试。 | 见下方实账、迁移和读屏待办。 |
 | 12 底栏与样式 | 修正底栏分列、去除 `760px` 封顶与窄屏空首行、补 `StatPopover` 截断提示与 `ResizeObserver` 防护（`910e616621`），已通过界面单测与样式选择器门禁。 | 跨模式与断线重连的实机布局复验。 |
 | 13 模式排序 | 设置卡片支持拖动或键盘换位，主线 `e05e3c426f`、`910e616621` 修复拖回默认顺序失效、补齐已有会话切换器工具过滤，并同步 `compositionInventory`、记忆页 `describe().modes` 与实时配置页签排序。[页面回归](../../apps/web/tests/mode-order.e2e.ts)与多平台冷启动保留通过。 | 在最终桌面窗口复查各入口与键盘焦点。 |
-| 14 远程连接（[#70](https://github.com/Water-Run/deepseek-harness-uncensored/issues/70)） | **本轮实现。** 移除桌面早退后，桌面窗口注册官方「设置 → 远程」面板；远程连接包 491 条测试、定向配对校验、oxlint 与类型检查通过。 | 改动已随 `afdc936977` 推送；桌面实包、Tailscale 或局域网真机与监听地址前提未验。 |
-| 15 费用面板左右两栏改造 | **未实现。** 25 个组件、5 套预设、统一采样与聚合架构、宿主流式实时机制与性能约束见[改造方案](2026-12-24-cost-panel-widgets.md)。 | 实现未开始；宿主 `watch()` 的权限与取消语义、账本变更通知落点未验证。 |
+| 14 远程连接（[#70](https://github.com/Water-Run/deepseek-harness-uncensored/issues/70)） | **已实现并加固。** 桌面窗口注册官方「设置 → 远程」面板并过滤桌面 `dsh-app://app` 非 HTTP 源；测试、双语配对、oxlint 与类型检查通过。 | 桌面实包、Tailscale 或局域网真机与监听地址前提未验。 |
+| 15 费用面板左右两栏改造 | **六步已实现，本版默认隐藏入口（顺延下下版）。** 25 个组件、5 套预设、增量账本与宿主流式 `watch()` 已完成（`ee88617095` 默认关闭 `showCostsPanel`，并修复未设限额在途流式帧）。 | 底栏会话费用摘要继续可见；完整面板实账与读屏顺延下下版开放后随包验收。 |
 | 16 破甲残留失败 | **未实现。** `scripts/armor-probe/issue-2026-12-09-armor-failures.md`（未跟踪）记录 F1–F7 与验收判据。 | 定向规则、重试臂覆盖与采样政策均未落地。 |
+| 17 模式主动检查开关 | **已实现。** `1434669678`、`8cb9bdf085` 新增 `@deepseek-ai/dsh-mode-tool-mandate`，提供逆向（REA、Seep）与网安（PayloadsAllTheThings）3 项默认关闭的会话级主动检查开关（重启复位）。 | 随新五平台安装包做真实会话复验。 |
 
 ## 验收状态的含义
 
@@ -46,11 +47,11 @@
 
 ## 上游与反馈
 
-2026-12-23 对照公开发布页、远端标签和[产品清单](../../product.json)。[DSH 0.3.0-rc.4](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4) 对应 `22a53e17f6`，[REA 7.2.0](https://github.com/morluto/rea/releases/tag/rea-agents-7.2.0) 对应 `b945c9c833`。两者均未发现更高版本标签。
+2026-12-25 对照公开发布页、远端标签和[产品清单](../../product.json)。[DSH 0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5) 已集成（按只跟进 `rc`/正式版策略跳过 `dsh-v0.4.0-alpha.1`），[REA 7.2.0](https://github.com/morluto/rea/releases/tag/rea-agents-7.2.0) 对应 `b945c9c833`（未发现更高版本标签）。
 
-DSHU 2026.12.19.0 使用 Community 1.8.16，候选版使用 1.8.20，主线已升至 1.8.23。[1.8.21 至 1.8.23 的差异](2026-12-22-community-release.md#后续三版复核与升级至-1823)不涉及五个锁定源。
+DSHU 2026.12.19.0 使用 Community 1.8.16，旧候选版使用 1.8.20，主线已升至最新正式版 `1.8.24`；[1.8.21 至 1.8.24 的差异](2026-12-22-community-release.md#后续三版复核与升级至-1823)均不涉及五个锁定源与默认正文。
 
-本仓现有 5 个开放 Issue（#53、#60、#65、#66、#70），[开放 PR](https://github.com/Water-Run/deepseek-harness-uncensored/pulls) 为 0。#65、#66 属本轮跟进；#70 已在本轮实现，待实包复验。[#53](https://github.com/Water-Run/deepseek-harness-uncensored/issues/53) 和 [#60](https://github.com/Water-Run/deepseek-harness-uncensored/issues/60) 为 Android 讨论，仍列 [Future](../TODO.md#future)。#29、#48、#50、#67 已关闭，反馈跟进与实包复验另记。
+本仓现有 2 个开放 Issue（[#53](https://github.com/Water-Run/deepseek-harness-uncensored/issues/53)、[#60](https://github.com/Water-Run/deepseek-harness-uncensored/issues/60)，均为 Android 讨论，列为 [Future](../TODO.md#future)），[开放 PR](https://github.com/Water-Run/deepseek-harness-uncensored/pulls) 为 0。#29、#48、#50、#65、#66、#67、#69、#70 已关闭，相关实包复验按上方清单跟进。
 
 ## 11 费用还差什么
 
@@ -63,7 +64,7 @@ DSHU 2026.12.19.0 使用 Community 1.8.16，候选版使用 1.8.20，主线已�
 - [x] 在本机用上版 Windows EXE 重现下载中断，复验取消、错误摘要拒收、自动续传和暂停换线。[传输回执](2026-12-22-update-center.md#大包断流复测)
 
 - [x] [四份静态索引](2026-12-23-candidate-acceptance.md#附件与更新索引)与六个更新目标的版本、发行说明、大小和 SHA-512 已逐项核对。
-- [x] 更新窗口单独支持八种语言及跟随应用。主应用和安装器的语言范围保持不变。[窗口记录与限流策略](2026-12-22-update-center.md)
+- [x] 更新窗口升级为双栏品牌卡片并直接跟随应用八语界面，移除卡片内独立语言下拉。[窗口记录与限流策略](2026-12-22-update-center.md)
 - [ ] 在 Windows、macOS、Linux 的正式候选包中确认安装、重启、旧资料保留以及下次更新检查。
 
 **已知范围**　关闭更新窗口后可在同一进程恢复。退出应用后的跨进程续传没有保证。当前使用全量包和单段 Range，没有启用 blockmap 差分、自定义发行镜像或跨版本持久缓存。后续若要扩展，先明确发行源和校验要求。这些方案不计为已交付功能。

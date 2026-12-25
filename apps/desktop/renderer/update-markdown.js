@@ -100,7 +100,7 @@
       const fence = FENCE.exec(line)
       if (fence !== null) {
         const marker = fence[1][0]
-        const closing = new RegExp('^\\s*' + marker + '{3,}\\s*$')
+        const closing = new RegExp('^\\s*' + marker + '{' + String(fence[1].length) + ',}\\s*$')
         const body = []
         index++
         while (index < lines.length && !closing.test(lines[index])) body.push(lines[index++])
