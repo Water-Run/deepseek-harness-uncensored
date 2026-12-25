@@ -1,16 +1,17 @@
 # DSHU 开发交接
 
-**2026.12.23.1 五个候选包（源码 `fa11b01c0a`）已收录 [24 个主题的网安防御摘编](requirements/2026-12-23-defense-library.md)，关于页第四格改回 PayloadsAllTheThings。** 后续主线至 `8cb9bdf085` 及 2026-12-25 发布前深度审查收口已完成：产品版本定版为 `2026.12.25.0`，全仓源码深度审计修复、TODO 高优先级五组收口、彻底清理真实目标保护、DSH `0.3.0-rc.5` / Community `1.8.24` 升级（坚持内核只跟进 `rc` / 正式版）、PayloadsAllTheThings 全量 144 篇 Markdown 接入、桌面「设置 → 远程」面板（#70）、双栏品牌更新窗口与金属更新按钮、常驻模型来源徽标与阻断提示（#67）、逆向与网安模式三项主动检查开关，以及独立「破甲」面板与两栏费用面板本版默认隐藏入口（分别顺延下一版与下下版）。重打五平台安装包后方可随包交付。下文 `2026.12.23.0` 的实包结果只适用于旧版。
+**当前正式版为 [v2026.12.25.0](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.25.0)（统一构建提交 `fec262f97c`），详见[发布验收](requirements/2026-12-25-release-acceptance.md)与[发行说明](../发布稿/Release-2026.12.25.0.md)。** 下一正式版范围已于 2026-12-25 定稿：纳入 Android 版（直接内嵌 Termux、三面板滚动切换、文件面板基于 `MaterialFiles` 改 DSH 风格、终端基于 Termux 改 DSH 风格、PRoot 就绪但不预装系统、去掉 Clash 专用出口），将两栏 25 组件费用面板提前至本版验收并开放入口，同步推进独立破甲面板开放、Windows 安装更新等待浮窗标题与样式重做、破甲残留失败修复（F1–F7）、`#65` 第三方路由实测及 Linux arm64 SUID 沙箱空格兼容。
 
-[项目资料索引](requirements/README.md) · [开发清单](TODO.md) · [发布稿](../发布稿/README.md)
-
-当前正式版为 [v2026.12.19.0](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.19.0)。查看[五包验收记录](requirements/2026-12-19-release-acceptance.md)、[发行说明](../发布稿/Release-2026.12.19.0.md)。
+[项目资料索引](requirements/README.md) · [下一版范围定稿](requirements/2026-12-25-next-release-plan.md) · [Android 方案](requirements/2026-12-25-android-termux-plan.md) · [开发清单](TODO.md) · [发布稿](../发布稿/README.md)
 
 ## 下一版
 
-主线在本地 `2026.12.23.1` 候选包（`fa11b01c0a`）之后已完成全部本版功能、版本定版（`2026.12.25.0`）与发布前深度审查收口：空会话改名落盘、网安只读参考库与 PayloadsAllTheThings 全量 144 篇 Markdown（`pat_search` / `pat_read`）、模式设置三项主动检查开关（`@deepseek-ai/dsh-mode-tool-mandate`）、桌面官方「设置 → 远程」面板（#70，已过滤 `dsh-app://app`）、双栏品牌更新窗口与顶栏金属更新按钮（#66）、常驻模型来源徽标与安全围栏阻断提示（#67）、真实目标保护彻底移除、内核 `0.3.0-rc.5` 与 Community `1.8.24` 升级、两栏 25 组件费用面板与独立破甲面板实现并默认隐藏入口，以及单测、`oxlint`、Web E2E 与静态门禁全部收绿。详见[资料库内容与验证](requirements/2026-12-23-defense-library.md)及[未完成清单](requirements/2026-12-22-next-release-open-items.md)。
+完整范围与验收口径见[下一版范围定稿](requirements/2026-12-25-next-release-plan.md)、[Android（内嵌 Termux）方案](requirements/2026-12-25-android-termux-plan.md)和[下一版 TODO](TODO.md#下一版)。本版重点：
 
-`43c347720a` 对应旧候选版 `2026.12.23.0`（网安资料 0 篇），`fa11b01c0a` 对应 `2026.12.23.1`，两者均未包含上述四笔主线改动。Linux arm64 图形启动失败已定位为 Docker 默认 seccomp 禁用 userns 触发 SUID `chrome-sandbox`、按空格截断 `/opt/DeepSeek Harness Uncensored` 导致 `execvp: /opt/DeepSeek` 退出 127；正式发版前需从统一主线提交重打五平台安装包，并复验 Linux arm64 图形启动、Windows 空会话改名冷列表、远端真实模型与第三方 CLI 对照。
+- **Android 支持（直接内嵌 Termux，#53、#60）**：独立包名内置自定义前缀 Termux bootstrap，预置 Node / Python / Git / OpenSSH / `rg` 等工具及 `proot` / `proot-distro`（不预装发行版系统），去掉 Android 端 Clash 专用出口；横向滚动切换「开发 / 终端 / 文件」三个面板，文件面板基于 `zhanghai/MaterialFiles` 修改裁剪、终端基于 Termux 改造，三面板统一为 DSH / DSHU 视觉体系。
+- **费用面板（15）提前至本版开放**：开放 `showCostsPanel` 并补齐 1 秒内出行、万笔记录性能、真实读屏、账本 v5 迁移与实账对账验收，同时清理 `cost-report.ts` 无引用的 `chargesOf` / `rank`。
+- **桌面修复与破甲收口**：开放独立破甲面板入口（06）、重做 Windows 安装更新等待浮窗标题与样式（18）、落实 F1–F7 破甲残留失败修复（16）、补 `#65` 第三方 CLI 对照实测（07）、跟进 Linux arm64 SUID 沙箱与安装目录空格兼容。
+- **例行跟进**：DSH 内核坚持只跟进 `rc` / 正式版（跳过 `0.4.0-alpha.1`），打包前复核 `dsh-purge`（`v1.8.24`）与 `REA`（`7.2.0`），并补齐跨平台遗留实包验收。
 
 ## 发布定义（强制）
 
@@ -31,6 +32,10 @@
 2. 按[真机验收](requirements/2026-12-06-real-usage-acceptance.md)验证最终安装包，记录来源提交和文件摘要。覆盖旧版升级、会话与用户资料保留、图片发送、真实模型、子进程启动和平台依赖。分机操作参考[远端打包手册](requirements/2026-12-07-remote-packaging-runbook.md)，按当次实际主机核实路径。
 3. 确认[下一版 Release 说明](../发布稿/Release-下一版.md)已替换为本轮版本和内容，再按[收集和暂存](../apps/desktop/publishing/README.zh.md)生成下载表、校验值和更新器清单。发布后复核公开下载、Latest、标签和[旧客户端的更新路径](requirements/2026-11-25-release-handoff.md#两个已发布版本如何发现新安装包)。
 4. 公开下载与摘要核对通过后，立即按[构建后清理规范](requirements/post-build-cleanup.md)清理 `%USERPROFILE%/DSHU-Deliveries/` 及各打包机上的大体积安装包与中间构建目录，只保留轻量回执和验收记录，避免堆积占满 C 盘。
+
+## 2026.12.25.0 正式版
+
+[发布验收](requirements/2026-12-25-release-acceptance.md)记录统一提交 `fec262f97c` 下的五平台打包、蓝机 Defender 零误报复验、12 附件公开发布与更新索引核验。[发行说明](../发布稿/Release-2026.12.25.0.md)保留正式版摘要与 SHA-256。
 
 ## 2026.12.19.0 正式版
 
