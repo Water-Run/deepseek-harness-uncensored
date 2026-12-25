@@ -19,6 +19,8 @@ const teamDelegation = 'Desktop selects Team mode only while a delegation tool i
 const sdkTransport = 'The SDK serves JSON-RPC over stdio instead of a Web server; the rows contribute no model context.'
 const memory = 'Desktop mounts the optional memory consumer, whose tools stay hidden until the user enables memory. SDK sessions keep their caller-selected context.'
 const interrupt = 'The Desktop standard preset offers interruption of a delegated task. The SDK keeps the base follow-up controls.'
+const modeMandates = 'Desktop mounts the mode-tool-mandate profile row whose switches the mode settings pages edit; '
+  + 'the SDK profile has no such row, and with every switch off these sections contribute no text.'
 
 /** Every accepted difference; an entry that no longer matches an observed difference fails the comparison. */
 export const parityExceptions: readonly ParityException[] = [
@@ -55,4 +57,7 @@ export const parityExceptions: readonly ParityException[] = [
   { kind: 'config', key: 'agent-preset-registry:/config', reason: presetRegistry },
   { kind: 'config', key: 'agent-team:/config/delegationTools', reason: teamDelegation },
   { kind: 'config', key: 'connection:/config', reason: 'Desktop passes the trusted hosts of its Web server to the client connection; the SDK has no browser transport.' },
+  { kind: 'section', key: 'mode-mandate:rea-tools', side: 'desktop', reason: modeMandates },
+  { kind: 'section', key: 'mode-mandate:seep-knowledge', side: 'desktop', reason: modeMandates },
+  { kind: 'section', key: 'mode-mandate:payloads-knowledge', side: 'desktop', reason: modeMandates },
 ]
