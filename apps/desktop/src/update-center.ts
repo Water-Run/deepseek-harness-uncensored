@@ -46,6 +46,8 @@ export class DesktopUpdateCenter<
   private previous = ''
   private checking = false
   private active = false
+  private restarting = false
+  private operation = 0
   private disposed = false
 
   /** @param options - Main-owned coordinator, lifecycle policy and card configuration. */
@@ -218,12 +220,19 @@ export class DesktopUpdateCenter<
     if (action === 'resume') { updates.selectRoute(downloadRoute(selection)); return true }
     if (action === 'cancel') { await updates.cancelDownload(); return true }
     if (action === 'restart') {
+      if (this.restarting) return false
       const route = downloadRoute(selection)
-      const settled = await updates.cancelDownload()
-      if (this.unavailable() || revision !== updates.revision
-        || settled.phase !== 'available' || settled.version !== version) return false
-      updates.selectRoute(route)
+      this.restarting = true
+      try {
+        const settled = await updates.cancelDownload()
+        if (this.unavailable() || revision !== updates.revision
+          || settled.phase !== 'available' || settled.version !== version) return false
+        updates.selectRoute(route)
+      } finally {
+        this.restarting = false
+      }
     } else if (this.active) return false
+    const current = ++this.operation
     this.active = true
     try {
       if (action === 'check') {
@@ -241,8 +250,10 @@ export class DesktopUpdateCenter<
       }
       return true
     } finally {
-      this.active = false
-      this.checking = false
+      if (this.operation === current) {
+        this.active = false
+        this.checking = false
+      }
       this.sync()
     }
   }

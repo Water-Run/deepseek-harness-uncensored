@@ -167,7 +167,14 @@ export function WelcomeNotice(props: WelcomeNoticeProps): ReactNode {
           <div ref={tile} className={css.emblem} aria-hidden="true"><Emblem /></div>
           <Wordmark label={mark} />
           <p className={css.motto}>{t('welcomeBody')}</p>
-          {version && <span className={css.version}>{version}</span>}
+          {version && (
+            <div className={css.version}>
+              <span className={css.versionPlate}>
+                <span className={css.versionDot} aria-hidden="true" />
+                <span className={css.versionText}>{version}</span>
+              </span>
+            </div>
+          )}
         </div>
         <canvas ref={canvas} className={css.stream} aria-hidden="true" />
         <button className={css.enter} type="button" aria-busy={checking}

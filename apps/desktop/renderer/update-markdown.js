@@ -89,6 +89,13 @@
     return index
   }
 
+  function isOmittedTitle(text, omit) {
+    if (omit === undefined) return false
+    const normalized = text.trim().toLowerCase()
+    const target = omit.trim().toLowerCase()
+    return normalized === target || normalized === 'v' + target || normalized === 'dshu ' + target || normalized === 'dshu v' + target
+  }
+
   /** @param container - Element replaced with rendered blocks. @param source - Untrusted Markdown. @param omit - Leading heading text already shown elsewhere. */
   function blocks(container, source, omit) {
     const lines = source.replace(/\r\n?/g, '\n').split('\n')
@@ -116,7 +123,7 @@
         const node = element('h' + heading[1].length)
         inline(node, heading[2])
         index++
-        if (!emitted && omit !== undefined && node.textContent.trim() === omit) continue
+        if (!emitted && isOmittedTitle(node.textContent, omit)) continue
         container.append(node)
         emitted = true
         continue
@@ -136,6 +143,7 @@
       const text = []
       while (index < lines.length && lines[index].trim() !== '' && !blockStart(lines[index])) text.push(lines[index++])
       inline(paragraph, text.join('\n'))
+      if (!emitted && text.length === 1 && isOmittedTitle(paragraph.textContent, omit)) continue
       container.append(paragraph)
       emitted = true
     }

@@ -1,5 +1,6 @@
 /* Update card content: transfer, release notes and route controls inside the shared shell. */
 main { --hint: var(--dsw-alias-label-secondary); --accent: var(--dsw-alias-link); --line: var(--dsw-alias-border-l2); }
+.details { padding-top: 50px; }
 h1, h2, p { margin: 0; }
 h2, strong { font: inherit; font-weight: 500; }
 .line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
@@ -23,7 +24,7 @@ progress::-webkit-progress-bar { border-radius: 6px; background: var(--line); }
 progress::-webkit-progress-value { border-radius: 6px; background: var(--accent); transition: width .22s ease; }
 #progress .line + .line { margin-top: 5px; }
 #detail { margin-top: 14px; font-size: 13px; }
-#release { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.scroll > :not([hidden]) ~ #release { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 #notes { margin-top: 8px; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
 #notes > :first-child { margin-top: 0; }
 #notes h1, #notes h2, #notes h3, #notes h4, #notes h5, #notes h6 { margin: 14px 0 6px; font-size: 14px; font-weight: 600; line-height: 1.4; }
@@ -39,9 +40,11 @@ progress::-webkit-progress-value { border-radius: 6px; background: var(--accent)
 #notes hr { margin: 12px 0; border: 0; border-top: 1px solid var(--line); }
 #notes .md-link { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 #notes .md-url { color: var(--hint); }
-#network { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+#network { margin-top: 0; }
+.scroll > :not([hidden]) ~ #network { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 #proxy { margin-top: 10px; width: 100%; }
 select, input {
+  box-sizing: border-box;
   max-width: 100%;
   padding: 7px 12px;
   border: 1px solid var(--line);
@@ -79,3 +82,8 @@ body.update-card button.link { min-height: 22px; padding: 0; border: 0; border-r
 .identity .wordmark[data-size="l"] { font-size: clamp(40px, 4.8vw, 60px); letter-spacing: .04em; }
 .identity .wordmark[data-size="m"] { font-size: clamp(30px, 3.4vw, 42px); letter-spacing: .01em; }
 .identity .wordmark[data-size="s"] { font-size: clamp(24px, 2.6vw, 32px); }
+@media (max-width: 720px) {
+  .identity .wordmark { margin-top: 4px; }
+  .identity .wordmark[data-size="xl"] { font-size: clamp(32px, 6vw, 44px); }
+  .identity .wordmark[data-size="l"] { font-size: clamp(26px, 4.8vw, 36px); }
+}

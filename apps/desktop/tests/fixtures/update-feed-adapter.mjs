@@ -15,7 +15,10 @@ export function fixtureUpdateFeed(updater, loopbackUrl, useMultipleRangeRequest 
   assert.equal(target.hostname, '127.0.0.1')
   assert.equal(target.href, target.origin + '/')
   assert.ok(target.port)
-  const source = { provider: 'generic', url: uncensoredUpdateConfig(process.platform, process.arch).publicUrl }
+  // Tag-pinned release URLs exercise the generic feed transport and differential
+  // blockmap path, while /releases/latest/download/ routes through GithubInstallerProvider.
+  const latestUrl = uncensoredUpdateConfig(process.platform, process.arch).publicUrl
+  const source = { provider: 'generic', url: latestUrl.replace(/\/releases\/latest\/download\/$/u, '/releases/download/local-qualification/') }
   const setFeedURL = updater.setFeedURL.bind(updater)
   updater.setFeedURL = options => {
     assert.deepEqual(options, { ...source, useMultipleRangeRequest: false })

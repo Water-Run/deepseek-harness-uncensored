@@ -315,10 +315,12 @@ it('resolves an update from the published feed when the API is rate limited', as
   const sha512 = 'A'.repeat(85) + 'Q=='
   const feed = {
     version: '2026.12.01.0',
+    releaseDate: '2026-12-01T08:00:00.000Z',
     files: [{ url: 'https://github.com/Water-Run/deepseek-harness-uncensored/releases/download/v2026.12.01.0/DSHU-2026.12.01.0-win-x64.exe', sha512, size: 1024 }],
   }
   const info = feedUpdateInfo(feed, '2026.11.30.0', 'win32', 'x64')
   expect(info?.version).toBe('2026.1201.0')
+  expect(info?.releaseDate).toBe('2026-12-01T08:00:00.000Z')
   expect(info?.files.map(file => file.sha512)).toEqual([sha512])
   expect(info).toMatchObject({ path: feed.files[0]?.url, files: feed.files })
 })

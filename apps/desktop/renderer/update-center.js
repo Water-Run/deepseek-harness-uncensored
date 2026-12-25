@@ -110,9 +110,12 @@ function render(view) {
   progress.setAttribute('aria-label', view.heading)
   byId('bytes').textContent = text.remaining + ' · ' + bytes(transferred)
   byId('percent').textContent = format.format(percent) + '%'
-  byId('speed').textContent = speed > 0 ? text.speed + ' · ' + bytes(speed) + text.perSecond
+  const speedText = speed > 0 ? text.speed + ' · ' + bytes(speed) + text.perSecond
     : phase === 'downloading' && !view.paused ? text.connecting : ''
-  byId('eta').textContent = speed > 0 && total > transferred ? text.eta + ' · ' + stamp(Math.ceil((total - transferred) / speed)) : ''
+  const etaText = speed > 0 && total > transferred ? text.eta + ' · ' + stamp(Math.ceil((total - transferred) / speed)) : ''
+  byId('speed').textContent = speedText
+  byId('eta').textContent = etaText
+  byId('speed').parentElement.hidden = !speedText && !etaText
   byId('detail').hidden = !view.detail
   byId('detail').textContent = view.detail
   byId('release').hidden = !view.notes && !actions.includes('notes')
@@ -150,7 +153,7 @@ function render(view) {
     button.onclick = () => choose(id, button)
     footer.append(button)
   }
-  if (focus) footer.lastElementChild.focus()
+  if (focus) (footer.lastElementChild ?? close).focus()
 }
 const unsubscribe = api.subscribe(view => { sequence++; render(view) })
 window.addEventListener('pagehide', unsubscribe, { once: true })

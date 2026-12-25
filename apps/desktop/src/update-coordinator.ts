@@ -440,7 +440,7 @@ export class DesktopUpdateCoordinator {
       if (!this.isActiveGeneration(generation)) return this.current
       const source = forkUpdateSource(configuration)
       const publicRelease = source.provider === 'github' || new URL(source.url).pathname.replace(/\/$/u, '').endsWith('/releases/latest/download')
-      this.updater.disableDifferentialDownload = publicRelease
+      if (publicRelease) this.updater.disableDifferentialDownload = true
       this.updater.setFeedURL(publicRelease ? { provider: 'custom', updateProvider: GithubInstallerProvider } : source)
       const transport = (this.updater as AppUpdater & { httpExecutor?: DesktopUpdateHttpExecutor }).httpExecutor
       const check = () => this.updater.checkForUpdates()

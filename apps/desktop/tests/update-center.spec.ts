@@ -129,3 +129,37 @@ it('applies the selected route before manual checks and rejects invalid routes',
   expect(h.updates.selectRoute).toHaveBeenLastCalledWith('direct')
   await expect(h.request('check', h.view().revision, 'https://mirror.example')).rejects.toThrow('invalid local proxy')
 })
+
+it('serializes overlapping restart requests and keeps active state owned by the restarted download', async () => {
+  const h = setup()
+  const firstDownload = Promise.withResolvers<undefined>()
+  const secondDownload = Promise.withResolvers<undefined>()
+  const cancelGate = Promise.withResolvers<DesktopUpdateState>()
+  let calls = 0
+  h.updates.download.mockImplementation(() => (++calls === 1 ? firstDownload.promise : secondDownload.promise))
+  h.updates.cancelDownload.mockImplementation(() => cancelGate.promise)
+
+  await h.center.open(false)
+  const initialDownload = h.request('download')
+  h.updates.state = { phase: 'downloading', version, percent: 40, bytesPerSecond: 100 }
+  h.center.sync()
+
+  const downloadingRev = h.view().revision
+  const restartOne = h.request('restart', downloadingRev, 'direct')
+  const restartTwo = h.request('restart', downloadingRev, 'system')
+
+  h.updates.state = { phase: 'available', version }
+  cancelGate.resolve({ phase: 'available', version })
+  await expect(restartTwo).resolves.toBe(false)
+  await expect.poll(() => h.updates.download.mock.calls.length).toBe(2)
+
+  // Settling the superseded download must not clear active ownership of the restarted download.
+  firstDownload.resolve(undefined)
+  await initialDownload
+  h.updates.state = { phase: 'idle' }
+  h.center.sync()
+  await expect(h.request('check', h.view().revision, 'system')).resolves.toBe(false)
+
+  secondDownload.resolve(undefined)
+  await expect(restartOne).resolves.toBe(true)
+})

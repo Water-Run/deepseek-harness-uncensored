@@ -74,6 +74,7 @@ const feedSchema = z.object({
   version: z.string(),
   files: z.array(installerSchema).min(1),
   dshuInstaller: installerSchema.optional(),
+  releaseDate: z.string().optional(),
   releaseNotes: z.string().optional(),
 })
 
@@ -119,7 +120,7 @@ export function feedUpdateInfo(document: unknown, installedVersion: string,
     if (!file) throw new Error('desktop update: release feed has no matching installer for ' + name)
     return { url, sha512: file.sha512, size: file.size }
   })
-  return { ...updateInfo(version.runtime, '', files), ...(feed.releaseNotes ? { releaseNotes: feed.releaseNotes } : {}) }
+  return { ...updateInfo(version.runtime, feed.releaseDate ?? '', files), ...(feed.releaseNotes ? { releaseNotes: feed.releaseNotes } : {}) }
 }
 
 function transient(error: unknown): boolean {
