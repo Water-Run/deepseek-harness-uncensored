@@ -74,6 +74,10 @@ describe('payloads-knowledge corpus, lock, and path safety', () => {
     expect(articles.filter(a => a.path.startsWith('methodology/'))).toHaveLength(33)
     expect(articles.filter(a => a.path.startsWith('guides/'))).toHaveLength(7)
     expect(articles).toHaveLength(144)
+    const inlinePhpExec = /<\?(?:php|=)?(?:(?!\?>)[^\r\n])*?\b(?:system|shell_exec|passthru|eval|exec|popen|proc_open)\s*\(/iu
+    for (const article of articles) {
+      expect(article.text, `unexpected inline PHP exec snippet in ${article.path}`).not.toMatch(inlinePhpExec)
+    }
   })
 
   it('rejects absolute paths, drive letters, traversal, and non-Markdown reads', () => {

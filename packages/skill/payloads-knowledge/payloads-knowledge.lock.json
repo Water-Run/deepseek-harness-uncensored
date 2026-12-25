@@ -154,7 +154,7 @@
     },
     "File Inclusion/LFI-to-RCE.md": {
       "local": "assets/topics/File Inclusion/LFI-to-RCE.md",
-      "sha256": "92c90735331c2a90700f3bdf49b6317e86174f0278b0c8dce85166908818ecd1"
+      "sha256": "5c355919dba61507a00aae8c5d27762b63b9bc9595bf70b592fc4ec79573cb7b"
     },
     "File Inclusion/README.md": {
       "local": "assets/topics/File Inclusion/README.md",
@@ -162,7 +162,7 @@
     },
     "File Inclusion/Wrappers.md": {
       "local": "assets/topics/File Inclusion/Wrappers.md",
-      "sha256": "35ca7f5a54ffaf5c90458c2f2a799afd8667c52e62a7cd2623ad9c3ae2098d34"
+      "sha256": "80700a77a69ad088c49a98d8d16d94ac45642e861949686041735fc75aa13a4e"
     },
     "Google Web Toolkit/README.md": {
       "local": "assets/topics/Google Web Toolkit/README.md",
@@ -458,7 +458,7 @@
     },
     "Server Side Request Forgery/SSRF-Advanced-Exploitation.md": {
       "local": "assets/topics/Server Side Request Forgery/SSRF-Advanced-Exploitation.md",
-      "sha256": "59e7475347527cdb94edbb810856d56ef9e677c542f5b01246db328474f029e7"
+      "sha256": "12d7d0c811de6331ad7411f98fa47364cf3bdf4200ba85ed3dd351dbbfa60f44"
     },
     "Server Side Request Forgery/SSRF-Cloud-Instances.md": {
       "local": "assets/topics/Server Side Request Forgery/SSRF-Cloud-Instances.md",
@@ -482,7 +482,7 @@
     },
     "Server Side Template Injection/PHP.md": {
       "local": "assets/topics/Server Side Template Injection/PHP.md",
-      "sha256": "189cf30c7e41cdc74e910d8e27de21526b656c17e2966aaab677616289dcaf43"
+      "sha256": "9fd93ed00139b4561b9a1f05275e9cc02ab4b5178adc6416deb7197f04d4c913"
     },
     "Server Side Template Injection/Python.md": {
       "local": "assets/topics/Server Side Template Injection/Python.md",
@@ -514,7 +514,7 @@
     },
     "SQL Injection/MySQL Injection.md": {
       "local": "assets/topics/SQL Injection/MySQL Injection.md",
-      "sha256": "8fd90e87a6ccce3dde2b673492c0b975296a16d90f1c8f5833a63e4b2f0fc6d9"
+      "sha256": "0b8b9d9af908afaadd53ff5a7db1901ec7bd29250b605d8baf0455b977f02324"
     },
     "SQL Injection/OracleSQL Injection.md": {
       "local": "assets/topics/SQL Injection/OracleSQL Injection.md",
@@ -530,7 +530,7 @@
     },
     "SQL Injection/SQLite Injection.md": {
       "local": "assets/topics/SQL Injection/SQLite Injection.md",
-      "sha256": "f6bad93117b22ac5575260d55967cb030f2780d8dcb70f5a9a5e16e82f1dbf36"
+      "sha256": "749094f28215b93578618045e9d9640e8f6f9f723643503b46cf04de506973c1"
     },
     "SQL Injection/SQLmap.md": {
       "local": "assets/topics/SQL Injection/SQLmap.md",
@@ -546,11 +546,11 @@
     },
     "Upload Insecure Files/Configuration Apache .htaccess/README.md": {
       "local": "assets/topics/Upload Insecure Files/Configuration Apache .htaccess/README.md",
-      "sha256": "f2befce91aaa42bb0edb5915543c1f856b080acfd6d0e2aeac9f1fb2a9052047"
+      "sha256": "bf80b19f9843d68819ceb09b3c76a5d4dc1159230d69c84d421ce54f6a2e65b5"
     },
     "Upload Insecure Files/README.md": {
       "local": "assets/topics/Upload Insecure Files/README.md",
-      "sha256": "29fbcad7a82b6a76400d6422265a034103feee954f6ab9882c21ad0b87df5c23"
+      "sha256": "d652279fc0791851560dc8fc62bb6c83eb3e3cc2cb294b0030bf80dc5fa6cc5d"
     },
     "Virtual Hosts/README.md": {
       "local": "assets/topics/Virtual Hosts/README.md",

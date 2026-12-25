@@ -137,7 +137,7 @@ Append-only; tool calls and rendered slices append after the cached prefix witho
 
 These constraints define the current boundaries of this package rather than queued work.
 
-- **Markdown text only** — wordlists (`.txt`), helper scripts, archives, images, and executable payloads from upstream are excluded.
+- **Markdown text only** — wordlists (`.txt`), helper scripts, archives, images, and executable payloads from upstream are excluded; inline PHP command-execution one-liners inside vendored Markdown docs are replaced with non-executable placeholders during vendoring to prevent antivirus false positives on Windows.
 - **Pinned snapshot** — the corpus is locked to a single upstream commit in `payloads-knowledge.lock.json` and refreshes wholesale through `scripts/sync-payloads-knowledge.mjs`.
 - **Lexical matching only** — every query term must match literally as a substring; there is no synonym expansion, stemming, or embedding search.
 - **In-memory index lifetime** — once loaded on the first call, the indexed Markdown remains in memory until the plugin instance is disposed.

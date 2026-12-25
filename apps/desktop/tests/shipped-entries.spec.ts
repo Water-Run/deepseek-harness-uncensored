@@ -2,6 +2,7 @@ import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, sym
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { sanitizeVendoredMarkdown } from '../../../scripts/sync-payloads-knowledge.mjs'
 import { verifySeepKnowledgeAssets } from '../../../scripts/sync-seep-knowledge.mjs'
 import { missingDeclaredEntries, verifyDeclaredEntries } from '../scripts/shipped-entries.ts'
 
@@ -150,5 +151,17 @@ describe('shipped Seep reference text', () => {
     product.seep.softseepNotes += 1
     writeFileSync(join(root, 'product.json'), JSON.stringify(product))
     expect(() => verifySeepKnowledgeAssets(pkg, root)).toThrow('inconsistent corpus record for assets/softseep')
+  })
+
+  it('sanitizes inline PHP command-execution snippets and rejects unsanitized PayloadsAllTheThings assets', () => {
+    const snippet = '<' + '?php ' + 'system(' + '$_GET["cmd"]); ?' + '>'
+    const sample = Buffer.from(`SELECT '${snippet}';\nSELECT '<?php phpinfo(); ?>';\n`, 'utf8')
+    const sanitized = sanitizeVendoredMarkdown(sample).toString('utf8')
+    expect(sanitized).toContain("SELECT '[PHP_EXEC_SNIPPET_REDACTED]';")
+    expect(sanitized).toContain("SELECT '<?php phpinfo(); ?>';")
+
+    const { root, payloads } = staged()
+    writeFileSync(join(payloads, 'assets/topics/File Inclusion/LFI-to-RCE.md'), `# LFI\n${snippet}\n`)
+    expect(() => { verifyDeclaredEntries(root) }).toThrow(/unsanitized inline PHP execution snippet/u)
   })
 })

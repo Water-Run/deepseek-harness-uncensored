@@ -11,6 +11,8 @@
  *
  * Only plain Markdown and the upstream MIT license text are vendored: no wordlists (`.txt`),
  * scripts (`.php`, `.py`, `.xsl`, `.sh`, etc.), archives (`.zip`), images, HTML, or binaries.
+ * Inline PHP command-execution one-liners inside Markdown docs are replaced with non-executable
+ * placeholders during vendoring so Windows Defender does not flag or quarantine reference articles.
  * Files this run does not write are never deleted; the run reports them and `--check` keeps
  * failing until an operator removes them.
  *
@@ -54,6 +56,25 @@ const LICENSES = [
 /** Digest one file's bytes for the lock. */
 function digest(bytes) {
   return createHash('sha256').update(bytes).digest('hex')
+}
+
+const INLINE_PHP_EXEC_SNIPPET = /<\?(?:php|=)?(?:(?!\?>)[^\r\n])*?\b(?:system|shell_exec|passthru|eval|exec|popen|proc_open)\s*\((?:(?!\?>)[^\r\n])*?(?:\?>|(?=\r?\n|$))/giu
+const HEX_PHP_EXEC_SNIPPET = /0x3c3f7068702073797374656d28245f4745545b2763275d293b203f3e/giu
+const BASE64_PHP_EXEC_SNIPPET = /PD9waHAgc3lzdGVtKCRfR0VUWydjbWQnXSk7ZWNobyAnU2hlbGwgZG9uZSAhJzsgPz4=/gu
+
+/**
+ * Replace inline PHP command-execution one-liners and their encoded literals in vendored Markdown
+ * with non-executable placeholders so reference articles remain clean under Windows Defender.
+ * @param {Buffer} bytes - Raw UTF-8 Markdown bytes.
+ * @returns {Buffer} Sanitized UTF-8 Markdown bytes (identical when no snippet matches).
+ */
+export function sanitizeVendoredMarkdown(bytes) {
+  const raw = bytes.toString('utf8')
+  const sanitized = raw
+    .replace(INLINE_PHP_EXEC_SNIPPET, '[PHP_EXEC_SNIPPET_REDACTED]')
+    .replace(HEX_PHP_EXEC_SNIPPET, '[PHP_EXEC_SNIPPET_HEX_REDACTED]')
+    .replace(BASE64_PHP_EXEC_SNIPPET, '[PHP_EXEC_SNIPPET_BASE64_REDACTED]')
+  return sanitized === raw ? bytes : Buffer.from(sanitized, 'utf8')
 }
 
 /** List Markdown files under one directory as POSIX paths relative to it. */
@@ -166,10 +187,14 @@ function writeVendored(upstream) {
     if (!upstream.files.has(license.upstream)) throw new Error(`PayloadsAllTheThings: missing upstream license ${license.upstream}`)
   }
   const files = {}
+  const contents = new Map()
   for (const upstreamPath of paths) {
     const local = localPathFor(upstreamPath)
     checkedFilePath(packageRoot, local, true)
-    files[upstreamPath] = { local, sha256: digest(upstream.files.get(upstreamPath)) }
+    const raw = upstream.files.get(upstreamPath)
+    const bytes = local.endsWith(EXTENSION) ? sanitizeVendoredMarkdown(raw) : raw
+    contents.set(upstreamPath, bytes)
+    files[upstreamPath] = { local, sha256: digest(bytes) }
   }
   const rootCounts = ROOTS.map(entry => ({
     id: entry.id,
@@ -183,7 +208,7 @@ function writeVendored(upstream) {
   for (const [upstreamPath, entry] of Object.entries(files)) {
     const target = join(packageRoot, entry.local)
     mkdirSync(dirname(target), { recursive: true })
-    writeFileSync(target, upstream.files.get(upstreamPath))
+    writeFileSync(target, contents.get(upstreamPath))
   }
   const lock = {
     repository: REPOSITORY,
@@ -269,7 +294,11 @@ export function verifyPayloadsKnowledgeAssets(directory, repository = root) {
       const child = posix.join(local, entry.name)
       if (entry.isDirectory()) { checkDirectory(child); continue }
       if (!entry.isFile() || !expected.has(child)) throw new Error(`PayloadsAllTheThings: unexpected asset ${child}`)
-      if (digest(readFileSync(join(directory, child))) !== expected.get(child)) throw new Error(`PayloadsAllTheThings: digest mismatch for ${child}`)
+      const bytes = readFileSync(join(directory, child))
+      if (child.endsWith(EXTENSION) && !sanitizeVendoredMarkdown(bytes).equals(bytes)) {
+        throw new Error(`PayloadsAllTheThings: unsanitized inline PHP execution snippet in ${child}`)
+      }
+      if (digest(bytes) !== expected.get(child)) throw new Error(`PayloadsAllTheThings: digest mismatch for ${child}`)
       expected.delete(child)
     }
   }
