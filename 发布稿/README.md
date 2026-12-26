@@ -1,22 +1,28 @@
-# DSHU 发行说明
+---
+description: "Find DSHU release notes, verification records and the next release draft."
+---
 
-[GitHub 最新正式版](https://github.com/Water-Run/deepseek-harness-uncensored/releases/latest) · [下一版工作稿](Release-下一版.md) · [发布流程](../.agents/HANDOFF.md#下一正式版)
+# DSHU release notes
 
-工作稿可能保留上次定稿。起草时先对照最近一次正式版，替换版本号和更新点。正式版说明保持精简用户向文风：每条一行短句、不使用加粗前缀、不展开内部实现细节或未列入本版的计划，版本号用反引号包裹，关联 Issue / PR 与外部贡献者在句末括号注明（如 `（#62、#63，@作者）`）。发布后按版本保存完整正文，包含下载表和更新校验信息。
+English | [中文](README.zh.md)
 
-## 正式版
+[Latest GitHub release](https://github.com/Water-Run/deepseek-harness-uncensored/releases/latest) · [Next release draft](Release-下一版.md) · [Implementation status](下一版新功能与实现状态.md) · [Verification checklist](下一版验收清单.md) · [Release procedure](../.agents/HANDOFF.md#下一正式版)
 
-| 版本 | 验收或核查 |
+Compare the draft with the latest release before updating the version and changes. Use one short sentence per user-visible change. Omit bold prefixes, implementation details and plans for later releases. Wrap version numbers in backticks and list issues, pull requests and external contributors in parentheses at the end of each line (for example, `(#62, #63, @author)`). After publication, save the full notes for that version, including the downloads table and update checksums.
+
+## Releases
+
+| Version | Verification |
 | --- | --- |
-| [2026.12.25.0](Release-2026.12.25.0.md) | [五包与公开下载](../.agents/requirements/2026-12-25-release-acceptance.md) |
-| [2026.12.19.0](Release-2026.12.19.0.md) | [五包与公开下载](../.agents/requirements/2026-12-19-release-acceptance.md) |
-| [2026.12.16.2](Release-2026.12.16.2.md) | [五包与公开下载](../.agents/requirements/2026-12-16-release-acceptance.md) |
-| [2026.12.15.4](Release-2026.12.15.4.md) | [发布验收](../.agents/requirements/2026-12-15-release-acceptance.md) |
-| [2026.12.12.2](Release-2026.12.12.2.md) | [更新核查](更新核查-2026.12.12.0.md) · [提交核查](提交核查-2026.12.12.0.md) |
-| [2026.12.07.0](Release-2026.12.07.0.md) | [交付台账](../.agents/requirements/2026-12-07-next-release-todo.md) |
-| [2026.12.05.0](Release-2026.12.05.0.md) | [产品变更](变更总表-2026.12.05.0.md) · [上游变更](变更总表-上游-alpha3-全量提交.md) |
-| [2026.11.29.0](Release-2026.11.29.md) | [历史草稿](历史草稿/Release-2026.11.29.0-草稿.md) |
-| [2026.11.28.0](Release-2026.11.28.md) | [正式版](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.11.28.0) |
-| [2026.11.24.3](Release-2026.11.24.3.md) | [历史草稿](历史草稿/发行说明-2026.11.24.md) |
+| [2026.12.25.0](Release-2026.12.25.0.md) | [Five installers and public downloads](../.agents/requirements/2026-12-25-release-acceptance.md) |
+| [2026.12.19.0](Release-2026.12.19.0.md) | [Five installers and public downloads](../.agents/requirements/2026-12-19-release-acceptance.md) |
+| [2026.12.16.2](Release-2026.12.16.2.md) | [Five installers and public downloads](../.agents/requirements/2026-12-16-release-acceptance.md) |
+| [2026.12.15.4](Release-2026.12.15.4.md) | [Release verification](../.agents/requirements/2026-12-15-release-acceptance.md) |
+| [2026.12.12.2](Release-2026.12.12.2.md) | [Update checks](更新核查-2026.12.12.0.md) · [Commit review](提交核查-2026.12.12.0.md) |
+| [2026.12.07.0](Release-2026.12.07.0.md) | [Delivery log](../.agents/requirements/2026-12-07-next-release-todo.md) |
+| [2026.12.05.0](Release-2026.12.05.0.md) | [Product changes](变更总表-2026.12.05.0.md) · [Upstream changes](变更总表-上游-alpha3-全量提交.md) |
+| [2026.11.29.0](Release-2026.11.29.md) | [Archived draft](历史草稿/Release-2026.11.29.0-草稿.md) |
+| [2026.11.28.0](Release-2026.11.28.md) | [Release](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.11.28.0) |
+| [2026.11.24.3](Release-2026.11.24.3.md) | [Archived draft](历史草稿/发行说明-2026.11.24.md) |
 
-[项目介绍](项目介绍.md)单独维护。
+The [project overview](项目介绍.md) is maintained separately.

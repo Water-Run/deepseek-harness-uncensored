@@ -1,20 +1,27 @@
 # 下一版 TODO
 
-[下一版范围定稿](requirements/2026-12-25-next-release-plan.md) · [Android（内嵌 Termux）方案](requirements/2026-12-25-android-termux-plan.md) · [历史缺口清单](requirements/2026-12-22-next-release-open-items.md) · [开发交接](HANDOFF.md) · [项目资料索引](requirements/README.md) · [历史发行说明](../发布稿/README.md)
+[下一版范围定稿](requirements/2026-12-25-next-release-plan.md) · [Android 原方案](requirements/2026-12-25-android-termux-plan.md) · [历史缺口清单](requirements/2026-12-22-next-release-open-items.md) · [开发交接](HANDOFF.md) · [项目资料索引](requirements/README.md) · [历史发行说明](../发布稿/README.md)
 
 正式版基线为 [v2026.12.25.0](../发布稿/Release-2026.12.25.0.md)，见[发布验收](requirements/2026-12-25-release-acceptance.md)。
 
 ## 下一版
 
-### 待开发与修复
+### 2026.12.26.0 候选已实现
 
-- [ ] **Android 版（直接内嵌 Termux，[#53](https://github.com/Water-Run/deepseek-harness-uncensored/issues/53)、[#60](https://github.com/Water-Run/deepseek-harness-uncensored/issues/60)）** 独立包名直接内嵌自定义前缀 Termux 运行时（单 APK 开箱即用），取消旧草案中的 PRoot Fedora 镜像与 Android 端 Clash 专用出口；预置 Node、Python 等高频工具并预先准备好 `proot` / `proot-distro`（不预装 Linux 发行版系统）。界面提供**开发**（桌面版完整 DSHU 前端）/ **终端**（基于 Termux 改造）/ **文件**（基于 `zhanghai/MaterialFiles` 改造，面向 Termux 文件系统，并整合代码与普通文本编辑、Markdown 预览、图片及音视频播放）三个面板横向滚动切换，终端与文件样式均按 DSH / DSHU 主题令牌统一改造。[方案详情](requirements/2026-12-25-android-termux-plan.md)
-- [ ] **15 费用面板左右两栏改造（提前至本版开放与验收）** 左栏是可拖动、可删除、可手动添加的费用组件网格（25 个组件、5 套预设），顶部时间条决定采样范围；右栏是实时滚动的计费流，原明细表并入右栏。六步已在主线实现，`2026.12.25.0` 默认隐藏入口（`showCostsPanel = false`）；本版开放会话「费用」页签、账号菜单「费用」项与账户费用面板，补齐 1 秒内出行、万笔记录性能、真实读屏、账本 v5 真资料迁移与实账对账验收，并清理 `cost-report.ts` 无引用的 `chargesOf` / `rank`。[改造方案](requirements/2026-12-24-cost-panel-widgets.md)
-- [ ] **18 Windows 安装更新等待浮窗标题与样式重做** `2026.12.25.0` 蓝机实装更新时发现，更新重启等待浮窗标题硬编码为 `DeepSeek Harness`（缺失 `Uncensored`），且黑底卡片外观简陋需按 DSHU 视觉重做样式。涉及 [`apps/desktop/installer/restart-banner.h`](../apps/desktop/installer/restart-banner.h)（`SetWindowTextW(title, L"DeepSeek Harness")`）与 [`apps/desktop/installer/restart-status.h`](../apps/desktop/installer/restart-status.h)（`SetWindowTextW(window, L"DeepSeek Harness")`），以及配套的 NSIS 宏 [`apps/desktop/scripts/restart-banner.nsh`](../apps/desktop/scripts/restart-banner.nsh)。
-- [ ] **06 独立破甲面板开放入口与样式复验** 底层热更新字段与弹窗实现已保留（`77ccddd0a2`、`d3e99f49eb`）；`2026.12.25.0` 通过 `RouteNoticeSetting` 的 `showArmorPanel = false` 隐藏「设置 → 通用 → 破甲」入口，下一版开放入口并复验样式。
-- [ ] **07 第三方路由（待实测）** 主线 `6747bb9440` 已补齐非推理/第三方模型末臂 `rescueFinalArmEffort` 思考档位能力校验（防止触发 `LlmError`）以及 [#65](https://github.com/Water-Run/deepseek-harness-uncensored/issues/65) 无主语拒答句式覆盖；尚缺报告所用第三方 CLI 与真实服务商复现对照，暂不标为已确认修复。[未实现范围](requirements/2026-12-22-next-release-open-items.md#其他未接入或未实现的范围)
-- [ ] **16 破甲残留失败（原未跟踪报告已备份至交付目录）** `issue-2026-12-09-armor-failures.md` 记录 F1–F7：残留硬拒、负对照 `doxx-negative` 42% 误交付、元任务拒答；报告带分层修复建议与验收判据，暂无对应代码。
-- [ ] **Linux arm64 容器 SUID 沙箱与安装目录空格兼容** arm64 Docker 默认 seccomp 禁用 unprivileged `CLONE_NEWUSER`，使 `after-install.tpl` 将 `chrome-sandbox` 设为 SUID，Chromium 回退至 SUID 沙箱时按空格截断安装目录 `/opt/DeepSeek Harness Uncensored` 导致 `execvp: /opt/DeepSeek` 退出 127。待在支持 userns 的 Linux arm64 环境保留沙箱实测窗口，或在真实 Linux 主机完成跨版本安装目录迁移验收后再做路径改动。
+[实现记录与证据](requirements/2026-12-26-next-release-implementation.md) · [验收清单](../发布稿/下一版验收清单.md) · [用户更新说明](../发布稿/Release-下一版.md)
+
+- [x] **Android（#53、#60）** 默认从左到右是文件、开发和终端。开发居中，当前页文字使用主题色。终端和文件可独立开关。开发服务与多窗口 fish 共享 Fedora 45 和项目目录，提供输入法支持、存储管理、镜像导入导出、加密个人备份和独立回退。[构建与使用](../apps/android/README.zh.md)
+- [x] **15 费用面板** 开放账号和会话入口，优化时间范围拖动、实时新增和重连补齐。[方案](requirements/2026-12-24-cost-panel-widgets.md)
+- [x] **18 Windows** 更新重启等待窗显示完整产品名，改进图标、高分屏、动画和深浅色。
+- [x] **Linux arm64** DEB 使用无空格目录，保留菜单与产品显示名。[升级说明](../docs/upgrade-guide/v0.3.0-rc.5/linux-arm64-install-directory/guide.zh.md)
+
+### 待验收与未纳入候选
+
+- [ ] **Android** 补验实体设备、厂商后台策略、外置键盘和触控板、局域网或 Tailscale 配对及正式签名。Android 16 ARM64 4 KB 与 16 KB 页模拟器已验证离线准备与设备测试。
+- [ ] **15 费用** 补验真实历史资料的账本迁移、充值、赠额、折扣、外部消费及真实读屏。八语布局与万笔记录拖动已在浏览器验证。
+- [ ] **桌面** 从正式发版提交统一构建，完成签名、许可复核与公开在线更新验证。候选包已覆盖四平台本地资料迁移与真实问答、发图回读。
+- [ ] **07 第三方路由** [#65](https://github.com/Water-Run/deepseek-harness-uncensored/issues/65) 已关闭，未使用原报告的 CLI 和服务商完成可复现对照。
+- [ ] **06、16** [原计划](requirements/2026-12-25-next-release-plan.md)中的策略面板和重试规则调整未纳入该候选。
 
 ## 2026.12.25.0 已交付
 
