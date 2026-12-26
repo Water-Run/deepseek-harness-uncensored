@@ -14,6 +14,7 @@ The combined Android application is distributed under GPL-3.0-only. The rest of 
 | Shiki grammars | [Shiki contributors and grammar authors](https://github.com/shikijs/shiki) | MIT and per-grammar notices |
 | Markwon 4.6.2 and Prism4j 2.0.0 | [Dimitry Ivanov and contributors](https://github.com/noties/Markwon) | Apache-2.0 |
 | Coil 2.7.0 | [Coil contributors](https://github.com/coil-kt/coil) | Apache-2.0 |
+| Zip4j 2.12.0 | [Srikanth Reddy Lingala and contributors](https://github.com/srikanth-lingala/zip4j) | Apache-2.0 |
 | AndroidX, including Media3 1.7.1 | [The Android Open Source Project](https://github.com/androidx/media) | Apache-2.0 |
 | Kotlin | [JetBrains and contributors](https://github.com/JetBrains/kotlin) | Apache-2.0 |
 | Node-API headers | [Node.js contributors](https://github.com/nodejs/node/tree/v24.22.3/src) | MIT and included licenses |

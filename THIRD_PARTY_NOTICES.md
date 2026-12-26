@@ -13,7 +13,7 @@ The complete npm transitive closure, including the Landlock launcher workspace, 
 
 ## Android application
 
-The Android APK includes Fedora 45 Minimal, fish, PRoot, Termux terminal and bootstrap components, adapted Material Files components, Sora editor, Markwon, Prism4j, Coil and AndroidX Media3. The combined APK uses GPL-3.0-only. [Android notices](apps/android/NOTICES.md) identify the sources, copyrights and licenses. The [Fedora package inventory](apps/android/runtime/fedora.lock) and [Termux package inventory](apps/android/runtime/termux.lock) pin the binary archives. The in-app notices include the Node package inventory and the licenses retained by the offline tools.
+The Android APK includes Fedora 45 Minimal, fish, PRoot, Termux terminal and bootstrap components, adapted Material Files components, Sora editor, Markwon, Prism4j, Coil, Zip4j and AndroidX Media3. The combined APK uses GPL-3.0-only. [Android notices](apps/android/NOTICES.md) identify the sources, copyrights and licenses. The [Fedora package inventory](apps/android/runtime/fedora.lock) and [Termux package inventory](apps/android/runtime/termux.lock) pin the binary archives. The in-app notices include the Node package inventory and the licenses retained by the offline tools.
 
 ## Vendored source (`vendor/`, `vendor/im/`)
 

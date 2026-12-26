@@ -5,6 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
@@ -56,13 +57,39 @@ class RuntimeTest {
         """.trimIndent())
     }
 
+    private fun path(name: String): String {
+        val packages = JSONArray(File(paths.host, "packages.json").readText())
+        val entry = (0 until packages.length()).map { packages.getJSONObject(it) }.first { it.getString("name") == name }
+        return "/opt/dshu/" + entry.getString("path")
+    }
+
+    @Test fun attachmentUnderTheSharedHomeSurvivesConcurrentPublication() = runBlocking {
+        Bootstrap(context, paths).prepare(false) {}
+        val root = Files.createTempDirectory(paths.home.toPath(), "test-attachment-")
+        try {
+            execute("/usr/bin/node", "--input-type=module", "-e", """
+                import { createRequire } from 'node:module'
+                import { saveImageFile, readImageFile } from '${path("@deepseek-ai/dsh-attachment-local")}/lib/index.js'
+                const sharp = createRequire(import.meta.url)('${path("sharp")}')
+                const root = process.argv[1]
+                const data = await sharp({create:{width:4,height:3,channels:3,background:'white'}}).png().toBuffer()
+                const limits = {maxImageBytes:1024, maxImagesPerMessage:2, maxMessageImageBytes:2048,
+                    maxImagePixels:16, maxImageDimension:100, mediaTypes:['image/png']}
+                const policy = {maxPixels:2048, maxDimension:256, maxBytes:1024}
+                const save = () => saveImageFile(root, {data, mediaType:'image/png'}, limits, policy)
+                const refs = await Promise.all([save(), save()])
+                for (const ref of refs) {
+                    const stored = await readImageFile(root, ref)
+                    if (ref.width !== 4 || ref.height !== 3 || !stored.data.length) throw Error('image persistence')
+                }
+            """.trimIndent(), root.resolve("attachments/v1").toString())
+        } finally {
+            Files.walkFileTree(root, DeleteTree())
+        }
+    }
+
     @Test fun nodeBindings() = runBlocking {
         Bootstrap(context, paths).prepare(false) {}
-        val packages = JSONArray(File(paths.host, "packages.json").readText())
-        fun path(name: String): String {
-            val entry = (0 until packages.length()).map { packages.getJSONObject(it) }.first { it.getString("name") == name }
-            return "/opt/dshu/" + entry.getString("path")
-        }
         execute("/usr/bin/node", "--input-type=module", "-e", """
             import { createRequire } from 'node:module'
             import { openSync, closeSync, mkdtempSync, readFileSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs'

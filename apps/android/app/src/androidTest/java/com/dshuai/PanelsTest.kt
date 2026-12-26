@@ -82,6 +82,52 @@ class PanelsTest {
         }
     }
 
+    @Test fun keyboardAndAccessibilityActionsReachTheSamePreview() {
+        instrumentation.runOnMainSync {
+            val context = instrumentation.targetContext
+            val turns = mutableListOf<Int>()
+            val preview = PreviewSurface(context, "sample.png", turns::add)
+            fun key(code: Int, meta: Int = KeyEvent.META_CTRL_ON) =
+                preview.shortcut(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, code, 0, meta))
+            assertEquals(context.getString(R.string.preview_zoom, "sample.png"), preview.contentDescription)
+            assertTrue(preview.performClick())
+            assertEquals(2f, preview.image.scaleX)
+            assertEquals(context.getString(R.string.preview_fit, "sample.png"), preview.contentDescription)
+            assertTrue(key(KeyEvent.KEYCODE_0))
+            assertTrue(key(KeyEvent.KEYCODE_EQUALS))
+            assertEquals(1.25f, preview.image.scaleY)
+            assertTrue(key(KeyEvent.KEYCODE_MINUS))
+            assertEquals(1f, preview.image.scaleY)
+            assertFalse(key(KeyEvent.KEYCODE_PLUS, 0))
+            assertFalse(key(KeyEvent.KEYCODE_PAGE_DOWN))
+            assertTrue(key(KeyEvent.KEYCODE_PAGE_DOWN, 0))
+            assertTrue(key(KeyEvent.KEYCODE_PAGE_UP, 0))
+            assertEquals(listOf(1, -1), turns)
+        }
+    }
+
+    @Test fun startupFailureOffersStorageWithoutRestartingTheService() {
+        instrumentation.runOnMainSync {
+            val context = instrumentation.targetContext
+            var opened = 0
+            val development = Development(context, Palette(false), {}, { PanelPreferences(true, true) },
+                { _, _ -> }, { opened++ }, { _, _ -> }) { fail("Unexpected retry") }
+            val manage = views(development).filterIsInstance<android.widget.TextView>()
+                .single { it.text == context.getString(R.string.storage) }
+            assertEquals(View.GONE, manage.visibility)
+            development.render(HostState.Failed(context.getString(R.string.storage_image_space)))
+            assertEquals(View.VISIBLE, manage.visibility)
+            assertTrue(manage.performClick())
+            assertEquals(1, opened)
+            development.render(HostState.Maintaining(R.string.home_restoring))
+            assertEquals(View.GONE, manage.visibility)
+            assertTrue(views(development).filterIsInstance<android.widget.TextView>()
+                .any { it.text == context.getString(R.string.home_restoring) })
+            development.render(HostState.Stopped)
+            assertEquals(View.GONE, manage.visibility)
+        }
+    }
+
     @Test fun selectsTheTouchedOrFocusedSideWithoutReopeningIt() {
         instrumentation.runOnMainSync {
             val context = instrumentation.targetContext

@@ -106,7 +106,7 @@ SELECT seq, data ->> 'model' FROM session_events WHERE session_id = ? AND type =
 
 ### 持久化与关闭
 
-Android 使用内置的无覆盖重命名绑定发布路由标记与冷归档。并发发布时，既有目标文件保持不变。
+Android 应用在 Fedora 中使用 Linux 发布方式。Android 原生 Node 通过无覆盖重命名绑定发布路由标记与冷归档。并发发布时，既有目标文件保持不变。
 
 直接 append、实时 Session 事件和持久化检查点使用同一个句柄。`flush()` 排空待写事件；写句柄关闭及提供者卸载会完成已接收的写入，再释放所有权。自动写入失败会保留待写批次并暂停自动写入；下一个显式检查点重试，并报告仍然存在的失败。
 

@@ -18,6 +18,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -37,7 +38,7 @@ internal class Development(
     private val pick: (ValueCallback<Array<Uri>>, Boolean) -> Unit,
     private val retry: () -> Unit,
 ) : FrameLayout(context) {
-    private val status = context.column().apply { gravity = Gravity.CENTER }
+    private val status = ScrollView(context).apply { isFillViewport = true }
     private val spinner = ProgressBar(context)
     private val message = context.label("", palette.minor).apply {
         gravity = Gravity.CENTER
@@ -50,6 +51,7 @@ internal class Development(
             page.reload()
         } else retry()
     }
+    private val manage = context.button(context.getString(R.string.storage), palette, action = storage)
     private var error = false
     private var local: WebView? = null
     private var remote: WebView? = null
@@ -69,9 +71,15 @@ internal class Development(
     private var state: HostState = HostState.Launching
 
     init {
-        status.item(spinner, context.dp(36), context.dp(36))
-        status.item(message)
-        status.item(again, WRAP)
+        status.addView(context.column().apply {
+            gravity = Gravity.CENTER
+            item(spinner, context.dp(36), context.dp(36))
+            item(message)
+            item(context.row().apply {
+                item(again, WRAP)
+                item(manage, WRAP)
+            }, WRAP)
+        })
         addView(status)
         theme(palette)
         render(HostState.Launching)
@@ -83,6 +91,7 @@ internal class Development(
         setBackgroundColor(palette.paper)
         message.setTextColor(palette.minor)
         again.setTextColor(palette.accent)
+        manage.setTextColor(palette.accent)
         again.round(palette.selected, ripple = true)
         spinner.indeterminateTintList = android.content.res.ColorStateList.valueOf(palette.accent)
     }
@@ -97,13 +106,14 @@ internal class Development(
         }
         if (isRemote) return
         status.visibility = if (value is HostState.Ready) GONE else VISIBLE
-        val loading = value is HostState.Preparing || value === HostState.Launching || value === HostState.Maintaining
+        val loading = value is HostState.Preparing || value === HostState.Launching || value is HostState.Maintaining
         spinner.visibility = if (loading) VISIBLE else GONE
         again.visibility = if (loading) GONE else VISIBLE
+        manage.visibility = if (value is HostState.Failed) VISIBLE else GONE
         message.text = when (value) {
             is HostState.Preparing -> context.getString(R.string.preparing, value.percent)
             HostState.Launching -> context.getString(R.string.launching)
-            HostState.Maintaining -> context.getString(R.string.storage_working)
+            is HostState.Maintaining -> context.getString(value.message)
             is HostState.Failed -> context.getString(R.string.failed, value.reason)
             HostState.Stopped -> context.getString(R.string.stopped)
             is HostState.Ready -> {
@@ -319,6 +329,7 @@ internal class Development(
                 message.setText(R.string.offline_error)
                 spinner.visibility = GONE
                 again.visibility = VISIBLE
+                manage.visibility = GONE
             }
         }
         page.webChromeClient = object : WebChromeClient() {

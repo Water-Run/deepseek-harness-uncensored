@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
     private val imageExporter = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) changeImage(StorageOperation.Export(uri))
     }
+    internal val homeDialogs = HomeDialogs(this, { palette }, { files.closePanel(it) }, ::changeImage)
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, binder: IBinder) {
             val owner = (binder as RuntimeService.LocalBinder).service
@@ -324,25 +325,32 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    internal fun confirmImage(operation: StorageOperation.Change) {
+    internal fun confirmImage(operation: StorageOperation.ConfirmedChange) {
         val message = when (operation) {
             is StorageOperation.Import -> R.string.confirm_image_import
-            is StorageOperation.Export -> R.string.confirm_image_export
             is StorageOperation.Recover -> R.string.confirm_image_restore
+            is StorageOperation.Resume -> R.string.confirm_image_resume
+            is StorageOperation.RestoreHome -> R.string.home_restore_prompt
             StorageOperation.Rebuild -> R.string.confirm_image_rebuild
         }
-        confirmSystemAction(message) { files.closePanel { changeImage(operation) } }
+        val title = if (operation is StorageOperation.RestoreHome) R.string.home_title else R.string.image_title
+        confirmSystemAction(message, title) { files.closePanel { changeImage(operation) } }
     }
 
-    private fun confirmSystemAction(message: Int, confirmed: () -> Unit) {
-        palette.dialog(this).setTitle(R.string.image_title)
+    private fun confirmSystemAction(message: Int, title: Int = R.string.image_title, confirmed: () -> Unit) {
+        palette.dialog(this).setTitle(title)
             .setMessage(getString(message) + "\n\n" + getString(R.string.image_restart))
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(android.R.string.ok) { _, _ -> confirmed() }.show()
     }
 
     private fun changeImage(operation: StorageOperation.Change) {
-        val owner = service ?: return notice(getString(R.string.unavailable))
+        val owner = service
+        if (owner == null || owner.maintaining) {
+            if (operation is StorageOperation.Personal) operation.code.fill('\u0000')
+            return notice(getString(if (owner == null) R.string.unavailable else R.string.storage_busy))
+        }
+        if (operation is StorageOperation.RestoreHome || operation is StorageOperation.LoadHome) files.resetLocation()
         deck.show(0)
         StorageScreen(this, owner, palette, directories).change(operation)
     }
@@ -592,6 +600,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        homeDialogs.dispose()
         observation?.cancel()
         terminal.bind(null)
         webPick?.onReceiveValue(null)

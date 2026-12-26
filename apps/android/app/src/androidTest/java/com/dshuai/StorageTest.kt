@@ -42,7 +42,9 @@ class StorageTest {
             assertEquals("preserve", preserved.readText())
             assertTrue(backup.mkdir())
             Files.createSymbolicLink(File(backup, "link").toPath(), preserved.toPath())
-            val record = storage.usage().backups.single { it.file == backup }
+            val inventory = storage.inventory()
+            val record = inventory.backups.single { it.file == backup }
+            assertTrue(storage.measure(inventory).backups.getValue(record) > 0)
             for (wrong in listOf(record.copy(file = paths.home), record.copy(inode = record.inode + 1))) {
                 try {
                     storage.perform(StorageOperation.RemoveBackup(wrong))
@@ -87,6 +89,21 @@ class StorageTest {
             assertNotEquals(original, restored)
             assertEquals("original", File(requireNotNull(paths.linux), "etc/$id").readText())
             assertEquals("shared", note.readText())
+            val storage = LocalStorage(context, paths)
+            val revision = File(restored, "revision")
+            revision.writeText("older-package-set")
+            assertEquals(restored.name, storage.inventory().pendingUpgrade)
+            storage.perform(StorageOperation.Resume(restored.name))
+            assertNull(storage.inventory().pendingUpgrade)
+            images.prepare {}
+            assertEquals(restored, paths.system)
+            revision.writeText("older-package-set")
+            images.restore(original.name)
+            images.restore(restored.name)
+            assertFalse(images.updatePending(restored))
+            images.prepare {}
+            assertEquals(restored, paths.system)
+            assertEquals("original", File(requireNotNull(paths.linux), "etc/$id").readText())
             images.restore(original.name)
             assertEquals("later", systemNote.readText())
             assertEquals("shared", note.readText())
@@ -98,8 +115,7 @@ class StorageTest {
                 assertEquals(original, paths.system)
                 assertEquals("later", systemNote.readText())
             }
-            val storage = LocalStorage(context, paths)
-            val copy = storage.usage().history.single { it.file == restored }
+            val copy = storage.inventory().history.single { it.file == restored }
             storage.perform(StorageOperation.RemoveBackup(copy))
         } finally {
             Files.deleteIfExists(systemNote.toPath())

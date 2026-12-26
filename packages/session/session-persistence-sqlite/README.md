@@ -106,7 +106,7 @@ The provider also carries an internal worker-backed `compactStorage()` method (`
 
 ### Durability and shutdown
 
-On Android, the bundled no-replace rename binding publishes route markers and cold archives. An existing destination survives a concurrent publication.
+The Android app uses Linux publication inside Fedora. Native Android Node publishes route markers and cold archives with a no-replace rename binding. An existing destination survives a concurrent publication.
 
 Direct append, live Session events and durability checkpoints use the same handle. `flush()` drains pending events; writer close and provider disposal finish admitted writes before releasing ownership. An automatic write failure retains its pending batch and pauses automatic writes; the next explicit checkpoint retries and reports any remaining failure.
 

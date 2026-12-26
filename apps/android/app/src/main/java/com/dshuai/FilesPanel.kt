@@ -103,12 +103,7 @@ internal class FilesPanel(
     }
 
     fun setReady(value: Boolean) {
-        if (!value && !directory.startsWith(store.home)) {
-            directory = store.home
-            selection.clear()
-            clipboard = emptyList()
-            positions.clear()
-        }
+        if (!value && !directory.startsWith(store.home)) resetLocation()
         ready = value
         if (ready) navigate(directory) else {
             load?.cancel()
@@ -117,6 +112,15 @@ internal class FilesPanel(
             list.visibility = INVISIBLE
         }
         toolbar()
+    }
+
+    fun resetLocation() {
+        directory = store.home
+        selection.clear()
+        clipboard = emptyList()
+        positions.clear()
+        importing = null
+        exporting = null
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -497,6 +501,7 @@ internal class FilesPanel(
 
     fun pause() = viewer?.pause()
     fun beforeStop(stop: () -> Unit) {
+        if (busy) return context.notice(context.getString(R.string.storage_busy))
         val current = viewer
         if (current == null) stop() else current.confirmStop(stop)
     }

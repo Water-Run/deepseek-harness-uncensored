@@ -38,23 +38,31 @@ def generation(systems, name):
     return path
 
 
+def publish_marker(path, value):
+    pending = path.with_name("." + path.name + "-" + uuid.uuid4().hex)
+    output = pending.open("x", encoding="ascii")
+    try:
+        with output:
+            output.write(value + "\n")
+            output.flush()
+            os.fsync(output.fileno())
+        os.replace(pending, path)
+    finally:
+        pending.unlink(missing_ok=True)
+    if os.name == "posix":
+        descriptor = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+
+
 def commit(systems, directory):
     """Publish only a fully checked system. Other generations remain available for recovery."""
     generation(systems, directory.name)
     if directory.parent != systems:
         raise ValueError("Unexpected parent")
-    pending = systems / (".current-" + uuid.uuid4().hex)
-    with pending.open("x", encoding="ascii") as output:
-        output.write(directory.name + "\n")
-        output.flush()
-        os.fsync(output.fileno())
-    os.replace(pending, systems / "current")
-    if os.name == "posix":
-        descriptor = os.open(systems, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(descriptor)
-        finally:
-            os.close(descriptor)
+    publish_marker(systems / "current", directory.name)
 
 
 def copy_payload(source, dest, limit):
@@ -91,8 +99,8 @@ def read_image(image, archive, target):
     with image.open("rb") as source:
         if source.read(len(MAGIC)) != MAGIC:
             raise ValueError("Unsupported image format")
-        length = struct.unpack(">I", source.read(4))[0]
-        if length > 4096:
+        length = int.from_bytes(source.read(4), "big")
+        if not 0 < length <= 4096:
             raise ValueError("Invalid image header")
         header = json.loads(source.read(length))
         if not isinstance(header, dict) or header.get("target") != target:
@@ -186,6 +194,13 @@ def verify(directory, scratch):
            "/usr/bin/node -e 'require(\"node:sqlite\")'")
 
 
+def installed_revision(directory):
+    marker = directory / "revision"
+    if marker.is_symlink() or not marker.is_file() or marker.stat().st_size > 256:
+        raise ValueError("Incomplete installation")
+    return marker.read_text(encoding="ascii").strip()
+
+
 def manage(systems, scratch, action, target, revision, requested=None):
     if systems.is_symlink():
         raise ValueError("Unexpected system root")
@@ -204,12 +219,20 @@ def manage(systems, scratch, action, target, revision, requested=None):
         archive_to(current, scratch, backup)
         write_image(backup, image, target)
         return
-    if action == "rollback":
+    if action in ("rollback", "resume"):
         other = generation(systems, requested)
-        if other == current:
-            raise ValueError("System is already active")
+        if (action == "resume") != (other == current):
+            raise ValueError("System selection changed")
+        previous = installed_revision(other)
+        if action == "resume" and previous == revision:
+            raise ValueError("No update pending")
         verify(other, scratch)
-        commit(systems, other)
+        # As with an imported image, remember the APK package set accepted by the user.
+        # A restart must not immediately provision over the environment just recovered.
+        if previous != revision:
+            publish_marker(other / "revision", revision)
+        if action == "rollback":
+            commit(systems, other)
         return
     if action not in ("prepare", "rebuild", "import"):
         raise ValueError("Unexpected operation")
@@ -217,7 +240,7 @@ def manage(systems, scratch, action, target, revision, requested=None):
             GENERATION.fullmatch(p.name) and not p.is_symlink() and (p / "revision").is_file()
             for p in systems.iterdir()):
         raise ValueError("Select a saved system before continuing")
-    if action == "prepare" and current is not None and (current / "revision").read_text().strip() == revision:
+    if action == "prepare" and current is not None and installed_revision(current) == revision:
         if not (current / "containers" / CONTAINER / "rootfs/usr/bin/fish").is_file():
             raise ValueError("The current system needs repair")
         return
@@ -234,10 +257,7 @@ def manage(systems, scratch, action, target, revision, requested=None):
         if action != "import":
             provision(stage, scratch)
         verify(stage, scratch)
-        with (stage / "revision").open("x", encoding="ascii") as marker:
-            marker.write(revision + "\n")
-            marker.flush()
-            os.fsync(marker.fileno())
+        publish_marker(stage / "revision", revision)
         commit(systems, stage)
 
 

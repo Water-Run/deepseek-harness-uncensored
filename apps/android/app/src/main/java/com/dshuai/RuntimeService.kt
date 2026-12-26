@@ -28,7 +28,7 @@ import kotlinx.coroutines.withContext
 internal sealed interface HostState {
     data class Preparing(val percent: Int) : HostState
     data object Launching : HostState
-    data object Maintaining : HostState
+    data class Maintaining(val message: Int) : HostState
     class Ready(val entry: Uri) : HostState
     data class Failed(val reason: String) : HostState
     data object Stopped : HostState
@@ -151,23 +151,36 @@ class RuntimeService : Service() {
 
     /** The service retains a single operation across rotation or dismissal of its progress view. */
     internal suspend fun maintain(operation: StorageOperation) {
-        check(started && !maintaining && (current.value is HostState.Ready || current.value is HostState.Failed)) {
-            getString(R.string.storage_busy)
+        if (!started || maintaining || (current.value !is HostState.Ready && current.value !is HostState.Failed)) {
+            if (operation is StorageOperation.Personal) operation.code.fill('\u0000')
+            throw IllegalStateException(getString(R.string.storage_busy))
         }
         val work = scope.async(start = CoroutineStart.LAZY) {
             if (operation is StorageOperation.Change) {
                 val previous = runner
+                val failure = current.value as? HostState.Failed
+                var resume = failure == null
                 shutdown()
-                current.value = HostState.Maintaining
+                current.value = HostState.Maintaining(when (operation) {
+                    is StorageOperation.SaveHome -> R.string.home_saving
+                    is StorageOperation.LoadHome, is StorageOperation.RestoreHome -> R.string.home_restoring
+                    is StorageOperation.Export -> R.string.image_saving
+                    is StorageOperation.Import, StorageOperation.Rebuild -> R.string.image_restoring
+                    is StorageOperation.Resume, is StorageOperation.Recover -> R.string.image_checking
+                })
                 try {
                     previous?.join()
                     terminals.awaitClosed()
                     withContext(Dispatchers.IO) { storage.perform(operation) }
+                    if (operation !is StorageOperation.Export && operation !is StorageOperation.SaveHome) resume = true
                 } finally {
-                    if (started) startHost()
+                    if (started) {
+                        if (resume) startHost() else current.value = requireNotNull(failure)
+                    }
                 }
             } else withContext(Dispatchers.IO) { storage.perform(operation) }
         }
+        if (operation is StorageOperation.Personal) work.invokeOnCompletion { operation.code.fill('\u0000') }
         maintenance = work
         work.await()
     }

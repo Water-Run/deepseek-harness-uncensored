@@ -7,15 +7,11 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.text.TextUtils
-import android.view.GestureDetector
 import android.view.Gravity
 import android.view.KeyEvent
-import android.view.MotionEvent
-import android.view.ScaleGestureDetector
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.lifecycle.lifecycleScope
@@ -30,7 +26,6 @@ import coil.decode.SvgDecoder
 import coil.load
 import io.github.rosemoe.sora.event.ContentChangeEvent
 import java.nio.file.Path
-import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -86,7 +81,7 @@ internal class Viewer(
     }
 
     private fun updateTitle() {
-        title.text = (if (dirty) "● " else "") + path.fileName
+        title.text = if (dirty) context.getString(R.string.file_changed_title, path.fileName) else path.fileName.toString()
     }
 
     private fun toolbar() {
@@ -107,9 +102,16 @@ internal class Viewer(
             }
         }
         if (pageCount > 0) {
-            bar.item(context.button("‹", palette) { if (page > 0) renderPdf(--page) }, WRAP)
+            fun pageButton(symbol: String, label: Int, delta: Int) {
+                bar.item(context.button(symbol, palette) { movePreview(delta) }.apply {
+                    contentDescription = context.getString(label)
+                    isEnabled = page + delta in 0 until pageCount
+                    if (!isEnabled) alpha = .4f
+                }, WRAP)
+            }
+            pageButton("‹", R.string.page_back, -1)
             bar.item(context.label(context.getString(R.string.page, page + 1, pageCount), palette.minor), WRAP)
-            bar.item(context.button("›", palette) { if (page + 1 < pageCount) renderPdf(++page) }, WRAP)
+            pageButton("›", R.string.page_forward, 1)
         }
         if (player != null) bar.item(context.button(context.getString(R.string.speed), palette) { speed(bar) }, WRAP)
         bar.item(context.icon(R.drawable.ic_more_vertical, R.string.actions, palette) { anchor ->
@@ -179,59 +181,26 @@ internal class Viewer(
     }
 
     private fun picture() {
-        val view = zoomable { direction ->
-            val index = pictures.indexOf(path)
-            val next = pictures.getOrNull(index + direction)
-            if (index >= 0 && next != null) {
-                path = next
-                load()
-            }
-        }
+        val view = PreviewSurface(context, path.fileName.toString(), ::movePreview)
         body.addView(view)
-        view.load(path.toFile(), images) {
+        view.image.load(path.toFile(), images) {
             size(2048)
             listener(onError = { _, result -> if (view.parent != null) showError(result.throwable as? Exception ?: java.io.IOException()) })
         }
     }
 
-    private fun zoomable(swipe: (Int) -> Unit = {}): ImageView {
-        val view = ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
-        var factor = 1f
-        fun scale(value: Float) {
-            factor = value.coerceIn(1f, 6f)
-            view.scaleX = factor
-            view.scaleY = factor
-            if (factor == 1f) { view.translationX = 0f; view.translationY = 0f }
+    private fun movePreview(delta: Int) {
+        if (pageCount > 0) {
+            val target = page + delta
+            if (target in 0 until pageCount) renderPdf(target)
+        } else {
+            val index = pictures.indexOf(path)
+            val next = pictures.getOrNull(index + delta)
+            if (index >= 0 && next != null) {
+                path = next
+                load()
+            }
         }
-        val zoom = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
-            override fun onScale(detector: ScaleGestureDetector): Boolean {
-                scale(factor * detector.scaleFactor)
-                return true
-            }
-        })
-        val gestures = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
-            override fun onDown(e: MotionEvent) = true
-            override fun onDoubleTap(e: MotionEvent): Boolean { scale(if (factor > 1f) 1f else 2f); return true }
-            override fun onScroll(e1: MotionEvent?, e2: MotionEvent, dx: Float, dy: Float): Boolean {
-                if (factor <= 1f || zoom.isInProgress) return false
-                val x = view.width * (factor - 1) / 2
-                val y = view.height * (factor - 1) / 2
-                view.translationX = (view.translationX - dx).coerceIn(-x, x)
-                view.translationY = (view.translationY - dy).coerceIn(-y, y)
-                return true
-            }
-            override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
-                if (factor > 1f || abs(vx) < abs(vy) * 1.5f || abs(vx) < context.dp(250)) return false
-                swipe(if (vx < 0) 1 else -1)
-                return true
-            }
-        })
-        body.setOnTouchListener { _, event ->
-            zoom.onTouchEvent(event)
-            gestures.onTouchEvent(event)
-            true
-        }
-        return view
     }
 
     private fun renderPdf(index: Int) {
@@ -255,7 +224,9 @@ internal class Viewer(
                 }
                 pageCount = count
                 body.removeAllViews()
-                body.addView(zoomable().apply { setImageBitmap(bitmap) })
+                page = index
+                val label = context.getString(R.string.page, page + 1, pageCount)
+                body.addView(PreviewSurface(context, label, ::movePreview).apply { image.setImageBitmap(bitmap) })
                 toolbar()
             } catch (cancel: CancellationException) { throw cancel }
             catch (failure: Exception) { showError(failure) }
@@ -313,6 +284,8 @@ internal class Viewer(
 
     fun shortcut(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_ESCAPE) { back(); return true }
+        val preview = body.getChildAt(0) as? PreviewSurface
+        if (preview != null) return preview.shortcut(event)
         if (!event.isCtrlPressed || !editing) return false
         when (event.keyCode) {
             KeyEvent.KEYCODE_S -> save()

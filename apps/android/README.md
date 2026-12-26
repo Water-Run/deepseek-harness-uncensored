@@ -29,6 +29,8 @@ Phone navigation stays centered at the top in either orientation. When a landsca
 | Ctrl + PageDown / Ctrl + PageUp | Next / previous terminal |
 | Ctrl + Shift + V | Paste in the terminal |
 | Ctrl + S / Ctrl + F | Save / find in the editor |
+| PageUp / PageDown | Previous / next image or PDF page |
+| Ctrl + Plus / Minus / 0 | Zoom in / zoom out / fit the preview to the screen |
 
 Use your input method's own language shortcut with a physical keyboard. The terminal leaves Ctrl + Space available to the input method and keeps uncommitted text out of other windows. Stop in the notification or menu ends the service and terminals. After an unexpected stop the app asks before restarting and never repeats a command or model request to recover a lost process.
 
@@ -38,7 +40,17 @@ Open **Settings → General → Storage** or **⋮ → Storage**. The estimate c
 
 A normal app update reuses the installed system. When the pinned system or package set changes, setup prepares a new copy and verifies it before switching. The previous system remains available. Restoring the bundled system also keeps the old one. Host code, the Fedora system and the shared home are stored separately.
 
-**Export image** writes a `.dshu` archive of the installed system, packages and system configuration. The shared home, including projects there and DSHU conversations, stays on the device. Export important personal files separately before uninstalling. Images may contain sensitive files elsewhere in the system. Keep them private and import only trusted DSHU images of the same architecture and Fedora series. A checksum detects corruption but cannot identify the author.
+If a package update fails, open **Storage** on the startup error screen. Choose **Use installed Fedora** to check the installed tools and restart the previous environment. This option and restoring a saved system keep the selected software until the bundled software changes again. For an in-place APK update use the same application ID and signing key. Uninstalling the app deletes its private data.
+
+### Projects and conversations
+
+Choose **Personal backup and restore → Back up** to export an encrypted ZIP. Save the recovery code separately before choosing a destination outside the app. The app cannot retrieve it later. Paste the code into **Restore** after selecting the ZIP. Use only a trusted backup. The archive includes hidden files, startup scripts and potentially sensitive keys and credentials in the shared home. WebView cookies, app panel settings, running processes and Fedora packages are separate.
+
+The app checks and extracts the archive into a new directory before exchanging it with the current home in one filesystem operation. Select **Use this home** in local backups to swap back. If the device cannot exchange directories, the current home stays in place. Check your projects and conversations before deleting any local backup. Each export uses a different code.
+
+### Fedora system
+
+**Export image** writes a `.dshu` archive of the installed system, packages and system configuration. The shared home, including projects there and DSHU conversations, stays on the device. Back up personal files separately before uninstalling. Images may contain sensitive files elsewhere in the system. Keep them private and import only trusted DSHU images of the same architecture and Fedora series. A checksum detects corruption but cannot identify the author.
 
 Image operations stop the service and terminal windows. Save documents and finish running commands first. Import checks the format, target, size and SHA-256, restores to a new directory and tests the required programs before activation. Use Local backups to return to a previous system.
 

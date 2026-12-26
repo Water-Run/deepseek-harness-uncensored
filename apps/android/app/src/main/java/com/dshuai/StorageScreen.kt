@@ -51,8 +51,12 @@ internal class StorageScreen(
     }
 
     fun change(operation: StorageOperation.Change) = run(operation) {
-        activity.notice(activity.getString(if (operation is StorageOperation.Export)
-            R.string.image_exported else R.string.image_restored))
+        activity.notice(activity.getString(when (operation) {
+            is StorageOperation.Export -> R.string.image_exported
+            is StorageOperation.SaveHome -> R.string.home_exported
+            is StorageOperation.LoadHome, is StorageOperation.RestoreHome -> R.string.home_restored
+            else -> R.string.image_restored
+        }))
     }
 
     fun show() {
@@ -70,33 +74,39 @@ internal class StorageScreen(
             .setPositiveButton(R.string.done, null).show()
         val scan = activity.lifecycleScope.launch {
             try {
-                val usage = withContext(Dispatchers.IO) { LocalStorage(activity, paths).usage() }
-                if (dialog.isShowing) render(dialog, body, usage)
+                val storage = LocalStorage(activity, paths)
+                val inventory = withContext(Dispatchers.IO) { storage.inventory() }
+                if (!dialog.isShowing) return@launch
+                val measured = render(dialog, body, inventory)
+                val sizes = withContext(Dispatchers.IO) { storage.measure(inventory) }
+                if (dialog.isShowing) measured(sizes)
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (error: Exception) {
-                body.removeAllViews()
-                body.item(activity.label(activity.getString(R.string.storage_error, error.message
-                    ?: error.javaClass.simpleName), colors.error))
+                body.addView(activity.label(activity.getString(R.string.storage_error, error.message
+                    ?: error.javaClass.simpleName), colors.error), 0)
             }
         }
         dialog.setOnDismissListener { scan.cancel() }
     }
 
-    private fun render(dialog: AlertDialog, body: LinearLayout, usage: StorageUsage) = with(activity) {
+    private fun render(dialog: AlertDialog, body: LinearLayout, usage: StorageInventory): (StorageSizes) -> Unit = with(activity) {
         body.removeAllViews()
+        val rows = mutableListOf<(StorageSizes) -> Unit>()
         fun heading(title: Int) {
             body.item(label(getString(title), colors.accent, 14f).apply {
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setPadding(0, dp(15), 0, dp(6))
             })
         }
-        fun detail(title: String, bytes: Long, browse: File? = null) {
+        fun detail(title: String, browse: File? = null, bytes: (StorageSizes) -> Long) {
             val accessible = browse != null && directories.canBrowse
             val line = row().apply {
                 minimumHeight = dp(if (accessible) 46 else 34)
                 item(label(title, colors.ink, 14f), 0, WRAP, 1f)
-                item(label(size(bytes), colors.minor, 13f), WRAP)
+                val amount = label("…", colors.minor, 13f)
+                item(amount, WRAP)
+                rows += { amount.text = size(bytes(it)) }
                 if (browse != null && accessible) {
                     isFocusable = true
                     round(android.graphics.Color.TRANSPARENT, ripple = true)
@@ -106,13 +116,15 @@ internal class StorageScreen(
             }
             body.item(line)
         }
-        fun action(title: Int, danger: Boolean = false, run: () -> Unit) {
-            body.item(button(getString(title), colors) { dialog.dismiss(); run() }.apply {
+        fun action(title: Int, danger: Boolean = false, run: () -> Unit): View {
+            val view = button(getString(title), colors) { dialog.dismiss(); run() }.apply {
                 gravity = Gravity.CENTER_VERTICAL
                 setTextColor(if (danger) colors.error else colors.accent)
                 setPadding(0, dp(6), 0, dp(6))
                 setSingleLine(false)
-            })
+            }
+            body.item(view)
+            return view
         }
         fun confirm(title: Int, message: String, operation: StorageOperation) {
             colors.dialog(activity).setTitle(title).setMessage(message)
@@ -120,29 +132,37 @@ internal class StorageScreen(
                 .setPositiveButton(title) { _, _ -> run(operation, ::show) }.show()
         }
 
-        val components = usage.apk + usage.tools + usage.host
-        val backups = (usage.backups + usage.history).sumOf { it.bytes }
-        val total = components + backups + usage.system + usage.home + usage.cache + usage.shares
-        body.item(label(getString(R.string.storage_total, size(total)), colors.ink, 20f).apply {
+        val summary = label(getString(R.string.storage_counting), colors.ink, 20f).apply {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        })
-        body.item(label(getString(R.string.storage_free, size(usage.free)), colors.minor, 13f))
-        val segments = row().apply { setPadding(0, dp(12), 0, dp(4)) }
-        fun segment(bytes: Long, tint: Int) {
-            if (bytes <= 0) return
-            segments.item(View(activity).apply { setBackgroundColor(tint) }, 0, dp(7), bytes.toFloat() / total)
         }
-        segment(usage.home, colors.ink)
-        segment(components, colors.accent)
-        segment(usage.system, Palette(colors.dark, "reverse").accent)
-        segment(usage.shares + usage.cache, colors.minor)
-        segment(backups, Palette(colors.dark, "writing").accent)
+        body.item(summary)
+        body.item(label(getString(R.string.storage_free, size(usage.free)), colors.minor, 13f))
+        val segments = row().apply {
+            setPadding(0, dp(12), 0, dp(4))
+            item(View(activity).apply { setBackgroundColor(colors.hairline) }, FILL, dp(7))
+        }
         body.item(segments)
+        rows += { sizes ->
+            summary.text = getString(R.string.storage_total, size(sizes.total))
+            segments.removeAllViews()
+            fun segment(bytes: Long, tint: Int) {
+                if (bytes <= 0) return
+                segments.item(View(activity).apply { setBackgroundColor(tint) }, 0, dp(7), bytes.toFloat() / sizes.total)
+            }
+            segment(sizes.home, colors.ink)
+            segment(sizes.components, colors.accent)
+            segment(sizes.system, Palette(colors.dark, "reverse").accent)
+            segment(sizes.shares + sizes.cache, colors.minor)
+            segment(sizes.backups.values.sum(), Palette(colors.dark, "writing").accent)
+        }
         body.item(label(getString(R.string.storage_scope), colors.minor, 13f).apply { setPadding(0, dp(6), 0, 0) })
-        detail(getString(R.string.storage_home), usage.home, paths.home)
-        detail(getString(R.string.storage_runtime), components)
+        detail(getString(R.string.storage_home), paths.home) { it.home }
+        detail(getString(R.string.storage_runtime)) { it.components }
+        if (paths.python.canExecute() && File(paths.host, "home_backup.py").isFile) {
+            action(R.string.home_title) { homeDialogs.show() }
+        }
         heading(R.string.image_title)
-        detail(getString(R.string.fedora_label), usage.system, paths.linux)
+        detail(getString(R.string.fedora_label), paths.linux) { it.system }
         body.item(label(getString(R.string.image_description), colors.minor, 13f))
         val imageActions = row().apply { setPadding(0, dp(8), 0, dp(2)) }
         fun imageAction(title: Int, invoke: () -> Unit) {
@@ -159,34 +179,52 @@ internal class StorageScreen(
         }
         imageAction(R.string.import_image) { pickImage() }
         body.item(imageActions)
+        if (owner.state.value is HostState.Failed && usage.pendingUpgrade != null) {
+            action(R.string.resume_image) { confirmImage(StorageOperation.Resume(usage.pendingUpgrade)) }
+        }
         action(R.string.rebuild_image) { confirmImage(StorageOperation.Rebuild) }
         heading(R.string.storage_cache)
-        detail(getString(R.string.storage_web), usage.cache)
+        detail(getString(R.string.storage_web)) { it.cache }
         action(R.string.clear_web) {
             confirm(R.string.clear_web, getString(R.string.clear_web_prompt), StorageOperation.ClearCache)
         }
-        if (usage.shares > 0) {
-            detail(getString(R.string.storage_shares), usage.shares)
+        if (usage.shares) {
+            detail(getString(R.string.storage_shares)) { it.shares }
             action(R.string.clear_shares) {
                 confirm(R.string.clear_shares, getString(R.string.clear_shares_prompt), StorageOperation.ClearShares)
             }
         }
-        if (usage.backups.isNotEmpty() || usage.history.isNotEmpty()) {
+        if (usage.allBackups.isNotEmpty()) {
             heading(R.string.storage_backups)
-            for (backup in usage.history + usage.backups) {
+            for (backup in usage.allBackups) {
                 val previousSystem = backup.file.parentFile == paths.systems
-                val label = if (previousSystem) R.string.previous_image else R.string.previous_tools
+                val label = when {
+                    previousSystem -> R.string.previous_image
+                    backup in usage.homes -> R.string.previous_home
+                    else -> R.string.previous_tools
+                }
                 val date = getString(label, format.format(Date(backup.file.lastModified())))
-                detail(date, backup.bytes)
+                detail(date) { it.backups.getValue(backup) }
                 if (previousSystem && File(backup.file, "revision").isFile) {
                     action(R.string.restore_image) { confirmImage(StorageOperation.Recover(backup)) }
+                } else if (backup in usage.homes) {
+                    action(R.string.home_restore) { confirmImage(StorageOperation.RestoreHome(backup)) }
                 }
-                action(R.string.remove_backup, danger = true) {
-                    confirm(R.string.remove_backup, getString(R.string.remove_backup_prompt, date, size(backup.bytes)),
+                var amount = ""
+                val remove = action(R.string.remove_backup, danger = true) {
+                    confirm(R.string.remove_backup, getString(R.string.remove_backup_prompt, date, amount),
                         StorageOperation.RemoveBackup(backup))
+                }
+                remove.isEnabled = false
+                remove.alpha = .5f
+                rows += { sizes ->
+                    amount = size(sizes.backups.getValue(backup))
+                    remove.isEnabled = true
+                    remove.alpha = 1f
                 }
             }
         }
         action(R.string.refresh) { show() }
+        return@with { sizes -> rows.forEach { it(sizes) } }
     }
 }

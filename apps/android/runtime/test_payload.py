@@ -42,6 +42,22 @@ class PackagingTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "16 KiB"):
                 check_elf(abi, arch, binary)
 
+    def test_android_protection_must_not_round_up_over_writable_data(self):
+        for abi, (arch, _, machine) in ABIS.items():
+            binary = bytearray(176)
+            binary[:6] = b"\x7fELF\x02\x01"
+            struct.pack_into("<H", binary, 18, machine)
+            struct.pack_into("<Q", binary, 32, 64)
+            struct.pack_into("<HH", binary, 54, 56, 2)
+            struct.pack_into("<IIQQQQQQ", binary, 64, 1, 6, 0, 0, 0, 176, 24576, 16384)
+            for protected in (16384, 24576, 4096):
+                struct.pack_into("<IIQQQQQQ", binary, 120, 0x6474E552, 4, 0, 0, 0, 128, protected, 1)
+                if protected == 4096:
+                    with self.assertRaisesRegex(ValueError, "GNU_RELRO"):
+                        check_elf(abi, arch, binary)
+                else:
+                    check_elf(abi, arch, binary)
+
     def test_lock_contains_both_toolchains_without_external_paths(self):
         rows = (ANDROID / "runtime/termux.lock").read_text().splitlines()
         self.assertEqual(rows, sorted(set(rows), key=lambda row: row.split()[1]))

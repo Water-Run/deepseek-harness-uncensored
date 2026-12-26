@@ -19,10 +19,21 @@ def check_elf(abi, name, data, *, guest=False):
     page = 4096 if guest and abi == "x86_64" else 16384
     offset = struct.unpack_from("<Q", data, 32)[0]
     step, count = struct.unpack_from("<HH", data, 54)
+    writable = []
+    protections = []
     for index in range(count):
-        kind, _, file_offset, address, _, _, _, alignment = struct.unpack_from("<IIQQQQQQ", data, offset + index * step)
+        kind, flags, file_offset, address, _, _, size, alignment = struct.unpack_from("<IIQQQQQQ", data, offset + index * step)
         if kind == 1 and (alignment < page or (address - file_offset) % page):
             raise ValueError(f"16 KiB page compatibility failed for {name}")
+        if kind == 1 and flags & 2:
+            writable.append((address, address + size))
+        if kind == 0x6474E552 and size:
+            protections.append((address, address + size))
+    # Android's linker rounds GNU_RELRO up to a page. Fedora loads its own ELF objects with glibc.
+    if not guest:
+        for start, end in protections:
+            if end % page and any(low <= start and end < high for low, high in writable):
+                raise ValueError(f"16 KiB GNU_RELRO would cover writable data in {name}")
 
 
 def build(abi):
