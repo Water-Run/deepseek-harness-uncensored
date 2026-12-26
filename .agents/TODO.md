@@ -22,6 +22,7 @@
 - [ ] **桌面** 从正式发版提交统一构建，完成签名、许可复核与公开在线更新验证。候选包已覆盖四平台本地资料迁移与真实问答、发图回读。
 - [ ] **07 第三方路由** [#65](https://github.com/Water-Run/deepseek-harness-uncensored/issues/65) 已关闭，未使用原报告的 CLI 和服务商完成可复现对照。
 - [ ] **06、16** [原计划](requirements/2026-12-25-next-release-plan.md)中的策略面板和重试规则调整未纳入该候选。
+- [ ] **移除 macOS 更新 `.zip` 及 `.zip.blockmap`** 自下一正式版起不再随 Release 发布（附件从 12 件收敛为 10 件，`latest-mac.yml` 直接指向 `.dmg`）；唯一/最后一个依赖 `.zip` 的已发布版本是 `v2026.11.23.0`，`v2026.11.24.3`–`v2026.12.25.0` 均已改用 `DmgMacUpdater`。改动清单与兼容性核查见[决策记录](requirements/2026-12-26-remove-macos-zip.md)。
 
 ## 2026.12.25.0 已交付
 

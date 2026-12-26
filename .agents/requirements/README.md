@@ -13,7 +13,7 @@
 | 2026.12.23.0 候选版 | [构建、回归与实装验收](2026-12-23-candidate-acceptance.md) |
 | dsh-purge | [版本跟进与差异核对](dsh-purge-release-review.md) |
 | 内核适配 | [各版本来源和集成记录](../../kernel/README.md) · [产品基线](2026-12-04-windows-product-baseline.md) |
-| 打包与发布 | [远端打包](2026-12-07-remote-packaging-runbook.md) · [真机验收](2026-12-06-real-usage-acceptance.md) · [构建后清理](post-build-cleanup.md) · [安装器计划](desktop-installer-plan.md) |
+| 打包与发布 | [远端打包](2026-12-07-remote-packaging-runbook.md) · [真机验收](2026-12-06-real-usage-acceptance.md) · [移除 macOS 更新 ZIP](2026-12-26-remove-macos-zip.md) · [构建后清理](post-build-cleanup.md) · [安装器计划](desktop-installer-plan.md) |
 | 历史需求 | [最初 32 项](original-dsh-requests.md) · [编号清单](development-checklist.md) · [已交付项目](../archive/2026-12-09-completed-items.md) |
 | 旧版调查 | [12 月 7 日前的交接](../archive/2026-12-08-handoff-history.md) · [旧待办](../archive/2026-12-08-todo-history.md) · [12 月交接与清理记录](../archive/2026-12-16-handoff-history.md) |
 
