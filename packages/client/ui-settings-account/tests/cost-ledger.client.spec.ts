@@ -78,7 +78,7 @@ it('replaces a changed row instead of counting it twice', () => {
   expect(ledger.rows().map(entry => entry.cost)).toEqual([6_000, 9_000])
 })
 
-it('keeps rows outside the window out, extends a wider window and rebuilds a narrower one', () => {
+it('keeps rows outside the window out, folds new and removed rows as either handle moves', () => {
   const ledger = new CostLedgerStore()
   ledger.replaceAll([series(main, [row(1), row(5)])], [])
   const narrow = ledger.index({ from: 0, to: 120_000 })
@@ -90,11 +90,37 @@ it('keeps rows outside the window out, extends a wider window and rebuilds a nar
   expect(wide.totals()).toMatchObject({ cost: 12_000, requests: 2 })
   expect(ledger.index({ from: 0, to: 600_000 })).toBe(wide)
   const shrunk = ledger.index({ from: 0, to: 300_000 })
-  expect(shrunk).not.toBe(wide)
+  expect(shrunk).toBe(wide)
   expect(shrunk.totals()).toMatchObject({ cost: 6_000, requests: 1 })
   ledger.mergeSession(main, series(main, [row(1), row(5), row(15)]))
   expect(ledger.index({ from: 0, to: 600_000 }).totals()).toMatchObject({ requests: 2 })
   expect(ledger.index({ from: 0, to: 1_000_000 }).totals()).toMatchObject({ requests: 3 })
+})
+
+it('maintains the same totals as a fresh index through drag, replay and a corrected settlement', () => {
+  const ledger = new CostLedgerStore()
+  const requests = Array.from({ length: 200 }, (_, index) => row(index + 1, { turn: Math.floor(index / 2) }))
+  const baseline = series(main, requests)
+  ledger.replaceAll([baseline], [])
+  const initial = ledger.rows()
+  ledger.applyFrame({ revision: 1, sessions: [], snapshot: snapshot(1) })
+  ledger.mergeSession(main, baseline)
+  expect(ledger.rows()).toBe(initial)
+  const index = ledger.index(everything)
+  const corrected = series(main, [row(0), ...requests.slice(1, 110), row(111, { cost: 900 }),
+    row(111, { kind: 'retry', cost: 1_200 }), ...requests.slice(111), row(202)])
+  ledger.mergeSession(main, corrected)
+  ledger.mergeSession(main, corrected)
+  for (const [left, right] of [[0, 202], [8, 195], [7, 186], [9, 190], [10, 10], [0, 220]] as const) {
+    const win = { from: left * 60_000, to: right * 60_000 }
+    const reference = new CostLedgerStore()
+    reference.replaceAll([corrected], [])
+    const current = ledger.index(win)
+    expect(current).toBe(index)
+    expect(current.totals()).toEqual(reference.index(win).totals())
+    expect(current.groups('turn')).toEqual(reference.index(win).groups('turn'))
+  }
+  expect(ledger.index({ from: 20_000_000, to: 30_000_000 }).totals().requests).toBe(0)
 })
 
 it('keeps one index per scope and folds new rows into every scope', () => {

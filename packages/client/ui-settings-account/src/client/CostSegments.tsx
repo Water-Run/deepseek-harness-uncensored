@@ -1,5 +1,4 @@
-/** Equal-width sliding-indicator button group for cost periods, grouping modes, and origin filters. */
-import type { CSSProperties } from 'react'
+/** Wrapping button group for cost periods, grouping modes, and origin filters. */
 import css from './Costs.module.css'
 
 /** One option in a {@link CostSegments} group. */
@@ -9,9 +8,9 @@ export interface CostSegmentOption<Value extends string> {
 }
 
 /**
- * Render mutually exclusive pressed buttons with equal grid widths and a sliding selection pill.
+ * Render mutually exclusive buttons that wrap as their labels require.
  * @param props - Controlled value, display options, accessible group label, and change handler.
- * @returns A non-shifting `role="group"` switcher matching the toolbar button height.
+ * @returns A `role="group"` switcher matching the toolbar button height.
  */
 export function CostSegments<Value extends string>({ value, options, onChange, label, className }: {
   value: Value
@@ -20,14 +19,8 @@ export function CostSegments<Value extends string>({ value, options, onChange, l
   label: string
   className?: string | undefined
 }) {
-  const selected = options.findIndex(option => option.value === value)
-  const style = {
-    '--seg-count': String(options.length),
-    '--seg-index': String(Math.max(0, selected)),
-  } as CSSProperties
   return (
-    <div className={[css.segment, className].filter(Boolean).join(' ')} role="group" aria-label={label} style={style}>
-      {selected >= 0 && <span className={css.segmentIndicator} aria-hidden="true" />}
+    <div className={[css.segment, className].filter(Boolean).join(' ')} role="group" aria-label={label}>
       {options.map((option) => {
         const active = option.value === value
         return (

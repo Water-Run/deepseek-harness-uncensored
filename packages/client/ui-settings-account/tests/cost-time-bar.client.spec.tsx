@@ -67,7 +67,7 @@ it('keeps the two range handles apart and shifts the selection by dragging', () 
   expect(change).not.toHaveBeenCalled()
 })
 
-it('renders equal-width segment metadata and tracks the selected sliding index', () => {
+it('keeps the chosen period pressed as the group selection changes', () => {
   const onChange = vi.fn()
   const { rerender } = render(<CostSegments value="all" label="Range" onChange={onChange} options={[
     { value: 'all', label: 'All' },
@@ -75,8 +75,7 @@ it('renders equal-width segment metadata and tracks the selected sliding index',
     { value: '30', label: '1 month' },
   ]} />)
   const group = screen.getByRole('group', { name: 'Range' })
-  expect(group.style.getPropertyValue('--seg-count')).toBe('3')
-  expect(group.style.getPropertyValue('--seg-index')).toBe('0')
+  expect(group.querySelector('[aria-pressed=true]')?.textContent).toBe('All')
   fireEvent.click(screen.getByRole('button', { name: '1 month' }))
   expect(onChange).toHaveBeenCalledWith('30')
   rerender(<CostSegments value="30" label="Range" onChange={onChange} options={[
@@ -84,5 +83,5 @@ it('renders equal-width segment metadata and tracks the selected sliding index',
     { value: '7', label: '1 week' },
     { value: '30', label: '1 month' },
   ]} />)
-  expect(group.style.getPropertyValue('--seg-index')).toBe('2')
+  expect(group.querySelector('[aria-pressed=true]')?.textContent).toBe('1 month')
 })

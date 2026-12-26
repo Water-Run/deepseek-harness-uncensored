@@ -157,6 +157,31 @@ it.each([en, zh].flatMap(copy => ([false, true, 'unknown'] as const).map(running
   expect(screen.queryByRole('menu')).toBeNull()
 })
 
+it.each([en, zh])('exposes local costs only while the owner can read the ledger', async (copy) => {
+  const operations = mount({ status: 'signed-out', attempt: null }, copy)
+  cleanup()
+  const { AccountMenu } = await import('../src/client/AccountMenu.tsx')
+  const openCosts = vi.fn()
+  const props: AccountMenuProps = {
+    ...({} as GlobalStandardProps), ...operations, openCosts, renderSlot: () => null,
+    wide: true, settingsOpen: false, useRemoteAccess: () => false,
+    useAccount: selector => selector(operations.hooks.account.getSnapshot()),
+    useTheme: selector => selector(themeOf('light')),
+    openSettings: vi.fn(), openOnboarding: vi.fn(),
+    t: key => key in copy ? copy[key as AccountKey] : key,
+  }
+  const view = render(<AccountMenu {...props} />)
+  const trigger = screen.getByRole('button', { name: copy.menu })
+  fireEvent.click(trigger)
+  const item = { name: copy['cost.title'] }
+  expect(screen.queryByRole('menuitem', item)).toBeNull()
+  view.rerender(<AccountMenu {...props} useRemoteAccess={endpoint => endpoint === 'spending/costPage'} />)
+  fireEvent.click(screen.getByRole('menuitem', item))
+  expect(openCosts).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('menu')).toBeNull()
+  expect(document.activeElement).toBe(trigger)
+})
+
 it.each([en, zh])('updates the Settings menu keycaps and accessible combination from its owner', async (copy) => {
   const operations = mount({ status: 'signed-out', attempt: null }, copy)
   cleanup()

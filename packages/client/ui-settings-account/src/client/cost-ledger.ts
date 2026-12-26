@@ -316,17 +316,23 @@ export class CostIndex {
     this.current = window
   }
 
-  /** Half-open window this index covers; widening it does not fold in the newly covered rows. */
+  /** Half-open window this index covers. */
   get window(): CostWindow {
     return this.current
   }
 
   /**
-   * Widen the covered window; the caller folds in the rows of the newly covered ranges.
-   * @param window - Window that contains the one this index covers.
+   * Remove rows leaving the window before accepting the newly covered rows.
+   * @param window - Next overlapping time range.
+   * @param rows - Current charges in settlement order.
    */
-  widen(window: CostWindow): void {
+  shift(window: CostWindow, rows: readonly Charge[]): void {
+    const previous = this.current
+    for (const row of between(rows, previous.from, window.from)) this.remove(row)
+    for (const row of between(rows, window.to, previous.to)) this.remove(row)
     this.current = window
+    for (const row of between(rows, window.from, previous.from)) this.add(row)
+    for (const row of between(rows, previous.to, window.to)) this.add(row)
   }
 
   /**
@@ -534,7 +540,7 @@ export class CostLedgerStore {
   }
   private readonly listeners = new Set<() => void>()
   private readonly active = new Map<string, ActiveIndex>()
-  private rowsCache: { version: number; rows: readonly Charge[] } | undefined
+  private rowsCache: readonly Charge[] | undefined
 
   /**
    * Read the ledger's current view.
@@ -582,18 +588,34 @@ export class CostLedgerStore {
   mergeSession(sessionId: SessionId, series: SpendSeries | null): void {
     const previous = this.state.sessions.get(sessionId) ?? []
     const next = series === null ? [] : sortRows(rowsOf(series))
-    const before = keyed(previous)
-    const after = keyed(next)
+    // A settlement usually appends one request. Compare the unchanged prefix without allocating per-row keys.
+    let left = 0
+    let right = 0
     const removed: Charge[] = []
     const added: Charge[] = []
-    for (const [key, row] of before) {
-      const match = after.get(key)
-      if (match === undefined || !sameRow(row, match)) removed.push(row)
+    while (left < previous.length || right < next.length) {
+      const oldRow = previous[left]
+      const newRow = next[right]
+      if (oldRow === undefined) {
+        if (newRow !== undefined) added.push(newRow)
+        right++
+        continue
+      }
+      if (newRow === undefined) {
+        removed.push(oldRow)
+        left++
+        continue
+      }
+      if (sameRow(oldRow, newRow)) {
+        left++
+        right++
+        continue
+      }
+      const order = compareRows(oldRow, newRow)
+      if (order <= 0) { removed.push(oldRow); left++ }
+      if (order >= 0) { added.push(newRow); right++ }
     }
-    for (const [key, row] of after) {
-      const match = before.get(key)
-      if (match === undefined || !sameRow(row, match)) added.push(row)
-    }
+    if (removed.length === 0 && added.length === 0) return
     this.record(removed, added)
     const sessions = new Map(this.state.sessions)
     if (next.length === 0) sessions.delete(sessionId)
@@ -623,16 +645,12 @@ export class CostLedgerStore {
    * @returns Every priced row, oldest first.
    */
   rows(): readonly Charge[] {
-    const cached = this.rowsCache
-    if (cached !== undefined && cached.version === this.state.version) return cached.rows
-    const rows = [...this.state.sessions.values()].flat().sort(compareRows)
-    this.rowsCache = { version: this.state.version, rows }
-    return rows
+    this.rowsCache ??= [...this.state.sessions.values()].flat().sort(compareRows)
+    return this.rowsCache
   }
 
   /**
-   * The aggregation index for one window and scope: an unchanged window folds pending row changes, a wider window
-   * folds in only the rows it newly covers, and any other window rebuilds the index from the ledger.
+   * Overlapping windows reuse the scope index and fold only the rows that enter or leave.
    * @param window - Half-open sampling window every reader shares.
    * @param scope - Rows the reader keeps, or undefined for every row.
    * @returns The index covering that window and scope.
@@ -647,17 +665,14 @@ export class CostLedgerStore {
         this.remember(key, cached)
         return cached.index
       }
-      if (window.from <= covered.from && window.to >= covered.to) {
-        const rows = this.rows()
-        cached.index.widen(window)
-        for (const row of between(rows, window.from, covered.from)) cached.index.add(row)
-        for (const row of between(rows, covered.to, window.to)) cached.index.add(row)
+      if (window.from <= covered.to && window.to >= covered.from) {
+        cached.index.shift(window, this.rows())
         this.remember(key, cached)
         return cached.index
       }
     }
     const index = new CostIndex(window, scope?.accept)
-    for (const row of this.rows()) index.add(row)
+    for (const row of between(this.rows(), window.from, window.to)) index.add(row)
     this.remember(key, { index, removed: [], added: [] })
     return index
   }
@@ -742,28 +757,14 @@ function baseKey(row: Charge): string {
 }
 
 /**
- * @param rows - Rows of one conversation in stable order.
- * @returns Each row under a key that stays stable while the conversation only grows or changes.
- */
-function keyed(rows: readonly Charge[]): Map<string, Charge> {
-  const seen = new Map<string, number>()
-  const out = new Map<string, Charge>()
-  for (const row of rows) {
-    const base = baseKey(row)
-    const occurrence = seen.get(base) ?? 0
-    seen.set(base, occurrence + 1)
-    out.set(`${base}#${occurrence}`, row)
-  }
-  return out
-}
-
-/**
  * @param left - One row.
- * @param right - Another row under the same key.
+ * @param right - Another row from the same conversation.
  * @returns Whether both rows still carry the same observation.
  */
 function sameRow(left: Charge, right: Charge): boolean {
-  return left.time === right.time && left.cost === right.cost && left.billingId === right.billingId
+  return left.seq === right.seq && left.kind === right.kind && left.turn === right.turn && left.step === right.step
+    && left.model === right.model && left.provider === right.provider
+    && left.time === right.time && left.cost === right.cost && left.billingId === right.billingId
     && left.origin === right.origin && left.input === right.input && left.cacheRead === right.cacheRead
     && left.cacheWrite === right.cacheWrite && left.output === right.output && left.searches === right.searches
     && left.firstTokenMs === right.firstTokenMs && left.durationMs === right.durationMs

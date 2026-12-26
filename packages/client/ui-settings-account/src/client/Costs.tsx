@@ -82,7 +82,7 @@ function useRetained<T>(value: T | undefined) {
 function Report({ id, revision, running = false, useSessions, useResource, t, useWallet, useSpending, useLayout,
   useLedger, ledgerIndex, ledgerRows, feedLedger, inspectHistory, layoutWrites, refreshLimits, showSession, saveCsv }: ReportProps) {
   const [tick, update] = useState(0)
-  const [now, setNow] = useState(Date.now)
+  const [clock, setNow] = useState(Date.now)
   const layoutState = useLayout(state => state)
   const range = layoutState.layout.range
   const session = id !== undefined
@@ -154,12 +154,16 @@ function Report({ id, revision, running = false, useSessions, useResource, t, us
     feedLedger(data.series, data.unavailable)
   }, [fallback, data, feedLedger])
   // One window drives every widget, the stream and the export; the handles narrow it inside the tier.
-  const sampling = resolveCostWindow(range, { now, session })
+  const allRows = useMemo(() => ledgerRows(), [ledgerRows, ledgerState.sessions])
+  const now = Math.max(clock, (allRows.at(-1)?.time ?? 0) + 1)
+  const firstCharge = useMemo(() => id === undefined ? allRows[0] : allRows.find(row => row.billingId === id), [id, allRows])
+  const firstSample = id === undefined ? wallet?.data?.samples[0]?.time : undefined
+  const earliest = Math.min(firstCharge?.time ?? now, firstSample ?? now)
+  const sampling = resolveCostWindow(range, { now, session, earliest })
   const start = sampling.from
   const scope = useMemo<CostScope | undefined>(() => id === undefined ? undefined
     : { key: 'bill:' + id, accept: row => row.billingId === id }, [id])
   const index = ledgerIndex(sampling, scope)
-  const allRows = useMemo(() => ledgerRows(), [ledgerRows, ledgerState])
   const windowRows = useMemo(() => allRows.filter(row => row.time >= sampling.from && row.time < sampling.to),
     [allRows, sampling.from, sampling.to])
   const rows = useMemo(() => id === undefined ? windowRows : windowRows.filter(row => row.billingId === id),
@@ -167,7 +171,7 @@ function Report({ id, revision, running = false, useSessions, useResource, t, us
   const samples = useMemo(() => balances(wallet?.data?.samples ?? [], start), [wallet?.data, start])
   const audit = useMemo(() => reconcile(windowRows, samples), [windowRows, samples])
   const billed = useMemo(() => new Map([...ledgerState.sessions].map(([sessionId, items]): [SessionId, SessionId] =>
-    [sessionId, items[0]?.billingId ?? sessionId])), [ledgerState])
+    [sessionId, items[0]?.billingId ?? sessionId])), [ledgerState.sessions])
   const live = useMemo(() => readings.filter(item => id === undefined || item.sessionId === id
     || billed.get(item.sessionId) === id), [readings, id, billed])
   const unavailable = ledgerState.complete ? ledgerState.unavailable.length : (data?.unavailable.length ?? 0)
@@ -196,7 +200,8 @@ function Report({ id, revision, running = false, useSessions, useResource, t, us
       <div className={css.body}>
         <div className={css.columns}>
           <section className={css.left} aria-label={t('cost.panel')}>
-            <CostTimeBar range={range} session={session} now={now} change={(next) => { void layoutWrites.range(next) }} t={t} />
+            <CostTimeBar range={range} session={session} now={now} earliest={earliest}
+              change={(next) => { void layoutWrites.range(next) }} t={t} />
             <CostWidgetScope value={widgetProps}>
               <CostGrid layout={layoutState.layout} render={renderWidget} failed={layoutState.failed}
                 editable={layoutState.writable} change={(widgets) => { void layoutWrites.widgets(widgets) }}

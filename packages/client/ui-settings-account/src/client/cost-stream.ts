@@ -89,7 +89,8 @@ async function readAll(deps: CostStreamDeps, signal: AbortSignal): Promise<Remot
  *
  * The stream's first frame is taken before the history read, so changes during the read arrive as later frames instead
  * of being lost; a frame that names conversations refreshes only those, and a durable change that names none reads the
- * whole history again. Every applied frame yields the ledger's current view.
+ * whole history again. Each new connection generation also replaces the history, since
+ * its first frame cannot identify every conversation changed while disconnected.
  * @param ledger - Ledger every cost view reads.
  * @param deps - Host reads and diagnostics.
  * @returns The `cost-stream` provider.
@@ -114,6 +115,8 @@ export function costStreamProvider(ledger: CostLedgerStore, deps: CostStreamDeps
           return
         }
         const opening = baseline.value
+        let generation = opening.generation
+        let reread = false
         ledger.replaceAll(history.value.series, history.value.unavailable)
         ledger.applyFrame(opening.value)
         opening.accept()
@@ -125,14 +128,17 @@ export function costStreamProvider(ledger: CostLedgerStore, deps: CostStreamDeps
           const item = next.value
           const plan = ledger.applyFrame(item.value)
           item.accept()
-          if (plan.resync) {
+          if (plan.resync || reread || item.generation !== generation) {
             const all = await readAll(deps, signal)
             if (released(signal)) return
             if (!all.ok) {
+              reread = true
               yield { ok: false, error: all.error }
               continue
             }
             ledger.replaceAll(all.value.series, all.value.unavailable)
+            generation = item.generation
+            reread = false
           } else {
             let failed = false
             for (const id of plan.dirty) {

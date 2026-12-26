@@ -31,6 +31,8 @@ it('resolves each tier window from the current time', () => {
 })
 
 it('narrows the tier window by the handles and clamps malformed percentages', () => {
+  expect(resolveCostWindow({ tier: 'all', start: 50, end: 100 }, { now: NOW, earliest: NOW - DAY, session: true }))
+    .toEqual({ from: NOW - DAY / 2, to: NOW })
   const tier = tierWindow('7', NOW)
   const span = tier.to - tier.from
   expect(resolveCostWindow({ tier: '7', start: 50, end: 100 }, { now: NOW, session: false }))

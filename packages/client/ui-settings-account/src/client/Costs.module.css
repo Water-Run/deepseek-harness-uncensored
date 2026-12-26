@@ -55,44 +55,26 @@
 }
 .head, .axis { justify-content: space-between; }
 
-/* Equal-width sliding-indicator segmented control matching SegmentedControl size="sm". */
 .segment {
-  --seg-pad: 2px;
-  position: relative;
-  display: inline-grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  flex: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-wrap: wrap;
+  min-width: 0;
   max-width: 100%;
   gap: 2px;
-  padding: var(--seg-pad);
+  padding: 2px;
   border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-interactive-bg-hover);
 }
-.segmentIndicator {
-  position: absolute;
-  top: var(--seg-pad);
-  left: var(--seg-pad);
-  width: calc((100% - 2 * var(--seg-pad) - 2px * (var(--seg-count) - 1)) / var(--seg-count));
-  height: calc(100% - 2 * var(--seg-pad));
-  border: 0;
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-layer-1);
-  box-shadow: var(--dsw-elevation-soft);
-  transform: translateX(calc(var(--seg-index) * (100% + 2px)));
-  transition: transform 160ms ease;
-  pointer-events: none;
-}
 .segmentButton {
   box-sizing: border-box;
-  position: relative;
-  z-index: 1;
+  flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 0;
-  height: 24px;
-  padding: 0 10px;
+  min-height: 28px;
+  padding: 3px 10px;
   border: none;
   border-radius: var(--dsw-radius-sm);
   background: transparent;
@@ -101,11 +83,15 @@
   font-size: 12px;
   line-height: 18px;
   font-weight: 500;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   cursor: pointer;
-  transition: color 120ms ease;
+  transition: background-color 120ms ease, color 120ms ease;
 }
-.segmentButton[aria-pressed='true'] { color: var(--dsw-alias-label-primary); }
+.segmentButton[aria-pressed='true'] {
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: var(--dsw-elevation-soft);
+  color: var(--dsw-alias-label-primary);
+}
 
 .plot { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .legend i, .point { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; corner-shape: round; }
@@ -124,10 +110,10 @@
   .segmentButton:hover { color: var(--dsw-alias-label-primary); }
 }
 @media (pointer: coarse) {
-  .segmentButton { height: 32px; }
+  .segmentButton { min-height: 36px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .segmentIndicator, .segmentButton { transition: none; }
+  .segmentButton { transition: none; }
 }
 @container (max-width: 720px) {
   .body { padding-inline: 14px; }

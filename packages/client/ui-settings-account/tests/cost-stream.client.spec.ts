@@ -148,6 +148,30 @@ it('reads the whole history again when a durable change names no conversation', 
   expect(session).not.toHaveBeenCalled()
 })
 
+it('recovers a missed conversation across a reconnect even if the ledger revision did not change', async () => {
+  const frames = new Frames()
+  const session = vi.fn<CostStreamDeps['session']>()
+  const page = vi.fn<CostStreamDeps['page']>()
+    .mockResolvedValueOnce({ ok: true, value: { ...pages[0]!, next: null } })
+    .mockResolvedValueOnce({ ok: false, error: new RemoteError('gateway/internal', 'Offline', {}) })
+    .mockResolvedValueOnce({ ok: true, value: {
+      series: [series(main, [row(1), row(2)]), series(side, [row(1)])], unavailable: [], next: null,
+    } })
+  frames.push({ revision: 1, sessions: [], snapshot: snapshot(1) })
+  const stream = open({ page, session, stream: () => frames, warn: () => {} })
+  value(await nextFrame(stream))
+  frames.push({ revision: 1, sessions: [main], snapshot: snapshot(1) }, 2)
+  expect((await nextFrame(stream)).ok).toBe(false)
+  frames.push({ revision: 2, sessions: [], snapshot: snapshot(1) }, 2)
+  const refreshed = value(await nextFrame(stream))
+  expect(refreshed.sessions.get(main)?.map(row => row.seq)).toEqual([1, 2])
+  expect(refreshed.sessions.get(side)).toHaveLength(1)
+  expect(page).toHaveBeenCalledTimes(3)
+  expect(session).not.toHaveBeenCalled()
+  frames.close()
+  expect((await stream.next()).done).toBe(true)
+})
+
 it('reports a failure frame when the history cannot be read', async () => {
   const frames = new Frames()
   const failure = new RemoteError('gateway/internal', 'Cost history unavailable.', {})

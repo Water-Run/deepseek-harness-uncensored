@@ -11,18 +11,19 @@ import css from './Costs.module.css'
  * @param props - Stored selection, the resolving view, the clock and the change callback.
  * @returns The tier switcher over the two-handle window, with the resolved range in text.
  */
-export function CostTimeBar({ range, session, now, change, t }: {
+export function CostTimeBar({ range, session, now, earliest = 0, change, t }: {
   range: CostRangePreference
   session: boolean
   now: number
+  earliest?: number
   change: (next: CostRangePreference) => void
   t: PropsLocale<'settings.account'>['t']
 }) {
   const tier = resolveTier(range.tier, session)
   const tiers = session ? SESSION_COST_TIERS : COST_TIERS
-  const span = tierWindow(tier, now)
+  const span = tierWindow(tier, now, earliest)
   const at = (position: number) => Math.round(span.from + (span.to - span.from) * position / 100)
-  const sampling = resolveCostWindow(range, { now, session })
+  const sampling = resolveCostWindow(range, { now, session, earliest })
   return <div className={css.timeBar}>
     <CostSegments value={tier} options={tiers.map(value => ({ value, label: t(tierLabelKey(value)) }))}
       label={t('cost.range')} onChange={(value) => { change({ ...range, tier: value }) }} />

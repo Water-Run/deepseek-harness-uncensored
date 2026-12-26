@@ -57,10 +57,11 @@ export function tierLabelKey(tier: CostTierId): CostTierLabelKey {
  * The tier's own window, before the handles narrow it.
  * @param tier - resolved tier id.
  * @param now - current time in milliseconds.
+ * @param earliest - First relevant charge or balance sample when the full history is selected.
  * @returns the tier's start and end.
  */
-export function tierWindow(tier: CostTierId, now: number): CostWindow {
-  if (tier === 'all') return { from: 0, to: now }
+export function tierWindow(tier: CostTierId, now: number, earliest = 0): CostWindow {
+  if (tier === 'all') return { from: Math.min(earliest, now), to: now }
   if (tier === 'today') return { from: new Date(now).setHours(0, 0, 0, 0), to: now }
   // Rolling tiers advance once a minute, so a per-second clock does not move every window.
   const anchor = Math.floor(now / MINUTE_MS) * MINUTE_MS
@@ -78,8 +79,8 @@ function percent(value: number): number {
  * @param options - current time and whether a conversation view resolves the window.
  * @returns the window every widget, the billing stream and the export sample.
  */
-export function resolveCostWindow(range: CostRangePreference, options: { now: number; session: boolean }): CostWindow {
-  const { from, to } = tierWindow(resolveTier(range.tier, options.session), options.now)
+export function resolveCostWindow(range: CostRangePreference, options: { now: number; session: boolean; earliest?: number }): CostWindow {
+  const { from, to } = tierWindow(resolveTier(range.tier, options.session), options.now, options.earliest)
   const start = percent(range.start)
   const end = Math.max(start, percent(range.end))
   const span = to - from

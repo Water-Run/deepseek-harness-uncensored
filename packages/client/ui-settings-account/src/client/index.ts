@@ -207,6 +207,7 @@ export function apply(ctx: Context): void {
     })
   const costs = createSnapshotStore(false)
   const operations: AccountSectionInjected = {
+    openCosts: () => { costs.set(true) },
     openAbout: about.open,
     focusBudget: budgetFocus.request,
     avatarFailed: (value) => { avatar.failed(value) },
