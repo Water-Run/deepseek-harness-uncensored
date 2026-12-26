@@ -3,7 +3,9 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { constants, createReadStream } from 'node:fs'
 import { chmod, link, mkdir, open, readFile, unlink } from 'node:fs/promises'
+import { homedir } from 'node:os'
 import { dirname, join, parse, resolve } from 'node:path'
+import { publishExclusive } from '@deepseek-ai/node-addon-system/publish'
 import { AttachmentError } from '@deepseek-ai/dsh-attachment'
 import type { AttachmentId } from '@deepseek-ai/dsh-attachment/types'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -168,14 +170,14 @@ async function ensureDurableDirectory(path: string, boundary: string): Promise<v
 }
 
 /**
- * Establish this process's proof that one DSH_HOME entry and every ancestor
- * below the filesystem root are durable. Mere existence is insufficient: a
- * concurrent process may have created the directory but not synced its parent.
+ * Sync each ancestor through the filesystem root or the Android app's files directory.
+ * Android owns the higher directories and does not grant the app access to their contents.
  */
 async function ensureDurableHome(path: string): Promise<string> {
   const home = resolve(path)
   if (!durableHomes.has(home)) {
-    await ensureDurableDirectory(home, parse(home).root)
+    const boundary = process.platform === 'android' ? dirname(homedir()) : parse(home).root
+    await ensureDurableDirectory(home, boundary)
     durableHomes.add(home)
   }
   return home
@@ -202,7 +204,7 @@ export async function commitPreparedImageFile(
 
 /**
  * Publish one immutable content-addressed object below a versioned attachment
- * root: staged write, fsync, hard-link into place, digest-verified EEXIST
+ * root: staged write, fsync, exclusive publication, digest-verified EEXIST
  * deduplication, read-only mode, and durable directory entries from the
  * target's parent up to (excluding) `root`.
  * @param root - absolute `DSH_HOME/attachments/v1` root.
@@ -262,7 +264,7 @@ export async function publishImmutableObjectStream(
 }
 
 /**
- * Publish another durable hard-link name for an existing immutable object.
+ * Publish another durable name for an immutable object. Android stores a verified copy.
  * @param root - absolute versioned attachment root.
  * @param source - existing content-addressed object below `root`.
  * @param target - new alias below `root`.
@@ -274,6 +276,14 @@ export async function publishImmutableAlias(
   target: string,
   sha256: string,
 ): Promise<void> {
+  if (process.platform === 'android') {
+    const staged = await stageImmutableObject(root, createReadStream(source))
+    if (staged.sha256 !== sha256) {
+      await removeTemporary(staged.path)
+      throw new AttachmentError('Stored attachment failed integrity verification.', 'ATTACHMENT_CORRUPT')
+    }
+    return publishStagedObject(root, target, staged)
+  }
   const parent = dirname(target)
   try {
     const boundary = await ensureDurableHome(dirname(dirname(resolve(root))))
@@ -355,7 +365,7 @@ async function publishStagedObject(
   try {
     await ensureDurableDirectory(parent, staged.boundary)
     try {
-      await link(staged.path, target)
+      await publishExclusive(staged.path, target)
     } catch (error) {
       /* v8 ignore next -- Private same-filesystem directories make EEXIST the only recoverable link race. */
       if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) throw error
@@ -365,7 +375,7 @@ async function publishStagedObject(
     }
     // Windows shares the read-only attribute across hard links and refuses to
     // unlink either name once it is set, so discard the staging name first.
-    await unlink(staged.path)
+    await removeTemporary(staged.path)
     // The target remains the sole link for a new object; this also restores
     // read-only mode when the deduplication path observes an existing object.
     await chmod(target, 0o400)

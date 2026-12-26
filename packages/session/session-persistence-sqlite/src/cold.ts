@@ -1,6 +1,7 @@
 /** Durable whole-Session JSONL archives owned by the SQLite store. @module */
 import { createHash, randomUUID } from 'node:crypto'
-import { link, open, rm } from 'node:fs/promises'
+import { open, rm } from 'node:fs/promises'
+import { publishExclusive } from '@deepseek-ai/node-addon-system/publish'
 import { join } from 'node:path'
 import { setImmediate } from 'node:timers/promises'
 import { promisify } from 'node:util'
@@ -80,7 +81,7 @@ export async function archiveSession(directory: string, header: SessionHeader, i
     /* v8 ignore stop */
     /* v8 ignore start -- Windows cannot fsync directory handles; its write-through publication runs above. */
     else {
-      await link(staging, destination)
+      await publishExclusive(staging, destination)
       try {
         const parent = await open(directory, 'r')
         try { await parent.sync() } finally { await parent.close() }

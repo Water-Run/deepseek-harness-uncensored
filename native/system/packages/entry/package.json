@@ -17,6 +17,10 @@
       "types": "./lib/flock.d.ts",
       "default": "./lib/flock.js"
     },
+    "./publish": {
+      "types": "./lib/publish.d.ts",
+      "default": "./lib/publish.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

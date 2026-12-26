@@ -4,6 +4,7 @@
   "include": ["src"],
   "references": [
     { "path": "../../util/brand" },
+    { "path": "../../../native/system/packages/entry" },
     { "path": "../../../vendor/cosmokit" },
     { "path": "../../../vendor/cordis" },
     { "path": "../../../vendor/schemastery" },

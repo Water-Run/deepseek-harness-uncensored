@@ -106,6 +106,8 @@ The provider also carries an internal worker-backed `compactStorage()` method (`
 
 ### Durability and shutdown
 
+On Android, the bundled no-replace rename binding publishes route markers and cold archives. An existing destination survives a concurrent publication.
+
 Direct append, live Session events and durability checkpoints use the same handle. `flush()` drains pending events; writer close and provider disposal finish admitted writes before releasing ownership. An automatic write failure retains its pending batch and pauses automatic writes; the next explicit checkpoint retries and reports any remaining failure.
 
 Concurrent writers share a transaction when their encoded batches are queued together. Each batch has its own savepoint: a batch-local failure rejects that batch while its peers commit, but an error that ends the transaction rejects the whole group. Routing publication follows commit and settles each batch independently. An unknown commit or rollback result makes the provider unusable until restart.
