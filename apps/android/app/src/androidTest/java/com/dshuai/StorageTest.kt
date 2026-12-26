@@ -19,6 +19,60 @@ import org.junit.runner.RunWith
 class StorageTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
+    @Test fun interruptedSetupOnlyReclaimsPrivateWorkingCopies() = runBlocking {
+        val root = Files.createTempDirectory(context.cacheDir.toPath(), "test-private-").toFile()
+        val cache = File(root, "isolated-cache").apply { mkdir() }
+        val local = object : ContextWrapper(context) {
+            override fun getFilesDir() = root
+            override fun getCacheDir() = cache
+        }
+        val paths = RuntimePaths(local, root)
+        val storage = LocalStorage(local, paths)
+        try {
+            paths.checkRoot()
+            val note = File(paths.home, "work/only-copy").apply { writeText("private") }
+            fun system(tag: String) = File(paths.systems, "system-" + tag.repeat(32)).apply {
+                assertTrue(mkdir())
+                File(this, ".dshu-installing").writeText(name + "\n")
+            }
+            val active = system("a")
+            val published = system("b").apply { File(this, "revision").writeText("working") }
+            val interrupted = system("c")
+            val mount = File(interrupted, "unused-mount").apply { mkdir() }
+            android.system.Os.chmod(mount.path, 0)
+            val unknown = system("d").apply { File(this, ".dshu-installing").writeText("other") }
+            val previous = File(root, ".usr-backup-${UUID.randomUUID()}").apply { mkdir() }
+            val home = File(root, ".home-backup-" + "f".repeat(32)).apply { mkdir() }
+            val unrelated = File(root, ".host-project").apply { mkdir() }
+            val staging = listOf(
+                File(cache, "dshu-image-72816305"),
+                File(root, ".home-incoming-" + "d".repeat(32)),
+                File(root, ".usr-20899"), File(root, ".host-8805")
+            )
+            for (folder in staging) {
+                assertTrue(folder.mkdir())
+                Files.createSymbolicLink(File(folder, "link").toPath(), note.toPath())
+                File(folder, "scratch").writeText("partial")
+            }
+            paths.selector.writeText("ambiguous")
+            storage.clearStaging()
+            assertTrue(staging.none { it.exists() })
+            assertTrue(interrupted.isDirectory)
+            paths.selector.writeText(active.name)
+            val inventory = storage.inventory()
+            assertTrue(inventory.history.none { it.file == interrupted })
+            assertTrue(storage.measure(inventory).cache > 0)
+            storage.clearStaging()
+            storage.clearStaging()
+            assertFalse(interrupted.exists())
+            assertTrue(listOf(active, published, unknown, previous, home, unrelated).all { it.isDirectory })
+            assertEquals(active, paths.system)
+            assertEquals("private", note.readText())
+        } finally {
+            Files.walkFileTree(root.toPath(), DeleteTree())
+        }
+    }
+
     @Test fun exportChecksTheClosedDocumentBeforeReportingSuccess() = runBlocking {
         val images = SystemImages(context, RuntimePaths(context))
         val sample = File.createTempFile("verify-backup-", ".zip", context.cacheDir)

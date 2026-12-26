@@ -9,20 +9,21 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Binder
 import android.os.IBinder
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal sealed interface HostState {
@@ -31,6 +32,7 @@ internal sealed interface HostState {
     data class Maintaining(val message: Int) : HostState
     class Ready(val entry: Uri) : HostState
     data class Failed(val reason: String) : HostState
+    data class Interrupted(val storage: Boolean) : HostState
     data object Stopped : HostState
 
     fun description(context: android.content.Context): String = when (this) {
@@ -38,12 +40,14 @@ internal sealed interface HostState {
         Launching -> context.getString(R.string.launching)
         is Maintaining -> context.getString(message)
         is Failed -> context.getString(R.string.failed, reason)
+        is Interrupted -> context.getString(if (storage) R.string.storage_interrupted else R.string.runtime_interrupted)
         Stopped -> context.getString(R.string.stopped)
         is Ready -> ""
     }
 
     // Bootstrap has already verified the shared filesystem before Node starts.
     val toolsReady get() = this === Launching || this is Ready
+    val needsRecovery get() = this is Failed || this is Interrupted
 }
 
 /** A single foreground owner for the local Web profile and all human PTYs. */
@@ -61,8 +65,9 @@ class RuntimeService : Service() {
     private var maintenance: Job? = null
     internal val maintaining get() = maintenance?.isActive == true
     private var runner: Job? = null
-    private var child: Process? = null
-    private val guard = Any()
+    private val exclusive = Mutex()
+    private var stopping: Job? = null
+    private var stopRequested = false
     private var started = false
     private val prefs get() = getSharedPreferences("runtime", MODE_PRIVATE)
 
@@ -74,6 +79,9 @@ class RuntimeService : Service() {
             return START_NOT_STICKY
         }
         if (started) return START_NOT_STICKY
+        val resuming = stopping?.isActive == true
+        stopping?.cancel()
+        stopping = null
         started = true
         val channel = "runtime"
         getSystemService(NotificationManager::class.java).createNotificationChannel(
@@ -89,50 +97,36 @@ class RuntimeService : Service() {
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, getString(R.string.stop), stop).build())
             .setOngoing(true).build())
-        if (prefs.getBoolean("running", false)) {
-            current.value = HostState.Failed(getString(R.string.stopped))
+        val interrupted = prefs.getBoolean("pendingStorage", false)
+        if (interrupted || !resuming && prefs.getBoolean("running", false)) {
+            current.value = HostState.Interrupted(interrupted)
         } else {
             startHost()
         }
         return START_NOT_STICKY
     }
 
+    /** Host bootstrap, teardown and changes to the active directories never run concurrently. */
     internal fun startHost(repair: Boolean = false) {
-        if (!started || runner?.isActive == true) return
-        prefs.edit().putBoolean("running", true).apply()
+        if (!started || maintaining || runner?.isActive == true) return
+        prefs.edit().putBoolean("running", true).remove("pendingStorage").apply()
         current.value = HostState.Preparing(0)
-        runner = scope.launch(Dispatchers.IO) {
+        val task = scope.launch(start = CoroutineStart.LAZY) {
             try {
-                Bootstrap(applicationContext, paths).prepare(repair) { current.value = HostState.Preparing(it) }
-                ensureActive()
-                current.value = HostState.Launching
-                val process = synchronized(guard) {
-                    ensureActive()
-                    paths.launch().also { child = it }
-                }
-                try {
-                    process.inputStream.bufferedReader().useLines { lines ->
-                        for (line in lines) {
-                            ensureActive()
-                            if (current.value == HostState.Launching && line.startsWith("dsh: warning:") &&
-                                line.contains("did not activate")) throw IllegalStateException(getString(R.string.plugin_failed))
-                            if (current.value != HostState.Launching || !line.startsWith("dsh web: http://")) continue
-                            val entry = Uri.parse(line.removePrefix("dsh web: "))
-                            check(entry.host == "127.0.0.1" && entry.port > 0 && entry.path == "/" &&
-                                !entry.getQueryParameter("token").isNullOrBlank())
-                            current.value = HostState.Ready(entry)
+                exclusive.withLock {
+                    terminals.awaitClosed()
+                    withContext(Dispatchers.IO) {
+                        Bootstrap(applicationContext, paths).prepare(repair) { percent ->
+                            launch(Dispatchers.Main.immediate) { current.value = HostState.Preparing(percent) }
                         }
                     }
-                    val code = process.waitFor()
-                    ensureActive()
+                    current.value = HostState.Launching
+                    val code = WebHost(applicationContext, paths::launch).run(120_000) { current.value = HostState.Ready(it) }
                     current.value = HostState.Failed("Node · $code")
-                } finally {
-                    synchronized(guard) { if (child === process) child = null }
-                    withContext(NonCancellable) {
-                        process.outputStream.close()
-                        if (!process.waitFor(20, TimeUnit.SECONDS)) process.destroyForcibly().waitFor()
-                    }
                 }
+            } catch (timeout: TimeoutCancellationException) {
+                ensureActive()
+                current.value = HostState.Failed(getString(R.string.storage_timeout))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -141,56 +135,82 @@ class RuntimeService : Service() {
                     ?: failure.javaClass.simpleName)
             }
         }
+        runner = task
+        task.start()
     }
 
     internal fun stop() {
+        if (!started) {
+            if (stopping?.isActive != true) stopSelf()
+            return
+        }
+        if (maintaining) {
+            stopRequested = true
+            current.value = HostState.Maintaining(R.string.stop_after_storage)
+            return
+        }
         started = false
-        prefs.edit().putBoolean("running", false).apply()
+        stopRequested = false
         shutdown()
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        stopping = scope.launch {
+            exclusive.withLock {
+                try {
+                    terminals.awaitClosed()
+                } catch (timeout: TimeoutCancellationException) {
+                    notice(getString(R.string.storage_timeout))
+                }
+            }
+            prefs.edit().putBoolean("running", false).apply()
+            current.value = HostState.Stopped
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+        }
     }
 
     internal fun repair() {
         if (maintaining) return notice(getString(R.string.storage_busy))
-        val previous = runner
         shutdown()
-        scope.launch {
-            previous?.join()
-            if (started) startHost(repair = true)
-        }
+        startHost(repair = true)
     }
 
     /** The service retains a single operation across rotation or dismissal of its progress view. */
     internal suspend fun maintain(operation: StorageOperation) {
-        if (!started || maintaining || (!current.value.toolsReady && current.value !is HostState.Failed)) {
+        if (!started || maintaining || (!current.value.toolsReady && !current.value.needsRecovery)) {
             if (operation is StorageOperation.Personal) operation.code.fill('\u0000')
             throw IllegalStateException(getString(R.string.storage_busy))
         }
         val work = scope.async(start = CoroutineStart.LAZY) {
-            if (operation is StorageOperation.Change) {
-                val previous = runner
-                val failure = current.value as? HostState.Failed
-                var resume = failure == null
-                shutdown()
-                current.value = HostState.Maintaining(when (operation) {
-                    is StorageOperation.SaveHome -> R.string.home_saving
-                    is StorageOperation.LoadHome, is StorageOperation.RestoreHome -> R.string.home_restoring
-                    is StorageOperation.Export -> R.string.image_saving
-                    is StorageOperation.Import, StorageOperation.Rebuild -> R.string.image_restoring
-                    is StorageOperation.Resume, is StorageOperation.Recover -> R.string.image_checking
-                })
-                try {
-                    previous?.join()
-                    terminals.awaitClosed()
-                    withContext(Dispatchers.IO) { storage.perform(operation) }
-                    if (operation !is StorageOperation.Export && operation !is StorageOperation.SaveHome) resume = true
-                } finally {
-                    if (started) {
-                        if (resume) startHost() else current.value = requireNotNull(failure)
+            val failure = current.value.takeIf { it.needsRecovery }
+            var resume = failure == null
+            try {
+                if (operation is StorageOperation.Change) {
+                    shutdown()
+                    current.value = HostState.Maintaining(when (operation) {
+                        is StorageOperation.SaveHome -> R.string.home_saving
+                        is StorageOperation.LoadHome, is StorageOperation.RestoreHome -> R.string.home_restoring
+                        is StorageOperation.Export -> R.string.image_saving
+                        is StorageOperation.Import, StorageOperation.Rebuild -> R.string.image_restoring
+                        is StorageOperation.Resume, is StorageOperation.Recover -> R.string.image_checking
+                    })
+                    exclusive.withLock {
+                        terminals.awaitClosed()
+                        withContext(Dispatchers.IO) {
+                            check(prefs.edit().putBoolean("pendingStorage", true).commit()) {
+                                getString(R.string.storage_record_failed)
+                            }
+                            storage.perform(operation)
+                            prefs.edit().remove("pendingStorage").apply()
+                        }
                     }
+                    if (operation !is StorageOperation.Export && operation !is StorageOperation.SaveHome) resume = true
+                } else withContext(Dispatchers.IO) { storage.perform(operation) }
+            } finally {
+                maintenance = null
+                if (stopRequested) stop()
+                else if (started && operation is StorageOperation.Change) {
+                    if (resume) startHost() else current.value = requireNotNull(failure)
                 }
-            } else withContext(Dispatchers.IO) { storage.perform(operation) }
+            }
         }
         if (operation is StorageOperation.Personal) work.invokeOnCompletion { operation.code.fill('\u0000') }
         maintenance = work
@@ -199,12 +219,12 @@ class RuntimeService : Service() {
 
     private fun shutdown() {
         runner?.cancel()
-        synchronized(guard) { child?.outputStream?.close() }
         terminals.closeAll()
-        current.value = HostState.Stopped
+        current.value = HostState.Maintaining(R.string.stopping)
     }
 
     override fun onDestroy() {
+        started = false
         shutdown()
         scope.cancel()
         super.onDestroy()

@@ -3,11 +3,19 @@ package com.dshuai
 import android.content.Context
 import android.system.Os
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+
+/** Older kernels deliver PRoot's accelerated trace events in the pre-4.8 order. */
+internal fun needsFullTracing(release: String): Boolean {
+    val major = release.substringBefore('.').toIntOrNull() ?: return false
+    val minor = release.substringAfter('.', "").takeWhile(Char::isDigit).toIntOrNull() ?: return false
+    return major < 4 || major == 4 && minor < 8
+}
 
 /** Android runs the PTY and PRoot. The Web Host and every interactive shell run inside one Fedora installation. */
-internal class RuntimePaths(context: Context) {
-    val root = File("/data/data/${context.packageName}/files")
+internal class RuntimePaths(context: Context, val root: File = File("/data/data/${context.packageName}/files")) {
     val home = File(root, "home")
     val prefix = File(root, "usr")
     val host = File(root, "host")
@@ -22,11 +30,18 @@ internal class RuntimePaths(context: Context) {
     private val packageName = context.packageName
     private val profileError = context.getString(R.string.wrong_user)
     private val generations = Regex("system-[0-9a-f]{32}")
+    private val fullTracing by lazy { needsFullTracing(Os.uname().release) }
+    val selector = File(systems, "current")
     val system: File?
         get() {
-            val current = File(systems, "current")
-            if (!current.isFile || current.length() > 64 || Files.isSymbolicLink(current.toPath())) return null
-            val id = current.readText().trim()
+            if (!Files.isDirectory(systems.toPath(), NOFOLLOW_LINKS) ||
+                !Files.isRegularFile(selector.toPath(), NOFOLLOW_LINKS) || selector.length() > 64) return null
+            val id = try {
+                selector.readText().trim()
+            } catch (unreadable: IOException) {
+                // The image worker reports unreadable selectors. UI callers must not select another generation.
+                return null
+            }
             if (!generations.matches(id)) return null
             return File(systems, id).takeIf { it.isDirectory && !Files.isSymbolicLink(it.toPath()) }
         }
@@ -60,7 +75,7 @@ internal class RuntimePaths(context: Context) {
     fun environment(): Map<String, String> {
         val tmp = File(prefix, "tmp")
         if (!tmp.isDirectory) check(tmp.mkdir())
-        return mapOf(
+        return mutableMapOf(
             "HOME" to home.path, "PREFIX" to prefix.path, "TMPDIR" to tmp.path,
             "PATH" to "$prefix/bin:/system/bin", "SHELL" to "$prefix/bin/bash",
             "LANG" to "en_US.UTF-8", "TERM" to "xterm-256color",
@@ -70,7 +85,9 @@ internal class RuntimePaths(context: Context) {
             "_PROOT_DISTRO_API_CACHE_DIR" to File(cache, "proot").path,
             "LD_LIBRARY_PATH" to "$prefix/lib", "LD_PRELOAD" to "$prefix/lib/libtermux-exec.so",
             "SSL_CERT_FILE" to "$prefix/etc/tls/cert.pem", "ANDROID_DATA" to "/data", "ANDROID_ROOT" to "/system",
-        )
+        ).apply {
+            if (fullTracing) put("PROOT_NO_SECCOMP", "1")
+        }
     }
 
     fun process(directory: File, vararg command: String) =

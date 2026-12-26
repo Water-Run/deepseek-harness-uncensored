@@ -25,11 +25,15 @@ internal class Bootstrap(private val context: Context, private val paths: Runtim
 
     suspend fun prepare(repair: Boolean, progress: (Int) -> Unit) {
         paths.checkRoot()
+        LocalStorage(context, paths).clearStaging()
         val pending = listOf(payload(paths.prefix), payload(paths.host)).filter {
             val marker = File(it.dir, ".installed")
-            val entry = if (it.dir == paths.host) paths.cli else paths.python
+            val complete = if (it.dir == paths.host) paths.cli.isFile && paths.launcher.canExecute() &&
+                File(paths.host, "home_backup.py").isFile && File(paths.host, "system_image.py").isFile &&
+                File(paths.host, "supervise.py").isFile else paths.python.canExecute()
             check(!Files.isSymbolicLink(it.dir.toPath()))
-            repair || !entry.isFile || !marker.isFile || marker.readText() != it.hash
+            repair || !complete || !Files.isRegularFile(marker.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS) ||
+                marker.length() != it.hash.length.toLong() || marker.readText() != it.hash
         }
         val total = pending.sumOf { it.bytes }
         val required = total + 128L * 1024 * 1024
@@ -125,6 +129,14 @@ internal class Bootstrap(private val context: Context, private val paths: Runtim
 }
 
 internal class DeleteTree : java.nio.file.SimpleFileVisitor<java.nio.file.Path>() {
+    override fun visitFileFailed(file: java.nio.file.Path, exc: IOException): java.nio.file.FileVisitResult {
+        // A failed PRoot transaction can leave an empty, mode-000 bind point. Never follow or chmod it.
+        if (exc !is java.nio.file.AccessDeniedException ||
+            !Files.isDirectory(file, java.nio.file.LinkOption.NOFOLLOW_LINKS)) throw exc
+        Files.delete(file)
+        return java.nio.file.FileVisitResult.CONTINUE
+    }
+
     override fun visitFile(file: java.nio.file.Path, attrs: java.nio.file.attribute.BasicFileAttributes): java.nio.file.FileVisitResult {
         Files.delete(file)
         return java.nio.file.FileVisitResult.CONTINUE

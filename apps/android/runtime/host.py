@@ -166,6 +166,8 @@ def build(abi):
         if missing or "node_modules/" + CLI + "/lib/bin.js" not in archive.entries:
             raise ValueError(f"Build the workspace before assembling the Host: {sorted(missing)}")
         file("packages.json", encode(packages))
+        if abi == "x86_64":
+            file("lib/legacy-links.so", (native / "legacy-links.so").read_bytes())
         file("documents.py", (Path(__file__).parent / "documents.py").read_bytes())
         launcher = (Path(__file__).parent / "dsh.sh").read_text(encoding="utf-8")
         archive.write("x", "bin/dsh-uncensored", launcher.encode())

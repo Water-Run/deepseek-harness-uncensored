@@ -21,6 +21,16 @@ class RuntimeTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val paths = RuntimePaths(context)
 
+    @Test fun onlyLegacyKernelsUseFullTracingForTheHostAndInteractiveShells() = runBlocking {
+        for (release in listOf("3.18.140", "4.4.124+", "4.7.12")) assertTrue(needsFullTracing(release))
+        for (release in listOf("4.8.0", "4.9.112", "6.12.81-android16-6", "unknown")) {
+            assertTrue(!needsFullTracing(release))
+        }
+        val release = android.system.Os.uname().release
+        Bootstrap(context, paths).prepare(false) {}
+        assertEquals(if (needsFullTracing(release)) "1" else null, paths.environment()["PROOT_NO_SECCOMP"])
+    }
+
     private fun execute(vararg command: String) {
         val process = paths.process(paths.home, *command).start()
         try {

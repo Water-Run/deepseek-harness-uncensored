@@ -179,7 +179,7 @@ internal class StorageScreen(
         }
         imageAction(R.string.import_image) { pickImage() }
         body.item(imageActions)
-        if (owner.state.value is HostState.Failed && usage.pendingUpgrade != null) {
+        if (owner.state.value.needsRecovery && usage.pendingUpgrade != null) {
             action(R.string.resume_image) { confirmImage(StorageOperation.Resume(usage.pendingUpgrade)) }
         }
         action(R.string.rebuild_image) { confirmImage(StorageOperation.Rebuild) }

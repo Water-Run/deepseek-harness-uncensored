@@ -65,3 +65,9 @@ def build(abi):
                     "-DNAPI_VERSION=8", "-I", str(native),
                     str(ROOT / "native/system/packages/entry/src/flock.c"), "-o", str(output)], check=True)
     check_elf(abi, output.name, output.read_bytes(), guest=True)
+    if abi == "x86_64":
+        links = native / "legacy-links.so"
+        subprocess.run(["zig", "cc", "-target", "x86_64-linux-gnu", "-std=c11", "-O2", "-shared",
+                        "-fPIC", "-fstack-protector-strong", "-Wl,-z,relro,-z,now", "-Wl,--no-undefined",
+                        str(Path(__file__).with_name("legacy_links.c")), "-o", str(links)], check=True)
+        check_elf(abi, links.name, links.read_bytes(), guest=True)

@@ -4,6 +4,14 @@
     <string name="runtime_active">Local development service is running</string>
     <string name="stop">Stop</string>
     <string name="stopped">Local service stopped. Previous commands will not run again.</string>
+    <string name="stopping">Stopping the local service and terminals…</string>
+    <string name="stop_after_storage">The local service will stop when the storage operation finishes. Keep the app running.</string>
+    <string name="restart_local">Start service</string>
+    <string name="runtime_interrupted">The app stopped unexpectedly. Starting the local service will not repeat previous commands.</string>
+    <string name="storage_interrupted">The last storage operation was interrupted. Check the active system, projects and local backups. Repeat any interrupted export because its file may be incomplete.</string>
+    <string name="storage_record_failed">Could not save the recovery status. Free some space and try again.</string>
+    <string name="host_timeout">The workspace took too long to start. Retry or check available space in Storage.</string>
+    <string name="host_invalid">The local service returned an invalid address. Rebuild the offline tools and retry.</string>
     <string name="preparing">Preparing the offline tools… %1$d%%</string>
     <string name="launching">Starting the local service…</string>
     <string name="failed">Local service unavailable (%1$s)</string>
@@ -207,7 +215,7 @@
     <string name="confirm_image_rebuild">Prepare a fresh Fedora environment with the bundled tools? Keep the current system as a backup.</string>
     <string name="image_exported">System image exported and verified</string>
     <string name="backup_unverified">Could not verify the exported file. Keep your local data and export again to a location that allows reading and writing.</string>
-    <string name="image_restored">System ready. Restarting the local service…</string>
+    <string name="image_restored">System ready</string>
     <string name="image_invalid">Could not confirm the restore. Check the image format, integrity and CPU architecture. Review the active system and backups in Storage.</string>
     <string name="image_export_failed">Export failed. Discard any incomplete file and try again.</string>
     <string name="storage_image_space">Free at least 1 GB to prepare Fedora. Large images may need more space.</string>
@@ -239,7 +247,7 @@
     <string name="home_restore">Use this home</string>
     <string name="home_restore_prompt">Use this saved home for all projects and conversations? The current home will take its place in local backups.</string>
     <string name="home_exported">Personal backup exported and verified</string>
-    <string name="home_restored">Personal files restored. Restarting the local service…</string>
+    <string name="home_restored">Personal files restored</string>
     <string name="home_invalid">Check the recovery code and backup file. Your home was not replaced.</string>
     <string name="home_export_failed">Could not create the personal backup. Check available space and try again.</string>
     <string name="home_restore_failed">Could not finish restoring personal files. Check the active home and local backups in Storage before retrying.</string>

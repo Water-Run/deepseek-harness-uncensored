@@ -7,7 +7,8 @@ import android.system.OsConstants
 import com.termux.terminal.TerminalSession
 import com.termux.terminal.TerminalSessionClient
 import java.io.File
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withTimeout
 
 /** PTYs outlive the activity. Clipboard requests are only delivered to the current foreground view. */
@@ -22,7 +23,7 @@ internal class Sessions(private val paths: RuntimePaths) : TerminalSessionClient
     private val directories = mutableMapOf<TerminalSession, File>()
     private val names = mutableMapOf<TerminalSession, String>()
     private val textModes = mutableSetOf<TerminalSession>()
-    private val closing = mutableSetOf<TerminalSession>()
+    private val closing = mutableMapOf<TerminalSession, CompletableDeferred<Unit>>()
 
     fun open(dir: File = paths.home) {
         val env = paths.environment().map { (key, value) -> "$key=$value" }.toTypedArray()
@@ -96,27 +97,26 @@ internal class Sessions(private val paths: RuntimePaths) : TerminalSessionClient
     }
 
     private fun stop(session: TerminalSession) {
-        if (!session.isRunning || session.pid <= 0 || !closing.add(session)) return
+        if (!session.isRunning || session.pid <= 0 || session in closing) return
+        closing[session] = CompletableDeferred()
         try {
             // PRoot handles QUIT by stopping its tracees. Killing the tracer alone leaves fish running.
             Os.kill(session.pid, OsConstants.SIGQUIT)
         } catch (failure: ErrnoException) {
-            if (failure.errno != OsConstants.ESRCH) {
-                closing.remove(session)
-                throw failure
-            }
+            closing.remove(session)?.complete(Unit)
+            if (failure.errno != OsConstants.ESRCH) throw failure
         }
     }
 
     suspend fun awaitClosed() = withTimeout(15_000) {
-        while (closing.isNotEmpty()) delay(40)
+        closing.values.toList().awaitAll()
     }
 
     override fun onTextChanged(changedSession: TerminalSession) {
         if (changedSession === current) changed?.invoke(false)
     }
     override fun onSessionFinished(finishedSession: TerminalSession) {
-        closing.remove(finishedSession)
+        closing.remove(finishedSession)?.complete(Unit)
         if (finishedSession in items) changed?.invoke(true)
     }
     override fun onColorsChanged(session: TerminalSession) = onTextChanged(session)

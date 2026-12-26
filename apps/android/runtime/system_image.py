@@ -141,12 +141,28 @@ def validate_archive(archive, available):
         raise ValueError("Missing root filesystem")
 
 
+def discard_stage(stage):
+    """Remove an unpublished root including sealed mount points, without following guest links."""
+    if not GENERATION.fullmatch(stage.name) or stage.is_symlink():
+        raise ValueError("Invalid installation directory")
+    if os.environ.get("TERMUX__APP_PACKAGE_NAME") == "com.dshuai":
+        from proot_distro.dirfd import remove_tree
+        if not remove_tree(str(stage)):
+            if stage.is_dir() and not stage.is_symlink() and not (stage / "revision").exists():
+                publish_marker(stage / ".dshu-installing", stage.name)
+            raise OSError("Could not remove the incomplete system")
+    else:
+        shutil.rmtree(stage)
+
+
 @contextmanager
 def new_generation(systems):
     """Only an incomplete, unpublished staging tree may be removed automatically."""
     stage = systems / ("system-" + uuid.uuid4().hex)
     stage.mkdir(mode=0o700)
     try:
+        # PRoot stores absolute paths, so the final directory name is assigned before installation.
+        publish_marker(stage / ".dshu-installing", stage.name)
         yield stage
     finally:
         # If fsync fails after replacement the new selector is already visible.
@@ -154,7 +170,7 @@ def new_generation(systems):
         marker = systems / "current"
         if not marker.exists() or (marker.is_file() and not marker.is_symlink() and marker.stat().st_size <= 64 and
                                    marker.read_bytes().strip() != stage.name.encode("ascii")):
-            shutil.rmtree(stage)
+            discard_stage(stage)
 
 
 def distro(directory, scratch, *args):
@@ -186,7 +202,10 @@ def provision(directory, scratch, target):
     compat = ("/usr/bin/env", "OPENSSL_armcap=0") if (
         target == "fedora-45-aarch64" and (base / "usr/lib64/libcrypto.so.4.0.3").is_file()
     ) else ()
-    distro(directory, scratch, "login", CONTAINER, "--isolated", "--bind", str(package_dir) + ":/tmp/dshu-packages",
+    # Fedora ships RPM's shell implementation for systems where systemd-sysusers cannot run.
+    legacy = os.environ.get("PROOT_NO_SECCOMP") == "1"
+    sysusers = ("--bind", str(base / "usr/lib/rpm/sysusers.sh") + ":/usr/bin/systemd-sysusers") if legacy else ()
+    distro(directory, scratch, "login", CONTAINER, "--isolated", *sysusers, "--bind", str(package_dir) + ":/tmp/dshu-packages",
            "--", *compat, "/usr/bin/dnf5", "--disablerepo=*", "--setopt=localpkg_gpgcheck=1",
            "--setopt=install_weak_deps=False", "--setopt=tsflags=nodocs", "-y", "install", *packages)
 
@@ -265,6 +284,7 @@ def manage(systems, scratch, action, target, revision, requested=None):
             provision(stage, scratch, target)
         verify(stage, scratch)
         publish_marker(stage / "revision", revision)
+        (stage / ".dshu-installing").unlink()
         commit(systems, stage)
 
 

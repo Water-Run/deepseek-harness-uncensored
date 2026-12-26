@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
             observation = lifecycleScope.launch {
                 owner.state.collect { state ->
                     development.render(state)
-                    val installed = state.toolsReady || state is HostState.Failed && paths.installed
+                    val installed = state.toolsReady || state.needsRecovery && paths.installed
                     if (ready != installed) {
                         ready = installed
                         terminal.bind(if (installed && panels.terminal) owner.terminals else null)
@@ -172,6 +172,7 @@ class MainActivity : ComponentActivity() {
         deck.configure(panels)
         onBackPressedDispatcher.addCallback(this) {
             when {
+                deck.active == 0 && development.dismissEditor() -> Unit
                 terminal.isShown && terminal.hideWindows() -> Unit
                 files.isShown && (deck.active == 2 || files.hasFocus()) && files.back() -> Unit
                 terminal.isShown && terminal.selecting -> terminal.clearSelection()
@@ -311,7 +312,7 @@ class MainActivity : ComponentActivity() {
 
     private fun storage() {
         val owner = service
-        if (owner == null || !ready && owner.state.value !is HostState.Failed) return notice(getString(R.string.unavailable))
+        if (owner == null || !ready && !owner.state.value.needsRecovery) return notice(getString(R.string.unavailable))
         StorageScreen(this, owner, palette, directories).show()
     }
 

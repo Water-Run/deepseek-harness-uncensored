@@ -3,6 +3,14 @@
     <string name="runtime_active">本机开发服务正在运行</string>
     <string name="stop">停止</string>
     <string name="stopped">本机服务已停止，之前的命令不会再次执行</string>
+    <string name="stopping">正在关闭本机服务和终端…</string>
+    <string name="stop_after_storage">正在完成存储操作，完成后将停止本机服务。请勿强行退出。</string>
+    <string name="restart_local">启动服务</string>
+    <string name="runtime_interrupted">上次运行意外中断。启动本机服务不会重新执行之前的命令。</string>
+    <string name="storage_interrupted">上次存储操作意外中断。请先核对当前系统、项目和本机备份。中断时导出的文件可能不完整，请重新导出。</string>
+    <string name="storage_record_failed">无法记录恢复状态。请腾出一些存储空间后重试。</string>
+    <string name="host_timeout">开发服务启动超时。请重试，或在存储管理中检查可用空间。</string>
+    <string name="host_invalid">本机服务未返回有效的连接地址。请重建离线工具后重试。</string>
     <string name="preparing">正在准备离线工具… %1$d%%</string>
     <string name="launching">正在启动本机服务…</string>
     <string name="failed">本机服务不可用（%1$s）</string>
@@ -203,7 +211,7 @@
     <string name="confirm_image_rebuild">使用内置工具重新准备 Fedora 环境？当前系统将保留为备份。</string>
     <string name="image_exported">系统镜像已导出并校验</string>
     <string name="backup_unverified">无法确认导出文件完整。请保留本机资料，换一个可读写的保存位置重新导出。</string>
-    <string name="image_restored">系统已就绪，正在重启本机服务…</string>
+    <string name="image_restored">系统已就绪</string>
     <string name="image_invalid">未能确认镜像恢复成功。请检查文件格式、完整性和架构，并在存储管理中核对当前系统和备份。</string>
     <string name="image_export_failed">导出失败，请丢弃未完成的文件后重试。</string>
     <string name="storage_image_space">准备 Fedora 至少需要 1 GB 可用空间，较大镜像可能需要更多。</string>
@@ -235,7 +243,7 @@
     <string name="home_restore">恢复此主目录</string>
     <string name="home_restore_prompt">恢复这份备份里的所有项目和对话？当前主目录将与所选备份交换，可在本机备份中换回。</string>
     <string name="home_exported">个人备份已导出并校验</string>
-    <string name="home_restored">个人资料已恢复，正在重启本机服务…</string>
+    <string name="home_restored">个人资料已恢复</string>
     <string name="home_invalid">请检查恢复码和备份文件。现有主目录未被替换。</string>
     <string name="home_export_failed">个人备份未完成，请检查存储空间并重新备份。</string>
     <string name="home_restore_failed">个人资料恢复未完成。请在存储管理中检查当前主目录和本机备份后再重试。</string>

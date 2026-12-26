@@ -1,6 +1,7 @@
 """Interrupted activation, invalid archives and data preservation for Android Fedora images."""
 
 from io import BytesIO
+import os
 from pathlib import Path
 import tarfile
 import tempfile
@@ -45,6 +46,7 @@ class Images(unittest.TestCase):
         current.mkdir()
         images.commit(systems, current)
         with self.assertRaises(OSError), images.new_generation(systems) as stage:
+            self.assertEqual((stage / ".dshu-installing").read_text().strip(), stage.name)
             with patch.object(images.os, "replace", side_effect=OSError("interrupted")):
                 images.commit(systems, stage)
         self.assertFalse(stage.exists())
@@ -53,6 +55,27 @@ class Images(unittest.TestCase):
         self.assertEqual((projects / "notes").read_text(), "unchanged")
         with self.assertRaises(ValueError):
             images.generation(systems, "../home")
+
+    def test_install_marker_is_removed_only_after_verification_and_before_activation(self):
+        systems = self.directory / "systems"
+
+        def verify(stage, scratch):
+            self.assertEqual(scratch, self.directory)
+            self.assertEqual((stage / ".dshu-installing").read_text().strip(), stage.name)
+            self.assertFalse((stage / "revision").exists())
+
+        commit = images.commit
+
+        def activate(parent, stage):
+            self.assertEqual(images.installed_revision(stage), "fresh")
+            self.assertFalse((stage / ".dshu-installing").exists())
+            commit(parent, stage)
+
+        with patch.object(images, "distro"), patch.object(images, "provision"), \
+                patch.object(images, "verify", side_effect=verify), patch.object(images, "commit", side_effect=activate):
+            images.manage(systems, self.directory, "prepare", self.target, "fresh")
+        active = images.selected(systems)
+        self.assertEqual(images.installed_revision(active), "fresh")
 
     def test_same_revision_keeps_packages_and_old_system_survives_successful_switch(self):
         systems = self.directory / "systems"
@@ -125,6 +148,32 @@ class Images(unittest.TestCase):
                 self.assertEqual("OPENSSL_armcap=0" in install, needs_compat)
                 self.assertNotIn("OPENSSL_armcap=0", verify)
                 self.assertIn("import ssl", verify[-1])
+
+    def test_legacy_sysusers_replacement_is_scoped_to_offline_installation(self):
+        for legacy in (False, True):
+            stage = self.directory / str(legacy)
+            stage.mkdir()
+            with zipfile.ZipFile(stage / "packages.zip", "w") as archive:
+                archive.writestr("sample.rpm", b"signed package")
+            with patch.dict(os.environ, PROOT_NO_SECCOMP="1" if legacy else ""), patch.object(images, "distro") as distro:
+                images.provision(stage, stage, "fedora-45-x86_64")
+                images.verify(stage, stage)
+            install, verify = [call.args for call in distro.call_args_list]
+            replacement = str(stage / "containers" / images.CONTAINER / "rootfs/usr/lib/rpm/sysusers.sh") + ":/usr/bin/systemd-sysusers"
+            self.assertEqual(replacement in install, legacy)
+            self.assertIn("--setopt=localpkg_gpgcheck=1", install)
+            self.assertNotIn(replacement, verify)
+
+    def test_failed_cleanup_preserves_the_stage_marker_for_the_next_launch(self):
+        systems = self.directory / "systems"
+        systems.mkdir()
+        with patch.dict(os.environ, TERMUX__APP_PACKAGE_NAME="com.dshuai"), \
+                patch.dict("sys.modules", {"proot_distro.dirfd": unittest.mock.Mock(remove_tree=lambda path: False)}):
+            with self.assertRaisesRegex(OSError, "incomplete system"), images.new_generation(systems) as stage:
+                (stage / ".dshu-installing").unlink()
+            self.assertEqual((stage / ".dshu-installing").read_text().strip(), stage.name)
+        with self.assertRaises(ValueError):
+            images.discard_stage(systems)
 
     def test_recovery_across_package_updates_keeps_the_verified_system_on_restart(self):
         systems = self.directory / "systems"

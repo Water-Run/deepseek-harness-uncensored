@@ -124,6 +124,10 @@ class PanelsTest {
             assertEquals(View.VISIBLE, manage.visibility)
             assertTrue(manage.performClick())
             assertEquals(1, opened)
+            development.render(HostState.Interrupted(storage = true))
+            assertEquals(View.VISIBLE, manage.visibility)
+            assertTrue(views(development).filterIsInstance<android.widget.TextView>()
+                .any { it.text == context.getString(R.string.storage_interrupted) })
             development.render(HostState.Maintaining(R.string.home_restoring))
             assertEquals(View.GONE, manage.visibility)
             assertTrue(views(development).filterIsInstance<android.widget.TextView>()
@@ -203,20 +207,9 @@ class PanelsTest {
         val context = instrumentation.targetContext
         val saved = prefs.all
         prefs.edit().remove("terminal").remove("files").putBoolean("paired", false).putBoolean("fullSwipe", true).apply()
-        val recovering = context.getSharedPreferences("runtime", android.content.Context.MODE_PRIVATE).getBoolean("running", false)
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
-            if (recovering) {
-                var restarted = false
-                checkEventually {
-                    scenario.onActivity { activity ->
-                        val retry = views(activity.window.decorView).filterIsInstance<android.widget.TextView>()
-                            .firstOrNull { it.isShown && it.text == context.getString(R.string.retry) }
-                        if (retry != null) restarted = retry.performClick()
-                    }
-                    restarted
-                }
-            }
+            var restarted = false
             var web: WebView? = null
             var terminal: TerminalView? = null
             checkEventually(120_000) {
@@ -224,13 +217,23 @@ class PanelsTest {
                     val children = views(activity.window.decorView)
                     web = children.filterIsInstance<WebView>().firstOrNull()
                     terminal = children.filterIsInstance<TerminalView>().firstOrNull()
+                    if (web == null && !restarted) {
+                        val start = children.filterIsInstance<android.widget.TextView>()
+                            .firstOrNull { it.isShown && it.text == context.getString(R.string.restart_local) }
+                        if (start != null) restarted = start.performClick()
+                    }
                 }
                 web != null && terminal != null
             }
             test(scenario, requireNotNull(web), requireNotNull(terminal) as PtyView)
         } finally {
             context.startService(Intent(context, RuntimeService::class.java).setAction("com.dshuai.STOP"))
-            scenario.close()
+            try {
+                val runtime = context.getSharedPreferences("runtime", android.content.Context.MODE_PRIVATE)
+                checkEventually(45_000) { !runtime.getBoolean("running", false) }
+            } finally {
+                scenario.close()
+            }
             prefs.edit().apply {
                 for (name in listOf("terminal", "files", "paired", "fullSwipe")) {
                     val previous = saved[name]

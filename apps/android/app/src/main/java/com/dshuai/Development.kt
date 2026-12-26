@@ -75,8 +75,23 @@ internal class Development(
     var onWorkspacesChanged: () -> Unit = {}
     val isRemote get() = remote != null
     private var webDragging = false
-    val blocksSwipe get() = isRemote || webDragging
+    private var editorDialog = false
+    val blocksSwipe get() = isRemote || webDragging || editorDialog
     private var state: HostState = HostState.Launching
+
+    /** The Web modal owns Escape, including any open menu or composition inside it. */
+    fun dismissEditor(): Boolean {
+        val view = local?.page ?: return false
+        if (!editorDialog || !view.isShown || isRemote) return false
+        view.evaluateJavascript("""
+            (function() {
+              if (!document.querySelector('[role="dialog"][data-compact-height]')) return;
+              (document.activeElement || document.body).dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', cancelable: true, bubbles: true }));
+            })()
+        """.trimIndent(), null)
+        return true
+    }
 
     init {
         status.addView(context.column().apply {
@@ -105,17 +120,18 @@ internal class Development(
     }
 
     fun render(value: HostState) {
+        val wasMaintaining = state is HostState.Maintaining
         state = value
         val entry = (value as? HostState.Ready)?.entry
         if (entry != local?.entry) {
             local?.let { release(it) }
             local = entry?.let(::Destination)
         }
-        if (!isRemote) present()
+        if (!isRemote || wasMaintaining || value is HostState.Maintaining) present()
     }
 
     private fun present() {
-        val target = selected
+        val target = selected.takeUnless { state is HostState.Maintaining }
         if (target != null && target.page == null && target.problem == null) {
             try {
                 open(target)
@@ -132,8 +148,9 @@ internal class Development(
         if (loaded) return
         val loading = target == null && (state is HostState.Preparing || state === HostState.Launching || state is HostState.Maintaining)
         spinner.visibility = if (loading) VISIBLE else GONE
+        again.setText(if (target == null && state is HostState.Interrupted) R.string.restart_local else R.string.retry)
         again.visibility = if (loading) GONE else VISIBLE
-        manage.visibility = if (target == null && state is HostState.Failed) VISIBLE else GONE
+        manage.visibility = if (target == null && state.needsRecovery) VISIBLE else GONE
         message.text = if (problem != null) context.getString(problem) else state.description(context)
     }
 
@@ -261,6 +278,7 @@ internal class Development(
                 val data = try { JSONObject(value) } catch (invalid: org.json.JSONException) { return@addWebMessageListener }
                 when (data.optString("kind")) {
                     "gesture" -> webDragging = data.optBoolean("reserved")
+                    "editor" -> editorDialog = data.optBoolean("open")
                     "theme" -> onPalette(Palette(data.optBoolean("dark"), data.optString("mode")))
                     "workspace" -> {
                         workspacePort = reply
@@ -303,6 +321,7 @@ internal class Development(
                     clearWorkspaces()
                     settingsPort = null
                     webDragging = false
+                    editorDialog = false
                 }
                 target.problem = null
                 if (selected === target) present()
@@ -310,10 +329,27 @@ internal class Development(
 
             override fun onPageFinished(view: WebView, url: String?) {
                 if (!onDevice || page !== local?.page || url == null || !url.startsWith("$origin/")) return
+                // Old system images can load the page but fail before the application can render any errors.
+                view.evaluateJavascript("typeof globalThis === 'object' && typeof Array.prototype.at === 'function'") { result ->
+                    if (result == "false" && page === local?.page && target.problem == null) {
+                        target.problem = R.string.webview_unavailable
+                        if (selected === target) present()
+                    }
+                }
                 // The observer only reads presentation attributes from the local, authenticated document.
                 view.evaluateJavascript("""
                     (() => {
-                      if (!window.DshuWorkspace || !document.body) return;
+                      if (!window.DshuWorkspace || !document.body || window.__dshuWatching) return;
+                      window.__dshuWatching = true;
+                      let lastDialog = false;
+                      const updateDialog = () => {
+                        const open = !!document.querySelector('[role="dialog"][data-compact-height]');
+                        if (lastDialog === open) return;
+                        lastDialog = open;
+                        DshuWorkspace.postMessage(JSON.stringify({kind:'editor', open}));
+                      };
+                      new MutationObserver(updateDialog).observe(document.body, {childList:true});
+                      updateDialog();
                       const publish = () => DshuWorkspace.postMessage(JSON.stringify({
                         kind: 'theme', dark: document.body.hasAttribute('data-ds-dark-theme'),
                         mode: document.body.dataset.dshMode || 'standard'
@@ -400,6 +436,7 @@ internal class Development(
             clearWorkspaces()
             settingsPort = null
             webDragging = false
+            editorDialog = false
         }
         popups.remove(page)?.destroy()
         removeView(page)
