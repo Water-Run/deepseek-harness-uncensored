@@ -6,7 +6,7 @@
 
 ## 下一版
 
-`2026.12.26.0` 已有 Android 测试版、费用面板、Windows 更新重启提示与 Linux arm64 路径调整。对照[实现与证据](requirements/2026-12-26-next-release-implementation.md)和[验收清单](../发布稿/下一版验收清单.md)确认候选范围。Android 默认启用文件、开发和终端，开发居中。终端和开发服务共用 Fedora，支持系统镜像和独立的加密个人备份。桌面测试包来自 `079afcac0f`，Android 后续修复见 `fb710a67b7`。[Android 使用说明](../apps/android/README.zh.md)包含本机开发、键盘和工具限制。
+`2026.12.26.0` 已有 Android 测试版、费用面板、Windows 更新重启提示与 Linux arm64 路径调整。对照[实现与证据](requirements/2026-12-26-next-release-implementation.md)和[验收清单](../发布稿/下一版验收清单.md)确认候选范围。Android 默认启用文件、开发和终端，开发居中。终端和开发服务共用 Fedora，支持系统镜像和独立的加密个人备份。桌面测试包来自 `079afcac0f`，最新 Android 测试包来自 `8c3eca5d6b`。[Android 使用说明](../apps/android/README.zh.md)包含本机开发、键盘和工具限制。
 
 ## 发布定义（强制）
 

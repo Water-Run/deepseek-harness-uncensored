@@ -1,6 +1,6 @@
 # DSHU 2026.12.26.0 候选实现记录
 
-正式基线为 [2026.12.25.0](2026-12-25-release-acceptance.md)。本记录对应桌面构建 [079afcac0f](https://github.com/Water-Run/deepseek-harness-uncensored/commit/079afcac0fb6d23869a5647a6fe68e255540d9a0) 和 Android 构建 [fb710a67b7](https://github.com/Water-Run/deepseek-harness-uncensored/commit/fb710a67b7687b5fdf0a662df65c892d1299397d)。两次构建间的改动只涉及 `apps/android/`。两者均来自干净检出。测试包尚未公开发布。原始范围见[计划](2026-12-25-next-release-plan.md)，剩余项目见[验收清单](../../发布稿/下一版验收清单.md)。
+正式基线为 [2026.12.25.0](2026-12-25-release-acceptance.md)。本记录对应桌面构建 [079afcac0f](https://github.com/Water-Run/deepseek-harness-uncensored/commit/079afcac0fb6d23869a5647a6fe68e255540d9a0) 和 Android 构建 [8c3eca5d6b](https://github.com/Water-Run/deepseek-harness-uncensored/commit/8c3eca5d6bbd199a2122697f5ad69bfea5c2edfe)。两者均来自干净检出，尚未公开发布。桌面安装包早于本次输入框更新。原始范围见[计划](2026-12-25-next-release-plan.md)，剩余项目见[验收清单](../../发布稿/下一版验收清单.md)。
 
 ## Android
 
@@ -13,6 +13,15 @@
 - `a6fdd1b21f` 修复 ARM64 基础镜像初始化失败。在 Android 16 模拟器上，Fedora 的 OpenSSL 4.0.3 加载时因处理器能力检测触发 SIGILL，RPM 与 DNF 均返回 132。仅给受影响的离线安装进程使用通用指令，仍验证 RPM 签名。安装 4.0.4 后，未设指令覆盖的 RPM、Python TLS 和 Node 均通过验证。
 - `9591972492` 使文件与终端在开发页启动前可用。命令输入避免 Gboard 将英文参数和路径转为全角符号。文字输入按窗口切换，保留中文候选和快捷键。显示密度变化会重新计算字号与按键尺寸，退出平板双栏会恢复单栏宽度。
 - `fb710a67b7` 修复旧会话对系统目录的依赖。此前 PRoot 把模拟硬链接的文件内容写进 Fedora，个人备份只保存链接。同一设备导入时旧路径仍在，跨设备恢复才暴露缺失。现有会话内容在启动前逐个复制并同步，成功后再原子替换原链接。新会话的文件内容随主目录保存，导出时按用户可见文件名归档实际字节，删除旧系统前检查引用。
+
+### 本轮回归和覆盖安装
+
+- [3ce8126f75](https://github.com/Water-Run/deepseek-harness-uncensored/commit/3ce8126f758ac6ad610ecff96cfebdba4ed747d1) 对导出的系统镜像和个人备份执行关闭后回读，逐一核对长度与 SHA-256。模拟文档提供方的截断、同长度改写、追加和拒绝读取均不能报成功。恢复前还要检查内层归档结束块和 gzip 校验值。六种损坏样本在旧逻辑进入切换步骤，新逻辑均在切换前拒绝。另用 61 份合法归档覆盖长中文路径、空文件和所有 20 种记录内结束位置。
+- [fcc1165f44](https://github.com/Water-Run/deepseek-harness-uncensored/commit/fcc1165f440c2d94602d93a088a4b7cb5412ceff) 处理系统回收 WebView 渲染进程，重试时重建受影响的页面，保留本机服务和终端。Android 15 模拟器复现旧版进程退出，再验证修复后服务端口相同、终端进程仍在运行。两个页面同时打开时，远程页面只恢复自身，不能调用本机设置和工作区接口。通过系统文档选择器导入、导出、添加附件，原文件与副本摘要一致。
+- [05893b1c71](https://github.com/Water-Run/deepseek-harness-uncensored/commit/05893b1c71f1a5162b23ed42509821b65e06f6e9) 与 [8c3eca5d6b](https://github.com/Water-Run/deepseek-harness-uncensored/commit/8c3eca5d6bbd199a2122697f5ad69bfea5c2edfe) 增加随问、旁问、目标按钮与独立弹窗。463 项相关客户端测试通过。六个浏览器测试文件共 9 项通过。独立问答使用本地测试模型，随问和旁问各发起一次请求，主草稿和主附件均未进入请求。目标编辑携带打开时的修订号，另一端修改后保留输入并阻止覆盖。手机横屏键盘把开发页压缩至约 610 × 133 CSS 像素时，三个弹窗的操作按钮都在键盘上方可见。
+- [f21e81d37a](https://github.com/Water-Run/deepseek-harness-uncensored/commit/f21e81d37aed0a00de90d7b276ccbd1bc488e550) 让关停等待存储操作、服务和终端退出，限制本机服务启动等待时间。强制停止导出后，重开应用提示中断，确认启动后清掉未完成的临时副本。项目文件 SHA-256 保持不变。29 项 Python 测试通过。Android 17 x86_64 模拟器通过 26 项设备测试。后续横屏样式在相同模拟器和浏览器中单独复验。
+- Android 9 x86_64 模拟器上修复了旧内核的 PRoot 启动、RPM 用户组脚本和符号链接兼容问题，5 项运行时测试通过。预装 WebView 66 不能运行开发页，现会提示更新。新版系统 WebView、文件管理和终端的要求见[使用说明](../../apps/android/README.zh.md)。
+- 最新测试 APK 的版本码为 `26122600`，使用与上一轮相同的本机测试证书，已关闭调试。Android 16 ARM64 模拟器在飞行模式下先安装 [fb710a67b7](https://github.com/Water-Run/deepseek-harness-uncensored/commit/fb710a67b7687b5fdf0a662df65c892d1299397d) 并通过 fish 建立工作区，随后覆盖安装最新版。安装时间不变，更新时间刷新。点按“启动服务”后重新选择保留的工作区，终端进入原目录，文件 SHA-256 与升级前相同。三个独立弹窗分别显示思考等级、旁问自动清理和轮数上限。此前的不同内存页大小设备间的数据迁移和真实模型测试使用上一轮 APK。实体设备和正式签名仍待验收。
 
 ### 更新、备份与恢复
 
@@ -28,7 +37,7 @@
 
 - Android 16 ARM64 的 4 KB 与 16 KB 页模拟器分别在同一测试 APK 上通过 16 项设备测试。另一台 ARM64 模拟器先安装官方 Termux 0.118.3，再断网首次安装 DSHU，两个应用的用户 ID 与主目录独立。设备测试进程使用应用自身权限。
 - Android 15 x86_64 模拟器覆盖 320 × 640 放大字体、393 × 854 竖屏、854 × 393 横屏和 1280 × 800 双栏。Fcitx5 验证外接键盘事件、拼音选词、Ctrl + 空格和跨窗口输入。Gboard 的命令输入、文字入口和快捷键在 Android 16 上验证。旋转和显示密度变化保留运行中的进程。
-- 25 项 Python 测试覆盖归档、校验、升级、恢复与 ELF。APK 通过签名校验与 16 KB ZIP 对齐校验。另从 APK 提取 Fedora 及 78 个 RPM，在 ARM64 Linux 上离线安装，检查 16 KB 页内核下的伪终端、文件锁、图片处理、SQLite 及开发服务。未用 Linux 结果替代 Android 验证。
+- 前一轮 25 项 Python 测试覆盖归档、校验、升级、恢复与 ELF。APK 通过签名校验与 16 KB ZIP 对齐校验。另从 APK 提取 Fedora 及 78 个 RPM，在 ARM64 Linux 上离线安装，检查 16 KB 页内核下的伪终端、文件锁、图片处理、SQLite 及开发服务。未用 Linux 结果替代 Android 验证。
 - 文件页实测批量导入 PDF 和 WebM，核对原始文件摘要、翻页、缩放、全屏旋转及播放器释放。模拟器经主机私有网络配对桌面开发服务，核对同码审批、撤销和重新配对。
 - 测试 APK 禁用调试，使用本地 Android 调试证书，版本码 `26122600`，目标 SDK 28。需在实体设备另测后台策略、外接键盘和触控板。PRoot 共享 Android 内核，不提供特权容器、完整 systemd 或额外隔离。
 
@@ -56,7 +65,7 @@ Linux 构建使用 `umask 077`。三个系统包均由包管理器安装，普�
 
 | 文件 | 字节 | SHA-256 |
 | --- | ---: | --- |
-| Android arm64 APK | 310945284 | `8a42ef3bb3591ef31d3b08e17873da5474d58408228c37f8fb1396b72d3ff31e` |
+| Android arm64 APK | 311001209 | `2f15ce0c207fc2f2e3694108b631f2b372f142bdbd20c6cc7f8c12a86b682caa` |
 | Windows x64 EXE | 475906415 | `c6cf1888888894cb9934664ea81880097813c2728776cdca0c5e5c8d5ab03e86` |
 | macOS arm64 DMG | 404310131 | `849de6cd0b0e3866e924452b435b1788449e07e9d3078397ff23fc8ef44f1b87` |
 | Linux x64 DEB | 469224016 | `ab2234fe4c5b587c1d731bcb001de51c62f5892e7ab561ebbe9860b3d5f9f24f` |
