@@ -9,6 +9,7 @@ import android.os.Message
 import android.view.Gravity
 import android.view.View
 import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -35,7 +36,7 @@ internal class Development(
     private val preferences: () -> PanelPreferences,
     private val changePanel: (Int, Boolean) -> Unit,
     private val storage: () -> Unit,
-    private val pick: (ValueCallback<Array<Uri>>, Boolean) -> Unit,
+    pick: (Boolean) -> Boolean,
     private val retry: () -> Unit,
 ) : FrameLayout(context) {
     private val status = ScrollView(context).apply { isFillViewport = true }
@@ -44,20 +45,27 @@ internal class Development(
         gravity = Gravity.CENTER
         setPadding(context.dp(24), context.dp(16), context.dp(24), context.dp(16))
     }
+    private class Destination(val entry: Uri) {
+        var page: WebView? = null
+        var problem: Int? = null
+    }
+
     private val again = context.button(context.getString(R.string.retry), palette, true) {
-        val page = remote ?: local
-        if (page != null && error) {
-            status.visibility = GONE
-            page.reload()
-        } else retry()
+        val target = selected
+        if (target == null) retry() else {
+            release(target)
+            target.problem = null
+            present()
+        }
     }
     private val manage = context.button(context.getString(R.string.storage), palette, action = storage)
-    private var error = false
-    private var local: WebView? = null
-    private var remote: WebView? = null
+    private var local: Destination? = null
+    private var remote: Destination? = null
+    private val selected get() = remote ?: local
     private var workspacePort: JavaScriptReplyProxy? = null
     private var settingsPort: JavaScriptReplyProxy? = null
     private val popups = mutableMapOf<WebView, WebView>()
+    private val upload = WebUpload(pick)
     var workspace: File? = null
         private set
     var workspaces = emptyList<LocalWorkspace>()
@@ -98,35 +106,45 @@ internal class Development(
 
     fun render(value: HostState) {
         state = value
-        if (value !is HostState.Ready && local != null) {
-            local?.let { destroy(it) }
-            local = null
-            clearWorkspaces()
-            settingsPort = null
+        val entry = (value as? HostState.Ready)?.entry
+        if (entry != local?.entry) {
+            local?.let { release(it) }
+            local = entry?.let(::Destination)
         }
-        if (isRemote) return
-        status.visibility = if (value is HostState.Ready) GONE else VISIBLE
-        val loading = value is HostState.Preparing || value === HostState.Launching || value is HostState.Maintaining
+        if (!isRemote) present()
+    }
+
+    private fun present() {
+        val target = selected
+        if (target != null && target.page == null && target.problem == null) {
+            try {
+                open(target)
+            } catch (unavailable: RuntimeException) {
+                release(target)
+                target.problem = R.string.webview_unavailable
+            }
+        }
+        val problem = target?.problem
+        val loaded = target != null && problem == null
+        local?.page?.visibility = if (loaded && !isRemote) VISIBLE else INVISIBLE
+        remote?.page?.visibility = if (loaded) VISIBLE else INVISIBLE
+        status.visibility = if (loaded) GONE else VISIBLE
+        if (loaded) return
+        val loading = target == null && (state is HostState.Preparing || state === HostState.Launching || state is HostState.Maintaining)
         spinner.visibility = if (loading) VISIBLE else GONE
         again.visibility = if (loading) GONE else VISIBLE
-        manage.visibility = if (value is HostState.Failed) VISIBLE else GONE
-        message.text = value.description(context)
-        if (value is HostState.Ready && local == null) local = page(value.entry, true)
+        manage.visibility = if (target == null && state is HostState.Failed) VISIBLE else GONE
+        message.text = if (problem != null) context.getString(problem) else state.description(context)
     }
 
     fun connect(entry: Uri?) {
-        remote?.let { destroy(it) }
-        remote = null
-        error = false
-        if (entry == null) {
-            local?.visibility = VISIBLE
-            render(state)
-            return
-        }
-        local?.visibility = INVISIBLE
-        status.visibility = GONE
-        remote = page(entry, false)
+        local?.page?.let { upload.abandon(it) }
+        remote?.let { release(it) }
+        remote = entry?.let(::Destination)
+        present()
     }
+
+    fun selectedFiles(uris: List<Uri>) = upload.complete(uris)
 
     private fun clearWorkspaces() {
         workspace = null
@@ -137,9 +155,8 @@ internal class Development(
     }
 
     fun workspaceAction(action: String, directory: File, expected: LocalWorkspace?): Boolean {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return false
         val port = workspacePort ?: return false
-        if (!workspaceReady) return false
+        if (!workspaceReady || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return false
         val command = JSONObject().put("action", action).put("path", expected?.path?.path ?: directory.path)
         if (expected != null) command.put("id", expected.id)
         return try {
@@ -153,11 +170,12 @@ internal class Development(
     }
 
     fun publishPanels() {
+        val port = settingsPort ?: return
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
         val value = preferences()
         val state = JSONObject().put("terminal", value.terminal).put("files", value.files)
         try {
-            settingsPort?.postMessage(state.toString())
+            port.postMessage(state.toString())
         } catch (closed: IllegalStateException) {
             settingsPort = null
         }
@@ -170,17 +188,19 @@ internal class Development(
         try {
             context.startActivity(open)
         } catch (noBrowser: android.content.ActivityNotFoundException) {
-            context.notice(context.getString(R.string.offline_error))
+            context.notice(context.getString(R.string.external_error))
+        } catch (denied: SecurityException) {
+            context.notice(context.getString(R.string.external_error))
         }
     }
 
     fun systemThemeChanged() {
-        local?.let(::matchSystemTheme)
-        remote?.let(::matchSystemTheme)
+        local?.page?.let(::matchSystemTheme)
+        remote?.page?.let(::matchSystemTheme)
     }
 
     fun clearResourceCache() {
-        (local ?: remote)?.clearCache(true)
+        (local?.page ?: remote?.page)?.clearCache(true)
     }
 
     // API 28 WebViews need the legacy strategy to expose prefers-color-scheme to the page.
@@ -195,7 +215,9 @@ internal class Development(
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun page(entry: Uri, onDevice: Boolean): WebView {
+    private fun open(target: Destination) {
+        val entry = target.entry
+        val onDevice = target === local
         val page = object : WebView(context) {
             override fun onCreateInputConnection(outAttrs: android.view.inputmethod.EditorInfo): android.view.inputmethod.InputConnection? {
                 val connection = super.onCreateInputConnection(outAttrs)
@@ -203,6 +225,7 @@ internal class Development(
                 return connection
             }
         }
+        target.page = page
         matchSystemTheme(page)
         val origin = "${entry.scheme}://${entry.encodedAuthority}"
         page.settings.apply {
@@ -220,7 +243,7 @@ internal class Development(
         if (onDevice && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(page, "DshuPanels", setOf(origin)) {
                 _, message, _, mainFrame, reply ->
-                if (!mainFrame || page !== local) return@addWebMessageListener
+                if (!mainFrame || page !== local?.page) return@addWebMessageListener
                 settingsPort = reply
                 when (message.data) {
                     "read" -> publishPanels()
@@ -234,7 +257,7 @@ internal class Development(
             WebViewCompat.addWebMessageListener(page, "DshuWorkspace", setOf(origin)) {
                 _, incoming, _, mainFrame, reply ->
                 val value = incoming.data
-                if (!mainFrame || page !== local || value == null || value.length > 1024 * 1024) return@addWebMessageListener
+                if (!mainFrame || page !== local?.page || value == null || value.length > 1024 * 1024) return@addWebMessageListener
                 val data = try { JSONObject(value) } catch (invalid: org.json.JSONException) { return@addWebMessageListener }
                 when (data.optString("kind")) {
                     "gesture" -> webDragging = data.optBoolean("reserved")
@@ -274,19 +297,19 @@ internal class Development(
             }
 
             override fun onPageStarted(view: WebView, url: String?, icon: Bitmap?) {
+                if (view !== target.page) return
+                upload.abandon(view)
                 if (onDevice) {
                     clearWorkspaces()
                     settingsPort = null
                     webDragging = false
                 }
-                if (page === (remote ?: local)) {
-                    error = false
-                    status.visibility = GONE
-                }
+                target.problem = null
+                if (selected === target) present()
             }
 
             override fun onPageFinished(view: WebView, url: String?) {
-                if (!onDevice || page !== local || url == null || !url.startsWith("$origin/")) return
+                if (!onDevice || page !== local?.page || url == null || !url.startsWith("$origin/")) return
                 // The observer only reads presentation attributes from the local, authenticated document.
                 view.evaluateJavascript("""
                     (() => {
@@ -314,19 +337,24 @@ internal class Development(
             }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, failure: WebResourceError) {
-                if (!request.isForMainFrame || view !== (remote ?: local)) return
-                error = true
-                status.visibility = VISIBLE
-                message.setText(R.string.offline_error)
-                spinner.visibility = GONE
-                again.visibility = VISIBLE
-                manage.visibility = GONE
+                if (!request.isForMainFrame || view !== target.page) return
+                target.problem = R.string.offline_error
+                if (selected === target) present()
+            }
+
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                if (target.page === view) {
+                    target.problem = R.string.webview_stopped
+                    release(target, rendererGone = true)
+                    if (selected === target) present()
+                }
+                return true
             }
         }
         page.webChromeClient = object : WebChromeClient() {
             // The account flow preopens about:blank during the tap and assigns the authorization URL later.
             override fun onCreateWindow(view: WebView, dialog: Boolean, gesture: Boolean, result: Message): Boolean {
-                if (!gesture || view !== (remote ?: local)) return false
+                if (!gesture || view !== selected?.page) return false
                 val transport = result.obj as? WebView.WebViewTransport ?: return false
                 popups.remove(page)?.destroy()
                 val popup = WebView(context)
@@ -334,9 +362,14 @@ internal class Development(
                 popup.settings.allowFileAccess = false
                 popup.settings.allowContentAccess = false
                 popup.webViewClient = object : WebViewClient() {
+                    override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                        if (popups.remove(page, view)) view.destroy()
+                        return true
+                    }
+
                     override fun shouldOverrideUrlLoading(child: WebView, request: WebResourceRequest): Boolean {
                         if (request.url.toString() == "about:blank") return false
-                        if (request.isForMainFrame && popups[page] === child) {
+                        if (request.isForMainFrame && popups[page] === child && selected?.page === page) {
                             openExternal(request.url)
                             child.post { if (popups.remove(page, child)) child.destroy() }
                         }
@@ -349,30 +382,36 @@ internal class Development(
             }
 
             override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
-                if (view !== (remote ?: local)) return false
-                pick(callback, params.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
-                return true
+                if (view !== selected?.page) return false
+                if (params.mode != FileChooserParams.MODE_OPEN && params.mode != FileChooserParams.MODE_OPEN_MULTIPLE)
+                    return false
+                return upload.request(view, callback, params.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
             }
         }
         addView(page, 0)
         page.loadUrl(entry.toString())
-        return page
     }
 
-    private fun destroy(page: WebView) {
+    private fun release(target: Destination, rendererGone: Boolean = false) {
+        val page = target.page ?: return
+        target.page = null
+        upload.abandon(page, rendererGone)
+        if (local === target) {
+            clearWorkspaces()
+            settingsPort = null
+            webDragging = false
+        }
         popups.remove(page)?.destroy()
         removeView(page)
-        page.stopLoading()
+        if (!rendererGone) page.stopLoading()
         page.destroy()
     }
 
     fun close() {
-        remote?.let { destroy(it) }
-        local?.let { destroy(it) }
+        remote?.let { release(it) }
+        local?.let { release(it) }
         remote = null
         local = null
-        clearWorkspaces()
-        settingsPort = null
     }
 }
 

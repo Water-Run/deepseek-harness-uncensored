@@ -480,7 +480,7 @@ internal class FilesPanel(
     fun importDocuments(uris: List<Uri>) {
         val target = importing ?: return
         importing = null
-        perform(true) { store.importDocuments(target, uris) }
+        if (uris.isNotEmpty()) perform(true) { store.importDocuments(target, uris) }
     }
 
     fun export(uri: Uri?) {

@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.res.Configuration
-import android.net.Uri
 import android.os.Bundle
 import android.os.IBinder
 import android.text.InputType
@@ -14,7 +13,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.Window
 import android.view.inputmethod.InputMethodManager
-import android.webkit.ValueCallback
 import android.widget.EditText
 import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
@@ -50,26 +48,23 @@ class MainActivity : ComponentActivity() {
     private var ready = false
     private var miniRail = false
     private val heldShortcuts = mutableSetOf<Int>()
-    private var webPick: ValueCallback<Array<Uri>>? = null
     private val webSingle = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        webPick?.onReceiveValue(uri?.let { arrayOf(it) })
-        webPick = null
+        development.selectedFiles(documents(listOfNotNull(uri)))
     }
     private val webMultiple = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        webPick?.onReceiveValue(uris.takeIf { it.isNotEmpty() }?.toTypedArray())
-        webPick = null
+        development.selectedFiles(documents(uris))
     }
     private val importer = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty()) files.importDocuments(uris)
+        files.importDocuments(documents(uris))
     }
     private val exporter = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) {
-        files.export(it)
+        files.export(document(it, WRITE_DOCUMENT))
     }
     private val imageImporter = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) confirmImage(StorageOperation.Import(uri))
+        document(uri, READ_DOCUMENT)?.let { confirmImage(StorageOperation.Import(it)) }
     }
     private val imageExporter = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        if (uri != null) changeImage(StorageOperation.Export(uri))
+        document(uri, READ_DOCUMENT or WRITE_DOCUMENT)?.let { changeImage(StorageOperation.Export(it)) }
     }
     internal val homeDialogs = HomeDialogs(this, { palette }, { files.closePanel(it) }, ::changeImage)
     private val connection = object : ServiceConnection {
@@ -114,10 +109,8 @@ class MainActivity : ComponentActivity() {
         palette = Palette(systemDark())
         header = row()
         tabs = PanelTabs(this)
-        development = Development(this, palette, ::updateTheme, { panels }, ::changePanel, ::storage, { callback, multiple ->
-            webPick?.onReceiveValue(null)
-            webPick = callback
-            if (multiple) webMultiple.launch(arrayOf("*/*")) else webSingle.launch(arrayOf("*/*"))
+        development = Development(this, palette, ::updateTheme, { panels }, ::changePanel, ::storage, { multiple ->
+            if (multiple) launchPicker(webMultiple, arrayOf("*/*")) else launchPicker(webSingle, arrayOf("*/*"))
         }) {
             val owner = service
             if (owner == null || owner.state.value === HostState.Stopped) startLocal() else owner.startHost()
@@ -126,7 +119,8 @@ class MainActivity : ComponentActivity() {
             { deck.show(0) }, { directory -> deck.show(2); files.showDirectory(directory) }, ::startAt)
         terminal = TerminalPanel(this, palette, paths, directories)
         files = FilesPanel(this, paths, palette, directories,
-            { importer.launch(arrayOf("*/*")) }, { name -> exporter.launch(name) })
+            { if (!launchPicker(importer, arrayOf("*/*"))) files.importDocuments(emptyList()) },
+            { name -> if (!launchPicker(exporter, name)) files.export(null) })
         development.onWorkspacesChanged = files::workspaceLabelsChanged
         deck = PanelDeck(this).apply {
             addView(development)
@@ -321,14 +315,14 @@ class MainActivity : ComponentActivity() {
         StorageScreen(this, owner, palette, directories).show()
     }
 
-    internal fun pickImage() = imageImporter.launch(arrayOf("*/*"))
+    internal fun pickImage() { launchPicker(imageImporter, arrayOf("*/*")) }
 
     internal fun clearResourceCache() = development.clearResourceCache()
 
     internal fun saveImage() {
         confirmSystemAction(R.string.confirm_image_export) {
             files.closePanel {
-                imageExporter.launch("DSHU-Fedora-45-${android.os.Build.SUPPORTED_ABIS.first()}.dshu")
+                launchPicker(imageExporter, "DSHU-Fedora-45-${android.os.Build.SUPPORTED_ABIS.first()}.dshu")
             }
         }
     }
@@ -610,7 +604,6 @@ class MainActivity : ComponentActivity() {
         homeDialogs.dispose()
         observation?.cancel()
         terminal.bind(null)
-        webPick?.onReceiveValue(null)
         development.close()
         files.dispose()
         if (bound) unbindService(connection)

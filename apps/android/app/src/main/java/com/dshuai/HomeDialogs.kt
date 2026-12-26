@@ -25,7 +25,8 @@ internal class HomeDialogs(
     private val change: (StorageOperation.Personal) -> Unit,
 ) {
     private var pending: CharArray? = null
-    private val create = activity.registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+    private val create = activity.registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { result ->
+        val uri = activity.document(result, READ_DOCUMENT or WRITE_DOCUMENT)
         val code = pending
         pending = null
         if (uri == null) code?.fill('\u0000')
@@ -33,13 +34,13 @@ internal class HomeDialogs(
         else change(StorageOperation.SaveHome(uri, code))
     }
     private val pick = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) beforeChange { importCode(uri) }
+        activity.document(uri, READ_DOCUMENT)?.let { selected -> beforeChange { importCode(selected) } }
     }
 
     fun show() = with(activity) {
         palette().dialog(this).setTitle(R.string.home_title).setMessage(R.string.home_description)
             .setPositiveButton(R.string.home_export) { _, _ -> beforeChange { exportCode() } }
-            .setNeutralButton(R.string.home_import) { _, _ -> pick.launch(arrayOf("*/*")) }
+            .setNeutralButton(R.string.home_import) { _, _ -> launchPicker(pick, arrayOf("*/*")) }
             .setNegativeButton(android.R.string.cancel, null).show()
     }
 
@@ -88,7 +89,7 @@ internal class HomeDialogs(
         submit.setOnClickListener {
             pending = code.copyOf()
             dialog.dismiss()
-            create.launch("DSHU-home-" + UUID.randomUUID().toString().take(8) + ".zip")
+            if (!launchPicker(create, "DSHU-home-" + UUID.randomUUID().toString().take(8) + ".zip")) dispose()
         }
     }
 

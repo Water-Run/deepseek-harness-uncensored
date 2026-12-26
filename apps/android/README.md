@@ -26,6 +26,8 @@ In **Settings → General** or **⋮ → Panel settings**, turn Terminal or File
 - **Files** opens the shared home. Use the menu on a folder to open a new terminal there, add a workspace without switching, or open it in Develop. Removing a workspace preserves its folder and moves its conversations to Ungrouped. Deleting files is a separate operation. Long-press for multiple selection. Import and export use the Android document picker. The editor checks the original content before saving. Binary files and files over 2 MiB have read-only summaries.
 - **Terminal** starts fish in the active workspace when available. Use the window list to select or rename shells and open their directories in Files. New windows inherit the current directory. Each window keeps independent input, scrollback and processes. The tool list inserts examples without executing them.
 
+If Android [stops the WebView renderer](https://developer.android.com/develop/ui/views/layout/webapps/managing-webview), select **Retry** on the affected page. DSHU keeps the local service and terminals running. A remote page stays selected until you switch back. Only documents with the requested access are accepted from the system picker. If the page closes or changes during selection, choose the attachment again on the new page.
+
 Phone navigation stays centered at the top in either orientation. When a landscape keyboard leaves little height, the labels move to the left in one row and extra terminal keys move to the right. At 840 dp or wider, Side by side pairs Develop with Files on its left or Terminal on its right. The labels follow touch and keyboard focus. A full-width terminal keeps the window list visible.
 
 | Shortcut | Action |

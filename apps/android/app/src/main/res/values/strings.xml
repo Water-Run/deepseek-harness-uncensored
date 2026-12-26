@@ -36,6 +36,8 @@
     <string name="enter_terminal">Start a terminal to use the offline tools.</string>
     <string name="unavailable">Wait for the offline tools to finish preparing.</string>
     <string name="offline_error">Unable to load the workspace. Check the connection and retry.</string>
+    <string name="webview_stopped">The page stopped working. Retry opens a new page without restarting the local service or terminals.</string>
+    <string name="webview_unavailable">Could not open the workspace. Check that Android System WebView is enabled and up to date, then retry.</string>
     <string name="remote">Remote</string>
     <string name="remote_short">PC</string>
     <string name="done">Done</string>
@@ -44,6 +46,8 @@
     <string name="version">Version %1$s</string>
     <string name="notice_loading">Loading licenses…</string>
     <string name="file_read_error">Cannot read this file.</string>
+    <string name="picker_denied">File access was not granted. Use the system picker to select an accessible file or location.</string>
+    <string name="picker_unavailable">Could not open the system picker. Enable the system files app and try again.</string>
     <string name="home">Home</string>
     <string name="workspace">Workspace</string>
     <string name="system">Fedora files</string>

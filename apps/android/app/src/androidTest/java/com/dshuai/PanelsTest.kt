@@ -12,6 +12,7 @@ import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.termux.view.TerminalView
 import org.junit.Assert.*
@@ -22,6 +23,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class PanelsTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val prefs = instrumentation.targetContext.getSharedPreferences("panels", android.content.Context.MODE_PRIVATE)
 
     private fun views(view: View): Sequence<View> = sequence {
         yield(view)
@@ -114,7 +116,7 @@ class PanelsTest {
             assertTrue(HostState.Launching.toolsReady)
             assertFalse(HostState.Maintaining(R.string.home_restoring).toolsReady)
             val development = Development(context, Palette(false), {}, { PanelPreferences(true, true) },
-                { _, _ -> }, { opened++ }, { _, _ -> }) { fail("Unexpected retry") }
+                { _, _ -> }, { opened++ }, { false }) { fail("Unexpected retry") }
             val manage = views(development).filterIsInstance<android.widget.TextView>()
                 .single { it.text == context.getString(R.string.storage) }
             assertEquals(View.GONE, manage.visibility)
@@ -197,9 +199,8 @@ class PanelsTest {
         }
     }
 
-    @Test fun keepsTheSameWebViewAndPtyAcrossRotationAndKeyboardNavigation() {
+    private fun withPanels(test: (ActivityScenario<MainActivity>, WebView, PtyView) -> Unit) {
         val context = instrumentation.targetContext
-        val prefs = context.getSharedPreferences("panels", android.content.Context.MODE_PRIVATE)
         val saved = prefs.all
         prefs.edit().remove("terminal").remove("files").putBoolean("paired", false).putBoolean("fullSwipe", true).apply()
         val recovering = context.getSharedPreferences("runtime", android.content.Context.MODE_PRIVATE).getBoolean("running", false)
@@ -226,8 +227,116 @@ class PanelsTest {
                 }
                 web != null && terminal != null
             }
-            val browser = requireNotNull(web)
-            val canvas = requireNotNull(terminal) as PtyView
+            test(scenario, requireNotNull(web), requireNotNull(terminal) as PtyView)
+        } finally {
+            context.startService(Intent(context, RuntimeService::class.java).setAction("com.dshuai.STOP"))
+            scenario.close()
+            prefs.edit().apply {
+                for (name in listOf("terminal", "files", "paired", "fullSwipe")) {
+                    val previous = saved[name]
+                    if (previous is Boolean) putBoolean(name, previous) else remove(name)
+                }
+            }.apply()
+        }
+    }
+
+    private fun ActivityScenario<MainActivity>.waitFor(condition: (MainActivity) -> Boolean) = checkEventually(45_000) {
+        var ready = false
+        onActivity { ready = condition(it) }
+        ready
+    }
+
+    private fun page(activity: MainActivity) =
+        views(activity.window.decorView).filterIsInstance<Development>().single()
+
+    private fun retryButton(activity: MainActivity) =
+        views(page(activity)).filterIsInstance<android.widget.TextView>()
+            .singleOrNull { it.isShown && it.text == activity.getString(R.string.retry) }
+
+    @Test @SdkSuppress(minSdkVersion = 29)
+    fun reclaimingTheRemoteRendererKeepsTheRemotePageSelected() {
+        withPanels { scenario, browser, _ ->
+            scenario.waitFor { page(it).workspaceReady }
+            scenario.onActivity { activity ->
+                // Reuse the loopback fixture to exercise the remote surface without a second host or credentials.
+                page(activity).connect(android.net.Uri.parse(browser.url))
+            }
+            fun remote(activity: MainActivity) = views(page(activity)).filterIsInstance<WebView>()
+                .singleOrNull { it !== browser && it.isShown }
+            scenario.waitFor { remote(it)?.webViewRenderProcess != null && remote(it)?.progress == 100 }
+            val bridge = java.util.concurrent.CompletableFuture<String>()
+            scenario.onActivity { activity ->
+                requireNotNull(remote(activity)).evaluateJavascript(
+                    "typeof DshuPanels === 'undefined' && typeof DshuWorkspace === 'undefined'", bridge::complete)
+            }
+            assertEquals("true", bridge.get(10, java.util.concurrent.TimeUnit.SECONDS))
+            scenario.onActivity { assertTrue(requireNotNull(remote(it)?.webViewRenderProcess).terminate()) }
+            scenario.waitFor { page(it).isRemote && retryButton(it) != null }
+            scenario.onActivity {
+                assertTrue(views(page(it)).none { view -> view === browser && view.isShown })
+                assertTrue(requireNotNull(retryButton(it)).performClick())
+            }
+            scenario.waitFor { page(it).isRemote && remote(it)?.progress == 100 }
+            scenario.onActivity { page(it).connect(null) }
+            scenario.waitFor { retryButton(it) != null || page(it).workspaceReady }
+            scenario.onActivity { retryButton(it)?.performClick() }
+            scenario.waitFor { !page(it).isRemote && page(it).workspaceReady }
+        }
+    }
+
+    @Test @SdkSuppress(minSdkVersion = 29)
+    fun rendererReclaimsLeaveTheTerminalAndWorkspaceRunning() {
+        withPanels { scenario, browser, canvas ->
+            scenario.waitFor { page(it).workspaceReady && browser.webViewRenderProcess != null }
+            scenario.onActivity { shortcut(it, KeyEvent.KEYCODE_3) }
+            scenario.waitFor { canvas.mTermSession?.isRunning == true && canvas.mEmulator?.screen?.transcriptText?.contains('❯') == true }
+            val shell = requireNotNull(canvas.mTermSession)
+            var port = 0
+            scenario.onActivity {
+                port = android.net.Uri.parse(browser.url).port
+                assertTrue(port > 0)
+                assertTrue(requireNotNull(browser.webViewRenderProcess).terminate())
+            }
+            scenario.waitFor { views(page(it)).none { view -> view is WebView } }
+            scenario.onActivity { activity ->
+                assertSame(shell, canvas.mTermSession)
+                assertTrue(shell.isRunning)
+                assertFalse(page(activity).workspaceReady)
+                shortcut(activity, KeyEvent.KEYCODE_2)
+            }
+            scenario.waitFor { !canvas.isShown && page(it).translationX == 0f && retryButton(it)?.isLaidOut == true }
+            val bounds = android.graphics.Rect()
+            scenario.onActivity { activity ->
+                val retry = requireNotNull(retryButton(activity))
+                assertTrue(retry.getGlobalVisibleRect(bounds))
+                assertEquals(retry.height, bounds.height())
+                assertEquals(retry.width, bounds.width())
+                assertTrue(views(page(activity)).filterIsInstance<android.widget.TextView>().any {
+                    it.isShown && it.text == activity.getString(R.string.webview_stopped)
+                })
+            }
+            val down = SystemClock.uptimeMillis()
+            for (action in intArrayOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, bounds.exactCenterX(),
+                    bounds.exactCenterY(), 0)
+                event.source = InputDevice.SOURCE_TOUCHSCREEN
+                try {
+                    instrumentation.sendPointerSync(event)
+                } finally { event.recycle() }
+            }
+            scenario.waitFor { page(it).workspaceReady }
+            scenario.onActivity { activity ->
+                val fresh = views(page(activity)).filterIsInstance<WebView>().single()
+                assertNotSame(browser, fresh)
+                assertEquals(port, android.net.Uri.parse(fresh.url).port)
+                assertSame(shell, canvas.mTermSession)
+                assertTrue(shell.isRunning)
+            }
+        }
+    }
+
+    @Test fun keepsTheSameWebViewAndPtyAcrossRotationAndKeyboardNavigation() {
+        withPanels { scenario, browser, canvas ->
             lateinit var pager: PanelDeck
             scenario.onActivity { activity ->
                 pager = views(activity.window.decorView).filterIsInstance<PanelDeck>().single()
@@ -387,15 +496,6 @@ class PanelsTest {
                 assertTrue(browser.isShown)
                 activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             }
-        } finally {
-            context.startService(Intent(context, RuntimeService::class.java).setAction("com.dshuai.STOP"))
-            scenario.close()
-            prefs.edit().apply {
-                for (name in listOf("terminal", "files", "paired", "fullSwipe")) {
-                    val previous = saved[name]
-                    if (previous is Boolean) putBoolean(name, previous) else remove(name)
-                }
-            }.apply()
         }
     }
 }
