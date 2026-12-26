@@ -197,9 +197,10 @@
     <string name="confirm_image_export">导出 Fedora 系统？主目录之外的系统文件可能含敏感信息，请妥善保管。共享主目录中的项目和对话记录不会导出。</string>
     <string name="confirm_image_restore">恢复选中的系统备份？当前系统也会保留，可再次切换。</string>
     <string name="confirm_image_rebuild">使用内置工具重新准备 Fedora 环境？当前系统将保留为备份。</string>
-    <string name="image_exported">系统镜像已导出</string>
+    <string name="image_exported">系统镜像已导出并校验</string>
+    <string name="backup_unverified">无法确认导出文件完整。请保留本机资料，换一个可读写的保存位置重新导出。</string>
     <string name="image_restored">系统已就绪，正在重启本机服务…</string>
-    <string name="image_invalid">镜像恢复失败，请检查文件格式、完整性和架构，原系统未替换。</string>
+    <string name="image_invalid">未能确认镜像恢复成功。请检查文件格式、完整性和架构，并在存储管理中核对当前系统和备份。</string>
     <string name="image_export_failed">导出失败，请丢弃未完成的文件后重试。</string>
     <string name="storage_image_space">准备 Fedora 至少需要 1 GB 可用空间，较大镜像可能需要更多。</string>
     <string name="previous_image">Fedora · %1$s</string>
@@ -229,7 +230,7 @@
     <string name="home_import_prompt">只恢复你信任的个人备份。项目、配置和启动脚本会一起替换，现有主目录将保留为本机备份。请输入恢复码。</string>
     <string name="home_restore">恢复此主目录</string>
     <string name="home_restore_prompt">恢复这份备份里的所有项目和对话？当前主目录将与所选备份交换，可在本机备份中换回。</string>
-    <string name="home_exported">个人备份已导出</string>
+    <string name="home_exported">个人备份已导出并校验</string>
     <string name="home_restored">个人资料已恢复，正在重启本机服务…</string>
     <string name="home_invalid">请检查恢复码和备份文件。现有主目录未被替换。</string>
     <string name="home_export_failed">个人备份未完成，请检查存储空间并重新备份。</string>

@@ -1,6 +1,8 @@
 """Copy an offline home between installations without mixing it with a Fedora image."""
 
+from contextlib import contextmanager
 import ctypes
+import gzip
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -201,13 +203,48 @@ def save(directory, archive):
         tar.add(directory, arcname="home", filter=persistent)
 
 
+class HomeStream:
+    """Read the gzip footer and check both tar end blocks even when tarfile stops at the first one."""
+
+    def __init__(self, source):
+        self.source = source
+        self.size = 0
+        self.last_content = 0
+
+    def read(self, size):
+        chunk = self.source.read(size)
+        used = len(chunk.rstrip(b"\0"))
+        if used:
+            self.last_content = self.size + used
+        self.size += len(chunk)
+        return chunk
+
+    def finish(self, end):
+        # The v1 writer pads two empty blocks to the next tar record. Do not inflate an unlimited tail.
+        padding = 2 * tarfile.BLOCKSIZE
+        expected = end + padding + (-(end + padding) % tarfile.RECORDSIZE)
+        if self.size <= expected:
+            self.read(expected - self.size + 1)
+        if self.last_content > end or self.size != expected:
+            raise ValueError("Incomplete or unexpected backup trailer")
+
+
+@contextmanager
+def home_contents(archive):
+    with gzip.open(archive, "rb") as data:
+        stream = HomeStream(data)
+        with tarfile.open(fileobj=stream, mode="r|") as tar:
+            yield tar
+            stream.finish(tar.offset)
+
+
 def unpack(archive, directory, available):
     """Require parent directories before children. Install symbolic links after all file writes."""
     files = set()
     links = []
     modes = []
     seen = set()
-    with tarfile.open(archive, "r|gz") as tar:
+    with home_contents(archive) as tar:
         for entry in tar:
             name = PurePosixPath(entry.name)
             if (not name.parts or name.parts[0] != "home" or ".." in name.parts or

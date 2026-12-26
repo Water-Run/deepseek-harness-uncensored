@@ -201,9 +201,10 @@
     <string name="confirm_image_export">Export the Fedora system? It may include sensitive data stored outside your home directory. Projects in the shared home and session history are excluded.</string>
     <string name="confirm_image_restore">Switch to the selected backup? Your current system will remain available.</string>
     <string name="confirm_image_rebuild">Prepare a fresh Fedora environment with the bundled tools? Keep the current system as a backup.</string>
-    <string name="image_exported">System image exported</string>
+    <string name="image_exported">System image exported and verified</string>
+    <string name="backup_unverified">Could not verify the exported file. Keep your local data and export again to a location that allows reading and writing.</string>
     <string name="image_restored">System ready. Restarting the local service…</string>
-    <string name="image_invalid">Could not restore the image. Check its format, integrity and CPU architecture. The current system was not replaced.</string>
+    <string name="image_invalid">Could not confirm the restore. Check the image format, integrity and CPU architecture. Review the active system and backups in Storage.</string>
     <string name="image_export_failed">Export failed. Discard any incomplete file and try again.</string>
     <string name="storage_image_space">Free at least 1 GB to prepare Fedora. Large images may need more space.</string>
     <string name="previous_image">Fedora · %1$s</string>
@@ -233,7 +234,7 @@
     <string name="home_import_prompt">Only restore a trusted personal backup. Projects, settings and startup scripts will be replaced. The current home will remain as a local backup. Enter the recovery code.</string>
     <string name="home_restore">Use this home</string>
     <string name="home_restore_prompt">Use this saved home for all projects and conversations? The current home will take its place in local backups.</string>
-    <string name="home_exported">Personal backup exported</string>
+    <string name="home_exported">Personal backup exported and verified</string>
     <string name="home_restored">Personal files restored. Restarting the local service…</string>
     <string name="home_invalid">Check the recovery code and backup file. Your home was not replaced.</string>
     <string name="home_export_failed">Could not create the personal backup. Check available space and try again.</string>

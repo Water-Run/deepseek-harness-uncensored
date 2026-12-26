@@ -1,6 +1,7 @@
 """Personal data round trips and failed restores never modify the live home."""
 
 from io import BytesIO
+import gzip
 import os
 from pathlib import Path
 import tarfile
@@ -158,6 +159,31 @@ class Homes(unittest.TestCase):
         with self.assertRaises(ValueError):
             home.main(self.root, self.root, "home-recover", "../home")
         self.assertEqual(list(self.root.glob(".home-incoming-*")), [])
+
+    def test_incomplete_inner_archive_never_reaches_the_home_exchange(self):
+        (self.live / "work" / "tail.txt").write_bytes(b"later member")
+        home.save(self.live, self.archive)
+        valid = self.archive.read_bytes()
+        content = gzip.decompress(valid)
+        with tarfile.open(self.archive, "r:gz") as tar:
+            last = tar.getmembers()[-1]
+            last_end = tar.offset
+        broken = {
+            "missing gzip trailer": valid[:-8],
+            "wrong gzip checksum": valid[:-8] + bytes(8),
+            "interrupted between members": gzip.compress(content[:last.offset]),
+            "no end blocks": gzip.compress(content[:last_end]),
+            "one end block": gzip.compress(content[:last_end + tarfile.BLOCKSIZE]),
+            "data after end": gzip.compress(content + b"unexpected"),
+        }
+        for label, data in broken.items():
+            with self.subTest(label=label), patch.object(home, "exchange") as swap:
+                self.archive.write_bytes(data)
+                with self.assertRaises((ValueError, EOFError, OSError, tarfile.TarError)):
+                    home.restore(self.live, self.archive)
+                swap.assert_not_called()
+                self.assertEqual(self.note.read_bytes(), b"saved")
+                self.assertEqual(list(self.root.glob(".home-*")), [])
 
     def test_refuses_partial_backups_escaping_links_and_oversize(self):
         for name, kind, limit in [

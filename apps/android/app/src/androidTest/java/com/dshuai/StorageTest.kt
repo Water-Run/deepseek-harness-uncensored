@@ -3,7 +3,9 @@ package com.dshuai
 import android.content.ContextWrapper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -16,6 +18,41 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class StorageTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test fun exportChecksTheClosedDocumentBeforeReportingSuccess() = runBlocking {
+        val images = SystemImages(context, RuntimePaths(context))
+        val sample = File.createTempFile("verify-backup-", ".zip", context.cacheDir)
+        val bytes = ByteArray(300_091) { (it % 233).toByte() }
+        try {
+            sample.writeBytes(bytes)
+            var closed = false
+            val stored = object : ByteArrayOutputStream() {
+                override fun close() {
+                    super.close()
+                    closed = true
+                }
+            }
+            images.writeVerified(sample, stored) {
+                assertTrue(closed)
+                stored.toByteArray().inputStream()
+            }
+            assertArrayEquals(bytes, stored.toByteArray())
+            for (invalid in listOf(null, bytes.copyOf(7), bytes + 0, bytes.copyOf().apply { this[200_000] = -1 })) {
+                val failure = runCatching {
+                    images.writeVerified(sample, ByteArrayOutputStream()) { invalid?.inputStream() }
+                }.exceptionOrNull()
+                assertTrue(failure is IOException)
+                assertEquals(context.getString(R.string.backup_unverified), failure?.message)
+            }
+            val rejected = runCatching {
+                images.writeVerified(sample, ByteArrayOutputStream()) { throw SecurityException("write only") }
+            }.exceptionOrNull()
+            assertEquals(context.getString(R.string.backup_unverified), rejected?.message)
+            assertArrayEquals(bytes, sample.readBytes())
+        } finally {
+            Files.deleteIfExists(sample.toPath())
+        }
+    }
 
     @Test fun cacheAndBackupCleanupNeverFollowLinksOrAcceptAnotherDirectory() = runBlocking {
         val cache = Files.createTempDirectory(context.cacheDir.toPath(), "storage-test-").toFile()
@@ -73,9 +110,12 @@ class StorageTest {
         val uri = android.net.Uri.fromFile(image)
         val images = SystemImages(context, paths)
         val systemNote = File(requireNotNull(paths.linux), "etc/$id")
+        val backing = File(requireNotNull(paths.linux), ".l2s/.l2s.${id}0001.0002")
         try {
             note.writeText("personal")
             systemNote.writeText("original")
+            Files.createDirectories(backing.parentFile!!.toPath())
+            Files.write(backing.toPath(), "private copy from a previous home".toByteArray())
             val proc = paths.process(workspace, "/bin/bash", "-ec",
                 """test "$(cat note.txt)" = personal && printf shared > note.txt""").start()
             assertTrue(proc.waitFor(60, TimeUnit.SECONDS))
@@ -88,6 +128,8 @@ class StorageTest {
             val restored = requireNotNull(paths.system)
             assertNotEquals(original, restored)
             assertEquals("original", File(requireNotNull(paths.linux), "etc/$id").readText())
+            assertFalse(File(requireNotNull(paths.linux), ".l2s/${backing.name}").exists())
+            assertEquals("private copy from a previous home", backing.readText())
             assertEquals("shared", note.readText())
             val storage = LocalStorage(context, paths)
             val revision = File(restored, "revision")
@@ -118,6 +160,7 @@ class StorageTest {
             val copy = storage.inventory().history.single { it.file == restored }
             storage.perform(StorageOperation.RemoveBackup(copy))
         } finally {
+            Files.deleteIfExists(backing.toPath())
             Files.deleteIfExists(systemNote.toPath())
             Files.deleteIfExists(image.toPath())
             Files.walkFileTree(workspace.toPath(), DeleteTree())

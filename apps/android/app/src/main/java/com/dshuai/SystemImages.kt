@@ -54,8 +54,8 @@ internal class SystemImages(private val context: Context, private val paths: Run
         run(action, operation.document, code = operation.code)
     }
 
-    private suspend fun transfer(input: InputStream, output: OutputStream, check: String? = null, limit: Long = Long.MAX_VALUE) {
-        val digest = MessageDigest.getInstance("SHA-256")
+    private suspend fun transfer(input: InputStream, output: OutputStream?, digest: MessageDigest? = null,
+        limit: Long = Long.MAX_VALUE): Long {
         val buffer = ByteArray(128 * 1024)
         var remaining = limit
         while (true) {
@@ -64,11 +64,29 @@ internal class SystemImages(private val context: Context, private val paths: Run
             if (count < 0) break
             remaining -= count
             if (remaining < 0) throw IOException(context.getString(R.string.storage_image_space))
-            output.write(buffer, 0, count)
-            if (check != null) digest.update(buffer, 0, count)
+            output?.write(buffer, 0, count)
+            digest?.update(buffer, 0, count)
         }
-        if (check != null && digest.digest().joinToString("") { "%02x".format(it) } != check)
-            throw IOException(context.getString(R.string.fedora_checksum))
+        return limit - remaining
+    }
+
+    /** Closing a document can finish a provider-side write. Check the published bytes through a fresh handle. */
+    internal suspend fun writeVerified(source: File, output: OutputStream, reopen: () -> InputStream?) {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val size = output.use { destination ->
+            source.inputStream().use { input -> transfer(input, destination, digest) }
+        }
+        val expected = digest.digest()
+        val verified = try {
+            coroutineContext.ensureActive()
+            val stored = reopen()?.use { transfer(it, null, digest, limit = size) }
+            size > 0L && size == source.length() && stored == size && digest.digest().contentEquals(expected)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            throw IOException(context.getString(R.string.backup_unverified), failure)
+        }
+        if (!verified) throw IOException(context.getString(R.string.backup_unverified))
     }
 
     private suspend fun run(action: String, document: Uri? = null, requested: String? = null, code: CharArray? = null,
@@ -82,9 +100,12 @@ internal class SystemImages(private val context: Context, private val paths: Run
                 if (paths.root.usableSpace < 1024L * 1024 * 1024)
                     throw IOException(context.getString(R.string.storage_image_space))
                 for ((name, sha) in listOf("fedora.oci.tar.xz" to base, "packages.zip" to packages)) {
+                    val digest = MessageDigest.getInstance("SHA-256")
                     context.assets.open(name).use { input ->
-                        File(stage, name).outputStream().use { output -> transfer(input, output, sha) }
+                        File(stage, name).outputStream().use { output -> transfer(input, output, digest) }
                     }
+                    if (digest.digest().joinToString("") { "%02x".format(it) } != sha)
+                        throw IOException(context.getString(R.string.fedora_checksum))
                 }
             } else if (action == "import" || action == "home-import") {
                 val input = context.contentResolver.openInputStream(requireNotNull(document))
@@ -159,9 +180,10 @@ internal class SystemImages(private val context: Context, private val paths: Run
             if (action == "export" || action == "home-export") {
                 if (home) HomeArchive.encrypt(stage, image, requireNotNull(code))
                 coroutineContext.ensureActive()
-                val output = context.contentResolver.openOutputStream(requireNotNull(document), "wt")
-                    ?: throw IOException(context.getString(R.string.image_export_failed))
-                output.use { image.inputStream().use { input -> transfer(input, it) } }
+                val uri = requireNotNull(document)
+                val output = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException(
+                    context.getString(if (home) R.string.home_export_failed else R.string.image_export_failed))
+                writeVerified(image, output) { context.contentResolver.openInputStream(uri) }
             }
             progress(100)
         } catch (full: HomeArchive.NoSpace) {

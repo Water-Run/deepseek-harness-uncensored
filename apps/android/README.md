@@ -47,6 +47,8 @@ Command input defaults to ASCII punctuation. If your keyboard hides language can
 
 Open **Settings → General → Storage** or **⋮ → Storage**. The estimate counts readable files. Clearing temporary data keeps projects, conversations, accounts and saved systems. Old backups are removed individually after confirmation.
 
+Choose a location that allows both reading and writing. After closing an encrypted ZIP or system image, DSHU reopens the saved document and compares its length and SHA-256 with the data it sent. If verification fails, keep your local files and export again to another location. This check covers the copy returned by the document provider. Confirm any cloud sync separately before switching devices.
+
 A normal app update reuses the installed system. When the pinned system or package set changes, setup prepares a new copy and verifies it before switching. The previous system remains available. Restoring the bundled system also keeps the old one. Host code, the Fedora system and the shared home are stored separately.
 
 If a package update fails, open **Storage** on the startup error screen. Choose **Use installed Fedora** to check the installed tools and restart the previous environment. This option and restoring a saved system keep the selected software until the bundled software changes again. For an in-place APK update use the same application ID and signing key. Uninstalling the app deletes its private data.
@@ -55,7 +57,7 @@ If a package update fails, open **Storage** on the startup error screen. Choose 
 
 Choose **Personal backup and restore → Back up** to export an encrypted ZIP. Save the recovery code separately before choosing a destination outside the app. The app cannot retrieve it later. Paste the code into **Restore** after selecting the ZIP. Use only a trusted backup. The archive includes hidden files, startup scripts and potentially sensitive keys and credentials in the shared home. WebView cookies, app panel settings, running processes and Fedora packages are separate.
 
-The app checks and extracts the archive into a new directory before exchanging it with the current home in one filesystem operation. Select **Use this home** in local backups to swap back. If the device cannot exchange directories, the current home stays in place. Check your projects and conversations before deleting any local backup. Each export uses a different code.
+The app extracts the archive into a new directory and checks the inner archive through its final record and gzip checksum. Only then can it exchange the new directory with the current home in one filesystem operation. Select **Use this home** in local backups to swap back. If the device cannot exchange directories, the current home stays in place. Check your projects and conversations before deleting any local backup. Each export uses a different code.
 
 When upgrading from an earlier test build, install the update on the original device first. The app copies session and attachment content stored in previous Fedora systems back into the home before starting the service. Export a fresh personal backup before moving devices. Restore rejects an old ZIP that only contains links to the original device. Before removing a saved system, the app also checks the active and saved homes for remaining references.
 
