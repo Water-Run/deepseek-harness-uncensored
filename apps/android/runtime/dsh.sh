@@ -1,5 +1,3 @@
-#!/system/bin/sh
-# The same profile launcher used by the embedded Web Host.
+#!/usr/bin/bash
 set -eu
-runtime=$(dirname "$0")/..
-exec "$PREFIX/bin/node" --expose-internals "$runtime/node_modules/@deepseek-ai/dsh/lib/bin.js" "$@"
+exec /usr/bin/node --expose-internals /opt/dshu/node_modules/@deepseek-ai/dsh/lib/bin.js "$@"

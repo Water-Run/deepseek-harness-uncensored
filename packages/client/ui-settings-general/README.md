@@ -50,7 +50,7 @@ Settings visibility and section selection live in the shell owner store. The she
 <a id="the-general-section"></a>
 ### The General section
 
-In the local Android WebView, Show terminal and Show files follow the settings saved on that device. The terminal starts hidden and files start visible. The native activity confirms any interrupted work before changing the selection. Remote pages do not register these controls.
+On Android, Terminal and Files are both visible by default. The local General page follows the panel settings saved on this device and opens the native storage manager. The app confirms interruptions before changing the selection. Remote pages do not register these controls.
 
 The current release version appears at the bottom of General Settings in Web and Desktop, using the build’s `DSH_CLIENT_VERSION` metadata and the active language. Partial builds without version metadata omit the row.
 

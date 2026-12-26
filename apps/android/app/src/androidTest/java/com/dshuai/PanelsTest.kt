@@ -41,12 +41,21 @@ class PanelsTest {
         assertTrue(activity.window.callback.dispatchKeyEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, key, 0, meta)))
     }
 
+    private fun beforeIme(activity: MainActivity, key: Int, shift: Boolean = false) {
+        val meta = KeyEvent.META_CTRL_ON or if (shift) KeyEvent.META_SHIFT_ON else 0
+        val root = activity.window.decorView
+        val event = KeyEvent(0, 0, KeyEvent.ACTION_DOWN, key, 0, meta)
+        assertTrue(root.dispatchKeyEventPreIme(event))
+        assertTrue(root.dispatchKeyEventPreIme(KeyEvent.changeAction(event, KeyEvent.ACTION_UP)))
+    }
+
     private fun swipe(deck: PanelDeck, forward: Boolean) {
         val down = SystemClock.uptimeMillis()
         for (step in 0..12) {
             val offset = (if (forward) 12 - step else step) / 12f
             val x = deck.width * (.16f + .68f * offset)
-            val y = deck.height * .55f
+            // The composer owns horizontal selection gestures once its WebView is ready.
+            val y = deck.height * .23f
             val action = when (step) {
                 0 -> MotionEvent.ACTION_DOWN
                 12 -> MotionEvent.ACTION_UP
@@ -71,11 +80,16 @@ class PanelsTest {
             }
             val width = context.dp(1024)
             val height = context.dp(600)
-            deck.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
-            deck.layout(0, 0, width, height)
+            fun layout() {
+                deck.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+                deck.layout(0, 0, width, height)
+            }
+            layout()
             deck.show(1)
+            layout()
             assertTrue(deck.paired)
+            assertTrue(deck.getChildAt(0).right < deck.getChildAt(1).left)
             val selected = mutableListOf<Int>()
             deck.onSideSelected = { selected += deck.active }
             var reloaded = false
@@ -96,8 +110,10 @@ class PanelsTest {
             assertEquals(listOf(0, 1, 0), selected)
             assertFalse(reloaded)
             deck.configure(PanelPreferences(terminal = false, files = true))
+            layout()
             assertEquals(2, deck.secondary)
-            tap(width * .75f)
+            assertTrue(deck.getChildAt(2).right < deck.getChildAt(0).left)
+            tap(width * .25f)
             assertEquals(2, deck.active)
             deck.configure(PanelPreferences(terminal = false, files = false))
             assertFalse(deck.paired)
@@ -139,13 +155,23 @@ class PanelsTest {
             lateinit var pager: PanelDeck
             scenario.onActivity { activity ->
                 pager = views(activity.window.decorView).filterIsInstance<PanelDeck>().single()
-                assertEquals(listOf(0, 2), pager.pages)
+                assertEquals(listOf(2, 0, 1), pager.pages)
+                assertEquals(1, pager.pageIndex)
+                assertEquals(0, pager.active)
                 assertNull(canvas.mTermSession)
             }
-            swipe(pager, true)
+            checkEventually(30_000) {
+                scenario.onActivity {
+                    if (browser.url?.endsWith("/") == true) {
+                        browser.evaluateJavascript("window.DshuPanels?.postMessage('terminal:off')", null)
+                    }
+                }
+                pager.pages == listOf(2, 0)
+            }
+            swipe(pager, false)
             checkEventually { pager.active == 2 && !browser.isShown }
             assertNull(canvas.mTermSession)
-            scenario.onActivity { activity -> shortcut(activity, KeyEvent.KEYCODE_1) }
+            scenario.onActivity { activity -> shortcut(activity, KeyEvent.KEYCODE_2) }
             checkEventually(30_000) {
                 scenario.onActivity {
                     if (browser.url?.endsWith("/") == true) {
@@ -159,24 +185,25 @@ class PanelsTest {
             scenario.onActivity {
                 browser.evaluateJavascript("DshuPanels.postMessage('terminal:on');DshuPanels.postMessage('files:on')", null)
             }
-            checkEventually { pager.pages == listOf(0, 1, 2) }
+            checkEventually { pager.pages == listOf(2, 0, 1) }
             assertEquals(PanelPreferences(true, true), PanelPreferences.read(prefs))
             assertNull(canvas.mTermSession)
             var initial = 0
             scenario.onActivity { activity ->
                 initial = activity.resources.configuration.orientation
-                shortcut(activity, KeyEvent.KEYCODE_2)
+                shortcut(activity, KeyEvent.KEYCODE_3)
                 assertTrue(canvas.isShown)
             }
             checkEventually {
                 var running = false
                 scenario.onActivity {
                     running = !browser.isShown && canvas.mTermSession?.isRunning == true &&
-                        !canvas.mEmulator?.screen?.transcriptText.isNullOrBlank()
+                        canvas.mEmulator?.screen?.transcriptText?.contains('❯') == true
                 }
                 running
             }
             val shell = canvas.mTermSession
+            assertTrue(android.system.Os.readlink("/proc/${shell.pid}/exe").endsWith("/bin/proot"))
             val token = "DSHU_PTY_${SystemClock.elapsedRealtime()}"
             scenario.onActivity { assertTrue("The active PTY must retain focus after the transition", canvas.hasFocus()) }
             instrumentation.sendStringSync("echo $token")
@@ -186,15 +213,39 @@ class PanelsTest {
                 scenario.onActivity { printed = canvas.mEmulator.screen.transcriptText.lines().any { it.trim() == token } }
                 printed
             }
+            scenario.onActivity {
+                val info = android.view.inputmethod.EditorInfo()
+                val ime = requireNotNull(canvas.onCreateInputConnection(info))
+                assertEquals(android.text.InputType.TYPE_CLASS_TEXT, info.inputType and android.text.InputType.TYPE_MASK_CLASS)
+                assertTrue(ime.commitText("echo ", 1))
+                assertTrue(ime.setComposingText("nihaox", 1))
+                assertTrue(ime.deleteSurroundingText(1, 0))
+                assertTrue(ime.setComposingText("你好", 1))
+                assertTrue(ime.commitText("你好世界", 1))
+                assertTrue(ime.finishComposingText())
+                assertTrue(ime.performEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_DONE))
+            }
+            checkEventually {
+                var committed = false
+                scenario.onActivity {
+                    val text = canvas.mEmulator.screen.transcriptText
+                    committed = text.lines().any { it.trim() == "你好世界" } && "nihaox" !in text
+                }
+                committed
+            }
             if (!pager.paired) {
-                swipe(pager, true)
-                checkEventually { pager.active == 2 && !canvas.isShown }
                 swipe(pager, false)
-                checkEventually { pager.active == 1 && !pager.getChildAt(2).isShown }
+                checkEventually { pager.active == 0 && !canvas.isShown }
+                swipe(pager, false)
+                checkEventually { pager.active == 2 && !browser.isShown }
+                swipe(pager, true)
+                checkEventually { pager.active == 0 && !pager.getChildAt(2).isShown }
+                swipe(pager, true)
+                checkEventually { pager.active == 1 && !browser.isShown }
                 assertSame(shell, canvas.mTermSession)
             }
             scenario.onActivity { activity ->
-                shortcut(activity, KeyEvent.KEYCODE_3)
+                shortcut(activity, KeyEvent.KEYCODE_1)
                 val deck = views(activity.window.decorView).filterIsInstance<PanelDeck>().single()
                 assertTrue(deck.getChildAt(2).isShown)
                 if (deck.wide && !deck.paired) shortcut(activity, KeyEvent.KEYCODE_B)
@@ -217,21 +268,23 @@ class PanelsTest {
             scenario.onActivity { activity ->
                 val children = views(activity.window.decorView)
                 assertSame(browser, children.filterIsInstance<WebView>().single())
-                shortcut(activity, KeyEvent.KEYCODE_2)
+                shortcut(activity, KeyEvent.KEYCODE_3)
                 assertSame(shell, canvas.mTermSession)
                 assertTrue(shell.isRunning)
                 assertTrue(canvas.mEmulator.screen.transcriptText.contains(token))
-                shortcut(activity, KeyEvent.KEYCODE_T, shift = true)
+                val previousInput = requireNotNull(canvas.onCreateInputConnection(android.view.inputmethod.EditorInfo()))
+                assertTrue(previousInput.setComposingText("未提交", 1))
+                beforeIme(activity, KeyEvent.KEYCODE_T, shift = true)
+                assertFalse(previousInput.commitText("不要串到下一窗口", 1))
                 assertNotSame(shell, canvas.mTermSession)
                 val second = canvas.mTermSession
                 assertTrue(shell.isRunning)
-                val switch = KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_TAB, 0, KeyEvent.META_CTRL_ON)
-                assertTrue(activity.window.callback.dispatchKeyEvent(switch))
+                beforeIme(activity, KeyEvent.KEYCODE_TAB)
                 assertSame(shell, canvas.mTermSession)
-                assertTrue(activity.window.callback.dispatchKeyEvent(switch))
+                beforeIme(activity, KeyEvent.KEYCODE_PAGE_DOWN)
                 assertSame(second, canvas.mTermSession)
                 assertTrue(second.isRunning)
-                shortcut(activity, KeyEvent.KEYCODE_1)
+                shortcut(activity, KeyEvent.KEYCODE_2)
                 assertTrue(browser.isShown)
                 activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             }

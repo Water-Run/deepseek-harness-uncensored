@@ -13,7 +13,9 @@ import zipfile
 from archive import Archive
 import bootstrap
 import documents
+import fedora
 from native import check_elf
+from prepare import verify_fedora
 from sources import ANDROID, ABIS, PREFIX
 
 
@@ -50,8 +52,27 @@ class PackagingTests(unittest.TestCase):
         for arch, _, _ in ABIS.values():
             selected = [row for row in rows if row.endswith((f"_{arch}.deb", "_all.deb"))]
             names = {row.split("/")[-2] for row in selected}
-            self.assertTrue({"nodejs-lts", "python", "python-pip", "git", "openssh", "libvips", "proot", "proot-distro"} <= names)
-            self.assertFalse({"clang", "rust", "golang"} & names)
+            self.assertTrue({"python", "proot", "proot-distro", "termux-exec"} <= names)
+            self.assertFalse({"nodejs-lts", "libvips", "fish", "git", "openssh"} & names)
+            packages = list(fedora.packages(arch))
+            self.assertEqual(len(packages), len(set(name for name, _, _ in packages)))
+            for filename, checksum, _ in packages:
+                self.assertRegex(checksum, r"^[0-9a-f]{64}$")
+                self.assertTrue(filename.endswith((f".{arch}.rpm", ".noarch.rpm")))
+            names = {name.rsplit("-", 2)[0] for name, _, _ in packages}
+            self.assertTrue({"fish", "nodejs24", "nodejs24-npm", "git-core", "python3-pip", "openssh-clients",
+                             "ripgrep", "jq", "fd-find", "tmux", "sqlite"} <= names)
+
+    def test_fedora_checks_the_pinned_architecture_and_payload(self):
+        from unittest.mock import patch
+        image = b"Test OCI image"
+        checksum = hashlib.sha256(image).hexdigest()
+        with patch.dict(fedora.SUMS, {"aarch64": checksum}):
+            verify_fedora("arm64-v8a", BytesIO(image), checksum.encode())
+            for abi, data, claimed in [("x86_64", image, checksum), ("arm64-v8a", b"modified", checksum),
+                                       ("arm64-v8a", image, "0" * 64)]:
+                with self.assertRaisesRegex(ValueError, "Fedora image checksum"):
+                    verify_fedora(abi, BytesIO(data), claimed.encode())
 
     def test_archive_rejects_link_escape_duplicate_and_absolute_paths(self):
         import archive

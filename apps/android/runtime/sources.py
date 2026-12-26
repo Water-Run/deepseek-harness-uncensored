@@ -7,7 +7,6 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
-import tarfile
 import zipfile
 
 ANDROID = Path(__file__).resolve().parents[1]
@@ -42,7 +41,7 @@ def fetch(url, name, sha256):
 
 
 def common_sources():
-    # Keep the unmodified terminal modules isolated from the app's own namespace.
+    # Only the view needs to be subclassable for composition and cursor anchors.
     archive = fetch(f"https://codeload.github.com/termux/termux-app/zip/{TERMUX}", "termux.zip",
                     "185b54850c5302c790f269248384d0c4ae8aceafe1ae76571649f8de37485dc9")
     shared = GENERATED / "common"
@@ -56,13 +55,13 @@ def common_sources():
             if relative.startswith(("terminal-view/src/main/", "terminal-emulator/src/main/")) and not item.is_dir():
                 target = GENERATED / "termux" / relative
                 target.parent.mkdir(exist_ok=True, parents=True)
-                target.write_bytes(sources.read(item))
-    archive = fetch("https://registry.npmjs.org/node-addon-api/-/node-addon-api-8.9.2.tgz", "napi.tgz",
-                    "4cd65698541b19a33f798f1dc25c02c6ed1c9d7749b8824b1a1ccecdd197c8ea")
-    with tarfile.open(archive) as sources:
-        for name in ["napi.h", "napi-inl.h", "napi-inl.deprecated.h", "LICENSE.md"]:
-            dest = notices / "node-addon-api.txt" if name == "LICENSE.md" else shared / name
-            dest.write_bytes(sources.extractfile("package/" + name).read())
+                data = sources.read(item)
+                if relative.endswith("/com/termux/view/TerminalView.java"):
+                    declaration = b"public final class TerminalView extends View"
+                    if data.count(declaration) != 1:
+                        raise ValueError("Unexpected Termux terminal view declaration")
+                    data = data.replace(declaration, b"public class TerminalView extends View")
+                target.write_bytes(data)
     shutil.copyfile(ROOT / "LICENSE", notices / "DSHU.txt")
     archive = fetch(f"https://codeload.github.com/zhanghai/MaterialFiles/zip/{MATERIAL}", "material.zip",
                     "6950278f257fd79fb693609ff5027fa612c0b12296bec674d7556adb1fdc02c6")

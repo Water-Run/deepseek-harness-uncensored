@@ -10,6 +10,7 @@ import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -20,11 +21,7 @@ class RuntimeTest {
     private val paths = RuntimePaths(context)
 
     private fun execute(vararg command: String) {
-        val process = ProcessBuilder(*command).apply {
-            directory(paths.home)
-            environment().apply { clear(); putAll(paths.environment()) }
-            redirectErrorStream(true)
-        }.start()
+        val process = paths.process(paths.home, *command).start()
         try {
             assertTrue(command.first(), process.waitFor(45, TimeUnit.SECONDS))
             val output = process.inputStream.bufferedReader().readText()
@@ -36,37 +33,26 @@ class RuntimeTest {
 
     @Test fun offlineToolchain() = runBlocking {
         Bootstrap(context, paths).prepare(false) {}
-        execute(paths.bash.path, "-ec", """
-            for tool in node npm pnpm bash python3 pip git ssh curl wget rg fd jq sqlite3 file tree less nano \
-                vim tmux htop xz gzip zip unzip tar sed grep gawk openssl proot proot-distro; do
-                test -x "${paths.prefix}/bin/${ '$' }tool"
+        execute("/usr/bin/bash", "-ec", """
+            for tool in node npm pnpm fish python3 pip git ssh curl wget rg fd jq sqlite3 file tree less nano \
+                vi tmux htop xz gzip zip unzip tar sed grep gawk openssl dnf rpm dsh; do
+                command -v "${'$'}tool"
             done
-            export LC_ALL=C.UTF-8
+            grep -q "Fedora release 45" /etc/fedora-release
+            fish --no-config -c 'test (math 6 \* 7) = 42'
             dsh --version
             dsh-uncensored --version
-            printf '{"value":7}' | jq -e '.value == 7'
             test "$(sqlite3 :memory: 'select 6 * 7')" = 42
             python3 -c 'import ssl, sqlite3, json; assert json.loads("42") == 42'
-            printf "DSHU\n" | rg -q 'DSHU'
-            vim --version | head -1
+            printf '{"value":7}' | jq -e '.value == 7'
+            printf "DSHU\n" | rg -q DSHU
             tmux -V
             node -v
             npm --version
             pnpm --version
-            python3 --version
             pip --version
             git --version
             ssh -V
-            rg --version
-            fd --version
-            jq --version
-            sqlite3 --version
-            proot --version
-            proot-distro list
-            test ! -d "${paths.prefix}/var/lib/proot-distro/installed-rootfs"
-            if test -d "${paths.prefix}/var/lib/proot-distro/containers"; then
-                test -z "$(find "${paths.prefix}/var/lib/proot-distro/containers" -mindepth 1 -maxdepth 1 -print -quit)"
-            fi
         """.trimIndent())
     }
 
@@ -75,9 +61,9 @@ class RuntimeTest {
         val packages = JSONArray(File(paths.host, "packages.json").readText())
         fun path(name: String): String {
             val entry = (0 until packages.length()).map { packages.getJSONObject(it) }.first { it.getString("name") == name }
-            return File(paths.host, entry.getString("path")).path
+            return "/opt/dshu/" + entry.getString("path")
         }
-        execute("${paths.prefix}/bin/node", "--input-type=module", "-e", """
+        execute("/usr/bin/node", "--input-type=module", "-e", """
             import { createRequire } from 'node:module'
             import { openSync, closeSync, mkdtempSync, readFileSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs'
             import { join } from 'node:path'
@@ -99,7 +85,7 @@ class RuntimeTest {
             if (readFileSync(target, 'utf8') !== ['first', 'second'][winner]) throw Error('Overwritten')
             const fd = openSync(target, 'r')
             try { await tryLockExclusive(fd) } finally { closeSync(fd) }
-            unlinkSync(sources[1-winner])
+            unlinkSync(sources[0]); unlinkSync(sources[1])
             unlinkSync(target)
             rmdirSync(testDir)
             const db = new DatabaseSync(':memory:')
@@ -149,10 +135,10 @@ class RuntimeTest {
                 connection.disconnect()
             }
         } finally {
-            process.destroy()
-            if (!process.waitFor(8, TimeUnit.SECONDS)) {
+            process.outputStream.close()
+            if (!process.waitFor(20, TimeUnit.SECONDS)) {
                 process.destroyForcibly()
-                check(process.waitFor(5, TimeUnit.SECONDS))
+                fail("The Fedora host outlived its control pipe")
             }
             reader.join(2000)
             check(!reader.isAlive)

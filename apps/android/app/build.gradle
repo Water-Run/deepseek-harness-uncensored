@@ -17,10 +17,11 @@ def verifyPayload = tasks.register("verifyPayload") {
     doLast {
         if (file("$payload/assets/payload.version").text.trim() != product.version)
             throw new GradleException("Rebuild the Android Host for $product.version")
-        ["usr", "host"].each { component ->
+        ["usr", "host", "fedora", "packages"].each { component ->
             def expected = file("$payload/assets/${component}.sha256").text.tokenize().first()
             def digest = java.security.MessageDigest.getInstance("SHA-256")
-            file("$payload/assets/${component}.zip").eachByte(65536) { buffer, size -> digest.update(buffer, 0, size) }
+            def asset = component == "fedora" ? "fedora.oci.tar.xz" : "${component}.zip"
+            file("$payload/assets/$asset").eachByte(65536) { buffer, size -> digest.update(buffer, 0, size) }
             if (digest.digest().encodeHex().toString() != expected)
                 throw new GradleException("Rebuild the Android $component payload")
         }
@@ -57,7 +58,7 @@ android {
         assets.srcDirs += ["$payload/assets", rootProject.file("generated/common/assets")]
         res.srcDirs += [rootProject.file("generated/common/res")]
     }
-    androidResources { noCompress += ["zip"] }
+    androidResources { noCompress += ["zip", "xz"] }
     packaging { jniLibs { useLegacyPackaging = false } }
 }
 

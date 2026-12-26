@@ -34,13 +34,14 @@ internal data class FileItem(val path: Path, val name: String, val directory: Bo
 /** Keep raw NIO paths for operations, even if a directory contains non-UTF-8 names. */
 internal class FileStore(private val context: android.content.Context, val paths: RuntimePaths) {
     val home = paths.home.toPath()
-    val prefix = paths.prefix.toPath()
-    val distros = prefix.resolve("var/lib/proot-distro/containers")
+    val prefix get() = (paths.linux ?: File(paths.systems, "unavailable")).toPath()
+    val roots get() = listOf(home, prefix)
     private val error get() = IOException(context.getString(R.string.unsafe))
 
     fun checked(path: Path): Path {
         val actual = path.toRealPath()
-        for (root in listOf(home, prefix)) {
+        for (root in roots) {
+            if (!Files.isDirectory(root, NOFOLLOW_LINKS)) continue
             val real = root.toRealPath()
             if (!Files.isSymbolicLink(root) && actual.startsWith(real)) return root.resolve(real.relativize(actual))
         }
@@ -81,7 +82,7 @@ internal class FileStore(private val context: android.content.Context, val paths
     }
 
     fun checkSource(path: Path) {
-        if (path in listOf(home, prefix) || checked(path.parent) != path.parent) throw error
+        if (path in roots || checked(path.parent) != path.parent) throw error
     }
 
     fun transfer(items: List<Path>, directory: Path, move: Boolean) {
@@ -158,7 +159,7 @@ internal class FileStore(private val context: android.content.Context, val paths
     fun share(source: Path): Uri {
         val path = checked(source)
         if (!Files.isRegularFile(path)) throw error
-        val folder = File(context.cacheDir, "shares/${UUID.randomUUID()}")
+        val folder = File(paths.shares, UUID.randomUUID().toString())
         check(folder.mkdirs())
         val copy = File(folder, path.fileName.toString())
         Files.copy(path, copy.toPath())

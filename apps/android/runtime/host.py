@@ -5,9 +5,10 @@ import os
 from pathlib import Path
 import posixpath
 import re
+import tarfile
 
 from archive import Archive
-from sources import ABIS, ROOT, GENERATED
+from sources import ABIS, ROOT, GENERATED, fetch
 
 CLI = "@deepseek-ai/dsh"
 FLOCK = "@deepseek-ai/node-addon-system"
@@ -54,7 +55,7 @@ def dependencies():
                     raise FileNotFoundError(f"Run pnpm install: {name} requires {key}")
                 continue
             info = json.loads((child / "package.json").read_bytes())
-            if "os" in info and "android" not in info["os"] and any(not v.startswith("!") for v in info["os"]):
+            if "os" in info and "linux" not in info["os"] and any(not v.startswith("!") for v in info["os"]):
                 if key in required and key not in optional:
                     raise ValueError(f"{name} requires incompatible {key}")
                 continue
@@ -95,6 +96,36 @@ def encode(data):
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
 
 
+# The repository lockfile pins the two npm families. Keep the ELF loader and its matching libvips together.
+SHARP = {
+    "arm64": ("2ba164e9d4d2f56bfc2a1b8badff07f49d1c98c061dde23efbf97617d23be07d",
+              "495e6c63c797c6b080a9dbd827a8cc0790b77f8f7d5d82f1764dadfc5068a845"),
+    "x64": ("556787285d3244c07686a355de5b5a4c4d0019a12785bf24764e756a96ea3334",
+            "e371cb713fc8822c96a0d3fb60a3d092799d0aefab6d7f1fb3b72d8d75f1d109"),
+}
+
+
+def linux_package(archive, packages, base, name, version, checksum):
+    stem = name.split("/")[-1]
+    url = f"https://registry.npmjs.org/{name}/-/{stem}-{version}.tgz"
+    tarball = fetch(url, f"fedora45/{stem}.tgz", checksum)
+    directory = f"{base}/{name}"
+    with tarfile.open(tarball, "r:gz") as tar:
+        for item in tar:
+            if not item.isfile() or item.name.endswith((".exe", ".map")):
+                continue
+            path = item.name.removeprefix("package/")
+            if name == "pnpm" and path.endswith(".node"):
+                continue
+            data = tar.extractfile(item).read()
+            archive.write("x" if data.startswith(b"#!") else "f", f"{directory}/{path}", data)
+            if path == "package.json":
+                info = json.loads(data)
+                if info["name"] != name or info["version"] != version:
+                    raise ValueError(f"Unexpected package identity for {name}")
+                packages.append({"name": name, "version": version, "license": info.get("license"), "path": directory})
+
+
 def build(abi):
     native = GENERATED / abi / "native"
     arch = ABIS[abi][1]
@@ -117,15 +148,19 @@ def build(abi):
                     raise ValueError("Unpatched WebSocket sender")
                 archive.write("x" if data.startswith(b"#!") else "f", f"{base}/{path}", data)
             if name == FLOCK:
-                binary = f"{name}-android-{arch}"
+                binary = f"{name}-linux-{arch}"
                 directory = f"{base}/node_modules/{binary}"
                 file(directory + "/package.json", encode({"name": binary, "version": version, "license": "BSD-3-Clause"}))
-                file(directory + "/bin/system.node", (native / "system.node").read_bytes())
-                file(directory + "/bin/publish.node", (native / "publish.node").read_bytes())
+                file(directory + "/bin/glibc/system.node", (native / "system.node").read_bytes())
             if name == "node-pty":
-                file(f"{base}/build/Release/pty.node", (native / "pty.node").read_bytes())
+                prebuild = f"prebuilds/linux-{arch}/pty.node"
+                file(f"{base}/{prebuild}", (directory / prebuild).read_bytes())
             if name == "sharp":
-                file(f"{base}/src/build/Release/sharp-android-{arch}-{version}.node", (native / "sharp.node").read_bytes())
+                libdir = f"{base}/node_modules"
+                linux_package(archive, packages, libdir, f"@img/sharp-linux-{arch}", version, SHARP[arch][0])
+                linux_package(archive, packages, libdir, f"@img/sharp-libvips-linux-{arch}", "1.3.4", SHARP[arch][1])
+        linux_package(archive, packages, "node_modules", "pnpm", "11.28.5",
+                      "1ef4e447a68713656064f3f174c0f44719960a043a3fe2299169d08cf1dbf8ee")
         names = {p["name"] for p in packages}
         missing = {CLI, WEB, FLOCK, "node-pty", "sharp", "ws"} - names
         if missing or "node_modules/" + CLI + "/lib/bin.js" not in archive.entries:
@@ -135,4 +170,10 @@ def build(abi):
         launcher = (Path(__file__).parent / "dsh.sh").read_text(encoding="utf-8")
         archive.write("x", "bin/dsh-uncensored", launcher.encode())
         archive.link("bin/dsh", "dsh-uncensored")
+        archive.link("bin/pnpm", "../node_modules/pnpm/bin/pnpm.mjs")
+        archive.link("bin/pnpx", "../node_modules/pnpm/bin/pnpx.mjs")
+        file("interactive.fish", (Path(__file__).parent / "fish_prompt.fish").read_bytes())
+        file("system_image.py", (Path(__file__).parent / "system_image.py").read_bytes())
+        file("supervise.py", (Path(__file__).parent / "supervise.py").read_bytes())
+        archive.write("x", "launch", (Path(__file__).parent / "fedora.sh").read_text(encoding="utf-8").encode())
     print(f"Packaged {len(packages)} Node dependencies")

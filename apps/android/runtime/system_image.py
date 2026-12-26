@@ -1,0 +1,245 @@
+"""Prepare and exchange one persistent Fedora system. Projects and DSHU state stay outside its archive."""
+
+from contextlib import contextmanager
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tarfile
+import uuid
+import zipfile
+
+CONTAINER = "dshu-fedora-45"
+MAGIC = b"DSHU-FEDORA-1\n"
+GENERATION = re.compile(r"system-[0-9a-f]{32}")
+RESERVE = 96 * 1024 * 1024
+CHUNK = 1024 * 1024
+
+
+def selected(systems):
+    """Fail visibly on a corrupt selector. Never guess which generation was active."""
+    marker = systems / "current"
+    if not marker.exists() and not marker.is_symlink():
+        return None
+    if marker.is_symlink() or not marker.is_file() or marker.stat().st_size > 64:
+        raise ValueError("Invalid system selector")
+    return generation(systems, marker.read_text(encoding="ascii").strip())
+
+
+def generation(systems, name):
+    path = systems / name
+    if not GENERATION.fullmatch(name) or path.is_symlink() or not path.is_dir():
+        raise ValueError("Invalid system directory")
+    return path
+
+
+def commit(systems, directory):
+    """Publish only a fully checked system. Other generations remain available for recovery."""
+    generation(systems, directory.name)
+    if directory.parent != systems:
+        raise ValueError("Unexpected parent")
+    pending = systems / (".current-" + uuid.uuid4().hex)
+    with pending.open("x", encoding="ascii") as output:
+        output.write(directory.name + "\n")
+        output.flush()
+        os.fsync(output.fileno())
+    os.replace(pending, systems / "current")
+    if os.name == "posix":
+        descriptor = os.open(systems, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+
+
+def copy_payload(source, dest, limit):
+    total = 0
+    sha = hashlib.sha256()
+    while block := source.read(CHUNK):
+        total += len(block)
+        if total > limit:
+            raise ValueError("Image exceeds its declared size")
+        dest.write(block)
+        sha.update(block)
+    return total, sha.hexdigest()
+
+
+def write_image(archive, output, target):
+    """The outer envelope records the exact ABI, Fedora series, compressed length and SHA-256."""
+    with archive.open("rb") as source:
+        sha = hashlib.file_digest(source, "sha256").hexdigest()
+        header = json.dumps({"target": target, "size": archive.stat().st_size, "sha256": sha},
+                            separators=(",", ":")).encode("utf-8")
+        with output.open("xb") as result:
+            result.write(MAGIC)
+            result.write(struct.pack(">I", len(header)))
+            result.write(header)
+            source.seek(0)
+            size, copied = copy_payload(source, result, archive.stat().st_size)
+            if copied != sha or size != archive.stat().st_size:
+                raise ValueError("Backup changed during export")
+            result.flush()
+            os.fsync(result.fileno())
+
+
+def read_image(image, archive, target):
+    with image.open("rb") as source:
+        if source.read(len(MAGIC)) != MAGIC:
+            raise ValueError("Unsupported image format")
+        length = struct.unpack(">I", source.read(4))[0]
+        if length > 4096:
+            raise ValueError("Invalid image header")
+        header = json.loads(source.read(length))
+        if not isinstance(header, dict) or header.get("target") != target:
+            raise ValueError("Image architecture or Fedora release mismatch")
+        size = header.get("size")
+        if type(size) is not int or size <= 0 or image.stat().st_size - source.tell() != size:
+            raise ValueError("Invalid image size")
+        if size + RESERVE > shutil.disk_usage(archive.parent).free:
+            raise OSError("Insufficient space for restore")
+        with archive.open("xb") as dest:
+            if copy_payload(source, dest, size) != (size, header.get("sha256")):
+                raise ValueError("Damaged image")
+
+
+def validate_archive(archive, available):
+    """The distribution's extractor owns symlink handling. Reject other container names and oversized trees first."""
+    supplied = False
+    with tarfile.open(archive, "r|*") as tar:
+        for entry in tar:
+            name = PurePosixPath(entry.name)
+            prefix = (CONTAINER, "rootfs")
+            if (name.is_absolute() or ".." in name.parts or not (entry.isfile() or entry.isdir() or
+                    entry.issym() or entry.islnk()) or (name.parts[:2] != prefix and
+                    not (name.parts == (CONTAINER, "manifest.json") and entry.isfile()))):
+                raise ValueError("Unexpected backup entry")
+            if entry.islnk():
+                link = PurePosixPath(entry.linkname)
+                if link.parts[:2] != prefix or ".." in link.parts:
+                    raise ValueError("Unexpected backup hard link")
+            if entry.size < 0:
+                raise ValueError("Invalid entry size")
+            available -= entry.size + 4096
+            if available < RESERVE:
+                raise OSError("Insufficient space for the restored system")
+            if name.parts == prefix and entry.isdir():
+                supplied = True
+    if not supplied:
+        raise ValueError("Missing root filesystem")
+
+
+@contextmanager
+def new_generation(systems):
+    """Only an incomplete, unpublished staging tree may be removed automatically."""
+    stage = systems / ("system-" + uuid.uuid4().hex)
+    stage.mkdir(mode=0o700)
+    try:
+        yield stage
+    finally:
+        # If fsync fails after replacement the new selector is already visible.
+        # A published generation must never be removed during error handling.
+        marker = systems / "current"
+        if not marker.exists() or (marker.is_file() and not marker.is_symlink() and marker.stat().st_size <= 64 and
+                                   marker.read_bytes().strip() != stage.name.encode("ascii")):
+            shutil.rmtree(stage)
+
+
+def distro(directory, scratch, *args):
+    env = dict(os.environ, _PROOT_DISTRO_API_RUNTIME_DIR=str(directory),
+               _PROOT_DISTRO_API_CACHE_DIR=str(scratch / "cache"))
+    subprocess.run([str(Path(env["PREFIX"]) / "bin/proot-distro"), *args],
+                   env=env, stdin=subprocess.DEVNULL, check=True)
+
+
+def archive_to(directory, scratch, path):
+    distro(directory, scratch, "backup", CONTAINER, "--compress", "zstd", "--output", str(path))
+
+
+def provision(directory, scratch):
+    package_dir = scratch / "rpms"
+    package_dir.mkdir()
+    packages = []
+    with zipfile.ZipFile(scratch / "packages.zip") as archive:
+        for member in archive.infolist():
+            if not re.fullmatch(r"[a-zA-Z0-9_.+~-]+\.rpm", member.filename):
+                raise ValueError("Invalid RPM filename")
+            with archive.open(member) as data, (package_dir / member.filename).open("xb") as dest:
+                shutil.copyfileobj(data, dest, CHUNK)
+            packages.append("/tmp/dshu-packages/" + member.filename)
+    print("DSHU packages", flush=True)
+    distro(directory, scratch, "login", CONTAINER, "--isolated", "--bind", str(package_dir) + ":/tmp/dshu-packages",
+           "--", "/usr/bin/dnf5", "--disablerepo=*", "--setopt=localpkg_gpgcheck=1",
+           "--setopt=install_weak_deps=False", "--setopt=tsflags=nodocs", "-y", "install", *packages)
+
+
+def verify(directory, scratch):
+    print("DSHU verify", flush=True)
+    distro(directory, scratch, "login", CONTAINER, "--isolated", "--", "/usr/bin/bash", "-ec",
+           "grep -q '^Fedora release 45 ' /etc/fedora-release; "
+           "for cmd in fish git node python3 dnf; do test -x /usr/bin/$cmd; done; "
+           "/usr/bin/fish --no-config -c 'test (math 6 \\* 7) = 42'; "
+           "/usr/bin/node -e 'require(\"node:sqlite\")'")
+
+
+def manage(systems, scratch, action, target, revision, requested=None):
+    if systems.is_symlink():
+        raise ValueError("Unexpected system root")
+    systems.mkdir(exist_ok=True, mode=0o700)
+    try:
+        current = selected(systems)
+    except (OSError, ValueError):
+        if action not in ("import", "rollback", "rebuild"):
+            raise
+        current = None
+    backup = scratch / "backup.tar.zst"
+    image = scratch / "image.dshu"
+    if action == "export":
+        if current is None:
+            raise ValueError("No active system")
+        archive_to(current, scratch, backup)
+        write_image(backup, image, target)
+        return
+    if action == "rollback":
+        other = generation(systems, requested)
+        if other == current:
+            raise ValueError("System is already active")
+        verify(other, scratch)
+        commit(systems, other)
+        return
+    if action not in ("prepare", "rebuild", "import"):
+        raise ValueError("Unexpected operation")
+    if action == "prepare" and current is None and any(
+            GENERATION.fullmatch(p.name) and not p.is_symlink() and (p / "revision").is_file()
+            for p in systems.iterdir()):
+        raise ValueError("Select a saved system before continuing")
+    if action == "prepare" and current is not None and (current / "revision").read_text().strip() == revision:
+        if not (current / "containers" / CONTAINER / "rootfs/usr/bin/fish").is_file():
+            raise ValueError("The current system needs repair")
+        return
+    with new_generation(systems) as stage:
+        if action == "import" or (action == "prepare" and current is not None):
+            if action == "import":
+                read_image(image, backup, target)
+            else:
+                archive_to(current, scratch, backup)
+            validate_archive(backup, shutil.disk_usage(systems).free)
+            distro(stage, scratch, "restore", str(backup))
+        else:
+            distro(stage, scratch, "install", "--name", CONTAINER, str(scratch / "fedora.oci.tar.xz"))
+        if action != "import":
+            provision(stage, scratch)
+        verify(stage, scratch)
+        with (stage / "revision").open("x", encoding="ascii") as marker:
+            marker.write(revision + "\n")
+            marker.flush()
+            os.fsync(marker.fileno())
+        commit(systems, stage)
+
+
+if __name__ == "__main__":
+    manage(Path(sys.argv[1]), Path(sys.argv[2]), *sys.argv[3:])

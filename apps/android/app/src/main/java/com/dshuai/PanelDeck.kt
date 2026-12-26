@@ -22,11 +22,13 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
     var allowFullSwipe = true
     var active = 0
         private set
-    var pages = listOf(0, 2)
+    var pages = listOf(2, 0, 1)
         private set
     val pageIndex get() = pages.indexOf(active)
     var secondary = 2
         private set
+    private val leftSide get() = if (secondary == 2) 2 else 0
+    private val rightSide get() = if (secondary == 1) 1 else 0
     var onLayoutChanged: () -> Unit = {}
     var onSideSelected: () -> Unit = {}
     var onOffset: (Float) -> Unit = {}
@@ -39,7 +41,7 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
     private var dragging = false
     private var lastWidth = -1
     private var startPage = 0
-    private var position = 0f
+    private var position = pageIndex.toFloat()
     private var animation: ValueAnimator? = null
     private val config = ViewConfiguration.get(context)
     private val slop = config.scaledTouchSlop
@@ -47,7 +49,7 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
 
     fun configure(enabled: PanelPreferences) {
         pages = enabled.order
-        if (secondary !in pages || secondary == 0) secondary = pages.getOrElse(1) { 0 }
+        if (secondary !in pages || secondary == 0) secondary = pages.firstOrNull { it != 0 } ?: 0
         show(if (active in pages) active else 0, animate = false)
     }
 
@@ -80,7 +82,7 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
             arrange(width)
             if (animate && old != index && !paired && ValueAnimator.areAnimatorsEnabled()) {
                 val child = getChildAt(index)
-                child.translationX = context.dp(30).toFloat() * if (index > old) 1 else -1
+                child.translationX = context.dp(30).toFloat() * if (pageIndex > pages.indexOf(old)) 1 else -1
                 child.animate().translationX(0f).setDuration(145).start()
             }
         } else {
@@ -119,8 +121,8 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
             child.visibility = when { i !in pages -> GONE; displayed -> VISIBLE; else -> INVISIBLE }
             child.importantForAccessibility = if (displayed) IMPORTANT_FOR_ACCESSIBILITY_AUTO
                 else IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-            val left = if (pair && i != 0) half + context.dp(1) else 0
-            val right = if (pair && i == 0) width - half else 0
+            val left = if (pair && i == rightSide) half + context.dp(1) else 0
+            val right = if (pair && i == leftSide) width - half else 0
             val params = child.layoutParams as LayoutParams
             if (params.leftMargin != left || params.rightMargin != right) {
                 params.leftMargin = left
@@ -180,7 +182,7 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
             MotionEvent.ACTION_DOWN -> {
                 stopTracking()
                 if (paired) {
-                    selectSide(if (event.x < width / 2f) 0 else secondary)
+                    selectSide(if (event.x < width / 2f) leftSide else rightSide)
                     return false
                 }
                 startX = event.x

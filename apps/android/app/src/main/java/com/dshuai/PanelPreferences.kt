@@ -5,9 +5,9 @@ import android.content.SharedPreferences
 /** Development is permanent. Stable page ids are independent of the visible swipe order. */
 internal data class PanelPreferences(val terminal: Boolean, val files: Boolean) {
     val order = buildList {
+        if (files) add(2)
         add(0)
         if (terminal) add(1)
-        if (files) add(2)
     }
 
     fun store(preferences: SharedPreferences) {
@@ -16,7 +16,7 @@ internal data class PanelPreferences(val terminal: Boolean, val files: Boolean) 
 
     companion object {
         fun read(preferences: SharedPreferences) = PanelPreferences(
-            preferences.getBoolean("terminal", false),
+            preferences.getBoolean("terminal", true),
             preferences.getBoolean("files", true)
         )
     }

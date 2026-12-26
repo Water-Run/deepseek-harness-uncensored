@@ -17,7 +17,6 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import com.termux.terminal.TerminalSession
 import com.termux.terminal.TextStyle
-import com.termux.view.TerminalView
 import com.termux.view.TerminalViewClient
 import java.io.File
 import kotlin.math.roundToInt
@@ -27,8 +26,7 @@ internal class TerminalPanel(
     context: Context,
     private var palette: Palette,
     private val paths: RuntimePaths,
-    private val filesEnabled: () -> Boolean,
-    private val browse: (File) -> Unit,
+    private val directories: DirectoryActions,
 ) : DrawerLayout(context), TerminalViewClient {
     private val area = context.row()
     private val sidebar = context.column()
@@ -48,7 +46,7 @@ internal class TerminalPanel(
     private val tabs = context.row()
     private val keys = context.column().apply { gravity = Gravity.CENTER_VERTICAL }
     private val strip = HorizontalScrollView(context)
-    private val terminal = TerminalView(context, null)
+    private val terminal = PtyView(context)
     private val empty = context.column().apply { gravity = Gravity.CENTER }
     private var sessions: Sessions? = null
     private var fontSize = preferences.getFloat("font", 14f)
@@ -160,9 +158,9 @@ internal class TerminalPanel(
             option(context.getString(R.string.new_here)) {
                 hideWindows()
                 val dir = pool.directory(session)
-                if (dir.isDirectory) newWindow(dir) else context.notice(context.getString(R.string.unsafe))
+                newWindow(dir)
             }
-            if (filesEnabled()) option(context.getString(R.string.open_files)) { hideWindows(); browse(pool.directory(session)) }
+            directories.menu(this, pool.directory(session), fromTerminal = true)
             if (session.isRunning) option(context.getString(R.string.paste)) {
                 hideWindows()
                 pool.select(session)
@@ -214,7 +212,11 @@ internal class TerminalPanel(
 
     fun newWindow(directory: File? = null) {
         val pool = sessions ?: return context.notice(context.getString(R.string.unavailable))
-        if (directory == null) pool.open() else pool.open(directory)
+        val dir = directory ?: pool.current?.let(pool::directory)?.takeIf { it.isDirectory }
+            ?: directories.current?.takeIf { it.isDirectory } ?: paths.home
+        if (!dir.isDirectory || !dir.canExecute()) return context.notice(context.getString(R.string.unsafe))
+        if (!paths.installed) return context.notice(context.getString(R.string.unavailable))
+        pool.open(dir)
         terminal.requestFocus()
     }
 
@@ -282,7 +284,7 @@ internal class TerminalPanel(
                 if (terminal.isSelectingText) terminal.stopTextSelectionMode()
                 ctrl = false
                 alt = false
-                terminal.attachSession(current)
+                terminal.connect(current)
                 applyColors()
                 showKeys()
             }
@@ -360,8 +362,11 @@ internal class TerminalPanel(
     fun shortcut(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_ESCAPE && hideWindows()) return true
         if (!event.isCtrlPressed || event.isAltPressed) return false
-        if (event.keyCode == KeyEvent.KEYCODE_TAB) {
-            sessions?.cycle(event.isShiftPressed)
+        if (event.keyCode == KeyEvent.KEYCODE_TAB || event.keyCode == KeyEvent.KEYCODE_PAGE_UP ||
+            event.keyCode == KeyEvent.KEYCODE_PAGE_DOWN) {
+            sessions?.cycle(event.keyCode == KeyEvent.KEYCODE_PAGE_UP ||
+                (event.keyCode == KeyEvent.KEYCODE_TAB && event.isShiftPressed))
+            focusTerminal()
             return true
         }
         if (!event.isShiftPressed) return false

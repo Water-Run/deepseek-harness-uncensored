@@ -41,6 +41,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var header: LinearLayout
     private lateinit var deck: PanelDeck
     private lateinit var development: Development
+    private lateinit var directories: DirectoryActions
     private lateinit var terminal: TerminalPanel
     private lateinit var files: FilesPanel
     private var service: RuntimeService? = null
@@ -48,6 +49,7 @@ class MainActivity : ComponentActivity() {
     private var bound = false
     private var ready = false
     private var miniRail = false
+    private val heldShortcuts = mutableSetOf<Int>()
     private var webPick: ValueCallback<Array<Uri>>? = null
     private val webSingle = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         webPick?.onReceiveValue(uri?.let { arrayOf(it) })
@@ -63,6 +65,12 @@ class MainActivity : ComponentActivity() {
     private val exporter = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) {
         files.export(it)
     }
+    private val imageImporter = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) confirmImage(StorageOperation.Import(uri))
+    }
+    private val imageExporter = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) changeImage(StorageOperation.Export(uri))
+    }
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, binder: IBinder) {
             val owner = (binder as RuntimeService.LocalBinder).service
@@ -72,7 +80,7 @@ class MainActivity : ComponentActivity() {
                 owner.state.collect { state ->
                     development.render(state)
                     val installed = state is HostState.Ready ||
-                        state is HostState.Failed && paths.bash.canExecute()
+                        state is HostState.Failed && paths.installed
                     if (ready != installed) {
                         ready = installed
                         terminal.bind(if (installed && panels.terminal) owner.terminals else null)
@@ -97,11 +105,7 @@ class MainActivity : ComponentActivity() {
         palette = Palette(systemDark())
         header = row()
         tabs = PanelTabs(this)
-        terminal = TerminalPanel(this, palette, paths, { panels.files }) { directory ->
-            deck.show(2)
-            files.showDirectory(directory)
-        }
-        development = Development(this, palette, ::updateTheme, { panels }, ::changePanel, { callback, multiple ->
+        development = Development(this, palette, ::updateTheme, { panels }, ::changePanel, ::storage, { callback, multiple ->
             webPick?.onReceiveValue(null)
             webPick = callback
             if (multiple) webMultiple.launch(arrayOf("*/*")) else webSingle.launch(arrayOf("*/*"))
@@ -109,12 +113,12 @@ class MainActivity : ComponentActivity() {
             val owner = service
             if (owner == null || owner.state.value === HostState.Stopped) startLocal() else owner.startHost()
         }
-        files = FilesPanel(this, paths, palette, { panels.terminal }, { development.workspace },
-            { directory -> terminal.newWindow(directory); deck.show(1) },
-            { directory ->
-                if (development.openWorkspace(directory)) deck.show(0)
-                else notice(getString(R.string.workspace_failed))
-            }, { importer.launch(arrayOf("*/*")) }, { name -> exporter.launch(name) })
+        directories = DirectoryActions(this, paths, development, { palette }, { panels },
+            { deck.show(0) }, { directory -> deck.show(2); files.showDirectory(directory) }, ::startAt)
+        terminal = TerminalPanel(this, palette, paths, directories)
+        files = FilesPanel(this, paths, palette, directories,
+            { importer.launch(arrayOf("*/*")) }, { name -> exporter.launch(name) })
+        development.onWorkspacesChanged = files::workspaceLabelsChanged
         deck = PanelDeck(this).apply {
             addView(development)
             addView(terminal)
@@ -131,7 +135,18 @@ class MainActivity : ComponentActivity() {
             onSideSelected = ::renderHeader
         }
         // A weighted horizontal layout otherwise measures its children with no width to find text baselines.
-        root = LinearLayout(this).apply { isBaselineAligned = false }
+        root = object : LinearLayout(this) {
+            // Some input methods forward Ctrl+Tab as a plain tab. Reserve application chords only.
+            override fun dispatchKeyEventPreIme(event: KeyEvent): Boolean {
+                if (event.action == KeyEvent.ACTION_UP && heldShortcuts.remove(event.keyCode)) return true
+                if (event.repeatCount > 0 && event.keyCode in heldShortcuts) return true
+                if (event.isCtrlPressed && handleShortcut(event)) {
+                    heldShortcuts.add(event.keyCode)
+                    return true
+                }
+                return super.dispatchKeyEventPreIme(event)
+            }
+        }.apply { isBaselineAligned = false }
         // A directory list can have no focused child after a swipe. Keep panel commands at window level.
         val delegate = requireNotNull(window.callback)
         window.callback = object : Window.Callback by delegate {
@@ -243,17 +258,14 @@ class MainActivity : ComponentActivity() {
         val tabWidth = if (deck.wide) dp(108 * labels.size)
             else minOf((available - dp(96)).coerceAtLeast(0), dp(100 * labels.size))
         tabs.configure(labels, deck.pageIndex, palette, tabWidth) { deck.show(deck.pages[it]) }
-        if (deck.wide) {
-            header.item(tabs, tabWidth, dp(44))
-            header.item(View(this), 0, FILL, 1f)
-            if (labels.size > 1) header.item(navigationText(R.string.split, palette, deck.paired) { toggleSplit() }, WRAP)
-        } else {
-            header.item(View(this), dp(44))
-            header.item(View(this), 0, FILL, 1f)
-            header.item(tabs, tabWidth, dp(44))
-            header.item(View(this), 0, FILL, 1f)
+        header.item(View(this), 0, FILL, 1f)
+        header.item(tabs, tabWidth, dp(44))
+        val actions = row().apply {
+            gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
+            if (deck.wide && labels.size > 1) item(navigationText(R.string.split, palette, deck.paired) { toggleSplit() }, WRAP)
+            item(more(), dp(44), dp(44))
         }
-        header.item(more(), dp(44), dp(44))
+        header.item(actions, 0, FILL, 1f)
     }
 
     private fun pageTitles() = deck.pages.map { page ->
@@ -267,7 +279,11 @@ class MainActivity : ComponentActivity() {
     private fun shortcutText() = buildList {
         pageTitles().forEachIndexed { index, title -> add("Ctrl + Alt + ${index + 1}   ·   ${getString(title)}") }
         if (deck.pages.size > 1) add(getString(R.string.shortcut_toggle))
-        if (panels.terminal) { add(getString(R.string.shortcut_terminal)); add(getString(R.string.window_shortcuts)) }
+        if (panels.terminal) {
+            add(getString(R.string.shortcut_terminal))
+            add(getString(R.string.window_shortcuts))
+            add(getString(R.string.ime_hint))
+        }
         if (panels.files) add(getString(R.string.shortcut_edit))
     }.joinToString("\n")
 
@@ -294,6 +310,56 @@ class MainActivity : ComponentActivity() {
             !enabled && page == 2 -> files.closePanel(::applyChange)
             else -> applyChange()
         }
+    }
+
+    private fun storage() {
+        val owner = service
+        if (owner == null || !ready && owner.state.value !is HostState.Failed) return notice(getString(R.string.unavailable))
+        StorageScreen(this, owner, palette, directories).show()
+    }
+
+    internal fun pickImage() = imageImporter.launch(arrayOf("*/*"))
+
+    internal fun clearResourceCache() = development.clearResourceCache()
+
+    internal fun saveImage() {
+        confirmSystemAction(R.string.confirm_image_export) {
+            files.closePanel {
+                imageExporter.launch("DSHU-Fedora-45-${android.os.Build.SUPPORTED_ABIS.first()}.dshu")
+            }
+        }
+    }
+
+    internal fun confirmImage(operation: StorageOperation.Change) {
+        val message = when (operation) {
+            is StorageOperation.Import -> R.string.confirm_image_import
+            is StorageOperation.Export -> R.string.confirm_image_export
+            is StorageOperation.Recover -> R.string.confirm_image_restore
+            StorageOperation.Rebuild -> R.string.confirm_image_rebuild
+        }
+        confirmSystemAction(message) { files.closePanel { changeImage(operation) } }
+    }
+
+    private fun confirmSystemAction(message: Int, confirmed: () -> Unit) {
+        palette.dialog(this).setTitle(R.string.image_title)
+            .setMessage(getString(message) + "\n\n" + getString(R.string.image_restart))
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ -> confirmed() }.show()
+    }
+
+    private fun changeImage(operation: StorageOperation.Change) {
+        val owner = service ?: return notice(getString(R.string.unavailable))
+        deck.show(0)
+        StorageScreen(this, owner, palette, directories).change(operation)
+    }
+
+    private fun startAt(directory: File) {
+        val owner = service
+        if (!ready || !panels.terminal || owner == null) return notice(getString(R.string.unavailable))
+        if (owner.maintaining) return notice(getString(R.string.storage_busy))
+        terminal.hideWindows()
+        terminal.newWindow(directory)
+        deck.show(1)
     }
 
     private fun panelSettings() {
@@ -348,9 +414,15 @@ class MainActivity : ComponentActivity() {
         }
         setting(1, R.string.show_terminal, R.string.terminal_description)
         setting(2, R.string.show_files, R.string.files_description)
-        palette.dialog(this).setTitle(R.string.panel_settings)
+        val dialog = palette.dialog(this).setTitle(R.string.panel_settings)
             .setView(android.widget.ScrollView(this).apply { addView(form) })
-            .setPositiveButton(R.string.done, null).show()
+            .setPositiveButton(R.string.done, null).create()
+        form.item(button(getString(R.string.storage), palette) { dialog.dismiss(); storage() }.apply {
+            setTextColor(palette.accent)
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, 0)
+        })
+        dialog.show()
     }
 
     private fun toggleSplit() {
@@ -399,6 +471,15 @@ class MainActivity : ComponentActivity() {
 
     private fun showMenu(anchor: View) = popup(anchor, palette) {
         option(getString(R.string.panel_settings)) { panelSettings() }
+        option(getString(R.string.storage)) { storage() }
+        if (ready && !development.isRemote && deck.active == 0) {
+            directories.current?.let { current ->
+                if (panels.files) option(getString(R.string.reveal_workspace)) { directories.browse(current) }
+                if (panels.terminal) {
+                    option(getString(R.string.shell_workspace)) { directories.openTerminal(current) }
+                }
+            }
+        }
         if (development.isRemote) option(getString(R.string.local)) { development.connect(null); deck.show(0) }
         option(getString(R.string.connect)) { connectDialog() }
         if (deck.wide && deck.pages.size > 1) option(getString(R.string.split), deck.paired) { toggleSplit() }
@@ -434,8 +515,13 @@ class MainActivity : ComponentActivity() {
             for (name in names) item(button(name.substringBeforeLast('.'), palette) {
                 showNotice(name) { assets.open("notices/$name").bufferedReader().use { it.readText() } }
             })
-            if (ready) item(button(getString(R.string.local_tools), palette) {
-                showNotice(getString(R.string.local_tools)) { File(paths.prefix, "share/dshu/packages.txt").readText() }
+            item(button(getString(R.string.local_tools), palette) {
+                showNotice(getString(R.string.local_tools)) {
+                    assets.open("fedora-packages.txt").bufferedReader().use { it.readText() }
+                }
+            })
+            if (ready) item(button("Termux", palette) {
+                showNotice("Termux") { File(paths.prefix, "share/dshu/packages.txt").readText() }
             })
             item(button("Node.js", palette) {
                 showNotice("Node.js") { assets.open("node-packages.txt").bufferedReader().use { it.readText() } }
@@ -478,7 +564,8 @@ class MainActivity : ComponentActivity() {
 
     private fun handleShortcut(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-            if (event.isCtrlPressed && event.isAltPressed && !event.isShiftPressed) {
+            if (event.isCtrlPressed && event.isAltPressed && !event.isShiftPressed &&
+                event.metaState and KeyEvent.META_ALT_RIGHT_ON == 0) {
                 when (event.keyCode) {
                     in KeyEvent.KEYCODE_1..KeyEvent.KEYCODE_3 -> {
                         val page = deck.pages.getOrNull(event.keyCode - KeyEvent.KEYCODE_1) ?: return false
@@ -505,6 +592,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        heldShortcuts.clear()
         files.pause()
         super.onPause()
     }

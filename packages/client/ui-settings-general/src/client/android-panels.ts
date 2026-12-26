@@ -1,7 +1,7 @@
 /** Bind the native Android panel preferences to the authenticated local Settings surface. */
 import type { Context } from '@deepseek-ai/cordis'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { AndroidPanelRow, type PanelChoice, type PanelRowInjected } from './AndroidPanelRow.tsx'
+import { AndroidPanelRow, AndroidStorageRow, type PanelChoice, type PanelRowInjected, type StorageRowInjected } from './AndroidPanelRow.tsx'
 
 interface PanelBridge {
   postMessage(message: string): void
@@ -43,4 +43,8 @@ export function registerAndroidPanels(ctx: Context): void {
       }),
     }, AndroidPanelRow))
   }
+  ctx.slots.inject('settings.general.item', () => ctx.slots.register({
+    name: 'settings.general.item', id: 'android-storage', order: 13, locale: 'settings',
+    inject: (): StorageRowInjected => ({ openStorage: () => bridge.postMessage('storage') }),
+  }, AndroidStorageRow))
 }

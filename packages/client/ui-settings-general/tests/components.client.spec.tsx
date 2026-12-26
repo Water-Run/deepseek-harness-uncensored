@@ -14,7 +14,7 @@ import { DesktopChannelRow, DesktopChannelToast } from '../src/client/DesktopCha
 import { DesktopChannelSource } from '../src/client/desktop-channel-source.ts'
 import type { DesktopChannelChangeResult, DesktopChannelState } from '../src/types.ts'
 import { DeveloperToolsRow } from '../src/client/DeveloperToolsRow.tsx'
-import { AndroidPanelRow, type PanelChoice } from '../src/client/AndroidPanelRow.tsx'
+import { AndroidPanelRow, AndroidStorageRow, type PanelChoice } from '../src/client/AndroidPanelRow.tsx'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { SettingsDescribeMirror } from '@deepseek-ai/dsh-client-ui-settings/src/client/settings-mirror.ts'
 import { SettingsDocumentStore } from '../src/client/settings-document-store.ts'
@@ -96,7 +96,14 @@ it('shows the two Android switches after the device reports its panel selection'
   const state = createSnapshotStore<PanelChoice | null>(null)
   const setPanel = vi.fn()
   const props = { ...kit, t, usePanelPreferences: bindSnapshotSelector(state), setPanel }
-  render(<><AndroidPanelRow {...props} panel="terminal" /><AndroidPanelRow {...props} panel="files" /></>)
+  const openStorage = vi.fn()
+  render(<>
+    <AndroidPanelRow {...props} panel="terminal" />
+    <AndroidPanelRow {...props} panel="files" />
+    <AndroidStorageRow {...kit} t={t} openStorage={openStorage} />
+  </>)
+  fireEvent.click(screen.getByRole('button', { name: 'Manage' }))
+  expect(openStorage).toHaveBeenCalledOnce()
   const terminal = screen.getByRole('switch', { name: 'Show terminal' })
   const files = screen.getByRole('switch', { name: 'Show files' })
   expect(terminal.hasAttribute('disabled')).toBe(true)

@@ -27,11 +27,10 @@ internal class Bootstrap(private val context: Context, private val paths: Runtim
         paths.checkRoot()
         val pending = listOf(payload(paths.prefix), payload(paths.host)).filter {
             val marker = File(it.dir, ".installed")
-            val entry = if (it.dir == paths.host) paths.cli else paths.bash
+            val entry = if (it.dir == paths.host) paths.cli else paths.python
             check(!Files.isSymbolicLink(it.dir.toPath()))
             repair || !entry.isFile || !marker.isFile || marker.readText() != it.hash
         }
-        if (pending.isEmpty()) return
         val total = pending.sumOf { it.bytes }
         val required = total + 128L * 1024 * 1024
         if (paths.root.usableSpace < required) {
@@ -44,7 +43,7 @@ internal class Bootstrap(private val context: Context, private val paths: Runtim
             try {
                 unpack(item, stage) {
                     completed += it
-                    val next = (completed * 100 / total).toInt()
+                    val next = (completed * 65 / total).toInt()
                     if (next != percent) {
                         percent = next
                         progress(percent)
@@ -66,6 +65,7 @@ internal class Bootstrap(private val context: Context, private val paths: Runtim
                 if (stage.exists()) removeTree(stage)
             }
         }
+        SystemImages(context, paths).prepare(progress)
     }
 
     private suspend fun unpack(payload: Payload, stage: File, advance: (Int) -> Unit) {

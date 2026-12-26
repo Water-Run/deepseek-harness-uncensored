@@ -1,9 +1,14 @@
 package com.dshuai
 
 import android.util.Log
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
 import com.termux.terminal.TerminalSession
 import com.termux.terminal.TerminalSessionClient
 import java.io.File
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
 
 /** PTYs outlive the activity. Clipboard requests are only delivered to the current foreground view. */
 internal class Sessions(private val paths: RuntimePaths) : TerminalSessionClient {
@@ -16,10 +21,13 @@ internal class Sessions(private val paths: RuntimePaths) : TerminalSessionClient
     private var serial = 0
     private val directories = mutableMapOf<TerminalSession, File>()
     private val names = mutableMapOf<TerminalSession, String>()
+    private val closing = mutableSetOf<TerminalSession>()
 
     fun open(dir: File = paths.home) {
         val env = paths.environment().map { (key, value) -> "$key=$value" }.toTypedArray()
-        val session = TerminalSession(paths.bash.path, dir.path, arrayOf("-bash"), env, 4000, this)
+        val argv = arrayOf("dshu-terminal", paths.guestPath(dir), "/usr/bin/fish", "--interactive",
+            "--init-command", "source /opt/dshu/interactive.fish")
+        val session = TerminalSession(paths.launcher.path, paths.home.path, argv, env, 4000, this)
         session.mSessionName = (++serial).toString()
         directories[session] = dir
         items += session
@@ -35,14 +43,10 @@ internal class Sessions(private val paths: RuntimePaths) : TerminalSessionClient
         changed?.invoke(true)
     }
 
-    fun directory(session: TerminalSession): File {
-        val cwd = session.cwd
-        if (cwd != null && session in items) directories[session] = File(cwd)
-        return directories[session] ?: paths.home
-    }
+    fun directory(session: TerminalSession): File = directories[session] ?: paths.home
 
     fun location(session: TerminalSession): String {
-        val path = directory(session).path
+        val path = paths.guestPath(directory(session))
         val home = paths.home.path
         return when {
             path == home -> "~"
@@ -65,8 +69,8 @@ internal class Sessions(private val paths: RuntimePaths) : TerminalSessionClient
     fun close(session: TerminalSession) {
         val index = items.indexOf(session)
         if (index >= 0) {
+            stop(session)
             items.removeAt(index)
-            session.finishIfRunning()
             directories.remove(session)
             names.remove(session)
             select(if (current == session) items.getOrNull(index) ?: items.lastOrNull() else current)
@@ -74,17 +78,35 @@ internal class Sessions(private val paths: RuntimePaths) : TerminalSessionClient
     }
 
     fun closeAll() {
-        items.forEach { it.finishIfRunning() }
+        items.forEach(::stop)
         items.clear()
         directories.clear()
         names.clear()
         select(null)
     }
 
+    private fun stop(session: TerminalSession) {
+        if (!session.isRunning || session.pid <= 0 || !closing.add(session)) return
+        try {
+            // PRoot handles QUIT by stopping its tracees. Killing the tracer alone leaves fish running.
+            Os.kill(session.pid, OsConstants.SIGQUIT)
+        } catch (failure: ErrnoException) {
+            if (failure.errno != OsConstants.ESRCH) {
+                closing.remove(session)
+                throw failure
+            }
+        }
+    }
+
+    suspend fun awaitClosed() = withTimeout(15_000) {
+        while (closing.isNotEmpty()) delay(40)
+    }
+
     override fun onTextChanged(changedSession: TerminalSession) {
         if (changedSession === current) changed?.invoke(false)
     }
     override fun onSessionFinished(finishedSession: TerminalSession) {
+        closing.remove(finishedSession)
         if (finishedSession in items) changed?.invoke(true)
     }
     override fun onColorsChanged(session: TerminalSession) = onTextChanged(session)
@@ -94,7 +116,16 @@ internal class Sessions(private val paths: RuntimePaths) : TerminalSessionClient
     override fun onPasteTextFromClipboard(session: TerminalSession?) {
         if (session === current) paste?.invoke()
     }
-    override fun onTitleChanged(session: TerminalSession) = Unit
+    override fun onTitleChanged(session: TerminalSession) {
+        val title = session.title ?: return
+        if (session !in items || !title.startsWith("dshu-directory:")) return
+        val guest = android.net.Uri.decode(title.removePrefix("dshu-directory:"))
+        val file = paths.localFile(guest) ?: return
+        if (directories[session] != file) {
+            directories[session] = file
+            changed?.invoke(true)
+        }
+    }
     override fun onBell(session: TerminalSession) = Unit
     override fun onTerminalCursorStateChange(state: Boolean) = Unit
     override fun setTerminalShellPid(session: TerminalSession, pid: Int) = Unit

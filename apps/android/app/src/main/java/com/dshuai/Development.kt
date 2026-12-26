@@ -33,6 +33,7 @@ internal class Development(
     private val onPalette: (Palette) -> Unit,
     private val preferences: () -> PanelPreferences,
     private val changePanel: (Int, Boolean) -> Unit,
+    private val storage: () -> Unit,
     private val pick: (ValueCallback<Array<Uri>>, Boolean) -> Unit,
     private val retry: () -> Unit,
 ) : FrameLayout(context) {
@@ -57,6 +58,11 @@ internal class Development(
     private val popups = mutableMapOf<WebView, WebView>()
     var workspace: File? = null
         private set
+    var workspaces = emptyList<LocalWorkspace>()
+        private set
+    var workspaceReady = false
+        private set
+    var onWorkspacesChanged: () -> Unit = {}
     val isRemote get() = remote != null
     private var webDragging = false
     val blocksSwipe get() = isRemote || webDragging
@@ -86,18 +92,18 @@ internal class Development(
         if (value !is HostState.Ready && local != null) {
             local?.let { destroy(it) }
             local = null
-            workspacePort = null
+            clearWorkspaces()
             settingsPort = null
-            workspace = null
         }
         if (isRemote) return
         status.visibility = if (value is HostState.Ready) GONE else VISIBLE
-        val loading = value is HostState.Preparing || value === HostState.Launching
+        val loading = value is HostState.Preparing || value === HostState.Launching || value === HostState.Maintaining
         spinner.visibility = if (loading) VISIBLE else GONE
         again.visibility = if (loading) GONE else VISIBLE
         message.text = when (value) {
             is HostState.Preparing -> context.getString(R.string.preparing, value.percent)
             HostState.Launching -> context.getString(R.string.launching)
+            HostState.Maintaining -> context.getString(R.string.storage_working)
             is HostState.Failed -> context.getString(R.string.failed, value.reason)
             HostState.Stopped -> context.getString(R.string.stopped)
             is HostState.Ready -> {
@@ -121,15 +127,26 @@ internal class Development(
         remote = page(entry, false)
     }
 
-    fun openWorkspace(directory: File): Boolean {
-        if (isRemote) connect(null)
+    private fun clearWorkspaces() {
+        workspace = null
+        workspaceReady = false
+        workspaces = emptyList()
+        workspacePort = null
+        onWorkspacesChanged()
+    }
+
+    fun workspaceAction(action: String, directory: File, expected: LocalWorkspace?): Boolean {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return false
         val port = workspacePort ?: return false
+        if (!workspaceReady) return false
+        val command = JSONObject().put("action", action).put("path", expected?.path?.path ?: directory.path)
+        if (expected != null) command.put("id", expected.id)
         return try {
-            port.postMessage(directory.path)
+            port.postMessage(command.toString())
+            if (action == "open" && isRemote) connect(null)
             true
         } catch (closed: IllegalStateException) {
-            workspacePort = null
+            clearWorkspaces()
             false
         }
     }
@@ -159,6 +176,10 @@ internal class Development(
     fun systemThemeChanged() {
         local?.let(::matchSystemTheme)
         remote?.let(::matchSystemTheme)
+    }
+
+    fun clearResourceCache() {
+        (local ?: remote)?.clearCache(true)
     }
 
     // API 28 WebViews need the legacy strategy to expose prefers-color-scheme to the page.
@@ -202,6 +223,7 @@ internal class Development(
                 settingsPort = reply
                 when (message.data) {
                     "read" -> publishPanels()
+                    "storage" -> storage()
                     "terminal:on" -> changePanel(1, true)
                     "terminal:off" -> changePanel(1, false)
                     "files:on" -> changePanel(2, true)
@@ -211,7 +233,7 @@ internal class Development(
             WebViewCompat.addWebMessageListener(page, "DshuWorkspace", setOf(origin)) {
                 _, incoming, _, mainFrame, reply ->
                 val value = incoming.data
-                if (!mainFrame || page !== local || value == null || value.length > 8192) return@addWebMessageListener
+                if (!mainFrame || page !== local || value == null || value.length > 1024 * 1024) return@addWebMessageListener
                 val data = try { JSONObject(value) } catch (invalid: org.json.JSONException) { return@addWebMessageListener }
                 when (data.optString("kind")) {
                     "gesture" -> webDragging = data.optBoolean("reserved")
@@ -219,6 +241,24 @@ internal class Development(
                     "workspace" -> {
                         workspacePort = reply
                         workspace = data.optString("path").takeIf { it.startsWith('/') }?.let(::File)
+                        val items = data.optJSONArray("items")
+                        workspaceReady = items != null && data.optBoolean("ready")
+                        workspaces = buildList {
+                            for (index in 0 until (items?.length() ?: 0)) {
+                                val item = items?.optJSONObject(index) ?: continue
+                                val id = item.optString("id")
+                                val path = item.optString("path")
+                                if (id.isNotBlank() && path.startsWith('/') && '\u0000' !in path) {
+                                    add(LocalWorkspace(id, File(path), item.optString("title").ifBlank { File(path).name }))
+                                }
+                            }
+                        }
+                        onWorkspacesChanged()
+                    }
+                    "completed" -> when (data.optString("action")) {
+                        "add" -> context.notice(context.getString(R.string.workspace_added))
+                        "remove" -> context.notice(context.getString(R.string.workspace_removed))
+                        else -> Unit
                     }
                     "error" -> context.notice(context.getString(R.string.workspace_failed))
                 }
@@ -234,7 +274,7 @@ internal class Development(
 
             override fun onPageStarted(view: WebView, url: String?, icon: Bitmap?) {
                 if (onDevice) {
-                    workspacePort = null
+                    clearWorkspaces()
                     settingsPort = null
                     webDragging = false
                 }
@@ -329,7 +369,7 @@ internal class Development(
         local?.let { destroy(it) }
         remote = null
         local = null
-        workspacePort = null
+        clearWorkspaces()
         settingsPort = null
     }
 }

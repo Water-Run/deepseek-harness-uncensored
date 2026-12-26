@@ -41,10 +41,7 @@ internal class FilesPanel(
     private val activity: MainActivity,
     paths: RuntimePaths,
     private var palette: Palette,
-    private val terminalEnabled: () -> Boolean,
-    private val workspace: () -> File?,
-    private val terminal: (File) -> Unit,
-    private val develop: (File) -> Unit,
+    private val directories: DirectoryActions,
     private val requestImport: () -> Unit,
     private val requestExport: (String) -> Unit,
 ) : FrameLayout(activity) {
@@ -106,6 +103,12 @@ internal class FilesPanel(
     }
 
     fun setReady(value: Boolean) {
+        if (!value && !directory.startsWith(store.home)) {
+            directory = store.home
+            selection.clear()
+            clipboard = emptyList()
+            positions.clear()
+        }
         ready = value
         if (ready) navigate(directory) else {
             load?.cancel()
@@ -140,9 +143,7 @@ internal class FilesPanel(
             val space = context.dp(4)
             (button.layoutParams as LinearLayout.LayoutParams).setMargins(space, 0, space, 0)
         }
-        place(R.drawable.ic_file_directory, R.string.workspace) {
-            navigate(workspace()?.toPath() ?: store.home.resolve("work"))
-        }
+        place(R.drawable.ic_file_directory, R.string.workspaces, directories::list)
         place(R.drawable.ic_service, R.string.system) { navigate(store.prefix) }
         place(R.drawable.ic_paste, R.string.import_short) { importing = directory; requestImport() }
     }
@@ -150,6 +151,8 @@ internal class FilesPanel(
     fun refreshVisibleDirectory() {
         if (viewer == null && !busy && selection.isEmpty() && load?.isActive != true) navigate(directory)
     }
+
+    fun workspaceLabelsChanged() = adapter.notifyDataSetChanged()
 
     fun showDirectory(directory: File) {
         beforeStop {
@@ -275,7 +278,7 @@ internal class FilesPanel(
         val crumbs = context.row()
         val scroll = HorizontalScrollView(context).apply { addView(crumbs); isHorizontalScrollBarEnabled = false }
         bar.item(scroll, 0, FILL, 1f)
-        val base = if (directory.startsWith(store.home)) store.home else store.prefix
+        val base = store.roots.first { directory.startsWith(it) }
         val trail = generateSequence(directory) { it.parent }.takeWhile { it.startsWith(base) }.toList().asReversed()
         for ((i, part) in trail.withIndex()) {
             if (i > 0) crumbs.item(context.label("›", palette.minor), WRAP)
@@ -314,11 +317,10 @@ internal class FilesPanel(
 
     private fun locations(anchor: View) = context.popup(anchor, palette) {
         option(context.getString(R.string.home)) { navigate(store.home) }
-        workspace()?.let { current -> option(context.getString(R.string.workspace)) { navigate(current.toPath()) } }
+        directories.current?.let { current -> option(context.getString(R.string.current_workspace)) { navigate(current.toPath()) } }
+        option(context.getString(R.string.workspaces), action = directories::list)
         option(context.getString(R.string.system)) { navigate(store.prefix) }
-        if (Files.isDirectory(store.distros)) option(context.getString(R.string.distributions)) { navigate(store.distros) }
-        if (terminalEnabled()) option(context.getString(R.string.open_terminal)) { terminal(directory.toFile()) }
-        option(context.getString(R.string.set_workspace)) { develop(directory.toFile()) }
+        directories.menu(this, directory.toFile())
         option(context.getString(R.string.copy_path)) { copyPath(directory) }
         option(context.getString(R.string.show_hidden), hidden) {
             hidden = !hidden
@@ -351,7 +353,7 @@ internal class FilesPanel(
     }
 
     private fun copyPath(path: Path) {
-        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, path.toString()))
+        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, store.paths.guestPath(path.toFile())))
         context.notice(context.getString(R.string.copied))
     }
 
@@ -359,6 +361,7 @@ internal class FilesPanel(
         val item = items.singleOrNull()
         val viewing = viewer != null
         if (item != null) {
+            if (Files.isDirectory(item)) directories.menu(this, item.toFile())
             option(context.getString(R.string.copy_path)) { copyPath(item) }
             if (!Files.isDirectory(item) && !Files.isSymbolicLink(item)) {
                 option(context.getString(R.string.export_doc)) { exporting = item; requestExport(item.fileName.toString()) }
@@ -486,7 +489,7 @@ internal class FilesPanel(
             viewer != null -> viewer?.back()
             selection.isNotEmpty() || clipboard.isNotEmpty() -> clear()
             search.visibility == VISIBLE -> closeSearch()
-            directory != store.home && directory != store.prefix -> navigate(directory.parent)
+            directory !in store.roots -> navigate(directory.parent)
             else -> return false
         }
         return true
@@ -519,9 +522,16 @@ internal class FilesPanel(
             val item = getItem(position)
             row.name.text = item.name
             row.name.setTextColor(palette.ink)
-            val size = if (item.directory) "" else Formatter.formatShortFileSize(context, item.size) + " · "
-            row.meta.text = size + date.format(Date(item.modified))
-            row.meta.setTextColor(palette.minor)
+            val selected = item.directory && item.path.toFile() == directories.current
+            val prefix = when {
+                selected -> context.getString(R.string.current_workspace)
+                item.directory && directories.registered(item.path.toFile()) -> context.getString(R.string.workspace)
+                item.directory -> ""
+                else -> Formatter.formatShortFileSize(context, item.size)
+            }
+            val modified = date.format(Date(item.modified))
+            row.meta.text = if (prefix.isEmpty()) modified else context.getString(R.string.terminal_status, prefix, modified)
+            row.meta.setTextColor(if (selected) palette.accent else palette.minor)
             row.image.setImageResource(iconFor(item))
             row.image.setColorFilter(if (item.directory) palette.accent else palette.minor)
             row.isActivated = item.path in selection
@@ -548,6 +558,8 @@ internal class FilesPanel(
                 name.ellipsize = TextUtils.TruncateAt.MIDDLE
                 item(name)
                 meta.setPadding(0, context.dp(4), 0, 0)
+                meta.setSingleLine()
+                meta.ellipsize = TextUtils.TruncateAt.END
                 item(meta)
             }, 0, WRAP, 1f)
             more.isFocusable = false

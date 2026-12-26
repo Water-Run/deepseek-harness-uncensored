@@ -9,6 +9,7 @@ import subprocess
 import zipfile
 
 import bootstrap
+import fedora
 import host
 import native
 from sources import ABIS, ANDROID, GENERATED, ROOT, common_sources, digest
@@ -27,7 +28,7 @@ def verify_archive(path, abi):
             links = kind == "l"
             size += entry.file_size
             data = payload.read(entry)
-            native.check_elf(abi, name, data)
+            native.check_elf(abi, name, data, guest=path.stem == "host")
             if path.stem == "usr" and b"/data/data/com.termux/" in data:
                 raise ValueError("Unrelocated prefix: " + name)
         if path.stem == "usr":
@@ -38,7 +39,8 @@ def verify_archive(path, abi):
                 text = payload.read("f/" + license_file)
                 (GENERATED / "common/assets/notices" / (license_name + ".txt")).write_bytes(text)
         else:
-            for entry in ("node_modules/@deepseek-ai/dsh/lib/bin.js", "packages.json", "documents.py"):
+            for entry in ("node_modules/@deepseek-ai/dsh/lib/bin.js", "packages.json", "documents.py",
+                          "bin/dsh", "bin/dsh-uncensored", "bin/pnpm"):
                 if entry not in names:
                     raise ValueError(f"Incomplete Host: {entry}")
         if path.with_suffix(".sha256").read_text().split() != [digest(path), str(size)]:
@@ -59,6 +61,13 @@ def verify_apk(path, abi):
                 actual = hashlib.file_digest(payload, "sha256").hexdigest()
             if actual != expected.decode().split()[0]:
                 raise ValueError("Stale APK asset: " + name)
+        with apk.open("assets/" + fedora.ASSET) as image:
+            verify_fedora(abi, image, apk.read("assets/fedora.sha256"))
+        with apk.open("assets/packages.zip") as packages:
+            expected = (GENERATED / abi / "assets/packages.sha256").read_bytes()
+            if apk.read("assets/packages.sha256") != expected or hashlib.file_digest(
+                    packages, "sha256").hexdigest() != expected.decode().strip():
+                raise ValueError("Offline RPMs do not match the APK checksum")
         libraries = [entry for entry in apk.infolist() if entry.filename.startswith("lib/")]
         if not any(e.filename == f"lib/{abi}/libtermux.so" for e in libraries):
             raise ValueError("Missing terminal library")
@@ -72,6 +81,13 @@ def verify_apk(path, abi):
                 if entry.compress_type != zipfile.ZIP_STORED or (source.tell() + length) % 16384:
                     raise ValueError("Native library is not aligned: " + entry.filename)
     print(path.name, path.stat().st_size, digest(path))
+
+
+def verify_fedora(abi, image, checksum):
+    """Reject a stale, modified or wrong-architecture archive even if its bundled hash was replaced."""
+    expected = fedora.SUMS[ABIS[abi][0]]
+    if checksum.decode("ascii").strip() != expected or hashlib.file_digest(image, "sha256").hexdigest() != expected:
+        raise ValueError("Fedora image checksum mismatch")
 
 
 def main():
@@ -89,9 +105,10 @@ def main():
         raise FileNotFoundError("Run pnpm run build:artifacts first")
     common_sources()
     if not options.host_only:
-        headers = bootstrap.build(abi)
-        native.build(abi, headers)
+        bootstrap.build(abi)
+        native.build(abi)
     host.build(abi)
+    fedora.stage(abi)
     assets = GENERATED / abi / "assets"
     for name in ("usr", "host"):
         print(name, verify_archive(assets / f"{name}.zip", abi), "verified files")

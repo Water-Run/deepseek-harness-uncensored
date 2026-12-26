@@ -10,15 +10,15 @@ import java.io.File
 /** Examples contain no line terminator. Insertion leaves execution to the user. */
 internal fun Context.showToolbox(palette: Palette, paths: RuntimePaths, insert: (String) -> Unit) {
     val sections = listOf(
-        R.string.tools_develop to listOf("node --version", "npm --version", "pnpm --version",
+        R.string.tools_develop to listOf("fish --version", "dsh --version", "node --version", "npm --version", "pnpm --version",
             "python3 --version", "pip --version", "sqlite3 --version"),
         R.string.tools_network to listOf("git --version", "ssh -V", "curl --version", "wget --version", "openssl version"),
         R.string.tools_search to listOf("rg --help", "fd --help", "jq --help", "grep --help", "find --help",
             "sed --help", "gawk --version"),
         R.string.tools_terminal to listOf("bash --version", "tree -L 2", "file --version", "less --version",
-            "nano --version", "vim --version", "tmux -V", "htop --version", "tar --version", "zip -v", "unzip -v",
+            "nano --version", "vi --version", "tmux -V", "htop --version", "tar --version", "zip -v", "unzip -v",
             "gzip --version", "xz --version"),
-        R.string.tools_linux to listOf("proot --version", "proot-distro list"),
+        R.string.tools_linux to listOf("cat /etc/fedora-release", "dnf --version", "rpm -qa", "uname -m"),
     )
     val form = column().apply { setPadding(dp(18), dp(4), dp(18), dp(16)) }
     val dialog = palette.dialog(this).setTitle(R.string.toolbox)
@@ -32,7 +32,9 @@ internal fun Context.showToolbox(palette: Palette, paths: RuntimePaths, insert: 
         })
         if (section == R.string.tools_linux) form.item(label(getString(R.string.proot_info), palette.minor, 12f))
         for (command in examples) {
-            val installed = File(paths.prefix, "bin/" + command.substringBefore(' ')).canExecute()
+            val name = command.substringBefore(' ')
+            val installed = paths.linux?.let { File(it, "usr/bin/$name").canExecute() } == true ||
+                File(paths.host, "bin/$name").canExecute()
             val item = button(command, palette) { dialog.dismiss(); insert(command) }
             item.typeface = Typeface.MONOSPACE
             item.gravity = Gravity.CENTER_VERTICAL

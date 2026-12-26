@@ -12,10 +12,12 @@ import android.os.IBinder
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +28,7 @@ import kotlinx.coroutines.withContext
 internal sealed interface HostState {
     data class Preparing(val percent: Int) : HostState
     data object Launching : HostState
+    data object Maintaining : HostState
     class Ready(val entry: Uri) : HostState
     data class Failed(val reason: String) : HostState
     data object Stopped : HostState
@@ -42,6 +45,9 @@ class RuntimeService : Service() {
     internal val state = current.asStateFlow()
     internal val paths by lazy { RuntimePaths(this) }
     internal val terminals by lazy { Sessions(paths) }
+    private val storage by lazy { LocalStorage(this, paths) }
+    private var maintenance: Job? = null
+    internal val maintaining get() = maintenance?.isActive == true
     private var runner: Job? = null
     private var child: Process? = null
     private val guard = Any()
@@ -111,8 +117,8 @@ class RuntimeService : Service() {
                 } finally {
                     synchronized(guard) { if (child === process) child = null }
                     withContext(NonCancellable) {
-                        process.destroy()
-                        if (!process.waitFor(5, TimeUnit.SECONDS)) process.destroyForcibly().waitFor()
+                        process.outputStream.close()
+                        if (!process.waitFor(20, TimeUnit.SECONDS)) process.destroyForcibly().waitFor()
                     }
                 }
             } catch (cancelled: CancellationException) {
@@ -134,6 +140,7 @@ class RuntimeService : Service() {
     }
 
     internal fun repair() {
+        if (maintaining) return notice(getString(R.string.storage_busy))
         val previous = runner
         shutdown()
         scope.launch {
@@ -142,9 +149,32 @@ class RuntimeService : Service() {
         }
     }
 
+    /** The service retains a single operation across rotation or dismissal of its progress view. */
+    internal suspend fun maintain(operation: StorageOperation) {
+        check(started && !maintaining && (current.value is HostState.Ready || current.value is HostState.Failed)) {
+            getString(R.string.storage_busy)
+        }
+        val work = scope.async(start = CoroutineStart.LAZY) {
+            if (operation is StorageOperation.Change) {
+                val previous = runner
+                shutdown()
+                current.value = HostState.Maintaining
+                try {
+                    previous?.join()
+                    terminals.awaitClosed()
+                    withContext(Dispatchers.IO) { storage.perform(operation) }
+                } finally {
+                    if (started) startHost()
+                }
+            } else withContext(Dispatchers.IO) { storage.perform(operation) }
+        }
+        maintenance = work
+        work.await()
+    }
+
     private fun shutdown() {
         runner?.cancel()
-        synchronized(guard) { child?.destroy() }
+        synchronized(guard) { child?.outputStream?.close() }
         terminals.closeAll()
         current.value = HostState.Stopped
     }

@@ -11,6 +11,7 @@ from sources import GENERATED, digest
 class Archive:
     def __init__(self, abi, name):
         self.abi = abi
+        self.guest = name == "host"
         self.assets = GENERATED / abi / "assets"
         self.assets.mkdir(parents=True, exist_ok=True)
         self.path = self.assets / (name + ".zip")
@@ -43,7 +44,7 @@ class Archive:
         if path in self.entries:
             raise ValueError(f"Duplicate archive path {path}")
         self.entries.add(path)
-        check_elf(self.abi, path, data)
+        check_elf(self.abi, path, data, guest=self.guest)
         entry = zipfile.ZipInfo(f"{kind}/{path}")
         self.zip.writestr(entry, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=4)
         self.size += len(data)

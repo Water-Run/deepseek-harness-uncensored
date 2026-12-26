@@ -15,7 +15,7 @@ import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { LOCALE_SETTINGS_NAMESPACE, LocaleSettingsSchema } from '@deepseek-ai/dsh-client-locale/src/locale-settings.ts'
 import { inject } from '../src/client/index.ts'
 import type { DeveloperToolsRowInjected } from '../src/client/DeveloperToolsRow.tsx'
-import type { PanelRowInjected } from '../src/client/AndroidPanelRow.tsx'
+import type { PanelRowInjected, StorageRowInjected } from '../src/client/AndroidPanelRow.tsx'
 import { HostReleasePrompt, type HostReleasePromptInjected } from '../src/client/HostReleasePrompt.tsx'
 import { CloseLabel, HeaderContent, TriggerContent } from '../src/client/chrome.tsx'
 import type { DesktopChannelRowInjected, DesktopChannelToastInjected } from '../src/client/DesktopChannelRow.tsx'
@@ -225,17 +225,20 @@ describe('ui-settings-general apply', () => {
     onTestFinished(() => { vi.unstubAllGlobals() })
     const { c } = await client(mock, start)
     const panels = () => c.ctx.slots.entries('settings.general.item').filter(row => row.options.id?.startsWith('android-'))
-    expect(panels().map(row => row.options.id)).toEqual(['android-terminal', 'android-files'])
+    expect(panels().map(row => row.options.id)).toEqual(['android-terminal', 'android-files', 'android-storage'])
     expect(port.postMessage).toHaveBeenCalledWith('read')
-    const [terminal, files] = panels().map(row => row.inject?.())
+    const [terminal, files, storage] = panels().map(row => row.inject?.())
+    const manage = storage?.openStorage as StorageRowInjected['openStorage']
+    manage()
+    expect(port.postMessage).toHaveBeenLastCalledWith('storage')
     const choices = (terminal?.hooks as PanelRowInjected['hooks']).panelPreferences
     const setTerminal = terminal?.setPanel as PanelRowInjected['setPanel']
     const setFiles = files?.setPanel as PanelRowInjected['setPanel']
-    const initial = { terminal: false, files: true }
+    const initial = { terminal: true, files: true }
     port.onmessage?.(new MessageEvent('message', { data: JSON.stringify(initial) }))
     expect(choices.getSnapshot()).toEqual(initial)
-    setTerminal(true)
-    expect(port.postMessage).toHaveBeenLastCalledWith('terminal:on')
+    setTerminal(false)
+    expect(port.postMessage).toHaveBeenLastCalledWith('terminal:off')
     setFiles(false)
     expect(port.postMessage).toHaveBeenLastCalledWith('files:off')
     expect(choices.getSnapshot()).toEqual(initial)
