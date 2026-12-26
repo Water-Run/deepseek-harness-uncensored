@@ -87,10 +87,28 @@ describe.skipIf(MODE === 'record')('web e2e: default Workspace', () => {
       const menu = page.getByRole('menu').filter({ has: page.getByRole('menuitem', { name: 'Default workspace', exact: true }) })
       await menu.waitFor({ state: 'visible', timeout: 10_000 })
       expect(await trigger.getAttribute('aria-expanded')).toBe('true')
-      expect(await trigger.evaluate(node => node.style.anchorName)).toBe(await menu.evaluate(node => node.style.positionAnchor))
+      const popup = page.locator('[data-menu-popup]').filter({ has: menu })
+      const anchor = await trigger.evaluate(node => node.style.anchorName)
+      expect(anchor).toBeTruthy()
+      expect(await popup.evaluate(node => node.style.positionAnchor)).toBe(anchor)
       await page.keyboard.press('Escape')
       await menu.waitFor({ state: 'hidden' })
       expect(await trigger.getAttribute('aria-expanded')).toBe('false')
+      const composer = page.locator('[data-composer-input][contenteditable="true"]').first()
+      await composer.tap()
+      await page.setViewportSize({ width: 746, height: 108 })
+      const opener = page.locator('[data-shell-leading]').getByRole('button', { name: 'Open sidebar', exact: true })
+      await expect.poll(async () => {
+        const [sidebar, workspace] = await Promise.all([opener.boundingBox(), trigger.boundingBox()])
+        return sidebar !== null && workspace !== null && sidebar.x + sidebar.width <= workspace.x
+      }).toBe(true)
+      expect(await page.locator('[data-composer-card]').evaluate((card) => {
+        for (let parent = card.parentElement; parent; parent = parent.parentElement) {
+          if (getComputedStyle(parent).overflowX === 'auto' && parent.scrollWidth > parent.clientWidth) return false
+        }
+        return card.getBoundingClientRect().right <= window.innerWidth
+      })).toBe(true)
+      expect(await composer.evaluate(element => element === document.activeElement)).toBe(true)
     },
   )
 

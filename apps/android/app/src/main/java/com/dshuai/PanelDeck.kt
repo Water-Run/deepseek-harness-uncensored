@@ -28,6 +28,7 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
     var secondary = 2
         private set
     var onLayoutChanged: () -> Unit = {}
+    var onSideSelected: () -> Unit = {}
     var onOffset: (Float) -> Unit = {}
     var canSwipe: (Int) -> Boolean = { true }
     val wide get() = !compactLandscape && width >= context.dp(840)
@@ -52,6 +53,20 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
 
     fun step(direction: Int) {
         show(pages[(pageIndex + direction).coerceIn(pages.indices)])
+    }
+
+    private fun selectSide(index: Int) {
+        if (!paired || index == active || (index != 0 && index != secondary)) return
+        active = index
+        position = pageIndex.toFloat()
+        onOffset(position)
+        // A touch in the other column must not reload its list or dismiss its text editor.
+        onSideSelected()
+    }
+
+    override fun requestChildFocus(child: View, focused: View) {
+        super.requestChildFocus(child, focused)
+        selectSide(indexOfChild(child))
     }
 
     fun show(index: Int, animate: Boolean = true) {
@@ -164,11 +179,15 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 stopTracking()
+                if (paired) {
+                    selectSide(if (event.x < width / 2f) 0 else secondary)
+                    return false
+                }
                 startX = event.x
                 startY = event.y
                 startPage = pageIndex
                 val edge = context.dp(26)
-                tracking = !paired && width > 0 && (allowFullSwipe || startX < edge || startX > width - edge)
+                tracking = pages.size > 1 && width > 0 && (allowFullSwipe || startX < edge || startX > width - edge)
                 if (tracking) velocity = VelocityTracker.obtain().apply { addMovement(event) }
             }
             MotionEvent.ACTION_MOVE -> if (tracking) {

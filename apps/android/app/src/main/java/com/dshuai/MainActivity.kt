@@ -128,6 +128,7 @@ class MainActivity : ComponentActivity() {
             } }
             onOffset = { tabs.position = it }
             onLayoutChanged = ::updatePanels
+            onSideSelected = ::renderHeader
         }
         // A weighted horizontal layout otherwise measures its children with no width to find text baselines.
         root = LinearLayout(this).apply { isBaselineAligned = false }

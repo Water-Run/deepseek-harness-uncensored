@@ -61,6 +61,50 @@ class PanelsTest {
         }
     }
 
+    @Test fun selectsTheTouchedOrFocusedSideWithoutReopeningIt() {
+        instrumentation.runOnMainSync {
+            val context = instrumentation.targetContext
+            val deck = PanelDeck(context).apply {
+                repeat(3) { addView(View(context).apply { isFocusableInTouchMode = true; isClickable = true }) }
+                splitEnabled = true
+                configure(PanelPreferences(terminal = true, files = true))
+            }
+            val width = context.dp(1024)
+            val height = context.dp(600)
+            deck.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+            deck.layout(0, 0, width, height)
+            deck.show(1)
+            assertTrue(deck.paired)
+            val selected = mutableListOf<Int>()
+            deck.onSideSelected = { selected += deck.active }
+            var reloaded = false
+            deck.onLayoutChanged = { reloaded = true }
+            fun tap(x: Float) {
+                val time = SystemClock.uptimeMillis()
+                for (action in intArrayOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                    val event = MotionEvent.obtain(time, time, action, x, height * .5f, 0)
+                    try { deck.dispatchTouchEvent(event) } finally { event.recycle() }
+                }
+            }
+            tap(width * .25f)
+            assertEquals(0, deck.active)
+            assertEquals(1, deck.secondary)
+            tap(width * .75f)
+            assertEquals(1, deck.active)
+            assertTrue(deck.getChildAt(0).requestFocus())
+            assertEquals(listOf(0, 1, 0), selected)
+            assertFalse(reloaded)
+            deck.configure(PanelPreferences(terminal = false, files = true))
+            assertEquals(2, deck.secondary)
+            tap(width * .75f)
+            assertEquals(2, deck.active)
+            deck.configure(PanelPreferences(terminal = false, files = false))
+            assertFalse(deck.paired)
+            assertEquals(0, deck.active)
+        }
+    }
+
     @Test fun keepsTheSameWebViewAndPtyAcrossRotationAndKeyboardNavigation() {
         val context = instrumentation.targetContext
         val prefs = context.getSharedPreferences("panels", android.content.Context.MODE_PRIVATE)

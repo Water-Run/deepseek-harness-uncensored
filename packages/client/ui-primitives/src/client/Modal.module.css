@@ -164,3 +164,39 @@
   gap: 8px;
   padding: 0 24px;
 }
+
+/* A landscape keyboard can leave less height than a pinned footer and the active field need. */
+@media (pointer: coarse) and (max-height: 220px) {
+  .root:has(> .dialog > .content) {
+    padding: max(4px, var(--dsh-frame-overlay-top, 4px)) 12px 4px;
+  }
+
+  .dialog:has(> .content) {
+    gap: 12px;
+    padding-bottom: 12px;
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .dialog > .content,
+  .dialog > .footer {
+    flex: none;
+  }
+
+  .dialog > .content {
+    overflow: visible;
+  }
+
+  .dialog > .footer {
+    flex-wrap: wrap;
+  }
+
+  .header {
+    padding-block: 8px;
+  }
+
+  .body {
+    margin-top: 8px;
+  }
+}

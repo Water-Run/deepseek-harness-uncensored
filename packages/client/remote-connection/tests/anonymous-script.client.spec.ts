@@ -51,10 +51,12 @@ it('mounts, requests, and cancels pairing from the source-launched classic scrip
   element.querySelector<HTMLButtonElement>('#auth-pair-request')!.click()
   await vi.advanceTimersByTimeAsync(0)
   expect(element.querySelector('#auth-pair-code')?.textContent).toBe('ABCD 2345')
+  expect(element.querySelector('#auth-pair-code')?.getAttribute('aria-label')).toBe('Pairing code A B C D 2 3 4 5')
   element.querySelector<HTMLButtonElement>('#auth-pair-cancel')!.click()
   await vi.advanceTimersByTimeAsync(0)
   expect(request.mock.calls[1]?.[1]?.body).toBe(request.mock.calls[0]?.[1]?.body)
   expect(element.querySelector('#auth-pair-panel')?.getAttribute('data-state')).toBe('cancelled')
+  expect(element.querySelector('#auth-pair-code')?.hasAttribute('aria-label')).toBe(false)
   expect(vi.getTimerCount()).toBe(0)
 })
 

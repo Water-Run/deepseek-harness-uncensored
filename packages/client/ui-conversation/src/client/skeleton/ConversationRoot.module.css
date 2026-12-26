@@ -794,6 +794,10 @@
 
 @media (pointer: coarse) and (max-height: 170px) {
   .root:has([data-composer-input]:focus) .header { display: none; }
+  .root:has([data-composer-input]:focus) .composerHero {
+    box-sizing: border-box;
+    padding-inline-start: var(--dsh-frame-leading-clearance, 0px);
+  }
 }
 
 /* Hero: the composer sits inside the session scroll body; center there so

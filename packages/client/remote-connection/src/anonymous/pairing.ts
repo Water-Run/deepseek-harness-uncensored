@@ -99,6 +99,8 @@ export function mountPairing(
       message.setAttribute('role', state === 'error' ? 'alert' : 'status')
       code.hidden = ticket === undefined
       code.textContent = ticket === undefined ? '' : `${ticket.code.slice(0, 4)} ${ticket.code.slice(4)}`
+      if (ticket === undefined) code.removeAttribute('aria-label')
+      else code.setAttribute('aria-label', `${t.pairCode} ${ticket.code.split('').join(' ')}`)
       remaining.hidden = ticket === undefined || elapsed || state === 'error'
       cancel.hidden = credential === undefined || elapsed || state === 'error' || state === 'checking'
       cancel.disabled = busy && state !== 'creating'
@@ -286,7 +288,6 @@ export function mountPairing(
   const code = doc.createElement('code')
   code.id = 'auth-pair-code'
   code.className = styles.code ?? ''
-  code.setAttribute('aria-label', t.pairCode)
   code.hidden = true
   const remaining = doc.createElement('p')
   remaining.id = 'auth-pair-countdown'

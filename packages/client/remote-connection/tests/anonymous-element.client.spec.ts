@@ -98,6 +98,19 @@ it('aborts an unfinished creation on removal and reconnects without accepting it
   expect(request).toHaveBeenCalledTimes(2)
 })
 
+it('names each visible character in the local language for screen readers', async () => {
+  vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('zh-CN')
+  const element = mount()
+  await create(element)
+  const code = element.querySelector('#auth-pair-code')!
+  expect(code.getAttribute('aria-label')).toBe('配对码 A B C D 2 3 4 5')
+  request.mockResolvedValueOnce(new Response('{"status":"denied"}'))
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(code.textContent).toBe('')
+  expect(code.hasAttribute('aria-label')).toBe(false)
+  expect(vi.getTimerCount()).toBe(0)
+})
+
 it('retains the private ticket across BFCache suspension and resumes its status read', async () => {
   const element = mount()
   await create(element)
