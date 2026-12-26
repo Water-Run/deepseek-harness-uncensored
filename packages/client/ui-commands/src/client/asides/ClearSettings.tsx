@@ -11,7 +11,7 @@ export interface AsideClearInjected {
 }
 
 /** @param props - Localized setting and Host operations. @returns The shared switch row. */
-export function AsideClearRow({ load, save, t }: PropsLocale<'command'> & InjectFace<AsideClearInjected>) {
+export function AsideClearRow({ load, save, t, compact }: PropsLocale<'command'> & InjectFace<AsideClearInjected> & { compact?: boolean }) {
   const [state, setState] = useState<AsideClearSnapshot>({ status: 'loading', value: false, writable: false })
   useEffect(() => {
     let active = true
@@ -20,9 +20,11 @@ export function AsideClearRow({ load, save, t }: PropsLocale<'command'> & Inject
     })
     return () => { active = false }
   }, [load])
-  return <PreferenceControlRow title={t('aside.clearOnClose')} description={t('aside.clearOnCloseDescription')}
+  const title = t(compact ? 'dialog.clear' : 'aside.clearOnClose')
+  return <PreferenceControlRow title={title} layout={compact ? 'inline' : 'wrap'}
+    description={compact ? t('dialog.saved') : t('aside.clearOnCloseDescription')}
     feedback={state.status === 'error' ? t('aside.clearSettingFailed') : state.status === 'unavailable' ? t('aside.reasoning.unavailable') : undefined}>
-    <Switch label={t('aside.clearOnClose')} checked={state.value} busy={state.status === 'saving'}
+    <Switch label={title} checked={state.value} busy={state.status === 'saving'}
       disabled={!state.writable || state.status === 'loading' || state.status === 'saving'}
       onChange={(value) => {
         setState(current => ({ ...current, status: 'saving' }))

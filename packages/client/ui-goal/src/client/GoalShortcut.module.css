@@ -1,0 +1,7 @@
+.limit {
+  display: grid;
+  width: 88px;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 100%;
+  --dsw-alias-label-dimmed: var(--dsw-alias-label-secondary);
+}

@@ -48,6 +48,7 @@ function effortOf(value: JsonValue | undefined): BtwReasoningEffort {
 export class AsideReasoningController {
   private namespace: string | undefined
   private revision: number | undefined
+  private confirmed: BtwReasoningEffort = 'low'
 
   /** @param settings - the settings Remote namespace. */
   constructor(private readonly settings: SettingsRemoteFace) {}
@@ -65,7 +66,8 @@ export class AsideReasoningController {
     if (view === undefined) return { status: 'unavailable', value: 'low', writable: false }
     this.namespace = view.ns
     this.revision = view.revision
-    return { status: 'ready', value: effortOf((view.value as Record<string, JsonValue>)[EFFORT_FIELD]), writable: result.value.writable }
+    this.confirmed = effortOf((view.value as Record<string, JsonValue>)[EFFORT_FIELD])
+    return { status: 'ready', value: this.confirmed, writable: result.value.writable }
   }
 
   /**
@@ -74,11 +76,17 @@ export class AsideReasoningController {
    * @returns the row snapshot after the write.
    */
   async save(value: BtwReasoningEffort): Promise<AsideReasoningSnapshot> {
-    if (this.namespace === undefined) return { status: 'unavailable', value, writable: false }
+    if (this.namespace === undefined) return { status: 'unavailable', value: this.confirmed, writable: false }
     const response = await this.settings.update(this.namespace, { [EFFORT_FIELD]: value }, this.revision)
-    if (!response.ok) return { status: 'error', value, writable: true }
+    if (!response.ok) {
+      if (response.error.code === 'settings/conflict') {
+        const current = await this.load()
+        return { ...current, status: 'error' }
+      }
+      return { status: 'error', value: this.confirmed, writable: true }
+    }
     this.revision = response.value.revision
-    const accepted = isRecord(response.value.value) ? effortOf(response.value.value[EFFORT_FIELD]) : value
-    return { status: 'ready', value: accepted, writable: true }
+    this.confirmed = isRecord(response.value.value) ? effortOf(response.value.value[EFFORT_FIELD]) : value
+    return { status: 'ready', value: this.confirmed, writable: true }
   }
 }

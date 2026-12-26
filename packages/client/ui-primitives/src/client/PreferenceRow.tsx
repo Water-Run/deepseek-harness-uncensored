@@ -41,6 +41,8 @@ export function PreferenceControlRow({ title, description, feedback, description
 
 /** Full row props. */
 export interface PreferenceRowProps {
+  /** How the selector shares the available width with its label. */
+  layout?: PreferenceControlRowProps['layout']
   /** Row title. */
   title: string
   /** Supporting copy under the title. */
@@ -69,7 +71,7 @@ export interface PreferenceRowProps {
  * @returns the settings row.
  */
 export function PreferenceRow({
-  title, description, feedback, descriptionRole, value, selectedLabel, options, onSelect, disabled = false, selectorLabel,
+  title, description, feedback, descriptionRole, layout, value, selectedLabel, options, onSelect, disabled = false, selectorLabel,
 }: PreferenceRowProps) {
   const [open, setOpen] = useState(false)
   const selectorRef = useRef<HTMLButtonElement>(null)
@@ -97,7 +99,7 @@ export function PreferenceRow({
   )
 
   return (
-    <PreferenceControlRow title={title} description={description} feedback={feedback} descriptionRole={descriptionRole}>
+    <PreferenceControlRow title={title} description={description} feedback={feedback} descriptionRole={descriptionRole} layout={layout}>
       <Menu
         open={open}
         onClose={() => { setOpen(false) }}

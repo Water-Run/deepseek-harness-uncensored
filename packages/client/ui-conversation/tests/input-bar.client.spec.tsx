@@ -2233,10 +2233,19 @@ describe('command launcher chrome and control seats', () => {
       'conversation.input.overlay', 'conversation.input.attachments',
       'conversation.input.permission', 'conversation.input.plan', 'conversation.input.left',
       'conversation.input.right', 'conversation.input.model', 'conversation.input.activity',
-      'conversation.composer.dock',
+      'conversation.input.shortcuts', 'conversation.composer.dock',
     ])
     expect(view.queryByLabelText('Plan mode')).toBeNull()
     expect(view.queryByLabelText('Model')).toBeNull()
+  })
+
+  it('keeps the separate question and goal actions out of embedded and read-only composers', () => {
+    const embedded = bench({ occurrence: 'embedded' })
+    const reader = bench({ deniedEndpoints: ['session/prompt'] })
+    for (const { view, slotCalls } of [embedded, reader]) {
+      expect(view.container.querySelector('[data-composer-shortcuts]')).toBeNull()
+      expect(slotCalls.some(call => call.key === 'conversation.input.shortcuts')).toBe(false)
+    }
   })
 
   it('passes the textarea selection to the command menu launcher and reflects its expanded state', () => {

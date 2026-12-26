@@ -18,7 +18,8 @@ import { AsideReasoningRow } from './ReasoningSettings.tsx'
 import { AsideReasoningController, type BtwReasoningEffort } from './reasoning-settings.ts'
 import { AsideClearController } from './clear-settings.ts'
 import { AsideClearRow } from './ClearSettings.tsx'
-import type { SubmitOutcome } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
+import type { SubmitAttachment, SubmitOutcome } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
+import { QuestionActions, QuestionPreference, type QuestionPreferenceOwner, type QuestionPreferences } from './QuestionActions.tsx'
 
 const TYPE = '@deepseek-ai/dsh-client-ui-commands/aside'
 
@@ -33,6 +34,8 @@ declare module '@deepseek-ai/dsh-api-session-controller/client' {
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface ResourceProtocolMap { aside: { readonly reference: SessionReference; readonly fromSeq: number } }
   interface SlotMap {
+    /** One optional preference in the active question dialog. */
+    'conversation.questions.preference': { kind: 'single'; scope: 'session'; owner: QuestionPreferenceOwner }
     /**
      * Register the inline quick-question panel in the main composer. It receives
      * the owning main Session's standard props. Replacing this single entry
@@ -70,6 +73,17 @@ function registerAsideSettings(ctx: Context): void {
       name: 'settings.general.item', id: 'side-clear-on-close', order: 41, locale: 'command',
       inject: () => ({ load: () => clear.load(), save: (value: boolean) => clear.save(value) }),
     }, AsideClearRow))
+    scope.slots.inject('conversation.questions.preference', () => scope.slots.register({
+      name: 'conversation.questions.preference', locale: 'command',
+      inject: (): QuestionPreferences => {
+        const level = new AsideReasoningController(scope.remote.settings)
+        const history = new AsideClearController(scope.remote.settings)
+        return {
+          reasoning: { load: () => level.load(), save: value => level.save(value) },
+          history: { load: () => history.load(), save: value => history.save(value) },
+        }
+      },
+    }, QuestionPreference))
   })
 }
 
@@ -324,36 +338,52 @@ export function registerAsides(ctx: Context): void {
     scope.slots.inject('conversation.input.aside', () => scope.slots.register({ name: 'conversation.input.aside', locale: 'command',
       inject: () => ({ kind: 'btw' as const }),
     }, AsideConversation))
+    const askQuick = async (parent: SessionId, question: string): Promise<SubmitOutcome> => {
+      if (!question.trim()) return { kind: 'error', text: t('aside.btwRequired') }
+      return await inline.ask(parent, question) ? { kind: 'success' } : { kind: 'error', text: t('aside.submitFailed') }
+    }
+    const openSide = (parent: SessionId): void => {
+      if (!closed && scope.bail('command/side-empty', parent) !== true) scope.sidebarRight.openTab('aside')
+    }
+    const askSide = async (parent: SessionId, question: string, attachments: readonly SubmitAttachment[] = []): Promise<SubmitOutcome> => {
+      if (closed || parent !== scope.sidebarRight.mounted.getSnapshot()) {
+        return { kind: 'error', text: t('dialog.submitFailed') }
+      }
+      const images = attachments.filter(part => part.type === 'image')
+      if (images.length !== attachments.length) return { kind: 'error', text: t('aside.imageOnly') }
+      const text = question.trim() ? [{ type: 'text' as const, text: question }] : []
+      if (text.length === 0 && images.length === 0) {
+        openSide(parent)
+        return { kind: 'success' }
+      }
+      scope.sidebarRight.openTab('aside')
+      const pending = sendSide(parent, [...images, ...text])
+      requests.add(pending)
+      try { return await pending }
+      finally { requests.delete(pending) }
+    }
+    scope.slots.inject('conversation.input.shortcuts', () => scope.slots.register({
+      name: 'conversation.input.shortcuts', id: 'questions', order: 10, locale: 'command',
+      children: { 'conversation.questions.preference': { kind: 'single', scope: 'session' } },
+      inject: (parent: SessionId) => ({
+        ask: async (kind: 'btw' | 'side', text: string): Promise<SubmitOutcome> => {
+          if (closed || parent !== scope.sidebarRight.mounted.getSnapshot()) return { kind: 'error', text: t('aside.failed') }
+          return kind === 'btw' ? askQuick(parent, text) : askSide(parent, text)
+        },
+      }),
+    }, QuestionActions))
     scope.effect(() => scope.commandUi.register({ name: 'btw',
       label: () => t('aside.btw'), description: () => t('aside.btwDescription'), icon: IconNewChatOutlineRegular,
       available: session => session.sessionId === scope.sidebarRight.mounted.getSnapshot(),
-      ui: { kind: 'input', hint: () => t('aside.btwHint'), submit: async (session, question) => {
-        if (!question.trim()) return { kind: 'error', text: t('aside.btwRequired') }
-        return await inline.ask(session.sessionId, question) ? { kind: 'success' } : { kind: 'error', text: t('aside.submitFailed') }
-      } },
+      ui: { kind: 'input', hint: () => t('aside.btwHint'), submit: (session, question) => askQuick(session.sessionId, question) },
     }), 'conversation: /btw')
     scope.effect(() => scope.commandUi.register({ name: 'side',
       label: () => t('aside.side'), description: () => t('aside.sideDescription'), icon: AsideIcon,
       available: session => session.sessionId === scope.sidebarRight.mounted.getSnapshot()
         || scope.sessions.list.getSnapshot().byId[session.sessionId]?.origin === 'side',
       ui: { kind: 'input', attachments: true, hint: () => t('aside.placeholder'),
-        runEmpty: ({ sessionId }) => {
-          if (!closed && scope.bail('command/side-empty', sessionId) !== true) scope.sidebarRight.openTab('aside')
-        },
-        submit: async (session, question, attachments = []) => {
-          if (closed || session.sessionId !== scope.sidebarRight.mounted.getSnapshot()) {
-            return { kind: 'error', text: t('aside.submitFailed') }
-          }
-          const images = attachments.filter(part => part.type === 'image')
-          if (images.length !== attachments.length) return { kind: 'error', text: t('aside.imageOnly') }
-          scope.sidebarRight.openTab('aside')
-          const text = question.trim() ? [{ type: 'text' as const, text: question }] : []
-          if (text.length === 0 && images.length === 0) return { kind: 'success' }
-          const pending = sendSide(session.sessionId, [...images, ...text])
-          requests.add(pending)
-          try { return await pending }
-          finally { requests.delete(pending) }
-        } },
+        runEmpty: ({ sessionId }) => { openSide(sessionId) },
+        submit: (session, question, attachments) => askSide(session.sessionId, question, attachments) },
     }), 'conversation: /side')
     scope.effect(() => scope.commandUi.register({ name: 'clear',
       label: () => t('aside.clear'), description: () => t('aside.clearDescription'), icon: AsideIcon,

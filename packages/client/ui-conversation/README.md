@@ -218,6 +218,8 @@ The selector must be a pure function of the owner currency. Its non-null return 
 
 `conversation.input.activity` hosts one control between the model selector and Send. Its `onActiveChange` callback expands that control across the toolbar and hides ordinary accessory controls and the context meter while preserving the editor and submit action. Closing the activity restores those controls with context details closed. The empty hero dock remains collapsed when it has no content. Composer statistics wrap at the dock level as space narrows, so related readings can stay together. The occupant releases expansion on unmount and owns any activity-specific feedback.
 
+`conversation.input.shortcuts` hosts independent actions below the main composer for a selected session. The default bar shows Quick ask, Side chat and Goal in registration order and passes `locked`. Embedded conversations, subagents and pages without prompt access omit this row. Each entry owns its dialog, draft and submission without taking over the main text or attachments.
+
 Session title context gestures use the shared [context menu](../ui-context-menu/README.md) with the clicked breadcrumb’s Session. The reusable image gallery receives `getTriggerProps` from its Factory’s injected `useContextMenu` hook.
 
 <a id="model-experience"></a>

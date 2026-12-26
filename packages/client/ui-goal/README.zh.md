@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-Web GUI 的 goal 界面同时显示持久 goal 状态及当前的进程本地激活状态，供用户编辑、暂停、恢复或清除 goal；被拒绝的变更所产生的错误会内联显示。它把持久的 `/goal` 运行显示为 `Command input` 气泡，让用户或模型发出的命令在重新加载后仍然可见。goal 创建仍不归本包。除 `minimal` 外，随附的 Web preset 都会向 agent（智能体）提供 `/goal`。
+Web GUI 的**目标**弹窗可以创建或编辑会话目标，设置轮数上限。目标栏显示持久状态与当前进程的激活状态，支持编辑、暂停、恢复和清除。操作失败时在原处显示错误。`/goal` 的命令输入气泡在重新加载后仍然可见。除 `minimal` 外，随附的 Web preset 都会向 agent（智能体）提供 `/goal`。
 
 ## 目录
 
@@ -26,6 +26,8 @@ Web GUI 的 goal 界面同时显示持久 goal 状态及当前的进程本地激
 ## 使用本包
 
 与 `ui-conversation` 及 goal 领域包一起挂载本插件；只要会话存在目标，条带就会作为 composer 上下文堆栈的第二张卡片出现（位于 Todo 之后、Queue 之前）。Todo 与 Goal 使用相同的面板 elevation，使其位于 composer 层级之上。条带的动作按编辑、清除、暂停或恢复的顺序排列，与 Queue 行的编辑和移除位置一致。已 armed 的 active goal 提供暂停动作，激活状态未知时暂停按钮显示为禁用；active-but-disarmed、paused 或 blocked 的 goal 提供恢复；编辑在 ui-primitives 的 `InlineEditor` 中重写目标文本，多行目标编辑后仍保留换行；清除移除目标，并在投影追上之前抑制条带。
+
+主输入框下方的**目标**按会话授权提供创建或编辑。新目标可以留空轮数上限，使用 Host 默认值。编辑时会填入原目标和上限，并使用打开弹窗时的目标 ID 与修订号提交。另一端修改目标后，弹窗会保留当前输入，阻止覆盖较新的内容。保存不会提交主消息草稿。
 
 ### 指令输入气泡
 
@@ -65,7 +67,7 @@ Web GUI 的 goal 界面同时显示持久 goal 状态及当前的进程本地激
 <a id="model-experience"></a>
 ## 模型体验
 
-间接影响：条带路由 `goals/edit`、`goals/pause`、`goals/resume` 与 `goals/clear` 变更；宿主 GoalService 拥有这些变更排队的模型可见 goal 上下文消息。
+弹窗调用 `goals/create` 或 `goals/edit`，目标栏可以调用 `goals/edit`、`goals/pause`、`goals/resume` 和 `goals/clear`。Host 的 GoalService 负责将变更对应的模型可见目标上下文消息排队。
 
 #### KV Cache 影响
 
@@ -79,7 +81,7 @@ Web GUI 的 goal 界面同时显示持久 goal 状态及当前的进程本地激
 这些限制界定了当前 goal 界面。它们是当前包约束，不是 goal 领域对比或任务积压。
 
 - **Host 状态与 preset 无关**——把活跃会话切换到 `minimal` 后，Host 拥有的 goal 仍会保留。`/goal` 与 goal 工具会消失，但该条带仍可编辑、暂停、恢复或清除 goal。
-- **无轮次预算控制**——该条带无法提高 `maxGoalRounds`。恢复已用完全部轮次的 goal（例如因轮次上限而受阻的 goal）会失败，并显示行内错误；需先请 agent 提高该 goal 的轮次上限。
+- **轮数上限** — 编辑时 `maxGoalRounds` 不能低于已经开始的轮数。用完所有轮次时，先在目标弹窗提高上限，再恢复。
 
 <a id="dev-note"></a>
 ### 开发备注

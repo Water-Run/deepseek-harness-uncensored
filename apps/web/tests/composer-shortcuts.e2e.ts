@@ -1,4 +1,5 @@
 /** The shipped composer preserves drafts when an application Enter chord has extra modifiers. */
+import { fileURLToPath } from 'node:url'
 import { chromium, type Page } from 'playwright'
 import { expect, it } from 'vitest'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
@@ -6,7 +7,9 @@ import { launchWebScaffold, watchConsole } from './scaffold.ts'
 import { connectFreshWorkspace, newEnglishPage, saveFailureShot, writeComposerDraft } from './support.ts'
 
 it('preserves the composer draft and menu for application Enter combinations', async () => {
-  const scaffold = await launchWebScaffold({})
+  const scaffold = await launchWebScaffold({
+    extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+  })
   const events: SessionEvent[] = []
   const off = scaffold.ctx.on('session/event', (_session, event) => { events.push(event) })
   try {

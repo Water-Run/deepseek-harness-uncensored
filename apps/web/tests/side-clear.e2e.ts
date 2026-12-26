@@ -77,11 +77,12 @@ it('sends side images and clears only the side context', async () => {
       await side.getByText('Side fixture answer', { exact: true }).waitFor()
       const sideDock = side.locator('[data-composer-dock]').first()
 
-      // The side panel carries the same footer readings as the main conversation.
+      // The active side chat contributes to the parent's bill and has no second budget control.
       await sideDock.locator('[data-composer-stat="activity"]').waitFor()
-      await sideDock.getByRole('button', { name: /^Conversation cost:/u, exact: false }).waitFor()
-      await sideDock.getByRole('button', { name: /^Spending limits:/u }).waitFor()
       await dock.getByRole('button', { name: 'Conversation cost: ￥0.04', exact: true }).waitFor()
+      expect(await sideDock.getByRole('button', { name: /^Conversation cost:/u }).count()).toBe(0)
+      expect(await sideDock.getByRole('button', { name: /^Spending limits:/u }).count()).toBe(0)
+      expect(await page.locator('[data-composer-budget]').count()).toBe(1)
       const clearHistory = side.getByRole('button', { name: 'Clear conversation history', exact: true })
       await expect.poll(() => clearHistory.isEnabled()).toBe(true)
       await mkdir(fileURLToPath(new URL('../../../.artifacts/screenshots/side-clear-history', import.meta.url)), { recursive: true })

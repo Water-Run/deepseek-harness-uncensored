@@ -2,6 +2,16 @@
 
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh = {
+  'dialog.goal': '目标',
+  'dialog.create': '设置目标',
+  'dialog.description': '目标用于引导本会话的后续工作，达到轮数上限后会暂停。',
+  'dialog.cancel': '取消',
+  'dialog.placeholder': '描述要完成的任务和验收标准',
+  'dialog.rounds': '轮数上限',
+  'dialog.default': '默认',
+  'dialog.invalid': '请输入不小于 {minimum} 的整数。',
+  'dialog.changed': '目标已在其他地方更新。请复制需要保留的内容，重新打开后再编辑。',
+  'dialog.failure': '未能保存目标。请检查当前目标状态后重试。',
   'phase.active': '进行中的目标',
   'phase.active.disarmed': '待继续的目标',
   'phase.paused': '已暂停的目标',
@@ -21,6 +31,16 @@ export type GoalKey = keyof typeof zh
 
 /** English dictionary, checked complete against the zh key set. */
 export const en = {
+  'dialog.goal': 'Goal',
+  'dialog.create': 'Set goal',
+  'dialog.description': 'The goal guides this conversation. Work pauses at the round limit.',
+  'dialog.cancel': 'Cancel',
+  'dialog.placeholder': 'Describe the task and how to verify it',
+  'dialog.rounds': 'Round limit',
+  'dialog.default': 'Default',
+  'dialog.invalid': 'Enter an integer of at least {minimum}.',
+  'dialog.changed': 'The goal changed. Copy any edits you want to keep and reopen the dialog.',
+  'dialog.failure': 'Could not save the goal. Check the current goal and retry.',
   'phase.active': 'Ongoing Goal',
   'phase.active.disarmed': 'Inactive Goal',
   'phase.paused': 'Paused Goal',
@@ -37,6 +57,16 @@ export const en = {
 
 /** Japanese copy, checked against the English keys. */
 export const ja = {
+  'dialog.goal': '目標',
+  'dialog.create': '目標を設定',
+  'dialog.description': '目標に沿って進め、上限回数に達すると一時停止します。',
+  'dialog.cancel': 'キャンセル',
+  'dialog.placeholder': 'タスクと確認方法を入力',
+  'dialog.rounds': '上限回数',
+  'dialog.default': '既定',
+  'dialog.invalid': '{minimum} 以上の整数を入力してください。',
+  'dialog.changed': '目標が更新されました。必要な編集をコピーしてから開き直してください。',
+  'dialog.failure': '目標を保存できませんでした。状態を確認して再試行してください。',
   'phase.active': '進行中の目標',
   'phase.active.disarmed': '非アクティブな目標',
   'phase.paused': '一時停止中の目標',
@@ -53,6 +83,16 @@ export const ja = {
 
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
+  'dialog.goal': 'Objetivo',
+  'dialog.create': 'Fijar objetivo',
+  'dialog.description': 'El objetivo guía la conversación. El trabajo se pausa al alcanzar el límite de rondas.',
+  'dialog.cancel': 'Cancelar',
+  'dialog.placeholder': 'Describe la tarea y cómo verificarla',
+  'dialog.rounds': 'Límite de rondas',
+  'dialog.default': 'Inicial',
+  'dialog.invalid': 'Introduce un entero de al menos {minimum}.',
+  'dialog.changed': 'El objetivo ha cambiado. Copia tus cambios y vuelve a abrir el diálogo.',
+  'dialog.failure': 'No se pudo guardar. Revisa el objetivo e inténtalo de nuevo.',
   'phase.active': 'Meta en curso',
   'phase.active.disarmed': 'Meta inactiva',
   'phase.paused': 'Objetivo en pausa',
@@ -69,6 +109,16 @@ export const es = {
 
 /** French dictionary, checked against the English keys. */
 export const fr = {
+  'dialog.goal': 'Objectif',
+  'dialog.create': 'Définir l’objectif',
+  'dialog.description': 'L’objectif guide la conversation. Le travail se met en pause à la limite de tours.',
+  'dialog.cancel': 'Annuler',
+  'dialog.placeholder': 'Décrivez la tâche et les critères de réussite',
+  'dialog.rounds': 'Tours maximum',
+  'dialog.default': 'Défaut',
+  'dialog.invalid': 'Saisissez un entier supérieur ou égal à {minimum}.',
+  'dialog.changed': 'L’objectif a changé. Copiez vos modifications et rouvrez la fenêtre.',
+  'dialog.failure': 'Échec de l’enregistrement. Vérifiez l’objectif et réessayez.',
   'phase.active': 'Objectif continu',
   'phase.active.disarmed': 'Objectif inactif',
   'phase.paused': 'Objectif suspendu',
@@ -85,6 +135,16 @@ export const fr = {
 
 /** German dictionary, checked against the English keys. */
 export const de = {
+  'dialog.goal': 'Ziel',
+  'dialog.create': 'Ziel setzen',
+  'dialog.description': 'Das Ziel leitet diesen Chat. Beim Rundenlimit pausiert die Arbeit.',
+  'dialog.cancel': 'Abbrechen',
+  'dialog.placeholder': 'Aufgabe und Prüfkriterien beschreiben',
+  'dialog.rounds': 'Rundenlimit',
+  'dialog.default': 'Standard',
+  'dialog.invalid': 'Gib eine ganze Zahl ab {minimum} ein.',
+  'dialog.changed': 'Das Ziel hat sich geändert. Kopiere deine Änderungen und öffne den Dialog erneut.',
+  'dialog.failure': 'Ziel nicht gespeichert. Prüfe das aktuelle Ziel und versuche es erneut.',
   'phase.active': 'Fortlaufendes Ziel',
   'phase.active.disarmed': 'Inaktives Ziel',
   'phase.paused': 'Pausiertes Ziel',
@@ -101,6 +161,16 @@ export const de = {
 
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
+  'dialog.goal': 'Цель',
+  'dialog.create': 'Задать цель',
+  'dialog.description': 'Цель направляет работу в чате. При достижении лимита раундов работа приостанавливается.',
+  'dialog.cancel': 'Отмена',
+  'dialog.placeholder': 'Опишите задачу и критерии проверки',
+  'dialog.rounds': 'Лимит раундов',
+  'dialog.default': 'Обычно',
+  'dialog.invalid': 'Введите целое число не меньше {minimum}.',
+  'dialog.changed': 'Цель изменилась. Скопируйте правки и откройте окно снова.',
+  'dialog.failure': 'Не удалось сохранить цель. Проверьте её состояние и повторите попытку.',
   'phase.active': 'Текущая цель',
   'phase.active.disarmed': 'Неактивная цель',
   'phase.paused': 'Приостановленная цель',
@@ -117,6 +187,16 @@ export const ru = {
 
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {
+  'dialog.goal': 'Meta',
+  'dialog.create': 'Definir meta',
+  'dialog.description': 'A meta orienta esta conversa. O trabalho pausa ao atingir o limite de rodadas.',
+  'dialog.cancel': 'Cancelar',
+  'dialog.placeholder': 'Descreva a tarefa e os critérios de verificação',
+  'dialog.rounds': 'Limite de rodadas',
+  'dialog.default': 'Padrão',
+  'dialog.invalid': 'Digite um inteiro de pelo menos {minimum}.',
+  'dialog.changed': 'A meta mudou. Copie suas edições e abra a janela de novo.',
+  'dialog.failure': 'Falha ao salvar a meta. Confira a meta atual e tente novamente.',
   'phase.active': 'Meta contínua',
   'phase.active.disarmed': 'Meta inativa',
   'phase.paused': 'Meta pausada',

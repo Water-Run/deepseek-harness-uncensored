@@ -6,7 +6,7 @@
  * hook plus the four mutation verbs through the generated Goal Remote API.
  * Activation reads retain the Client Session through completion and wait
  * for its initial history open to succeed before contacting the Host.
- * This plugin does not create goals; deployments may expose /goal separately.
+ * The main composer can create or edit a goal through its own dialog.
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -30,6 +30,7 @@ import type { GoalProjection, GoalRef } from '@deepseek-ai/dsh-goal/client'
 import type { GoalActionResult, GoalBarInjected } from './slots.ts'
 import { createGoalActivationSource } from './activation-source.ts'
 import { GoalDock } from './GoalBar.tsx'
+import { GoalShortcut, type GoalShortcutActions } from './GoalShortcut.tsx'
 import { GoalCommandInputView } from './GoalCommandInputView.tsx'
 import { GoalCommandReference } from './GoalCommandReference.tsx'
 import { goalCommandInputDefinition } from './goal-command-input.ts'
@@ -85,6 +86,18 @@ export function apply(ctx: ClientContext): void {
   }, GoalCommandInputView))
 
   const sessions = ctx.sessions
+
+  ctx.slots.inject('conversation.input.shortcuts', () => ctx.slots.register({
+    name: 'conversation.input.shortcuts', id: 'goal', order: 20, locale: NS,
+    inject: (sessionId): GoalShortcutActions => ({
+      save: (ref, objective, rounds) => {
+        const request = { objective, ...(rounds === undefined ? {} : { maxGoalRounds: rounds }) }
+        return ref === undefined
+          ? ctx.remote.goals.create(sessionId, request)
+          : ctx.remote.goals.edit(sessionId, ref, request)
+      },
+    }),
+  }, GoalShortcut))
 
   /** The session's current projected CAS ref, read at verb call time (no staleness fence: the RPC's CAS is the guard). */
   const refOf = (sessionId: SessionId): GoalRef | undefined => {

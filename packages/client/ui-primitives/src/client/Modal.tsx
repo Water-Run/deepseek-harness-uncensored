@@ -17,6 +17,7 @@ interface ModalBaseProps {
   footer?: ReactNode
   className?: string
   contentClassName?: string
+  compactHeight?: boolean
   shortcutModal?: string
   onKeyDownCapture?: KeyboardEventHandler<HTMLDivElement>
   backdropBlur?: boolean
@@ -42,6 +43,7 @@ type ModalProps = ModalBaseProps & (
  * data-modal-autofocus instead of React autoFocus to preserve return focus.
  * @param props.footer - action row (Cancel / Create).
  * @param props.contentClassName - optional class for a scrollable content region.
+ * @param props.compactHeight - prioritize input and actions over supporting copy when the viewport is short.
  * @param props.backdropBlur - disable when the caller already blurs the page; defaults to true.
  * @param props.enter - entrance motion: "rise" lifts and scales the card, sized for a
  * narrow dialog; "fade" only fades, so a card wide enough for the 3% scale to read as a
@@ -55,7 +57,7 @@ type ModalProps = ModalBaseProps & (
  */
 export function Modal({
   open, onClose, title, closeLabel, description, children, footer, className, contentClassName,
-  onKeyDownCapture, headless = false, backdropBlur = true, shortcutModal, tone, enter = 'rise',
+  onKeyDownCapture, headless = false, compactHeight = false, backdropBlur = true, shortcutModal, tone, enter = 'rise',
 }: ModalProps) {
   const dialog = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
@@ -79,6 +81,7 @@ export function Modal({
         tabIndex={-1}
         data-shortcut-modal={shortcutModal}
         data-enter={enter}
+        data-compact-height={compactHeight || undefined}
         className={clsx(css.dialog, !headless && tone === 'warning' && css.warning, className)}
         role={open ? 'dialog' : undefined}
         aria-modal={open || undefined}

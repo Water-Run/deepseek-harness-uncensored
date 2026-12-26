@@ -4,7 +4,7 @@
  * objective, and icon actions — edit (inline form in the same strip), clear,
  * then pause when armed (disabled until activation is known) or resume when
  * active-disarmed, paused, or blocked.
- * Goal creation lives on the `/goal` command, not here: loading (undefined), no goal
+ * The Goal shortcut and `/goal` create goals. Loading (undefined), no goal
  * (null), and complete goals render nothing. Durable state arrives as the projected whole snapshot;
  * process-local activation arrives through the injected activation hook.
  */
@@ -64,12 +64,18 @@ export function GoalBar({ goal, activation, onEdit, onPause, onResume, onClear, 
     pendingRef.current = true
     setPending(true)
     setActionError(null)
-    const result = await action()
-    pendingRef.current = false
-    setPending(false)
-    if (!result.ok) setActionError(`${result.error.message} (${result.error.code})`)
-    return result
-  }, [])
+    try {
+      const result = await action()
+      if (!result.ok) setActionError(`${result.error.message} (${result.error.code})`)
+      return result
+    } catch {
+      setActionError(t('dialog.failure'))
+      return undefined
+    } finally {
+      pendingRef.current = false
+      setPending(false)
+    }
+  }, [t])
 
   const handleEdit = useCallback(async () => {
     const trimmed = draft.trim()

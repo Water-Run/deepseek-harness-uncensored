@@ -1,0 +1,3 @@
+- button "Quick ask"
+- button "Side chat"
+- button "Goal"

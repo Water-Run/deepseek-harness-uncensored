@@ -165,6 +165,22 @@
   padding: 0 24px;
 }
 
+@media (max-height: 380px) {
+  .root:has(> [data-compact-height]) {
+    padding: max(6px, var(--dsh-frame-overlay-top, 6px)) 12px 6px;
+  }
+
+  .dialog[data-compact-height] {
+    gap: 8px;
+    padding-bottom: 8px;
+  }
+
+  [data-compact-height] .header { padding: 6px 10px 2px 16px; }
+  [data-compact-height] .description { display: none; }
+  [data-compact-height] .body { margin-top: 4px; padding-inline: 16px; }
+  [data-compact-height] .footer { padding-inline: 16px; flex-wrap: wrap; }
+}
+
 /* A landscape keyboard can leave less height than a pinned footer and the active field need. */
 @media (pointer: coarse) and (max-height: 220px) {
   .root:has(> .dialog > .content) {

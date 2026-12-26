@@ -76,6 +76,7 @@
     "tests/shortcuts-fixed.e2e.ts",
     "tests/shortcuts.e2e.ts",
     "tests/composer-shortcuts.e2e.ts",
+    "tests/composer-questions.e2e.ts",
     "tests/composer-draft-retention.e2e.ts",
     "tests/schedule-recommendations.e2e.ts",
     "tests/default-product-isolation.e2e.ts",

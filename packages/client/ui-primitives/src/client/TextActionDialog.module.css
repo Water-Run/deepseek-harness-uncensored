@@ -1,0 +1,91 @@
+/* The shortcut strip can be narrower than the page in a paired view. */
+.trigger.trigger {
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--dsw-radius-md);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  -webkit-tap-highlight-color: transparent;
+  white-space: nowrap;
+}
+
+.trigger[data-active] {
+  color: var(--dsw-alias-state-business-primary);
+  --dsh-button-outline-color: currentColor;
+}
+
+@media (pointer: coarse) {
+  .trigger.trigger { height: 44px; }
+}
+
+@container (max-width: 364px) {
+  .trigger.trigger { padding-inline: 8px; gap: 4px; }
+}
+
+.dialog.dialog {
+  width: min(440px, 100%);
+  max-height: 100%;
+}
+
+.content {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.text {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 76px;
+  max-height: 36dvh;
+  resize: vertical;
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.text::placeholder { color: var(--dsw-alias-label-secondary); }
+.text:focus { border-color: var(--dsw-alias-state-business-primary); outline: none; }
+
+.fields {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+@media (pointer: coarse) {
+  .text { resize: none; font-size: 16px; }
+}
+
+@media (max-height: 480px) {
+  .text { height: 76px; }
+}
+
+@media (max-height: 380px) and (min-width: 520px) {
+  .dialog.dialog { width: min(720px, 100%); }
+  .form:has(.fields) {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 16px;
+  }
+}
+
+.error {
+  margin-top: 8px;
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}

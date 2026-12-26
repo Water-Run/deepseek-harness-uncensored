@@ -13,14 +13,14 @@ export interface AsideReasoningInjected {
 }
 
 /** Full row props. */
-export type AsideReasoningProps = PropsLocale<'command'> & InjectFace<AsideReasoningInjected>
+export type AsideReasoningProps = PropsLocale<'command'> & InjectFace<AsideReasoningInjected> & { compact?: boolean }
 
 /**
  * Render the quick-question level control.
  * @param props - locale seat plus the load and save operations.
  * @returns the General Settings row.
  */
-export function AsideReasoningRow({ load, save, t }: AsideReasoningProps) {
+export function AsideReasoningRow({ load, save, t, compact }: AsideReasoningProps) {
   const [state, setState] = useState<AsideReasoningSnapshot>({ status: 'loading', value: 'low', writable: false })
 
   useEffect(() => {
@@ -42,8 +42,9 @@ export function AsideReasoningRow({ load, save, t }: AsideReasoningProps) {
     ? t('aside.reasoning.error')
     : state.status === 'unavailable' ? t('aside.reasoning.unavailable') : undefined
   return <PreferenceRow
-    title={t('aside.reasoning.title')}
-    description={t('aside.reasoning.description')}
+    layout={compact ? 'inline' : 'wrap'}
+    title={t(compact ? 'dialog.reasoning' : 'aside.reasoning.title')}
+    description={compact ? t('dialog.saved') : t('aside.reasoning.description')}
     feedback={feedback}
     value={state.value}
     selectedLabel={labels[state.value]}
@@ -51,7 +52,7 @@ export function AsideReasoningRow({ load, save, t }: AsideReasoningProps) {
     disabled={busy || !state.writable}
     onSelect={(value) => {
       const effort = value as BtwReasoningEffort
-      setState(current => ({ ...current, status: 'saving', value: effort }))
+      setState(current => ({ ...current, status: 'saving' }))
       void save(effort).then(setState, () => {
         setState(current => ({ status: 'error', value: current.value, writable: true }))
       })

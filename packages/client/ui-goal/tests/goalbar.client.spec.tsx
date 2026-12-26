@@ -34,6 +34,21 @@ function makeActions() {
 }
 
 describe('GoalBar', () => {
+  it('keeps the editor and releases the save action when the connection drops', async () => {
+    const actions = makeActions()
+    actions.onEdit.mockRejectedValueOnce(new Error('offline'))
+    render(<GoalBar goal={makeGoal()} {...actions} t={t} />)
+    fireEvent.click(screen.getByRole('button', { name: '编辑目标' }))
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: '保存目标' })
+    fireEvent.click(save)
+    expect((await screen.findByRole('alert')).textContent).toBe(zh['dialog.failure'])
+    expect(save.disabled).toBe(false)
+    expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: '目标内容' }).value).toBe('Ship the redesign')
+    fireEvent.click(save)
+    await waitFor(() => { expect(screen.queryByRole('alert')).toBeNull() })
+    expect(actions.onEdit).toHaveBeenCalledTimes(2)
+  })
+
   it('renders nothing while loading, absent, or when the goal is complete', () => {
     const actions = makeActions()
     const loading = render(<GoalBar goal={undefined} {...actions} t={t} />)

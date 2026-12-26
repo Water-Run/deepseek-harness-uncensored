@@ -256,6 +256,8 @@ Factory: conversation.content [ConversationContent]
 │  ├─ conversation.input.model
 │  │  └─ conversation.input.model.label
 │  ├─ conversation.input.overlay
+│  ├─ conversation.input.shortcuts
+│  │  └─ conversation.questions.preference
 │  ├─ conversation.composer.dock
 │  ├─ conversation.input.left
 │  └─ conversation.input.right

@@ -10,6 +10,7 @@ import { createChatScrollFixture } from './chat-scroll-fixture.ts'
 import { configureConversationReplay, connectFreshWorkspace, newConversationReplayPage, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/composer-focus', import.meta.url))
+const PICKER = fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url))
 const EXPECTED = join(SNAPSHOT_DIR, 'focus.expected.md')
 
 /**
@@ -175,7 +176,7 @@ async function exerciseComposer(page: Page): Promise<string[]> {
 }
 
 it('restores the previous caret or selection in fresh and existing sessions', async () => {
-  const scaffold = await launchWebScaffold({})
+  const scaffold = await launchWebScaffold({ extraOverlayPath: PICKER })
   const browserPromise = chromium.launch()
   onTestFinished(async () => {
     try { await (await browserPromise).close() }
@@ -218,6 +219,7 @@ it('keeps mobile submission keyboard navigation in the composer while retaining 
     { engine: webkit, mobile: true, submission: 'Enter' },
   ]) {
     const scaffold = await launchWebScaffold({
+      extraOverlayPath: PICKER,
       replayFixture: fileURLToPath(new URL('../../../snapshots/web/live-interactions/session.v3.jsonl', import.meta.url)),
       compareReplaySession: false,
     })

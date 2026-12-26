@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The Web GUI goal surface shows both the durable goal state and its current process-local activation, and lets users edit, pause, resume, or clear the goal; rejected changes appear inline. It displays durable `/goal` runs as `Command input` bubbles so commands from users or the model remain visible after reload. Goal creation remains outside this package. Shipped Web presets other than `minimal` make `/goal` available to agents.
+The **Goal** dialog creates or edits a session goal and sets the round limit. The goal bar displays durable state and process-local activation, with actions to edit, pause, resume and clear. Errors appear beside the control. Command input bubbles from `/goal` survive reloads. Shipped Web presets other than `minimal` make `/goal` available to agents.
 
 ## Table of Contents
 
@@ -26,6 +26,8 @@ The Web GUI goal surface shows both the durable goal state and its current proce
 ## Use this package
 
 Mount this plugin alongside `ui-conversation` and the goal domain package; the strip then appears as the second card in the composer-context stack (after Todo, before Queue) whenever the session has a goal. Todo and Goal use the same panel elevation above the composer. The strip orders its actions edit, clear, then pause or resume, matching the Queue rows' edit and remove positions. An armed active goal offers pause, shown disabled until its activation is known; an active-but-disarmed, paused, or blocked goal offers resume; edit rewrites the objective in the ui-primitives `InlineEditor`, so multi-line objectives survive editing; clear removes the goal and suppresses the strip until the projection catches up.
+
+Select **Goal** below the main composer to create or edit within the current session’s permissions. Leave the round limit blank on creation for the Host default. Editing starts with the existing objective and cap and submits the goal ID and revision from when the dialog opened. If another client changes the goal, the dialog preserves your draft and blocks an overwrite. Saving leaves your main message unsent.
 
 ### The command-input bubble
 
@@ -65,7 +67,7 @@ Read these pages when the goal surface is not enough. They move from the browser
 <a id="model-experience"></a>
 ## Model Experience
 
-Indirectly, through the `goals/edit`, `goals/pause`, `goals/resume`, and `goals/clear` mutations the strip routes; the host GoalService owns the model-visible goal context message those mutations queue.
+The dialog calls `goals/create` or `goals/edit`. The strip can call `goals/edit`, `goals/pause`, `goals/resume` and `goals/clear`. The Host GoalService queues the model-visible goal context for those mutations.
 
 #### KV Cache effect
 
@@ -79,7 +81,7 @@ None unless the queued goal context is admitted. An admitted context extends the
 These limits define the current goal surface. They are current package constraints, not a goal-domain comparison or a task backlog.
 
 - **Preset-independent host state** — switching an active session to `minimal` leaves its host-owned goal intact. `/goal` and goal tools disappear, while this strip can still edit, pause, resume, or clear the goal.
-- **No round-budget control** — the strip cannot raise `maxGoalRounds`. Resuming a goal that used every round, such as one blocked by its round limit, fails with an inline error; ask the agent to raise the goal's round limit first.
+- **Round limit** — An edit cannot lower `maxGoalRounds` below the number of rounds already started. If a goal exhausts its rounds, increase the cap in the dialog before resuming.
 
 <a id="dev-note"></a>
 ### Dev Note

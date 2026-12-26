@@ -6,7 +6,9 @@ import { assertFixtureInventory, compareOrRefreshGolden, launchWebScaffold, watc
 import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
 
 it('hides the placeholder for typed and pasted spaces and restores it after deletion', async () => {
-  const scaffold = await launchWebScaffold({})
+  const scaffold = await launchWebScaffold({
+    extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+  })
   try {
     const browser = await chromium.launch()
     let failurePage: Page | undefined

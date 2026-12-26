@@ -92,7 +92,7 @@ it('writes with the read revision and projects the accepted value', async () => 
   })
   const rejected = new AsideReasoningController(failed)
   await rejected.load()
-  expect(await rejected.save('max')).toEqual({ status: 'error', value: 'max', writable: true })
+  expect(await rejected.save('max')).toEqual({ status: 'error', value: 'low', writable: true })
 })
 
 it('renders the current level, saves a pick, and surfaces failures and absence', async () => {
@@ -120,4 +120,22 @@ it('renders the current level, saves a pick, and surfaces failures and absence',
   render(<AsideReasoningRow load={async () => ({ status: 'unavailable', value: 'low', writable: false })} save={save} t={t} />)
   await waitFor(() => { expect(screen.getByText('aside.reasoning.unavailable')).toBeTruthy() })
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'aside.reasoning.low' }).disabled).toBe(true)
+})
+
+it('rereads the side preference after a conflicting edit and retries against the fresh revision', async () => {
+  const describe = vi.fn<SettingsRemoteFace['describe']>()
+  const update = vi.fn<SettingsRemoteFace['update']>()
+  for (const revision of [3, 4]) {
+    describe.mockResolvedValueOnce({ ok: true, value: describeValue({
+      namespaces: [namespaceView({ revision, value: { sideClearOnClose: false } })],
+    }) })
+  }
+  update.mockResolvedValueOnce({ ok: false, error: new RemoteError('settings/conflict', 'stale',
+    { ns: 'session-controller', expected: 3, actual: 4 }) })
+  update.mockResolvedValueOnce({ ok: true, value: namespaceView({ revision: 5, value: { sideClearOnClose: true } }) })
+  const history = new AsideClearController(remote({ describe, update }))
+  await history.load()
+  expect(await history.save(true)).toEqual({ status: 'error', value: false, writable: true })
+  expect(await history.save(true)).toEqual({ status: 'ready', value: true, writable: true })
+  expect(update).toHaveBeenLastCalledWith('session-controller', { sideClearOnClose: true }, 4)
 })

@@ -51,6 +51,7 @@ export const inputBarChildren = {
   'conversation.input.right': { kind: 'list', scope: 'session' },
   'conversation.input.model': { kind: 'single', scope: 'session' },
   'conversation.input.activity': { kind: 'single', scope: 'session' },
+  'conversation.input.shortcuts': { kind: 'list', scope: 'session' },
   'conversation.composer.dock': { kind: 'list', scope: 'session' },
 } as const satisfies ChildrenDecl
 
@@ -660,6 +661,12 @@ export const InputBar = memo(function InputBar({
           </div>
         </div>
       </div>
+      {occurrence === 'main' && sessionId !== undefined && input !== undefined && subagent === null
+        && !inert && !removed && !promptDenied && (
+        <div className={css.shortcuts} data-composer-shortcuts>
+          {renderSlot('conversation.input.shortcuts', { locked: locked || !historyOpen || machineBusy })}
+        </div>
+      )}
       <div className={css.dock} data-composer-dock data-readings={variant === 'composer' && occurrence !== 'embedded' || undefined}>
         {variant === 'composer' && input !== undefined && sessionId !== undefined
           ? renderSlot('conversation.composer.dock', { occurrence, ...(footer === true ? { footer: true } : {}) })

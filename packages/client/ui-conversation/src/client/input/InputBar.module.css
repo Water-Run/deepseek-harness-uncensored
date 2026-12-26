@@ -10,6 +10,19 @@
   padding: 0 var(--dsh-composer-side-clearance) 4px;
 }
 
+.shortcuts {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: min(100%, var(--dsh-composer-card-max-width, 740px));
+  padding-top: 6px;
+  container-type: inline-size;
+}
+
+.shortcuts:not(:has(button)) { display: none; }
+
 .dock {
   display: flex;
   flex-wrap: wrap;

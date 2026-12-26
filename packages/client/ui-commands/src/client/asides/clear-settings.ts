@@ -45,7 +45,13 @@ export class AsideClearController {
   async save(value: boolean): Promise<AsideClearSnapshot> {
     if (this.namespace === undefined) return { status: 'unavailable', value: this.value, writable: false }
     const result = await this.settings.update(this.namespace, { sideClearOnClose: value }, this.revision)
-    if (!result.ok) return { status: 'error', value: this.value, writable: true }
+    if (!result.ok) {
+      if (result.error.code === 'settings/conflict') {
+        const current = await this.load()
+        return { ...current, status: 'error' }
+      }
+      return { status: 'error', value: this.value, writable: true }
+    }
     this.revision = result.value.revision
     this.value = record(result.value.value)?.sideClearOnClose === true
     return { status: 'ready', value: this.value, writable: true }

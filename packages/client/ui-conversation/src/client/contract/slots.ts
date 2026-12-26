@@ -319,6 +319,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
      * because the docked composer contains them.
      */
     'conversation.composer.dock': { kind: 'list'; scope: 'session'; owner: { occurrence?: ComposerBarOwnerProps['occurrence']; footer?: boolean } }
+    /** Independent actions below the main composer. Each entry owns its dialog and leaves the message draft intact. */
+    'conversation.input.shortcuts': { kind: 'list'; scope: 'session'; owner: InputControlOwnerProps }
     /**
      * Compact controls at the left of the composer tool row; fixed overlays must portal to the
      * document body because the docked composer contains them.
