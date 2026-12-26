@@ -31,6 +31,8 @@ This package lets users browse grouped or flat Session lists, choose a Workspace
 <a id="use-this-package"></a>
 ## Use this package
 
+The Android app links its Files panel to the local WebView. Selecting a directory reuses or creates the Workspace and opens its blank Session. The panel follows the current Session’s Workspace. Remote desktop pages have no local Workspace port.
+
 The Ungrouped header starts a conversation without a workspace. Explicit `startSession(null)` preserves this choice even when another workspace is current or recent.
 
 The workspace picker searches names and paths, treating slash direction and letter case consistently. Search stays open with an empty-result message, while Add Workspace remains available.

@@ -23,6 +23,10 @@
   overflow: visible;
 }
 
+@media (pointer: coarse) and (max-height: 220px) {
+  .root { display: none; }
+}
+
 /* figma 34:10411: fish + title, gap 10, centered; 26/32 wt500. The preview
    badge is a product addition outside that source: a mono superscript pill
    riding the title's top-right. */

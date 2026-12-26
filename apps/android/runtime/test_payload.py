@@ -1,0 +1,108 @@
+"""Keyless checks for Android extraction, prefix relocation and the offline archive worker."""
+
+import hashlib
+from io import BytesIO
+import os
+from pathlib import Path
+import struct
+import tarfile
+import tempfile
+import unittest
+import zipfile
+
+from archive import Archive
+import bootstrap
+import documents
+from native import check_elf
+from sources import ANDROID, ABIS, PREFIX
+
+
+class PackagingTests(unittest.TestCase):
+    def test_prefix_relocation_never_changes_elf_size(self):
+        old = b"#!/data/data/com.termux/files/usr/bin/bash\n\x00/data/user/0/com.termux/files/home"
+        output = bootstrap.relocate(old)
+        self.assertEqual(len(old), len(output))
+        self.assertIn(PREFIX.encode(), output)
+        self.assertNotIn(b"com.termux", output)
+
+    def test_elf_both_abis_reject_foreign_and_unaligned_loads(self):
+        for abi, (arch, _, machine) in ABIS.items():
+            binary = bytearray(120)
+            binary[:6] = b"\x7fELF\x02\x01"
+            struct.pack_into("<H", binary, 18, machine)
+            struct.pack_into("<Q", binary, 32, 64)
+            struct.pack_into("<HH", binary, 54, 56, 1)
+            struct.pack_into("<IIQQQQQQ", binary, 64, 1, 5, 0, 0, 0, 120, 120, 16384)
+            check_elf(abi, arch, binary)
+            with self.assertRaisesRegex(ValueError, "CPU"):
+                check_elf(next(other for other in ABIS if other != abi), arch, binary)
+            struct.pack_into("<Q", binary, 112, 4096)
+            with self.assertRaisesRegex(ValueError, "16 KiB"):
+                check_elf(abi, arch, binary)
+
+    def test_lock_contains_both_toolchains_without_external_paths(self):
+        rows = (ANDROID / "runtime/termux.lock").read_text().splitlines()
+        self.assertEqual(rows, sorted(set(rows), key=lambda row: row.split()[1]))
+        for line in rows:
+            digest, filename = line.split()
+            self.assertRegex(digest, r"^[0-9a-f]{64}$")
+            self.assertTrue(filename.startswith("pool/main/") and ".." not in filename)
+        for arch, _, _ in ABIS.values():
+            selected = [row for row in rows if row.endswith((f"_{arch}.deb", "_all.deb"))]
+            names = {row.split("/")[-2] for row in selected}
+            self.assertTrue({"nodejs-lts", "python", "python-pip", "git", "openssh", "libvips", "proot", "proot-distro"} <= names)
+            self.assertFalse({"clang", "rust", "golang"} & names)
+
+    def test_archive_rejects_link_escape_duplicate_and_absolute_paths(self):
+        import archive
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp, patch.object(archive, "GENERATED", Path(tmp)):
+            with Archive("arm64-v8a", "sample") as output:
+                for path in ["../bad", "/absolute", "a//b", ".", "a/../name"]:
+                    with self.assertRaises(ValueError):
+                        output.write("f", path, b"")
+                with self.assertRaises(ValueError):
+                    output.link("bin/other", "../../outside")
+                output.write("x", "bin/editor", b"test")
+                with self.assertRaises(ValueError):
+                    output.write("f", "bin/editor", b"bad")
+                output.link("bin/vi", "editor")
+            self.assertEqual(output.path.with_suffix(".sha256").read_text().split(),
+                             [hashlib.sha256(output.path.read_bytes()).hexdigest(), "10"])
+
+
+class ArchiveTests(unittest.TestCase):
+    def setUp(self):
+        scope = tempfile.TemporaryDirectory()
+        self.addCleanup(scope.cleanup)
+        old = os.getcwd()
+        self.addCleanup(os.chdir, old)
+        os.chdir(scope.name)
+
+    def test_round_trip_all_archive_formats(self):
+        Path("test dir").mkdir()
+        Path("test dir/示例.txt").write_bytes(b"payload")
+        for suffix in ["zip", "tar", "tar.gz", "tar.xz"]:
+            name = "sample." + suffix
+            documents.main("pack", name, "test dir")
+            documents.main("unpack", name, suffix)
+            self.assertEqual(Path(suffix, "test dir/示例.txt").read_bytes(), b"payload")
+            with self.assertRaises(FileExistsError):
+                documents.main("unpack", name, suffix)
+
+    def test_malformed_zip_and_tar_do_not_escape(self):
+        with zipfile.ZipFile("bad.zip", "w") as item:
+            item.writestr("../unexpected", b"content")
+        with self.assertRaises(ValueError):
+            documents.main("unpack", "bad.zip", "zip")
+        with tarfile.open("bad.tar", "w") as item:
+            link = tarfile.TarInfo("link")
+            link.type = tarfile.SYMTYPE
+            link.linkname = "../"
+            item.addfile(link)
+            file = tarfile.TarInfo("link/unexpected")
+            file.size = 1
+            item.addfile(file, BytesIO(b"x"))
+        with self.assertRaises(ValueError):
+            documents.main("unpack", "bad.tar", "tar")
+        self.assertFalse(Path("unexpected").exists())

@@ -1,0 +1,22 @@
+plugins {
+    id "com.android.library"
+}
+
+android {
+    namespace "com.termux.view"
+    compileSdk 36
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    defaultConfig { minSdk 28 }
+    sourceSets.main {
+        java.srcDirs = ["$termux/terminal-view/src/main/java", "$termux/terminal-emulator/src/main/java"]
+        res.srcDirs = ["$termux/terminal-view/src/main/res"]
+        jniLibs.srcDirs = ["$payload/jni"]
+    }
+}
+
+dependencies {
+    implementation "androidx.annotation:annotation:1.9.1"
+}

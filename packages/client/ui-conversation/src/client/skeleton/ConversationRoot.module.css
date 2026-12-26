@@ -781,6 +781,21 @@
   display: none;
 }
 
+/* A landscape phone can have less than 150px above its keyboard. */
+@media (pointer: coarse) and (max-height: 220px) {
+  .composerHero {
+    gap: 2px;
+    padding-bottom: 0;
+  }
+
+  .heroWorkspaceRow { margin-top: 0; }
+  .composerSeat { --dsh-composer-text-max-height: clamp(32px, 100dvh - 116px, 80px); }
+}
+
+@media (pointer: coarse) and (max-height: 170px) {
+  .root:has([data-composer-input]:focus) .header { display: none; }
+}
+
 /* Hero: the composer sits inside the session scroll body; center there so
    the tree seat matches active (sticky footer) without a Root remount. */
 .root[data-phase='hero'] .scrollBody,

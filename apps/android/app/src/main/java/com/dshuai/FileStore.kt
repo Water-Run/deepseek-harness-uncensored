@@ -1,0 +1,196 @@
+/*
+ * Directory order and the breadcrumb history adapt FileSortOptions and TrailData
+ * from Material Files, copyright 2018 Hai Zhang. GPL-3.0-or-later.
+ */
+package com.dshuai
+
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.system.Os
+import java.io.File
+import java.io.IOException
+import java.nio.file.FileVisitResult
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.attribute.BasicFileAttributes
+import java.text.Collator
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+
+internal enum class Sort(val label: Int) {
+    NAME(R.string.sort_name), TYPE(R.string.sort_type), SIZE(R.string.sort_size), MODIFIED(R.string.sort_time)
+}
+
+internal data class FileItem(val path: Path, val name: String, val directory: Boolean, val link: Boolean,
+    val size: Long, val modified: Long) {
+    val type get() = name.substringAfterLast('.', "").lowercase()
+}
+
+/** Keep raw NIO paths for operations, even if a directory contains non-UTF-8 names. */
+internal class FileStore(private val context: android.content.Context, val paths: RuntimePaths) {
+    val home = paths.home.toPath()
+    val prefix = paths.prefix.toPath()
+    val distros = prefix.resolve("var/lib/proot-distro/containers")
+    private val error get() = IOException(context.getString(R.string.unsafe))
+
+    fun checked(path: Path): Path {
+        val actual = path.toRealPath()
+        for (root in listOf(home, prefix)) {
+            val real = root.toRealPath()
+            if (!Files.isSymbolicLink(root) && actual.startsWith(real)) return root.resolve(real.relativize(actual))
+        }
+        throw error
+    }
+
+    fun child(parent: Path, name: String): Path {
+        if (name.isBlank() || name in listOf(".", "..") || '/' in name || '\u0000' in name) throw error
+        val path = checked(parent).resolve(name)
+        if (Files.exists(path, NOFOLLOW_LINKS)) throw IOException(context.getString(R.string.exists))
+        return path
+    }
+
+    fun list(directory: Path, hidden: Boolean, sort: Sort, descending: Boolean): List<FileItem> {
+        val collator = Collator.getInstance()
+        var ordering = compareBy<FileItem> { it.name.startsWith('.') || it.name.startsWith('#') }
+            .thenComparator { a, b -> collator.compare(a.name, b.name) }
+        ordering = when (sort) {
+            Sort.NAME -> ordering
+            Sort.TYPE -> compareBy<FileItem> { it.type }.then(ordering)
+            Sort.SIZE -> compareBy<FileItem> { it.size }.then(ordering)
+            Sort.MODIFIED -> compareBy<FileItem> { it.modified }.then(ordering)
+        }
+        if (descending) ordering = ordering.reversed()
+        val result = mutableListOf<FileItem>()
+        Files.newDirectoryStream(checked(directory)).use { stream ->
+            for (path in stream) {
+                val name = path.fileName.toString()
+                if (!hidden && name.startsWith('.')) continue
+                val attributes = try {
+                    Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+                } catch (gone: java.nio.file.NoSuchFileException) { continue }
+                result += FileItem(path, name, attributes.isDirectory, attributes.isSymbolicLink,
+                    attributes.size(), attributes.lastModifiedTime().toMillis())
+            }
+        }
+        return result.sortedWith(compareByDescending<FileItem> { it.directory }.then(ordering))
+    }
+
+    fun checkSource(path: Path) {
+        if (path in listOf(home, prefix) || checked(path.parent) != path.parent) throw error
+    }
+
+    fun transfer(items: List<Path>, directory: Path, move: Boolean) {
+        val plan = items.map { from ->
+            checkSource(from)
+            val target = child(directory, from.fileName.toString())
+            if (target.startsWith(from)) throw error
+            from to target
+        }
+        for ((source, target) in plan) {
+            when {
+                move -> Files.move(source, target)
+                Files.isSymbolicLink(source) -> Files.createSymbolicLink(target, Files.readSymbolicLink(source))
+                !Files.isDirectory(source) -> Files.copy(source, target)
+                else -> Files.walkFileTree(source, object : SimpleFileVisitor<Path>() {
+                    override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult {
+                        Files.createDirectory(target.resolve(source.relativize(dir)))
+                        return FileVisitResult.CONTINUE
+                    }
+                    override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
+                        require(attrs.isRegularFile || attrs.isSymbolicLink)
+                        Files.copy(file, target.resolve(source.relativize(file)), NOFOLLOW_LINKS)
+                        return FileVisitResult.CONTINUE
+                    }
+                })
+            }
+        }
+    }
+
+    fun delete(items: List<Path>) {
+        items.forEach { checkSource(it) }
+        items.forEach { Files.walkFileTree(it, DeleteTree()) }
+    }
+
+    fun permissions(path: Path): String {
+        checkSource(path)
+        return (Os.lstat(path.toString()).st_mode and 511).toString(8).padStart(3, '0')
+    }
+
+    fun chmod(path: Path, mode: String) {
+        checkSource(path)
+        if (Files.isSymbolicLink(path) || !mode.matches(Regex("[0-7]{3}"))) throw error
+        Os.chmod(path.toString(), mode.toInt(8))
+    }
+
+    fun importDocuments(directory: Path, documents: List<Uri>) {
+        val resolver = context.contentResolver
+        for (uri in documents) {
+            if (uri.scheme != "content") throw error
+            val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                if (it.moveToFirst()) it.getString(0) else null
+            } ?: throw error
+            val target = child(directory, name)
+            val temp = Files.createTempFile(directory, ".import-", null)
+            try {
+                resolver.openInputStream(uri)?.use { input ->
+                    Files.newOutputStream(temp).use { output -> input.copyTo(output) }
+                } ?: throw error
+                Files.move(temp, target)
+            } finally {
+                Files.deleteIfExists(temp)
+            }
+        }
+    }
+
+    fun export(source: Path, uri: Uri) {
+        val path = checked(source)
+        if (uri.scheme != "content" || !Files.isRegularFile(path)) throw error
+        Files.newInputStream(path).use { input ->
+            context.contentResolver.openOutputStream(uri, "wt")?.use { input.copyTo(it) } ?: throw error
+        }
+    }
+
+    fun share(source: Path): Uri {
+        val path = checked(source)
+        if (!Files.isRegularFile(path)) throw error
+        val folder = File(context.cacheDir, "shares/${UUID.randomUUID()}")
+        check(folder.mkdirs())
+        val copy = File(folder, path.fileName.toString())
+        Files.copy(path, copy.toPath())
+        return androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.shared", copy)
+    }
+
+    suspend fun archive(directory: Path, action: String, name: String, items: List<String>): String = coroutineScope {
+        val work = checked(directory)
+        val target = if (action == "list") null else child(work, name)
+        val temp = ".dshu-${UUID.randomUUID()}." + name.substringAfter('.', "zip")
+        val params = when (action) {
+            "pack" -> listOf(temp) + items
+            "unpack" -> listOf(items.single(), temp)
+            "list" -> listOf(name)
+            else -> throw error
+        }
+        val task = ProcessBuilder(listOf("${paths.prefix}/bin/python", "-I", "${paths.host}/documents.py", action) + params)
+        task.directory(work.toFile())
+        task.environment().apply { clear(); putAll(paths.environment()) }
+        task.redirectErrorStream(true)
+        val process = task.start()
+        val output = async(Dispatchers.IO) { process.inputStream.bufferedReader().use { it.readText() } }
+        try {
+            if (!process.waitFor(180, TimeUnit.SECONDS) || process.exitValue() != 0)
+                throw IOException(context.getString(R.string.archive_failed))
+            if (target != null) Files.move(work.resolve(temp), target)
+            output.await()
+        } finally {
+            if (process.isAlive) process.destroyForcibly().waitFor()
+            if (target != null && Files.exists(work.resolve(temp), NOFOLLOW_LINKS)) {
+                Files.walkFileTree(work.resolve(temp), DeleteTree())
+            }
+        }
+    }
+}

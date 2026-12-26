@@ -1,0 +1,138 @@
+package com.dshuai
+
+import android.content.Context
+import android.system.Os
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardOpenOption
+import java.security.DigestInputStream
+import java.security.MessageDigest
+import java.util.UUID
+import java.util.zip.ZipInputStream
+import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.ensureActive
+
+/** Only signed APK assets can supply executables. A failed extraction never replaces a working tree. */
+internal class Bootstrap(private val context: Context, private val paths: RuntimePaths) {
+    private data class Payload(val dir: File, val hash: String, val bytes: Long)
+
+    private fun payload(dir: File): Payload {
+        val line = context.assets.open("${dir.name}.sha256").bufferedReader().use { it.readLine() }
+        val (digest, bytes) = line.split(' ')
+        return Payload(dir, digest, bytes.toLong())
+    }
+
+    suspend fun prepare(repair: Boolean, progress: (Int) -> Unit) {
+        paths.checkRoot()
+        val pending = listOf(payload(paths.prefix), payload(paths.host)).filter {
+            val marker = File(it.dir, ".installed")
+            val entry = if (it.dir == paths.host) paths.cli else paths.bash
+            check(!Files.isSymbolicLink(it.dir.toPath()))
+            repair || !entry.isFile || !marker.isFile || marker.readText() != it.hash
+        }
+        if (pending.isEmpty()) return
+        val total = pending.sumOf { it.bytes }
+        val required = total + 128L * 1024 * 1024
+        if (paths.root.usableSpace < required) {
+            throw IOException(context.getString(R.string.storage_low, required / 1_000_000))
+        }
+        var completed = 0L
+        var percent = -1
+        for (item in pending) {
+            val stage = Files.createTempDirectory(paths.root.toPath(), ".${item.dir.name}-").toFile()
+            try {
+                unpack(item, stage) {
+                    completed += it
+                    val next = (completed * 100 / total).toInt()
+                    if (next != percent) {
+                        percent = next
+                        progress(percent)
+                    }
+                }
+                File(stage, ".installed").writeText(item.hash)
+                coroutineContext.ensureActive()
+                val old = File(paths.root, ".${item.dir.name}-backup-${UUID.randomUUID()}")
+                if (item.dir.exists()) Os.rename(item.dir.path, old.path)
+                try {
+                    Os.rename(stage.path, item.dir.path)
+                } catch (failure: Exception) {
+                    if (old.exists()) Os.rename(old.path, item.dir.path)
+                    throw failure
+                }
+                // A replaced prefix may contain user packages and PRoot distributions.
+                if (item.dir == paths.host && old.exists()) removeTree(old)
+            } finally {
+                if (stage.exists()) removeTree(stage)
+            }
+        }
+    }
+
+    private suspend fun unpack(payload: Payload, stage: File, advance: (Int) -> Unit) {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(64 * 1024)
+        val links = mutableListOf<Pair<File, String>>()
+        var total = 0L
+        context.assets.open("${payload.dir.name}.zip").buffered(buffer.size).use { input ->
+            val stream = DigestInputStream(input, digest)
+            ZipInputStream(stream).use { archive ->
+                while (true) {
+                    coroutineContext.ensureActive()
+                    val entry = archive.nextEntry ?: break
+                    val relative = entry.name.drop(2)
+                    require(entry.name.getOrNull(1) == '/' && relative.split('/').none { it in listOf("", ".", "..") })
+                    val target = File(stage, relative)
+                    val parent = target.parentFile!!
+                    if (!parent.isDirectory && !parent.mkdirs()) throw IOException(parent.path)
+                    when (entry.name.first()) {
+                        'l' -> {
+                            val link = archive.readBytes()
+                            require(link.size <= 4096)
+                            val destination = link.toString(Charsets.UTF_8)
+                            require(!File(destination).isAbsolute && File(parent, destination).normalize().startsWith(stage))
+                            links.add(target to destination)
+                            total += link.size
+                            advance(link.size)
+                        }
+                        'x', 'f' -> {
+                            Files.newOutputStream(target.toPath(), StandardOpenOption.CREATE_NEW).use { output ->
+                                while (true) {
+                                    val count = archive.read(buffer)
+                                    if (count == -1) break
+                                    total += count
+                                    require(total <= payload.bytes)
+                                    output.write(buffer, 0, count)
+                                    advance(count)
+                                }
+                            }
+                            Os.chmod(target.path, if (entry.name[0] == 'x') 448 else 384)
+                        }
+                        else -> throw IOException(entry.name)
+                    }
+                }
+                // ZipInputStream stops at the central directory. Hash the remaining archive bytes too.
+                while (stream.read(buffer) != -1) coroutineContext.ensureActive()
+            }
+        }
+        require(total == payload.bytes && digest.digest().joinToString("") { "%02x".format(it) } == payload.hash)
+        for ((link, destination) in links) Os.symlink(destination, link.path)
+    }
+
+    private fun removeTree(dir: File) {
+        require(dir.parentFile == paths.root && dir.name.startsWith("."))
+        Files.walkFileTree(dir.toPath(), DeleteTree())
+    }
+}
+
+internal class DeleteTree : java.nio.file.SimpleFileVisitor<java.nio.file.Path>() {
+    override fun visitFile(file: java.nio.file.Path, attrs: java.nio.file.attribute.BasicFileAttributes): java.nio.file.FileVisitResult {
+        Files.delete(file)
+        return java.nio.file.FileVisitResult.CONTINUE
+    }
+
+    override fun postVisitDirectory(dir: java.nio.file.Path, error: IOException?): java.nio.file.FileVisitResult {
+        if (error != null) throw error
+        Files.delete(dir)
+        return java.nio.file.FileVisitResult.CONTINUE
+    }
+}

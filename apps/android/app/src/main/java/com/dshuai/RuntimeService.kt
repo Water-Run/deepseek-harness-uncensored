@@ -1,0 +1,161 @@
+package com.dshuai
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Intent
+import android.net.Uri
+import android.os.Binder
+import android.os.IBinder
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+internal sealed interface HostState {
+    data class Preparing(val percent: Int) : HostState
+    data object Launching : HostState
+    class Ready(val entry: Uri) : HostState
+    data class Failed(val reason: String) : HostState
+    data object Stopped : HostState
+}
+
+/** A single foreground owner for the local Web profile and all human PTYs. */
+class RuntimeService : Service() {
+    inner class LocalBinder : Binder() {
+        val service get() = this@RuntimeService
+    }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val current = MutableStateFlow<HostState>(HostState.Stopped)
+    internal val state = current.asStateFlow()
+    internal val paths by lazy { RuntimePaths(this) }
+    internal val terminals by lazy { Sessions(paths) }
+    private var runner: Job? = null
+    private var child: Process? = null
+    private val guard = Any()
+    private var started = false
+    private val prefs get() = getSharedPreferences("runtime", MODE_PRIVATE)
+
+    override fun onBind(intent: Intent): IBinder = LocalBinder()
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == STOP) {
+            stop()
+            return START_NOT_STICKY
+        }
+        if (started) return START_NOT_STICKY
+        started = true
+        val channel = "runtime"
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(channel, getString(R.string.runtime_channel), NotificationManager.IMPORTANCE_LOW)
+        )
+        val immutable = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), immutable)
+        val stop = PendingIntent.getService(this, 1, Intent(this, javaClass).setAction(STOP), immutable)
+        startForeground(1, Notification.Builder(this, channel)
+            .setSmallIcon(R.drawable.ic_service)
+            .setContentTitle(getString(R.string.product))
+            .setContentText(getString(R.string.runtime_active))
+            .setContentIntent(open)
+            .addAction(Notification.Action.Builder(null, getString(R.string.stop), stop).build())
+            .setOngoing(true).build())
+        if (prefs.getBoolean("running", false)) {
+            current.value = HostState.Failed(getString(R.string.stopped))
+        } else {
+            startHost()
+        }
+        return START_NOT_STICKY
+    }
+
+    internal fun startHost(repair: Boolean = false) {
+        if (!started || runner?.isActive == true) return
+        prefs.edit().putBoolean("running", true).apply()
+        current.value = HostState.Preparing(0)
+        runner = scope.launch(Dispatchers.IO) {
+            try {
+                Bootstrap(applicationContext, paths).prepare(repair) { current.value = HostState.Preparing(it) }
+                ensureActive()
+                current.value = HostState.Launching
+                val process = synchronized(guard) {
+                    ensureActive()
+                    paths.launch().also { child = it }
+                }
+                try {
+                    process.inputStream.bufferedReader().useLines { lines ->
+                        for (line in lines) {
+                            ensureActive()
+                            if (current.value == HostState.Launching && line.startsWith("dsh: warning:") &&
+                                line.contains("did not activate")) throw IllegalStateException(getString(R.string.plugin_failed))
+                            if (current.value != HostState.Launching || !line.startsWith("dsh web: http://")) continue
+                            val entry = Uri.parse(line.removePrefix("dsh web: "))
+                            check(entry.host == "127.0.0.1" && entry.port > 0 && entry.path == "/" &&
+                                !entry.getQueryParameter("token").isNullOrBlank())
+                            current.value = HostState.Ready(entry)
+                        }
+                    }
+                    val code = process.waitFor()
+                    ensureActive()
+                    current.value = HostState.Failed("Node · $code")
+                } finally {
+                    synchronized(guard) { if (child === process) child = null }
+                    withContext(NonCancellable) {
+                        process.destroy()
+                        if (!process.waitFor(5, TimeUnit.SECONDS)) process.destroyForcibly().waitFor()
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                ensureActive()
+                current.value = HostState.Failed(failure.message?.substringBefore("?token=")?.take(240)
+                    ?: failure.javaClass.simpleName)
+            }
+        }
+    }
+
+    internal fun stop() {
+        started = false
+        prefs.edit().putBoolean("running", false).apply()
+        shutdown()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    internal fun repair() {
+        val previous = runner
+        shutdown()
+        scope.launch {
+            previous?.join()
+            if (started) startHost(repair = true)
+        }
+    }
+
+    private fun shutdown() {
+        runner?.cancel()
+        synchronized(guard) { child?.destroy() }
+        terminals.closeAll()
+        current.value = HostState.Stopped
+    }
+
+    override fun onDestroy() {
+        shutdown()
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private companion object {
+        const val STOP = "com.dshuai.STOP"
+    }
+}

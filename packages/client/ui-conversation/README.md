@@ -78,6 +78,8 @@ The existing semantic `DraftSnapshot` retains quote text and clipboard-coordinat
 <a id="shell-and-standard-props"></a>
 ## Shell and standard props
 
+On short touch screens the keyboard takes priority over the welcome title. When less than 170 CSS pixels remain, focusing the composer temporarily hides the conversation header. Dismissing the keyboard restores the full layout without remounting the editor.
+
 <a id="end-reserve"></a>
 
 The main conversation can reserve space at the end of the transcript for the [Session panel](../ui-session-panel/README.md). When both still fit, the transcript and composer move together and retain their widths. The width handles follow the transcript. On a narrow screen the panel opens as an overlay.

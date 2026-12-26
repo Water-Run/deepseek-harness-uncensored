@@ -1,0 +1,39 @@
+<resources>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#2563EB</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:statusBarColor">#FFFFFF</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowBackground">#FFFFFF</item>
+    </style>
+    <style name="DialogLight" parent="android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">#2563EB</item>
+        <item name="android:colorBackgroundFloating">#FFFFFF</item>
+        <item name="android:dialogCornerRadius">16dp</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+    <style name="DialogDark" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#6EA2FF</item>
+        <item name="android:colorBackgroundFloating">#232324</item>
+        <item name="android:dialogCornerRadius">16dp</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+    <style name="PanelLight" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#2563EB</item>
+        <item name="android:colorBackgroundFloating">#FFFFFF</item>
+        <item name="android:popupMenuStyle">@style/PopupLight</item>
+    </style>
+    <style name="PanelDark" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#6EA2FF</item>
+        <item name="android:colorBackgroundFloating">#2C2C2E</item>
+        <item name="android:popupMenuStyle">@style/PopupDark</item>
+    </style>
+    <style name="PopupLight" parent="android:style/Widget.Material.Light.PopupMenu">
+        <item name="android:popupBackground">@drawable/popup_surface</item>
+    </style>
+    <style name="PopupDark" parent="android:style/Widget.Material.PopupMenu">
+        <item name="android:popupBackground">@drawable/popup_surface</item>
+    </style>
+</resources>

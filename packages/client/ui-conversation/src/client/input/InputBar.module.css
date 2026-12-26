@@ -305,6 +305,12 @@
   line-clamp: 2;
 }
 
+@media (pointer: coarse) and (max-height: 220px) {
+  .card { gap: 2px; padding-top: 4px; }
+  .root .input { min-height: 28px; }
+  .hero .placeholder { -webkit-line-clamp: 1; line-clamp: 1; }
+}
+
 /* Toolbar: attach + Plan + Read-only on the left; model + send on the right
    (figma Input_Bottom chrome). */
 .row {

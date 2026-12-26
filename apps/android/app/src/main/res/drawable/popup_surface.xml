@@ -1,0 +1,5 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="?android:attr/colorBackgroundFloating"/>
+    <corners android:radius="12dp"/>
+    <padding android:top="5dp" android:bottom="5dp" android:left="4dp" android:right="4dp"/>
+</shape>

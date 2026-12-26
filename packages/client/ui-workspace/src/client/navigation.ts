@@ -31,6 +31,12 @@ interface MainSelection {
   readonly subagentAddress?: SubagentAddress
 }
 
+/** AndroidX WebKit exposes this message port only in the authenticated local WebView. */
+interface AndroidWorkspacePort {
+  onmessage: ((event: MessageEvent<unknown>) => void) | null
+  postMessage(value: string): void
+}
+
 /** Content preparation and Agent preset for the Session a Workspace flow opens. */
 export interface StartSessionOptions extends DraftInitializationOptions {
   /** Agent preset the Session runs; the Host default when omitted. */
@@ -209,6 +215,8 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     private readonly notify: (toast: RowToast) => void,
   ) {
     super(ctx, 'uiWorkspace')
+    const android = (globalThis as typeof globalThis & { DshuWorkspace?: AndroidWorkspacePort }).DshuWorkspace
+    if (android !== undefined) ctx.effect(() => this.bindAndroidWorkspace(android), 'ui-workspace: Android files')
     ctx.effect(() => {
       const stop = this.watchNavigation()
       return () => {
@@ -219,6 +227,48 @@ class UiWorkspaceService extends Service implements UiWorkspace {
         reference?.release()
       }
     }, 'ui-workspace: Workspace navigation policy')
+  }
+
+  private bindAndroidWorkspace(port: AndroidWorkspacePort): () => void {
+    let previous: string | undefined
+    let active = true
+    let opening = false
+    const publish = (): void => {
+      const selected = this.selection.getSnapshot().sessionId
+      const path = selected === undefined ? '' : this.workspaces.list.getSnapshot().items
+        .find(item => item.sessionIds.includes(selected))?.path ?? ''
+      if (previous === path) return
+      port.postMessage(JSON.stringify({ kind: 'workspace', path }))
+      previous = path
+    }
+    const open = async (path: string): Promise<void> => {
+      opening = true
+      try {
+        const workspace = this.workspaces.list.getSnapshot().items.find(item => item.path === path)
+          ?? await this.workspaces.create({ path })
+        if (active) await this.openWorkspace(workspace.workspaceId)
+      } catch (_error) {
+        if (active) port.postMessage(JSON.stringify({ kind: 'error' }))
+      } finally {
+        opening = false
+      }
+    }
+    port.onmessage = ({ data }) => {
+      if (typeof data !== 'string' || !data.startsWith('/') || data.includes('\0') || opening) {
+        port.postMessage(JSON.stringify({ kind: 'error' }))
+        return
+      }
+      void open(data)
+    }
+    const offSelection = this.selection.subscribe(publish)
+    const offList = this.workspaces.list.subscribe(publish)
+    publish()
+    return () => {
+      active = false
+      port.onmessage = null
+      offSelection()
+      offList()
+    }
   }
 
   connectWorkspace(workspaceId: WorkspaceId, options: Pick<StartSessionOptions, 'agentPreset'> = {}): Promise<SessionId> {

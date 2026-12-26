@@ -859,6 +859,10 @@ Desktop preparation additionally writes \`dsh/third-party-runtime.json\` for its
 
 The complete npm transitive closure, including the Landlock launcher workspace, is recorded with exact pinned versions in [\`pnpm-lock.yaml\`](pnpm-lock.yaml) — inspect it with \`pnpm licenses list\`. The Python SDK closure is recorded separately in [\`python/sdk/uv.lock\`](python/sdk/uv.lock).
 
+## Android application
+
+The Android APK includes Termux, adapted Material Files components, Sora editor, Markwon, Prism4j, Coil and AndroidX Media3. The combined APK uses GPL-3.0-only. [Android notices](apps/android/NOTICES.md) identify the sources, copyrights and licenses. The [Termux package inventory](apps/android/runtime/termux.lock) pins the binary archives. The in-app notices include the Node package inventory and the licenses retained by the offline tools.
+
 ## Vendored source (\`vendor/\`, \`vendor/im/\`)
 
 The Cordis framework and its foundation libraries are source-vendored into this repository rather than consumed from npm, and republished under the \`@deepseek-ai\` scope. All are MIT-licensed; each directory preserves its upstream \`LICENSE\` file. Exact upstream commits and local modifications are recorded in [\`vendor/README.md\`](vendor/README.md) and, for the IM packages derived from Satori, [\`vendor/im/README.md\`](vendor/im/README.md).

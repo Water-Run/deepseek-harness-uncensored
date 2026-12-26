@@ -1,0 +1,90 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.android"
+}
+
+def product = new JsonSlurper().parse(rootProject.file("../../product.json"))
+def parts = product.version.tokenize(".").collect { it.toInteger() }
+if (parts.size() != 4 || parts.last() > 99) throw new GradleException("Unsupported calendar version: $product.version")
+
+def verifyPayload = tasks.register("verifyPayload") {
+    inputs.property("version", product.version)
+    inputs.property("abi", rootProject.abi)
+    inputs.dir("$payload/assets")
+    inputs.dir("$payload/jni")
+    doLast {
+        if (file("$payload/assets/payload.version").text.trim() != product.version)
+            throw new GradleException("Rebuild the Android Host for $product.version")
+        ["usr", "host"].each { component ->
+            def expected = file("$payload/assets/${component}.sha256").text.tokenize().first()
+            def digest = java.security.MessageDigest.getInstance("SHA-256")
+            file("$payload/assets/${component}.zip").eachByte(65536) { buffer, size -> digest.update(buffer, 0, size) }
+            if (digest.digest().encodeHex().toString() != expected)
+                throw new GradleException("Rebuild the Android $component payload")
+        }
+    }
+}
+
+android {
+    namespace "com.dshuai"
+    ndkVersion "28.2.13676358"
+    compileSdk 36
+    defaultConfig {
+        applicationId "com.dshuai"
+        minSdk 28
+        targetSdk 28
+        versionCode = (parts[0] - 2000) * 1000000 + parts[1] * 10000 + parts[2] * 100 + parts[3]
+        versionName = product.version
+        ndk { abiFilters rootProject.abi }
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+    buildTypes {
+        candidate {
+            initWith release
+            debuggable false
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ["release"]
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+    sourceSets.main {
+        assets.srcDirs += ["$payload/assets", rootProject.file("generated/common/assets")]
+        res.srcDirs += [rootProject.file("generated/common/res")]
+    }
+    androidResources { noCompress += ["zip"] }
+    packaging { jniLibs { useLegacyPackaging = false } }
+}
+
+preBuild.dependsOn(verifyPayload)
+
+dependencies {
+    implementation project(":terminal")
+    implementation "androidx.activity:activity-ktx:1.10.1"
+    implementation "androidx.drawerlayout:drawerlayout:1.2.0"
+    implementation "androidx.webkit:webkit:1.14.0"
+    implementation "androidx.recyclerview:recyclerview:1.4.0"
+    implementation "androidx.media3:media3-exoplayer:1.7.1"
+    implementation "androidx.media3:media3-ui:1.7.1"
+    implementation "io.github.Rosemoe.sora-editor:editor:0.23.6"
+    implementation "io.github.Rosemoe.sora-editor:language-textmate:0.23.6"
+    implementation "io.coil-kt:coil:2.7.0"
+    implementation "io.coil-kt:coil-gif:2.7.0"
+    implementation "io.coil-kt:coil-svg:2.7.0"
+    implementation "io.noties.markwon:core:4.6.2"
+    implementation "io.noties.markwon:ext-tables:4.6.2"
+    implementation "io.noties.markwon:ext-tasklist:4.6.2"
+    implementation "io.noties.markwon:image:4.6.2"
+    implementation("io.noties.markwon:syntax-highlight:4.6.2") {
+        exclude group: "org.jetbrains", module: "annotations-java5"
+    }
+    annotationProcessor "io.noties:prism4j-bundler:2.0.0"
+    testImplementation "junit:junit:4.13.2"
+    androidTestImplementation "androidx.test:runner:1.6.2"
+    androidTestImplementation "androidx.test.ext:junit:1.2.1"
+}

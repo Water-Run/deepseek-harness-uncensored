@@ -196,7 +196,7 @@ class FakeWorkspaces implements IWorkspaces {
   }
 
   readonly archiveAllSessions = vi.fn<IWorkspaces['archiveAllSessions']>(async () => [])
-  declare readonly create: IWorkspaces['create']
+  readonly create = vi.fn<IWorkspaces['create']>()
   declare readonly rename: IWorkspaces['rename']
   declare readonly delete: IWorkspaces['delete']
   declare readonly insertBefore: IWorkspaces['insertBefore']
@@ -322,6 +322,45 @@ function lastOpening(open: MockInstance<UiWorkspaceService['openWorkspace']>): P
 }
 
 describe('UiWorkspaceService', () => {
+  it('shares only the selected Workspace with the Android files panel and releases the port', async () => {
+    const port: { postMessage: (value: string) => void; onmessage: ((event: MessageEvent) => void) | null } = {
+      postMessage: vi.fn(), onmessage: null,
+    }
+    vi.stubGlobal('DshuWorkspace', port)
+    const item = workspace('sandbox', [sid('main')])
+    const b = bench({ workspaces: workspaceState([item]) })
+    expect(port.postMessage).toHaveBeenCalledWith('{"kind":"workspace","path":""}')
+    b.uiWorkspace.openSession(sid('main'))
+    expect(port.postMessage).toHaveBeenLastCalledWith('{"kind":"workspace","path":"/w/sandbox"}')
+    b.workspaces.list.set(workspaceState([item]))
+    expect(port.postMessage).toHaveBeenCalledTimes(2)
+    const open = vi.spyOn(b.uiWorkspace, 'openWorkspace').mockResolvedValue()
+    port.onmessage?.(new MessageEvent('message', { data: item.path }))
+    expect(open).toHaveBeenCalledWith(item.workspaceId)
+    expect(b.workspaces.create).not.toHaveBeenCalled()
+    await setImmediate()
+    const added = workspace('other')
+    b.workspaces.create.mockResolvedValueOnce(added)
+    port.onmessage?.(new MessageEvent('message', { data: added.path }))
+    port.onmessage?.(new MessageEvent('message', { data: added.path }))
+    await setImmediate()
+    expect(b.workspaces.create).toHaveBeenCalledExactlyOnceWith({ path: added.path })
+    expect(open).toHaveBeenLastCalledWith(added.workspaceId)
+    b.workspaces.create.mockRejectedValueOnce(new Error('unavailable'))
+    port.onmessage?.(new MessageEvent('message', { data: '/missing' }))
+    await setImmediate()
+    expect(port.postMessage).toHaveBeenLastCalledWith('{"kind":"error"}')
+    port.onmessage?.(new MessageEvent('message', { data: '../outside' }))
+    expect(b.workspaces.create).toHaveBeenCalledTimes(2)
+    b.workspaces.create.mockResolvedValueOnce(added)
+    port.onmessage?.(new MessageEvent('message', { data: added.path }))
+    await b.ctx.fiber.dispose()
+    expect(port.onmessage).toBeNull()
+    const calls = vi.mocked(port.postMessage).mock.calls.length
+    b.workspaces.list.set(workspaceState([]))
+    expect(port.postMessage).toHaveBeenCalledTimes(calls)
+  })
+
   it('prepares and selects the default Workspace after both startup baselines', async () => {
     const b = bench({ configureWorkspaces: (workspaces) => {
       workspaces.initializeDefault.mockImplementation(async () => {

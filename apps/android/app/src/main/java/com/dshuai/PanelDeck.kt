@@ -1,0 +1,226 @@
+package com.dshuai
+
+import android.animation.ValueAnimator
+import android.content.Context
+import android.view.MotionEvent
+import android.view.VelocityTracker
+import android.view.View
+import android.view.ViewConfiguration
+import android.view.ViewGroup
+import android.view.animation.PathInterpolator
+import android.widget.FrameLayout
+import kotlin.math.abs
+import kotlin.math.min
+
+/** Three permanent children. A drag translates them together without detaching a WebView or changing PTY size. */
+internal class PanelDeck(context: Context) : FrameLayout(context) {
+    var splitEnabled = false
+    var compactLandscape = false
+        set(value) {
+            if (field != value) { field = value; lastWidth = -1; requestLayout() }
+        }
+    var allowFullSwipe = true
+    var active = 0
+        private set
+    var secondary = 1
+        private set
+    var onLayoutChanged: () -> Unit = {}
+    var onOffset: (Float) -> Unit = {}
+    var canSwipe: (Int) -> Boolean = { true }
+    val wide get() = !compactLandscape && width >= context.dp(840)
+    val paired get() = wide && splitEnabled
+    private var startX = 0f
+    private var startY = 0f
+    private var tracking = false
+    private var dragging = false
+    private var lastWidth = -1
+    private var startPage = 0
+    private var position = 0f
+    private var animation: ValueAnimator? = null
+    private val config = ViewConfiguration.get(context)
+    private val slop = config.scaledTouchSlop
+    private var velocity: VelocityTracker? = null
+
+    fun show(index: Int, animate: Boolean = true) {
+        require(index in 0..2)
+        val old = active
+        active = index
+        if (active > 0) secondary = active
+        stopTracking()
+        animation?.cancel()
+        if (paired || !animate || width == 0 || abs(position - index) > 1.01f) {
+            arrange(width)
+            if (animate && old != index && !paired && ValueAnimator.areAnimatorsEnabled()) {
+                val child = getChildAt(index)
+                child.translationX = context.dp(30).toFloat() * if (index > old) 1 else -1
+                child.animate().translationX(0f).setDuration(145).start()
+            }
+        } else {
+            settle()
+            getChildAt(index).visibility = VISIBLE
+        }
+        onLayoutChanged()
+    }
+
+    fun preview(delta: Float) {
+        if (paired || width == 0) return
+        animation?.cancel()
+        translate((active - (delta / (width * .65f)).coerceIn(-1f, 1f)).coerceIn(0f, 2f))
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val width = MeasureSpec.getSize(widthMeasureSpec)
+        if (width != lastWidth) {
+            lastWidth = width
+            animation?.cancel()
+            stopTracking()
+            arrange(width)
+            post { onLayoutChanged() }
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    private fun arrange(width: Int) {
+        val pair = !compactLandscape && width >= context.dp(840) && splitEnabled
+        val half = width / 2
+        for (i in 0 until childCount) {
+            val child = getChildAt(i)
+            child.animate().cancel()
+            child.translationX = 0f
+            val displayed = if (pair) i == 0 || i == secondary else active == i
+            child.visibility = if (displayed) VISIBLE else INVISIBLE
+            child.importantForAccessibility = if (displayed) IMPORTANT_FOR_ACCESSIBILITY_AUTO
+                else IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            val left = if (pair && i != 0) half + context.dp(1) else 0
+            val right = if (pair && i == 0) width - half else 0
+            val params = child.layoutParams as LayoutParams
+            if (params.leftMargin != left || params.rightMargin != right) {
+                params.leftMargin = left
+                params.rightMargin = right
+                child.layoutParams = params
+            }
+        }
+        position = active.toFloat()
+        onOffset(position)
+    }
+
+    private fun translate(to: Float) {
+        position = to
+        for (i in 0 until childCount) {
+            val child = getChildAt(i)
+            val offset = i - to
+            child.translationX = offset * width
+            child.visibility = if (abs(offset) < 1f) VISIBLE else INVISIBLE
+            child.importantForAccessibility = if (i == active) IMPORTANT_FOR_ACCESSIBILITY_AUTO
+                else IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        }
+        onOffset(to)
+    }
+
+    private fun settle() {
+        animation?.cancel()
+        if (position == active.toFloat() || !ValueAnimator.areAnimatorsEnabled()) {
+            translate(active.toFloat())
+            return
+        }
+        animation = ValueAnimator.ofFloat(position, active.toFloat()).apply {
+            duration = (130 + 140 * abs(active - position)).toLong()
+            interpolator = PathInterpolator(.2f, .8f, .2f, 1f)
+            addUpdateListener { translate(it.animatedValue as Float) }
+            start()
+        }
+    }
+
+    private fun nestedScroll(view: View, x: Float, y: Float, direction: Int): Boolean {
+        if (view.canScrollHorizontally(direction)) return true
+        if (view !is ViewGroup) return false
+        for (i in view.childCount - 1 downTo 0) {
+            val child = view.getChildAt(i)
+            val localX = x + view.scrollX - child.x
+            val localY = y + view.scrollY - child.y
+            if (child.visibility == VISIBLE && localX >= 0 && localY >= 0 &&
+                localX < child.width && localY < child.height && nestedScroll(child, localX, localY, direction)) return true
+        }
+        return false
+    }
+
+    override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                stopTracking()
+                startX = event.x
+                startY = event.y
+                startPage = active
+                val edge = context.dp(26)
+                tracking = !paired && width > 0 && (allowFullSwipe || startX < edge || startX > width - edge)
+                if (tracking) velocity = VelocityTracker.obtain().apply { addMovement(event) }
+            }
+            MotionEvent.ACTION_MOVE -> if (tracking) {
+                velocity?.addMovement(event)
+                val dx = event.x - startX
+                val dy = event.y - startY
+                if (abs(dy) > slop && abs(dy) > abs(dx)) stopTracking()
+                else if (abs(dx) > slop * 1.5f && abs(dx) > 1.5f * abs(dy)) {
+                    val direction = if (dx < 0) 1 else -1
+                    if (startPage + direction !in 0..2 || !canSwipe(startPage) ||
+                        nestedScroll(getChildAt(startPage), startX, startY, direction)) {
+                        stopTracking()
+                        return false
+                    }
+                    animation?.cancel()
+                    getChildAt(startPage).animate().cancel()
+                    dragging = true
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                    drag(dx)
+                    return true
+                }
+            }
+            MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_UP -> stopTracking()
+        }
+        return false
+    }
+
+    private fun drag(dx: Float) {
+        translate((startPage - (dx / width).coerceIn(-1f, 1f)).coerceIn(0f, 2f))
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!dragging) {
+            if (!tracking) return super.onTouchEvent(event)
+            if (event.actionMasked != MotionEvent.ACTION_DOWN) onInterceptTouchEvent(event)
+            return true
+        }
+        velocity?.addMovement(event)
+        val dx = event.x - startX
+        when (event.actionMasked) {
+            MotionEvent.ACTION_MOVE -> drag(dx)
+            MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> {
+                stopTracking()
+                settle()
+            }
+            MotionEvent.ACTION_UP -> {
+                velocity?.computeCurrentVelocity(1000, config.scaledMaximumFlingVelocity.toFloat())
+                val vx = velocity?.xVelocity ?: 0f
+                val fling = abs(vx) > context.dp(500) && abs(dx) > slop * 2
+                val offset = if (fling) -vx else -dx
+                val change = fling || abs(dx) > min(width * .26f, context.dp(116).toFloat())
+                val target = if (change) startPage + if (offset > 0) 1 else -1 else startPage
+                show(target.coerceIn(0, 2))
+            }
+        }
+        return true
+    }
+
+    private fun stopTracking() {
+        tracking = false
+        dragging = false
+        velocity?.recycle()
+        velocity = null
+    }
+
+    override fun onDetachedFromWindow() {
+        stopTracking()
+        animation?.cancel()
+        super.onDetachedFromWindow()
+    }
+}

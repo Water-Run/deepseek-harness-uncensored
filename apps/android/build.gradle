@@ -1,0 +1,10 @@
+plugins {
+    id "com.android.application" version "8.10.1" apply false
+    id "com.android.library" version "8.10.1" apply false
+    id "org.jetbrains.kotlin.android" version "2.2.21" apply false
+}
+
+ext.abi = providers.gradleProperty("abi").getOrElse("arm64-v8a")
+if (!(abi in ["arm64-v8a", "x86_64"])) throw new GradleException("Unsupported Android ABI: $abi")
+ext.payload = file("generated/$abi")
+ext.termux = file("generated/termux")
