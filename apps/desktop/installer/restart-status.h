@@ -122,20 +122,21 @@ extern "C" void CALLBACK ShowRestartStatusW(HWND, HINSTANCE instance, LPWSTR raw
     layout.dialog.cy = 50;
     HWND window = CreateDialogIndirectParamW(instance, &layout.dialog, nullptr, restart_status::Dialog, 0);
     if (!window) return;
-    SetWindowTextW(window, L"DeepSeek Harness");
+    SetWindowTextW(window, restart_banner::productName);
     const DWORD style = WS_CHILD | WS_VISIBLE;
-    HWND image = CreateWindowW(L"STATIC", L"", style | SS_ICON, 0,0,0,0, window,
+    HWND image = CreateWindowW(L"STATIC", L"", style | SS_ICON | SS_REALSIZECONTROL, 0,0,0,0, window,
         reinterpret_cast<HMENU>(restart_banner::iconId), instance, nullptr);
     HWND title = CreateWindowW(L"STATIC", L"", style, 0,0,0,0, window, reinterpret_cast<HMENU>(restart_banner::titleId), instance, nullptr);
     HWND label = CreateWindowW(L"STATIC", text, style, 0,0,0,0, window, reinterpret_cast<HMENU>(restart_banner::bodyId), instance, nullptr);
     if (!image || !title || !label) { DestroyWindow(window); return; }
     HICON large{}, smallIcon{};
     ExtractIconExW(installer, 0, &large, &smallIcon, 1);
-    SendMessageW(image, STM_SETICON, reinterpret_cast<WPARAM>(large), 0);
+    HICON artwork{};
+    PrivateExtractIconsW(installer, 0, 128, 128, &artwork, nullptr, 1, LR_DEFAULTCOLOR);
+    SendMessageW(image, STM_SETICON, reinterpret_cast<WPARAM>(artwork ? artwork : large), 0);
     SendMessageW(window, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(large));
     SendMessageW(window, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(smallIcon));
-    InstallerStyleRestartBanner(window, text, locale, L"Microsoft YaHei UI", 14,
-        dark ? RGB(21,21,23) : RGB(255,255,255), dark ? RGB(255,255,255) : RGB(15,17,21));
+    InstallerStyleRestartBanner(window, text, locale, dark);
     if (GetPropW(window, restart_banner::stateKey)) {
         ShowWindow(window, SW_SHOWNOACTIVATE);
         MSG message{};
@@ -145,6 +146,7 @@ extern "C" void CALLBACK ShowRestartStatusW(HWND, HINSTANCE instance, LPWSTR raw
         }
     }
     if (IsWindow(window)) DestroyWindow(window);
+    if (artwork) DestroyIcon(artwork);
     DestroyIcon(large);
     DestroyIcon(smallIcon);
 }

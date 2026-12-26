@@ -3,17 +3,21 @@ Unicode true
 RequestExecutionLevel user
 SilentInstall silent
 OutFile "${OWNER_EXE}"
+Icon "${__FILEDIR__}\..\..\resources\icon-windows.ico"
 !include "LogicLib.nsh"
 !include "${BANNER_INCLUDE}"
 LoadLanguageFile "${NSISDIR}\Contrib\Language files\English.nlf"
-LangString INSTALLER_UPDATE_WAIT ${LANG_ENGLISH} "Installing the $\"update$\". It's almost ready."
+LangString INSTALLER_UPDATE_WAIT ${LANG_ENGLISH} "Installing the $\"update$\". The app will restart automatically when it's ready."
 Var InstallerTheme
 Section
   InitPluginsDir
   File "/oname=$PLUGINSDIR\window-frame.dll" "${STATUS_DLL}"
   StrCpy $InstallerTheme "dark"
+  IfFileExists "$EXEDIR\light" 0 +2
+    StrCpy $InstallerTheme "light"
   SetOutPath "$EXEDIR\install-root"
   SetErrors
+  !insertmacro ShowRestartBanner
   !insertmacro ShowRestartBanner
   IfErrors +3
     SetErrorLevel 3
