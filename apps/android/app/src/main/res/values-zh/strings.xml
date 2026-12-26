@@ -208,7 +208,7 @@
     <string name="storage_web">网页与镜像临时文件</string>
     <string name="clear_web">清理缓存</string>
     <string name="clear_web_prompt">清理网页资源和未完成的镜像副本？已登录账号、项目、对话与系统备份都会保留。</string>
-    <string name="ime_hint">用输入法配置的快捷键切换语言。Ctrl + 空格由输入法处理。</string>
+    <string name="ime_hint">Ctrl + Shift + I   ·   切换命令和文字输入\nCtrl + 空格由输入法处理。</string>
     <string name="resume_image">沿用已安装的 Fedora</string>
     <string name="confirm_image_resume">验证已安装的工具并启动原系统？这会跳过本次未完成的软件包更新。下次内置软件变更时再尝试更新。</string>
     <string name="preview_zoom">放大 %1$s</string>
@@ -241,4 +241,9 @@
     <string name="image_saving">正在导出 Fedora 系统镜像…</string>
     <string name="image_restoring">正在准备并检查新 Fedora 系统…</string>
     <string name="image_checking">正在检查已安装的 Fedora 工具…</string>
+    <string name="terminal_text_mode">文字输入模式</string>
+    <string name="terminal_ime">文字</string>
+    <string name="commit_before_switch">请先选词或取消当前输入。</string>
+    <string name="text_mode_active">文字输入 · 可以使用输入法选词</string>
+    <string name="command_mode_active">命令输入 · 使用半角符号输入命令</string>
 </resources>

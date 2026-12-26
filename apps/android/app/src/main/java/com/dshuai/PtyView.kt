@@ -26,6 +26,12 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
     private var cursorUpdates = false
     private val screenPosition = IntArray(2)
     private var lastAnchor: CursorAnchorInfo? = null
+    var textInput = false
+        private set
+
+    init {
+        importantForAutofill = IMPORTANT_FOR_AUTOFILL_NO
+    }
 
     private fun abandon() {
         editor = null
@@ -35,12 +41,15 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
         invalidate()
     }
 
-    fun connect(session: TerminalSession) {
-        if (mTermSession === session) return
+    fun connect(session: TerminalSession, useTextInput: Boolean) {
+        if (mTermSession === session && textInput == useTextInput) return
         abandon()
-        attachSession(session)
+        textInput = useTextInput
+        if (mTermSession !== session) attachSession(session)
         if (hasFocus()) inputManager.restartInput(this)
     }
+
+    val composing get() = preedit.isNotEmpty()
 
     override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
         if (!gainFocus) abandon()
@@ -56,7 +65,10 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
         abandon()
         val session = mTermSession ?: return null
         val target = super.onCreateInputConnection(attrs) ?: return null
-        attrs.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        // Keep the complete keystroke sequence in the IME. Intercepting only punctuation can
+        // put flags ahead of pending letters when a hardware keyboard types quickly.
+        val variation = if (textInput) InputType.TYPE_TEXT_VARIATION_NORMAL else InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+        attrs.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or variation
         attrs.imeOptions = EditorInfo.IME_FLAG_NO_FULLSCREEN or EditorInfo.IME_FLAG_NO_EXTRACT_UI or
             EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING or EditorInfo.IME_FLAG_NO_ENTER_ACTION
         attrs.initialSelStart = 0

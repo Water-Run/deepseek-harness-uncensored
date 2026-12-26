@@ -110,17 +110,8 @@ internal class Development(
         spinner.visibility = if (loading) VISIBLE else GONE
         again.visibility = if (loading) GONE else VISIBLE
         manage.visibility = if (value is HostState.Failed) VISIBLE else GONE
-        message.text = when (value) {
-            is HostState.Preparing -> context.getString(R.string.preparing, value.percent)
-            HostState.Launching -> context.getString(R.string.launching)
-            is HostState.Maintaining -> context.getString(value.message)
-            is HostState.Failed -> context.getString(R.string.failed, value.reason)
-            HostState.Stopped -> context.getString(R.string.stopped)
-            is HostState.Ready -> {
-                if (local == null) local = page(value.entry, true)
-                ""
-            }
-        }
+        message.text = value.description(context)
+        if (value is HostState.Ready && local == null) local = page(value.entry, true)
     }
 
     fun connect(entry: Uri?) {

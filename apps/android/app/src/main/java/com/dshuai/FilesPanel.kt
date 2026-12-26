@@ -7,6 +7,7 @@ package com.dshuai
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.text.TextUtils
 import android.text.format.Formatter
@@ -65,6 +66,7 @@ internal class FilesPanel(
     private var load: Job? = null
     private var busy = false
     private var ready = false
+    private var displayDensity = resources.displayMetrics.densityDpi
     private var hidden = prefs.getBoolean("hidden", false)
     private var descending = prefs.getBoolean("descending", false)
     private var sort = Sort.entries.firstOrNull { it.name == prefs.getString("sort", "") } ?: Sort.NAME
@@ -114,6 +116,10 @@ internal class FilesPanel(
         toolbar()
     }
 
+    fun waiting(message: String) {
+        if (!ready) hint.text = message
+    }
+
     fun resetLocation() {
         directory = store.home
         selection.clear()
@@ -121,6 +127,23 @@ internal class FilesPanel(
         positions.clear()
         importing = null
         exporting = null
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (displayDensity == newConfig.densityDpi) return
+        displayDensity = newConfig.densityDpi
+        val index = list.firstVisiblePosition
+        val inset = context.dp(4)
+        bar.setPadding(inset, 0, inset, 0)
+        bar.layoutParams.height = context.dp(48)
+        shortcuts.layoutParams.height = context.dp(88)
+        search.layoutParams.height = context.dp(48)
+        search.textSize = 16f
+        hint.textSize = 14f
+        list.adapter = adapter
+        list.setSelection(index)
+        theme(palette)
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {

@@ -212,7 +212,7 @@
     <string name="storage_web">Web and temporary image files</string>
     <string name="clear_web">Clear cache</string>
     <string name="clear_web_prompt">Clear downloaded page resources and unfinished image copies? Signed-in accounts, projects, conversations and system backups are kept.</string>
-    <string name="ime_hint">Switch languages with the shortcut configured in your input method. Ctrl + Space is available to the input method.</string>
+    <string name="ime_hint">Ctrl + Shift + I   ·   Switch between command and text input\nCtrl + Space is available to your input method.</string>
     <string name="resume_image">Use installed Fedora</string>
     <string name="confirm_image_resume">Verify the installed tools and start the existing system? This skips the failed package update until the bundled software changes again.</string>
     <string name="preview_zoom">Zoom in on %1$s</string>
@@ -245,4 +245,9 @@
     <string name="image_saving">Exporting the Fedora system image…</string>
     <string name="image_restoring">Preparing and checking the new Fedora system…</string>
     <string name="image_checking">Checking the installed Fedora tools…</string>
+    <string name="terminal_text_mode">Text input mode</string>
+    <string name="terminal_ime">IME</string>
+    <string name="commit_before_switch">Select or cancel the current candidate before switching.</string>
+    <string name="text_mode_active">Text input · Use your input method to compose text</string>
+    <string name="command_mode_active">Command input · Use ASCII punctuation for shell commands</string>
 </resources>

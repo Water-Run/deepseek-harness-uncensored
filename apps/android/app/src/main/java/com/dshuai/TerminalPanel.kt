@@ -3,6 +3,7 @@ package com.dshuai
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.view.Gravity
 import android.text.TextUtils
@@ -35,6 +36,7 @@ internal class TerminalPanel(
     private val preferences = context.getSharedPreferences("terminal", Context.MODE_PRIVATE)
     private var pinned = false
     private var sideKeys = false
+    private var displayDensity = resources.displayMetrics.densityDpi
     private val windows = WindowList(context, { hideWindows(); newWindow() }, { session ->
         hideWindows()
         sessions?.select(session)
@@ -48,6 +50,10 @@ internal class TerminalPanel(
     private val strip = HorizontalScrollView(context)
     private val terminal = PtyView(context)
     private val empty = context.column().apply { gravity = Gravity.CENTER }
+    private val waiting = context.label(context.getString(R.string.preparing, 0), palette.minor).apply {
+        gravity = Gravity.CENTER
+        setPadding(context.dp(24), 0, context.dp(24), 0)
+    }
     private var sessions: Sessions? = null
     private var fontSize = preferences.getFloat("font", 14f)
     private var ctrl = false
@@ -60,8 +66,9 @@ internal class TerminalPanel(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
         val height = MeasureSpec.getSize(heightMeasureSpec)
-        val shouldPin = width >= context.dp(840) && height >= context.dp(440)
-        if (pinned != shouldPin) {
+        val shouldPin = sessions != null && width >= context.dp(840) && height >= context.dp(440)
+        val pinChanged = pinned != shouldPin
+        if (pinChanged) {
             closeDrawer(drawer, false)
             pinned = shouldPin
             (windows.parent as? android.view.ViewGroup)?.removeView(windows)
@@ -70,25 +77,41 @@ internal class TerminalPanel(
             refresh()
         }
         val compact = height < context.dp(180) && sessions?.current != null
-        tabs.visibility = if (compact) GONE else VISIBLE
+        tabs.visibility = if (compact || sessions == null) GONE else VISIBLE
         windowCount?.visibility = if (width - context.dp(232) >= context.dp(96) * resources.configuration.fontScale)
             VISIBLE else GONE
         val side = compact && width >= context.dp(424)
-        if (side != sideKeys || width != measuredWidth) {
-            sideKeys = side
-            content.orientation = if (side) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-            val inset = context.dp(8)
-            (terminal.layoutParams as LinearLayout.LayoutParams).apply {
-                this.width = if (side) 0 else FILL
-                this.height = if (side) FILL else 0
-                setMargins(inset, if (side) 0 else inset, inset, if (side) 0 else inset)
-            }
-            strip.layoutParams.width = if (side) context.dp(192) else FILL
-            strip.layoutParams.height = if (side) FILL else WRAP
-            showKeys(width)
-        }
+        if (pinChanged || side != sideKeys || width != measuredWidth) placeKeys(side, width)
         super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
+    }
+
+    private fun placeKeys(side: Boolean, width: Int) {
+        sideKeys = side
+        content.orientation = if (side) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        val inset = context.dp(8)
+        (terminal.layoutParams as LinearLayout.LayoutParams).apply {
+            this.width = if (side) 0 else FILL
+            this.height = if (side) FILL else 0
+            setMargins(inset, if (side) 0 else inset, inset, if (side) 0 else inset)
+        }
+        strip.layoutParams.width = if (side) context.dp(192) else FILL
+        strip.layoutParams.height = if (side) FILL else WRAP
+        showKeys(width)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (newConfig.densityDpi == displayDensity) return
+        displayDensity = newConfig.densityDpi
+        sidebar.layoutParams.width = context.dp(264)
+        drawer.layoutParams.width = context.dp(324)
+        tabs.layoutParams.height = context.dp(52)
+        tabs.setPadding(context.dp(4), 0, context.dp(4), 0)
+        terminal.setTextSize((fontSize * resources.displayMetrics.density).roundToInt())
+        placeKeys(sideKeys, width)
+        theme(palette)
+        requestLayout()
     }
 
     init {
@@ -120,6 +143,7 @@ internal class TerminalPanel(
         content.item(terminal, FILL, 0, 1f)
         (terminal.layoutParams as LinearLayout.LayoutParams).setMargins(inset, inset, inset, inset)
         content.item(empty, FILL, 0, 1f)
+        content.item(waiting, FILL, 0, 1f)
         strip.addView(keys)
         strip.isFillViewport = true
         strip.isHorizontalScrollBarEnabled = false
@@ -166,6 +190,9 @@ internal class TerminalPanel(
                 pool.select(session)
                 paste()
             }
+            if (session === pool.current && session.isRunning) {
+                option(context.getString(R.string.terminal_text_mode), terminal.textInput) { toggleTextInput() }
+            }
             option(context.getString(R.string.terminal_font)) {
                 palette.dialog(context).setTitle(R.string.terminal_font)
                     .setItems(arrayOf("12", "14", "16", "18", "20")) { _, which -> setFont(12f + 2 * which) }.show()
@@ -178,6 +205,19 @@ internal class TerminalPanel(
         fontSize = size.coerceIn(10f, 28f)
         preferences.edit().putFloat("font", fontSize).apply()
         terminal.setTextSize((fontSize * resources.displayMetrics.density).roundToInt())
+    }
+
+    private fun toggleTextInput() {
+        val pool = sessions ?: return
+        val current = pool.current ?: return
+        if (!current.isRunning) return
+        if (terminal.composing) return context.notice(context.getString(R.string.commit_before_switch))
+        hideWindows()
+        pool.toggleTextInput(current)
+        terminal.connect(current, pool.textInput(current))
+        focusTerminal()
+        showKeys()
+        context.notice(context.getString(if (terminal.textInput) R.string.text_mode_active else R.string.command_mode_active))
     }
 
     private fun updateLocation() {
@@ -224,6 +264,10 @@ internal class TerminalPanel(
         if (sessions?.current != null) terminal.requestFocus()
     }
 
+    fun waiting(message: String) {
+        waiting.text = message
+    }
+
     private fun closeTab(session: TerminalSession) {
         if (!session.isRunning) {
             sessions?.close(session)
@@ -243,11 +287,16 @@ internal class TerminalPanel(
     private fun refresh() {
         val current = sessions?.current
         terminal.visibility = if (current == null) GONE else VISIBLE
-        empty.visibility = if (current == null) VISIBLE else GONE
+        empty.visibility = if (sessions != null && current == null) VISIBLE else GONE
+        waiting.visibility = if (sessions == null) VISIBLE else GONE
         strip.visibility = if (current == null) GONE else VISIBLE
         tabs.removeAllViews()
         directoryLabel = null
         windowCount = null
+        if (sessions == null) {
+            hideWindows()
+            return
+        }
         if (pinned || isDrawerVisible(drawer)) windows.render(sessions, palette)
         if (!pinned) tabs.item(context.icon(R.drawable.ic_menu, R.string.windows, palette) { showWindows() }, WRAP)
         val label = context.column().apply { gravity = Gravity.CENTER_VERTICAL }
@@ -284,7 +333,7 @@ internal class TerminalPanel(
                 if (terminal.isSelectingText) terminal.stopTextSelectionMode()
                 ctrl = false
                 alt = false
-                terminal.connect(current)
+                terminal.connect(current, sessions?.textInput(current) == true)
                 applyColors()
                 showKeys()
             }
@@ -296,6 +345,7 @@ internal class TerminalPanel(
         palette = value
         setBackgroundColor(value.paper)
         terminal.setBackgroundColor(value.paper)
+        waiting.setTextColor(value.minor)
         strip.setBackgroundColor(value.surface)
         tabs.setBackgroundColor(value.surface)
         windows.render(sessions, value)
@@ -352,6 +402,7 @@ internal class TerminalPanel(
         key("↓", KeyEvent.KEYCODE_DPAD_DOWN)
         key("↑", KeyEvent.KEYCODE_DPAD_UP)
         key("→", KeyEvent.KEYCODE_DPAD_RIGHT)
+        cap(context.getString(R.string.terminal_ime), terminal.textInput) { toggleTextInput() }
         for (symbol in listOf("/", "-", "|", "~", "_", "$", ":", "&")) {
             cap(symbol) { sessions?.current?.write(symbol) }
         }
@@ -375,6 +426,7 @@ internal class TerminalPanel(
             KeyEvent.KEYCODE_W -> sessions?.current?.let { closeTab(it) }
             KeyEvent.KEYCODE_L -> if (!hideWindows()) showWindows()
             KeyEvent.KEYCODE_V -> paste()
+            KeyEvent.KEYCODE_I -> toggleTextInput()
             else -> return false
         }
         return true

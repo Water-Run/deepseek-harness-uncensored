@@ -73,6 +73,8 @@ internal class Viewer(
 
     fun theme(value: Palette) {
         palette = value
+        bar.layoutParams.height = context.dp(48)
+        title.textSize = 14f
         setBackgroundColor(value.paper)
         bar.setBackgroundColor(value.surface)
         title.setTextColor(value.ink)

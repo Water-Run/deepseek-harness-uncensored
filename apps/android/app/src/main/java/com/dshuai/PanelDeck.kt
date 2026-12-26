@@ -2,6 +2,7 @@ package com.dshuai
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.content.res.Configuration
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
@@ -15,6 +16,7 @@ import kotlin.math.min
 /** Three permanent children. A drag translates them together without detaching a WebView or changing PTY size. */
 internal class PanelDeck(context: Context) : FrameLayout(context) {
     var splitEnabled = false
+        private set
     var compactLandscape = false
         set(value) {
             if (field != value) { field = value; lastWidth = -1; requestLayout() }
@@ -43,14 +45,27 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
     private var startPage = 0
     private var position = pageIndex.toFloat()
     private var animation: ValueAnimator? = null
-    private val config = ViewConfiguration.get(context)
-    private val slop = config.scaledTouchSlop
+    private var config = ViewConfiguration.get(context)
+    private val slop get() = config.scaledTouchSlop
     private var velocity: VelocityTracker? = null
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        config = ViewConfiguration.get(context)
+        lastWidth = -1
+        requestLayout()
+    }
 
     fun configure(enabled: PanelPreferences) {
         pages = enabled.order
         if (secondary !in pages || secondary == 0) secondary = pages.firstOrNull { it != 0 } ?: 0
         show(if (active in pages) active else 0, animate = false)
+    }
+
+    fun setSplit(enabled: Boolean, page: Int = active) {
+        splitEnabled = enabled
+        // Both entering and leaving split view change child margins, even when the window width is unchanged.
+        show(page, animate = false)
     }
 
     fun step(direction: Int) {

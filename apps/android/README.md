@@ -8,7 +8,7 @@ English | [中文](README.zh.md)
 
 ## Use the app
 
-The test APK runs on the primary user profile of an arm64 Android 9 or newer device. Reserve 3 GB for installation and initial setup, plus space for any backups and projects. The first launch verifies the bundled files and installs Fedora 45 and the development tools offline. Model calls, sign-in, new packages and external services need network access.
+The test APK runs on the primary user profile of an arm64 Android 9 or newer device. Reserve 3 GB for installation and initial setup, plus space for any backups and projects. The first launch verifies the bundled files and installs Fedora 45 and the development tools offline. After verification, Files and Terminal can open while the development service starts. Model calls, sign-in, new packages and external services need network access.
 
 On arm64 the installer uses generic CPU instructions for the offline package transaction when the base image contains OpenSSL 4.0.3. RPM signature checks stay enabled. Before switching systems, setup runs RPM and loads Python TLS with normal CPU detection. The interactive shell and development service use the installed libraries without an override.
 
@@ -30,11 +30,12 @@ Phone navigation stays centered at the top in either orientation. When a landsca
 | Ctrl + Tab / Ctrl + Shift + Tab | Next / previous terminal |
 | Ctrl + PageDown / Ctrl + PageUp | Next / previous terminal |
 | Ctrl + Shift + V | Paste in the terminal |
+| Ctrl + Shift + I | Switch between command and text input in this terminal |
 | Ctrl + S / Ctrl + F | Save / find in the editor |
 | PageUp / PageDown | Previous / next image or PDF page |
 | Ctrl + Plus / Minus / 0 | Zoom in / zoom out / fit the preview to the screen |
 
-Use your input method's own language shortcut with a physical keyboard. The terminal leaves Ctrl + Space available to the input method and keeps uncommitted text out of other windows. Stop in the notification or menu ends the service and terminals. After an unexpected stop the app asks before restarting and never repeats a command or model request to recover a lost process.
+Command input defaults to ASCII punctuation. If your keyboard hides language candidates, choose **Text input mode** in the current terminal menu or scroll the extra keys horizontally and tap **IME**. Finish or cancel composition before switching. Each window keeps its own mode until it closes. Use your input method’s own language shortcut with a physical keyboard. The terminal leaves Ctrl + Space available to the input method and keeps uncommitted text out of other windows. Stop in the notification or menu ends the service and terminals. After an unexpected stop the app asks before restarting and never repeats a command or model request to recover a lost process.
 
 ## Storage and updates
 

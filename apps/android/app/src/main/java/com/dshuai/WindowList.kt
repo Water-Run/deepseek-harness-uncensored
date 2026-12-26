@@ -27,14 +27,15 @@ internal class WindowList(
 
     init {
         orientation = VERTICAL
-        val inset = context.dp(12)
-        setPadding(inset, 0, inset, context.dp(8))
-        item(title, FILL, context.dp(56))
+        item(title)
         item(scroll, FILL, 0, 1f)
         item(footer)
     }
 
     fun render(pool: Sessions?, palette: Palette) {
+        val inset = context.dp(12)
+        setPadding(inset, 0, inset, context.dp(8))
+        title.layoutParams.height = context.dp(56)
         setBackgroundColor(palette.surface)
         title.removeAllViews()
         items.removeAllViews()

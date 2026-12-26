@@ -32,6 +32,18 @@ internal sealed interface HostState {
     class Ready(val entry: Uri) : HostState
     data class Failed(val reason: String) : HostState
     data object Stopped : HostState
+
+    fun description(context: android.content.Context): String = when (this) {
+        is Preparing -> context.getString(R.string.preparing, percent)
+        Launching -> context.getString(R.string.launching)
+        is Maintaining -> context.getString(message)
+        is Failed -> context.getString(R.string.failed, reason)
+        Stopped -> context.getString(R.string.stopped)
+        is Ready -> ""
+    }
+
+    // Bootstrap has already verified the shared filesystem before Node starts.
+    val toolsReady get() = this === Launching || this is Ready
 }
 
 /** A single foreground owner for the local Web profile and all human PTYs. */
@@ -151,7 +163,7 @@ class RuntimeService : Service() {
 
     /** The service retains a single operation across rotation or dismissal of its progress view. */
     internal suspend fun maintain(operation: StorageOperation) {
-        if (!started || maintaining || (current.value !is HostState.Ready && current.value !is HostState.Failed)) {
+        if (!started || maintaining || (!current.value.toolsReady && current.value !is HostState.Failed)) {
             if (operation is StorageOperation.Personal) operation.code.fill('\u0000')
             throw IllegalStateException(getString(R.string.storage_busy))
         }

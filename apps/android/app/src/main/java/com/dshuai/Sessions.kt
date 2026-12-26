@@ -21,6 +21,7 @@ internal class Sessions(private val paths: RuntimePaths) : TerminalSessionClient
     private var serial = 0
     private val directories = mutableMapOf<TerminalSession, File>()
     private val names = mutableMapOf<TerminalSession, String>()
+    private val textModes = mutableSetOf<TerminalSession>()
     private val closing = mutableSetOf<TerminalSession>()
 
     fun open(dir: File = paths.home) {
@@ -44,6 +45,13 @@ internal class Sessions(private val paths: RuntimePaths) : TerminalSessionClient
     }
 
     fun directory(session: TerminalSession): File = directories[session] ?: paths.home
+
+    fun textInput(session: TerminalSession) = session in textModes
+
+    fun toggleTextInput(session: TerminalSession) {
+        if (session !== current) return
+        if (!textModes.remove(session)) textModes.add(session)
+    }
 
     fun location(session: TerminalSession): String {
         val path = paths.guestPath(directory(session))
@@ -73,6 +81,7 @@ internal class Sessions(private val paths: RuntimePaths) : TerminalSessionClient
             items.removeAt(index)
             directories.remove(session)
             names.remove(session)
+            textModes.remove(session)
             select(if (current == session) items.getOrNull(index) ?: items.lastOrNull() else current)
         }
     }
@@ -82,6 +91,7 @@ internal class Sessions(private val paths: RuntimePaths) : TerminalSessionClient
         items.clear()
         directories.clear()
         names.clear()
+        textModes.clear()
         select(null)
     }
 

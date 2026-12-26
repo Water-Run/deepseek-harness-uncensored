@@ -110,6 +110,9 @@ class PanelsTest {
         instrumentation.runOnMainSync {
             val context = instrumentation.targetContext
             var opened = 0
+            assertFalse(HostState.Preparing(100).toolsReady)
+            assertTrue(HostState.Launching.toolsReady)
+            assertFalse(HostState.Maintaining(R.string.home_restoring).toolsReady)
             val development = Development(context, Palette(false), {}, { PanelPreferences(true, true) },
                 { _, _ -> }, { opened++ }, { _, _ -> }) { fail("Unexpected retry") }
             val manage = views(development).filterIsInstance<android.widget.TextView>()
@@ -133,7 +136,7 @@ class PanelsTest {
             val context = instrumentation.targetContext
             val deck = PanelDeck(context).apply {
                 repeat(3) { addView(View(context).apply { isFocusableInTouchMode = true; isClickable = true }) }
-                splitEnabled = true
+                setSplit(true)
                 configure(PanelPreferences(terminal = true, files = true))
             }
             val width = context.dp(1024)
@@ -147,6 +150,15 @@ class PanelsTest {
             deck.show(1)
             layout()
             assertTrue(deck.paired)
+            assertTrue(deck.getChildAt(0).right < deck.getChildAt(1).left)
+            deck.setSplit(false)
+            layout()
+            assertFalse(deck.paired)
+            assertEquals(0, deck.getChildAt(1).left)
+            assertEquals(width, deck.getChildAt(1).width)
+            assertEquals(View.INVISIBLE, deck.getChildAt(0).visibility)
+            deck.setSplit(true)
+            layout()
             assertTrue(deck.getChildAt(0).right < deck.getChildAt(1).left)
             val selected = mutableListOf<Int>()
             deck.onSideSelected = { selected += deck.active }
@@ -173,6 +185,12 @@ class PanelsTest {
             assertTrue(deck.getChildAt(2).right < deck.getChildAt(0).left)
             tap(width * .25f)
             assertEquals(2, deck.active)
+            deck.setSplit(false, 2)
+            layout()
+            assertEquals(width, deck.getChildAt(2).width)
+            deck.setSplit(true, 2)
+            layout()
+            assertTrue(deck.getChildAt(2).right < deck.getChildAt(0).left)
             deck.configure(PanelPreferences(terminal = false, files = false))
             assertFalse(deck.paired)
             assertEquals(0, deck.active)
@@ -209,7 +227,7 @@ class PanelsTest {
                 web != null && terminal != null
             }
             val browser = requireNotNull(web)
-            val canvas = requireNotNull(terminal)
+            val canvas = requireNotNull(terminal) as PtyView
             lateinit var pager: PanelDeck
             scenario.onActivity { activity ->
                 pager = views(activity.window.decorView).filterIsInstance<PanelDeck>().single()
@@ -272,15 +290,33 @@ class PanelsTest {
                 scenario.onActivity { printed = canvas.mEmulator.screen.transcriptText.lines().any { it.trim() == token } }
                 printed
             }
-            scenario.onActivity {
+            val command = "./demo-file_v2.0"
+            instrumentation.sendStringSync("echo $command")
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER)
+            checkEventually {
+                var printed = false
+                scenario.onActivity { printed = canvas.mEmulator.screen.transcriptText.lines().any { it.trim() == command } }
+                printed
+            }
+            scenario.onActivity { activity ->
+                assertFalse(canvas.textInput)
+                beforeIme(activity, KeyEvent.KEYCODE_I, shift = true)
+                assertTrue(canvas.textInput)
                 val info = android.view.inputmethod.EditorInfo()
                 val ime = requireNotNull(canvas.onCreateInputConnection(info))
                 assertEquals(android.text.InputType.TYPE_CLASS_TEXT, info.inputType and android.text.InputType.TYPE_MASK_CLASS)
+                assertEquals(android.text.InputType.TYPE_TEXT_VARIATION_NORMAL, info.inputType and android.text.InputType.TYPE_MASK_VARIATION)
                 assertTrue(ime.commitText("echo ", 1))
                 assertTrue(ime.setComposingText("nihaox", 1))
+                beforeIme(activity, KeyEvent.KEYCODE_I, shift = true)
+                assertTrue(canvas.textInput)
+                val key = KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MINUS).apply {
+                    source = InputDevice.SOURCE_KEYBOARD
+                }
+                assertFalse(canvas.dispatchKeyEventPreIme(key))
                 assertTrue(ime.deleteSurroundingText(1, 0))
                 assertTrue(ime.setComposingText("你好", 1))
-                assertTrue(ime.commitText("你好世界", 1))
+                assertTrue(ime.commitText("你好世界。", 1))
                 assertTrue(ime.finishComposingText())
                 assertTrue(ime.performEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_DONE))
             }
@@ -288,7 +324,7 @@ class PanelsTest {
                 var committed = false
                 scenario.onActivity {
                     val text = canvas.mEmulator.screen.transcriptText
-                    committed = text.lines().any { it.trim() == "你好世界" } && "nihaox" !in text
+                    committed = text.lines().any { it.trim() == "你好世界。" } && "nihaox" !in text
                 }
                 committed
             }
@@ -337,12 +373,15 @@ class PanelsTest {
                 beforeIme(activity, KeyEvent.KEYCODE_T, shift = true)
                 assertFalse(previousInput.commitText("不要串到下一窗口", 1))
                 assertNotSame(shell, canvas.mTermSession)
+                assertFalse(canvas.textInput)
                 val second = canvas.mTermSession
                 assertTrue(shell.isRunning)
                 beforeIme(activity, KeyEvent.KEYCODE_TAB)
                 assertSame(shell, canvas.mTermSession)
+                assertTrue(canvas.textInput)
                 beforeIme(activity, KeyEvent.KEYCODE_PAGE_DOWN)
                 assertSame(second, canvas.mTermSession)
+                assertFalse(canvas.textInput)
                 assertTrue(second.isRunning)
                 shortcut(activity, KeyEvent.KEYCODE_2)
                 assertTrue(browser.isShown)

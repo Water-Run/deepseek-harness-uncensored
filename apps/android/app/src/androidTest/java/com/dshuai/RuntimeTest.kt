@@ -125,8 +125,13 @@ class RuntimeTest {
             const png = await sharp({create:{width:2,height:2,channels:3,background:'white'}}).png().toBuffer()
             if (png[1] !== 80) throw Error('PNG')
             const pty = require('${path("node-pty")}')
-            const child = pty.spawn(process.env.SHELL, ['-c', 'test -t 0'])
-            child.onExit(({exitCode}) => { process.exitCode = exitCode })
+            const child = pty.spawn(process.env.SHELL, ['-c', 'test -t 0; and echo DSHU_PTY_OK'])
+            let output = ''
+            child.onData(value => { output += value })
+            const status = await new Promise(resolve => child.onExit(resolve))
+            if (status.exitCode || status.signal || !output.includes('DSHU_PTY_OK')) {
+                throw Error('PTY failed: ' + JSON.stringify(status) + ' ' + output.slice(-200))
+            }
         """.trimIndent())
     }
 

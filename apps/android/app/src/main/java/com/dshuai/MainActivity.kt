@@ -80,14 +80,14 @@ class MainActivity : ComponentActivity() {
             observation = lifecycleScope.launch {
                 owner.state.collect { state ->
                     development.render(state)
-                    val installed = state is HostState.Ready ||
-                        state is HostState.Failed && paths.installed
+                    val installed = state.toolsReady || state is HostState.Failed && paths.installed
                     if (ready != installed) {
                         ready = installed
                         terminal.bind(if (installed && panels.terminal) owner.terminals else null)
                         files.setReady(installed && panels.files)
                         if (ready) updatePanels()
                     }
+                    if (!installed) showWaiting(state)
                 }
             }
         }
@@ -96,8 +96,16 @@ class MainActivity : ComponentActivity() {
             ready = false
             observation?.cancel()
             terminal.bind(null)
+            files.setReady(false)
+            showWaiting(HostState.Stopped)
             development.render(HostState.Stopped)
         }
+    }
+
+    private fun showWaiting(state: HostState) {
+        val message = state.description(this)
+        terminal.waiting(message)
+        files.waiting(message)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -124,7 +132,7 @@ class MainActivity : ComponentActivity() {
             addView(development)
             addView(terminal)
             addView(files)
-            splitEnabled = preferences.getBoolean("paired", false)
+            setSplit(preferences.getBoolean("paired", false))
             allowFullSwipe = preferences.getBoolean("fullSwipe", true)
             canSwipe = { page -> when (page) {
                 0 -> !development.blocksSwipe
@@ -430,9 +438,9 @@ class MainActivity : ComponentActivity() {
     private fun toggleSplit() {
         if (deck.pages.size == 1) return
         if (!deck.wide) return notice(getString(R.string.wide))
-        deck.splitEnabled = !deck.splitEnabled
-        preferences.edit().putBoolean("paired", deck.splitEnabled).apply()
-        deck.show(if (deck.splitEnabled && deck.active == 0) deck.secondary else deck.active)
+        val enabled = !deck.splitEnabled
+        preferences.edit().putBoolean("paired", enabled).apply()
+        deck.setSplit(enabled, if (enabled && deck.active == 0) deck.secondary else deck.active)
     }
 
     internal fun fullscreen(enabled: Boolean) {
@@ -440,8 +448,7 @@ class MainActivity : ComponentActivity() {
         val bars = androidx.core.view.WindowInsetsCompat.Type.systemBars()
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         if (enabled) controller.hide(bars) else controller.show(bars)
-        deck.splitEnabled = !enabled && preferences.getBoolean("paired", false)
-        deck.show(2)
+        deck.setSplit(!enabled && preferences.getBoolean("paired", false), 2)
     }
 
     private var tabStart: Float? = null
