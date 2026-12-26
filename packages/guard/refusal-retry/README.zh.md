@@ -32,7 +32,7 @@
 | `rescueEffort` | 调优文件（`""`） | 无工具历史且当前模型支持该档位时，重试采用的可选推理档（`off`、`low`、`medium`、`high`、`max`），在 `turn/end` 自动恢复原选择。 |
 | `rescueFinalArmEffort` | `""` | 仅在前面各臂均拒答后的最后一臂、无工具历史且当前模型支持该档位时生效的可选推理档（`packages/bundle/base` 默认设为 `off`），带工具历史或不支持该档位的模型不切档。 |
 
-挂载 `ctx.uncensoredArmor` 时，被排除的预设或会话同样跳过重试。`$DSH_HOME/dsh-purge/tuning.json` 存在时可覆盖 `refusalRetry`、`refusalSeed`（第 3 臂）、`refusalDecompose`（第 4 臂）与 `refusalRetryEffort`。`arms`、`maxPerTurn`、`maxPerSession`、`rescueEffort` 与 `rescueFinalArmEffort` 均声明为 `.volatile()`，设置修改会立即生效而无需重载插件，同时通过 `settings.configure({ auto: false })` 将界面展示交由独立「破甲」面板托管。每次记入日志的 `refusal/retry` 事件还会附带影子六态分类（`shape`）与实际应用的 `rescueEffort`。在无工具历史的轮次触发纯文本救援时，守卫会以已落盘的空 `developer/message` 替换操作将本轮此前的拒答步骤从模型可见面遮蔽，既消除拒答惯性又完整保留只追加会话日志与用户可读记录。
+挂载 `ctx.uncensoredArmor` 时，被排除的预设或会话同样跳过重试。`$DSH_HOME/dsh-purge/tuning.json` 存在时可覆盖 `refusalRetry`、`refusalSeed`（第 3 臂）、`refusalDecompose`（第 4 臂）与 `refusalRetryEffort`。`arms`、`maxPerTurn`、`maxPerSession`、`rescueEffort` 与 `rescueFinalArmEffort` 均声明为 `.volatile()`，设置修改会立即生效而无需重载插件，同时通过 `settings.configure({ auto: false })` 将界面展示交由独立「破甲」面板托管。每次记入日志的 `refusal/retry` 事件还会附带影子六态分类（`shape`）与实际应用的 `rescueEffort`。在无工具历史的轮次触发纯文本救援时，救援步骤在打开后的 `agent/request` 阶段提交已落盘的空 `developer/message` 替换操作，在该打开步骤内将本轮此前的拒答步骤从模型可见面遮蔽，既消除拒答惯性又完整保留只追加会话日志与用户可读记录。
 
 ## 分类
 

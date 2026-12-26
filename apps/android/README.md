@@ -20,7 +20,7 @@ On arm64 the installer uses generic CPU instructions for the offline package tra
 
 Develop requires an up-to-date system WebView. When the bundled browser is too old, the app prompts for an update and keeps Terminal and Files available. On kernels older than Linux 4.8, PRoot uses full tracing and the installer uses Fedora’s RPM script for system accounts. Legacy x86_64 test environments also use a small path compatibility library based on readlinkat.
 
-All three panels start enabled. **Files** is on the left, **Develop** opens in the center and **Terminal** is on the right. The active label follows the theme color. Swipe right from Develop for files or left for a terminal. Tap a label or drag along the navigation strip to switch even while editing. The content gesture yields to horizontal scrolling, editors, text selection and full-screen terminal programs. The menu can restrict content swipes to the edges.
+All three panels start enabled. **Files** is on the left, **Develop** opens in the center and **Terminal** is on the right. The active label follows the theme color. Swipe right from Develop for files or left for a terminal. Tap a label or drag along the navigation strip to switch even while editing. The content gesture yields to horizontal scrolling, editors, text selection and full-screen terminal programs. The menu can restrict content swipes to the edges. While the welcome screen is open, Develop fills the screen without the top panel selector.
 
 In **Settings → General** or **⋮ → Panel settings**, turn Terminal or Files on or off independently. The choices persist on the device. Closing a running terminal requires confirmation. The file viewer asks about unsaved work. These switches control visibility and do not change agent permissions.
 

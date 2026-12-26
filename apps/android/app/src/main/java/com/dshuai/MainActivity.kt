@@ -47,6 +47,9 @@ class MainActivity : ComponentActivity() {
     private var bound = false
     private var ready = false
     private var miniRail = false
+    private var mediaFullscreen = false
+    private var welcomeFullscreen = false
+    private val welcomeBarColor = android.graphics.Color.parseColor("#101114")
     private val heldShortcuts = mutableSetOf<Int>()
     private val webSingle = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         development.selectedFiles(documents(listOfNotNull(uri)))
@@ -122,6 +125,7 @@ class MainActivity : ComponentActivity() {
             { if (!launchPicker(importer, arrayOf("*/*"))) files.importDocuments(emptyList()) },
             { name -> if (!launchPicker(exporter, name)) files.export(null) })
         development.onWorkspacesChanged = files::workspaceLabelsChanged
+        development.onWelcomeFullscreen = { syncWelcomeFullscreen() }
         deck = PanelDeck(this).apply {
             addView(development)
             addView(terminal)
@@ -203,14 +207,34 @@ class MainActivity : ComponentActivity() {
         deck.compactLandscape = compact
     }
 
+    private fun applyChrome() {
+        rail.visibility = if (mediaFullscreen || welcomeFullscreen) View.GONE else View.VISIBLE
+        val barsColor = if (welcomeFullscreen) welcomeBarColor else palette.paper
+        val lightBars = !welcomeFullscreen && !palette.dark
+        window.statusBarColor = barsColor
+        window.navigationBarColor = barsColor
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = lightBars
+            isAppearanceLightNavigationBars = lightBars
+        }
+    }
+
+    private fun syncWelcomeFullscreen() {
+        val active = !mediaFullscreen && development.welcomeFullscreen && (deck.active == 0 || deck.paired)
+        if (active == welcomeFullscreen) return
+        welcomeFullscreen = active
+        applyChrome()
+        if (active) {
+            if (deck.splitEnabled || deck.active != 0) deck.setSplit(false, 0)
+        } else if (!mediaFullscreen) {
+            val paired = preferences.getBoolean("paired", false)
+            if (deck.splitEnabled != paired) deck.setSplit(paired, deck.active)
+        }
+    }
+
     private fun updateTheme(value: Palette) {
         palette = value
-        window.statusBarColor = value.paper
-        window.navigationBarColor = value.paper
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !value.dark
-            isAppearanceLightNavigationBars = !value.dark
-        }
+        applyChrome()
         deck.setBackgroundColor(value.hairline)
         rail.setBackgroundColor(value.paper)
         development.theme(value)
@@ -228,6 +252,7 @@ class MainActivity : ComponentActivity() {
         }
         if (deck.active != 2 && (!deck.paired || deck.secondary != 2)) files.pause()
         if (deck.active != 1) terminal.hideWindows()
+        syncWelcomeFullscreen()
         renderHeader()
     }
 
@@ -439,19 +464,22 @@ class MainActivity : ComponentActivity() {
     }
 
     internal fun fullscreen(enabled: Boolean) {
-        rail.visibility = if (enabled) View.GONE else View.VISIBLE
+        mediaFullscreen = enabled
+        if (enabled) welcomeFullscreen = false
+        applyChrome()
         val bars = androidx.core.view.WindowInsetsCompat.Type.systemBars()
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         if (enabled) controller.hide(bars) else controller.show(bars)
         deck.setSplit(!enabled && preferences.getBoolean("paired", false), 2)
+        syncWelcomeFullscreen()
     }
 
     private var tabStart: Float? = null
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
             val bounds = android.graphics.Rect()
-            header.getGlobalVisibleRect(bounds)
-            tabStart = if (bounds.contains(event.rawX.toInt(), event.rawY.toInt())) event.x else null
+            tabStart = if (rail.visibility == View.VISIBLE && header.getGlobalVisibleRect(bounds) &&
+                bounds.contains(event.rawX.toInt(), event.rawY.toInt())) event.x else null
         }
         val start = tabStart
         if (start != null && event.actionMasked == MotionEvent.ACTION_MOVE && abs(event.x - start) > dp(12)) {
@@ -568,6 +596,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handleShortcut(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            if (welcomeFullscreen) return false
             if (event.isCtrlPressed && event.isAltPressed && !event.isShiftPressed &&
                 event.metaState and KeyEvent.META_ALT_RIGHT_ON == 0) {
                 when (event.keyCode) {

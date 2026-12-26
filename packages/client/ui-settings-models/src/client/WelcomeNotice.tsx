@@ -161,7 +161,7 @@ export function WelcomeNotice(props: WelcomeNoticeProps): ReactNode {
 
   return (
     <OnboardingModal title={t('welcomeTitle')} focusTitle sceneClass={css.scene}>
-      <div className={css.stage} data-entering={entering || undefined}>
+      <div className={css.stage} data-welcome-scene="" data-entering={entering || undefined}>
         <div className={css.identity}>
           <div ref={tile} className={css.emblem} aria-hidden="true"><Emblem /></div>
           <Wordmark label={mark} />

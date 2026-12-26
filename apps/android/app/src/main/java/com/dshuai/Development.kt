@@ -73,11 +73,23 @@ internal class Development(
     var workspaceReady = false
         private set
     var onWorkspacesChanged: () -> Unit = {}
+    var onWelcomeFullscreen: (Boolean) -> Unit = {}
     val isRemote get() = remote != null
     private var webDragging = false
     private var editorDialog = false
-    val blocksSwipe get() = isRemote || webDragging || editorDialog
+    private var welcomeScene = false
+    private var lastWelcomeFullscreen = false
+    val welcomeFullscreen get() = !isRemote && state !is HostState.Maintaining &&
+        local?.page != null && local?.problem == null && welcomeScene
+    val blocksSwipe get() = isRemote || webDragging || editorDialog || welcomeScene
     private var state: HostState = HostState.Launching
+
+    private fun syncWelcomeFullscreen() {
+        val active = welcomeFullscreen
+        if (active == lastWelcomeFullscreen) return
+        lastWelcomeFullscreen = active
+        onWelcomeFullscreen(active)
+    }
 
     /** The Web modal owns Escape, including any open menu or composition inside it. */
     fun dismissEditor(): Boolean {
@@ -145,6 +157,7 @@ internal class Development(
         local?.page?.visibility = if (loaded && !isRemote) VISIBLE else INVISIBLE
         remote?.page?.visibility = if (loaded) VISIBLE else INVISIBLE
         status.visibility = if (loaded) GONE else VISIBLE
+        syncWelcomeFullscreen()
         if (loaded) return
         val loading = target == null && (state is HostState.Preparing || state === HostState.Launching || state is HostState.Maintaining)
         spinner.visibility = if (loading) VISIBLE else GONE
@@ -279,6 +292,10 @@ internal class Development(
                 when (data.optString("kind")) {
                     "gesture" -> webDragging = data.optBoolean("reserved")
                     "editor" -> editorDialog = data.optBoolean("open")
+                    "welcome" -> {
+                        welcomeScene = data.optBoolean("open")
+                        syncWelcomeFullscreen()
+                    }
                     "theme" -> onPalette(Palette(data.optBoolean("dark"), data.optString("mode")))
                     "workspace" -> {
                         workspacePort = reply
@@ -322,6 +339,8 @@ internal class Development(
                     settingsPort = null
                     webDragging = false
                     editorDialog = false
+                    welcomeScene = false
+                    syncWelcomeFullscreen()
                 }
                 target.problem = null
                 if (selected === target) present()
@@ -342,14 +361,21 @@ internal class Development(
                       if (!window.DshuWorkspace || !document.body || window.__dshuWatching) return;
                       window.__dshuWatching = true;
                       let lastDialog = false;
-                      const updateDialog = () => {
+                      let lastWelcome = false;
+                      const updateOverlays = () => {
                         const open = !!document.querySelector('[role="dialog"][data-compact-height]');
-                        if (lastDialog === open) return;
-                        lastDialog = open;
-                        DshuWorkspace.postMessage(JSON.stringify({kind:'editor', open}));
+                        if (lastDialog !== open) {
+                          lastDialog = open;
+                          DshuWorkspace.postMessage(JSON.stringify({kind:'editor', open}));
+                        }
+                        const welcome = !!document.querySelector('[role="dialog"] [data-welcome-scene]');
+                        if (lastWelcome !== welcome) {
+                          lastWelcome = welcome;
+                          DshuWorkspace.postMessage(JSON.stringify({kind:'welcome', open: welcome}));
+                        }
                       };
-                      new MutationObserver(updateDialog).observe(document.body, {childList:true});
-                      updateDialog();
+                      new MutationObserver(updateOverlays).observe(document.body, {childList:true});
+                      updateOverlays();
                       const publish = () => DshuWorkspace.postMessage(JSON.stringify({
                         kind: 'theme', dark: document.body.hasAttribute('data-ds-dark-theme'),
                         mode: document.body.dataset.dshMode || 'standard'
@@ -437,6 +463,8 @@ internal class Development(
             settingsPort = null
             webDragging = false
             editorDialog = false
+            welcomeScene = false
+            syncWelcomeFullscreen()
         }
         popups.remove(page)?.destroy()
         removeView(page)

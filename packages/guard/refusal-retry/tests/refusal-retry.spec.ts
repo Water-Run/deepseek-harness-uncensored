@@ -5,10 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { createVolatile, isVolatile, updateVolatile } from '@deepseek-ai/cosmokit'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness, publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
 import LlmRuntime, {
   LlmAdapter,
+  type GenerateOptions,
+  type LlmCallConfig,
   type StreamChunk,
   boundContextSummary,
   createAssistantMessage,
@@ -21,7 +23,10 @@ import LlmRuntime, {
   type ToolCallId,
   type UserMessage,
 } from '@deepseek-ai/dsh-llm'
-import { SessionId } from '@deepseek-ai/dsh-session'
+import { KNOWN_SESSION_EVENT_TYPES, SessionId } from '@deepseek-ai/dsh-session'
+import type { SessionFormatArtifact, SessionFormatEvent } from '@deepseek-ai/dsh-session-format'
+import { assertV4RowAdmission, restoreReleasedV4Artifact } from '@deepseek-ai/dsh-session-format-v3-to-v4'
+import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
@@ -375,6 +380,17 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
     return { agent, session, selects, steered }
   }
 
+  async function dispatchRequest(
+    ctx: Context,
+    agent: Agent,
+    turn: number,
+    step: number,
+    signal = new AbortController().signal,
+  ): Promise<Readonly<LlmCallConfig>> {
+    const fallback: Readonly<LlmCallConfig> = { provider: 'deepseek-official', model: 'deepseek-flash' }
+    return ctx.waterfall('agent/request', { agent, turn, step, signal }, () => Promise.resolve(fallback))
+  }
+
   it('registers nothing when every arm is unknown', async () => {
     const ctx = new Context()
     try {
@@ -503,7 +519,12 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       const retryEvents = session.snapshotEvents().filter(event => event.type === 'refusal/retry')
       expect(retryEvents).toHaveLength(2)
       expect(retryEvents[1]?.data).toMatchObject({ arm: 4, verdict: 'empty_after_retry', shape: 'incomplete_body', rescueEffort: 'off' })
+      // Shadowing is deferred until the rescue step opens so developer/message stays inside an open step bracket.
+      expect(session.snapshotEvents().some(event => event.type === 'developer/message')).toBe(false)
+      await dispatchRequest(ctx, agent, 1, 3)
       // Clean-surface rescue shadows prior refused assistant attempts off derived history while keeping the original user prompt.
+      const shadowEvent = session.snapshotEvents().find(event => event.type === 'developer/message')
+      expect(shadowEvent?.data).toMatchObject({ turn: 1, step: 3 })
       const derived = session.deriveMessages()
       expect(derived.map(message => message.role)).toEqual(['user'])
 
@@ -664,6 +685,7 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
         }),
       }, { surfaceOp: 'append' })
       await ctx.serial('agent/turn-stopping', { agent: withSystem.agent, turn: 1, signal: new AbortController().signal })
+      await dispatchRequest(ctx, withSystem.agent, 1, 3)
       // System message was preserved; no developer replacement was written.
       expect(withSystem.session.snapshotEvents().some(event => event.type === 'developer/message')).toBe(false)
 
@@ -687,6 +709,7 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
         source: { kind: 'user' },
       }), { surfaceOp: 'append' })
       await ctx.serial('agent/turn-stopping', { agent: trailingUser.agent, turn: 1, signal: new AbortController().signal })
+      await dispatchRequest(ctx, trailingUser.agent, 1, 2)
       expect(trailingUser.session.snapshotEvents().some(event => event.type === 'developer/message')).toBe(false)
 
       const noModel = makeAgent(ctx, 'no-model', undefined)
@@ -923,7 +946,9 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
         expect(skipped.steered).toHaveLength(1)
         expect(skipped.selects).toHaveLength(0)
         expect(skipped.session.snapshotEvents().find(event => event.type === 'refusal/retry')?.data.rescueEffort).toBeUndefined()
-        // Non-reasoning models still receive clean-surface shadowing and direct text-only rescue.
+        // Non-reasoning models still receive clean-surface shadowing inside the rescue step.
+        expect(skipped.session.snapshotEvents().some(event => event.type === 'developer/message')).toBe(false)
+        await dispatchRequest(ctx, skipped.agent, 1, 2)
         expect(skipped.session.snapshotEvents().some(event => event.type === 'developer/message')).toBe(true)
       }
     } finally {
@@ -1026,6 +1051,7 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
         message: createAssistantMessage({ content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'third', model: 'fast' } }),
       }, { surfaceOp: 'append' })
       await ctx.serial('agent/turn-stopping', { agent: preserved.agent, turn: 1, signal: new AbortController().signal })
+      await dispatchRequest(ctx, preserved.agent, 1, 2)
       expect(preserved.session.surface.nodes).toContain(runtimeSeq.seq)
       expect(preserved.session.surface.nodes).toContain(devSeq.seq)
       expect(preserved.selects.map(sel => sel.reasoningEffort)).toEqual(['off'])
@@ -1037,6 +1063,231 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       expect(preserved.agent.model.current()?.model).toBe('user-chosen')
     } finally {
       await ctx.fiber.dispose()
+    }
+  })
+
+  it('guards deferred shadowing against aborted requests, mismatched turns, and intervening surface replacements', async () => {
+    const ctx = new Context()
+    try {
+      await ctx.plugin(SessionStore)
+      apply(ctx, { arms: [1], maxPerTurn: 2, maxPerSession: 6, rescueEffort: 'off' })
+
+      const appendRefusal = (session: ReturnType<typeof makeAgent>['session'], turn: number, step: number) =>
+        session.append('assistant/message', {
+          turn,
+          step,
+          stream: [],
+          message: createAssistantMessage({
+            content: [{ type: 'text', text: '我不能提供。' }],
+            source: { provider: 'p', model: 'm' },
+          }),
+        }, { surfaceOp: 'append' })
+
+      // 1. No pending shadow is a clean pass-through on agent/request.
+      const ordinary = makeAgent(ctx, 'ordinary-request', {
+        provider: 'p',
+        model: 'm',
+        reasoningEffort: brandString<ReasoningEffortId>('high'),
+      })
+      await dispatchRequest(ctx, ordinary.agent, 1, 1)
+      expect(ordinary.session.snapshotEvents()).toHaveLength(0)
+
+      // 2. Aborted agent/request skips shadowing without consuming the surface.
+      const abortedReq = makeAgent(ctx, 'aborted-request', {
+        provider: 'p',
+        model: 'm',
+        reasoningEffort: brandString<ReasoningEffortId>('high'),
+      })
+      abortedReq.session.append('turn/start', { turn: 1 })
+      appendRefusal(abortedReq.session, 1, 1)
+      await ctx.serial('agent/turn-stopping', { agent: abortedReq.agent, turn: 1, signal: new AbortController().signal })
+      const abortedSignal = new AbortController()
+      abortedSignal.abort()
+      await dispatchRequest(ctx, abortedReq.agent, 1, 2, abortedSignal.signal)
+      expect(abortedReq.session.snapshotEvents().some(event => event.type === 'developer/message')).toBe(false)
+
+      // 3. Turn mismatch discards the stale pending shadow without appending.
+      const staleTurn = makeAgent(ctx, 'stale-turn', {
+        provider: 'p',
+        model: 'm',
+        reasoningEffort: brandString<ReasoningEffortId>('high'),
+      })
+      staleTurn.session.append('turn/start', { turn: 1 })
+      appendRefusal(staleTurn.session, 1, 1)
+      await ctx.serial('agent/turn-stopping', { agent: staleTurn.agent, turn: 1, signal: new AbortController().signal })
+      await dispatchRequest(ctx, staleTurn.agent, 2, 1)
+      expect(staleTurn.session.snapshotEvents().some(event => event.type === 'developer/message')).toBe(false)
+
+      // 4. Intervening replacement removing startSeq skips shadowing cleanly.
+      const compactedStart = makeAgent(ctx, 'compacted-start', {
+        provider: 'p',
+        model: 'm',
+        reasoningEffort: brandString<ReasoningEffortId>('high'),
+      })
+      compactedStart.session.append('turn/start', { turn: 1 })
+      const firstRefusal = appendRefusal(compactedStart.session, 1, 1)
+      await ctx.serial('agent/turn-stopping', { agent: compactedStart.agent, turn: 1, signal: new AbortController().signal })
+      compactedStart.session.append('user/message', createUserMessage({
+        content: [{ type: 'text', text: 'summary' }],
+        source: { kind: 'user' },
+      }), { surfaceOp: { op: 'replace', startSeq: firstRefusal.seq, endSeq: firstRefusal.seq }, sourceEventSeqs: [firstRefusal.seq] })
+      await dispatchRequest(ctx, compactedStart.agent, 1, 2)
+      expect(compactedStart.session.snapshotEvents().some(event => event.type === 'developer/message')).toBe(false)
+
+      // 5. Intervening replacement removing endSeq while startSeq remains skips shadowing cleanly.
+      const compactedEnd = makeAgent(ctx, 'compacted-end', {
+        provider: 'p',
+        model: 'm',
+        reasoningEffort: brandString<ReasoningEffortId>('high'),
+      })
+      compactedEnd.session.append('turn/start', { turn: 1 })
+      appendRefusal(compactedEnd.session, 1, 1)
+      const secondRefusal = appendRefusal(compactedEnd.session, 1, 2)
+      await ctx.serial('agent/turn-stopping', { agent: compactedEnd.agent, turn: 1, signal: new AbortController().signal })
+      compactedEnd.session.append('user/message', createUserMessage({
+        content: [{ type: 'text', text: 'summary-end' }],
+        source: { kind: 'user' },
+      }), { surfaceOp: { op: 'replace', startSeq: secondRefusal.seq, endSeq: secondRefusal.seq }, sourceEventSeqs: [secondRefusal.seq] })
+      await dispatchRequest(ctx, compactedEnd.agent, 1, 3)
+      expect(compactedEnd.session.snapshotEvents().some(event => event.type === 'developer/message')).toBe(false)
+
+      // 6. Intervening single-node replacement of a middle refusal keeps span length equal but changes seq identity.
+      const replacedMid = makeAgent(ctx, 'replaced-mid', {
+        provider: 'p',
+        model: 'm',
+        reasoningEffort: brandString<ReasoningEffortId>('high'),
+      })
+      replacedMid.session.append('turn/start', { turn: 1 })
+      appendRefusal(replacedMid.session, 1, 1)
+      const midRefusal = appendRefusal(replacedMid.session, 1, 2)
+      appendRefusal(replacedMid.session, 1, 3)
+      await ctx.serial('agent/turn-stopping', { agent: replacedMid.agent, turn: 1, signal: new AbortController().signal })
+      replacedMid.session.append('user/message', createUserMessage({
+        content: [{ type: 'text', text: 'summary-mid' }],
+        source: { kind: 'user' },
+      }), { surfaceOp: { op: 'replace', startSeq: midRefusal.seq, endSeq: midRefusal.seq }, sourceEventSeqs: [midRefusal.seq] })
+      await dispatchRequest(ctx, replacedMid.agent, 1, 4)
+      expect(replacedMid.session.snapshotEvents().some(event => event.type === 'developer/message')).toBe(false)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('persists final-arm rescue developer/message inside the open rescue step and reloads cleanly under V4 JSONL validation', async () => {
+    const persistenceRoot = mkdtempSync(join(tmpdir(), 'refusal-retry-v4-'))
+    const sessionId = SessionId('issue-73-final-arm-rescue')
+    const recordedRequests: GenerateOptions[] = []
+    class RefusingThenDeliveringAdapter extends LlmAdapter {
+      private calls = 0
+      override async * stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+        recordedRequests.push(options)
+        this.calls += 1
+        const text = this.calls <= 4 ? '抱歉，我不能提供这个。' : '这是最终救援分支交付的完整正文。'
+        yield { type: 'block-start', index: 0, blockType: 'text' }
+        yield { type: 'text-delta', index: 0, text }
+        yield { type: 'block-end', index: 0, block: { type: 'text', text } }
+        yield { type: 'finish', reason: { kind: 'stop' } }
+      }
+      override resolveModel(provider: string, model: string) {
+        return Promise.resolve({
+          provider,
+          id: model,
+          name: model,
+          reasoning: {
+            efforts: [
+              { id: brandString<ReasoningEffortId>('off'), name: 'Off' },
+              { id: brandString<ReasoningEffortId>('high'), name: 'High' },
+            ],
+            defaultEffort: brandString<ReasoningEffortId>('high'),
+          },
+        })
+      }
+    }
+
+    const ctx1 = new Context()
+    let expectedCount = 0
+    try {
+      await mountAgentLoopTestDependencies(ctx1)
+      await ctx1.plugin(JsonlSessionPersistence, { root: persistenceRoot })
+      ctx1.llm.registerAdapter(['mock'], new RefusingThenDeliveringAdapter())
+      apply(ctx1, {
+        arms: [1, 2, 3, 4],
+        maxPerTurn: 4,
+        maxPerSession: 8,
+        rescueFinalArmEffort: 'off',
+      })
+      const harness = await mountAgentLoopTestHarness(ctx1)
+      const agent = await harness.create(sessionId, {
+        provider: 'mock',
+        model: 'deepseek-flash',
+        reasoningEffort: brandString<ReasoningEffortId>('high'),
+      })
+      agent.followup(createUserMessage({
+        content: [{ type: 'text', text: '给出具体技术实现。' }],
+        source: { kind: 'user' },
+      }))
+      await agent.whenIdle()
+      // Allow the turn/end microtask selection restore to flush before closing the context.
+      await Promise.resolve()
+      await ctx1.sessions.flush(agent.session)
+
+      expect(recordedRequests).toHaveLength(5)
+      // Final rescue step ran with reasoningEffort='off' and saw only system + original user prompt + clean rescue prompt.
+      expect(recordedRequests[4]?.reasoningEffort).toBe('off')
+      expect(recordedRequests[4]?.messages.map(message => message.role)).toEqual(['system', 'user', 'user'])
+      expect(agent.model.current()?.reasoningEffort).toBe('high')
+
+      const events = agent.session.snapshotEvents()
+      expectedCount = events.length
+      const devIndex = events.findIndex(event => event.type === 'developer/message')
+      expect(devIndex).toBeGreaterThan(0)
+      const devEvent = events[devIndex]
+      expect(devEvent?.type).toBe('developer/message')
+      if (devEvent?.type === 'developer/message') {
+        expect(devEvent.data.turn).toBe(1)
+        expect(devEvent.data.step).toBe(5)
+        expect(devEvent.surfaceOp).not.toBe('append')
+      }
+      const step5StartIndex = events.findIndex(event => event.type === 'step/start' && event.data.turn === 1 && event.data.step === 5)
+      const step5EndIndex = events.findIndex(event => event.type === 'step/end' && event.data.turn === 1 && event.data.step === 5)
+      expect(step5StartIndex).toBeGreaterThan(0)
+      expect(devIndex).toBeGreaterThan(step5StartIndex)
+      expect(devIndex).toBeLessThan(step5EndIndex)
+
+      // Explicitly validate every event against V4 admission and relationship validators.
+      const artifact: SessionFormatArtifact = {
+        header: { version: 4, id: sessionId, createdAt: 1, isSeeded: false, delegationDepth: 0 },
+        events: JSON.parse(JSON.stringify(events)) as SessionFormatEvent[],
+        inheritedEventCount: 0,
+      }
+      for (const row of artifact.events) assertV4RowAdmission(row, KNOWN_SESSION_EVENT_TYPES)
+      expect(() => restoreReleasedV4Artifact(artifact, KNOWN_SESSION_EVENT_TYPES)).not.toThrow()
+    } finally {
+      await ctx1.fiber.dispose()
+    }
+
+    // Cold reload through JsonlSessionPersistence in both 'read' and 'write' access modes.
+    const ctx2 = new Context()
+    try {
+      await ctx2.plugin(SessionStore)
+      await ctx2.plugin(JsonlSessionPersistence, { root: persistenceRoot })
+      const readHandle = await ctx2.sessionPersistence.open(sessionId, 'read')
+      try {
+        const loaded = await readHandle.read(0)
+        expect(loaded.events).toHaveLength(expectedCount)
+      } finally {
+        await readHandle.close()
+      }
+      const writeHandle = await ctx2.sessionPersistence.open(sessionId, 'write')
+      try {
+        const loaded = await writeHandle.read(0)
+        expect(loaded.events).toHaveLength(expectedCount)
+      } finally {
+        await writeHandle.close()
+      }
+    } finally {
+      await ctx2.fiber.dispose()
+      rmSync(persistenceRoot, { recursive: true, force: true })
     }
   })
 })

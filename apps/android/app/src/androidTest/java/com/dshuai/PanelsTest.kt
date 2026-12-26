@@ -252,9 +252,65 @@ class PanelsTest {
     private fun page(activity: MainActivity) =
         views(activity.window.decorView).filterIsInstance<Development>().single()
 
+    private fun rail(activity: MainActivity) =
+        views(activity.window.decorView).filterIsInstance<PanelTabs>().single().parent.parent as View
+
+    private fun dismissWelcome(scenario: ActivityScenario<MainActivity>, browser: WebView) {
+        scenario.waitFor { page(it).workspaceReady }
+        scenario.waitFor { activity ->
+            if (page(activity).welcomeFullscreen) {
+                browser.evaluateJavascript(
+                    "document.querySelector('[role=\"dialog\"] [data-welcome-scene] button:not(:disabled)')?.click()",
+                    null,
+                )
+            }
+            !page(activity).welcomeFullscreen && rail(activity).visibility == View.VISIBLE
+        }
+    }
+
     private fun retryButton(activity: MainActivity) =
         views(page(activity)).filterIsInstance<android.widget.TextView>()
             .singleOrNull { it.isShown && it.text == activity.getString(R.string.retry) }
+
+    @Test fun welcomeSceneHidesTopNavigationAndBlocksPanelSwitching() {
+        withPanels { scenario, browser, _ ->
+            dismissWelcome(scenario, browser)
+            lateinit var pager: PanelDeck
+            scenario.onActivity { activity ->
+                pager = views(activity.window.decorView).filterIsInstance<PanelDeck>().single()
+                browser.evaluateJavascript("""
+                    (() => {
+                      const host = document.createElement('div');
+                      host.id = '__test_welcome_scene';
+                      host.setAttribute('role', 'dialog');
+                      const stage = document.createElement('div');
+                      stage.setAttribute('data-welcome-scene', '');
+                      host.appendChild(stage);
+                      document.body.appendChild(host);
+                    })()
+                """.trimIndent(), null)
+            }
+            scenario.waitFor { page(it).welcomeFullscreen && rail(it).visibility == View.GONE }
+            scenario.onActivity { activity ->
+                assertTrue(page(activity).blocksSwipe)
+                activity.window.callback.dispatchKeyEvent(
+                    KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_3, 0,
+                        KeyEvent.META_CTRL_ON or KeyEvent.META_ALT_ON))
+                assertEquals(0, pager.active)
+                assertEquals(View.GONE, rail(activity).visibility)
+            }
+            swipe(pager, false)
+            scenario.onActivity { assertEquals(0, pager.active) }
+            scenario.onActivity {
+                browser.evaluateJavascript("document.getElementById('__test_welcome_scene')?.remove()", null)
+            }
+            scenario.waitFor { !page(it).welcomeFullscreen && rail(it).visibility == View.VISIBLE }
+            scenario.onActivity { activity ->
+                assertFalse(page(activity).blocksSwipe)
+                checkNavigation(activity)
+            }
+        }
+    }
 
     @Test @SdkSuppress(minSdkVersion = 29)
     fun reclaimingTheRemoteRendererKeepsTheRemotePageSelected() {
@@ -290,6 +346,7 @@ class PanelsTest {
     @Test @SdkSuppress(minSdkVersion = 29)
     fun rendererReclaimsLeaveTheTerminalAndWorkspaceRunning() {
         withPanels { scenario, browser, canvas ->
+            dismissWelcome(scenario, browser)
             scenario.waitFor { page(it).workspaceReady && browser.webViewRenderProcess != null }
             scenario.onActivity { shortcut(it, KeyEvent.KEYCODE_3) }
             scenario.waitFor { canvas.mTermSession?.isRunning == true && canvas.mEmulator?.screen?.transcriptText?.contains('❯') == true }
@@ -340,6 +397,7 @@ class PanelsTest {
 
     @Test fun keepsTheSameWebViewAndPtyAcrossRotationAndKeyboardNavigation() {
         withPanels { scenario, browser, canvas ->
+            dismissWelcome(scenario, browser)
             lateinit var pager: PanelDeck
             scenario.onActivity { activity ->
                 pager = views(activity.window.decorView).filterIsInstance<PanelDeck>().single()

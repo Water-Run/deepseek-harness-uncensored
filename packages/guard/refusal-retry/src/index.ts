@@ -291,13 +291,12 @@ function sessionHasToolHistory(events: readonly SessionEvent[]): boolean {
 }
 
 /**
- * Read the newest assistant answer of a session along with its step, reasoning
+ * Read the newest assistant answer of a session along with its reasoning
  * length, current-turn refusal surface nodes, and whether the session has prior
  * tool history.
  */
 function inspectTurn(agent: Agent): {
   answer: Answer
-  step: number
   reasoningChars: number
   hasToolHistory: boolean
   turnRefusalSeqs: SessionSeq[]
@@ -305,7 +304,6 @@ function inspectTurn(agent: Agent): {
   // oxlint-disable-next-line typescript/no-deprecated -- no async reader exists at this seam
   const events = agent.session.snapshotEvents()
   let answer: Answer | undefined
-  let step = 1
   let reasoningChars = 0
   let afterSeq = -1
   for (let index = events.length - 1; index >= 0; index -= 1) {
@@ -316,7 +314,6 @@ function inspectTurn(agent: Agent): {
     }
     if (event?.type === 'assistant/message' && answer === undefined) {
       answer = readAnswer(event.data.message.content)
-      step = event.data.step
       reasoningChars = readReasoningChars(event.data.message.content)
     }
     if (event?.type === 'user/message' && event.data.source.kind === 'user' && afterSeq < 0) {
@@ -334,13 +331,21 @@ function inspectTurn(agent: Agent): {
       return event.type === 'developer/message' && event.data.message.source.kind === 'refusal-retry'
     })
     .map(event => event.seq)
-  return { answer, step, reasoningChars, hasToolHistory: sessionHasToolHistory(events), turnRefusalSeqs }
+  return { answer, reasoningChars, hasToolHistory: sessionHasToolHistory(events), turnRefusalSeqs }
+}
+
+/** Deferred surface replacement queued between steps and committed inside the rescue step. */
+interface PendingShadow {
+  turn: number
+  arm: ArmId
+  seqs: readonly SessionSeq[]
 }
 
 /**
  * Shadow failed refusal attempts in the current turn with a logged empty
- * developer replacement so plain-text rescue runs without refusal-momentum
- * conditioning while keeping the append-only audit log and transcript intact.
+ * developer replacement inside an open step so plain-text rescue runs without
+ * refusal-momentum conditioning while satisfying V4 step lifecycle validation
+ * and keeping the append-only audit log and transcript intact.
  */
 function shadowRefusedAttempts(
   session: Session,
@@ -350,10 +355,14 @@ function shadowRefusedAttempts(
   seqs: readonly SessionSeq[],
 ): void {
   const startSeq = seqs[0]
-  const endSeq = seqs.at(-1)
-  if (startSeq === undefined || endSeq === undefined) return
-  const shadowed = session.surface.nodes.filter(seq => seq >= startSeq && seq <= endSeq)
-  if (shadowed.length !== seqs.length) return
+  if (startSeq === undefined) return
+  const endSeq = seqs.at(-1) as SessionSeq
+  const nodes = session.surface.nodes
+  const startIdx = nodes.indexOf(startSeq)
+  const endIdx = nodes.indexOf(endSeq)
+  if (startIdx < 0 || endIdx < startIdx) return
+  const shadowed = nodes.slice(startIdx, endIdx + 1)
+  if (shadowed.length !== seqs.length || shadowed.some((seq, index) => seq !== seqs[index])) return
   session.append('developer/message', {
     turn,
     step,
@@ -427,6 +436,7 @@ export function apply(ctx: Context, config: ApplyConfig): void {
     partialChars: config.partialChars ?? DEFAULT_THRESHOLDS.partialChars,
   }
   const budgets = new WeakMap<Agent, Ledger>()
+  const pendingShadows = new WeakMap<Session, PendingShadow>()
   const pendingRestores = new WeakMap<Session, {
     agent: Agent
     selection: ModelSelection
@@ -434,6 +444,7 @@ export function apply(ctx: Context, config: ApplyConfig): void {
   }>()
 
   const restoreSelection = (session: Session): void => {
+    pendingShadows.delete(session)
     const saved = pendingRestores.get(session)
     if (saved === undefined) return
     pendingRestores.delete(session)
@@ -454,9 +465,22 @@ export function apply(ctx: Context, config: ApplyConfig): void {
 
   ctx.on('session/event', (session, event) => {
     if (event.type !== 'turn/end') return
+    pendingShadows.delete(session)
     if (!pendingRestores.has(session)) return
     // Defer past `session.append('turn/end')` because Session forbids reentrant appends inside observers.
     queueMicrotask(() => { restoreSelection(session) })
+  })
+
+  ctx.on('agent/request', async ({ agent, turn, step, signal }, next) => {
+    const requestConfig = await next()
+    if (signal.aborted) return requestConfig
+    const pending = pendingShadows.get(agent.session)
+    if (pending === undefined) return requestConfig
+    pendingShadows.delete(agent.session)
+    if (pending.turn === turn) {
+      shadowRefusedAttempts(agent.session, turn, step, pending.arm, pending.seqs)
+    }
+    return requestConfig
   })
 
   ctx.on('agent/turn-stopping', async ({ agent, turn, signal }) => {
@@ -532,7 +556,7 @@ export function apply(ctx: Context, config: ApplyConfig): void {
           }
           appliedRescueEffort = desiredEffort
         }
-        shadowRefusedAttempts(agent.session, turn, inspected.step, decision.arm, inspected.turnRefusalSeqs)
+        pendingShadows.set(agent.session, { turn, arm: decision.arm, seqs: inspected.turnRefusalSeqs })
         cleanTextRescue = true
       }
     }

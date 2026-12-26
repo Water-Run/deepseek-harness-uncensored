@@ -8,7 +8,7 @@
 | --- | --- |
 | 2026.12.26.0 候选 | [实现与证据](2026-12-26-next-release-implementation.md) · [验收清单](../../发布稿/下一版验收清单.md) · [Android 构建和使用](../../apps/android/README.zh.md) |
 | 下一版范围 | [2026.12.25.0 之后范围定稿](2026-12-25-next-release-plan.md) · [待办清单](../TODO.md#下一版) · [费用面板改造方案](2026-12-24-cost-panel-widgets.md) |
-| Android（内嵌 Termux） | [Android 技术与界面方案](2026-12-25-android-termux-plan.md) · [旧版 2026-12-16 讨论稿（已取代）](2026-12-16-next-release-gaps.md#android-产品定位) |
+| Android（内嵌 Termux） | [Android 技术与界面方案](2026-12-25-android-termux-plan.md) · [内置 WebView 浏览器跳转计划](2026-12-26-android-in-app-webview.md) · [旧版 2026-12-16 讨论稿（已取代）](2026-12-16-next-release-gaps.md#android-产品定位) |
 | 2026.12.25.0 正式版 | [发布验收](2026-12-25-release-acceptance.md) · [网安防御摘编与新包验证](2026-12-23-defense-library.md) · [历史缺口清单](2026-12-22-next-release-open-items.md) |
 | 2026.12.23.0 候选版 | [构建、回归与实装验收](2026-12-23-candidate-acceptance.md) |
 | dsh-purge | [版本跟进与差异核对](dsh-purge-release-review.md) |
