@@ -40,7 +40,7 @@
 
 {{ARTIFACTS}}
 
-   DEB / RPM 安装到 /opt/DeepSeek Harness Uncensored，并在 /usr/bin 注册命令。
+   x64 DEB / RPM 安装到 /opt/DeepSeek Harness Uncensored，arm64 DEB 安装到 /opt/DeepSeekHarnessUncensored。两种架构均在 /usr/bin 注册命令。
 
 
  ═══╡ 02 ╞════════════════════════════════════════════════════════════════════

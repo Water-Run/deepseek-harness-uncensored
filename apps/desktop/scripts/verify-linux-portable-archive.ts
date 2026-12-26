@@ -12,7 +12,7 @@ export const LINUX_LAUNCHERS: ReadonlySet<string> = new Set(['deepseek-harness-u
 /** Application files every Linux package must carry, relative to the application directory. */
 export const LINUX_APPLICATION_FILES = [...LINUX_LAUNCHERS, 'resources/app.asar', 'resources/tray.png'] as const
 
-/** Install directory the packaged application occupies inside a Linux system package. */
+/** Installation directory shared by the x64 DEB and RPM. */
 export const LINUX_APPLICATION_DIRECTORY = 'opt/DeepSeek Harness Uncensored'
 
 /** Icon sizes the Linux desktop entry and hicolor theme must provide. */

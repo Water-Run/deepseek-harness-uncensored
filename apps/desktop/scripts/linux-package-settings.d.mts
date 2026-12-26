@@ -1,3 +1,6 @@
+/** Space-free directory name for arm64 system packages. */
+export const LINUX_ARM64_DIRECTORY: 'DeepSeekHarnessUncensored'
+
 /**
  * List the installer formats one Linux architecture publishes.
  * RPM ships with the x64 release only; the arm64 release publishes the Debian package and the portable tar.

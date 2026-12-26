@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.5/linux-arm64-install-directory/guide.md
+/:
+  en: acd512df30b4768d
+  zh: 4bb26160015128ab
+/linux-arm64-application-directory:
+  en: 36724835a2406556
+  zh: ee89e5140cdc2fc6
+/linux-arm64-application-directory/change:
+  en: f5847836c89c6d56
+  zh: c739d29a3fcfd862
+/linux-arm64-application-directory/migration:
+  en: 91dedcc63b5d0579
+  zh: 1584e7b2f365fa90

@@ -1,5 +1,8 @@
 /** Resolve Linux packaging worker concurrency and installer formats. */
 
+/** FPM uses this product filename in the sandbox helper's absolute launch path. */
+export const LINUX_ARM64_DIRECTORY = 'DeepSeekHarnessUncensored'
+
 /**
  * List the installer formats one Linux architecture publishes.
  * RPM ships with the x64 release only; the arm64 release publishes the Debian package and the portable tar.

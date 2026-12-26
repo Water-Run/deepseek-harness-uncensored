@@ -27,7 +27,7 @@ import { resolveDesktopBuildCommit } from './desktop-build-commit.mjs'
 import { uncensoredUpdateConfig } from './uncensored-update.mjs'
 import { resolveDesktopBuildVersion } from './desktop-build-version.mjs'
 import { desktopArtifactFilename, desktopArtifactOutput, desktopTargetBuildPaths, resolveDesktopBuildTarget } from './desktop-build-paths.mjs'
-import { linuxPackageFormats } from './linux-package-settings.mjs'
+import { LINUX_ARM64_DIRECTORY, linuxPackageFormats } from './linux-package-settings.mjs'
 import { normalizeLinuxPackageModes } from './linux-package-permissions.mjs'
 import { installWindowsDirectoryInstaller } from './windows-directory-installer.mjs'
 import { preserveWindowsRuntimeSignature, signWindowsCode } from './windows-runtime-signature.mjs'
@@ -73,6 +73,7 @@ export function createElectronBuilderConfig(
   if (skipNotarization && (unsigned || resolvedPlatform !== 'darwin')) throw new Error('Skipping notarization requires a signed macOS build')
   const packagesMacOS = targetPlatform === 'darwin' || (targetPlatform === undefined && hostPlatform === 'darwin')
   const packagesWindows = resolvedPlatform === 'win32'
+  const linuxArm64 = resolvedPlatform === 'linux' && resolvedArch === 'arm64'
   if (resolvedPlatform === 'win32') installWindowsDirectoryInstaller()
   const macOSSigning = packagesMacOS && !unsigned ? resolveMacOSSigningEnvironment(env) : undefined
   if (packagesMacOS && !unsigned && !skipNotarization) resolveMacOSNotarizationEnvironment(env)
@@ -145,7 +146,8 @@ export function createElectronBuilderConfig(
       ...buildVersion === productVersion ? {} : { version: buildVersion },
       ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty, dshBuildDate: packaged.date },
     },
-    productName: DESKTOP_PRODUCT_NAME,
+    // FPM builds /opt/<sanitizedProductName> from this field. The launcher's display name stays unchanged.
+    productName: linuxArm64 ? LINUX_ARM64_DIRECTORY : DESKTOP_PRODUCT_NAME,
     // The default copyright uses author.name; this line names the product instead.
     copyright: `Copyright © ${new Date().getFullYear()} \${productName}`,
     // Unsigned builds carry their own suffix so a shared file can never pass for a release artifact.
@@ -303,6 +305,7 @@ export function createElectronBuilderConfig(
     },
     linux: {
       executableName: 'deepseek-harness-uncensored',
+      ...(linuxArm64 ? { desktop: { entry: { Name: DESKTOP_PRODUCT_NAME } } } : {}),
       syncDesktopName: true,
       // A multi-size directory installs every hicolor entry; one source PNG becomes a single
       // non-standard 1024x1024 entry that freedesktop icon themes do not index.

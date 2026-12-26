@@ -53,6 +53,7 @@ export interface DesktopElectronBuilderConfig {
   }
   readonly linux: {
     readonly executableName: 'deepseek-harness-uncensored'
+    readonly desktop?: { readonly entry: { readonly Name: string } }
     readonly syncDesktopName: true
     readonly icon: string
     readonly category: 'Development'

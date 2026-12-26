@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import type { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { getPath7za } from 'app-builder-lib/out/toolsets/7zip.js'
+import { LINUX_ARM64_DIRECTORY } from './linux-package-settings.mjs'
 import {
   compareLinuxArchiveFiles,
   LINUX_APPLICATION_DIRECTORY,
@@ -13,7 +14,6 @@ import {
 } from './verify-linux-portable-archive.ts'
 
 const LABEL = 'Linux Debian package'
-const APPLICATION_PREFIX = `${LINUX_APPLICATION_DIRECTORY}/`
 const AR_MAGIC = Buffer.from('!<arch>\n')
 
 async function dataMember(file: FileHandle): Promise<{ start: number; end: number; xz: boolean }> {
@@ -42,7 +42,7 @@ async function dataMember(file: FileHandle): Promise<{ start: number; end: numbe
   throw new Error(LABEL + ': expected a tar, gzip or XZ data member')
 }
 
-async function readXzData(source: Readable, tool: string): ReturnType<typeof readLinuxArchiveFiles> {
+async function readXzData(source: Readable, tool: string, prefix: string): ReturnType<typeof readLinuxArchiveFiles> {
   const child = spawn(tool, ['x', '-txz', '-si', '-so', '-bd', '-bso0', '-bsp0', '-bse2'], { windowsHide: true })
   let diagnostics = ''
   child.stderr.on('data', (chunk: Buffer) => { diagnostics = (diagnostics + chunk.toString('utf8')).slice(-16384) })
@@ -54,7 +54,7 @@ async function readXzData(source: Readable, tool: string): ReturnType<typeof rea
     })
   })
   const work = [
-    readLinuxArchiveFiles(child.stdout, LABEL, APPLICATION_PREFIX, LINUX_PACKAGE_METADATA_FILES),
+    readLinuxArchiveFiles(child.stdout, LABEL, prefix, LINUX_PACKAGE_METADATA_FILES),
     closed,
     pipeline(source, child.stdin),
   ] as const
@@ -71,17 +71,20 @@ async function readXzData(source: Readable, tool: string): ReturnType<typeof rea
 /**
  * Read critical file fingerprints from the assembled application's Debian package.
  * @param archive - Debian package produced by Desktop packaging.
+ * @param arch - Target architecture of the assembled application.
  * @returns Verified file fingerprints relative to the package's application directory.
  */
-export async function readLinuxDebianFiles(archive: string): ReturnType<typeof readLinuxArchiveFiles> {
+export async function readLinuxDebianFiles(archive: string, arch: string): ReturnType<typeof readLinuxArchiveFiles> {
+  if (arch !== 'arm64' && arch !== 'x64') throw new Error(`${LABEL}: unsupported architecture ${arch}`)
+  const prefix = arch === 'arm64' ? `opt/${LINUX_ARM64_DIRECTORY}/` : `${LINUX_APPLICATION_DIRECTORY}/`
   const file = await open(archive, 'r')
   try {
     const { start, end, xz } = await dataMember(file)
     const tool = xz ? await getPath7za() : undefined
     const source = file.createReadStream({ start, end, autoClose: false })
     return await (tool === undefined
-      ? readLinuxArchiveFiles(source, LABEL, APPLICATION_PREFIX, LINUX_PACKAGE_METADATA_FILES)
-      : readXzData(source, tool))
+      ? readLinuxArchiveFiles(source, LABEL, prefix, LINUX_PACKAGE_METADATA_FILES)
+      : readXzData(source, tool, prefix))
   } finally { await file.close() }
 }
 
@@ -89,10 +92,11 @@ export async function readLinuxDebianFiles(archive: string): ReturnType<typeof r
  * Verify the Debian package's launchers, ASAR and tray icon match the assembled application.
  * @param archive - Final Debian package.
  * @param application - Assembled application directory used by the packager.
+ * @param arch - Target architecture of the assembled application.
  * @returns Completion after all indexed files match.
  */
-export async function verifyLinuxDebianArchive(archive: string, application: string): Promise<void> {
-  await compareLinuxArchiveFiles(await readLinuxDebianFiles(archive), application, LABEL)
+export async function verifyLinuxDebianArchive(archive: string, application: string, arch: string): Promise<void> {
+  await compareLinuxArchiveFiles(await readLinuxDebianFiles(archive, arch), application, LABEL)
 }
 
 if (process.argv[1] !== undefined && import.meta.filename === resolve(process.argv[1])) {
@@ -100,5 +104,5 @@ if (process.argv[1] !== undefined && import.meta.filename === resolve(process.ar
   if (archive === undefined || application === undefined || process.argv.length !== 4) {
     throw new Error(LABEL + ': expected package filename and assembled application directory')
   }
-  await verifyLinuxDebianArchive(resolve(archive), resolve(application))
+  await verifyLinuxDebianArchive(resolve(archive), resolve(application), process.env.DSH_DESKTOP_TARGET_ARCH ?? process.arch)
 }

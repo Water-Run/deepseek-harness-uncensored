@@ -117,16 +117,26 @@ async function writeDeb(archive: string): Promise<string> {
 it('selects the Debian data member after an odd-sized member and rejects a truncated payload', async () => {
   await withArchive(0o755, async (archive, application) => {
     const deb = await writeDeb(archive)
-    await expect(verifyLinuxDebianArchive(deb, application)).resolves.toBeUndefined()
+    await expect(verifyLinuxDebianArchive(deb, application, 'x64')).resolves.toBeUndefined()
+    await expect(verifyLinuxDebianArchive(deb, application, 'arm64')).rejects.toThrow()
+    await expect(verifyLinuxDebianArchive(deb, application, 'ia32')).rejects.toThrow('unsupported architecture')
     const bytes = await readFile(deb)
     await writeFile(deb, bytes.subarray(0, -5))
-    await expect(verifyLinuxDebianArchive(deb, application)).rejects.toThrow('member exceeds the package size')
+    await expect(verifyLinuxDebianArchive(deb, application, 'x64')).rejects.toThrow('member exceeds the package size')
   }, 'opt/DeepSeek Harness Uncensored', { metadata: true })
+})
+
+it('requires the arm64 Debian launcher and sandbox root without spaces', async () => {
+  await withArchive(0o755, async (archive, application) => {
+    const deb = await writeDeb(archive)
+    await expect(verifyLinuxDebianArchive(deb, application, 'arm64')).resolves.toBeUndefined()
+    await expect(verifyLinuxDebianArchive(deb, application, 'x64')).rejects.toThrow()
+  }, 'opt/DeepSeekHarnessUncensored', { metadata: true })
 })
 
 it('rejects Debian metadata that other accounts cannot read', async () => {
   await withArchive(0o755, async (archive, application) => {
-    await expect(verifyLinuxDebianArchive(await writeDeb(archive), application))
+    await expect(verifyLinuxDebianArchive(await writeDeb(archive), application, 'x64'))
       .rejects.toThrow('file is not readable by other users: usr/share/applications/deepseek-harness-uncensored.desktop')
   }, 'opt/DeepSeek Harness Uncensored', {
     metadata: true,

@@ -3,6 +3,9 @@
 set -eu
 name=deepseek-harness-uncensored
 app='/opt/DeepSeek Harness Uncensored'
+if [ "$(uname -m)" = aarch64 ]; then
+    app='/opt/DeepSeekHarnessUncensored'
+fi
 entry="/usr/share/applications/$name.desktop"
 if [ "$(id -u)" = 0 ]; then
     echo 'Run this check as a non-root desktop user.' >&2
@@ -21,6 +24,8 @@ case "${1:-}" in
     done
     [ "$(readlink -f "/usr/bin/$name")" = "$app/$name" ] && [ -x "/usr/bin/$name" ] || fail "/usr/bin/$name"
     grep -q "^Icon=$name$" "$entry" || fail "desktop icon reference"
+    grep -Fxq 'Name=DeepSeek Harness Uncensored' "$entry" || fail "desktop product name"
+    grep -Fq "$app/$name" "$entry" || fail "desktop executable path"
     ;;
   removed)
     for file in "/usr/bin/$name" "/etc/alternatives/$name" "$app/$name" "$entry"; do
