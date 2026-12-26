@@ -15,6 +15,7 @@ import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { LOCALE_SETTINGS_NAMESPACE, LocaleSettingsSchema } from '@deepseek-ai/dsh-client-locale/src/locale-settings.ts'
 import { inject } from '../src/client/index.ts'
 import type { DeveloperToolsRowInjected } from '../src/client/DeveloperToolsRow.tsx'
+import type { PanelRowInjected } from '../src/client/AndroidPanelRow.tsx'
 import { HostReleasePrompt, type HostReleasePromptInjected } from '../src/client/HostReleasePrompt.tsx'
 import { CloseLabel, HeaderContent, TriggerContent } from '../src/client/chrome.tsx'
 import type { DesktopChannelRowInjected, DesktopChannelToastInjected } from '../src/client/DesktopChannelRow.tsx'
@@ -214,6 +215,37 @@ describe('ui-settings-general apply', () => {
     for (const locale of ['zh', 'en', 'ja', 'es', 'fr', 'de', 'ru', 'pt'] as const) {
       expect(() => { c.ctx.locale.register(NS, locale, {})() }).not.toThrow()
     }
+  })
+
+  it('shares Android panel choices with the local WebView and detaches on unload', async ({ mock, start }) => {
+    const port: { postMessage: (value: string) => void; onmessage: ((event: MessageEvent) => void) | null } = {
+      postMessage: vi.fn(), onmessage: null,
+    }
+    vi.stubGlobal('DshuPanels', port)
+    onTestFinished(() => { vi.unstubAllGlobals() })
+    const { c } = await client(mock, start)
+    const panels = () => c.ctx.slots.entries('settings.general.item').filter(row => row.options.id?.startsWith('android-'))
+    expect(panels().map(row => row.options.id)).toEqual(['android-terminal', 'android-files'])
+    expect(port.postMessage).toHaveBeenCalledWith('read')
+    const [terminal, files] = panels().map(row => row.inject?.())
+    const choices = (terminal?.hooks as PanelRowInjected['hooks']).panelPreferences
+    const setTerminal = terminal?.setPanel as PanelRowInjected['setPanel']
+    const setFiles = files?.setPanel as PanelRowInjected['setPanel']
+    const initial = { terminal: false, files: true }
+    port.onmessage?.(new MessageEvent('message', { data: JSON.stringify(initial) }))
+    expect(choices.getSnapshot()).toEqual(initial)
+    setTerminal(true)
+    expect(port.postMessage).toHaveBeenLastCalledWith('terminal:on')
+    setFiles(false)
+    expect(port.postMessage).toHaveBeenLastCalledWith('files:off')
+    expect(choices.getSnapshot()).toEqual(initial)
+    for (const data of ['{', '{}', null]) {
+      port.onmessage?.(new MessageEvent('message', { data }))
+      expect(choices.getSnapshot()).toBeNull()
+    }
+    await c.unload(SELF)
+    expect(port.onmessage).toBeNull()
+    expect(panels()).toEqual([])
   })
 
   it('removes the Desktop channel row and shell subscription when its plugin unloads', async ({ mock, start }) => {

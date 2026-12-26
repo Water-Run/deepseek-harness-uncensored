@@ -27,6 +27,7 @@ internal class TerminalPanel(
     context: Context,
     private var palette: Palette,
     private val paths: RuntimePaths,
+    private val filesEnabled: () -> Boolean,
     private val browse: (File) -> Unit,
 ) : DrawerLayout(context), TerminalViewClient {
     private val area = context.row()
@@ -42,6 +43,7 @@ internal class TerminalPanel(
         focusTerminal()
     }, ::options, ::tools)
     private var directoryLabel: android.widget.TextView? = null
+    private var windowCount: View? = null
     private var lastLocation = 0L
     private val tabs = context.row()
     private val keys = context.column().apply { gravity = Gravity.CENTER_VERTICAL }
@@ -71,17 +73,20 @@ internal class TerminalPanel(
         }
         val compact = height < context.dp(180) && sessions?.current != null
         tabs.visibility = if (compact) GONE else VISIBLE
+        windowCount?.visibility = if (width - context.dp(232) >= context.dp(96) * resources.configuration.fontScale)
+            VISIBLE else GONE
         val side = compact && width >= context.dp(520)
         if (side != sideKeys || width != measuredWidth) {
             sideKeys = side
             content.orientation = if (side) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
             val inset = context.dp(8)
-            terminal.layoutParams = (if (side) LinearLayout.LayoutParams(0, FILL, 1f)
-                else LinearLayout.LayoutParams(FILL, 0, 1f)).apply {
+            (terminal.layoutParams as LinearLayout.LayoutParams).apply {
+                this.width = if (side) 0 else FILL
+                this.height = if (side) FILL else 0
                 setMargins(inset, if (side) 0 else inset, inset, if (side) 0 else inset)
             }
-            strip.layoutParams = if (side) LinearLayout.LayoutParams(context.dp(192), FILL)
-                else LinearLayout.LayoutParams(FILL, WRAP)
+            strip.layoutParams.width = if (side) context.dp(192) else FILL
+            strip.layoutParams.height = if (side) FILL else WRAP
             showKeys(width)
         }
         super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
@@ -109,6 +114,8 @@ internal class TerminalPanel(
         tabs.setPadding(context.dp(4), 0, context.dp(4), 0)
         content.item(tabs, FILL, context.dp(52))
         terminal.setTerminalViewClient(this)
+        // The terminal cursor already identifies focus. Android's default tint obscures ANSI colors.
+        terminal.defaultFocusHighlightEnabled = false
         terminal.isFocusable = true
         terminal.isFocusableInTouchMode = true
         terminal.setTextSize(context.dp(fontSize.roundToInt()))
@@ -155,7 +162,7 @@ internal class TerminalPanel(
                 val dir = pool.directory(session)
                 if (dir.isDirectory) newWindow(dir) else context.notice(context.getString(R.string.unsafe))
             }
-            option(context.getString(R.string.open_files)) { hideWindows(); browse(pool.directory(session)) }
+            if (filesEnabled()) option(context.getString(R.string.open_files)) { hideWindows(); browse(pool.directory(session)) }
             if (session.isRunning) option(context.getString(R.string.paste)) {
                 hideWindows()
                 pool.select(session)
@@ -238,6 +245,7 @@ internal class TerminalPanel(
         strip.visibility = if (current == null) GONE else VISIBLE
         tabs.removeAllViews()
         directoryLabel = null
+        windowCount = null
         if (pinned || isDrawerVisible(drawer)) windows.render(sessions, palette)
         if (!pinned) tabs.item(context.icon(R.drawable.ic_menu, R.string.windows, palette) { showWindows() }, WRAP)
         val label = context.column().apply { gravity = Gravity.CENTER_VERTICAL }
@@ -262,7 +270,8 @@ internal class TerminalPanel(
         if (!pinned && (sessions?.items?.size ?: 0) > 1) {
             val count = sessions?.items?.size ?: 0
             tabs.item(context.button(count.toString(), palette, true) { showWindows() }.apply {
-                contentDescription = context.getString(R.string.number_of_windows, count)
+                windowCount = this
+                contentDescription = context.resources.getQuantityString(R.plurals.number_of_windows, count, count)
             }, WRAP, context.dp(34))
         }
         tabs.item(context.icon(R.drawable.ic_file_code, R.string.toolbox, palette) { tools() }, WRAP)

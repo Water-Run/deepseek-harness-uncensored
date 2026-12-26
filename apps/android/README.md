@@ -8,6 +8,8 @@ English | [中文](README.zh.md)
 
 ## Use the app
 
+Development and Files are visible by default. Open **Settings → General** or **⋮ → Panel settings** to turn Terminal and Files on or off independently. The choices stay on this device. Hiding a running terminal requires confirmation. A modified document prompts for a save before closing. These controls affect panel visibility only.
+
 The arm64 APK targets Android 9 and later on the primary Android user profile. It includes the Web client, its own Node Host, a Termux environment and a file manager. The application ID is `com.dshuai`. It uses private storage separate from any installation of Termux. Reserve 2 GB of free space for installation and the first launch. The first start verifies and extracts the two payloads offline. Model calls, authorization and external services still need a network connection.
 
 - **Develop** uses the local `dsh --profile web` on an authenticated loopback port. Choose a workspace and configure an account or API key. To use a trusted desktop, paste the address or pairing link from Settings → Remote into Connect to desktop. The terminal and files always belong to the phone.
@@ -18,7 +20,7 @@ Swipe or tap the navigation strip to switch panels. Content swipes yield to hori
 
 | Shortcut | Action |
 | --- | --- |
-| Ctrl + Alt + 1 / 2 / 3 | Develop / Terminal / Files |
+| Ctrl + Alt + 1 / 2 / 3 | Select a visible panel by its position |
 | Ctrl + Alt + B | Toggle side by side |
 | Ctrl + Shift + T / W / L | New terminal / close terminal / window list |
 | Ctrl + Tab / Ctrl + Shift + Tab | Next / previous terminal |

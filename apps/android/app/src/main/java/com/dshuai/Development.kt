@@ -31,6 +31,8 @@ internal class Development(
     context: Context,
     private var palette: Palette,
     private val onPalette: (Palette) -> Unit,
+    private val preferences: () -> PanelPreferences,
+    private val changePanel: (Int, Boolean) -> Unit,
     private val pick: (ValueCallback<Array<Uri>>, Boolean) -> Unit,
     private val retry: () -> Unit,
 ) : FrameLayout(context) {
@@ -51,6 +53,7 @@ internal class Development(
     private var local: WebView? = null
     private var remote: WebView? = null
     private var workspacePort: JavaScriptReplyProxy? = null
+    private var settingsPort: JavaScriptReplyProxy? = null
     private val popups = mutableMapOf<WebView, WebView>()
     var workspace: File? = null
         private set
@@ -84,6 +87,7 @@ internal class Development(
             local?.let { destroy(it) }
             local = null
             workspacePort = null
+            settingsPort = null
             workspace = null
         }
         if (isRemote) return
@@ -119,6 +123,7 @@ internal class Development(
 
     fun openWorkspace(directory: File): Boolean {
         if (isRemote) connect(null)
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return false
         val port = workspacePort ?: return false
         return try {
             port.postMessage(directory.path)
@@ -126,6 +131,17 @@ internal class Development(
         } catch (closed: IllegalStateException) {
             workspacePort = null
             false
+        }
+    }
+
+    fun publishPanels() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
+        val value = preferences()
+        val state = JSONObject().put("terminal", value.terminal).put("files", value.files)
+        try {
+            settingsPort?.postMessage(state.toString())
+        } catch (closed: IllegalStateException) {
+            settingsPort = null
         }
     }
 
@@ -148,8 +164,8 @@ internal class Development(
     // API 28 WebViews need the legacy strategy to expose prefers-color-scheme to the page.
     @Suppress("DEPRECATION")
     private fun matchSystemTheme(page: WebView) {
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK) &&
-            WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK_STRATEGY)) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) return
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK_STRATEGY)) {
             WebSettingsCompat.setForceDarkStrategy(page.settings, WebSettingsCompat.DARK_STRATEGY_WEB_THEME_DARKENING_ONLY)
             WebSettingsCompat.setForceDark(page.settings, if (context.systemDark()) WebSettingsCompat.FORCE_DARK_ON
                 else WebSettingsCompat.FORCE_DARK_OFF)
@@ -180,6 +196,18 @@ internal class Development(
         page.setBackgroundColor(palette.paper)
         CookieManager.getInstance().setAcceptThirdPartyCookies(page, false)
         if (onDevice && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(page, "DshuPanels", setOf(origin)) {
+                _, message, _, mainFrame, reply ->
+                if (!mainFrame || page !== local) return@addWebMessageListener
+                settingsPort = reply
+                when (message.data) {
+                    "read" -> publishPanels()
+                    "terminal:on" -> changePanel(1, true)
+                    "terminal:off" -> changePanel(1, false)
+                    "files:on" -> changePanel(2, true)
+                    "files:off" -> changePanel(2, false)
+                }
+            }
             WebViewCompat.addWebMessageListener(page, "DshuWorkspace", setOf(origin)) {
                 _, incoming, _, mainFrame, reply ->
                 val value = incoming.data
@@ -205,7 +233,11 @@ internal class Development(
             }
 
             override fun onPageStarted(view: WebView, url: String?, icon: Bitmap?) {
-                if (onDevice) workspacePort = null
+                if (onDevice) {
+                    workspacePort = null
+                    settingsPort = null
+                    webDragging = false
+                }
                 if (page === (remote ?: local)) {
                     error = false
                     status.visibility = GONE
@@ -298,6 +330,7 @@ internal class Development(
         remote = null
         local = null
         workspacePort = null
+        settingsPort = null
     }
 }
 

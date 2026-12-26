@@ -72,8 +72,7 @@ def common_sources():
         icons.mkdir(parents=True, exist_ok=True)
         for icon in ("file_directory", "file_generic", "file_text", "file_image", "file_video", "file_audio",
                      "file_pdf", "file_archive", "file_code", "more_vertical", "add", "close", "search",
-                     "save", "sort", "copy", "paste", "edit", "delete", "computer", "information", "menu",
-                     "directory", "settings", "check", "filter"):
+                     "save", "copy", "paste", "delete", "menu"):
             candidates = [p for p in sources.namelist() if "/res/drawable/" in p and
                           re.fullmatch(icon + r"_icon(?:_white_24dp|_control_normal_24dp)?\.xml", Path(p).name)]
             data = sources.read(sorted(candidates)[0]).decode()

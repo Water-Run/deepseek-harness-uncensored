@@ -41,6 +41,7 @@ internal class FilesPanel(
     private val activity: MainActivity,
     paths: RuntimePaths,
     private var palette: Palette,
+    private val terminalEnabled: () -> Boolean,
     private val workspace: () -> File?,
     private val terminal: (File) -> Unit,
     private val develop: (File) -> Unit,
@@ -133,7 +134,7 @@ internal class FilesPanel(
             button.setCompoundDrawables(null, mark, null, null)
             button.compoundDrawablePadding = context.dp(7)
             button.textSize = 13f
-            button.setPadding(context.dp(3), 0, context.dp(3), 0)
+            button.setPadding(context.dp(3), context.dp(10), context.dp(3), context.dp(8))
             button.round(palette.surface, 12, true)
             shortcuts.item(button, 0, context.dp(68), 1f)
             val space = context.dp(4)
@@ -316,7 +317,7 @@ internal class FilesPanel(
         workspace()?.let { current -> option(context.getString(R.string.workspace)) { navigate(current.toPath()) } }
         option(context.getString(R.string.system)) { navigate(store.prefix) }
         if (Files.isDirectory(store.distros)) option(context.getString(R.string.distributions)) { navigate(store.distros) }
-        option(context.getString(R.string.open_terminal)) { terminal(directory.toFile()) }
+        if (terminalEnabled()) option(context.getString(R.string.open_terminal)) { terminal(directory.toFile()) }
         option(context.getString(R.string.set_workspace)) { develop(directory.toFile()) }
         option(context.getString(R.string.copy_path)) { copyPath(directory) }
         option(context.getString(R.string.show_hidden), hidden) {
@@ -437,7 +438,7 @@ internal class FilesPanel(
 
     private fun remove(items: List<Path>) {
         fun commit() = perform(true) { store.delete(items) }
-        palette.dialog(context).setMessage(context.getString(R.string.delete_prompt, items.size))
+        palette.dialog(context).setMessage(context.resources.getQuantityString(R.plurals.delete_prompt, items.size, items.size))
             .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.remove) { _, _ ->
                 if (items.any { it.startsWith(store.prefix) }) {
                     palette.dialog(context).setMessage(R.string.system_prompt).setNegativeButton(android.R.string.cancel, null)
@@ -495,6 +496,16 @@ internal class FilesPanel(
     fun beforeStop(stop: () -> Unit) {
         val current = viewer
         if (current == null) stop() else current.confirmStop(stop)
+    }
+
+    fun closePanel(disable: () -> Unit) {
+        beforeStop {
+            viewer?.let { it.dispose(); removeView(it) }
+            viewer = null
+            browser.visibility = VISIBLE
+            clear()
+            disable()
+        }
     }
     fun dispose() { load?.cancel(); viewer?.dispose() }
 

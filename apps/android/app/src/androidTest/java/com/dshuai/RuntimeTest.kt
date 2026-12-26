@@ -42,6 +42,8 @@ class RuntimeTest {
                 test -x "${paths.prefix}/bin/${ '$' }tool"
             done
             export LC_ALL=C.UTF-8
+            dsh --version
+            dsh-uncensored --version
             printf '{"value":7}' | jq -e '.value == 7'
             test "$(sqlite3 :memory: 'select 6 * 7')" = 42
             python3 -c 'import ssl, sqlite3, json; assert json.loads("42") == 42'

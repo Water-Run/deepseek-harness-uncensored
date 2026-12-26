@@ -5,7 +5,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
-import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.text.TextUtils
 import android.view.GestureDetector
@@ -26,7 +25,6 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil.ImageLoader
-import coil.decode.GifDecoder
 import coil.decode.ImageDecoderDecoder
 import coil.decode.SvgDecoder
 import coil.load
@@ -54,7 +52,7 @@ internal class Viewer(
     private val pictures = siblings.filter(::isImage)
     private val images by lazy {
         ImageLoader.Builder(context).components {
-            if (Build.VERSION.SDK_INT >= 28) add(ImageDecoderDecoder.Factory()) else add(GifDecoder.Factory())
+            add(ImageDecoderDecoder.Factory())
             add(SvgDecoder.Factory())
         }.build()
     }
@@ -145,7 +143,7 @@ internal class Viewer(
                         val entries = withContext(Dispatchers.IO) { store.archive(path.parent, "list", path.fileName.toString(), emptyList()) }
                         text(context.getString(R.string.list_archive) + "\n\n" + entries)
                     }
-                    is Document.Binary -> text(context.getString(R.string.oversize, data.head.size) + "\n\n" + hexSummary(data.head))
+                    is Document.Binary -> text(context.resources.getQuantityString(R.plurals.oversize, data.head.size, data.head.size) + "\n\n" + hexSummary(data.head))
                     is Document.Text -> {
                         original = data.bytes
                         val view = CodeView(context, path, data, palette)

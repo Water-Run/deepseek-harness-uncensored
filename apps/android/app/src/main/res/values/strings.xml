@@ -1,7 +1,7 @@
 <resources>
     <string name="product" translatable="false">DeepSeek Harness Uncensored</string>
     <string name="runtime_channel">Local development</string>
-    <string name="runtime_active">Local service and terminals are running</string>
+    <string name="runtime_active">Local development service is running</string>
     <string name="stop">Stop</string>
     <string name="stopped">Local service stopped. Previous commands will not run again.</string>
     <string name="preparing">Preparing the offline tools… %1$d%%</string>
@@ -18,7 +18,6 @@
     <string name="wide">Use a window at least 840 dp wide</string>
     <string name="swipe">Swipe anywhere to switch panels</string>
     <string name="shortcuts">Keyboard shortcuts</string>
-    <string name="help_keys">Ctrl + Alt + 1 / 2 / 3   ·   Develop / Terminal / Files\nCtrl + Alt + B   ·   Side by side\nCtrl + Shift + T   ·   New terminal\nCtrl + Shift + W   ·   Close terminal\nCtrl + Shift + V   ·   Paste in terminal\nCtrl + S   ·   Save file\nCtrl + F   ·   Find\nEsc   ·   Close viewer or dialog</string>
     <string name="connect">Connect to desktop</string>
     <string name="local">Return to local service</string>
     <string name="remote_url">Desktop address or pairing link</string>
@@ -28,28 +27,23 @@
     <string name="repair">Rebuild offline tools</string>
     <string name="repair_prompt">Stop the local service and all terminals? The existing tools will be kept as a backup. Workspaces and chats stay in place.</string>
     <string name="stop_prompt">Stop the local service and close all terminals? Running tasks will be interrupted.</string>
-    <string name="start">Start</string>
     <string name="runtime_restrictions">Android may stop background child processes. If a task ends unexpectedly, check battery settings and the notification. No command will be replayed.</string>
     <string name="process_notice">Local tools use the app’s private storage and Android permissions. Desktop control, Landlock, Frida and Kuna are unavailable locally.</string>
     <string name="new_terminal">New terminal</string>
     <string name="end_terminal">Close terminal</string>
     <string name="end_prompt">Close this terminal and stop its running command?</string>
-    <string name="exited">Exited</string>
     <string name="paste">Paste</string>
-    <string name="keys">Extra keys</string>
     <string name="enter_terminal">Start a terminal to use the offline tools.</string>
     <string name="unavailable">Wait for the offline tools to finish preparing.</string>
     <string name="offline_error">Unable to load the workspace. Check the connection and retry.</string>
     <string name="remote">Remote</string>
+    <string name="remote_short">PC</string>
     <string name="done">Done</string>
     <string name="workspace_failed">Could not open this workspace. Return to local development and retry.</string>
     <string name="local_tools">Offline tools</string>
     <string name="version">Version %1$s</string>
     <string name="notice_loading">Loading licenses…</string>
-    <string name="back">Back</string>
-    <string name="language">Language</string>
     <string name="file_read_error">Cannot read this file.</string>
-    <string name="restored">Previous processes ended. Restart the service to continue.</string>
     <string name="home">Home</string>
     <string name="workspace">Workspace</string>
     <string name="system">System</string>
@@ -67,9 +61,12 @@
     <string name="rename">Rename</string>
     <string name="copy">Copy</string>
     <string name="move">Move</string>
-    <string name="paste_files">Paste %1$d here</string>
+    <string name="paste_files">Paste here (%1$d)</string>
     <string name="remove">Delete</string>
-    <string name="delete_prompt">Permanently delete %1$d selected items?</string>
+    <plurals name="delete_prompt">
+        <item quantity="one">Permanently delete the selected item?</item>
+        <item quantity="other">Permanently delete %1$d selected items?</item>
+    </plurals>
     <string name="system_prompt">Changing system files can stop the local service. Continue?</string>
     <string name="show_hidden">Show hidden files</string>
     <string name="sort">Sort</string>
@@ -84,8 +81,7 @@
     <string name="error_io">Operation failed. %1$s</string>
     <string name="unsafe">Choose a name or path inside Home or System.</string>
     <string name="exists">This name is already in use.</string>
-    <string name="select_files">Select files</string>
-    <string name="selected_count">%1$d selected</string>
+    <string name="selected_count">Selected (%1$d)</string>
     <string name="archive">Compress</string>
     <string name="extract">Extract to a new folder</string>
     <string name="list_archive">Archive contents</string>
@@ -95,11 +91,8 @@
     <string name="search">Search</string>
     <string name="find_in">Search this folder</string>
     <string name="not_found">No matches</string>
-    <string name="clear">Clear selection</string>
     <string name="cancel">Cancel</string>
     <string name="invalid_file">This item cannot be opened as a regular file.</string>
-    <string name="symbolic_link">Symbolic link</string>
-    <string name="unknown">Unknown</string>
     <string name="saved">Saved</string>
     <string name="save">Save</string>
     <string name="discard">Discard</string>
@@ -114,14 +107,13 @@
     <string name="replace">Replace</string>
     <string name="replace_all">Replace all</string>
     <string name="next">Next</string>
-    <string name="prev">Previous</string>
-    <string name="readonly">Read only</string>
-    <string name="oversize">Large or binary file. Showing the first %1$d bytes.</string>
+    <plurals name="oversize">
+        <item quantity="one">Large or binary file. Showing the first byte.</item>
+        <item quantity="other">Large or binary file. Showing the first %1$d bytes.</item>
+    </plurals>
     <string name="page">%1$d / %2$d</string>
     <string name="speed">Playback speed</string>
-    <string name="fullscreen">Full screen</string>
     <string name="file_problem">Cannot open %1$s</string>
-    <string name="clipboard">Copy text</string>
     <string name="external_error">No app can open this file.</string>
     <string name="close">Close</string>
     <string name="plugin_failed">Some components could not start. Rebuild the offline tools and retry.</string>
@@ -134,8 +126,6 @@
     <string name="running">Running</string>
     <string name="starting">Starting</string>
     <string name="terminal_status">%1$s · %2$s</string>
-    <string name="show_keyboard">Show keyboard</string>
-    <string name="toggle_keyboard">Toggle keyboard</string>
     <string name="toolbox">Built-in tools</string>
     <string name="tools_guide">Tap an example to insert it into the current shell. Press Enter to run it.</string>
     <string name="tools_develop">Development</string>
@@ -144,21 +134,29 @@
     <string name="tools_terminal">Terminal and files</string>
     <string name="tools_linux">Linux environments</string>
     <string name="proot_info">PRoot is ready. Distributions are downloaded only when you install one.</string>
-    <string name="insert_command">Insert command</string>
     <string name="terminal_new_title">Terminal %1$d</string>
     <string name="terminal_exit">Exited · %1$d</string>
     <string name="missing_tool">Unavailable</string>
     <string name="window_shortcuts">Ctrl + Shift + L   ·   Terminal windows\nCtrl + Tab   ·   Next window\nCtrl + Shift + Tab   ·   Previous window</string>
     <string name="terminal_font">Font size</string>
     <string name="open_files">Show directory in Files</string>
-    <string name="home_directory">Home directory</string>
-    <string name="session_reopen">New shell in this directory</string>
     <string name="terminal_picker">Switch window</string>
     <string name="toolbox_blocked">Open a running shell first.</string>
-    <string name="number_of_windows">%1$d windows</string>
+    <plurals name="number_of_windows">
+        <item quantity="one">%1$d window</item>
+        <item quantity="other">%1$d windows</item>
+    </plurals>
     <string name="terminal_short_name">Term</string>
-    <string name="swipe_conflicts">Protect horizontal scrolling in code, tables, selections and editors</string>
     <string name="import_short">Import</string>
-    <string name="audio_player">Audio</string>
-    <string name="tools_unavailable">Open a shell to insert commands.</string>
+    <string name="panel_settings">Panel settings</string>
+    <string name="show_terminal">Show terminal</string>
+    <string name="show_files">Show files</string>
+    <string name="terminal_description">Open shell windows and use the built-in tools.</string>
+    <string name="files_description">Browse the workspace and preview or edit files.</string>
+    <string name="close_terminals">Turn off the terminal and close all its windows? Running shell commands will stop.</string>
+    <string name="disable">Turn off</string>
+    <string name="develop_short">Dev</string>
+    <string name="shortcut_toggle">Ctrl + Alt + B   ·   Side by side</string>
+    <string name="shortcut_edit">Ctrl + S   ·   Save file\nCtrl + F   ·   Find</string>
+    <string name="shortcut_terminal">Ctrl + Shift + T / W   ·   Open / close a terminal\nCtrl + Shift + V   ·   Paste</string>
 </resources>

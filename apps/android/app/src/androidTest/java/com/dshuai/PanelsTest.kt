@@ -38,7 +38,7 @@ class PanelsTest {
 
     private fun shortcut(activity: MainActivity, key: Int, shift: Boolean = false) {
         val meta = KeyEvent.META_CTRL_ON or (if (shift) KeyEvent.META_SHIFT_ON else KeyEvent.META_ALT_ON)
-        assertTrue(activity.dispatchKeyEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, key, 0, meta)))
+        assertTrue(activity.window.callback.dispatchKeyEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, key, 0, meta)))
     }
 
     private fun swipe(deck: PanelDeck, forward: Boolean) {
@@ -63,6 +63,9 @@ class PanelsTest {
 
     @Test fun keepsTheSameWebViewAndPtyAcrossRotationAndKeyboardNavigation() {
         val context = instrumentation.targetContext
+        val prefs = context.getSharedPreferences("panels", android.content.Context.MODE_PRIVATE)
+        val saved = prefs.all
+        prefs.edit().remove("terminal").remove("files").putBoolean("paired", false).putBoolean("fullSwipe", true).apply()
         val recovering = context.getSharedPreferences("runtime", android.content.Context.MODE_PRIVATE).getBoolean("running", false)
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
@@ -89,6 +92,32 @@ class PanelsTest {
             }
             val browser = requireNotNull(web)
             val canvas = requireNotNull(terminal)
+            lateinit var pager: PanelDeck
+            scenario.onActivity { activity ->
+                pager = views(activity.window.decorView).filterIsInstance<PanelDeck>().single()
+                assertEquals(listOf(0, 2), pager.pages)
+                assertNull(canvas.mTermSession)
+            }
+            swipe(pager, true)
+            checkEventually { pager.active == 2 && !browser.isShown }
+            assertNull(canvas.mTermSession)
+            scenario.onActivity { activity -> shortcut(activity, KeyEvent.KEYCODE_1) }
+            checkEventually(30_000) {
+                scenario.onActivity {
+                    if (browser.url?.endsWith("/") == true) {
+                        browser.evaluateJavascript("window.DshuPanels?.postMessage('files:off')", null)
+                    }
+                }
+                pager.pages == listOf(0)
+            }
+            swipe(pager, true)
+            assertEquals(0, pager.active)
+            scenario.onActivity {
+                browser.evaluateJavascript("DshuPanels.postMessage('terminal:on');DshuPanels.postMessage('files:on')", null)
+            }
+            checkEventually { pager.pages == listOf(0, 1, 2) }
+            assertEquals(PanelPreferences(true, true), PanelPreferences.read(prefs))
+            assertNull(canvas.mTermSession)
             var initial = 0
             scenario.onActivity { activity ->
                 initial = activity.resources.configuration.orientation
@@ -97,21 +126,22 @@ class PanelsTest {
             }
             checkEventually {
                 var running = false
-                scenario.onActivity { running = canvas.mTermSession?.isRunning == true }
+                scenario.onActivity {
+                    running = !browser.isShown && canvas.mTermSession?.isRunning == true &&
+                        !canvas.mEmulator?.screen?.transcriptText.isNullOrBlank()
+                }
                 running
             }
             val shell = canvas.mTermSession
             val token = "DSHU_PTY_${SystemClock.elapsedRealtime()}"
-            scenario.onActivity {
-                shell.write("printf '%s\\n' $token\r")
-            }
+            scenario.onActivity { assertTrue("The active PTY must retain focus after the transition", canvas.hasFocus()) }
+            instrumentation.sendStringSync("echo $token")
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER)
             checkEventually {
                 var printed = false
                 scenario.onActivity { printed = canvas.mEmulator.screen.transcriptText.lines().any { it.trim() == token } }
                 printed
             }
-            lateinit var pager: PanelDeck
-            scenario.onActivity { activity -> pager = views(activity.window.decorView).filterIsInstance<PanelDeck>().single() }
             if (!pager.paired) {
                 swipe(pager, true)
                 checkEventually { pager.active == 2 && !canvas.isShown }
@@ -152,9 +182,9 @@ class PanelsTest {
                 val second = canvas.mTermSession
                 assertTrue(shell.isRunning)
                 val switch = KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_TAB, 0, KeyEvent.META_CTRL_ON)
-                assertTrue(activity.dispatchKeyEvent(switch))
+                assertTrue(activity.window.callback.dispatchKeyEvent(switch))
                 assertSame(shell, canvas.mTermSession)
-                assertTrue(activity.dispatchKeyEvent(switch))
+                assertTrue(activity.window.callback.dispatchKeyEvent(switch))
                 assertSame(second, canvas.mTermSession)
                 assertTrue(second.isRunning)
                 shortcut(activity, KeyEvent.KEYCODE_1)
@@ -164,6 +194,12 @@ class PanelsTest {
         } finally {
             context.startService(Intent(context, RuntimeService::class.java).setAction("com.dshuai.STOP"))
             scenario.close()
+            prefs.edit().apply {
+                for (name in listOf("terminal", "files", "paired", "fullSwipe")) {
+                    val previous = saved[name]
+                    if (previous is Boolean) putBoolean(name, previous) else remove(name)
+                }
+            }.apply()
         }
     }
 }

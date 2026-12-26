@@ -12,6 +12,7 @@ import android.text.InputType
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.Window
 import android.view.inputmethod.InputMethodManager
 import android.webkit.ValueCallback
 import android.widget.EditText
@@ -31,6 +32,7 @@ import kotlin.math.abs
 /** Owns the three attached panels. Only RuntimeService owns processes. */
 class MainActivity : ComponentActivity() {
     private val preferences by lazy { getSharedPreferences("panels", MODE_PRIVATE) }
+    private lateinit var panels: PanelPreferences
     private val paths by lazy { RuntimePaths(applicationContext) }
     private lateinit var palette: Palette
     private lateinit var root: LinearLayout
@@ -73,8 +75,8 @@ class MainActivity : ComponentActivity() {
                         state is HostState.Failed && paths.bash.canExecute()
                     if (ready != installed) {
                         ready = installed
-                        terminal.bind(if (installed) owner.terminals else null)
-                        files.setReady(installed)
+                        terminal.bind(if (installed && panels.terminal) owner.terminals else null)
+                        files.setReady(installed && panels.files)
                         if (ready) updatePanels()
                     }
                 }
@@ -91,14 +93,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        panels = PanelPreferences.read(preferences)
         palette = Palette(systemDark())
         header = row()
         tabs = PanelTabs(this)
-        terminal = TerminalPanel(this, palette, paths) { directory ->
+        terminal = TerminalPanel(this, palette, paths, { panels.files }) { directory ->
             deck.show(2)
             files.showDirectory(directory)
         }
-        development = Development(this, palette, ::updateTheme, { callback, multiple ->
+        development = Development(this, palette, ::updateTheme, { panels }, ::changePanel, { callback, multiple ->
             webPick?.onReceiveValue(null)
             webPick = callback
             if (multiple) webMultiple.launch(arrayOf("*/*")) else webSingle.launch(arrayOf("*/*"))
@@ -106,7 +109,7 @@ class MainActivity : ComponentActivity() {
             val owner = service
             if (owner == null || owner.state.value === HostState.Stopped) startLocal() else owner.startHost()
         }
-        files = FilesPanel(this, paths, palette, { development.workspace },
+        files = FilesPanel(this, paths, palette, { panels.terminal }, { development.workspace },
             { directory -> terminal.newWindow(directory); deck.show(1) },
             { directory ->
                 if (development.openWorkspace(directory)) deck.show(0)
@@ -127,7 +130,12 @@ class MainActivity : ComponentActivity() {
             onLayoutChanged = ::updatePanels
         }
         // A weighted horizontal layout otherwise measures its children with no width to find text baselines.
-        root = column().apply { isBaselineAligned = false }
+        root = LinearLayout(this).apply { isBaselineAligned = false }
+        // A directory list can have no focused child after a swipe. Keep panel commands at window level.
+        val delegate = requireNotNull(window.callback)
+        window.callback = object : Window.Callback by delegate {
+            override fun dispatchKeyEvent(event: KeyEvent) = handleShortcut(event) || delegate.dispatchKeyEvent(event)
+        }
         rail = android.widget.ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(header) }
         root.item(rail)
         root.item(deck)
@@ -142,7 +150,7 @@ class MainActivity : ComponentActivity() {
         arrangeWindow()
         setContentView(root)
         updateTheme(palette)
-        deck.show(0)
+        deck.configure(panels)
         onBackPressedDispatcher.addCallback(this) {
             when {
                 terminal.isShown && terminal.hideWindows() -> Unit
@@ -168,8 +176,8 @@ class MainActivity : ComponentActivity() {
         root.orientation = if (compact) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
         header.orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         rail.isFillViewport = !compact
-        rail.layoutParams = if (compact) LinearLayout.LayoutParams(dp(if (miniRail) 92 else 48), FILL)
-            else LinearLayout.LayoutParams(FILL, dp(56))
+        rail.layoutParams = if (compact) LinearLayout.LayoutParams(dp(if (miniRail) 108 else 56), FILL)
+            else LinearLayout.LayoutParams(FILL, dp(48))
         deck.layoutParams = if (compact) LinearLayout.LayoutParams(0, FILL, 1f) else LinearLayout.LayoutParams(FILL, 0, 1f)
         deck.compactLandscape = compact
     }
@@ -191,9 +199,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updatePanels() {
-        if (ready && deck.active == 1 && service?.terminals?.items?.isEmpty() == true) terminal.newWindow()
+        if (ready && panels.terminal && deck.active == 1 && service?.terminals?.items?.isEmpty() == true) terminal.newWindow()
         if (deck.active == 1) terminal.focusTerminal()
-        if (ready && files.isShown) files.refreshVisibleDirectory()
+        if (ready && panels.files && files.isShown) files.refreshVisibleDirectory()
         if (deck.active == 2 && !files.editing) {
             getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(header.windowToken, 0)
         }
@@ -205,38 +213,147 @@ class MainActivity : ComponentActivity() {
     private fun renderHeader() {
         header.removeAllViews()
         header.setBackgroundColor(palette.paper)
-        val labels = listOf(if (development.isRemote) R.string.remote else R.string.develop, R.string.terminal, R.string.files)
+        val labels = pageTitles()
+        fun more() = button("⋮", palette) {}.apply {
+            setOnClickListener(::showMenu)
+            contentDescription = getString(R.string.actions)
+            tooltipText = contentDescription
+            setTextColor(palette.minor)
+            textSize = 22f
+            setPadding(0, 0, 0, 0)
+        }
         if (deck.compactLandscape) {
-            header.setPadding(dp(2), dp(4), dp(2), dp(4))
-            val symbols = listOf(R.drawable.ic_computer, R.drawable.ic_service, R.drawable.ic_file_directory)
+            header.setPadding(0, dp(4), 0, dp(4))
             val rows = if (miniRail) List(2) { row().also { header.item(it) } } else emptyList()
             fun addTab(view: View, index: Int) {
-                if (miniRail) rows[index / 2].item(view, dp(44), dp(46))
+                if (miniRail) rows[index / 2].item(view, dp(54), dp(46))
                 else header.item(view, FILL, dp(46))
             }
             labels.forEachIndexed { index, label ->
-                val tab = icon(symbols[index], label, palette) { deck.show(index) }
-                if (deck.active == index) {
-                    tab.isSelected = true
-                    tab.setColorFilter(palette.accent)
-                    tab.round(palette.selected, ripple = true)
-                }
+                val page = deck.pages[index]
+                val tab = navigationText(label, palette, deck.active == page, dp(if (miniRail) 54 else 56)) { deck.show(page) }
                 addTab(tab, index)
             }
-            addTab(icon(R.drawable.ic_more_vertical, R.string.actions, palette, ::showMenu), 3)
+            addTab(more(), labels.size)
             return
         }
-        header.setPadding(dp(10), dp(5), dp(4), dp(5))
-        tabs.configure(labels, deck.active, palette) { deck.show(it) }
-        if (deck.wide) header.item(tabs, dp(420), dp(44)) else header.item(tabs, 0, dp(44), 1f)
+        header.setPadding(dp(4), dp(2), dp(4), dp(2))
+        val available = deck.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val tabWidth = if (deck.wide) dp(108 * labels.size)
+            else minOf((available - dp(96)).coerceAtLeast(0), dp(100 * labels.size))
+        tabs.configure(labels, deck.pageIndex, palette, tabWidth) { deck.show(deck.pages[it]) }
         if (deck.wide) {
+            header.item(tabs, tabWidth, dp(44))
             header.item(View(this), 0, FILL, 1f)
-            header.item(button(getString(R.string.split), palette, deck.splitEnabled) { toggleSplit() }, WRAP)
+            if (labels.size > 1) header.item(navigationText(R.string.split, palette, deck.paired) { toggleSplit() }, WRAP)
+        } else {
+            header.item(View(this), dp(44))
+            header.item(View(this), 0, FILL, 1f)
+            header.item(tabs, tabWidth, dp(44))
+            header.item(View(this), 0, FILL, 1f)
         }
-        header.item(icon(R.drawable.ic_more_vertical, R.string.actions, palette, ::showMenu), WRAP)
+        header.item(more(), dp(44), dp(44))
+    }
+
+    private fun pageTitles() = deck.pages.map { page ->
+        when (page) {
+            1 -> R.string.terminal
+            2 -> R.string.files
+            else -> if (development.isRemote) R.string.remote else R.string.develop
+        }
+    }
+
+    private fun shortcutText() = buildList {
+        pageTitles().forEachIndexed { index, title -> add("Ctrl + Alt + ${index + 1}   ·   ${getString(title)}") }
+        if (deck.pages.size > 1) add(getString(R.string.shortcut_toggle))
+        if (panels.terminal) { add(getString(R.string.shortcut_terminal)); add(getString(R.string.window_shortcuts)) }
+        if (panels.files) add(getString(R.string.shortcut_edit))
+    }.joinToString("\n")
+
+    private fun changePanel(page: Int, enabled: Boolean) {
+        if (page !in 1..2 || (page in panels.order) == enabled) return
+        fun applyChange() {
+            panels = if (page == 1) panels.copy(terminal = enabled) else panels.copy(files = enabled)
+            panels.store(preferences)
+            if (page == 1) {
+                if (!enabled) {
+                    terminal.hideWindows()
+                    service?.terminals?.closeAll()
+                }
+                terminal.bind(if (enabled && ready) service?.terminals else null)
+            } else files.setReady(ready && enabled)
+            deck.configure(panels)
+            development.publishPanels()
+        }
+        when {
+            !enabled && page == 1 && service?.terminals?.items?.any { it.isRunning } == true ->
+                palette.dialog(this).setMessage(R.string.close_terminals)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.disable) { _, _ -> applyChange() }.show()
+            !enabled && page == 2 -> files.closePanel(::applyChange)
+            else -> applyChange()
+        }
+    }
+
+    private fun panelSettings() {
+        val form = column().apply { setPadding(dp(20), dp(6), dp(20), dp(6)) }
+        fun setting(page: Int, title: Int, summary: Int) {
+            val control = android.widget.Switch(palette.themed(this)).apply {
+                isChecked = page in panels.order
+                val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+                thumbTintList = android.content.res.ColorStateList(states, intArrayOf(palette.accent, palette.minor))
+                trackTintList = android.content.res.ColorStateList(states,
+                    intArrayOf(androidx.core.graphics.ColorUtils.blendARGB(palette.paper, palette.accent, .35f), palette.hairline))
+                isClickable = false
+                isFocusable = false
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            val line = row().apply {
+                minimumHeight = dp(76)
+                setPadding(0, dp(10), 0, dp(10))
+                val text = column().apply {
+                    item(label(getString(title), palette.ink, 16f))
+                    item(label(getString(summary), palette.minor, 13f).apply {
+                        setPadding(0, dp(5), dp(10), 0)
+                    })
+                }
+                item(text, 0, WRAP, 1f)
+                item(control, WRAP)
+                isFocusable = true
+                contentDescription = getString(title) + ". " + getString(summary)
+                accessibilityDelegate = object : View.AccessibilityDelegate() {
+                    override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                        super.onInitializeAccessibilityNodeInfo(host, info)
+                        info.className = android.widget.Switch::class.java.name
+                        info.isCheckable = true
+                        info.isChecked = control.isChecked
+                    }
+                }
+                round(android.graphics.Color.TRANSPARENT, ripple = true)
+                setOnClickListener {
+                    changePanel(page, page !in panels.order)
+                    control.isChecked = page in panels.order
+                }
+            }
+            val sync = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+                control.isChecked = page in panels.order
+                line.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+            }
+            line.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(view: View) = preferences.registerOnSharedPreferenceChangeListener(sync)
+                override fun onViewDetachedFromWindow(view: View) = preferences.unregisterOnSharedPreferenceChangeListener(sync)
+            })
+            form.item(line)
+        }
+        setting(1, R.string.show_terminal, R.string.terminal_description)
+        setting(2, R.string.show_files, R.string.files_description)
+        palette.dialog(this).setTitle(R.string.panel_settings)
+            .setView(android.widget.ScrollView(this).apply { addView(form) })
+            .setPositiveButton(R.string.done, null).show()
     }
 
     private fun toggleSplit() {
+        if (deck.pages.size == 1) return
         if (!deck.wide) return notice(getString(R.string.wide))
         deck.splitEnabled = !deck.splitEnabled
         preferences.edit().putBoolean("paired", deck.splitEnabled).apply()
@@ -272,7 +389,7 @@ class MainActivity : ComponentActivity() {
             val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
             super.dispatchTouchEvent(cancel)
             cancel.recycle()
-            deck.show((deck.active + if (event.x < start) 1 else -1).coerceIn(0, 2))
+            deck.step(if (event.x < start) 1 else -1)
             tabStart = null
             return true
         }
@@ -280,15 +397,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showMenu(anchor: View) = popup(anchor, palette) {
+        option(getString(R.string.panel_settings)) { panelSettings() }
         if (development.isRemote) option(getString(R.string.local)) { development.connect(null); deck.show(0) }
         option(getString(R.string.connect)) { connectDialog() }
-        if (deck.wide) option(getString(R.string.split), deck.splitEnabled) { toggleSplit() }
-        option(getString(R.string.swipe), deck.allowFullSwipe) {
+        if (deck.wide && deck.pages.size > 1) option(getString(R.string.split), deck.paired) { toggleSplit() }
+        if (deck.pages.size > 1) option(getString(R.string.swipe), deck.allowFullSwipe) {
             deck.allowFullSwipe = !deck.allowFullSwipe
             preferences.edit().putBoolean("fullSwipe", deck.allowFullSwipe).apply()
         }
         option(getString(R.string.shortcuts)) { palette.dialog(this@MainActivity).setTitle(R.string.shortcuts)
-            .setMessage(getString(R.string.help_keys) + "\n" + getString(R.string.window_shortcuts))
+            .setMessage(shortcutText())
             .setPositiveButton(android.R.string.ok, null).show() }
         option(getString(R.string.permissions)) { about() }
         option(getString(R.string.repair)) {
@@ -357,22 +475,23 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+    private fun handleShortcut(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
             if (event.isCtrlPressed && event.isAltPressed && !event.isShiftPressed) {
                 when (event.keyCode) {
                     in KeyEvent.KEYCODE_1..KeyEvent.KEYCODE_3 -> {
-                        deck.show(event.keyCode - KeyEvent.KEYCODE_1)
-                        deck.getChildAt(deck.active).requestFocus()
+                        val page = deck.pages.getOrNull(event.keyCode - KeyEvent.KEYCODE_1) ?: return false
+                        deck.show(page)
+                        if (page != 1) deck.getChildAt(page).requestFocus()
                         return true
                     }
                     KeyEvent.KEYCODE_B -> { toggleSplit(); return true }
                 }
             }
-            if (terminal.isShown && terminal.hasFocus() && terminal.shortcut(event)) return true
-            if (files.isShown && (files.hasFocus() || !deck.paired) && files.shortcut(event)) return true
+            if (panels.terminal && terminal.isShown && terminal.hasFocus() && terminal.shortcut(event)) return true
+            if (panels.files && files.isShown && (files.hasFocus() || !deck.paired) && files.shortcut(event)) return true
         }
-        return super.dispatchKeyEvent(event)
+        return false
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

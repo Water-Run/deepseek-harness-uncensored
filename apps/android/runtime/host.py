@@ -132,4 +132,7 @@ def build(abi):
             raise ValueError(f"Build the workspace before assembling the Host: {sorted(missing)}")
         file("packages.json", encode(packages))
         file("documents.py", (Path(__file__).parent / "documents.py").read_bytes())
+        launcher = (Path(__file__).parent / "dsh.sh").read_text(encoding="utf-8")
+        archive.write("x", "bin/dsh-uncensored", launcher.encode())
+        archive.link("bin/dsh", "dsh-uncensored")
     print(f"Packaged {len(packages)} Node dependencies")

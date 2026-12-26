@@ -22,13 +22,16 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
     var allowFullSwipe = true
     var active = 0
         private set
-    var secondary = 1
+    var pages = listOf(0, 2)
+        private set
+    val pageIndex get() = pages.indexOf(active)
+    var secondary = 2
         private set
     var onLayoutChanged: () -> Unit = {}
     var onOffset: (Float) -> Unit = {}
     var canSwipe: (Int) -> Boolean = { true }
     val wide get() = !compactLandscape && width >= context.dp(840)
-    val paired get() = wide && splitEnabled
+    val paired get() = wide && splitEnabled && pages.size > 1
     private var startX = 0f
     private var startY = 0f
     private var tracking = false
@@ -41,14 +44,24 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
     private val slop = config.scaledTouchSlop
     private var velocity: VelocityTracker? = null
 
+    fun configure(enabled: PanelPreferences) {
+        pages = enabled.order
+        if (secondary !in pages || secondary == 0) secondary = pages.getOrElse(1) { 0 }
+        show(if (active in pages) active else 0, animate = false)
+    }
+
+    fun step(direction: Int) {
+        show(pages[(pageIndex + direction).coerceIn(pages.indices)])
+    }
+
     fun show(index: Int, animate: Boolean = true) {
-        require(index in 0..2)
+        if (index !in pages) return
         val old = active
         active = index
         if (active > 0) secondary = active
         stopTracking()
         animation?.cancel()
-        if (paired || !animate || width == 0 || abs(position - index) > 1.01f) {
+        if (paired || !animate || width == 0 || abs(position - pageIndex) > 1.01f) {
             arrange(width)
             if (animate && old != index && !paired && ValueAnimator.areAnimatorsEnabled()) {
                 val child = getChildAt(index)
@@ -65,7 +78,7 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
     fun preview(delta: Float) {
         if (paired || width == 0) return
         animation?.cancel()
-        translate((active - (delta / (width * .65f)).coerceIn(-1f, 1f)).coerceIn(0f, 2f))
+        translate((pageIndex - (delta / (width * .65f)).coerceIn(-1f, 1f)).coerceIn(0f, pages.lastIndex.toFloat()))
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -81,14 +94,14 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
     }
 
     private fun arrange(width: Int) {
-        val pair = !compactLandscape && width >= context.dp(840) && splitEnabled
+        val pair = !compactLandscape && width >= context.dp(840) && splitEnabled && pages.size > 1
         val half = width / 2
         for (i in 0 until childCount) {
             val child = getChildAt(i)
             child.animate().cancel()
             child.translationX = 0f
             val displayed = if (pair) i == 0 || i == secondary else active == i
-            child.visibility = if (displayed) VISIBLE else INVISIBLE
+            child.visibility = when { i !in pages -> GONE; displayed -> VISIBLE; else -> INVISIBLE }
             child.importantForAccessibility = if (displayed) IMPORTANT_FOR_ACCESSIBILITY_AUTO
                 else IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             val left = if (pair && i != 0) half + context.dp(1) else 0
@@ -100,7 +113,7 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
                 child.layoutParams = params
             }
         }
-        position = active.toFloat()
+        position = pageIndex.toFloat()
         onOffset(position)
     }
 
@@ -108,9 +121,12 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
         position = to
         for (i in 0 until childCount) {
             val child = getChildAt(i)
-            val offset = i - to
+            val index = pages.indexOf(i)
+            if (index < 0) continue
+            val offset = index - to
             child.translationX = offset * width
-            child.visibility = if (abs(offset) < 1f) VISIBLE else INVISIBLE
+            // The animator can repeat its first frame. Hiding a just-focused target transfers input to the header.
+            child.visibility = if (i == active || abs(offset) < 1f) VISIBLE else INVISIBLE
             child.importantForAccessibility = if (i == active) IMPORTANT_FOR_ACCESSIBILITY_AUTO
                 else IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         }
@@ -119,12 +135,12 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
 
     private fun settle() {
         animation?.cancel()
-        if (position == active.toFloat() || !ValueAnimator.areAnimatorsEnabled()) {
-            translate(active.toFloat())
+        if (position == pageIndex.toFloat() || !ValueAnimator.areAnimatorsEnabled()) {
+            translate(pageIndex.toFloat())
             return
         }
-        animation = ValueAnimator.ofFloat(position, active.toFloat()).apply {
-            duration = (130 + 140 * abs(active - position)).toLong()
+        animation = ValueAnimator.ofFloat(position, pageIndex.toFloat()).apply {
+            duration = (130 + 140 * abs(pageIndex - position)).toLong()
             interpolator = PathInterpolator(.2f, .8f, .2f, 1f)
             addUpdateListener { translate(it.animatedValue as Float) }
             start()
@@ -150,7 +166,7 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
                 stopTracking()
                 startX = event.x
                 startY = event.y
-                startPage = active
+                startPage = pageIndex
                 val edge = context.dp(26)
                 tracking = !paired && width > 0 && (allowFullSwipe || startX < edge || startX > width - edge)
                 if (tracking) velocity = VelocityTracker.obtain().apply { addMovement(event) }
@@ -162,13 +178,13 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
                 if (abs(dy) > slop && abs(dy) > abs(dx)) stopTracking()
                 else if (abs(dx) > slop * 1.5f && abs(dx) > 1.5f * abs(dy)) {
                     val direction = if (dx < 0) 1 else -1
-                    if (startPage + direction !in 0..2 || !canSwipe(startPage) ||
-                        nestedScroll(getChildAt(startPage), startX, startY, direction)) {
+                    if (startPage + direction !in pages.indices || !canSwipe(active) ||
+                        nestedScroll(getChildAt(active), startX, startY, direction)) {
                         stopTracking()
                         return false
                     }
                     animation?.cancel()
-                    getChildAt(startPage).animate().cancel()
+                    getChildAt(active).animate().cancel()
                     dragging = true
                     parent?.requestDisallowInterceptTouchEvent(true)
                     drag(dx)
@@ -181,12 +197,13 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
     }
 
     private fun drag(dx: Float) {
-        translate((startPage - (dx / width).coerceIn(-1f, 1f)).coerceIn(0f, 2f))
+        translate((startPage - (dx / width).coerceIn(-1f, 1f)).coerceIn(0f, pages.lastIndex.toFloat()))
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (!dragging) {
             if (!tracking) return super.onTouchEvent(event)
+            if (event.actionMasked == MotionEvent.ACTION_UP) performClick()
             if (event.actionMasked != MotionEvent.ACTION_DOWN) onInterceptTouchEvent(event)
             return true
         }
@@ -205,11 +222,13 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
                 val offset = if (fling) -vx else -dx
                 val change = fling || abs(dx) > min(width * .26f, context.dp(116).toFloat())
                 val target = if (change) startPage + if (offset > 0) 1 else -1 else startPage
-                show(target.coerceIn(0, 2))
+                show(pages[target.coerceIn(pages.indices)])
             }
         }
         return true
     }
+
+    override fun performClick(): Boolean = super.performClick()
 
     private fun stopTracking() {
         tracking = false

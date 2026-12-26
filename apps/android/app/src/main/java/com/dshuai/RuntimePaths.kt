@@ -29,7 +29,7 @@ internal class RuntimePaths(private val context: Context) {
             "HOME" to home.path,
             "PREFIX" to prefix.path,
             "TMPDIR" to tmp.path,
-            "PATH" to "$prefix/bin:/system/bin",
+            "PATH" to "$host/bin:$prefix/bin:/system/bin",
             "SHELL" to bash.path,
             "LANG" to "en_US.UTF-8",
             "TERM" to "xterm-256color",
