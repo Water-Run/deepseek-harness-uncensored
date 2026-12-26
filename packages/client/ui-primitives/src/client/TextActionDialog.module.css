@@ -73,13 +73,17 @@
   .text { height: 76px; }
 }
 
-@media (max-height: 380px) and (min-width: 520px) {
+@media (max-height: 380px) and (min-width: 460px) {
   .dialog.dialog { width: min(720px, 100%); }
   .form:has(.fields) {
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     align-items: center;
     column-gap: 16px;
   }
+}
+
+@media (max-height: 184px) and (min-width: 460px) {
+  .text { height: 64px; min-height: 52px; padding: 7px 10px; }
 }
 
 .error {

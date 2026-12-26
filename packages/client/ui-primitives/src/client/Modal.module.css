@@ -216,3 +216,20 @@
     margin-top: 8px;
   }
 }
+
+/* With a landscape phone keyboard, keep the commit button above the fields. */
+@media (max-height: 184px) and (min-width: 460px) {
+  .dialog[data-compact-height] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 8px;
+    padding: 6px 14px;
+  }
+
+  .dialog[data-compact-height] > .content { display: contents; }
+  [data-compact-height] .header { grid-area: 1 / 1; padding: 0; }
+  [data-compact-height] .close { display: none; }
+  [data-compact-height] .footer { grid-area: 1 / 2; padding: 0; }
+  [data-compact-height] .body { grid-area: 2 / 1 / 3 / -1; padding: 0; margin: 0; }
+}

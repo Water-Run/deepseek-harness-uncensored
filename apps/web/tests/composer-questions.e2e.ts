@@ -66,12 +66,15 @@ it('asks separately, edits the goal with its original revision and preserves the
         const tools = phone.locator('[data-composer-shortcuts]')
         await tools.getByRole('button', { name: '随问' }).waitFor({ timeout: 15_000 })
         expect(await tools.getByRole('button').allTextContents()).toEqual(['随问', '旁问', '目标'])
-        for (const [name, height] of [['随问', 388], ['旁问', 318], ['目标', 196]] as const) {
+        for (const [name, width, height] of [
+          ['随问', 393, 388], ['旁问', 393, 318], ['目标', 756, 196],
+          ['随问', 610, 133], ['旁问', 610, 133], ['目标', 610, 133],
+        ] as const) {
           await tools.getByRole('button', { name }).tap()
           const modal = phone.getByRole('dialog')
           const field = modal.getByRole('textbox').first()
           await expect.poll(() => field.evaluate(box => box === document.activeElement)).toBe(true)
-          await phone.setViewportSize({ width: height === 196 ? 756 : 393, height })
+          await phone.setViewportSize({ width, height })
           await field.fill('正在编辑中的内容')
           expect(await modal.evaluate(box => box.scrollWidth <= box.clientWidth)).toBe(true)
           const submit = modal.getByRole('button', { name: name === '目标' ? '保存目标' : '提问', exact: true })
