@@ -168,7 +168,7 @@ def archive_to(directory, scratch, path):
     distro(directory, scratch, "backup", CONTAINER, "--compress", "zstd", "--output", str(path))
 
 
-def provision(directory, scratch):
+def provision(directory, scratch, target):
     package_dir = scratch / "rpms"
     package_dir.mkdir()
     packages = []
@@ -180,8 +180,14 @@ def provision(directory, scratch):
                 shutil.copyfileobj(data, dest, CHUNK)
             packages.append("/tmp/dshu-packages/" + member.filename)
     print("DSHU packages", flush=True)
+    # Fedora 45 Minimal's OpenSSL 4.0.3 can trap on ARM64 when SVE2 is advertised without SVE.
+    # Only the offline transaction needs the generic implementation. It installs the fixed library.
+    base = directory / "containers" / CONTAINER / "rootfs"
+    compat = ("/usr/bin/env", "OPENSSL_armcap=0") if (
+        target == "fedora-45-aarch64" and (base / "usr/lib64/libcrypto.so.4.0.3").is_file()
+    ) else ()
     distro(directory, scratch, "login", CONTAINER, "--isolated", "--bind", str(package_dir) + ":/tmp/dshu-packages",
-           "--", "/usr/bin/dnf5", "--disablerepo=*", "--setopt=localpkg_gpgcheck=1",
+           "--", *compat, "/usr/bin/dnf5", "--disablerepo=*", "--setopt=localpkg_gpgcheck=1",
            "--setopt=install_weak_deps=False", "--setopt=tsflags=nodocs", "-y", "install", *packages)
 
 
@@ -190,6 +196,7 @@ def verify(directory, scratch):
     distro(directory, scratch, "login", CONTAINER, "--isolated", "--", "/usr/bin/bash", "-ec",
            "grep -q '^Fedora release 45 ' /etc/fedora-release; "
            "for cmd in fish git node python3 dnf; do test -x /usr/bin/$cmd; done; "
+           "/usr/bin/rpm --version; /usr/bin/python3 -c 'import ssl'; "
            "/usr/bin/fish --no-config -c 'test (math 6 \\* 7) = 42'; "
            "/usr/bin/node -e 'require(\"node:sqlite\")'")
 
@@ -255,7 +262,7 @@ def manage(systems, scratch, action, target, revision, requested=None):
         else:
             distro(stage, scratch, "install", "--name", CONTAINER, str(scratch / "fedora.oci.tar.xz"))
         if action != "import":
-            provision(stage, scratch)
+            provision(stage, scratch, target)
         verify(stage, scratch)
         publish_marker(stage / "revision", revision)
         commit(systems, stage)

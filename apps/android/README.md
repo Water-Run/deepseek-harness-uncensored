@@ -10,6 +10,8 @@ English | [中文](README.zh.md)
 
 The test APK runs on the primary user profile of an arm64 Android 9 or newer device. Reserve 3 GB for installation and initial setup, plus space for any backups and projects. The first launch verifies the bundled files and installs Fedora 45 and the development tools offline. Model calls, sign-in, new packages and external services need network access.
 
+On arm64 the installer uses generic CPU instructions for the offline package transaction when the base image contains OpenSSL 4.0.3. RPM signature checks stay enabled. Before switching systems, setup runs RPM and loads Python TLS with normal CPU detection. The interactive shell and development service use the installed libraries without an override.
+
 All three panels start enabled. **Files** is on the left, **Develop** opens in the center and **Terminal** is on the right. The active label follows the theme color. Swipe right from Develop for files or left for a terminal. Tap a label or drag along the navigation strip to switch even while editing. The content gesture yields to horizontal scrolling, editors, text selection and full-screen terminal programs. The menu can restrict content swipes to the edges.
 
 In **Settings → General** or **⋮ → Panel settings**, turn Terminal or Files on or off independently. The choices persist on the device. Closing a running terminal requires confirmation. The file viewer asks about unsaved work. These switches control visibility and do not change agent permissions.

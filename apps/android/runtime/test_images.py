@@ -5,6 +5,7 @@ from pathlib import Path
 import tarfile
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 
 import system_image as images
@@ -103,6 +104,27 @@ class Images(unittest.TestCase):
         self.assertEqual(images.selected(systems), active)
         self.assertEqual((active / "package").read_text(), "keep")
         self.assertEqual(list(systems.glob("system-*")), [active])
+
+    def test_only_the_affected_arm_base_uses_generic_cpu_dispatch_during_offline_install(self):
+        for arch, version, needs_compat in (
+            ("aarch64", "4.0.3", True), ("x86_64", "4.0.3", False), ("aarch64", "4.0.4", False),
+        ):
+            with self.subTest(arch=arch, version=version):
+                folder = self.directory / (arch + "-" + version)
+                library = folder / "containers" / images.CONTAINER / "rootfs/usr/lib64"
+                library.mkdir(parents=True)
+                (library / ("libcrypto.so." + version)).touch()
+                with zipfile.ZipFile(folder / "packages.zip", "w") as rpms:
+                    rpms.writestr("test.rpm", b"test")
+                with patch.object(images, "distro") as distro:
+                    images.provision(folder, folder, "fedora-45-" + arch)
+                    images.verify(folder, folder)
+                install, verify = [call.args for call in distro.call_args_list]
+                self.assertIn("--setopt=localpkg_gpgcheck=1", install)
+                self.assertIn("--disablerepo=*", install)
+                self.assertEqual("OPENSSL_armcap=0" in install, needs_compat)
+                self.assertNotIn("OPENSSL_armcap=0", verify)
+                self.assertIn("import ssl", verify[-1])
 
     def test_recovery_across_package_updates_keeps_the_verified_system_on_restart(self):
         systems = self.directory / "systems"

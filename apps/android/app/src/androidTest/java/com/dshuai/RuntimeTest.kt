@@ -40,6 +40,9 @@ class RuntimeTest {
                 command -v "${'$'}tool"
             done
             grep -q "Fedora release 45" /etc/fedora-release
+            test -z "${'$'}{OPENSSL_armcap+x}"
+            rpm --version
+            openssl version
             fish --no-config -c 'test (math 6 \* 7) = 42'
             dsh --version
             dsh-uncensored --version
