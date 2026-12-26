@@ -246,4 +246,6 @@
     <string name="commit_before_switch">请先选词或取消当前输入。</string>
     <string name="text_mode_active">文字输入 · 可以使用输入法选词</string>
     <string name="command_mode_active">命令输入 · 使用半角符号输入命令</string>
+    <string name="system_in_use">这套系统可能仍保存着个人文件，已停止删除。请先检查主目录和个人备份。</string>
+    <string name="home_missing_content">个人文件依赖的系统数据缺失。请保留当前安装，在原设备上更新应用并重新导出个人备份。</string>
 </resources>

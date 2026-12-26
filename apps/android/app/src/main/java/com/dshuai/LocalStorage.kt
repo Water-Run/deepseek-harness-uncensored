@@ -133,6 +133,10 @@ internal class LocalStorage(private val context: Context, private val paths: Run
             }
             is StorageOperation.RemoveBackup -> {
                 checkBackup(operation.backup)
+                if (operation.backup.file.parentFile == paths.systems) {
+                    SystemImages(context, paths).checkUnused(operation.backup.file.name)
+                    checkBackup(operation.backup)
+                }
                 Files.walkFileTree(operation.backup.file.toPath(), DeleteTree())
             }
         }

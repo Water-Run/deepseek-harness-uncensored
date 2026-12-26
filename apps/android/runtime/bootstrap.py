@@ -11,6 +11,17 @@ from archive import Archive
 
 UPSTREAM = "/data/data/com.termux/files/usr"
 TOOLS = "bash dash python3 proot proot-distro".split()
+SESSION_PREPARE = "/proot_distro/operations/session_prepare.py"
+
+
+def local_backing(data):
+    """Keep PRoot's emulated links beside their source when a session can write to the shared home."""
+    default = b'    if IS_TERMUX and distro_type != "termux":'
+    if data.count(default + b'\n        l2s_dir = dirfd.makedirs_at(') != 1:
+        raise ValueError("Unexpected PRoot session setup")
+    return data.replace(default, b'    if os.environ.get("DSHU_LOCAL_LINKS") == "1":\n'
+                        b'        child_env.pop("PROOT_L2S_DIR", None)\n'
+                        b'    elif IS_TERMUX and distro_type != "termux":')
 
 
 def relocate(data):
@@ -75,6 +86,8 @@ def build(abi):
                     archive.link(name, data)
                     continue
                 data = relocate(data)
+                if name.endswith(SESSION_PREPARE):
+                    data = local_backing(data)
                 archive.write(kind, name, data)
         if "bin/sh" not in archive.entries and "bin/sh" not in archive.links:
             archive.link("bin/sh", "dash")

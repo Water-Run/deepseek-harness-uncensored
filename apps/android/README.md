@@ -6,6 +6,12 @@ description: "Use the Android app, shared Fedora workspace, fish terminals, file
 
 English | [中文](README.zh.md)
 
+<p align="center">
+  <img src="screens/files.png" width="31%" alt="Files in the Orbit workspace on Android">
+  <img src="screens/develop.png" width="31%" alt="Develop with Orbit selected">
+  <img src="screens/terminal.png" width="31%" alt="Fedora terminal in the same Orbit directory">
+</p>
+
 ## Use the app
 
 The test APK runs on the primary user profile of an arm64 Android 9 or newer device. Reserve 3 GB for installation and initial setup, plus space for any backups and projects. The first launch verifies the bundled files and installs Fedora 45 and the development tools offline. After verification, Files and Terminal can open while the development service starts. Model calls, sign-in, new packages and external services need network access.
@@ -50,6 +56,8 @@ If a package update fails, open **Storage** on the startup error screen. Choose 
 Choose **Personal backup and restore → Back up** to export an encrypted ZIP. Save the recovery code separately before choosing a destination outside the app. The app cannot retrieve it later. Paste the code into **Restore** after selecting the ZIP. Use only a trusted backup. The archive includes hidden files, startup scripts and potentially sensitive keys and credentials in the shared home. WebView cookies, app panel settings, running processes and Fedora packages are separate.
 
 The app checks and extracts the archive into a new directory before exchanging it with the current home in one filesystem operation. Select **Use this home** in local backups to swap back. If the device cannot exchange directories, the current home stays in place. Check your projects and conversations before deleting any local backup. Each export uses a different code.
+
+When upgrading from an earlier test build, install the update on the original device first. The app copies session and attachment content stored in previous Fedora systems back into the home before starting the service. Export a fresh personal backup before moving devices. Restore rejects an old ZIP that only contains links to the original device. Before removing a saved system, the app also checks the active and saved homes for remaining references.
 
 ### Fedora system
 

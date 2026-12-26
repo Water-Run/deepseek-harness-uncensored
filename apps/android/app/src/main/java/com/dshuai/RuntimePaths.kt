@@ -15,6 +15,7 @@ internal class RuntimePaths(context: Context) {
     val launcher = File(host, "launch")
     val python = File(prefix, "bin/python3")
     val systems = File(root, "systems")
+    val portableHome = File(root, ".home-local-links-v1")
     val shares = File(context.cacheDir, "shares")
     val cache = context.cacheDir
     private val privateDirectory = context.filesDir
@@ -30,7 +31,7 @@ internal class RuntimePaths(context: Context) {
             return File(systems, id).takeIf { it.isDirectory && !Files.isSymbolicLink(it.toPath()) }
         }
     val linux get() = system?.let { File(it, "containers/dshu-fedora-45/rootfs") }
-    val installed get() = launcher.canExecute() && python.canExecute() &&
+    val installed get() = launcher.canExecute() && python.canExecute() && portableHome.isFile &&
         linux?.let { File(it, "usr/bin/fish").canExecute() } == true
 
     fun checkRoot() {

@@ -19,7 +19,7 @@ class HomeBackupTest {
     @Test fun personalBackupRejectsWrongCodesAndDamageAndCanSwapBack() = runBlocking {
         val paths = RuntimePaths(context)
         Bootstrap(context, paths).prepare(false) {}
-        val root = Files.createTempDirectory(paths.root.toPath(), "test-private-").toFile()
+        val root = Files.createTempDirectory(paths.home.toPath(), "test-private-").toFile()
         val live = File(root, "home")
         val saved = File(root, "DSHU-home.zip")
         val code = HomeArchive.newCode()
@@ -45,6 +45,16 @@ class HomeBackupTest {
             assertTrue(history.parentFile!!.mkdirs())
             note.writeText("before")
             history.writeText("history")
+            val alias = File(live, "work/session-copy")
+            val ln = paths.process(live, "/usr/bin/ln", history.relativeTo(live).path, alias.relativeTo(live).path).start()
+            try {
+                assertTrue(ln.waitFor(30, TimeUnit.SECONDS))
+                assertEquals(ln.inputStream.bufferedReader().readText(), 0, ln.exitValue())
+            } finally {
+                if (ln.isAlive) ln.destroyForcibly().waitFor()
+            }
+            assertTrue(history.toPath().toRealPath().startsWith(live.toPath().toRealPath()))
+            assertEquals("history", alias.readText())
             val link = File(live, "alias").toPath()
             Files.createSymbolicLink(link, live.toPath().relativize(note.toPath()))
             val outgoing = stage()
@@ -74,6 +84,9 @@ class HomeBackupTest {
             val backup = root.listFiles()!!.single { it.name.startsWith(".home-backup-") }
             assertEquals("before", note.readText())
             assertEquals("history", history.readText())
+            assertEquals("history", alias.readText())
+            assertFalse(Files.isSymbolicLink(history.toPath()))
+            assertFalse(Files.isSymbolicLink(alias.toPath()))
             assertTrue(Files.isSymbolicLink(link))
             assertEquals("before", link.toFile().readText())
             assertEquals("later", File(backup, note.relativeTo(live).path).readText())

@@ -5,6 +5,7 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
+import stat
 import sys
 import tarfile
 import uuid
@@ -12,6 +13,148 @@ import uuid
 BACKUP = re.compile(r"\.home-backup-[0-9a-f]{32}")
 RESERVE = 96 * 1024 * 1024
 ARCHIVE = "DSHU-home-v1.tar.gz"
+
+
+# PRoot represents a hard link as file -> .l2s.<name>0001 -> .l2s.<name>0001.0002.
+# Older launches placed the last two entries in the active Fedora generation.
+STORE = re.compile(r"system-[0-9a-f]{32}")
+INTERMEDIATE = re.compile(r"\.(?:proot\.)?l2s\..+[0-9]{4,}", re.DOTALL)
+
+
+class MissingContent(ValueError):
+    """An emulated link cannot be read independently of an unavailable or unsafe generation."""
+
+
+def homes(root):
+    yield root / "home"
+    for folder in root.iterdir():
+        if BACKUP.fullmatch(folder.name) and not folder.is_symlink() and folder.is_dir():
+            yield folder
+
+
+def symlinks(folder):
+    pending = [folder]
+    while pending:
+        with os.scandir(pending.pop()) as entries:
+            for item in entries:
+                if item.is_symlink():
+                    yield Path(item.path), Path(os.readlink(item.path))
+                elif item.is_dir(follow_symlinks=False):
+                    pending.append(item.path)
+
+
+def simulated(path):
+    return path.is_absolute() and INTERMEDIATE.fullmatch(path.name) is not None
+
+
+def legacy_target(root, target):
+    if not simulated(target) or target.parent.name != ".l2s":
+        return False
+    try:
+        parts = target.relative_to(root / "systems").parts
+    except ValueError:
+        raise MissingContent("Foreign system link") from None
+    if len(parts) != 6 or not STORE.fullmatch(parts[0]) or parts[1:5] != (
+            "containers", "dshu-fedora-45", "rootfs", ".l2s"):
+        raise MissingContent("Unexpected system link")
+    return True
+
+
+def backing(root, target):
+    """Resolve exactly two PRoot entries. Never open an arbitrary symlink supplied by a project."""
+    if not simulated(target) or ".." in target.parts or not target.is_relative_to(root):
+        raise MissingContent("Unexpected link path")
+    parent = root
+    for part in target.parent.relative_to(root).parts:
+        parent /= part
+        if parent.is_symlink() or not parent.is_dir():
+            raise MissingContent("Missing backing directory")
+    if not target.is_symlink():
+        raise MissingContent("Missing link record")
+    data = Path(os.readlink(target))
+    if not counted_file(target, data):
+        raise MissingContent("Invalid backing file name")
+    if data.is_symlink() or not data.is_file():
+        raise MissingContent("Missing link content")
+    return data
+
+
+def counted_file(record, data):
+    return (data.parent == record.parent and
+            re.fullmatch(re.escape(record.name) + r"\.[0-9]{4,}", data.name) is not None)
+
+
+def open_data(path):
+    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    if not stat.S_ISREG(os.fstat(fd).st_mode):
+        os.close(fd)
+        raise MissingContent("Not a regular backing file")
+    return os.fdopen(fd, "rb")
+
+
+def materialize(entry, target, source):
+    """Replace one old link only after its full contents and metadata have reached stable storage."""
+    temporary = entry.with_name(".dshu-unlink-" + uuid.uuid4().hex)
+    with open_data(source) as data:
+        original = os.fstat(data.fileno())
+        output = temporary.open("xb")
+        try:
+            with output:
+                if original.st_size + RESERVE > shutil.disk_usage(temporary.parent).free:
+                    raise OSError("Insufficient space for project files")
+                shutil.copyfileobj(data, output, length=256 * 1024)
+                if output.tell() != original.st_size or Path(os.readlink(entry)) != target:
+                    raise MissingContent("Source changed during migration")
+                output.flush()
+                os.chmod(temporary, original.st_mode & 0o777)
+                os.utime(temporary, ns=(original.st_atime_ns, original.st_mtime_ns))
+                os.fsync(output.fileno())
+            os.replace(temporary, entry)
+        finally:
+            temporary.unlink(missing_ok=True)
+    if os.name == "posix":
+        fd = os.open(entry.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+
+def migrate(folder):
+    check_home(folder)
+    for entry, target in symlinks(folder):
+        if legacy_target(folder.parent, target):
+            source = backing(folder.parent / "systems", target)
+            materialize(entry, target, source)
+
+
+def check_unused(root, generation):
+    if not STORE.fullmatch(generation):
+        raise ValueError("Invalid generation")
+    system = root / "systems" / generation
+    for folder in homes(root):
+        for entry, target in symlinks(folder):
+            if Path(os.path.normpath(entry.parent / target)).is_relative_to(system):
+                raise MissingContent("System still holds personal files")
+
+
+def portable_files(directory):
+    """Archive actual bytes under the public names, never PRoot's private link records."""
+    sources = {}
+    skipped = set()
+    for entry, target in symlinks(directory):
+        if not simulated(target):
+            continue
+        if INTERMEDIATE.fullmatch(entry.name) and counted_file(entry, target):
+            skipped.update((entry, target))
+            continue
+        if legacy_target(directory.parent, target):
+            content = backing(directory.parent / "systems", target)
+        else:
+            content = backing(directory, target)
+            skipped.update((target, content))
+        sources[entry] = content
+    return sources, skipped
 
 
 def check_home(directory):
@@ -25,8 +168,29 @@ def check_home(directory):
 
 def save(directory, archive):
     check_home(directory)
+    sources, hidden = portable_files(directory)
+    aliases = {}
 
     def persistent(info):
+        path = directory.joinpath(*PurePosixPath(info.name).parts[1:])
+        if path in hidden:
+            return None
+        if path in sources:
+            source = sources[path]
+            item = tarfile.TarInfo(info.name)
+            with open_data(source) as data:
+                metadata = os.fstat(data.fileno())
+                item.mode = metadata.st_mode & 0o777
+                item.mtime = metadata.st_mtime
+                if source in aliases:
+                    item.type = tarfile.LNKTYPE
+                    item.linkname = aliases[source]
+                    tar.addfile(item)
+                else:
+                    item.size = metadata.st_size
+                    tar.addfile(item, data)
+                    aliases[source] = info.name
+            return None
         if info.isdir() or info.isfile() or info.islnk() or info.issym():
             info.uid = info.gid = 0
             info.uname = info.gname = ""
@@ -64,6 +228,8 @@ def unpack(archive, directory, available):
                 path.mkdir(mode=0o700)
                 modes.append((path, entry.mode | 0o700, entry.mtime))
             elif entry.issym():
+                if simulated(Path(entry.linkname)):
+                    raise MissingContent("Personal backup contains a non-portable link")
                 if name.parts in (("home", "work"), ("home", ".dsh-uncensored")):
                     raise ValueError("Invalid home link")
                 links.append((path, entry.linkname))
@@ -137,11 +303,23 @@ def restore(directory, archive):
 def main(root, scratch, action, requested=None):
     directory = root / "home"
     archive = scratch / ARCHIVE
-    if action == "home-export":
+    if action == "home-migrate":
+        for folder in homes(root):
+            try:
+                migrate(folder)
+            except (OSError, ValueError):
+                if folder == directory:
+                    raise
+                # An incomplete saved home must not block recovery from a working one.
+                # Restoring it repeats migration, and system removal checks all homes.
+    elif action == "home-check" and requested:
+        check_unused(root, requested)
+    elif action == "home-export":
         save(directory, archive)
     elif action == "home-import":
         restore(directory, archive)
     elif action == "home-recover" and requested and BACKUP.fullmatch(requested):
+        migrate(root / requested)
         exchange(directory, root / requested)
     else:
         raise ValueError("Unexpected personal data operation")

@@ -15,12 +15,122 @@ class Homes(unittest.TestCase):
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
-        self.root = Path(scratch.name)
+        # Windows readlink returns absolute targets in the extended-length namespace.
+        self.root = Path("\\\\?\\" + scratch.name) if os.name == "nt" else Path(scratch.name)
         self.live = self.root / "home"
         (self.live / "work").mkdir(parents=True)
         self.note = self.live / "work" / "项目 notes.md"
         self.note.write_bytes(b"saved")
         self.archive = self.root / home.ARCHIVE
+
+    def emulate(self, directory):
+        directory.mkdir(parents=True, exist_ok=True)
+        anchor = directory / ".l2s.session2026.120001"
+        data = directory / (anchor.name + ".0002")
+        data.write_bytes(b"saved session")
+        try:
+            anchor.symlink_to(data)
+        except OSError as error:
+            if getattr(error, "winerror", None) == 1314:
+                self.skipTest("Windows does not allow creating symlinks on this account")
+            raise
+        return anchor, data
+
+    def system(self):
+        return self.root / "systems" / ("system-" + "a" * 32)
+
+    def legacy(self):
+        return self.emulate(self.system() / "containers" / "dshu-fedora-45" / "rootfs" / ".l2s")
+
+    def test_old_links_are_migrated_for_the_live_home_and_saved_homes(self):
+        anchor, data = self.legacy()
+        saved = self.root / (".home-backup-" + "b" * 32)
+        (saved / "work").mkdir(parents=True)
+        names = [self.live / "session.log", saved / "work" / "attachment"]
+        for name in names:
+            name.symlink_to(anchor)
+        with self.assertRaises(home.MissingContent):
+            home.check_unused(self.root, self.system().name)
+        with patch.object(home.os, "replace", side_effect=OSError("interrupted")):
+            with self.assertRaisesRegex(OSError, "interrupted"):
+                home.main(self.root, self.root, "home-migrate")
+        self.assertTrue(names[0].is_symlink())
+        self.assertEqual(list(self.live.glob(".dshu-unlink-*")), [])
+        for _ in range(2):
+            home.main(self.root, self.root, "home-migrate")
+        home.check_unused(self.root, self.system().name)
+        self.assertEqual(data.read_bytes(), b"saved session")
+        data.write_bytes(b"unrelated")
+        for name in names:
+            self.assertFalse(name.is_symlink())
+            self.assertEqual(name.read_bytes(), b"saved session")
+
+    def test_portable_archive_inlines_legacy_and_adjacent_links_and_retains_normal_symlinks(self):
+        central, _ = self.legacy()
+        adjacent, _ = self.emulate(self.live / "work" / "tmp")
+        (self.live / "old").symlink_to(central)
+        for name in ("first", "second"):
+            (self.live / name).symlink_to(adjacent)
+        (self.live / "alias").symlink_to("first")
+        home.save(self.live, self.archive)
+        with tarfile.open(self.archive, "r:gz") as tar:
+            self.assertFalse(any(".l2s." in n for n in tar.getnames()))
+            self.assertTrue(tar.getmember("home/old").isfile())
+            self.assertTrue(tar.getmember("home/alias").issym())
+        restored = self.root / "restored"
+        restored.mkdir()
+        home.unpack(self.archive, restored, 2**30)
+        for name in ("old", "first", "second", "alias"):
+            self.assertEqual((restored / name).read_bytes(), b"saved session")
+        self.assertTrue((self.live / "old").is_symlink())
+        self.assertFalse((restored / "old").is_symlink())
+
+    def test_missing_backing_and_unsafe_redirects_never_replace_an_existing_home(self):
+        anchor, data = self.legacy()
+        name = self.live / "state"
+        name.symlink_to(anchor)
+        data.unlink()
+        with self.assertRaises(home.MissingContent):
+            home.migrate(self.live)
+        data.symlink_to(self.note)
+        with self.assertRaises(home.MissingContent):
+            home.save(self.live, self.archive)
+        anchor.unlink()
+        anchor.symlink_to(self.note)
+        with self.assertRaises(home.MissingContent):
+            home.migrate(self.live)
+        self.assertTrue(name.is_symlink())
+        self.assertEqual(self.note.read_bytes(), b"saved")
+
+    def test_an_incomplete_saved_home_does_not_block_startup_or_permit_deleting_its_system(self):
+        anchor, data = self.legacy()
+        saved = self.root / (".home-backup-" + "c" * 32)
+        (saved / "work").mkdir(parents=True)
+        (saved / "session").symlink_to(anchor)
+        data.unlink()
+        home.main(self.root, self.root, "home-migrate")
+        with self.assertRaises(home.MissingContent):
+            home.main(self.root, self.root, "home-check", self.system().name)
+        with patch.object(home, "exchange") as swap, self.assertRaises(home.MissingContent):
+            home.main(self.root, self.root, "home-recover", saved.name)
+        swap.assert_not_called()
+        self.assertEqual(self.note.read_bytes(), b"saved")
+
+    def test_a_backup_with_a_foreign_system_link_is_refused_before_switching(self):
+        with tarfile.open(self.archive, "w:gz") as archive:
+            for folder in ("home", "home/work"):
+                entry = tarfile.TarInfo(folder)
+                entry.type = tarfile.DIRTYPE
+                archive.addfile(entry)
+            link = tarfile.TarInfo("home/work/session")
+            link.type = tarfile.SYMTYPE
+            link.linkname = str(self.system() / "rootfs" / ".l2s" / ".l2s.lost0001")
+            archive.addfile(link)
+        with patch.object(home, "exchange") as swap:
+            with self.assertRaises(home.MissingContent):
+                home.restore(self.live, self.archive)
+            swap.assert_not_called()
+        self.assertEqual(self.note.read_bytes(), b"saved")
 
     def test_round_trip_preserves_hidden_files_modes_and_an_independent_old_home(self):
         state = self.live / ".dsh-uncensored"

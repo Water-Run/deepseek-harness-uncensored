@@ -29,6 +29,10 @@ internal class SystemImages(private val context: Context, private val paths: Run
     }
 
     suspend fun prepare(progress: (Int) -> Unit) {
+        if (!paths.portableHome.isFile) {
+            run("home-migrate")
+            paths.portableHome.createNewFile()
+        }
         val active = paths.system
         if (active != null && paths.installed && !updatePending(active)) {
             progress(100)
@@ -43,6 +47,7 @@ internal class SystemImages(private val context: Context, private val paths: Run
     suspend fun resume(id: String) = run("resume", requested = id)
     suspend fun rebuild() = run("rebuild")
     suspend fun restoreHome(id: String) = run("home-recover", requested = id)
+    suspend fun checkUnused(id: String) = run("home-check", requested = id)
 
     suspend fun personal(operation: StorageOperation.Personal) {
         val action = if (operation is StorageOperation.SaveHome) "home-export" else "home-import"
@@ -135,6 +140,8 @@ internal class SystemImages(private val context: Context, private val paths: Run
                     val reason = when {
                         message.contains("Insufficient space") || message.contains("No space left") ->
                             if (home) R.string.home_space else R.string.storage_image_space
+                        action == "home-check" -> R.string.system_in_use
+                        message.contains("MissingContent:") -> R.string.home_missing_content
                         action == "home-export" -> R.string.home_export_failed
                         home -> R.string.home_restore_failed
                         action == "import" -> R.string.image_invalid

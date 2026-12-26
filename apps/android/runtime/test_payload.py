@@ -20,6 +20,19 @@ from sources import ANDROID, ABIS, PREFIX
 
 
 class PackagingTests(unittest.TestCase):
+    def test_only_live_sessions_put_emulated_links_beside_the_source(self):
+        sample = (b"def setup():\n"
+                  b'    if IS_TERMUX and distro_type != "termux":\n'
+                  b'        l2s_dir = dirfd.makedirs_at(root)\n'
+                  b'        child_env["PROOT_L2S_DIR"] = l2s_dir\n')
+        patched = bootstrap.local_backing(sample)
+        compile(patched, "session_prepare.py", "exec")
+        self.assertIn(b'child_env.pop("PROOT_L2S_DIR", None)', patched)
+        self.assertIn(b'elif IS_TERMUX and distro_type != "termux":', patched)
+        self.assertIn("export DSHU_LOCAL_LINKS=1", (ANDROID / "runtime/fedora.sh").read_text())
+        with self.assertRaises(ValueError):
+            bootstrap.local_backing(sample.replace(b"dirfd.", b"changed."))
+
     def test_prefix_relocation_never_changes_elf_size(self):
         old = b"#!/data/data/com.termux/files/usr/bin/bash\n\x00/data/user/0/com.termux/files/home"
         output = bootstrap.relocate(old)
