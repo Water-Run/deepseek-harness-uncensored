@@ -179,6 +179,12 @@ test('import succeeds with native addons disabled', { timeout }, async (t) => {
   cleanExit(await child.waitForExit());
 });
 
+test('Android without its private APK package rejects lock acquisition', { timeout }, async (t) => {
+  const scope = resources(t);
+  const child = await childFixture(t, scope, 'flock-import.js', ['android'], { execArgv: ['--no-addons'] });
+  cleanExit(await child.waitForExit());
+});
+
 for (const platform of ['win32', 'freebsd']) {
   test(`calling flock on ${platform} rejects without loading an addon`, { timeout }, async (t) => {
     const scope = resources(t);

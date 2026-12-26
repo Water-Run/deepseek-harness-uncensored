@@ -7,7 +7,12 @@ try {
   if (platform) Object.defineProperty(process, 'platform', { value: platform });
   const { tryLockExclusive } = await import('../../packages/entry/lib/flock.js');
   assert.equal(typeof tryLockExclusive, 'function');
-  if (platform || (process.platform !== 'linux' && process.platform !== 'darwin')) {
+  if (platform === 'android') {
+    await assert.rejects(tryLockExclusive(-1), {
+      code: 'MODULE_NOT_FOUND',
+      message: new RegExp('node-addon-system-android-' + process.arch + '/package.json'),
+    });
+  } else if (platform || (process.platform !== 'linux' && process.platform !== 'darwin')) {
     await assert.rejects(tryLockExclusive(-1), {
       code: 'ERR_FLOCK_UNSUPPORTED_PLATFORM',
       syscall: 'flock',
