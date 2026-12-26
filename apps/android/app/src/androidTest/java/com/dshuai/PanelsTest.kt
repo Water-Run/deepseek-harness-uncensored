@@ -28,6 +28,18 @@ class PanelsTest {
         if (view is ViewGroup) for (index in 0 until view.childCount) yieldAll(views(view.getChildAt(index)))
     }
 
+    private fun checkNavigation(activity: MainActivity) {
+        val tabs = views(activity.window.decorView).filterIsInstance<PanelTabs>().single()
+        val names = listOf(R.string.files, R.string.develop, R.string.terminal)
+        assertEquals(names.size, tabs.childCount)
+        for ((index, resource) in names.withIndex()) {
+            val tab = tabs.getChildAt(index) as android.widget.TextView
+            assertEquals(activity.getString(resource), tab.contentDescription ?: tab.text)
+            assertEquals(tabs.getChildAt(0).top, tab.top)
+            if (index != 0) assertTrue(tabs.getChildAt(index - 1).right <= tab.left)
+        }
+    }
+
     private fun checkEventually(timeout: Long = 15_000, test: () -> Boolean) {
         val start = SystemClock.elapsedRealtime()
         while (!test()) {
@@ -158,6 +170,7 @@ class PanelsTest {
                 assertEquals(listOf(2, 0, 1), pager.pages)
                 assertEquals(1, pager.pageIndex)
                 assertEquals(0, pager.active)
+                checkNavigation(activity)
                 assertNull(canvas.mTermSession)
             }
             checkEventually(30_000) {
@@ -268,6 +281,7 @@ class PanelsTest {
             scenario.onActivity { activity ->
                 val children = views(activity.window.decorView)
                 assertSame(browser, children.filterIsInstance<WebView>().single())
+                checkNavigation(activity)
                 shortcut(activity, KeyEvent.KEYCODE_3)
                 assertSame(shell, canvas.mTermSession)
                 assertTrue(shell.isRunning)

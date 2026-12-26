@@ -45,7 +45,7 @@
 .libraryGroup h4 { margin: 0; font-size: 12px; font-weight: 500; color: var(--dsw-alias-label-secondary); }
 .libraryGroup ul { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .libraryGroup li { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; font-size: 12px; }
-.libraryGroup li > span:first-child { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.libraryGroup li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .added { flex: none; color: var(--dsw-alias-label-tertiary); }
 .empty { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
 
@@ -63,20 +63,19 @@
 .frame[data-size='M'] { grid-column: span 2; }
 .frame[data-size='L'] { grid-column: 1 / -1; }
 .frame[data-dragging] { position: relative; z-index: 2; box-shadow: var(--dsw-elevation-soft); }
-.frameHead { display: flex; align-items: center; gap: 6px; min-width: 0; cursor: grab; touch-action: none; }
+.frameHead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; cursor: grab; touch-action: none; }
 .frameHead button { cursor: pointer; }
 .frameHead button:disabled { cursor: default; }
 .frameTitle {
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
-  overflow: hidden;
+  max-width: calc(100% - 24px);
+  overflow-wrap: anywhere;
   font-size: 13px;
   font-weight: 500;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
-.frameActions { display: inline-flex; flex: none; align-items: center; gap: 2px; }
+.frameActions { display: inline-flex; flex-wrap: wrap; align-items: center; margin-inline-start: auto; min-width: 0; gap: 2px; }
 .handle, .sizeButton, .remove {
   display: inline-grid;
   place-items: center;
@@ -88,7 +87,7 @@
   font: inherit;
   font-size: 12px;
 }
-.handle { width: 18px; }
+.handle { flex: none; width: 18px; }
 .grip {
   width: 8px;
   height: 12px;

@@ -1,10 +1,81 @@
 /** The owner sees the same session and quick-question charges in the dock, tab and account dialog. */
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
-import { expect, it, onTestFailed, onTestFinished } from 'vitest'
+import { expect, it, onTestFailed, onTestFinished, vi } from 'vitest'
 import { createUserMessage, createMessage } from '@deepseek-ai/dsh-llm'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import { launchWebScaffold, watchConsole } from './scaffold.ts'
 import { ZH_BROWSER_LOCALE, connectFreshWorkspaceZh, saveFailureShot } from './support.ts'
+
+it('moves both range handles across a ten-thousand-request ledger without mounting the full list', async () => {
+  const scaffold = await launchWebScaffold({ firstUse: true })
+  onTestFinished(() => scaffold.close())
+  const sessionId = SessionId('billing-window-sample')
+  const now = Date.now()
+  const requests = Array.from({ length: 10_000 }, (_, seq) => ({
+    seq, time: now - (10_000 - seq) * 30_000, turn: 1 + Math.floor(seq / 3), step: 1 + seq % 3, kind: 'answer' as const,
+    provider: 'deepseek-official', model: 'deepseek-flash', input: 100, output: 20, cacheRead: 50, cacheWrite: 0,
+    firstTokenMs: 75, durationMs: 800, searches: 0, cost: 170,
+    parts: { input: 100, output: 60, cacheRead: 10, cacheWrite: 0, search: 0 },
+  }))
+  const pages = vi.spyOn(scaffold.ctx.spendLimit, 'costPage').mockImplementation((cursor) => {
+    const offset = cursor?.offset ?? 0
+    const next = offset + 500
+    return Promise.resolve({
+      series: [{ sessionId, billingId: sessionId, requests: requests.slice(offset, next) }],
+      unavailable: [], next: next < requests.length ? { sessionId, offset: next } : null,
+    })
+  })
+  onTestFinished(() => { pages.mockRestore() })
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: 'en-US', reducedMotion: 'reduce' })
+  const tripwire = watchConsole(page)
+  onTestFailed(() => saveFailureShot(page, 'cost-range'))
+  await page.goto(scaffold.authenticatedUrl)
+  await page.getByRole('button', { name: 'Account menu', exact: true }).click()
+  const start = Date.now()
+  await page.getByRole('menuitem', { name: 'Costs', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Costs' })
+  const stream = dialog.getByRole('region', { name: 'Billing stream', exact: true })
+  const all = stream.getByText(/^Requests shown below: \d+ of 10000$/u)
+  await all.waitFor()
+  const loaded = Date.now() - start
+  await dialog.getByRole('group', { name: 'Time range' }).getByRole('button', { name: 'All', exact: true }).click()
+  await stream.getByRole('button', { name: 'Requests', exact: true }).click()
+  const rows = stream.locator('[data-kind="row"]')
+  await rows.first().waitFor()
+  expect(await rows.count()).toBeLessThan(100)
+  const reads = pages.mock.calls.length
+  const from = dialog.getByRole('slider', { name: 'Start of range' })
+  const to = dialog.getByRole('slider', { name: 'End of range' })
+  await from.press('PageUp')
+  await all.waitFor({ state: 'hidden' })
+  expect(await from.inputValue()).toBe('10')
+  await to.press('PageDown')
+  expect(await to.inputValue()).toBe('90')
+  const track = await from.boundingBox()
+  if (!track) throw new Error('Time range is missing')
+  const y = track.y + track.height / 2
+  await page.mouse.move(track.x + track.width / 2, y)
+  await page.mouse.down()
+  try {
+    await page.mouse.move(track.x + track.width * .55, y, { steps: 12 })
+  } finally {
+    await page.mouse.up()
+  }
+  await expect.poll(async () => Number(await from.inputValue())).toBeGreaterThan(10)
+  expect(Number(await to.inputValue()) - Number(await from.inputValue())).toBe(80)
+  await from.press('Home')
+  await to.press('End')
+  await all.waitFor()
+  expect(pages.mock.calls.length).toBe(reads)
+  expect(tripwire.pageErrors).toEqual([])
+  if (process.env['DSH_COST_SCREENSHOTS']) {
+    console.log('Billing view measurements', { loaded, reads, rendered: await rows.count() })
+    await page.screenshot({ path: `${process.env['DSH_COST_SCREENSHOTS']}/history.png`, animations: 'disabled' })
+  }
+})
 
 it('updates the owner cost stream and includes quick questions in the parent bill', async () => {
   const scaffold = await launchWebScaffold({

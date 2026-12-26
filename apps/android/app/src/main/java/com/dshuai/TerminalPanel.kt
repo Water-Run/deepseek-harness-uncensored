@@ -73,7 +73,7 @@ internal class TerminalPanel(
         tabs.visibility = if (compact) GONE else VISIBLE
         windowCount?.visibility = if (width - context.dp(232) >= context.dp(96) * resources.configuration.fontScale)
             VISIBLE else GONE
-        val side = compact && width >= context.dp(520)
+        val side = compact && width >= context.dp(424)
         if (side != sideKeys || width != measuredWidth) {
             sideKeys = side
             content.orientation = if (side) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL

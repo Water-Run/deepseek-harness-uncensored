@@ -156,7 +156,7 @@ class MainActivity : ComponentActivity() {
         root.item(rail)
         root.item(deck)
         root.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
-            val compact = deck.compactLandscape && bottom - top < dp(192)
+            val compact = deck.compactLandscape && bottom - top < dp(244)
             if (compact != miniRail) {
                 miniRail = compact
                 arrangeWindow()
@@ -189,12 +189,13 @@ class MainActivity : ComponentActivity() {
     private fun arrangeWindow() {
         val config = resources.configuration
         val compact = config.orientation == Configuration.ORIENTATION_LANDSCAPE && config.screenHeightDp < 480
-        root.orientation = if (compact) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-        header.orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-        rail.isFillViewport = !compact
-        rail.layoutParams = if (compact) LinearLayout.LayoutParams(dp(if (miniRail) 108 else 56), FILL)
+        if (!compact) miniRail = false
+        root.orientation = if (miniRail) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        header.orientation = if (miniRail) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        rail.isFillViewport = !miniRail
+        rail.layoutParams = if (miniRail) LinearLayout.LayoutParams(dp(50 * deck.pages.size), FILL)
             else LinearLayout.LayoutParams(FILL, dp(48))
-        deck.layoutParams = if (compact) LinearLayout.LayoutParams(0, FILL, 1f) else LinearLayout.LayoutParams(FILL, 0, 1f)
+        deck.layoutParams = if (miniRail) LinearLayout.LayoutParams(0, FILL, 1f) else LinearLayout.LayoutParams(FILL, 0, 1f)
         deck.compactLandscape = compact
     }
 
@@ -238,19 +239,11 @@ class MainActivity : ComponentActivity() {
             textSize = 22f
             setPadding(0, 0, 0, 0)
         }
-        if (deck.compactLandscape) {
+        if (miniRail) {
             header.setPadding(0, dp(4), 0, dp(4))
-            val rows = if (miniRail) List(2) { row().also { header.item(it) } } else emptyList()
-            fun addTab(view: View, index: Int) {
-                if (miniRail) rows[index / 2].item(view, dp(54), dp(46))
-                else header.item(view, FILL, dp(46))
-            }
-            labels.forEachIndexed { index, label ->
-                val page = deck.pages[index]
-                val tab = navigationText(label, palette, deck.active == page, dp(if (miniRail) 54 else 56)) { deck.show(page) }
-                addTab(tab, index)
-            }
-            addTab(more(), labels.size)
+            tabs.configure(labels, deck.pageIndex, palette, dp(50 * labels.size)) { deck.show(deck.pages[it]) }
+            header.item(tabs, FILL, dp(46))
+            header.item(more(), FILL, dp(46))
             return
         }
         header.setPadding(dp(4), dp(2), dp(4), dp(2))
@@ -300,6 +293,7 @@ class MainActivity : ComponentActivity() {
                 terminal.bind(if (enabled && ready) service?.terminals else null)
             } else files.setReady(ready && enabled)
             deck.configure(panels)
+            if (miniRail) arrangeWindow()
             development.publishPanels()
         }
         when {
