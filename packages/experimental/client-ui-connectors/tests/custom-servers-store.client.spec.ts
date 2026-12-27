@@ -241,6 +241,26 @@ it('reports each probe outcome, and a new probe of the same server replaces the 
   await vi.waitFor(() => { expect(b.state().probes.docs).toEqual({ status: 'failed', message: 'manager offline' }) })
 })
 
+it('drops stale probes only for the server whose new credentials were accepted', async () => {
+  const b = bench()
+  await b.ready()
+  b.probe.mockResolvedValueOnce(ok({ ok: true, toolNames: ['read'], truncated: false }))
+  b.face.probe('other')
+  const pending = Promise.withResolvers<Answer<unknown>>()
+  let signal!: AbortSignal
+  b.probe.mockImplementationOnce((_name: string, next: AbortSignal) => { signal = next; return pending.promise })
+  b.face.probe('docs')
+  b.saveServer.mockResolvedValueOnce(refused('vault locked'))
+  expect(await b.face.save(DRAFT, 'mcp-server-docs')).toBe(false)
+  expect(b.state().probes.docs).toEqual({ status: 'running' })
+  expect(signal.aborted).toBe(false)
+  expect(await b.face.save(DRAFT, 'mcp-server-docs')).toBe(true)
+  expect(signal.aborted).toBe(true)
+  pending.resolve(ok({ ok: false, message: 'previous credentials failed' }))
+  await settled()
+  expect(b.state().probes).toEqual({ other: { status: 'passed', tools: 1, truncated: false } })
+})
+
 it('closes the stream, cancels running probes, and reports no later answer once disposed', async () => {
   const b = bench()
   await b.ready()

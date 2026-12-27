@@ -1,7 +1,7 @@
 /**
  * A remote server added on its Connectors tab page is an MCP server row of the profile patch whose token stays in
  * credentials: the row follows its switch, the manager probes with the stored token, and the removal deletes both.
- * The server's page stands in place of the Plugins page's title and tabs, under the crumb back to the Connectors tab.
+ * The server's page replaces the plugin toolbar and its tabs, under the crumb back to the Connectors tab.
  */
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -10,7 +10,7 @@ import { chromium, type Browser } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import { startHttpMcpFixture, type HttpMcpFixture } from '../../../packages/mcp/mcp-client/tests/http-fixture.ts'
 import { launchWebScaffold, type WebScaffold } from './scaffold.ts'
-import { connectFreshWorkspaceZh, ZH_BROWSER_LOCALE } from './support.ts'
+import { connectFreshWorkspaceZh, openPluginManager, ZH_BROWSER_LOCALE } from './support.ts'
 
 const BUNDLE = '@deepseek-ai/dsh-client-ui-connectors'
 const ROW = 'mcp-server-fixture'
@@ -21,7 +21,7 @@ interface PatchItem {
   readonly insert?: readonly { readonly id: string }[]
 }
 
-it('opens a server\'s page under the Plugins page\'s crumb, adds a remote server with a bearer token as a server row, switches the row off and on, tests it with the stored token, and removes the row and the token', async () => {
+it('opens a server\'s page under the Plugins page\'s crumb, adds a remote server with a bearer token as a server row, switches the row off and on, replaces the token and tests the new value in place, and removes the row and the token', async () => {
   const owned: { scaffold?: WebScaffold; browser?: Browser; fixture?: HttpMcpFixture } = {}
   onTestFinished(async () => {
     try { await owned.browser?.close() } finally {
@@ -38,8 +38,7 @@ it('opens a server\'s page under the Plugins page\'s crumb, adds a remote server
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: ZH_BROWSER_LOCALE, reducedMotion: 'reduce' })
   await page.goto(scaffold.authenticatedUrl)
   await connectFreshWorkspaceZh(page, scaffold.workspaceCwd)
-  await page.getByRole('navigation', { name: '全局面板' }).getByRole('button', { name: '插件', exact: true }).click()
-  const panel = page.locator('[data-plugin-panel]')
+  const panel = await openPluginManager(page, 'zh')
   await panel.getByRole('tab', { name: '连接器', exact: true }).click()
   const section = panel.locator('[data-custom-servers]')
   await section.getByText('还没有自定义服务器。').waitFor()
@@ -47,18 +46,18 @@ it('opens a server\'s page under the Plugins page\'s crumb, adds a remote server
   await panel.getByRole('button', { name: '添加 MCP 服务器', exact: true }).click()
   const serverPage = panel.locator('[data-custom-server-page]')
   await serverPage.getByRole('heading', { name: '添加 MCP 服务器' }).waitFor()
-  // The server's page stands in place of the Plugins page's title and tabs, under one crumb that names the tab.
-  const pageTitle = panel.getByRole('heading', { name: '插件', exact: true, level: 1 })
+  // The server's page replaces the plugin toolbar and its tabs, under one crumb that names the tab.
+  const toolbar = panel.locator('[data-plugin-bar]')
   const installedTab = panel.getByRole('tab', { name: '已安装', exact: true })
   const crumb = panel.getByRole('button', { name: '返回 连接器', exact: true })
   expect(await crumb.textContent()).toBe('连接器')
-  expect(await pageTitle.count()).toBe(0)
+  expect(await toolbar.count()).toBe(0)
   expect(await installedTab.count()).toBe(0)
   // The crumb is the way out of a started form, back to the tab's lists.
   await serverPage.getByRole('textbox', { name: '名称', exact: true }).fill('started')
   await crumb.click()
   await serverPage.waitFor({ state: 'detached' })
-  await pageTitle.waitFor()
+  await toolbar.waitFor()
   await installedTab.waitFor()
   await section.getByText('还没有自定义服务器。').waitFor()
   expect(await panel.getByRole('tab', { name: '连接器', exact: true }).getAttribute('aria-selected')).toBe('true')
@@ -92,10 +91,26 @@ it('opens a server\'s page under the Plugins page\'s crumb, adds a remote server
   expect(await patched()).toEqual([added])
 
   await row.getByRole('button', { name: 'fixture 的设置', exact: true }).click()
-  await serverPage.getByRole('button', { name: '测试连接', exact: true }).click()
-  await serverPage.getByText('连接成功，共 1 个工具').waitFor()
-  expect(fixture.authorization).toContain('Bearer fixture-token')
+  // A save that enters a secret leaves the form without changes, so the test is available on the same page.
+  const test = serverPage.getByRole('button', { name: '测试连接', exact: true })
+  const token = serverPage.getByLabel('令牌', { exact: true })
+  await token.fill('replaced-token')
+  expect(await test.isDisabled()).toBe(true)
+  await serverPage.getByRole('button', { name: '保存', exact: true }).click()
+  await expect.poll(() => test.isDisabled(), { timeout: 10_000 }).toBe(false)
+  expect(await token.inputValue()).toBe('')
+  expect(await home('.credentials.yaml')).toContain('MCP_FIXTURE_TOKEN: replaced-token')
 
+  expect(await token.getAttribute('placeholder')).toBe('已保存，留空则不变')
+  const labelColor = await serverPage.getByText('令牌', { exact: true }).evaluate(element => getComputedStyle(element).color)
+  expect(await token.evaluate(element => getComputedStyle(element, '::placeholder').color)).toBe(labelColor)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await test.click()
+  await serverPage.getByText('连接成功，共 1 个工具').waitFor()
+  expect(await serverPage.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+  expect(fixture.authorization).toContain('Bearer replaced-token')
+
+  await page.setViewportSize({ width: 1440, height: 900 })
   await serverPage.getByRole('button', { name: '删除', exact: true }).click()
   await page.getByRole('dialog', { name: '删除 fixture？' }).getByRole('button', { name: '删除', exact: true }).click()
   await section.getByText('还没有自定义服务器。').waitFor()

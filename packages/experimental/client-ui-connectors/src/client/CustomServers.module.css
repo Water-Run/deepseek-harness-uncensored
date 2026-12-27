@@ -218,6 +218,11 @@
   gap: 4px;
 }
 
+.detail input[type='password']::placeholder {
+  color: var(--dsw-alias-label-secondary);
+  opacity: 1;
+}
+
 .segments {
   align-self: flex-start;
 }

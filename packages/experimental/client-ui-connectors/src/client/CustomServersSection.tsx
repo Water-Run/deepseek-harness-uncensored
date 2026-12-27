@@ -81,8 +81,10 @@ export function CustomServersSection(props: CustomServersSectionProps): ReactNod
     }
     // The manager holds only a server that is on, so only that one has an account and a connection to test.
     const running = open?.state === 'on' ? open : undefined
-    const onSave = (draft: ServerDraft): void => {
-      void save(draft, open?.id).then((saved) => { if (saved) setView({ kind: 'list' }) })
+    const onSave = async (draft: ServerDraft): Promise<boolean> => {
+      const saved = await save(draft, open?.id)
+      if (saved && open === undefined) setView({ kind: 'list' })
+      return saved
     }
     return (
       <section className={css.page} data-custom-servers>

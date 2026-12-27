@@ -194,7 +194,7 @@ describe.skipIf(!existsSync(join(root, 'apps/cli/lib/bin.js')))('Official option
     await turn(live.agent, 'First turn.', [textResponse('PERSONA_FIRST_DONE')])
     try {
       const rows = JSON.parse(original) as unknown[]
-      await reload(JSON.stringify([...rows, { id: 'system-prompt', config: { personaPrefix: 'You are a changed agent.' } }]))
+      await reload(JSON.stringify([...rows, { id: 'system-prompt', config: { includeHarnessIdentity: false, personaPrefix: 'You are a changed agent.' } }]))
       expect(await persona()).toBe('You are a changed agent.')
       // Identity only: printing an Agent walks Context proxies.
       expect(Object.is(ctx.agents.get(live.agent.id), live.agent)).toBe(true)
@@ -209,11 +209,16 @@ describe.skipIf(!existsSync(join(root, 'apps/cli/lib/bin.js')))('Official option
     }
   })
 
+  const minimalTools = [
+    process.platform === 'win32' ? 'pwsh' : 'bash', 'read_image', 'working_directory',
+    ...process.platform === 'win32' || process.platform === 'darwin' ? ['cua_run_code'] : [],
+  ].sort()
+
   it('keeps the default host and minimal tool catalogs while every optional bundle is off', async () => {
     const minimal = await agent('minimal')
     const standard = await agent()
-    expect(await names()).toEqual(['team_task_create', 'team_task_get', 'team_task_list', 'team_task_update'])
-    expect(await names(minimal.agent)).toEqual([process.platform === 'win32' ? 'pwsh' : 'bash', 'read_image'])
+    expect(await names()).toEqual(['team_task_create', 'team_task_get', 'team_task_list', 'team_task_update', 'working_directory'])
+    expect(await names(minimal.agent)).toEqual(minimalTools)
     for (const name of ['str_replace_editor', 'session_search', 'terminal_open', 'user_terminal_list', 'ralph']) expect(await names(standard.agent)).not.toContain(name)
     expect((await ctx.skills.list({ cwd: workspace, scope: standard.agent })).some(skill => skill.name === 'dsh-badge')).toBe(false)
   })
@@ -221,7 +226,7 @@ describe.skipIf(!existsSync(join(root, 'apps/cli/lib/bin.js')))('Official option
   it('generates and executes the PTC SDK for the selected search bundle', async () => {
     await select(bundles.search, true)
     const coded = await agent('ptc')
-    const native = await agent('cordis')
+    const native = await agent('standard')
     const minimal = await agent('minimal')
     const assembly = await ctx.systemPrompt.assemble({ scope: coded.agent, toolStep: ToolStep.capture(ctx.tools, coded.agent) })
     expect(assembly.tools.map(tool => tool.name)).toEqual(['run_code'])
@@ -293,7 +298,7 @@ describe.skipIf(!existsSync(join(root, 'apps/cli/lib/bin.js')))('Official option
     expect(toolResult(owner.agent, 'badge-on')).toContain('dsh-badge.png')
     const minimal = await agent('minimal')
     expect((await ctx.skills.list({ cwd: workspace, scope: minimal.agent })).map(skill => skill.name)).toContain('dsh-badge')
-    expect(await names(minimal.agent)).toEqual([process.platform === 'win32' ? 'pwsh' : 'bash', 'read_image'])
+    expect(await names(minimal.agent)).toEqual(minimalTools)
     await select(bundles.badge, false)
     expect((await load('badge-after')).isError).toBe(true)
   })
@@ -308,7 +313,7 @@ describe.skipIf(!existsSync(join(root, 'apps/cli/lib/bin.js')))('Official option
       if (terminalId === undefined) throw new Error('terminal_open returned no terminal id')
       return terminalId
     }
-    await turn(owner.agent, 'Use a persistent terminal to retain a variable, write its value, and close the terminal.', [
+    await turn(owner.agent, 'Use a persistent terminal to retain a variable and write its value.', [
       toolCallResponse('terminal-open', 'terminal_open', { type: 'shell', name: 'optional', cwd: workspace }),
       (request) => {
         terminalId = /started terminal session (pty-\d+)/.exec(JSON.stringify(request.messages))?.[1]
@@ -321,10 +326,16 @@ describe.skipIf(!existsSync(join(root, 'apps/cli/lib/bin.js')))('Official option
           ? `Set-Content -NoNewline -Path '${target.replaceAll("'", "''")}' -Value $env:DSH_OPTIONAL`
           : `printf '%s' "$DSH_OPTIONAL" > ${JSON.stringify(target)}`,
       }),
-      () => toolCallResponse('terminal-close', 'terminal_close', { sessionId: id() }),
+      textResponse('TERMINAL_WRITE'),
+    ])
+    // A quiet PTY alone does not establish that the shell committed the write.
+    await expect.poll(async () => existsSync(target) ? await readFile(target, 'utf8') : '', {
+      timeout: 10_000,
+    }).toBe('TERMINAL_BUNDLE_OK')
+    await turn(owner.agent, 'Close the terminal.', [
+      toolCallResponse('terminal-close', 'terminal_close', { sessionId: id() }),
       textResponse('TERMINAL_DONE'),
     ])
-    expect(await readFile(target, 'utf8')).toBe('TERMINAL_BUNDLE_OK')
     expect(toolResult(owner.agent, 'terminal-close')).toContain('closed terminal session')
     await select(bundles.terminal, false)
     expect(await names((await agent()).agent)).not.toContain('terminal_open')
@@ -377,10 +388,10 @@ describe.skipIf(!existsSync(join(root, 'apps/cli/lib/bin.js')))('Official option
     expect(titleRequests(restored.agent)[0]?.data.titleProvider).toBe('session-title-first-prompt-llm')
   })
 
-  it('composes all five bundles as global tools across every preset', async () => {
+  it('composes all five bundles as global tools across standard, writing, PTC and minimal presets', async () => {
     for (const name of Object.values(bundles)) await select(name, true)
     let coded: Agent | undefined
-    for (const preset of ['standard', 'cordis', 'ptc', 'minimal']) {
+    for (const preset of ['standard', 'writing', 'ptc', 'minimal']) {
       const owner = await agent(preset)
       expect(await names(owner.agent)).toEqual(expect.arrayContaining(['session_search', 'terminal_open', 'user_terminal_read', 'ralph']))
       if (preset === 'ptc') coded = owner.agent
@@ -397,5 +408,32 @@ describe.skipIf(!existsSync(join(root, 'apps/cli/lib/bin.js')))('Official option
     expect(await names()).toEqual(expect.arrayContaining(['session_search', 'terminal_open', 'ralph']))
     for (const name of [...Object.values(bundles)].reverse()) await select(name, false)
     expect(await names((await agent()).agent)).not.toContain('session_search')
+  })
+
+  it('applies a bundle the model installs that orders the tools, and restores the order when it is removed', async () => {
+    // A configuration-only bundle that puts `read` first among the tools a model is offered.
+    const bundle = join(temporary, 'order-bundle')
+    await mkdir(bundle)
+    await writeFile(join(bundle, 'package.json'), JSON.stringify({
+      name: 'order-bundle', version: '1.0.0', type: 'module', dsh: { bundle: { patch: './cordis.patch.yml' } },
+    }))
+    await writeFile(join(bundle, 'cordis.patch.yml'), JSON.stringify([{ id: 'system-prompt', config: {
+      includeHarnessIdentity: false, personaPrefix: 'You are a coding agent powered by the {{model}} model.', toolOrder: ['read', '<unlisted-tools>'],
+    } }]))
+    const owner = (await agent('standard')).agent
+    /** The first tool each model request of the Agent's turns declared, in request order. */
+    const firstOffered = (): (string | undefined)[] => model.requests
+      .filter(request => request.sessionId === owner.session.id && request.purpose !== 'session-title')
+      .map(request => request.tools?.[0]?.name)
+    await turn(owner, 'Install the bundle.', [
+      toolCallResponse('install-order', 'plugin_manager', { action: 'install_bundle', target: bundle }), textResponse('ORDER_DONE'),
+    ])
+    expect(JSON.parse(toolResult(owner, 'install-order'))).toMatchObject({ bundle: 'order-bundle', changed: true, application: 'applied' })
+    expect(Object.is(ctx.agents.get(owner.id), owner)).toBe(true)
+    // The step after the tool call already declares the new order.
+    expect(firstOffered()).toEqual(['ask_user_question', 'read'])
+    expect(await ctx.pluginManager.removeBundle('order-bundle')).toMatchObject({ changed: true, application: 'applied' })
+    await turn(owner, 'Continue after the removal.', [textResponse('ORDER_REMOVED')])
+    expect(firstOffered()).toEqual(['ask_user_question', 'read', 'ask_user_question'])
   })
 })

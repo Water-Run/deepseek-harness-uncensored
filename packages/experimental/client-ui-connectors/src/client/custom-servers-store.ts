@@ -131,7 +131,16 @@ export class CustomServersController {
   private async save(draft: ServerDraft, id: string | undefined): Promise<boolean> {
     this.patch({ saving: true, failure: undefined })
     try {
-      return await this.change(() => this.ctx.remote.connectors.saveServer(draft, this.state().revision, id))
+      const saved = await this.change(() => this.ctx.remote.connectors.saveServer(draft, this.state().revision, id))
+      if (saved) {
+        // A rotated secret can leave the server row and its revision unchanged.
+        const name = draft.name.trim()
+        this.probing.get(name)?.abort()
+        this.probing.delete(name)
+        const { [name]: _previous, ...probes } = this.state().probes
+        this.patch({ probes })
+      }
+      return saved
     } finally {
       this.patch({ saving: false })
     }

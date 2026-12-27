@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium, type Browser } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import { captureStableAria, compareOrRefreshGolden, launchWebScaffold, webSnapshotMode, type WebScaffold } from './scaffold.ts'
-import { connectFreshWorkspaceZh, ZH_BROWSER_LOCALE } from './support.ts'
+import { connectFreshWorkspaceZh, openPluginManager, ZH_BROWSER_LOCALE } from './support.ts'
 
 const BUNDLE = '@deepseek-ai/dsh-client-ui-connectors'
 const FEISHU = '@deepseek-ai/dsh-feishu'
@@ -61,8 +61,7 @@ it('lists the official connectors, opens and switches an installed one, and inst
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: ZH_BROWSER_LOCALE, reducedMotion: 'reduce' })
   await page.goto(scaffold.authenticatedUrl)
   await connectFreshWorkspaceZh(page, scaffold.workspaceCwd)
-  await page.getByRole('navigation', { name: '全局面板' }).getByRole('button', { name: '插件', exact: true }).click()
-  const panel = page.locator('[data-plugin-panel]')
+  const panel = await openPluginManager(page, 'zh')
   const tab = panel.getByRole('tab', { name: '连接器', exact: true })
   await tab.waitFor()
   // An installed connector keeps its card on Installed.
@@ -92,7 +91,7 @@ it('lists the official connectors, opens and switches an installed one, and inst
   // Install hands the page's dialog the connector at the running DSH version; the dialog names it by the tab's title.
   const wecomRow = panel.locator('[data-connector="wecom"]')
   await wecomRow.getByRole('button', { name: '安装 企业微信', exact: true }).click()
-  const dialog = page.getByRole('dialog')
+  const dialog = page.getByRole('dialog', { name: '已安装', exact: true })
   const enableNow = dialog.getByRole('button', { name: '立即启用', exact: true })
   await enableNow.waitFor({ timeout: 20_000 })
   await dialog.getByText('企业微信', { exact: true }).waitFor()
