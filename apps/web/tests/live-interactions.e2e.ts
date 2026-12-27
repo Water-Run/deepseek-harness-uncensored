@@ -25,7 +25,7 @@ import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import {
   assertFixtureInventory, captureExpandedTurnProcessAria, captureStableAria,
   compareOrRefreshGolden, fixtureUserPrompts,
-  launchWebScaffold, recordFixture, watchConsole, webSnapshotMode, type WebScaffold,
+  launchWebScaffold, readPersistedEvents, recordFixture, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import { connectFreshWorkspace, newConversationReplayPage, saveFailureShot, writeComposerDraft } from './support.ts'
 
@@ -100,6 +100,7 @@ describe('web e2e: live-turn interactions (cancel / error / retry)', () => {
       await writeFile(overridePath, JSON.stringify(buildOverride(sidecarDir)))
     }
     scaffold = await launchWebScaffold({
+      extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
       replayFixture: FIXTURE,
       // Throughput snapshots need a nonzero interval between replayed chunks.
       paceMs: 1,
@@ -219,7 +220,11 @@ describe('web e2e: live-turn interactions (cancel / error / retry)', () => {
     }))
     onTestFailed(() => saveFailureShot(page, 'web-e2e-error-auth'))
     const { settled } = await sendPrompt()
-    await settled
+    const sessionId = await settled
+    expect(JSON.stringify(sessionEvents)).not.toContain('sk-preview-secret')
+    const stored = await readPersistedEvents(scaffold!, sessionId)
+    expect(stored.some(event => event.type === 'turn/end' && event.data.reason.kind === 'error')).toBe(true)
+    expect(JSON.stringify(stored)).not.toContain('sk-preview-secret')
     expect(turnEndReasons(sessionEvents).at(-1)).toBe('error')
     // AUTH is outside llm-retry's retryable set: no retry record.
     expect(sessionEvents.filter(e => e.type === 'llm/retry').length).toBe(0)

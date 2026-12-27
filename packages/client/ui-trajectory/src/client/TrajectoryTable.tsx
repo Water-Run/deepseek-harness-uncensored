@@ -762,7 +762,6 @@ function requestErrorMessage(
   t: TrajectoryTranslate,
 ): string | undefined {
   if (request.error === COMPACTION_INTERRUPTED_ERROR) return t('layout.compactionInterrupted')
-  if (request.error !== undefined && request.error !== '') return request.error
   return request.errorCode === 'AUTH' ? t('details.failure.auth') : request.error
 }
 

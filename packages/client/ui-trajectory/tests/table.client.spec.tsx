@@ -1235,7 +1235,7 @@ describe('TrajectoryTable', () => {
     expect(panel.getByText('upstream 503').className).toContain('error')
   })
 
-  it('localizes a sanitized AUTH request failure from its stable code', () => {
+  it.each(['', 'Provider echoed a test credential'])('uses the AUTH code for current and retained request failures (%s)', (error) => {
     const turns: readonly TrajectoryTurnModel[] = [{
       turn: 1,
       groups: [{
@@ -1260,7 +1260,7 @@ describe('TrajectoryTable', () => {
           group: 'Step 1',
           number: 1,
           status: 'error',
-          error: '',
+          error,
           errorCode: 'AUTH',
         }]}
         {...FOLD_PROPS}
@@ -1269,6 +1269,7 @@ describe('TrajectoryTable', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Request #1' }))
     expect(screen.getByText('API key is invalid')).toBeTruthy()
+    expect(screen.queryByText('Provider echoed a test credential')).toBeNull()
   })
 
   it('shows the custom role tooltip only from the responsive icon', () => {

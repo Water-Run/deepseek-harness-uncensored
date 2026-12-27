@@ -1404,7 +1404,7 @@ describe('DeepSeekAdapter against a mock server', () => {
     [400, 'INVALID_REQUEST'],
     [500, 'SERVER'],
     [503, 'SERVER'],
-  ])('maps HTTP %d to failure code %s with the body message', async (status, code) => {
+  ])('maps HTTP %d to %s and withholds authentication response text', async (status, code) => {
     const behavior: Behavior = {
       kind: 'http-error',
       status,
@@ -1415,7 +1415,7 @@ describe('DeepSeekAdapter against a mock server', () => {
     const result = await assemble(ctx,{ model: 'deepseek-v4-flash', messages: [] })
     expect(result.finish).toEqual({
       kind: 'error',
-      failure: { message: `failed with ${status}`, code, status },
+      failure: { message: code === 'AUTH' ? 'Provider authentication failed' : `failed with ${status}`, code, status },
     })
   })
 

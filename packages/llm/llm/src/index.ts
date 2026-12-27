@@ -1148,7 +1148,7 @@ export class LlmRuntime extends TypertRemoteService {
         }
         // End the adapter-owned try before yielding: consumer/middleware
         // failures resumed into this generator must remain thrown.
-        yield item.value
+        yield publishableChunk(item.value)
       }
     } finally {
       if (!completed) {
@@ -1189,12 +1189,21 @@ export class LlmRuntime extends TypertRemoteService {
 /** Convert one adapter throw into the stream protocol's terminal outcome. */
 function adapterFailureChunk(error: unknown, signal?: AbortSignal): StreamChunk {
   const failure = normalizeLlmFailure(error)
-  return {
+  return publishableChunk({
     type: 'finish',
     reason: signal?.aborted || failure.code === 'ABORTED'
       ? { kind: 'aborted', failure }
       : { kind: 'error', failure },
-  }
+  })
+}
+
+/** Providers may echo credentials in their authentication error text. Keep only the structured diagnostics. */
+function publishableChunk(chunk: StreamChunk): StreamChunk {
+  if (chunk.type !== 'finish') return chunk
+  const { reason } = chunk
+  if ((reason.kind !== 'error' && reason.kind !== 'aborted') || reason.failure.code !== 'AUTH') return chunk
+  const failure = Object.freeze({ ...reason.failure, message: 'Provider authentication failed' })
+  return { ...chunk, reason: { ...reason, failure } }
 }
 
 /** Copy a directory entry, including its arrays, so neither side can mutate the other's copy. */

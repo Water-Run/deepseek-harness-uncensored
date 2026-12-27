@@ -144,12 +144,13 @@ export interface DisplayFailure {
 /**
  * Convert a durable failure to locale-independent fields for Chat.
  * @param failure - Failure preserved by a Session event.
- * @returns The provider message and its optional stable code.
+ * @returns The provider message and its optional stable code. Authentication failures carry only the code for localization.
  */
 export function displayFailure(failure: unknown): DisplayFailure {
   if (failure === null || typeof failure !== 'object') return { message: String(failure) }
   const record = failure as { code?: unknown; message?: unknown }
   const code = typeof record.code === 'string' ? record.code : undefined
+  if (code === 'AUTH') return { code, message: '' }
   return {
     ...(code === undefined ? {} : { code }),
     message: typeof record.message === 'string' ? record.message : JSON.stringify(failure),

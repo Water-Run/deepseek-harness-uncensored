@@ -41,8 +41,8 @@ describe('toAssistantBlock', () => {
     expect(emptyAssistantBlock('future')).toEqual({ kind: 'other', block: null })
   })
 
-  it('presents every durable failure value verbatim', () => {
-    expect(displayFailure({ code: 'AUTH', message: 'secret' })).toEqual({ code: 'AUTH', message: 'secret' })
+  it('keeps the authentication code and drops provider text from older logs', () => {
+    expect(displayFailure({ code: 'AUTH', message: 'secret' })).toEqual({ code: 'AUTH', message: '' })
     expect(displayFailure({ code: 'TRANSPORT', message: 'offline' }))
       .toEqual({ code: 'TRANSPORT', message: 'offline' })
     expect(displayFailure({ code: 'UNKNOWN' })).toEqual({ code: 'UNKNOWN', message: '{"code":"UNKNOWN"}' })

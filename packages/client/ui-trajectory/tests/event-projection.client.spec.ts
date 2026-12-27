@@ -53,8 +53,8 @@ describe('Trajectory event projection', () => {
       ])
   })
 
-  it('presents every durable failure value verbatim', () => {
-    expect(displayFailure({ code: 'AUTH', message: 'secret' })).toEqual({ code: 'AUTH', message: 'secret' })
+  it('omits credential echoes while preserving codes and other diagnostics', () => {
+    expect(displayFailure({ code: 'AUTH', message: 'secret' })).toEqual({ code: 'AUTH', message: '' })
     expect(displayFailure({ message: 'offline' })).toEqual({ message: 'offline' })
     expect(displayFailure({ code: 'UNKNOWN' })).toEqual({ code: 'UNKNOWN', message: '{"code":"UNKNOWN"}' })
     expect(displayFailure(undefined)).toEqual({ message: 'undefined' })
