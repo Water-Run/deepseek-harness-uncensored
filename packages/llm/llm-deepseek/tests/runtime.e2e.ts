@@ -171,8 +171,20 @@ describe.skipIf(!process.env.DEEPSEEK_API_KEY)('llm-deepseek e2e (real API)', ()
     })
     const attachment = await ctx.attachments.saveImage({ data: readFileSync(new URL('fixtures/red.png', import.meta.url)), mediaType: 'image/png' })
     const message = ask('What is the dominant color of this image?')[0]!
+    const initial = 'Answer the image question with one English color word. When the user says ping, reply with exactly the word pong.'
+    const update = 'When the user says ping, reply with exactly the word banana instead of pong.'
+    const requests: WireRequest[] = []
+    const nativeFetch = globalThis.fetch
+    const observe: typeof fetch = async (input, init) => {
+      if (init?.method === 'POST' && typeof init.body === 'string') {
+        const body = JSON.parse(init.body) as WireRequest
+        if (body.model === model) requests.push(body)
+      }
+      return nativeFetch(input, init)
+    }
+    vi.stubGlobal('fetch', observe)
     const history: Message[] = [
-      createSystemMessage('Answer with one English color word.'),
+      createSystemMessage(initial),
       { ...message, content: [...message.content, { type: 'image', attachment }] },
     ]
     const reply = async () => {
@@ -182,10 +194,17 @@ describe.skipIf(!process.env.DEEPSEEK_API_KEY)('llm-deepseek e2e (real API)', ()
       return textOf(response).trim().toLowerCase()
     }
     expect(await reply()).toMatch(/^red[.!]?$/)
-    history.push(createSystemMessage('Reply to every user message with exactly banana.'), ...ask('Answer now.'))
-    expect(await reply()).toBe('banana')
-    history.push(...ask('Answer again.'))
-    expect(await reply()).toBe('banana')
+    history.push(createSystemMessage(update), ...ask('ping'))
+    const updated = await reply()
+    history.push(...ask('ping'))
+    const retained = await reply()
+    expect(requests).toHaveLength(3)
+    expect(requests.map(request => request.system)).toEqual([initial, initial, initial])
+    const expected = { role: 'system', content: [{ type: 'text', text: update }] }
+    expect(requests[1]!.messages.at(-1)).toEqual(expected)
+    expect(requests[2]!.messages.filter(entry => entry.role === 'system')).toEqual([expected])
+    expect(requests[2]!.messages.slice(0, requests[1]!.messages.length)).toEqual(requests[1]!.messages)
+    expect([updated, retained]).toEqual(['banana', 'banana'])
   })
 
   it.skipIf(!VISION_E2E_ENABLED)('uses the built-in official route to upload, reference, and delete one image', async () => {
