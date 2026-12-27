@@ -11,12 +11,44 @@ import sources from '../../../LICENSES/npm/sources.json' with { type: 'json' }
 vi.mock('node:fs/promises', async original => ({ ...await original<typeof import('node:fs/promises')>() }))
 
 const roots: string[] = []
-const nativeOfficeNotices = {
+const officeLicenses = {
   'licenses/DeepSeek-Harness-MIT.txt': 'DeepSeek integration notice',
   'licenses/LibreOffice-MPL-2.0.txt': 'MPL engine notice',
   'licenses/LibreOffice-third-party.html': '<p>Component notices</p>',
+}
+const nativeOfficeNotices = {
+  ...officeLicenses,
   'program/NOTICE': 'Engine attribution',
   'program/license.txt': 'Engine license collection',
+}
+const sourceLicense = { 'sources/packages/frame-forwarding/LICENSE': 'Frame forwarding license' }
+const gpuLicenses = {
+  'licenses/webgpu/DSH-LICENSE': 'Integration license',
+  'licenses/webgpu/abseil-cpp/LICENSE': 'Abseil license',
+  'licenses/webgpu/dawn/LICENSE': 'Dawn license',
+  'licenses/webgpu/jinja2/LICENSE.rst': 'Jinja license',
+  'licenses/webgpu/markupsafe/LICENSE': 'MarkupSafe license',
+  'licenses/webgpu/spirv-headers/LICENSE': 'SPIR-V license',
+  'licenses/webgpu/spirv-headers/LICENSES/CC-BY-4.0.txt': 'CC BY',
+  'licenses/webgpu/spirv-headers/LICENSES/MIT.txt': 'MIT',
+}
+const macOffice = {
+  ...officeLicenses, ...sourceLicense, ...gpuLicenses,
+  'program/LibreOfficeDev.app/Contents/Resources/LICENSE': 'Mac license collection',
+  'program/LibreOfficeDev.app/Contents/Resources/NOTICE': 'Mac attribution',
+}
+const linuxOffice = {
+  ...officeLicenses, ...sourceLicense, 'program/LICENSE': 'Linux license collection', 'program/NOTICE': 'Linux attribution',
+}
+const currentOffice = [
+  { platform: 'win32-x64', files: { ...nativeOfficeNotices, ...sourceLicense, ...gpuLicenses } },
+  { platform: 'darwin-arm64', files: macOffice }, { platform: 'darwin-x64', files: macOffice },
+  { platform: 'linux-arm64-glibc', files: linuxOffice }, { platform: 'linux-x64-glibc', files: linuxOffice },
+] as const
+
+function prebuilds(platform: string, files: Record<string, string>): string {
+  const hashes = Object.entries(files).map(([file, text]) => [file, createHash('sha256').update(text).digest('hex')] as const)
+  return JSON.stringify({ schemaVersion: 1, version: '0.2.4', platform, files: Object.fromEntries(hashes) })
 }
 const wasmOfficeNotices = {
   'licenses/DeepSeek-Harness-MIT.txt': 'DeepSeek integration notice',
@@ -92,15 +124,17 @@ it('requires exact aggregate versions and copies pinned supplements over the agg
 it.each([
   { name: '@deepseek-ai/libreoffice-kit-win32-x64', version: '0.1.5', next: '0.1.6', files: nativeOfficeNotices },
   { name: '@deepseek-ai/libreoffice-kit-win32-x64', version: '0.2.3', next: '0.2.5', files: nativeOfficeNotices },
-  { name: '@deepseek-ai/libreoffice-kit-win32-x64', version: '0.2.4', next: '0.2.5', files: nativeOfficeNotices },
-  { name: '@deepseek-ai/libreoffice-kit-darwin-arm64', version: '0.2.4', next: '0.2.5', files: nativeOfficeNotices },
-  { name: '@deepseek-ai/libreoffice-kit-linux-x64-glibc', version: '0.2.4', next: '0.2.5', files: nativeOfficeNotices },
-  { name: '@deepseek-ai/libreoffice-kit-linux-arm64-glibc', version: '0.2.4', next: '0.2.5', files: nativeOfficeNotices },
+  ...currentOffice.map(({ platform, files }) => ({
+    name: '@deepseek-ai/libreoffice-kit-' + platform, version: '0.2.4', next: '0.2.5', files,
+  })),
   { name: '@deepseek-ai/libreoffice-kit-wasm', version: '0.1.5', next: '0.1.6', files: wasmOfficeNotices },
   { name: '@deepseek-ai/libreoffice-kit-wasm', version: '0.2.3', next: '0.2.4', files: wasmOfficeNotices },
 ])('records $name@$version release texts only for the pinned package and version', async ({ name, version, next, files }) => {
   const root = fixture()
-  add(root, name, name, version, files)
+  const engineFiles = version === '0.2.4'
+    ? { ...files, 'prebuilds.json': prebuilds(name.slice('@deepseek-ai/libreoffice-kit-'.length), files) }
+    : files
+  add(root, name, name, version, engineFiles)
   add(root, `next/node_modules/${name}`, name, next, { ...files, LICENSE: 'Package-level notice' })
   add(root, 'other', 'other', '0.1.5', files)
   const packages = await prepareRuntimeNotices(root)
@@ -115,7 +149,30 @@ it.each([
   ])
 })
 
-it.each(['0.1.5', '0.2.3', '0.2.4'].flatMap(version => [undefined, ' \n'].map(text => ({ version, text }))))(
+it.each(currentOffice)('retains review for missing or blank platform texts on $platform', async ({ platform, files }) => {
+  const root = fixture()
+  const name = '@deepseek-ai/libreoffice-kit-' + platform
+  const incomplete = {
+    ...Object.fromEntries(Object.entries(files).filter(([path]) => !path.startsWith('program/'))),
+    'prebuilds.json': prebuilds(platform, files), LICENSE: 'Root license', 'sources/packages/frame-forwarding/LICENSE': ' ',
+  }
+  add(root, name, name, '0.2.4', incomplete)
+  expect(await prepareRuntimeNotices(root)).toEqual([expect.objectContaining({ reviewRequired: true })])
+})
+
+it.each(['platform', 'digest', 'missing hash'])('withholds a mismatched Office notice inventory (%s)', async (mismatch) => {
+  const root = fixture()
+  const name = '@deepseek-ai/libreoffice-kit-darwin-arm64'
+  const hashes: Record<string, string> = { ...macOffice }
+  if (mismatch === 'missing hash') delete hashes['licenses/webgpu/dawn/LICENSE']
+  if (mismatch === 'digest') hashes['licenses/webgpu/dawn/LICENSE'] = 'other'
+  const platform = mismatch === 'platform' ? 'darwin-x64' : 'darwin-arm64'
+  add(root, name, name, '0.2.4', { ...macOffice, 'prebuilds.json': prebuilds(platform, hashes) })
+  await expect(prepareRuntimeNotices(root)).rejects.toThrow(/Office/u)
+  expect(() => readFileSync(join(root, 'third-party-runtime.json'))).toThrow()
+})
+
+it.each(['0.1.5', '0.2.3'].flatMap(version => [undefined, ' \n'].map(text => ({ version, text }))))(
   'keeps an incomplete native $version collection review-required despite a root license: $text', async ({ version, text }) => {
     const root = fixture()
     const files: Record<string, string> = { ...nativeOfficeNotices, LICENSE: 'Package-level notice' }

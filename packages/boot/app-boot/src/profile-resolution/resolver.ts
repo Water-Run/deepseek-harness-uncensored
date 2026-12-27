@@ -769,9 +769,10 @@ class ResolutionRouter {
 function internalModules(): InternalModules {
   const require = createRequire(import.meta.url)
   // Termux's Node supplies these five modules directly. The npm binding has no Bionic build.
-  const addon: { requireBuiltin(moduleId: string): unknown } = process.execArgv.includes('--expose-internals')
+  type BuiltinLoader = Pick<typeof import('node-addon-require-builtin'), 'requireBuiltin'>
+  const addon: BuiltinLoader = process.execArgv.includes('--expose-internals')
     ? { requireBuiltin: require }
-    : require('node-addon-require-builtin')
+    : require('node-addon-require-builtin') as BuiltinLoader
   const esmModule = addon.requireBuiltin('internal/modules/esm/loader') as {
     getOrInitializeCascadedLoader(): ModuleLoaderV1 | ModuleLoaderV2
   }

@@ -86,15 +86,21 @@ pnpm run build:android
 pnpm run build:check
 ```
 
-The non-debuggable test APK is `apps/android/app/build/outputs/apk/candidate/app-candidate.apk`. It uses the local Android debug key. Use an isolated x86_64 emulator for the following tests. They create projects, replace and restore a test system, and start and stop the service and terminals. On Windows use `gradlew.bat`.
+The non-debuggable test APK is `apps/android/app/build/outputs/apk/candidate/app-candidate.apk`. It uses the local Android debug key. Use an isolated x86_64 emulator for the following tests. They create projects, replace and restore a test system, and start and stop the service and terminals. Replace `emulator-5596` with the serial from `adb devices`. On Windows use `gradlew.bat`.
 
 ```sh
 python apps/android/runtime/prepare.py --abi x86_64
 cd apps/android
 ./gradlew -Pabi=x86_64 app:assembleDebug app:assembleDebugAndroidTest
-adb install -r -t app/build/outputs/apk/debug/app-debug.apk
-adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb shell am instrument -w com.dshuai.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5596 install -r -t app/build/outputs/apk/debug/app-debug.apk
+adb -s emulator-5596 install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+cd ../..
+```
+
+On a fresh emulator, start the app and answer the notification prompt if it appears. Either choice lets the app receive test input. Stop the service from the app menu before testing. Run the following command from the repository root. It checks the runner's test count, individual results and final status. A failed, skipped, empty or interrupted run fails the check even when `adb` exits successfully.
+
+```sh
+pnpm run test:android:device -- --serial emulator-5596
 ```
 
 [prepare.py](runtime/prepare.py) checks the [Android bootstrap packages](runtime/termux.lock), the [Fedora base](runtime/fedora.py) and the [RPM inventory](runtime/fedora.lock). It cross-compiles the PTY for Android and file locking for Linux, and verifies APK payloads and native alignment. Set `DSHU_ANDROID_CACHE` for verified downloads. Use `--host-only` only after preparing the same ABI, when only the built Web or Host files changed. See the [third-party notices](NOTICES.md).

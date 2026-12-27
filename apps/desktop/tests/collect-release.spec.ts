@@ -9,46 +9,55 @@ import { collectRelease } from '../scripts/collect-release.ts'
 
 const VERSION = '2026.11.23.2'
 
-it('matches the macOS index to its own source ZIP across architectures', async () => {
+it('derives the entire macOS download from the collected arm64 DMG, even with a ZIP-based build index', async () => {
   const root = await workspace(), out = join(root, 'collected')
   const path = join(root, 'build.dmg')
+  const intel = join(root, 'intel.dmg')
+  await writeFile(intel, Buffer.concat([Buffer.from('intel'), payload('dmg')]))
   await writeFile(path, payload('dmg'))
-  const auxiliary = []
-  for (const arch of ['x64', 'arm64']) {
-    const source = join(root, 'electron-' + arch + '.zip')
-    await writeFile(source, 'bytes-' + arch)
-    auxiliary.push({ name: `DSHU-${VERSION}-mac-${arch}.zip`, path: source })
-  }
   const feed = join(root, 'latest-mac.yml')
-  await writeFile(feed, yaml.dump({ path: 'electron-arm64.zip', files: [{ url: 'electron-arm64.zip', size: 11 }] }))
+  const releaseDate = '2026-11-23T15:00:00.000Z'
+  const zip = { url: 'electron-arm64.zip', size: 11, sha512: 'obsolete' }
+  await writeFile(feed, yaml.dump({ version: '2026.1123.2', path: zip.url, sha512: zip.sha512, files: [zip],
+    dshuInstaller: zip, releaseDate, releaseNotes: 'Old highlights', blockMapSize: 12 }))
   const notesFile = join(root, 'draft.md')
   await writeFile(notesFile, 'Changes for this build')
-  await collectRelease({ version: VERSION, out, artifacts: [{ target: 'mac-arm64', path }], auxiliary, feeds: [feed], notesFile })
-  const expected = `DSHU-${VERSION}-mac-arm64.zip`
+  const artifacts = [{ target: 'mac-x64', path: intel }, { target: 'mac-arm64', path }]
+  await collectRelease({ version: VERSION, out, artifacts, feeds: [feed], notesFile })
+  const expected = `DSHU-${VERSION}-mac-arm64.dmg`
+  const sha512 = createHash('sha512').update(payload('dmg')).digest('base64')
   expect(yaml.load(await readFile(join(out, 'latest-mac.yml'), 'utf8'))).toEqual({
-    path: expected, files: [{ url: expected, size: 11 }], releaseNotes: 'Changes for this build',
-    dshuInstaller: { url: 'DSHU-' + VERSION + '-mac-arm64.dmg', size: payload('dmg').length,
-      sha512: createHash('sha512').update(payload('dmg')).digest('base64') },
+    version: '2026.1123.2', releaseDate, path: expected, sha512, files: [{ url: expected, size: payload('dmg').length, sha512 }],
+    releaseNotes: 'Changes for this build',
   })
-  await expect(collectRelease({ version: VERSION, out, artifacts: [{ target: 'mac-arm64', path }], auxiliary: [{ name: '../other.zip', path }] })).rejects.toThrow('distinct')
+  expect(await readFile(join(out, 'SHA256SUMS.txt'), 'utf8')).not.toContain('.zip')
   await expect(collectRelease({ version: VERSION, out, artifacts: [{ target: 'mac-../../outside-arm64', path }] })).rejects.toThrow('unsupported target')
 })
 
-it('collects the Windows and macOS blockmaps only under their release names', async () => {
+it('rejects a macOS index with no matching DMG or a different build version', async () => {
+  const root = await workspace(), feed = join(root, 'latest-mac.yml'), path = join(root, 'app.dmg')
+  await writeFile(path, payload('dmg'))
+  const index = { version: '2026.1123.2', path: 'app.zip', files: [{ url: 'app.zip' }] }
+  await writeFile(feed, yaml.dump(index))
+  const options = { version: VERSION, out: join(root, 'out'), feeds: [feed] }
+  await expect(collectRelease({ ...options, artifacts: [{ target: 'mac-x64', path }] })).rejects.toThrow('mac-arm64.dmg')
+  await writeFile(feed, yaml.dump({ ...index, version: '2026.1123.1' }))
+  await expect(collectRelease({ ...options, artifacts: [{ target: 'mac-arm64', path }] })).rejects.toThrow('version')
+})
+
+it('accepts only the versioned Windows blockmap as an auxiliary file', async () => {
   const root = await workspace()
   const path = join(root, 'setup.exe')
   await writeFile(path, payload('exe'))
-  const auxiliary = []
-  for (const suffix of ['win-x64.exe.blockmap', 'mac-arm64.zip.blockmap']) {
-    const source = join(root, suffix)
-    await writeFile(source, suffix)
-    auxiliary.push({ name: `DSHU-${VERSION}-${suffix}`, path: source })
-  }
   const options = { version: VERSION, out: join(root, 'collected'), artifacts: [{ target: 'win-x64', path }] }
-  await expect(collectRelease({ ...options, auxiliary: [{ name: 'extra.blockmap', path }] })).rejects.toThrow('distinct')
-  await collectRelease({ ...options, auxiliary })
+  for (const name of ['extra.blockmap', '../other.zip', `DSHU-${VERSION}-mac-arm64.zip`, `DSHU-${VERSION}-mac-arm64.zip.blockmap`]) {
+    await expect(collectRelease({ ...options, auxiliary: [{ name, path }] })).rejects.toThrow('distinct')
+  }
+  const name = `DSHU-${VERSION}-win-x64.exe.blockmap`, source = join(root, 'setup.exe.blockmap')
+  await writeFile(source, 'map')
+  await collectRelease({ ...options, auxiliary: [{ name, path: source }] })
   const sums = await readFile(join(options.out, 'SHA256SUMS.txt'), 'utf8')
-  for (const item of auxiliary) expect(sums).toContain('  ' + item.name + '\n')
+  expect(sums).toContain('  ' + name + '\n')
 })
 
 function payload(kind: 'deb' | 'dmg' | 'exe' | 'rpm' | 'tar.gz'): Buffer {

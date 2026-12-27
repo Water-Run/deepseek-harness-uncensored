@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import yaml from 'js-yaml'
 import { z } from 'zod'
-import { blockmaps } from './release-layout.ts'
+import { blockmaps, verifyReleaseFeed, verifyReleaseFile } from './release-layout.ts'
 import { writeStoredZip } from './release-zip.ts'
 
 /** Installer container a collected artifact uses. */
@@ -194,7 +194,7 @@ export interface CollectReleaseOptions {
   readonly dirty?: boolean
   readonly sourceNote?: string
   readonly force?: boolean
-  /** Also write `DSHU-<version>-Release.zip` beside the release directory. */
+  /** Also archive each target and format separately for offline distribution. */
   readonly zip?: boolean
   /**
    * Channel metadata (`latest*.yml`) that installed applications read.
@@ -203,7 +203,7 @@ export interface CollectReleaseOptions {
   readonly feeds?: readonly string[]
   /** UTF-8 release highlights embedded as text for clients without API access. */
   readonly notesFile?: string
-  /** Update ZIP and installer/ZIP blockmaps, as `published-name=source`. */
+  /** Windows installer blockmap, as `published-name=source`. */
   readonly auxiliary?: readonly { readonly name: string; readonly path: string }[]
 }
 
@@ -272,30 +272,24 @@ export async function collectRelease(options: CollectReleaseOptions): Promise<re
   const extras = (options.auxiliary ?? []).map(entry => entry.name)
   const publicNames = [...artifacts.map(artifact => artifact.name), ...extras, ...(options.feeds ?? []).map(path => basename(path))]
   const mapNames = blockmaps.map(suffix => `DSHU-${version}-${suffix}`)
-  if (extras.some(name => !/^[A-Za-z0-9][A-Za-z0-9._-]*\.zip$/u.test(name) && !mapNames.includes(name)) ||
+  if (extras.some(name => !mapNames.includes(name)) ||
       new Set(publicNames.map(name => name.toLowerCase())).size !== publicNames.length) {
-    throw new Error('release collect: expected distinct installer, update ZIP, blockmap and index filenames')
+    throw new Error('release collect: expected distinct installer, Windows blockmap and index filenames')
   }
   await mkdir(out, { recursive: true })
   const existing = new Set(await readdir(out))
-  for (const artifact of artifacts) {
-    if (!options.force && existing.has(artifact.name)) {
-      throw new Error(`release collect: ${artifact.name} already exists in ${out}; pass --force to replace it`)
+  for (const name of publicNames) {
+    if (!options.force && existing.has(name)) {
+      throw new Error(`release collect: ${name} already exists in ${out}; pass --force to replace it`)
     }
   }
   for (const artifact of artifacts) await copyFile(artifact.source, join(out, artifact.name))
   const license = resolve(import.meta.dirname, '..', '..', '..', 'LICENSE')
   await copyFile(license, join(out, 'LICENSE'))
 
-  const written: ReleaseArtifact[] = []
+  const downloads = new Map<string, { size: number; sha512: string }>()
   for (const artifact of artifacts) {
-    const destination = join(out, artifact.name)
-    const { size } = await stat(destination)
-    const sha256 = await sha256File(destination)
-    if (size !== artifact.bytes || sha256 !== artifact.sha256) {
-      throw new Error(`release collect: ${artifact.name} changed while it was copied`)
-    }
-    written.push(artifact)
+    downloads.set(artifact.name, { size: artifact.bytes, sha512: await verifyReleaseFile(out, artifact) })
   }
   const licenseHash = await sha256File(join(out, 'LICENSE'))
 
@@ -324,25 +318,32 @@ export async function collectRelease(options: CollectReleaseOptions): Promise<re
     const source = resolve(feed)
     const { size } = await stat(source)
     if (size === 0) throw new Error(`release collect: ${source} is empty`)
-    const feedData = z.looseObject({ path: z.string(), files: z.array(z.looseObject({ url: z.string() })) })
-      .parse(yaml.load(await readFile(source, 'utf8')))
-    feedData.path = publishedNames.get(feedData.path) ?? feedData.path
-    for (const file of feedData.files) file.url = publishedNames.get(file.url) ?? file.url
-    if (highlights) feedData.releaseNotes = highlights
+    const input = yaml.load(await readFile(source, 'utf8'))
+    let feedData: Record<string, unknown>
     if (name === 'latest-mac.yml') {
-      const dmg = artifacts.find(entry => entry.format === 'dmg' && entry.arch === 'arm64')
-      if (dmg) {
-        const digest = createHash('sha512')
-        for await (const chunk of createReadStream(join(out, dmg.name))) digest.update(chunk as Buffer)
-        feedData.dshuInstaller = { url: dmg.name, sha512: digest.digest('base64'), size: dmg.bytes }
-      }
+      // The builder may describe a ZIP. Only the release metadata applies to the published DMG.
+      const metadata = z.object({
+        version: z.string(), releaseDate: z.string().optional(), releaseNotes: z.string().optional(),
+      }).parse(input)
+      const url = releaseName(version, 'mac-arm64', 'dmg')
+      const dmg = downloads.get(url)
+      if (!dmg) throw new Error(`release collect: ${name} requires ${url}`)
+      feedData = { ...metadata, files: [{ url, ...dmg }], path: url, sha512: dmg.sha512 }
+    } else {
+      const index = z.looseObject({ path: z.string(), files: z.array(z.looseObject({ url: z.string() })) }).parse(input)
+      index.path = publishedNames.get(index.path) ?? index.path
+      for (const file of index.files) file.url = publishedNames.get(file.url) ?? file.url
+      feedData = index
     }
-    await writeFile(join(out, name), yaml.dump(feedData, { lineWidth: -1 }))
+    if (highlights) feedData.releaseNotes = highlights
+    const contents = yaml.dump(feedData, { lineWidth: -1 })
+    verifyReleaseFeed(version, name, contents, downloads)
+    await writeFile(join(out, name), contents)
     feeds.push({ name, bytes: (await stat(join(out, name))).size, sha256: await sha256File(join(out, name)) })
   }
 
   await writeFile(join(out, 'SHA256SUMS.txt'),
-    `${[...written.map(artifact => `${artifact.sha256.toLowerCase()}  ${artifact.name}`),
+    `${[...artifacts.map(artifact => `${artifact.sha256.toLowerCase()}  ${artifact.name}`),
       ...feeds.map(feed => `${feed.sha256.toLowerCase()}  ${feed.name}`),
       ...auxiliary.map(entry => `${entry.sha256.toLowerCase()}  ${entry.name}`),
       `${licenseHash.toLowerCase()}  LICENSE`].join('\n')}\n`)
@@ -355,7 +356,7 @@ export async function collectRelease(options: CollectReleaseOptions): Promise<re
     ...(options.commit === undefined ? {} : { sourceCommit: options.commit }),
     ...(options.commit === undefined ? {} : { sourceDirty: options.dirty ?? false }),
     ...(options.sourceNote === undefined ? {} : { sourceNote: options.sourceNote }),
-    artifacts: written.map(artifact => ({
+    artifacts: artifacts.map(artifact => ({
       target: artifact.target, platform: artifact.platform, arch: artifact.arch,
       format: artifact.format, name: artifact.name, bytes: artifact.bytes, sha256: artifact.sha256,
       source: artifact.source,
@@ -364,9 +365,9 @@ export async function collectRelease(options: CollectReleaseOptions): Promise<re
     ...(auxiliary.length === 0 ? {} : { auxiliary }),
   }
   await writeFile(join(out, 'RELEASE-MANIFEST.json'), `${JSON.stringify(manifest, null, 2)}\n`)
-  await writeFile(join(out, 'README.txt'), releaseReadme(written, version, options.commit))
-  process.stdout.write(`release collect: ${written.length} artifacts in ${out}\n`)
-  for (const artifact of written) process.stdout.write(`  ${artifact.name}  ${artifact.bytes} bytes  ${artifact.sha256}\n`)
+  await writeFile(join(out, 'README.txt'), releaseReadme(artifacts, version, options.commit))
+  process.stdout.write(`release collect: ${artifacts.length} artifacts in ${out}\n`)
+  for (const artifact of artifacts) process.stdout.write(`  ${artifact.name}  ${artifact.bytes} bytes  ${artifact.sha256}\n`)
   for (const feed of feeds) process.stdout.write(`  ${feed.name}  ${feed.bytes} bytes  ${feed.sha256}\n`)
   for (const entry of auxiliary) process.stdout.write(`  ${entry.name}  ${entry.bytes} bytes  ${entry.sha256}\n`)
   if (options.zip === true) {
@@ -374,7 +375,7 @@ export async function collectRelease(options: CollectReleaseOptions): Promise<re
       process.stdout.write(`  ${basename(archive.path)}  ${archive.bytes} bytes  ${archive.sha256}\n`)
     }
   }
-  return written
+  return artifacts
 }
 
 async function main(): Promise<void> {

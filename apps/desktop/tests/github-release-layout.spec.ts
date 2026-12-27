@@ -6,6 +6,7 @@ import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { buildBlockMap } from 'app-builder-lib/out/targets/blockmap/blockmap.js'
 import yaml from 'js-yaml'
 import { gt, SemVer } from 'semver'
 import { AppUpdater } from 'electron-updater/out/AppUpdater.js'
@@ -21,7 +22,7 @@ import { uncensoredUpdateConfig } from '../scripts/uncensored-update.mjs'
 const version = '2026.11.24.0'
 const name = (suffix: string): string => 'DSHU-' + version + '-' + suffix
 const matrix = {
-  'latest.yml': ['win-x64.exe'], 'latest-mac.yml': ['mac-arm64.zip'],
+  'latest.yml': ['win-x64.exe'], 'latest-mac.yml': ['mac-arm64.dmg'],
   'latest-linux.yml': ['linux-x64.deb', 'linux-x64.rpm'], 'latest-linux-arm64.yml': ['linux-arm64.deb'],
 }
 async function fixture() {
@@ -29,20 +30,21 @@ async function fixture() {
   onTestFinished(() => rm(dir, { recursive: true, force: true }))
   const source = join(dir, 'collected'), out = join(dir, 'upload')
   await mkdir(source)
-  async function save(filename: string, contents: string) {
+  async function save(filename: string, contents: string | Buffer) {
     await writeFile(join(source, filename), contents)
     return { name: filename, bytes: Buffer.byteLength(contents), sha256: createHash('sha256').update(contents).digest('hex') }
   }
-  const payloads = [...Object.values(matrix).flat(), 'mac-arm64.dmg', 'mac-arm64.zip.blockmap', 'win-x64.exe.blockmap']
-  const receipts = await Promise.all(payloads.map(suffix => save(name(suffix), suffix)))
+  const artifacts = await Promise.all(Object.values(matrix).flat().map(suffix => save(name(suffix), suffix)))
+  const map = join(dir, 'setup.blockmap')
+  await buildBlockMap(join(source, name('win-x64.exe')), 'gzip', map)
+  const auxiliary = [await save(name('win-x64.exe.blockmap'), await readFile(map))]
   const indexes = await Promise.all(Object.entries(matrix).map(async ([index, suffixes]) => {
     const files = suffixes.map(suffix => ({ url: name(suffix), sha512: createHash('sha512').update(suffix).digest('base64'), size: suffix.length }))
     const [first] = files
     if (!first) throw new Error('Missing fixture download for ' + index)
     return save(index, yaml.dump({ version: '2026.1124.0', files, path: first.url, sha512: first.sha512 }))
   }))
-  const manifest = { schemaVersion: 1, kind: 'release-manifest', version, artifacts: receipts.filter(it => !/\.(zip|blockmap)$/u.test(it.name)),
-    auxiliary: receipts.filter(it => /\.(zip|blockmap)$/u.test(it.name)), feeds: indexes }
+  const manifest = { schemaVersion: 1, kind: 'release-manifest', version, artifacts, auxiliary, feeds: indexes }
   const writeManifest = () => writeFile(join(source, 'RELEASE-MANIFEST.json'), JSON.stringify(manifest))
   await writeManifest()
   await save('stale-test-build.exe', 'local only')
@@ -66,9 +68,9 @@ async function installerFixture() {
   const { source, out, manifest } = await fixture()
   const draft = '## 从旧版升级\r\n\r\n沿用原来的安装格式。  \r\n安装后从「关于」核对版本。'
   await writeFile(join(source, 'release draft.md'), '\uFEFF' + draft + '\r\n')
-  await stageGithubRelease(source, out, false, join(source, 'release draft.md'))
+  await stageGithubRelease(source, out, true, join(source, 'release draft.md'))
   const base = 'https://github.com/Water-Run/deepseek-harness-uncensored/releases/download/v' + version + '/'
-  const assets = manifest.artifacts.map(file => ({
+  const assets = [...manifest.artifacts, ...manifest.auxiliary, ...manifest.feeds].map(file => ({
     name: file.name, size: file.bytes, state: 'uploaded', digest: 'sha256:' + file.sha256, browser_download_url: base + file.name,
   }))
   const release = { tag_name: 'v' + version, published_at: '2026-11-24T00:00:00Z', draft: false, prerelease: false,
@@ -86,7 +88,7 @@ it.each(['missing', 'incorrect', 'duplicate', 'corrupt installer'])('rejects an 
   let message = 'Missing or incorrect public SHA-256'
   if (problem === 'corrupt installer') {
     await writeFile(join(out, 'installers', asset.name), Buffer.alloc(asset.bytes, 0))
-    message = 'Local installer bytes differ'
+    message = 'SHA-256 differs'
   } else if (problem === 'duplicate') {
     body = body.replace(row, row + '\n' + row)
     message = 'Repeated public SHA-256'
@@ -96,7 +98,7 @@ it.each(['missing', 'incorrect', 'duplicate', 'corrupt installer'])('rejects an 
   await expect(verifyPublicFiles(body)).rejects.toThrow(message)
 })
 
-it('reads the latest release metadata and verifies each platform installer from the five-asset upload', async () => {
+it('reads the latest release metadata and verifies each platform installer from the full upload', async () => {
   const { out, manifest, release, assets, base, draft, verifyPublicFiles } = await installerFixture()
   expect(release.body).toMatch(/^## 从旧版升级/u)
   const visible = release.body.replace(/<!--[\s\S]*?-->/gu, '')
@@ -183,14 +185,15 @@ it.each([
   await expect(readdir(out)).rejects.toMatchObject({ code: 'ENOENT' })
 })
 
-it('stages twelve release files without substituting labels for their names', async () => {
+it('stages ten release files without substituting labels for their names', async () => {
   const { source, out, manifest } = await fixture()
   await stageGithubRelease(source, out)
   expect(await readdir(join(out, 'installers'))).toHaveLength(5)
   const uploads = (await readFile(join(out, 'upload-files.txt'), 'utf8')).trim().split('\n')
-  expect(uploads).toHaveLength(12)
+  expect(uploads).toHaveLength(10)
   expect(uploads).toContain('updates/' + name('win-x64.exe.blockmap'))
-  expect(uploads).toContain('updates/' + name('mac-arm64.zip.blockmap'))
+  expect(uploads).toContain('installers/' + name('mac-arm64.dmg'))
+  expect(uploads.join('\n')).not.toContain('.zip')
   expect(uploads.join('')).not.toContain('#')
   for (const entry of uploads) expect(await readFile(join(out, entry))).not.toHaveLength(0)
   expect(uploads.join('\n')).not.toContain('stale')
@@ -209,14 +212,53 @@ it('stages twelve release files without substituting labels for their names', as
   await expect(stageGithubRelease(source, out, true)).rejects.toThrow('new output directory')
 })
 
-it.each(['win-x64.exe.blockmap', 'mac-arm64.zip.blockmap'])('rejects a missing or altered %s', async (suffix) => {
+it('rejects a missing or altered Windows blockmap', async () => {
+  const suffix = 'win-x64.exe.blockmap'
   const { source, out, manifest, writeManifest } = await fixture()
   const path = join(source, name(suffix))
-  await writeFile(path, 'x'.repeat(suffix.length))
+  await writeFile(path, Buffer.alloc(manifest.auxiliary[0]!.bytes))
   await expect(stageGithubRelease(source, out)).rejects.toThrow('SHA-256 differs')
   manifest.auxiliary = manifest.auxiliary.filter(entry => entry.name !== name(suffix))
   await writeManifest()
   await expect(stageGithubRelease(source, out)).rejects.toThrow('update payloads')
+  await expect(readdir(out)).rejects.toMatchObject({ code: 'ENOENT' })
+})
+
+it('withholds the upload when an intact blockmap belongs to a different installer', async () => {
+  const { source, out, manifest, writeManifest, save } = await fixture()
+  const map = join(source, 'other.blockmap')
+  await buildBlockMap(join(source, 'stale-test-build.exe'), 'gzip', map)
+  manifest.auxiliary[0] = await save(name('win-x64.exe.blockmap'), await readFile(map))
+  await writeManifest()
+  await expect(stageGithubRelease(source, out)).rejects.toThrow(/external blockmap/u)
+  await expect(readdir(out)).rejects.toMatchObject({ code: 'ENOENT' })
+})
+
+it('rejects installer-only previews, obsolete ZIP assets and altered update files in a public release', async () => {
+  const { out, release, assets } = await installerFixture()
+  await expect(verifyPublicInstallers(out, { ...release, assets: assets.slice(0, 5) })).rejects.toThrow('published assets')
+  const dmg = assets.find(asset => asset.name.endsWith('.dmg'))!
+  const zip = { ...dmg, name: name('mac-arm64.zip') }
+  await expect(verifyPublicInstallers(out, { ...release, assets: [...assets, zip] })).rejects.toThrow('published assets')
+  for (const filename of [name('win-x64.exe.blockmap'), 'latest-mac.yml']) {
+    const corrupt = assets.map(asset => asset.name === filename ? { ...asset, digest: 'sha256:' + '0'.repeat(64) } : asset)
+    await expect(verifyPublicInstallers(out, { ...release, assets: corrupt })).rejects.toThrow(filename)
+  }
+})
+
+it.each(['ZIP path', 'DMG hash', 'side metadata', 'wrong size'])('rejects a macOS index with %s before staging', async (problem) => {
+  const { source, out, manifest, save, writeManifest } = await fixture()
+  const index = 'latest-mac.yml'
+  const suffix = 'mac-arm64.dmg'
+  const dmg = { url: name(suffix), size: suffix.length, sha512: createHash('sha512').update(suffix).digest('base64') }
+  if (problem === 'ZIP path') dmg.url = name('mac-arm64.zip')
+  if (problem === 'DMG hash') dmg.sha512 = createHash('sha512').update('other').digest('base64')
+  if (problem === 'wrong size') dmg.size += 1
+  const feed = { version: '2026.1124.0', files: [dmg], path: dmg.url, sha512: dmg.sha512,
+    ...(problem === 'side metadata' ? { dshuInstaller: dmg } : {}) }
+  manifest.feeds[manifest.feeds.findIndex(it => it.name === index)] = await save(index, yaml.dump(feed))
+  await writeManifest()
+  await expect(stageGithubRelease(source, out)).rejects.toThrow()
   await expect(readdir(out)).rejects.toMatchObject({ code: 'ENOENT' })
 })
 
@@ -244,7 +286,7 @@ it.each(['extra payload', 'wrong bytes', 'wrong feed hash', 'wrong version', 'mi
   },
 )
 
-it('resolves the bridge after an old installation selects the public channel', async () => {
+it('resolves each published installer from its public channel', async () => {
   const { source, out } = await fixture()
   await stageGithubRelease(source, out, true)
   const require = createRequire(process.env.DSH_RELEASED_DESKTOP_MANIFEST ?? import.meta.url)
@@ -273,7 +315,7 @@ it('resolves the bridge after an old installation selects the public channel', a
       return response
     }
     for (const [platform, arch, extension] of [
-      ['win32', 'x64', 'exe'], ['darwin', 'arm64', 'zip'], ['linux', 'x64', 'deb'], ['linux', 'x64', 'rpm'], ['linux', 'arm64', 'deb'],
+      ['win32', 'x64', 'exe'], ['darwin', 'arm64', 'dmg'], ['linux', 'x64', 'deb'], ['linux', 'x64', 'rpm'], ['linux', 'arm64', 'deb'],
     ] as const) {
       process.env.TEST_UPDATER_ARCH = arch
       const { channel: packagedChannel, publicUrl: base } = uncensoredUpdateConfig(platform, arch)
@@ -334,12 +376,8 @@ it('resolves the actual staged indexes and keeps both Linux x64 packages', async
   ] as const) {
     const document = yaml.load(await readFile(join(out, 'updates', index), 'utf8'))
     const info = feedUpdateInfo(document, '2026.1123.0', platform, arch)
-    if (platform === 'darwin') {
-      expect(info).toBeUndefined()
-    } else {
-      const base = 'https://github.com/Water-Run/deepseek-harness-uncensored/releases/download/v' + version + '/'
-      expect(info?.files.map(file => file.url)).toEqual(matrix[index].map(suffix => base + name(suffix)))
-    }
+    const base = 'https://github.com/Water-Run/deepseek-harness-uncensored/releases/download/v' + version + '/'
+    expect(info?.files.map(file => file.url)).toEqual(matrix[index].map(suffix => base + name(suffix)))
   }
 })
 

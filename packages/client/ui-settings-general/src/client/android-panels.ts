@@ -39,12 +39,12 @@ export function registerAndroidPanels(ctx: Context): void {
       inject: (): PanelRowInjected => ({
         panel,
         hooks: { panelPreferences: values },
-        setPanel: enabled => bridge.postMessage(`${panel}:${enabled ? 'on' : 'off'}`),
+        setPanel: (enabled) => { bridge.postMessage(`${panel}:${enabled ? 'on' : 'off'}`) },
       }),
     }, AndroidPanelRow))
   }
   ctx.slots.inject('settings.general.item', () => ctx.slots.register({
     name: 'settings.general.item', id: 'android-storage', order: 13, locale: 'settings',
-    inject: (): StorageRowInjected => ({ openStorage: () => bridge.postMessage('storage') }),
+    inject: (): StorageRowInjected => ({ openStorage: () => { bridge.postMessage('storage') } }),
   }, AndroidStorageRow))
 }

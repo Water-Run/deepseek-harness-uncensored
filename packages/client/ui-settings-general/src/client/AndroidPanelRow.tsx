@@ -32,7 +32,7 @@ export function AndroidPanelRow({ panel, usePanelPreferences, setPanel, t }:
 
 /** Opens the local app's file-size inventory and offline environment controls. */
 export interface StorageRowInjected {
-  openStorage(): void
+  openStorage: () => void
 }
 
 /**

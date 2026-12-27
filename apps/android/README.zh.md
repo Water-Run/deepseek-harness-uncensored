@@ -86,15 +86,21 @@ pnpm run build:android
 pnpm run build:check
 ```
 
-测试包位于 `apps/android/app/build/outputs/apk/candidate/app-candidate.apk`，关闭调试并使用本机 Android 调试密钥签署。以下测试请使用隔离的 x86_64 模拟器。测试会创建项目、切换并恢复测试系统、启停服务和终端。Windows 使用 `gradlew.bat`。
+测试包位于 `apps/android/app/build/outputs/apk/candidate/app-candidate.apk`，关闭调试并使用本机 Android 调试密钥签署。以下测试请使用隔离的 x86_64 模拟器。测试会创建项目、切换并恢复测试系统、启停服务和终端。将 `emulator-5596` 替换成 `adb devices` 显示的设备序列号。Windows 使用 `gradlew.bat`。
 
 ```sh
 python apps/android/runtime/prepare.py --abi x86_64
 cd apps/android
 ./gradlew -Pabi=x86_64 app:assembleDebug app:assembleDebugAndroidTest
-adb install -r -t app/build/outputs/apk/debug/app-debug.apk
-adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb shell am instrument -w com.dshuai.test/androidx.test.runner.AndroidJUnitRunner
+adb -s emulator-5596 install -r -t app/build/outputs/apk/debug/app-debug.apk
+adb -s emulator-5596 install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+cd ../..
+```
+
+全新模拟器上先启动应用。若出现通知权限提示，选择允许或拒绝，避免系统弹窗接收测试输入。通过应用菜单停止服务后，在仓库根目录运行以下命令。脚本核对测试总数、逐项结果和结束状态。即使 `adb` 返回成功，失败、跳过、零用例或中途中断都会使检查失败。
+
+```sh
+pnpm run test:android:device -- --serial emulator-5596
 ```
 
 [prepare.py](runtime/prepare.py) 校验 [Android 启动组件](runtime/termux.lock)、[Fedora 基础镜像](runtime/fedora.py)与 [RPM 清单](runtime/fedora.lock)。脚本交叉编译 Android 伪终端和 Linux 文件锁，并校验 APK 载荷与原生库对齐。设置 `DSHU_ANDROID_CACHE` 可复用已校验的下载。只有已准备过相同 ABI、仅更新 Web 或 Host 构建文件时才可使用 `--host-only`。开源组件见[第三方声明](NOTICES.md)。

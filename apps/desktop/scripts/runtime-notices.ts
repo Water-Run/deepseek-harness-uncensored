@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
+import { z } from 'zod'
 import supplements from '../../../LICENSES/npm/sources.json' with { type: 'json' }
 
 interface NoticeFile {
@@ -39,13 +40,40 @@ const UPSTREAM_GAPS = new Set([
   'sherpa-onnx-win-x64@1.13.8',
 ])
 const SUPPLEMENTS_ROOT = join(import.meta.dirname, '../../../LICENSES/npm')
-const NATIVE_OFFICE_NOTICE_FILES = [
+const OFFICE_LICENSES = [
   'licenses/DeepSeek-Harness-MIT.txt',
   'licenses/LibreOffice-MPL-2.0.txt',
   'licenses/LibreOffice-third-party.html',
-  'program/NOTICE',
-  'program/license.txt',
 ]
+const WINDOWS_OFFICE_NOTICES = [...OFFICE_LICENSES, 'program/NOTICE', 'program/license.txt']
+const OFFICE_SOURCES = 'sources/packages/frame-forwarding/LICENSE'
+const OFFICE_WEBGPU = [
+  'licenses/webgpu/DSH-LICENSE',
+  'licenses/webgpu/abseil-cpp/LICENSE',
+  'licenses/webgpu/dawn/LICENSE',
+  'licenses/webgpu/jinja2/LICENSE.rst',
+  'licenses/webgpu/markupsafe/LICENSE',
+  'licenses/webgpu/spirv-headers/LICENSE',
+  'licenses/webgpu/spirv-headers/LICENSES/CC-BY-4.0.txt',
+  'licenses/webgpu/spirv-headers/LICENSES/MIT.txt',
+]
+const MAC_OFFICE_NOTICES = [
+  ...OFFICE_LICENSES, OFFICE_SOURCES, ...OFFICE_WEBGPU,
+  'program/LibreOfficeDev.app/Contents/Resources/LICENSE',
+  'program/LibreOfficeDev.app/Contents/Resources/NOTICE',
+]
+const LINUX_OFFICE_NOTICES = [...OFFICE_LICENSES, OFFICE_SOURCES, 'program/NOTICE', 'program/LICENSE']
+const OFFICE_024: Readonly<Record<string, readonly string[]>> = {
+  '@deepseek-ai/libreoffice-kit-darwin-arm64@0.2.4': MAC_OFFICE_NOTICES,
+  '@deepseek-ai/libreoffice-kit-darwin-x64@0.2.4': MAC_OFFICE_NOTICES,
+  '@deepseek-ai/libreoffice-kit-linux-arm64-glibc@0.2.4': LINUX_OFFICE_NOTICES,
+  '@deepseek-ai/libreoffice-kit-linux-x64-glibc@0.2.4': LINUX_OFFICE_NOTICES,
+  '@deepseek-ai/libreoffice-kit-win32-x64@0.2.4': [...WINDOWS_OFFICE_NOTICES, OFFICE_SOURCES, ...OFFICE_WEBGPU],
+}
+const officePrebuilds = z.object({
+  schemaVersion: z.literal(1), version: z.literal('0.2.4'), platform: z.string(),
+  files: z.record(z.string(), z.string()),
+})
 const WASM_OFFICE_NOTICE_FILES = [
   'licenses/DeepSeek-Harness-MIT.txt',
   'licenses/LICENSE',
@@ -62,13 +90,8 @@ const PI_SCHEMA_NOTICE_FILES = [
 const NESTED_NOTICE_FILES: Readonly<Record<string, readonly string[]>> = {
   '@deepseek-ai/libreoffice-kit-wasm@0.1.5': WASM_OFFICE_NOTICE_FILES,
   '@deepseek-ai/libreoffice-kit-wasm@0.2.3': WASM_OFFICE_NOTICE_FILES,
-  '@deepseek-ai/libreoffice-kit-darwin-arm64@0.2.4': NATIVE_OFFICE_NOTICE_FILES,
-  '@deepseek-ai/libreoffice-kit-darwin-x64@0.2.4': NATIVE_OFFICE_NOTICE_FILES,
-  '@deepseek-ai/libreoffice-kit-linux-arm64-glibc@0.2.4': NATIVE_OFFICE_NOTICE_FILES,
-  '@deepseek-ai/libreoffice-kit-linux-x64-glibc@0.2.4': NATIVE_OFFICE_NOTICE_FILES,
-  '@deepseek-ai/libreoffice-kit-win32-x64@0.1.5': NATIVE_OFFICE_NOTICE_FILES,
-  '@deepseek-ai/libreoffice-kit-win32-x64@0.2.3': NATIVE_OFFICE_NOTICE_FILES,
-  '@deepseek-ai/libreoffice-kit-win32-x64@0.2.4': NATIVE_OFFICE_NOTICE_FILES,
+  '@deepseek-ai/libreoffice-kit-win32-x64@0.1.5': WINDOWS_OFFICE_NOTICES,
+  '@deepseek-ai/libreoffice-kit-win32-x64@0.2.3': WINDOWS_OFFICE_NOTICES,
   '@earendil-works/pi-schema@1.8.0': PI_SCHEMA_NOTICE_FILES,
 }
 
@@ -87,7 +110,7 @@ async function optionalFile(path: string): Promise<Buffer | undefined> {
 /**
  * Write an exact-package notice inventory before the runtime file inventory is sealed.
  * Missing texts and incomplete reviewed collections remain review-required; this report does not certify license compatibility.
- * I/O or supplement-integrity failure aborts preparation; the caller discards the partially written runtime.
+ * I/O, Office platform or digest failures abort preparation. The caller discards the partially written runtime.
  * @param root Materialized runtime with real files rather than dependency links.
  * @param sourceDirectory Directory holding the version-pinned supplemental texts.
  * @returns Package inventory, including unresolved upstream notice gaps.
@@ -109,10 +132,15 @@ export async function prepareRuntimeNotices(root: string, sourceDirectory = SUPP
     }
     const identity = `${manifest.name}@${manifest.version}`
     const notices: NoticeFile[] = []
-    const engineCollection = NESTED_NOTICE_FILES[identity]
+    const nativeOffice = OFFICE_024[identity]
+    const engineCollection = nativeOffice ?? NESTED_NOTICE_FILES[identity]
       ?? (manifest.name === '@deepseek-ai/dsh-cua-macos' ? CUA_MACOS_NOTICE_FILES : undefined)
     const officeEngine = manifest.name.startsWith('@deepseek-ai/libreoffice-kit-')
     let missingExpectedText = officeEngine && engineCollection === undefined
+    const prebuilds = nativeOffice && officePrebuilds.parse(JSON.parse(await readFile(join(directory, 'prebuilds.json'), 'utf8')))
+    if (prebuilds && manifest.name !== `@deepseek-ai/libreoffice-kit-${prebuilds.platform}`) {
+      throw new Error(`desktop notices: mismatched Office platform at ${path}`)
+    }
     for (const file of await readdir(directory, { withFileTypes: true })) {
       if (!file.isFile()) continue
       const namedNotice = /^(?:licen[cs]e|copying|copyright|notice)(?:[._-].*)?$/iu.test(file.name)
@@ -126,7 +154,13 @@ export async function prepareRuntimeNotices(root: string, sourceDirectory = SUPP
     for (const file of engineCollection ?? []) {
       const bytes = await optionalFile(join(directory, ...file.split('/')))
       if (bytes === undefined || bytes.toString('utf8').trim().length === 0) missingExpectedText = true
-      else notices.push({ path: `${path}/${file}`, sha256: sha256(bytes) })
+      else {
+        const digest = sha256(bytes)
+        if (prebuilds && prebuilds.files[file] !== digest) {
+          throw new Error(`desktop notices: Office text differs from prebuilds.json at ${path}/${file}`)
+        }
+        notices.push({ path: `${path}/${file}`, sha256: digest })
+      }
     }
     if (reaBytes && reaText.includes(`===== ${identity} =====`)) {
       notices.push({ path: REA_AGGREGATE, sha256: sha256(reaBytes) })

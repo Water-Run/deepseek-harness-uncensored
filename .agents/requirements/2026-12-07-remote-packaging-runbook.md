@@ -114,9 +114,9 @@ node apps/desktop/scripts/test-windows-installer.mjs --uninstall-only
 
 ## 八、上传清单与更新索引
 
-按[桌面发布说明](../../apps/desktop/publishing/README.zh.md)收集 12 件。三份辅助文件命名为 `DSHU-<版本>-mac-arm64.zip`、`DSHU-<版本>-mac-arm64.zip.blockmap`、`DSHU-<版本>-win-x64.exe.blockmap`。Linux x64 两个安装包共用一个索引，分机出包时核对两条记录的大小与 SHA-512。索引不匹配时停止，重新取得与两份成品一致的索引。
+按[桌面发布说明](../../apps/desktop/publishing/README.zh.md)收集 10 件。辅助文件只取 `DSHU-<版本>-win-x64.exe.blockmap`，macOS 取 DMG 与构建索引。Linux x64 两个安装包共用一个索引，分机出包时核对两条记录的大小与 SHA-512。索引不匹配时停止，重新取得与两份成品一致的索引。
 
-上传清单的每行是相对路径。不要追加 `#标签`，GitHub 会用标签替代显示文件名。发布后校验时传入原收集目录，以同时核对 ZIP 与两份 blockmap。
+上传清单的每行是相对路径。不要追加 `#标签`，GitHub 会用标签替代显示文件名。发布后校验时传入原收集目录，逐个比对本地文件与公开摘要。
 
 ## 九、构建与发布后清理
 

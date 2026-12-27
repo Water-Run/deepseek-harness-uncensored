@@ -1,4 +1,8 @@
 /** Asset names and channel checks shared by local staging and published releases. */
+import { createHash } from 'node:crypto'
+import { createReadStream } from 'node:fs'
+import { lstat } from 'node:fs/promises'
+import { join } from 'node:path'
 import { parseCalendarVersion } from '@deepseek-ai/dsh-product-version/bootstrap'
 import yaml from 'js-yaml'
 import { z } from 'zod'
@@ -15,13 +19,13 @@ export const installers = [
 /** Payloads listed in each platform's update index. */
 export const feeds = {
   'latest.yml': ['win-x64.exe'],
-  'latest-mac.yml': ['mac-arm64.zip'],
+  'latest-mac.yml': ['mac-arm64.dmg'],
   'latest-linux.yml': ['linux-x64.deb', 'linux-x64.rpm'],
   'latest-linux-arm64.yml': ['linux-arm64.deb'],
 }
 
-/** Block maps must accompany the exact installer or ZIP with the same basename. */
-export const blockmaps = ['win-x64.exe.blockmap', 'mac-arm64.zip.blockmap'] as const
+/** Only the Windows installer uses a separately published block map. */
+export const blockmaps = ['win-x64.exe.blockmap'] as const
 
 /** File identity from the collector before upload. */
 const receipt = z.object({ name: z.string(), bytes: z.number().int().positive(), sha256: z.string().regex(/^[a-f\d]{64}$/iu) })
@@ -38,9 +42,26 @@ const feedFile = z.object({
 const feedSchema = z.object({
   version: z.string(),
   files: z.array(feedFile),
-  dshuInstaller: feedFile.optional(),
+  releaseDate: z.string().optional(), releaseNotes: z.string().optional(),
+  dshuInstaller: z.never().optional(),
   path: z.string(), sha512: z.string(), packages: z.never().optional(),
 })
+
+/**
+ * Verify a local file against a receipt and calculate its update digest in the same pass.
+ * @param directory - Directory containing the validated release filenames.
+ * @param file - Expected size and SHA-256 from the collector or GitHub.
+ * @returns Base64 SHA-512 of the checked bytes.
+ */
+export async function verifyReleaseFile(directory: string, file: z.infer<typeof receipt>): Promise<string> {
+  const path = join(directory, file.name)
+  const info = await lstat(path)
+  if (!info.isFile() || info.size !== file.bytes) throw new Error(`GitHub release: unexpected file size for ${file.name}`)
+  const sha256 = createHash('sha256'), sha512 = createHash('sha512')
+  for await (const chunk of createReadStream(path)) { sha256.update(chunk as Buffer); sha512.update(chunk as Buffer) }
+  if (sha256.digest('hex') !== file.sha256.toLowerCase()) throw new Error(`GitHub release: SHA-256 differs for ${file.name}`)
+  return sha512.digest('base64')
+}
 
 /**
  * Reject missing, duplicate and unexpected files.
@@ -59,12 +80,12 @@ export function exactNames(actual: readonly string[], expected: readonly string[
  * @param display - Public product version.
  * @param index - Published YAML filename.
  * @param contents - Untrusted channel metadata.
- * @param files - Payload sizes and available SHA-512 digests, keyed by release name.
+ * @param files - Payload sizes and SHA-512 digests, keyed by release name.
  * @returns The names resolved in this index.
  */
 export function verifyReleaseFeed(
   display: string, index: string, contents: string,
-  files: ReadonlyMap<string, { size: number; sha512?: string }>,
+  files: ReadonlyMap<string, { size: number; sha512: string }>,
 ): string[] {
   const version = parseCalendarVersion(display)
   const suffixes = Object.entries(feeds).find(([key]) => key === index)?.[1]
@@ -75,12 +96,9 @@ export function verifyReleaseFeed(
   if (info.version !== version.runtime || !info.files.some(file => file.url === info.path && file.sha512 === info.sha512)) {
     throw new Error(`GitHub release: invalid version or legacy path/digest in ${index}`)
   }
-  if (info.dshuInstaller && (index !== 'latest-mac.yml' || info.dshuInstaller.url !== 'DSHU-' + display + '-mac-arm64.dmg')) {
-    throw new Error('GitHub release: unexpected DMG metadata in ' + index)
-  }
-  for (const file of info.dshuInstaller ? [...info.files, info.dshuInstaller] : info.files) {
+  for (const file of info.files) {
     const target = files.get(file.url)
-    if (target?.size !== file.size || (target.sha512 !== undefined && target.sha512 !== file.sha512)) {
+    if (target?.size !== file.size || target.sha512 !== file.sha512) {
       throw new Error(`GitHub release: invalid size or SHA-512 for ${file.url} in ${index}`)
     }
   }

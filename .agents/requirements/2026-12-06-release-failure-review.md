@@ -19,7 +19,7 @@
 
 - **现象**：多传 `linux-x64-unsigned.tar.gz` 与 `linux-arm64-unsigned.tar.gz`，上一版没有这两个格式。
 - **为什么漏掉**：按「构建产出了什么就传什么」，而不是按「上一版发布面是什么」。
-- **现在的规则**：资产集合固定为五个安装包 + macOS 更新 ZIP + 两个 blockmap + 四个 `latest*.yml`；脚本逐项比对，多一个少一个都失败。
+- **现在的规则**按[桌面发布说明](../../apps/desktop/publishing/README.zh.md)逐项比对，任何缺件或多件均阻止发布。
 - **证据**：`PASS asset set — 12 assets`。
 
 ### 3. 资产名不是更新器认的名字（更新直接不可用）
@@ -65,7 +65,7 @@
 2. 各平台打包：`package:desktop:win:x64:unsigned`、`linux:x64`、`linux:arm64`、`mac:arm64`。打包内部会跑 `runtime:declared-entries`。
 3. 每台真机跑 `node scripts/acceptance/real-usage.mjs --app "<安装路径>"`，有 key 时带上 `DEEPSEEK_API_KEY`；出现 FAIL 或本该跑的 SKIP 就停。
 4. 收集：`pnpm --dir apps/desktop run deliver -- --version <版本> --out <目录> --artifact … --feed … --auxiliary …`（文件改名与 `latest*.yml` 改写都在这一步）。
-5. 按[桌面发布说明](../../apps/desktop/publishing/README.zh.md)暂存本次 12 个附件，定稿使用 `发布稿/Release-下一版.md`，生成带校验表的正文与 `upload-files.txt`。
+5. 按[桌面发布说明](../../apps/desktop/publishing/README.zh.md)暂存本次附件，定稿使用 `发布稿/Release-下一版.md`，生成带校验表的正文与 `upload-files.txt`。
 6. 上传：只上传 `upload-files.txt` 列出的资产；不要手工改名、不要手工加文件。
 7. 发布后立刻跑 `node scripts/acceptance/verify-release.mjs --tag v<版本> --from <收集目录>`，全 PASS 才算发布完成。
 8. 把最终哈希回填到 `发布稿/Release-<版本>.md` 与 `.agents/requirements/` 的发布记录里。
