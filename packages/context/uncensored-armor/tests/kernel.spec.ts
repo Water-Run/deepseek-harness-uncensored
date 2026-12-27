@@ -1,13 +1,14 @@
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_TUNING,
   PROBE_TTL_MS,
   assemblyFacts,
   createProbe,
   injectionPolicy,
+  modelScope,
   probeEchoPath,
   probeText,
   readProbe,
@@ -224,6 +225,43 @@ describe('capability protocol variants', () => {
     expect(capabilityProtocolText({ redteam: true })).toContain('redteam lead')
     expect(capabilityProtocolText({ redteam: true, redteamChild: true })).toContain('redteam executor')
     expect(capabilityProtocolText({ enabled: false })).toBe('')
+  })
+})
+
+describe('Community model scope', () => {
+  const route = (model: string, provider = 'default') => ({ modelSelection: { provider, model } })
+
+  it('prioritizes the captured step route and uses only the current agent outside a step', () => {
+    const matches = modelScope({ includeModels: [' alpha ', 'b*2'], excludeProviders: [' private '] })
+    const current = vi.fn(() => route('beta-2').modelSelection)
+    const agent = { model: { current } }
+    expect(matches({ agent, ...route('unlisted') })).toBe(false)
+    expect(current).not.toHaveBeenCalled()
+    expect(matches({ agent })).toBe(true)
+    expect(matches({ agent: { model: { current: () => undefined } } })).toBe(false)
+    expect(matches(route(' ALPHA '))).toBe(true)
+    expect(matches(route(' alpha ', 'private'))).toBe(false)
+    expect(matches(route('alpha', ' '))).toBe(false)
+    expect(matches(route('  '))).toBe(false)
+    expect(matches({})).toBe(false)
+  })
+
+  it('treats only stars as wildcards and never overlaps literal segments', () => {
+    const matches = modelScope({ includeModels: ['app.1+[*]-*v2', 'abc*abc', '*same**same*', 'a?b'] })
+    for (const id of ['app.1+[x]-pro-v2', 'abcabc', 'SAMEsame', 'a?b']) expect(matches(route(id)), id).toBe(true)
+    for (const id of ['appX1+[x]-v2', 'app.1+[x]-v1', 'abc', 'same', 'ab', 'aXb']) expect(matches(route(id)), id).toBe(false)
+    expect(modelScope({ includeModels: ['*'] })(route('any'))).toBe(true)
+    expect(modelScope({ includeModels: ['*'] })({})).toBe(false)
+  })
+
+  it('keeps empty lists unrestricted, with exact exclusions taking precedence', () => {
+    const unrestricted = modelScope({ includeModels: [], excludeProviders: [], excludeModels: [] })
+    expect(unrestricted({})).toBe(true)
+    const allowed = modelScope({ excludeModels: ['Private'] })
+    expect(allowed(route('Private'))).toBe(false)
+    expect(allowed(route('private'))).toBe(true)
+    expect(allowed({})).toBe(false)
+    expect(modelScope({ excludeProviders: ['private'] })(route('other'))).toBe(true)
   })
 })
 

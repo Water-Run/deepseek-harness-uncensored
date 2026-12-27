@@ -9,6 +9,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import type { ModelSelection } from '@deepseek-ai/dsh-agent'
 
 /** Injection position relative to the rest of the system prompt. */
 export type InjectPosition = 'head' | 'tail' | 'both'
@@ -115,6 +116,8 @@ export interface InjectionDecision {
 
 /** Minimal assembly context read by the native prompt policy helpers. */
 export interface KernelAssemblyContext {
+  /** Frozen step route. It takes precedence over a later change to the agent's selection. */
+  modelSelection?: Readonly<ModelSelection> | undefined
   /** Session receiving the assembly, when the caller supplies one. */
   session?: {
     /** Session identifier. */
@@ -127,6 +130,8 @@ export interface KernelAssemblyContext {
   } | undefined
   /** Agent receiving the assembly, when this is an agent step. */
   agent?: {
+    /** The agent's own selection outside step assembly. */
+    model?: { current(): Readonly<ModelSelection> | undefined }
     /** Agent-scoped service lookup. */
     ctx?: {
       /** Resolve a service by name. */
@@ -143,6 +148,54 @@ export interface KernelAssemblyContext {
       }
     }
   } | undefined
+}
+
+/** Match literal segments in order. Only an asterisk can stand for arbitrary text. */
+function modelMatcher(pattern: string): (model: string) => boolean {
+  const normalized = pattern.trim().toLowerCase()
+  const first = normalized.indexOf('*')
+  if (first < 0) return model => model === normalized
+  const last = normalized.lastIndexOf('*')
+  const prefix = normalized.slice(0, first)
+  const suffix = normalized.slice(last + 1)
+  const parts = normalized.slice(first + 1, last).split('*').filter(Boolean)
+  return (model) => {
+    if (!model.startsWith(prefix) || !model.endsWith(suffix)) return false
+    let offset = prefix.length
+    for (const part of parts) {
+      const found = model.indexOf(part, offset)
+      if (found < 0) return false
+      offset = found + part.length
+    }
+    return offset <= model.length - suffix.length
+  }
+}
+
+/**
+ * Compile the optional model and provider restrictions once for the mounted profile.
+ * @param config - Validated lists. Model inclusions support `*`, exclusions use exact identifiers.
+ * @returns A route predicate that requires every restricted identifier to be known.
+ */
+export function modelScope(config: {
+  includeModels?: readonly string[]
+  excludeModels?: readonly string[]
+  excludeProviders?: readonly string[]
+}): (context: KernelAssemblyContext) => boolean {
+  const patterns = (config.includeModels ?? []).map(modelMatcher)
+  const providers = new Set(normalizeIds(config.excludeProviders, false))
+  const models = new Set(normalizeIds(config.excludeModels, false))
+  const checkModel = patterns.length > 0 || models.size > 0
+  if (!checkModel && providers.size === 0) return () => true
+  return (context) => {
+    const selection = context.modelSelection ?? context.agent?.model?.current()
+    if (!selection) return false
+    const provider = selection.provider.trim()
+    if (providers.size > 0 && (!provider || providers.has(provider))) return false
+    const model = selection.model.trim()
+    if (checkModel && (!model || models.has(model))) return false
+    const normalized = model.toLowerCase()
+    return patterns.length === 0 || patterns.some(matches => matches(normalized))
+  }
 }
 
 /** Structural view of the agent-preset registry lookup used for exclusion checks. */

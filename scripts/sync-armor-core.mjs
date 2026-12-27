@@ -3,8 +3,8 @@
  * Sync and verify the upstream core fragments of the armor prompt.
  *
  * `--check` (default) recomputes the digest of every generated fragment and compares it
- * with `armor-core.lock.json`. It needs no network, so a build can pin the text. It does
- * not compare against upstream.
+ * with `armor-core.lock.json`. The product release, commit and archive must identify
+ * the same version. This check runs offline and does not fetch upstream assets.
  *
  * `--ref <tag>` fetches the pinned upstream sources, asserts that the English fragments
  * still contain the upstream text, decodes the sealed default prompt upstream ships in
@@ -203,7 +203,14 @@ async function runRef(tag) {
 
 function runCheck() {
   const lock = JSON.parse(readFileSync(lockPath, 'utf8'))
+  const { purge } = JSON.parse(readFileSync(join(root, 'product.json'), 'utf8'))
   const drifted = []
+  for (const field of ['repository', 'tag', 'commit', 'commitTime']) {
+    if (!lock[field] || lock[field] !== purge[field]) drifted.push(`purge.${field} does not match the lock`)
+  }
+  if (purge.tag !== `v${purge.version}`) drifted.push('purge.version does not match the tag')
+  if (purge.artifact?.name !== `dsh-purge-community-${purge.version}.tgz`) drifted.push('purge.artifact.name does not match the version')
+  if (!/^[a-f0-9]{64}$/u.test(purge.artifact?.sha256 ?? '')) drifted.push('purge.artifact.sha256: missing or invalid digest')
   for (const fragment of FRAGMENTS) {
     const actual = digest(fragmentText(fragment.file, fragment.name))
     if (actual !== lock.fragments?.[fragment.id]) drifted.push(`${fragment.id}: ${lock.fragments?.[fragment.id] ?? 'missing'} -> ${actual}`)

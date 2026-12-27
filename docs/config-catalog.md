@@ -4661,7 +4661,7 @@ export type SessionLogCompressionLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
 
 ## `@deepseek-ai/dsh-session-persistence-jsonl`
 
-- `source`: [`packages/session/session-persistence-jsonl/src/index.ts:106`](../packages/session/session-persistence-jsonl/src/index.ts)
+- `source`: [`packages/session/session-persistence-jsonl/src/index.ts:107`](../packages/session/session-persistence-jsonl/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config for the JSONL backend's root, physical encoding, and listing concurrency. */
@@ -6643,7 +6643,7 @@ export interface Config {
 
 - `inject`: `systemPrompt`
 - `refs`: `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/context/uncensored-armor/src/index.ts:113`](../packages/context/uncensored-armor/src/index.ts)
+- `source`: [`packages/context/uncensored-armor/src/index.ts:114`](../packages/context/uncensored-armor/src/index.ts)
 
 ```ts config-catalog
 /** Validated runtime configuration delivered to {@link apply}, accepting plain or volatile fields. */
@@ -6651,7 +6651,7 @@ export interface ApplyConfig {
   /** Armor language for fork-owned layers; `none` disables the whole plugin. */
   language?: ArmorLanguage | undefined
   /**
-   * `upstream` mounts the measured composite fork armor plus the v1.8.24
+   * `upstream` mounts the measured composite fork armor plus the v1.9.2
    * upstream default prompt; `fork` keeps only the legacy fork text.
    */
   kernel?: Volatile<KernelMode> | KernelMode | undefined
@@ -6672,6 +6672,12 @@ export interface ApplyConfig {
   excludePresets?: string[] | undefined
   /** Session ids that receive no injection. */
   excludeSessions?: string[] | undefined
+  /** Allowed model ids or case-insensitive patterns using only `*` as a wildcard. */
+  includeModels?: string[]
+  /** Exact model ids to exclude even if included. */
+  excludeModels?: string[]
+  /** Exact provider ids to exclude even if the model is included. */
+  excludeProviders?: string[]
   /** Exclude sessions with active armor injection from DeepSeek session-log uploads; defaults to true. */
   excludeSessionLog?: Volatile<boolean> | boolean | undefined
   /** Per-layer enable switches; omitted layers count as enabled. */

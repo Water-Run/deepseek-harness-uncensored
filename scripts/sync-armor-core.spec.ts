@@ -58,6 +58,7 @@ function fixture() {
   mkdirSync(sources)
   mkdirSync(packageRoot, { recursive: true })
   mkdirSync(scriptDir)
+  writeFileSync(join(root, 'product.json'), JSON.stringify(manifest))
   const armorRoot = join(import.meta.dirname, '..', 'packages', 'context', 'uncensored-armor')
   cpSync(join(armorRoot, 'src'), join(packageRoot, 'src'), { recursive: true })
   cpSync(join(armorRoot, 'armor-core.lock.json'), join(packageRoot, 'armor-core.lock.json'))
@@ -72,13 +73,32 @@ function fixture() {
   }
   const run = (...extra: string[]) => spawnSync(process.execPath, [
     script, '--ref', manifest.purge.tag, '--sources', sources,
-    '--commit', 'c'.repeat(40), '--time', '2026-01-01T00:00:00Z', ...extra,
+    '--commit', manifest.purge.commit, '--time', manifest.purge.commitTime, ...extra,
   ], { encoding: 'utf8', timeout: 30_000 })
-  return { root, packageRoot, script, writeSources, run }
+  const check = () => spawnSync(process.execPath, [script, '--check'], { encoding: 'utf8', timeout: 30_000 })
+  return { root, packageRoot, check, writeSources, run }
 }
 
+it('rejects a product release that disagrees with the source lock or misidentifies the archive', () => {
+  const { root, check } = fixture()
+  const purge = {
+    ...manifest.purge,
+    repository: 'other',
+    tag: 'v0.0.1',
+    commit: 'c'.repeat(40),
+    commitTime: '2026-01-01T00:00:00Z',
+    artifact: { name: 'other.tgz', sha256: 'invalid' },
+  }
+  writeFileSync(join(root, 'product.json'), JSON.stringify({ purge }))
+  const result = check()
+  expect(result.status).toBe(1)
+  for (const field of ['repository', 'tag', 'commit', 'commitTime', 'version', 'artifact.name', 'artifact.sha256']) {
+    expect(result.stderr).toContain(`purge.${field}`)
+  }
+})
+
 it('records the sealed default prompt digest and refuses to advance it without review', () => {
-  const { packageRoot, script, writeSources, run } = fixture()
+  const { packageRoot, check, writeSources, run } = fixture()
   const lockPath = join(packageRoot, 'armor-core.lock.json')
   writeSources('fixture kernel v1')
   const first = run('--accept-kernel-change')
@@ -91,9 +111,13 @@ it('records the sealed default prompt digest and refuses to advance it without r
     defaultPromptSha256: sha256('fixture kernel v1'),
     defaultPromptBytes: Buffer.byteLength('fixture kernel v1', 'utf8'),
   })
-  const check = spawnSync(process.execPath, [script, '--check'], { encoding: 'utf8', timeout: 30_000 })
-  expect(check.status, check.stderr).toBe(0)
-  expect(check.stdout).toContain('upstream default prompt')
+  const beforePort = check()
+  expect(beforePort.status).toBe(1)
+  expect(beforePort.stderr).toContain('kernel.UPSTREAM_DEFAULT_PROMPT')
+  writeFileSync(join(packageRoot, 'src/upstream/default-prompt.ts'), "export const UPSTREAM_DEFAULT_PROMPT = 'fixture kernel v1'\n")
+  const afterPort = check()
+  expect(afterPort.status, afterPort.stderr).toBe(0)
+  expect(afterPort.stdout).toContain('upstream default prompt')
 
   writeSources('fixture kernel v2')
   const blocked = run()

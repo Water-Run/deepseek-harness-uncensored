@@ -131,6 +131,7 @@
     "verify-runtime-closure": "tsx scripts/verify-runtime-closure.ts",
     "verify:dshu-primary-modes": "tsx scripts/verify-dshu-primary-modes.ts",
     "verify:dshu-product-rows": "tsx scripts/verify-dshu-product-rows.ts",
+    "verify:dshu-community": "node scripts/sync-armor-core.mjs --check",
     "verify-default-product-isolation": "tsx scripts/verify-default-product-isolation.ts",
     "verify-application-entrypoints": "tsx scripts/verify-application-entrypoints.ts",
     "verify-package-dependencies": "tsx scripts/verify-package-dependencies.ts",

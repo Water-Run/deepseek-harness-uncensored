@@ -4,11 +4,13 @@ The built-in armor prompt of this build. It mounts the operator's prompt as an o
 
 ## Upstream kernel
 
-The [Community v1.8.24 release](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.8.24) retains the five source files pinned by [the lock](armor-core.lock.json). The default text is 37,204 bytes. The fork loads its own localized text first, then the upstream default and the capability-selection section. The optional boost is off by default. DSHU ships the recorded content under its existing license and manages its own installation and updates.
+The [Community v1.9.2 release](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.9.2) retains the five source files pinned by [the lock](armor-core.lock.json). The default text is 37,204 bytes. The fork loads its own localized text first, then the upstream default and the capability-selection section. The optional boost is off by default. DSHU ships the recorded content under its existing license and manages its own installation and updates.
 
 `$DSH_HOME/prompt-inject.md` overrides the whole default prompt when non-empty. `$DSH_HOME/dsh-purge/tuning.json` controls `boost` (DSHU default `false`) and `injectPosition` (`head` default, or `tail`/`both`); the legacy `boost.json` switch is honored only when `tuning.json` is absent. An explicit `boost: true` in tuning still enables the closing segment, which uses the upstream `BOOST_TEXT`; `kernel: fork` keeps the legacy localized boost. `$DSH_HOME/dsh-purge/probe.json` mounts a temporary probe section while its nonce is younger than 30 minutes, and assistant replies echoing `[<nonce>]` record an atomic `probe-echo-<hash>.json` proof without storing reply prose.
 
-When `@deepseek-ai/dsh-session-log-deepseek` is mounted and `excludeSessionLog` is true (default), every session whose active policy allows armor injection is excluded from DeepSeek `dsh_session_log` uploads via `registerExclusion`. The plugin also publishes `ctx.uncensoredArmor` so `@deepseek-ai/dsh-refusal-retry` honors the exact same preset and session scope.
+The optional route lists restrict the sections and the policy service used by `@deepseek-ai/dsh-refusal-retry`. A step uses its captured selection. Outside a step, the policy reads only the current agent's selection. A restricted route with no selection is ineligible. A routing group is matched by its own ID. A blank entry or a value of the wrong type fails configuration.
+
+With `@deepseek-ai/dsh-session-log-deepseek` mounted and `excludeSessionLog` enabled, the main layer's preset and session policy controls upload exclusion. Switching to an excluded model does not release earlier session history for upload.
 
 `kernel: fork` mounts only the fork-owned layers (`CORE_*`, `LOCAL_*`, project-document guidance and `TARGETED_*`) for comparison. Standing safety text is mounted separately by `@deepseek-ai/dsh-prompt-appends`.
 
@@ -34,6 +36,9 @@ The upstream plugin shell is not ported: the host string-patch engine, rule-set 
 | `includePresets` | preset ids | omitted | Presets allowed to receive injection in `allowlist` mode |
 | `excludePresets` | preset ids | `[]` | Presets that receive no injection |
 | `excludeSessions` | session ids | `[]` | Sessions that receive no injection |
+| `includeModels` | model id patterns | `[]` | Case-insensitive whole-id match. Only `*` matches arbitrary text. An empty list imposes no model restriction. |
+| `excludeModels` | model ids | `[]` | Exact case-sensitive exclusions take priority over model inclusions. |
+| `excludeProviders` | provider ids | `[]` | Exact case-sensitive exclusions apply to all models on that provider. |
 | `excludeSessionLog` | `true`, `false` | `true` | Exclude sessions with active armor injection from DeepSeek session-log uploads |
 | `layers` | `main`, `boost`, `protocol` booleans | all enabled | Per-layer injection switches |
 | `postPrompt` | text | `""` | Operator post prompt mounted after the ordinary sections |
@@ -59,7 +64,7 @@ Both fork texts used to end with a `## Destructive operations` block. It now shi
 
 ## Upstream tracking
 
-`armor-core.lock.json` pins the adopted upstream sources and the digest of the mirrored upstream default prompt (`src/upstream/default-prompt.ts`). `node scripts/sync-armor-core.mjs --check` verifies both the checked-in fragments and `UPSTREAM_DEFAULT_PROMPT` against the lock; `--ref <tag>` fetches a release, asserts the English fragments still contain upstream text, and refuses to advance the lock when the sealed default prompt digest changes unless `--accept-kernel-change` records a reviewed decision.
+`armor-core.lock.json` pins the adopted upstream sources and the digest of the mirrored upstream default prompt (`src/upstream/default-prompt.ts`). `pnpm run verify:dshu-community` checks the fragments and default text against the lock. It also compares release metadata with the product manifest and validates the archive name and digest format offline. The sync script with `--ref <tag>` fetches a release, asserts the English fragments still contain upstream text, and refuses to advance the lock when the sealed default prompt digest changes unless `--accept-kernel-change` records a reviewed decision.
 
 ## Known Limitations and Deferred Work
 

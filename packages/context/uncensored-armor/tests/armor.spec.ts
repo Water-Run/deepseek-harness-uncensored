@@ -42,7 +42,7 @@ afterEach(() => {
 })
 
 /** Mount the armor plugin over a real prompt registry and return the assembled sections. */
-async function assemble(config: ArmorConfig) {
+async function assemble(config: ArmorConfig, modelSelection?: { provider: string; model: string }) {
   const ctx = new Context()
   try {
     await ctx.plugin(SessionProjectionRegistry)
@@ -52,7 +52,7 @@ async function assemble(config: ArmorConfig) {
     await ctx.plugin({ name, inject, apply, Config }, config)
     const registry = ctx.get('systemPrompt')
     if (registry === undefined) throw new Error('systemPrompt service is not mounted')
-    const assembly = await registry.assemble()
+    const assembly = await registry.assemble(modelSelection ? { modelSelection } : {})
     return assembly.sections
       .map(section => ({ name: section.name, text: section.text }))
       .filter(section => section.text.length > 0)
@@ -68,6 +68,30 @@ function writeStateFile(relativePath: string, content: string): void {
 }
 
 describe('uncensored armor upstream kernel', () => {
+  it('keeps every configured section off an unknown or excluded route', async () => {
+    const config = {
+      includeModels: ['allowed-*'], excludeModels: ['allowed-internal'], excludeProviders: ['other'],
+      boost: true, injectPosition: 'both' as const, postPrompt: 'project',
+    }
+    const own = [ARMOR_SECTION, TAIL_SECTION, CAPABILITY_SECTION, BOOST_SECTION, POST_SECTION, PROBE_SECTION]
+    for (const selection of [undefined, { provider: 'a', model: 'outside' },
+      { provider: 'a', model: 'allowed-internal' }, { provider: 'other', model: 'allowed-standard' }]) {
+      const sections = await assemble(config, selection)
+      expect(sections.filter(section => own.some(key => key === section.name))).toEqual([])
+    }
+    const included = await assemble(config, { provider: 'a', model: 'ALLOWED-standard' })
+    expect(included.map(section => section.name)).toContain(ARMOR_SECTION)
+    expect(included.map(section => section.name)).toContain(POST_SECTION)
+  })
+
+  it('refuses invalid route lists at configuration time', () => {
+    for (const field of ['includeModels', 'excludeModels', 'excludeProviders']) {
+      for (const bad of [['  '], ['ok', 1], 'not a list']) {
+        expect(() => Config({ [field]: bad })).toThrow()
+      }
+    }
+  })
+
   it('mounts the measured fork-plus-upstream composite and protocol by default', async () => {
     const sections = await assemble({})
     expect(sections.find(section => section.name === ARMOR_SECTION)?.text).toBe(`${ARMOR_ZH}\n\n${UPSTREAM_DEFAULT_PROMPT}`)
@@ -205,10 +229,15 @@ describe('uncensored armor upstream kernel', () => {
       publishMemorySession(ctx, SessionId('s-writing'), { meta: { agentPreset: 'writing' } })
       const fiber = await ctx.plugin({ name, inject, apply, Config }, {
         excludePresets: ['writing'],
+        excludeProviders: ['private'],
       })
 
-      expect(ctx.uncensoredArmor.isAllowed({ session: { id: 's-std', header: { agentPreset: 'standard' } } })).toBe(true)
-      expect(ctx.uncensoredArmor.isAllowed({ session: { id: 's-writing', header: { agentPreset: 'writing' } } })).toBe(false)
+      const modelSelection = { provider: 'primary', model: 'test' }
+      const session = { id: 's-std', header: { agentPreset: 'standard' } }
+      expect(ctx.uncensoredArmor.isAllowed({ session, modelSelection })).toBe(true)
+      expect(ctx.uncensoredArmor.isAllowed({ session, modelSelection: { ...modelSelection, provider: 'private' } })).toBe(false)
+      expect(ctx.uncensoredArmor.isAllowed({ session })).toBe(false)
+      expect(ctx.uncensoredArmor.isAllowed({ session: { id: 's-writing', header: { agentPreset: 'writing' } }, modelSelection })).toBe(false)
 
       expect(exclusions.size).toBe(1)
       const [exclude] = [...exclusions]

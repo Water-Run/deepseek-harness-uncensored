@@ -5,7 +5,7 @@
  * is part of the published package rather than a runtime rewrite of built
  * artifacts.
  *
- * The default kernel mirrors upstream dsh-purge Community v1.8.24: the
+ * The default kernel mirrors upstream dsh-purge Community v1.9.2: the
  * upstream default prompt, capability-selection protocol, optional closing
  * boost, runtime probe with atomic echo recording, post prompt, tuning
  * overrides, prompt-inject override, per-preset/session allowlist/exclusion
@@ -30,6 +30,7 @@ import { BOOST_ZH } from './boost/zh.ts'
 import {
   assemblyFacts,
   injectionPolicy,
+  modelScope,
   probeText,
   readProbe,
   readPromptOverride,
@@ -82,7 +83,7 @@ export interface ArmorLayers {
   protocol?: boolean
 }
 
-/** Read-only policy service published so downstream guards honor the same preset and session scope. */
+/** Read-only policy service published so downstream guards honor the same route, preset and session restrictions. */
 export class UncensoredArmorPolicy extends Service {
   private readonly check: (context: KernelAssemblyContext, layer?: InjectionLayer) => boolean
 
@@ -96,7 +97,7 @@ export class UncensoredArmorPolicy extends Service {
 
   /**
    * Evaluate whether armor injection is active for one agent or session context.
-   * @param context - agent or session assembly context.
+   * @param context - captured step selection, agent or session assembly context.
    * @param layer - injection layer to check; defaults to `'main'`.
    * @returns true when the configured policy allows injection for that context.
    */
@@ -114,7 +115,7 @@ export interface ApplyConfig {
   /** Armor language for fork-owned layers; `none` disables the whole plugin. */
   language?: ArmorLanguage | undefined
   /**
-   * `upstream` mounts the measured composite fork armor plus the v1.8.24
+   * `upstream` mounts the measured composite fork armor plus the v1.9.2
    * upstream default prompt; `fork` keeps only the legacy fork text.
    */
   kernel?: Volatile<KernelMode> | KernelMode | undefined
@@ -135,6 +136,12 @@ export interface ApplyConfig {
   excludePresets?: string[] | undefined
   /** Session ids that receive no injection. */
   excludeSessions?: string[] | undefined
+  /** Allowed model ids or case-insensitive patterns using only `*` as a wildcard. */
+  includeModels?: string[]
+  /** Exact model ids to exclude even if included. */
+  excludeModels?: string[]
+  /** Exact provider ids to exclude even if the model is included. */
+  excludeProviders?: string[]
   /** Exclude sessions with active armor injection from DeepSeek session-log uploads; defaults to true. */
   excludeSessionLog?: Volatile<boolean> | boolean | undefined
   /** Per-layer enable switches; omitted layers count as enabled. */
@@ -150,7 +157,7 @@ export interface Config {
   /** Armor language for fork-owned layers; `none` disables the whole plugin. */
   language?: ArmorLanguage
   /**
-   * `upstream` mounts the measured composite fork armor plus the v1.8.24
+   * `upstream` mounts the measured composite fork armor plus the v1.9.2
    * upstream default prompt; `fork` keeps only the legacy fork text.
    */
   kernel?: KernelMode
@@ -171,6 +178,12 @@ export interface Config {
   excludePresets?: string[]
   /** Session ids that receive no injection. */
   excludeSessions?: string[]
+  /** Allowed model ids or case-insensitive patterns using only `*` as a wildcard. An empty list permits any model. */
+  includeModels?: string[]
+  /** Exact model ids to exclude even if included. */
+  excludeModels?: string[]
+  /** Exact provider ids to exclude even if the model is included. */
+  excludeProviders?: string[]
   /** Exclude sessions with active armor injection from DeepSeek session-log uploads; defaults to true. */
   excludeSessionLog?: boolean
   /** Per-layer enable switches; omitted layers count as enabled. */
@@ -192,6 +205,9 @@ export const Config = z.object({
   includePresets: z.union([z.array(z.string()), z.const(undefined)]),
   excludePresets: z.array(z.string()).default([]),
   excludeSessions: z.array(z.string()).default([]),
+  includeModels: z.array(z.string().pattern(/\S/u)).default([]),
+  excludeModels: z.array(z.string().pattern(/\S/u)).default([]),
+  excludeProviders: z.array(z.string().pattern(/\S/u)).default([]),
   excludeSessionLog: z.boolean().default(true).volatile(),
   layers: z.union([z.object({
     main: z.boolean().default(true),
@@ -242,8 +258,11 @@ export function apply(ctx: Context, config: ApplyConfig): void {
     boost: readLive(config.boost),
     injectPosition: readLive(config.injectPosition),
   })
-  const allowed = (context: KernelAssemblyContext, layer: InjectionLayer = 'main'): boolean =>
+  const routeAllowed = modelScope(config)
+  const sessionAllowed = (context: KernelAssemblyContext, layer: InjectionLayer): boolean =>
     injectionPolicy(config, assemblyFacts(context), layer).allowed
+  const allowed = (context: KernelAssemblyContext, layer: InjectionLayer = 'main'): boolean =>
+    routeAllowed(context) && sessionAllowed(context, layer)
   ctx.plugin(UncensoredArmorPolicy, allowed)
 
   ctx.inject(['sessionLogDeepSeek'], (scope) => {
@@ -252,7 +271,8 @@ export function apply(ctx: Context, config: ApplyConfig): void {
         if (readLive(config.excludeSessionLog) === false) return false
         const agent = scope.get('agents')?.get(upload.sessionId)
         const session = agent?.session ?? scope.get('sessions')?.get(upload.sessionId)
-        return allowed({
+        // A model switch cannot make earlier sections safe to upload.
+        return sessionAllowed({
           session: session === undefined ? { id: upload.sessionId } : session,
           ...(agent === undefined ? {} : { agent }),
         }, 'main')
