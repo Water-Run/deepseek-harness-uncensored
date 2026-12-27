@@ -98,6 +98,19 @@ describe('sensitive-action confirmation preference in the registry', () => {
     expect(seen).toEqual([false])
   })
 
+  it('retains committed preferences when policy observers fail', async () => {
+    const ctx = await setup()
+    ctx.on('agent-preset/switch-policy', () => { throw new Error('switch notification failed') })
+    ctx.on('agent-preset/sensitive-confirmations', () => { throw new Error('preference notification failed') })
+    expect(ctx.agentPresets.disableModeSwitch()).toMatchObject({ allowExistingSessionSwitch: false })
+    const challenge = ctx.agentPresets.beginSensitiveConfirmation(false)
+    const clock = afterWait()
+    try {
+      await expect(ctx.agentPresets.confirmSensitiveConfirmation(challenge.id)).resolves.toMatchObject({ confirmations: false })
+    } finally { clock.mockRestore() }
+    expect(ctx.agentPresets.sensitiveConfirmationPolicy()).toEqual({ confirmations: false })
+  })
+
   it('drops an open first-entry challenge when the preference changes', async () => {
     const ctx = await setup()
     const agent = await agentOn(ctx, 'open-entry')

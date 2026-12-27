@@ -9,7 +9,7 @@
  * Script vocabulary (all optional):
  * - `FAKE_TEXT`: assistant text for each turn (default `hello from fake runtime`).
  * - `FAKE_SESSION_EVENT`: one JSON event forwarded after the assistant with owned seq/time.
- * - `FAKE_SESSION_EVENTS`: JSON event array forwarded in order after the assistant with owned seq/time.
+ * - `FAKE_BEFORE_RESPONSE_EVENTS` and `FAKE_SESSION_EVENTS`: JSON events before or after the assistant, with owned seq/time.
  * - `FAKE_STATUS`: the `session.finished` status (default `ok`).
  * - `FAKE_REASON_KIND`: the `session.finished` reason kind (default `completed`; `none` omits the reason).
  * - `FAKE_ABORT_REASON_KIND`: nested cause for an `aborted` turn (default `user`).
@@ -119,6 +119,17 @@ function usageOnlyStream(): object[] {
   ]
 }
 
+function sendEventRows(sessionId: string, json: string | undefined): void {
+  if (json === undefined) return
+  const scripted: unknown = JSON.parse(json)
+  if (!Array.isArray(scripted)) throw new Error('FAKE_SESSION_EVENTS must be a JSON event array')
+  const events: unknown[] = scripted
+  for (const value of events) {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new Error('FAKE_SESSION_EVENTS contains a non-object event')
+    notify('session.event', { sessionId, event: { ...value, seq: seq++, time: 0 } })
+  }
+}
+
 function runTurn(sessionId: string): void {
   const text = assistantText()
   if (env.FAKE_MALFORMED_EVENT !== undefined) {
@@ -126,6 +137,7 @@ function runTurn(sessionId: string): void {
     return
   }
   event(sessionId, 'turn/start', { turn: 0 })
+  sendEventRows(sessionId, env.FAKE_BEFORE_RESPONSE_EVENTS)
   if (env.FAKE_MALFORMED_MESSAGE !== undefined) {
     event(sessionId, 'assistant/attempt', {
       turn: 0,
@@ -176,15 +188,7 @@ function runTurn(sessionId: string): void {
     }
     notify('session.event', { sessionId, event: { ...scripted, seq: seq++, time: 0 } })
   }
-  if (env.FAKE_SESSION_EVENTS !== undefined) {
-    const scripted: unknown = JSON.parse(env.FAKE_SESSION_EVENTS)
-    if (!Array.isArray(scripted)) throw new Error('FAKE_SESSION_EVENTS must be a JSON event array')
-    const events: unknown[] = scripted
-    for (const value of events) {
-      if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new Error('FAKE_SESSION_EVENTS contains a non-object event')
-      notify('session.event', { sessionId, event: { ...value, seq: seq++, time: 0 } })
-    }
-  }
+  sendEventRows(sessionId, env.FAKE_SESSION_EVENTS)
   const reasonKind = env.FAKE_REASON_KIND ?? 'completed'
   if (reasonKind !== 'none') {
     if (env.FAKE_MALFORMED_REASON === 'no-data') {

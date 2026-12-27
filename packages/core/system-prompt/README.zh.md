@@ -25,6 +25,8 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
+上下文中的 `OTHER_DIRECTORIES` 排在 `WORKING_DIRECTORY` 之后、`SANDBOX_POLICY` 之前。[会话环境插件](../../session/session-environment/README.zh.md)管理额外目录列表及其生效时间。
+
 在任何运行 agent 的地方挂载 `dsh-system-prompt`：它提供 `ctx.systemPrompt`，即每个提示词贡献所落入的注册表。通过 `agent.ctx` 注册只向该 agent 贡献内容。同名段以最近的作用域为准；同一作用域中，最后一个活跃注册优先。兄弟作用域互不影响。
 
 <a id="configure-the-prompt"></a>

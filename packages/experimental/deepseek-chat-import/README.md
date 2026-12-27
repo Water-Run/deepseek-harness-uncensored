@@ -24,6 +24,8 @@ Bring the chats exported from the DeepSeek website (chat.deepseek.com) into DSH 
 <a id="use-this-package"></a>
 ## Use this package
 
+The Host captures the project’s main folder when it accepts the upload. All conversations in the archive use that directory, even when the user reorders folders during import. It refuses an unknown workspace before reading the upload.
+
 In the GUI, open the Plugins page, click "More" to open "Experimental plugins", and switch on "DeepSeek chat import". The installation ships the bundle switched off; the [plugin manager page](../../client/ui-plugin-manager/README.md#use-this-package) owns how More bundles are listed and enabled. Switching it off removes the button and the upload route; imported Sessions stay.
 
 The bundle inserts one Host row, which an explicit composition can also mount:

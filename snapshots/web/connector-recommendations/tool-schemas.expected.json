@@ -290,6 +290,22 @@
       }
     },
     {
+      "name": "interrupt_agent",
+      "description": "Ask a subagent to stop its current work. This call returns without waiting for it to stop. You can continue a local subagent's conversation later with send_message. External executions stop permanently and cannot receive follow-ups. Subagents it started will keep running.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string",
+            "description": "The name of an agent created under you: your direct child or a deeper descendant."
+          }
+        },
+        "required": [
+          "agent"
+        ]
+      }
+    },
+    {
       "name": "job_kill",
       "description": "Request cancellation of a running background job.",
       "parameters": {
@@ -498,6 +514,14 @@
         "required": [
           "file_path"
         ]
+      }
+    },
+    {
+      "name": "read_side_context",
+      "description": "Read completed messages from the independent side conversation linked to this main conversation.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
       }
     },
     {
@@ -934,6 +958,19 @@
           "script",
           "meta"
         ]
+      }
+    },
+    {
+      "name": "working_directory",
+      "description": "Read the current working directory, or change it with cd. Relative paths use the current directory. Existing shells and running processes keep their own directories.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "cd": {
+            "type": "string",
+            "description": "Existing directory to enter. Omit to read the current directory."
+          }
+        }
       }
     },
     {

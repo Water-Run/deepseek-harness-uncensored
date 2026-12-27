@@ -25,6 +25,8 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
+The `OTHER_DIRECTORIES` context order places the additional folders of a saved environment after `WORKING_DIRECTORY` and before `SANDBOX_POLICY`. The [Session environment plugin](../../session/session-environment/README.md) owns the list and its lifetime.
+
 Mount `dsh-system-prompt` wherever agents run: it provides `ctx.systemPrompt`, the registry every prompt contribution lands in. Register through `agent.ctx` to contribute only to that agent. For the same section name, the nearest scope wins; within one scope, the latest live registration wins. Sibling scopes remain independent.
 
 <a id="configure-the-prompt"></a>

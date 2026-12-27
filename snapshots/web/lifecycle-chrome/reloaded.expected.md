@@ -1,17 +1,30 @@
 - banner:
   - navigation "Session hierarchy": Reply with the single word
-  - text: Standard mode
-  - button "Session panel"
+  - 'button "Conversation mode: Default" [disabled]': Default
+  - button "Side question"
+  - button "Session panel" [expanded]
   - button "More actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Costs"
   - button "More conversation views"
+- complementary "Session panel":
+  - region "Environment":
+    - heading "Environment" [level=2]:
+      - button "Environment" [expanded]
+    - text: workspace
+    - button "Edit workspace"
+    - text: workspace {{cwd}}
 - text: Reply with the single word LIGHTHOUSE and stop. {{clock}}
 - button "Copy"
 - status: Completed
-- button "Completed in {{duration}}"
+- button "Completed in {{duration}}" [disabled] [expanded]
+- button "Context injection runtime-context"
+- button "Context injection skill-catalog"
+- button "Context injection time-context"
+- button "Think The user wants me to reply with a single word. Let me comply."
 - paragraph: LIGHTHOUSE
 - button "Copy"
 - button "Good response"
@@ -20,9 +33,14 @@
 - text: {{clock}}
 - textbox "Message or run a task, / commands, @ files or sessions"
 - button "Add files or run commands"
-- 'button "Access mode, current: Workspace Write"': Workspace Write
+- 'button "Access mode, current: Full access"': Full access
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Send message" [disabled]
-- button "1 turns 1 steps · {{throughput}} tok/s": 1 turns 1 steps{{throughput}} tok/s
+- button "Quick ask"
+- button "Side chat"
+- button "Goal"
+- 'button "Turns: 1 · Steps: 1 · {{throughput}} tok/s"': "Turns: 1 · Steps: {{throughput}} tok/s"
 - button "10K tok · Cache hit 99.5%": 10K tokCache hit 99.5%
+- 'button "Conversation cost: ￥0.000666"': ￥0.000666
+- 'button "Spending limits: Off"': "Off"
 - button "8% of context used": 8%

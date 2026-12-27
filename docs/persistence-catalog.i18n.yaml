@@ -9,8 +9,8 @@
   en: 1387c4505dde2faf
   zh: 48570fa1c13d6910
 /session-persistence-event-catalog/persistence-type-fingerprints:
-  en: c7c20d239325df4d
-  zh: 5417956f0c00f825
+  en: 967ba8ae8f413c90
+  zh: f3cfb2df37887b47
 /session-persistence-event-catalog/event-envelope:
   en: 1260da986f13aeab
   zh: c2ffbf16a8ccd36d
@@ -92,6 +92,12 @@
 /session-persistence-event-catalog/events/developer/developer-message-surface:
   en: 5f14a4ba359cb73d
   zh: dfc0c40fb7401723
+/session-persistence-event-catalog/events/environment:
+  en: 5556aeaf44c59eb8
+  zh: 5556aeaf44c59eb8
+/session-persistence-event-catalog/events/environment/environment-change-log-only:
+  en: ab7e559b18f13677
+  zh: 4e6c32cab56a8f14
 /session-persistence-event-catalog/events/feedback:
   en: f50dbac6867fa64d
   zh: f50dbac6867fa64d
@@ -198,8 +204,8 @@
   en: e5b55405bd2b69f5
   zh: e5b55405bd2b69f5
 /session-persistence-event-catalog/events/schedule/schedule-change-log-only:
-  en: 4dafad40db44e9a6
-  zh: 6ea8fd8a4a59cbbf
+  en: 551a211510322a7e
+  zh: 22cb30cc9881dff5
 /session-persistence-event-catalog/events/session:
   en: a1ac8f2660a4f61e
   zh: a1ac8f2660a4f61e
@@ -588,8 +594,11 @@
   en: ddd0a6b0157544a1
   zh: ddd0a6b0157544a1
 /session-persistence-event-catalog/resolved-persistence-types/empty-after-retry:
-  en: 247f70a7d783d0c9
-  zh: 247f70a7d783d0c9
+  en: d3a99f78ecd957c6
+  zh: d3a99f78ecd957c6
+/session-persistence-event-catalog/resolved-persistence-types/environment-change:
+  en: 5d02ea8d9345228d
+  zh: 5d02ea8d9345228d
 /session-persistence-event-catalog/resolved-persistence-types/error:
   en: 0a0098cf30464dcf
   zh: 0a0098cf30464dcf
@@ -1650,8 +1659,8 @@
   en: 23a152544ff07b0b
   zh: 461962818bfb49c2
 /session-persistence-event-catalog/resolved-persistence-types/string:
-  en: 6701423ca1092b73
-  zh: ccf92c0f7373ab1f
+  en: 6d50d183a1596eeb
+  zh: 5d444e3d46ef5009
 /session-persistence-event-catalog/resolved-persistence-types/string~2:
   en: 0089620bf4638263
   zh: 1922bef1713094bb
@@ -1803,8 +1812,8 @@
   en: f80a463fb4ebd7a3
   zh: e477f6ab26e67a41
 /session-persistence-event-catalog/resolved-persistence-types/clienttimezone-kind-user-principal-rpcid:
-  en: 84b5e308b25c80b3
-  zh: e92a7b4782e5e70c
+  en: bf1aa969b3b89da1
+  zh: 1fd8fe8bcbef7d2a
 /session-persistence-event-catalog/resolved-persistence-types/code-name-reason:
   en: feefdeb335115eb1
   zh: 91097c37b3d80220
@@ -1887,8 +1896,11 @@
   en: e5bce88a50f463ea
   zh: d1a09a5b0cccedc2
 /session-persistence-event-catalog/resolved-persistence-types/height-width:
-  en: a5df50710083ac25
-  zh: aad3ccf6f6de70e4
+  en: 3c7588d2a8919302
+  zh: 65d01ede7332f398
+/session-persistence-event-catalog/resolved-persistence-types/id:
+  en: 5583debe1affa86a
+  zh: b9f1bd4189ea9b4a
 /session-persistence-event-catalog/resolved-persistence-types/id-outcome:
   en: e550eb95304b960b
   zh: 814dafd1e49e291d
@@ -2226,8 +2238,8 @@
   en: f58bccca3df9c2ad
   zh: 5c92b6edeb7ce020
 /session-persistence-event-catalog/resolved-persistence-types/kind-retry:
-  en: 117cdadf764e12f9
-  zh: 4c56b0ec71bc3dca
+  en: 56f2f1daeef35d03
+  zh: 9ed8985fc89b302f
 /session-persistence-event-catalog/resolved-persistence-types/kind-runtime-context:
   en: 68b5598e21cf8ba2
   zh: 95ef1685af64a5f4
@@ -2436,8 +2448,8 @@
   en: b9813677db3cb722
   zh: e6b026dcc5437f90
 /session-persistence-event-catalog/resolved-persistence-types/kind-webhook-form-notice:
-  en: c6e1e91281b3f9c2
-  zh: 33225e83b0bd8cff
+  en: e5f56a54b8d7eaf9
+  zh: b89245ccd5bcbfd9
 /session-persistence-event-catalog/resolved-persistence-types/kind-working-directory:
   en: 6de873c21b2f7356
   zh: b9e0c27d6d54b5cb
@@ -2568,8 +2580,11 @@
   en: b23cfc8492462cbb
   zh: 53563c1989587cd7
 /session-persistence-event-catalog/resolved-persistence-types/type-disabled:
-  en: 3270d04e9790250a
-  zh: 3a6e3f7f68fb71a2
+  en: 125eb6cd45d81044
+  zh: 079dbf363974291d
+/session-persistence-event-catalog/resolved-persistence-types/type-environment-change:
+  en: ce90409cf00887c2
+  zh: 8f0bc9e794efb49e
 /session-persistence-event-catalog/resolved-persistence-types/type-feedback-message-delete:
   en: 204561e2311db97e
   zh: 77264396bd5e25c4

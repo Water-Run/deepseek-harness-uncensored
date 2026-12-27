@@ -442,7 +442,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-api-workspace-controller`
 
 - `inject`: `remoteAccess` · `typert` · `workspaceRegistry`
-- `source`: [`packages/api/workspace-controller/src/index.ts:39`](../packages/api/workspace-controller/src/index.ts)
+- `source`: [`packages/api/workspace-controller/src/index.ts:44`](../packages/api/workspace-controller/src/index.ts)
 
 ```ts config-catalog
 /** First-use directory policy for the Host account. */
@@ -1487,7 +1487,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-deepseek-chat-import`
 
 - `inject`: `typert` · `connection` · `agents` · `sessionData` · `sessionPersistence` · `workspaceRegistry`
-- `source`: [`packages/experimental/deepseek-chat-import/src/index.ts:37`](../packages/experimental/deepseek-chat-import/src/index.ts)
+- `source`: [`packages/experimental/deepseek-chat-import/src/index.ts:38`](../packages/experimental/deepseek-chat-import/src/index.ts)
 
 ```ts config-catalog
 /** Deployment limits of the importer. */
@@ -4496,7 +4496,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-schedule`
 
 - `inject`: `agents` · `sessions` · `storageDomain` · `sessionPersistence`
-- `source`: [`packages/schedule/schedule/src/index.ts:88`](../packages/schedule/schedule/src/index.ts)
+- `source`: [`packages/schedule/schedule/src/index.ts:90`](../packages/schedule/schedule/src/index.ts)
 
 ```ts config-catalog
 /** Configuration for the Host Schedule domain. */
@@ -5725,7 +5725,7 @@ export interface Config {
 
 - `inject`: `sessionProjections`
 - `refs`: `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/core/system-prompt/src/index.ts:317`](../packages/core/system-prompt/src/index.ts)
+- `source`: [`packages/core/system-prompt/src/index.ts:318`](../packages/core/system-prompt/src/index.ts)
 
 ```ts config-catalog
 /** Plugin config: the deployment-authored fragment of the system prompt (see {@link Config.personaPrefix} for its contract). */
@@ -7160,14 +7160,14 @@ export interface Config {
 ## `@deepseek-ai/dsh-workspace`
 
 - `inject`: `storageDomain` · `sessionPersistence`
-- `source`: [`packages/workspace/workspace/src/index.ts:207`](../packages/workspace/workspace/src/index.ts)
+- `source`: [`packages/workspace/workspace/src/index.ts:212`](../packages/workspace/workspace/src/index.ts)
 
 ```ts config-catalog
 /** Workspace registry deployment policy. */
 export interface Config {
   /**
    * Maximum Session cwd resolutions (`realpath` and `stat`) in flight while the
-   * registry indexes Session headers. Defaults to 4.
+   * one-time history bootstrap groups stored Sessions by directory. Defaults to 4.
    */
   readonly indexConcurrency?: number
 }
@@ -7335,6 +7335,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@deepseek-ai/dsh-sandbox-ssh` | `ssh` | [`packages/ssh/sandbox-ssh/src/index.ts`](../packages/ssh/sandbox-ssh/src/index.ts) |
 | `@deepseek-ai/dsh-session-checkpoint-policy` | `llm` · `sessionPersistence` · `sessions` · `tools` | [`packages/session/session-checkpoint-policy/src/index.ts`](../packages/session/session-checkpoint-policy/src/index.ts) |
 | `@deepseek-ai/dsh-session-data-persisted` | — | [`packages/session/session-data-persisted/src/index.ts`](../packages/session/session-data-persisted/src/index.ts) |
+| `@deepseek-ai/dsh-session-environment` | `agents` · `fs` · `sandboxPolicy` · `sessionProjections` · `systemPrompt` | [`packages/session/session-environment/src/index.ts`](../packages/session/session-environment/src/index.ts) |
 | `@deepseek-ai/dsh-session-projection` | — | [`packages/session/session-projection/src/index.ts`](../packages/session/session-projection/src/index.ts) |
 | `@deepseek-ai/dsh-session-stats` | `sessionProjections` | [`packages/session/session-stats/src/index.ts`](../packages/session/session-stats/src/index.ts) |
 | `@deepseek-ai/dsh-session-store` | — | [`packages/core/session-store/src/index.ts`](../packages/core/session-store/src/index.ts) |

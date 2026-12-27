@@ -240,6 +240,9 @@ it('imports an uploaded archive through the registered route into a chosen Works
   const registry = ctx.workspaceRegistry
   const found = registry.get(workspace.id)
   const lookup = vi.spyOn(registry, 'get')
+  lookup.mockReturnValueOnce(undefined)
+  expect(await lines(await post(new Uint8Array())))
+    .toMatchObject([{ type: 'outcome', outcome: { ok: false, error: { reason: 'workspace-not-found' } } }])
   lookup.mockImplementationOnce(() => found).mockImplementationOnce(() => { throw new Error('registry broken') })
   await expect((await post(zipSync({
     'manifest.json': strToU8('{"export_format_version":3}'),

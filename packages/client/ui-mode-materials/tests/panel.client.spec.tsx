@@ -149,7 +149,11 @@ function surface(
     setMandate: vi.fn(async () => true),
   }
   const workspaceSnapshot: WorkspaceSnapshot = {
-    items: [{ workspaceId: 'w1' as WorkspaceSnapshot['items'][number]['workspaceId'], path: '/work/novel', title: 'Novel', sessionIds: [], createdAt: 'c', updatedAt: 'u' }],
+    items: [{
+      workspaceId: 'w1' as WorkspaceSnapshot['items'][number]['workspaceId'],
+      defaultEnvironmentId: 'env' as WorkspaceSnapshot['items'][number]['defaultEnvironmentId'],
+      path: '/work/novel', title: 'Novel', sessionIds: [], createdAt: 'c', updatedAt: 'u',
+    }],
     archivedSessionIds: [],
     pinnedSessionIds: [],
     state: 'idle',

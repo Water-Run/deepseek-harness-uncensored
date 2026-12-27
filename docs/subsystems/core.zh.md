@@ -744,10 +744,11 @@ async resolve(id?: string): Promise<AgentPreset>
  * the deployment default rather than failing the conversation.
  * @param cwd - directory the new conversation will own.
  * @param id - explicitly requested preset, or nothing for the configured tier.
+ * @param workspaceId - Destination project. Its membership scopes inheritance even when projects share a folder.
  * @returns Current metadata of the preset the conversation starts under.
  * @throws RemoteError `agent-preset/no-default` when no default preset is configured.
  */
-async resolveNewConversation(cwd: string, id?: string): Promise<AgentPreset>
+async resolveNewConversation(cwd: string, id?: string, workspaceId?: WorkspaceId): Promise<AgentPreset>
 
 /** Read one declaration's child plugin list as YAML, for viewing only.
  * @param agentPreset Preset identity.
@@ -810,7 +811,7 @@ async acquireScope(id?: string): Promise<{ key: ScopeKey } & AsyncDisposable>
 async compositionInventory(): Promise<AgentPresetComposition[]>
 ```
 
-Types: [ModeSwitchChallenge](../../packages/preset/agent-preset-registry/README.zh.md) · [ModeSwitchChallengeId](../../packages/preset/agent-preset-registry/README.zh.md) · [ModeSwitchPolicy](../../packages/preset/agent-preset-registry/README.zh.md) · [NewConversationDefaultMode](../../packages/preset/agent-preset-registry/README.zh.md) · [NewConversationDefaultPolicy](../../packages/preset/agent-preset-registry/README.zh.md) · [ScopeKey](scope.zh.md) · [SecurityEntryChallenge](../../packages/preset/agent-preset-registry/README.zh.md) · [SecurityEntryChallengeId](../../packages/preset/agent-preset-registry/README.zh.md) · [SecurityEntryLocale](../../packages/preset/agent-preset-registry/README.zh.md) · [SecurityEntryState](../../packages/preset/agent-preset-registry/README.zh.md) · [SensitiveConfirmationChallenge](../../packages/preset/agent-preset-registry/README.zh.md) · [SensitiveConfirmationChallengeId](../../packages/preset/agent-preset-registry/README.zh.md) · [SensitiveConfirmationPolicy](../../packages/preset/agent-preset-registry/README.zh.md) · [Session](session.zh.md)
+Types: [ModeSwitchChallenge](../../packages/preset/agent-preset-registry/README.zh.md) · [ModeSwitchChallengeId](../../packages/preset/agent-preset-registry/README.zh.md) · [ModeSwitchPolicy](../../packages/preset/agent-preset-registry/README.zh.md) · [NewConversationDefaultMode](../../packages/preset/agent-preset-registry/README.zh.md) · [NewConversationDefaultPolicy](../../packages/preset/agent-preset-registry/README.zh.md) · [ScopeKey](scope.zh.md) · [SecurityEntryChallenge](../../packages/preset/agent-preset-registry/README.zh.md) · [SecurityEntryChallengeId](../../packages/preset/agent-preset-registry/README.zh.md) · [SecurityEntryLocale](../../packages/preset/agent-preset-registry/README.zh.md) · [SecurityEntryState](../../packages/preset/agent-preset-registry/README.zh.md) · [SensitiveConfirmationChallenge](../../packages/preset/agent-preset-registry/README.zh.md) · [SensitiveConfirmationChallengeId](../../packages/preset/agent-preset-registry/README.zh.md) · [SensitiveConfirmationPolicy](../../packages/preset/agent-preset-registry/README.zh.md) · [Session](session.zh.md) · [WorkspaceId](workspace.zh.md)
 
 Source: [`packages/preset/agent-preset-registry/src/index.ts`](../../packages/preset/agent-preset-registry/src/index.ts)
 

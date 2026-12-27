@@ -4,7 +4,8 @@
 - button "Completed in {{duration}}" [disabled] [expanded]
 - button "Context injection runtime-context"
 - button "Context injection time-context"
-- button "Code Delegate through the official Claude bundle"
+- text: Subagent Delegate through the official Claude bundle
+- button "Source code"
 - button "Tool call subagent_claude_code · Read the fixture response"
 - paragraph: Waiting for the child result.
 - button "Copy"

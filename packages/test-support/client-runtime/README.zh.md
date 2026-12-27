@@ -29,6 +29,8 @@ kind: "package-library"
 <a id="use-this-package"></a>
 ## 使用本包
 
+工作区测试夹具分别提供环境列表和工作区行。验证目录编辑或主目录变更时，提供相互对应的 `defaultEnvironmentId` 和 `environmentId`。
+
 本包让浏览器功能测试拥有可挂载的真实运行时：创建测试台，声明你的功能所占用的 slot，挂载功能插件，渲染一个 slot，在局部视图上断言，然后 dispose（资源释放）——全程不存在生产逻辑的第二份实现。
 
 ### 搭建功能测试

@@ -9,6 +9,10 @@
 - id: llm-deepseek
   disabled: true
 
+- id: approval
+  config:
+    policy: ask
+
 - id: sandbox-policy
   inject: []
   config:

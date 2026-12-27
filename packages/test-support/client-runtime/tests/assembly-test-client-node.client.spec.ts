@@ -1,5 +1,6 @@
 /** TestClient without a DOM: the api roster boots and connects; mount is refused; flush degrades to a microtask flush. */
 import type { ClientTransportHooks } from '@deepseek-ai/dsh-client-connection/client'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { RemoteMock } from '@deepseek-ai/dsh-remote-mock'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { TestClient, remoteDefaultResponses, webApp } from '../src/assembly/index.ts'
@@ -18,6 +19,9 @@ describe('TestClient (node environment)', () => {
     const client = await TestClient.start({ roster: API_ROSTER }, mock)
     onTestFinished(() => client.dispose())
     expect(client.connection.state.getSnapshot()).toBe('connected')
+    await expect(client.ctx.remote.session.predict({
+      sessionId: 'draft' as SessionId, draft: 'start', revision: 4,
+    }, new AbortController().signal)).resolves.toMatchObject({ ok: true, value: { revision: 4, suggestion: '' } })
     await client.flush()
   }, 60_000)
 

@@ -68,7 +68,7 @@ export interface DeepseekChatImportDependencies {
   readonly warn: (message: string) => void
 }
 
-/** The Workspace receiving the imported Sessions; a registry `Workspace` satisfies it. */
+/** The target Workspace and the directory selected at the start of the import. */
 export interface DeepseekChatImportWorkspace {
   /** Workspace id reported in the result. */
   readonly id: string

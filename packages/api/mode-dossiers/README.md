@@ -27,6 +27,8 @@ Every read and write goes through the composed filesystem with a workspace-relat
 <a id="use-this-package"></a>
 ## Use this package
 
+Mode materials use the selected workspace’s main folder. Adding another folder does not merge its materials. Changing the main folder leaves the original files in place.
+
 Mount the package beside `dsh-fs`, the Workspace registry, and the Typert Gateway. The Client half lives in `@deepseek-ai/dsh-client-ui-mode-materials`, which registers three panels into `settings.mode.materials`, the slot the mode settings section renders under its cards.
 
 | Method | Returns | Purpose |

@@ -29,6 +29,7 @@ describe('dsh-base bundle', () => {
     )
     expect(rows.length).toBeGreaterThan(50)
     expect(rows.some(row => row.id === 'agent-loop')).toBe(true)
+    expect(rows.find(row => row.id === 'session-data-persisted')).toMatchObject({ inject: ['sessionPersistence'] })
     expect(rows.find(row => row.id === 'session-telemetry-otel')?.disabled).toBeUndefined()
     expect(rows.find(row => row.id === 'session-telemetry-otel')?.config?.['mode']).toEqual({
       __jsExpr: "process.env.DSH_TELEMETRY_MODE || 'FEEDBACK_ONLY'",
@@ -51,6 +52,14 @@ describe('dsh-base bundle', () => {
     expect(manifest.dependencies).toHaveProperty('@deepseek-ai/dsh-web-fetch-http')
     expect(manifest.dependencies).toHaveProperty('@deepseek-ai/dsh-web-deepseek-api')
     expect(manifest.dependencies).toHaveProperty('@deepseek-ai/dsh-web-search-deepseek')
+  })
+
+  it('requires a backend until a custom profile explicitly selects memory-only Sessions', () => {
+    const base = parseEntryYaml(readFileSync(new URL('../cordis.patch.yml', import.meta.url), 'utf8')) as PatchOptions[]
+    const withoutJsonl = [...base, { id: 'session-persistence-jsonl', disabled: true }]
+    const dataEntry = (patches: PatchOptions[]) => applyEntryPatches([], patches).data.find(entry => entry.id === 'session-data-persisted')
+    expect(dataEntry(withoutJsonl)?.inject).toEqual(['sessionPersistence'])
+    expect(dataEntry([...withoutJsonl, { id: 'session-data-persisted', inject: [] }])?.inject).toEqual([])
   })
 
   it('keeps each auxiliary task preference when separate bundles override different rows', () => {

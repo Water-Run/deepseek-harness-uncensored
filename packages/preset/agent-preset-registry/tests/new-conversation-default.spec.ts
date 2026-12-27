@@ -8,6 +8,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import {
   SESSION_FORMAT_VERSION, type SessionEvent, type SessionHeader, type SessionId,
 } from '@deepseek-ai/dsh-session'
+import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
 import type { SessionListMetadata } from '@deepseek-ai/dsh-session-query'
 import type { NewConversationDefaultPolicy } from '../src/types.ts'
@@ -191,10 +192,25 @@ describe('the mode a new conversation starts under', () => {
     corpus(ctx)([record('member', { cwd: '/p/./spelled-differently' })])
     coldFacts(ctx)({ member: { blank: false, lastPromptAt: 40, agentPreset: 'writing' } })
     expect(await ctx.agentPresets.resolveNewConversation('/p')).toEqual({ id: 'standard' })
+    const project = brandString<WorkspaceId>('project')
     ctx.provide('workspaceRegistry', {
-      list: () => [{ path: '/p', sessionIds: [brandString<SessionId>('member')] }],
+      list: () => [{ id: project, sessionIds: [brandString<SessionId>('member')] }],
     } as never)
-    expect(await ctx.agentPresets.resolveNewConversation('/p')).toEqual({ id: 'writing' })
+    expect(await ctx.agentPresets.resolveNewConversation('/p', undefined, project)).toEqual({ id: 'writing' })
+  })
+
+  it('keeps a mode inside its own project when two projects and an ungrouped draft share a directory', async () => {
+    const ctx = await setup({ newConversationDefault: 'last-conversation-in-workspace' })
+    const first = brandString<WorkspaceId>('first')
+    const second = brandString<WorkspaceId>('second')
+    corpus(ctx)([record('member', { cwd: '/p' })])
+    coldFacts(ctx)({ member: { blank: false, lastPromptAt: 40, agentPreset: 'writing' } })
+    ctx.provide('workspaceRegistry', {
+      list: () => [{ id: first, sessionIds: [brandString<SessionId>('member')] }, { id: second, sessionIds: [] }],
+    } as never)
+    expect(await ctx.agentPresets.resolveNewConversation('/p', undefined, first)).toEqual({ id: 'writing' })
+    expect(await ctx.agentPresets.resolveNewConversation('/p', undefined, second)).toEqual({ id: 'standard' })
+    expect(await ctx.agentPresets.resolveNewConversation('/p')).toEqual({ id: 'standard' })
   })
 
   it('falls back to the deployment default when the inherited mode cannot start a conversation', async () => {

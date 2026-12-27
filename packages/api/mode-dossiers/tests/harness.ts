@@ -27,6 +27,8 @@ export interface Harness {
   readonly workspace: string
   readonly ctx: Context
   readonly service: ModeDossiers
+  /** Detach the registry while the Host remains available. */
+  readonly detachRegistry: () => void
   dispose(): Promise<void>
 }
 
@@ -45,15 +47,17 @@ export async function openHarness(prefix: string, config: { maxCases?: number } 
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(TypertRegistry)
   await ctx.plugin(LocalFileSystem, { cwd: workspace })
-  ctx.provide('workspaceRegistry', {
+  const detachRegistry = ctx.provide('workspaceRegistry', {
+    environments: { mainDirectory: () => workspace },
     get: (id: string) => (id === WORKSPACE_ID
-      ? { id: WorkspaceId(WORKSPACE_ID), title: 'Fixture workspace', path: workspace }
+      ? { id: WorkspaceId(WORKSPACE_ID), title: 'Fixture workspace', defaultEnvironmentId: 'env' }
       : undefined),
-  } as never)
+  })
   await ctx.plugin(ModeDossiers, { contextBytes: 4096, sampleBytes: 64 * 1024, maxCases: 50, ...config })
   const service = ctx.modeDossiers
   return {
     workspace,
+    detachRegistry,
     ctx,
     service,
     dispose: async () => {

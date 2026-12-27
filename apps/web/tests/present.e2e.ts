@@ -14,7 +14,7 @@ import {
   compareOrRefreshGolden, fixtureUserPrompts, launchWebScaffold, recordFixture,
   watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { configureConversationReplay, connectFreshWorkspace, expandTurnProcesses, newConversationReplayPage, scrollIntoView } from './support.ts'
+import { configureConversationReplay, connectFreshWorkspace, expandProgramCalls, expandTurnProcesses, newConversationReplayPage, scrollIntoView } from './support.ts'
 
 const DIR = fileURLToPath(new URL('../../../snapshots/web/present', import.meta.url))
 const FIXTURE = join(DIR, 'session.v3.jsonl')
@@ -68,6 +68,7 @@ fs.appendFileSync(${JSON.stringify(openLog)}, JSON.stringify({ path, action, con
     scaffold.ctx.effect(() => () => { Reflect.set(desktop, 'fileApplications', nativeQuery) }, 'present: native association fixture')
     disposeApproval = scaffold.ctx.on('approval/request', () => Promise.resolve('allowed-once'), { prepend: true })
     scaffold.ctx.on('session/event', (_session, event) => { events.push(event) })
+    await scaffold.ctx.settings.update('ui-chat', { transcriptView: 'standard', collapseTiming: 'completion' })
     browser = await chromium.launch()
     page = await newConversationReplayPage(browser)
     tripwire = watchConsole(page)
@@ -150,8 +151,8 @@ fs.appendFileSync(${JSON.stringify(openLog)}, JSON.stringify({ path, action, con
         const mention = page.locator('code').getByRole('button', { name: `Open ${join(cwd, name)} in sidebar`, exact: true })
         await mention.click()
         const preview = column.locator('[data-document-preview]')
-        await expect.poll(() => preview.getAttribute('data-textpreview-url'))
-          .toBe(`dsh-resource://file/session/${sessionId}/${encodeURIComponent(name)}`)
+        await expect.poll(async () => decodeURIComponent(await preview.getAttribute('data-textpreview-url') ?? ''))
+          .toBe(`dsh-resource://file/session/${sessionId}/${join(cwd, name)}`)
         await preview.getByText(content, { exact: true }).waitFor()
         await mention.click()
         expect(await column.locator('[data-dockkit-tab]').filter({ hasText: name }).count()).toBe(1)
@@ -200,6 +201,7 @@ fs.appendFileSync(${JSON.stringify(openLog)}, JSON.stringify({ path, action, con
       const aria = await captureExpandedTurnProcessAria(page, '[class*="centerCol"]', scaffold.workspaceCwd)
       await compareOrRefreshGolden(join(DIR, 'ui.expected.md'), aria, MODE)
       await expandTurnProcesses(page)
+      await expandProgramCalls(page)
       const failed = page.locator('[data-tool="present"][data-state="error"]')
       const delivered = page.locator('[data-tool="present"][data-state="ok"]')
       expect(await failed.count()).toBe(1)
@@ -316,9 +318,11 @@ fs.appendFileSync(${JSON.stringify(openLog)}, JSON.stringify({ path, action, con
       await open.waitFor()
       const notices: string[] = []
       const beforeOpen = (await opened()).length
-      const openResponse = phone.waitForResponse(response => response.url().includes('/api/present.open?') && response.request().method() === 'POST')
-      await open.tap()
-      expect((await openResponse).status()).toBe(204)
+      const [openResponse] = await Promise.all([
+        phone.waitForResponse(response => response.url().includes('/api/present.open?') && response.request().method() === 'POST'),
+        open.tap(),
+      ])
+      expect(openResponse.status()).toBe(204)
       const success = phone.getByRole('alert').filter({ hasText: 'Opened on another device' })
       await success.waitFor()
       notices.push(`## Open\n\n${await success.ariaSnapshot()}`)

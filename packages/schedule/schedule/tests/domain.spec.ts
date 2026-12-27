@@ -5,8 +5,10 @@ import {
   canonicalizeTimeZone,
   createAfterScheduleRecord,
   createAtScheduleRecord,
+  createCronScheduleRecord,
   createEveryScheduleRecord,
   decodeScheduleRecord,
+  formatScheduleLocalTime,
   MAX_TITLE_LENGTH,
   MIN_EVERY_INTERVAL_SECONDS,
   renderRecurringReminderBatchFraming,
@@ -24,6 +26,15 @@ describe('Host task record decoding', () => {
     createAtScheduleRecord(id, 'Prompt', '2026-08-06T01:00:00.000Z', now, 'Task'),
     createEveryScheduleRecord(id, 'Prompt', 300, now, 'Task'),
   ]
+
+  it('renders a calendar reminder in its stored zone across the local midnight', () => {
+    const record = createCronScheduleRecord(id, 'Prompt', { expression: '0 1 * * *', time_zone: 'Asia/Shanghai' }, now, 'Task')
+    expect(formatScheduleLocalTime(record, '2026-08-05T17:00:00.000Z')).toBe('2026-08-06T01:00:00+08:00')
+  })
+
+  it.each(records)('renders $kind without a named zone in UTC', (record) => {
+    expect(formatScheduleLocalTime(record, '2026-08-05T13:00:00.000Z')).toBe('2026-08-05T13:00:00+00:00')
+  })
 
   it.each(records)('round-trips a detached frozen $kind record', (record) => {
     const stored = { ...record }

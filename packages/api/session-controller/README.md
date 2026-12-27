@@ -27,6 +27,8 @@ Desktop analytics follows the [product collection policy](../../client/product-a
 <a id="use-this-package"></a>
 ## Use this package
 
+`session/create` resolves a supplied `workspaceId` to the current main directory of that project. It also passes the id to preset selection. Changing the main directory affects later creations. Existing Sessions keep their own directories.
+
 Native side conversations start without a copied transcript. Each request receives bounded completed main context, excluding internal runtime injections. The owning main Agent can explicitly call read_side_context; the read is logged and never sends into the side. Legacy asides report their inherited prefix for presentation filtering. New sides inherit permission knobs and the pending model selection. Quick questions require a read-only permission provider. Prediction records include the exact language-specific instruction.
 
 Deletion uses one optional persistence provider for its catalog lock, family listing and removal. When the listings omit the requested conversation or a catalogued child, the controller checks access and reads its header by ID. An unreadable header stops deletion. Missing or unsupported storage rejects the operation before work is stopped; other Session API methods remain available without deletion support. Shutdown rejects requests still waiting for deletion recovery before they can stop work or remove records.

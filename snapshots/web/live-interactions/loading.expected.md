@@ -1,13 +1,22 @@
 - banner:
   - navigation "Session hierarchy": Reply with a one-sentence description
-  - text: Standard mode
-  - button "Session panel"
+  - 'button "Conversation mode: Default" [disabled]': Default
+  - button "Side question"
+  - button "Session panel" [expanded]
   - button "More actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Costs"
   - button "More conversation views"
+- complementary "Session panel":
+  - region "Environment":
+    - heading "Environment" [level=2]:
+      - button "Environment" [expanded]
+    - text: workspace
+    - button "Edit workspace"
+    - text: workspace {{cwd}}
 - text: Reply with a one-sentence description of event sourcing, then stop. {{clock}}
 - button "Copy"
 - button "Context injection runtime-context"
@@ -18,6 +27,11 @@
 - text: Deep diving for {{duration}} ···
 - textbox "Message or run a task, / commands, @ files or sessions"
 - button "Add files or run commands"
-- 'button "Access mode, current: Workspace Write"': Workspace Write
+- 'button "Access mode, current: Full access"': Full access
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Stop generating"
+- button "Quick ask"
+- button "Side chat"
+- button "Goal"
+- 'button "Conversation cost: ￥0.00"': ￥0.00
+- 'button "Spending limits: Off"': "Off"

@@ -1,12 +1,19 @@
 - banner:
   - navigation "Session hierarchy": Use the ask_user_question tool to
-  - button "Session panel"
+  - button "Side question"
+  - button "Session panel" [expanded]
   - button "More actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Costs"
   - button "More conversation views"
+- complementary "Session panel":
+  - region "Environment":
+    - heading "Environment" [level=2]:
+      - button "Environment" [expanded]
+    - text: {{workspace}} /tmp
 - text: "Use the ask_user_question tool to ask me exactly one multi-select question with id \"color\", question \"Which color do you prefer?\", header \"Pick one\", and two options: label \"Blue\" with description \"A cool recessive hue that reads as calm and trustworthy in long reading sessions and dense dashboards.\", and label \"Green\" with description \"A restful mid-spectrum hue with the highest perceived brightness, easiest on the eye over long sessions.\" Set multi_select to true. After I answer, reply with the single word DONE and stop. {{clock}}"
 - button "Copy"
 - status: Completed
@@ -24,6 +31,11 @@
 - 'button "Access mode, current: Workspace Write"': Workspace Write
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Send message" [disabled]
-- button "1 turns 1 steps · {{throughput}} tok/s": 1 turns 1 steps{{throughput}} tok/s
+- button "Quick ask"
+- button "Side chat"
+- button "Goal"
+- 'button "Turns: 1 · Steps: 1 · {{throughput}} tok/s"': "Turns: 1 · Steps: {{throughput}} tok/s"
 - button "4.4K tok · Cache hit 97%": 4.4K tokCache hit 97%
+- 'button "Conversation cost: ￥0.001654"': ￥0.001654
+- 'button "Spending limits: Off"': "Off"
 - button "3% of context used": 3%

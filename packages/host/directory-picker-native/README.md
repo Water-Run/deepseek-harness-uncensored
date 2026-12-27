@@ -25,6 +25,8 @@ An operator at the host's display picks a workspace directory through a native O
 <a id="use-this-package"></a>
 ## Use this package
 
+The native chooser uses “Select folder” for both a new workspace and a folder added to an existing workspace. Choosing a folder returns its path. Only the caller can register that path or change the main folder.
+
 Compose this backend when the operator works at the host's display and a native chooser is the right interaction. A workspace flow that opens a directory picker calls `pick(signal)` once per open request; the returned promise resolves with the chosen absolute path, or `null` when the operator cancels.
 
 ### When to choose it

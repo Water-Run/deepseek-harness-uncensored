@@ -8,6 +8,10 @@
 - id: llm-deepseek
   disabled: true
 
+- id: agent-team
+  config:
+    defaultEnabled: true
+
 - id: agent-loop
   config:
     agents:
@@ -24,6 +28,10 @@
 - insert:
     - id: team-fixture-llm
       name: './tests/fixtures/team-llm.mjs'
+
+- id: approval
+  config:
+    policy: !!js "process.env.DSH_PERMISSION_MODE === 'danger-full-access' ? 'never' : 'ask'"
 
 - id: sandbox-policy
   inject: []

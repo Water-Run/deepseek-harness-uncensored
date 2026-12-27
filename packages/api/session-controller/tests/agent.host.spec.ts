@@ -99,6 +99,68 @@ describe('ApiSession identity failures', () => {
   })
 })
 
+describe('Workspace membership during API operations', () => {
+  it('blocks concurrent deletion, reader admission and child creation until the owner releases its reservation', async () => {
+    const { ctx, agents } = await harness()
+    const meta = header('deleting')
+    const child = header('pending-child')
+    const parent = await agent(ctx, meta)
+    await agents.withDeletion(meta.id, async (include) => {
+      include([meta.id, child.id])
+      expect(agents.isDeleting(child.id)).toBe(true)
+      await expect(agents.withDeletion(meta.id, async () => {})).rejects.toMatchObject({ code: 'session/agent-busy' })
+      await expect(agents.withAsideReset(meta.id, async () => {})).rejects.toMatchObject({ code: 'session/agent-busy' })
+      await expect(agents.resolveObservedAgent(observationOf(meta))).resolves.toMatchObject({ error: { code: 'session/agent-busy' } })
+      expect(() => agents.createOwned({ sessionId: header('new').id, meta: { parentSession: meta.id } }))
+        .toThrow(expect.objectContaining({ code: 'session/agent-busy' }))
+      const proceed = vi.fn(async () => ({ kind: 'enter' as const, messages: [] }))
+      await expect(ctx.waterfall('agent/pre-step', {
+        agent: parent, turn: 1, step: 1, messages: [], modelSelection: { provider: 'mock', model: 'mock' },
+        signal: new AbortController().signal,
+      }, proceed)).resolves.toEqual({ kind: 'reject' })
+      expect(proceed).not.toHaveBeenCalled()
+    })
+    expect(agents.isDeleting(meta.id)).toBe(false)
+    expect(agents.isDeleting(child.id)).toBe(false)
+    await agents.withAsideReset(meta.id, async () => {
+      await expect(agents.resolveAgent(meta.id)).resolves.toMatchObject({ error: { code: 'session/agent-busy' } })
+    })
+    ctx.emit('session-persistence/deleted', meta.id)
+    await expect(agents.resolveAgent(meta.id)).resolves.toMatchObject({ error: { code: 'session/not-found' } })
+    expect(() => agents.createOwned({ sessionId: child.id, meta: { parentSession: meta.id } }))
+      .toThrow(expect.objectContaining({ code: 'session/not-found' }))
+  })
+
+  it('releases a child acquired while the parent is being deleted before entering the deletion callback', async () => {
+    const { ctx, agents } = await harness()
+    const parent = header('removing')
+    const child = header('child')
+    const dispose = vi.fn(async () => {})
+    const pending = Promise.withResolvers<Awaited<ReturnType<typeof ctx.agents.create>>>()
+    vi.spyOn(ctx.agents, 'create').mockReturnValueOnce(pending.promise)
+    const creating = agents.createOwned({ sessionId: child.id, meta: { parentSession: parent.id } })
+    const deletion = agents.withDeletion(parent.id, async () => {
+      expect(dispose).toHaveBeenCalledOnce()
+    })
+    pending.resolve({ agent: unpublishedAgent(ctx, child), dispose })
+    await expect(creating).rejects.toMatchObject({ code: 'session/agent-busy' })
+    await deletion
+    expect(agents.owns(child.id)).toBe(false)
+  })
+
+  it('distinguishes a missing side-like id from an unavailable history store', async () => {
+    const { ctx, agents } = await harness()
+    const meta = header('session-side-missing')
+    await expect(agents.resolveAgent(meta.id)).resolves.toMatchObject({ error: { code: 'session/not-found' } })
+    vi.spyOn(ctx.sessionQuery, 'observeSession').mockRejectedValueOnce(new Error('history unavailable'))
+    const unavailable = await agents.resolveAgent(meta.id)
+    expect(unavailable).toMatchObject({ error: { code: 'gateway/internal' } })
+    expect('error' in unavailable && unavailable.error.message).toContain('history unavailable')
+    const orphan = await agent(ctx, { ...header('old-child'), origin: 'subagent' })
+    expect(agents.isDeleting(orphan.id)).toBe(false)
+  })
+})
+
 describe('ApiSession Agent lookup and recovery', () => {
   it('resumes directly from a retained observation and rejects an invalid observed header', async () => {
     const { ctx, agents } = await harness()

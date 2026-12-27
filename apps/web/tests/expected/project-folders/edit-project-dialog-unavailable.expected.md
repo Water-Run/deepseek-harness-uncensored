@@ -1,0 +1,17 @@
+- dialog "Edit workspace":
+  - heading "Edit workspace" [level=2]
+  - button "Close"
+  - textbox "Workspace name": Service
+  - text: Folders
+  - list "Folders":
+    - listitem:
+      - text: {{workspace}} {{parent}} Main folder
+      - button "Remove {{workspace}}"
+    - listitem:
+      - text: docs Unavailable
+      - button "Set as main folder" [disabled]
+      - button "Remove docs"
+  - button "Add folder"
+  - paragraph: Folder changes apply from the next turn of each session in this workspace. With workspace write access, the agent can edit files in these folders.
+  - button "Cancel"
+  - button "Save"

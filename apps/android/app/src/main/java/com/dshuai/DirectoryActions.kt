@@ -15,6 +15,14 @@ import java.nio.file.Files
 /** An immutable entry from the local Host, captured again when requesting removal. */
 internal data class LocalWorkspace(val id: String, val path: File, val title: String)
 
+/** Older Hosts publish only the path. It identifies a workspace only when the match is unique. */
+internal fun List<LocalWorkspace>.selectedWorkspaceId(path: File?, id: String): String? =
+    singleOrNull { it.path == path && (id.isBlank() || it.id == id) }?.id
+
+/** Show the identity in both the row and its confirmation when a name and a path are ambiguous. */
+internal fun LocalWorkspace.labelAmong(entries: List<LocalWorkspace>): String =
+    if (entries.any { it.id != id && it.path == path && it.title == title }) "$title · $id" else title
+
 /** File rows, terminal windows and the development menu resolve directories through the same private roots. */
 internal class DirectoryActions(
     private val activity: MainActivity,
@@ -64,16 +72,22 @@ internal class DirectoryActions(
 
     private fun confirmRemoval(entry: LocalWorkspace) {
         palette().dialog(activity).setTitle(R.string.remove_workspace)
-            .setMessage(activity.getString(R.string.remove_workspace_prompt, entry.title, entry.path.path))
+            .setMessage(activity.getString(R.string.remove_workspace_prompt, entry.labelAmong(development.workspaces), entry.path.path))
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.remove_workspace) { _, _ -> send("remove", entry.path, entry) }.show()
     }
 
     fun menu(menu: PopupMenu, dir: File, fromTerminal: Boolean = false) {
-        val entry = development.workspaces.firstOrNull { it.path.path == paths.guestPath(dir) }
+        val directory = paths.guestPath(dir)
+        val matches = development.workspaces.filter { it.path.path == directory }
         if (canStart && !fromTerminal) menu.option(activity.getString(R.string.open_terminal)) { openTerminal(dir) }
         if (canBrowse && fromTerminal) menu.option(activity.getString(R.string.open_files)) { browse(dir) }
         if (development.workspaceReady) {
+            if (matches.size > 1) {
+                menu.option(activity.getString(R.string.workspaces)) { list(matches) }
+                return
+            }
+            val entry = matches.singleOrNull()
             if (entry == null) menu.option(activity.getString(R.string.add_workspace)) {
                 inDirectory(dir) { send("add", it, null) }
             }
@@ -84,9 +98,10 @@ internal class DirectoryActions(
         }
     }
 
-    fun list() {
+    fun list() = list(development.workspaces)
+
+    private fun list(entries: List<LocalWorkspace>) {
         val colors = palette()
-        val entries = development.workspaces
         val form = activity.column().apply { setPadding(activity.dp(12), activity.dp(8), activity.dp(12), 0) }
         val dialog = colors.dialog(activity).setTitle(R.string.workspaces)
             .setView(ScrollView(activity).apply { addView(form) })
@@ -99,7 +114,7 @@ internal class DirectoryActions(
         }
         for (entry in entries) {
             val directory = paths.localFile(entry.path.path) ?: continue
-            val selected = directory == current
+            val selected = entry.id == development.workspaceId
             val row = activity.row().apply {
                 isSelected = selected
                 isFocusable = true
@@ -108,7 +123,7 @@ internal class DirectoryActions(
                 setOnClickListener { dialog.dismiss(); browse(directory) }
             }
             val label = activity.column().apply {
-                item(context.label(entry.title, if (selected) colors.accent else colors.ink, 15f).apply {
+                item(context.label(entry.labelAmong(entries), if (selected) colors.accent else colors.ink, 15f).apply {
                     maxLines = 2
                     ellipsize = TextUtils.TruncateAt.END
                 })

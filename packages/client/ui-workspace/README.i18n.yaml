@@ -3,20 +3,23 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/client/ui-workspace/README.md
 /:
-  en: 7c0f613105d4008a
-  zh: c36c0cdff7e77576
+  en: 5940d8dd6fb05976
+  zh: 0699164bddc8f8d9
 /deepseek-ai-dsh-client-ui-workspace:
   en: b286adf3aca51710
   zh: 6122f6e7c8015197
 /deepseek-ai-dsh-client-ui-workspace/summary:
-  en: 34916ab18f7a9d81
-  zh: 4a59a5af5cf12768
+  en: b132f9097c4cffed
+  zh: d6ff2105c0fc79a8
 /deepseek-ai-dsh-client-ui-workspace/table-of-contents:
   en: d152484eb41ac6b4
   zh: 09388d293f9be9cb
 /deepseek-ai-dsh-client-ui-workspace/use-this-package:
-  en: f371c26298e3330d
-  zh: ba57412c82429d1a
+  en: bcfb23aabf5e1102
+  zh: 7a47e40530420580
+/deepseek-ai-dsh-client-ui-workspace/use-this-package/workspaces-and-their-folders:
+  en: 1efa053ebc37a914
+  zh: ebdc50a6f3c5aa55
 /deepseek-ai-dsh-client-ui-workspace/use-this-package/reordering-and-view-options:
   en: 92b93b667a3a7cb2
   zh: fe051471b9e00ec0
@@ -33,14 +36,14 @@
   en: 069a4382d0e1d81e
   zh: 01782d787eb9de50
 /deepseek-ai-dsh-client-ui-workspace/use-this-package/active-schedule-markers:
-  en: 0f6926ce740deb69
-  zh: 55a5b576ba939a58
+  en: f2739952180e2cf5
+  zh: 31ae5a1bd2773ce2
 /deepseek-ai-dsh-client-ui-workspace/understand-the-implementation:
   en: 91c40cb6a5eb4817
   zh: 407550f56b32a4c1
 /deepseek-ai-dsh-client-ui-workspace/understand-the-implementation/the-directory-flow-hole:
-  en: b4c44f1b6d96966d
-  zh: 96e9c8c003e2341a
+  en: 8c0696f812ae3488
+  zh: 803b54513da056de
 /deepseek-ai-dsh-client-ui-workspace/understand-the-implementation/the-reusable-workspace-picker:
   en: 2ad0f9c1f7271f03
   zh: 58e22b6aa25552c3
@@ -69,8 +72,8 @@
   en: ca75c51c89c2c9b0
   zh: de54f3467ef3b9be
 /deepseek-ai-dsh-client-ui-workspace/known-limitations-and-deferred-work:
-  en: 4a63bb7175b4e602
-  zh: 5b2d7a8eab3aaa90
+  en: 3f665bdcfc33f232
+  zh: 1ee23f48e1deb001
 /deepseek-ai-dsh-client-ui-workspace/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
   zh: 3bb0c20c93f16f98

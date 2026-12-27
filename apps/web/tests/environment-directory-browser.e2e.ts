@@ -103,7 +103,7 @@ describe('web e2e: environment option alongside the adaptive directory picker', 
     // Choosing the environment opens the directory browser on the Session's directory, listed by that environment.
     await option.click()
     await page.getByRole('menuitem', { name: ENVIRONMENT }).click()
-    const dialog = page.getByRole('dialog', { name: 'Select Workspace Directory' })
+    const dialog = page.getByRole('dialog', { name: 'Select folder' })
     await dialog.waitFor({ timeout: 15_000 })
     await dialog.getByRole('button', { name: 'alpha' }).waitFor({ timeout: 15_000 })
     // The option creates no folders, so the dialog offers no New folder action.

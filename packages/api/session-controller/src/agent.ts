@@ -16,6 +16,7 @@ import type { Session, SessionHeader, SessionId } from '@deepseek-ai/dsh-session
 import { SessionQueryError, type SessionObservation } from '@deepseek-ai/dsh-session-query'
 import { RemoteError, remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
 import type {} from '@deepseek-ai/dsh-typert-registry'
+import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import { setApprovalPolicy } from '@deepseek-ai/dsh-user-approval'
 import { installAsideContext, nativeAsideKind, type AsideContextLimits } from './aside-context.ts'
 import { currentSide, sideGeneration, sideIdentity } from './aside-identity.ts'
@@ -65,6 +66,8 @@ export interface ApiSessionCreateRequest {
   readonly sessionId?: SessionId
   /** Directory the Session owns. */
   readonly cwd: string
+  /** Destination Workspace for preset inheritance, if any. */
+  readonly workspaceId?: WorkspaceId
   /** Preset the Session runs; the configured default when omitted. */
   readonly agentPreset?: string
   /**
@@ -413,7 +416,8 @@ export class ApiSessionAgentController {
     const named = request.sessionId
     if (named !== undefined) this.assertAvailable(named)
     if (named === undefined) {
-      return this.created(await this.createMinted(request.cwd, await this.composeAgent(request.agentPreset, request.cwd)))
+      const composition = await this.composeAgent(request.agentPreset, request.cwd, request.workspaceId)
+      return this.created(await this.createMinted(request.cwd, composition))
     }
     return this.inOrder(named, async () => this.created(await this.claim(named, request)))
   }
@@ -444,9 +448,10 @@ export class ApiSessionAgentController {
    * @param presetId - requested preset or the configured default when omitted.
    * @param newConversationCwd - directory a new conversation will own, so the preset registry
    * applies its configured new-conversation tier; omit it when resuming an existing conversation.
+   * @param workspaceId - Workspace whose preset a new conversation may inherit.
    * @returns the resolved preset identity and Agent setup callback.
    */
-  async composeAgent(presetId: string | undefined, newConversationCwd?: string): Promise<ApiSessionComposition> {
+  async composeAgent(presetId: string | undefined, newConversationCwd?: string, workspaceId?: WorkspaceId): Promise<ApiSessionComposition> {
     const presets = this.ctx.get('agentPresets')
     if (presets === undefined) {
       return { setup: async (agentCtx, agent) => {
@@ -456,7 +461,7 @@ export class ApiSessionAgentController {
     }
     const resolvedId = (newConversationCwd === undefined
       ? await presets.resolve(presetId)
-      : await presets.resolveNewConversation(newConversationCwd, presetId)).id
+      : await presets.resolveNewConversation(newConversationCwd, presetId, workspaceId)).id
     return {
       agentPreset: resolvedId,
       setup: async (agentCtx, agent) => {
@@ -553,7 +558,7 @@ export class ApiSessionAgentController {
       if (live.session.header.cwd !== request.cwd) {
         throw new ApiSessionCwdConflict(live.id, request.cwd, live.session.header.cwd)
       }
-      const composition = await this.composeAgent(request.agentPreset, request.cwd)
+      const composition = await this.composeAgent(request.agentPreset, request.cwd, request.workspaceId)
       return await this.reuseLive(live, request, composition) ?? this.createMinted(request.cwd, composition)
     }
     let observation: SessionObservation
@@ -561,7 +566,7 @@ export class ApiSessionAgentController {
       observation = await this.ctx.sessionQuery.observeSession(sessionId)
     } catch (error: unknown) {
       if (!(error instanceof SessionQueryError) || error.code !== 'SESSION_QUERY_SESSION_NOT_FOUND') throw error
-      return this.createAgent(sessionId, request.cwd, await this.composeAgent(request.agentPreset, request.cwd))
+      return this.createAgent(sessionId, request.cwd, await this.composeAgent(request.agentPreset, request.cwd, request.workspaceId))
     }
     let reusable: boolean
     {
@@ -574,7 +579,7 @@ export class ApiSessionAgentController {
       }
       reusable = request.reusable(sessionId) && !observed.events.some(event => event.type === 'turn/start')
     }
-    const composition = await this.composeAgent(request.agentPreset, request.cwd)
+    const composition = await this.composeAgent(request.agentPreset, request.cwd, request.workspaceId)
     if (!reusable) return this.createMinted(request.cwd, composition)
     this.assertPresetApplicable(sessionId, request.agentPreset)
     try {

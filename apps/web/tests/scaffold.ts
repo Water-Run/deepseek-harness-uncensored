@@ -27,7 +27,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { Page } from 'playwright'
 import { expect } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
@@ -86,7 +86,7 @@ import type { WebEntryUrl } from '@deepseek-ai/dsh-host-webserver'
 import type {} from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-session/context'
 import type {} from '@deepseek-ai/dsh-settings'
-import type {} from '@deepseek-ai/dsh-workspace'
+import type { Workspace } from '@deepseek-ai/dsh-workspace'
 import { provideCmdline } from '@deepseek-ai/dsh-cmdline'
 import { startPrefixProxy, type PrefixProxy } from './prefix-proxy.ts'
 import { REPO_ROOT, requireBuilt, requireDist } from './support.ts'
@@ -279,6 +279,19 @@ function replayProviders(contextWindow: number | undefined): typeof REPLAY_PROVI
   }))
 }
 
+/** Overlay selecting the in-page folder browser in Playwright scenarios. */
+const browserDirectoryPickerPatch = fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url))
+
+/**
+ * The main directory a Workspace starts new Sessions in.
+ * @param scaffold - Web test Host.
+ * @param workspace - Workspace registered with the Host.
+ * @returns The current physical directory.
+ */
+export function workspaceMainDirectory(scaffold: Pick<WebScaffold, 'ctx'>, workspace: Workspace): string {
+  return scaffold.ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)
+}
+
 /** A booted web scaffold: real composition, mode-selected model backend, temp world. */
 export interface WebScaffold {
   /** The active snapshot mode this scaffold booted under. */
@@ -326,6 +339,8 @@ export interface LaunchOptions {
   compareReplaySession?: boolean | 'read-only'
   /** Omit platform shell tools when the recorded standard Session makes no shell calls. */
   replayShellTools?: false
+  /** Program format used by the recorded PTC tool calls. */
+  ptcExecutionMode?: 'per-call' | 'persistent-in-memory' | 'vm-script'
   /** Fixed JSON-quoted workspace path length for compaction estimates; omitted values use the ordinary prefix. */
   workspacePathLength?: number
   /**
@@ -589,10 +604,9 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
   // drifting).
   const basePatches = loadOverlayPatches('web e2e scaffold', BASE_PATCH_PATH)
   const surfacePatches = bundlePatchPaths(WEB_BUNDLE_DIR, WEB_BUNDLE_PATCH).flatMap(file => loadOverlayPatches('web e2e scaffold', file))
-  const extraOverlayPatches = options.extraOverlayPath === undefined
-    ? []
-    : (typeof options.extraOverlayPath === 'string' ? [options.extraOverlayPath] : options.extraOverlayPath)
-      .flatMap(path => loadOverlayPatches('web e2e scaffold', path))
+  const extraPaths = typeof options.extraOverlayPath === 'string' ? [options.extraOverlayPath] : options.extraOverlayPath ?? []
+  const extraOverlayPatches = [...new Set([browserDirectoryPickerPatch, ...extraPaths])]
+    .flatMap(path => loadOverlayPatches('web e2e scaffold', path))
   const composedRows = composeEntries([basePatches, surfacePatches, extraOverlayPatches])
   const webRuntimeConfig = composedRows.find(row => row.id === 'web-runtime')?.config as {
     surfaceContext?: boolean
@@ -692,6 +706,7 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
         },
       }],
     { id: 'credentials', config: { dshHome: harnessHome } },
+    ...options.ptcExecutionMode === undefined ? [] : [{ id: 'ptc-runtime', config: { executionMode: options.ptcExecutionMode } }],
     // Ordinary scenarios exclude host-dependent application discovery. The
     // Open In scenario supplies launch facts that suppress every native probe.
     { id: 'open-in-app', disabled: options.openInAppEnvironment === undefined },

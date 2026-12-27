@@ -1,13 +1,22 @@
 - banner:
   - navigation "Session hierarchy": Begin your reply with the
-  - text: Standard mode
-  - button "Session panel"
+  - 'button "Conversation mode: Default" [disabled]': Default
+  - button "Side question"
+  - button "Session panel" [expanded]
   - button "More actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Costs"
   - button "More conversation views"
+- complementary "Session panel":
+  - region "Environment":
+    - heading "Environment" [level=2]:
+      - button "Environment" [expanded]
+    - text: workspace
+    - button "Edit workspace"
+    - text: workspace {{cwd}}
 - text: Begin your reply with the plain sentence "Reading the workspace now." as text, and in that same message call the bash tool with the command "echo alpha". After the tool result, reply with the single word DONE and stop. {{clock}}
 - button "Copy"
 - tooltip "Copy"
@@ -22,9 +31,14 @@
 - text: Deep diving for {{duration}} ···
 - textbox "Message or run a task, / commands, @ files or sessions"
 - button "Add files or run commands"
-- 'button "Access mode, current: Workspace Write"': Workspace Write
+- 'button "Access mode, current: Full access"': Full access
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Stop generating"
-- button "1 turns 1 steps · {{throughput}} tok/s": 1 turns 1 steps{{throughput}} tok/s
+- button "Quick ask"
+- button "Side chat"
+- button "Goal"
+- 'button "Turns: 1 · Steps: 1 · {{throughput}} tok/s"': "Turns: 1 · Steps: {{throughput}} tok/s"
 - button "7.9K tok · Cache hit 0%": 7.9K tokCache hit 0%
+- 'button "Conversation cost: ￥0.02"': ￥0.02
+- 'button "Spending limits: Off"': "Off"
 - button "6% of context used": 6%

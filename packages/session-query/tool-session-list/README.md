@@ -25,6 +25,8 @@ Discover workspaces and sessions without resuming an agent or reading cold conve
 <a id="use-this-package"></a>
 ## Use this package
 
+The `path` reported by `list_workspace` is the main folder of the workspace’s saved environment. Two workspaces may share that folder or a title. Use `workspace_id` for membership queries.
+
 Mount this optional plugin where the intended callers receive tools. It has no configuration fields and is absent from the default profiles.
 
 ### Access and composition

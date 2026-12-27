@@ -86,6 +86,7 @@
     { "path": "./packages/core/session-data" },
     { "path": "./packages/core/session-store" },
     { "path": "./packages/session/session-data-persisted" },
+    { "path": "./packages/session/session-environment" },
     { "path": "./packages/experimental/session-auto-resume/tsconfig.host.json" },
     { "path": "./packages/experimental/tool-environment" },
     { "path": "./packages/experimental/client-ui-sidechat/tsconfig.host.json" },

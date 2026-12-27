@@ -10,7 +10,7 @@ import type {
   SessionListState, SessionSearchItem, SessionSearchFrame, SessionSummary,
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import type {
-  WorkspaceId, WorkspaceSnapshot, WorkspaceView,
+  EnvironmentId, WorkspaceId, WorkspaceSnapshot, WorkspaceView,
 } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionPendingInteraction } from '@deepseek-ai/dsh-client-ui-session/client'
 import type {
@@ -74,7 +74,7 @@ const sessionState = (
   }
 }
 const workspace = (id: string, sessionIds: string[], title = id): WorkspaceView => ({
-  workspaceId: wid(id), path: `/projects/${id}`, title,
+  workspaceId: wid(id), defaultEnvironmentId: `env-${id}` as EnvironmentId, path: `/projects/${id}`, title,
   sessionIds: sessionIds.map(sid), createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
 })
 const workspaceState = (
@@ -169,7 +169,6 @@ function mount(overrides: Partial<WorkspaceBrowserProps> = {}) {
     useSectionScroller: () => SECTION_SCROLLER,
     notifyArchivedNotOpenable: vi.fn(),
     notifyPinnedReorderBlocked: vi.fn(),
-    renameWorkspace: vi.fn(async () => {}),
     deleteWorkspace: vi.fn(async () => {}),
     unarchiveSession: vi.fn(async () => {}),
     insertWorkspaceBefore: vi.fn(async () => {}),
@@ -184,9 +183,8 @@ function mount(overrides: Partial<WorkspaceBrowserProps> = {}) {
     ...overrides,
   }
   const view = render(<WorkspaceBrowser {...props} />)
-  return { view, props, store, controls, openDialog: (workspaceId: WorkspaceId, displayTitle: string, action: 'rename' | 'delete') => {
-    const storedTitle = props.useWorkspaces(state => state.items.find(row => row.workspaceId === workspaceId)?.title ?? displayTitle)
-    act(() => { request.set({ action, workspaceId, displayTitle, storedTitle }) })
+  return { view, props, store, controls, request, openDeleteDialog: (workspaceId: WorkspaceId, displayTitle: string) => {
+    act(() => { request.set({ action: 'delete', workspaceId, displayTitle }) })
   } }
 }
 
@@ -2921,94 +2919,34 @@ describe('WorkspaceBrowser', () => {
   })
 
   it('labels an unrenamed default Workspace in the reader’s language and every other title verbatim', () => {
-    const renameWorkspace = vi.fn(async () => {})
-    const browser = mount({
+    mount({
       useWorkspaces: hook(workspaceState([
         workspace('alpha', [], 'default-workspace'),
         workspace('beta', [], 'default-workspace backup'),
       ])),
-      renameWorkspace,
     })
     expect(screen.getByRole('button', { name: '工作区“默认工作区”的操作' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '工作区“default-workspace backup”的操作' })).toBeTruthy()
-    // The dialog edits the text on screen, and the stored title — not that
-    // text — decides whether confirming saves. So confirming the untouched
-    // prefill pins the localized name and the row stops following the language.
-    browser.openDialog(wid('alpha'), '默认工作区', 'rename')
-    expect(screen.getByLabelText<HTMLInputElement>('工作区名称').value).toBe('默认工作区')
-    expect(screen.queryByRole('alert')).toBeNull()
-    const confirm = screen.getByRole<HTMLButtonElement>('button', { name: '重命名' })
-    expect(confirm.disabled).toBe(false)
-    fireEvent.click(confirm)
-    expect(renameWorkspace).toHaveBeenCalledWith(wid('alpha'), '默认工作区')
   })
 
-  it('renames a workspace through the row menu dialog', async () => {
-    let resolveRename!: () => void
-    const renameWorkspace = vi.fn(() => new Promise<void>((resolve) => { resolveRename = resolve }))
-    const browser = mount({
-      useWorkspaces: hook(workspaceState([workspace('alpha', [], 'Alpha'), workspace('beta', [], 'Beta')])),
-      renameWorkspace,
-    })
-    browser.openDialog(wid('alpha'), 'Alpha', 'rename')
-    const input = screen.getByLabelText<HTMLInputElement>('工作区名称')
-    expect(input.value).toBe('Alpha')
-    // Unchanged and blank names stay blocked.
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: '重命名' }).disabled).toBe(true)
-    fireEvent.change(input, { target: { value: '   ' } })
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: '重命名' }).disabled).toBe(true)
-    // A duplicate of another workspace's title shows the inline conflict.
-    fireEvent.change(input, { target: { value: ' Beta ' } })
-    expect(screen.getByRole('alert').textContent).toBe('已存在名为“Beta”的工作区。')
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: '重命名' }).disabled).toBe(true)
-    fireEvent.change(input, { target: { value: 'Gamma' } })
-    fireEvent.click(screen.getByRole('button', { name: '重命名' }))
-    expect(renameWorkspace).toHaveBeenCalledWith(wid('alpha'), 'Gamma')
-    // While renaming: input disabled, close blocked, Enter ignored.
-    expect(input.disabled).toBe(true)
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.getByRole('dialog')).toBeTruthy()
-    await act(async () => { resolveRename() })
+  it('confirms only the captured archive request and allows cancelling without a write', () => {
+    const browser = mount({ useWorkspaces: hook(workspaceState([workspace('alpha', ['s1', 's2'], 'Alpha')])) })
+    const confirm = vi.fn()
+    const show = () => {
+      act(() => {
+        browser.request.set({ action: 'archive', workspaceId: wid('alpha'), displayTitle: 'Alpha', count: 2, confirm })
+      })
+    }
+    show()
+    const modal = screen.getByRole('dialog', { name: '归档所有会话' })
+    expect(modal.textContent).toContain('“Alpha”的 2 个会话')
+    fireEvent.click(within(modal).getByRole('button', { name: '取消' }))
+    expect(confirm).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  it('rename via Enter, failure surfaces the error, Cancel closes', async () => {
-    const renameWorkspace = vi.fn(async () => { throw new Error('rename conflict') })
-    const browser = mount({
-      useWorkspaces: hook(workspaceState([workspace('alpha', [], 'Alpha')])),
-      renameWorkspace,
-    })
-    browser.openDialog(wid('alpha'), 'Alpha', 'rename')
-    const input = screen.getByLabelText<HTMLInputElement>('工作区名称')
-    // Enter with a blocked draft (unchanged) does nothing.
-    fireEvent.keyDown(input, { key: 'Enter' })
-    expect(renameWorkspace).not.toHaveBeenCalled()
-    fireEvent.change(input, { target: { value: 'Renamed' } })
-    fireEvent.keyDown(input, { key: 'a' })
-    fireEvent.compositionStart(input)
-    fireEvent.keyDown(input, { key: 'Enter' })
-    expect(renameWorkspace).not.toHaveBeenCalled()
-    fireEvent.compositionEnd(input)
-    fireEvent.keyDown(input, { key: 'Enter' })
-    expect(renameWorkspace).toHaveBeenCalledWith(wid('alpha'), 'Renamed')
-    await waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('rename conflict') })
-    // The dialog stays for retry; typing clears the error; Cancel closes.
-    fireEvent.change(input, { target: { value: 'Renamed2' } })
-    expect(screen.queryByRole('alert')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '取消' }))
+    show()
+    fireEvent.click(screen.getByRole('button', { name: '归档所有会话' }))
+    expect(confirm).toHaveBeenCalledOnce()
     expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  it('reports non-Error rename failures as text', async () => {
-    const renameWorkspace = vi.fn(async () => { throw 'denied' })
-    const browser = mount({
-      useWorkspaces: hook(workspaceState([workspace('alpha', [], 'Alpha')])),
-      renameWorkspace,
-    })
-    browser.openDialog(wid('alpha'), 'Alpha', 'rename')
-    fireEvent.change(screen.getByLabelText('工作区名称'), { target: { value: 'Other' } })
-    fireEvent.click(screen.getByRole('button', { name: '重命名' }))
-    await waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('denied') })
   })
 
   it('confirms Workspace deletion, explains retention, and blocks duplicate submission', async () => {
@@ -3018,8 +2956,10 @@ describe('WorkspaceBrowser', () => {
       useWorkspaces: hook(workspaceState([workspace('alpha', ['session'], 'Alpha')])),
       deleteWorkspace,
     })
-    browser.openDialog(wid('alpha'), 'Alpha', 'delete')
+    browser.openDeleteDialog(wid('alpha'), 'Alpha')
     const dialog = screen.getByRole('dialog', { name: '删除工作区' })
+    // The removal is a warning: its title carries the warning mark.
+    expect(within(dialog).getByRole('heading', { name: '删除工作区' }).querySelector('svg')).not.toBeNull()
     expect(dialog.textContent).toContain('将把“Alpha”从工作区列表中移除')
     expect(dialog.textContent).toContain('文件夹与会话记录会保留')
     expect(dialog.textContent).toContain('其会话将显示在“未分组”下')
@@ -3052,7 +2992,7 @@ describe('WorkspaceBrowser', () => {
       useWorkspaces: hook(workspaceState([workspace('alpha', [], 'Alpha')])),
       deleteWorkspace,
     })
-    browser.openDialog(wid('alpha'), 'Alpha', 'delete')
+    browser.openDeleteDialog(wid('alpha'), 'Alpha')
     fireEvent.click(screen.getByRole('button', { name: '删除工作区' }))
     await waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('storage unavailable') })
     expect(screen.getByRole('dialog', { name: '删除工作区' })).toBeTruthy()
@@ -3069,7 +3009,7 @@ describe('WorkspaceBrowser', () => {
       deleteWorkspace,
     })
     const open = () => {
-      browser.openDialog(wid('alpha'), 'Alpha', 'delete')
+      browser.openDeleteDialog(wid('alpha'), 'Alpha')
     }
     open()
     fireEvent.click(screen.getByRole('button', { name: '取消' }))

@@ -3,10 +3,11 @@ import { publishMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
 
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { agentEvents, type Agent } from '@deepseek-ai/dsh-agent'
 import { createUserMessage, type UserMessage } from '@deepseek-ai/dsh-llm'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
+import * as stories from '../src/story.ts'
 import { writingMaterialsText } from '../src/index.ts'
 import { failureCodeOf, openHarness, signal, WORKSPACE_ID, type Harness } from './harness.ts'
 
@@ -31,6 +32,73 @@ describe('dossier scope', () => {
     expect(inventory.security.cases).toEqual([])
     expect(inventory.writing.entries).toEqual([])
     expect(inventory.tools.map(tool => tool.id)).toEqual(['case-ledger', 'sample-inventory', 'report'])
+  })
+
+  it('refuses a removed workspace or registry without choosing another directory', async () => {
+    const { service, detachRegistry } = await open('dsh-dossiers-')
+    expect((await service.inventory({ workspaceId: 'removed' }, signal())).problem?.code).toBe('workspace-missing')
+    detachRegistry()
+    expect((await service.inventory({ workspaceId: WORKSPACE_ID }, signal())).problem?.code).toBe('no-workspace')
+    await expect(service.createStory({
+      workspaceId: WORKSPACE_ID, section: 'style', name: 'voice', title: 'Voice', markdown: 'Text',
+    }, signal())).rejects.toMatchObject({ code: 'mode-dossier/no-workspace' })
+    await expect(service.adoptStory({ workspaceId: WORKSPACE_ID, path: 'story/style/voice.md' }, signal()))
+      .rejects.toMatchObject({ code: 'mode-dossier/no-workspace' })
+    await expect(service.removeStory({ workspaceId: WORKSPACE_ID, path: 'story/style/voice.md' }, signal()))
+      .rejects.toMatchObject({ code: 'mode-dossier/no-workspace' })
+  })
+
+  it('uses the new main folder on the next listing and keeps materials in the previous folder', async () => {
+    const { service, workspace, ctx } = await open('dsh-dossiers-')
+    const project = { workspaceId: WORKSPACE_ID }
+    await service.createStory({ ...project, section: 'style', name: 'voice', title: 'Voice', markdown: 'Text' }, signal())
+    const changed = join(workspace, 'another')
+    await mkdir(changed)
+    const main = vi.spyOn(ctx.workspaceRegistry.environments, 'mainDirectory').mockReturnValueOnce(changed)
+    const moved = await service.inventory(project, signal())
+    expect(moved.workspace?.path).toBe(changed)
+    expect(moved.writing.entries).toEqual([])
+    expect(main).toHaveBeenCalledWith('env')
+    main.mockRestore()
+    expect((await service.inventory(project, signal())).writing.entries.map(item => item.title)).toEqual(['Voice'])
+  })
+
+  it('isolates an interrupted writing listing from the other project materials', async () => {
+    const { service } = await open('dsh-dossiers-')
+    const list = vi.spyOn(stories, 'listStory').mockRejectedValueOnce(new Error('listing interrupted'))
+    try {
+      const inventory = await service.inventory({ workspaceId: WORKSPACE_ID }, signal())
+      expect(inventory.writing).toMatchObject({ entries: [], problem: { code: 'unreadable', detail: 'listing interrupted' } })
+      expect(inventory.reverse.problem).toBeUndefined()
+    } finally { list.mockRestore() }
+  })
+
+  it('reports each unavailable collection without hiding the rest of the workspace', async () => {
+    const { service, workspace } = await open('dsh-dossiers-')
+    await writeFile(join(workspace, '.security'), 'file')
+    await mkdir(join(workspace, 'story'))
+    await writeFile(join(workspace, 'story', 'materials.json'), 'not JSON')
+    const inventory = await service.inventory({ workspaceId: WORKSPACE_ID }, signal())
+    expect(inventory.workspace?.workspaceId).toBe(WORKSPACE_ID)
+    expect(inventory.security.problem?.code).toBe('unreadable')
+    expect(inventory.writing.problem?.code).toBe('corrupt')
+    expect(inventory.reverse.cases).toEqual([])
+    await expect(service.report({ workspaceId: WORKSPACE_ID, kind: 'reverse', slug: 'gone' }, signal()))
+      .rejects.toMatchObject({ code: 'mode-dossier/workspace-missing' })
+  })
+
+  it('orders projects with equal update times by their stored name', async () => {
+    const { service, workspace } = await open('dsh-dossiers-')
+    for (const slug of ['beta', 'alpha', 'latest']) {
+      const directory = join(workspace, '.security', slug)
+      await mkdir(directory, { recursive: true })
+      await writeFile(join(directory, 'case.json'), JSON.stringify({
+        version: 1, kind: 'security', slug, objective: '', createdAt: 'a', updatedAt: slug === 'latest' ? 'c' : 'b',
+        targets: [], evidence: [], findings: [], notes: [],
+      }))
+    }
+    const inventory = await service.inventory({ workspaceId: WORKSPACE_ID }, signal())
+    expect(inventory.security.cases.map(item => item.slug)).toEqual(['latest', 'alpha', 'beta'])
   })
 
   it('names the workspace it manages', async () => {

@@ -25,6 +25,8 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
+`list_workspace` 的 `path` 为工作区所保存环境的主目录。多个工作区可以同名或共用主目录。查询会话归属时使用 `workspace_id`。
+
 在预期调用者获取工具的作用域中挂载此可选插件。它没有配置字段，默认配置方案不包含它。
 
 ### 访问范围与组合

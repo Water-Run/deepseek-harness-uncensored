@@ -68,6 +68,8 @@ internal class Development(
     private val upload = WebUpload(pick)
     var workspace: File? = null
         private set
+    var workspaceId: String? = null
+        private set
     var workspaces = emptyList<LocalWorkspace>()
         private set
     var workspaceReady = false
@@ -178,6 +180,7 @@ internal class Development(
 
     private fun clearWorkspaces() {
         workspace = null
+        workspaceId = null
         workspaceReady = false
         workspaces = emptyList()
         workspacePort = null
@@ -312,6 +315,7 @@ internal class Development(
                                 }
                             }
                         }
+                        workspaceId = workspaces.selectedWorkspaceId(workspace, data.optString("id"))
                         onWorkspacesChanged()
                     }
                     "completed" -> when (data.optString("action")) {

@@ -167,10 +167,10 @@
       config:
         root: !!js dshHomePath('sessions')
 
-    # Session data for the Agent factory: in-memory Session logs stored through
-    # the persistence backend above.
+    # A configured Agent can start during boot. Its first Session must bind a durable backend.
     - id: session-data-persisted
       name: '@deepseek-ai/dsh-session-data-persisted'
+      inject: [sessionPersistence]
 
     # Durable image bytes live outside the append-only session log. Messages
     # keep content-addressed references that this shared backend resolves for
@@ -289,9 +289,7 @@
     - id: cli-account
       name: '@deepseek-ai/dsh-cli-account'
 
-    # Every shipped CLI mode starts with the same file-effect boundary.
-    # The environment remains an explicit deployment override; otherwise fresh
-    # sessions pin workspace-write + ask through the permission service below.
+    # DSH_PERMISSION_MODE selects the sandbox and the matching approval default for new Sessions.
     - id: sandbox
       name: '@deepseek-ai/dsh-sandbox-local'
 
@@ -300,6 +298,10 @@
       config:
         mode: !!js process.env.DSH_PERMISSION_MODE ?? 'danger-full-access'
         workspaceRoot: !!js process.cwd()
+
+    # Follow the Session's saved local directories at each turn.
+    - id: session-environment
+      name: '@deepseek-ai/dsh-session-environment'
 
     - id: bash-sandbox
       name: '@deepseek-ai/dsh-bash-sandbox'

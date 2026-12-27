@@ -11,7 +11,7 @@ import type { SessionData } from '@deepseek-ai/dsh-session-data'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
-import type { Workspace, WorkspaceId } from '@deepseek-ai/dsh-workspace'
+import type { EnvironmentId, Workspace, WorkspaceId } from '@deepseek-ai/dsh-workspace'
 import { describe, expect, it, vi } from 'vitest'
 import {
   ApiSessionAgentController,
@@ -97,10 +97,11 @@ describe('Session creation failures', () => {
     const failed = await baseContext()
     const workspace = {
       id: 'workspace-1' as WorkspaceId,
-      path: '/workspace',
+      defaultEnvironmentId: brandString<EnvironmentId>('env'),
       attachSession: () => Promise.reject(new Error('read-only workspace')),
-    } as unknown as Workspace
+    } satisfies Pick<Workspace, 'id' | 'defaultEnvironmentId' | 'attachSession'>
     failed.provide('workspaceRegistry', {
+      environments: { mainDirectory: () => '/workspace' },
       get: () => workspace,
       list: () => [workspace],
     } as never)
@@ -269,7 +270,7 @@ describe('Session fork failures', () => {
       id: 'workspace-1' as WorkspaceId,
       sessionIds: [source.id],
       attachSession: () => Promise.reject(new Error('workspace write failed')),
-    } as unknown as Workspace
+    } satisfies Pick<Workspace, 'id' | 'sessionIds' | 'attachSession'>
     ctx.provide('workspaceRegistry', { list: () => [workspace] } as never)
     const create = vi.spyOn(ctx.agents, 'createFromData').mockImplementation(
       async (data: SessionData) => {

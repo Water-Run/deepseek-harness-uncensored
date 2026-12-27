@@ -35,6 +35,10 @@
     - id: dynamic-tool-prompt-updates
       name: '../../../../../../../packages/test-support/session-snapshot/tests/fixtures/dynamic-tool-prompt-updates.ts'
 
+- id: approval
+  config:
+    policy: !!js "process.env.DSH_PERMISSION_MODE === 'danger-full-access' ? 'never' : 'ask'"
+
 - id: sandbox-policy
   inject: []
   config:

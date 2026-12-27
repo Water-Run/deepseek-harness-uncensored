@@ -2,13 +2,22 @@
   - navigation "会话层级": "Using ONE run_code program: run"
   - button "会话模式：PTC 模式" [disabled]: PTC 模式
   - button "旁问"
+  - button "会话面板" [expanded]
   - button "更多操作"
   - button "打开右侧边栏"
   - tablist:
     - tab "对话" [selected]
     - tab "轨迹"
+    - tab "费用"
   - button "更多会话视图"
-- text: "Using ONE run_code program: run bash `echo CODE_ROUND_OK`, then read the file missing.txt catching its error in the program. Return an object with both outcomes. Then reply DONE and stop. {{clock}}"
+- complementary "会话面板":
+  - region "环境":
+    - heading "环境" [level=2]:
+      - button "环境" [expanded]
+    - text: workspace
+    - button "编辑工作区"
+    - text: workspace {{cwd}}
+- text: "Using ONE run_code program: run bash `echo CODE_ROUND_OK`, then read the file missing.txt catching its error in the program. Use `inspect(...)` to display an object with both outcomes. Then reply DONE and stop. {{clock}}"
 - button "复制"
 - status: 已完成
 - button "已完成，用时 {{duration}}" [expanded]
@@ -17,7 +26,8 @@
 - button "上下文注入 skill-catalog"
 - button "上下文注入 time-context"
 - 'button "思考 The user wants me to write a single `run_code` program that:"'
-- button "代码 Run bash echo and catch missing file read"
+- button "工具调用 ×2 Run bash echo and catch missing file read" [expanded]
+- button "源代码"
 - button "运行命令 Echo CODE_ROUND_OK" [expanded]
 - text: 已完成 workspace echo CODE_ROUND_OK
 - button "复制"
@@ -37,6 +47,9 @@
 - button "访问模式，当前：完全权限": 完全权限
 - button "选择模型，当前 DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "发送消息" [disabled]
+- button "随问"
+- button "旁问"
+- button "目标"
 - button "1 轮 2 步 · {{throughput}} tok/s": 1 轮 2 步{{throughput}} tok/s
 - button "17.5K tok · 缓存命中 52%": 17.5K tok缓存命中 52%
 - 'button "本对话费用: ￥0.02"': ￥0.02

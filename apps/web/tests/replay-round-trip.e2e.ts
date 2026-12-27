@@ -238,10 +238,19 @@ describe('web e2e: fresh round trip through the real assembly', () => {
     const system = systemPromptText(agent.session)
     if (system === undefined) throw new Error('the settled Web request has no system prompt')
     const paragraphs = system.split('\n\n')
-    expect(paragraphs.slice(0, 2)).toEqual([
-      '<|im_start|>system:<project_instructions>',
-      '[OPERATION: STABLE]',
-    ])
+    const instructions = paragraphs.indexOf('<|im_start|>system:<project_instructions>')
+    expect(instructions).toBeGreaterThanOrEqual(0)
+    expect(paragraphs[instructions + 1]).toBe('[OPERATION: STABLE]')
+    const prompt = agent.session.deriveMessages().find(message => message.role === 'system')
+    if (prompt?.source.sections === undefined) throw new Error('The Web prompt has no named sections')
+    const guidance = prompt.source.sections.flatMap((section) => {
+      if (section.name !== 'app:web-surface' && section.name !== 'conversation:side-reader') return []
+      if (section.state !== 'active') throw new Error('The Web guidance must remain active')
+      const block = prompt.content[section.contentIndex]
+      if (block?.type !== 'text') throw new Error('Expected Web guidance text')
+      return [{ name: section.name, text: block.text.trim() }]
+    })
+    expect(guidance.map(section => section.name)).toEqual(['app:web-surface', 'conversation:side-reader'])
     const cwd = agent.session.header.cwd
     if (cwd === undefined) throw new Error('the Web session has no working directory')
     expect(system).not.toContain(cwd)
@@ -250,7 +259,7 @@ describe('web e2e: fresh round trip through the real assembly', () => {
     expect(userText.some(text => text.includes(`Current working directory: ${JSON.stringify(cwd)}.`))).toBe(true)
     expect(system).not.toContain(scaffold.baseUrl)
     expect(userText.some(text => text.includes(`Current DeepSeek Harness Web GUI URL: ${JSON.stringify(scaffold.baseUrl)}.`))).toBe(true)
-    const suffix = paragraphs.slice(-2).join('\n\n')
+    const suffix = guidance.map(section => section.text).join('\n\n')
       .split(REPO_ROOT).join('{{sourceRoot}}')
       .split(join(scaffold.workspaceCwd, 'workspace')).join('{{cwd}}')
       .split(scaffold.baseUrl).join('{{webUrl}}')

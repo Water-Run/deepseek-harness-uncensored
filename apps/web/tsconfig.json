@@ -39,6 +39,7 @@
     "tests/synthetic-session.ts",
     "tests/sidechat-session-panel.e2e.ts",
     "tests/session-panel-workspace.e2e.ts",
+    "tests/project-folders.e2e.ts",
     "tests/environment-directory-browser.e2e.ts",
     "tests/browser-device-profiles.e2e.ts",
     "tests/device-pairing.e2e.ts",

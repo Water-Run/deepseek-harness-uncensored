@@ -8,7 +8,7 @@
 
 [![正式版](https://img.shields.io/badge/%E6%AD%A3%E5%BC%8F%E7%89%88-2026.12.25.0-2563EB?style=flat-square)](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.25.0) ![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-0F172A?style=flat-square) ![架构](https://img.shields.io/badge/%E6%9E%B6%E6%9E%84-x64%20%C2%B7%20arm64-334155?style=flat-square) [![基于](https://img.shields.io/badge/%E5%9F%BA%E4%BA%8E-DeepSeek%20Harness%200.3.0--rc.5-15803D?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5) [![许可](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-GPL--3.0--or--later-A16207?style=flat-square)](LICENSE)
 
-[四种模式](#四种模式) · [桌面更新中心](#桌面独立更新中心) · [模型来源提示](#模型来源与安全围栏提示) · [辅助模型](#辅助模型) · [会话搜索](#会话全文搜索) · [旁问与随问](#旁问与随问) · [余额与限额](#余额与额度限制) · [跨对话记忆](#跨对话记忆) · [使用手册](docs/user/guide/dshu.md) · [下载](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.25.0)
+[四种模式](#四种模式) · [桌面更新中心](#桌面独立更新中心) · [模型来源提示](#模型来源与安全围栏提示) · [辅助模型](#辅助模型) · [多目录工作区](#多目录工作区) · [会话搜索](#会话全文搜索) · [旁问与随问](#旁问与随问) · [余额与限额](#余额与额度限制) · [跨对话记忆](#跨对话记忆) · [使用手册](docs/user/guide/dshu.md) · [下载](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.25.0)
 
 </div>
 
@@ -204,6 +204,12 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 会话标题、时间线报告和模型翻译可分别指定模型，自动审查默认跟随主模型。在「设置 → 插件」打开对应插件即可修改。切换提供商可能会发送会话内容并产生费用。已有自定义标题或翻译配置请看[迁移说明](docs/upgrade-guide/v0.3.0-rc.5/auxiliary-models/guide.zh.md)。
 
 在模型编辑器里，拖动折叠行或排序按钮可调整当前提供商内的模型顺序。也可以聚焦排序按钮，用上下方向键移动。保存后生效，取消则保留原顺序。
+
+### 多目录工作区
+
+在侧栏工作区菜单选择“编辑工作区”，可以添加或移除本机目录，并指定主目录。新对话从主目录开始，旧对话保留创建时的位置。移除目录不会删除文件。修改后的额外目录列表从下一轮开始生效。在工作区写入模式下，列出的额外目录也可能获得写入权限，请只添加需要处理的目录。
+
+**升级前请备份。** 工作区和定时任务会升级到存储版本 3。旧版无法读取升级后的存储，也无法打开包含新环境事件的会话。请先关闭应用并备份数据目录，详见[工作区迁移说明](docs/upgrade-guide/v0.3.0-rc.5/workspace-environment/guide.zh.md)和[定时任务迁移说明](docs/upgrade-guide/v0.3.0-rc.5/workspace-identity-by-id/guide.zh.md)。
 
 ### 会话全文搜索
 

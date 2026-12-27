@@ -305,22 +305,22 @@ describe('web e2e: live-turn interactions (cancel / error / retry)', () => {
         backoff: { initialDelayMs: 60_000, maxDelayMs: 60_000, jitterRatio: 0 } })
     await scaffold!.ctx.settings.update('ui-theme', { fontSize: 17 })
     const { settled } = await sendPrompt(90_000)
-    const retry = page.locator('[data-retry-row][data-active="true"]')
+    const retry = page.locator('details[data-active="true"]').filter({ has: page.getByRole('status').filter({ hasText: 'Retrying' }) })
     await retry.waitFor()
     const originalStyle = await retry.getAttribute('style')
     try {
       const geometry = await retry.evaluate((element) => {
         element.style.width = '200px'
-        const row = element.querySelector<HTMLElement>('[data-disclosure-row]')!
+        const row = element.querySelector<HTMLElement>('summary')!
         return { width: row.getBoundingClientRect().width,
           scrollWidth: row.scrollWidth, clientWidth: row.clientWidth,
           height: row.getBoundingClientRect().height,
-          minHeight: Number.parseFloat(getComputedStyle(row).minHeight) }
+          lineHeight: Number.parseFloat(getComputedStyle(row).lineHeight) }
       })
       expect(geometry.width).toBeLessThanOrEqual(200)
       expect(geometry.scrollWidth).toBe(geometry.clientWidth)
       // The status wraps: the row grows past its single-line height.
-      expect(geometry.height).toBeGreaterThan(geometry.minHeight)
+      expect(geometry.height).toBeGreaterThan(geometry.lineHeight * 1.5)
       expect(await retry.getByRole('status').textContent()).toContain('Retrying')
     } finally {
       await retry.evaluate((element, style) => {

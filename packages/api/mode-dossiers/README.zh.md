@@ -27,6 +27,8 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
+模式资料取自所选工作区的主目录。添加其他目录不会合并其中的资料。切换主目录时，原文件留在原处。
+
 把本包与 `dsh-fs`、Workspace 注册表和 Typert Gateway 一起挂载。客户端部分在 `@deepseek-ai/dsh-client-ui-mode-materials`，向 `settings.mode.materials` 注册三个面板，该槽位由模式设置分组在模式卡片下方渲染。
 
 | 方法 | 返回 | 用途 |

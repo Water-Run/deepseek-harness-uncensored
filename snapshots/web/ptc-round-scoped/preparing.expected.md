@@ -1,3 +1,4 @@
+- button "Preparing to run code · Run bash echo and catch missing file read" [expanded]
 - button "Context injection runtime-context"
 - button "Context injection skill-catalog"
 - button "Context injection time-context"

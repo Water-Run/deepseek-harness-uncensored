@@ -1,10 +1,10 @@
 import { Context } from '@deepseek-ai/cordis'
-import { SESSION_FORMAT_VERSION, type SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
+import { KNOWN_SESSION_EVENT_TYPES, SESSION_FORMAT_VERSION, type SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
 import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { generationLogPath, scanLog } from '../src/format.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
@@ -66,6 +66,38 @@ describe('current event admission at EOF', () => {
       await expect(operation()).rejects.toThrow('unknown to this harness and not marked ignorable')
       expect(await readFile(path)).toEqual(bytes)
       expect(await stat(path)).toMatchObject({ dev: sourceStat.dev, ino: sourceStat.ino })
+    }
+  })
+
+  it('reads the new environment record and refuses it intact when the reader lacks its discriminator', async () => {
+    const event = { type: 'environment/change', seq: 1, time: 2, data: { id: 'local-project' } }
+    const bytes = Buffer.from(prefix + JSON.stringify(event) + '\n')
+    const path = await store(bytes)
+    const prior = new Set(KNOWN_SESSION_EVENT_TYPES)
+    expect(prior.delete('environment/change')).toBe(true)
+    const vocabulary = vi.spyOn(KNOWN_SESSION_EVENT_TYPES, 'has').mockImplementation(type => prior.has(type))
+    try {
+      for (const access of ['read', 'write'] as const) {
+        const use = async () => {
+          const handle = await ctx.sessionPersistence.open(id, access)
+          try {
+            if (access === 'read') await handle.read()
+            else await handle.append([{ type: 'turn/end', seq: SessionSeq(2), time: 3, data: { turn: 1, reason: { kind: 'completed' } } }])
+          } finally {
+            await handle.close()
+          }
+        }
+        await expect(use(), access).rejects.toThrow('event type "environment/change" (seq 1) unknown to this harness')
+        expect(await readFile(path)).toEqual(bytes)
+      }
+    } finally {
+      vocabulary.mockRestore()
+    }
+    const reader = await ctx.sessionPersistence.open(id, 'read')
+    try {
+      expect((await reader.read()).events).toEqual([start, event])
+    } finally {
+      await reader.close()
     }
   })
 

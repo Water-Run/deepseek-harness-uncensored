@@ -263,15 +263,16 @@ export class ModeDossiers extends TypertRemoteService {
     if (workspace === undefined) {
       throw new DossierProblemError('workspace-missing', 'The selected workspace is no longer registered.')
     }
-    const root = await this.ctx.fs.resolve(workspace.path, { signal })
+    const path = registry.environments.mainDirectory(workspace.defaultEnvironmentId)
+    const root = await this.ctx.fs.resolve(path, { signal })
     const info = await this.ctx.fs.stat(root, signal)
     if (info?.type !== 'directory') {
-      throw new DossierProblemError('workspace-missing', `The workspace directory ${workspace.path} is not available.`)
+      throw new DossierProblemError('workspace-missing', `The workspace directory ${path} is not available.`)
     }
     return {
-      path: workspace.path,
+      path,
       root,
-      workspace: { workspaceId: String(workspace.id), title: workspace.title, path: workspace.path },
+      workspace: { workspaceId: String(workspace.id), title: workspace.title, path },
     }
   }
 
@@ -539,7 +540,7 @@ export class ModeDossiers extends TypertRemoteService {
     try {
       const scope = await this.scope(request.workspaceId, signal)
       await adoptStoryEntry(this.ctx.fs, scope.path, request.path, signal)
-      return await this.inventory(request.workspaceId === undefined ? {} : { workspaceId: request.workspaceId }, signal)
+      return await this.inventory({ workspaceId: scope.workspace.workspaceId }, signal)
     } catch (error: unknown) {
       this.fail(error)
     }

@@ -24,6 +24,8 @@ kind: "package-bundle"
 <a id="use-this-package"></a>
 ## 使用本包
 
+Host 接受上传时记录项目的主目录。即使用户在导入期间调整目录顺序，归档中的所有会话仍使用打开上传请求时的目录。工作区不存在时，Host 在读取上传内容前拒绝请求。
+
 在 GUI 中打开插件页，点击“更多”进入“实验性插件”，打开“DeepSeek 会话导入”。安装包默认附带该 bundle 但处于关闭状态；“更多”列表中 bundle 的展示与启用方式见[插件管理页面](../../client/ui-plugin-manager/README.zh.md#use-this-package)。关闭后按钮与上传路由随之移除，已导入的会话保留。
 
 该 bundle 插入一个 Host 行，显式组合也可以直接挂载：

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium, webkit } from 'playwright'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
-  assertFinalWorkspaceSnapshot, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts, launchWebScaffold,
+  assertFinalWorkspaceSnapshot, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts, launchWebScaffold, workspaceMainDirectory,
   selectedSessionFixture, watchConsole, webSnapshotMode,
 } from './scaffold.ts'
 import { configureConversationReplay, newConversationReplayPage, saveFailureShot } from './support.ts'
@@ -51,12 +51,13 @@ describe.skipIf(MODE === 'record')('web e2e: default Workspace', () => {
         await input.press('Enter')
         const sessionId = await settled
         const workspace = scaffold.ctx.workspaceRegistry.list()[0]!
+        const directory = workspaceMainDirectory(scaffold, workspace)
         expect(workspace.title).toBe('default-workspace')
-        expect(workspace.path).toBe(join(scaffold.workspaceCwd, 'Documents', 'deepseek-harness-uncensored', 'default-workspace'))
-        expect((await stat(workspace.path)).isDirectory()).toBe(true)
+        expect(directory).toBe(join(scaffold.workspaceCwd, 'Documents', 'deepseek-harness-uncensored', 'default-workspace'))
+        expect((await stat(directory)).isDirectory()).toBe(true)
         expect(workspace.sessionIds).toContain(sessionId)
-        expect(scaffold.ctx.sessions.get(sessionId)?.header.cwd).toBe(workspace.path)
-        await assertFinalWorkspaceSnapshot(fileURLToPath(new URL('../../../snapshots/web/default-workspace', import.meta.url)), workspace.path)
+        expect(scaffold.ctx.sessions.get(sessionId)?.header.cwd).toBe(directory)
+        await assertFinalWorkspaceSnapshot(fileURLToPath(new URL('../../../snapshots/web/default-workspace', import.meta.url)), directory)
         await page.getByText('DONE', { exact: true }).waitFor()
         await compareOrRefreshGolden(EXPECTED, await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd), MODE)
         expect(tripwire.pageErrors).toEqual([])
@@ -137,7 +138,7 @@ describe.skipIf(MODE === 'record')('web e2e: default Workspace', () => {
         expect(await input.count()).toBe(0)
         await page.getByRole('button', { name: '选择工作区', exact: true }).click()
         await page.getByRole('menuitem', { name: /^添加工作区/u }).click()
-        const picker = page.getByRole('dialog', { name: '选择工作区目录' })
+        const picker = page.getByRole('dialog', { name: '选择文件夹' })
         await picker.waitFor()
         await picker.getByRole('button', { name: '编辑路径', exact: true }).click()
         await picker.getByRole('textbox', { name: '编辑路径' }).fill(chosen)
@@ -147,7 +148,7 @@ describe.skipIf(MODE === 'record')('web e2e: default Workspace', () => {
         await expect.poll(() => scaffold.ctx.workspaceRegistry.list().length).toBe(1)
         await input.waitFor()
         expect(await input.textContent()).toBe('')
-        expect(scaffold.ctx.workspaceRegistry.list()[0]?.path).toBe(chosen)
+        expect(workspaceMainDirectory(scaffold, scaffold.ctx.workspaceRegistry.list()[0]!)).toBe(chosen)
         expect(scaffold.ctx.sessions.list()).toHaveLength(1)
         expect(scaffold.ctx.sessions.list().every(session =>
           session.snapshotEvents().every(event => event.type !== 'user/message'))).toBe(true)

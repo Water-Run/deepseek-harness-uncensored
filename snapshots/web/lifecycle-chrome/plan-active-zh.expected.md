@@ -3,8 +3,6 @@
 - button "新建会话": 新会话
 - navigation "全局面板":
   - button "自动化任务"
-  - button "从侧边栏取消固定自动化任务"
-  - button "更多"
 - text: 工作区
 - button "搜索会话"
 - textbox "搜索会话"
@@ -25,3 +23,6 @@
 - button "计划模式已开启，按下关闭": 计划
 - button "选择模型，当前 DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "发送消息" [disabled]
+- button "随问"
+- button "旁问"
+- button "目标"

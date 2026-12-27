@@ -1,0 +1,29 @@
+{
+  "finalResponse": "Main response unchanged.",
+  "auditEvents": [
+    {
+      "type": "environment/change",
+      "seq": 2,
+      "time": 0,
+      "data": {
+        "id": "local-project"
+      }
+    }
+  ],
+  "auditNotifications": [
+    {
+      "method": "session.event",
+      "event": {
+        "type": "environment/change",
+        "seq": 2,
+        "time": 0,
+        "data": {
+          "id": "local-project"
+        }
+      }
+    }
+  ],
+  "assistantTexts": [
+    "Main response unchanged."
+  ]
+}

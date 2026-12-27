@@ -1,12 +1,19 @@
 - banner:
   - navigation "Session hierarchy": Use the ask_user_question tool to
-  - button "Session panel"
+  - button "Side question"
+  - button "Session panel" [expanded]
   - button "More actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Costs"
   - button "More conversation views"
+- complementary "Session panel":
+  - region "Environment":
+    - heading "Environment" [level=2]:
+      - button "Environment" [expanded]
+    - text: {{workspace}} /tmp
 - navigation "Turn navigation":
   - button "Jump to turn 1"
   - button "Jump to turn 2"

@@ -14,7 +14,7 @@ import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts, launchWebScaffold, watchConsole,
   type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage } from './support.ts'
+import { connectFreshWorkspace, newConversationReplayPage } from './support.ts'
 
 const directory = fileURLToPath(new URL('../../../snapshots/web/connector-recommendations', import.meta.url))
 const fixture = join(directory, 'session.v4.jsonl')
@@ -71,7 +71,7 @@ describe('official connector recommendation for a task that needs the app', () =
       fs.writeFileSync('package.json', JSON.stringify({ ...manifest, dependencies: { ...manifest.dependencies, '${FEISHU}': '${version}' } }))
     `)
     browser = await chromium.launch()
-    page = await newEnglishPage(browser)
+    page = await newConversationReplayPage(browser)
   })
 
   afterAll(async () => {

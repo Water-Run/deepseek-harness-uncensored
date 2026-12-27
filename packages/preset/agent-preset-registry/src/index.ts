@@ -13,7 +13,7 @@ import type { ProjectionSnapshot } from '@deepseek-ai/dsh-session-projection'
 // Type-only: the optional services an inherited new-conversation mode is read through.
 import type {} from '@deepseek-ai/dsh-session-query'
 import type {} from '@deepseek-ai/dsh-session-projection-cache'
-import type {} from '@deepseek-ai/dsh-workspace'
+import type { WorkspaceId } from '@deepseek-ai/dsh-workspace'
 // Type-only: the optional `settings` service this registry keeps off the generated pages.
 import type {} from '@deepseek-ai/dsh-settings'
 import type {} from '@deepseek-ai/dsh-tools'
@@ -581,12 +581,13 @@ export class AgentPresetRegistry extends TypertRemoteService {
    * the deployment default rather than failing the conversation.
    * @param cwd - directory the new conversation will own.
    * @param id - explicitly requested preset, or nothing for the configured tier.
+   * @param workspaceId - Destination project. Its membership scopes inheritance even when projects share a folder.
    * @returns Current metadata of the preset the conversation starts under.
    * @throws RemoteError `agent-preset/no-default` when no default preset is configured.
    */
-  async resolveNewConversation(cwd: string, id?: string): Promise<AgentPreset> {
+  async resolveNewConversation(cwd: string, id?: string, workspaceId?: WorkspaceId): Promise<AgentPreset> {
     if (id !== undefined) return this.resolve(id)
-    const inherited = await this.inheritedPreset(cwd)
+    const inherited = await this.inheritedPreset(cwd, workspaceId)
     if (inherited === undefined || !this.definitions.has(inherited) || !this.mayStartNewConversation(inherited)) {
       return this.resolve(undefined)
     }
@@ -597,28 +598,28 @@ export class AgentPresetRegistry extends TypertRemoteService {
   /**
    * Read the mode the newest successful conversation ran, inside the configured scope.
    * @param cwd - directory the new conversation will own; bounds the workspace tier.
+   * @param workspaceId - Destination project, absent for an ungrouped conversation.
    * @returns the inherited preset id, or undefined when the tier or the corpus supplies none.
    */
-  private async inheritedPreset(cwd: string): Promise<string | undefined> {
+  private async inheritedPreset(cwd: string, workspaceId: WorkspaceId | undefined): Promise<string | undefined> {
     const mode = this.readNewConversationDefault()
     if (mode === 'always-default') return undefined
     const query = this.ctx.get('sessionQuery')
     if (query === undefined) return undefined
-    // Workspace membership is the product's own rule for what belongs to a
-    // project, so the scoped tier admits members even when a stored cwd spells
-    // the same directory differently.
-    const members = mode === 'last-conversation-in-workspace'
-      ? this.ctx.get('workspaceRegistry')?.list().find(workspace => workspace.path === cwd)?.sessionIds
-      : undefined
+    const scoped = mode === 'last-conversation-in-workspace'
+    const projects = scoped ? this.ctx.get('workspaceRegistry')?.list() ?? [] : []
+    const members = workspaceId === undefined
+      ? new Set(projects.flatMap(project => project.sessionIds))
+      : new Set(projects.find(project => project.id === workspaceId)?.sessionIds)
     const sources: InheritanceSource[] = []
     for (const { header } of await query.listSessions()) {
       const values = this.inheritanceValues(header)
       const source = inheritanceSourceOf(header, values?.agentPreset, values?.sessionListMetadata)
       if (source !== undefined) sources.push(source)
     }
-    const admits = mode === 'last-conversation-in-workspace'
-      ? (source: InheritanceSource): boolean => source.cwd === cwd || members?.includes(source.id) === true
-      : (): boolean => true
+    const admits = (source: InheritanceSource): boolean => !scoped || (workspaceId === undefined
+      ? source.cwd === cwd && !members.has(source.id)
+      : members.has(source.id))
     return newestInheritanceSource(sources, admits)?.preset
   }
 

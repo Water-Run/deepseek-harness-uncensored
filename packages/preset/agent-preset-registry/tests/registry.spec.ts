@@ -147,6 +147,27 @@ describe('declarative preset revisions', () => {
     expect(ctx.agentPresets.composeFrom(createScope(ctx, {}).ctx, ctx)).toBeUndefined()
   })
 
+  it('keeps the active preset if the Session rejects a maintenance slot', async () => {
+    const ctx = await setup()
+    await declare(ctx, contribution('standard'))
+    await declare(ctx, contribution('minimal'))
+    const agent = await agentOn(ctx, 'selection-while-busy')
+    vi.spyOn(agent, 'runMaintenance').mockRejectedValueOnce(new Error('already maintaining the Session'))
+    await expect(ctx.agentPresets.select(agent, 'minimal')).rejects.toMatchObject({
+      code: 'agent-preset/locked', details: { agentPreset: 'minimal', sessionId: agent.id },
+    })
+    expect(ctx.agentPresets.composedPreset(agent.ctx)).toBe('standard')
+    await expect(ctx.agentPresets.select(agent, 'minimal')).resolves.toBe('minimal')
+  })
+
+  it('sorts unordered compositions by id after explicitly ordered presets', async () => {
+    const ctx = await setup()
+    await declare(ctx, contribution('standard'))
+    await declare(ctx, { ...contribution('first'), order: 1 })
+    await declare(ctx, contribution('backup'))
+    expect((await ctx.agentPresets.compositionInventory()).map(row => row.id)).toEqual(['first', 'backup', 'standard'])
+  })
+
   it('logs selection and rejects preset changes after the first turn', async () => {
     const ctx = await setup()
     await declare(ctx, contribution('standard'))
