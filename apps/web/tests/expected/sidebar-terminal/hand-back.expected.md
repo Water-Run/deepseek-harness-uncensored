@@ -1,0 +1,6 @@
+- dialog "Hand this terminal back to the agent?":
+  - heading "Hand this terminal back to the agent?" [level=2]
+  - button "Close"
+  - paragraph: A program may be running in this terminal. After you hand it back, the agent's input goes straight to that program.
+  - button "Cancel"
+  - button "Hand back to agent"

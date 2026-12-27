@@ -85,7 +85,7 @@ export interface AgentTerminal {
   mark(): TerminalScreenMark
   /**
    * Inspect the foreground process group.
-   * @returns the group and its input-wait fact, or undefined when unknown.
+   * @returns the group and its input-wait fact, or undefined when unknown, including on Windows.
    */
   inspectForeground(): Promise<SubprocessTerminalForeground | undefined>
   /**

@@ -90,6 +90,8 @@ interface TerminalLaunch {
   readonly argv: readonly string[]
   readonly env: Record<string, string>
   readonly info: WebTerminalInfo
+  /** Only a POSIX agent shell can expose its actual foreground process group. */
+  readonly observesForeground: boolean
   /** Removes files the launch created once the process has ended; it must not throw. */
   readonly release?: () => Promise<void>
 }
@@ -460,6 +462,7 @@ export class TerminalController extends TypertRemoteService {
     const proxyEnv = proxy === undefined ? undefined : await proxy.environment(agent, 'user_terminal')
     signal.throwIfAborted()
     return {
+      observesForeground: false,
       argv: [shell.path, ...shell.args], env: { ...proxyEnv, DSH_SESSION_ID: agent.id },
       info: { id: request.id, shell, title: shell.name, cwd, cols: request.cols, rows: request.rows, state: 'running', exitCode: null, origin: 'user', control: 'user' },
     }
@@ -481,6 +484,7 @@ export class TerminalController extends TypertRemoteService {
     const confined = platform === 'posix' && request.policy.mode !== 'danger-full-access'
     const history = confined ? { HISTFILE: keepsHistory ? historyFile : '' } : {}
     return {
+      observesForeground: platform === 'posix',
       argv, env: { ...request.env, ...proxyEnv, DSH_SESSION_ID: agent.id, ...history },
       info: {
         id, shell, title: request.title, cwd, cols: request.cols, rows: request.rows, state: 'running', exitCode: null,
@@ -559,7 +563,7 @@ export class TerminalController extends TypertRemoteService {
   private async spawn(
     agent: Agent, owner: OwnedSession, id: WebTerminalId, prepare: (signal: AbortSignal) => Promise<TerminalLaunch>, signal: AbortSignal,
   ): Promise<BrowserTerminal> {
-    const { info, argv, env, release } = await prepare(signal)
+    const { info, argv, env, observesForeground, release } = await prepare(signal)
     const handle = await this.execution(agent).subprocess.spawnTerminal({
       argv, cwd: info.cwd, cols: info.cols, rows: info.rows,
       terminalType: 'xterm-256color', env,
@@ -568,7 +572,7 @@ export class TerminalController extends TypertRemoteService {
     })
     try {
       signal.throwIfAborted()
-      return new BrowserTerminal(handle, info, this.config.scrollback, this.config.maxBufferedBytes, release)
+      return new BrowserTerminal(handle, info, this.config.scrollback, this.config.maxBufferedBytes, observesForeground, release)
     } catch (error) {
       const cleanup = new TerminalRetention(this.config, handle.inspectActivity.bind(handle), async () => {
         owner.closedIds.add(id)

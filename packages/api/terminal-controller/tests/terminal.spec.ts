@@ -22,7 +22,7 @@ function fixture(overrides: Partial<WebTerminalInfo> = {}) {
     terminate: vi.fn(async () => { output.end(); outcome.resolve({ exitCode: 0, signal: null }) }),
   }
   const checked: SubprocessTerminalHandle = handle
-  const terminal = new BrowserTerminal(checked, { ...info, ...overrides }, 100, 100_000)
+  const terminal = new BrowserTerminal(checked, { ...info, ...overrides }, 100, 100_000, true)
   cleanups.push(() => terminal.close())
   return { terminal, output, outcome, handle }
 }

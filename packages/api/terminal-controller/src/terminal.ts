@@ -40,6 +40,7 @@ export class BrowserTerminal {
    * @param info - initial metadata.
    * @param scrollback - maximum retained scrollback rows.
    * @param maxBufferedBytes - per-follower queue cap.
+   * @param observesForeground - whether this launch can report an actual foreground process group.
    * @param release - removes files the launch created once the process has ended; it must not throw.
    */
   constructor(
@@ -47,6 +48,7 @@ export class BrowserTerminal {
     public info: WebTerminalInfo,
     scrollback: number,
     private readonly maxBufferedBytes: number,
+    private readonly observesForeground: boolean,
     private readonly release: () => Promise<void> = () => Promise.resolve(),
   ) {
     const { Terminal } = requireHeadless()
@@ -256,7 +258,8 @@ export class BrowserTerminal {
    * @returns the group and its input-wait fact, or undefined when the provider cannot resolve one.
    */
   inspectForeground(): Promise<SubprocessTerminalForeground | undefined> {
-    return this.handle.inspectForeground()
+    // Windows reports the shell PID as a stable placeholder even when a child owns input.
+    return this.observesForeground ? this.handle.inspectForeground() : Promise.resolve(undefined)
   }
 
   /**
@@ -280,7 +283,7 @@ export class BrowserTerminal {
 
   private async shellOwnsForeground(): Promise<boolean> {
     try {
-      return (await this.handle.inspectForeground())?.processGroupId === this.handle.pid
+      return (await this.inspectForeground())?.processGroupId === this.handle.pid
     } catch (_inspectionFailed: unknown) {
       // An unobservable foreground is treated like a foreground program: the person confirms the hand-back.
       return false

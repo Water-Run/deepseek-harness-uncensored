@@ -42,7 +42,7 @@ kind: "package-reference"
 
 `terminal_open` 按 bash 工具的方式解析 Session 的沙箱策略，并为调用它的 Agent 打开终端：受限模式在沙箱内运行 shell，`danger-full-access` 直接运行，终端里的命令不能申请更多权限。shell 会一直保留这一策略；Session 解析出的策略一旦不同（例如人切换了沙箱模式），`terminal_send` 就会失败并提示模型另开终端，读取、发送信号和关闭照常可用。终端以 `name` 参数或会话 id 为标题，从请求的目录或 Session 工作目录启动。shell 输出过内容、静默 `startupSilenceMs` 并占据前台后，工具才返回，并把渲染后的屏幕作为启动输出；人的启动文件会先运行。
 
-`terminal_send` 写入文本和回车，在输出静默 `promptSilenceMs`、且 shell 或正在等待终端输入的程序占据前台时返回 `stdin_read`。安静的命令在 `idleSilenceMs` 后返回 `inferred_idle`，忙碌的命令在 `timeoutMs` 后返回 `timeout`，终端退出或关闭时返回 `session_exit`。取消发送会中断由这次输入启动的命令。结果从发送开始的那一行渲染屏幕，并拼接软换行；`terminal_read` 按页读取包括滚动缓冲区在内的渲染屏幕。
+`terminal_send` 写入文本和回车，在输出静默 `promptSilenceMs`、且 shell 或正在等待终端输入的程序占据前台时返回 `stdin_read`。Windows 仅凭 shell 进程号无法判断谁在接收输入，面板会跳过 `stdin_read`。安静的命令在 `idleSilenceMs` 后返回 `inferred_idle`，忙碌的命令在 `timeoutMs` 后返回 `timeout`，终端退出或关闭时返回 `session_exit`。取消发送会中断由这次输入启动的命令。结果从发送开始的那一行渲染屏幕，并拼接软换行；`terminal_read` 按页读取包括滚动缓冲区在内的渲染屏幕。
 
 人在 Agent 终端中键入或粘贴后，`terminal_send` 和 `terminal_signal` 会失败并说明原因，`terminal_read` 照常可用。人在侧栏里交还终端后，发送和信号恢复可用；人再次输入会重新接管。`terminal_list` 用 `control=agent` 或 `control=user` 标出每个终端由谁控制。Agent 控制终端时，`terminal_close` 会结束 shell 并移除标签页。人控制终端时，`terminal_close` 只把终端移出 Agent 的列表：shell 及其进程继续为人运行，此后人也无法再交还这个终端。子 agent 会被拒绝，因为它们打开的终端不会出现在人正在查看的 Session 中。
 
@@ -165,7 +165,7 @@ Terminals you open with terminal_open appear in the user's side panel. The user 
 - **交还不会通知模型**——没有 Session 事件告诉模型终端已交还。模型下一次调用 `terminal_list`（此时显示 `control=agent`）或 `user_terminal_list`（终端不再列出），或者一次发送成功时，才看到这个变化。
 - **交还时留下的输入**——人启动的程序和输入行上留下的文字都留在终端里，Agent 的下一次发送会接在后面；提示词要求模型先读取终端。
 - **终端内不能提权**——需要更多权限的沙箱命令必须改用 bash 重新运行，bash 可以申请审批。
-- **就绪是推断的**——静默的 shell 内建命令（如 `wait`）会被当作 `stdin_read`；在 macOS 上，等待输入的程序要到 `idleSilenceMs` 后才返回；停在提示符的嵌套 shell 返回 `inferred_idle`。
+- **就绪是推断的**——在 POSIX 上，静默的 shell 内建命令（如 `wait`）可能被当作 `stdin_read`；在 macOS 上，等待输入的程序要到 `idleSilenceMs` 后才返回；停在提示符的嵌套 shell 返回 `inferred_idle`。
 - **用户终端只读当前屏幕**——`user_terminal_read` 返回当前屏幕，不等待新输出。
 - **沙箱中的启动文件**——受限 shell 无法写入可写目录之外的文件，因此会写这类文件的启动文件可能在终端中打印错误。
 - **完全访问下共用历史**——`danger-full-access` 终端沿用继承的 `HISTFILE`，通常就是人自己的历史文件，因此 Agent 的命令会追加到这份历史中，Agent 的 shell 也会载入它。

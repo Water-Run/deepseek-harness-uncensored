@@ -328,6 +328,10 @@ describe.skipIf(!existsSync(join(root, 'apps/cli/lib/bin.js')))('Official option
       }),
       textResponse('TERMINAL_WRITE'),
     ])
+    if (process.platform === 'win32') {
+      expect(toolResult(owner.agent, 'terminal-set')).toContain('[wait: inferred_idle]')
+      expect(toolResult(owner.agent, 'terminal-write')).toContain('[wait: inferred_idle]')
+    }
     // A quiet PTY alone does not establish that the shell committed the write.
     await expect.poll(async () => existsSync(target) ? await readFile(target, 'utf8') : '', {
       timeout: 10_000,

@@ -5,11 +5,12 @@ import { fileURLToPath } from 'node:url'
 import { chromium, type Browser, type Page } from 'playwright'
 import { afterEach, beforeEach, describe, expect, it, onTestFailed, vi } from 'vitest'
 import { createMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
+import type { Agent } from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-api-terminal-controller'
 import type { SubprocessTerminalHandle } from '@deepseek-ai/dsh-subprocess'
 import { createProcessInspector, type ProcessIdentity } from '@deepseek-ai/dsh-subprocess-local/src/process-inspector.ts'
 import { compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
-import { configureConversationReplay, openSettings, connectFreshWorkspace, saveFailureShot } from './support.ts'
+import { configureConversationReplay, newConversationReplayPage, openSettings, connectFreshWorkspace, saveFailureShot } from './support.ts'
 
 const expected = fileURLToPath(new URL('./expected/sidebar-terminal/running.expected.md', import.meta.url))
 const shots = fileURLToPath(new URL('../../../.artifacts/screenshots/sidebar-terminal/', import.meta.url))
@@ -57,6 +58,69 @@ async function selectTerminalTheme(page: Page, scaffold: WebScaffold, name: 'Lig
   await dialog.waitFor({ state: 'hidden' })
 }
 
+async function seedTerminalConversation(scaffold: WebScaffold, page: Page, agent: Agent): Promise<void> {
+  agent.session.append('turn/start', { turn: 1 })
+  agent.session.append('user/message', createUserMessage({ content: [{ type: 'text', text: 'Open a terminal.' }], source: { kind: 'user' } }), { surfaceOp: 'append' })
+  agent.session.append('step/start', { turn: 1, step: 1 })
+  agent.session.append('assistant/message', { stream: [], turn: 1, step: 1, message: createMessage({ role: 'assistant', content: [{ type: 'text', text: 'Ready for terminal input.' }], source: { kind: 'model', provider: 'fixture', model: 'fixture' } }) }, { surfaceOp: 'append' })
+  agent.session.append('step/end', { turn: 1, step: 1 })
+  agent.session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+  await scaffold.ctx.sessions.flush(agent.session)
+  await page.getByText('Ready for terminal input.').waitFor()
+}
+
+async function checkHandBackPrompt(page: Page): Promise<void> {
+  const dialog = page.getByRole('dialog', { name: 'Hand this terminal back to the agent?' })
+  await dialog.waitFor()
+  const promptPath = fileURLToPath(new URL('./expected/sidebar-terminal/hand-back.expected.md', import.meta.url))
+  await compareOrRefreshGolden(promptPath, await dialog.ariaSnapshot(), webSnapshotMode())
+}
+
+it.runIf(process.platform === 'win32')('confirms hand-back on Windows even when the reported process group matches the shell', async (test) => {
+  const scaffold = await launchWebScaffold()
+  test.onTestFinished(() => scaffold.close())
+  const browser = await chromium.launch()
+  test.onTestFinished(() => browser.close())
+  const page = await newConversationReplayPage(browser)
+  onTestFailed(() => saveFailureShot(page, 'sidebar-terminal-hand-back-windows'))
+  const tripwire = watchConsole(page)
+  await page.goto(scaffold.authenticatedUrl)
+  await connectFreshWorkspace(page, scaffold.workspaceCwd)
+  const agent = scaffold.ctx.agents.list()[0]!
+  await seedTerminalConversation(scaffold, page, agent)
+  const policy = agent.ctx.get('sandboxPolicy')!.resolve({ session: agent.session })
+  const terminal = await scaffold.ctx.terminalController.openForAgent(agent, {
+    title: 'PowerShell', cols: 100, rows: 30, policy: { ...policy, mode: 'danger-full-access' }, preferredShells: ['pwsh', 'powershell'],
+  }, new AbortController().signal)
+  const body = page.locator('[data-sidebar-terminal]')
+  const screen = body.locator('.xterm-rows:visible')
+  const handBack = body.getByRole('button', { name: 'Hand back to agent' })
+  const confirmation = page.getByRole('dialog', { name: 'Hand this terminal back to the agent?' })
+  await terminal.write("Write-Output ('TEST_' + 'READY')\r")
+  await expect.poll(() => screen.innerText(), { timeout: 20_000 }).toContain('TEST_READY')
+  expect(await terminal.inspectForeground()).toBeUndefined()
+  await terminal.write("$line = Read-Host -Prompt ('CODE_' + 'HERE'); Write-Output ('got=' + $line)\r")
+  await expect.poll(() => screen.innerText()).toContain('CODE_HERE')
+  await body.locator('.xterm-helper-textarea:visible').click()
+  await page.keyboard.insertText('48')
+  await handBack.click()
+  await checkHandBackPrompt(page)
+  await mkdir(shots, { recursive: true })
+  await confirmation.screenshot({ path: join(shots, 'windows-confirmation.png'), animations: 'disabled' })
+  await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await confirmation.waitFor({ state: 'hidden' })
+  expect(terminal.info.control).toBe('user')
+  await expect(terminal.write('x')).rejects.toMatchObject({ code: 'user-control' })
+  await handBack.click()
+  await confirmation.getByRole('button', { name: 'Hand back to agent' }).click()
+  await handBack.waitFor({ state: 'detached' })
+  expect(terminal.info.control).toBe('agent')
+  await terminal.write('29\r')
+  await expect.poll(() => screen.innerText()).toContain('got=4829')
+  await terminal.close()
+  expect(tripwire.pageErrors).toEqual([])
+}, 90_000)
+
 describe.skipIf(process.platform === 'win32')('Web sidebar terminal', () => {
   let scaffold: WebScaffold
   let browser: Browser
@@ -96,14 +160,7 @@ describe.skipIf(process.platform === 'win32')('Web sidebar terminal', () => {
       handles.push(handle)
       return handle
     })
-    agent.session.append('turn/start', { turn: 1 })
-    agent.session.append('user/message', createUserMessage({ content: [{ type: 'text', text: 'Open a terminal.' }], source: { kind: 'user' } }), { surfaceOp: 'append' })
-    agent.session.append('step/start', { turn: 1, step: 1 })
-    agent.session.append('assistant/message', { stream: [], turn: 1, step: 1, message: createMessage({ role: 'assistant', content: [{ type: 'text', text: 'Ready for terminal input.' }], source: { kind: 'model', provider: 'fixture', model: 'fixture' } }) }, { surfaceOp: 'append' })
-    agent.session.append('step/end', { turn: 1, step: 1 })
-    agent.session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
-    await scaffold.ctx.sessions.flush(agent.session)
-    await page.getByText('Ready for terminal input.').waitFor()
+    await seedTerminalConversation(scaffold, page, agent)
     await mkdir(shots, { recursive: true })
   }, 180_000)
 
@@ -733,7 +790,7 @@ describe.skipIf(process.platform === 'win32')('Web sidebar terminal', () => {
 
     // `sh` still holds the foreground: the person has to confirm, and may decline.
     await handBack.click()
-    await confirmation.waitFor()
+    await checkHandBackPrompt(page)
     await confirmation.getByRole('button', { name: 'Cancel' }).click()
     await confirmation.waitFor({ state: 'hidden' })
     expect(terminal.info.control).toBe('user')

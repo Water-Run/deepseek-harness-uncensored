@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.5/windows-terminal-handback/guide.md
+/:
+  en: e6adab3f843876c7
+  zh: 5f4da549a1a1f772
+/confirm-terminal-hand-back-on-windows:
+  en: aac7bd022d5d5605
+  zh: 646bfdb9afb230ca
+/confirm-terminal-hand-back-on-windows/change:
+  en: 7067c27dfbddcd5a
+  zh: 6c3ef22b8839c2f5
+/confirm-terminal-hand-back-on-windows/migration:
+  en: 18d652ebcd5be30d
+  zh: 824c1eadb5d69e86

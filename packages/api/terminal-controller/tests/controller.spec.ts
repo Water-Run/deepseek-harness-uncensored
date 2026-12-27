@@ -956,6 +956,33 @@ describe('Agent terminals', () => {
     } finally { await stream.return?.() }
   })
 
+  it.each(['windows', 'posix'] as const)('uses only an observed foreground group to hand back a %s Agent terminal', async (platform) => {
+    const { ctx, controller, agent, subprocess, handle } = fixture()
+    withSandbox(ctx)
+    subprocess.terminalEnvironment.mockResolvedValue({ platform, defaultShell: '/bin/bash' })
+    const inspect = vi.fn(async () => ({ processGroupId: handle.pid, inputWaiting: false }))
+    subprocess.spawnTerminal.mockResolvedValue({ ...handle, inspectForeground: inspect })
+    const terminal = await controller.openForAgent(agent, agentRequest, signal())
+    const input = inputChannel<TerminalInput>()
+    const stream = attachController(agent, terminal.id, signal(), input.source)[Symbol.asyncIterator]()
+    await stream.next()
+    try {
+      input.push({ type: 'write', sequence: 1, data: 'echo ready\r', typed: true })
+      expect((await stream.next()).value).toMatchObject({ type: 'state', info: { control: 'user' } })
+      if (platform === 'windows') {
+        expect(await terminal.inspectForeground()).toBeUndefined()
+        expect(await controller.handBack(agent, terminal.id, false)).toBe('needs-confirmation')
+        expect(terminal.info.control).toBe('user')
+        expect(inspect).not.toHaveBeenCalled()
+        expect(await controller.handBack(agent, terminal.id, true)).toBe('returned')
+      } else {
+        expect(await terminal.inspectForeground()).toMatchObject({ processGroupId: handle.pid })
+        expect(await controller.handBack(agent, terminal.id, false)).toBe('returned')
+      }
+      expect(terminal.info.control).toBe('agent')
+    } finally { await stream.return?.() }
+  })
+
   it('hands a taken-over terminal back to the Agent, which then counts toward the Agent limit again', async () => {
     const { ctx, controller, agent, subprocess } = fixture({ maxTerminals: 3 })
     withSandbox(ctx)
