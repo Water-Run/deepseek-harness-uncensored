@@ -9,6 +9,7 @@ import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import type { SessionEvent, SessionHeader, SessionId as SessionIdType } from '@deepseek-ai/dsh-session'
 import SessionPersistence, {
+  SessionFormatUnsupportedError,
   SessionPersistenceCorruptionError,
   SessionPersistenceNotFoundError,
   type SessionPersistenceRevision,
@@ -29,6 +30,7 @@ import SessionQueryEngine, {
 import type { SessionTitleProviderId } from '@deepseek-ai/dsh-session-title/types'
 import { SessionTitleService } from '@deepseek-ai/dsh-session-title'
 import { createLiveSession } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { sideIdentity } from '../src/side-identity.ts'
 import { TestSessionQueryEngine } from './test-service.ts'
 
 declare module '@deepseek-ai/dsh-llm' {
@@ -482,6 +484,25 @@ describe.each(cancellableExactReads.filter(read => read.inspects))(
 )
 
 describe('session-query exact reads', () => {
+  it('keeps side generations under the owning parent and inspects a stored conversation without attaching it', async () => {
+    const parent = header('owner')
+    const elsewhere = header('other')
+    const marked = header('side-marked', 4, { parentSession: parent.id, origin: 'side' })
+    const earlier = header(sideIdentity(parent.id), 3, { parentSession: parent.id })
+    const later = header(sideIdentity(parent.id, 2), 6, { parentSession: parent.id })
+    const sibling = header('agent', 2, { parentSession: parent.id, origin: 'subagent' })
+    const unrelated = header('other-side', 5, { parentSession: elsewhere.id, origin: 'side' })
+    TestPersistence.reset([parent, elsewhere, marked, earlier, later, sibling, unrelated]
+      .map(meta => ({ meta, events: eventLog(meta.id) })))
+    const ctx = await liveContext()
+    await ctx.plugin(TestPersistence)
+    expect((await ctx.sessionQuery.listSideSessions(parent.id)).sort()).toEqual([marked.id, earlier.id, later.id].sort())
+    expect(await ctx.sessionQuery.listSideSessions(elsewhere.id)).toEqual([unrelated.id])
+    expect(await ctx.sessionQuery.inspectSession(later.id, session => session.header.parentSession)).toBe(parent.id)
+    expect(ctx.sessions.get(later.id)).toBeUndefined()
+  })
+
+
   it('returns a detached replay-valid full log and rejects a corrupt persisted seed', async () => {
     const valid = header('valid-log', 2)
     const corrupt = header('corrupt-log', 1)
@@ -964,6 +985,26 @@ describe('session-query exact reads', () => {
     }
   })
 
+  it('omits unlistable headers from ID filters but reports metadata I/O failures', async () => {
+    TestPersistence.reset()
+    const ctx = await liveContext()
+    await ctx.plugin(TestPersistence)
+    const id = brandString<SessionId>('unlistable')
+    const stat = vi.spyOn(ctx.sessionPersistence, 'stat')
+      .mockRejectedValueOnce(new SessionFormatUnsupportedError('unsupported header'))
+      .mockRejectedValueOnce(new SessionPersistenceCorruptionError('corrupt header', {}))
+      .mockRejectedValueOnce(new Error('metadata unavailable'))
+    try {
+      const filter = () => ctx.sessionQuery.filterSessions([{ kind: 'id', values: [id] }])
+      await expect(filter()).resolves.toEqual([])
+      await expect(filter()).resolves.toEqual([])
+      await expect(filter()).rejects.toThrow(expectCode('SESSION_QUERY_PERSISTENCE_FAILED'))
+    } finally {
+      stat.mockRestore()
+      await ctx.fiber.dispose()
+    }
+  })
+
   it('filters sessions symmetrically and owns mutable filter values immediately', async () => {
     const durable = header('durable-filter', 1)
     TestPersistence.reset([{ meta: durable, events: eventLog('durable') }])
@@ -978,7 +1019,7 @@ describe('session-query exact reads', () => {
     )
     const persistence = await ctx.plugin(TestPersistence)
 
-    const ids = [durable.id]
+    const ids = [durable.id, brandString<SessionId>('missing-filter')]
     const filtered = ctx.sessionQuery.filterSessions([{ kind: 'id', values: ids }])
     ids[0] = live.id
     await expect(filtered).resolves.toEqual([{

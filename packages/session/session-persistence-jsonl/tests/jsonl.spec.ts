@@ -26,6 +26,11 @@ import { SessionWriteLease } from '../src/lease.ts'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 
+const duringRead = vi.hoisted(() => ({
+  beforeListing: new Map<string, () => Promise<void>>(),
+  afterStat: new Map<string, () => Promise<void>>(),
+}))
+
 const statRace = vi.hoisted(() => ({
   path: undefined as string | undefined,
   reads: 0,
@@ -98,6 +103,11 @@ vi.mock('node:fs/promises', async (importOriginal) => {
       if (listingProbe.active) return probeListingRead(String(args[0]), () => actual.stat(...args))
       if (String(args[0]) === statFailure.path && statFailure.error !== undefined) throw statFailure.error
       const identity = await actual.stat(...args)
+      const hook = duringRead.afterStat.get(String(args[0]))
+      if (hook) {
+        duringRead.afterStat.delete(String(args[0]))
+        await hook()
+      }
       if (String(args[0]) !== statRace.path || !('mtimeNs' in identity)) return identity
       statRace.reads += 1
       if (statRace.mode === 'churn') return { ...identity, mtimeNs: identity.mtimeNs + BigInt(statRace.reads) }
@@ -129,6 +139,11 @@ vi.mock('node:fs/promises', async (importOriginal) => {
       if (listingProbe.active) return probeListingRead(String(args[0]), () => actual.readdir(...args))
       if (String(args[0]) === readdirFailure.path && readdirFailure.error !== undefined) {
         throw readdirFailure.error
+      }
+      const hook = duringRead.beforeListing.get(String(args[0]))
+      if (hook) {
+        duringRead.beforeListing.delete(String(args[0]))
+        await hook()
       }
       return actual.readdir(...args)
     }) as typeof actual.readdir,
@@ -313,6 +328,8 @@ afterEach(async () => {
   const contexts = liveContexts.splice(0)
   const directories = dirs.splice(0)
   vi.useRealTimers()
+  duringRead.afterStat.clear()
+  duringRead.beforeListing.clear()
   statRace.path = undefined
   statRace.reads = 0
   statRace.mode = 'settle'
@@ -343,16 +360,18 @@ afterEach(async () => {
 
 runPersistenceContract('jsonl-none', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'dsh-jsonl-'))
-  const instance = async (): Promise<{ persistence: SessionPersistence; dispose: () => Promise<void> }> => {
+  const instance = async (): Promise<{ context: Context; persistence: SessionPersistence; dispose: () => Promise<void> }> => {
     const ctx = new Context()
     const fiber = await ctx.plugin(JsonlSessionPersistence, { root: dir, compression: 'none' })
     return {
+      context: ctx,
       persistence: ctx.sessionPersistence,
       dispose: async () => { await fiber.dispose() },
     }
   }
   const primary = await instance()
   return {
+    context: primary.context,
     persistence: primary.persistence,
     dispose: async () => {
       await primary.dispose()
@@ -908,6 +927,50 @@ describe('JsonlSessionPersistence: immutable format generations', () => {
     } finally {
       await Promise.all([first.close(), second.close()])
     }
+  })
+
+  it('does not recreate or report a session retired while its directory or metadata was being read', async () => {
+    const persistence = ctx.sessionPersistence
+    const retiring = meta('retired-during-discovery')
+    const stale = meta('retired-during-stat')
+    for (const header of [retiring, stale]) await writeLog(persistence, header, oneTurnLog())
+    duringRead.beforeListing.set(root, async () => {
+      expect(await persistence.deleteSessions([retiring.id])).toEqual([retiring.id])
+    })
+    await expect(persistence.create(retiring)).rejects.toMatchObject({ name: 'SessionAlreadyExistsError' })
+    expect(duringRead.beforeListing.size).toBe(0)
+    const path = rawLogPath(root, stale.cwd, stale.id)
+    duringRead.afterStat.set(path, async () => {
+      expect(await persistence.deleteSessions([stale.id])).toEqual([stale.id])
+    })
+    expect(await persistence.stat(stale.id)).toBeUndefined()
+    expect(duringRead.afterStat.size).toBe(0)
+    expect(await persistence.list()).toEqual([])
+  })
+
+  it('cancels historical preparation and waits for its read to settle before retiring files', async () => {
+    const persistence = ctx.sessionPersistence
+    if (!(persistence instanceof JsonlSessionPersistence.JsonlSessionPersistence)) throw new Error('Expected a JSONL store')
+    const header = meta('retired-during-upgrade', '/work')
+    const source = historicalLogPath(root, header.cwd, header.id)
+    await mkdir(dirname(source), { recursive: true })
+    await writeFile(source, `${JSON.stringify(releasedV0Header(header))}\n`)
+    const pause = pausePhysicalRead(source)
+    const opening = persistence.open(header.id, 'read')
+    const result = Promise.allSettled([opening])
+    await pause.entered
+    const preparation = persistence['migrationPreparations'].get(header.id)
+    const deletion = persistence.deleteSessions([header.id])
+    try {
+      await expect.poll(() => preparation?.controller.signal.aborted).toBe(true)
+      expect(preparation?.settled).toBe(false)
+    } finally {
+      pause.release()
+      await deletion
+      await pause.finished
+    }
+    expect(await result).toMatchObject([{ status: 'rejected' }])
+    expect(await persistence.stat(header.id)).toBeUndefined()
   })
 
   it('lets one historical-open caller abort without cancelling another waiter', async () => {

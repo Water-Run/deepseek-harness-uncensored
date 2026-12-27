@@ -1231,14 +1231,14 @@ resolveAgent(sessionId: SessionId): Promise<ApiSessionAgentResult>
 @Remote('delete') delete(request: SessionDeleteRequest): Promise<SessionDeleteValue>
 
 /**
- * Search visible Session content without resuming an Agent. A non-owner
- * receives only the hits whose Session `allows()` admits; `hasMore`
- * describes the bounded result before that filtering.
- * @param request - literal message-content query.
- * @param signal - cancellation for list and search reads.
- * @returns authorized bounded Session search results.
+ * Stream ranked Session search hits as the index finds them, without resuming an Agent. A
+ * non-owner receives only the hits whose Session `allows()` admits; `hasMore` describes the
+ * bounded result before that filtering.
+ * @param request - search text, archived-Session choice, and follow-up `expanded`, `seen`, and `continuation` options.
+ * @param signal - cancellation owned by the Remote stream carrier.
+ * @returns authorized `matches` batches followed by one `done` frame.
  */
-@Remote('search') async search(request: SessionSearchRequest, signal: AbortSignal): Promise<SessionSearchValue>
+@Remote({ mode: 'stream' }) async *searchStream(request: SessionSearchStreamRequest, signal: AbortSignal): AsyncIterable<SessionSearchFrame>
 
 /**
  * Create one ordinary Session for a new conversation, reusing the named blank Session while it is reusable.
@@ -1394,7 +1394,7 @@ resolveAgent(sessionId: SessionId): Promise<ApiSessionAgentResult>
 @Remote({ mode: 'stream' }) async *control(signal: AbortSignal): AsyncIterable<SessionControlFrame>
 ```
 
-Types: [SessionAsideRequest](../../packages/api/session-controller/README.md) · [SessionAsideResetRequest](../../packages/api/session-controller/README.md) · [SessionDeleteRequest](../../packages/api/session-controller/README.md) · [SessionDeleteValue](../../packages/api/session-controller/README.md) · [SessionId](core.md) · [SessionPredictionRequest](../../packages/api/session-controller/README.md) · [SessionPredictionValue](../../packages/api/session-controller/README.md) · [SessionSearchRequest](session-query.md)
+Types: [SessionAsideRequest](../../packages/api/session-controller/README.md) · [SessionAsideResetRequest](../../packages/api/session-controller/README.md) · [SessionDeleteRequest](../../packages/api/session-controller/README.md) · [SessionDeleteValue](../../packages/api/session-controller/README.md) · [SessionId](core.md) · [SessionPredictionRequest](../../packages/api/session-controller/README.md) · [SessionPredictionValue](../../packages/api/session-controller/README.md)
 
 Source: [`packages/api/session-controller/src/index.ts`](../../packages/api/session-controller/src/index.ts)
 

@@ -10,23 +10,21 @@
 //
 // Zero model calls: collapsing the sidebar and expanding the search are pure
 // client layout gestures; the scenario needs no session content at all.
+import { fileURLToPath } from 'node:url'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
 import { newEnglishPage, saveFailureShot } from './support.ts'
 
-/** WorkspaceBrowser's rail-search focus delay (EXPAND_SLIDE_MS) plus flush headroom. */
-const FOCUS_SETTLE_MS = 600
-
-describe('web e2e: rail search click survives its own document-level bubble', () => {
+describe('web e2e: search focus in the expanded sidebar and collapsed rail', () => {
   let scaffold: WebScaffold
   let browser: Browser
   let page: Page
   let tripwire: ReturnType<typeof watchConsole>
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({})
+    scaffold = await launchWebScaffold({ extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)) })
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
     tripwire = watchConsole(page)
@@ -37,6 +35,15 @@ describe('web e2e: rail search click survives its own document-level bubble', ()
   afterAll(async () => {
     await browser?.close()
     await scaffold?.close()
+  })
+
+  it('accepts typing immediately after clicking Search in the expanded sidebar', async () => {
+    await page.getByRole('button', { name: 'Search sessions' }).click()
+    const input = page.getByPlaceholder('Search sessions')
+    await page.keyboard.type('PR#')
+    expect(await input.inputValue()).toBe('PR#')
+    await page.keyboard.press('Escape')
+    expect(await input.inputValue()).toBe('')
   })
 
   it('expands the search and lands focus in the input from one rail click', async () => {
@@ -53,11 +60,12 @@ describe('web e2e: rail search click survives its own document-level bubble', ()
 
     const wideSearch = page.getByRole('button', { name: 'Search sessions' })
     await expect.poll(async () => wideSearch.getAttribute('aria-expanded'), { timeout: 10_000 }).toBe('true')
-    const input = page.getByPlaceholder('Search session names')
-    await expect.poll(
-      async () => input.evaluate(el => document.activeElement === el),
-      { timeout: FOCUS_SETTLE_MS + 10_000 },
-    ).toBe(true)
+    const input = page.getByPlaceholder('Search sessions')
+    await page.keyboard.type('PR#')
+    expect(await input.inputValue()).toBe('PR#')
+    await page.keyboard.press('Backspace')
+    await page.keyboard.press('Backspace')
+    await page.keyboard.press('Backspace')
 
     // The guard ends with the gesture: a genuine outside click on an empty
     // query dismisses the expanded search as before.

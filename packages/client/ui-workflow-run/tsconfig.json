@@ -36,7 +36,7 @@
       "path": "../ui-session-status/tsconfig.client.json"
     },
     {
-      "path": "../ui-workspace"
+      "path": "../ui-workspace/tsconfig.client.json"
     },
     {
       "path": "../ui-primitives"

@@ -25,7 +25,10 @@ describe.skipIf(mode === 'record')('web e2e: workspace shortcuts', () => {
   let previous: string | undefined
   const launched: { app: string; path: string }[] = []
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({ developerTools: false, openInAppEnvironment: createLaunchEnvironmentSnapshot([]) })
+    scaffold = await launchWebScaffold({
+      developerTools: false, openInAppEnvironment: createLaunchEnvironmentSnapshot([]),
+      extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+    })
     await seedSession(scaffold, await readFile(seed, 'utf8'), sourceId)
     await mkdir(join(scaffold.workspaceCwd, 'keyboard-project'))
     browser = await chromium.launch()
@@ -77,7 +80,7 @@ describe.skipIf(mode === 'record')('web e2e: workspace shortcuts', () => {
     const console = watchConsole(page)
     await bind('Search sessions')
     await page.keyboard.press('Meta+Shift+Comma')
-    const search = page.getByPlaceholder('Search session names', { exact: true })
+    const search = page.getByPlaceholder('Search sessions', { exact: true })
     await expect.poll(() => search.evaluate(element => element === document.activeElement)).toBe(true)
     expect(await page.getByRole('button', { name: 'Search sessions', exact: true }).getAttribute('aria-keyshortcuts')).toBe('Shift+Meta+,')
     await page.keyboard.press('Escape')
@@ -106,13 +109,11 @@ describe.skipIf(mode === 'record')('web e2e: workspace shortcuts', () => {
     expect(child.session.header.parentSession).toBeUndefined()
     const childRow = page.getByRole('treeitem').filter({ has: page.getByText('T4 source (1)', { exact: true }) })
     await childRow.waitFor()
-    expect(await sourceRow.getAttribute('aria-selected')).toBe('true')
-    expect(await childRow.getAttribute('aria-selected')).toBe('false')
+    await expect.poll(() => childRow.getAttribute('aria-selected')).toBe('true')
+    expect(await sourceRow.getAttribute('aria-selected')).toBe('false')
     await compareOrRefreshGolden(join(root, 'fork.expected.md'),
       await captureStableAria(page, '[data-slot="sidebar.workspaces"]', scaffold.workspaceCwd), mode)
 
-    await childRow.click()
-    await expect.poll(() => childRow.getAttribute('aria-selected')).toBe('true')
     await bind('Archive session')
     await sourceRow.hover()
     await page.getByRole('button', { name: 'Session actions for T4 source', exact: true }).click()
@@ -200,8 +201,9 @@ describe.skipIf(mode === 'record')('web e2e: workspace shortcuts', () => {
       { app: 'finder', path: workspace.path }, { app: 'finder', path: workspace.path },
     ])
     await expect.poll(() => opener.getAttribute('data-state')).toBe('idle')
+    expect(workspace.path).toBe(join(scaffold.workspaceCwd, 'keyboard-project'))
     await compareOrRefreshGolden(join(root, 'files-open.expected.md'),
-      await captureStableAria(page, '[data-files-page]', scaffold.workspaceCwd), mode)
+      await captureStableAria(page, '[data-files-page]', workspace.path), mode)
     await opener.getByRole('button', { name: 'More ways to open', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Finder (default)', exact: true }).waitFor()
     await page.keyboard.press('Escape')
@@ -328,7 +330,7 @@ it.skipIf(mode === 'record').each([
     await page.keyboard.press('Escape')
     await reference.waitFor({ state: 'hidden' })
     await page.keyboard.press(`${primary}+Alt+K`)
-    const search = page.getByPlaceholder('Search session names', { exact: true })
+    const search = page.getByPlaceholder('Search sessions', { exact: true })
     await expect.poll(() => search.evaluate(element => element === document.activeElement)).toBe(true)
     const searchAppearance = await search.evaluate((element) => {
       const input = getComputedStyle(element)

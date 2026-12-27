@@ -25,6 +25,8 @@ Every base-backed `dsh --profile` surface runs on `dsh-base`, so those surfaces 
 <a id="use-this-package"></a>
 ## Use this package
 
+The [Session search provider](../../session-search/session-search-sqlite/README.md) opens its local index on demand. Its `warmup` setting is off in this bundle. Model access still requires the optional search tools.
+
 You get the dsh core automatically: the shipped `web`, `headless`, `sdk`, and `acp` profiles already include it, and a custom profile names it as its first bundle. After that, everything works with no further configuration.
 
 ### A minimal custom profile

@@ -43,7 +43,12 @@ it('requires writer release and permanently removes all Session-owned files whil
   await writeFile(join(session.directory, 'attachment.txt'), 'session-owned attachment')
   const removed = vi.fn()
   ctx.on('session-persistence/deleted', removed)
+  ctx.sessionPersistence.drainFlushed()
+  const batches: (readonly SessionId[])[] = []
+  ctx.on('session-persistence/flush', (ids) => { batches.push(ids) })
   expect(await ctx.sessionPersistence.deleteSessions([session.id])).toEqual([session.id])
+  ctx.sessionPersistence.drainFlushed()
+  expect(batches).toEqual([[session.id]])
   expect(removed).toHaveBeenCalledWith(session.id)
   await expect(reader.read()).rejects.toBeInstanceOf(SessionHandleClosedError)
   expect(await ctx.sessionPersistence.stat(session.id)).toBeUndefined()
@@ -57,6 +62,34 @@ it('requires writer release and permanently removes all Session-owned files whil
   expect(await reopened.sessionPersistence.deletedSessionIds()).toEqual([session.id])
   await expect(reopened.sessionPersistence.create({ id: session.id, version: SESSION_FORMAT_VERSION, createdAt: 2, isSeeded: false }))
     .rejects.toThrow()
+})
+
+it('retires readers across stores even if a deletion listener throws', async () => {
+  const root = await rootDirectory()
+  const ctx = await backend(root)
+  const persistence = ctx.sessionPersistence
+  expect(persistence.supportsDeletion).toBe(true)
+  const { id, writer } = await stored(ctx, root, 'observer-failure')
+  await writer.close()
+  const failure = new Error('observer failed')
+  ctx.on('session-persistence/deleted', () => { throw failure })
+  const warning = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => undefined)
+  try {
+    const removal = persistence.withCatalogMutation(id, async () => {
+      const result = persistence.deleteSessions([id])
+      await expect(persistence.open(id, 'read')).rejects.toBeInstanceOf(SessionAlreadyOwnedError)
+      return result
+    })
+    await expect(removal).resolves.toEqual([id])
+    expect(warning).toHaveBeenCalledWith('session-persistence: deletion observer failed', expect.objectContaining({ errors: [failure] }))
+    await expect(persistence.open(id, 'read')).rejects.toMatchObject({ name: 'SessionPersistenceNotFoundError' })
+    const peer = new Context()
+    contexts.push(peer)
+    const legacy = new Jsonl.JsonlSessionPersistence(peer, { root, deleteRetries: 0, deleteRetryDelayMs: 1 })
+    await expect(legacy.prepare(id)).rejects.toMatchObject({ name: 'SessionPersistenceNotFoundError' })
+  } finally {
+    warning.mockRestore()
+  }
 })
 
 it('refuses a writer held by another backend and then allows deletion after release', async () => {

@@ -8,7 +8,7 @@
     "src"
   ],
   "references": [
-    { "path": "../ui-workspace" },
+    { "path": "../ui-workspace/tsconfig.client.json" },
     { "path": "../ui-file-actions" },
     { "path": "../ui-session" },
     { "path": "../ui-conversation/tsconfig.client.json" },

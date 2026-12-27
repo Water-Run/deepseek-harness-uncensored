@@ -10,7 +10,16 @@
   ],
   "references": [
     {
+      "path": "../config"
+    },
+    {
+      "path": "../../util/text-search"
+    },
+    {
       "path": "../../api/session-controller/tsconfig.client.json"
+    },
+    {
+      "path": "../ui-session-status/tsconfig.client.json"
     },
     {
       "path": "../../preset/agent-preset-registry"
@@ -73,9 +82,6 @@
       "path": "../ui-session"
     },
     {
-      "path": "../ui-session-status/tsconfig.client.json"
-    },
-    {
       "path": "../../util/values"
     },
     {
@@ -90,5 +96,8 @@
     {
       "path": "../ui-context-menu"
     }
+  ],
+  "exclude": [
+    "src/index.ts"
   ]
 }

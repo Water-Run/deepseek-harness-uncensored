@@ -25,6 +25,8 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
+持久写入和删除通过[存储通知](../session-persistence/README.zh.md)更新本地搜索。监听器报错不会撤销已经提交的删除。
+
 永久删除在内核写入互斥保护下先将 Session 自有目录移入 `.dshu-deleting`，再删除其内容。重启只继续处理已提交的删除。`.dshu-deletion-locks` 保留仅含标识的记录，用于清理派生索引，并禁止重复使用已删除标识；这两个目录均不包含工作区文件。临时文件共享冲突的重试配置 `deleteRetries` 默认 5，`deleteRetryDelayMs` 默认 100。
 
 当组合需要由按会话文件支撑的持久会话时挂载此后端。常用路径是显式的：加载会话服务、挂载后端，然后给出根目录。

@@ -1,4 +1,4 @@
-- text: {{cwd}}/keyboard-project
+- text: {{cwd}}
 - button "Reload"
 - button "Search files"
 - button "Open in Finder"

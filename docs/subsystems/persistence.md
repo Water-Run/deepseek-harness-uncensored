@@ -282,7 +282,9 @@ Consumers of derived read models compare a cheap opaque revision before loading 
 ```ts type-equiv
 /**
  * Backend-owned token that identifies both one storage source and one revision
- * of a persisted session log.
+ * of a persisted session log. Revisions compare across service instances of the
+ * store one {@link SessionPersistenceId} names, and only within one service
+ * instance for a backend without that identity.
  */
 type SessionPersistenceRevision = Branded<'SessionPersistenceRevision'>
 ```
@@ -362,6 +364,13 @@ Freshness: once an `append` or `flush` resolves, reads started afterwards on thi
 
 ```ts cordis-catalog
 /**
+ * Immediately emit any coalesced `session-persistence/flush` notifications
+ * with per-listener containment and clear the pending window timer. A derived
+ * index calls it before it trusts its view of the store.
+ */
+drainFlushed(): void
+
+/**
  * Serialize native child publication and conversation-family deletion across processes sharing this storage.
  * Callers must materialize new children before returning; nested calls are unsupported.
  * Providers without deletion support need no exclusion and run the operation directly.
@@ -426,12 +435,15 @@ abstract flush(): Promise<void>
  * Observe one stored session without reading its event log or taking
  * ownership.
  *
- * The snapshot's `revision` is an opaque change token comparable only
- * against revisions from the same service instance and session id: equal
- * revisions may be treated as an unchanged log; unequal revisions promise
- * nothing. Write-ownership churn does not change a revision. It exists for
- * derived read-model caches keyed off `stat`/`list`; it plays no part in
- * open, read, or resume.
+ * The snapshot's `revision` is an opaque change token for one session id:
+ * equal revisions may be treated as an unchanged log; unequal revisions
+ * promise nothing. Revisions compare across service instances and process
+ * restarts of the store that {@link SessionPersistence.persistenceId} names;
+ * a backend without a `persistenceId` compares them only within one service
+ * instance. Replacing the store's files, such as restoring a backup, can
+ * repeat an earlier revision for a different log. Write-ownership churn does
+ * not change a revision. It exists for derived read-model caches keyed off
+ * `stat`/`list`; it plays no part in open, read, or resume.
  * @param id - the stored session to observe.
  * @param options - optional cancellation.
  * @returns the snapshot, or `undefined` when the session does not exist.
@@ -479,6 +491,30 @@ A Session was durably removed from the persistence catalog; retired-file cleanup
  * @param sessionId - Removed Session identity.
  */
 'session-persistence/deleted'(sessionId: SessionId): void
+```
+
+Types: [SessionId](core.md)
+
+Source: [`packages/session/session-persistence/src/index.ts`](../../packages/session/session-persistence/src/index.ts)
+
+<a id="session-persistenceflush--emit"></a>
+
+#### `session-persistence/flush` — emit
+
+Coalesced notification that one or more Sessions' durable representations changed in the mounted persistence backend (materialization, batch append, format or store migration, cold-archive restoration, or deletion). Emissions are batched over a coalescing window (at most 5 Hz) and drained immediately on `drainFlushed()` or service teardown. Derived indexes reconcile the reported Sessions by point `stat` without full-store listings.
+
+```ts cordis-catalog
+/**
+ * Coalesced notification that one or more Sessions' durable representations changed
+ * in the mounted persistence backend (materialization, batch append, format or store
+ * migration, cold-archive restoration, or deletion). Emissions are batched over a
+ * coalescing window (at most 5 Hz) and drained immediately on `drainFlushed()`
+ * or service teardown. Derived indexes reconcile the reported Sessions by
+ * point `stat` without full-store listings.
+ * @param sessionIds - deduplicated stored Session identities flushed in the window.
+ * @mode emit
+ */
+'session-persistence/flush'(sessionIds: readonly SessionId[]): void
 ```
 
 Types: [SessionId](core.md)

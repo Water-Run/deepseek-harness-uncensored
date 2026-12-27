@@ -59,7 +59,7 @@ Chromium 的 3 项费用测试覆盖 8 种语言、390 与 1280 像素宽度、1
 
 | 项目 | 本轮核查 |
 | --- | --- |
-| [DeepSeek Harness 0.4.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.1) | 新 RC 相对 `0.3.0-rc.5` 有 892 个非合并提交，涉及 6,825 个文件。优先查会话稳定性，尚未按[内核流程](../../kernel/README.md)逐项完成升级。导航搜索、多目录工作区、辅助模型等新能力不列入已有交付。 |
+| [DeepSeek Harness 0.4.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.1) | 新 RC 相对 `0.3.0-rc.5` 有 892 个非合并提交，涉及 6,825 个文件。已处理会话并发创建、[两项图像修复](https://github.com/Water-Run/deepseek-harness-uncensored/commit/69963c522e31330241944a764b3496c70b76a340)和[全文搜索](../../packages/session-search/README.zh.md)。内核适配仍在进行。 |
 | [Community 1.9.1](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.9.1) 与 [1.9.2](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.9.2) | 已从 1.8.24 [适配至 1.9.2](2026-12-27-community-1.9.2.md)。新增可选的模型与提供商限制，保留自有移动端、四模式与桌面安装方式。 |
 | [REA](https://github.com/morluto/rea/releases/tag/rea-agents-7.2.0) | 核对时上游最新发布与产品固定版本均为 `7.2.0`。 |
 | 原计划 06、16、07 | 前两项未进现有候选。07 的 [#65](https://github.com/Water-Run/deepseek-harness-uncensored/issues/65) 已关闭，缺报告所用 CLI 和服务商的同条件对照。不能按关闭状态核销验收。 |

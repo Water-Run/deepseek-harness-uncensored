@@ -8,7 +8,7 @@
 // trajectory ledger/timing lanes), turn 2 a markdown-rich reply.
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { join } from 'node:path'
+import { join, sep } from 'node:path'
 import type { Browser, Locator, Page, Response } from 'playwright'
 import { chromium } from 'playwright'
 import { strFromU8, unzipSync } from 'fflate'
@@ -22,7 +22,7 @@ import {
   acknowledgeReloadConnectionLoss, assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
   launchWebScaffold, recordFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { expandOwningTurnProcess, newConversationReplayPage, saveFailureShot } from './support.ts'
+import { expandOwningTurnProcess, newConversationReplayPage, newEnglishPage, saveFailureShot } from './support.ts'
 import { expectWrappedTerminalCommand } from './terminal-command-browser.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/navigation-panes', import.meta.url))
@@ -31,6 +31,7 @@ const TRAJECTORY_EXPECTED = join(SNAPSHOT_DIR, 'trajectory.expected.md')
 const TIMING_EXPECTED = join(SNAPSHOT_DIR, 'timing.expected.md')
 const SEARCH_EXPECTED = join(SNAPSHOT_DIR, 'search-results.expected.md')
 const ID_SEARCH_EXPECTED = join(SNAPSHOT_DIR, 'search-id-results.expected.md')
+const MERGED_SEARCH_EXPECTED = join(SNAPSHOT_DIR, 'search-merged-results.expected.md')
 const TERMINAL_EXPECTED = join(SNAPSHOT_DIR, 'terminal-card.expected.md')
 const CODE_CARD_DIR = fileURLToPath(new URL('./expected/navigation-panes', import.meta.url))
 const COMMAND_WRAP_EXPECTED = join(CODE_CARD_DIR, 'command-wrap.expected.md')
@@ -74,7 +75,7 @@ async function ensureSeedOpen(page: Page): Promise<void> {
   // Search is a collapsed header action; expand it so the input is actionable.
   const searchButton = page.getByRole('button', { name: 'Search sessions' })
   if (await searchButton.getAttribute('aria-expanded') !== 'true') await searchButton.click()
-  const search = page.getByPlaceholder('Search session names', { exact: false })
+  const search = page.getByPlaceholder('Search sessions', { exact: false })
   if (await chat.count() === 0) {
     await search.fill('WATERFALL')
     const result = page.getByRole('tree', { name: 'Search results' }).getByRole('treeitem')
@@ -90,6 +91,94 @@ async function ensureSeedOpen(page: Page): Promise<void> {
   }
 }
 
+it.skipIf(MODE === 'record')('keeps mode markers and Chinese body matches in a narrow search drawer', async () => {
+  const scaffold = await launchWebScaffold({
+    extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+  })
+  onTestFinished(() => scaffold.close())
+  await scaffold.ctx.settings.update('ui-theme', { preference: 'system' })
+  const modes = ['standard', 'security', 'reverse', 'writing']
+  const raw = (await readFile(SEED, 'utf8')).replaceAll('WATERFALL', `本地检索/src/${'long'.repeat(30)}.ts`)
+  for (const mode of modes) {
+    const id = await seedSession(scaffold, raw, `mode-search-${mode}`, mode)
+    const handle = await scaffold.ctx.sessionPersistence.open(id, 'read')
+    try {
+      const { events } = await handle.read()
+      const cache = scaffold.ctx.sessionProjectionCache
+      cache.coldSnapshot(handle.header, handle.inheritedEventCount, events)
+      await expect.poll(() => cache.cachedSnapshot(handle.header)?.values.agentPreset, { timeout: 10_000 }).toBe(mode)
+    } finally {
+      await handle.close()
+    }
+  }
+  // An imported file without a checkpoint has no confirmed selection, even if it carries a creation preset.
+  await seedSession(scaffold, raw, 'mode-search-import', 'standard')
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 }, locale: 'zh-CN', colorScheme: 'dark', reducedMotion: 'reduce',
+  })
+  onTestFailed(() => saveFailureShot(page, 'web-e2e-mobile-search'))
+  const errors = watchConsole(page)
+  await page.goto(scaffold.authenticatedUrl)
+  await page.getByRole('button', { name: '打开侧边栏', exact: true }).click()
+  await page.getByRole('button', { name: '搜索会话', exact: true }).click()
+  const input = page.getByPlaceholder('搜索会话', { exact: true })
+  await input.fill('no-such-search-term')
+  await input.fill('本地检索')
+  const results = page.getByRole('tree', { name: '搜索结果' })
+  const rows = results.getByRole('treeitem')
+  await expect.poll(() => rows.count(), { timeout: 20_000 }).toBe(5)
+  await expect.poll(() => rows.evaluateAll(items => items.map(item => item.getAttribute('data-mode')).sort()),
+    { timeout: 15_000 }).toEqual([...modes, 'unknown'].sort())
+  expect(await results.locator('[data-mode="unknown"]').getAttribute('aria-description')).toBeNull()
+  for (const mode of modes) {
+    const row = results.locator(`[data-mode="${mode}"]`)
+    const highlight = row.locator('mark').first()
+    expect(await highlight.textContent()).toBe('本地检索')
+    expect(await highlight.evaluate(element => element.getClientRects().length)).toBe(1)
+    expect(await row.getAttribute('aria-description')).toBeTruthy()
+    expect(await row.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+  }
+  if (process.env['DSH_SEARCH_SCREENSHOTS']) {
+    await page.screenshot({ path: join(process.env['DSH_SEARCH_SCREENSHOTS'], 'narrow-zh.png'), animations: 'disabled' })
+  }
+  expect(errors.pageErrors).toEqual([])
+}, 90_000)
+
+it.skipIf(MODE === 'record')('reveals more content hits by scrolling and by keyboard', async () => {
+  const scaffold = await launchWebScaffold({ extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)) })
+  onTestFinished(() => scaffold.close())
+  const raw = await readFile(SEED, 'utf8')
+  for (let i = 0; i < 121; i += 1) await seedSession(scaffold, raw, `paged-hit-${i}`)
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const page = await newEnglishPage(browser)
+  await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+  await page.getByText('Ungrouped', { exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Search sessions' }).click()
+  await page.getByPlaceholder('Search sessions').fill('WATERFALL')
+  const rows = page.getByRole('tree', { name: 'Search results' }).getByRole('treeitem')
+  const seat = page.locator('[data-sidebar-list-area]').filter({ has: rows })
+  const more = seat.getByRole('button', { name: 'More', exact: true })
+  await expect.poll(() => rows.count(), { timeout: 15_000 }).toBe(20)
+  await more.waitFor()
+  if (process.env['DSH_SEARCH_SCREENSHOTS']) {
+    await page.screenshot({ path: join(process.env['DSH_SEARCH_SCREENSHOTS'], 'paged.png'), animations: 'disabled' })
+  }
+  await seat.evaluate((node) => { node.scrollTop = node.scrollHeight })
+  await expect.poll(() => rows.count(), { timeout: 10_000 }).toBe(40)
+  for (const count of [60, 80, 100, 120, 121]) {
+    await more.press('Enter')
+    await expect.poll(() => rows.count(), { timeout: 10_000 }).toBe(count)
+  }
+  // The pending skeleton stays until the Host reports the search complete, which can follow the last page. Result
+  // rows carry status regions of their own, so the check names the search's.
+  const pending = seat.getByRole('status', { name: 'Searching session history…', exact: true })
+  await expect.poll(() => pending.count(), { timeout: 10_000 }).toBe(0)
+  expect(await more.count()).toBe(0)
+}, 90_000)
+
 describe('web e2e: navigation & panes over a rich seeded session', () => {
   let scaffold: WebScaffold
   let browser: Browser
@@ -99,6 +188,7 @@ describe('web e2e: navigation & panes over a rich seeded session', () => {
 
   beforeAll(async () => {
     scaffold = await launchWebScaffold({
+      extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
       profile: { packages: [{ dir: fileURLToPath(new URL('./fixtures/plugins/fixture-language-pack', import.meta.url)), enabled: true }] },
     })
     await scaffold.ctx.settings.update('ui-theme', { preference: 'system' })
@@ -203,7 +293,7 @@ describe('web e2e: navigation & panes over a rich seeded session', () => {
     // Search is a collapsed header action; expand it so the input is actionable.
     const searchButton = page.getByRole('button', { name: 'Search sessions' })
     if (await searchButton.getAttribute('aria-expanded') !== 'true') await searchButton.click()
-    const search = page.getByPlaceholder('Search session names', { exact: false })
+    const search = page.getByPlaceholder('Search sessions', { exact: false })
     // The cold row has not been opened, so only the persisted log can satisfy
     // this query. First search lazily reconciles the SQLite content index.
     await search.fill('zzzqx-no-such-session')
@@ -213,6 +303,7 @@ describe('web e2e: navigation & panes over a rich seeded session', () => {
       { timeout: 10_000 },
     ).toBe(0)
 
+    const searchWorkspace = scaffold.workspaceCwd.split(sep).join('/')
     const resultTree = page.getByRole('tree', { name: 'Search results' })
     const result = resultTree.getByRole('treeitem')
     // The seed log carries its id only in the header, so this mid-id,
@@ -222,7 +313,17 @@ describe('web e2e: navigation & panes over a rich seeded session', () => {
     await page.getByRole('status', { name: 'Searching session history…' }).waitFor({ state: 'detached', timeout: 30_000 })
     await compareOrRefreshGolden(
       ID_SEARCH_EXPECTED,
-      await captureStableAria(page, '[class*="listArea"]', scaffold.workspaceCwd),
+      await captureStableAria(page, '[class*="listArea"]', searchWorkspace),
+      MODE,
+    )
+
+    // The Session id and its messages both match. The merged row shows the excerpt.
+    await search.fill('navigation')
+    await result.getByText('NavScenario:', { exact: false }).waitFor({ timeout: 30_000 })
+    await page.getByRole('status', { name: 'Searching session history…' }).waitFor({ state: 'detached', timeout: 30_000 })
+    await compareOrRefreshGolden(
+      MERGED_SEARCH_EXPECTED,
+      await captureStableAria(page, '[class*="listArea"]', searchWorkspace),
       MODE,
     )
 
@@ -231,8 +332,11 @@ describe('web e2e: navigation & panes over a rich seeded session', () => {
     await expect.poll(() => result.getByText('WATERFALL', { exact: false }).count(), {
       timeout: 10_000,
     }).toBeGreaterThanOrEqual(1)
-    const snapshot = (await captureStableAria(page, '[class*="listArea"]', scaffold.workspaceCwd))
+    const snapshot = (await captureStableAria(page, '[class*="listArea"]', searchWorkspace))
       .split(SEED_ID).join('{{seededId}}')
+    if (process.env['DSH_SEARCH_SCREENSHOTS']) {
+      await page.screenshot({ path: join(process.env['DSH_SEARCH_SCREENSHOTS'], 'highlighted.png'), animations: 'disabled' })
+    }
     await compareOrRefreshGolden(SEARCH_EXPECTED, snapshot, MODE)
 
     await result.click()
@@ -727,7 +831,7 @@ describe('web e2e: navigation & panes over a rich seeded session', () => {
       'live-result-evicted.expected.md', 'live-result.expected.md', 'live-result-running.expected.md',
     ])
     await assertFixtureInventory(SNAPSHOT_DIR, [
-      'session.v3.jsonl', 'search-id-results.expected.md', 'search-results.expected.md', 'trajectory.expected.md',
+      'session.v3.jsonl', 'search-id-results.expected.md', 'search-merged-results.expected.md', 'search-results.expected.md', 'trajectory.expected.md',
       'terminal-card.expected.md', 'timing.expected.md',
     ])
   })

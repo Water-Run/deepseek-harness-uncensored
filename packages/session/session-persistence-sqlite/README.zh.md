@@ -192,7 +192,7 @@ SQLite 保存 Session 元数据、前驱关联的 Segment 元数据和事件。`
 - 恢复是把损坏的数据库移到一旁而不是删除，所以每次恢复都会在存储根留下一份完整副本。不再需要其 Session 后，请删除 `*.unreadable-*` 文件。
 - Session 无法删除，因此 fork 之间共享的存储永远不会回收。
 - 恢复归档 Session 会在一个事务中提交全部内容，不会出现部分恢复。
-- 全文 Session 搜索需要配置持久化索引 `path`；使用 `:memory:` 时启动会重建索引并重新打开每个已建索引的冷 Session。
+- [全文搜索](../../session-search/session-search-sqlite/README.zh.md)按存储目录分别缓存可重建的索引。使用内存索引时，服务重启后会重建索引。
 - 新建或重建的派生表在 Session 重新打开之前无法从归档内容生成行。
 - 进程中断留下的无引用归档不会自动清理。
 - 在线空间整理（`compactStorage()`）属于本提供者内部方法，不在 `SessionPersistence` 公共服务接口上，因为其他持久化后端不需要 `VACUUM` 式空间回收，且没有外部触发入口调用它。

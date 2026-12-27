@@ -20,7 +20,7 @@
     { "path": "../ui-renderer" },
     { "path": "../ui-settings/tsconfig.client.json" },
     { "path": "../ui-slots" },
-    { "path": "../ui-workspace" },
+    { "path": "../ui-workspace/tsconfig.client.json" },
     { "path": "../../typert/protocol" }
   ]
 }

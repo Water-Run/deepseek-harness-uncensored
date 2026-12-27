@@ -26,7 +26,7 @@ import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
 import { en as commonEn } from '@deepseek-ai/dsh-client-locale/src/locales/en.ts'
 import { MenuItemButton } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import { apply, inject } from '@deepseek-ai/dsh-client-ui-workspace/client'
+import { workspacePlugin } from './workspace-plugin.client.ts'
 import { DeleteSessionController } from '../src/client/session-actions/delete-controller.ts'
 import { SECTION_HOOK_CONTEXT, SECTION_INJECT } from './section-scroller.client.ts'
 
@@ -61,7 +61,7 @@ type FrameProps = PropsRenderSlots<'sidebar.workspaces' | 'shell.overlay'>
 function SidebarFrame({ renderSlot }: FrameProps) {
   return (
     <>
-      {renderSlot('sidebar.workspaces', { wide: true, expandSidebar: () => {} }, { hookContext: SECTION_HOOK_CONTEXT })}
+      {renderSlot('sidebar.workspaces', { wide: true, collapsed: false, expandSidebar: () => {} }, { hookContext: SECTION_HOOK_CONTEXT })}
       {renderSlot('shell.overlay', {})}
     </>
   )
@@ -105,7 +105,7 @@ describe('session rename through the assembled browser', () => {
       return deleteSession(sessionId)
     })
     await declareFrame(runtime)
-    await runtime.mount({ inject: [...inject], apply })
+    await runtime.mount(workspacePlugin)
     const view = runtime.renderRoot()
     const openDelete = async () => {
       const row = (await view.findByText('删除验收')).closest('[role="treeitem"]') as HTMLElement
@@ -143,7 +143,7 @@ describe('session rename through the assembled browser', () => {
     await runtime.sessions.retainFor(runtime.ctx, SID, { source: 'mainView' }).ready
     await seedWorkspace(runtime)
     await declareFrame(runtime)
-    await runtime.mount({ inject: [...inject], apply })
+    await runtime.mount(workspacePlugin)
     const registerAction = (id: string, order: number, priority: number, label: string) => {
       runtime.slots.register(
         { name: 'sidebar.workspaces.session.menu.item', id, order, priority },
@@ -217,7 +217,7 @@ describe('session rename through the assembled browser', () => {
     await runtime.sessions.retainFor(runtime.ctx, SID, { source: 'mainView' }).ready
     await seedWorkspace(runtime)
     await declareFrame(runtime)
-    await runtime.mount({ inject: [...inject], apply })
+    await runtime.mount(workspacePlugin)
     const view = runtime.renderRoot()
 
     // The current session's group auto-expands; open the row's action menu.
@@ -259,7 +259,7 @@ describe('session rename through the assembled browser', () => {
     await runtime.sessions.retainFor(runtime.ctx, SID, { source: 'mainView' }).ready
     await seedWorkspace(runtime)
     await declareFrame(runtime)
-    await runtime.mount({ inject: [...inject], apply })
+    await runtime.mount(workspacePlugin)
     const view = runtime.renderRoot()
     await runtime.flush()
 

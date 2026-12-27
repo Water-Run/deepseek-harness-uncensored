@@ -392,8 +392,16 @@ export class JsonlSessionPersistence extends SessionPersistence {
   /** One joinable decode/migration operation per selected historical Session file revision. */
   private readonly migrationPreparations = new Map<SessionId, MigrationPreparation>()
 
-  constructor(ctx: Context, public config: ResolvedConfig, private readonly tracker = new JsonlBackendTracker(name)) {
-    super(ctx)
+  /**
+   * @param ctx - context used for scoped diagnostics and filesystem reads.
+   * @param config - JSONL root, physical encoding, and listing concurrency.
+   * @param tracker - handle bookkeeping; omitted creates bookkeeping for legacy reads.
+   */
+  constructor(ctx: Context, public config: ResolvedConfig,
+    private readonly tracker = new JsonlBackendTracker('session-persistence-jsonl')) {
+    // Resolve once so later process.cwd() changes cannot split one backend across roots.
+    const root = resolve(config.root)
+    super(ctx, { kind: 'jsonl', root })
     /* v8 ignore next 5 -- generated catalog and Session source share one build-time version owner. */
     if (sessionFormatCatalog.currentVersion !== SESSION_FORMAT_VERSION) {
       throw new Error(
@@ -401,8 +409,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
         + `does not match Session v${SESSION_FORMAT_VERSION}`,
       )
     }
-    // Resolve once so later process.cwd() changes cannot split one backend across roots.
-    this.root = resolve(config.root)
+    this.root = root
     this.compression = config.compression ?? DEFAULT_COMPRESSION
     this.listLimit = pLimit(config.listConcurrency ?? DEFAULT_LIST_CONCURRENCY)
     this.generationFormat = {
@@ -658,6 +665,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
       }, (id) => {
         this.deleted.add(id)
         this.coldLogMemo.delete(id)
+        this.notifyFlushed(id)
         try { this.ctx.emit('session-persistence/deleted', id) }
         catch (error) { this.ctx.logger.warn('session-persistence: deletion observer failed', error) }
       }, policy)
@@ -784,13 +792,9 @@ export class JsonlSessionPersistence extends SessionPersistence {
       return this.waitForPreparation(id, preparation, signal)
     }
     if (selected.sourceVersion > SESSION_FORMAT_VERSION) {
-      const header = await this.readGenerationHeader(selected, id, signal)
-      if (header === undefined) throw new SessionPersistenceNotFoundError(id)
-      /* v8 ignore next -- readGenerationHeader rejects every future version. */
-      throw new SessionFormatUnsupportedError(
-        `${sessionFormatVersionRefusal(id, selected.sourceVersion)} (raw log: ${selected.sourcePath})`,
-        { kind: 'jsonl', path: selected.sourcePath },
-      )
+      // A future generation always rejects during header validation unless its file disappeared.
+      await this.readGenerationHeader(selected, id, signal)
+      throw new SessionPersistenceNotFoundError(id)
     }
     const probe = fileRevision(await stat(selected.sourcePath, { bigint: true }))
     const memoized = this.coldLogMemo.get(id)
@@ -943,6 +947,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
       revision: fileRevision(identity),
     }
     this.memoizeStoredLog(id, published)
+    this.notifyFlushed(id)
     return published
   }
 
@@ -1100,6 +1105,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
       await this.materialize(header, inheritedEventCount, events)
       this.tracker.materialized(header.id)
     }
+    this.notifyFlushed(header.id)
   }
 
   /**
@@ -1112,6 +1118,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
     await this.ensureRootEncoding()
     await this.materialize(header, inheritedEventCount, [])
     this.tracker.materialized(header.id)
+    this.notifyFlushed(header.id)
   }
 
   /**
@@ -1531,8 +1538,8 @@ export class JsonlSessionPersistence extends SessionPersistence {
     // append. Swallow only the rm failure; nothing else of consequence runs here.
     try {
       await rm(tmp, { force: true })
-    } catch {
-      /* v8 ignore next -- redundant temp link; publish already durable, rm failure is an unreachable IO edge */
+    } catch (_cleanupError) {
+      // The durable log no longer depends on its temporary link.
     }
   }
   /* v8 ignore stop */
@@ -2031,11 +2038,14 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   // Keep this generator synchronous so thenable disposers are registered as functions, not awaited.
   ctx.effect(function* () {
     const tracker = new JsonlBackendTracker(name)
+    let persistence: JsonlSessionPersistence | undefined
+    // Disposers run in reverse: the service, then handles, whose final writes may notify, then this drain.
+    yield () => { persistence?.drainFlushed() }
     yield tracker.install(ctx)
     service = ctx.plugin({
       name: 'session-persistence-jsonl-service',
       apply(serviceCtx: Context) {
-        new JsonlSessionPersistence(serviceCtx, resolved, tracker)
+        persistence = new JsonlSessionPersistence(serviceCtx, resolved, tracker)
       },
     })
     yield service.dispose

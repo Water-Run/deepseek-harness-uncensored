@@ -25,6 +25,8 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
+Durable changes and deletions feed the [persistence notifications](../session-persistence/README.md) that keep local search current. A listener failure cannot undo a committed removal.
+
 Permanent deletion moves Session-owned directories into `.dshu-deleting` under kernel writer exclusion before removing their contents. Restart finishes only committed retirements. `.dshu-deletion-locks` retains identity-only records for derived-index cleanup and prevents reuse of deleted identities; neither directory contains Workspace files. `deleteRetries` defaults to 5 and `deleteRetryDelayMs` to 100 for transient filesystem sharing failures.
 
 Mount this backend when a composition needs durable sessions backed by per-session files. The common path is explicit: load the session service, mount the backend, and give it a root directory.

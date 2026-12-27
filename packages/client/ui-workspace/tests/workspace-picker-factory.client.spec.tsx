@@ -21,7 +21,7 @@ import { Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsRenderFactories, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { SlotTestRuntime, usePinnedBrowserLanguages } from '@deepseek-ai/dsh-client-test-runtime'
 import { apply as applyMenus, inject as injectMenus } from '@deepseek-ai/dsh-client-ui-context-menu/client'
-import { apply, inject } from '@deepseek-ai/dsh-client-ui-workspace/client'
+import { workspacePlugin } from './workspace-plugin.client.ts'
 
 // The service reads its initial locale from the browser; these specs assert
 // the shipped Chinese copy, so they state the browser they assume.
@@ -99,7 +99,7 @@ async function bench(): Promise<SlotTestRuntime> {
     }] as never
   })
   await runtime.mount({ inject: [...injectMenus], apply: applyMenus })
-  await runtime.mount({ inject: [...inject], apply })
+  await runtime.mount(workspacePlugin)
   await runtime.root.declare({} as never, ImportDialog as never)
   runtime.renderRoot()
   return runtime

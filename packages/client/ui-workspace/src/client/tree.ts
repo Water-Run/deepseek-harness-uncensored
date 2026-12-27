@@ -4,13 +4,14 @@
  * blank Session remains visible.
  */
 import {
-  type SessionListState, type SessionSearchResultItem, type SessionSummary,
+  type SessionListState, type SessionSearchItem, type SessionSummary,
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type {
   SessionStatusSnapshot,
 } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import { foldText, TextSearchIndex, type SearchKeys } from '@deepseek-ai/dsh-util-text-search'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import { workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path'
 import type {} from '@deepseek-ai/dsh-agent-preset-registry/types'
@@ -42,6 +43,24 @@ type SessionStatuses = SessionStatusSnapshot
 function mainSessionId(list: SessionListState): SessionId | undefined {
   return Object.values(list.byId)
     .find(session => (session.retainedBy.mainView ?? 0) > 0)?.id
+}
+
+/**
+ * Resolve the browser row that represents the main view's Session.
+ * @param list - sessions list snapshot; `mainView` retention marks the viewed Session.
+ * @returns the viewed Session, or, for a subagent or side Session, the first ancestor of neither origin reached
+ *   through `list`; a missing parent or a lineage cycle stops at the last such Session reached.
+ */
+export function currentRowSessionId(list: SessionListState): SessionId | undefined {
+  let session = Object.values(list.byId).find(row => (row.retainedBy.mainView ?? 0) > 0)
+  const seen = new Set<SessionId>()
+  while ((session?.origin === 'subagent' || session?.origin === 'side') && session.parentId !== undefined && !seen.has(session.id)) {
+    seen.add(session.id)
+    const parent: SessionSummary | undefined = list.byId[session.parentId]
+    if (parent === undefined) break
+    session = parent
+  }
+  return session?.id
 }
 
 /** One top-level session row in a group or the flat list. */
@@ -98,25 +117,15 @@ export interface GroupNode {
   runningSessionId?: SessionId
 }
 
-/** One flat search row combining list metadata with an optional content match. */
-export interface SearchResultNode {
-  id: SessionId
-  /** Absent for new, failed, unknown, or unreadable sessions. */
-  mode?: SessionMode
-  title: string
+/** One flat search row: the Session's list row facts, its Workspace label, and an optional content match. */
+export interface SearchResultNode extends SessionNode {
   workspace: string
-  /** A Session-scoped UI consumer is awaiting this user. */
-  pendingInteraction?: SessionPendingInteractionStatus
-  running: boolean
-  /** Running direct children in the loaded subagent catalog. */
-  runningSubagentCount: number
-  /** The Session's persistent side conversation is working; a quick question never counts. */
-  asideRunning: boolean
-  /** Finished running while not selected and not yet opened (the green "done" reminder dot). */
-  completed: boolean
-  /** In the registry-global archive set: shown grayed and not openable. */
-  archived: boolean
+  /** Session text the Host content match is in; a `title` match marks the title instead of showing an excerpt. */
+  field?: SessionSearchItem['field']
+  /** Host content-search excerpt for this Session. */
   snippet?: string
+  /** Matched UTF-16 `[start, end)` intervals of `snippet`, ascending. */
+  highlights?: SessionSearchItem['highlights']
 }
 
 /** Bounded merged search projection plus the refine-query hint bit. */
@@ -640,103 +649,181 @@ export function deriveFlat(
     .map(session => sessionNode(session, list, statuses, pinned, archived, asideRunning))
 }
 
-/**
- * Merge immediate title/Workspace/Session id substring matches with ranked Host content
- * matches. Local rows lead newest-first, content-only rows retain backend
- * order, and duplicate sessions receive the backend snippet in place.
- * @param list - session metadata authority.
- * @param workspaces - Workspace membership and display labels.
- * @param query - caller text; surrounding whitespace is ignored.
- * @param archivedSessionIds - registry-global archive set (members match per the archived filter).
- * @param archivedFilter - archived-row visibility choice; search follows it.
- * @param statuses - unified UI status by Session.
- * @param content - ranked Host content-search page.
- * @param limit - protocol-owned maximum merged row count.
- * @returns bounded deduplicated flat rows and a refine-query hint bit.
- */
-export function deriveSearchResults(
-  list: SessionListState,
-  workspaces: readonly WorkspaceView[],
-  query: string,
-  archivedSessionIds: readonly SessionId[],
-  archivedFilter: ArchivedFilter,
-  statuses: SessionStatuses,
-  content: { items: readonly SessionSearchResultItem[]; hasMore: boolean },
-  limit: number,
-): SearchResultSet {
-  const q = query.trim().toLowerCase()
-  if (q === '') return { items: [], hasMore: false }
-  const archived = new Set(archivedSessionIds)
-  const current = mainSessionId(list)
-  const asideRunning = asideRunningParents(list, statuses)
-
+/** Display label of each Session's Workspace: its first Workspace's title, else its cwd label. */
+function workspaceLabels(workspaces: readonly WorkspaceView[]): (summary: SessionSummary) => string {
   const workspaceBySession = new Map<SessionId, string>()
   for (const workspace of workspaces) {
     for (const sessionId of workspace.sessionIds) {
       if (!workspaceBySession.has(sessionId)) workspaceBySession.set(sessionId, workspace.title)
     }
   }
-  const labelOf = (summary: SessionSummary): string =>
-    workspaceBySession.get(summary.id) ?? workspaceLabel(summary.cwd)
-  const contentBySession = new Map<SessionId, SessionSearchResultItem>()
-  for (const item of content.items) {
-    if (!contentBySession.has(item.sessionId)) contentBySession.set(item.sessionId, item)
-  }
+  return summary => workspaceBySession.get(summary.id) ?? workspaceLabel(summary.cwd)
+}
 
-  const local: SessionSummary[] = []
-  for (const id of list.ids) {
+interface SidebarIndex {
+  readonly list: SessionListState
+  readonly text: TextSearchIndex<SessionSummary>
+  readonly labelOf: (summary: SessionSummary) => string
+  readonly visible: ReadonlySet<SessionId>
+  readonly archived: ReadonlySet<SessionId>
+}
+
+/**
+ * Search index over the Sessions sidebar search can show, newest first: title
+ * and Workspace match fuzzily, the Session id as a substring. Blank placeholders
+ * are left out because their canonical title displays localized.
+ * @param list - session metadata authority.
+ * @param workspaces - Workspace membership and display labels.
+ * @param archivedSessionIds - registry-global archive set (members match per the archived filter).
+ * @param archivedFilter - archived-row visibility choice; search follows it.
+ * @param previous - the index of an earlier list; its prepared titles, labels, and ids are reused.
+ * @returns the index and Workspace labels {@link deriveSearchResults} searches.
+ */
+export function sessionSearchIndex(
+  list: SessionListState,
+  workspaces: readonly WorkspaceView[],
+  archivedSessionIds: readonly SessionId[],
+  archivedFilter: ArchivedFilter,
+  previous?: SidebarIndex,
+): SidebarIndex {
+  const archived = new Set(archivedSessionIds)
+  const current = currentRowSessionId(list)
+  const labelOf = workspaceLabels(workspaces)
+  const visible = list.ids.filter((id) => {
     const summary = list.byId[id]
-    // Blank placeholders never match a query (their canonical title displays
-    // localized, so matching it would tie search to one language).
-    if (summary === undefined || summary.blank || !sessionVisible(summary, current, archived, archivedFilter)) continue
-    if (
-      sessionTitle(summary).toLowerCase().includes(q)
-      || labelOf(summary).toLowerCase().includes(q)
-      || summary.id.toLowerCase().includes(q)
-    ) {
-      local.push(summary)
-    }
-  }
-  const localById = new Map(local.map(summary => [summary.id, summary]))
-  const orderedLocal = orderByRecency(local.map(summary => summary.id), list.byId)
-    .map(id => localById.get(id) as SessionSummary)
+    return summary !== undefined && !summary.blank && sessionVisible(summary, current, archived, archivedFilter)
+  })
+  const sessions = orderByRecency(visible, list.byId).map(id => list.byId[id] as SessionSummary)
+  const keys = (summary: SessionSummary): SearchKeys => ({ fuzzy: [sessionTitle(summary), labelOf(summary)], substring: [summary.id] })
+  const text = previous === undefined ? new TextSearchIndex(sessions, keys) : previous.text.update(sessions, keys)
+  return { list, text, labelOf, visible: new Set(visible), archived }
+}
 
-  const ordered: SessionSummary[] = []
-  const included = new Set<SessionId>()
-  const include = (summary: SessionSummary): void => {
-    if (included.has(summary.id)) return
-    included.add(summary.id)
-    ordered.push(summary)
+interface MetadataMatches {
+  readonly index: SidebarIndex
+  /** Literal matches whose several terms form an in-order phrase, then those whose terms are all whole words; they lead the list. */
+  readonly literal: readonly SessionSummary[]
+  /** Literal matches with some term only inside a longer word; they follow the Host hits. */
+  readonly partial: readonly SessionSummary[]
+  readonly fuzzy: readonly SessionSummary[]
+}
+
+const WORD_CHAR = /[\p{L}\p{N}\p{M}_]/u
+
+const NO_SESSIONS: ReadonlySet<SessionId> = new Set()
+
+/** Non-word characters allowed between two adjacent phrase terms, as in the Host's ranking. */
+export const PHRASE_GAP = 3
+
+function wordAt(text: string, index: number): boolean {
+  return index >= 0 && index < text.length && WORD_CHAR.test(text[index] as string)
+}
+
+/** Whether one occurrence of `term` neither starts nor ends inside a longer word. */
+function wholeWord(key: string, term: string): boolean {
+  for (let at = key.indexOf(term); at !== -1; at = key.indexOf(term, at + 1)) {
+    const opens = !wordAt(term, 0) || !wordAt(key, at - 1)
+    const closes = !wordAt(term, term.length - 1) || !wordAt(key, at + term.length)
+    if (opens && closes) return true
   }
-  for (const summary of orderedLocal) include(summary)
+  return false
+}
+
+/** Whether the terms appear in query order, each separated from the last by at most {@link PHRASE_GAP} non-word characters. */
+function phrase(key: string, terms: readonly string[]): boolean {
+  const [first, ...rest] = terms as [string, ...string[]]
+  for (let at = key.indexOf(first); at !== -1; at = key.indexOf(first, at + 1)) {
+    let end = at + first.length
+    const joined = rest.every((term) => {
+      for (let gap = 0; gap <= PHRASE_GAP; gap += 1) {
+        if (gap > 0 && wordAt(key, end + gap - 1)) return false
+        if (key.startsWith(term, end + gap)) {
+          end += gap + term.length
+          return true
+        }
+      }
+      return false
+    })
+    if (joined) return true
+  }
+  return false
+}
+
+/**
+ * Rank metadata once per query and index, independent of stream frames and status changes.
+ * @param index - current visible Sessions.
+ * @param query - sidebar search text.
+ * @returns local hits in the tiers surrounding the Host results.
+ */
+export function matchSessionMetadata(index: SidebarIndex, query: string): MetadataMatches | undefined {
+  const phrases: SessionSummary[] = []
+  const words: SessionSummary[] = []
+  const partial: SessionSummary[] = []
+  const fuzzy: SessionSummary[] = []
+  const trimmed = query.trim()
+  if (!trimmed) return undefined
+  // Tiers compare the folded text the index matched, so case, width, and diacritics never demote a literal hit.
+  // A term made only of combining marks folds to nothing and constrains nothing, as in the index.
+  const terms = trimmed.split(/\s+/u).map(foldText).filter(term => term !== '')
+  for (const summary of index.text.search(trimmed)) {
+    const keys = [sessionTitle(summary), index.labelOf(summary), summary.id].map(foldText)
+    if (terms.length === 0 || !terms.every(term => keys.some(key => key.includes(term)))) fuzzy.push(summary)
+    // One term alone is no phrase; it leads only as a whole word.
+    else if (terms.length > 1 && keys.some(key => phrase(key, terms))) phrases.push(summary)
+    else if (terms.every(term => keys.some(key => wholeWord(key, term)))) words.push(summary)
+    else partial.push(summary)
+  }
+  return { index, literal: [...phrases, ...words], partial, fuzzy }
+}
+
+/**
+ * Merge literal metadata, Host hits, partial-word metadata and fuzzy-only rows, stopping at the first extra result.
+ * A title that holds the query only inside longer words, such as `missingDescription` for `missing script`,
+ * follows the Host hits, so a Session that contains the query as a phrase ranks above it.
+ * @param local - cached local matches for this query and list snapshot.
+ * @param statuses - current Session status indicators.
+ * @param content - ranked hits delivered so far.
+ * @param limit - number of rows to show.
+ * @returns unique visible rows and whether another page exists.
+ */
+export function deriveSearchResults(
+  local: MetadataMatches | undefined,
+  statuses: SessionStatuses,
+  content: { items: readonly SessionSearchItem[]; hasMore: boolean },
+  limit: number,
+): SearchResultSet {
+  if (!local) return { items: [], hasMore: false }
+  const { list, labelOf, archived, visible } = local.index
+  const asideRunning = asideRunningParents(list, statuses)
+  const ordered = new Map<SessionId, SessionSummary>()
+  for (const summary of local.literal) {
+    ordered.set(summary.id, summary)
+    if (ordered.size > limit) break
+  }
+  const contentBySession = new Map<SessionId, SessionSearchItem>()
   for (const item of content.items) {
-    const summary = list.byId[item.sessionId]
-    if (summary !== undefined && !summary.blank && sessionVisible(summary, current, archived, archivedFilter)) include(summary)
+    if (!visible.has(item.sessionId) || contentBySession.has(item.sessionId)) continue
+    contentBySession.set(item.sessionId, item)
+    if (ordered.size <= limit) ordered.set(item.sessionId, list.byId[item.sessionId] as SessionSummary)
   }
-
+  for (const summary of [...local.partial, ...local.fuzzy]) {
+    if (ordered.size > limit) break
+    ordered.set(summary.id, summary)
+  }
   return {
-    items: ordered.slice(0, limit).map((summary) => {
+    items: [...ordered.values()].slice(0, limit).map((summary) => {
       const match = contentBySession.get(summary.id)
-      const status = statuses.get(summary.id)
-      const pendingInteraction = visiblePendingKind(status?.pendingInteraction?.kind)
-      const mode = sessionMode(summary, list)
+      // Search shows no pinned block, so the row's facts match an unpinned list row.
+      const node = sessionNode(summary, list, statuses, NO_SESSIONS, archived, asideRunning)
       return {
-        id: summary.id,
-        ...(mode === undefined ? {} : { mode }),
-        title: sessionTitle(summary),
+        ...node,
+        // A Session the list has not read a title for yet shows the title the search index holds.
+        title: node.title || (match?.title?.trim() ?? ''),
         workspace: labelOf(summary),
-        running: status?.running ?? summary.running,
-        runningSubagentCount: runningChildCount(list, summary.id, statuses),
-        asideRunning: asideRunning.has(summary.id),
-        ...(pendingInteraction === undefined
-          ? {}
-          : { pendingInteraction }),
-        completed: status?.completionUnread === true,
-        archived: archived.has(summary.id),
-        ...match === undefined ? {} : { snippet: match.snippet },
+        ...match === undefined ? {} : { field: match.field, snippet: match.snippet, highlights: match.highlights },
       }
     }),
-    hasMore: content.hasMore || ordered.length > limit,
+    hasMore: content.hasMore || ordered.size > limit,
   }
 }
 

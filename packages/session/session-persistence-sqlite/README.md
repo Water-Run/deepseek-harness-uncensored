@@ -192,7 +192,7 @@ These constraints apply when selecting this provider.
 - Recovery moves a damaged database aside instead of deleting it, so a storage root keeps one full copy per recovery. Remove an `*.unreadable-*` file once its Sessions are no longer needed.
 - Sessions cannot be deleted, so storage shared between forks is never reclaimed.
 - Restoring an archived Session commits all payloads in one transaction, so a partial restore cannot occur.
-- Full-text Session search needs a durable index `path`; with `:memory:` the index rebuilds at startup and reopens every indexed cold Session.
+- [Full-text search](../../session-search/session-search-sqlite/README.md) keeps a separate, disposable index for each persistent store. An in-memory index rebuilds when the provider restarts.
 - A new or rebuilt derived table cannot derive rows from archived payloads until those Sessions reopen.
 - Unreferenced archives left by an interrupted process are not removed automatically.
 - Online store compaction (`compactStorage()`) is internal to this provider rather than on `SessionPersistence`, because no other persistence backend requires `VACUUM`-style space reclamation and no external trigger invokes it.

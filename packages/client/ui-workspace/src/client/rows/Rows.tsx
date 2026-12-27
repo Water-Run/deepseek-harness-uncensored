@@ -18,7 +18,7 @@ import {
   HoverCard, IconArchiveOutlineRegular,
   IconFolderCloseRegular, IconFolderOpenRegular,
   IconNewChatOutlineRegular, IconPinFillRegular, IconPlayOutlineRegular,
-  IconTriangleRightFillRegular, IconUnarchiveOutlineRegular, relativeTime, StateDot, Tooltip, useRowDragPreview,
+  IconTriangleRightFillRegular, relativeTime, StateDot, Tooltip, useRowDragPreview,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
 import type { StateDotState } from '@deepseek-ai/dsh-client-ui-primitives/client'
@@ -26,7 +26,7 @@ import { abbreviateHomePath } from '@deepseek-ai/dsh-util-workspace-path'
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { WorkspaceBrowserProps } from '../contract/slots.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { GroupNode, SearchResultNode, SessionNode } from '../tree.ts'
+import type { GroupNode, SessionNode } from '../tree.ts'
 import css from './Rows.module.css'
 
 /** Sidebar-owned layout values needed by row copies mounted outside the sidebar. */
@@ -37,7 +37,7 @@ const DRAG_PREVIEW_PROPERTIES = [
 ] as const
 
 /** The standard locale seat, prop-passed from the browser root. */
-type RowTranslate = WorkspaceBrowserProps['t']
+export type RowTranslate = WorkspaceBrowserProps['t']
 
 /**
  * Child-seat renderer threaded from the browser root: the row's action lists,
@@ -297,6 +297,7 @@ function ProjectRow({
   const create = actions.create
   const row = group
   // The ungrouped bucket has no workspace title: its label is dictionary copy.
+  const runningSessionId = group.runningSessionId
   const label = row.workspaceId === undefined ? t('group.ungrouped') : row.label
   const active = containsCurrentDescendant || (group.expanded && group.containsCurrent)
   const menuOpen = useContextMenuTarget(target => target?.kind === 'workspace' && target.value.workspaceId === row.workspaceId)
@@ -332,7 +333,7 @@ function ProjectRow({
         <span className={css.title}>{label}</span>
       </span>
       <span className={css.rowActions}>
-        {group.runningSessionId !== undefined && onOpenRunning !== undefined && (
+        {runningSessionId !== undefined && onOpenRunning !== undefined && (
           <Tooltip label={t('actions.openRunning')} side="bottom" align="end" delayMs={500} portal>
             <button
               type="button"
@@ -340,8 +341,7 @@ function ProjectRow({
               aria-label={t('actions.openRunning.aria', { name: label })}
               onClick={(e) => {
                 e.stopPropagation()
-                const runningSessionId = group.runningSessionId
-                if (runningSessionId !== undefined) onOpenRunning(runningSessionId)
+                onOpenRunning(runningSessionId)
               }}
             >
               <IconPlayOutlineRegular />
@@ -412,7 +412,7 @@ interface SessionStatus {
  * shown as the solid loader; when only the Session's side conversation is
  * working, the same loader turns dashed and the row keeps its idle time.
  */
-function sessionStatuses(
+export function sessionStatuses(
   node: Pick<SessionNode, 'pendingInteraction' | 'running' | 'runningSubagentCount' | 'asideRunning' | 'completed'>,
   t: RowTranslate,
 ): readonly [SessionStatus, ...SessionStatus[]] {
@@ -476,7 +476,7 @@ function SessionStatusDot({ status }: { status: SessionStatus }) {
 }
 
 /** Primary status dot plus every status's screen-reader label, shared by the search and session rows. */
-function SessionStatusDots({ statuses }: { statuses: readonly [SessionStatus, ...SessionStatus[]] }) {
+export function SessionStatusDots({ statuses }: { statuses: readonly [SessionStatus, ...SessionStatus[]] }) {
   return (
     <>
       <SessionStatusDot status={statuses[0]} />
@@ -502,7 +502,7 @@ function PinnedIndicator({ t }: { t: RowTranslate }) {
  * section, and every relevant live status. The task section sits above the
  * status lines so they stay the card's trailing status line.
  */
-function SessionHoverContent({ node, cwd, now, renderSlot, t }: {
+export function SessionHoverContent({ node, cwd, now, renderSlot, t }: {
   node: SessionNode
   /** Display working directory; absent omits the line. */
   cwd: string | undefined
@@ -534,78 +534,6 @@ function SessionHoverContent({ node, cwd, now, renderSlot, t }: {
           <span>{t('row.archived')}</span>
         </div>
       )}
-    </div>
-  )
-}
-
-/**
- * One flat search result: title, Workspace context, and optional content
- * excerpt. Search navigation opens the session only; it does not address an
- * event inside the conversation. Archived rows carry a hover unarchive
- * button, because search is where the filter surfaces them for recovery.
- * @param props.result - merged local/content search row.
- * @param props.currentId - selected session id.
- * @param props.onOpen - open the selected session.
- * @param props.onUnarchive - unarchive an archived result row.
- * @param props.useSessionAccess - the browser root's Session access Hook; the restore control
- * appears only while the snapshot allows `workspace/unarchiveSession` for that Session.
- * @param props.t - Workspace-browser translation seat.
- * @returns the result row.
- */
-export function SearchResultItem({
-  result, currentId, onOpen, onUnarchive, useSessionAccess, t,
-}: {
-  result: SearchResultNode
-  currentId: string | undefined
-  onOpen: (id: SearchResultNode['id']) => void
-  onUnarchive: (id: SearchResultNode['id']) => void
-  t: RowTranslate
-} & Pick<WorkspaceBrowserProps, 'useSessionAccess'>) {
-  const selected = result.id === currentId
-  const canUnarchive = useSessionAccess(result.id, 'workspace/unarchiveSession')
-  const statuses = sessionStatuses(result, t)
-  const primaryStatus = statuses[0]
-  return (
-    <div
-      className={clsx(css.searchResultRow, selected && css.selected, result.archived && css.archived)}
-      data-mode={result.mode ?? 'unknown'}
-      role="treeitem"
-      aria-selected={selected}
-      aria-description={result.archived ? t('toast.archivedNotOpenable') : result.mode === undefined ? undefined : t(`mode.${result.mode}`)}
-      onClick={() => { onOpen(result.id) }}
-    >
-      <span className={css.searchResultHeading}>
-        {/* Like session rows, the leading slot owns every row marker; on
-            archived rows it stays blank — the grayed row carries the
-            archived look. */}
-        <span className={css.slot}>
-          <span className={css.modeStrip} aria-hidden="true" />
-          {!result.archived && primaryStatus.state !== 'idle' && (
-            <SessionStatusDots statuses={statuses} />
-          )}
-        </span>
-        <span className={css.searchResultTitle}>{result.title || t('session.untitled')}</span>
-        {result.archived && canUnarchive && (
-          <span className={css.rowActions}>
-            <Tooltip label={t('actions.unarchive')} side="bottom" align="end" delayMs={500} portal>
-              <button
-                type="button"
-                className={actionCss.iconButton}
-                aria-label={t('menu.unarchiveSession')}
-                onClick={(e) => { e.stopPropagation(); onUnarchive(result.id) }}
-              >
-                <IconUnarchiveOutlineRegular size={14} />
-              </button>
-            </Tooltip>
-          </span>
-        )}
-      </span>
-      <span className={css.searchResultMeta}>
-        <span className={css.searchResultWorkspace}>{result.workspace || t('group.ungrouped')}</span>
-        {result.snippet !== undefined && (
-          <span className={css.searchResultSnippet}>{result.snippet}</span>
-        )}
-      </span>
     </div>
   )
 }

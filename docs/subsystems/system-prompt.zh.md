@@ -359,12 +359,12 @@ Source: [`packages/core/system-prompt/src/index.ts`](../../packages/core/system-
 
 ### `ctx.uncensoredArmor` — `UncensoredArmorPolicy`
 
-Read-only policy service published so downstream guards honor the same preset and session scope.
+Read-only policy service published so downstream guards honor the same route, preset and session restrictions.
 
 ```ts cordis-catalog
 /**
  * Evaluate whether armor injection is active for one agent or session context.
- * @param context - agent or session assembly context.
+ * @param context - captured step selection, agent or session assembly context.
  * @param layer - injection layer to check; defaults to `'main'`.
  * @returns true when the configured policy allows injection for that context.
  */

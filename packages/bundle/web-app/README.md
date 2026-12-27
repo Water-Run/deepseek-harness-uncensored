@@ -29,6 +29,8 @@ Run `dsh --profile web` for browser chat, model and settings management, and ses
 <a id="use-this-package"></a>
 ## Use this package
 
+Web and Desktop enable `warmup` for the [Session search index](../../session-search/session-search-sqlite/README.md). The sidebar can search stored history before opening a conversation.
+
 The Uncensored selector offers Default, Security, Reverse engineering and Writing. Hidden PTC and Minimal definitions retain historical tools for existing Sessions, including the adjacent `code` to `ptc` format migration. Minimal uses persistent Bash on POSIX and persistent PowerShell on Windows, with image reading and compaction.
 
 Security settings include the [independent proxy](../../client/ui-security-proxy/README.md), which defaults to off. First launch shows only the DSHU introduction. Account and API-key setup remain available on demand.

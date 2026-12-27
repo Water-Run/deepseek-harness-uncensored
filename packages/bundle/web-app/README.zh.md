@@ -29,6 +29,8 @@ kind: "package-bundle"
 <a id="use-this-package"></a>
 ## 使用本包
 
+Web 与桌面端为[会话搜索索引](../../session-search/session-search-sqlite/README.zh.md)开启 `warmup`。侧边栏可在打开会话之前搜索已有记录。
+
 Uncensored 选择器提供缺省、网安、逆向和写作。隐藏的 PTC 和极简定义为已有 Session 保留历史工具，支持相邻代际中 `code` 到 `ptc` 的格式迁移。极简在 POSIX 使用持久 Bash，在 Windows 使用持久 PowerShell，并提供图片读取和压缩。
 
 网安设置提供[独立代理](../../client/ui-security-proxy/README.zh.md)，默认关闭。首次启动只展示 DSHU 介绍。可按需配置账号和 API 密钥。
