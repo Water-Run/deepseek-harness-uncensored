@@ -40,6 +40,12 @@
         - link "模型配置指南":
           - /url: https://deepseek-harness.github.io/deepseek-harness/guide/providers
   - button "添加模型提供商"
+  - region "辅助模型":
+    - heading "辅助模型" [level=3]
+    - paragraph: 辅助任务可能把会话内容发送给所选服务商并产生费用。可以在各插件中单独设置。
+    - text: 默认辅助模型
+    - button "默认辅助模型": 使用主模型
+    - button "默认辅助模型 · 推理等级" [disabled]: 默认
   - region "额度":
     - heading "额度" [level=3]
     - heading "余额与统计" [level=3]

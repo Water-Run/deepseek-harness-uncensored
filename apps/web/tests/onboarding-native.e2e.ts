@@ -51,6 +51,8 @@ describe.skipIf(MODE === 'record').each([false, true])('web e2e: native credenti
     await page.goto(scaffold.baseUrl, { waitUntil: 'load' })
     const welcome = page.getByRole('dialog', { name: WELCOME_NOTICE_COPY.zh.title })
     await welcome.waitFor()
+    await welcome.locator('[data-welcome-scene]').waitFor()
+    expect(await welcome.locator('canvas[aria-hidden="true"]').count()).toBe(1)
     if (desktop) {
       await welcome.locator('[data-filling]').waitFor()
       expect(await welcome.getByRole('button').count()).toBe(0)
@@ -62,7 +64,7 @@ describe.skipIf(MODE === 'record').each([false, true])('web e2e: native credenti
     expect(await welcome.getByRole('button').allTextContents()).toEqual(['登录'])
     expect(await welcome.locator('input,select,textarea').count()).toBe(0)
     const version = welcome.locator('span').filter({ hasText: /^\d{4}\.\d{2}\.\d{2}\.\d+$/u })
-    await version.waitFor()
+    expect(await version.count()).toBe(0)
     await saveFailureShot(page, desktop ? 'screenshots/welcome-desktop' : 'screenshots/welcome-web')
     await page.setViewportSize({ width: 390, height: 844 })
     await saveFailureShot(page, desktop ? 'screenshots/welcome-desktop-narrow' : 'screenshots/welcome-web-narrow')

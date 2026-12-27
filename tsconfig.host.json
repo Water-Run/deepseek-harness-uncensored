@@ -304,6 +304,9 @@
       "path": "./packages/attachment/attachment-local"
     },
     {
+      "path": "./packages/llm/auxiliary-model"
+    },
+    {
       "path": "./packages/llm/llm"
     },
     {

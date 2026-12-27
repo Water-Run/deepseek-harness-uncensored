@@ -8,7 +8,7 @@
 
 [![正式版](https://img.shields.io/badge/%E6%AD%A3%E5%BC%8F%E7%89%88-2026.12.25.0-2563EB?style=flat-square)](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.25.0) ![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-0F172A?style=flat-square) ![架构](https://img.shields.io/badge/%E6%9E%B6%E6%9E%84-x64%20%C2%B7%20arm64-334155?style=flat-square) [![基于](https://img.shields.io/badge/%E5%9F%BA%E4%BA%8E-DeepSeek%20Harness%200.3.0--rc.5-15803D?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5) [![许可](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-GPL--3.0--or--later-A16207?style=flat-square)](LICENSE)
 
-[四种模式](#四种模式) · [桌面更新中心](#桌面独立更新中心) · [模型来源提示](#模型来源与安全围栏提示) · [旁问与随问](#旁问与随问) · [余额与限额](#余额与额度限制) · [跨对话记忆](#跨对话记忆) · [使用手册](docs/user/guide/dshu.md) · [下载](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.25.0)
+[四种模式](#四种模式) · [桌面更新中心](#桌面独立更新中心) · [模型来源提示](#模型来源与安全围栏提示) · [辅助模型](#辅助模型) · [会话搜索](#会话全文搜索) · [旁问与随问](#旁问与随问) · [余额与限额](#余额与额度限制) · [跨对话记忆](#跨对话记忆) · [使用手册](docs/user/guide/dshu.md) · [下载](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.25.0)
 
 </div>
 
@@ -196,6 +196,14 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 <td align="center"><sub>切至安全围栏模型前弹出确认</sub></td>
 </tr>
 </table>
+
+### 辅助模型
+
+在「设置 → 模型 → 辅助模型」选择共用模型和推理等级。默认跟随当前会话的主模型。选择「自动」后，会按配置顺序查找候选模型。默认先查已登录账号的 DeepSeek Flash，再查 API 密钥渠道，均未提供时使用主模型。选定模型请求失败时会报告错误，不会改投另一家提供商。
+
+会话标题、时间线报告和模型翻译可分别指定模型，自动审查默认跟随主模型。在「设置 → 插件」打开对应插件即可修改。切换提供商可能会发送会话内容并产生费用。已有自定义标题或翻译配置请看[迁移说明](docs/upgrade-guide/v0.3.0-rc.5/auxiliary-models/guide.zh.md)。
+
+在模型编辑器里，拖动折叠行或排序按钮可调整当前提供商内的模型顺序。也可以聚焦排序按钮，用上下方向键移动。保存后生效，取消则保留原顺序。
 
 ### 会话全文搜索
 

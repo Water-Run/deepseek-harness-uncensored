@@ -24,6 +24,9 @@
       "path": "../../compaction/compaction"
     },
     {
+      "path": "../../llm/auxiliary-model"
+    },
+    {
       "path": "../../llm/llm"
     },
     {

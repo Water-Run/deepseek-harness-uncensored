@@ -26,6 +26,7 @@
       - button "清除 API 密钥"
       - region "模型":
         - button "模型" [expanded]
+        - button "调整模型顺序 1"
         - textbox "模型 ID 1":
           - /placeholder: 模型 ID
           - text: deepseek-flash
@@ -47,6 +48,7 @@
           - text: 文本
           - checkbox "图片" [checked]
           - text: 图片
+        - button "调整模型顺序 2"
         - text: deepseek-v4-pro DeepSeek-V4-Pro
         - button "模型选项 2"
         - button "删除模型 2"
@@ -56,6 +58,12 @@
       - button "取消"
       - button "保存"
   - button "添加模型提供商"
+  - region "辅助模型":
+    - heading "辅助模型" [level=3]
+    - paragraph: 辅助任务可能把会话内容发送给所选服务商并产生费用。可以在各插件中单独设置。
+    - text: 默认辅助模型
+    - button "默认辅助模型": 使用主模型
+    - button "默认辅助模型 · 推理等级": 默认
   - region "额度":
     - heading "额度" [level=3]
     - heading "余额与统计" [level=3]

@@ -45,7 +45,7 @@ export type PluginManagerPageProps =
   & PropsLocale<'pluginManager'>
   & PropsRenderFactories
   & PropsRenderSlots<
-    | 'plugins.item' | 'plugins.item.control' | 'plugins.bundle.config' | 'plugins.row.config' | 'plugins.bundle.activation'
+    | 'plugins.item' | 'plugins.item.control' | 'plugins.bundle.config' | 'plugins.bundle.settings' | 'plugins.row.config' | 'plugins.bundle.activation'
     | 'plugins.add.actions' | 'plugins.tab'
     | 'plugins.detail.actions' | 'plugins.detail.badge' | 'plugins.detail.section'
   >
@@ -841,6 +841,7 @@ function PackageDetail({
             </section>
           )
           : null}
+        {pkg.availability !== 'missing' && renderSlot('plugins.bundle.settings', { subject })}
         {sections.map(section => (
           <section key={section.id} className={css.detailSection} data-plugin-config>
             {renderFactorySlot('settings.section.view', { id: section.id, close: onBack })}

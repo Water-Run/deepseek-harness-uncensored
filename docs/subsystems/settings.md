@@ -255,7 +255,8 @@ Global model selection API over the LLM registry and the configured Agent defaul
 
 /**
  * Describe every currently routable model for Host-generation selectors.
- * @returns provider-grouped models, the deployment default, and isolated provider failures.
+ * @returns the deployment default, routable provider IDs, models and failures by provider,
+ * and active auxiliary tasks when the auxiliary model service is available.
  */
 @Remote catalog(): Promise<ModelCatalog>
 ```

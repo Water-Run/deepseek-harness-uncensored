@@ -28,7 +28,7 @@ interface RowState {
   marked: ReadonlySet<ModelRowField>
 }
 
-/** Drag state and actions for one model row within its editor. */
+/** Pointer and keyboard ordering within one provider's draft. */
 export interface ModelRowOrder {
   dragging: boolean
   target: 'before' | 'after' | undefined
@@ -38,6 +38,8 @@ export interface ModelRowOrder {
   onOver: (half: 'before' | 'after') => void
   onLeave: () => void
   onDrop: (half: 'before' | 'after') => void
+  /** Return whether the row moved to an adjacent position. */
+  onMove: (offset: -1 | 1) => boolean
 }
 
 interface ModelRows {
@@ -108,13 +110,14 @@ export function useModelRows(
   } else if (stored.length !== models.length) setRows(rows)
 
   const endDrag = (): void => { setDragged(undefined); setTarget(undefined) }
-  const move = (from: number, to: number): void => {
-    if (disabled || from === to || from < 0) return
+  const move = (from: number, to: number): boolean => {
+    if (disabled || from === to || from < 0 || to < 0 || to >= entries.length) return false
     const order = [...entries]
     const moved = order.splice(from, 1)
     order.splice(to, 0, ...moved)
     setRows(order.map(entry => entry.state))
     onChange(order.map(entry => entry.model))
+    return true
   }
 
   return {
@@ -125,6 +128,7 @@ export function useModelRows(
         dragging: dragged === state.key,
         target: target?.key === state.key ? target.half : undefined,
         canDrop: !disabled && dragged !== undefined,
+        onMove: (offset: -1 | 1) => move(index, index + offset),
         onStart: (): void => { setDragged(state.key) },
         onEnd: endDrag,
         onOver: (half): void => {

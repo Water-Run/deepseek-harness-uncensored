@@ -110,6 +110,8 @@ const PEER_REQUIRED_HOST_EXPORTS = {
   // Agent notifications must use the installed Agent and scope dispatch implementation; a side conversation's
   // setup installs model selection into the installed Agent scope.
   '@deepseek-ai/dsh-agent': ['emitAgentEvent', 'installModelSelection'],
+  // Task declarations and selection use the profile's installed auxiliary service.
+  '@deepseek-ai/dsh-auxiliary-model': ['AuxiliaryModel'],
   // File queries and launches use the Host's installed desktop integration.
   '@deepseek-ai/dsh-native-command': [
     'canOpenNativePath', 'nativeFileManager', 'nativeFileApplications', 'openNativeFileApplication',
@@ -130,8 +132,8 @@ const PEER_REQUIRED_HOST_EXPORTS = {
   '@deepseek-ai/dsh-credentials': ['credentialKey'],
   // The two login issuers share the directory's display fields and requested browser hints.
   '@deepseek-ai/dsh-device-hub/identity': ['newDeviceId', 'readBrowserDeviceDetails', 'BROWSER_DEVICE_HINTS'],
-  // `instanceof` checks need the translator's own class instance.
-  '@deepseek-ai/dsh-experimental-translator': ['TranslationError'],
+  // The controller shares the installed translator's error identity and provider migration rules.
+  '@deepseek-ai/dsh-experimental-translator': ['default', 'TranslationError'],
   // Stateless; a safe classification would turn the forge panel's forge and worktree peers into dependencies.
   '@deepseek-ai/dsh-experimental-forge': ['changeRequestKey'],
   '@deepseek-ai/dsh-experimental-worktree': ['generatedWorktreeName', 'CREATED_RECORD', 'createdWorktreeSchema'],
@@ -146,7 +148,7 @@ const PEER_REQUIRED_HOST_EXPORTS = {
   '@deepseek-ai/cordis-plugin-im-core': ['Status'],
   // The forge panel matches ctx.fs failures with `instanceof FsError`.
   '@deepseek-ai/dsh-fs': ['FsError'],
-  '@deepseek-ai/dsh-scope': ['carrierKeyOf', 'createScope', 'scopeOf', 'scopeParentOf', 'scopeTarget'],
+  '@deepseek-ai/dsh-scope': ['carrierKeyOf', 'createScope', 'scopeChainOf', 'scopeOf', 'scopeTarget'],
   // The DeepSeek chat importer writes its seed header with the installed Session format version.
   // The side conversation's fork seed and offsets follow the installed Session log's event validation.
   // The Session Store declares the definition package as a peer: it checks, folds, and forks logs with the installed copy.

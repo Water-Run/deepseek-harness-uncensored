@@ -14,12 +14,19 @@
 - paragraph: Bing 和 Google 翻译无需额外登录或 API key，但匿名接口可能拒绝或限制请求
 - text: 翻译服务
 - button "翻译服务": Bing
+- paragraph: 将翻译服务设为“所选模型”并保存后，翻译模型设置才会生效
 - text: 目标语言
 - textbox "目标语言":
   - /placeholder: ""
   - text: auto
 - paragraph: auto 使用界面语言；也可填写语言代码，例如 zh、en、ja
 - button "保存" [disabled]
+- region "模型":
+  - heading "模型" [level=3]
+  - paragraph: 辅助模型在「设置 → 模型」中指定。主模型跟随当前对话，推理等级按默认主模型预览。实际模型不支持所选等级时，任务会失败。
+  - text: 翻译
+  - button "翻译": 使用辅助模型
+  - button "翻译 · 推理等级" [disabled]: 默认
 - heading "包含的组件" [level=4]
 - text: 共 2 个 · 2 运行中
 - list:

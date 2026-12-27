@@ -39,6 +39,7 @@
 | `app-boot/config-reload` | `emit` | [`packages/boot/app-boot/src/index.ts:58`](../packages/boot/app-boot/src/index.ts) | [`app-boot`](../packages/boot/app-boot) (`emit`) | [`client-ui-connectors`](../packages/experimental/client-ui-connectors), [`llm-pi-ai`](../packages/llm/llm-pi-ai), [`settings`](../packages/settings/settings) |
 | `approval/request` | `waterfall` | [`packages/interaction/user-approval/src/types.ts:87`](../packages/interaction/user-approval/src/types.ts) | [`user-approval`](../packages/interaction/user-approval) (`waterfall`) | [`acp`](../packages/acp/acp), `remotes`, `server` |
 | `authorization/settled` | `emit` | [`packages/credentials/authorization/src/index.ts:57`](../packages/credentials/authorization/src/index.ts) | [`authorization`](../packages/credentials/authorization) (`events.dispatch`) | - |
+| `auxiliary-model/changed` | `emit` | [`packages/llm/auxiliary-model/src/types.ts:10`](../packages/llm/auxiliary-model/src/types.ts) | [`auxiliary-model`](../packages/llm/auxiliary-model) (`events.dispatch`) | `remotes` |
 | `commands/change` | `emit` | [`packages/interaction/commands/src/types.ts:89`](../packages/interaction/commands/src/types.ts) | [`commands`](../packages/interaction/commands) (`events.dispatch`) | `remotes` |
 | `compaction/summary-error` | `waterfall` | [`packages/compaction/compaction/src/index.ts:106`](../packages/compaction/compaction/src/index.ts) | [`compaction-basic`](../packages/compaction/compaction-basic) (`waterfall`) | [`compaction-image-offload`](../packages/compaction/compaction-image-offload) |
 | `connection/request` | `waterfall` | [`packages/client/connection/src/index.ts:68`](../packages/client/connection/src/index.ts) | `connection` (`waterfall`) | - |
@@ -79,8 +80,8 @@
 | `im/session/reset` | `emit` | [`packages/experimental/im/src/api.ts:284`](../packages/experimental/im/src/api.ts) | [`im`](../packages/experimental/im) (`emit`) | - |
 | `im/stored` | `emit` | [`packages/experimental/im/src/api.ts:232`](../packages/experimental/im/src/api.ts) | [`im`](../packages/experimental/im) (`emit`) | - |
 | `llm-pi-ai/request-headers` | `waterfall` | [`packages/llm/llm-pi-ai/src/index.ts:140`](../packages/llm/llm-pi-ai/src/index.ts) | [`llm-pi-ai`](../packages/llm/llm-pi-ai) (`waterfall`) | - |
-| `llm/adapters-updated` | `emit` | [`packages/llm/llm/src/types.ts:24`](../packages/llm/llm/src/types.ts) | [`llm`](../packages/llm/llm) (`events.dispatch`) | [`acp`](../packages/acp/acp), `remotes` |
-| `llm/models-updated` | `emit` | [`packages/llm/llm/src/types.ts:30`](../packages/llm/llm/src/types.ts) | [`llm-deepseek`](../packages/llm/llm-deepseek) (`emit`) | `remotes` |
+| `llm/adapters-updated` | `emit` | [`packages/llm/llm/src/types.ts:24`](../packages/llm/llm/src/types.ts) | [`llm`](../packages/llm/llm) (`events.dispatch`) | [`acp`](../packages/acp/acp), [`auxiliary-model`](../packages/llm/auxiliary-model), `remotes` |
+| `llm/models-updated` | `emit` | [`packages/llm/llm/src/types.ts:30`](../packages/llm/llm/src/types.ts) | [`llm-deepseek`](../packages/llm/llm-deepseek) (`emit`) | [`auxiliary-model`](../packages/llm/auxiliary-model), `remotes` |
 | `llm/stream` | `waterfall` | [`packages/llm/llm/src/index.ts:83`](../packages/llm/llm/src/index.ts) | [`llm`](../packages/llm/llm) (`waterfall`) | [`llm-replay`](../packages/test-support/llm-replay), [`session-checkpoint-policy`](../packages/session/session-checkpoint-policy), [`session-title`](../packages/session/session-title), [`spend-limit`](../packages/guard/spend-limit), [`timeline`](../packages/experimental/timeline) |
 | `mcp-manager/status` | `parallel` | [`packages/mcp/mcp-manager/src/types.ts:49`](../packages/mcp/mcp-manager/src/types.ts) | [`mcp-manager`](../packages/mcp/mcp-manager) (`parallel`) | [`mcp-account`](../packages/mcp/mcp-account) |
 | `permission-presets/catalog-changed` | `emit` | [`packages/interaction/permission-presets/src/types.ts:62`](../packages/interaction/permission-presets/src/types.ts) | [`permission-presets`](../packages/interaction/permission-presets) (`events.dispatch`) | `remotes` |
@@ -110,6 +111,7 @@
 | `subagent/start` | `emit` | [`packages/subagent/subagent/src/index.ts:162`](../packages/subagent/subagent/src/index.ts) | [`subagent`](../packages/subagent/subagent) (`events.dispatch`) | [`hooks-claude-code`](../packages/experimental/hooks-claude-code), [`tool-agent-team`](../packages/team/tool-agent-team) |
 | `system-prompt/assemble` | `waterfall` | [`packages/core/system-prompt/src/index.ts:42`](../packages/core/system-prompt/src/index.ts) | [`system-prompt`](../packages/core/system-prompt) (`waterfall`) | `browser-use-runtime`, [`client-ui-sidechat`](../packages/experimental/client-ui-sidechat), `session-controller`, [`working-directory`](../packages/session/working-directory) |
 | `system-prompt/change` | `emit` | [`packages/core/system-prompt/src/index.ts:48`](../packages/core/system-prompt/src/index.ts) | [`system-prompt`](../packages/core/system-prompt) (`emit`) | - |
+| `timeline/installation` | `emit` | [`packages/experimental/timeline/src/delegation.ts:36`](../packages/experimental/timeline/src/delegation.ts) | [`timeline`](../packages/experimental/timeline) (`emit`) | [`timeline`](../packages/experimental/timeline) |
 | `timeline/priority` | `emit` | [`packages/experimental/timeline/src/storage.ts:57`](../packages/experimental/timeline/src/storage.ts) | [`timeline`](../packages/experimental/timeline) (`emit`) | [`timeline`](../packages/experimental/timeline) |
 | `tools/change` | `emit` | [`packages/core/tools/src/events.ts:64`](../packages/core/tools/src/events.ts) | [`agent-preset-registry`](../packages/preset/agent-preset-registry) (`emit`), [`tool-environment`](../packages/experimental/tool-environment) (`emit`), [`tools`](../packages/core/tools) (`emit`) | `browser-use-runtime`, [`timeline`](../packages/experimental/timeline), [`tool-agent-team`](../packages/team/tool-agent-team) |
 | `tools/execute` | `waterfall` | [`packages/core/tools/src/events.ts:29`](../packages/core/tools/src/events.ts) | [`tools`](../packages/core/tools) (`waterfall`) | `browser-use-runtime`, `browser-use-stagehand-native`, `claude-code-mods`, `computer-use-cua-driver-native`, [`cua`](../packages/computer-use/cua), [`cua-macos`](../packages/computer-use/cua-macos), [`cua-windows`](../packages/computer-use/cua-windows), [`session-checkpoint-policy`](../packages/session/session-checkpoint-policy), `timeout-policy` |
@@ -146,8 +148,8 @@
 | Event string | Dispatchers | Listeners |
 | --- | --- | --- |
 | `agent/request` | [`agent-loop`](../packages/core/agent-loop) (`waterfall`) | [`refusal-retry`](../packages/guard/refusal-retry), [`timeline`](../packages/experimental/timeline) |
-| `client-session/deleted` | `client-runtime` (`parallel`), `session-controller` (`parallel`) | `ui-workspace` |
-| `connection/reset` | `gateway` (`emit`) | `terminal-controller`, `ui-settings`, `ui-sidebar-browser`, `ui-sidebar-documentpreview`, `ui-workspace` |
+| `client-session/deleted` | `session-controller` (`parallel`) | - |
+| `connection/reset` | `gateway` (`emit`) | `terminal-controller`, `ui-settings` |
 | `interaction/button` | - | [`im`](../packages/experimental/im) |
 | `interaction/check` | - | [`im`](../packages/experimental/im) |
 | `interaction/select` | - | [`im`](../packages/experimental/im) |
@@ -155,9 +157,9 @@
 | `internal/dispatch` | - | [`terminal-bash`](../packages/terminal/terminal-bash) |
 | `internal/plugin` | - | `computer-use-cua-driver-native`, `inspector`, `loader`, [`lsp-stdio`](../packages/lsp/lsp-stdio), [`mcp-client`](../packages/mcp/mcp-client), [`mcp-manager`](../packages/mcp/mcp-manager), `modules`, [`ssh`](../packages/ssh/ssh) |
 | `internal/service` | - | `client-ui-forge`, `gateway`, [`speech-to-text-deepseek`](../packages/experimental/speech-to-text-deepseek), [`ssh`](../packages/ssh/ssh), [`text-to-speech-deepseek`](../packages/experimental/text-to-speech-deepseek) |
-| `internal/status` | - | [`agent`](../packages/core/agent), `claude-code-mods`, `inspector`, `modules`, `server`, `translator`, [`web`](../packages/web/web) |
+| `internal/status` | - | [`agent`](../packages/core/agent), `claude-code-mods`, `inspector`, `modules`, `server`, [`web`](../packages/web/web) |
 | `loader/volatile-update` | - | [`action-cards`](../packages/interaction/action-cards), [`cua`](../packages/computer-use/cua), [`device-hub`](../packages/host/device-hub), `forge-github`, [`forge-gitlab`](../packages/experimental/forge-gitlab), [`llm-deepseek`](../packages/llm/llm-deepseek), [`llm-deepseek-api-key`](../packages/llm/llm-deepseek-api-key), [`llm-pi-ai`](../packages/llm/llm-pi-ai), [`mcp-manager`](../packages/mcp/mcp-manager), [`memory`](../packages/memory/memory), `modules`, [`plugin-market`](../packages/boot/plugin-market), `product-analytics`, [`rea`](../packages/mcp/rea), `speech-to-text`, [`text-to-speech`](../packages/experimental/text-to-speech), [`timeline`](../packages/experimental/timeline) |
-| `locale/change` | `locale` (`emit`) | `locale`, `ui-input-trigger` |
+| `locale/change` | `locale` (`emit`) | `locale` |
 | `login-added` | - | [`im-connector`](../packages/experimental/im-connector) |
 | `login-removed` | - | [`im-connector`](../packages/experimental/im-connector) |
 | `login-updated` | - | [`im-connector`](../packages/experimental/im-connector) |
@@ -165,16 +167,8 @@
 | `reaction-removed` | - | [`im`](../packages/experimental/im) |
 | `satori/receive` | - | [`im`](../packages/experimental/im) |
 | `send` | - | [`im`](../packages/experimental/im) |
-| `slash/input-begin-command` | `ui-input-trigger` (`bail`) | `ui-conversation` |
-| `slash/input-consume-token` | - | `ui-conversation` |
-| `slash/input-insert-reference` | `ui-input-trigger` (`bail`) | `ui-conversation` |
-| `slash/input-insert-text` | `ui-input-trigger` (`bail`) | `ui-conversation` |
 | `slots/changed` | `ui-renderer` (`emit`) | - |
 | `theme/change` | `ui-theme` (`emit`) | `ui-layout`, `ui-theme` |
-| `workspace/archive-followup-failed` | - | `ui-workspace` |
-| `workspace/archive-followup-settled` | - | `ui-workspace` |
-| `workspace/archive-notice` | `ui-workspace` (`waterfall`) | - |
-| `workspace/sessions-archived` | `ui-workspace` (`emit`) | - |
 <!-- END GENERATED event-producer-consumer:undeclared -->
 
 Maintenance mode: generated: Cordis event declarations and producer/listener edges are resolved from the repository TypeScript Program.

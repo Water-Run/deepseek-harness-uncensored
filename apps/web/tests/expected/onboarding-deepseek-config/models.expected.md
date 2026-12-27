@@ -28,6 +28,7 @@
         - button "模型" [expanded]
         - text: 已自定义
         - button "恢复默认"
+        - button "调整模型顺序 1"
         - textbox "模型 ID 1":
           - /placeholder: 模型 ID
           - text: private-preview
@@ -57,6 +58,12 @@
       - button "取消"
       - button "保存"
   - button "添加模型提供商"
+  - region "辅助模型":
+    - heading "辅助模型" [level=3]
+    - paragraph: 辅助任务可能把会话内容发送给所选服务商并产生费用。可以在各插件中单独设置。
+    - text: 默认辅助模型
+    - button "默认辅助模型": 使用主模型
+    - button "默认辅助模型 · 推理等级": 默认
   - region "额度":
     - heading "额度" [level=3]
     - heading "余额与统计" [level=3]

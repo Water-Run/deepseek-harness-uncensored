@@ -804,6 +804,13 @@ declare class Session implements SessionInterface {
       ...opts: T extends SurfaceEventType ? [opts: SurfaceIntent<T>] : []
     ): SessionEvent<T>;
   /**
+     * Read the latest canonical request header without opening a live Session.
+     * @param data - the read-only data for the requested Session.
+     * @returns a borrowed header, or null before the first recorded request.
+     * @throws The state evaluation error if the log cannot provide a valid header.
+     */
+  static readRequestHeader(data: ReadonlySessionData): Readonly<EpochHeader> | null;
+  /**
      * The {@link EpochHeader} in force after the log's last header event — the
      * header the NEXT request will be compared against — or undefined before
      * the first `request/header` snapshot. Read by evaluating
@@ -1839,6 +1846,28 @@ Source: [`packages/core/session/src/index.ts`](../../packages/core/session/src/i
 <a id="timeline-events"></a>
 
 ### `timeline/*` events
+
+<a id="timelineinstallation--emit"></a>
+
+#### `timeline/installation` — emit
+
+Collect the Timeline installations that can manage one Agent; the nearest one in the Agent's scope chain owns its planning tools. Each installation answers with its own record. Scope-filtered dispatch (`@deepseek-ai/dsh-scope`): an installation in a preset or Agent scope answers only for Agents in that scope.
+
+```ts cordis-catalog
+/**
+ * Collect the Timeline installations that can manage one Agent; the
+ * nearest one in the Agent's scope chain owns its planning tools. Each
+ * installation answers with its own record.
+ * Scope-filtered dispatch (`@deepseek-ai/dsh-scope`): an installation in a preset or Agent scope answers only for Agents in that scope.
+ * @param installations - receives each answering installation's record.
+ * @mode emit
+ */
+'timeline/installation'(this: Scoped<Agent>, installations: TimelineInstallation[]): void
+```
+
+Types: [Agent](core.zh.md) · [Scoped](scope.zh.md)
+
+Source: [`packages/experimental/timeline/src/delegation.ts`](../../packages/experimental/timeline/src/delegation.ts)
 
 <a id="timelinepriority--emit"></a>
 

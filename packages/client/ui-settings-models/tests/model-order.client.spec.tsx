@@ -93,9 +93,9 @@ describe.each(['deepseek', 'pi-ai'] as const)('%s model ordering', (family) => {
     fireEvent.click(within(entry(1)).getByText('First'))
     expect(toggle(1).getAttribute('aria-expanded')).toBe('true')
     expect(within(entry(1)).queryByText('first')).toBeNull()
-    const controls = [...entry(1).querySelectorAll('input, button')].slice(0, 4)
+    const controls = [...entry(1).querySelectorAll('input, button')].slice(0, 5)
     expect(controls.map(control => control.getAttribute('aria-label'))).toEqual([
-      `${en.modelId} 1`, `${en.modelName} 1`, `${en.modelAdvanced} 1`, `${en.removeModel} 1`,
+      `${en.reorderModel} 1`, `${en.modelId} 1`, `${en.modelName} 1`, `${en.modelAdvanced} 1`, `${en.removeModel} 1`,
     ])
     const identity = screen.getByLabelText<HTMLInputElement>(`${en.modelId} 1`)
     const name = screen.getByLabelText<HTMLInputElement>(`${en.modelName} 1`)
@@ -233,23 +233,51 @@ describe.each(['deepseek', 'pi-ai'] as const)('%s model ordering', (family) => {
     expect(nextPreview.isConnected).toBe(false)
   })
 
-  it('marks a row that can be dragged with a hidden six-dot mark, and no other row', () => {
-    const models = [{ id: 'first' }, { id: 'second' }]
-    const view = render(<Editor family={family} initial={models} changed={vi.fn()} />)
-    const mark = (position: number) => entry(position).querySelector('[data-icon^="dsw-icon-drag-dots-fill"]')
-    expect(mark(1)?.parentElement?.getAttribute('aria-hidden')).toBe('true')
-    // The mark names nothing: the row's text stays the model and its source badge.
+  it('keeps the focused reorder button and unfolded state with the moving model', () => {
+    const initial = [{ id: 'first' }, { id: 'second' }]
+    const changed = vi.fn()
+    const view = render(<Editor family={family} initial={initial} changed={changed} />)
+    const grip = (position: number) => screen.getByRole('button', { name: `${en.reorderModel} ${position}` })
+    const button = grip(1)
+    const reveal = vi.fn()
+    Object.defineProperty(button, 'scrollIntoView', { value: reveal })
+    expect(button.getAttribute('aria-keyshortcuts')).toBe('ArrowUp ArrowDown')
+    expect(button.getAttribute('aria-description')).toBe(en.reorderModelHelp)
     expect(entry(1).textContent).toBe(`first${SOURCE}`)
-
     fireEvent.click(toggle(1))
-    expect(mark(1)).toBeNull()
-    expect(mark(2)).not.toBeNull()
-
-    view.rerender(<Editor family={family} initial={models} changed={vi.fn()} disabled />)
-    expect(mark(2)).toBeNull()
+    button.focus()
+    fireEvent.keyDown(button, { key: 'ArrowUp' })
+    fireEvent.keyDown(button, { key: 'ArrowRight' })
+    expect(changed).not.toHaveBeenCalled()
+    fireEvent.keyDown(button, { key: 'ArrowDown' })
+    expect(changed).toHaveBeenCalledExactlyOnceWith([initial[1], initial[0]])
+    expect(grip(2)).toBe(button)
+    expect(document.activeElement).toBe(button)
+    expect(toggle(2).getAttribute('aria-expanded')).toBe('true')
+    expect(reveal).toHaveBeenCalledOnce()
+    fireEvent.keyDown(button, { key: 'ArrowDown' })
+    expect(changed).toHaveBeenCalledOnce()
+    fireEvent.keyDown(button, { key: 'ArrowUp' })
+    expect(changed).toHaveBeenLastCalledWith(initial)
+    expect(grip(1)).toBe(button)
+    expect(document.activeElement).toBe(button)
+    view.rerender(<Editor family={family} initial={initial} changed={changed} disabled />)
+    expect(grip(1)).toHaveProperty('disabled', true)
+    expect(grip(2).getAttribute('draggable')).toBe('false')
   })
 
-  it('does not drag an unfolded row, which still accepts a dropped row', () => {
+  it('allows a drag from the handle of an expanded row while preserving the open editor', () => {
+    const changed = vi.fn()
+    render(<Editor family={family} initial={[{ id: 'first' }, { id: 'second' }]} changed={changed} />)
+    fireEvent.click(toggle(1))
+    const handle = screen.getByRole('button', { name: `${en.reorderModel} 1` })
+    dragTo(handle, entry(2), 'after')
+    expect(changed).toHaveBeenCalledExactlyOnceWith([{ id: 'second' }, { id: 'first' }])
+    expect(toggle(2).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByLabelText(`${en.modelId} 2`)).toHaveProperty('value', 'first')
+  })
+
+  it('keeps drags from an expanded row body local while still accepting dropped rows', () => {
     const changed = vi.fn()
     render(<Editor family={family} initial={[{ id: 'first' }, { id: 'second' }]} changed={changed} />)
     const unfolded = entry(1)

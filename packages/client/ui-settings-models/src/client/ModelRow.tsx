@@ -1,16 +1,13 @@
 /**
- * One model of either adapter catalog editor. A folded row is a line of text
- * that names the model and is the drag source for reordering, marked by six
- * dots at its start while the pointer is on it; unfolding it replaces the
- * text with the fields, and an unfolded row is not dragged. A field the card's
- * last save refused is marked invalid with the reason under it.
+ * A model draft keeps its identity and edit state through keyboard and pointer moves.
+ * Only the handle can start a drag while the fields are open.
  */
 
-import { useId } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 import type { DragEvent, ReactNode } from 'react'
 import {
   IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconDragDotsFillRegular, IconTrashOutlineRegular,
-  ModelSourceBadges, modelSourceBadges, modelSourceKind, useRowDragPreview,
+  ModelSourceBadges, Tooltip, modelSourceBadges, modelSourceKind, useRowDragPreview,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { DeepSeekModelDraft, ModelFailureField } from './DeepSeekModelsEditor.tsx'
 import type { ModelsKey } from './locales.ts'
@@ -83,8 +80,24 @@ export function ModelRow(props: ModelRowProps): ReactNode {
     const id = `${rowId}-${field}`
     return { input: { 'aria-invalid': true, 'aria-describedby': id }, reason: <span id={id} className={styles['error']}>{t(key)}</span> }
   }
-  // Only a folded row moves: its text carries no caret or selection for a drag to interrupt.
+  const handle = useRef<HTMLButtonElement>(null)
+  const focusAfterMove = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    const button = focusAfterMove.current
+    if (!button) return
+    focusAfterMove.current = null
+    button.focus({ preventScroll: true })
+    button.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+  }, [position])
   const draggable = !props.expanded && !disabled
+  const startDrag = (event: DragEvent<HTMLDivElement>): void => {
+    if (!draggable && event.target !== handle.current) return
+    event.stopPropagation()
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('application/x-dsh-model-order', String(position))
+    props.order.onStart()
+    preview.start(event)
+  }
   const modelField = (field: 'id' | 'name') => (
     <label className={`${styles['modelField']} ${field === 'name' ? styles['modelName'] : ''}`}>
       {field === 'name'
@@ -117,14 +130,7 @@ export function ModelRow(props: ModelRowProps): ReactNode {
       data-dragging={props.order.dragging || undefined}
       data-drop-target={props.order.dragging ? undefined : props.order.target}
       draggable={draggable || undefined}
-      onDragStart={draggable
-        ? (event) => {
-          event.dataTransfer.effectAllowed = 'move'
-          event.dataTransfer.setData('application/x-dsh-model-order', String(position))
-          props.order.onStart()
-          preview.start(event)
-        }
-        : undefined}
+      onDragStart={disabled ? undefined : startDrag}
       onDragEnd={() => { if (preview.clear()) props.order.onEnd() }}
       onDragOver={(event) => {
         if (!props.order.canDrop) return
@@ -142,10 +148,26 @@ export function ModelRow(props: ModelRowProps): ReactNode {
         props.order.onDrop(rowHalf(event))
       }}
     >
-      {/* A mark, not a control: the row is the drag source, and the mark lets pointer events through to it. */}
-      {draggable
-        ? <span className={styles['modelGrip']} aria-hidden="true"><IconDragDotsFillRegular /></span>
-        : null}
+      <Tooltip label={t('reorderModelHelp')} portal>
+        <button
+          ref={handle}
+          type="button"
+          className={styles['modelGrip']}
+          aria-label={`${t('reorderModel')} ${String(position)}`}
+          aria-description={t('reorderModelHelp')}
+          aria-keyshortcuts="ArrowUp ArrowDown"
+          disabled={disabled}
+          draggable={!disabled}
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+            event.preventDefault()
+            event.stopPropagation()
+            if (props.order.onMove(event.key === 'ArrowUp' ? -1 : 1)) focusAfterMove.current = event.currentTarget
+          }}
+        >
+          <IconDragDotsFillRegular size={14} />
+        </button>
+      </Tooltip>
       <div className={styles['modelRow']} data-expanded={props.expanded || undefined}>
         {props.expanded
           ? (

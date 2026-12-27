@@ -50,7 +50,7 @@ Optional reasoning translation delegates Session-bound storage to the translator
 /**
  * Read accepted translation preferences and the current request limit without sending text.
  * @param signal - browser query cancellation or Remote contribution withdrawal.
- * @returns authoritative preferences, eligible routes, and maximum UTF-16 text length per request.
+ * @returns authoritative preferences, mounted translation mechanisms, and maximum UTF-16 text length per request.
  */
 @Remote async limits(signal: AbortSignal): Promise<CotTranslationSnapshot>
 
@@ -59,8 +59,9 @@ Optional reasoning translation delegates Session-bound storage to the translator
  * @param request - original text and Session identity supplied by the Client; provider and explicit
  * target language match accepted preferences, while auto uses the browser locale.
  * @param signal - browser cancellation or Remote contribution withdrawal.
- * @returns translated text; an uncached inactive Session joins ordinary GUI activation before retry.
- * Failures omit the source and provider response. Cancellation stops this caller's wait, not shared activation.
+ * @returns translated text. Only `TRANSLATION_SESSION_INACTIVE` for a supplied Session triggers
+ * ordinary GUI activation and one retry. Failures omit the source and provider response.
+ * Cancellation stops this caller's wait while shared activation may continue.
  */
 @Remote async translate(request: TranslationRequest, signal: AbortSignal): Promise<string>
 ```
@@ -75,11 +76,11 @@ One Host service with explicit routing, cancellation and quiescent unload.
 
 ```ts cordis-catalog
 /**
- * Inspect eligible native routes without inference; saved results remain readable for unavailable routes.
+ * Inspect mounted translation mechanisms without model discovery or inference.
  * @param signal - optional caller cancellation, combined with service disposal.
- * @returns anonymous choices followed by eligible explicitly selected paid routes.
+ * @returns anonymous choices and Selected model when the LLM service is mounted.
  */
-async availableProviders(signal?: AbortSignal): Promise<readonly TranslationProvider[]>
+availableProviders(signal?: AbortSignal): Promise<readonly TranslationProvider[]>
 
 /**
  * Resolve provider and source-language defaults without sending text.

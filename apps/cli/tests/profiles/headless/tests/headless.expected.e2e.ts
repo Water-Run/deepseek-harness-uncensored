@@ -48,7 +48,9 @@ const headlessOverlayPath = fileURLToPath(new URL('./fixtures/headless-profile.p
 const autoReviewOverlayPath = fileURLToPath(new URL('./fixtures/auto-review.patch.yml', import.meta.url))
 const autoShutdownOverlayPath = fileURLToPath(new URL('./fixtures/auto-shutdown.patch.yml', import.meta.url))
 const autoIntegrationPath = fileURLToPath(new URL('../../../../../../packages/experimental/auto-review/cordis.patch.yml', import.meta.url))
-const headlessSessionExpected = join(goldensDir, 'headless-profile', 'session.expected.jsonl')
+// This scenario executes the native shell and keeps the actual tool name, command and output in the log.
+const headlessSessionExpected = join(goldensDir, 'headless-profile',
+  process.platform === 'win32' ? 'session.win32.expected.jsonl' : 'session.expected.jsonl')
 const headlessReasoningExpected = join(goldensDir, 'headless-profile', 'reasoning.stderr.expected.txt')
 const headlessFailureExpected = join(goldensDir, 'headless-profile', 'stderr.expected.txt')
 const refreshing = process.env.DSH_SNAPSHOT === 'refresh'
@@ -211,11 +213,16 @@ function parseJsonl(content: string): JsonObject[] {
     .map(line => JSON.parse(line) as JsonObject)
 }
 
+/** Working-directory and sandbox sections quote their paths inside the JSONL string. */
+function fixturePaths(cwd: string) {
+  return { cwd, cwdAliases: [JSON.stringify(cwd).slice(1, -1)] }
+}
+
 function contextFromLogs(contents: readonly string[]): NormalizeContext {
   const headers = contents.map(content => parseJsonl(content)[0])
   return {
     sessionIds: headers.flatMap(header => typeof header?.id === 'string' ? [header.id] : []),
-    cwd: typeof headers[0]?.cwd === 'string' ? headers[0].cwd : '\0no-cwd\0',
+    ...fixturePaths(typeof headers[0]?.cwd === 'string' ? headers[0].cwd : '\0no-cwd\0'),
   }
 }
 
@@ -230,7 +237,7 @@ function normalizeHeadlessStream(rawStdout: string, cwd: string): string {
 
   const sessionIds = [...new Set(records.flatMap(record => typeof record.sessionId === 'string' ? [record.sessionId] : []))]
   if (sessionIds.length !== 1) throw new Error(`headless snapshot streamed ${sessionIds.length} main session ids`)
-  const context: NormalizeContext = { sessionIds, cwd }
+  const context: NormalizeContext = { sessionIds, ...fixturePaths(cwd) }
   const events = records.slice(0, -1).map((record) => {
     if (record.event === null || typeof record.event !== 'object' || Array.isArray(record.event)) {
       throw new Error('headless snapshot emitted an invalid session event')

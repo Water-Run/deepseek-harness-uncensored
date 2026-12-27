@@ -25,7 +25,7 @@ export async function assertModelInputLayout(page: Page, editor: Locator): Promi
     }
     const geometry = await entry.evaluate((element) => {
       const style = getComputedStyle(element)
-      const row = element.firstElementChild!
+      const row = element.querySelector(':scope > [data-expanded]')!
       return {
         contentWidth: element.getBoundingClientRect().width - Number.parseFloat(style.paddingLeft)
           - Number.parseFloat(style.paddingRight) - Number.parseFloat(style.borderLeftWidth) - Number.parseFloat(style.borderRightWidth),

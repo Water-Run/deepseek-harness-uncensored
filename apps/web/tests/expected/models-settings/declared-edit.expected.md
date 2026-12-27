@@ -3,17 +3,18 @@
   - navigation:
     - button "通用"
     - button "模型"
-    - button "额度"
     - button "模式"
+    - button "远程"
     - button "插件"
   - button "打开配置文件"
   - button "关闭"
+  - banner:
+    - heading "模型" [level=2]
+    - paragraph: 填入各提供商的 API 密钥即可使用其模型。
   - region "账号":
     - text: 当前未登录 DeepSeek 账号
     - status: 登录 DeepSeek 账号获取专属 API Key
     - button "登录"
-  - heading "模型" [level=2]
-  - paragraph: 填入各提供商的 API 密钥即可使用其模型。
   - list:
     - listitem:
       - text: minimax-cn
@@ -21,14 +22,56 @@
       - button "编辑 minimax-cn": 编辑
       - button "删除 minimax-cn": 删除
     - listitem:
-      - text: Acme Gateway 自定义
-      - button "编辑 Acme Gateway (acme-gateway)": 编辑
+      - text: Acme Gateway acme-gateway 自定义
       - button "删除 Acme Gateway (acme-gateway)": 删除
-      - text: Acme Gateway acme-gateway API 密钥
+      - text: API 密钥
       - textbox "API 密钥":
         - /placeholder: 输入 API 密钥
-      - group:
-        - text: 自定义设置 显示名称
+      - region "模型":
+        - button "模型" [expanded]
+        - text: 已自定义
+        - button "恢复默认"
+        - button "获取可用模型"
+        - button "调整模型顺序 1"
+        - textbox "模型 ID 1":
+          - /placeholder: 模型 ID
+          - text: acme-large
+        - textbox "显示名称 1":
+          - /placeholder: 显示名称
+        - button "模型选项 1" [expanded]
+        - button "删除模型 1"
+        - text: 上下文窗口
+        - textbox "上下文窗口 1":
+          - /placeholder: 1M
+        - text: 最大输出 token 数
+        - textbox "最大输出 token 数 1":
+          - /placeholder: 128K
+        - group "输入类型 1":
+          - text: 输入类型
+          - checkbox "文本" [checked]
+          - text: 文本
+          - checkbox "图片" [checked]
+          - text: 图片
+        - group "推理等级 1":
+          - text: 推理等级
+          - button "推理等级说明": "?"
+          - switch "推理等级 1" [checked]
+          - button "档位 1": low
+          - textbox "low API 参数值":
+            - /placeholder: low
+            - text: low
+          - button "删除档位 low"
+          - button "档位 2": high
+          - textbox "high API 参数值":
+            - /placeholder: high
+            - text: high
+          - button "删除档位 high"
+          - button "添加档位"
+        - text: 第三方渠道 非 DeepSeek
+        - button "添加模型"
+      - region "高级设置":
+        - button "高级设置" [expanded]
+        - text: 显示名称
         - textbox "显示名称":
           - /placeholder: acme-gateway
           - text: Acme Gateway
@@ -41,50 +84,54 @@
         - group "重试策略":
           - text: 重试策略
           - button "重试策略": 默认（仅临时错误）
-        - region "模型目录":
-          - text: 模型目录 已自定义模型目录
-          - button "恢复默认模型"
-          - button "获取可用模型"
-          - button "调整模型顺序 1"
-          - textbox "模型 ID 1":
-            - /placeholder: 模型 ID
-            - text: acme-large
-          - button "模型选项 1" [expanded]
-          - button "删除模型 1"
-          - textbox "显示名称 1":
-            - /placeholder: 显示名称
-          - text: 上下文窗口
-          - textbox "上下文窗口 1":
-            - /placeholder: 1M
-          - text: 最大输出 token 数
-          - textbox "最大输出 token 数 1":
-            - /placeholder: 128K
-          - group "输入类型 1":
-            - text: 输入类型
-            - checkbox "文本" [checked]
-            - text: 文本
-            - checkbox "图片" [checked]
-            - text: 图片
-          - group "推理等级 1":
-            - text: 推理等级
-            - button "推理等级说明": "?"
-            - switch "推理等级 1" [checked]
-            - button "档位 1": "off"
-            - textbox "off API 参数值" [disabled]:
-              - /placeholder: 关闭思考
-            - button "删除档位 off"
-            - button "档位 2": low
-            - textbox "low API 参数值":
-              - /placeholder: low
-              - text: low
-            - button "删除档位 low"
-            - button "档位 3": high
-            - textbox "high API 参数值":
-              - /placeholder: high
-              - text: high
-            - button "删除档位 high"
-            - button "添加档位"
-          - button "添加模型"
       - button "取消"
       - button "保存"
   - button "添加模型提供商"
+  - region "辅助模型":
+    - heading "辅助模型" [level=3]
+    - paragraph: 辅助任务可能把会话内容发送给所选服务商并产生费用。可以在各插件中单独设置。
+    - text: 默认辅助模型
+    - button "默认辅助模型": 使用主模型
+    - button "默认辅助模型 · 推理等级" [disabled]: 默认
+  - region "额度":
+    - heading "额度" [level=3]
+    - heading "余额与统计" [level=3]
+    - switch "显示余额并采样" [checked]
+    - button "数据源": API 实时
+    - button "刷新"
+    - paragraph: 登录账号或配置 DeepSeek API Key 后显示余额
+    - text: 侧栏显示余额
+    - switch "侧栏显示余额" [checked]
+    - text: 侧栏曲线范围
+    - button "侧栏曲线范围": 一周
+    - group: 采样设置
+    - heading "额度限制" [level=3]
+    - text: 0 项限额生效
+    - paragraph: 每项独立生效，默认全部关闭。所有会话与本机进程共用额度；关闭单项不会删除其历史。
+    - text: 自动恢复
+    - paragraph: 开启后，额度恢复或你手动恢复时，被暂停的对话会继续执行。关闭时，额度耗尽需要点恢复或重置。只是等待其他请求释放预留额时，会在结算后继续。
+    - switch "自动恢复"
+    - group "5 小时":
+      - switch "启用 5 小时限额"
+      - heading "5 小时" [level=4]
+      - spinbutton "5 小时限额（元）": "50"
+      - button "增加 5 小时限额"
+      - button "减少 5 小时限额"
+      - text: ¥0.00 / ¥50.00 未启用
+      - progressbar "5 小时"
+      - text: 费用估算 ¥0.00 在途预留 ¥0.00 剩余额度 ¥50.00
+      - button "重置"
+    - group "7 天":
+      - switch "启用 7 天限额"
+      - heading "7 天" [level=4]
+      - spinbutton "7 天限额（元）": "500"
+      - button "增加 7 天限额"
+      - button "减少 7 天限额"
+      - text: ¥0.00 / ¥500.00 未启用
+      - progressbar "7 天"
+      - text: 费用估算 ¥0.00 在途预留 ¥0.00 剩余额度 ¥500.00
+      - button "重置"
+    - group: 其他限制
+    - button "全部关闭" [disabled]
+    - button "全部重置"
+    - group: 计费与统计说明

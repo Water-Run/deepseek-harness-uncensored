@@ -12,6 +12,9 @@
   ],
   "references": [
     {
+      "path": "../../llm/auxiliary-model"
+    },
+    {
       "path": "../../team/agent-team"
     },
     {

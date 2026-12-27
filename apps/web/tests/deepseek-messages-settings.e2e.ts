@@ -5,7 +5,7 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, webkit, type Browser, type Page } from 'playwright'
-import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, onTestFailed, vi } from 'vitest'
 import { BlockAssembler, createUserMessage, type StreamChunk } from '@deepseek-ai/dsh-llm'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import { createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
@@ -52,6 +52,7 @@ it.skipIf(webSnapshotMode() === 'record').each(['deepseek-official', 'google', '
       if (address === null || typeof address === 'string') throw new Error('Missing credential test listener')
       const baseURL = `http://127.0.0.1:${String(address.port)}/configured`
       scaffold = await launchWebScaffold({
+        extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
         deepSeekMissingCredential: true,
         openInAppEnvironment: createLaunchEnvironmentSnapshot([{ source: 'process', values: { [envRef]: 'fixture-environment-key' } }]),
       })
@@ -87,16 +88,16 @@ it.skipIf(webSnapshotMode() === 'record').each(['deepseek-official', 'google', '
         throw new Error(`Provider editor ${provider}:\n${await dialog.ariaSnapshot()}`, { cause: error })
       }
       const key = dialog.getByLabel('API 密钥', { exact: true })
-      await key.press('Delete')
+      await dialog.getByRole('button', { name: '清除 API 密钥', exact: true }).click()
       expect(await key.getAttribute('placeholder')).toBe(`留空使用环境认证（${envRef}）`)
-      await dialog.getByText(`保存以清除已保存的 API key。之后使用环境认证（${envRef}）。`, { exact: true }).waitFor()
+      expect((await runtime.credentials.resolve(ref))?.source).toBe('file')
       expect((await runtime.credentials.resolve(ref))?.source).toBe('file')
       if (messages) await compareOrRefreshGolden(join(EXPECTED, 'clear-key.expected.md'),
         await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd), webSnapshotMode())
       await dialog.getByRole('button', { name: '取消', exact: true }).click()
       expect((await runtime.credentials.resolve(ref))?.source).toBe('file')
       await edit.click()
-      await key.press('Delete')
+      await dialog.getByRole('button', { name: '清除 API 密钥', exact: true }).click()
       await dialog.getByRole('button', { name: '保存', exact: true }).click()
       await expect.poll(() => key.count()).toBe(0)
       await generate()
@@ -108,9 +109,9 @@ it.skipIf(webSnapshotMode() === 'record').each(['deepseek-official', 'google', '
       expect(await readFile(join(scaffold.harnessHome, '.credentials.yaml'), 'utf8')).not.toContain('fixture-saved-key')
       await edit.click()
       await dialog.getByText(`已检测到环境变量（${envRef}）`, { exact: true }).waitFor()
-      await dialog.getByText('自定义设置', { exact: true }).click()
+      await dialog.getByText('高级设置', { exact: true }).click()
       expect(await dialog.getByLabel('API 地址', { exact: true }).inputValue()).toBe(baseURL)
-      expect(await dialog.getByRole('button', { name: '清除已保存密钥', exact: true }).count()).toBe(0)
+      expect(await dialog.getByRole('button', { name: '清除 API 密钥', exact: true }).count()).toBe(0)
     } finally {
       try { await browser?.close() } finally {
         try { await scaffold?.close() } finally {
@@ -126,7 +127,10 @@ it.skipIf(webSnapshotMode() === 'record').each(['deepseek-official', 'google', '
 
 it.each([{ name: 'Chromium', engine: chromium }, { name: 'WebKit', engine: webkit }])(
   'protects saved keys and reveals only unsaved replacements in $name', async ({ engine }) => {
-    const scaffold = await launchWebScaffold({ deepSeekMissingCredential: true })
+    const scaffold = await launchWebScaffold({
+      deepSeekMissingCredential: true,
+      extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+    })
     let browser: Browser | undefined
     try {
       await scaffold.ctx.credentials.set(credentialRef('DEEPSEEK_API_KEY'), 'fixture-protected-old-key')
@@ -139,18 +143,22 @@ it.each([{ name: 'Chromium', engine: chromium }, { name: 'WebKit', engine: webki
       const edit = dialog.getByRole('button', { name: '编辑 DeepSeek (deepseek-official)', exact: true })
       await edit.click()
       const key = dialog.getByLabel('API 密钥', { exact: true })
-      expect(await key.getAttribute('placeholder')).toBe(`fixture-prote${'•'.repeat(8)}-key`)
-      expect(await key.inputValue()).toBe('')
+      const masked = dialog.getByText(`fixture-prote${'•'.repeat(8)}-key`, { exact: true })
+      await masked.waitFor()
+      expect(await key.count()).toBe(0)
       expect(await dialog.getByRole('button', { name: '显示密钥' }).count()).toBe(0)
       expect(await page.locator('body').innerHTML()).not.toContain('fixture-protected-old-key')
-      await key.press('Backspace')
-      await dialog.getByText('保存以清除已保存的 API key。之后使用环境认证（DEEPSEEK_API_KEY）。', { exact: true }).waitFor()
+      await dialog.getByRole('button', { name: '清除 API 密钥', exact: true }).click()
+      expect(await key.inputValue()).toBe('')
       expect(await key.getAttribute('placeholder')).toBe('留空使用环境认证（DEEPSEEK_API_KEY）')
       await dialog.getByRole('button', { name: '取消', exact: true }).click()
       await edit.click()
-      expect(await key.getAttribute('placeholder')).toBe(`fixture-prote${'•'.repeat(8)}-key`)
+      await masked.waitFor()
+      const replace = dialog.getByRole('button', { name: '更换 API 密钥', exact: true })
+      await replace.click()
+      expect(await key.inputValue()).toBe('')
+      expect(await key.getAttribute('placeholder')).toBe('输入新的 API 密钥')
       await key.fill('fixture-new-key')
-      await dialog.getByText('保存以替换已保存的 API key。', { exact: true }).waitFor()
       await dialog.getByRole('button', { name: '显示密钥', exact: true }).click()
       expect(await key.getAttribute('type')).toBe('text')
       expect(await key.inputValue()).toBe('fixture-new-key')
@@ -161,7 +169,9 @@ it.each([{ name: 'Chromium', engine: chromium }, { name: 'WebKit', engine: webki
       await dialog.getByRole('button', { name: '保存', exact: true }).click()
       await expect.poll(() => key.count()).toBe(0)
       await edit.click()
-      expect(await key.getAttribute('placeholder')).toBe('•'.repeat('fixture-new-key'.length))
+      await replace.waitFor()
+      expect(await key.count()).toBe(0)
+      await replace.click()
       expect(await key.inputValue()).toBe('')
       expect(await key.getAttribute('type')).toBe('password')
       expect(await dialog.getByRole('button', { name: '显示密钥' }).count()).toBe(0)
@@ -174,20 +184,25 @@ it.each([{ name: 'Chromium', engine: chromium }, { name: 'WebKit', engine: webki
 
 it.each([{ name: 'Chromium', engine: chromium }, { name: 'WebKit', engine: webkit }])(
   'keeps a foreign model drag from editing another provider input in $name', async ({ engine }) => {
-    const scaffold = await launchWebScaffold({ deepSeekMissingCredential: true })
+    const scaffold = await launchWebScaffold({
+      deepSeekMissingCredential: true, welcomeNoticePending: true,
+      extraOverlayPath: ['fixtures/onboarding-native/cordis.patch.yml', 'pin-browse-picker.overlay.yml']
+        .map(file => fileURLToPath(new URL(file, import.meta.url))),
+    })
     let browser: Browser | undefined
     try {
       browser = await engine.launch()
       const page = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: ZH_BROWSER_LOCALE })
       const tripwire = watchConsole(page)
       await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+      await page.getByRole('dialog', { name: 'DeepSeek Harness Uncensored' }).getByRole('button', { name: '登录' }).click()
       await page.getByRole('dialog', { name: '开始使用', exact: true }).getByRole('button', { name: '添加 API Key', exact: true }).click()
       await page.getByRole('dialog', { name: '添加一个 API Key 开始使用' }).getByRole('button', { name: '稍后配置' }).click()
       await openSettings(page, 'zh')
       const dialog = page.getByRole('dialog', { name: '设置', exact: true })
       await dialog.getByRole('button', { name: '模型', exact: true }).click()
       const setup = dialog.getByText('DeepSeek', { exact: true }).locator('xpath=ancestor::li')
-      await setup.getByText('自定义设置', { exact: true }).click()
+      await setup.getByText('高级设置', { exact: true }).click()
       await dialog.getByRole('button', { name: '添加模型提供商' }).click()
       await dialog.getByRole('tab', { name: '自定义模型 API' }).click()
       const custom = dialog.getByRole('tabpanel', { name: '自定义模型 API' })
@@ -198,6 +213,8 @@ it.each([{ name: 'Chromium', engine: chromium }, { name: 'WebKit', engine: webki
       const source = setup.getByRole('button', { name: '调整模型顺序 1', exact: true })
       await source.dragTo(target)
       expect(await target.inputValue()).toBe('foreign-model')
+      expect(await source.getAttribute('draggable')).toBe('true')
+      await setup.getByRole('button', { name: '模型选项 1', exact: true }).click()
       expect(await setup.getByLabel('模型 ID 1', { exact: true }).inputValue()).toBe('deepseek-flash')
       expect(scaffold.ctx.settings.describe({ redactSecrets: true }).map(row => ({ ns: row.ns, value: row.value }))).toEqual(before)
       expect(tripwire.pageErrors).toEqual([])
@@ -218,7 +235,21 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: DeepSeek Messages sett
   let tripwire: ReturnType<typeof watchConsole>
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({ deepSeekMissingCredential: true })
+    const nativeFetch = globalThis.fetch
+    const fixtureFetch: typeof fetch = async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : input)
+      if (url.hostname === 'api.deepseek.com' || url.hostname === 'messages.example') {
+        if (!url.pathname.endsWith('/models')) throw new Error('Unexpected inference in the model settings scenario')
+        return Response.json({ object: 'list', data: [{ id: 'deepseek-flash', name: 'DeepSeek-V4.1-Flash' }] })
+      }
+      return nativeFetch(input, init)
+    }
+    vi.stubGlobal('fetch', fixtureFetch)
+    scaffold = await launchWebScaffold({
+      deepSeekMissingCredential: true, welcomeNoticePending: true,
+      extraOverlayPath: ['fixtures/onboarding-native/cordis.patch.yml', 'pin-browse-picker.overlay.yml']
+        .map(file => fileURLToPath(new URL(file, import.meta.url))),
+    })
     browser = await chromium.launch()
     page = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: ZH_BROWSER_LOCALE })
     tripwire = watchConsole(page)
@@ -229,7 +260,7 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: DeepSeek Messages sett
     try {
       await browser?.close()
     } finally {
-      await scaffold?.close()
+      try { await scaffold?.close() } finally { vi.unstubAllGlobals() }
     }
   })
 
@@ -238,6 +269,7 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: DeepSeek Messages sett
     expect(scaffold.ctx.llm.listProviders()).toContainEqual({ id: 'deepseek-official', name: 'DeepSeek' })
     expect(scaffold.ctx.llm.listProviders().filter(provider => provider.id === 'deepseek-official')).toHaveLength(1)
     expect(scaffold.ctx.agentDefaultModel.currentSelection()).toEqual({ provider: 'deepseek-official', model: 'deepseek-flash' })
+    await page.getByRole('dialog', { name: 'DeepSeek Harness Uncensored' }).getByRole('button', { name: '登录' }).click()
     await page.getByRole('dialog', { name: '开始使用', exact: true }).getByRole('button', { name: '添加 API Key', exact: true }).click()
     const onboarding = page.getByRole('dialog', { name: '添加一个 API Key 开始使用' })
     await onboarding.getByLabel('API 密钥', { exact: true }).fill('sk-messages-onboarding')
@@ -251,16 +283,20 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: DeepSeek Messages sett
     await dialog.getByText('DeepSeek', { exact: true }).locator('xpath=ancestor::li').getByRole('button', { name: '编辑' }).click()
     const messages = dialog
     const key = messages.getByLabel('API 密钥', { exact: true })
-    expect(await key.inputValue()).toBe('')
-    expect(await key.getAttribute('placeholder')).toBe(`sk-messa${'•'.repeat(10)}ding`)
-    await messages.getByText('使用已保存的 API key。', { exact: true }).waitFor()
-    await messages.getByText('自定义设置', { exact: true }).click()
+    const replace = messages.getByRole('button', { name: '更换 API 密钥', exact: true })
+    await replace.waitFor()
+    expect(await key.count()).toBe(0)
+    expect(await messages.textContent()).not.toContain('sk-messages-onboarding')
+    await messages.getByText('高级设置', { exact: true }).click()
     expect(await messages.getByLabel('API 地址', { exact: true }).getAttribute('placeholder'))
       .toBe('https://api.deepseek.com/anthropic（默认使用环境 DEEPSEEK_BASE_URL）')
     await compareOrRefreshGolden(join(EXPECTED, 'cards.expected.md'),
       await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd), webSnapshotMode())
-    await messages.getByLabel('API 密钥', { exact: true }).fill('sk-e2e-messages')
+    await replace.click()
+    expect(await key.inputValue()).toBe('')
+    await key.fill('sk-e2e-messages')
     await messages.getByLabel('API 地址', { exact: true }).fill('https://messages.example/anthropic')
+    await messages.getByRole('button', { name: '模型选项 1', exact: true }).click()
     expect(await messages.getByLabel('模型 ID 1').inputValue()).toBe('deepseek-flash')
     await messages.getByLabel('显示名称 1', { exact: true }).fill('Messages Flash')
     await messages.getByRole('button', { name: '保存', exact: true }).click()
@@ -279,27 +315,28 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: DeepSeek Messages sett
     expect(credentials).not.toContain('DEEPSEEK_MESSAGES_API_KEY')
     expect(await page.locator('body').innerText()).not.toContain('sk-e2e-')
     await dialog.getByRole('button', { name: '编辑 DeepSeek (deepseek-official)', exact: true }).click()
+    await replace.click()
     expect(await key.inputValue()).toBe('')
-    await messages.getByText('使用已保存的 API key。', { exact: true }).waitFor()
     expect(await key.getAttribute('type')).toBe('password')
     await key.fill('sk-cancelled-replacement')
-    await messages.getByText('保存以替换已保存的 API key。', { exact: true }).waitFor()
-    expect(await messages.getByText('使用已保存的 API key。', { exact: true }).count()).toBe(0)
+    expect(await key.inputValue()).toBe('sk-cancelled-replacement')
     await key.fill('')
-    await messages.getByText('保存以清除已保存的 API key。之后使用环境认证（DEEPSEEK_API_KEY）。', { exact: true }).waitFor()
+    await key.press('Enter')
+    await expect.poll(() => replace.evaluate(element => element.ownerDocument.activeElement === element)).toBe(true)
+    expect(await key.count()).toBe(0)
     await messages.getByRole('button', { name: '取消', exact: true }).click()
     expect(await readFile(join(scaffold.harnessHome, '.credentials.yaml'), 'utf8')).toBe(credentials)
     await page.keyboard.press('Escape')
     await connectFreshWorkspaceZh(page, scaffold.workspaceCwd, 'messages-settings-e2e')
     await page.getByRole('button', { name: /^选择模型/ }).click()
     await page.getByRole('menuitem', { name: /模型/ }).click()
-    await page.getByRole('menuitemradio', { name: 'Messages Flash', exact: true }).waitFor()
+    await page.getByRole('menuitemradio', { name: 'Messages Flash 第三方渠道', exact: true }).waitFor()
     await compareOrRefreshGolden(join(EXPECTED, 'picker.expected.md'),
       await captureStableAria(page, '[role="group"][aria-label="模型与推理等级"]', scaffold.workspaceCwd), webSnapshotMode())
     await page.keyboard.press('Escape')
     await page.getByRole('menuitem', { name: /推理等级/ }).click()
-    // The picker omits `off` on DeepSeek's own routes.
-    await expect.poll(() => page.getByRole('menuitemradio').allTextContents()).toEqual(['Low', 'High', 'Max'])
+    // The gateway advertises all four reasoning levels.
+    await expect.poll(() => page.getByRole('menuitemradio').allTextContents()).toEqual(['Off', 'Low', 'High', 'Max'])
     const effortWeights = await page.getByRole('menuitemradio').evaluateAll(rows => rows.map(row =>
       getComputedStyle(row.querySelector('span span')!).fontWeight,
     ))
@@ -322,7 +359,7 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: DeepSeek Messages sett
     })
     await expect.poll(() => input.getAttribute('contenteditable')).toBe('true')
     await trigger.click()
-    await page.getByRole('menuitemradio', { name: 'Messages Flash', exact: true }).click()
+    await page.getByRole('menuitemradio', { name: 'Messages Flash 第三方渠道', exact: true }).click()
     await expect.poll(() => input.getAttribute('contenteditable')).toBe('true')
     await expect.poll(() => scaffold.ctx.agentDefaultModel.currentSelection()).toMatchObject({
       provider: 'deepseek-official', model: 'deepseek-flash',

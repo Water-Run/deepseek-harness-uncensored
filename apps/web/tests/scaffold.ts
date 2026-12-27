@@ -16,8 +16,8 @@
 // second yml): temp persistenceRoot; host-level skill roots confined to the
 // temp workspace while project skill discovery remains real; agent-instructions
 // disabled (recorded fixtures must not embed this repo's AGENTS.md);
-// session-title-llm disabled (its fire-and-forget title call would race the
-// loop for the session's replay cursor); webserver pinned to port 0 with the
+// session-title-llm disabled by default to avoid competing for the replay
+// cursor with the main loop; webserver pinned to port 0 with the
 // built dist; ordinary keyless modes disable both direct adapters and fill the open
 // llm seam post-boot with installLlmReplay on the settled root ctx
 // (the plugin-row path discards the ReplayHandle; the direct install keeps
@@ -320,6 +320,8 @@ export interface LaunchOptions {
    * still overrides.
    */
   computerUse?: true
+  /** Keep the first-prompt title provider for plugin settings scenarios that issue no model calls. */
+  keepSessionTitle?: true
   /** Compare the replayed root Session; `read-only` also forbids refresh writes to a borrowed fixture. */
   compareReplaySession?: boolean | 'read-only'
   /** Omit platform shell tools when the recorded standard Session makes no shell calls. */
@@ -645,7 +647,7 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     // value into session.cwd — chdir below anchors all three to the temp
     // workspace, keeping the composition untouched.
     { id: 'agent-instructions', disabled: true },
-    { id: 'session-title-llm', disabled: true },
+    ...options.keepSessionTitle ? [] : [{ id: 'session-title-llm', disabled: true }],
     // Fixture sessions must never leave the process: the shipped row defaults
     // to the production OTLP endpoint (or whatever DSH_TELEMETRY_OTLP_URL
     // names in the ambient environment). A scenario with a local collector

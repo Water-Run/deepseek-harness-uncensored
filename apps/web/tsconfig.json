@@ -96,6 +96,7 @@
     "tests/read-aloud.e2e.ts",
     "tests/cot-translation.e2e.ts",
     "tests/cot-translation-paid.e2e.ts",
+    "tests/auxiliary-models.e2e.ts",
     "tests/forge-panel.e2e.ts",
     "tests/voice-setup.e2e.ts",
     "tests/voice-download.e2e.ts",

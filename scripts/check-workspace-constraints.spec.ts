@@ -390,6 +390,32 @@ describe('package payload constraints', () => {
     } })).toContainEqual(expect.stringContaining('package.json files must be'))
   })
 
+  it.each([
+    ['packages/llm/auxiliary-model', 'slot', 'slot'],
+    ['packages/llm/llm-pi-ai', 'provider', 'provider-row'],
+    ['packages/mcp/mcp-manager', 'server', 'server-row'],
+  ])('publishes the %s/%s Loader entry and its locale resources', (dir, subpath, entry) => {
+    const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
+    const errorsWith = (change: Partial<WorkspaceManifest['manifest']>): string[] =>
+      checkWorkspaceManifest({ dir, manifest: { ...manifest, ...change } })
+    expect(errorsWith({})).toEqual([])
+    for (const omitted of [`lib/${entry}.js`, `locale/${subpath}/*.json`]) {
+      expect(errorsWith({ files: manifest.files!.filter(file => file !== omitted) }))
+        .toContainEqual(expect.stringContaining('package.json files must be'))
+    }
+    const key = `./${subpath}`
+    for (const invalid of [
+      { types: `./lib/types/${entry}.d.ts`, default: './lib/index.js' },
+      { types: './lib/types/index.d.ts', default: `./lib/${entry}.js` },
+    ]) {
+      expect(errorsWith({ exports: { ...manifest.exports, [key]: invalid } }))
+        .toContainEqual(expect.stringContaining(`exports["${key}"] must expose`))
+    }
+    const locale = `${key}/locale/*.json`
+    expect(errorsWith({ exports: { ...manifest.exports, [locale]: './locale/*.json' } }))
+      .toContainEqual(expect.stringContaining(`exports["${locale}"] must be`))
+  })
+
   it('publishes the directory of each locale detail document after the locale resources', () => {
     const dir = mkdtempSync(join(tmpdir(), 'dsh-detail-files-'))
     onTestFinished(() => { rmSync(dir, { recursive: true, force: true }) })

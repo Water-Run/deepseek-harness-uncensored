@@ -151,7 +151,7 @@ it.skipIf(MODE === 'record')('persists Bing reasoning translation across reopen 
   })}\n`)
   const scaffold = await launchWebScaffold({
     profile: { packages: [{ dir: BUNDLE }] },
-    extraOverlayPath: overlay,
+    extraOverlayPath: [fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)), overlay],
     replayFixture: FIXTURE,
     // Translation records are asserted separately from the unchanged borrowed conversation.
     compareReplaySession: false,

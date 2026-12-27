@@ -200,6 +200,7 @@ function renderTab(
       if (name === 'plugins.bundle.activation' || name === 'plugins.item.control') return body('activation', owner)
       if (name === 'plugins.add.actions') return body('add', owner)
       if (name === 'plugins.tab') return body('tab', owner)
+      if (name === 'plugins.bundle.settings') return body('detail', owner)
       if (name.startsWith('plugins.detail.')) return body('detail', owner)
       if (!('view' in owner) || (owner.view !== 'summary' && owner.view !== 'page')) {
         throw new Error('Plugin configuration fixture requires a summary or page view')
@@ -1535,11 +1536,32 @@ describe('PluginManagerPage', () => {
     }
     const bodies: SlotBodies = {
       'plugins.item:bash': view => view === 'summary' ? 'Limits every command.' : <form aria-label="bash form" />,
+      'plugins.bundle.settings:': (_view, owner) => <section aria-label={`settings ${label(owner)}`} />,
       'plugins.row.config:dsh-better-sidebar#sidebar': view => view === 'summary' ? 'The sidebar row.' : <form aria-label="row form" />,
       'plugins.detail.actions:': (_view, owner) => <button type="button">{`act ${label(owner)}`}</button>,
       'plugins.detail.badge:': (_view, owner) => <span>{`badge ${label(owner)}`}</span>,
       'plugins.detail.section:': (_view, owner) => <section aria-label={`section ${label(owner)}`} />,
     }
+
+    it('keeps task settings between the bundle form and components on the plugin page', () => {
+      const name = 'dsh-better-sidebar'
+      const { setDetails } = renderTab({ packages: [pkg({ rows: [row()] })] }, { bundles: new Set([name]) }, {
+        ...bodies,
+        [`plugins.bundle.config:${name}`]: () => <form aria-label="bundle form" />,
+      })
+      setDetails({
+        [bundleDetailKey(name, '0.16.0', 'en')]: { status: 'ready', detail: { status: 'found', origin: 'locale', path: 'README.md', markdown: '# Overview' } },
+      })
+      fireEvent.click(screen.getByRole('button', { name: en.openDetail.replace('{name}', name) }))
+      const settings = screen.getByRole('region', { name: `settings bundle ${name}` })
+      const form = screen.getByRole('form', { name: 'bundle form' })
+      const rows = screen.getByRole('heading', { name: en.partsLabel })
+      expect(form.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(settings.compareDocumentPosition(rows) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(screen.getByRole('region', { name: `section bundle ${name}` })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: en.backToList }))
+      expect(screen.queryByRole('region', { name: `settings bundle ${name}` })).toBeNull()
+    })
 
     it('renders the contributed actions, badges, and sections on each page, told what the page is about', () => {
       renderTab(

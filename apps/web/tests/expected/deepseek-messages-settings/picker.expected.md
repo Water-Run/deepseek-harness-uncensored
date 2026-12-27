@@ -2,5 +2,5 @@
   - menu "模型":
     - group "DeepSeek":
       - text: DeepSeek
-      - menuitemradio "Messages Flash" [checked]
-      - menuitemradio "DeepSeek-V4-Pro"
+      - menuitemradio "Messages Flash 第三方渠道" [checked]
+      - menuitemradio "DeepSeek-V4-Pro 第三方渠道"

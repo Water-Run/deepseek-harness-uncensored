@@ -73,6 +73,7 @@ The package has one entry, its root. Apart from `SessionPreparationOptions`, the
 | `appendPluginRecord`, `pluginRecordOf` | [Write and read experimental plugin records](#write-experimental-plugin-records) |
 | `foldSurface` | Replays `surfaceOp` markers and message projections over a complete event log |
 | `canonicalHeader`, `headerEquals` | Normalize and compare request headers |
+| `Session.readRequestHeader(data)` | Read the latest canonical header from Session data. Returns `null` before the first request. A failed state evaluation throws. |
 | `validateSessionLog` | [Validates a header and its events](#validate-a-log) without constructing a Session |
 
 The package-internal `src/request-header.ts` also declares the request-header and route-metadata state definitions that `Session.requestHeader()` and `Session.requestContext()` evaluate, and `src/tool-history.ts` declares the tool-history state definition that `Session.toolHistory()` evaluates; they are not root exports.

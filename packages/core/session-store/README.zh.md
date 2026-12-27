@@ -73,6 +73,7 @@ const session = ctx.sessions.prepare(data, { mode: 'create' })
 | `appendPluginRecord`、`pluginRecordOf` | [写入与读取实验性插件记录](#write-experimental-plugin-records) |
 | `foldSurface` | 在完整事件日志上回放 `surfaceOp` 标记与消息投影 |
 | `canonicalHeader`、`headerEquals` | 规范化并比较请求头 |
+| `Session.readRequestHeader(data)` | 从 Session 数据中读取最新的规范请求头。首次请求前返回 `null`，状态求值失败时抛出错误。 |
 | `validateSessionLog` | 不构造 Session 而[校验头部及其事件](#validate-a-log) |
 
 包内 `src/request-header.ts` 还声明 `Session.requestHeader()` 与 `Session.requestContext()` 求值的请求头状态定义与路由元数据状态定义，`src/tool-history.ts` 声明 `Session.toolHistory()` 求值的工具历史状态定义；它们不从包根导出。
