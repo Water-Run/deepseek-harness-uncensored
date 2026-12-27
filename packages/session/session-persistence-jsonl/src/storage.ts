@@ -386,6 +386,20 @@ export interface PendingSession {
   readonly inheritedEventCount: SessionLogOffset
 }
 
+/** A concurrent close owns the final drain and lock release. Both flush paths must observe its result. */
+async function flushWriter(writer: JsonlSessionHandle): Promise<void> {
+  const closing = writer.closeCompletion
+  if (closing !== undefined) return closing
+  await writer.drainLive()
+  try {
+    await writer.flush()
+  } catch (error: unknown) {
+    const concurrentClose = writer.closeCompletion
+    if (error instanceof SessionHandleClosedError && concurrentClose !== undefined) return concurrentClose
+    throw error
+  }
+}
+
 /**
  * The JSONL backend's in-process bookkeeping: the single active writer per
  * session id (doubling as the live event router), the open-handle set the
@@ -513,22 +527,16 @@ export class JsonlBackendTracker {
   }
 
   /**
-   * Drain and flush every active write handle — the service-wide durability
-   * barrier behind `SessionPersistence.flush`.
-   * @throws {AggregateError} naming each session whose flush failed; the
-   *   remaining handles still flush.
+   * Flush every active writer, joining any close that prevents a flush.
+   * @throws {AggregateError} containing the failures after all writers settle.
    */
   async flushAll(): Promise<void> {
     const errors: unknown[] = []
     for (const writer of [...this.writers.values()]) {
       if (writer === null) continue // a claim mid-construction routes nothing yet
       try {
-        await writer.drainLive()
-        await writer.flush()
+        await flushWriter(writer)
       } catch (error: unknown) {
-        // A handle closed during the sweep counts as flushed: close itself
-        // drained the routed buffer durably before refusing this flush.
-        if (error instanceof SessionHandleClosedError) continue
         errors.push(error)
       }
     }
@@ -567,10 +575,7 @@ export class JsonlBackendTracker {
       yield ctx.on('session/flush', (session: Session) => {
         const writer = writers.get(session.id)
         if (writer === null || writer === undefined) return undefined
-        return (async () => {
-          await writer.drainLive()
-          await writer.flush()
-        })()
+        return flushWriter(writer)
       })
       yield ctx.on('session/disposed', (session: Session) => {
         const writer = writers.get(session.id)

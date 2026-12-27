@@ -19,7 +19,6 @@ import {
   type FileHandle,
 } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
-import { publishExclusive } from '@deepseek-ai/node-addon-system/publish'
 import { performance } from 'node:perf_hooks'
 import { pipeline, Readable } from 'node:stream'
 import { scheduler } from 'node:timers/promises'
@@ -219,7 +218,11 @@ const defaultFileSystem: GenerationFileSystem = {
   readdir: path => fsReaddir(path),
   stat: path => fsStat(path, { bigint: true }),
   lstat: path => fsLstat(path),
-  link: publishExclusive,
+  // The standalone verification worker reads generations without an installed native publisher.
+  async link(staged, destination) {
+    const { publishExclusive } = await import('@deepseek-ai/node-addon-system/publish')
+    await publishExclusive(staged, destination)
+  },
   rm: path => fsRm(path, { force: true }),
 }
 

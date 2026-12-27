@@ -46,7 +46,7 @@ import {
 import {
   compressZstdFrame, createZstdFrameDecoder, decompressZstdFrame, decompressZstdPrefix, scanZstdFrames,
 } from './zstd.ts'
-import { ensureDurableDirectoryWin32, publishNewFileWin32 } from './win32.ts'
+import { DURABLE_MKDIR_STAGING_PREFIX, ensureDurableDirectoryWin32, publishNewFileWin32 } from './win32.ts'
 import { verifyCurrentGenerationInWorker } from './migration-verifier.ts'
 import { prepareCatalogFacts } from './catalog-migration.ts'
 import {
@@ -250,6 +250,20 @@ function corpusDigest(revisions: ReadonlyArray<readonly [string, string]>): stri
 /** Whether a filesystem error means absence; every non-ENOENT failure must surface. */
 function isENOENT(error: unknown): boolean {
   return (error as NodeJS.ErrnoException | null)?.code === 'ENOENT'
+}
+
+/** A directory may disappear after its parent was read. Cancellation and other I/O failures still propagate. */
+async function readDirectoryIfPresent(path: string, signal?: AbortSignal): Promise<Dirent[]> {
+  signal?.throwIfAborted()
+  let entries: Dirent[]
+  try {
+    entries = await readdir(path, { withFileTypes: true })
+  } catch (error: unknown) {
+    if (!isENOENT(error)) throw error
+    entries = []
+  }
+  signal?.throwIfAborted()
+  return entries
 }
 
 /**
@@ -1736,15 +1750,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
     dir: string,
     signal?: AbortSignal,
   ): Promise<ResolvedJsonlGeneration | undefined> {
-    signal?.throwIfAborted()
-    let entries: Dirent[]
-    try {
-      entries = await readdir(dir, { withFileTypes: true })
-    } catch (error: unknown) {
-      if (isENOENT(error)) return undefined
-      throw error
-    }
-    signal?.throwIfAborted()
+    const entries = await readDirectoryIfPresent(dir, signal)
     const incompatible = latestGeneration(dir, entries, this.oppositeCompression())
     if (incompatible !== undefined) throw this.encodingMismatch(incompatible.path)
     const latest = latestGeneration(dir, entries, this.compression)
@@ -1855,26 +1861,18 @@ export class JsonlSessionPersistence extends SessionPersistence {
     }
   }
 
-  /** The human-readable project directories under the configured root. */
+  /** Only the root reserves the staging prefix. A Session id can start with the same text. */
   private async listProjectDirs(signal?: AbortSignal): Promise<string[]> {
-    try {
-      signal?.throwIfAborted()
-      const entries = await readdir(this.root, { withFileTypes: true })
-      signal?.throwIfAborted()
-      return entries.filter(e => e.isDirectory() && !DELETION_DIRECTORIES.some(name => name === e.name))
-        .map(e => join(this.root, e.name))
-    } catch (error) {
-      // Only an absent root means no sessions; rethrow every other I/O failure.
-      if (isENOENT(error)) return []
-      throw error
-    }
+    const entries = await readDirectoryIfPresent(this.root, signal)
+    return entries
+      .filter(e => e.isDirectory() && !e.name.startsWith(DURABLE_MKDIR_STAGING_PREFIX)
+        && !DELETION_DIRECTORIES.some(name => name === e.name))
+      .map(e => join(this.root, e.name))
   }
 
   /** List session-owned directories and reject the obsolete flat-file layout. */
   private async listSessionDirs(project: string, signal?: AbortSignal): Promise<string[]> {
-    signal?.throwIfAborted()
-    const entries = await readdir(project, { withFileTypes: true })
-    signal?.throwIfAborted()
+    const entries = await readDirectoryIfPresent(project, signal)
     const legacy = entries.find(entry =>
       entry.isFile() && (entry.name.endsWith('.jsonl') || entry.name.endsWith('.jsonl.zstd')))
     if (legacy !== undefined) throw this.legacyLayout(join(project, legacy.name))
@@ -1942,13 +1940,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
 
   /** Return the highest canonical generation encoded with the other configured suffix. */
   private async findOppositeGenerationInDirectory(dir: string): Promise<string | undefined> {
-    let entries: Dirent[]
-    try {
-      entries = await readdir(dir, { withFileTypes: true })
-    } catch (error: unknown) {
-      if (isENOENT(error)) return undefined
-      throw error
-    }
+    const entries = await readDirectoryIfPresent(dir)
     return latestGeneration(dir, entries, this.oppositeCompression())?.path
   }
 

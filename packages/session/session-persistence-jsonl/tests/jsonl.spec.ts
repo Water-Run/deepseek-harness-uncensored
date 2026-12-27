@@ -22,8 +22,9 @@ import {
 import { runLiveWritePathContract } from '../../session-persistence/tests/live-write-contract.ts'
 import { LIVE_WRITE_BATCH_MAX_DELAY_MS, type JsonlSessionHandle, type JsonlHandleStorage } from '../src/storage.ts'
 import { JsonlGenerationSourceChangedError } from '../src/generation.ts'
+import { SessionWriteLease } from '../src/lease.ts'
 import SessionStore from '@deepseek-ai/dsh-session-store'
-import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 
 const statRace = vi.hoisted(() => ({
   path: undefined as string | undefined,
@@ -1484,6 +1485,32 @@ describe('JsonlSessionPersistence: durability and crash semantics', () => {
     const read = await reader.read()
     expect(read).toEqual({ eventState: 'shared-frozen', events: [] })
     await reader.close()
+  })
+
+  it.each(['before', 'during'])('joins a writer closing %s a flush and propagates its failure to both callers', async (order) => {
+    await ctx.plugin(SessionStore)
+    await ctx.plugin(MemorySessionDataService)
+    const session = await createLiveSession(ctx, { id: brandString<SessionId>('closing-flush') })
+    const handle = await ctx.sessionPersistence.create(session.header)
+    await handle.flush()
+    const failure = new Error('lease release failed')
+    const release = vi.spyOn(SessionWriteLease.prototype, 'release')
+    release.mockImplementationOnce(async function (this: SessionWriteLease) {
+      release.mockRestore()
+      await this.release()
+      throw failure
+    })
+    // Both barriers enter the drain synchronously. Starting close in the same turn also covers its race with flush().
+    const closing = order === 'before' ? handle.close() : undefined
+    const all = ctx.sessionPersistence.flush()
+    const single = ctx.sessions.flush(session)
+    await Promise.all([
+      expect(closing ?? handle.close()).rejects.toBe(failure),
+      expect(single).rejects.toBe(failure),
+      expect(all).rejects.toSatisfy((error: unknown) => error instanceof AggregateError && error.errors[0] === failure),
+    ])
+    const next = await ctx.sessionPersistence.open(session.id, 'write')
+    await next.close()
   })
 
   it('close drains a routed event that arrives while it waits for an in-flight append', async () => {
@@ -2988,6 +3015,29 @@ describe('JsonlSessionPersistence listing concurrency', () => {
       await cold.fiber.dispose()
     }
     expect(listingProbe.paths.filter(path => directories.includes(path)).sort()).toEqual([...directories].sort())
+  })
+
+  it('skips Windows staging siblings at the root without hiding Session ids with the same prefix', async () => {
+    const id = '.dsh-mkdir-abc123'
+    await seed('/work', [id])
+    const staging = join(listingRoot, id)
+    await mkdir(staging)
+    listingProbe.active = true
+    expect((await listingCtx.sessionPersistence.list()).map(s => s.header.id)).toEqual([id])
+    expect(await listingCtx.sessionPersistence.stat(brandString<SessionId>('absent'))).toBeUndefined()
+    expect(listingProbe.paths.some(path => path === staging || dirname(path) === staging)).toBe(false)
+  })
+
+  it('keeps other projects visible if a discovered directory vanishes and rescans it on the next listing', async () => {
+    await seed('/visible', ['kept'])
+    await seed('/transient', ['returned'])
+    const project = projectDir(listingRoot, '/transient')
+    listingProbe.failures.set(project, Object.assign(new Error('project moved'), { code: 'ENOENT' }))
+    listingProbe.active = true
+    expect((await listingCtx.sessionPersistence.list()).map(s => s.header.id)).toEqual(['kept'])
+    expect(listingProbe.paths).toContain(project)
+    listingProbe.failures.clear()
+    expect((await listingCtx.sessionPersistence.list()).map(s => s.header.id).sort()).toEqual(['kept', 'returned'])
   })
 
   it('reports the failure a sequential traversal would reach first', async () => {
