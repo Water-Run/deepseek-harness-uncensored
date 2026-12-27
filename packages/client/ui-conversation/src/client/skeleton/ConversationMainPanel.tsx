@@ -35,7 +35,9 @@ export function ConversationMainPanel(props: ConversationSlotProps) {
   const phase = settling ? 'settling' : hero ? 'hero' : 'active'
 
   return (
-    <div className={css.root} data-phase={phase}>
+    <div className={css.root} data-phase={phase}
+      onFocusCapture={event => event.currentTarget.toggleAttribute('data-composer-focused', event.target.hasAttribute('data-composer-input'))}
+      onBlurCapture={event => event.currentTarget.removeAttribute('data-composer-focused')}>
       {renderSlot('conversation.header', {})}
       {renderSlot('conversation.header.notices', {})}
       {renderFactorySlot('conversation.content', {

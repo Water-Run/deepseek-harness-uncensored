@@ -1,12 +1,12 @@
 <div class="_markdown_a633fb">
-  <h4>
+  <h4 class="_minorHeading_a633fb">
     #text "Small heading"
   <ul>
     <li>
       #text "one"
     <li>
       #text "two"
-  <h5>
+  <h5 class="_minorHeading_a633fb">
     #text "Next"
   <ol>
     <li>

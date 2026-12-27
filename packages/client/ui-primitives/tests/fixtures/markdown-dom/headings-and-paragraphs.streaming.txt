@@ -7,11 +7,11 @@
     #text "H2"
   <h3>
     #text "H3"
-  <h4>
+  <h4 class="_minorHeading_a633fb">
     #text "H4"
-  <h5>
+  <h5 class="_minorHeading_a633fb">
     #text "H5"
-  <h6>
+  <h6 class="_minorHeading_a633fb">
     #text "H6"
   <p>
     #text "Paragraph one with "

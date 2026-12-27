@@ -439,6 +439,18 @@ function mount(
   }
 }
 
+it('marks only composer focus on the conversation for short touch viewports', () => {
+  const { view } = mount(sessionSnapshotOf())
+  const editor = view.container.querySelector<HTMLElement>('[data-composer-input]')!
+  const panel = view.container.querySelector('[data-phase]')!
+  fireEvent.focus(editor)
+  expect(panel.hasAttribute('data-composer-focused')).toBe(true)
+  fireEvent.blur(editor)
+  expect(panel.hasAttribute('data-composer-focused')).toBe(false)
+  fireEvent.focus(view.container.querySelector('button')!)
+  expect(panel.hasAttribute('data-composer-focused')).toBe(false)
+})
+
 describe('Hero chrome', () => {
   it('shows the hero without an edition badge', () => {
     const renderSlot = vi.fn((_key: string, _owner: object, _opts?: RenderOpts) => null)

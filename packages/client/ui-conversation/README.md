@@ -30,6 +30,8 @@ The main conversation renders the root-scoped list `conversation.header.notices`
 <a id="conversation-assembly"></a>
 ## Conversation assembly
 
+On coarse-pointer screens up to 170 CSS pixels tall, the main conversation hides its header while the composer editor has focus. Moving focus to another control restores the header.
+
 Input prediction is a General setting and defaults on when no choice was saved. An explicit off value remains off. One preference owner synchronizes Settings and all composers; unreadable storage disables requests and reports the problem. The current UI language accompanies neutral command drafts.
 
 View-label refreshes ignore retired Session bindings while their asynchronous cleanup drains. Language or plugin-view updates cannot reactivate an obsolete Provider binding.
