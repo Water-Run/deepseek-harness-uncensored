@@ -6,6 +6,7 @@
 
 | 内核 | 来源 | 选取与验证 |
 | --- | --- | --- |
+| 0.4.0-rc.1 | [提交清单](0.4.0-rc.1/source.json) | [审查](0.4.0-rc.1/review.md) · [逐项取舍](0.4.0-rc.1/selection.tsv) · [集成验收](0.4.0-rc.1/integration.md) |
 | 0.3.0-rc.5 | [提交清单](0.3.0-rc.5/source.json) | [审查](0.3.0-rc.5/review.md) · [逐项取舍](0.3.0-rc.5/selection.tsv) · [集成验收](0.3.0-rc.5/integration.md) |
 | 0.3.0-rc.4 | [提交清单](0.3.0-rc.4/source.json) | [审查](0.3.0-rc.4/review.md) · [逐项取舍](0.3.0-rc.4/selection.tsv) · [集成验收](0.3.0-rc.4/integration.md) |
 | 0.3.0-rc.3 | [提交清单](0.3.0-rc.3/source.json) | [审查](0.3.0-rc.3/review.md) · [逐项取舍](0.3.0-rc.3/selection.tsv) · [集成验收](0.3.0-rc.3/integration.md) |

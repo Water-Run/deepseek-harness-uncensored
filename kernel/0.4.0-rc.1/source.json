@@ -1,0 +1,3759 @@
+{
+  "source": "introduced",
+  "tag": "dsh-v0.4.0-rc.1",
+  "upstream": "https://github.com/deepseek-ai/deepseek-harness.git",
+  "base": "a27af8b2726eccfcbdbffc1c79b5100248bb81bc",
+  "previousBase": "42235f1263a2e7bd2e07617d27f498dcbb77a261",
+  "introduced": [
+    {
+      "commit": "3a35a9249dc39ae0982833b5091617df439c4e5a",
+      "downstream": "69963c522e31330241944a764b3496c70b76a340",
+      "reason": "自定义 pi-ai 路由按宽高分别兜底 2000 像素，保留显式上限、计量和附件原件。"
+    },
+    {
+      "commit": "7c4d8b65222f67c97aea8fdfb3c4a50374bdb001",
+      "downstream": "69963c522e31330241944a764b3496c70b76a340",
+      "reason": "自定义 pi-ai 路由按宽高分别兜底 2000 像素，保留显式上限、计量和附件原件。"
+    },
+    {
+      "commit": "31571df33d9abf29d1d08664fb90f5264d11a747",
+      "downstream": "69963c522e31330241944a764b3496c70b76a340",
+      "reason": "自定义 pi-ai 路由按宽高分别兜底 2000 像素，保留显式上限、计量和附件原件。"
+    },
+    {
+      "commit": "410402fbc69d19632274d39e7d18327039dbe391",
+      "downstream": "e7ece13e7922446d42bd500dc7137e90c0d43e57",
+      "reason": "整场会话统计改读持久投影，移除聊天窗口的重复节点和计时。保留 DSHU 旁问空状态、费用与限额。"
+    },
+    {
+      "commit": "e9593ba615cf3fddf0fd10ae2871815312b218a7",
+      "downstream": "e7ece13e7922446d42bd500dc7137e90c0d43e57",
+      "reason": "整场会话统计改读持久投影，移除聊天窗口的重复节点和计时。保留 DSHU 旁问空状态、费用与限额。"
+    },
+    {
+      "commit": "fbca9f68afcbed2f73a77f55b0d027fba3f9f790",
+      "downstream": "e7ece13e7922446d42bd500dc7137e90c0d43e57",
+      "reason": "整场会话统计改读持久投影，移除聊天窗口的重复节点和计时。保留 DSHU 旁问空状态、费用与限额。"
+    },
+    {
+      "commit": "7ce6b48f36cbfa4aa431584614d6fd2901072881",
+      "downstream": "e3eb60d8c94193139e7fe88ac16676bbd62e4132",
+      "reason": "模型选择器增加团队图标，保留 DSHU 来源标识和窄屏按钮，使用模式的文字强调色。"
+    },
+    {
+      "commit": "c287fd87b851fff3714c0d23d4f7bbda87f2ac2d",
+      "downstream": "4fe9e608c195ec817a2c28fe515b56d590d1f008",
+      "reason": "引用选中段落时支持跨过折叠详情，保留 Markdown 和 TeX，临时地址只保留可见标签。"
+    },
+    {
+      "commit": "a15406d2ee8c21ff811fcb0fafbeb6223f04fcf4",
+      "downstream": "702961c36b38fb53d2e021dfb027482d682d3ca4",
+      "reason": "大差异共用悬停按钮，刷新后按当前行号处理，保留键盘和拖选。"
+    },
+    {
+      "commit": "33dcb471d1bac81b2aff6cf48fec1ebdcd37e1f5",
+      "downstream": "702961c36b38fb53d2e021dfb027482d682d3ca4",
+      "reason": "大差异共用悬停按钮，刷新后按当前行号处理，保留键盘和拖选。"
+    },
+    {
+      "commit": "eda92c72f1b4c00180f02b4aabb7882e42e7b263",
+      "downstream": "ae81ef1e381771c05a7cd124e97f09f3f76e2d56",
+      "reason": "保留并发创建会话时的目录检查，忽略发布中的临时目录和刚刚消失的目录。"
+    },
+    {
+      "commit": "d660fcdb83cf048288d76bd52a8b5dd33359a003",
+      "downstream": "aced422e5faae1977c06f594e8cb337b3ecc5ff7",
+      "reason": "PDF.js 按需绘页、损坏页提示、缩放与页面坐标恢复。保留 DSHU 阅读器 Factory，另修复 XLS/XLSX 入口。"
+    },
+    {
+      "commit": "49ba512adf00496b99975d98e8d93d0ecc4f6fda",
+      "downstream": "aced422e5faae1977c06f594e8cb337b3ecc5ff7",
+      "reason": "PDF.js 按需绘页、损坏页提示、缩放与页面坐标恢复。保留 DSHU 阅读器 Factory，另修复 XLS/XLSX 入口。"
+    },
+    {
+      "commit": "78748b5f5009e162f1f1ceca89a7c642876a1670",
+      "downstream": "aced422e5faae1977c06f594e8cb337b3ecc5ff7",
+      "reason": "PDF.js 按需绘页、损坏页提示、缩放与页面坐标恢复。保留 DSHU 阅读器 Factory，另修复 XLS/XLSX 入口。"
+    },
+    {
+      "commit": "03e15b6301629568fcfa5095582132d64fc0cde9",
+      "downstream": "aced422e5faae1977c06f594e8cb337b3ecc5ff7",
+      "reason": "PDF.js 按需绘页、损坏页提示、缩放与页面坐标恢复。保留 DSHU 阅读器 Factory，另修复 XLS/XLSX 入口。"
+    },
+    {
+      "commit": "61e2d1d4d170ce1468fe9371bb23075e9cf61d32",
+      "downstream": "aced422e5faae1977c06f594e8cb337b3ecc5ff7",
+      "reason": "PDF.js 按需绘页、损坏页提示、缩放与页面坐标恢复。保留 DSHU 阅读器 Factory，另修复 XLS/XLSX 入口。"
+    },
+    {
+      "commit": "4bdd2de51ee7b62624fa033a27af0534daff30d6",
+      "downstream": "aced422e5faae1977c06f594e8cb337b3ecc5ff7",
+      "reason": "PDF.js 按需绘页、损坏页提示、缩放与页面坐标恢复。保留 DSHU 阅读器 Factory，另修复 XLS/XLSX 入口。"
+    },
+    {
+      "commit": "0d94fecce2ad129e8944504ccc4cc1b540fb7cdb",
+      "downstream": "aced422e5faae1977c06f594e8cb337b3ecc5ff7",
+      "reason": "PDF.js 按需绘页、损坏页提示、缩放与页面坐标恢复。保留 DSHU 阅读器 Factory，另修复 XLS/XLSX 入口。"
+    },
+    {
+      "commit": "6231b0b5891ec985b7168af81a2cf53f09cb9844",
+      "downstream": "aced422e5faae1977c06f594e8cb337b3ecc5ff7",
+      "reason": "PDF.js 按需绘页、损坏页提示、缩放与页面坐标恢复。保留 DSHU 阅读器 Factory，另修复 XLS/XLSX 入口。"
+    },
+    {
+      "commit": "3c03d044e25cb9bc75d684716066ed8a5aa60d83",
+      "downstream": "aced422e5faae1977c06f594e8cb337b3ecc5ff7",
+      "reason": "PDF.js 按需绘页、损坏页提示、缩放与页面坐标恢复。保留 DSHU 阅读器 Factory，另修复 XLS/XLSX 入口。"
+    },
+    {
+      "commit": "4807f196807f41f537a9bcf6ecdd8834e4b9f8f8",
+      "downstream": "aced422e5faae1977c06f594e8cb337b3ecc5ff7",
+      "reason": "PDF.js 按需绘页、损坏页提示、缩放与页面坐标恢复。保留 DSHU 阅读器 Factory，另修复 XLS/XLSX 入口。"
+    },
+    {
+      "commit": "e9d16917597c06e27218bfa7ca4460c19e70054c",
+      "downstream": "702961c36b38fb53d2e021dfb027482d682d3ca4",
+      "reason": "GitHub 查询和类型化变量通过标准输入传给 gh，保留本地评审查询接口和模拟服务。"
+    },
+    {
+      "commit": "6b0823652b808c4128a23ab20fa0bec7813d6dc2",
+      "downstream": "702961c36b38fb53d2e021dfb027482d682d3ca4",
+      "reason": "GitHub 查询和类型化变量通过标准输入传给 gh，保留本地评审查询接口和模拟服务。"
+    },
+    {
+      "commit": "15352f96b9301609b3d4a2b5aad9e0607c19045c",
+      "downstream": "702961c36b38fb53d2e021dfb027482d682d3ca4",
+      "reason": "GitHub 查询和类型化变量通过标准输入传给 gh，保留本地评审查询接口和模拟服务。"
+    },
+    {
+      "commit": "c2718980f805ecfbd9da098b4baeca0d8312951c",
+      "downstream": "702961c36b38fb53d2e021dfb027482d682d3ca4",
+      "reason": "Windows 使用与 execa 一致的查找规则，GitHub 和 GitLab 共用实现，区分缺少工具与未登录，核对两端用例与许可。"
+    },
+    {
+      "commit": "028ee6c43081588113e674d3b617cc1986fb05e2",
+      "downstream": "702961c36b38fb53d2e021dfb027482d682d3ca4",
+      "reason": "Windows 使用与 execa 一致的查找规则，GitHub 和 GitLab 共用实现，区分缺少工具与未登录，核对两端用例与许可。"
+    },
+    {
+      "commit": "d20ed18c900b8bf3610005e4f68ef17f0a1ef17d",
+      "downstream": "702961c36b38fb53d2e021dfb027482d682d3ca4",
+      "reason": "Windows 使用与 execa 一致的查找规则，GitHub 和 GitLab 共用实现，区分缺少工具与未登录，核对两端用例与许可。"
+    },
+    {
+      "commit": "4a2a90a3bdf0b09255929fa6efe9169b3980b0fe",
+      "downstream": "702961c36b38fb53d2e021dfb027482d682d3ca4",
+      "reason": "Windows 使用与 execa 一致的查找规则，GitHub 和 GitLab 共用实现，区分缺少工具与未登录，核对两端用例与许可。"
+    },
+    {
+      "commit": "d0aaef04407d5e22751d5c9a756e48775ea8ae4e",
+      "downstream": "702961c36b38fb53d2e021dfb027482d682d3ca4",
+      "reason": "Windows 使用与 execa 一致的查找规则，GitHub 和 GitLab 共用实现，区分缺少工具与未登录，核对两端用例与许可。"
+    },
+    {
+      "commit": "a18588eef69681bc8eba6c98a84e663021da0855",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "a5b81344aec56bb1e1f66ef5db41d0ce341caa7e",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "5ca08330b90da3d243697ed248034512f4556501",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "dc3292c87b68debb0de4b5a49e6025cc3c67ef45",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "546a6d9e3003ce8dfeb454b855d61387f182c4ef",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "19aa7f217848260d42e9da5dc009c2a2a45d4bbd",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "6d9a42edb0d92850fa9454d907a067bbbce45b2e",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "8f0ed0e4eed8a70a1919991b01616db0a6d9e2b5",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "75ffb6fcfc4767d38ac1f3364d225155e1ecaa97",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "6db78d0af0a9f1ead7fa26a284ad774479c43305",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "28282b81898179b37858d8c79c54bc39b29dd252",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "5443ecf22268b80bc671edb9a829270128085ab8",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "0c9bafce52966dce2a8aba0e88eb9cb30311bf91",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "ceae87e793b09ec8613f417c690537d80a92343b",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "10d707a09d1bdd351e25fbc03e404b85f1fb6064",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "cea155079f84efe35fe01f4b4612e9177b8c5a7b",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "a868bf6076863758c43f02623a571447689dd425",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "2b64c890490c03c4efac78d856750706b64964d9",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "074b59faee6dd6528083013c9237d5d841ac82ff",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "2516f1574506683812ac93c79b64eb125d59544a",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "ddb1854a497bdea7925c5bd561923b88371199d7",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "b7ac5715b6c9a2d1880fba0f726bdaa1421a7359",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "81f47d0fbe927a48622616a43ab1fcb608983db3",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "689b657463fd42d12771f8a8e0df55cd27aa86b3",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "3ad4bdb988b348e8333c1f05a12957e342458738",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "ae4cf71e4bed6d3bca562ebea05b4101a13b1b1d",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "e6703cbee1db597898d9aaccdb2987b35ed5aa08",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "8ecd78745e7c2367c5068fbdc50003234fd3fda1",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "2c2c61390b3d0696475c047f5b2a15d30c52ac89",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "2ffafb2a1ca1cc1c4254d798b123dc0b9b845ba9",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "2af399f93a258f9c32d6642bdf4b3d2c00071c51",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "3b1884353db497b53bea971706eb1aa68035b242",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "15581f8bf9491936d77dbed321e5d92d764183aa",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "f5be8b66a0bf2b2ec79793a3576b7ad9571ff73d",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。"
+    },
+    {
+      "commit": "826a506479e778d48f49eeb99c798820e1596e36",
+      "downstream": "c14ba9416069a39df9519d3ae7d98584b16770b1",
+      "reason": "恢复队列时唤醒已有消息，保留独立中断、附件顺序、子会话归属和 LiveShare 限制。"
+    },
+    {
+      "commit": "e501f83cde5331a480ab5b0c43b3b311c5283937",
+      "downstream": "c14ba9416069a39df9519d3ae7d98584b16770b1",
+      "reason": "恢复队列时唤醒已有消息，保留独立中断、附件顺序、子会话归属和 LiveShare 限制。"
+    },
+    {
+      "commit": "a50cdaae4fe4464df16c16f145a78146cf5b50c1",
+      "downstream": "c14ba9416069a39df9519d3ae7d98584b16770b1",
+      "reason": "恢复队列时唤醒已有消息，保留独立中断、附件顺序、子会话归属和 LiveShare 限制。"
+    },
+    {
+      "commit": "f87c140b28a0ba8a13058db78b9e99461984f97d",
+      "downstream": "c14ba9416069a39df9519d3ae7d98584b16770b1",
+      "reason": "恢复队列时唤醒已有消息，保留独立中断、附件顺序、子会话归属和 LiveShare 限制。"
+    },
+    {
+      "commit": "a78a695b2d8cf4aef0dfb59d54935fbbf7966119",
+      "downstream": "2abda69502cb57ad8ee373b1ebef7cad88de06c2",
+      "reason": "加载器动态更新身份、上下文和工具顺序，保留 DSHU 预设，拒绝无效顺序并回放新旧配置。"
+    },
+    {
+      "commit": "11a86a34917358ef38cac02e10fb0cc1042aa8b0",
+      "downstream": "2abda69502cb57ad8ee373b1ebef7cad88de06c2",
+      "reason": "加载器动态更新身份、上下文和工具顺序，保留 DSHU 预设，拒绝无效顺序并回放新旧配置。"
+    },
+    {
+      "commit": "cef3d5783f61d0989a03818bcfe7c23a6388d8cf",
+      "downstream": "c14ba9416069a39df9519d3ae7d98584b16770b1",
+      "reason": "前台命令转入后台后再显示任务说明和输出，保留 PowerShell 执行策略。"
+    },
+    {
+      "commit": "832159506427ce2b9a7108109cd7d2c789c237ff",
+      "downstream": "c14ba9416069a39df9519d3ae7d98584b16770b1",
+      "reason": "前台命令转入后台后再显示任务说明和输出，保留 PowerShell 执行策略。"
+    },
+    {
+      "commit": "e3448cf2a2d03c732f094945c8c1190a64f31af2",
+      "downstream": "c14ba9416069a39df9519d3ae7d98584b16770b1",
+      "reason": "前台命令转入后台后再显示任务说明和输出，保留 PowerShell 执行策略。"
+    },
+    {
+      "commit": "25e341619d51db46f73dd39a1cbbadd068c4249e",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "按项目 ID 维护归属并迁移登记目录，适配多目录、旧会话录制和定时任务。保留本分支的执行环境与删除语义。"
+    },
+    {
+      "commit": "e402664b6533f6daf6a0ad74e0e82cf80e25056f",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "按项目 ID 维护归属并迁移登记目录，适配多目录、旧会话录制和定时任务。保留本分支的执行环境与删除语义。"
+    },
+    {
+      "commit": "9877acc18ed5531db6120151acc2cea154e6fa11",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "按项目 ID 维护归属并迁移登记目录，适配多目录、旧会话录制和定时任务。保留本分支的执行环境与删除语义。"
+    },
+    {
+      "commit": "d9743ab67521061de3b9e97ab10a0f47b7f2b0a4",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "按项目 ID 维护归属并迁移登记目录，适配多目录、旧会话录制和定时任务。保留本分支的执行环境与删除语义。"
+    },
+    {
+      "commit": "7dc3c562cef31c6aecb8d0336129162ee2ab82bb",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "按项目 ID 维护归属并迁移登记目录，适配多目录、旧会话录制和定时任务。保留本分支的执行环境与删除语义。"
+    },
+    {
+      "commit": "8ffbef6437167173396dcb1ae88022efbbec0692",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "按项目 ID 维护归属并迁移登记目录，适配多目录、旧会话录制和定时任务。保留本分支的执行环境与删除语义。"
+    },
+    {
+      "commit": "3c192541260a16739cc9a12662a6ea970f576560",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "按项目 ID 维护归属并迁移登记目录，适配多目录、旧会话录制和定时任务。保留本分支的执行环境与删除语义。"
+    },
+    {
+      "commit": "aa025b7ffe0a21fe57f3479cffe424ea405a8fee",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "按项目 ID 维护归属并迁移登记目录，适配多目录、旧会话录制和定时任务。保留本分支的执行环境与删除语义。"
+    },
+    {
+      "commit": "c04dc8d3bbcfbb12ad92ff567cdaf4551fa789fe",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "按项目 ID 维护归属并迁移登记目录，适配多目录、旧会话录制和定时任务。保留本分支的执行环境与删除语义。"
+    },
+    {
+      "commit": "231af01a01120325116165e1ae0a577a668bebf6",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "按项目 ID 维护归属并迁移登记目录，适配多目录、旧会话录制和定时任务。保留本分支的执行环境与删除语义。"
+    },
+    {
+      "commit": "0bb6715f93333386d80b28222959449336923d19",
+      "downstream": "c14ba9416069a39df9519d3ae7d98584b16770b1",
+      "reason": "将浏览器预览样本的定时任务存储声明同步到版本 3。"
+    },
+    {
+      "commit": "e2b477e02eaac17f4874c6251780579cd54bd87c",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。"
+    },
+    {
+      "commit": "9cd8539a84460a3ccea9916fd9154683df2e3e3c",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。"
+    },
+    {
+      "commit": "4731209ca0354bd73ef889b27f2fdb9c713e1d9e",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。"
+    },
+    {
+      "commit": "ddf290ac483dfd1e61fc5c234d3d8da848c18ad3",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。"
+    },
+    {
+      "commit": "0c64e96cf991ceb8f5c44f5af84949b9fec4acee",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。"
+    },
+    {
+      "commit": "d1122e37945e9b480205879d46f8f396a52a084d",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。"
+    },
+    {
+      "commit": "714767886c38f2d7c3e2db257335fb69670a7607",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。"
+    },
+    {
+      "commit": "897f3b72368a3cb0b5728c6b540b2d918229682a",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。"
+    },
+    {
+      "commit": "6c44f74f7fe2f9fb12ca3a0815bd2af4e14231a8",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。"
+    },
+    {
+      "commit": "2c11cdf06cb8ca8170a873b4fb1f2be58fe87f61",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。"
+    },
+    {
+      "commit": "769abd4329c2f20253f4309bd8835e7f8109bec6",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。"
+    },
+    {
+      "commit": "e0dd4c8ba8757c06074eb354c11c580d9b3a59b3",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。"
+    },
+    {
+      "commit": "d10bdbb9c79c8650823d0662736e0c8853f702ba",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。"
+    },
+    {
+      "commit": "7dfd8ece3cfd2de5220a4f3848fe958cab8bced2",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。"
+    },
+    {
+      "commit": "34822f22771fda34c159ad71c720e2824a504a05",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。"
+    },
+    {
+      "commit": "4d62b2eb315114d072bcda24300d95feed69506e",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。"
+    },
+    {
+      "commit": "a6dd506120266ce563c173ae56feea237580fccc",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。"
+    },
+    {
+      "commit": "7093839bffa60108f07205428adace6f04a4c50d",
+      "downstream": "a7520a0b26e6a5844ee2a5a5549397a23120c686",
+      "reason": "接入目录增删、主目录选择、可用性检查和项目编辑，对齐 Android、三方导入、旁问及费用视图。"
+    },
+    {
+      "commit": "aaf9e2690d9de81cdd67f215c373f4c9ac70e248",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "8444e4b6738d00e3cf31d8ddf40424223a22d609",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "938de6894c830292a24372ce22b9c0faa24a9500",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "a74f4801f3bce238d28f7a41be6b5147bfdcca0e",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "f7a214d94040e7b650e54eae1aafc6da95388536",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "8fae1412c072695ba1534e1924438c3070cc4bd4",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "f7333d84b9e7e6c10f0b23b32e87385681d83a34",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "59a8211a1d533286cd7d52d0534d09902c4ec307",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "0107ee82a96932a2d5d87752bc93b604fa846d80",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "59a8bb0212c7ecb08e671d2c796f49a7e4ada909",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "96035d8c5b3ed9701f4940fa8c512119f6c2964b",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "e9dadbaf9f9045769db6a6a4d6c828c2531fc5d2",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "1f13ca2a893001f569691fbf86c6ba9e6bc10dc3",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "747c0c1892d6c56872add020be3de551931f8787",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "1a359151f94d48a3fbdb62aa211ce92625cc8f18",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "9211df952a0ceaa22a44940062f64a43a09936e0",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "6ff14018e5ac0de5cb4e6fe9f3d5f434cfdf1d73",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "46745a5976bdba118e5175fe1a31c3f1e255945f",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "a7a8d539fabb054a2f6fbdebcad271f18f50e881",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "c367a2563a336dc00531d30d8f886212fa98a90d",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "e25aa9dc0573c34d68e2a5c0d45b73b24cb4879c",
+      "downstream": "58800c2f0237bdc04c309afaaabeb0106cde09d7",
+      "reason": "适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。"
+    },
+    {
+      "commit": "670614313fca9324c3a1cd38a2f11a9cde3f8b8d",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "引入独立的全文搜索定义、流式命中与结果高亮坐标，补齐提前结束和服务文档。"
+    },
+    {
+      "commit": "5f83ba05f9a0a20d4b6cd21f852542650345235d",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "引入独立的全文搜索定义、流式命中与结果高亮坐标，补齐提前结束和服务文档。"
+    },
+    {
+      "commit": "a9edd437a197f9dba82ec376982b7ccb44adc0ca",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "引入独立的全文搜索定义、流式命中与结果高亮坐标，补齐提前结束和服务文档。"
+    },
+    {
+      "commit": "a12e4feca9ad2f7ffb06f5c40de2ffe1fa117cb1",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "按存储类型和绝对目录标识会话库。合并持久化通知，隔离监听器异常并在关闭后端时清空通知。"
+    },
+    {
+      "commit": "15f9a0c683bc0bd2555912782f410e4033bddf9b",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "按存储类型和绝对目录标识会话库。合并持久化通知，隔离监听器异常并在关闭后端时清空通知。"
+    },
+    {
+      "commit": "55e1fa1ce268004d0d66f26213d3c233d8765d54",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "按存储类型和绝对目录标识会话库。合并持久化通知，隔离监听器异常并在关闭后端时清空通知。"
+    },
+    {
+      "commit": "61cd32b63a043edd174e52e13100d0845943318d",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "按存储类型和绝对目录标识会话库。合并持久化通知，隔离监听器异常并在关闭后端时清空通知。"
+    },
+    {
+      "commit": "7988518333142ee36e0877b01ecb916686307138",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "按存储类型和绝对目录标识会话库。合并持久化通知，隔离监听器异常并在关闭后端时清空通知。"
+    },
+    {
+      "commit": "c43afba5956c965823ec9d2e3e9d0d362e3a0821",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "验证 JSONL、SQLite 写入、迁移、销毁时的通知，按本仓批量删除接口验证移除。"
+    },
+    {
+      "commit": "649605406244ed225bc3aedb27aa90bfda1b4205",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "引入本地 SQLite 搜索索引、Unicode 折叠、短词与短语排序、删除清理和后台增量索引。"
+    },
+    {
+      "commit": "c35c2b1d3aaabe96f6cf1302e359ae498ef95abd",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "引入本地 SQLite 搜索索引、Unicode 折叠、短词与短语排序、删除清理和后台增量索引。"
+    },
+    {
+      "commit": "5104a7238a1d3e8c7b18c1fbe6223c973b2f73aa",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "引入本地 SQLite 搜索索引、Unicode 折叠、短词与短语排序、删除清理和后台增量索引。"
+    },
+    {
+      "commit": "79ed96fb32b89bdc6bbb48d17b75134b33924330",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "引入本地 SQLite 搜索索引、Unicode 折叠、短词与短语排序、删除清理和后台增量索引。"
+    },
+    {
+      "commit": "2d338b43f954cc7cab136ab61e28df3639556742",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "引入本地 SQLite 搜索索引、Unicode 折叠、短词与短语排序、删除清理和后台增量索引。"
+    },
+    {
+      "commit": "a74ba07413e8443290534fb20d37f5d26432cd4e",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "引入本地 SQLite 搜索索引、Unicode 折叠、短词与短语排序、删除清理和后台增量索引。"
+    },
+    {
+      "commit": "0eb5cbc939d5827d976bf8405043d8d1a20eb010",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "引入本地 SQLite 搜索索引、Unicode 折叠、短词与短语排序、删除清理和后台增量索引。"
+    },
+    {
+      "commit": "6c6c07ec3564b7dee4b2f6879e01d55454d3f3f0",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "限定同一个存储库的修订号可比范围，注明恢复旧数据库时的缓存风险。"
+    },
+    {
+      "commit": "5f53a9e74dbaffec8138dbf491b6dd01488e147f",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "索引通过现有持久化接口读取，增加限时分批、SQL 资源、异常隔离及损坏记录回归。保留本仓的完整分支历史接口。"
+    },
+    {
+      "commit": "cff532ea9ec1e369e2abd7dd52a632e2682b6f26",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "索引通过现有持久化接口读取，增加限时分批、SQL 资源、异常隔离及损坏记录回归。保留本仓的完整分支历史接口。"
+    },
+    {
+      "commit": "51747126c9165979bc08e98072d5dfa8172409d0",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "索引通过现有持久化接口读取，增加限时分批、SQL 资源、异常隔离及损坏记录回归。保留本仓的完整分支历史接口。"
+    },
+    {
+      "commit": "8e571f1159a6fb6bf8a0e18c87dc3ae32d0d9f9e",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "索引通过现有持久化接口读取，增加限时分批、SQL 资源、异常隔离及损坏记录回归。保留本仓的完整分支历史接口。"
+    },
+    {
+      "commit": "81d79207e80cdaff969268d4a1290f07bb63e242",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "索引通过现有持久化接口读取，增加限时分批、SQL 资源、异常隔离及损坏记录回归。保留本仓的完整分支历史接口。"
+    },
+    {
+      "commit": "067ffd5356d3b38dfc95bd7d178fc2b3b64821d3",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "索引通过现有持久化接口读取，增加限时分批、SQL 资源、异常隔离及损坏记录回归。保留本仓的完整分支历史接口。"
+    },
+    {
+      "commit": "5d4d67d7bfafd0835516b68bd299dfd077f2be0e",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "索引通过现有持久化接口读取，增加限时分批、SQL 资源、异常隔离及损坏记录回归。保留本仓的完整分支历史接口。"
+    },
+    {
+      "commit": "055402780704c5b1cf3148dac0bdcee0638b0949",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "索引通过现有持久化接口读取，增加限时分批、SQL 资源、异常隔离及损坏记录回归。保留本仓的完整分支历史接口。"
+    },
+    {
+      "commit": "7882a9eb449cfc343789d8af4bc45a49d8e3596f",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "索引通过现有持久化接口读取，增加限时分批、SQL 资源、异常隔离及损坏记录回归。保留本仓的完整分支历史接口。"
+    },
+    {
+      "commit": "26adcab06b43ded7763ddef56c5eb78fbfd62e73",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "侧栏与可选查询工具共用搜索服务。模型工具复核工作区归属，Web Worker 停用不支持的磁盘索引。"
+    },
+    {
+      "commit": "0cd8c1ec820c027e4c9b99bd04a9ca8845b96445",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "侧栏与可选查询工具共用搜索服务。模型工具复核工作区归属，Web Worker 停用不支持的磁盘索引。"
+    },
+    {
+      "commit": "b36b83e5a76ebb0873d144085f3605fd38eca010",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "侧栏与可选查询工具共用搜索服务。模型工具复核工作区归属，Web Worker 停用不支持的磁盘索引。"
+    },
+    {
+      "commit": "2c8971fbd1df5febc31c75ea3ff5ca99b1cf958d",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "侧栏与可选查询工具共用搜索服务。模型工具复核工作区归属，Web Worker 停用不支持的磁盘索引。"
+    },
+    {
+      "commit": "355c2fd3fd0300cd50debb69b3378e3bd0791842",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "侧栏与可选查询工具共用搜索服务。模型工具复核工作区归属，Web Worker 停用不支持的磁盘索引。"
+    },
+    {
+      "commit": "b22827701da215b9ed1a38f404c8104f6a847e5d",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "侧栏与可选查询工具共用搜索服务。模型工具复核工作区归属，Web Worker 停用不支持的磁盘索引。"
+    },
+    {
+      "commit": "17cc89625db9122e960c90cb622febad1048fb75",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "侧栏分批显示匹配片段、局部高亮、悬停卡和加载占位，保留本仓的模式色条、置顶、旁问与会话删除。"
+    },
+    {
+      "commit": "5c2375146eba6cf429c888a15f8a630d908d9338",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "侧栏分批显示匹配片段、局部高亮、悬停卡和加载占位，保留本仓的模式色条、置顶、旁问与会话删除。"
+    },
+    {
+      "commit": "94407492f2cd26b2c1c0dfb29797b8502f84fa98",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "侧栏分批显示匹配片段、局部高亮、悬停卡和加载占位，保留本仓的模式色条、置顶、旁问与会话删除。"
+    },
+    {
+      "commit": "6cf7a66af23d3d8938fc5cbd7a8a997aee14d236",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "侧栏分批显示匹配片段、局部高亮、悬停卡和加载占位，保留本仓的模式色条、置顶、旁问与会话删除。"
+    },
+    {
+      "commit": "f5ad0ff5a722ec08d32d0ace7a4be7d675b9fc40",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "侧栏分批显示匹配片段、局部高亮、悬停卡和加载占位，保留本仓的模式色条、置顶、旁问与会话删除。"
+    },
+    {
+      "commit": "bd3e71b436bc55926cbd3d98fdde5ade1c9a91f8",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "侧栏分批显示匹配片段、局部高亮、悬停卡和加载占位，保留本仓的模式色条、置顶、旁问与会话删除。"
+    },
+    {
+      "commit": "ba49795afb67a819f0e05dd283b26d28ac63da40",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "侧栏分批显示匹配片段、局部高亮、悬停卡和加载占位，保留本仓的模式色条、置顶、旁问与会话删除。"
+    },
+    {
+      "commit": "b6ae3d34b2afaec2c0b29de54b0c51eb2c490ae1",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "摘要长标识符允许断行，普通单词优先完整换行。短中文命中尽量保留在同一行。"
+    },
+    {
+      "commit": "63609f34f64f00f254eebe0d80d8ed5fa8653b21",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "本地名称匹配采用 Unicode 折叠和分词排序，按配置重试未完成索引，校验归档范围。"
+    },
+    {
+      "commit": "faf53ccffbe76f5b609f06949c4a5adc86953b04",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "本地名称匹配采用 Unicode 折叠和分词排序，按配置重试未完成索引，校验归档范围。"
+    },
+    {
+      "commit": "2ac762c13801e08d21592d3a5360dcffc1a1d5bf",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "本地名称匹配采用 Unicode 折叠和分词排序，按配置重试未完成索引，校验归档范围。"
+    },
+    {
+      "commit": "d57f902f78f2ff254e8a3a4e87c08f2307ccbca4",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "替换旧的单次搜索接口，迁移客户端、访问角色及测试。按本仓隐藏会话规则在分页前过滤旧旁问、随问。"
+    },
+    {
+      "commit": "8aeae9280f83d455d15760c79d9fc00d848031ec",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "替换旧的单次搜索接口，迁移客户端、访问角色及测试。按本仓隐藏会话规则在分页前过滤旧旁问、随问。"
+    },
+    {
+      "commit": "73132e3c58521f49440065f18d6a63c29700ef7b",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "替换旧的单次搜索接口，迁移客户端、访问角色及测试。按本仓隐藏会话规则在分页前过滤旧旁问、随问。"
+    },
+    {
+      "commit": "bbf369b4ab66c2ead2601568f9d447564cfe01d4",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "替换旧的单次搜索接口，迁移客户端、访问角色及测试。按本仓隐藏会话规则在分页前过滤旧旁问、随问。"
+    },
+    {
+      "commit": "74417fa589524ef637faae0cdb334be3d99a1b8e",
+      "downstream": "a83efc9e4a4bcf9796830ff7b1ac23de2319dd53",
+      "reason": "替换旧的单次搜索接口，迁移客户端、访问角色及测试。按本仓隐藏会话规则在分页前过滤旧旁问、随问。"
+    },
+    {
+      "commit": "6647b82884d0a535a8865e0a88f370b3e7e13c67",
+      "downstream": "2abda69502cb57ad8ee373b1ebef7cad88de06c2",
+      "reason": "按 DSHU 连接器详情页适配保存后再次测试，清除过期结果并保留随后编辑。"
+    },
+    {
+      "commit": "087f4e17649be1d89dd0b40e55f9a40357d74332",
+      "downstream": "4fe9e608c195ec817a2c28fe515b56d590d1f008",
+      "reason": "引用选中段落时支持跨过折叠详情，保留 Markdown 和 TeX，临时地址只保留可见标签。"
+    },
+    {
+      "commit": "792fc855e0c975de7bed4555b9e63cf6e4d40228",
+      "downstream": "e3eb60d8c94193139e7fe88ac16676bbd62e4132",
+      "reason": "菜单保存新会话的团队默认值，保留 DSHU 委派工具限制。原有会话、未授权配置和直接 API 各自独立。"
+    },
+    {
+      "commit": "c45608b4bae3067aacc54d80957b3f716fcf79f2",
+      "downstream": "69963c522e31330241944a764b3496c70b76a340",
+      "reason": "DeepSeek 低像素预算与服务端 544×544 放大下限一致，校验正方形与横向预览。"
+    },
+    {
+      "commit": "0e637d5766038a39892bbc9b7f0a87fb53b85dbd",
+      "downstream": "11f0aa011d955236994c4f90ceb0036932201f27",
+      "reason": "委派时继承已完成步骤，保留 DSHU 预设、结构化输出及创建接口。隔离父队列，使用真实请求验证单次工具读取。"
+    },
+    {
+      "commit": "b324ed4132eeb47767f553e4f6bccdea48cf7e87",
+      "downstream": "e7ece13e7922446d42bd500dc7137e90c0d43e57",
+      "reason": "保留任务列表中的主智能体，子智能体数量排除明确标识的 lead，兼容旧列表。"
+    },
+    {
+      "commit": "118d1ec312089f1e079cd3652b1ad3ff3ab270cf",
+      "downstream": "4b461bfd3568d4d9517673df07cb4adf60cbb0a3",
+      "reason": "关闭菜单后焦点保留在触发按钮，晚到的条目不再夺取焦点。"
+    },
+    {
+      "commit": "e76978458f2bdd2447db24ff1157aa43c5af1f37",
+      "downstream": "4b461bfd3568d4d9517673df07cb4adf60cbb0a3",
+      "reason": "按本地组件结构调整列表间距规则，避免不相关的同级元素参与匹配。"
+    },
+    {
+      "commit": "ebd9fad9f48a703aa051f299ce7419914d714899",
+      "downstream": "c19599f27ed36903660f364e3dcc46f9245e7ae9",
+      "reason": "压缩摘要仅在最终路由相同且支持时沿用推理等级。记录解析后的等级与输出上限，兼容旧会话。"
+    },
+    {
+      "commit": "4117f855ef92a59d05af90c3a0f851c0dab4968d",
+      "downstream": "f5807b2517a1cd64c3b30bf5b1a12e388d5d921f",
+      "reason": "同步本分支 471 份内核版本声明、产品内核来源和测试版本号。保留 DSHU 的独立发布流程。"
+    }
+  ],
+  "skipped": [
+    {
+      "commit": "1a255326bd6062042f74570e8c0125e01e07061f",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "98abe84ccbec589992bf432b4696df0e70d90604",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "4834390909be5e2a155b3d4538107070bedaf5ce",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "7228959dc4da79ab33e0c38caa0d4e04a75c8c9c",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "48b2c29d4ec7104e4b406d67a0daab4b6a9e9b38",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "8d857f79f943d818039f9d589f6257cfb317eb67",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "5a4588319c2d1d09107b4d8dfa45ed144263c13b",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "08fe89801b25156c6c4d59e60f4edbb4ffeb1169",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "21d74c64f5705da7cbbdbae8603495a0d0bcc8ef",
+      "reason": "权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。"
+    },
+    {
+      "commit": "53e734d522215ee9c57d931d6153cefeed2c958c",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "ad00362e65dc3487127067550c9655be4a3fd151",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "50d13a14ff55e1da62122ae8686424b67ac8df0d",
+      "reason": "保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。"
+    },
+    {
+      "commit": "a22cedbb8caa0ba0c93bddb7e209ebe2098c3fc6",
+      "reason": "权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。"
+    },
+    {
+      "commit": "f9c3a454fe360c9255c1b7cff5f1cb90ad85f180",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "f9f5e314617fc143927a7d6210362e7a689d0034",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "dbf471d4d925c94574889d1d108898c46ff5b301",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "a847ace5f556637260cf588db363f153e6f42871",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "ad5240ac195a758b68637a7176a8d3230285dfbf",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "e6a5eb47711502df38ef10181b1f32963d9b02fe",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "96b4b8941f5f6f2494a5361f13144592b3018b3d",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "998dc22957a57e886670f528bc1fa7700ee5913f",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "2bf2e71e63c8cff1b962fb0dc8af6bd06f6772e6",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "9cdde3d7824e0a8222add5a15282786111ba8397",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "687f19ded15514eb319f8d325b4311c92003a4fa",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "347c985b42a436be24f7c2c3681fb410c9f26624",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "f64ef0b8bf8e7885d21c6831b1c3ea87f5669da3",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "8af1ae3c028acecac0f35b4dcd74133e486f3c09",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "d79d4ff08b422d05553f8b645a14574fc2cf1a14",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "823dbb89550ad4903d9e4b74a6b81007301a5ffc",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "7e708e7986f18d96f5d3574951de66e08161fc09",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "2e1bbac36de12e6c794585748a3cac31ae606837",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "462073db6d20a1202ce6735d88db7ba34ced958f",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "e3fb850d1bf919e20810a296429c7550c0fb6b7a",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "e8b5761014cdfba5f7d5c319b0280fbf645b2e37",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "13aaeee683c4fe3f856a3d70b7afe4c89adcf11e",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "611c5f98ce254c4a106a210c8c68884889dab142",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "6ec0e8adb3809f4463c90e1073ed933fbe45325d",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "f83d33857042e8b54bfa46af9e39d1c035714481",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "3ccebaa518f7404fcf5c6ad80921b4445387e961",
+      "reason": "保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。"
+    },
+    {
+      "commit": "7c320ef1335b566ba41825661533259228dc0525",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "50cdcb198977a82dda13d2edd4514674fe60f54e",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "c43b98d7a6335dd6ef9c37a6597aaa87ccb202b6",
+      "reason": "外部消息平台未列入本次双端测试包的联调范围。"
+    },
+    {
+      "commit": "dc07d55322c6584de10f5e55769f3fea4e8bae7f",
+      "reason": "外部消息平台未列入本次双端测试包的联调范围。"
+    },
+    {
+      "commit": "b53219b9624dbd268fbd68d1b80a8662f8bff728",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "b82e86eb02d1131b763a5eeabe8b4124decb0fcb",
+      "reason": "外部消息平台未列入本次双端测试包的联调范围。"
+    },
+    {
+      "commit": "5039f20c6b9c73df5fefe0f348a2449f308597dc",
+      "reason": "外部消息平台未列入本次双端测试包的联调范围。"
+    },
+    {
+      "commit": "424d1ab3a9f24e6c9fdb4d239a1fec10231d20d1",
+      "reason": "外部消息平台未列入本次双端测试包的联调范围。"
+    },
+    {
+      "commit": "a5f5735b10f9b225be9d0041c3df4b644bf30f10",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "5c75be9be529a1d24e5bbb1543eefe216d9310e2",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "3a2ef591bb0501a53036e50ebea4de728193741c",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "d192e31455c476155742f8f0c4058c1ca6d96267",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "fb2374d788a3be01d26944b5abf99c5f14ce739f",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "c478221df0b63109b193f57196438616e2f36ee0",
+      "reason": "保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。"
+    },
+    {
+      "commit": "bc4b56c83ce7ada1a365dda6007f30c3a6d73753",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "7b0f7587258edccc1f1313621c8963bbb4696ba1",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "8875572811ec25e56e7dfddb19cb1bedc3ee4bf9",
+      "reason": "保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。"
+    },
+    {
+      "commit": "b9df0b128f842c23cf83e1ad1097501015876b6a",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "3c36373959838fa0fd49606898cbc20fba1010a3",
+      "reason": "保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。"
+    },
+    {
+      "commit": "13428924fc11608a8b08aabd3b2c8407e39209b0",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "c6e06e4c77a883aa1dfdd8eb1950e6616189b941",
+      "reason": "保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。"
+    },
+    {
+      "commit": "f7d9fd6dbd6ca10c27cd670396c43fa1d0864526",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "dc00d85ea35cdc8fb76cfc54f51c90d304f27ec4",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "0025fdf076f7ea59d0b978f6ddb5f86cef35d412",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "2734b7ab85c381f40c8748a0f13f375bb4d9664c",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "dc7167cf555cb6c8ebfc805259874836e889e471",
+      "reason": "不属于本轮已选中且完成专项验收的实现，保留 DSHU 的对应文件。"
+    },
+    {
+      "commit": "ba7e185f9c1b364271afbab0bd46e58d12e0aa5b",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "291382579b83e220488647a1746d1e2da87a117b",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "36578bc8da9e54cf32acd769c9ffb06c998687d9",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "88a9917a3333448d34da9020c74cb5c4b3c3713b",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "028a039e135d8df392ead9cb408b119b64a60671",
+      "reason": "不属于本轮已选中且完成专项验收的实现，保留 DSHU 的对应文件。"
+    },
+    {
+      "commit": "9e42110dc4f00b83ceadd8a8783e469ddead1656",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "e86156073c67631d4ff48d3ce0776efa3405832c",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "88b12de1c36ab000e83113058c092b5181eeefc7",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "ac8ab50d43aab49aa5a6354c874c5901f5fdf125",
+      "reason": "不属于本轮已选中且完成专项验收的实现，保留 DSHU 的对应文件。"
+    },
+    {
+      "commit": "abb3e8bc3b561637d57cab641c88c32eab69709f",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "7d96e28ed08b4722842696b5fb32ad7ff3f5c550",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "f53fe1fe22311b088dc547a66e401e12c76ded88",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "8b50c2c48e60c8593ea6cc61b098432a91c692a1",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "bc4141062e2987eb11f5e9a8d74a45b4c29ad5d4",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "bd04b09c3c2d98c1938c2c7317f178f9c09b551e",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "6f2d921d7d9dc0f512629a6f96eadca350cc9b43",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "d7f299cdf8647c335670576e4381b9a30cba75ff",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "b2ae00b93fc11ce4daf834dc7963d8b015b2ad93",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "1b7cc0b91547fc23d64a163add6c17058ce8ea2e",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "da19c792b6e74ff63d90309fc153cf9bfb36365b",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "e471814547b25ad95382804feccf8b658c8d9092",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "9383f8189842a6158edbe1b97843fdd1aad227b9",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "b76baac7524d7a011886487ee3a2a2e14499cdc5",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "48fd92d086990609eec090241ff2b50fb785864e",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "fa16e5ca4a9378be1a8eaa14005faab46782242a",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "e4357e92dbfd6e9bf2df80a94326c630c035c971",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "11784cf39fe35bc11f15a95e415078d2d793e2ca",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "daa81220f04491ecea2e24cba8d445b80c9388f4",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "3c04918ef699c6152a653a5edcd44d87f562bfdb",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "1a4ffcebaaf290331656e73bc06c7763c819af51",
+      "reason": "权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。"
+    },
+    {
+      "commit": "f0e6c9a94327c43bdd283ddca4f78f2ce024ff29",
+      "reason": "权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。"
+    },
+    {
+      "commit": "03e4c42c893813bff52014897d81a537c7a809a9",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "7111bd6abff9df0cecb24d00dba201a441acfff5",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "ce3e921fe69db49927bc2cd0d08ea229b5da0765",
+      "reason": "不属于本轮已选中且完成专项验收的实现，保留 DSHU 的对应文件。"
+    },
+    {
+      "commit": "5a255fedd807f93a68f3841c8a4ed433c189afbe",
+      "reason": "不属于本轮已选中且完成专项验收的实现，保留 DSHU 的对应文件。"
+    },
+    {
+      "commit": "9a929de947e3a913d5dec08cbc47e018aa63d180",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "fd5cdd00a569bbc543912b3a54fe12392c8edd1a",
+      "reason": "不属于本轮已选中且完成专项验收的实现，保留 DSHU 的对应文件。"
+    },
+    {
+      "commit": "912de0ee409465b873022c5bcbc4827d06af6ab6",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "e6dbe4e0011487eb901b9ecdf55a7876e7a58600",
+      "reason": "不属于本轮已选中且完成专项验收的实现，保留 DSHU 的对应文件。"
+    },
+    {
+      "commit": "b6e41dc033b713963548c9d81df61dd6bd1d389b",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "248fc7669c9d07899592eb43dc7e325c4114232a",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "6f8d34b1fc4cdd170db2d95286e1e19b84814b8a",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "05dbeb2f67626d5fdb85fd8f42eb27adcbd45178",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "53407b2e6d20771c776109b6138af89b92b168b8",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "4e46926fb9a22c2ec0a0972794db65a0c4a5b499",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "a5b488988504d479e8b1e7f6eb30205c87d39d1c",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "8013d2463967a6262b855c6fefb4ebd1f00d6203",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "5d27d65184440e0ff67e14bcba160aa0fd1f4ebb",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "421f2738d8cd126a9331686ce92909a25ac33aaf",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "1abe9817edc1a057383150ea23d7eebdc0b43a92",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "be729732477c4f918f9ffde213bf8cb74dbd32a5",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "25f9a123d1bb4639e09b52698d2ec2299499c028",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "7dfb4e125cbe80dd138ae109af313e50a79d8606",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "d825db70e0ca26a3752ca6ddb4f86909d950ee6c",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "f1ec52170cc8079a0995c8f2e8606f7da9724a84",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "483fe24766bad5b7e47d823dc6d2f697541b7d44",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "33c34885971cfea76bf1a6fd211952f3d3c982d2",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "513f076b0635d907cef5e4af6d9cecc84a1ac163",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "12746a71cc1a4a432058abf1fce02de40ec5ede5",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "d9b7511166d058a71b79dc6d1ff9ea9823611c82",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "adc8554c036b697e0872607855bcdc422c78dc53",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "4485be9cd13245ea4ee86625a96b4e0d314f51c5",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "0aca34db6becc718a19c607d32693253def79980",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "c9353d6708d1e6fb64cd54fa1c4c727ca2907c46",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "3ce6885b5e88ec5ad0bf16b2b950e7f8734b6511",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "2a906ebc51b21d08bf984a4a2b302ff110220b59",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "e5d6e6ce96ffee746f499ccf8627d32552e4b0a5",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "fba0a98ef7a260dff660353a4f8c28b7e2e01756",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "f0a1488d0751989d3c77153528bbdfd02df50360",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "1ab6c886f36ece90a4f8b48251cfda2a7a0e872e",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "cab5071f70979481124614c7742c424555228047",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "4ed4fe5b487a51dd168529f8b611c230fffb59af",
+      "reason": "未独立引入 sdk-app 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "6fb30036e115962cda1a01d3af6f0153a141f68c",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "460dadac513bddb65624551a0485442b3a7027e6",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "e54d8ebdb81ad2eaaf88bbaec9a2c4f4df4bf48b",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "df85cafb5e17c29d4f6d33e93f67793aafe46ca8",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "4b8b2ba1fd9825c89cf017d3bc7576924286ab7b",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "c398d3ae1faa01a9318c3d79004151ebb5f8b23f",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "34079f90eb6981482be9e37f48de877fc2997a60",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "6bbfb762af141784b4451bd2aa40f6d7fbc9ce42",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "e6b61856071e769409fca725622d4c2284328fb2",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "bd95b7f5fd52d9ec1f7d3b679c0580f648fce5ec",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "3f68b580dd0cc0446f2ec805396773d8015084b5",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "e8fe7c1f3bc18a88ce73754d2c1ef6b71733559b",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "61deb21272b32ee4c7eb66856bce28db16a419b2",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "6468a9c4ae0d35a7911dee9136df2551e8684bd7",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "0b0fec5e2e0262d8da743bcca290f2025beb9824",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "dfafee5fa3e8211664933a1fd55a1d573d8f22c3",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "f7eb6fa60f508fabd07b4abdf7300d4f2f8543cd",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "0cb2bbb9b550b7da3ae009f0a26aee5cd2a907cc",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "dc07fc3f13e88be8dd7a979892c2ed4126525701",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "832c0d3a4f4090335007f44103ef56dc33b93028",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "4fd1d53ba32f170951c56b456f79ab5b370f594b",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "f5cd4c0f9d4534029d0e2816a966ecbb00991f02",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "6fe41798d1d5c2c3757940760b438f9589db6f1a",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "cfe24186a1f67b8445b3306e5a5fdb8e04011f5e",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "a0a5d0b15a5314e0f377c3d0adae1e4d7904734e",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "1cb475cb4049ca16f1a475181e1690738cfcabec",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "c424b200cafc6ccdf1a167cbbfafed40adfd6218",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "6c323533c03f5bac93f5da50f910b2eb97291733",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "20553a6a52d1471e0823a6edef159ec31b76a214",
+      "reason": "未独立引入 deepseek-chat-import 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "22a4c542a482f27807458d9d9f1df8a836cde893",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "15ea6f1ffc205cf17860e8dd70bd73a4963e306a",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "ddf57c3c1f4095862d3fb3224841ead63ec2c0e0",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "a1aeb8c731c52fdbfa3102755785a315d3e7b7bf",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "ff7fcc96feb2aacaf435b5ec2e551d403eea5b8f",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "4c046f5b77140beceda6c9bc9498e137cebff446",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "0c68e3ba409790970c61a5e2635b43e5cc9518a9",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "906ca383551accc1cf2bcdba112c17703937b66a",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "43c7cca3ed9ce9c29274f33730a609927fd742e2",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "dafa59d4e7d7f901f54ee31747db17bb9c2a2238",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "9f668795a27e7d9f4fc5cf2d0828867592125d68",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "92f01b1cc810adb6ff33d9318129baeca9b5c09b",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "0949109fcf995f0c02a7cde99adbc1eeeefdb4ff",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "b5bd03d4f34fc4609aa3a33655efc218d72883cc",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "2c4419408e2d6e2a0719f3e61e7f26e113f1d78c",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "b51c10f5b3dfafebde1a9637b0451c2f88c3ef67",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "c3c60ebf867e159c093fb9f21c247c29c02e5a31",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "d79ca06d135046fa18934882da38b70349edbcbb",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "0444326488ecf969243772c813d9bb08872fe361",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "a254622122717b9b4239e071c8e593eb5ff274da",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "1c71852b961c40f9e9af8a65bdf6e34dfd9dc33b",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "f36597a3b18a22bacb6026b2d247aea699f88541",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "1008a86133c2b2d147798b4a0978dc350287678d",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "97baf90c63e5bcf58f8b88261957005010b1cab6",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "7a8ec8a571f843ecba3a30c36e746a63402ac66c",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "d435b5a6d5da55933711e98a45c52f1e1b8f4266",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "099ca74356c05503396229a65b28e25f71c6aac0",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "4e1705ed10eeca2a6280958d514bab2017131415",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "607efd66ae2075e0b95667311a8add85905d2f62",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "64f6161e16a5b4316a4b541acb2afaa579e55dcf",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "549f2b1da8dad00e986e0518f9012efae8440c54",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "dd89c81370ce941ef65fa4d0a0e7685cc38f6739",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "1d94bf13c832c9f85ff64dbcb6c12d195f724671",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "da6c682dcf7f077e12818960049a3e7f42c0ac5c",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "6956e7b6745af95e18c5ebd4834212cec7bcb182",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "45c7f1cb915bb7e2895e20bb6a1034a51a25d2ff",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "a303ddbb7f19eac8d66bb497779e3ba74cdfedee",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "207c4459705f364d3a35f8ecd85f7306db0a72c1",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "bfd688b823d6a37ed749e3cdb82b30ba4045babf",
+      "reason": "保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。"
+    },
+    {
+      "commit": "cdc1a90d2937d8af7bfe7c07abac3f604518938b",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "665ea61225d192511d12d696b9dcab66fcada8d0",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "3ac9e411d4973920a5e174502952546efa164bcf",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "bfe2eedd6cd90775e76738811544570dc361b77f",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "b5b24fe3db0322fd5e2547069f194bbab5d9d7c3",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "dfb12fe46dfc33c62b0c27712d9638d43aa9ee0a",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "a2e0e933310b4d7be1830628d149fff72c59f4a1",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "af3c4be4a92fefdd4fd45307187d3de3cff7a01b",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "a87c8da562830ae8a3fc8f3b8313de5af8e98d88",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "c6666fd59756c16c92e241a46456717b7a5b8de9",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "2c73c6ba823759ef481dcd99c04aad1f3d4ef9c9",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "9850723c33901cfcefbffbf74236288a8a16db6e",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "93155b45210dbddb6753273f3011100dd66ed25f",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "29d0d9cd9f2243e9d29423626526fe50d00d957a",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "95a2e27cb16d989190de2e4c46ebb377e242522b",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "8e5fd87a329bedab358c80fed7512356bf108532",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "6a9d7e3992a46fdd442d5b67da50c8dd35b476c2",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "715d2c871fcffff3f2889c8212c6793cf931a1f1",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "b835ce73a207fc4429427ca1bc25c7af8c699df6",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "c4f8ce772f0a36b2aa03ca351309a8e74fff8d82",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "3c455ea01de9501d634a6d7601443c298946e8e9",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "3c181c1474dae11927417a19dabb4cf85e76a8ad",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "842fd22f0dbbddfa683bb57d61d3006c270bcbf5",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "68c9b158fa15784ce78b21fd896082a6c9769441",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "580ccb7dee85a2cc53f9649694472a87beb3d6d2",
+      "reason": "权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。"
+    },
+    {
+      "commit": "1f0acb0ed788c51f272c9b445b7bff88c790cd08",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "49059c82f9ee40a48132926f50dca9b52f3a54cf",
+      "reason": "权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。"
+    },
+    {
+      "commit": "8676b34d726bdc249caad3fd62460cb5b6b5cbf3",
+      "reason": "未独立引入 tool-fs 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "44013ed4fb2be48c02643b3e3edbfec5d4fcf189",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "97fe43afe6942b5810674cb282b73644686451fb",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "e1bf17dfbdb9a8febe117074e366214a0e2510d0",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "0bb3be40f8e5d05bc4ceb5de27a64fe40d2e4d8f",
+      "reason": "权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。"
+    },
+    {
+      "commit": "9b3bec9708832a7665ade370499ba4933e3cb360",
+      "reason": "权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。"
+    },
+    {
+      "commit": "d471cc09995262ae0762ced43ba7baaae2ee85e3",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "6a9ea4ddcc498480daffa70c35a1d65126f2a8f0",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "8cbff19ba5bf6c626267b33c7386a43bcf8b5f43",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "2fc04dbf27ca3c4964da3d695a50c3b7be682703",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "e8ae30c8cb866747f74670251876b5bbc9f60224",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "aa6088c9077752692bd6bed954201ab6b547c709",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "e3bb874056d368da5b6cda686631e7c0406eac43",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "c193fc2a65a953b2d6240b48c9f2d9e166877bc8",
+      "reason": "权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。"
+    },
+    {
+      "commit": "d659eab5869d552e69a5d48831877d8260941aba",
+      "reason": "权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。"
+    },
+    {
+      "commit": "d5cd84ff6dea862a55106fa7e49988e0f9b2ed9b",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "79e083fe49d8bec0c7b31183d182a0ff27cf56b9",
+      "reason": "未独立引入 creation-recommendations 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "399599ae8238c6ac109e7bfcd470387f7ed42494",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "969d9f9520245c4656fc2014d6cfbe5643c3df5b",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "5d163433e066735a355f264ed5218123410b6593",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "6feb89e051b555c716854ddd949e6da4de2af654",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "06983e9103c6a999d55ad10a678a2d6447091574",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "968358ea0498182c879fc1dbcda44a7940ef318d",
+      "reason": "远端共享和附件传输保持当前权限、配对与撤销流程。"
+    },
+    {
+      "commit": "7574f719422f34fad2e9c7d176a235957684bb8c",
+      "reason": "远端共享和附件传输保持当前权限、配对与撤销流程。"
+    },
+    {
+      "commit": "81669ba9cdea7c076e97b09a238e84e6633ced2a",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "d57c0282b906c7a186f1c1e377ffd8b4aa87d13f",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "bdb888eb689f9f56f967f5f1be45a242a9f77add",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "8fd222b51f0db8b54ad1a710f808c570e30df8d7",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "54ceabba2d1ededa1799e89b444473def0e2acb6",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "1438385bb3a5a34f3fd875d95cd9bbae7797bac6",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "5f195750d58e0092d8a6b096d5917273ff7cace2",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "429b090fd0ddd8069427fa488c1c0901e73c59db",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "dc6cf8735f5bc172a702d5b8b23d2e06065485af",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "85067dff94e22ba984c51156b6f86d8afa19c875",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "404ee6fcfe318b480ca21ef228ea7e37a703c2d8",
+      "reason": "保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。"
+    },
+    {
+      "commit": "945a0786bbf6bdbb29d61863317bf813fbe7f358",
+      "reason": "保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。"
+    },
+    {
+      "commit": "a2cd11596a4d9abea8ed63ff0318d05d71a017c6",
+      "reason": "保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。"
+    },
+    {
+      "commit": "5a25f7de225314bfbbc271c89d952128dd9abe3a",
+      "reason": "保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。"
+    },
+    {
+      "commit": "a4c7fbafb19bb7eb56885e64a9151a7012d3a270",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "ec60a8be13f391cd8acb491d968232d7cea7bbb3",
+      "reason": "保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。"
+    },
+    {
+      "commit": "916e633682c313dfdbaeb885c9d7830c9c45229a",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "58152125593f9d6e3234f828c84d31d1139b0ea7",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "335d2dbdf45384b9b9edee556742a4d662cdc14f",
+      "reason": "保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。"
+    },
+    {
+      "commit": "1cf08d63a45841c28fc30be4a790139321541dfa",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "89f6473f19ac184aa40df917ad75979f884d0ba9",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "e9efd334e92e56262d4139df286d0e9ec7f72dad",
+      "reason": "保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。"
+    },
+    {
+      "commit": "c9a92fd8820195e6304a536cd64fb01eca51415b",
+      "reason": "保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。"
+    },
+    {
+      "commit": "6ce2890e4d6f2706758ea983ca87da1a9dabeae5",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "fa3651bfe73b0ec918ef88e6cca5c519f9678b55",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "26ed6b9bf52194b861e0386eed6153d3e1c26bb2",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "93f9a640ca113c5c68d395a614706c4ad90da644",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "54bb801675d72e5dd3b4dd0a84960d482f0c22ea",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "a95ecbb8440e4fb10bbc6fbde456b2f8deba6827",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "d1ef95c8dbf4a2c6b981f85ee93720d2cc2c7fc6",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "49a041b5010e139a2b9674a5c4205b172bc98656",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "e3ec33ef7184f520b2e2a00b66bd5d748bf6e973",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "6d49c9d9dac59d7dc4c424e98e8ab02f21cefab1",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "ad47dc2a14ae8d8ba622af805b29c424a4cb1041",
+      "reason": "未独立引入 base 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "3d01039caa88a8259ec36d898e9d0e2dc2c51fff",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "2d49d8d184b40d5287e58ab6e91beffc9ce79e23",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "6dd70afd86c76f368c9efbf3e94cd9b13cc7e6d0",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "e277a4f6b0985575bb1116a2a4d1a348b911163f",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "4e6f1a05756dbd2cd700b0778197a6c139795b27",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "b079205813186155f41e9adb92a6916b915a0c5c",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "a483fd14c27cc443fdc80b19b8df978927177b5b",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "4d4e5057892f95a715e1a35d9377f200d83aa316",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "9d6eca29cc67dcda998499287f1ec32cb888a2ee",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "7d9a60af559e7163d36a202ab0d2c18816b2abe1",
+      "reason": "权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。"
+    },
+    {
+      "commit": "458b57252a6fa66713a369ac8b99208bad872f41",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "126389186c014c6404a8ab16c28a4bb3238c58d1",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "11a33575a731f1c3080a0bc26aa94be18a6fc200",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "de51cf7e9aef806ea0c16ee48502bbd8bf263805",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "b5a2471b0d9cd9d050309240e33d1c0790c9527c",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "44d293cc9646d06233dd497a01ef2c7cd2c5f479",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "c458ec17408d5b29f47abd90d6ae681b11a49fa6",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "dee4494289ffae3c2109cb19b5962f2e70f2b22f",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "0f077c01e904818a67496ff497ac93cc69b01f6f",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "05fc78a030ecf898ec28f107d51521476e101c07",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "50e5b38278a0a34f4a3be67fa13f87fd6965a6ce",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "cfbab499c0d7c3a7a3384a0e989e7af0d3a39dd9",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "039ccc69214fd6635431463826b3703e06a0c553",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "ebee8208ca4963389ea2e314d0fd4a25cc07bd3c",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "2e097bd21084ef3009accdc91a28851067628c6b",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "38c16f9152f3c17de1a760ac20afaa98643c56b0",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "1f28659e3db210ca77f3c0c01206fb3fd766d91c",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "9d21d75b33d05428b79c721fe22fde24dcfc9e73",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "36b7ccb935b2bfb7aa07fb3330aa454631b8cdc7",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "ef98281a9d60821bc3be72452f08fc147b16e18d",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "21cf8eb94d65f7768a5834742abce8d10dd35a8f",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "f050436d66d566e758392413f28e96eeccfc3412",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "db8fbef094645a8c0111bcb4b83877da4c7244f7",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "ad81d2d140ad424c2916f74e632eaff12bf7843d",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "107b470fd24a6510107065762623c7d326e56d66",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "23bd8fc5e5cf0ee498c9e2ffbafcc97ccdbff659",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "9c6753457bcbe6db680977c6a2bc72e25c5dfdaf",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "8ae0f7f9fe096b2f33e3e20d84fdfef88db92b50",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "451255f4c89209b1f4ee88e010fd5df12326ea52",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "9e59cf9cfbb3ab457ceb85e69be26a8bd4d4ec79",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "a5a88a84d60b5349470b7f92b2711d38485613da",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "8224b9226267329e3d95449fa81dc85c88e765f3",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "29d68d40a39813e7e678240c11858908e1654e4a",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "f5b3477a061caf3b72c8d5b720dd36dd1450b672",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "cb42fd9a7553e7a3a21e13c390100368069a7029",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "827146dd245e968b900e3994d6601a26a71b57aa",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "2dace9a666a95ff9d2027a563671ff633d01a558",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "cb167ed6572f42194e9d20cc0129e61a0b2abf7e",
+      "reason": "保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。"
+    },
+    {
+      "commit": "14555e067dd41babe749feda27159431e33ab8a2",
+      "reason": "保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。"
+    },
+    {
+      "commit": "2912c9ac89e207302320444dded584d27c0518bd",
+      "reason": "保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。"
+    },
+    {
+      "commit": "fb0b7e73b2fd41ad58f118c0e7181e1fa121222a",
+      "reason": "保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。"
+    },
+    {
+      "commit": "8a5f4c500790bfa59c1df7e74f308758c040b945",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "8f35df3957f1614e3cd1f6a7941cd648a4cff9c1",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "14672c16ecba77b0cf0e2b287e6d2ce62408179b",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "0618b36092da05edae5baf57e5127aee5f6bac99",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "44e9426d7e31482e8d69667e1d7b134f10a6fb5b",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "2ed6e4db15346498caf97b0b26b972c2ec399c76",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "8a096226460666d6511f01c10662e8ee84b56a0c",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "8d0ce8d76a6e42666497742868d68ce59ec8a6db",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "b690afcf08f19416c15833e21c5bacd8cf497b6c",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "4da34ee071dd4120d718195fa7d207ff77749027",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "4400a4b2ffa90d523a56f8e5343999b0dce20062",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "b4c4087f997fed4f546ca156175931d40ed164d8",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "1f7f9127696b84966254f8219af6a7b3b7467adf",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "1433985a4f009ad2eea5f1d29741f9334f206efa",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "ad7b2ea3bc8d507cc7da7006f9c912887c5ec616",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "6b385eff5a9a96b79a5ead2d5d020db9167bf8dc",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "8e79a95df92f937381ac6a39ee7fd7f3e27d5ddc",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "2818a5c87359fd794efca74682b139b0a6eaec0d",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "4c3e8a20094f721a5f4690227377b4835cc83624",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "edd209bc5c571e67f2df03ff7aab681a90cba7f5",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "7efa80cb4255c6876ec5343d4f79b8fe49deee3d",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "21cdceef82df42338de666a3df1809d0f945d1e4",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "8360915ed93efba4fdb59b705f44f4b972cd111d",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "52b1c602e25d9473c2603dd86884614021c175e5",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "92a62c685c818ceb4165de6e2d02cc830dc24df9",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "fbbbc31e2f9cb21d8ba147f2c4755277a913ad6e",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "19ccefafbe57ae2076bbe2dce122a40a0ee8c36b",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "9d4a9f4838abeec2295d61890e03729e6b9bdf45",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "8021d4bee44ffd07d95113e0716b8e4e8df54730",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "81f78b2ce335c6bd927a2dd7a358d4e3089635fc",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "1ecfbd3f7d3cabf95260785e4b6a1a6381e85b5c",
+      "reason": "远端共享和附件传输保持当前权限、配对与撤销流程。"
+    },
+    {
+      "commit": "e815355ddc4ea4f3b18ba2f0c971cd475c50b6c9",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "ab8bc259c41b9caed36f29a264394864074b98e8",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "3a50e965956f113a0a9fc4567556a7f367a1930c",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "e5df83b014389183c5836eb61bd353ce704fe4ea",
+      "reason": "采用后续提交 d20ed18c90 的命令查找方案，跳过中间的子进程服务依赖。"
+    },
+    {
+      "commit": "2f91c7513fa1275576550593aea39b0c4ad2484a",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "18b182ac4e7cffb1a93c7e1019a696bc32cedc7d",
+      "reason": "未独立引入 inspector 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "9c28045ff33852ad39e3034cc9de7e8f785a0141",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "1cc89dbd0eb9b60d0c754fd5b2e154f322f0f851",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "b04f77c41aa167d3ee2fcea9f964fec2ac2dd652",
+      "reason": "未独立引入 inspector 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "6a6cd0d1eab394dedb0fe025384b2744cb4ac609",
+      "reason": "未独立引入 inspector 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "911d3e9afeeb042d639525021cab4b25d554ea6c",
+      "reason": "未独立引入 inspector 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "2311ab45acd51738da4a192df38b0d3832317662",
+      "reason": "保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。"
+    },
+    {
+      "commit": "45be736ab1afa73d9473a2847a110e995c16f185",
+      "reason": "保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。"
+    },
+    {
+      "commit": "c83981b1d019bc1b38cd114988e1b6b2c3fea0c9",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "a5329c8e5ae2dd0ae05ccdff5d5bcaf8bb0e7c00",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "b4587bd8b3ad4bbce130f2207268cca2a7e4ebe1",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "10fc065661045ea7e35e7453cc2506630c5080ed",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "f15dc887aee753ed1110f66471593224ba7b1e51",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "182a8615aa516c934ceafd9c45526462bc753b9f",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "36e9f6b52b1ba1e0ffde5aa36860d437aa9d9c27",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "9b4843a636f748dfaf4bad22454727a79fcab177",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "639e301606593b103919e4a2952190e11bef309e",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "7f31e7923ddf7f613c592dc7dab81c03287c3177",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "7b4ae17a317d628dcecaeb0bd56f94994f9de380",
+      "reason": "未独立引入 token-meter 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "138d1b7083c2caa5e7feada3d16e9f77505b45f2",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "2b7dc5e9af1bacdcf1e46d600d46c9acad24641a",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "acd592646e30409b5a38af0ad9746edf5a57d57a",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "ee84affbd2d002bd3ea33f15787b4e185fa82829",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "2e142e8890546f2b58c0672a96e13fc3eeee269b",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "4c007cca5e7dec13bb09f5c446569763d8a45439",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "fcb70a3f6f32d3318f885fd1c40184052bf81495",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "d8ee529895f3bd2715900c58ca259609a23acbbc",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "615a66540055583b12594af1b0d546941a80c274",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "582899bf957cca888794f79333834a4dd6122844",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "334d8be4194cb0f74e5e17e68a6553ccf38a216e",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "8db22cfbdfa775147212e7d7cc5b15bad1b233c7",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "c60ce9f88041604a61051c3ea2c6dcd682fcea14",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "806e2f685b0856044f3016aaa2efd18567b8397e",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "3dab80c5a237d4fa33ca162678c7452c742e2b4a",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "c620c6e4993d49b0dd27193b5230469572ef84b3",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "2bef8e92e7c83393accb9bdcd25d83eb73407717",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "725cfa3d69b2f547377190bdeb89d97524524dc9",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "833fc66e6491cf9507580fdb1cd43a31bed481fd",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "b4b67de13a12bba3cba0d597c4f77a4aaf34302d",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "aed1f3055e593162b72c6e65ed0a0023401dd9f6",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "81e291474253b9a3a0cc293107e17f6b182ecf9b",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "f266d2c7cf248e60d9e4a318d3626681ded60403",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "d5833967c9b399e9032dc27690bffa7b6d5882ef",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "3f03f5f5c2742c00a5b26922b3ee0266157ccfb6",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "d3e7164cf2dac5138b35399e17873a303f511c54",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "72819155f25f009e5f39291e613553f12cb3422d",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "f3d914336217bb4ef53d85ac9f01038c4d722473",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "e990d14762f74659f3abf1ba0432bc25d6e8b1f6",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "86080e395ac6047c44d726a3230dae7e4c7f1711",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "a88bbf819e5644f57de7bb636c76fed20e40e8ef",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "a79cc6a3d4f07c2b3e28d5f5bb1c4e83b848f943",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "accb6ea7a57a059042955e338d18993d2f726488",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "651138e671c6f3aa8cfc3cb3ea8600715d60047b",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "a4a3f777e5100a8c734d377e0d056e0e55461a98",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "ea7174d3efe0b97d81f9e387b7a16df69aaf0af3",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "acc972e999a4ec1fc84e8427d9476a0cf55213ea",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "259b6b3d5ce30207964c53b75b7a9d590aaf88bd",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "01af50241ab224074610c951309166c7489fe2a3",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "135c8a6d44fb0c841f40e9f749cb8fd498b2e5fe",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "8d52e084a94ec74efef7cc9f1f03085c4567abbb",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "72071e75f56f6868ea9ebba4bc765ee4ae9b5ad6",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "7dca9764800d31038600163bf9e41a1a056ff192",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "733e5acc042327974723ed5e028540770e4b81f8",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "fbe19470a52f366c68ae9f2778544bd94eac1a48",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "0668347d75cbc85640e517bcf4bcd536309b5610",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "dbdb977239b20c4ed1692d887e0e395450eb6d99",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "07449d1ab59d71d463af85c13f6b263ce3f9c8cc",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "d4cba2428eba854b2ef552349fbae5f7f7c26922",
+      "reason": "保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。"
+    },
+    {
+      "commit": "207635ecfcc4178cd6cfc45fec4884c304d8d708",
+      "reason": "本轮统一使用 RC1 版本，不沿用中间测试版的包版本和发布元数据。"
+    },
+    {
+      "commit": "7c82c9e344f69d3ac9403793952654665ba9c4b9",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "e244cf47cd3918fde3078ae78101e128e7d2c001",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "2afd62720ae3dcf56e4891eebc202c11517e3d32",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "648b8c4bef8dfd98a4056d5c7bcca472920cd318",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "25c3aaf0c49908285fd3eb2a85509b86d959770c",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "a2c7d5ed22c68368e7e6d38e63ae0380ed482bf2",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "2f63da8c7b864d795e838a8ce4c7d8ddcc78a13d",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "6f641bfba878c0192e45e1a445677220105fd505",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "8c1d6b50d04710322a3b3fc7610d5d4de23acd25",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "d9caf6f347bd968747917da7fc665b37a2e9ecbb",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "c818858fbf1fdd641529792fabcbfe578ee8ce4f",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "d14d98f5b323fc64ac4a7594232bb7433030b452",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "ffacbdc1a2e7b7c90feda3b12a7e53c126b64344",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "06afac7840fb12fe8deb2a8f585ef88633490af0",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "a87686b4f1aa45cd704c15a3f05703b443c01ffd",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "c6eaec387e59aea8c30f10db9166e06c5137375d",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "4b7e1c9b2a0ff34ae09777106bed08e6264db6f8",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "f2d5b18b3a3b2407bd0f215c661ad7ae384c5efe",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "93fb8694f53486f2c6b9871dd5ffa8e2f71e6dc9",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "ba6c73ac2de8ca6b15ffdbd5b9085cd48a740e9c",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "7df631b917cebd8dd81a827e7693867830203aef",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "d93f9bdb5b424261dbbba19f7033a6cad9a59298",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "b3b8a0a00f9a041d7259da5fb55875ce214129e2",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "cdaca62cd2b751dcd511c67a609fd4e54e05dd74",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "bbd38132e9637b4e53e0ec1ae8f887d7e3de3a93",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "73e1b7693e620781dafbe3b667b25afc39913fa2",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "022127a30d45daca1ec06bc34ab6e63b97406daa",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "3c1da4783bd8865055333b65f0adcf5557f48ed1",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "12c4aa172c36a3a4d39c9f24514ef05833ebcc7e",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "e41ca500530071ea3f36439996ef17e0ba57cdee",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "17e9e3976c630921158cfee652e01537116d5d35",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "9579f0a57a6cbf5cb4575109f2e83e3ed787b4ec",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "200a00d405b7d5cd1f388ef5614909310f30152f",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "894cc09d424c0e8b66089c931502e71b9085c51d",
+      "reason": "不属于本轮已选中且完成专项验收的实现，保留 DSHU 的对应文件。"
+    },
+    {
+      "commit": "66bfc51919fbbff4a0903655067e3d5818a8a518",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "fffb3f2aa659db90dc03840baf2bf3179a04f138",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "7dab53cd642ab000dfd1c1d9ad4923ee7e592429",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "d71cc721ea7f3ad908c7e7c163f671243b8860a6",
+      "reason": "本轮统一使用 RC1 版本，不沿用中间测试版的包版本和发布元数据。"
+    },
+    {
+      "commit": "3c7aa1f95a6036ad5658076e6d947cf7fd3e50a0",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "99b1c1925cf413678fe7172fba61c8ffff8bb0fe",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "7d9179680668ed84f46aa99f0dbfae7a81fd731a",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "666e5f30e5fb70ef6787122db8cc832a8e23eef7",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "ca1b5a5c22f8e8d8040aef332e2cec3b619046df",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "7eb71db6dde271cf8cb1ac25515a46800890d013",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "d937001ffd400ec01a26eec3ba0393d77f2ab256",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "0c3510252924e9311898b517375db9ff6f8d9043",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "e9b6367fb9a3a4c08f9b657e96db08923170f2fa",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "bd4061ef9e72f935f241d7fae717eb1ad16b131e",
+      "reason": "未独立引入 inspector 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "1950212249b33ee1678f971fa3ce164789877e89",
+      "reason": "不属于本轮已选中且完成专项验收的实现，保留 DSHU 的对应文件。"
+    },
+    {
+      "commit": "1947214f47e24511433de9ded3053af8cc0c8a8b",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "a5692ae7ef5a27a09326e0e18c599457807a9b53",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "8891c3daa24a93f291f84dc0d133105da87ac0f9",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "6b65aeb93bb16954579e0ef8dffe27dbe9960cb1",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "c85624686a7077977253a7e47bedc7414e5a7730",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "d6cf8b68e3e8561a9fefcbc5ec9a9d07d7946694",
+      "reason": "保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。"
+    },
+    {
+      "commit": "d916a73f4d63229f0c45bba17e6c51acf2e9b77e",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "4b1a5d965331831cf0e284ce4b8b606b1ab5e699",
+      "reason": "未独立引入 ui-input-trigger 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "d39846802aa4cde9a9a013e2bc10bfaa562c6afe",
+      "reason": "未独立引入 ui-input-trigger 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "a6ecfa6155067743b8064f7649a0d4baf9bf4b5d",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "e2cea7a17a5d57315a1c5e83d9600e207f1d6af8",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "74de905db8b873b04dd8414bb79c6af6e26f08c1",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "2143245202ca9be710709fcfd64e48944ad14f6a",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "dea01d01aa808ed176e9afc665c07f7dc5a8ca38",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "6a6355b8b04860b93bb9ae29eca0b8fd15f7d10c",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "9d1552da6219644ef649d2f6293699e19523285e",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "572fcc6c62f9dbbd60ae045abf007c5dd42b8eab",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "9e0730994f55ae989784e1affa3a5ee60e48d7dc",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "22ff58282e72e979186653137a0c5bc944999440",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "21cf112e8ec6d20b349062b1804d86a48d833c26",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "d2d2fdfdec637c31950b817d618ae64a8173c30e",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "15a282ba9fee36b1affe139c05fcee38c7c1b579",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "ac45ca66eb229b16b96834ced2a27631e463424f",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "2814c957692530b0923f4b2b8cdcfe19c59f38a4",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "7fbe2fecfc278447d4be950eba968985b4cedbee",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "a9e842bb382648a43f69bd8931c626ae57f8a567",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "1a99b30e0cbde7e7e0d5cabfd81fe7aa7f90fe51",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "c548fbcadf6ff37d2bdf977e086d64fa2bb27789",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "fa64eaf403c6a029481e7971b0326f3ea1546eec",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "a339d909ffdf4f6318d9317c2018096fde675d53",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "8c7535d77b8bc9eaefdd9440372e5182d2548512",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "21da8db2314649fae147276f1b57f0826ccd937b",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "bd1633fc76297c041db0f8e9168eb53115f5b186",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "4b858d76558c8f87e749bb89c9e5228ac36cf705",
+      "reason": "未独立引入 deepseek-account 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "7ab22ad42a7d7277cc190ea977e8174ab95979ff",
+      "reason": "未独立引入 connection 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "7f05aa580230e33b1ccca6ab385cb6ebd93d90a9",
+      "reason": "未独立引入 plugin-manager 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "eaf2cef2cd414b44110ea5b8778cfba995b9793a",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "a1092470521007b460b43834adb199c35792b1cd",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "9408a527943b6e643afd027eccebed840b05253b",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "7443bbab023d27baac0092f1624f7ea7f9b0eaaf",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "0e5062e8780bdf3731c727b86264445785bceab1",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "cb92028f14c1a6fcf5a26a8ae52712da70f4de35",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "28d203ebf8445aaf54c9c9ff6af9b2ec11df1f87",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "2441afe8d3334e69a3689c1f93ad477302e9b820",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "2c866ebb73c4322445ea405361891fa83607d76d",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "d658a1efcf59f32f279e8984ba97c6f7f0aec189",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "212b3acbcb392407974242470d36552d033c3fbb",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "c29ce93c92be6a76b8214bd85ee83eb4f0c9b8c1",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "e78fc2be071fa209388325d1ca18dca371403a41",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "2a56f47fb71968e5e8d79235f58bdd1d18d93862",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "0923ce27728f2ff4626e42f6103a42b668495ff9",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "29e49e909768549c22389c6f62444ce88e5150d7",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "d5a468fc045494875eb3b0c513dbbc2e9afb3b22",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "6cd7c3028d0cc85baaa23a3f943be66fd120a9b7",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "b96b70a96152c88856d0c4bb792f034a61071ba2",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "0e34ec5ddc9c154b5b7fa75af68a3a81f1dac17d",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "f1be6abf4d8cb4c8981d61a810efda09929b80ef",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "11c33059b654a55a224287ddeef876f6779b8bdd",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "555b050d2d4840db8a85e28ee50566e5b7214fab",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "bf43d92f7d0c4528221fc3362b1ca86af91c75d2",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "dace51ddbdf631174a215f19663b3a24ca9b4d06",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "8b2cd51a14fc7986923671b0f34b2d4743fafe3d",
+      "reason": "保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。"
+    },
+    {
+      "commit": "5908db107e3002af991fa4bf8ea6839b2dc3a4b2",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "28229bddbb71436e05325f1d50d90fba35967ac7",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "5657f4d40b3119493bd70267b40d5dab891010cd",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "954014bfa8d8d29ec4c88943a6c308c2950096a4",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "f4bc71e54e331f5a0d80b8e549ffe99061ff097f",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "ab7b1fe610abb45c5ac07c71e4880b01369b9f22",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "2fe9bbf87d3bdc2e48b3317a8e22d078c01e9efe",
+      "reason": "保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。"
+    },
+    {
+      "commit": "448b57971d07e24fe8ce0d0c6ad3beb145a78d06",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "3704d7c3681ada74913c969938dc5f700446eeca",
+      "reason": "保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。"
+    },
+    {
+      "commit": "eea36691600dd44c0ded999eb45a0ef4ac38e653",
+      "reason": "保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。"
+    },
+    {
+      "commit": "bd50e1e7ec469d1979bd87ca3429196024280856",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "94ed7d754ca12c8ad049fd27d05f3bfacacd2810",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "50f5a763a466a504ca707a470b61e5ca2340f201",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "622765924a8d869c795c53911c42f280a151da7f",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "cbe33220301b7f34444d117fa00385a25e9adff2",
+      "reason": "本轮统一使用 RC1 版本，不沿用中间测试版的包版本和发布元数据。"
+    },
+    {
+      "commit": "e97dd1e4e173bc543d7988a541c597787dce524d",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "1291c2db76907f0d9bf98ca79dd0b183a45f432c",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "e0d49884b69a69188a9095423eb5375cc2bec35b",
+      "reason": "保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。"
+    },
+    {
+      "commit": "b28928c23450457efc528ea7c257774b066f5fe7",
+      "reason": "本轮统一使用 RC1 版本，不沿用中间测试版的包版本和发布元数据。"
+    },
+    {
+      "commit": "e165cf3c6ff2884a5bac80ea016c9fc9e737f9ba",
+      "reason": "未独立引入 gateway 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "83f51d545567edc51c0bc6181b86479526266f41",
+      "reason": "未独立引入 gateway 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "b934114d535428f37edee526cc1ca7061164d562",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "db09bb910c56dd3a036f4d69d24c1eaf7b488fc0",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "8de92769b68adb1a2a71e3f127b33a3b79ec94a4",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "d26abda2e1fa163b0ebffc6654ff848dc0f0c4e2",
+      "reason": "未独立引入 session-controller 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "77e235327d1ebc3e324ba124fce68dd9e7388dfb",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "fb95550ae1140c975053a022bc9322c4b0f07edd",
+      "reason": "未独立引入 open-in-app 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "8a75d60ee7a3ef57434e15f44a8d35933b68a9d9",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "04e247c9788d53d2de5d7b8154df2f94fba144cd",
+      "reason": "未独立引入 open-in-app 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "eb610873789c8b828c600feeda1b17c1dce62b5c",
+      "reason": "未独立引入 session-controller 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "67e7da0e093ee5d76a1d62ff8212b43d7677070b",
+      "reason": "未独立引入 ui-chat 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "750f1c7558a6691cd522cb9ca4da1a1644a00eaa",
+      "reason": "权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。"
+    },
+    {
+      "commit": "0d36aaad402c0d817e9f3a7b6862ef6b69691eaf",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "dba41ee5c5f8c983a08975e58366964a03cf832a",
+      "reason": "未独立引入 ui-plugin-recommendations 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "45349e38b19663447baa1c0051bd91166f2730b8",
+      "reason": "未独立引入 ui-plugin-recommendations 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "60f1492dd7c6ba526d319530c96a3a677db58ccc",
+      "reason": "未独立引入 ui-plugin-recommendations 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "8880b4685cbf357a032fc3c5e7583ef6435a0c8a",
+      "reason": "权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。"
+    },
+    {
+      "commit": "1ed67e0dde40dea137cb58e96204543d56e7a56e",
+      "reason": "未独立引入 ui-plugin-recommendations 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "118b2e4521b0c8de2ed6d2b8cbe42fc63df1e8de",
+      "reason": "未独立引入 ui-chat 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "5ebcd317557b05d17f6a7503aae719cf06ff5456",
+      "reason": "未独立引入 ui-chat 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "4302f1300821e3b6bdfe02dddac693a3bdab105a",
+      "reason": "未独立引入 ui-plugin-recommendations 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "961af6de4d36cf5e1e6ef027788cb516eaaaf63c",
+      "reason": "未独立引入 ui-plugin-recommendations 的这一项变化，保留当前调用方使用的行为。"
+    },
+    {
+      "commit": "91fab2d90f0f7d5e14a8b84a1beb0036ff208b40",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "ea148e06a3a933669df8301f7c877a1a5cb0392a",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "39bc789553d718ab794ec1be606b72de970091ab",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "3dc1f8201966b61d123c25c29869c3bb3dc40e86",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "57458cc5d0c62af55004fa88819f98d4a50ebdef",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "ce7ae587236c9dabed82c178df8a9e5a21207753",
+      "reason": "保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。"
+    },
+    {
+      "commit": "39124ca1a6e56675029311b59eaee49a559b859b",
+      "reason": "仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。"
+    },
+    {
+      "commit": "41b0972cf7a12eabb22afc6be32fd49467fdf6eb",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "84ed6a46af70ff3dcf5a20e15ca243f345209a4b",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "c04561b95ae8374d3d14a0675d6e41afee870f5c",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "3613194e191bbe3e9ef2ed7b1d5194d699c93681",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "d44f50c40513aead45ae6ad7a01b472aa18ca3b6",
+      "reason": "保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。"
+    },
+    {
+      "commit": "b112c863338ba8db86c41aa1f379c37a6ef2fec9",
+      "reason": "保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。"
+    },
+    {
+      "commit": "592ddaf06b059b6a4ea2e0aaba45d7dd14fdb33e",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "c99e3f3657b148792fb4e8146b6c24a03caa73e8",
+      "reason": "权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。"
+    },
+    {
+      "commit": "add6a65d935c80394ac33534ecef599dfd23937b",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "84ce0c210cc4dfd553ffbcf18823ee6da0cae476",
+      "reason": "保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。"
+    },
+    {
+      "commit": "5d37869bde8bdfc71a94ca57ff1052dc05143b0d",
+      "reason": "权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。"
+    },
+    {
+      "commit": "7cfd164cf5e30bf8c07f5cea5043b0967bdad38f",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "8cf9eff915e5fe82aeaae00a52d3c5c2ea6a02a4",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "9417807216a8cb46a76e1a0e28a8661a6584e58a",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "97b954883732e7167612ba5425c9573b8b608bff",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "9290c8f2b4b59b73d1faceac3721b094a9831a14",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "7255656f875e8b133722d3341434806ffcef191a",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "60e282e7df6744d7a904b6a6566170360888b324",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "b10f6530c22f6702064a8134e6ece538fa249e94",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "38deaa4d6aa02b0b4b9775c6976a7da44cbe388b",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "0b093caec5941b5f8064ac697ee71ad16f2ee76d",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "098c73b10fa5d53c386da2e3763d654e65660c5b",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "f01fd5f05bd477738a147057ca46b4a8a003f257",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "e3c6e0addcbfe85f2d93ee796b457048426bbb31",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "a0f14c1e97256a734c6cbda1ab00db5b8ee16f8b",
+      "reason": "权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。"
+    },
+    {
+      "commit": "34044ede7258dddcd8750bd17cad47a0ff2ac6d9",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "dfec33f3e26507a4775e20c55ecff8e738ceafc3",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "497f608746a2a94e1afe70cf3d68c52b70ae9cf7",
+      "reason": "电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。"
+    },
+    {
+      "commit": "2988ca215f4f6e99ab9cecde7d88225c3401bed9",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "d3b8183a9594de2545bd53777ca411bf6b7a7e70",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "89b0edc480b24d830f8a9531f993eba370846ea1",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "ba8d749aa95e99aafcb8f798f7ddb826dc3cb134",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "1d928f62d77d51919a41318ab1311c66715ec436",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "b44442da6404eacc664462a4db81bab68404d193",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "4ef4462a8c8178b3eab4c65c6e48d68f57553135",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "116b900dcaaf11f5205b9401d9f2138fb22ca139",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "a44c6dcc480b2e071abda5661697b0ce6272d197",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "20bfd9d3202ac8b1da09c50c7dda81bc6faf0cd4",
+      "reason": "保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。"
+    },
+    {
+      "commit": "09cfc9eb30f6c4adaa5ebb601a9e72aa683f7e31",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "46f160472a5f1873ba3c452dd97e1a74447a10f1",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "260b4bca46f3a30ef4f7b1cc051e347d342fcb96",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "52e5372ce99703279a3f6d5384c37c43abf502df",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "20a7973584d8716cc9374d6072164002f6b9d4ba",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "9924f5726ddfbb1598f9a4e0289653853997d0d7",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "cb11a004d9af1f000d1429712d7d4d8a4fd417ef",
+      "reason": "会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。"
+    },
+    {
+      "commit": "3598a598819277d901b3f59a2c5d5ea9bb0a3a7d",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "e50bc447a8bc86d752b334f7a22220249a317105",
+      "reason": "按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。"
+    },
+    {
+      "commit": "ae437c3cf08224765bbfe53b882457a44e3e33b7",
+      "reason": "本轮统一使用 RC1 版本，不沿用中间测试版的包版本和发布元数据。"
+    },
+    {
+      "commit": "aaf222ac0a54698137de7a879fb3dda92cac6f48",
+      "reason": "本轮统一使用 RC1 版本，不沿用中间测试版的包版本和发布元数据。"
+    },
+    {
+      "commit": "eab4141c6f84d89bf5a67f2fde68b07a34f3df1f",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "60b75ca9d99aa5746ef4c4cbad13445a1c273304",
+      "reason": "保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。"
+    },
+    {
+      "commit": "7e68def1425d7823ba8be30a037106e5329a208d",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "8e09645d5ad5efa85bc50263b4180c7a22cb58b4",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "84f7d77f6ef795d7a17aa86aa07a0c9c62dbb88d",
+      "reason": "沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。"
+    },
+    {
+      "commit": "3364309135e4a9c6003f7bf526f10e2013f870c7",
+      "reason": "保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。"
+    },
+    {
+      "commit": "c2d85abee832f72caeace8141315e16cf90ec2c7",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "4dbd82bc594e55036e60ba1c40eb6bb05bc6863a",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "2ee66f7cbce69f292987d109ccd56bae9aba561d",
+      "reason": "本地通用设置仍使用单个条目列表，没有上游的分组容器。"
+    },
+    {
+      "commit": "8e436bbb91aeb895e59ab93ff174c418230824d4",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "5d907b5e0c87ed2a42359a387553611caeac4ea7",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "5e9fd7e5c308d8f458c09c6a1c6c182ca94b5ad0",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "db9c4558abd1b4c622afbe18404c0afe9d73c660",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "8b5582ac3469a92583bbaf38c83eccde7750df09",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "0f8f5ea5e655d3d727c4f163ad58586d0d764ef2",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "eedd7487c3b86bb3bc314932388a8a2879717e65",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "e311c288ec103e0ce94710e7ec3b3cb3789d833d",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "7e69215dc274e05322ce466dbaf6fdd99f25f18a",
+      "reason": "本版支持本地多目录，不扩展远端执行主机、授权或文件路由。"
+    },
+    {
+      "commit": "fb9d4e0a12bda325440a35a0fc3dc4ad08ed8bc2",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "22f5e5ba5fe4990824a6d5101e75d752763d9ac0",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "f2d8902f427797b63f47a79bb406fe5cc724faf4",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "d4e3a4d60e85f3060cacc0c8eefed00a1995e021",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "43d83d8d682683141c8b8fa51f415ec196236691",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "6deba11893174f885b2543a972cff23451d1fbfa",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "4dd67f60c12bdb5ec9ab95ef9e4ff495db8f92c3",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "6ccffe8abb4165fad97b5b41dde6527bb9d9048f",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "968615279b52c8c65a9cd8c26aa24ccf4fc522ac",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "3629c645d65e712aca040512eb03710e80662668",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "de28f198c3f54e571e3bd6e87bc95821bff1449b",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "5a5f4e9c145a936e72288b9938d385e33c89888c",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "b4cf8218a619281dc676c7b2784c49d700ff1eab",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "a9df2f17138517b84b1bd0f9045033c9252850d4",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "ee730bf39453d88b2398946124e4c628665f5144",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "4f036af029e5dbc85acb08212567d1799c0fb8bb",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "b532017d793ff3f8f42ef3b96b49b79c67e16966",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "d9bbc53ace623cacf8bab1cad65ac4bc5d01bf13",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "07e9d98f56c4d10d9ceb83e9eb95651952fed358",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "96a5411f74236e07fcf329249d85b994204230c9",
+      "reason": "本轮统一使用 RC1 版本，不沿用中间测试版的包版本和发布元数据。"
+    },
+    {
+      "commit": "098d12577dec43d1c772ee426913b6d57b073802",
+      "reason": "保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。"
+    },
+    {
+      "commit": "d732f202ae5daacfd665e4a52eea0975ba0cfde5",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "a44e2d608724cccf691201808eb0b296e299bba3",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "65d078459496a5ac23d43a3cd1f78e624c4eb9aa",
+      "reason": "界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。"
+    },
+    {
+      "commit": "86da314bc8b66137a3aabb2c18a3a4243cc2128d",
+      "reason": "样式重算基准先保留为实验。候选未达到全部阈值，暂不接入必过检查。"
+    },
+    {
+      "commit": "5be142cd88e0a18c0b35d8126bc9177bb0785f88",
+      "reason": "样式重算基准先保留为实验。候选未达到全部阈值，暂不接入必过检查。"
+    },
+    {
+      "commit": "3e06c0809fb455a79956eadb513017dccd1a3298",
+      "reason": "样式重算基准先保留为实验。候选未达到全部阈值，暂不接入必过检查。"
+    },
+    {
+      "commit": "bc42376c7cd0885d251ce976cf134c9ae7407f8d",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "a4a2912505d17bbd457262f2f84def8d4f102d11",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "989fcb212477363de1f50a584e2c8566b69e3b58",
+      "reason": "保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。"
+    },
+    {
+      "commit": "6df123776bc47faaf69a15c34827ae22b7a2ec2d",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "392d584e8667a80d4642fa49918fb2a70c02571d",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "67a7e6cb2465e8ff69938e39befaf178e76fb18e",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "722071a00aa611f5c1010406407d816cda5990a0",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "e6917f33d33c829139f670441b7aa5032e73cd37",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "30088e3158c014855df0eb15b54ecca2c76ea77e",
+      "reason": "整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。"
+    },
+    {
+      "commit": "d096ff854627b392f4dd28d25e3ddd357b270f9d",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "eb17ffaf4cc9f1357d631af5628096bc682f9b90",
+      "reason": "保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。"
+    },
+    {
+      "commit": "47af3251ef6c42a0c463abb28ea1d610a36f1807",
+      "reason": "本地欢迎页使用独立文案，未出现该上游版本提示。"
+    }
+  ]
+}

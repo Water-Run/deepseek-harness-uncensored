@@ -1,0 +1,893 @@
+序号	上游提交	上游标题	结论	DSHU 提交	理由
+1	1a255326bd6062042f74570e8c0125e01e07061f	refactor(forge): split ForgeService into domain sub-services	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+2	98abe84ccbec589992bf432b4696df0e70d90604	refactor(forge): group ForgeProvider by domain and split the providers into domain classes	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+3	4834390909be5e2a155b3d4538107070bedaf5ce	refactor(forge): drop the repeated domain word from six review and viewer methods	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+4	7228959dc4da79ab33e0c38caa0d4e04a75c8c9c	refactor(forge): return a typed failure from findByHead	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+5	48b2c29d4ec7104e4b406d67a0daab4b6a9e9b38	refactor(forge): write the moved nested conditionals as statements	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+6	8d857f79f943d818039f9d589f6257cfb317eb67	test(forge): cover the sub-service inject rule and the provider capability sets	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+7	5a4588319c2d1d09107b4d8dfa45ed144263c13b	docs(forge): document the domain sub-services and provider groups	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+8	08fe89801b25156c6c4d59e60f4edbb4ffeb1169	ci(approval): exempt exec-host packages from Product Approval	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+9	21d74c64f5705da7cbbdbae8603495a0d0bcc8ef	refactor(approval): keep the Product Approval paths only in the policy file	跳过		权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。
+10	53e734d522215ee9c57d931d6153cefeed2c958c	test(session-persistence-jsonl): build the competing zstd target with a real migration	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+11	ad00362e65dc3487127067550c9655be4a3fd151	test(ssh): fail the listener bind without the socket path limit	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+12	50d13a14ff55e1da62122ae8686424b67ac8df0d	test(snapshots): wait for the provider's dependencies in browser fixtures	跳过		保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。
+13	a22cedbb8caa0ba0c93bddb7e209ebe2098c3fc6	ci(approval): exempt experimental IM packages from Product Approval	跳过		权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。
+14	f9c3a454fe360c9255c1b7cff5f1cb90ad85f180	fix(ui-settings-models): select image input for an added DeepSeek model	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+15	f9f5e314617fc143927a7d6210362e7a689d0034	test(ui-settings-models): expect image input on an added DeepSeek row	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+16	dbf471d4d925c94574889d1d108898c46ff5b301	docs(ui-settings-models): state what the added row's image default does	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+17	a847ace5f556637260cf588db363f153e6f42871	fix(ui-model-selection): keep the model menu on its sticky trigger in WebKit	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+18	ad5240ac195a758b68637a7176a8d3230285dfbf	fix(ui-model-selection): place the model menu with position-area	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+19	e6a5eb47711502df38ef10181b1f32963d9b02fe	fix(ui-conversation): place the context panel with position-area	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+20	96b4b8941f5f6f2494a5361f13144592b3018b3d	fix(client): keep composer panels at five position-try fallbacks	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+21	998dc22957a57e886670f528bc1fa7700ee5913f	fix(ui-model-selection): keep a widened model menu in its base placement	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+22	2bf2e71e63c8cff1b962fb0dc8af6bd06f6772e6	ci(approval): exempt generated Cordis catalogs from Product Approval (#10502)	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+23	9cdde3d7824e0a8222add5a15282786111ba8397	refactor(agent): move register to testing subpath	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+24	687f19ded15514eb319f8d325b4311c92003a4fa	fix(agent): require runtime Agent fixtures in the testing subpath	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+25	347c985b42a436be24f7c2c3681fb410c9f26624	docs(agent): move the registration upgrade guide to v0.3.0-rc.2	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+26	f64ef0b8bf8e7885d21c6831b1c3ea87f5669da3	refactor(agent): move test registration into agent-loop-testkit	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+27	3a35a9249dc39ae0982833b5091617df439c4e5a	fix(llm-pi-ai): default missing image dimensions to 2000 pixels	引入	69963c522e31330241944a764b3496c70b76a340	自定义 pi-ai 路由按宽高分别兜底 2000 像素，保留显式上限、计量和附件原件。
+28	7c4d8b65222f67c97aea8fdfb3c4a50374bdb001	refactor(llm-pi-ai): name default image width and height limits separately	引入	69963c522e31330241944a764b3496c70b76a340	自定义 pi-ai 路由按宽高分别兜底 2000 像素，保留显式上限、计量和附件原件。
+29	31571df33d9abf29d1d08664fb90f5264d11a747	docs(llm-pi-ai): explain the default image pixel budget	引入	69963c522e31330241944a764b3496c70b76a340	自定义 pi-ai 路由按宽高分别兜底 2000 像素，保留显式上限、计量和附件原件。
+30	8af1ae3c028acecac0f35b4dcd74133e486f3c09	feat(web): greet signed-in accounts on the blank home (#10275)	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+31	d79d4ff08b422d05553f8b645a14574fc2cf1a14	refactor(worktree): move the Session worktree flow out of the forge panel	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+32	823dbb89550ad4903d9e4b74a6b81007301a5ffc	fix(worktree): read the checkout when a worktree is requested	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+33	7e708e7986f18d96f5d3574951de66e08161fc09	fix(worktree): record the shown branch when the option is checked	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+34	2e1bbac36de12e6c794585748a3cac31ae606837	feat(worktree): show a Session's worktree only in its hover card	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+35	462073db6d20a1202ce6735d88db7ba34ced958f	refactor(worktree): tighten the worktree service's public surface	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+36	e3fb850d1bf919e20810a296429c7550c0fb6b7a	refactor(worktree): reuse the snapshot store for notices and correct READMEs	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+37	e8b5761014cdfba5f7d5c319b0280fbf645b2e37	fix(worktree): name remotes by path only and withdraw Session effects on unload	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+38	13aaeee683c4fe3f856a3d70b7afe4c89adcf11e	fix(worktree): name a remote whose path contains `@`	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+39	611c5f98ce254c4a106a210c8c68884889dab142	feat(client-ui-connectors): leave servers the tab already holds out of the MCP import	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+40	6ec0e8adb3809f4463c90e1073ed933fbe45325d	feat(client-ui-connectors): name the conflict on the tag of a taken server name	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+41	f83d33857042e8b54bfa46af9e39d1c035714481	docs(client-ui-connectors): state when the MCP import leaves a server out and whose name a tag names	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+42	3ccebaa518f7404fcf5c6ad80921b4445387e961	feat(llm-pi-ai): upgrade the adapter and OAR runtime to pi-ai 1.10.0	跳过		保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。
+43	7c320ef1335b566ba41825661533259228dc0525	feat(exec-host-ssh): use the Node and ripgrep already on the destination	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+44	50cdcb198977a82dda13d2edd4514674fe60f54e	fix(exec-host-ssh): keep the Node lookup line from displacing target detection	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+45	c43b98d7a6335dd6ef9c37a6597aaa87ccb202b6	fix(adapter-qq): use /v2/media-images for markdown images and improve keyboard buttons	跳过		外部消息平台未列入本次双端测试包的联调范围。
+46	dc07d55322c6584de10f5e55769f3fea4e8bae7f	fix(im): find a slash command inside a normalized block (#9185)	跳过		外部消息平台未列入本次双端测试包的联调范围。
+47	410402fbc69d19632274d39e7d18327039dbe391	refactor(chat): use Session projections for composer statistics	引入	e7ece13e7922446d42bd500dc7137e90c0d43e57	整场会话统计改读持久投影，移除聊天窗口的重复节点和计时。保留 DSHU 旁问空状态、费用与限额。
+48	e9593ba615cf3fddf0fd10ae2871815312b218a7	refactor(chat): remove unused token timing and align activity visibility	引入	e7ece13e7922446d42bd500dc7137e90c0d43e57	整场会话统计改读持久投影，移除聊天窗口的重复节点和计时。保留 DSHU 旁问空状态、费用与限额。
+49	fbca9f68afcbed2f73a77f55b0d027fba3f9f790	refactor(chat): narrow settled replies and verify whole-Session readings	引入	e7ece13e7922446d42bd500dc7137e90c0d43e57	整场会话统计改读持久投影，移除聊天窗口的重复节点和计时。保留 DSHU 旁问空状态、费用与限额。
+50	b53219b9624dbd268fbd68d1b80a8662f8bff728	test(chat): exercise projection updates directly and clarify plugin migration	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+51	b82e86eb02d1131b763a5eeabe8b4124decb0fcb	feat(im): support resuming edit streams in place and distinguish disposal aborts (#9189)	跳过		外部消息平台未列入本次双端测试包的联调范围。
+52	5039f20c6b9c73df5fefe0f348a2449f308597dc	fix(adapter-qq): send file_name when uploading media via file_data (#9673)	跳过		外部消息平台未列入本次双端测试包的联调范围。
+53	424d1ab3a9f24e6c9fdb4d239a1fec10231d20d1	feat(im)!: Thread-as-Chat, unified im/resolve-chat, and im/send-markdown + im/publish outbound pipeline (#10437)	跳过		外部消息平台未列入本次双端测试包的联调范围。
+54	a5f5735b10f9b225be9d0041c3df4b644bf30f10	feat(ui-settings-models): edit the API value of the Off reasoning level	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+55	5c75be9be529a1d24e5bbb1543eefe216d9310e2	refactor(ui-settings-models): build the reasoning rows in a statement	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+56	3a2ef591bb0501a53036e50ebea4de728193741c	docs(ui-settings-models): say when an empty Off value sends an instruction	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+57	d192e31455c476155742f8f0c4058c1ca6d96267	fix(cua-animations): hide macOS feedback panels during screenshot window selection	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+58	fb2374d788a3be01d26944b5abf99c5f14ce739f	fix(cua-animations): exclude feedback panels from macOS screenshot selection without polling	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+59	c478221df0b63109b193f57196438616e2f36ee0	feat(telemetry): enable shared product analytics on Web	跳过		保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。
+60	bc4b56c83ce7ada1a365dda6007f30c3a6d73753	feat(telemetry): include client_type on product event records	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+61	7b0f7587258edccc1f1313621c8963bbb4696ba1	feat(telemetry): share Host attributes across Web and Desktop	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+62	8875572811ec25e56e7dfddb19cb1bedc3ee4bf9	fix(telemetry): enforce the Web opt-out after profile overlays	跳过		保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。
+63	b9df0b128f842c23cf83e1ad1097501015876b6a	fix(telemetry): honor launch settings on Desktop and Web	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+64	3c36373959838fa0fd49606898cbc20fba1010a3	feat(telemetry): select feedback and product channels with DSH_TELEMETRY_MODE	跳过		保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。
+65	13428924fc11608a8b08aabd3b2c8407e39209b0	refactor(telemetry): collect the same product events on Web and Desktop	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+66	c6e06e4c77a883aa1dfdd8eb1950e6616189b941	fix(telemetry): warn once and disable uploads for invalid modes	跳过		保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。
+67	f7d9fd6dbd6ca10c27cd670396c43fa1d0864526	feat(exec-host): show progress and a log while a host connection opens	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+68	dc00d85ea35cdc8fb76cfc54f51c90d304f27ec4	test(snapshots): refresh the execHosts.capabilities inspect contract	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+69	0025fdf076f7ea59d0b978f6ddb5f86cef35d412	fix(ui-schedule): clarify the task editor's title, groups, and labels	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+70	2734b7ab85c381f40c8748a0f13f375bb4d9664c	Register Linux AppImage desktop identity and login callback	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+71	dc7167cf555cb6c8ebfc805259874836e889e471	Handle percent signs during GIO executable lookup	跳过		不属于本轮已选中且完成专项验收的实现，保留 DSHU 的对应文件。
+72	ba7e185f9c1b364271afbab0bd46e58d12e0aa5b	Restore compositor-minimized Wayland windows on a second launch	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+73	291382579b83e220488647a1746d1e2da87a117b	Narrow desktop entry filesystem errors before reading their code	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+74	36578bc8da9e54cf32acd769c9ffb06c998687d9	Index the Linux AppImage URI handler for desktop portal choosers	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+75	88a9917a3333448d34da9020c74cb5c4b3c3713b	Use the Linux tray to reopen workspaces and quit safely without a tray	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+76	028a039e135d8df392ead9cb408b119b64a60671	Validate the busctl JSON envelope before reading its data	跳过		不属于本轮已选中且完成专项验收的实现，保留 DSHU 的对应文件。
+77	9e42110dc4f00b83ceadd8a8783e469ddead1656	Route Linux desktop launches through a stable per-user AppImage symlink	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+78	e86156073c67631d4ff48d3ce0776efa3405832c	Limit unavailable Linux tray queries to one D-Bus operation	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+79	88b12de1c36ab000e83113058c092b5181eeefc7	Keep Linux welcome and workspace windows reachable after close	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+80	ac8ab50d43aab49aa5a6354c874c5901f5fdf125	Declare the platform quit menu entries explicitly	跳过		不属于本轮已选中且完成专项验收的实现，保留 DSHU 的对应文件。
+81	abb3e8bc3b561637d57cab641c88c32eab69709f	Exercise Linux welcome startup in the cross-platform fixture	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+82	7d96e28ed08b4722842696b5fb32ad7ff3f5c550	test(desktop): account for Windows paths in AppImage registration	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+83	f53fe1fe22311b088dc547a66e401e12c76ded88	fix(desktop): keep tray preference diagnostics from blocking startup	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+84	8b50c2c48e60c8593ea6cc61b098432a91c692a1	fix(desktop): cancel pending Linux close requests when reopening a window	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+85	bc4141062e2987eb11f5e9a8d74a45b4c29ad5d4	fix(desktop): finish AppImage registration before enabling window activation	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+86	bd04b09c3c2d98c1938c2c7317f178f9c09b551e	fix(desktop): recover AppImage registration and protect Linux tray activation and settings	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+87	6f2d921d7d9dc0f512629a6f96eadca350cc9b43	refactor(release): validate the Windows CUA signing source in the package job	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+88	d7f299cdf8647c335670576e4381b9a30cba75ff	feat(client-ui-connectors): import MCP servers from Kimi Code and ZCode	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+89	b2ae00b93fc11ce4daf834dc7963d8b015b2ad93	feat(client-ui-connectors): show the import sources as a row of buttons that wraps	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+90	1b7cc0b91547fc23d64a163add6c17058ce8ea2e	feat(client-ui-connectors): show the number of picked servers beside the Import button	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+91	da19c792b6e74ff63d90309fc153cf9bfb36365b	ci(preview): show the PTC blank-Session catalog on the snapshot diff page	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+92	e471814547b25ad95382804feccf8b658c8d9092	fix(ui-sidebar-right): show the destination layout at once on a Session switch	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+93	9383f8189842a6158edbe1b97843fdd1aad227b9	fix(ui-sidebar-right): drop a track transition in progress on a Session switch	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+94	b76baac7524d7a011886487ee3a2a2e14499cdc5	fix(ui-sidebar-right): hand the track back when the on-screen seat unmounts	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+95	48fd92d086990609eec090241ff2b50fb785864e	fix(ui-sidebar-right): keep one seat report callback across Session bindings	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+96	fa16e5ca4a9378be1a8eaa14005faab46782242a	test(ui-sidebar-right): keep the auto-fullscreen threshold equal to the frame's drawer breakpoint	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+97	e4357e92dbfd6e9bf2df80a94326c630c035c971	feat(ui-directory-picker-browse): let an owner title the directory dialog	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+98	11784cf39fe35bc11f15a95e415078d2d793e2ca	feat(ui-conversation): let a plugin mark the New Session workspace control	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+99	daa81220f04491ecea2e24cba8d445b80c9388f4	feat(ui-workspace): let a plugin add an action to the sidebar's workspace header	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+100	3c04918ef699c6152a653a5edcd44d87f562bfdb	test(web): exercise the workspace header action and the workspace mark	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+101	1a4ffcebaaf290331656e73bc06c7763c819af51	fix(ci): distinguish required and optional approval headings	跳过		权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。
+102	f0e6c9a94327c43bdd283ddca4f78f2ce024ff29	fix(ci): keep approval score details outside blocker section	跳过		权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。
+103	03e4c42c893813bff52014897d81a537c7a809a9	Separate Linux caption controls from system quit requests	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+104	7111bd6abff9df0cecb24d00dba201a441acfff5	Record paired desktop close behavior documentation	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+105	ce3e921fe69db49927bc2cd0d08ea229b5da0765	Guard the early preload before the HTML root exists	跳过		不属于本轮已选中且完成专项验收的实现，保留 DSHU 的对应文件。
+106	5a255fedd807f93a68f3841c8a4ed433c189afbe	Retire the removed nested application menu conditional	跳过		不属于本轮已选中且完成专项验收的实现，保留 DSHU 的对应文件。
+107	9a929de947e3a913d5dec08cbc47e018aa63d180	Exercise the Linux overflow menu, fullscreen relay and caption dismissal	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+108	fd5cdd00a569bbc543912b3a54fe12392c8edd1a	Check the Edit submenu without an untyped matcher	跳过		不属于本轮已选中且完成专项验收的实现，保留 DSHU 的对应文件。
+109	912de0ee409465b873022c5bcbc4827d06af6ab6	Share the Application and Edit caption menus across Windows and Linux	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+110	e6dbe4e0011487eb901b9ecdf55a7876e7a58600	Keep the caption menu receiver when observing locale changes	跳过		不属于本轮已选中且完成专项验收的实现，保留 DSHU 的对应文件。
+111	b6e41dc033b713963548c9d81df61dd6bd1d389b	Outline the Linux welcome window in dark mode	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+112	248fc7669c9d07899592eb43dc7e325c4114232a	Share a subtle dark window outline across Linux welcome and workspace captions	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+113	6f8d34b1fc4cdd170db2d95286e1e19b84814b8a	Round the Linux dark window outline to follow the clipped corners	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+114	05dbeb2f67626d5fdb85fd8f42eb27adcbd45178	Keep Linux window controls usable above update dialogs and clarify caption labels	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+115	53407b2e6d20771c776109b6138af89b92b168b8	Record the bilingual desktop update guidance	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+116	4e46926fb9a22c2ec0a0972794db65a0c4a5b499	Use the desktop About dialog from the Linux application menu	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+117	a5b488988504d479e8b1e7f6eb30205c87d39d1c	Keep Linux quit confirmation modal to the visible desktop window	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+118	8013d2463967a6262b855c6fefb4ebd1f00d6203	Use the application icon and omit the duplicate Linux quit dialog title	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+119	5d27d65184440e0ff67e14bcba160aa0fd1f4ebb	Cover Linux caption controls and clarify fullscreen and update behavior	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+120	421f2738d8cd126a9331686ce92909a25ac33aaf	Preserve Linux welcome window visibility when quitting is cancelled	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+121	1abe9817edc1a057383150ea23d7eebdc0b43a92	Use native Copy in the Linux caption menu to avoid terminal interrupts	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+122	be729732477c4f918f9ffde213bf8cb74dbd32a5	Keep Linux window controls interactive over Platform pages and preserve editor focus	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+123	25f9a123d1bb4639e09b52698d2ec2299499c028	Route Linux Close Page window fallback through caption dismissal	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+124	7dfb4e125cbe80dd138ae109af313e50a79d8606	Limit Linux terminal editing to native clipboard commands and xterm selection	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+125	d825db70e0ca26a3752ca6ddb4f86909d950ee6c	docs(core-guidelines): add G.9 classifying old values by their effect (#10497)	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+126	f1ec52170cc8079a0995c8f2e8606f7da9724a84	docs(session): propose layered Session fork for branch, rewind, edit, and side conversation	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+127	483fe24766bad5b7e47d823dc6d2f697541b7d44	docs(session): scope fork plan to branch and side conversation while keeping message-before cut	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+128	33c34885971cfea76bf1a6fd211952f3d3c982d2	docs(session): keep fork orchestration in the Session Controller and drop the fork package	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+129	513f076b0635d907cef5e4af6d9cecc84a1ac163	docs(session): remove repeated statements from the layered fork proposal	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+130	12746a71cc1a4a432058abf1fce02de40ec5ede5	docs(session): point the fork proposal at archived records	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+131	d9b7511166d058a71b79dc6d1ff9ea9823611c82	docs(session): clarify stored-cut upper bound, errors, and relations in fork proposal	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+132	adc8554c036b697e0872607855bcdc422c78dc53	fix(session): fork only at stored events	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+133	4485be9cd13245ea4ee86625a96b4e0d314f51c5	docs(session-store): state stored-cut rejection in fork contract	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+134	0aca34db6becc718a19c607d32693253def79980	refactor(session-controller): share one Host fork between session.fork and sidechat.fork	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+135	c9353d6708d1e6fb64cd54fa1c4c727ca2907c46	fix(session-controller): report the source preset's refusal from a fork with its own code	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+136	3ce6885b5e88ec5ad0bf16b2b950e7f8734b6511	fix(session-controller): drop unreachable origin check and declare session-data peer	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+137	2a906ebc51b21d08bf984a4a2b302ff110220b59	docs(session-controller): remove stale side-origin note and align cut terminology	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+138	e5d6e6ce96ffee746f499ccf8627d32552e4b0a5	refactor(session-persistence): store a fork from its parent's stored prefix and a continuation	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+139	fba0a98ef7a260dff660353a4f8c28b7e2e01756	fix(session-persistence): join concurrent JSONL close and validate SQLite fork source early	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+140	f0a1488d0751989d3c77153528bbdfd02df50360	fix(session-persistence-jsonl): adopt child writer only after reading parent fork prefix	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+141	1ab6c886f36ece90a4f8b48251cfda2a7a0e872e	fix(forge): load with the removed worktreePrefix key, and correct worktree docs and tests	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+142	cab5071f70979481124614c7742c424555228047	fix(dockkit): keep pointer releases over embedded pages in the host	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+143	4ed4fe5b487a51dd168529f8b611c230fffb59af	feat(context): share brief progress during multi-step tool work	跳过		未独立引入 sdk-app 的这一项变化，保留当前调用方使用的行为。
+144	6fb30036e115962cda1a01d3af6f0153a141f68c	feat(desktop): manage the bundled dsh command for Linux AppImages	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+145	460dadac513bddb65624551a0485442b3a7027e6	fix(desktop): show both dsh paths after installation and pass AppImage explicitly	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+146	e54d8ebdb81ad2eaaf88bbaec9a2c4f4df4bf48b	fix(desktop): protect the AppImage occupying the dsh command path	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+147	df85cafb5e17c29d4f6d33e93f67793aafe46ca8	fix(desktop): explain AppImage restart and missing desktop registration before CLI installation	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+148	4b8b2ba1fd9825c89cf017d3bc7576924286ab7b	Revert "fix(desktop): explain AppImage restart and missing desktop registration before CLI installation"	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+149	c398d3ae1faa01a9318c3d79004151ebb5f8b23f	fix(desktop): maintain the private AppImage launcher independently of desktop entry ownership	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+150	34079f90eb6981482be9e37f48de877fc2997a60	Repair moved Linux AppImage paths on same-version second launches	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+151	6bbfb762af141784b4451bd2aa40f6d7fbc9ce42	fix(desktop): bound login shell lookup and close its input	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+152	e6b61856071e769409fca725622d4c2284328fb2	test(desktop): exercise login scripts waiting on stdin with the real child handle	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+153	bd95b7f5fd52d9ec1f7d3b679c0580f648fce5ec	fix(desktop): simplify command actions and run AppImage filesystem tests on Linux	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+154	3f68b580dd0cc0446f2ec805396773d8015084b5	fix(desktop): isolate AppImage mounts and handle launcher moves and registration errors	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+155	e8fe7c1f3bc18a88ce73754d2c1ef6b71733559b	feat(desktop): enable Linux AppImage production builds and channel publishing	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+156	61deb21272b32ee4c7eb66856bce28db16a419b2	test(desktop): cover Linux source selection and correct packaging guidance	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+157	6468a9c4ae0d35a7911dee9136df2551e8684bd7	test(desktop): match Linux workflow step fields without unsafe assignments	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+158	0b0fec5e2e0262d8da743bcca290f2025beb9824	docs(desktop): add Linux publishing presets and website upload guidance	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+159	dfafee5fa3e8211664933a1fd55a1d573d8f22c3	feat(tool-exec-host): record the hosts a Session may use	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+160	f7eb6fa60f508fabd07b4abdf7300d4f2f8543cd	feat(subagent): start a local child on its parent's execution hosts	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+161	0cb2bbb9b550b7da3ae009f0a26aee5cd2a907cc	docs(tool-exec-host): record the allowed-hosts decision and regenerate catalogs	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+162	dc07fc3f13e88be8dd7a979892c2ed4126525701	refactor(tool-exec-host): record hosts without contacting them	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+163	832c0d3a4f4090335007f44103ef56dc33b93028	refactor(exec-host-policy): rename tool-exec-host	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+164	4fd1d53ba32f170951c56b456f79ab5b370f594b	fix(exec-host-policy): address review findings on the allowed-hosts record	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+165	f5cd4c0f9d4534029d0e2816a966ecbb00991f02	refactor(subagent): record a child's directory and host in one change	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+166	6fe41798d1d5c2c3757940760b438f9589db6f1a	fix(exec-host-policy): address the review of the recorded hosts	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+167	cfe24186a1f67b8445b3306e5a5fdb8e04011f5e	Remove the workflow and Ralph tools (#10511)	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+168	a0a5d0b15a5314e0f377c3d0adae1e4d7904734e	refactor(api): 统一使用 session/events 读取会话历史 (#10484)	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+169	1cb475cb4049ca16f1a475181e1690738cfcabec	feat(plugin-manager): redesign Installed workspace and integrate Connectors section (#9657)	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+170	c424b200cafc6ccdf1a167cbbfafed40adfd6218	refactor(client): move shared declarations and boot helpers without changing compiler projects (#10545)	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+171	6c323533c03f5bac93f5da50f910b2eb97291733	fix(types): compile shared packages through their Host and Client projects (#10674)	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+172	20553a6a52d1471e0823a6edef159ec31b76a214	refactor(api): use declared service types and literal bundle names in product code (#10509)	跳过		未独立引入 deepseek-chat-import 的这一项变化，保留当前调用方使用的行为。
+173	22a4c542a482f27807458d9d9f1df8a836cde893	fix(ci): preserve pending macOS desktop and CUA helper builds	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+174	15ea6f1ffc205cf17860e8dd70bd73a4963e306a	feat(exec-host-policy): limit tool calls to allowed hosts	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+175	ddf57c3c1f4095862d3fb3224841ead63ec2c0e0	docs(exec-host-policy): describe enforcement and regenerate catalogs	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+176	a1aeb8c731c52fdbfa3102755785a315d3e7b7bf	fix(exec-host-policy): give the host hint only for a tool that has it	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+177	ff7fcc96feb2aacaf435b5ec2e551d403eea5b8f	fix(exec-host-policy): address the second review of the allowed-hosts enforcement	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+178	4c046f5b77140beceda6c9bc9498e137cebff446	fix(exec-host-policy): address the review of the allowed-hosts enforcement	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+179	0c68e3ba409790970c61a5e2635b43e5cc9518a9	test(working-directory): reach the unresolvable recorded directory on every platform	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+180	906ca383551accc1cf2bcdba112c17703937b66a	fix(subagent): start a local child on its parent's machine whatever the list holds	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+181	43c7cca3ed9ce9c29274f33730a609927fd742e2	fix(exec-host-policy): finish the review fixes and document the enforcement	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+182	dafa59d4e7d7f901f54ee31747db17bb9c2a2238	test(agent-loop-testkit): cover the scoped Agent fixture	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+183	7ce6b48f36cbfa4aa431584614d6fd2901072881	feat(web): 开启智能体团队协作时在模型按钮上显示 Team (#10668)	引入	e3eb60d8c94193139e7fe88ac16676bbd62e4132	模型选择器增加团队图标，保留 DSHU 来源标识和窄屏按钮，使用模式的文字强调色。
+184	9f668795a27e7d9f4fc5cf2d0828867592125d68	fix(file-reference): list @ file candidates from selected execution host	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+185	92f01b1cc810adb6ff33d9318129baeca9b5c09b	fix(ui-reference): resolve picked @ paths against execution host directory	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+186	0949109fcf995f0c02a7cde99adbc1eeeefdb4ff	fix(file-reference): re-check execution host after workingDirectory.ensure	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+187	b5bd03d4f34fc4609aa3a33655efc218d72883cc	docs(file-reference): document execution host directories and file candidates	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+188	2c4419408e2d6e2a0719f3e61e7f26e113f1d78c	fix(plugin-manager): focus upgraded plugins and remember My Plugins navigation	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+189	b51c10f5b3dfafebde1a9637b0451c2f88c3ef67	feat(plugin-manager): make My Plugins sidebar resizable up to 320px	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+190	c3c60ebf867e159c093fb9f21c247c29c02e5a31	fix(ui-plugin-manager): address review feedback and export JSDoc	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+191	d79ca06d135046fa18934882da38b70349edbcbb	test(web): refresh plugin sidebar goldens and voice-input nav memory expectation	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+192	0444326488ecf969243772c813d9bb08872fe361	fix(ui-plugin-manager): remove resize handle border highlight to match app handles	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+193	a254622122717b9b4239e071c8e593eb5ff274da	feat(client-ui-exec-host): add folders on other machines from the sidebar header	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+194	1c71852b961c40f9e9af8a65bdf6e34dfd9dc33b	fix(client-ui-exec-host): keep the failed folder and the open attempt in the add-folder flow	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+195	f36597a3b18a22bacb6026b2d247aea699f88541	docs(client-ui-exec-host): translate the connection dialog and the kept folder	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+196	1008a86133c2b2d147798b4a0978dc350287678d	test(client-ui-exec-host): wait for effects the flow schedules after its dialog renders	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+197	97baf90c63e5bcf58f8b88261957005010b1cab6	fix(client-ui-exec-host): use the shared globe glyph for the header action	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+198	7a8ec8a571f843ecba3a30c36e746a63402ac66c	fix(client-ui-exec-host): address the review of remote workspaces	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+199	d435b5a6d5da55933711e98a45c52f1e1b8f4266	docs(agent-loop-testkit): describe the unregistered scoped Agent fixture	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+200	099ca74356c05503396229a65b28e25f71c6aac0	fix(client-ui-exec-host): draw a folder-with-cloud glyph for the header action	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+201	4e1705ed10eeca2a6280958d514bab2017131415	feat(worktree): refuse an execution host only while a Session is in a worktree	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+202	607efd66ae2075e0b95667311a8add85905d2f62	test(exec-host-policy): cover cancellation of a host selection	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+203	64f6161e16a5b4316a4b541acb2afaa579e55dcf	feat(client-ui-connectors): import MCP servers from Antigravity	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+204	549f2b1da8dad00e986e0518f9012efae8440c54	feat(client-ui-connectors): show the import sources as a switch whose thumb slides	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+205	dd89c81370ce941ef65fa4d0a0e7685cc38f6739	test(client-ui-connectors): cover the Antigravity import source	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+206	1d94bf13c832c9f85ff64dbcb6c12d195f724671	test(client-ui-connectors): cover the source switch	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+207	da6c682dcf7f077e12818960049a3e7f42c0ac5c	docs(client-ui-connectors): describe the Antigravity source and the source switch	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+208	6956e7b6745af95e18c5ebd4834212cec7bcb182	docs(client-ui-connectors): name the track and thumb as the other client READMEs do	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+209	45c7f1cb915bb7e2895e20bb6a1034a51a25d2ff	fix(client-ui-connectors): keep the source button that shows keyboard focus in view	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+210	a303ddbb7f19eac8d66bb497779e3ba74cdfedee	docs(comments): scan long comments and link module summaries to their references	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+211	207c4459705f364d3a35f8ecd85f7306db0a72c1	docs(comments): keep local constraints close to the code they explain	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+212	bfd688b823d6a37ed749e3cdb82b30ba4045babf	docs(comments): clarify UI state transitions and telemetry handoff	跳过		保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。
+213	cdc1a90d2937d8af7bfe7c07abac3f604518938b	test(worktree): share the worktree test harness and drop Host cases the service covers	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+214	665ea61225d192511d12d696b9dcab66fcada8d0	fix(worktree): send the waiting message once a check finds the worktree back	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+215	3ac9e411d4973920a5e174502952546efa164bcf	feat(cua): let one session simulate user input for other agents	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+216	bfe2eedd6cd90775e76738811544570dc361b77f	test(cua): cover simulated input on both native desktops and check connection options	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+217	b5b24fe3db0322fd5e2547069f194bbab5d9d7c3	feat(cua): enable user simulation per provider and count partially posted macOS input	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+218	dfb12fe46dfc33c62b0c27712d9638d43aa9ee0a	fix(cua): preserve peer input across consecutive posts and warn when simulation starts	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+219	a2e0e933310b4d7be1830628d149fff72c59f4a1	fix(cua): count simulated input on dispatch and held input cleanup	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+220	af3c4be4a92fefdd4fd45307187d3de3cff7a01b	feat(cua): focus Desktop on system input approval and reactivate target	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+221	a87c8da562830ae8a3fc8f3b8313de5af8e98d88	chore(desktop): annotate plain IPC errors for verify-typed-errors	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+222	c6666fd59756c16c92e241a46456717b7a5b8de9	fix(desktop,cua): expire stale focus requests and document submit exclusions	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+223	2c73c6ba823759ef481dcd99c04aad1f3d4ef9c9	feat(cua): fall back to SYSTEM_INPUT_APPROVED when post-approval activation fails	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+224	9850723c33901cfcefbffbf74236288a8a16db6e	fix(cua): limit SYSTEM_INPUT_APPROVED fallback to post-approval activate errors	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+225	93155b45210dbddb6753273f3011100dd66ed25f	fix(cua,desktop): handle NATIVE_ERROR fallback, preserve abort reason, deduplicate focusPrimaryWindow	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+226	29d0d9cd9f2243e9d29423626526fe50d00d957a	refactor(cua,desktop): activate Desktop through the native helper	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+227	95a2e27cb16d989190de2e4c46ebb377e242522b	refactor(cua): drop pre-approval Desktop activation, keep post-approval target reactivation	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+228	8e5fd87a329bedab358c80fed7512356bf108532	refactor(cua): reuse existing activate({ appHandle }) without native protocol changes	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+229	6a9d7e3992a46fdd442d5b67da50c8dd35b476c2	refactor(cua): keep system prompt unchanged for unaffected sessions	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+230	715d2c871fcffff3f2889c8212c6793cf931a1f1	refactor(cua): drop activation error code list and include failure detail in SYSTEM_INPUT_APPROVED	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+231	b835ce73a207fc4429427ca1bc25c7af8c699df6	feat(ptc): omit nested sandbox params and inherit run_code escalation	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+232	c4f8ce772f0a36b2aa03ca351309a8e74fff8d82	test(ptc): cover parent sandbox branches and refresh web/cua-mcp snapshots	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+233	3c455ea01de9501d634a6d7601443c298946e8e9	fix(ptc): adapt exec.parent.token and sandbox-policy test fixture after rebase	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+234	3c181c1474dae11927417a19dabb4cf85e76a8ad	test(ptc): refresh ptc-worktree snapshot after rebase	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+235	842fd22f0dbbddfa683bb57d61d3006c270bcbf5	fix(ptc): address review comments on sandbox inheritance and parameter omission	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+236	68c9b158fa15784ce78b21fd896082a6c9769441	refactor(sandbox-policy,ptc): mark parent sandbox inheritance without modifying ToolDefinition	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+237	580ccb7dee85a2cc53f9649694472a87beb3d6d2	refactor(sandbox-policy): simplify parent mode precedence without widestMode	跳过		权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。
+238	1f0acb0ed788c51f272c9b445b7bff88c790cd08	refactor(sandbox,ptc): match canonical escalation schema fields instead of WeakSet marking	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+239	49059c82f9ee40a48132926f50dca9b52f3a54cf	refactor(sandbox): simplify ESCALATION_SCHEMA_FIELDS without redundant builder	跳过		权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。
+240	8676b34d726bdc249caad3fd62460cb5b6b5cbf3	refactor(tool-fs): inline schemaFields helper using ESCALATION_SCHEMA_FIELDS	跳过		未独立引入 tool-fs 的这一项变化，保留当前调用方使用的行为。
+241	44013ed4fb2be48c02643b3e3edbfec5d4fcf189	refactor(ptc): simplify omitSandboxParameters with isDeepStrictEqual	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+242	97fe43afe6942b5810674cb282b73644686451fb	test(ptc,str-replace-editor): fix lint and cover remaining branches for 100% gate	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+243	e1bf17dfbdb9a8febe117074e366214a0e2510d0	fix(ptc,sandbox): handle nested PTC escalation, unconfined runtimes, and freeze fields	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+244	0bb3be40f8e5d05bc4ceb5de27a64fe40d2e4d8f	docs(sandbox-policy): align SandboxPolicyRequest.parent JSDoc with precedence contract	跳过		权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。
+245	9b3bec9708832a7665ade370499ba4933e3cb360	docs(sandbox): sync SandboxPolicyRequest.parent type-equiv JSDoc	跳过		权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。
+246	d471cc09995262ae0762ced43ba7baaae2ee85e3	fix(ptc): resolve bound exec host for outer escalation approval	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+247	6a9ea4ddcc498480daffa70c35a1d65126f2a8f0	fix(ptc): keep local runtime at standing policy on remote host escalation	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+248	8cbff19ba5bf6c626267b33c7386a43bcf8b5f43	fix(ptc): isolate local runtime policy from remote parent escalations	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+249	2fc04dbf27ca3c4964da3d695a50c3b7be682703	fix(ptc): address review 6365541065 findings across code, tests, and docs	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+250	e8ae30c8cb866747f74670251876b5bbc9f60224	fix(ptc): avoid busy-worker conflict and suppress plain-text denial guidance on remote hosts	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+251	aa6088c9077752692bd6bed954201ab6b547c709	fix(ptc): address review 6366997995 findings on remote denial guidance, owner-scoped busy tracking, and contracts	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+252	e3bb874056d368da5b6cda686631e7c0406eac43	fix(ptc): track activePtcRuntimes per token, fix PtcCalls baseline, and restore ESCALATION_TARGETS type	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+253	c193fc2a65a953b2d6240b48c9f2d9e166877bc8	chore(sandbox): inline tool sandboxPolicy.resolve calls to remove duplication	跳过		权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。
+254	d659eab5869d552e69a5d48831877d8260941aba	chore(shell): inline pwsh sandboxPolicy.resolve without changing SandboxPolicyRequest	跳过		权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。
+255	d5cd84ff6dea862a55106fa7e49988e0f9b2ed9b	feat(exec-host-ssh): add configurable SSH connection timeout	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+256	79e083fe49d8bec0c7b31183d182a0ff27cf56b9	refactor(creation-recommendations): Creator 交付插件包后由宿主安装并更新卡片 (#10659)	跳过		未独立引入 creation-recommendations 的这一项变化，保留当前调用方使用的行为。
+257	399599ae8238c6ac109e7bfcd470387f7ed42494	refactor(subagent)!: remove the structured output protocol (#10690)	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+258	969d9f9520245c4656fc2014d6cfbe5643c3df5b	fix(desktop): retry stale COS feed reads after publication and rollout writes	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+259	5d163433e066735a355f264ed5218123410b6593	fix(desktop): retry mismatched feed reads after 1, 2 and 5 seconds and log the final excerpt	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+260	6feb89e051b555c716854ddd949e6da4de2af654	test(desktop): tabulate feed read expectations and advance rollout timers	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+261	c287fd87b851fff3714c0d23d4f7bbda87f2ac2d	fix(chat): keep paragraph quotes when selection crosses folded tools	引入	4fe9e608c195ec817a2c28fe515b56d590d1f008	引用选中段落时支持跨过折叠详情，保留 Markdown 和 TeX，临时地址只保留可见标签。
+262	06983e9103c6a999d55ad10a678a2d6447091574	fix(plugin-manager): size navigation and empty details to the available page height	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+263	a15406d2ee8c21ff811fcb0fafbeb6223f04fcf4	perf(forge): share one hover plus across the lines of a diff	引入	702961c36b38fb53d2e021dfb027482d682d3ca4	大差异共用悬停按钮，刷新后按当前行号处理，保留键盘和拖选。
+264	33dcb471d1bac81b2aff6cf48fec1ebdcd37e1f5	fix(forge): keep the shared hover plus current across refreshes	引入	702961c36b38fb53d2e021dfb027482d682d3ca4	大差异共用悬停按钮，刷新后按当前行号处理，保留键盘和拖选。
+265	968358ea0498182c879fc1dbcda44a7940ef318d	fix(liveshare): gate driving on the installed confinement guard (#10552)	跳过		远端共享和附件传输保持当前权限、配对与撤销流程。
+266	7574f719422f34fad2e9c7d176a235957684bb8c	fix(liveshare): upload viewer images and files via the read channel (#10555)	跳过		远端共享和附件传输保持当前权限、配对与撤销流程。
+267	81669ba9cdea7c076e97b09a238e84e6633ced2a	fix(desktop): finish publication after feed verification without creating Git tags	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+268	d57c0282b906c7a186f1c1e377ffd8b4aa87d13f	docs(desktop): remove obsolete publishing App setup instructions	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+269	bdb888eb689f9f56f967f5f1be45a242a9f77add	Simplify desktop publication completion and validate the production origin with Zod	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+270	8fd222b51f0db8b54ad1a710f808c570e30df8d7	refactor(client): read working directories through the Sessions service	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+271	54ceabba2d1ededa1799e89b444473def0e2acb6	refactor(client): resolve directories on each Session and subscribe by projection	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+272	1438385bb3a5a34f3fd875d95cd9bbae7797bac6	refactor(client): keep execution host lookup internal to directory resolution	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+273	5f195750d58e0092d8a6b096d5917273ff7cace2	fix(session-controller): keep a retained Session's directory reads current	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+274	429b090fd0ddd8069427fa488c1c0901e73c59db	refactor(client): read a listed working directory from the Session's row	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+275	dc6cf8735f5bc172a702d5b8b23d2e06065485af	chore: move the directory reader guide to v0.3.0-rc.4 and declare the benchmark dependency	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+276	85067dff94e22ba984c51156b6f86d8afa19c875	feat(desktop): recover from a rejected credentials document	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+277	404ee6fcfe318b480ca21ef228ea7e37a703c2d8	docs(credentials): state where the reset backup stays and who deletes it	跳过		保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。
+278	945a0786bbf6bdbb29d61863317bf813fbe7f358	fix(credentials): cover every document-recovery branch	跳过		保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。
+279	a2cd11596a4d9abea8ed63ff0318d05d71a017c6	fix(credentials): keep document text out of rejection messages	跳过		保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。
+280	5a25f7de225314bfbbc271c89d952128dd9abe3a	fix(app-boot): require the credentials entry at startup	跳过		保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。
+281	a4c7fbafb19bb7eb56885e64a9151a7012d3a270	fix(desktop): round the welcome notice like the shared Toast	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+282	ec60a8be13f391cd8acb491d968232d7cea7bbb3	fix(credentials): reject an unresolved alias as an unreadable document	跳过		保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。
+283	916e633682c313dfdbaeb885c9d7830c9c45229a	fix(desktop-host): end the fatal message with the failed entries' own errors	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+284	58152125593f9d6e3234f828c84d31d1139b0ea7	fix(desktop): keep the reset notice out of later relaunches	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+285	335d2dbdf45384b9b9edee556742a4d662cdc14f	docs(upgrade-guide): name the profiles the required credentials entry affects	跳过		保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。
+286	1cf08d63a45841c28fc30be4a790139321541dfa	feat(desktop): lead the credentials recovery dialog with the reset	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+287	89f6473f19ac184aa40df917ad75979f884d0ba9	docs(desktop): state that Escape does nothing in the macOS reset confirmation	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+288	e9efd334e92e56262d4139df286d0e9ec7f72dad	docs(upgrade-guide): move the credentials entry guide to v0.3.0-rc.4	跳过		保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。
+289	c9a92fd8820195e6304a536cd64fb01eca51415b	test(credentials): wait for the rewritten document in the hot reload case	跳过		保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。
+290	6ce2890e4d6f2706758ea983ca87da1a9dabeae5	feat(review): generate standalone PR and stack reviews in the workspace	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+291	fa3651bfe73b0ec918ef88e6cca5c519f9678b55	ci(review): publish verified workbench artifacts on manual dispatch	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+292	26ed6b9bf52194b861e0386eed6153d3e1c26bb2	fix(review): scope the viewer reset and selection styles to the report	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+293	93f9a640ca113c5c68d395a614706c4ad90da644	refactor(persistence): share the canonical snapshot reader with review tooling	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+294	54bb801675d72e5dd3b4dd0a84960d482f0c22ea	fix(review): preserve public API and patch evidence and verify manual publication	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+295	a95ecbb8440e4fb10bbc6fbde456b2f8deba6827	ci(review): refresh advisory workbench reports for eligible PR heads	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+296	d1ef95c8dbf4a2c6b981f85ee93720d2cc2c7fc6	ci(review): report generation time, HTML size and analysis notices	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+297	49a041b5010e139a2b9674a5c4205b172bc98656	ci(review): avoid restricted PR writes and detect jq for local tests	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+298	e3ec33ef7184f520b2e2a00b66bd5d748bf6e973	feat(review): browse changed files in a compact folder tree	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+299	6d49c9d9dac59d7dc4c424e98e8ab02f21cefab1	feat(review): filter workbench diffs by reviewer	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+300	ad47dc2a14ae8d8ba622af805b29c424a4cb1041	refactor(tools): remove the deprecated tool presentation selector	跳过		未独立引入 base 的这一项变化，保留当前调用方使用的行为。
+301	3d01039caa88a8259ec36d898e9d0e2dc2c51fff	docs(tools): move nested registry mounts into the preset during migration	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+302	2d49d8d184b40d5287e58ab6e91beffc9ce79e23	docs(tools): preserve registry scope when replacing the selector	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+303	6dd70afd86c76f368c9efbf3e94cd9b13cc7e6d0	fix(tools): correct PTC runtime guidance and registry migration	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+304	e277a4f6b0985575bb1116a2a4d1a348b911163f	docs(tools): clarify preset migration and PTC root selection	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+305	4e6f1a05756dbd2cd700b0778197a6c139795b27	feat(review): show every matching file in one continuous view	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+306	eda92c72f1b4c00180f02b4aabb7882e42e7b263	fix(session-persistence-jsonl): skip .dsh-mkdir-* staging dirs and tolerate vanishing project dirs	引入	ae81ef1e381771c05a7cd124e97f09f3f76e2d56	保留并发创建会话时的目录检查，忽略发布中的临时目录和刚刚消失的目录。
+307	b079205813186155f41e9adb92a6916b915a0c5c	test(web): wait for the sidebar terminal to publish its fullscreen size	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+308	a483fd14c27cc443fdc80b19b8df978927177b5b	test(api-gateway): wait for delivered items between heartbeat probes	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+309	4d4e5057892f95a715e1a35d9377f200d83aa316	test(api-gateway): restore heartbeat timers before mux teardown	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+310	9d6eca29cc67dcda998499287f1ec32cb888a2ee	test(web): wait for the workspace host mark before checking execution policy	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+311	7d9a60af559e7163d36a202ab0d2c18816b2abe1	ci(approval): support Tech and Product review exemptions in PR titles	跳过		权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。
+312	458b57252a6fa66713a369ac8b99208bad872f41	feat(notes): allow whole archived Agent Notes to be deleted after review	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+313	126389186c014c6404a8ab16c28a4bb3238c58d1	fix(notes): reject unchanged archive files moved outside the archive	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+314	11a33575a731f1c3080a0bc26aa94be18a6fc200	docs(notes): preserve the original retention decision and link its exception	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+315	de51cf7e9aef806ea0c16ee48502bbd8bf263805	docs(notes): clarify which archive seals write mode verifies	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+316	b5a2471b0d9cd9d050309240e33d1c0790c9527c	docs(notes): remove 52 archived notes about small UI or mechanical changes	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+317	44d293cc9646d06233dd497a01ef2c7cd2c5f479	docs(notes): retain archive entries with behavior and ownership decisions	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+318	c458ec17408d5b29f47abd90d6ae681b11a49fa6	fix(ci): keep master validation running and schedule standby drills separately (#10728)	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+319	d660fcdb83cf048288d76bd52a8b5dd33359a003	refactor(ui-sidebar-documentpreview): render PDF previews with the PDF.js viewer component	引入	aced422e5faae1977c06f594e8cb337b3ecc5ff7	PDF.js 按需绘页、损坏页提示、缩放与页面坐标恢复。保留 DSHU 阅读器 Factory，另修复 XLS/XLSX 入口。
+320	49ba512adf00496b99975d98e8d93d0ecc4f6fda	fix(ui-sidebar-documentpreview): fix CSS selector bucketing, export JSDoc, and low-zoom pinch rounding	引入	aced422e5faae1977c06f594e8cb337b3ecc5ff7	PDF.js 按需绘页、损坏页提示、缩放与页面坐标恢复。保留 DSHU 阅读器 Factory，另修复 XLS/XLSX 入口。
+321	78748b5f5009e162f1f1ceca89a7c642876a1670	feat(ui-sidebar-documentpreview): warn on corrupted PDF pages through toolbar action and page indicator	引入	aced422e5faae1977c06f594e8cb337b3ecc5ff7	PDF.js 按需绘页、损坏页提示、缩放与页面坐标恢复。保留 DSHU 阅读器 Factory，另修复 XLS/XLSX 入口。
+322	03e15b6301629568fcfa5095582132d64fc0cde9	test(ui-sidebar-documentpreview): avoid unknown double casts in page notice tests	引入	aced422e5faae1977c06f594e8cb337b3ecc5ff7	PDF.js 按需绘页、损坏页提示、缩放与页面坐标恢复。保留 DSHU 阅读器 Factory，另修复 XLS/XLSX 入口。
+323	61e2d1d4d170ce1468fe9371bb23075e9cf61d32	fix(ui-sidebar-documentpreview): re-apply saved PDF page after page sizes load	引入	aced422e5faae1977c06f594e8cb337b3ecc5ff7	PDF.js 按需绘页、损坏页提示、缩放与页面坐标恢复。保留 DSHU 阅读器 Factory，另修复 XLS/XLSX 入口。
+324	4bdd2de51ee7b62624fa033a27af0534daff30d6	fix(ui-sidebar-documentpreview): decouple PDF scroll ownership and restore PDF-point anchors	引入	aced422e5faae1977c06f594e8cb337b3ecc5ff7	PDF.js 按需绘页、损坏页提示、缩放与页面坐标恢复。保留 DSHU 阅读器 Factory，另修复 XLS/XLSX 入口。
+325	0d94fecce2ad129e8944504ccc4cc1b540fb7cdb	style(ui-sidebar-documentpreview): replace nested ternary in PDF target preload	引入	aced422e5faae1977c06f594e8cb337b3ecc5ff7	PDF.js 按需绘页、损坏页提示、缩放与页面坐标恢复。保留 DSHU 阅读器 Factory，另修复 XLS/XLSX 入口。
+326	6231b0b5891ec985b7168af81a2cf53f09cb9844	fix(ui-sidebar-documentpreview): map rotated PDF axes, wait on horizontal clamp, and coalesce restore frames	引入	aced422e5faae1977c06f594e8cb337b3ecc5ff7	PDF.js 按需绘页、损坏页提示、缩放与页面坐标恢复。保留 DSHU 阅读器 Factory，另修复 XLS/XLSX 入口。
+327	3c03d044e25cb9bc75d684716066ed8a5aa60d83	fix(ui-sidebar-documentpreview): disable browser scroll anchoring on zoom scrollport	引入	aced422e5faae1977c06f594e8cb337b3ecc5ff7	PDF.js 按需绘页、损坏页提示、缩放与页面坐标恢复。保留 DSHU 阅读器 Factory，另修复 XLS/XLSX 入口。
+328	4807f196807f41f537a9bcf6ecdd8834e4b9f8f8	fix(ui-sidebar-documentpreview): support sub-10% ultra-wide fit-width and consolidate PDF tests	引入	aced422e5faae1977c06f594e8cb337b3ecc5ff7	PDF.js 按需绘页、损坏页提示、缩放与页面坐标恢复。保留 DSHU 阅读器 Factory，另修复 XLS/XLSX 入口。
+329	dee4494289ffae3c2109cb19b5962f2e70f2b22f	feat(ui-chat): fold intermediate replies by default (#10304)	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+330	0f077c01e904818a67496ff497ac93cc69b01f6f	feat(preset): 为 PTC 和 Creator 增加进度汇报指引 (#10866)	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+331	05fc78a030ecf898ec28f107d51521476e101c07	Revert "feat(ui-chat): fold intermediate replies by default (#10304)"	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+332	50e5b38278a0a34f4a3be67fa13f87fd6965a6ce	feat(ptc): format each tool as a markdown subsection in tools:sdk	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+333	cfbab499c0d7c3a7a3384a0e989e7af0d3a39dd9	refactor(ptc): drop & Record<string, JsonValue> on objects with declared properties	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+334	039ccc69214fd6635431463826b3703e06a0c553	fix(ptc): address ds-review-bot findings and test coverage	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+335	ebee8208ca4963389ea2e314d0fd4a25cc07bd3c	test(ptc): remove unknown cast in empty-description test	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+336	2e097bd21084ef3009accdc91a28851067628c6b	fix(ptc): address review comments and sync i18n pairing	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+337	38c16f9152f3c17de1a760ac20afaa98643c56b0	refactor(ptc): use self-contained Available run_code tool header	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+338	1f28659e3db210ca77f3c0c01206fb3fd766d91c	fix(ptc): separate Available tool header from description paragraph	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+339	9d21d75b33d05428b79c721fe22fde24dcfc9e73	chore(ptc): refresh system-prompt snapshots after rebase	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+340	36b7ccb935b2bfb7aa07fb3330aa454631b8cdc7	test(web): drop removed workflow entry in shipped-composition	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+341	ef98281a9d60821bc3be72452f08fc147b16e18d	feat(cua): allow system mouse and keyboard requests by default	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+342	21cf8eb94d65f7768a5834742abce8d10dd35a8f	test(cua): cover MCP system input consent and pin the blocked script replay	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+343	f050436d66d566e758392413f28e96eeccfc3412	docs(cua-mcp): report reference size with and without system input	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+344	db8fbef094645a8c0111bcb4b83877da4c7244f7	fix(cua-mcp): check for form support before requesting approval	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+345	ad81d2d140ad424c2916f74e632eaff12bf7843d	feat(session-persistence): add session deletion reservations	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+346	107b470fd24a6510107065762623c7d326e56d66	fix(session-persistence-jsonl): mark deletion's built-in errors as plain errors	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+347	23bd8fc5e5cf0ee498c9e2ffbafcc97ccdbff659	test(session-persistence): inject the lock refusal on Windows too	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+348	9c6753457bcbe6db680977c6a2bc72e25c5dfdaf	fix(session-persistence): close deletion lifecycle and concurrency gaps	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+349	8ae0f7f9fe096b2f33e3e20d84fdfef88db92b50	docs(upgrade-guide): file the persistence deletion guide under the current release	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+350	451255f4c89209b1f4ee88e010fd5df12326ea52	fix(session-persistence): refuse a deletion reservation for another session's log	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+351	9e59cf9cfbb3ab457ceb85e69be26a8bd4d4ec79	fix(session-persistence-jsonl): mark the refused reservation as a plain error	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+352	a5a88a84d60b5349470b7f92b2711d38485613da	test(session-persistence-jsonl): reach the refused reservation on case-sensitive filesystems	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+353	8224b9226267329e3d95449fa81dc85c88e765f3	refactor(session-persistence): drop the unreachable write-probe identity guard	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+354	29d68d40a39813e7e678240c11858908e1654e4a	test(session-persistence-jsonl): cover reservation release at unload	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+355	f5b3477a061caf3b72c8d5b720dd36dd1450b672	refactor(session-persistence): drop the write-lock probe from the seam	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+356	cb42fd9a7553e7a3a21e13c390100368069a7029	docs(upgrade-guide): file the persistence deletion guide under v0.3.0-rc.4	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+357	827146dd245e968b900e3994d6601a26a71b57aa	fix(worktree): queue a focus refresh during an in-flight checkout read	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+358	2dace9a666a95ff9d2027a563671ff633d01a558	refactor(agent): 统一 AgentFactory.start，把历史数据移出 agents.create (#10832)	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+359	cb167ed6572f42194e9d20cc0129e61a0b2abf7e	feat(llm-deepseek): record the response identifier on the finish chunk	跳过		保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。
+360	14555e067dd41babe749feda27159431e33ab8a2	chore(llm-deepseek): regenerate the API catalog and drop unknown casts from the new test	跳过		保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。
+361	2912c9ac89e207302320444dded584d27c0518bd	feat(llm-deepseek): record the request and trace identifiers separately	跳过		保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。
+362	fb0b7e73b2fd41ad58f118c0e7181e1fa121222a	chore(llm): export the trace id brand as a type only and mark the constructor invariant error	跳过		保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。
+363	8a5f4c500790bfa59c1df7e74f308758c040b945	perf(cua-animations): skip zero-weight border shader work during entrance	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+364	8f35df3957f1614e3cd1f6a7941cd648a4cff9c1	fix(desktop): bound update admission waits and release GET event streams	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+365	14672c16ecba77b0cf0e2b287e6d2ce62408179b	fix(desktop): cap the existing request drain and keep one restart confirmation	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+366	0618b36092da05edae5baf57e5127aee5f6bac99	test(desktop): exercise work queued during restart approval and remove obsolete task errors	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+367	44e9426d7e31482e8d69667e1d7b134f10a6fb5b	Distinguish session interruptions from background tasks in Desktop update prompts	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+368	2ed6e4db15346498caf97b0b26b972c2ec399c76	test(desktop): reject invalid and conflicting workspace update options	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+369	8a096226460666d6511f01c10662e8ee84b56a0c	feat(cua): send relative mouse motion on macOS and name window coordinates normalized	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+370	8d0ce8d76a6e42666497742868d68ce59ec8a6db	test(cua): unwrap throwing motion reads and refresh the operation catalog	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+371	b690afcf08f19416c15833e21c5bacd8cf497b6c	test(cua): check the stored drag position before release samples the cursor	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+372	4da34ee071dd4120d718195fa7d207ff77749027	fix(cua): keep signed motion exclusive to enabled mouse moves	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+373	4400a4b2ffa90d523a56f8e5343999b0dce20062	refactor(cua): validate the requested system input route in the motion schema	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+374	b4c4087f997fed4f546ca156175931d40ed164d8	fix(cua): report typed errors for invalid coordinates and unsupported motion	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+375	1f7f9127696b84966254f8219af6a7b3b7467adf	test(cua): check the full unsupported motion diagnostic	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+376	1433985a4f009ad2eea5f1d29741f9334f206efa	fix(cua): keep pointer validation portable in standalone program bridges	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+377	ad7b2ea3bc8d507cc7da7006f9c912887c5ec616	feat(cua): route mouseMove offsets to windows or system input on macOS and Windows	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+378	6b385eff5a9a96b79a5ead2d5d020db9167bf8dc	refactor(cua-macos): resolve mouse moves and clicks separately	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+379	8e79a95df92f937381ac6a39ee7fd7f3e27d5ddc	fix(cua): validate motion routing and pointer position before delivery	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+380	2818a5c87359fd794efca74682b139b0a6eaec0d	fix(cua-windows): center each window motion and clamp to client pixels	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+381	4c3e8a20094f721a5f4690227377b4835cc83624	fix(cua): preserve drag event numbers and validate signed motion directly	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+382	edd209bc5c571e67f2df03ff7aab681a90cba7f5	refactor(cua-windows): name mouse input flags and root window queries	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+383	7efa80cb4255c6876ec5343d4f79b8fe49deee3d	fix(cua-windows): report window dispatch independently of message acceptance	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+384	21cdceef82df42338de666a3df1809d0f945d1e4	fix(cua): restrict signed mouse motion to numeric pairs	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+385	8360915ed93efba4fdb59b705f44f4b972cd111d	fix(cua-macos): release window drags at the original window-local press point	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+386	52b1c602e25d9473c2603dd86884614021c175e5	docs(cua): distinguish window and system mouse motion in platform guidance	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+387	92a62c685c818ceb4165de6e2d02cc830dc24df9	docs(cua-windows): scope the motion label to prompts with both input routes	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+388	fbbbc31e2f9cb21d8ba147f2c4755277a913ad6e	docs(cua-macos): keep the pointer position note with system motion guidance	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+389	19ccefafbe57ae2076bbe2dce122a40a0ee8c36b	docs(cua-windows): trim the window motion guidance	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+390	9d4a9f4838abeec2295d61890e03729e6b9bdf45	fix(cua-windows): allow captured motion outside the window and respect recipient DPI	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+391	8021d4bee44ffd07d95113e0716b8e4e8df54730	docs(cua): clarify moveBy options and Windows message coordinates	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+392	81f78b2ce335c6bd927a2dd7a358d4e3089635fc	refactor(cua-windows): scale posted client coordinates with GetDpiForWindow	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+393	1ecfbd3f7d3cabf95260785e4b6a1a6381e85b5c	fix(liveshare): align viewer warnings and preset labels (#10799)	跳过		远端共享和附件传输保持当前权限、配对与撤销流程。
+394	e815355ddc4ea4f3b18ba2f0c971cd475c50b6c9	fix(desktop): macOS 安装包只随附目标架构的 CUA helper	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+395	ab8bc259c41b9caed36f29a264394864074b98e8	docs(desktop): 更正 macOS helper 的 ASAR 解包说明	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+396	3a50e965956f113a0a9fc4567556a7f367a1930c	test(cua): 直接匹配 helper 清单中的应用列表	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+397	e9d16917597c06e27218bfa7ca4460c19e70054c	fix(forge-github): send GraphQL queries to gh on standard input	引入	702961c36b38fb53d2e021dfb027482d682d3ca4	GitHub 查询和类型化变量通过标准输入传给 gh，保留本地评审查询接口和模拟服务。
+398	6b0823652b808c4128a23ab20fa0bec7813d6dc2	docs(forge-github): record the README translation pair	引入	702961c36b38fb53d2e021dfb027482d682d3ca4	GitHub 查询和类型化变量通过标准输入传给 gh，保留本地评审查询接口和模拟服务。
+399	15352f96b9301609b3d4a2b5aad9e0607c19045c	test(web): read reviewer logins from the request in the forge panel gh double	引入	702961c36b38fb53d2e021dfb027482d682d3ca4	GitHub 查询和类型化变量通过标准输入传给 gh，保留本地评审查询接口和模拟服务。
+400	e5df83b014389183c5836eb61bd353ce704fe4ea	fix(forge): look gh and glab up on the host PATH before starting them	跳过		采用后续提交 d20ed18c90 的命令查找方案，跳过中间的子进程服务依赖。
+401	c2718980f805ecfbd9da098b4baeca0d8312951c	test(forge-gitlab): accept the Windows line ending of the lookup cases	引入	702961c36b38fb53d2e021dfb027482d682d3ca4	Windows 使用与 execa 一致的查找规则，GitHub 和 GitLab 共用实现，区分缺少工具与未登录，核对两端用例与许可。
+402	028ee6c43081588113e674d3b617cc1986fb05e2	test(forge-gitlab): compare the lookup case output without an untyped matcher	引入	702961c36b38fb53d2e021dfb027482d682d3ca4	Windows 使用与 execa 一致的查找规则，GitHub 和 GitLab 共用实现，区分缺少工具与未登录，核对两端用例与许可。
+403	d20ed18c900b8bf3610005e4f68ef17f0a1ef17d	fix(forge): detect a missing gh or glab on Windows with execa's own lookup	引入	702961c36b38fb53d2e021dfb027482d682d3ca4	Windows 使用与 execa 一致的查找规则，GitHub 和 GitLab 共用实现，区分缺少工具与未登录，核对两端用例与许可。
+404	4a2a90a3bdf0b09255929fa6efe9169b3980b0fe	test(forge-gitlab): expect tool-missing for an absent glab path on every platform	引入	702961c36b38fb53d2e021dfb027482d682d3ca4	Windows 使用与 execa 一致的查找规则，GitHub 和 GitLab 共用实现，区分缺少工具与未登录，核对两端用例与许可。
+405	d0aaef04407d5e22751d5c9a756e48775ea8ae4e	chore(notices): list which-command in the third-party notices	引入	702961c36b38fb53d2e021dfb027482d682d3ca4	Windows 使用与 execa 一致的查找规则，GitHub 和 GitLab 共用实现，区分缺少工具与未登录，核对两端用例与许可。
+406	2f91c7513fa1275576550593aea39b0c4ad2484a	fix(cua): 按当前 macOS helper 协议检查分发包	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+407	18b182ac4e7cffb1a93c7e1019a696bc32cedc7d	feat(inspector): drag the floating launcher to move it	跳过		未独立引入 inspector 的这一项变化，保留当前调用方使用的行为。
+408	9c28045ff33852ad39e3034cc9de7e8f785a0141	test(inspector): cover the launcher's Windows caption bound	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+409	1cc89dbd0eb9b60d0c754fd5b2e154f322f0f851	test(inspector): drag the launcher by touch in a phone viewport	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+410	b04f77c41aa167d3ee2fcea9f964fec2ac2dd652	fix(inspector): let a finger slide 10px before it drags the launcher	跳过		未独立引入 inspector 的这一项变化，保留当前调用方使用的行为。
+411	6a6cd0d1eab394dedb0fe025384b2744cb4ac609	feat(inspector): keep the Developer tools launcher at the right edge	跳过		未独立引入 inspector 的这一项变化，保留当前调用方使用的行为。
+412	911d3e9afeeb042d639525021cab4b25d554ea6c	fix(inspector): keep a dragged launcher under the pointer across a resize	跳过		未独立引入 inspector 的这一项变化，保留当前调用方使用的行为。
+413	2311ab45acd51738da4a192df38b0d3832317662	fix(llm-deepseek): keep response identifiers until a rejection is fully handled	跳过		保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。
+414	45be736ab1afa73d9473a2847a110e995c16f185	test(llm-deepseek): assert the replacement request's failure without a typed rejection callback	跳过		保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。
+415	c83981b1d019bc1b38cd114988e1b6b2c3fea0c9	test(web): derive the launcher window-drag probe from the page head	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+416	a5329c8e5ae2dd0ae05ccdff5d5bcaf8bb0e7c00	fix(forge): declare dsh-error as a peer dependency	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+417	b4587bd8b3ad4bbce130f2207268cca2a7e4ebe1	docs(forge): limit the upgrade guide's ForgeError statement to the checks that throw it	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+418	10fc065661045ea7e35e7453cc2506630c5080ed	fix(forge): keep the registry's methods in the service API of ctx.forge	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+419	f15dc887aee753ed1110f66471593224ba7b1e51	fix(forge-github): resolve findByHead to a failure for every answer GitHub gives	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+420	182a8615aa516c934ceafd9c45526462bc753b9f	refactor(agent-loop)!: 用 agent/request-finish 取代 agent/request-error，每次模型请求结束都交给监听器裁决	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+421	36e9f6b52b1ba1e0ffde5aa36860d437aa9d9c27	test(agent-loop): 覆盖 agent/request-finish 对未失败回复的保留、重发、取消和监听器抛错	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+422	9b4843a636f748dfaf4bad22454727a79fcab177	docs(agent-loop): 更新 agent/request-finish 的事件说明、流程图、升级指南和设计记录	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+423	639e301606593b103919e4a2952190e11bef309e	test(agent-loop): 两个 headless 期望输出里 session/title 排到首条助手消息之前	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+424	7f31e7923ddf7f613c592dc7dab81c03287c3177	feat(agent-loop): agent/request-finish 的重试动作可带 beforeResend，在被丢弃的尝试写入日志之后、重发之前运行	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+425	7b4ae17a317d628dcecaeb0bd56f94994f9de380	fix(token-meter): 同一步骤里没有重试记录而重发的已结束尝试单独计入用量	跳过		未独立引入 token-meter 的这一项变化，保留当前调用方使用的行为。
+426	138d1b7083c2caa5e7feada3d16e9f77505b45f2	docs(agent-loop): 升级指南写明 RequestFinishAction 的 retry 动作可带 beforeResend	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+427	2b7dc5e9af1bacdcf1e46d600d46c9acad24641a	refactor(agent-loop): agent/request-finish 的载荷字段 finish 改名为 reason	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+428	acd592646e30409b5a38af0ad9746edf5a57d57a	fix(agent-loop): 被丢弃的回复写入日志时轮次已取消，就不再运行 beforeResend	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+429	ee84affbd2d002bd3ea33f15787b4e185fa82829	refactor(agent-loop): agent/request-finish 的载荷带上本次尝试的调用配置、序号、流标识、用量和起止时间	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+430	2e142e8890546f2b58c0672a96e13fc3eeee269b	docs(agent-loop): core 文档里 RequestFinishAction 的类型块补上“轮次取消后不再运行回调”	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+431	4c007cca5e7dec13bb09f5c446569763d8a45439	refactor(agent-loop): agent/request-finish 的载荷去掉 attempt	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+432	fcb70a3f6f32d3318f885fd1c40184052bf81495	refactor(agent-loop): beforeResend 换成载荷上的 discardAttempt()	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+433	d8ee529895f3bd2715900c58ca259609a23acbbc	refactor(agent-loop): discardAttempt() 换回 beforeResend	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+434	615a66540055583b12594af1b0d546941a80c274	refactor(agent): agent/request-finish 的 payload 抽成 RequestFinishPayload 类型	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+435	582899bf957cca888794f79333834a4dd6122844	feat(compaction)!: 检查点替换全部已应答历史并引用近期对话	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+436	334d8be4194cb0f74e5e17e68a6553ccf38a216e	fix(compaction): 修正范围终点并不再引用卡片状态通知	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+437	8db22cfbdfa775147212e7d7cc5b15bad1b233c7	feat(compaction)!: 近期对话的保留形式可选引用或原始尾部	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+438	c60ce9f88041604a61051c3ea2c6dcd682fcea14	fix(compaction): 未读的工具结果留在检查点之后，引用过大时先缩短	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+439	806e2f685b0856044f3016aaa2efd18567b8397e	test(compaction): 固定 ACP 图片压缩快照的工作目录文本长度	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+440	3dab80c5a237d4fa33ca162678c7452c742e2b4a	docs(compaction): 升级指南移到 v0.3.0-rc.2 目录	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+441	c620c6e4993d49b0dd27193b5230469572ef84b3	fix(compaction): 引用块以文本记录工具调用与结果并移到摘要之后	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+442	2bef8e92e7c83393accb9bdcd25d83eb73407717	feat(compaction): 新增 quotePosition，可把检查点里的引用块放到摘要之前	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+443	725cfa3d69b2f547377190bdeb89d97524524dc9	fix(compaction): 修正空助手消息、调用 id 重复和压缩锁检查三处判断	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+444	833fc66e6491cf9507580fdb1cd43a31bed481fd	docs(compaction): 更正 README 两处实现说明，升级指南补充类型变化	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+445	b4b67de13a12bba3cba0d597c4f77a4aaf34302d	refactor(compaction): 引用块配对工具结果时只用一个映射	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+446	aed1f3055e593162b72c6e65ed0a0023401dd9f6	feat(compaction): 保留形式和引用位置改用布尔键，新增 includeFailedToolCalls	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+447	81e291474253b9a3a0cc293107e17f6b182ecf9b	docs(compaction): 已知限制写明 includeFailedToolCalls 可让引用带上失败的工具调用	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+448	f266d2c7cf248e60d9e4a318d3626681ded60403	docs(compaction): 升级指南移到 v0.3.0-rc.4 目录	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+449	d5833967c9b399e9032dc27690bffa7b6d5882ef	feat(compaction): 工具结果裁剪可按单次调用指定预算	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+450	3f03f5f5c2742c00a5b26922b3ee0266157ccfb6	feat(compaction)!: 摘要请求放不下时缩小后重试，连续失败后暂停	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+451	d3e7164cf2dac5138b35399e17873a303f511c54	test(compaction): 新增摘要请求裁短工具结果后重发的 headless 快照场景	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+452	72819155f25f009e5f39291e613553f12cb3422d	docs(compaction): 摘要输出空间的升级指南移到 v0.3.0-rc.2 目录	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+453	f3d914336217bb4ef53d85ac9f01038c4d722473	fix(compaction): 摘要裁剪预算互相冲突时在加载时报错	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+454	e990d14762f74659f3abf1ba0432bc25d6e8b1f6	docs(compaction): 说明裁剪标记长度 39 的含义	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+455	86080e395ac6047c44d726a3230dae7e4c7f1711	fix(compaction): 省略最旧消息后的摘要请求以用户消息开头	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+456	a88bbf819e5644f57de7bb636c76fed20e40e8ef	feat(compaction): 引用块里的长工具参数和长工具结果按 summaryToolResultLimits 截去中段	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+457	a79cc6a3d4f07c2b3e28d5f5bb1c4e83b848f943	refactor(compaction): 省略最旧消息时截断位置只保留一条规则	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+458	accb6ea7a57a059042955e338d18993d2f726488	fix(compaction): 摘要请求放不下而失败时立即暂停步骤边界的摘要请求	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+459	651138e671c6f3aa8cfc3cb3ea8600715d60047b	docs(compaction): 摘要输出空间的升级指南移到 v0.3.0-rc.4 目录	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+460	a4a3f777e5100a8c734d377e0d056e0e55461a98	fix(workspace-changes): disable Git filters during snapshots	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+461	ea7174d3efe0b97d81f9e387b7a16df69aaf0af3	fix(workspace-changes): keep filter overrides through write-tree	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+462	acc972e999a4ec1fc84e8427d9476a0cf55213ea	test(workspace-changes): narrow optional snapshot IDs before comparing trees	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+463	259b6b3d5ce30207964c53b75b7a9d590aaf88bd	fix(workspace-changes): refresh tracked files for repository and worktree filters	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+464	01af50241ab224074610c951309166c7489fe2a3	docs(host-plugin): 补充第三方插件上架前的发布建议	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+465	135c8a6d44fb0c841f40e9f749cb8fd498b2e5fe	test(dsh-doc): 同步 Host 插件发布建议的读取快照	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+466	8d52e084a94ec74efef7cc9f1f03085c4567abbb	release(vendor): cordis 4.2.2-alpha.1, cosmokit 1.10.2-alpha.1, element 0.3.3-alpha.1, fetch-file 1.0.6-alpha.1, group 1.2.2-alpha.1, hmr 1.2.2-alpha.1, http 1.6.3-alpha.1, im/adapter-lark 4.0.3-alpha.1, im/adapter-qq 4.0.3-alpha.1, im/adapter-telegram 4.0.3-alpha.1, im/core 5.0.3-alpha.1, im/element 4.0.3-alpha.1, im/markdown 4.0.3-alpha.1, include 1.2.2-alpha.1, loader 1.2.2-alpha.1, logger-console 1.2.2-alpha.1, schemastery 3.20.2-alpha.1, timer 1.3.2-alpha.1	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+467	72071e75f56f6868ea9ebba4bc765ee4ae9b5ad6	fix(plugin-manager): pin search and unify Computer use details	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+468	7dca9764800d31038600163bf9e41a1a056ff192	test(plugin-manager): match disabled icon opacity	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+469	733e5acc042327974723ed5e028540770e4b81f8	fix(plugin-manager): scroll highlights in the sidebar list	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+470	fbe19470a52f366c68ae9f2778544bd94eac1a48	fix(plugin-manager): show actionable failures and contextual retries	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+471	0668347d75cbc85640e517bcf4bcd536309b5610	chore(client): refresh plugin detail slot catalog	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+472	dbdb977239b20c4ed1692d887e0e395450eb6d99	fix(plugin-manager): preserve custom server switches and concise platform feedback	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+473	07449d1ab59d71d463af85c13f6b263ce3f9c8cc	refactor(plugin-manager): simplify error conditions and test partial model catalogs	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+474	d4cba2428eba854b2ef552349fbae5f7f7c26922	fix(plugin-market): keep the first index retry clear of the loading skeleton	跳过		保留 DSHU 的插件目录、导入来源和面板布局，密钥编辑后复测单独引入。
+475	207635ecfcc4178cd6cfc45fec4884c304d8d708	release(dsh): 0.4.0-alpha.1	跳过		本轮统一使用 RC1 版本，不沿用中间测试版的包版本和发布元数据。
+476	7c82c9e344f69d3ac9403793952654665ba9c4b9	feat(review): show shared persistence field edits by type and event	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+477	e244cf47cd3918fde3078ae78101e128e7d2c001	fix(review): render the event table without a nested condition	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+478	2afd62720ae3dcf56e4891eebc202c11517e3d32	docs(review): describe the shared objects returned by comparePersistence	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+479	a18588eef69681bc8eba6c98a84e663021da0855	feat(llm): configure shared and per-task auxiliary models in profile YAML	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+480	a5b81344aec56bb1e1f66ef5db41d0ce341caa7e	docs(llm): identify the per-task conversation model fields	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+481	5ca08330b90da3d243697ed248034512f4556501	docs(translator): clarify that failed translations keep their provider	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+482	dc3292c87b68debb0de4b5a49e6025cc3c67ef45	docs(llm): explain when auxiliary requests include session logs	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+483	546a6d9e3003ce8dfeb454b855d61387f182c4ef	fix(llm): stop auxiliary discovery when the caller cancels between providers	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+484	19aa7f217848260d42e9da5dc009c2a2a45d4bbd	chore(deps): keep the auxiliary model lockfile changes to workspace links	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+485	6d9a42edb0d92850fa9454d907a067bbbce45b2e	fix(llm): keep auxiliary and reasoning failure identities stable	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+486	8f0ed0e4eed8a70a1919991b01616db0a6d9e2b5	fix(llm): defer conversation history reads until the route needs them	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+487	75ffb6fcfc4767d38ac1f3364d225155e1ecaa97	fix(llm): share pending Flash checks across active tasks	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+488	6db78d0af0a9f1ead7fa26a284ad774479c43305	fix(session): point obsolete title settings to the shared title task	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+489	28282b81898179b37858d8c79c54bc39b29dd252	docs(llm): explain conversation routing, effort and DeepSeek catalog fallback	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+490	5443ecf22268b80bc671edb9a829270128085ab8	docs(auto-review): describe inherited effort and route failures	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+491	0c9bafce52966dce2a8aba0e88eb9cb30311bf91	docs(upgrade): distinguish example overrides from existing user choices	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+492	ceae87e793b09ec8613f417c690537d80a92343b	fix(session): expose the recorded header without duplicating its state key	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+493	10d707a09d1bdd351e25fbc03e404b85f1fb6064	fix(timeline): disclose which provider may receive timed reports	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+494	cea155079f84efe35fe01f4b4612e9177b8c5a7b	fix(translator): diagnose retired provider names and nondefault limits	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+495	a868bf6076863758c43f02623a571447689dd425	fix(translator): read historical routes only when needed and retain safe failure details	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+496	2b64c890490c03c4efac78d856750706b64964d9	fix(translation): disclose routing and explain service and request failures	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+497	074b59faee6dd6528083013c9237d5d841ac82ff	fix(translation): preserve static schema discovery for both provider menus	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+498	2516f1574506683812ac93c79b64eb125d59544a	fix(session): report retired title options as a coded configuration error	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+499	ddb1854a497bdea7925c5bd561923b88371199d7	fix(session): expose recorded header reads on the existing Session class	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+500	b7ac5715b6c9a2d1880fba0f726bdaa1421a7359	fix(translation): share provider diagnostics through the translator peer	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+501	81f47d0fbe927a48622616a43ab1fcb608983db3	fix(llm): isolate each auxiliary task in its own Loader row	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+502	689b657463fd42d12771f8a8e0df55cd27aa86b3	test(llm): use typed empty preferences in the invalid row check	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+503	3ad4bdb988b348e8333c1f05a12957e342458738	fix(llm): keep model task registrations alive across scoped owners	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+504	ae4cf71e4bed6d3bca562ebea05b4101a13b1b1d	fix(llm): compose slot effort with ConfigureCall and flatten profile defaults	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+505	e6703cbee1db597898d9aaccdb2987b35ed5aa08	fix(llm): keep titles and translations on lowest effort unless explicitly overridden	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+506	8ecd78745e7c2367c5068fbdc50003234fd3fda1	fix(timeline): retain replayable prefixes across model and provider changes	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+507	2c2c61390b3d0696475c047f5b2a15d30c52ac89	fix(settings): keep task data notices independent of account routing	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+508	2ffafb2a1ca1cc1c4254d798b123dc0b9b845ba9	docs(llm): explain flat preferences, task defaults and explicit dump values	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+509	2af399f93a258f9c32d6642bdf4b3d2c00071c51	test(translation): verify the compact provider and privacy notice	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+510	3b1884353db497b53bea971706eb1aa68035b242	feat(llm): preview automatic routing from existing provider listings	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+511	15581f8bf9491936d77dbed321e5d92d764183aa	chore(llm): align auxiliary package and pending guide with the workspace release	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+512	f5be8b66a0bf2b2ec79793a3576b7ad9571ff73d	refactor(llm): name the model selected for the conversation primary	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	接入按任务的辅助模型路由、取消、会话标题、时间线、翻译及自动审查。默认跟随主模型，自动选择改为显式启用。
+513	648b8c4bef8dfd98a4056d5c7bcca472920cd318	fix(review): classify changed files by purpose and show distinct edits first	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+514	25c3aaf0c49908285fd3eb2a85509b86d959770c	feat(web): make read-only CodeMirror the only sidebar code preview	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+515	a2c7d5ed22c68368e7e6d38e63ae0380ed482bf2	feat(web): route sidebar code preview keys through the keyboard service	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+516	2f63da8c7b864d795e838a8ce4c7d8ddcc78a13d	test(web): verify code preview copy beyond rendered lines	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+517	6f641bfba878c0192e45e1a445677220105fd505	fix(web): count code preview find matches as Previous and Next select them	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+518	8c1d6b50d04710322a3b3fc7610d5d4de23acd25	perf(web): bundle only the grammars code previews can select	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+519	d9caf6f347bd968747917da7fc665b37a2e9ecbb	docs(web): note that a plain-text code fallback skips the target line	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+520	c818858fbf1fdd641529792fabcbfe578ee8ce4f	fix(web): recount whole-word find matches when the selection changes language	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+521	d14d98f5b323fc64ac4a7594232bb7433030b452	chore(docs): move newFilePreview upgrade guide to v0.3.0-rc.4	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+522	ffacbdc1a2e7b7c90feda3b12a7e53c126b64344	fix(web): normalize CRLF pages, harden read-only grammars, and highlight JSX/TSX	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+523	06afac7840fb12fe8deb2a8f585ef88633490af0	style(web): avoid nested ternary in grammarFor	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+524	a87686b4f1aa45cd704c15a3f05703b443c01ffd	fix(web): keep diff selections visible through translucent row fills	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+525	c6eaec387e59aea8c30f10db9166e06c5137375d	feat(web): highlight inner file syntax in unified diff previews	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+526	4b7e1c9b2a0ff34ae09777106bed08e6264db6f8	refactor(web): align patch hunk highlighting with @codemirror/merge	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+527	f2d5b18b3a3b2407bd0f215c661ad7ae384c5efe	feat(web): extract read-only CodeMirror into ui-code-viewer slot factory	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+528	93fb8694f53486f2c6b9871dd5ffa8e2f71e6dc9	test(web): cover ui-code-viewer host entry apply	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+529	ba6c73ac2de8ca6b15ffdbd5b9085cd48a740e9c	fix(web): tighten ui-code-viewer language override, failure reset, and scrollportRef stability	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+530	7df631b917cebd8dd81a827e7693867830203aef	fix(web): preserve initial-mount highlight failure notice and hash ui-code-viewer in perf script	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+531	d93f9bdb5b424261dbbba19f7033a6cad9a59298	fix(ui-code-viewer): drop unused viewer options and clarify fallback docs	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+532	b3b8a0a00f9a041d7259da5fb55875ce214129e2	fix(ui-code-viewer): skip empty diff token ranges and align non-overlapping search count	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+533	cdaca62cd2b751dcd511c67a609fd4e54e05dd74	refactor(ui-code-viewer): move CodeMirror styling to EditorView.theme and native highlight styles	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+534	bbd38132e9637b4e53e0ec1ae8f887d7e3de3a93	fix(ui-code-viewer): sync highlight color scheme via optional theme service	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+535	73e1b7693e620781dafbe3b667b25afc39913fa2	chore(notices): record @codemirror/theme-one-dark in THIRD_PARTY_NOTICES.md	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+536	022127a30d45daca1ec06bc34ab6e63b97406daa	fix(ui-code-viewer): dock search bar and configure diff highlight limit	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+537	3c1da4783bd8865055333b65f0adcf5557f48ed1	chore(ui-code-viewer): refresh plugin package list and avoid deprecated keyCode	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+538	12c4aa172c36a3a4d39c9f24514ef05833ebcc7e	fix(ui-code-viewer): bound tail search scans, announce matches, and guard IME Escape	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+539	e41ca500530071ea3f36439996ef17e0ba57cdee	fix(ui-code-viewer): preserve canonical match sequence beyond 1,000 matches	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+540	17e9e3976c630921158cfee652e01537116d5d35	refactor(ui-code-viewer): delegate 1000+ search steps to CodeMirror	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+541	9579f0a57a6cbf5cb4575109f2e83e3ed787b4ec	refactor(ui-code-viewer): drop inner diff tokenization and host config	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+542	200a00d405b7d5cd1f388ef5614909310f30152f	fix(ui-code-viewer): preserve external focus across locale redraws	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+543	894cc09d424c0e8b66089c931502e71b9085c51d	chore(notices): regenerate THIRD_PARTY_NOTICES.md after dropping @lezer/highlight	跳过		不属于本轮已选中且完成专项验收的实现，保留 DSHU 的对应文件。
+544	66bfc51919fbbff4a0903655067e3d5818a8a518	feat(ui-code-viewer): cache 10,000 search matches and step buffer before fallback	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+545	fffb3f2aa659db90dc03840baf2bf3179a04f138	feat(ui-code-viewer): use Atom One Light highlight style in light mode	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+546	7dab53cd642ab000dfd1c1d9ad4923ee7e592429	feat(ui-code-viewer): switch syntax palette to GitHub Light/Dark Default	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+547	d71cc721ea7f3ad908c7e7c163f671243b8860a6	chore(ui-code-viewer): align package and upgrade guide with 0.4.0-alpha.1	跳过		本轮统一使用 RC1 版本，不沿用中间测试版的包版本和发布元数据。
+548	3c7aa1f95a6036ad5658076e6d947cf7fd3e50a0	feat(desktop): persist the package update channel on startup when absent	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+549	99b1c1925cf413678fe7172fba61c8ffff8bb0fe	test(desktop): verify persisted channels with the settings reader	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+550	7d9179680668ed84f46aa99f0dbfae7a81fd731a	fix(pwsh,ui-tool): bypass description validation for pwsh，remove exit code for timeout background job  (#10791)	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+551	666e5f30e5fb70ef6787122db8cc832a8e23eef7	test(cua): check program exit through the original subprocess handle	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+552	ca1b5a5c22f8e8d8040aef332e2cec3b619046df	test(remote-config): wait for durable writes before reading the cache	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+553	7eb71db6dde271cf8cb1ac25515a46800890d013	test(remote-config): hold cache close open during shutdown	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+554	d937001ffd400ec01a26eec3ba0393d77f2ab256	test(web): synchronize workspace recency checks with the reconnect baseline	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+555	0c3510252924e9311898b517375db9ff6f8d9043	test(lsp): check each concurrent disposal against a ready helper	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+556	e9b6367fb9a3a4c08f9b657e96db08923170f2fa	fix(inspector): keep the Worker alive when a rejected upgrade peer resets	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+557	bd4061ef9e72f935f241d7fae717eb1ad16b131e	fix(inspector): discard state published after the source closes	跳过		未独立引入 inspector 的这一项变化，保留当前调用方使用的行为。
+558	1950212249b33ee1678f971fa3ce164789877e89	chore(inspector): prune retired typed-error baseline entries	跳过		不属于本轮已选中且完成专项验收的实现，保留 DSHU 的对应文件。
+559	826a506479e778d48f49eeb99c798820e1596e36	feat(queue): add agent.wake, session/resumeQueue, and QueueDock resume action	引入	c14ba9416069a39df9519d3ae7d98584b16770b1	恢复队列时唤醒已有消息，保留独立中断、附件顺序、子会话归属和 LiveShare 限制。
+560	e501f83cde5331a480ab5b0c43b3b311c5283937	feat(ui-conversation): move idle queue resume action to InputBar primary continue button	引入	c14ba9416069a39df9519d3ae7d98584b16770b1	恢复队列时唤醒已有消息，保留独立中断、附件顺序、子会话归属和 LiveShare 限制。
+561	a50cdaae4fe4464df16c16f145a78146cf5b50c1	fix(ui-conversation): pass static, coverage, and web snapshot gates for queue resume	引入	c14ba9416069a39df9519d3ae7d98584b16770b1	恢复队列时唤醒已有消息，保留独立中断、附件顺序、子会话归属和 LiveShare 限制。
+562	f87c140b28a0ba8a13058db78b9e99461984f97d	refactor(queue): remove unused session/queue-empty and InputBar session ref	引入	c14ba9416069a39df9519d3ae7d98584b16770b1	恢复队列时唤醒已有消息，保留独立中断、附件顺序、子会话归属和 LiveShare 限制。
+563	1947214f47e24511433de9ded3053af8cc0c8a8b	chore(cordis): migrate associated service separator to colon with compatibility	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+564	a5692ae7ef5a27a09326e0e18c599457807a9b53	fix(cordis): normalize legacy service keys in sandbox facades and gates	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+565	8891c3daa24a93f291f84dc0d133105da87ac0f9	fix(cordis): cover ctx.get service reads in the key gate	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+566	6b65aeb93bb16954579e0ef8dffe27dbe9960cb1	fix(cordis): widen service-key gate config discovery	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+567	c85624686a7077977253a7e47bedc7414e5a7730	docs(cordis): move upgrade guide to current version	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+568	a78a695b2d8cf4aef0dfb59d54935fbbf7966119	fix(system-prompt): apply identity, runtime-context and tool-order edits without a restart	引入	2abda69502cb57ad8ee373b1ebef7cad88de06c2	加载器动态更新身份、上下文和工具顺序，保留 DSHU 预设，拒绝无效顺序并回放新旧配置。
+569	11a86a34917358ef38cac02e10fb0cc1042aa8b0	fix(system-prompt): validate the tool order in the service, not in the schema	引入	2abda69502cb57ad8ee373b1ebef7cad88de06c2	加载器动态更新身份、上下文和工具顺序，保留 DSHU 预设，拒绝无效顺序并回放新旧配置。
+570	d6cf8b68e3e8561a9fefcbc5ec9a9d07d7946694	feat(llm-pi-ai): upgrade the adapter and OAR runtime to pi-ai 1.11.0	跳过		保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。
+571	d916a73f4d63229f0c45bba17e6c51acf2e9b77e	refactor(agent)!: remove the agentCarrier export (#11030)	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+572	cef3d5783f61d0989a03818bcfe7c23a6388d8cf	feat(jobs): hide unpromoted foreground commands and show job descriptions in Session panel	引入	c14ba9416069a39df9519d3ae7d98584b16770b1	前台命令转入后台后再显示任务说明和输出，保留 PowerShell 执行策略。
+573	832159506427ce2b9a7108109cd7d2c789c237ff	fix(jobs): address review feedback on detach lifecycle, tests, and docs	引入	c14ba9416069a39df9519d3ae7d98584b16770b1	前台命令转入后台后再显示任务说明和输出，保留 PowerShell 执行策略。
+574	e3448cf2a2d03c732f094945c8c1190a64f31af2	fix(jobs): adapt optional pwsh description and v0.4.0-alpha.1 upgrade guide after rebase	引入	c14ba9416069a39df9519d3ae7d98584b16770b1	前台命令转入后台后再显示任务说明和输出，保留 PowerShell 执行策略。
+575	25e341619d51db46f73dd39a1cbbadd068c4249e	feat(workspace): give a workspace a default environment and let Sessions follow it	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	按项目 ID 维护归属并迁移登记目录，适配多目录、旧会话录制和定时任务。保留本分支的执行环境与删除语义。
+576	e402664b6533f6daf6a0ad74e0e82cf80e25056f	test(web): refresh Web session snapshots for the first-turn environment record	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	按项目 ID 维护归属并迁移登记目录，适配多目录、旧会话录制和定时任务。保留本分支的执行环境与删除语义。
+577	9877acc18ed5531db6120151acc2cea154e6fa11	docs(workspace): define a saved environment as a host plus its folders	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	按项目 ID 维护归属并迁移登记目录，适配多目录、旧会话录制和定时任务。保留本分支的执行环境与删除语义。
+578	d9743ab67521061de3b9e97ab10a0f47b7f2b0a4	docs: refresh config catalog source lines after the event comment	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	按项目 ID 维护归属并迁移登记目录，适配多目录、旧会话录制和定时任务。保留本分支的执行环境与删除语义。
+579	7dc3c562cef31c6aecb8d0336129162ee2ab82bb	refactor(workspace): give each workspace one environment of resources	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	按项目 ID 维护归属并迁移登记目录，适配多目录、旧会话录制和定时任务。保留本分支的执行环境与删除语义。
+580	8ffbef6437167173396dcb1ae88022efbbec0692	refactor(workspace): name a workspace's environment through defaultEnvId	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	按项目 ID 维护归属并迁移登记目录，适配多目录、旧会话录制和定时任务。保留本分支的执行环境与删除语义。
+581	3c192541260a16739cc9a12662a6ea970f576560	refactor(workspace): read an environment's main directory through the store	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	按项目 ID 维护归属并迁移登记目录，适配多目录、旧会话录制和定时任务。保留本分支的执行环境与删除语义。
+582	aa025b7ffe0a21fe57f3479cffe424ea405a8fee	refactor(session-env-profile): render the other directories from the plugin's own state	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	按项目 ID 维护归属并迁移登记目录，适配多目录、旧会话录制和定时任务。保留本分支的执行环境与删除语义。
+583	c04dc8d3bbcfbb12ad92ff567cdaf4551fa789fe	refactor(session-env-profile): read the directories once per step	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	按项目 ID 维护归属并迁移登记目录，适配多目录、旧会话录制和定时任务。保留本分支的执行环境与删除语义。
+584	231af01a01120325116165e1ae0a577a668bebf6	feat(workspace): identify a workspace by id in schedules, webhooks, and renames	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	按项目 ID 维护归属并迁移登记目录，适配多目录、旧会话录制和定时任务。保留本分支的执行环境与删除语义。
+585	0bb6715f93333386d80b28222959449336923d19	test(webworker-runtime): stamp the preview example's schedule store as version 3	引入	c14ba9416069a39df9519d3ae7d98584b16770b1	将浏览器预览样本的定时任务存储声明同步到版本 3。
+586	e2b477e02eaac17f4874c6251780579cd54bd87c	feat(session-env-profile): record a Session's environment when it joins a workspace	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。
+587	9cd8539a84460a3ccea9916fd9154683df2e3e3c	fix(schedule): write the store at startup only when a stored target changes	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。
+588	4731209ca0354bd73ef889b27f2fdb9c713e1d9e	refactor(workspace): rename the saved environment from `envProfile` to `environment`	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。
+589	ddf290ac483dfd1e61fc5c234d3d8da848c18ad3	feat(workspace): give an environment resource a `kind` discriminant	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。
+590	0c64e96cf991ceb8f5c44f5af84949b9fec4acee	fix(session-environment): make the unload wait for a step's first read	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。
+591	d1122e37945e9b480205879d46f8f396a52a084d	feat(session-environment): name the followed environment by id in `environment/change`	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。
+592	714767886c38f2d7c3e2db257335fb69670a7607	refactor(workspace): take environment resources in `setResources`	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。
+593	897f3b72368a3cb0b5728c6b540b2d918229682a	test(schedule): cover deliveries of stored directory targets	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。
+594	6c44f74f7fe2f9fb12ca3a0815bd2af4e14231a8	fix(workspace-controller): date a Workspace view by its environment too	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。
+595	2c11cdf06cb8ca8170a873b4fb1f2be58fe87f61	refactor(session-environment): own the environment record and write it at a turn's first step	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。
+596	769abd4329c2f20253f4309bd8835e7f8109bec6	test(session-environment): register fixture Agents through registerTestAgent	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。
+597	e0dd4c8ba8757c06074eb354c11c580d9b3a59b3	test(snapshots): keep master's timestamps in recorded rows that did not change	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。
+598	d10bdbb9c79c8650823d0662736e0c8853f702ba	test(workspace): submit a duplicate rename in the browser and cover unusable environment checkpoints	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。
+599	7dfd8ece3cfd2de5220a4f3848fe958cab8bced2	docs(workspace): correct descriptions that predate environments and workspace ids	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。
+600	34822f22771fda34c159ad71c720e2824a504a05	refactor(workspace): let the environment store write every environment record	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。
+601	4d62b2eb315114d072bcda24300d95feed69506e	feat(workspace): find every workspace that starts in a directory	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。
+602	a6dd506120266ce563c173ae56feea237580fccc	refactor(schedule): store a creation target's destination by kind and decide each earlier directory on its own	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	引入工作区环境、任务目标与 environment/change 折叠。读取环境失败时撤回额外授权。原有日志保留，另存写入预期。
+603	4b1a5d965331831cf0e284ce4b8b606b1ab5e699	保持加号菜单在输入框恢复原光标时展开	跳过		未独立引入 ui-input-trigger 的这一项变化，保留当前调用方使用的行为。
+604	d39846802aa4cde9a9a013e2bc10bfaa562c6afe	关闭加号菜单后，原位恢复焦点不再弹出自动补全	跳过		未独立引入 ui-input-trigger 的这一项变化，保留当前调用方使用的行为。
+605	7093839bffa60108f07205428adace6f04a4c50d	feat(workspace): edit a workspace's name and folders from the client	引入	a7520a0b26e6a5844ee2a5a5549397a23120c686	接入目录增删、主目录选择、可用性检查和项目编辑，对齐 Android、三方导入、旁问及费用视图。
+606	a6ecfa6155067743b8064f7649a0d4baf9bf4b5d	feat(forge): draw Git branches and worktrees with a Git branch glyph	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+607	e2cea7a17a5d57315a1c5e83d9600e207f1d6af8	chore(cordis-client-runner): regenerate the Client slot catalog on the parent's head	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+608	74de905db8b873b04dd8414bb79c6af6e26f08c1	style(ui-session-panel): redesign folder tree line to turn on the last row	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+609	2143245202ca9be710709fcfd64e48944ad14f6a	refactor(subagent): validate persisted child descriptors with Zod (#11033)	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+610	dea01d01aa808ed176e9afc665c07f7dc5a8ca38	refactor(subagent)!: 简化父模型读取并移除 parentAgentOptionsForDelegation (#11043)	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+611	6a6355b8b04860b93bb9ae29eca0b8fd15f7d10c	feat(desktop): build and update native Windows ARM64 packages	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+612	9d1552da6219644ef649d2f6293699e19523285e	ci(desktop): split Windows ARM64 and x64 packaging workflows	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+613	572fcc6c62f9dbbd60ae045abf007c5dd42b8eab	fix(desktop): require an explicit Windows packaging architecture	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+614	9e0730994f55ae989784e1affa3a5ee60e48d7dc	fix(desktop): validate both Windows targets and qualify installers per architecture	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+615	22ff58282e72e979186653137a0c5bc944999440	test(desktop): assert the resolved Electron directory without an unsafe matcher	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+616	21cf112e8ec6d20b349062b1804d86a48d833c26	refactor(desktop): prepare Windows runtimes through one sequence for native and cross builds	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+617	d2d2fdfdec637c31950b817d618ae64a8173c30e	fix(desktop): accept any Windows build host and clear every CUA helper CPU before packaging	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+618	15a282ba9fee36b1affe139c05fcee38c7c1b579	docs(desktop): name Windows installer paths by target and explain the per-target workflows	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+619	ac45ca66eb229b16b96834ced2a27631e463424f	docs(desktop): state that only an unsupported Windows architecture stops preflight	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+620	2814c957692530b0923f4b2b8cdcfe19c59f38a4	fix(desktop): let pnpm select target-architecture runtime packages	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+621	7fbe2fecfc278447d4be950eba968985b4cedbee	test(desktop): focus Windows ARM64 coverage on packaging and update behavior	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+622	a9e842bb382648a43f69bd8931c626ae57f8a567	test(desktop): remove the mocked ARM64 signing manifest test	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+623	1a99b30e0cbde7e7e0d5cabfd81fe7aa7f90fe51	fix(cua): accept common key name spellings on macOS and Windows	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+624	c548fbcadf6ff37d2bdf977e086d64fa2bb27789	refactor(cua): use preferred key names for native input and held keys	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+625	fa64eaf403c6a029481e7971b0326f3ea1546eec	fix(cua): limit key aliases and guidance to macOS	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+626	a339d909ffdf4f6318d9317c2018096fde675d53	refactor(cua): keep macOS key aliases out of conversation labels	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+627	8c7535d77b8bc9eaefdd9440372e5182d2548512	fix(cua): keep macOS keyboard guidance unchanged	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+628	21da8db2314649fae147276f1b57f0826ccd937b	docs(cua): clarify that each platform chooses its own key names	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+629	bd1633fc76297c041db0f8e9168eb53115f5b186	release(vendor): cordis 4.2.2-alpha.2, cosmokit 1.10.2-alpha.2, element 0.3.3-alpha.2, fetch-file 1.0.6-alpha.2, group 1.2.2-alpha.2, hmr 1.2.2-alpha.2, http 1.6.3-alpha.2, im/adapter-lark 4.0.3-alpha.2, im/adapter-qq 4.0.3-alpha.2, im/adapter-telegram 4.0.3-alpha.2, im/core 5.0.3-alpha.2, im/element 4.0.3-alpha.2, im/markdown 4.0.3-alpha.2, include 1.2.2-alpha.2, loader 1.2.2-alpha.2, logger-console 1.2.2-alpha.2, schemastery 3.20.2-alpha.2, timer 1.3.2-alpha.2	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+630	4b858d76558c8f87e749bb89c9e5228ac36cf705	fix(i18n): correct the Russian UI copy and plugin descriptions	跳过		未独立引入 deepseek-account 的这一项变化，保留当前调用方使用的行为。
+631	7ab22ad42a7d7277cc190ea977e8174ab95979ff	fix(connection): accept binary payloads in ConnectionWebSocket.send	跳过		未独立引入 connection 的这一项变化，保留当前调用方使用的行为。
+632	7f05aa580230e33b1ccca6ab385cb6ebd93d90a9	fix(plugin-recommendations): recommend only plugins that Plugins lists (#11013)	跳过		未独立引入 plugin-manager 的这一项变化，保留当前调用方使用的行为。
+633	eaf2cef2cd414b44110ea5b8778cfba995b9793a	feat(cua-animations): add window border hint pill and agent pause status events	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+634	a1092470521007b460b43834adb199c35792b1cd	feat(cua-animations): style paused hint in cool mist gray, fix alignment, and sync locale	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+635	9408a527943b6e643afd027eccebed840b05253b	feat(cua-animations): match paused border color and pause per-owner timeout	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+636	7443bbab023d27baac0092f1624f7ea7f9b0eaaf	fix(user-questions): keep agent/paused open through unclaimed askTimed wait	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+637	0e5062e8780bdf3731c727b86264445785bceab1	feat(cua-animations): add short and icon-only hint pill variants	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+638	cb92028f14c1a6fcf5a26a8ae52712da70f4de35	perf(cua-animations): render macOS hint pill with CAShapeLayer and CATextLayer	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+639	28d203ebf8445aaf54c9c9ff6af9b2ec11df1f87	refactor(agent): share pause event emission across interaction services	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+640	2441afe8d3334e69a3689c1f93ad477302e9b820	refactor(cua-animations): simplify hint protocol and native hint state	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+641	2c866ebb73c4322445ea405361891fa83607d76d	fix(agent): emit pause events directly instead of exporting withAgentPause	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+642	d658a1efcf59f32f279e8984ba97c6f7f0aec189	feat(cua-animations): auto-hide running hint pill after 10s and fix Windows rounding	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+643	212b3acbcb392407974242470d36552d033c3fbb	refactor(cua-animations): shorten hint copy and lower full-variant breakpoint to 360	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+644	c29ce93c92be6a76b8214bd85ee83eb4f0c9b8c1	refactor(agent): simplify pause events and preserve paused look on cancel	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+645	e78fc2be071fa209388325d1ca18dca371403a41	feat(cua-animations): blend border and pill palette over 250ms and freeze Windows hint resources	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+646	2a56f47fb71968e5e8d79235f58bdd1d18d93862	refactor(cua-animations): fade hint pill to zero before swapping palette	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+647	0923ce27728f2ff4626e42f6103a42b668495ff9	refactor(cua-animations): shorten compact hint labels, lower breakpoint to 180, and drop icon-only variant	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+648	29e49e909768549c22389c6f62444ce88e5150d7	chore(cordis): pass listener options as objects	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+649	d5a468fc045494875eb3b0c513dbbc2e9afb3b22	chore(cordis): sync vendored Core listener options with cordiverse/cordis#460	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+650	6cd7c3028d0cc85baaa23a3f943be66fd120a9b7	chore(cordis): add an upgrade guide for listener options	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+651	b96b70a96152c88856d0c4bb792f034a61071ba2	docs(cordis): clarify the listener-options upgrade guide	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+652	0e34ec5ddc9c154b5b7fa75af68a3a81f1dac17d	fix(forge): throw ForgeError for every argument a provider refuses	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+653	f1be6abf4d8cb4c8981d61a810efda09929b80ef	test(forge): assert the name and code of every ForgeError	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+654	11c33059b654a55a224287ddeef876f6779b8bdd	docs(forge): name ForgeError, both inject keys, and the failures of a head lookup	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+655	555b050d2d4840db8a85e28ee50566e5b7214fab	refactor(forge): export the six sub-service classes as types only	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+656	bf43d92f7d0c4528221fc3362b1ca86af91c75d2	fix(forge-github): resolve findByHead to a failure when gh times out	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+657	dace51ddbdf631174a215f19663b3a24ca9b4d06	fix(forge): bind an optional action to the group it was read from	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+658	aaf9e2690d9de81cdd67f215c373f4c9ac70e248	feat(settings): configure auxiliary defaults and task overrides on plugin pages	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+659	8444e4b6738d00e3cf31d8ddf40424223a22d609	fix(settings): require a fresh read after an unconfirmed model write	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+660	938de6894c830292a24372ce22b9c0faa24a9500	docs(api): specify when the model catalog includes auxiliary tasks	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+661	a74f4801f3bce238d28f7a41be6b5147bfdcca0e	fix(settings): await catalog and preference refreshes together on retry	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+662	f7a214d94040e7b650e54eae1aafc6da95388536	fix(settings): offer recovery when plugin model settings cannot load	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+663	8fae1412c072695ba1534e1924438c3070cc4bd4	fix(settings): identify plugin owners by Loader row and declare title placement	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+664	f7333d84b9e7e6c10f0b23b32e87385681d83a34	fix(settings): share catalog reads and apply confirmed writes by revision	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+665	59a8211a1d533286cd7d52d0534d09902c4ec307	fix(plugins): isolate task pages and refresh their registered labels	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+666	0107ee82a96932a2d5d87752bc93b604fa846d80	fix(settings): distinguish confirmed model changes and explain each task on its page	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+667	59a8bb0212c7ecb08e671d2c796f49a7e4ada909	fix(translation): explain when the chosen model applies and who may charge	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+668	96035d8c5b3ed9701f4940fa8c512119f6c2964b	fix(settings): save model choices against the individual task revision	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+669	e9dadbaf9f9045769db6a6a4d6c828c2531fc5d2	fix(api): preview automatic auxiliary choices from the host catalog	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+670	1f13ca2a893001f569691fbf86c6ba9e6bc10dc3	fix(settings): share picker choices and show each slot’s reasoning policy	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+671	747c0c1892d6c56872add020be3de551931f8787	test(web): check independent rows through the plugin detail page	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+672	1a359151f94d48a3fbdb62aa211ce92625cc8f18	docs(settings): align picker guidance and generated references with the host	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+673	9211df952a0ceaa22a44940062f64a43a09936e0	refactor(settings): show primary and auxiliary as paired model choices	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+674	6ff14018e5ac0de5cb4e6fe9f3d5f434cfdf1d73	fix(settings): keep the selected model visible through save and refresh	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+675	46745a5976bdba118e5175fe1a31c3f1e255945f	style(settings): select the save status with explicit conditions	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+676	a7a8d539fabb054a2f6fbdebcad271f18f50e881	feat(settings): use dropdown menus for auxiliary model preferences	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+677	c367a2563a336dc00531d30d8f886212fa98a90d	test(settings): check plugin recovery with the new model menu buttons	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+678	e25aa9dc0573c34d68e2a5c0d45b73b24cb4879c	style(settings): use block bodies for menu state updates	引入	58800c2f0237bdc04c309afaaabeb0106cde09d7	适配模型与插件设置、并发保存、自动选择预览和费用提示，保留来源与四模式界面。
+679	8b2cd51a14fc7986923671b0f34b2d4743fafe3d	feat(llm): llm/stream 监听器可调低单次请求发给适配器的输出上限	跳过		保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。
+680	5908db107e3002af991fa4bf8ea6839b2dc3a4b2	feat(compaction): 请求在窗口里放不下输出上限时调低上限，回复被截断后压缩并重新生成	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+681	28229bddbb71436e05325f1d50d90fba35967ac7	fix(compaction): 调低输出上限的监听器只处理本实例范围内 Agent 的请求	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+682	5657f4d40b3119493bd70267b40d5dab891010cd	refactor(compaction): 截断补救改为在 agent/request-finish 里判定 max-tokens，不再包装流，去掉 LlmFailure.cutAtMaxTokens	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+683	954014bfa8d8d29ec4c88943a6c308c2950096a4	refactor(agent-loop): loop 构建请求后按窗口调低输出上限，compaction-basic 不再监听 llm/stream	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+684	f4bc71e54e331f5a0d80b8e549ffe99061ff097f	test(compaction): 输出上限测试改用 sessionData.create 和 agents.createFromData 导入历史	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+685	ab7b1fe610abb45c5ac07c71e4880b01369b9f22	refactor(llm): move fitOutputCap into LlmRuntime and revert agent-loop changes	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+686	2fe9bbf87d3bdc2e48b3317a8e22d078c01e9efe	test(llm): update output-cap tests and sync docs for LlmRuntime fitOutputCap	跳过		保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。
+687	448b57971d07e24fe8ce0d0c6ad3beb145a78d06	refactor(compaction): use tokenMeter measurement with fittedRequestCap in request-finish	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+688	3704d7c3681ada74913c969938dc5f700446eeca	refactor(llm): 输出上限的估算函数不再导出，调低后的上限随 max-tokens 结束原因带出	跳过		保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。
+689	eea36691600dd44c0ded999eb45a0ef4ac38e653	fix(llm): 修复输出上限估算代码的 lint、重复代码和覆盖率，补上 README 的 failures-and-recovery 锚点	跳过		保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。
+690	bd50e1e7ec469d1979bd87ca3429196024280856	docs(persistence): 刷新 Session 格式参考里当前检出的类型计数	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+691	94ed7d754ca12c8ad049fd27d05f3bfacacd2810	release(vendor): cordis 4.2.2-alpha.3, cosmokit 1.10.2-alpha.3, element 0.3.3-alpha.3, fetch-file 1.0.6-alpha.3, group 1.2.2-alpha.3, hmr 1.2.2-alpha.3, http 1.6.3-alpha.3, im/adapter-lark 4.0.3-alpha.3, im/adapter-qq 4.0.3-alpha.3, im/adapter-telegram 4.0.3-alpha.3, im/core 5.0.3-alpha.3, im/element 4.0.3-alpha.3, im/markdown 4.0.3-alpha.3, include 1.2.2-alpha.3, loader 1.2.2-alpha.3, logger-console 1.2.2-alpha.3, schemastery 3.20.2-alpha.3, timer 1.3.2-alpha.3	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+692	50f5a763a466a504ca707a470b61e5ca2340f201	feat(compaction)!: 压缩线不再扣除输出上限，窗口剩一成或 32,768 token 时开始压缩	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+693	622765924a8d869c795c53911c42f280a151da7f	docs(compaction): 更正压缩线配置错误的生效时机说明和升级指南的小窗口示例	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+694	cbe33220301b7f34444d117fa00385a25e9adff2	docs(compaction): 压缩线升级指南挪到 v0.4.0-alpha.1 目录	跳过		本轮统一使用 RC1 版本，不沿用中间测试版的包版本和发布元数据。
+695	e97dd1e4e173bc543d7988a541c597787dce524d	perf(compaction): 到达压缩线时不再修剪工具结果，直接生成摘要	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+696	1291c2db76907f0d9bf98ca79dd0b183a45f432c	refactor(compaction): 摘要暂停期间直接跳过步骤边界的压力检查，去掉 summaryPaused 参数	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+697	e0d49884b69a69188a9095423eb5375cc2bec35b	docs(compaction): 更正四处仍写着压缩时先修剪工具结果的 README 说明	跳过		保留本地压缩范围、检查点与旧会话读法，摘要推理等级的独立修复另列。
+698	b28928c23450457efc528ea7c257774b066f5fe7	release(dsh): 0.4.0-alpha.2	跳过		本轮统一使用 RC1 版本，不沿用中间测试版的包版本和发布元数据。
+699	e165cf3c6ff2884a5bac80ea016c9fc9e737f9ba	refactor: declare service context keys for injection typing	跳过		未独立引入 gateway 的这一项变化，保留当前调用方使用的行为。
+700	83f51d545567edc51c0bc6181b86479526266f41	fix: remove redundant assertions after Context declarations	跳过		未独立引入 gateway 的这一项变化，保留当前调用方使用的行为。
+701	b934114d535428f37edee526cc1ca7061164d562	build: set TypeScript 7.1 to default, TypeScript 6 to legacy (#11095)	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+702	db09bb910c56dd3a036f4d69d24c1eaf7b488fc0	fix(cua-windows): use per-monitor DPI for window mouse messages (#11058)	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+703	8de92769b68adb1a2a71e3f127b33a3b79ec94a4	fix(cua): build cua-helper at build:artifacts with/without official env (#11082)	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+704	d26abda2e1fa163b0ebffc6654ff848dc0f0c4e2	移除 AgentLoop.create，将便捷创建方法移入测试工具包 (#11072)	跳过		未独立引入 session-controller 的这一项变化，保留当前调用方使用的行为。
+705	77e235327d1ebc3e324ba124fce68dd9e7388dfb	refactor(client): split the input trigger engine from its menu (#11097)	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+706	fb95550ae1140c975053a022bc9322c4b0f07edd	refactor(subprocess): 复用桌面应用的独立进程启动逻辑	跳过		未独立引入 open-in-app 的这一项变化，保留当前调用方使用的行为。
+707	8a75d60ee7a3ef57434e15f44a8d35933b68a9d9	docs(subprocess): 明确独立启动错误由调用方分类或转换	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+708	04e247c9788d53d2de5d7b8154df2f94fba144cd	refactor(native-command): 接收调用方清理的环境并独立启动桌面应用	跳过		未独立引入 open-in-app 的这一项变化，保留当前调用方使用的行为。
+709	eb610873789c8b828c600feeda1b17c1dce62b5c	feat(attachment): 记录图片逻辑坐标并提示模型换算预览像素 (#10870)	跳过		未独立引入 session-controller 的这一项变化，保留当前调用方使用的行为。
+710	67e7da0e093ee5d76a1d62ff8212b43d7677070b	Refine plugin recommendation cards and preserve actions offline	跳过		未独立引入 ui-chat 的这一项变化，保留当前调用方使用的行为。
+711	750f1c7558a6691cd522cb9ca4da1a1644a00eaa	Match the plugin summary inset above the script approval divider	跳过		权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。
+712	0d36aaad402c0d817e9f3a7b6862ef6b69691eaf	Register the recommendation failure toast in the generated client slot catalog	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+713	dba41ee5c5f8c983a08975e58366964a03cf832a	Document recommendation summary spacing and reconnect behavior	跳过		未独立引入 ui-plugin-recommendations 的这一项变化，保留当前调用方使用的行为。
+714	45349e38b19663447baa1c0051bd91166f2730b8	Center compact plugin card content with equal vertical insets	跳过		未独立引入 ui-plugin-recommendations 的这一项变化，保留当前调用方使用的行为。
+715	60f1492dd7c6ba526d319530c96a3a677db58ccc	Match the top and bottom recommendation insets to the 10px left inset	跳过		未独立引入 ui-plugin-recommendations 的这一项变化，保留当前调用方使用的行为。
+716	8880b4685cbf357a032fc3c5e7583ef6435a0c8a	Reduce script approval text and soften package backgrounds in dark mode	跳过		权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。
+717	1ed67e0dde40dea137cb58e96204543d56e7a56e	Share the recommendation reconnect listener and remove timed catalog retries	跳过		未独立引入 ui-plugin-recommendations 的这一项变化，保留当前调用方使用的行为。
+718	118b2e4521b0c8de2ed6d2b8cbe42fc63df1e8de	Combine turn card spacing exclusions in one CSS selector	跳过		未独立引入 ui-chat 的这一项变化，保留当前调用方使用的行为。
+719	5ebcd317557b05d17f6a7503aae719cf06ff5456	Align title-only recommendations, toast reload refusals and fix card checks	跳过		未独立引入 ui-chat 的这一项变化，保留当前调用方使用的行为。
+720	4302f1300821e3b6bdfe02dddac693a3bdab105a	Report new action failures alongside version guidance and cover lookup recovery	跳过		未独立引入 ui-plugin-recommendations 的这一项变化，保留当前调用方使用的行为。
+721	961af6de4d36cf5e1e6ef027788cb516eaaaf63c	Clear stale plugin action errors only after a successful reconnect lookup	跳过		未独立引入 ui-plugin-recommendations 的这一项变化，保留当前调用方使用的行为。
+722	91fab2d90f0f7d5e14a8b84a1beb0036ff208b40	fix(release): build, sign, and pack Windows app-cast helper for npm	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+723	ea148e06a3a933669df8301f7c877a1a5cb0392a	refactor(release): ship Windows app-cast helper inside dsh-cua-windows	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+724	39bc789553d718ab794ec1be606b72de970091ab	fix(cua-windows): keep bundled window capture available with a custom CUA helper	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+725	3dc1f8201966b61d123c25c29869c3bb3dc40e86	refactor(release): test app-cast in Windows CI and simplify helper signing	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+726	57458cc5d0c62af55004fa88819f98d4a50ebdef	fix(desktop): resume website purge polling after transient uncertainty	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+727	ce7ae587236c9dabed82c178df8a9e5a21207753	perf(ui-code-viewer): lazy load CodeMirror language/editor file with dynamic import (#11007)	跳过		保留现有代码预览器与分页方式，暂不引入编辑器和语法包迁移。
+728	670614313fca9324c3a1cd38a2f11a9cde3f8b8d	feat(session-search): define standalone session full-text search service	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	引入独立的全文搜索定义、流式命中与结果高亮坐标，补齐提前结束和服务文档。
+729	5f83ba05f9a0a20d4b6cd21f852542650345235d	fix(session-search): stop search() at the first done frame	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	引入独立的全文搜索定义、流式命中与结果高亮坐标，补齐提前结束和服务文档。
+730	a9edd437a197f9dba82ec376982b7ccb44adc0ca	docs(session-search): correct package and type descriptions	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	引入独立的全文搜索定义、流式命中与结果高亮坐标，补齐提前结束和服务文档。
+731	a12e4feca9ad2f7ffb06f5c40de2ffe1fa117cb1	feat(session-persistence): add persistenceId and coalesced session-persistence/flush	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	按存储类型和绝对目录标识会话库。合并持久化通知，隔离监听器异常并在关闭后端时清空通知。
+732	15f9a0c683bc0bd2555912782f410e4033bddf9b	fix(session-persistence): contain rejected session-persistence/flush listeners	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	按存储类型和绝对目录标识会话库。合并持久化通知，隔离监听器异常并在关闭后端时清空通知。
+733	55e1fa1ce268004d0d66f26213d3c233d8765d54	fix(session-persistence): stop draining flush notifications in flush()	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	按存储类型和绝对目录标识会话库。合并持久化通知，隔离监听器异常并在关闭后端时清空通知。
+734	61cd32b63a043edd174e52e13100d0845943318d	refactor(session-persistence): identify stores by backend kind and root	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	按存储类型和绝对目录标识会话库。合并持久化通知，隔离监听器异常并在关闭后端时清空通知。
+735	7988518333142ee36e0877b01ecb916686307138	refactor(session-persistence-sqlite): require flush notification and teardown callbacks	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	按存储类型和绝对目录标识会话库。合并持久化通知，隔离监听器异常并在关闭后端时清空通知。
+736	39124ca1a6e56675029311b59eaee49a559b859b	docs(session-persistence-jsonl): note that forgetDeleted reports the deletion	跳过		仅采纳评审工具探测、请求传输和悬停修复，其他托管服务和工作树接口保持现状。
+737	c43afba5956c965823ec9d2e3e9d0d362e3a0821	test(session-persistence): cover each flush notification and drain site	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	验证 JSONL、SQLite 写入、迁移、销毁时的通知，按本仓批量删除接口验证移除。
+738	649605406244ed225bc3aedb27aa90bfda1b4205	feat(session-search): index Session history for folded substring search	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	引入本地 SQLite 搜索索引、Unicode 折叠、短词与短语排序、删除清理和后台增量索引。
+739	c35c2b1d3aaabe96f6cf1302e359ae498ef95abd	fix(session-search-sqlite): evict deleted Sessions in attached stores and guard FTS5 rowids on Node 26	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	引入本地 SQLite 搜索索引、Unicode 折叠、短词与短语排序、删除清理和后台增量索引。
+740	5104a7238a1d3e8c7b18c1fbe6223c973b2f73aa	perf(session-search-sqlite): pace warmup CPU, sync persistence events, and scan opportunistically on active search	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	引入本地 SQLite 搜索索引、Unicode 折叠、短词与短语排序、删除清理和后台增量索引。
+741	79ed96fb32b89bdc6bbb48d17b75134b33924330	feat(session-search-sqlite): rank phrases, whole words, and nearby terms higher	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	引入本地 SQLite 搜索索引、Unicode 折叠、短词与短语排序、删除清理和后台增量索引。
+742	2d338b43f954cc7cab136ab61e28df3639556742	feat(session-search-sqlite): cap the index journal and reclaim space after Session removals	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	引入本地 SQLite 搜索索引、Unicode 折叠、短词与短语排序、删除清理和后台增量索引。
+743	a74ba07413e8443290534fb20d37f5d26432cd4e	fix(session-search-sqlite): keep point reads made while a background listing runs	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	引入本地 SQLite 搜索索引、Unicode 折叠、短词与短语排序、删除清理和后台增量索引。
+744	0eb5cbc939d5827d976bf8405043d8d1a20eb010	fix(session-search-sqlite): resume background indexing after a single-Session query	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	引入本地 SQLite 搜索索引、Unicode 折叠、短词与短语排序、删除清理和后台增量索引。
+745	6c6c07ec3564b7dee4b2f6879e01d55454d3f3f0	docs(session-persistence): promise revision comparability across instances of an identified store	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	限定同一个存储库的修订号可比范围，注明恢复旧数据库时的缓存风险。
+746	5f53a9e74dbaffec8138dbf491b6dd01488e147f	refactor(session-search-sqlite): drop handling of index files without incremental auto-vacuum	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	索引通过现有持久化接口读取，增加限时分批、SQL 资源、异常隔离及损坏记录回归。保留本仓的完整分支历史接口。
+747	cff532ea9ec1e369e2abd7dd52a632e2682b6f26	test(session-search-sqlite): check the WAL bound and drop a duplicate fork case	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	索引通过现有持久化接口读取，增加限时分批、SQL 资源、异常隔离及损坏记录回归。保留本仓的完整分支历史接口。
+748	51747126c9165979bc08e98072d5dfa8172409d0	refactor(session-search-sqlite): share one SQL file reader and prepare every fixed statement once	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	索引通过现有持久化接口读取，增加限时分批、SQL 资源、异常隔离及损坏记录回归。保留本仓的完整分支历史接口。
+749	8e571f1159a6fb6bf8a0e18c87dc3ae32d0d9f9e	refactor(session-search-sqlite): reject unknown stored field codes instead of casting them	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	索引通过现有持久化接口读取，增加限时分批、SQL 资源、异常隔离及损坏记录回归。保留本仓的完整分支历史接口。
+750	81d79207e80cdaff969268d4a1290f07bb63e242	refactor(session-search-sqlite): read Sessions only through the persistence service	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	索引通过现有持久化接口读取，增加限时分批、SQL 资源、异常隔离及损坏记录回归。保留本仓的完整分支历史接口。
+751	067ffd5356d3b38dfc95bd7d178fc2b3b64821d3	fix(session-search-sqlite): bound each indexing slice on large Sessions	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	索引通过现有持久化接口读取，增加限时分批、SQL 资源、异常隔离及损坏记录回归。保留本仓的完整分支历史接口。
+752	5d4d67d7bfafd0835516b68bd299dfd077f2be0e	fix(session-search-sqlite): skip a live Session whose stored log cannot be read	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	索引通过现有持久化接口读取，增加限时分批、SQL 资源、异常隔离及损坏记录回归。保留本仓的完整分支历史接口。
+753	055402780704c5b1cf3148dac0bdcee0638b0949	perf(session-search-sqlite): bound each indexing slice by time instead of event count	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	索引通过现有持久化接口读取，增加限时分批、SQL 资源、异常隔离及损坏记录回归。保留本仓的完整分支历史接口。
+754	7882a9eb449cfc343789d8af4bc45a49d8e3596f	docs(session-search-sqlite): describe stale text after a replaced SQLite Session store	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	索引通过现有持久化接口读取，增加限时分批、SQL 资源、异常隔离及损坏记录回归。保留本仓的完整分支历史接口。
+755	26adcab06b43ded7763ddef56c5eb78fbfd62e73	refactor(session-search): route sidebar and model search through ctx.sessionSearch	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	侧栏与可选查询工具共用搜索服务。模型工具复核工作区归属，Web Worker 停用不支持的磁盘索引。
+756	0cd8c1ec820c027e4c9b99bd04a9ca8845b96445	fix(tool-session-query): omit unconfirmed search hits and run searches in parallel	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	侧栏与可选查询工具共用搜索服务。模型工具复核工作区归属，Web Worker 停用不支持的磁盘索引。
+757	b36b83e5a76ebb0873d144085f3605fd38eca010	refactor(tool-session-query): derive the fields enum from SESSION_SEARCH_FIELDS	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	侧栏与可选查询工具共用搜索服务。模型工具复核工作区归属，Web Worker 停用不支持的磁盘索引。
+758	2c8971fbd1df5febc31c75ea3ff5ca99b1cf958d	fix(session-controller): report an unusable search index and drop the unused client reference	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	侧栏与可选查询工具共用搜索服务。模型工具复核工作区归属，Web Worker 停用不支持的磁盘索引。
+759	355c2fd3fd0300cd50debb69b3378e3bd0791842	test(ui-tool): drop a search note no producer emits	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	侧栏与可选查询工具共用搜索服务。模型工具复核工作区归属，Web Worker 停用不支持的磁盘索引。
+760	b22827701da215b9ed1a38f404c8104f6a847e5d	test(webworker-runtime): cover the Worker overlay that disables session-search-sqlite	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	侧栏与可选查询工具共用搜索服务。模型工具复核工作区归属，Web Worker 停用不支持的磁盘索引。
+761	17cc89625db9122e960c90cb622febad1048fb75	feat(session-search): stream highlighted sidebar search results	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	侧栏分批显示匹配片段、局部高亮、悬停卡和加载占位，保留本仓的模式色条、置顶、旁问与会话删除。
+762	5c2375146eba6cf429c888a15f8a630d908d9338	fix(ui-workspace): separate search results and highlight only visible matches	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	侧栏分批显示匹配片段、局部高亮、悬停卡和加载占位，保留本仓的模式色条、置顶、旁问与会话删除。
+763	94407492f2cd26b2c1c0dfb29797b8502f84fa98	fix(ui-workspace): use skeletons instead of search footer text	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	侧栏分批显示匹配片段、局部高亮、悬停卡和加载占位，保留本仓的模式色条、置顶、旁问与会话删除。
+764	6cf7a66af23d3d8938fc5cbd7a8a997aee14d236	fix(ui-workspace): calm search result typography and pulse skeleton rows together	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	侧栏分批显示匹配片段、局部高亮、悬停卡和加载占位，保留本仓的模式色条、置顶、旁问与会话删除。
+765	f5ad0ff5a722ec08d32d0ace7a4be7d675b9fc40	fix(ui-workspace): rank inside-word title matches after content hits	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	侧栏分批显示匹配片段、局部高亮、悬停卡和加载占位，保留本仓的模式色条、置顶、旁问与会话删除。
+766	bd3e71b436bc55926cbd3d98fdde5ade1c9a91f8	fix(ui-workspace): open search excerpts on the matched phrase	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	侧栏分批显示匹配片段、局部高亮、悬停卡和加载占位，保留本仓的模式色条、置顶、旁问与会话删除。
+767	ba49795afb67a819f0e05dd283b26d28ac63da40	feat(ui-workspace): show the Session hover card on search results	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	侧栏分批显示匹配片段、局部高亮、悬停卡和加载占位，保留本仓的模式色条、置顶、旁问与会话删除。
+768	b6ae3d34b2afaec2c0b29de54b0c51eb2c490ae1	fix(ui-workspace): wrap search excerpts between any two characters	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	摘要长标识符允许断行，普通单词优先完整换行。短中文命中尽量保留在同一行。
+769	63609f34f64f00f254eebe0d80d8ed5fa8653b21	fix(ui-workspace): rank sidebar metadata tiers on folded text and multi-term phrases	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	本地名称匹配采用 Unicode 折叠和分词排序，按配置重试未完成索引，校验归档范围。
+770	faf53ccffbe76f5b609f06949c4a5adc86953b04	fix(ui-workspace): wait for synced retry pauses and report failed empty searches	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	本地名称匹配采用 Unicode 折叠和分词排序，按配置重试未完成索引，校验归档范围。
+771	2ac762c13801e08d21592d3a5360dcffc1a1d5bf	fix(session-controller): reject unknown archived choices in session search streams	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	本地名称匹配采用 Unicode 折叠和分词排序，按配置重试未完成索引，校验归档范围。
+772	d57f902f78f2ff254e8a3a4e87c08f2307ccbca4	refactor(session-controller)!: remove the unary session/search Remote endpoint	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	替换旧的单次搜索接口，迁移客户端、访问角色及测试。按本仓隐藏会话规则在分页前过滤旧旁问、随问。
+773	8aeae9280f83d455d15760c79d9fc00d848031ec	refactor(session-controller): export SessionSearchItem instead of the SessionSearchResultItem alias	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	替换旧的单次搜索接口，迁移客户端、访问角色及测试。按本仓隐藏会话规则在分页前过滤旧旁问、随问。
+774	73132e3c58521f49440065f18d6a63c29700ef7b	docs(session-controller): describe search stream paging options and index coverage	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	替换旧的单次搜索接口，迁移客户端、访问角色及测试。按本仓隐藏会话规则在分页前过滤旧旁问、随问。
+775	bbf369b4ab66c2ead2601568f9d447564cfe01d4	refactor(ui-workspace): move the search result row into its own file	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	替换旧的单次搜索接口，迁移客户端、访问角色及测试。按本仓隐藏会话规则在分页前过滤旧旁问、随问。
+776	74417fa589524ef637faae0cdb334be3d99a1b8e	refactor(ui-workspace): let the search results own the More button	引入	a83efc9e4a4bcf9796830ff7b1ac23de2319dd53	替换旧的单次搜索接口，迁移客户端、访问角色及测试。按本仓隐藏会话规则在分页前过滤旧旁问、随问。
+777	41b0972cf7a12eabb22afc6be32fd49467fdf6eb	fix(python-runtime): load bundled native addons from any Windows working drive	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+778	84ed6a46af70ff3dcf5a20e15ca243f345209a4b	docs(python-runtime): clarify Windows addon paths, cache location and test cases	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+779	c04561b95ae8374d3d14a0675d6e41afee870f5c	chore(cordis): sync vendored Core fiber tasks with cordiverse/cordis#441	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+780	3613194e191bbe3e9ef2ed7b1d5194d699c93681	fix(cordis): wait for tasks started during synchronous unload	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+781	6647b82884d0a535a8865e0a88f370b3e7e13c67	fix(client-ui-connectors): keep the connection test available after a save that enters a secret	引入	2abda69502cb57ad8ee373b1ebef7cad88de06c2	按 DSHU 连接器详情页适配保存后再次测试，清除过期结果并保留随后编辑。
+782	d44f50c40513aead45ae6ad7a01b472aa18ca3b6	fix(ci): use the declared Operator as author on turtle2099 pull requests	跳过		保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。
+783	b112c863338ba8db86c41aa1f379c37a6ef2fec9	fix(ci): simplify author credit reporting and retire the nested conditionals	跳过		保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。
+784	592ddaf06b059b6a4ea2e0aaba45d7dd14fdb33e	fix(ci): run the enabled head-diff check on every PR edit	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+785	c99e3f3657b148792fb4e8146b6c24a03caa73e8	fix(ci): verify the shared PR header and clear stale approval reports	跳过		权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。
+786	add6a65d935c80394ac33534ecef599dfd23937b	refactor(client): separate the command service definition from its UI provider (#11124)	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+787	84ce0c210cc4dfd553ffbcf18823ee6da0cae476	refactor(ptc-runtime-node): converge execution mode to scoped-repl (#10295)	跳过		保留 DSHU 当前调用与持久会话选项，不合并上游对运行模式的整组调整。
+788	087f4e17649be1d89dd0b40e55f9a40357d74332	feat(chat): chat text-selection to markdown content (#10914)	引入	4fe9e608c195ec817a2c28fe515b56d590d1f008	引用选中段落时支持跨过折叠详情，保留 Markdown 和 TeX，临时地址只保留可见标签。
+789	5d37869bde8bdfc71a94ca57ff1052dc05143b0d	ci(approval): require the Operator's own approval on turtle2099 pull requests	跳过		权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。
+790	7cfd164cf5e30bf8c07f5cea5043b0967bdad38f	feat(cua): disclose CUA guidance via runtime skill	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+791	8cf9eff915e5fe82aeaae00a52d3c5c2ea6a02a4	refactor(cua): unify progressive disclosure into computer-use skill	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+792	9417807216a8cb46a76e1a0e28a8661a6584e58a	refactor(cua): decouple offerSkill from progressiveDisclosure	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+793	97b954883732e7167612ba5425c9573b8b608bff	refine(cua): strengthen API-only skill description and trim redundant prerequisite header	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+794	9290c8f2b4b59b73d1faceac3721b094a9831a14	refine(cua): polish computer-use skill catalog descriptions and API section heading	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+795	7255656f875e8b133722d3341434806ffcef191a	refine(cua): place CUA API reference before operating rules in computer-use skill	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+796	60e282e7df6744d7a904b6a6566170360888b324	refine(cua): move platform rules after API catalog in macOS and Windows guidance	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+797	b10f6530c22f6702064a8134e6ece538fa249e94	fix(cua): resolve nested ternary, guidance tests, snapshot, and python smoke failures	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+798	38deaa4d6aa02b0b4b9775c6976a7da44cbe388b	fix(cua): update cua-run-code system prompt snapshot to computer-use skill	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+799	0b093caec5941b5f8064ac697ee71ad16f2ee76d	test(cua): cover remaining progressive disclosure branches for 100% coverage	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+800	098c73b10fa5d53c386da2e3763d654e65660c5b	fix(cua): restore cua-native-scoped system prompt snapshot after rebase	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+801	f01fd5f05bd477738a147057ca46b4a8a003f257	perf(session-persistence-jsonl): use zstdDecompressSync when reading session headers (#11008)	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+802	e3c6e0addcbfe85f2d93ee796b457048426bbb31	test(acp): wait for persisted goal completion before checking wrap-up	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+803	a0f14c1e97256a734c6cbda1ab00db5b8ee16f8b	feat(ci): count delegated reviews toward Tech and Product approvals	跳过		权限、隔离和命令执行沿用当前策略。其他平台行为需逐项复验。
+804	34044ede7258dddcd8750bd17cad47a0ff2ac6d9	fix(ci): explain delegated points while a review awaits dismissal	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+805	dfec33f3e26507a4775e20c55ecff8e738ceafc3	feat(ci): let delegates require a waived cross-team review	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+806	792fc855e0c975de7bed4555b9e63cf6e4d40228	feat(team): reuse Settings to remember the Team mode for new sessions (#11121)	引入	e3eb60d8c94193139e7fe88ac16676bbd62e4132	菜单保存新会话的团队默认值，保留 DSHU 委派工具限制。原有会话、未授权配置和直接 API 各自独立。
+807	c45608b4bae3067aacc54d80957b3f716fcf79f2	fix(llm-deepseek): align low image pixel budget with 544x544 scale-up floor	引入	69963c522e31330241944a764b3496c70b76a340	DeepSeek 低像素预算与服务端 544×544 放大下限一致，校验正方形与横向预览。
+808	497f608746a2a94e1afe70cf3d68c52b70ae9cf7	feat(cua): 支持注册和卸载程序扩展 (#10871)	跳过		电脑操作与系统授权保持现有实现，跨显示器定位、原生驱动和权限需单独做平台验收。
+809	2988ca215f4f6e99ab9cecde7d88225c3401bed9	feat(workspace): delete sessions permanently through the registry	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+810	d3b8183a9594de2545bd53777ca411bf6b7a7e70	fix(workspace): mark deletion's built-in errors as plain errors	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+811	89b0edc480b24d830f8a9531f993eba370846ea1	fix(workspace): keep deletion's archive and retry state consistent	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+812	ba8d749aa95e99aafcb8f798f7ddb826dc3cb134	test(workspace): cover descendant-first removal failure in the deletion spec	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+813	1d928f62d77d51919a41318ab1311c66715ec436	fix(workspace): bound the owner clean-up wait of a Session deletion	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+814	b44442da6404eacc664462a4db81bab68404d193	docs(workspace): describe the clean-up timeout in the Chinese subsystem doc	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+815	4ef4462a8c8178b3eab4c65c6e48d68f57553135	fix(workspace): abort the owner clean-up when a deletion stops waiting	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+816	116b900dcaaf11f5205b9401d9f2138fb22ca139	chore(workspace): regenerate the cordis catalog	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+817	a44c6dcc480b2e071abda5661697b0ce6272d197	fix(workspace): announce the members a deletion actually removed	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+818	20bfd9d3202ac8b1da09c50c7dda81bc6faf0cd4	fix(session-delete): finish deletions before domain close and allow orphaned subagents	跳过		保留其余回合、工具和委派时序，避免引入尚未完成双 SDK 验证的行为更改。
+819	09cfc9eb30f6c4adaa5ebb601a9e72aa683f7e31	refactor(session-delete): release holders before taking write locks	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+820	46f160472a5f1873ba3c452dd97e1a74447a10f1	test(schedule): narrow the target session id for the admission mock	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+821	260b4bca46f3a30ef4f7b1cc051e347d342fcb96	refactor(session-delete): drop the in-memory deletion gate	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+822	52e5372ce99703279a3f6d5384c37c43abf502df	docs(upgrade-guide): file the workspace storage version guide under v0.3.0-rc.4	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+823	20a7973584d8716cc9374d6072164002f6b9d4ba	docs(config-catalog): regenerate the deletion release timeout default	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+824	9924f5726ddfbb1598f9a4e0289653853997d0d7	docs(workspace): separate the deletion steps list from the paragraph after it	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+825	cb11a004d9af1f000d1429712d7d4d8a4fd417ef	refactor(session-delete): drop the durable deletion marker	跳过		会话只引入已验证的读写和展示变化，其他格式、存储和历史接口保持当前实现。
+826	3598a598819277d901b3f59a2c5d5ea9bb0a3a7d	refactor(workspace): fold Session deletion into one workspace/session-deleting event	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+827	e50bc447a8bc86d752b334f7a22220249a317105	refactor(workspace): stop deletion members through workspace/session-stop and announce workspace/session-deleted	跳过		按本地工作区 ID 和目录兼容需求选取变更，本项留待其余工作区功能联调。
+828	ae437c3cf08224765bbfe53b882457a44e3e33b7	docs(upgrade-guide): move the session-stop guide to v0.4.0-alpha.1	跳过		本轮统一使用 RC1 版本，不沿用中间测试版的包版本和发布元数据。
+829	aaf222ac0a54698137de7a879fb3dda92cac6f48	docs(upgrade-guide): move the session-stop guide to v0.4.0-alpha.2	跳过		本轮统一使用 RC1 版本，不沿用中间测试版的包版本和发布元数据。
+830	eab4141c6f84d89bf5a67f2fde68b07a34f3df1f	test(snapshot): end the archive-lineage leaf wait when its turn is cancelled	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+831	0e637d5766038a39892bbc9b7f0a87fb53b85dbd	fix(subagent): fork 时继承本轮已完成步骤的上下文 (#11034)	引入	11f0aa011d955236994c4f90ceb0036932201f27	委派时继承已完成步骤，保留 DSHU 预设、结构化输出及创建接口。隔离父队列，使用真实请求验证单次工具读取。
+832	60b75ca9d99aa5746ef4c4cbad13445a1c273304	refactor(util): share text detection and credential scanning	跳过		保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。
+833	7e68def1425d7823ba8be30a037106e5329a208d	feat(ci): auto-retry failed CI master jobs up to two times (#10956)	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+834	b324ed4132eeb47767f553e4f6bccdea48cf7e87	fix(ui-tool): exclude the root from recorded subagent counts	引入	e7ece13e7922446d42bd500dc7137e90c0d43e57	保留任务列表中的主智能体，子智能体数量排除明确标识的 lead，兼容旧列表。
+835	8e09645d5ad5efa85bc50263b4180c7a22cb58b4	Select and launch packaged Desktop artifacts by build run and attempt	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+836	84f7d77f6ef795d7a17aa86aa07a0c9c62dbb88d	Verify packaged Desktop conversations and retain manual smoke evidence	跳过		沿用 DSHU 的桌面宿主、安装格式和独立更新渠道，平台集成需按各目标复验。
+837	3364309135e4a9c6003f7bf526f10e2013f870c7	Refine packaged smoke portability, diagnostics and credential handling	跳过		保留本地凭据、登录和诊断策略，避免更改现有用户的服务或数据选择。
+838	c2d85abee832f72caeace8141315e16cf90ec2c7	feat(sidebar): 支持后台标签页和侧栏外拖放 (#10872)	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+839	4dbd82bc594e55036e60ba1c40eb6bb05bc6863a	feat(composer): 支持候选刷新和自定义引用图标 (#10873)	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+840	118d1ec312089f1e079cd3652b1ad3ff3ab270cf	fix(ui-primitives): keep focus on the trigger when a menu closes before autoFocus runs	引入	4b461bfd3568d4d9517673df07cb4adf60cbb0a3	关闭菜单后焦点保留在触发按钮，晚到的条目不再夺取焦点。
+841	2ee66f7cbce69f292987d109ccd56bae9aba561d	perf(settings): draw the line between settings without :has()	跳过		本地通用设置仍使用单个条目列表，没有上游的分组容器。
+842	8e436bbb91aeb895e59ab93ff174c418230824d4	perf(ui-chat): let flow rows carry what the stylesheet searched for	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+843	5d907b5e0c87ed2a42359a387553611caeac4ea7	feat(settings): 支持插件打开指定设置分区 (#10874)	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+844	5e9fd7e5c308d8f458c09c6a1c6c182ca94b5ad0	feat(typert-generator): export API map declarations, call sites and compositions (#10472)	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+845	db9c4558abd1b4c622afbe18404c0afe9d73c660	ci(preview): publish the API map with PR previews (#10473)	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+846	8b5582ac3469a92583bbaf38c83eccde7750df09	perf(ui-conversation): lay out every View the same and let Trajectory adapt (#11199)	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+847	0f8f5ea5e655d3d727c4f163ad58586d0d764ef2	chore(cordis): migrate timer service to std:timer	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+848	eedd7487c3b86bb3bc314932388a8a2879717e65	fix(cordis-runner): expose ctx.std namespace through sandbox guards	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+849	e311c288ec103e0ce94710e7ec3b3cb3789d833d	docs(cordis): move the std timer upgrade guide to v0.4.0-alpha.2	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+850	7e69215dc274e05322ce466dbaf6fdd99f25f18a	feat(workspace-files): route file and directory operations by explicit hostId	跳过		本版支持本地多目录，不扩展远端执行主机、授权或文件路由。
+851	fb9d4e0a12bda325440a35a0fc3dc4ad08ed8bc2	release(vendor): cordis 4.2.2-alpha.4, cosmokit 1.10.2-alpha.4, element 0.3.3-alpha.4, fetch-file 1.0.6-alpha.4, group 1.2.2-alpha.4, hmr 1.2.2-alpha.4, http 1.6.3-alpha.4, im/adapter-lark 4.0.3-alpha.4, im/adapter-qq 4.0.3-alpha.4, im/adapter-telegram 4.0.3-alpha.4, im/core 5.0.3-alpha.4, im/element 4.0.3-alpha.4, im/markdown 4.0.3-alpha.4, include 1.2.2-alpha.4, loader 1.2.2-alpha.4, logger-console 1.2.2-alpha.4, schemastery 3.20.2-alpha.4, timer 1.3.2-alpha.4	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+852	22f5e5ba5fe4990824a6d5101e75d752763d9ac0	perf(ui-session-panel): stop docking selectors from searching the whole transcript  (#11198)	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+853	f2d8902f427797b63f47a79bb406fe5cc724faf4	perf(ui-conversation): lay out every View the same and let Trajectory adapt	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+854	d4e3a4d60e85f3060cacc0c8eefed00a1995e021	docs(ui-theme): name a current reader of the scrollbar width	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+855	43d83d8d682683141c8b8fa51f415ec196236691	test(web): expect Trajectory to start below the selected tab bar	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+856	6deba11893174f885b2543a972cff23451d1fbfa	fix(ui-chat): let Chat set the scroll behavior it needs on its scrollport	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+857	4dd67f60c12bdb5ec9ab95ef9e4ff495db8f92c3	test(web): let the scrollport settle between width changes	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+858	6ccffe8abb4165fad97b5b41dde6527bb9d9048f	fix(ui-chat): set scroll anchoring when React commits the follow state	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+859	968615279b52c8c65a9cd8c26aa24ccf4fc522ac	fix(ui-chat): mark the scrollport itself instead of looking for marks inside it	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+860	3629c645d65e712aca040512eb03710e80662668	refactor(ui-chat): mark the scrollport that ChatViewport already holds	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+861	de28f198c3f54e571e3bd6e87bc95821bff1449b	fix(ui-conversation): keep composer height changes out of the transcript	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+862	5a5f4e9c145a936e72288b9938d385e33c89888c	perf(ui-session-panel): mark the Conversation instead of searching it for the panel	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+863	b4cf8218a619281dc676c7b2784c49d700ff1eab	refactor(ui-chat): let Chat mark the Conversation for its aside occupant	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+864	a9df2f17138517b84b1bd0f9045033c9252850d4	refactor(ui-session-panel): let the panel look up the Conversation itself	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+865	e76978458f2bdd2447db24ff1157aa43c5af1f37	perf(client): keep spacing rules from restyling the transcript	引入	4b461bfd3568d4d9517673df07cb4adf60cbb0a3	按本地组件结构调整列表间距规则，避免不相关的同级元素参与匹配。
+866	ee730bf39453d88b2398946124e4c628665f5144	build(scripts): reject sibling selectors that restyle unrelated elements	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+867	4f036af029e5dbc85acb08212567d1799c0fb8bb	docs(scripts): state when unkeyed sibling rules restyle a subtree	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+868	b532017d793ff3f8f42ef3b96b49b79c67e16966	refactor(cordis): isolate cross-face Context declarations and Client/Host test faces	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+869	d9bbc53ace623cacf8bab1cad65ac4bc5d01bf13	perf(ui-chat): stop the content width at the message column	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+870	07e9d98f56c4d10d9ceb83e9eb95651952fed358	test(ui-conversation): require the root to declare the names the body sets	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+871	96a5411f74236e07fcf329249d85b994204230c9	release(dsh): 0.4.0-alpha.3	跳过		本轮统一使用 RC1 版本，不沿用中间测试版的包版本和发布元数据。
+872	098d12577dec43d1c772ee426913b6d57b073802	refactor(llm): merge LLM map entries into dsh-llm/types	跳过		保持本地模型偏好、请求处理和 Community 组合，其他提供商变化单独核对。
+873	d732f202ae5daacfd665e4a52eea0975ba0cfde5	test(client): stop importing dsh-llm and dsh-attachment roots	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+874	a44e2d608724cccf691201808eb0b296e299bba3	docs(client-config): name the entry that declares ctx.config	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+875	65d078459496a5ac23d43a3cd1f78e624c4eb9aa	test: remove Host package roots from Client test programs	跳过		界面与设置按 DSHU 的四模式、费用面板和移动端布局保留，本项未并入本轮候选。
+876	ebd9fad9f48a703aa051f299ce7419914d714899	fix(compaction): 摘要请求在与最新路由请求同路由时沿用其 reasoningEffort	引入	c19599f27ed36903660f364e3dcc46f9245e7ae9	压缩摘要仅在最终路由相同且支持时沿用推理等级。记录解析后的等级与输出上限，兼容旧会话。
+877	86da314bc8b66137a3aabb2c18a3a4243cc2128d	test(bench): limit the elements that everyday operations restyle beside a long transcript	跳过		样式重算基准先保留为实验。候选未达到全部阈值，暂不接入必过检查。
+878	5be142cd88e0a18c0b35d8126bc9177bb0785f88	test(bench): fail when an operation restyles or evaluates what it is not meant to	跳过		样式重算基准先保留为实验。候选未达到全部阈值，暂不接入必过检查。
+879	3e06c0809fb455a79956eadb513017dccd1a3298	test(bench): check component stylesheets per transcript operation	跳过		样式重算基准先保留为实验。候选未达到全部阈值，暂不接入必过检查。
+880	bc42376c7cd0885d251ce976cf134c9ae7407f8d	feat(infra): gate against Cordis Context merges in shared type modules	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+881	a4a2912505d17bbd457262f2f84def8d4f102d11	feat(infra): check Client imports for Host Cordis Context declarations	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+882	989fcb212477363de1f50a584e2c8566b69e3b58	refactor(infra): exempt only typert and invocation at the protocol entry	跳过		保留本仓库的构建、检查与文档工作流，相关测试随所选实现维护。
+883	6df123776bc47faaf69a15c34827ae22b7a2ec2d	perf(ui-theme): limit pointer focus ring updates to the focused control	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+884	392d584e8667a80d4642fa49918fb2a70c02571d	perf(web): keep window width changes out of dock contents and turn marks	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+885	67a7e6cb2465e8ff69938e39befaf178e76fb18e	perf(ui-sidebar): fade the scrollbar on the list instead of the entire sidebar	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+886	722071a00aa611f5c1010406407d816cda5990a0	perf(ui-conversation): stop width and compact state at the controls that use them	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+887	e6917f33d33c829139f670441b7aa5032e73cd37	fix(web): keep style changes inside the owning plugin scopes	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+888	30088e3158c014855df0eb15b54ecca2c76ea77e	test(web): align sidebar snapshots and search motion checks with scoped scrollbars	跳过		整组会话布局实验暂缓。标签切换、侧栏停靠和历史行间距需按 DSHU 页面重新验收。
+889	d096ff854627b392f4dd28d25e3ddd357b270f9d	release(vendor): cordis 4.2.2, cosmokit 1.10.2, element 0.3.3, fetch-file 1.0.6, group 1.2.2, hmr 1.2.2, http 1.6.3, im/adapter-lark 4.0.3, im/adapter-qq 4.0.3, im/adapter-telegram 4.0.3, im/core 5.0.3, im/element 4.0.3, im/markdown 4.0.3, include 1.2.2, loader 1.2.2, logger-console 1.2.2, schemastery 3.20.2, timer 1.3.2	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+890	4117f855ef92a59d05af90c3a0f851c0dab4968d	release(dsh): 0.4.0-rc.1	引入	f5807b2517a1cd64c3b30bf5b1a12e388d5d921f	同步本分支 471 份内核版本声明、产品内核来源和测试版本号。保留 DSHU 的独立发布流程。
+891	eb17ffaf4cc9f1357d631af5628096bc682f9b90	release(vendor): cordis 4.3.0, cosmokit 1.11.0, element 0.4.0, fetch-file 1.1.0, group 1.3.0, hmr 1.3.0, http 1.7.0, im/adapter-lark 4.1.0, im/adapter-qq 4.1.0, im/adapter-telegram 4.1.0, im/core 5.1.0, im/element 4.1.0, im/markdown 4.1.0, include 1.3.0, loader 1.3.0, logger-console 1.3.0, schemastery 3.21.0, timer 1.4.0	跳过		保持本地 Cordis 供应商锁定和现有插件注册方式，相关接口迁移需独立验证。
+892	47af3251ef6c42a0c463abb28ea1d610a36f1807	fix(ui-settings-models): remove hardcoded 0.2 version from welcome notice	跳过		本地欢迎页使用独立文案，未出现该上游版本提示。

@@ -6,9 +6,9 @@
 
 ## 下一版
 
-优先查看[本轮发布缺口与复验](requirements/2026-12-27-next-release-gaps.md)。现有桌面、Android 候选包均早于后续修复。DSH `0.4.0-rc.1` 与 dsh-purge Community 适配纳入下一阶段，实际引入项按内核记录与产品清单核对。
+当前候选 `2026.12.27.0` 采用 [DSH 0.4.0-rc.1 选取清单](../kernel/0.4.0-rc.1/review.md) 与 [Community 1.9.2](requirements/2026-12-27-community-1.9.2.md)。仅交付 Windows x64 和 Android arm64 测试包。升级前备份工作区、定时任务和会话。详见[本轮缺口与复验](requirements/2026-12-27-next-release-gaps.md)。
 
-`2026.12.26.0` 已有 Android 测试版、费用面板、Windows 更新重启提示与 Linux arm64 路径调整。对照[实现与证据](requirements/2026-12-26-next-release-implementation.md)和[验收清单](../发布稿/下一版验收清单.md)确认候选范围。Android 默认启用文件、开发和终端，开发居中。终端和开发服务共用 Fedora，支持系统镜像和独立的加密个人备份。桌面测试包来自 `079afcac0f`，最新 Android 测试包来自 `8c3eca5d6b`。[Android 使用说明](../apps/android/README.zh.md)包含本机开发、键盘和工具限制。
+`2026.12.26.0` 已有 Android 测试版、费用面板、Windows 更新重启提示与 Linux arm64 路径调整。对照[实现与证据](requirements/2026-12-26-next-release-implementation.md)和[验收清单](../发布稿/下一版验收清单.md)确认候选范围。Android 默认启用文件、开发和终端，开发居中。终端和开发服务共用 Fedora，支持系统镜像和独立的加密个人备份。桌面测试包来自 `079afcac0f`，该轮 Android 测试包来自 `8c3eca5d6b`。[Android 使用说明](../apps/android/README.zh.md)包含本机开发、键盘和工具限制。
 
 ## 发布定义（强制）
 

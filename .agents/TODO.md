@@ -6,7 +6,9 @@
 
 ## 下一版
 
-### 2026.12.26.0 候选已实现
+### 2026.12.27.0 候选已实现
+
+- [x] [DSH 0.4.0-rc.1](../kernel/0.4.0-rc.1/review.md) 选取 180 个上游提交，完成 [Community 1.9.2](requirements/2026-12-27-community-1.9.2.md) 适配。双端为测试交付，未发布新正式版。
 
 [缺口与复验](requirements/2026-12-27-next-release-gaps.md) · [实现记录与证据](requirements/2026-12-26-next-release-implementation.md) · [验收清单](../发布稿/下一版验收清单.md) · [用户更新说明](../发布稿/Release-下一版.md)
 
@@ -24,7 +26,7 @@
 - [ ] **桌面** 从正式发版提交统一构建，完成签名、许可复核与公开在线更新验证。候选包已覆盖四平台本地资料迁移与真实问答、发图回读。
 - [ ] **07 第三方路由** [#65](https://github.com/Water-Run/deepseek-harness-uncensored/issues/65) 已关闭，未使用原报告的 CLI 和服务商完成可复现对照。
 - [ ] **06、16** [原计划](requirements/2026-12-25-next-release-plan.md)中的策略面板和重试规则调整未纳入该候选。
-- [ ] **上游变更复核** [新 RC 与 Community 发布](requirements/2026-12-27-next-release-gaps.md#版本取舍与后续范围)已核对，按实际纳入范围记录取舍，不提前改产品版本。
+- [ ] **长会话布局复验** 在保留费用与快捷操作的配置下检查聊天和轨迹标签切换、停靠宽度、工具行距及 WebKit 滚动条。
 
 ## 2026.12.25.0 已交付
 

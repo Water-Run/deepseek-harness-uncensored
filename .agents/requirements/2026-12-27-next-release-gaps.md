@@ -1,6 +1,6 @@
 # DSHU 下一版缺口与验收证据
 
-**截至 2026-12-27，建议继续作为开发候选，暂缓正式发布。** [公开版 v2026.12.25.0](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.25.0) 的五个安装包来自 `fec262f97c`。[产品清单](../../product.json)仍为 `2026.12.26.0`。核查时 `main` 与 `origin/main` 均在 `27c8ac9f1a`，较正式版多 26 个提交。下述工作区修复尚未进入正式安装包。
+**截至 2026-12-27，建议继续作为开发候选，暂缓正式发布。** [公开版 v2026.12.25.0](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.25.0) 的五个安装包来自 `fec262f97c`。[产品清单](../../product.json)已更新至 `2026.12.27.0`。以下为首轮核查，后续适配见[内核验收](../../kernel/0.4.0-rc.1/integration.md)。首轮核查时 `main` 与 `origin/main` 均在 `27c8ac9f1a`，较正式版多 26 个提交。下述工作区修复尚未进入正式安装包。
 
 [范围定稿](2026-12-25-next-release-plan.md) · [旧候选包与摘要](2026-12-26-next-release-implementation.md) · [逐项验收](../../发布稿/下一版验收清单.md) · [用户更新说明](../../发布稿/Release-下一版.md)
 
@@ -59,7 +59,7 @@ Chromium 的 3 项费用测试覆盖 8 种语言、390 与 1280 像素宽度、1
 
 | 项目 | 本轮核查 |
 | --- | --- |
-| [DeepSeek Harness 0.4.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.1) | 新 RC 相对 `0.3.0-rc.5` 有 892 个非合并提交，涉及 6,825 个文件。已处理会话并发创建、[两项图像修复](https://github.com/Water-Run/deepseek-harness-uncensored/commit/69963c522e31330241944a764b3496c70b76a340)和[全文搜索](../../packages/session-search/README.zh.md)。内核适配仍在进行。 |
+| [DeepSeek Harness 0.4.0-rc.1](../../kernel/0.4.0-rc.1/review.md) | 已按项适配 180 个普通提交，暂未引入 712 个。重点为会话、工作区、模型、阅读与评审。保留本地模式和费用布局。 |
 | [Community 1.9.1](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.9.1) 与 [1.9.2](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.9.2) | 已从 1.8.24 [适配至 1.9.2](2026-12-27-community-1.9.2.md)。新增可选的模型与提供商限制，保留自有移动端、四模式与桌面安装方式。 |
 | [REA](https://github.com/morluto/rea/releases/tag/rea-agents-7.2.0) | 核对时上游最新发布与产品固定版本均为 `7.2.0`。 |
 | 原计划 06、16、07 | 前两项未进现有候选。07 的 [#65](https://github.com/Water-Run/deepseek-harness-uncensored/issues/65) 已关闭，缺报告所用 CLI 和服务商的同条件对照。不能按关闭状态核销验收。 |
