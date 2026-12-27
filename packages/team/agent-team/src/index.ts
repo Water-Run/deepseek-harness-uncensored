@@ -1,7 +1,7 @@
 /** Shared task boards owned by subagent tree roots. */
 
 import type {} from '@deepseek-ai/dsh-session/context'
-import { Context, Service } from '@deepseek-ai/cordis'
+import { Context, Service, type Volatile } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
@@ -31,6 +31,9 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
+/** Plain options for direct construction or live settings supplied by Cordis. */
+export type TeamServiceConfig = Config | ReturnType<typeof TeamService.Config>
+
 const DEFAULT_MAX_TASKS = 256
 
 /** Configuration keys removed when Team reused subagent creation and messaging. */
@@ -48,20 +51,20 @@ function positiveLimit(name: string, value: number): number {
 export class TeamService extends TypertRemoteService {
   static inject = ['agents', 'sessions', 'sessionPersistence', 'sessionProjections', 'subagents', 'tools']
 
-  static Config: z<Config> = z.object({
+  static Config = z.object({
     maxTasks: z.number().step(1).min(1).default(DEFAULT_MAX_TASKS),
-    defaultEnabled: z.boolean().default(false),
+    defaultEnabled: z.boolean().default(false).volatile(),
     delegationTools: z.array(z.string()),
   })
 
   private projection!: ProjectionHandle<TeamProjectionState>
   private readonly maxTasks: number
-  private readonly defaultEnabled: boolean
+  private readonly defaultEnabled: Volatile<boolean>
   private readonly delegationTools: readonly string[] | undefined
   private journal!: TeamJournal
   private tasks!: TeamTaskBoard
 
-  constructor(ctx: Context, config: Config = {}) {
+  constructor(ctx: Context, config: TeamServiceConfig = {}) {
     super(ctx, 'agentTeams')
     for (const key of REMOVED_CONFIG_KEYS) {
       if (Object.hasOwn(config, key)) {
@@ -72,7 +75,8 @@ export class TeamService extends TypertRemoteService {
       }
     }
     this.maxTasks = positiveLimit('maxTasks', config.maxTasks ?? DEFAULT_MAX_TASKS)
-    this.defaultEnabled = config.defaultEnabled ?? false
+    const { defaultEnabled = false } = config
+    this.defaultEnabled = typeof defaultEnabled === 'boolean' ? TeamService.Config({ defaultEnabled }).defaultEnabled : defaultEnabled
     this.delegationTools = config.delegationTools
   }
 
@@ -81,16 +85,13 @@ export class TeamService extends TypertRemoteService {
     this.projection = await ctx.sessionProjections.register(teamProjectionDefinition)
     this.journal = new TeamJournal(ctx, this.projection)
     this.tasks = new TeamTaskBoard(ctx, this.journal, this.maxTasks)
-    if (this.defaultEnabled) {
-      ctx.on('agent/created', async ({ agent, source, signal }) => {
-        // Child activation ownership is registered after agent/created settles.
-        if (source !== 'startup' || agent.session.header.origin === 'subagent') return
-        if (this.projection.stateOf(agent.session).enabled !== undefined) return
-        // The default applies only where Team mode can be selected.
-        if (!this.canDelegate(agent)) return
-        await this.setEnabled(agent, true, signal)
-      })
-    }
+    ctx.on('agent/created', async ({ agent, source, signal }) => {
+      // Child activation ownership is registered after agent/created settles.
+      if (source !== 'startup' || agent.session.header.origin === 'subagent') return
+      if (!this.defaultEnabled.get() || this.projection.stateOf(agent.session).enabled !== undefined) return
+      if (!this.canDelegate(agent)) return
+      await this.setEnabled(agent, true, signal)
+    })
   }
 
   /**

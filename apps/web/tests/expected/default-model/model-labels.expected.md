@@ -16,21 +16,21 @@
   {
     "provider": "origin-gateway",
     "model": "origin-large",
-    "name": "Origin Large",
+    "name": "Origin Large第三方渠道非 DeepSeek",
     "slot": "conversation.input.model.label",
     "inline": true
   },
   {
     "provider": "acme-gateway",
     "model": "acme-large",
-    "name": "Acme Large",
+    "name": "Acme Large第三方渠道非 DeepSeek",
     "slot": "conversation.input.model.label",
     "inline": true
   },
   {
     "provider": "acme-gateway",
     "model": "acme-small",
-    "name": "Acme Small",
+    "name": "Acme Small第三方渠道非 DeepSeek",
     "slot": "conversation.input.model.label",
     "inline": true
   }

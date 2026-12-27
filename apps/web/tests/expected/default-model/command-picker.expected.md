@@ -7,8 +7,8 @@
     - option "DeepSeek-V4-Flash-Vision-Exp"
   - group "Origin Gateway":
     - text: Origin Gateway
-    - option "Origin Large"
+    - option "Origin Large 第三方渠道 非 DeepSeek"
   - group "Acme Gateway":
     - text: Acme Gateway
-    - option "Acme Large" [selected]
-    - option "Acme Small"
+    - option "Acme Large 第三方渠道 非 DeepSeek" [selected]
+    - option "Acme Small 第三方渠道 非 DeepSeek"

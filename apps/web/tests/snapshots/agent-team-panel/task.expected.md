@@ -1,10 +1,22 @@
-- dialog "Subagent sessions":
-  - heading "Subagents" [level=3]
-  - text: 1 external
-  - tree "Subagent sessions":
-    - 'treeitem "Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result. team-panel-researcher · External task" [disabled] [level=1]': "Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result. team-panel-researcher"
-  - region "Task board":
-    - heading "Shared tasks 1 in progress" [level=3]
+- complementary "Session panel":
+  - region "Environment":
+    - heading "Environment" [level=2]:
+      - button "Environment" [expanded]
+    - text: workspace
+    - button "Edit workspace"
+    - text: workspace {{cwd}}
+  - region "Subagents":
+    - heading "Subagents" [level=2]:
+      - button "Subagents" [expanded]
+    - text: 1 total
+    - list:
+      - listitem:
+        - img "External task"
+        - text: "Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result. Researcher: investigate the construction and verify every bound before reporting the result."
+  - region "Shared tasks":
+    - heading "Shared tasks" [level=2]:
+      - button "Shared tasks" [expanded]
+    - text: 1 total
     - list:
       - listitem:
         - button "In progress Agent task" [expanded]:

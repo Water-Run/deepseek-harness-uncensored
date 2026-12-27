@@ -7,3 +7,6 @@ header:
   class: team-targets
   systemPromptSource: team-targets
   toolSchemasSource: team-targets
+sessionFormat:
+  version: 4
+  coverage: [behavior-update]

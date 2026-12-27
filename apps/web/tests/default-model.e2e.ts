@@ -30,6 +30,22 @@ const START_MODEL = 'origin-large'
 const ROUTE = 'acme-gateway'
 const MODEL = 'acme-large'
 
+// Accessible model names separate the two route badges with a space. Visible text does not.
+const SOURCE_BADGES = '第三方渠道 非 DeepSeek'
+const SOURCE_TEXT = '第三方渠道非 DeepSeek'
+const START_PROVIDER = {
+  displayName: 'Origin Gateway',
+  api: 'openai-completions',
+  baseURL: 'https://gateway.origin.example/v1',
+  models: [{ id: START_MODEL, name: 'Origin Large' }],
+}
+const ACME_PROVIDER = {
+  displayName: 'Acme Gateway',
+  api: 'openai-completions',
+  baseURL: 'https://gateway.acme.example/v1',
+  models: [{ id: MODEL, name: 'Acme Large' }, { id: 'acme-small', name: 'Acme Small' }],
+}
+
 describe('web e2e: the composer model switch is the default for later sessions', () => {
   let scaffold: WebScaffold
   let browser: Browser
@@ -62,20 +78,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
     // scenario is about the composer, and the declaring flow is covered by
     // models-settings.e2e.
     await scaffold.ctx.settings.update('llm-pi-ai', {
-      providers: {
-        [START_ROUTE]: {
-          displayName: 'Origin Gateway',
-          api: 'openai-completions',
-          baseURL: 'https://gateway.origin.example/v1',
-          models: [{ id: START_MODEL, name: 'Origin Large' }],
-        },
-        [ROUTE]: {
-          displayName: 'Acme Gateway',
-          api: 'openai-completions',
-          baseURL: 'https://gateway.acme.example/v1',
-          models: [{ id: MODEL, name: 'Acme Large' }, { id: 'acme-small', name: 'Acme Small' }],
-        },
-      },
+      providers: { [START_ROUTE]: START_PROVIDER, [ROUTE]: ACME_PROVIDER },
     })
     browser = await chromium.launch()
     page = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: ZH_BROWSER_LOCALE })
@@ -101,7 +104,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
       inline: node.tagName === 'SPAN' && node.querySelector('div') === null,
     })))
     const current = {
-      provider: START_ROUTE, model: START_MODEL, name: 'Origin Large',
+      provider: START_ROUTE, model: START_MODEL, name: `Origin Large${SOURCE_TEXT}`,
       slot: 'conversation.input.model.label', inline: true,
     }
     await expect.poll(() => readLabels(trigger)).toEqual([current])
@@ -171,7 +174,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
       expect(popupBounds!.x).toBeCloseTo(commandMenuBounds!.x)
       expect(await search.getAttribute('placeholder')).toBe('搜索模型…')
       // Command menu height changes where the pointer lands in the model popup.
-      await page.getByRole('option', { name: 'Acme Large', exact: true }).hover()
+      await page.getByRole('option', { name: `Acme Large ${SOURCE_BADGES}`, exact: true }).hover()
       await compareOrRefreshGolden(
         fileURLToPath(new URL('./expected/default-model/command-picker.expected.md', import.meta.url)),
         await captureStableAria(page, '[aria-label="/model 选项"]', scaffold.workspaceCwd),
@@ -268,7 +271,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
       await observeFocus('Open')
       await devicePage.keyboard.press('ArrowDown')
       await devicePage.keyboard.press('Enter')
-      const model = devicePage.getByRole('menuitemradio', { name: 'Origin Large', exact: true })
+      const model = devicePage.getByRole('menuitemradio', { name: `Origin Large ${SOURCE_BADGES}`, exact: true })
       await expect.poll(() => model.evaluate(element => document.activeElement === element)).toBe(true)
       await observeFocus('Enter model pane')
       await devicePage.keyboard.press('ArrowDown')
@@ -361,7 +364,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
       await page.getByRole('menuitem', { name: /模型/ }).click()
       await expect.poll(() => page.getByRole('menuitemradio').count()).toBe(4)
       expect(await search.count()).toBe(0)
-      const current = page.getByRole('menuitemradio', { name: 'Origin Large', exact: true })
+      const current = page.getByRole('menuitemradio', { name: `Origin Large ${SOURCE_BADGES}`, exact: true })
       await expect.poll(() => current.evaluate(node => node === node.ownerDocument.activeElement)).toBe(true)
       const rows = page.getByRole('menuitemradio')
       const currentId = await current.getAttribute('id')
@@ -581,7 +584,7 @@ describe('web e2e: the composer model switch is the default for later sessions',
     expect(await page.getByRole('menuitemradio').count()).toBe(modelWeights.length)
     expect(await page.getByRole('button', { name: '清除搜索', exact: true }).count()).toBe(0)
     await search.fill('  ACMLG  ')
-    expect(await page.getByRole('menuitemradio').allTextContents()).toEqual(['Acme Large'])
+    expect(await page.getByRole('menuitemradio').allTextContents()).toEqual([`Acme Large${SOURCE_TEXT}`])
     expect(await page.getByRole('group', { name: 'Origin Gateway', exact: true }).count()).toBe(0)
     await compareOrRefreshGolden(
       fileURLToPath(new URL('./expected/default-model/search.expected.md', import.meta.url)),
@@ -637,24 +640,35 @@ describe('web e2e: the composer model switch is the default for later sessions',
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 
-  it('retains the saved route and editable composer when its provider is removed', async () => {
+  it('retains the saved route, Team label and editable composer when its provider is removed', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-default-model-blocked'))
     const box = page.locator('[data-composer-input]').first()
     await expect.poll(async () => box.isEnabled(), { timeout: 10_000 }).toBe(true)
+    const trigger = page.getByRole('button', { name: /^选择模型/ })
+    // Enable teamwork so the fallback also proves that Team survives the missing selection.
+    await trigger.click()
+    await page.getByRole('switch', { name: '启用智能体团队协作' }).click()
+    await expect.poll(() => trigger.getAttribute('aria-label')).toMatch(/^选择模型，当前 .+ · Team$/u)
+    const selectedWithTeam = await trigger.getAttribute('aria-label')
+    await trigger.click()
+    await expect.poll(() => trigger.getAttribute('aria-expanded')).toBe('false')
 
     // Removing the selected provider preserves the other route and the saved
     // selection. A merge update would retain the removed profile.
-    await scaffold.ctx.settings.replace('llm-pi-ai', { providers: {
-      [START_ROUTE]: { displayName: 'Origin Gateway', api: 'openai-completions',
-        baseURL: 'https://gateway.origin.example/v1', models: [{ id: START_MODEL, name: 'Origin Large' }] },
-    } })
+    await scaffold.ctx.settings.replace('llm-pi-ai', { providers: { [START_ROUTE]: START_PROVIDER } })
 
-    const seat = page.getByRole('button', { name: '请选择模型', exact: true })
+    const seat = page.getByRole('button', { name: '请选择模型 · Team', exact: true })
     await seat.waitFor()
     expect(await box.isEnabled()).toBe(true)
     expect(scaffold.ctx.agentDefaultModel.currentSelection()).toMatchObject({ provider: ROUTE, model: MODEL })
     const aria = await captureStableAria(page, '[data-composer-card]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(fileURLToPath(new URL('./expected/default-model/unselected.expected.md', import.meta.url)), aria, webSnapshotMode())
+
+    // Restoring the provider brings the selected model back with Team still shown.
+    await scaffold.ctx.settings.replace('llm-pi-ai', { providers: { [START_ROUTE]: START_PROVIDER, [ROUTE]: ACME_PROVIDER } })
+    await expect.poll(() => trigger.getAttribute('aria-label')).toBe(selectedWithTeam)
+    await scaffold.ctx.settings.replace('llm-pi-ai', { providers: { [START_ROUTE]: START_PROVIDER } })
+    await seat.waitFor()
     await seat.click()
     await page.getByRole('menuitemradio').first().click()
     await expect.poll(async () => box.isEnabled(), { timeout: 15_000 }).toBe(true)

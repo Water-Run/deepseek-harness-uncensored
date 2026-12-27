@@ -25,9 +25,9 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-新 Session（包括普通分叉）默认关闭 Team 模式。参见[会话模式升级指南](../../../docs/upgrade-guide/v0.2.1-rc.2/session-team-mode/guide.zh.md)。在根 Session 的模型与推理等级菜单中打开**使用智能体团队**。关闭开关后，整棵树的后续步骤不再显示 Team 工具和提示词，同时保留任务与子代理。选择重启后仍有效；没有保存选择的历史任务板保持开启。
+[模型与推理等级菜单](../../client/ui-agent-team/README.zh.md#use-this-package)可设置当前会话树的 Team 模式，并将选择保存为新根会话的默认值。直接调用 `ctx.agentTeams.setEnabled()` 只改变当前会话树的模式。关闭开关后，整棵树的后续步骤不再显示 Team 工具和提示词，同时保留任务与子代理。选择重启后仍有效；没有保存选择的历史任务板保持开启。
 
-设置 `defaultEnabled: true` 可在首次模型步骤之前启用新根 Session，包括普通分叉。初始化将选择保存为 `team/mode`；保存失败会拒绝 Agent 创建。已有选择优先，恢复 Session 时始终不应用默认值，包括从未保存选择的会话。后代使用其存活根节点的模式。[SDK 配置指南](../../../docs/user/guide/python-sdk.zh.md#enable-team-mode)提供可直接使用的 patch；标准 bundle 保持此选项关闭。
+每个新根 Session（包括普通分叉）在创建时读取当前的 `defaultEnabled`。值为 `true` 且根会话可以委派时，服务会在首次模型步骤之前保存 `team/mode`。保存失败会拒绝 Agent 创建。已有选择优先，恢复 Session 时始终不应用默认值，包括从未保存选择的会话。后代使用其存活根节点的模式。[SDK 配置指南](../../../docs/user/guide/python-sdk.zh.md#enable-team-mode)提供可直接使用的 patch。
 
 设置 `delegationTools` 为拉起队友的工具名，例如 `[subagent, subagent_fork]`，适用于每个 Agent 预设自选工具的组合。此后只有根节点能看到其中之一时才能选择 Team 模式：启用时不追加任何记录并以 `team/delegation-required` 失败，一个都看不到时 Team 工具插件收起 `team_task_*` 与提示词，`defaultEnabled` 也会跳过这类根节点。不设置时，任何组合都可以选择 Team 模式。PTC 根节点把工具绑定在程序内部，因此始终允许。
 

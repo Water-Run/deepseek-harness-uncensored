@@ -1,7 +1,7 @@
 /** Session-targeted confirmation that outlives the model menu which opened it. */
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, IconWarningOutlineRegular, Modal, Toast } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { NS } from './locales.ts'
@@ -10,13 +10,13 @@ import css from './TeamDisableConfirmation.module.css'
 /** The originating Session remains the target while the dialog is open. */
 export interface TeamDisableRequest {
   sessionId: SessionId
+  warning?: string
 }
 
 /** Confirmation request and Session-bound selection callbacks supplied by the plugin. */
 export interface TeamDisableConfirmationInjected {
   hooks: { disableRequest: HostObservable<TeamDisableRequest | null> }
-  cancelDisable: (sessionId: SessionId) => void
-  /** Save Team mode off for the Session; null means success, otherwise the string is the localized failure to show. */
+  cancelDisable: (sessionId: SessionId, warning?: string) => void
   disableTeam: (sessionId: SessionId) => Promise<string | null>
 }
 
@@ -31,7 +31,12 @@ export type TeamDisableConfirmationProps = PropsRuntime<'shell.overlay'>
  */
 export function TeamDisableConfirmation({ useDisableRequest, ...props }: TeamDisableConfirmationProps) {
   const request = useDisableRequest(value => value)
+  const { cancelDisable } = props
+  const warning = useMemo(() => request?.warning === undefined ? null : {
+    text: request.warning, onDone: () => { cancelDisable(request.sessionId) },
+  }, [cancelDisable, request])
   if (request === null) return null
+  if (warning) return <Toast {...warning} icon={<IconWarningOutlineRegular />} />
   return <DisableConfirmationForm key={request.sessionId} sessionId={request.sessionId} {...props} />
 }
 
@@ -50,9 +55,9 @@ function DisableConfirmationForm({ sessionId, cancelDisable, disableTeam, t }: {
   const confirm = (): void => {
     if (saving) return
     setState({ kind: 'saving' })
-    void disableTeam(sessionId).then((failure) => {
-      if (failure === null) cancelDisable(sessionId)
-      else setState({ kind: 'failed', text: failure })
+    void disableTeam(sessionId).then((warning) => {
+      if (warning === null) cancelDisable(sessionId)
+      else cancelDisable(sessionId, warning)
     }, (error: unknown) => {
       setState({ kind: 'failed', text: t('mode.failed', { message: error instanceof Error ? error.message : String(error) }) })
     })

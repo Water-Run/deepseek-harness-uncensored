@@ -16,7 +16,7 @@ import { defineTool, RUN_CODE_NAME, ToolCompositionError, ToolRegistryUnavailabl
 import { PtcToolRegistry } from '@deepseek-ai/dsh-tool-registry-ptc'
 import { MockAdapter } from '../../../core/agent-loop/tests/mock-adapter.ts'
 import { mountWorkingDirectoryFixture } from '../../../subagent/subagent/tests/working-directory-fixture.ts'
-import TeamService from '../src/index.ts'
+import TeamService, { type Config } from '../src/index.ts'
 import { TestSessionQuery } from './test-session-query.ts'
 
 const roots: string[] = []
@@ -28,7 +28,7 @@ afterEach(async () => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
 })
 
-async function setup(config: ConstructorParameters<typeof TeamService>[1]) {
+async function setup(config?: Config) {
   const ctx = new Context()
   contexts.push(ctx)
   await mountAgentLoopTestDependencies(ctx)

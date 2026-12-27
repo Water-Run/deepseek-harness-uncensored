@@ -1,1 +1,1 @@
-- tooltip "Coordinate work and progress across agents with a shared task board for better results on complex tasks, with correspondingly higher token costs."
+- tooltip "Agents coordinate on a shared task board. Teamwork can use more tokens. New sessions that support teamwork use this setting."

@@ -26,7 +26,7 @@ import type { GenerateOptions } from '@deepseek-ai/dsh-llm'
 import { MockAdapter, textResponse, toolCallResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
 import { mountWorkingDirectoryFixture } from '../../../subagent/subagent/tests/working-directory-fixture.ts'
 import { bindSubagentActivation } from '../../../subagent/subagent/tests/manager-internals.ts'
-import TeamService, { type TeamId } from '../../agent-team/src/index.ts'
+import TeamService, { type Config as TeamConfig, type TeamId } from '../../agent-team/src/index.ts'
 import * as toolTeam from '../src/index.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
@@ -84,7 +84,7 @@ function registerTool(ctx: Context, name: string): () => void {
 async function setup(
   script: ConstructorParameters<typeof MockAdapter>[0],
   enabled = true,
-  teamConfig: ConstructorParameters<typeof TeamService>[1] = {},
+  teamConfig: TeamConfig = {},
 ) {
   const ctx = new Context()
   contexts.add(ctx)

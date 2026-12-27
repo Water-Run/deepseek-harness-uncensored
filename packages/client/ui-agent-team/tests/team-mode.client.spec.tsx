@@ -41,15 +41,25 @@ it('renders only available mode and waits for persisted state before displaying 
   expect(toggle.getAttribute('aria-checked')).toBe('true')
 })
 
+it('names the delegation requirement without exposing a provider diagnostic', async () => {
+  const refusal = Object.assign(new Error('internal detail'), { code: 'team/delegation-required' })
+  const input = props(false, vi.fn(async () => { throw refusal }))
+  render(<TeamModeToggle {...input} />)
+  await act(async () => { fireEvent.click(screen.getByRole('switch')) })
+  expect(input.reportFailure).toHaveBeenCalledWith(zh['mode.noDelegation'])
+})
+
 it.each(['returned', 'error', 'string'])('reports rejected mode writes through the menu host (%s)', async (failure) => {
   const p = props(false, vi.fn(async () => {
     if (failure === 'error') throw new Error('offline')
     if (failure === 'string') throw 'offline'
-    return 'offline'
+    return zh['mode.defaultFailed']
   }))
   render(<TeamModeToggle {...p} />)
   await act(async () => { fireEvent.click(screen.getByRole('switch')) })
-  expect(p.reportFailure).toHaveBeenCalledWith(expect.stringContaining('offline'))
+  expect(p.reportFailure).toHaveBeenCalledWith(
+    failure === 'returned' ? zh['mode.defaultFailed'] : p.t('mode.failed', { message: 'offline' }),
+  )
   expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false')
 })
 

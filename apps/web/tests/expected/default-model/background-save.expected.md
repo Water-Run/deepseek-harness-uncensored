@@ -1,5 +1,5 @@
 - textbox "描述你想要构建的内容, / 调用指令, @ 文件或对话"
 - button "添加文件或调用指令"
 - button "访问模式，当前：完全权限": 完全权限
-- button "选择模型，当前 Acme Large": Acme Large
+- button "选择模型，当前 Acme Large": Acme Large 第三方渠道 非 DeepSeek
 - button "发送消息" [disabled]

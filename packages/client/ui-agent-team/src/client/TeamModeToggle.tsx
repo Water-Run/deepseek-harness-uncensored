@@ -9,9 +9,9 @@ import type {} from '@deepseek-ai/dsh-agent'
 import type { NS } from './locales.ts'
 import css from './TeamModeToggle.module.css'
 
-/** Session selection callbacks supplied by the Client plugin. */
+/** Session selection callbacks supplied to the model menu. */
 export interface TeamModeToggleInjected {
-  /** Save the selection; null means success, otherwise the string is the localized failure to show. */
+  /** Reject a failed Session change. A saved selection can return a localized warning about the default. */
   selectTeamMode: (enabled: boolean) => Promise<string | null>
   /** Open a Session-targeted confirmation outside this menu. */
   requestDisableConfirmation: () => void
@@ -48,10 +48,12 @@ function RootTeamModeToggle({
       return
     }
     setPending(true)
-    void selectTeamMode(enabled).then((failure) => {
-      if (failure !== null) reportFailure(failure)
+    void selectTeamMode(enabled).then((warning) => {
+      if (warning !== null) reportFailure(warning)
     }, (error: unknown) => {
-      reportFailure(t('mode.failed', { message: error instanceof Error ? error.message : String(error) }))
+      reportFailure(error instanceof Error && 'code' in error && error.code === 'team/delegation-required'
+        ? t('mode.noDelegation')
+        : t('mode.failed', { message: error instanceof Error ? error.message : String(error) }))
     }).finally(() => { setPending(false) })
   }
   return (

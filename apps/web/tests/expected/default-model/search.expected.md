@@ -4,4 +4,4 @@
   - menu "模型":
     - group "Acme Gateway":
       - text: Acme Gateway
-      - menuitemradio "Acme Large"
+      - menuitemradio "Acme Large 第三方渠道 非 DeepSeek"
