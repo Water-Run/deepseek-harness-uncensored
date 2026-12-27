@@ -178,6 +178,12 @@ export interface PreparedLlmCall {
   stream(options: GenerateOptions): AsyncIterable<StreamChunk>
 }
 
+/** A direct stream whose settings become available after the final model lookup. */
+export interface RoutedLlmStream extends AsyncIterable<StreamChunk> {
+  /** Detached, frozen controls. Absent before resolution or when middleware answers without an adapter. */
+  readonly resolvedConfig?: Readonly<LlmCallConfig> | undefined
+}
+
 /** One adapter-owned model-resolution generation bound to its eventual stream call. */
 export interface PreparedAdapterCall {
   /** Exact model metadata from the same adapter generation as {@link stream}. */
@@ -1008,7 +1014,7 @@ export class LlmRuntime extends TypertRemoteService {
         }
         dispatched = true
         return this.streamWithRegistration(options, {
-          registration,
+          kind: 'prepared', registration,
           config: resolvedConfig,
           modelInfo,
           dispatch: options => adapterCall.stream(options),
@@ -1060,6 +1066,26 @@ export class LlmRuntime extends TypertRemoteService {
     return fs?.processPathFromHostPath(hostPath)
   }
 
+  /** Apply a supported same-route effort before the selected adapter's defaults. */
+  private routedConfig(
+    options: GenerateOptions, info: LlmResolvedModelInfo, routing: StreamRouting,
+  ): LlmCallConfig {
+    const { provider, model, maxTokens, temperature, stop } = options
+    const prior = routing.prior
+    const effort = prior?.reasoningEffort
+    const reasoningEffort = options.reasoningEffort ?? (prior?.provider === provider && prior.model === model
+      && effort !== undefined && info.reasoning?.efforts.some(item => item.id === effort) ? effort : undefined)
+    const { config } = this.resolveCallWithInfo({
+      provider, model,
+      ...reasoningEffort === undefined ? {} : { reasoningEffort },
+      ...maxTokens === undefined ? {} : { maxTokens },
+      ...temperature === undefined ? {} : { temperature },
+      ...stop === undefined ? {} : { stop: [...stop] },
+    }, info)
+    routing.config = deepFreeze(config)
+    return config
+  }
+
   /**
    * Final adapter boundary. Adapter selection, dispatch, iterator construction,
    * and iteration failures become one terminal failure chunk. Middleware and
@@ -1067,26 +1093,26 @@ export class LlmRuntime extends TypertRemoteService {
    */
   private async * adapterStream(
     options: GenerateOptions,
-    prepared?: PreparedDispatch,
+    call: PreparedDispatch | StreamRouting,
   ): AsyncGenerator<StreamChunk> {
     let iterator: AsyncIterator<StreamChunk>
     try {
-      const registration = prepared?.registration ?? this.registration(options.provider)
+      const registration = call.kind === 'prepared' ? call.registration : this.registration(options.provider)
       const adapter = registration.adapter
       let modelInfo: LlmResolvedModelInfo
       let resolvedConfig: LlmCallConfig
       let dispatch: (options: GenerateOptions) => AsyncIterable<StreamChunk>
-      if (prepared === undefined) {
+      if (call.kind === 'routed') {
         const adapterCall = await adapter.prepareCall(options.provider, options.model, options.signal)
         modelInfo = this.normalizeModelInfo(registration, options.model, adapterCall.model)
-        resolvedConfig = this.resolveCallWithInfo(options, modelInfo).config
+        resolvedConfig = this.routedConfig(options, modelInfo, call)
         dispatch = options => adapterCall.stream(options)
       } else {
-        modelInfo = prepared.modelInfo
-        resolvedConfig = prepared.config
-        dispatch = prepared.dispatch
+        modelInfo = call.modelInfo
+        resolvedConfig = call.config
+        dispatch = call.dispatch
       }
-      if (prepared !== undefined && !callConfigEquals(options, resolvedConfig)) {
+      if (call.kind === 'prepared' && !callConfigEquals(options, resolvedConfig)) {
         throw new LlmError(
           'prepared LLM call config changed before adapter dispatch',
           'INVALID_PREPARED_CALL',
@@ -1167,21 +1193,33 @@ export class LlmRuntime extends TypertRemoteService {
    * finish chunks; middleware, nested-call, cleanup, and consumer failures
    * remain thrown.
    * @param options - the full request; `options.provider` selects the adapter.
-   * @returns the chunk stream, possibly wrapped by `llm/stream` listeners.
+   * @param previous - reuse only its reasoning effort when the final model and provider match,
+   *   the adapter still supports it, and no explicit effort was selected.
+   * @returns the middleware stream and the controls resolved during iteration.
    */
-  stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
-    return this.streamWithRegistration(options)
+  stream(options: GenerateOptions, previous?: Readonly<LlmCallConfig>): RoutedLlmStream {
+    const routing: StreamRouting = {
+      kind: 'routed',
+      prior: previous?.reasoningEffort === undefined ? undefined : {
+        provider: previous.provider, model: previous.model, reasoningEffort: previous.reasoningEffort,
+      },
+    }
+    const stream = this.streamWithRegistration(options, routing)
+    return {
+      get resolvedConfig() { return routing.config },
+      [Symbol.asyncIterator]: () => stream[Symbol.asyncIterator](),
+    }
   }
 
   private streamWithRegistration(
     options: GenerateOptions,
-    prepared?: PreparedDispatch,
+    call: PreparedDispatch | StreamRouting,
   ): AsyncIterable<StreamChunk> {
     return this.ctx.waterfall(
       this,
       'llm/stream',
       options,
-      () => this.adapterStream(options, prepared),
+      () => this.adapterStream(options, call),
     )
   }
 }
@@ -1223,7 +1261,14 @@ interface AdapterRegistration {
   readonly retryPolicy: ResolvedRetryPolicy
 }
 
+interface StreamRouting {
+  readonly kind: 'routed'
+  readonly prior: LlmCallConfig | undefined
+  config?: Readonly<LlmCallConfig>
+}
+
 interface PreparedDispatch {
+  readonly kind: 'prepared'
   readonly registration: AdapterRegistration
   readonly config: LlmCallConfig
   readonly modelInfo: LlmResolvedModelInfo

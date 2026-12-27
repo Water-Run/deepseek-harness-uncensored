@@ -1872,6 +1872,165 @@ describe('default one-shot summarizer', () => {
   })
 })
 
+describe('summary request reasoning effort', () => {
+  const HIGH = brandString<ReasoningEffortId>('high')
+  const MAX = brandString<ReasoningEffortId>('max')
+
+  class ReasoningScriptedAdapter extends ScriptedAdapter {
+    override resolveModel(provider: string, model: string): Promise<LlmResolvedModelInfo> {
+      return Promise.resolve({
+        provider,
+        id: model,
+        name: model,
+        reasoning: { efforts: [{ id: HIGH, name: 'High' }, { id: MAX, name: 'Max' }], defaultEffort: HIGH },
+      })
+    }
+  }
+
+  async function harness(config: BasicCompactionConfig = { auto: false }) {
+    const ctx = new Context()
+    await ctx.plugin(LlmRuntime)
+    await ctx.plugin(MemorySessionDataService)
+    await ctx.plugin(SessionStore)
+    await ctx.plugin(SessionProjectionRegistry)
+    void new TokenMeter(ctx)
+    onTestFinished(() => ctx.fiber.dispose())
+    const adapter = new ReasoningScriptedAdapter([{ type: 'text', text: 'summary' }])
+    ctx.llm.registerAdapter([MODEL], adapter)
+    const compact = new ExposedCompactionEngine(ctx, config)
+    return { ctx, adapter, compact }
+  }
+
+  it('inherits the latest routed reasoning effort when the summary targets the same route', async () => {
+    const { adapter, compact, ctx } = await harness()
+    const session = await conversation(ctx, 2)
+    session.append('request/header', {
+      header: { config: { provider: MODEL, model: MODEL, reasoningEffort: MAX } },
+      reason: 'change',
+    })
+
+    await compact.runSummarize(promptInput('transcript'), agent(session, MODEL))
+
+    expect(adapter.lastOptions).toMatchObject({
+      provider: MODEL,
+      model: MODEL,
+      reasoningEffort: MAX,
+      purpose: 'compaction',
+    })
+  })
+
+  it('persists the dispatched effort with the original output cap in the checkpoint receipt', async () => {
+    const { adapter, compact, ctx } = await harness({ auto: false, maxTokens: 2048 })
+    const session = await conversation(ctx, 3, 'long history '.repeat(300))
+    session.append('request/header', {
+      header: { config: { provider: MODEL, model: MODEL, reasoningEffort: MAX, maxTokens: 8192 } },
+      reason: 'change',
+    })
+    const prepare = vi.spyOn(adapter, 'prepareCall')
+    const nodes = session.surface.nodes
+    await compact.compactRegion(nodes[0]!, nodes[3]!, agent(session, MODEL), SIGNAL)
+    expect(prepare).toHaveBeenCalledOnce()
+    expect(adapter.lastOptions).toMatchObject({ reasoningEffort: MAX, maxTokens: 2048 })
+    const receipt = (await session.readEvents()).findLast(event => event.type === 'compaction/summary')
+    expect(receipt?.data).toMatchObject({ provider: MODEL, model: MODEL, reasoningEffort: MAX, maxTokens: 2048 })
+  })
+
+  it('keeps the requested cap without inventing an effort when middleware supplies the summary', async () => {
+    const { adapter, compact, ctx } = await harness({ auto: false, maxTokens: 512 })
+    const session = await conversation(ctx, 2)
+    session.append('request/header', {
+      header: { config: { provider: MODEL, model: MODEL, reasoningEffort: MAX } },
+      reason: 'change',
+    })
+    const cached = new ScriptedAdapter([{ type: 'text', text: 'cached summary' }])
+    ctx.on('llm/stream', (options, next) => options.purpose === 'compaction' ? cached.stream(options) : next())
+    const result = await compact.runSummarize(promptInput('transcript'), agent(session, MODEL))
+    expect(result).toMatchObject({ maxTokens: 512, summary: [{ type: 'text', text: 'cached summary' }] })
+    expect(result).not.toHaveProperty('reasoningEffort')
+    expect(adapter.lastOptions).toBeUndefined()
+  })
+
+  it('validates a saved preference against the current model and respects an explicit stream override', async () => {
+    const { adapter, compact, ctx } = await harness()
+    const session = await conversation(ctx, 2)
+    session.append('request/header', {
+      header: { config: { provider: MODEL, model: MODEL, reasoningEffort: brandString<ReasoningEffortId>('retired') } },
+      reason: 'change',
+    })
+    expect(await compact.runSummarize(promptInput('transcript'), agent(session, MODEL))).toMatchObject({ reasoningEffort: HIGH })
+    expect(adapter.lastOptions?.reasoningEffort).toBe(HIGH)
+    session.append('request/header', {
+      header: { config: { provider: MODEL, model: MODEL, reasoningEffort: MAX } },
+      reason: 'change',
+    })
+    ctx.on('llm/stream', (options, next) => {
+      options.reasoningEffort = HIGH
+      return next()
+    })
+    expect(await compact.runSummarize(promptInput('transcript'), agent(session, MODEL))).toMatchObject({ reasoningEffort: HIGH })
+    expect(adapter.lastOptions?.reasoningEffort).toBe(HIGH)
+  })
+
+  it.each(['provider', 'model'] as const)('does not transfer effort after a stream changes the %s', async (field) => {
+    const { ctx, adapter, compact } = await harness()
+    ctx.llm.registerAdapter(['second'], adapter)
+    const session = await conversation(ctx, 2)
+    session.append('request/header', {
+      header: { config: { provider: MODEL, model: MODEL, reasoningEffort: MAX } },
+      reason: 'change',
+    })
+    ctx.on('llm/stream', (options, next) => {
+      options[field] = 'second'
+      return next()
+    })
+    const summary = await compact.runSummarize(promptInput('transcript'), agent(session, MODEL))
+    expect(adapter.lastOptions?.reasoningEffort).toBe(HIGH)
+    expect(summary).toMatchObject({ [field]: 'second', reasoningEffort: HIGH })
+  })
+
+  it('leaves the effort to the target route default when the summary targets a different route', async () => {
+    const { ctx, adapter, compact } = await harness({
+      auto: false,
+      summarizationProvider: 'other',
+      summarizationModel: 'other',
+    })
+    const other = new ScriptedAdapter([{ type: 'text', text: 'other summary' }])
+    ctx.llm.registerAdapter(['other'], other)
+    const session = await conversation(ctx, 2)
+    session.append('request/header', {
+      header: { config: { provider: MODEL, model: MODEL, reasoningEffort: MAX } },
+      reason: 'change',
+    })
+
+    const output = await compact.runSummarize(promptInput('transcript'), agent(session, MODEL))
+
+    expect(output).toMatchObject({ provider: 'other', model: 'other' })
+    expect(other.lastOptions).not.toHaveProperty('reasoningEffort')
+    expect(adapter.lastOptions).toBeUndefined()
+  })
+
+  it('omits the output cap from the receipt when a plugin clears it and the route has no default', async () => {
+    const { adapter, compact, ctx } = await harness()
+    const session = await conversation(ctx, 2)
+    ctx.on('llm/stream', (options, next) => {
+      delete options.maxTokens
+      return next()
+    })
+    const result = await compact.runSummarize(promptInput('transcript'), agent(session, MODEL))
+    expect(result).not.toHaveProperty('maxTokens')
+    expect(adapter.lastOptions).not.toHaveProperty('maxTokens')
+  })
+
+  it('keeps the adapter default when the latest routed header carries no effort', async () => {
+    const { adapter, compact, ctx } = await harness()
+    const session = await conversation(ctx, 2)
+
+    await compact.runSummarize(promptInput('transcript'), agent(session, MODEL))
+
+    expect(adapter.lastOptions?.reasoningEffort).toBe(HIGH)
+  })
+})
+
 describe('model-switch pressure', () => {
   let fixtureCtx!: Context
   beforeEach(async () => {
@@ -2073,11 +2232,12 @@ describe('model-switch pressure', () => {
     const nodes = [...session.surface.nodes]
     const switching = request(ctx, session, { provider: 'small', model: 'small' })
     await expect(switching).rejects.toMatchObject({ code: 'MODEL_SWITCH_COMPACTION_FAILED' })
-    await expect(switching).rejects.toThrow('summary credentials expired')
+    await expect(switching).rejects.toThrow('Provider authentication failed')
+    await expect(switching).rejects.not.toThrow('summary credentials expired')
     expect(session.requestHeader()).toEqual(previous)
     expect(session.surface.nodes).toEqual(nodes)
     expect(session.snapshotEvents().at(-1)).toMatchObject({
-      type: 'compaction/end', data: { error: 'summary credentials expired' },
+      type: 'compaction/end', data: { error: 'Provider authentication failed' },
     })
   })
 

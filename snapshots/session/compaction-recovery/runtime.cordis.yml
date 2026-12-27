@@ -1,0 +1,6 @@
+# The selected effort differs from the replay adapter default.
+- id: agent-default-model
+  config:
+    provider: !!js process.env.DSH_SNAPSHOT_PROVIDER
+    model: !!js process.env.DSH_SNAPSHOT_MODEL
+    reasoningEffort: off

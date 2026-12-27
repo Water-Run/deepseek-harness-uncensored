@@ -916,6 +916,14 @@ interface PreparedLlmCall {
 }
 ```
 
+```ts type-equiv
+/** A direct stream whose settings become available after the final model lookup. */
+interface RoutedLlmStream extends AsyncIterable<StreamChunk> {
+  /** Detached, frozen controls. Absent before resolution or when middleware answers without an adapter. */
+  readonly resolvedConfig?: Readonly<LlmCallConfig> | undefined
+}
+```
+
 ```ts public-api
 /**
  * Provider-wire adapter for the harness message and stream vocabulary. Register implementations
@@ -1259,9 +1267,11 @@ async prepareCall( config: LlmCallConfig, signal?: AbortSignal, configure?: Conf
  * finish chunks; middleware, nested-call, cleanup, and consumer failures
  * remain thrown.
  * @param options - the full request; `options.provider` selects the adapter.
- * @returns the chunk stream, possibly wrapped by `llm/stream` listeners.
+ * @param previous - reuse only its reasoning effort when the final model and provider match,
+ *   the adapter still supports it, and no explicit effort was selected.
+ * @returns the middleware stream and the controls resolved during iteration.
  */
-stream(options: GenerateOptions): AsyncIterable<StreamChunk>
+stream(options: GenerateOptions, previous?: Readonly<LlmCallConfig>): RoutedLlmStream
 ```
 
 Types: [FileAttachmentRef](attachment.md) · [ImageAttachmentRef](attachment.md) · [ImageRequestTarget](attachment.md)

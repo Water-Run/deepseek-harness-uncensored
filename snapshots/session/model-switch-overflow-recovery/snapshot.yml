@@ -9,3 +9,6 @@ header:
   pin: true
   changes: 2
   promptChanges: 2
+sessionFormat:
+  version: 4
+  coverage: [behavior-update]

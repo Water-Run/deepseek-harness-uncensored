@@ -3446,10 +3446,10 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'a prepared config and its registration-bound stream entry point.',
       },
       {
-        signature: 'stream(options: GenerateOptions): AsyncIterable<StreamChunk>',
+        signature: 'stream(options: GenerateOptions, previous?: Readonly<LlmCallConfig>): RoutedLlmStream',
         description: 'Stream one model call as raw chunks (token-level deltas). Replay state is retained only when the same adapter instance owns its historical provider and the target provider. Final adapter selection remains fixed through asynchronous exact-model resolution and dispatch. Adapter selection, dispatch, and iteration failures become terminal `error` or `aborted` finish chunks; middleware, nested-call, cleanup, and consumer failures remain thrown.',
-        parameters: [{ name: 'options', description: 'the full request; `options.provider` selects the adapter.' }],
-        returns: 'the chunk stream, possibly wrapped by `llm/stream` listeners.',
+        parameters: [{ name: 'options', description: 'the full request; `options.provider` selects the adapter.' }, { name: 'previous', description: 'reuse only its reasoning effort when the final model and provider match, the adapter still supports it, and no explicit effort was selected.' }],
+        returns: 'the middleware stream and the controls resolved during iteration.',
       },
     ],
   },
@@ -12857,6 +12857,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ReviewVerdict',
     declaration: 'export type ReviewVerdict = \'approved\' | \'changes-requested\' | \'commented\' | \'dismissed\';',
+  },
+  {
+    name: 'RoutedLlmStream',
+    declaration: 'export interface RoutedLlmStream extends AsyncIterable<StreamChunk> {\n    readonly resolvedConfig?: Readonly<LlmCallConfig> | undefined;\n}',
   },
   {
     name: 'RowInsert',

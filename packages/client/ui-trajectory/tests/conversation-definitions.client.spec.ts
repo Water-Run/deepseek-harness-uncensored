@@ -819,7 +819,7 @@ describe('Trajectory conversation Definitions', () => {
       subCalls: [{ kind: 'tool-result', callId: 'a', callTime: 1_700_000_000_003, content: [{ type: 'text', text: 'done' }] }],
     }])
   })
-  it('assembles compaction lifecycle, checkpoint replacement, and orphan interruption', () => {
+  it.each([undefined, 'max'])('reads the recorded compaction effort when present (%s)', (effort) => {
     const current = snapshot(assembler([
       at(1, 'compaction/start', { compactionId: 'complete', turn: null }),
       at(2, 'compaction/summary', {
@@ -829,6 +829,7 @@ describe('Trajectory conversation Definitions', () => {
         provider: 'test',
         model: 'test',
         maxTokens: 100,
+        ...effort === undefined ? {} : { reasoningEffort: effort },
         usage: { inputTokens: 20, outputTokens: 5 },
       }),
       at(3, 'user/message', {
@@ -842,6 +843,10 @@ describe('Trajectory conversation Definitions', () => {
       at(6, 'session/end-seed', {}),
     ]))
 
+    expect(current.requests[0]?.requestConfig).toEqual({
+      provider: 'test', model: 'test', purpose: 'compaction', maxTokens: 100,
+      ...effort === undefined ? {} : { reasoningEffort: effort },
+    })
     expect(current.requests).toMatchObject([
       {
         purpose: 'compaction',

@@ -94,6 +94,8 @@ kind: "package-reference"
 
 成功的后端操作依次记录 `compaction/start`、仅写入日志的 `compaction/summary`、替换用的 `user/message` 检查点以及 `compaction/end`。检查点仅替换选中范围。[agent loop](../../core/agent-loop/README.zh.md#understand-the-implementation) 在下一次模型尝试前重建当前系统指令。
 
+`compaction/summary.reasoningEffort` 可选，表示摘要请求实际采用的推理等级。读取旧事件时保留缺失状态，当前模型的设置可能已经变化。
+
 替换位于锁的起止范围**内**，因此 `compaction/start` 与 `compaction/end` 之间崩溃会留下可检测的遗留锁，而不是虚假声称成功的 `compaction/end`。`deriveMessages()` 在选区位置将摘要渲染为 user 角色消息；已遮蔽事件仍保留在原始日志中，因此回放具有确定性。每个事件的具体 payload 见[压缩子系统参考](../../../docs/subsystems/compaction.zh.md)。
 
 ### 源码地图

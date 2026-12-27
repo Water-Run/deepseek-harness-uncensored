@@ -297,7 +297,13 @@ posixScenario('minimal manual compaction', () => {
     const [initial, , continuation] = requests
     if (initial === undefined || continuation === undefined) throw new Error('minimal compaction did not continue')
     expect(continuation.messages.flatMap(message => message.content)).toEqual(expect.arrayContaining(summary.data.summary))
-    expect(continuation.messages[0]).toEqual(initial.messages[0])
+    const systems = handle.agent.session.snapshotEvents()
+      .flatMap(event => event.type === 'system/message' ? [event.data.message] : [])
+    expect(systems).toHaveLength(2)
+    expect(initial.messages[0]).toEqual(systems[0])
+    expect(continuation.messages[0]).toEqual(systems[1])
+    expect(systems[1]?.id).not.toBe(systems[0]?.id)
+    expect(systems[1]).toEqual({ ...systems[0], id: systems[1]?.id })
     expect(continuation.tools).toEqual(initial.tools)
     expect(continuation.messages.flatMap(message => message.content)
       .some(block => block.type === 'text' && block.text === 'MINIMAL_COMPACT_READY')).toBe(true)
@@ -316,17 +322,27 @@ posixScenario('minimal manual compaction', () => {
     await page.locator('[role="treeitem"]').nth(1).click()
     await page.getByText('MINIMAL_COMPACT_OK', { exact: true }).waitFor()
     const card = page.getByRole('button', { name: /^compact Compacted / })
-    await card.click()
-    await expect.poll(() => card.getAttribute('aria-expanded')).toBe('true')
+    const summary = handle.agent.session.snapshotEvents().find(event => event.type === 'compaction/summary')
+    const text = summary?.data.summary.find(block => block.type === 'text')?.text
+    if (!text) throw new Error('Missing compacted text')
+    const details = page.getByText(text, { exact: true })
+    expect(await details.isVisible()).toBe(false)
     await compareOrRefreshGolden(join(snapshotDir, 'ui.expected.md'),
       await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd), MODE)
+    await card.click()
+    await expect.poll(() => card.getAttribute('aria-expanded')).toBe('true')
+    await details.waitFor()
+    await compareOrRefreshGolden(join(snapshotDir, 'checkpoint.expected.md'), await details.ariaSnapshot(), MODE)
+    await card.click()
+    await details.waitFor({ state: 'hidden' })
+    expect(await card.getAttribute('aria-expanded')).toBe('false')
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
   })
 
   it('keeps its snapshot inventory closed', async () => {
     await assertFixtureInventory(snapshotDir, [
-      'session.v4.jsonl', 'system-prompt.expected.md', 'tool-schemas.expected.json', 'ui.expected.md',
+      'checkpoint.expected.md', 'session.v4.jsonl', 'system-prompt.expected.md', 'tool-schemas.expected.json', 'ui.expected.md',
     ])
   })
 })

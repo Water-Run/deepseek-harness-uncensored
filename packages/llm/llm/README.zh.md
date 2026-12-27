@@ -67,6 +67,8 @@ for await (const chunk of ctx.llm.stream({
 
 `prepareCall(config, signal, configure?)` 接受具体的 `LlmCallConfig` 值。可选的同步纯函数 `ConfigureCall` 接收已分离且深度冻结的 `LlmCallControls`，以及捕获的适配器代次所提供的模型元数据。调用方可组合普通函数来选择具体控制项；后执行的写入替换先前的值。准备操作保留捕获的路由，为省略的控制项应用默认值，校验结果，再返回用于记录与分发的冻结配置。回调失败或取消会在分发前拒绝。准备操作要求注册适配器。
 
+`ctx.llm.stream(options, previous)` 只沿用上次请求的推理等级。最终提供方和模型必须与上次相同，当前模型仍需支持该等级，且请求没有指定新等级。迭代过程中，运行时填入默认值并校验参数后，调用方可读取冻结的 `resolvedConfig`。若中间件直接应答，未调用适配器，该字段保持缺省。
+
 配置函数在适配器默认值物化之前选择控制项。例如，将最低强度选择与显式输出上限组合，再将 `configure(maxTokens)` 作为第三个参数传入：
 
 ```ts

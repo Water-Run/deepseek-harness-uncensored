@@ -16,7 +16,7 @@
 - id: compaction-basic
   name: '@deepseek-ai/dsh-compaction-basic'
   config:
-    thresholdRatio: 0.8
+    thresholdRatio: 0.95
     headroomTokens: 1800
     retainTokens: 20
     maxTokens: 32
@@ -33,7 +33,7 @@
                 contextWindow: 100000
                 defaultMaxTokens: 1000
               - id: deepseek-v4-pro
-                contextWindow: 8792
+                contextWindow: 21500
                 defaultMaxTokens: 1000
     - id: compaction-working-directory
       name: '../../../packages/test-support/session-snapshot/tests/fixtures/compaction-working-directory.ts'

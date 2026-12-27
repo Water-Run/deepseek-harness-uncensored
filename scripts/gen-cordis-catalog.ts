@@ -731,6 +731,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   PiAiProviderProfile: 'llm-streaming.md',
   PiAiProviderRegistration: 'llm-streaming.md',
   ConfigureCall: 'llm-streaming.md',
+  RoutedLlmStream: 'llm-streaming.md',
   AuxiliarySlotDescriptor: 'llm-streaming.md',
   AuxiliaryTaskPreference: 'llm-streaming.md',
   LlmModelContext: 'llm-streaming.md',

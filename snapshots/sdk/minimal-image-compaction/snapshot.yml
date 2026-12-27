@@ -7,3 +7,6 @@ header:
   class: sdk-minimal-image-compaction
   pin: true
   promptChanges: 1
+sessionFormat:
+  version: 4
+  coverage: [behavior-update]

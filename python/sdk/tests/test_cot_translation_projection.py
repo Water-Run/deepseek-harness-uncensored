@@ -15,7 +15,7 @@ EXPECTED = Path(__file__).parent / "expected"
 @pytest.mark.parametrize("fixture", [
     "cot-translation-projection.json", "team-mode-projection.json", "input-prediction-projection.json",
     "memory-extraction-projection.json", "target-admission-projection.json", "session-environment-projection.json",
-    "queue-resume-projection.json",
+    "queue-resume-projection.json", "compaction-effort-projection.json",
 ])
 def test_session_records_retain_raw_events_and_original_main_response(tmp_path: Path, fixture: str) -> None:
     expected = json.loads((EXPECTED / fixture).read_text(encoding="utf-8"))
@@ -88,6 +88,10 @@ for line in sys.stdin:
         assert resumed["surfaceOp"] == "append"
         return
     assert len(projection["auditEvents"]) == (1 if "environment/change" in event_types else 2)
+    if "compaction/summary" in event_types:
+        earlier, later = projection["auditEvents"]
+        assert "reasoningEffort" not in earlier["data"]
+        assert later["data"]["reasoningEffort"] == "max"
     for event in projection["auditEvents"]:
         assert "surfaceOp" not in event
         assert "sourceEventSeqs" not in event

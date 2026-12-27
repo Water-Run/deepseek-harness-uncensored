@@ -8,7 +8,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { contentHasImage, BlockAssembler, LlmError } from '@deepseek-ai/dsh-llm'
 import { deepFreeze } from '@deepseek-ai/dsh-util-values'
 import type {
-  ContentBlock, FinishReason, GenerateOptions, Message, RequestMessage, TokenUsage, ToolSchema,
+  ContentBlock, FinishReason, GenerateOptions, Message, ReasoningEffortId, RequestMessage, TokenUsage, ToolSchema,
 } from '@deepseek-ai/dsh-llm'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 
@@ -70,6 +70,8 @@ export type SummaryResult = {
   summary: ContentBlock[]
   provider: string
   model: string
+  /** Effective reasoning effort on the summary route, when specified by the adapter or caller. */
+  reasoningEffort?: ReasoningEffortId
   maxTokens?: number
   /** Provider-reported usage for this summarization request. */
   usage?: TokenUsage
@@ -91,7 +93,9 @@ export type SummaryResult = {
 /**
  * Run the default cache-reusing `ctx.llm.stream()` summarization call: replay
  * the conversation prefix, then append the compaction instruction as the final
- * user message so the provider's warm prefix cache is reused.
+ * user message. Reuse the latest routed effort only if the final provider
+ * and model still match and the current adapter supports that effort.
+ * An explicit middleware selection takes precedence.
  * @param ctx - context providing the LLM service.
  * @param config - resolved backend configuration.
  * @param input - replayed conversation prefix (system, tools, and leading messages) to condense.
@@ -137,7 +141,9 @@ export async function summarizeWithLlm(
     purpose: 'compaction',
     ...signal === undefined ? {} : { signal },
   }
-  for await (const chunk of ctx.llm.stream(options)) assembler.push(chunk)
+  const stream = ctx.llm.stream(options, agent.session.requestHeader()?.config)
+  for await (const chunk of stream) assembler.push(chunk)
+  const dispatched = stream.resolvedConfig ?? options
   const error = finishError(assembler.finish)
   if (error !== undefined) throw error
 
@@ -150,9 +156,10 @@ export async function summarizeWithLlm(
     summary,
     rawOutput,
     llmStreamCall: true,
-    provider: options.provider,
-    model: options.model,
-    maxTokens: config.maxTokens,
+    provider: dispatched.provider,
+    model: dispatched.model,
+    ...dispatched.maxTokens === undefined ? {} : { maxTokens: dispatched.maxTokens },
+    ...dispatched.reasoningEffort === undefined ? {} : { reasoningEffort: dispatched.reasoningEffort },
     ...(assembler.usage === undefined ? {} : { usage: assembler.usage }),
   }
 }

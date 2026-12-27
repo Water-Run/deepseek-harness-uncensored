@@ -67,6 +67,8 @@ Auxiliary request producers declare their `purpose` in `LlmRequestPurposeMap` th
 
 `prepareCall(config, signal, configure?)` accepts concrete `LlmCallConfig` values. The optional synchronous, pure `ConfigureCall` function receives detached, deeply frozen `LlmCallControls` and model metadata from the captured adapter generation. Callers can compose ordinary functions to choose concrete controls; later writes replace earlier ones. Preparation retains the captured route, applies defaults to omitted controls, validates the result, and returns a frozen configuration for recording and dispatch. Callback failures or cancellation reject before dispatch. Preparation requires a registered adapter.
 
+`ctx.llm.stream(options, previous)` inherits only the previous reasoning effort, and only when the final provider and model match, the model still supports that effort, and the request has no explicit effort. The stream exposes its frozen `resolvedConfig` during iteration, after validation and defaults. Middleware that answers without adapter resolution leaves the field absent.
+
 Configuration functions select controls before adapter defaults are materialized. For example, combine least-effort selection with an explicit output cap, then pass `configure(maxTokens)` as the third argument:
 
 ```ts

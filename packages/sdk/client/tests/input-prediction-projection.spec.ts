@@ -12,7 +12,7 @@ function isAudit(value: unknown, types: Set<string>): value is { type: string } 
 
 it.each([
   'session-environment-projection.json', 'queue-resume-projection.json', 'input-prediction-projection.json',
-  'memory-extraction-projection.json', 'target-admission-projection.json',
+  'memory-extraction-projection.json', 'target-admission-projection.json', 'compaction-effort-projection.json',
 ])(
   'preserves %s with one notification per event and an unchanged assistant response', async (fixture) => {
     const expectedPath = fileURLToPath(new URL(`./expected/${fixture}`, import.meta.url))

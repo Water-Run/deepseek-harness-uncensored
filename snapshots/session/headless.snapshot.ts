@@ -1597,6 +1597,29 @@ describe('headless recorded-session snapshots', () => {
           },
           inspect: async (cwd) => {
             actualLogs = await persistedSessions(cwd, task)
+            if (scenario.name === 'compaction-recovery' || scenario.name === 'compaction-output-reserve'
+              || scenario.name === 'compaction-summary-headroom' || scenario.name === 'model-switch-compaction'
+              || scenario.name === 'model-switch-overflow-recovery') {
+              const events = parseSessionLog(actualLogs[0]!.content)
+              const summaries = events.filter(event => event.type === 'compaction/summary')
+              expect(summaries).toHaveLength(1)
+              expect(summaries[0]?.data).toMatchObject({
+                llmStreamCall: true,
+                model: 'deepseek-v4-flash',
+                maxTokens: scenario.name === 'compaction-summary-headroom' ? 1800 : 32,
+              })
+              const requests = events.filter(event => event.type === 'request/header').map(event => event.data.header.config)
+              expect(events.filter(event => event.type === 'assistant/message'))
+                .toHaveLength(scenario.name === 'model-switch-compaction' ? 3 : 2)
+              if (scenario.name === 'compaction-recovery') {
+                expect(summaries[0]?.data.reasoningEffort).toBe('off')
+                expect(requests.map(config => config.reasoningEffort)).toEqual(['off', 'off'])
+              } else {
+                expect(requests[0]?.maxTokens).toBe(1000)
+                const lastModel = scenario.name.startsWith('model-switch-') ? 'deepseek-v4-pro' : 'deepseek-v4-flash'
+                expect(requests.at(-1)).toMatchObject({ model: lastModel, maxTokens: 1000 })
+              }
+            }
             if (scenario.name === 'empty-response-retry-current') {
               const events = parseSessionLog(actualLogs[0]!.content)
               expect(events.filter(event => event.type === 'assistant/attempt' || event.type === 'llm/retry'

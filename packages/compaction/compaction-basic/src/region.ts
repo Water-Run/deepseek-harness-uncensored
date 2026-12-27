@@ -507,6 +507,7 @@ function commitCompactionBody(
     provider,
     model,
     ...maxTokens === undefined ? {} : { maxTokens },
+    ...summarized.reasoningEffort === undefined ? {} : { reasoningEffort: summarized.reasoningEffort },
     ...usage === undefined ? {} : { usage },
   })
   session.append('user/message', checkpointMessage, {

@@ -413,7 +413,9 @@ describe('LlmRuntime', () => {
   })
 
   it('distinguishes a blank local credential from a provider authentication failure', () => {
+    expect(assertUsableApiKey('  example-value  ', 'provider', 'KEY_REF')).toBe('example-value')
     expect(() => assertUsableApiKey(' \t ', 'provider', 'KEY_REF')).toThrow(/resolved from KEY_REF is blank/)
+    expect(() => assertUsableApiKey('first\nsecond', 'provider', 'KEY_REF')).toThrow(/no HTTP header can carry/)
   })
 
   it.each(['throw', 'error', 'aborted'] as const)('drops a provider credential echo from an AUTH %s', async (outcome) => {
@@ -698,6 +700,16 @@ describe('LlmRuntime', () => {
 
     await fiber.dispose()
     expect(ctx.llm.listProviders()).toEqual([])
+  })
+
+  it('keeps the custom endpoint marker while publishing registered providers', async () => {
+    const ctx = new Context()
+    try {
+      await ctx.plugin(LlmRuntime)
+      const route = { id: 'custom', name: 'Local fixture', customEndpoint: true as const }
+      ctx.llm.registerAdapter([route.id], new CatalogAdapter(route, []))
+      expect(ctx.llm.listProviders()).toEqual([route])
+    } finally { await ctx.fiber.dispose() }
   })
 
   it('discovers detached provider and advisory model metadata', async () => {
@@ -1189,6 +1201,56 @@ describe('LlmRuntime', () => {
       reasoningEffort: brandString<ReasoningEffortId>('high'), maxTokens: 8_192,
     }))
     expect(explicit.adapterDefaults).toEqual({})
+  })
+
+  it.each([false, true])('exposes only detached resolved controls after routing (frozen=%s)', async (frozen) => {
+    const ctx = new Context()
+    try {
+      await ctx.plugin(LlmRuntime)
+      const adapter = new class extends RecordingAdapter {
+        override resolveModel(provider: string, model: string): Promise<LlmResolvedModelInfo> {
+          return Promise.resolve({ provider, id: model, name: 'Selected', defaultMaxTokens: 300 })
+        }
+      }(SCRIPT)
+      ctx.llm.registerAdapter(['route'], adapter)
+      const messages = [createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'hello' }] })]
+      const options: GenerateOptions = frozen
+        ? Object.freeze({ provider: 'route', model: 'after', messages })
+        : { provider: 'old', model: 'before', messages, maxTokens: 128, temperature: 0.5, stop: ['old'] }
+      ctx.on('llm/stream', (request, next) => {
+        if (!frozen) {
+          request.provider = 'route'
+          request.model = 'after'
+        }
+        return next()
+      })
+      const stream = ctx.llm.stream(options)
+      expect(stream.resolvedConfig).toBeUndefined()
+      expect(await collect(stream)).toEqual(SCRIPT)
+      expect(stream.resolvedConfig).toEqual({
+        provider: 'route', model: 'after',
+        ...frozen ? { maxTokens: 300 } : { maxTokens: 128, temperature: 0.5, stop: ['old'] },
+      })
+      expect(Object.isFrozen(stream.resolvedConfig)).toBe(true)
+      expect(adapter.lastOptions).toEqual({ ...stream.resolvedConfig, messages })
+      expect(Object.isFrozen(adapter.lastOptions)).toBe(frozen)
+      if (!frozen) {
+        expect(Object.isFrozen(stream.resolvedConfig?.stop)).toBe(true)
+        options.stop?.push('later')
+        expect(stream.resolvedConfig?.stop).toEqual(['old'])
+      }
+    } finally { await ctx.fiber.dispose() }
+  })
+
+  it('keeps the config absent when middleware supplies all output', async () => {
+    const ctx = new Context()
+    try {
+      await ctx.plugin(LlmRuntime)
+      ctx.on('llm/stream', async function* () { yield* SCRIPT })
+      const stream = ctx.llm.stream({ provider: 'unregistered', model: 'model', messages: [] })
+      expect(await collect(stream)).toEqual(SCRIPT)
+      expect(stream.resolvedConfig).toBeUndefined()
+    } finally { await ctx.fiber.dispose() }
   })
 
   it('rejects callback failures and unsupported configured effort before dispatch', async () => {

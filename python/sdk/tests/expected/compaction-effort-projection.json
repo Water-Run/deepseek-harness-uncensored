@@ -1,0 +1,146 @@
+{
+  "finalResponse": "Main response unchanged.",
+  "auditEvents": [
+    {
+      "type": "compaction/summary",
+      "seq": 3,
+      "time": 0,
+      "data": {
+        "compactionId": "compact-earlier",
+        "summary": [
+          {
+            "type": "text",
+            "text": "Prior work."
+          }
+        ],
+        "rawOutput": [
+          {
+            "type": "text",
+            "text": "Prior work."
+          }
+        ],
+        "llmStreamCall": true,
+        "shadowedRange": {
+          "start": 2,
+          "end": 2
+        },
+        "shadowedSeqs": [
+          2
+        ],
+        "shadowedTokenCount": 180,
+        "provider": "mock",
+        "model": "model",
+        "maxTokens": 2048
+      }
+    },
+    {
+      "type": "compaction/summary",
+      "seq": 4,
+      "time": 0,
+      "data": {
+        "compactionId": "compact-later",
+        "summary": [
+          {
+            "type": "text",
+            "text": "Current work."
+          }
+        ],
+        "rawOutput": [
+          {
+            "type": "text",
+            "text": "Current work."
+          }
+        ],
+        "llmStreamCall": true,
+        "shadowedRange": {
+          "start": 3,
+          "end": 3
+        },
+        "shadowedSeqs": [
+          3
+        ],
+        "shadowedTokenCount": 220,
+        "provider": "mock",
+        "model": "model",
+        "maxTokens": 2048,
+        "reasoningEffort": "max"
+      }
+    }
+  ],
+  "auditNotifications": [
+    {
+      "method": "session.event",
+      "event": {
+        "type": "compaction/summary",
+        "seq": 3,
+        "time": 0,
+        "data": {
+          "compactionId": "compact-earlier",
+          "summary": [
+            {
+              "type": "text",
+              "text": "Prior work."
+            }
+          ],
+          "rawOutput": [
+            {
+              "type": "text",
+              "text": "Prior work."
+            }
+          ],
+          "llmStreamCall": true,
+          "shadowedRange": {
+            "start": 2,
+            "end": 2
+          },
+          "shadowedSeqs": [
+            2
+          ],
+          "shadowedTokenCount": 180,
+          "provider": "mock",
+          "model": "model",
+          "maxTokens": 2048
+        }
+      }
+    },
+    {
+      "method": "session.event",
+      "event": {
+        "type": "compaction/summary",
+        "seq": 4,
+        "time": 0,
+        "data": {
+          "compactionId": "compact-later",
+          "summary": [
+            {
+              "type": "text",
+              "text": "Current work."
+            }
+          ],
+          "rawOutput": [
+            {
+              "type": "text",
+              "text": "Current work."
+            }
+          ],
+          "llmStreamCall": true,
+          "shadowedRange": {
+            "start": 3,
+            "end": 3
+          },
+          "shadowedSeqs": [
+            3
+          ],
+          "shadowedTokenCount": 220,
+          "provider": "mock",
+          "model": "model",
+          "maxTokens": 2048,
+          "reasoningEffort": "max"
+        }
+      }
+    }
+  ],
+  "assistantTexts": [
+    "Main response unchanged."
+  ]
+}
