@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-environment-local",
   "description": "Local execution environment provider using a managed Node process",
-  "version": "0.3.0-rc.5",
+  "version": "0.4.0-rc.1",
   "publishConfig": {
     "access": "public"
   },
