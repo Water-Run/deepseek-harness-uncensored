@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SpendOrigin, SpendRequest } from '@deepseek-ai/dsh-spend-limit/types'
@@ -146,6 +146,104 @@ it('stops following after scrolling up, counts unread rows and returns to the bo
 it('reports the empty window and the loading state', () => {
   const view = render(<CostStream {...props()} />)
   expect(screen.getByText(t('cost.empty'))).toBeTruthy()
+  view.rerender(<CostStream {...props({ loading: true, refreshing: true, unavailable: 1 })} />)
+  expect(screen.getByText(t('cost.loading'))).toBeTruthy()
+  expect(screen.getByRole('alert').textContent).toContain(t('cost.partial', { count: 1 }))
   view.rerender(<CostStream {...props({ rows: mixed, loading: true })} />)
   expect(view.container.querySelectorAll('[data-kind="row"]')).toHaveLength(3)
+})
+
+it('shows missing counters without inventing rates and opens the bill or the active conversation', () => {
+  const rows = [charge(main, main, 'main', row(1, {
+    input: null, cacheRead: null, cacheWrite: null, output: null, durationMs: null, turn: null, step: null,
+    provider: null, model: null, cost: null, parts: null,
+  }))]
+  const showSession = vi.fn()
+  const live = [{ sessionId: other, time: BASE, tokensPerSecond: null, costPerMinute: null }]
+  const view = render(<CostStream {...props({ rows, showSession, live })} />)
+  for (const action of screen.getAllByRole('button', { name: t('cost.openSession') })) fireEvent.click(action)
+  expect(showSession.mock.calls).toEqual([[main], [other]])
+  expect(screen.getByTitle('— / —').textContent).toBe('—')
+  fireEvent.click(screen.getByRole('button', { name: t('cost.byTurn') }))
+  expect(screen.getByRole('button', { expanded: true }).textContent).toContain(t('cost.turn') + ' —')
+  fireEvent.click(screen.getByRole('button', { name: t('cost.byTime') }))
+  const time = within(screen.getByRole('group', { name: t('cost.granularity') }))
+  expect(time.getByRole('button', { name: t('cost.granularityHour') }).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(time.getByRole('button', { name: t('cost.granularityDay') }))
+  expect(time.getByRole('button', { name: t('cost.granularityDay') }).getAttribute('aria-pressed')).toBe('true')
+  view.rerender(<CostStream {...props({ rows: [{ ...rows[0]!, provider: 'provider', output: 5 }] })} />)
+  expect(screen.getByTitle('provider / —').textContent).toBe('provider')
+})
+
+it('reports CSV failure and combines the activity and price filters without losing the search', async () => {
+  const saveCsv = vi.fn().mockRejectedValue(new Error('download interrupted'))
+  render(<CostStream {...props({ rows: mixed, saveCsv })} />)
+  fireEvent.click(screen.getByRole('button', { name: t('cost.export') }))
+  expect(await screen.findByText(t('cost.exportFailed'))).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: t('cost.kind') }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: t('cost.answer') }))
+  fireEvent.click(screen.getByRole('button', { name: t('cost.onlyUnpriced') }))
+  expect(screen.getByText(t('cost.noMatch'))).toBeTruthy()
+  const search = screen.getByPlaceholderText(t('cost.filter'))
+  fireEvent.change(search, { target: { value: 'flash' } })
+  fireEvent.keyDown(search, { key: 'Escape', isComposing: true })
+  expect(screen.getByDisplayValue('flash')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: t('cost.clearSearch') }))
+  expect(document.activeElement).toBe(search)
+})
+
+it('keeps the last row in sight across a resize until the reader scrolls up', () => {
+  let resized = () => {}
+  const disconnect = vi.fn()
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) { resized = callback }
+    observe() {}
+    disconnect = disconnect
+  })
+  try {
+    const rows = Array.from({ length: 40 }, (_, index) => charge(main, main, 'main', row(index + 1)))
+    const view = render(<CostStream {...props({ rows })} />)
+    const viewport = screen.getByRole('region', { name: t('cost.details') })
+    let height = 0
+    Object.defineProperty(viewport, 'clientHeight', { get: () => height })
+    Object.defineProperty(viewport, 'scrollHeight', { value: 2_000 })
+    fireEvent.scroll(viewport)
+    act(() => { resized() })
+    height = 400
+    act(() => { resized(); resized() })
+    expect(viewport.scrollTop).toBe(1_600)
+    viewport.scrollTop = 10
+    fireEvent.scroll(viewport)
+    fireEvent.scroll(viewport)
+    height = 280
+    act(() => { resized() })
+    expect(viewport.scrollTop).toBe(10)
+    view.rerender(<CostStream {...props({ rows: rows.slice(0, -1) })} />)
+    viewport.scrollTop = 1_720
+    fireEvent.scroll(viewport)
+    expect(screen.queryByRole('button', { name: t('cost.backToBottom') })).toBeNull()
+    view.unmount()
+    expect(disconnect).toHaveBeenCalled()
+    height = 220
+    act(() => { resized() })
+    expect(viewport.scrollTop).toBe(1_720)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+it('still follows scroll events on older views without a resize observer', () => {
+  vi.stubGlobal('ResizeObserver', undefined)
+  try {
+    const rows = Array.from({ length: 30 }, (_, index) => charge(main, main, 'main', row(index)))
+    const view = render(<CostStream {...props({ rows })} />)
+    const viewport = screen.getByRole('region', { name: t('cost.details') })
+    Object.defineProperty(viewport, 'clientHeight', { value: 300 })
+    viewport.scrollTop = 0
+    fireEvent.scroll(viewport)
+    expect(screen.getByRole('button', { name: t('cost.backToBottom') })).toBeTruthy()
+    view.unmount()
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })

@@ -3,6 +3,7 @@ import Big from 'big.js'
 import type { BalanceSnapshot } from '@deepseek-ai/dsh-balance/types'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SpendKind, SpendOrigin, SpendParts, SpendRequest, SpendSeries } from '@deepseek-ai/dsh-spend-limit/types'
+import type { CostWindow } from './cost-ledger.ts'
 
 const quickQuestionPattern = /^session-btw-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u
 
@@ -130,47 +131,21 @@ export function buckets(rows: Charge[], daily: boolean): { time: number; items: 
 /**
  * Combine granted and purchased credit in the same currency.
  * @param samples - Official balance observations.
- * @param start - Earliest visible time.
- * @returns Timed CNY balances.
+ * @param window - The same inclusive start and exclusive end used by the request list.
+ * @returns Timed CNY balances and their components in integer micro-CNY.
  */
-export function balances(samples: BalanceSnapshot['samples'], start: number): { time: number; value: number; unit: number }[] {
+export function balances(samples: BalanceSnapshot['samples'], window: CostWindow) {
   return samples.flatMap((sample) => {
-    if (sample.time < start) return []
+    if (sample.time < window.from || sample.time >= window.to) return []
     const wallet = sample.wallets.find(entry => entry.currency === 'CNY')
     if (!wallet) return []
     const digits = Math.max(2, ...[wallet.toppedUp, wallet.granted].map(amount => amount.split('.')[1]?.length ?? 0))
-    return [{ time: sample.time, value: new Big(wallet.toppedUp).plus(wallet.granted).times(1_000_000).round().toNumber(),
-      unit: 10 ** (6 - Math.min(6, digits)) }]
-  })
-}
-
-/** One CNY balance observation split into purchased and granted credit, in micro-CNY. */
-export interface BalanceParts {
-  readonly time: number
-  readonly toppedUp: number
-  readonly granted: number
-}
-
-/**
- * @param amount - Decimal CNY amount.
- * @returns The amount in integer micro-CNY.
- */
-function micro(amount: string): number {
-  return new Big(amount).times(1_000_000).round().toNumber()
-}
-
-/**
- * Split every CNY observation into purchased and granted credit.
- * @param samples - Official balance observations.
- * @param start - Earliest visible time.
- * @returns Observations inside the interval, oldest first.
- */
-export function balanceParts(samples: BalanceSnapshot['samples'], start: number): BalanceParts[] {
-  return samples.flatMap((sample) => {
-    if (sample.time < start) return []
-    const wallet = sample.wallets.find(entry => entry.currency === 'CNY')
-    if (!wallet) return []
-    return [{ time: sample.time, toppedUp: micro(wallet.toppedUp), granted: micro(wallet.granted) }]
+    const purchased = new Big(wallet.toppedUp).times(1_000_000)
+    const granted = new Big(wallet.granted).times(1_000_000)
+    return [{
+      time: sample.time, value: purchased.plus(granted).round().toNumber(), unit: 10 ** (6 - Math.min(6, digits)),
+      toppedUp: purchased.round().toNumber(), granted: granted.round().toNumber(),
+    }]
   })
 }
 

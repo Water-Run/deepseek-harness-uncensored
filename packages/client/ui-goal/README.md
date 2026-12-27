@@ -27,7 +27,7 @@ The **Goal** dialog creates or edits a session goal and sets the round limit. Th
 
 Mount this plugin alongside `ui-conversation` and the goal domain package; the strip then appears as the second card in the composer-context stack (after Todo, before Queue) whenever the session has a goal. Todo and Goal use the same panel elevation above the composer. The strip orders its actions edit, clear, then pause or resume, matching the Queue rows' edit and remove positions. An armed active goal offers pause, shown disabled until its activation is known; an active-but-disarmed, paused, or blocked goal offers resume; edit rewrites the objective in the ui-primitives `InlineEditor`, so multi-line objectives survive editing; clear removes the goal and suppresses the strip until the projection catches up.
 
-Select **Goal** below the main composer to create or edit within the current session’s permissions. Leave the round limit blank on creation for the Host default. Editing starts with the existing objective and cap and submits the goal ID and revision from when the dialog opened. If another client changes the goal, the dialog preserves your draft and blocks an overwrite. Saving leaves your main message unsent.
+Select **Goal** below the main composer to create or edit within the current session’s permissions. Leave the round limit blank on creation for the Host default. Editing starts with the existing objective and cap and submits the goal ID and revision from when the dialog opened. If another client changes the goal, the dialog preserves your draft and blocks an overwrite. Press Ctrl or Cmd plus Enter in the objective field to save. Your main message stays unsent.
 
 ### The command-input bubble
 

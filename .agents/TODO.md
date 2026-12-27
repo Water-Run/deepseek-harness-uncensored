@@ -8,12 +8,13 @@
 
 ### 2026.12.26.0 候选已实现
 
-[实现记录与证据](requirements/2026-12-26-next-release-implementation.md) · [验收清单](../发布稿/下一版验收清单.md) · [用户更新说明](../发布稿/Release-下一版.md)
+[缺口与复验](requirements/2026-12-27-next-release-gaps.md) · [实现记录与证据](requirements/2026-12-26-next-release-implementation.md) · [验收清单](../发布稿/下一版验收清单.md) · [用户更新说明](../发布稿/Release-下一版.md)
 
 - [x] **Android（#53、#60）** 默认从左到右是文件、开发和终端。开发居中，当前页文字使用主题色。终端和文件可独立开关。开发服务与多窗口 fish 共享 Fedora 45 和项目目录，提供输入法支持、存储管理、镜像导入导出、加密个人备份和独立回退。[构建与使用](../apps/android/README.zh.md)
 - [x] **15 费用面板** 开放账号和会话入口，优化时间范围拖动、实时新增和重连补齐。[方案](requirements/2026-12-24-cost-panel-widgets.md)
 - [x] **18 Windows** 更新重启等待窗显示完整产品名，改进图标、高分屏、动画和深浅色。
 - [x] **Linux arm64** DEB 使用无空格目录，保留菜单与产品显示名。[升级说明](../docs/upgrade-guide/v0.3.0-rc.5/linux-arm64-install-directory/guide.zh.md)
+- [x] **macOS 更新** [10 件桌面附件演练](requirements/2026-12-26-remove-macos-zip.md)通过。索引直接列出 DMG，保留 Windows 差分块，首发版用户须手动覆盖一次。
 
 ### 待验收与未纳入候选
 
@@ -23,7 +24,7 @@
 - [ ] **桌面** 从正式发版提交统一构建，完成签名、许可复核与公开在线更新验证。候选包已覆盖四平台本地资料迁移与真实问答、发图回读。
 - [ ] **07 第三方路由** [#65](https://github.com/Water-Run/deepseek-harness-uncensored/issues/65) 已关闭，未使用原报告的 CLI 和服务商完成可复现对照。
 - [ ] **06、16** [原计划](requirements/2026-12-25-next-release-plan.md)中的策略面板和重试规则调整未纳入该候选。
-- [ ] **移除 macOS 更新 `.zip` 及 `.zip.blockmap`** 自下一正式版起不再随 Release 发布（附件从 12 件收敛为 10 件，`latest-mac.yml` 直接指向 `.dmg`）；唯一/最后一个依赖 `.zip` 的已发布版本是 `v2026.11.23.0`，`v2026.11.24.3`–`v2026.12.25.0` 均已改用 `DmgMacUpdater`。改动清单与兼容性核查见[决策记录](requirements/2026-12-26-remove-macos-zip.md)。
+- [ ] **上游变更复核** [新 RC 与 Community 发布](requirements/2026-12-27-next-release-gaps.md#版本取舍与后续范围)已核对，按实际纳入范围记录取舍，不提前改产品版本。
 
 ## 2026.12.25.0 已交付
 
@@ -78,7 +79,7 @@
 
 ## 发布后跟进
 
-- 跟进 macOS 与 Linux 旧客户端通过公开通道升级到当前正式版，核对用户资料保留；补齐远端平台带凭据真实模型与 `#70` 桌面远程连接真机验收，以及社区新提交的 [#72](https://github.com/Water-Run/deepseek-harness-uncensored/issues/72)（`dsh-disk-guard` 插件建议，暂未纳入本版）分诊。回复 `#29` 的 Seep 下半交付，跟进 `#48`、`#50` 的验证结果。
+- 跟进 macOS 与 Linux 旧客户端通过公开通道升级到当前正式版，核对用户资料保留，补齐 `#70` 桌面远程连接真机验收。[#72](https://github.com/Water-Run/deepseek-harness-uncensored/issues/72) 已关闭，插件未纳入本版。回复 `#29` 的 Seep 下半交付，跟进 `#48`、`#50` 的验证结果。
 - Windows 自定义安装路径与 Git 长路径已分别测试，见[实测范围](requirements/2026-12-23-candidate-acceptance.md#产品核查)。其他暂缓项见[下一版台账第六节](requirements/2026-12-13-next-release-todo.md#六范围外本版不承诺)与[上版台账第十三节](requirements/2026-12-08-next-release-todo.md#十三范围外本版不做防止被当成已交付)。
 
 ## 长期项

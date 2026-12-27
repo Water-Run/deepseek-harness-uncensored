@@ -2,6 +2,7 @@
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SpendKind, SpendLive, SpendOrigin } from '@deepseek-ai/dsh-spend-limit/types'
 import { buckets, metrics, sum, type Charge } from './cost-report.ts'
+import { atIndex } from './chart-data.ts'
 
 /** Grouping the stream offers; `request` keeps one row per request and renders no header. */
 export type CostStreamMode = 'session' | 'turn' | 'time' | 'request'
@@ -20,24 +21,18 @@ export interface CostStreamFilter {
 /** The filter that keeps every row. */
 export const everyRow: CostStreamFilter = { query: '', kind: '', origin: '', unpriced: false }
 
-/** One group of rows the stream renders under one collapsible header. */
-export interface CostStreamGroup {
+/** The selected grouping determines which identity or timestamp labels a set of charges. */
+export type CostStreamGroup = {
   readonly key: string
-  readonly mode: CostStreamMode
-  /** Start of the time bucket, for the `time` grouping. */
-  readonly time: number | undefined
-  /** Whether the time bucket is a local calendar day. */
-  readonly daily: boolean
-  /** Conversation the group belongs to: the bill of a `session` group, the conversation of a `turn` group. */
-  readonly sessionId: SessionId | undefined
-  /** Turn the group covers, for the `turn` grouping. */
-  readonly turn: number | null | undefined
-  /** Surface the newest row came from. */
-  readonly origin: SpendOrigin | undefined
   /** Settlement time of the group's newest row. */
   readonly latest: number
   readonly rows: readonly Charge[]
-}
+} & (
+  | { readonly mode: 'session'; readonly sessionId: SessionId }
+  | { readonly mode: 'turn'; readonly sessionId: SessionId; readonly turn: number | null }
+  | { readonly mode: 'time'; readonly sessionId?: never; readonly time: number; readonly daily: boolean }
+  | { readonly mode: 'request'; readonly sessionId?: never }
+)
 
 /** Totals one group header shows. */
 export interface CostStreamSummary {
@@ -51,7 +46,7 @@ export interface CostStreamSummary {
 
 /** One rendered line of the stream: a group header, a settled request or an in-flight reading. */
 export type CostStreamItem =
-  | { readonly kind: 'head'; readonly key: string; readonly group: CostStreamGroup }
+  | { readonly kind: 'head'; readonly key: string; readonly group: Exclude<CostStreamGroup, { mode: 'request' }> }
   | { readonly kind: 'row'; readonly key: string; readonly row: Charge; readonly group: CostStreamGroup }
   | { readonly kind: 'live'; readonly key: string; readonly reading: SpendLive }
 
@@ -118,29 +113,24 @@ export function filterCostRows(rows: readonly Charge[], filter: CostStreamFilter
 export function groupCostRows(rows: readonly Charge[], mode: CostStreamMode,
   granularity: CostStreamGranularity): CostStreamGroup[] {
   if (mode === 'request') {
-    return rows.map(row => ({
-      key: `r:${rowKey(row)}`, mode, time: undefined, daily: false, sessionId: undefined, turn: undefined,
-      origin: row.origin, latest: row.time, rows: [row],
-    }))
+    return rows.map(row => ({ key: `r:${rowKey(row)}`, mode, latest: row.time, rows: [row] }))
   }
   if (mode === 'time') {
     const daily = granularity === 'day'
     return buckets([...rows], daily).map(({ time, items }) => ({
-      key: `b:${daily ? 'd' : 'h'}:${String(time)}`, mode, time, daily, sessionId: undefined, turn: undefined,
-      origin: undefined, latest: items.at(-1)?.time ?? time, rows: items,
+      key: `b:${daily ? 'd' : 'h'}:${String(time)}`, mode, time, daily, latest: atIndex(items, items.length - 1).time, rows: items,
     })).sort(byLatest)
   }
   if (mode === 'session') {
     return groupRows(rows, row => row.billingId, (id, items) => ({
-      key: `s:${id}`, mode, time: undefined, daily: false, sessionId: id, turn: undefined,
-      origin: undefined, latest: items.at(-1)?.time ?? 0, rows: items,
+      key: `s:${id}`, mode, sessionId: id, latest: atIndex(items, items.length - 1).time, rows: items,
     }))
   }
   return groupRows(rows, row => `${row.sessionId}#${String(row.turn)}`, (key, items) => {
-    const first = items[0]
+    const first = atIndex(items, 0)
     return {
-      key: `t:${key}`, mode, time: undefined, daily: false, sessionId: first?.sessionId, turn: first?.turn,
-      origin: first?.origin, latest: items.at(-1)?.time ?? 0, rows: items,
+      key: `t:${key}`, mode, sessionId: first.sessionId, turn: first.turn,
+      latest: atIndex(items, items.length - 1).time, rows: items,
     }
   })
 }
@@ -189,8 +179,7 @@ export function trailingGroups(groups: readonly CostStreamGroup[], batches: numb
   let lines = 0
   let count = 0
   for (let index = groups.length - 1; index >= 0; index--) {
-    const group = groups[index]
-    if (group === undefined) continue
+    const group = atIndex(groups, index)
     lines += group.mode === 'request' ? group.rows.length : group.rows.length + 1
     count++
     if (lines >= budget) break
@@ -240,11 +229,11 @@ export function visibleRange(layout: CostStreamLayout, top: number, height: numb
   let high = starts.length - 1
   while (low < high) {
     const middle = (low + high + 1) >>> 1
-    if ((starts[middle] ?? Number.POSITIVE_INFINITY) <= top) low = middle
+    if (atIndex(starts, middle) <= top) low = middle
     else high = middle - 1
   }
   const bottom = top + height
   let last = low
-  while (last + 1 < starts.length && (starts[last + 1] ?? Number.POSITIVE_INFINITY) < bottom) last++
+  while (last + 1 < starts.length && atIndex(starts, last + 1) < bottom) last++
   return { first: Math.max(0, low - overscan), last: Math.min(starts.length - 1, last + overscan) }
 }

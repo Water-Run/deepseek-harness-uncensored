@@ -8,8 +8,14 @@ import { launchWebScaffold, watchConsole } from './scaffold.ts'
 import { ZH_BROWSER_LOCALE, connectFreshWorkspaceZh, saveFailureShot } from './support.ts'
 
 it('moves both range handles across a ten-thousand-request ledger without mounting the full list', async () => {
-  const scaffold = await launchWebScaffold({ firstUse: true })
+  const scaffold = await launchWebScaffold({
+    firstUse: true, extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+  })
   onTestFinished(() => scaffold.close())
+  const watch = vi.spyOn(scaffold.ctx.spendLimit, 'watch')
+  const histories = vi.spyOn(scaffold.ctx.spendLimit, 'windowHistory')
+  onTestFinished(() => { watch.mockRestore() })
+  onTestFinished(() => { histories.mockRestore() })
   const sessionId = SessionId('billing-window-sample')
   const now = Date.now()
   const requests = Array.from({ length: 10_000 }, (_, seq) => ({
@@ -42,8 +48,33 @@ it('moves both range handles across a ten-thousand-request ledger without mounti
   await all.waitFor()
   const loaded = Date.now() - start
   await dialog.getByRole('group', { name: 'Time range' }).getByRole('button', { name: 'All', exact: true }).click()
-  await stream.getByRole('button', { name: 'Requests', exact: true }).click()
+  const quota = dialog.locator('[data-widget-id="quota-usage"]')
+  const summary = dialog.locator('[data-widget-id="reserved-settled"]')
+  const period = summary.getByRole('button', { name: 'Reserved and settled', exact: true })
+  const streamTop = await stream.evaluate(node => node.getBoundingClientRect().top)
   const rows = stream.locator('[data-kind="row"]')
+  const expectLatestVisible = async () => {
+    await expect.poll(() => rows.last().evaluate((node) => {
+      const row = node.getBoundingClientRect()
+      return row.height > 0 && row.bottom <= innerHeight &&
+        node.contains(document.elementFromPoint(row.left + row.width / 2, row.top + row.height / 2))
+    })).toBe(true)
+  }
+  await quota.getByRole('button', { name: /^1 hour/u }).click()
+  await expect.poll(() => period.getAttribute('value')).toBe('1h')
+  await period.click()
+  await page.getByRole('menuitem', { name: '5 hours', exact: true }).click()
+  await expect.poll(() => quota.getByRole('button', { name: /^5 hours/u }).getAttribute('aria-pressed')).toBe('true')
+  await expect.poll(() => histories.mock.calls.at(-1)?.[0]).toBe('5h')
+  const historyReads = histories.mock.calls.length
+  await summary.scrollIntoViewIfNeeded()
+  expect(await stream.evaluate(node => node.getBoundingClientRect().top)).toBeCloseTo(streamTop, 0)
+  expect(await summary.evaluate(node => node.getBoundingClientRect().bottom <= innerHeight)).toBe(true)
+  await expectLatestVisible()
+  if (process.env['DSH_COST_SCREENSHOTS']) {
+    await page.screenshot({ path: `${process.env['DSH_COST_SCREENSHOTS']}/selected-period.png`, animations: 'disabled' })
+  }
+  await stream.getByRole('button', { name: 'Requests', exact: true }).click()
   await rows.first().waitFor()
   expect(await rows.count()).toBeLessThan(100)
   const reads = pages.mock.calls.length
@@ -69,12 +100,19 @@ it('moves both range handles across a ten-thousand-request ledger without mounti
   await from.press('Home')
   await to.press('End')
   await all.waitFor()
+  await expectLatestVisible()
   expect(pages.mock.calls.length).toBe(reads)
+  expect(histories.mock.calls.length).toBe(historyReads)
   expect(tripwire.pageErrors).toEqual([])
   if (process.env['DSH_COST_SCREENSHOTS']) {
     console.log('Billing view measurements', { loaded, reads, rendered: await rows.count() })
     await page.screenshot({ path: `${process.env['DSH_COST_SCREENSHOTS']}/history.png`, animations: 'disabled' })
   }
+  const activeWatches = () => watch.mock.calls.filter(([signal]) => !signal.aborted).length
+  expect(activeWatches()).toBe(1)
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'hidden' })
+  await expect.poll(activeWatches).toBe(0)
 })
 
 it('updates the owner cost stream and includes quick questions in the parent bill', async () => {

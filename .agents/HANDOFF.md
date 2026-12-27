@@ -6,6 +6,8 @@
 
 ## 下一版
 
+优先查看[本轮发布缺口与复验](requirements/2026-12-27-next-release-gaps.md)。现有桌面、Android 候选包均早于后续修复。DSH `0.4.0-rc.1` 与 dsh-purge Community 适配纳入下一阶段，实际引入项按内核记录与产品清单核对。
+
 `2026.12.26.0` 已有 Android 测试版、费用面板、Windows 更新重启提示与 Linux arm64 路径调整。对照[实现与证据](requirements/2026-12-26-next-release-implementation.md)和[验收清单](../发布稿/下一版验收清单.md)确认候选范围。Android 默认启用文件、开发和终端，开发居中。终端和开发服务共用 Fedora，支持系统镜像和独立的加密个人备份。桌面测试包来自 `079afcac0f`，最新 Android 测试包来自 `8c3eca5d6b`。[Android 使用说明](../apps/android/README.zh.md)包含本机开发、键盘和工具限制。
 
 ## 发布定义（强制）
@@ -19,7 +21,7 @@
 - Linux x64：DEB、RPM
 - Linux arm64：DEB
 
-同步上传 macOS 更新 ZIP、Windows EXE 与 macOS ZIP 的两份 blockmap 及四份更新索引。正文列出五个安装包与 SHA-256，收集目录保留全部 12 个文件的大小和摘要。任一平台附件或测试回执缺失时，Release 不得标为正式版或 Latest。
+同步上传 Windows EXE 的 blockmap 及四份更新索引。macOS 索引直接指向 DMG。正文列出五个安装包与 SHA-256，收集目录保留全部 10 个桌面文件的大小和摘要。任一平台附件或测试回执缺失时，Release 不得标为正式版或 Latest。Android 测试 APK 的签名与分发单独验收。
 
 ## 下一正式版
 

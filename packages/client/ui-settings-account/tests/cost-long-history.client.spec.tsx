@@ -9,7 +9,7 @@ import type { SpendingState } from '../src/client/spending-controller.ts'
 import type { CostLayoutSnapshot } from '../src/client/cost-layout.ts'
 import { CostLedgerStore, type CostScope, type CostWindow } from '../src/client/cost-ledger.ts'
 import { BATCH_ITEMS } from '../src/client/cost-stream-model.ts'
-import { SessionCosts } from '../src/client/Costs.tsx'
+import { AccountCosts, SessionCosts } from '../src/client/Costs.tsx'
 import { costCsv, type Charge } from '../src/client/cost-report.ts'
 import { en } from '../src/client/locales.ts'
 
@@ -149,8 +149,10 @@ it('ignores unrelated session revisions, throttles active turns without starving
     const state = createSnapshotStore<SpendingState>({ failed: false, saving: false, toast: null, data: undefined })
     const historyAddresses: string[] = []
     const sample = charges(2)
-    const props = (revision: number) => ({
+    const refreshLimits = vi.fn()
+    const props = (revision: number | undefined) => ({
       t, sessionId, saveCsv: async () => {}, useProjection: () => revision,
+      refreshLimits,
       useSession: bindSnapshotSelector(session), useSessions: bindSnapshotSelector(listing),
       useSpending: bindSnapshotSelector(state), useWallet: () => undefined,
       useLayout: bindSnapshotSelector(layout), layoutWrites, ...ledgerProps,
@@ -189,7 +191,69 @@ it('ignores unrelated session revisions, throttles active turns without starving
     expect(historyAddresses.at(-1)).toBe(throttledAddress)
     act(() => { session.set({ sessionId, running: false }) })
     expect(historyAddresses.at(-1)).not.toBe(throttledAddress)
+    act(() => { session.set({ sessionId, running: true }) })
+    view.rerender(<SessionCosts {...props(5)} />)
+    view.rerender(<SessionCosts {...props(4)} />)
+    fireEvent.click(screen.getByRole('button', { name: t('balance.refresh') }))
+    view.rerender(<SessionCosts {...props(6)} />)
+    fireEvent.click(screen.getByRole('button', { name: t('balance.refresh') }))
+    expect(refreshLimits).toHaveBeenCalledTimes(2)
+    view.rerender(<SessionCosts {...props(undefined)} />)
+    view.unmount()
   } finally {
     vi.useRealTimers()
   }
+})
+
+it('reads the account range and wallet, routes layout changes, and never reapplies failed history over newer rows', () => {
+  const t = makeTranslate(en)
+  const loaded = charges(3)
+  const newer = charges(5)
+  const store = new CostLedgerStore()
+  const placed = { ...whole, widgets: [{ id: 'balance-reconcile', size: 'L' as const }], range: { tier: 'all', start: 0, end: 80 } }
+  const settings = createSnapshotStore<CostLayoutSnapshot>({
+    status: 'ready', layout: placed, host: placed, draft: undefined, failed: false, writable: true,
+  })
+  const listing = createSnapshotStore({ ids: [sessionId, SessionId('aside')], byId: {
+    [sessionId]: { id: sessionId, displayTitle: 'History', projectionValues: { sessionSpendRevision: 4 } },
+    aside: { id: SessionId('aside'), displayTitle: '', origin: 'side', parentId: sessionId },
+  } })
+  const wallet = createSnapshotStore({ data: { samples: [100, Date.now()].map(time => ({
+    time, wallets: [{ currency: 'CNY', toppedUp: '1', granted: '0' }],
+  })) } })
+  const spending = createSnapshotStore<SpendingState>({ failed: false, data: undefined, saving: false, toast: null })
+  const release = vi.fn()
+  const inspectHistory = vi.fn(() => release)
+  const writes = { preset: vi.fn(), widgets: vi.fn(), range: vi.fn(), discard: vi.fn() }
+  const visible = createSnapshotStore(true)
+  const feedLedger = vi.fn((series: readonly SpendSeries[], unavailable: readonly SessionId[]) => { store.replaceAll(series, unavailable) })
+  const properties = (status: 'live' | 'failed') => ({
+    t, useCostsOpen: bindSnapshotSelector(visible), closeCosts: vi.fn(), useSessions: bindSnapshotSelector(listing),
+    useLayout: bindSnapshotSelector(settings), layoutWrites: writes, useLedger: bindSnapshotSelector(store),
+    useWallet: bindSnapshotSelector(wallet), useSpending: bindSnapshotSelector(spending), inspectHistory,
+    refreshLimits: vi.fn(), showSession: vi.fn(), saveCsv: vi.fn(),
+    ledgerIndex: (window: CostWindow, scope?: CostScope) => store.index(window, scope), ledgerRows: () => store.rows(), feedLedger,
+    useResource: (address: string) => address.includes('cost-history')
+      ? { status, value: loaded, failure: undefined }
+      : { status: 'none', value: undefined, failure: undefined },
+  }) as Parameters<typeof AccountCosts>[0]
+  const view = render(<AccountCosts {...properties('live')} />)
+  expect(inspectHistory).toHaveBeenCalledOnce()
+  expect(store.rows()).toHaveLength(3)
+  fireEvent.click(screen.getByRole('button', { name: t('balance.30') }))
+  expect(writes.range).toHaveBeenCalledWith({ tier: '30', start: 0, end: 80 })
+  fireEvent.click(screen.getByRole('button', { name: t('cost.presetTime') }))
+  expect(writes.preset).toHaveBeenCalledWith('time')
+  fireEvent.click(screen.getByRole('button', { name: t('cost.removeWidget') }))
+  expect(writes.widgets).toHaveBeenCalledWith([])
+  act(() => {
+    store.replaceAll([...newer.series, { sessionId: SessionId('empty'), billingId: sessionId, requests: [] }], [])
+    spending.set({ ...spending.getSnapshot(), failed: true })
+  })
+  view.rerender(<AccountCosts {...properties('failed')} />)
+  expect(store.rows()).toHaveLength(5)
+  expect(feedLedger).toHaveBeenCalledOnce()
+  expect(screen.getByRole('alert').textContent).toContain(t('cost.failed'))
+  act(() => { visible.set(false) })
+  expect(release).toHaveBeenCalledOnce()
 })

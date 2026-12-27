@@ -2,6 +2,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import clsx from 'clsx'
 import { Button } from './Button.tsx'
+import { isCompositionKey } from './keyboard-composition.ts'
 import { Modal } from './Modal.tsx'
 import css from './TextActionDialog.module.css'
 
@@ -87,8 +88,7 @@ export function TextActionDialog({
         value={value} readOnly={pending} rows={4}
         onChange={(event) => { setError(undefined); onChange(event.currentTarget.value) }}
         onKeyDown={(event) => {
-          if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.nativeEvent.isComposing
-            || event.keyCode === 229 || event.repeat) return
+          if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.repeat || isCompositionKey(event.nativeEvent)) return
           event.preventDefault()
           event.stopPropagation()
           void commit()

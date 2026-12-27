@@ -54,6 +54,9 @@ it('keeps localized account billing regions accessible on wide and narrow screen
         expect(await left.locator('[data-widget-id] h3').evaluateAll(headings =>
           headings.length > 0 && headings.every(node => node.scrollWidth <= node.clientWidth + 1),
         ), locale).toBe(true)
+        const breakdown = left.locator('[data-widget-id="reserved-settled"]')
+        await breakdown.getByRole('button', { expanded: false }).first().waitFor()
+        expect(await breakdown.evaluate(node => node.scrollWidth <= node.clientWidth + 1), locale).toBe(true)
         const directory = process.env['DSH_COST_SCREENSHOTS']
         if (directory) await page.screenshot({ path: join(directory, `${locale}-${width}.png`), animations: 'disabled' })
       }

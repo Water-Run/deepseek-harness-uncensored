@@ -1,7 +1,8 @@
 /** One incremental cost ledger shared by every widget, the billing stream and CSV export, with its aggregation index. */
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { SpendChange, SpendLive, SpendParts, SpendSnapshot, SpendSeries } from '@deepseek-ai/dsh-spend-limit/types'
+import type { SpendChange, SpendParts, SpendSnapshot, SpendSeries } from '@deepseek-ai/dsh-spend-limit/types'
 import { origins, type Charge } from './cost-report.ts'
+import { atIndex } from './chart-data.ts'
 
 /** Half-open sampling window shared by every reader; an unbounded `to` means everything recorded so far. */
 export interface CostWindow {
@@ -22,6 +23,9 @@ export interface CostTotals {
   /** Rows that reported output tokens. */
   readonly measured: number
   readonly durationMs: number
+  /** Paired output and elapsed time from requests reporting both, excluding zero-duration readings. */
+  readonly timedOutput: number
+  readonly outputDurationMs: number
   /** Rows that reported a duration. */
   readonly timed: number
   readonly firstTokenMs: number
@@ -111,12 +115,12 @@ export function meanOf(sum: number, count: number): number | null {
 }
 
 /**
- * Decoded tokens per second of one total.
+ * Output tokens per second over requests with both counters.
  * @param total - Totals of a bucket, group or window.
  * @returns Tokens per second over the measured time, or null without a duration.
  */
 export function throughputOf(total: CostTotals): number | null {
-  return total.durationMs > 0 ? tokensOf(total) / (total.durationMs / 1000) : null
+  return total.outputDurationMs > 0 ? total.timedOutput * 1000 / total.outputDurationMs : null
 }
 
 /**
@@ -126,7 +130,7 @@ export function throughputOf(total: CostTotals): number | null {
 export function zeroTotals(): CostTotals {
   return {
     cost: 0, requests: 0, unpriced: 0, input: 0, cacheRead: 0, cacheWrite: 0, output: 0, searches: 0,
-    measured: 0, durationMs: 0, timed: 0, firstTokenMs: 0, firstTimed: 0,
+    measured: 0, durationMs: 0, timed: 0, timedOutput: 0, outputDurationMs: 0, firstTokenMs: 0, firstTimed: 0,
     parts: { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, search: 0 },
   }
 }
@@ -143,6 +147,8 @@ class Accumulator {
   searches = 0
   measured = 0
   durationMs = 0
+  timedOutput = 0
+  outputDurationMs = 0
   timed = 0
   firstTokenMs = 0
   firstTimed = 0
@@ -166,6 +172,10 @@ class Accumulator {
     if (row.durationMs !== null) {
       this.durationMs += sign * row.durationMs
       this.timed += sign
+      if (row.durationMs > 0 && row.output !== null) {
+        this.timedOutput += sign * row.output
+        this.outputDurationMs += sign * row.durationMs
+      }
     }
     if (row.firstTokenMs !== null) {
       this.firstTokenMs += sign * row.firstTokenMs
@@ -186,6 +196,7 @@ class Accumulator {
     return {
       cost: this.cost, requests: this.requests, unpriced: this.unpriced,
       input: this.input, cacheRead: this.cacheRead, cacheWrite: this.cacheWrite, output: this.output,
+      timedOutput: this.timedOutput, outputDurationMs: this.outputDurationMs,
       searches: this.searches, measured: this.measured, durationMs: this.durationMs, timed: this.timed,
       firstTokenMs: this.firstTokenMs, firstTimed: this.firstTimed, parts: { ...this.parts },
     }
@@ -252,24 +263,27 @@ class Slice<T> {
   }
 }
 
+/** First settlement at or after the requested time, or the end of the ledger. */
+function firstAt(rows: readonly Charge[], time: number): number {
+  let low = 0
+  let high = rows.length
+  while (low < high) {
+    const middle = (low + high) >>> 1
+    if (atIndex(rows, middle).time < time) low = middle + 1
+    else high = middle
+  }
+  return low
+}
+
 /**
  * @param rows - Rows in settlement order.
  * @param from - Inclusive lower bound.
  * @param to - Exclusive upper bound.
  * @returns The rows inside the half-open range.
  */
-function between(rows: readonly Charge[], from: number, to: number): readonly Charge[] {
+export function between(rows: readonly Charge[], from: number, to: number): Charge[] {
   if (to <= from) return []
-  let low = 0
-  let high = rows.length
-  while (low < high) {
-    const middle = (low + high) >>> 1
-    if ((rows[middle]?.time ?? Number.POSITIVE_INFINITY) < from) low = middle + 1
-    else high = middle
-  }
-  let end = low
-  while (end < rows.length && (rows[end]?.time ?? Number.POSITIVE_INFINITY) < to) end++
-  return rows.slice(low, end)
+  return rows.slice(firstAt(rows, from), firstAt(rows, to))
 }
 
 /**
@@ -451,7 +465,7 @@ export class CostIndex {
       return this.originBuckets(daily).map((bucket) => {
         const cost: number[] = []
         for (const [position, value] of bucket.cost.entries()) {
-          const total = (running[position] ?? 0) + value
+          const total = atIndex(running, position) + value
           running[position] = total
           cost.push(total)
         }
@@ -475,10 +489,8 @@ export class CostIndex {
     fold(this.byHourOfDay, hour, row, sign)
     fold(this.byWeekdayHour, weekday * 24 + hour, row, sign)
     const origin = origins.indexOf(row.origin)
-    if (origin >= 0) {
-      foldOrigin(this.originHourly, hourStart, origin, row, sign)
-      foldOrigin(this.originDaily, dayStart, origin, row, sign)
-    }
+    foldOrigin(this.originHourly, hourStart, origin, row, sign)
+    foldOrigin(this.originDaily, dayStart, origin, row, sign)
     for (const kind of GROUP_KINDS) fold(this.grouped[kind], groupKey[kind](row), row, sign)
     const cost = row.cost
     if (cost !== null) {
@@ -500,7 +512,6 @@ export interface CostLedgerState {
   /** True once a full history read completed. */
   readonly complete: boolean
   readonly snapshot: SpendSnapshot | undefined
-  readonly live: readonly SpendLive[]
   readonly unavailable: readonly SessionId[]
   /** Priced rows per conversation, oldest first. */
   readonly sessions: ReadonlyMap<SessionId, readonly Charge[]>
@@ -508,23 +519,8 @@ export interface CostLedgerState {
   readonly version: number
 }
 
-/** What one Host change frame asks the ledger to refresh. */
-export interface CostFramePlan {
-  /** Conversations whose priced rows must be read again. */
-  readonly dirty: readonly SessionId[]
-  /** The durable ledger changed without naming a conversation; the whole history must be read again. */
-  readonly resync: boolean
-}
-
 /** Most scopes the store keeps an index for at once. */
 const MAX_ACTIVE_INDEXES = 4
-
-/** One cached index and the row changes it has not folded in yet. */
-interface ActiveIndex {
-  readonly index: CostIndex
-  removed: Charge[]
-  added: Charge[]
-}
 
 /**
  * The single incremental ledger behind every cost view.
@@ -536,10 +532,10 @@ interface ActiveIndex {
 export class CostLedgerStore {
   private state: CostLedgerState = {
     revision: 0, historyRevision: undefined, complete: false, snapshot: undefined,
-    live: [], unavailable: [], sessions: new Map(), version: 0,
+    unavailable: [], sessions: new Map(), version: 0,
   }
   private readonly listeners = new Set<() => void>()
-  private readonly active = new Map<string, ActiveIndex>()
+  private readonly active = new Map<string, CostIndex>()
   private rowsCache: readonly Charge[] | undefined
 
   /**
@@ -564,8 +560,9 @@ export class CostLedgerStore {
    * Replace the whole history; the next index read rebuilds instead of folding deltas.
    * @param series - Every conversation's priced rows.
    * @param unavailable - Conversations whose ledger could not be read.
+   * @param change - Host snapshot covered by the read, omitted for a standalone history refresh.
    */
-  replaceAll(series: readonly SpendSeries[], unavailable: readonly SessionId[]): void {
+  replaceAll(series: readonly SpendSeries[], unavailable: readonly SessionId[], change?: SpendChange): void {
     // One conversation may span several pages, so its rows accumulate instead of the last page winning.
     const paged = new Map<SessionId, Charge[]>()
     for (const item of series) {
@@ -577,35 +574,52 @@ export class CostLedgerStore {
     for (const [sessionId, rows] of paged) sessions.set(sessionId, sortRows(rows))
     this.active.clear()
     this.rowsCache = undefined
-    this.publish({ ...this.state, sessions, unavailable: [...unavailable], complete: true })
+    this.publish({ ...this.state, sessions, unavailable: [...unavailable], complete: true }, change)
   }
 
   /**
-   * Replace one conversation's rows, or drop them when the conversation no longer exists.
-   * @param sessionId - Conversation refreshed.
-   * @param series - Its priced rows, or null when it is gone.
+   * @param change - Next Host frame, before reading any changed rows.
+   * @returns Whether the durable revision changed without naming the affected conversations.
    */
-  mergeSession(sessionId: SessionId, series: SpendSeries | null): void {
-    const previous = this.state.sessions.get(sessionId) ?? []
-    const next = series === null ? [] : sortRows(rowsOf(series))
+  needsHistory(change: SpendChange): boolean {
+    const known = this.state.historyRevision
+    const revision = change.snapshot.historyRevision
+    return known !== undefined && revision !== undefined && revision !== known && change.sessions.length === 0
+  }
+
+  /**
+   * Publish a Host frame and all its refreshed rows together. A missing conversation removes its prior charges.
+   * @param change - Totals and live readings for the completed refresh.
+   * @param updates - Successful reads, including any conversations missed on earlier frames.
+   */
+  applyFrame(change: SpendChange, updates: ReadonlyMap<SessionId, SpendSeries | null>): void {
+    let sessions: Map<SessionId, readonly Charge[]> | undefined
+    for (const [id, series] of updates) {
+      const previous = this.state.sessions.get(id) ?? []
+      const next = series === null ? [] : sortRows(rowsOf(series))
+      if (!this.updateIndexes(previous, next)) continue
+      sessions ??= new Map(this.state.sessions)
+      if (next.length === 0) sessions.delete(id)
+      else sessions.set(id, next)
+    }
+    if (sessions) this.rowsCache = undefined
+    const unavailable = this.state.unavailable
+    this.publish({
+      ...this.state, sessions: sessions ?? this.state.sessions,
+      unavailable: updates.size && unavailable.length ? unavailable.filter(id => !updates.has(id)) : unavailable,
+    }, change)
+  }
+
+  /** Apply changes in settlement order, even when a cached scope is not read between two corrections. */
+  private updateIndexes(previous: readonly Charge[], next: readonly Charge[]): boolean {
     // A settlement usually appends one request. Compare the unchanged prefix without allocating per-row keys.
     let left = 0
     let right = 0
     const removed: Charge[] = []
     const added: Charge[] = []
-    while (left < previous.length || right < next.length) {
-      const oldRow = previous[left]
-      const newRow = next[right]
-      if (oldRow === undefined) {
-        if (newRow !== undefined) added.push(newRow)
-        right++
-        continue
-      }
-      if (newRow === undefined) {
-        removed.push(oldRow)
-        left++
-        continue
-      }
+    while (left < previous.length && right < next.length) {
+      const oldRow = atIndex(previous, left)
+      const newRow = atIndex(next, right)
       if (sameRow(oldRow, newRow)) {
         left++
         right++
@@ -615,29 +629,14 @@ export class CostLedgerStore {
       if (order <= 0) { removed.push(oldRow); left++ }
       if (order >= 0) { added.push(newRow); right++ }
     }
-    if (removed.length === 0 && added.length === 0) return
-    this.record(removed, added)
-    const sessions = new Map(this.state.sessions)
-    if (next.length === 0) sessions.delete(sessionId)
-    else sessions.set(sessionId, next)
-    this.rowsCache = undefined
-    this.publish({ ...this.state, sessions })
-  }
-
-  /**
-   * Record one Host frame's totals and in-flight readings, and plan the row refresh it implies.
-   * @param change - Frame delivered by the Host change stream.
-   * @returns The conversations to read again, and whether the whole history must be read again.
-   */
-  applyFrame(change: SpendChange): CostFramePlan {
-    const known = this.state.historyRevision
-    const historyRevision = change.snapshot.historyRevision
-    const resync = known !== undefined && historyRevision !== undefined && historyRevision !== known && change.sessions.length === 0
-    this.publish({
-      ...this.state, revision: change.revision, historyRevision,
-      snapshot: change.snapshot, live: change.snapshot.live ?? [],
-    })
-    return { dirty: change.sessions, resync }
+    while (left < previous.length) removed.push(atIndex(previous, left++))
+    while (right < next.length) added.push(atIndex(next, right++))
+    if (removed.length === 0 && added.length === 0) return false
+    for (const index of this.active.values()) {
+      for (const row of removed) index.remove(row)
+      for (const row of added) index.add(row)
+    }
+    return true
   }
 
   /**
@@ -659,45 +658,21 @@ export class CostLedgerStore {
     const key = scope?.key ?? ''
     const cached = this.active.get(key)
     if (cached !== undefined) {
-      this.sync(cached)
-      const covered = cached.index.window
+      const covered = cached.window
       if (covered.from === window.from && covered.to === window.to) {
         this.remember(key, cached)
-        return cached.index
+        return cached
       }
       if (window.from <= covered.to && window.to >= covered.from) {
-        cached.index.shift(window, this.rows())
+        cached.shift(window, this.rows())
         this.remember(key, cached)
-        return cached.index
+        return cached
       }
     }
     const index = new CostIndex(window, scope?.accept)
     for (const row of between(this.rows(), window.from, window.to)) index.add(row)
-    this.remember(key, { index, removed: [], added: [] })
+    this.remember(key, index)
     return index
-  }
-
-  /**
-   * Fold the row changes recorded since the last read into one cached index.
-   * @param entry - Cached index to bring up to date.
-   */
-  private sync(entry: ActiveIndex): void {
-    for (const row of entry.removed) entry.index.remove(row)
-    for (const row of entry.added) entry.index.add(row)
-    entry.removed = []
-    entry.added = []
-  }
-
-  /**
-   * Queue row changes for every cached index.
-   * @param removed - Rows that left the ledger or changed.
-   * @param added - Rows that entered the ledger or changed.
-   */
-  private record(removed: readonly Charge[], added: readonly Charge[]): void {
-    for (const entry of this.active.values()) {
-      entry.removed = entry.removed.concat(removed)
-      entry.added = entry.added.concat(added)
-    }
   }
 
   /**
@@ -705,7 +680,7 @@ export class CostLedgerStore {
    * @param key - Scope key of the entry.
    * @param entry - Cached index to keep.
    */
-  private remember(key: string, entry: ActiveIndex): void {
+  private remember(key: string, entry: CostIndex): void {
     this.active.delete(key)
     this.active.set(key, entry)
     for (const stale of this.active.keys()) {
@@ -714,8 +689,11 @@ export class CostLedgerStore {
     }
   }
 
-  private publish(next: Omit<CostLedgerState, 'version'>): void {
-    this.state = { ...next, version: this.state.version + 1 }
+  private publish(next: Omit<CostLedgerState, 'version'>, change?: SpendChange): void {
+    this.state = {
+      ...next, version: this.state.version + 1,
+      ...(change && { revision: change.revision, historyRevision: change.snapshot.historyRevision, snapshot: change.snapshot }),
+    }
     for (const listener of [...this.listeners]) listener()
   }
 }

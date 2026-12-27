@@ -8,10 +8,12 @@
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Costs"
   - button "More conversation views"
 - complementary "Session panel":
   - region "Environment":
-    - heading "Environment" [level=2]
+    - heading "Environment" [level=2]:
+      - button "Environment" [expanded]
     - text: workspace {{cwd}}
 - navigation "Turn navigation":
   - button "Jump to turn 1"
@@ -62,6 +64,9 @@
 - 'button "Access mode, current: Full access"': Full access
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Send message" [disabled]
+- button "Quick ask"
+- button "Side chat"
+- button "Goal"
 - 'button "Turns: 3 · Steps: 3 · {{throughput}} tok/s"': "Turns: 3 · Steps: {{throughput}} tok/s"
 - button "7.9K tok · Cache hit 99%": 7.9K tokCache hit 99%
 - 'button "Conversation cost: ≥ ￥0.001160"': ≥ ￥0.001160

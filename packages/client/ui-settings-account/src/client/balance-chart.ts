@@ -1,4 +1,5 @@
 /** Geometry for the local balance sample curve. Sampling and rates stay elsewhere. */
+import { atIndex } from './chart-data.ts'
 
 /** One plotted observation. */
 export interface BalanceChartSample {
@@ -41,12 +42,6 @@ const GAP_PX = 4
 export const BALANCE_DASH_ARRAY = `${DASH_PX} ${GAP_PX}`
 
 interface FlatRun { start: number; end: number; duration: number }
-
-function atIndex<T>(items: readonly T[], index: number): T {
-  const value = items[index]
-  if (value === undefined) throw new RangeError(`Balance chart index ${index} is out of range`)
-  return value
-}
 
 function flatRuns(samples: readonly BalanceChartSample[]): FlatRun[] {
   const runs: FlatRun[] = []
@@ -227,15 +222,15 @@ function downsample(items: readonly BalanceChartSample[], max: number): number[]
   for (let bucket = 0; bucket < buckets; bucket += 1) {
     const start = 1 + Math.floor(bucket * (last - 1) / buckets)
     const end = 1 + Math.floor((bucket + 1) * (last - 1) / buckets)
-    let low: { index: number; sample: BalanceChartSample } | undefined
-    let high: { index: number; sample: BalanceChartSample } | undefined
-    for (const [index, sample] of items.slice(start, end).entries()) {
-      if (low === undefined || sample.value < low.sample.value) low = { index, sample }
-      if (high === undefined || sample.value > high.sample.value) high = { index, sample }
+    // There are more observations than slots, so every interior bucket has a first sample.
+    let low = start, high = start
+    for (let index = start + 1; index < end; index++) {
+      const sample = atIndex(items, index)
+      if (sample.value < atIndex(items, low).value) low = index
+      if (sample.value > atIndex(items, high).value) high = index
     }
-    if (low === undefined || high === undefined) continue
-    if (low.index === high.index) picked.push(start + low.index)
-    else picked.push(start + Math.min(low.index, high.index), start + Math.max(low.index, high.index))
+    if (low === high) picked.push(low)
+    else picked.push(Math.min(low, high), Math.max(low, high))
   }
   picked.push(last)
   return picked

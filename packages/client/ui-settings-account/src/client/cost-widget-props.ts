@@ -1,9 +1,8 @@
 /** What every cost widget body reads: the shared aggregation index, the ledger frame and the balance observations. @module */
 import type { UseResource } from '@deepseek-ai/dsh-client-resources/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { BalanceSnapshot } from '@deepseek-ai/dsh-balance/types'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { SpendLive, SpendSnapshot } from '@deepseek-ai/dsh-spend-limit/types'
+import type { SpendLive, SpendPeriod, SpendSnapshot, SpendWindow } from '@deepseek-ai/dsh-spend-limit/types'
 import type { CostBucket, CostIndex } from './cost-ledger.ts'
 import type { balances, reconcile } from './cost-report.ts'
 
@@ -22,12 +21,16 @@ export interface CostWidgetProps {
   index: CostIndex
   /** Durable totals, rolling windows and paused conversations of the latest frame. */
   snapshot: SpendSnapshot | undefined
-  /** In-flight readings of the latest frame. */
+  /** Account window shared by the occupancy chart and the reservation totals. */
+  quota: SpendWindow | undefined
+  /** Start of the selected tier before the local range handles narrow it. */
+  historyFrom: number
+  /** Select a rolling period without changing the account limits. */
+  choosePeriod: (period: SpendPeriod) => void
+  /** In-flight readings inside the selected bill and time range. */
   live: readonly SpendLive[]
   /** Conversations whose ledger could not be read. */
   unavailable: readonly SessionId[]
-  /** Balance observations, for the widgets that split purchased from granted credit. */
-  wallet: BalanceSnapshot['samples']
   /** CNY balance observations inside the window, oldest first. */
   samples: CostBalancePoints
   /** Reconciliation of the window's balance decreases against its priced rows. */

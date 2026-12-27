@@ -65,16 +65,16 @@ function Questions({ locked, t, ask, renderSlot }: QuestionProps) {
   const failure = t('dialog.submitFailed')
   return <>
     <TextActionButton label={t('dialog.quick')} icon={<IconNewChatOutlineRegular />}
-      disabled={locked} onClick={() => show('btw')} />
+      disabled={locked} onClick={() => { show('btw') }} />
     <TextActionButton label={t('dialog.side')} icon={<AsideIcon />}
-      disabled={locked} onClick={() => show('side')} />
+      disabled={locked} onClick={() => { show('side') }} />
     <TextActionDialog open={open} title={t(quick ? 'dialog.quick' : 'dialog.side')}
       description={t(quick ? 'dialog.quickDescription' : 'dialog.sideDescription')}
       inputLabel={t('dialog.question')} placeholder={t('dialog.placeholder')}
       value={question} onChange={change} failure={failure}
       disabled={locked || saving || (quick && empty)}
       closeLabel={t('close')} cancelLabel={t('dialog.cancel')} submitLabel={t(!quick && empty ? 'dialog.openSide' : 'dialog.ask')}
-      onDismiss={() => setOpen(false)} onSuccess={() => { change(''); setOpen(false) }}
+      onDismiss={() => { setOpen(false) }} onSuccess={() => { change(''); setOpen(false) }}
       onSubmit={async () => {
         const result = await ask(kind, question.trim())
         return result.kind === 'success' ? undefined : failure

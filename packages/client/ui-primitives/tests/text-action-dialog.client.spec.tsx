@@ -11,11 +11,11 @@ function Example({ submit }: { submit: () => Promise<string | undefined> }) {
   const [open, setOpen] = useState(false)
   const [value, setValue] = useState('')
   return <>
-    <TextActionButton label="Ask" icon={null} disabled={false} onClick={() => setOpen(true)} />
+    <TextActionButton label="Ask" icon={null} disabled={false} onClick={() => { setOpen(true) }} />
     <TextActionDialog title="Separate question" description="Test" open={open}
       closeLabel="Close" cancelLabel="Cancel" submitLabel="Send" inputLabel="Question" failure="Try again"
       value={value} onChange={setValue} disabled={!value.trim()} onSubmit={submit}
-      onDismiss={() => setOpen(false)} onSuccess={() => { setValue(''); setOpen(false) }}>
+      onDismiss={() => { setOpen(false) }} onSuccess={() => { setValue(''); setOpen(false) }}>
       <input aria-label="Option" />
     </TextActionDialog>
   </>

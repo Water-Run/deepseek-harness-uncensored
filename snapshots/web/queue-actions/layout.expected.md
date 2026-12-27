@@ -8,10 +8,12 @@
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Costs"
   - button "More conversation views"
 - complementary "Session panel":
   - region "Environment":
-    - heading "Environment" [level=2]
+    - heading "Environment" [level=2]:
+      - button "Environment" [expanded]
     - text: workspace {{cwd}}
 - group "Command input": /goal Keep the composer context panels aligned
 - 'button "goal Goal created Status: active Objective: Keep the composer context panels aligned Rounds: 0/256 Activation: armed Commands: /goal edit <objective>, /goal pause, /goal clear"'
@@ -36,5 +38,8 @@
 - 'button "Access mode, current: Full access"': Full access
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Stop generating"
+- button "Quick ask"
+- button "Side chat"
+- button "Goal"
 - 'button "Conversation cost: ￥0.00"': ￥0.00
 - 'button "Spending limits: Off"': "Off"

@@ -6,7 +6,7 @@ import { CostDonut, CostPie, MAX_ARC_SEGMENTS } from '../src/client/CostArcs.tsx
 import { CostStackedArea, MAX_AREA_POINTS, MAX_AREA_SERIES } from '../src/client/CostAreas.tsx'
 import { CostHeatmap, MAX_HEAT_COLUMNS, MAX_HEAT_ROWS } from '../src/client/CostHeatmap.tsx'
 import { CostPlot } from '../src/client/CostPlot.tsx'
-import type { CostBucket, CostTotals } from '../src/client/cost-ledger.ts'
+import { zeroTotals, type CostBucket, type CostTotals } from '../src/client/cost-ledger.ts'
 import { money, percent } from '../src/client/cost-report.ts'
 import { en } from '../src/client/locales.ts'
 
@@ -19,11 +19,7 @@ const t = makeTranslate(en)
  * @returns Totals of one bucket or heat cell.
  */
 function totals(cost: number): CostTotals {
-  return {
-    cost, requests: 1, unpriced: 0, input: 0, cacheRead: 0, cacheWrite: 0, output: 0, searches: 0,
-    measured: 0, durationMs: 0, timed: 0, firstTokenMs: 0, firstTimed: 0,
-    parts: { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, search: 0 },
-  }
+  return { ...zeroTotals(), cost, requests: 1 }
 }
 
 /**

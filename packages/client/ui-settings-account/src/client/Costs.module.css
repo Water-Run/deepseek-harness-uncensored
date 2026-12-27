@@ -141,6 +141,23 @@
   background: var(--dsw-alias-bg-layer-2);
 }
 .timeBarWindow { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+@container (width > 1080px) {
+  .body { height: 100%; }
+  .columns {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .left, .right {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding: 2px;
+  }
+  .left > * { flex: none; }
+}
 @container (max-width: 1080px) {
   .columns { grid-template-columns: minmax(0, 1fr); }
 }

@@ -25,14 +25,25 @@ export const ByOrigin = memo(function ByOrigin({ index, t }: CostWidgetProps): R
   </div>
 })
 
-/** Speed and cost rate of every request in flight. */
+function liveTotal(live: CostWidgetProps['live'], key: 'tokensPerSecond' | 'costPerMinute', format: (value: number) => string): string {
+  let total = 0
+  let measured = 0
+  for (const reading of live) {
+    const value = reading[key]
+    if (value === null) continue
+    measured++
+    total += value
+  }
+  if (measured === 0) return '—'
+  return (measured < live.length ? '≥ ' : '') + format(total)
+}
+
+/** Missing rates leave a lower bound, or a dash if no rate is available. */
 export const LiveRate = memo(function LiveRate({ live, t }: CostWidgetProps): ReactElement {
   if (live.length === 0) return <CostWidgetEmpty text={t('cost.noLive')} />
-  const speed = live.reduce((total, item) => total + (item.tokensPerSecond ?? 0), 0)
-  const perMinute = live.reduce((total, item) => total + (item.costPerMinute ?? 0), 0)
   return <CostStats items={[
-    { id: 'speed', label: t('cost.speed'), value: speed.toFixed(1) },
-    { id: 'minute', label: t('cost.perMinute'), value: money(perMinute) },
+    { id: 'speed', label: t('cost.speed'), value: liveTotal(live, 'tokensPerSecond', value => value.toFixed(1)) },
+    { id: 'minute', label: t('cost.perMinute'), value: liveTotal(live, 'costPerMinute', money) },
     { id: 'requests', label: t('cost.requests'), value: String(live.length) },
   ]} />
 })

@@ -1,6 +1,15 @@
 /** Composition lifetime for local keyboard handlers, including a late closing keydown. */
 
 /**
+ * @param event - Native key event from a text editor or document listener.
+ * @returns Whether the input method owns the key, including legacy composition events.
+ */
+export function isCompositionKey(event: KeyboardEvent): boolean {
+  // oxlint-disable-next-line typescript/no-deprecated -- IME 229 covers engines without isComposing.
+  return event.isComposing || event.keyCode === 229
+}
+
+/**
  * Observe composition until its closing key is released or consumed.
  * @param document - document whose input events belong to the caller.
  * @returns an event guard and a disposer for all listeners.
@@ -21,8 +30,7 @@ export function observeComposition(document: Document): {
   document.defaultView?.addEventListener('blur', blur)
   return {
     guards: (event) => {
-      // oxlint-disable-next-line typescript/no-deprecated -- IME 229 covers engines without isComposing.
-      const guarded = composing || ended || event.isComposing || event.keyCode === 229
+      const guarded = composing || ended || isCompositionKey(event)
       ended = false
       return guarded
     },

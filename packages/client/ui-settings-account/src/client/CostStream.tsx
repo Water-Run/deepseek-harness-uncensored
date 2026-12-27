@@ -110,10 +110,14 @@ export const CostStream = memo(function CostStream({
   const totalRef = useRef(layout.total)
   totalRef.current = layout.total
 
-  const applyScroll = useCallback((top: number, height: number) => {
-    position.current = { top, height }
+  const applyScroll = useCallback((offset?: number) => {
     const element = viewport.current
-    if (element !== null) element.scrollTop = top
+    if (!element) return
+    const height = element.clientHeight || position.current.height
+    // The sticky batch controls consume scroll space outside the virtual rows.
+    const top = offset ?? Math.max(0, Math.max(element.scrollHeight, totalRef.current) - height)
+    position.current = { top, height }
+    element.scrollTop = top
     setScroll({ top, height })
   }, [])
 
@@ -122,7 +126,7 @@ export const CostStream = memo(function CostStream({
     if (element === null || element.clientHeight === 0) return
     const top = element.scrollTop
     const height = element.clientHeight
-    const atBottom = top + height >= totalRef.current - BOTTOM_SLACK
+    const atBottom = top + height >= Math.max(element.scrollHeight, totalRef.current) - BOTTOM_SLACK
     if (top !== position.current.top || height !== position.current.height) {
       position.current = { top, height }
       setScroll({ top, height })
@@ -138,8 +142,20 @@ export const CostStream = memo(function CostStream({
     pinnedRef.current = true
     setPinned(true)
     setUnread(0)
-    applyScroll(Math.max(0, totalRef.current - position.current.height), position.current.height)
+    applyScroll()
   }, [applyScroll])
+
+  useEffect(() => {
+    const element = viewport.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      if (!element.clientHeight || element.clientHeight === position.current.height) return
+      if (pinnedRef.current) toBottom()
+      else onScroll()
+    })
+    observer.observe(element)
+    return () => { observer.disconnect() }
+  }, [onScroll, toBottom])
 
   const loadEarlier = useCallback(() => {
     anchor.current = { total: totalRef.current, top: position.current.top }
@@ -149,34 +165,26 @@ export const CostStream = memo(function CostStream({
   // A new grouping or filter restarts the stream at its newest batch and follows it again.
   const signature = `${mode}|${granularity}|${filter.query}|${filter.kind}|${filter.origin}|${String(filter.unpriced)}`
   const lastSignature = useRef(signature)
-  useEffect(() => {
-    if (lastSignature.current === signature) return
-    lastSignature.current = signature
-    setBatches(1)
-    setCollapsed(new Set())
-    pinnedRef.current = true
-    setPinned(true)
-    setUnread(0)
-  }, [signature])
 
   useLayoutEffect(() => {
+    if (lastSignature.current !== signature) {
+      lastSignature.current = signature
+      setBatches(1)
+      setCollapsed(new Set())
+      pinnedRef.current = true
+      anchor.current = undefined
+    }
     const previous = seen.current
     seen.current = filtered.length
     const held = anchor.current
     if (held !== undefined) {
       anchor.current = undefined
-      if (layout.total !== held.total) {
-        applyScroll(Math.max(0, held.top + layout.total - held.total), position.current.height)
-      }
+      applyScroll(Math.max(0, held.top + layout.total - held.total))
       return
     }
-    if (pinnedRef.current) {
-      applyScroll(Math.max(0, layout.total - position.current.height), position.current.height)
-      setUnread(0)
-      return
-    }
-    if (filtered.length > previous) setUnread(count => count + filtered.length - previous)
-  }, [layout.total, filtered.length, applyScroll])
+    if (pinnedRef.current) toBottom()
+    else if (filtered.length > previous) setUnread(count => count + filtered.length - previous)
+  }, [signature, layout.total, filtered.length, applyScroll, toBottom])
 
   const change = useCallback((patch: Partial<CostStreamFilter>) => {
     setFilter(previous => ({ ...previous, ...patch }))
@@ -308,7 +316,7 @@ export const CostStream = memo(function CostStream({
               {items.slice(range.first, range.last + 1).map((item, offset) => {
                 const index = range.first + offset
                 const style: CSSProperties = {
-                  top: layout.starts[index] ?? 0,
+                  top: layout.starts[index],
                   height: item.kind === 'head' ? HEAD_HEIGHT : ROW_HEIGHT,
                 }
                 return (
@@ -340,7 +348,7 @@ export const CostStream = memo(function CostStream({
 
 /** One collapsible group header: title, totals and, for a bill, a way to open its conversation. */
 function GroupHead({ group, open, toggle, account, label, showSession, t }: {
-  group: CostStreamGroup
+  group: Exclude<CostStreamGroup, { mode: 'request' }>
   open: boolean
   toggle: (key: string) => void
   account: boolean
@@ -350,18 +358,17 @@ function GroupHead({ group, open, toggle, account, label, showSession, t }: {
 }): ReactElement {
   const summary = summarizeRows(group.rows)
   const title = group.mode === 'session'
-    ? (group.sessionId === undefined ? '' : label(group.sessionId))
+    ? label(group.sessionId)
     : group.mode === 'turn'
       ? `${t('cost.turn')} ${group.turn ?? '—'}`
-      : group.daily ? new Date(group.time ?? 0).toLocaleDateString() : hourLabel(group.time ?? 0)
-  const subtitle = group.mode === 'turn' && group.sessionId !== undefined ? label(group.sessionId) : ''
+      : group.daily ? new Date(group.time).toLocaleDateString() : hourLabel(group.time)
+  const subtitle = group.mode === 'turn' ? label(group.sessionId) : ''
   const parts = [
     t('cost.times', { count: summary.requests }),
     summary.tokens === null ? undefined : `${briefCount(summary.tokens)} ${t('cost.tokens')}`,
     summary.hit === null ? undefined : percent(summary.hit),
     summary.ms === null ? undefined : `${Math.round(summary.ms).toLocaleString()} ms`,
   ].filter((part): part is string => part !== undefined)
-  const target = group.sessionId
   return (
     <>
       <button type="button" className={css.headToggle} aria-expanded={open} onClick={() => { toggle(group.key) }}>
@@ -376,8 +383,8 @@ function GroupHead({ group, open, toggle, account, label, showSession, t }: {
           {summary.unpriced > 0 ? '≥ ' : ''}{briefMoney(summary.cost)}
         </span>
       </button>
-      {account && group.mode === 'session' && target !== undefined && (
-        <Button size="sm" variant="ghost" className={css.openBtn} onClick={() => { showSession(target) }}>
+      {account && group.mode === 'session' && (
+        <Button size="sm" variant="ghost" className={css.openBtn} onClick={() => { showSession(group.sessionId) }}>
           {t('cost.openSession')}
         </Button>
       )}

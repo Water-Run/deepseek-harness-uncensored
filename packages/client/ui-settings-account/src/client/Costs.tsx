@@ -10,15 +10,15 @@ import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-cli
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { CostRangePreference, CostWidgetPlacement } from '@deepseek-ai/dsh-costs/types'
-import type { SpendSeries } from '@deepseek-ai/dsh-spend-limit/types'
+import type { SpendPeriod, SpendSeries } from '@deepseek-ai/dsh-spend-limit/types'
 import type { SpendingState } from './spending-controller.ts'
 import type { registerBalance } from './balance.ts'
-import type { CostIndex, CostLedgerStore, CostScope, CostWindow } from './cost-ledger.ts'
+import { between, type CostIndex, type CostLedgerStore, type CostScope, type CostWindow } from './cost-ledger.ts'
 import type { CostLayoutController } from './cost-layout.ts'
 import type { CostPresetId } from './cost-widgets.ts'
 import type { CostWidgetProps } from './cost-widget-props.ts'
 import { balances, payerOf, reconcile, type Charge } from './cost-report.ts'
-import { resolveCostWindow } from './cost-window.ts'
+import { resolveCostWindow, resolveTier, tierWindow } from './cost-window.ts'
 import { CostGrid } from './CostGrid.tsx'
 import { CostStream } from './CostStream.tsx'
 import { CostTimeBar } from './CostTimeBar.tsx'
@@ -73,25 +73,26 @@ function digestRevisions(entries: readonly string[]): string {
   return `${entries.length}-${(hash >>> 0).toString(36)}`
 }
 
-function useRetained<T>(value: T | undefined) {
-  const last = useRef<T | undefined>(undefined)
-  useEffect(() => { if (value !== undefined) last.current = value }, [value])
-  return value ?? last.current
-}
-
 function Report({ id, revision, running = false, useSessions, useResource, t, useWallet, useSpending, useLayout,
   useLedger, ledgerIndex, ledgerRows, feedLedger, inspectHistory, layoutWrites, refreshLimits, showSession, saveCsv }: ReportProps) {
   const [tick, update] = useState(0)
   const [clock, setNow] = useState(Date.now)
+  const [period, choosePeriod] = useState<SpendPeriod>('1d')
   const layoutState = useLayout(state => state)
   const range = layoutState.layout.range
   const session = id !== undefined
   // Session rows change on every streamed event. The report depends only on their titles and billing.
-  const titles = useSessions(list => JSON.stringify(Object.values(list.byId).map(entry => [entry.id, entry.displayTitle])))
-  const label = useMemo(() => {
-    const known = new Map(JSON.parse(titles) as [SessionId, string | null][])
-    return (key: SessionId) => known.get(key) || key
-  }, [titles])
+  const metadata = useSessions(list => JSON.stringify(Object.values(list.byId)
+    .map(entry => [entry.id, entry.displayTitle, payerOf(entry)])))
+  const { label, payers } = useMemo(() => {
+    const known = new Map<SessionId, string>()
+    const payers = new Map<SessionId, SessionId>()
+    for (const [key, title, payer] of JSON.parse(metadata) as [SessionId, string | null, SessionId | null][]) {
+      if (title) known.set(key, title)
+      if (payer) payers.set(key, payer)
+    }
+    return { label: (key: SessionId) => known.get(key) ?? key, payers }
+  }, [metadata])
   const scopeVersion = useSessions((list) => {
     if (id !== undefined) {
       const entries = [`${id}/${String(revision ?? list.byId[id]?.projectionValues?.sessionSpendRevision ?? -1)}`]
@@ -137,13 +138,15 @@ function Report({ id, revision, running = false, useSessions, useResource, t, us
   const stream = useResource<'cost-stream'>(COST_STREAM_ADDRESS)
   const fallback = stream.status === 'none' || stream.status === 'failed'
   const result = useResource<'cost-history'>(fallback ? `dsh-resource://cost-history/all?t=${tick}&scope=${activeScope}` : '')
-  const data = useRetained(result.value)
+  const data = result.status === 'live' ? result.value : undefined
   const wallet = useWallet(state => state)
   const bound = wallet !== undefined
   useEffect(() => bound ? inspectHistory() : undefined, [bound, inspectHistory])
   const limits = useSpending(state => state)
   const ledgerState = useLedger(state => state)
-  const readings = ledgerState.snapshot === undefined ? (limits.failed ? [] : limits.data?.live ?? []) : ledgerState.live
+  const snapshot = fallback ? limits.data : ledgerState.snapshot ?? limits.data
+  const quota = snapshot?.windows.find(entry => entry.period === period) ?? snapshot?.windows[0]
+  const readings = fallback && limits.failed ? [] : snapshot?.live ?? []
   useEffect(() => {
     const timer = setInterval(() => { setNow(Date.now()) }, running || readings.length > 0 ? 1000 : 30_000)
     return () => { clearInterval(timer) }
@@ -155,36 +158,41 @@ function Report({ id, revision, running = false, useSessions, useResource, t, us
   }, [fallback, data, feedLedger])
   // One window drives every widget, the stream and the export; the handles narrow it inside the tier.
   const allRows = useMemo(() => ledgerRows(), [ledgerRows, ledgerState.sessions])
-  const now = Math.max(clock, (allRows.at(-1)?.time ?? 0) + 1)
+  const billed = useMemo(() => {
+    const owners = new Map(payers)
+    for (const [key, items] of ledgerState.sessions) if (items[0]) owners.set(key, items[0].billingId)
+    return owners
+  }, [ledgerState.sessions, payers])
+  const inFlight = useMemo(() => readings.filter(item => id === undefined || item.sessionId === id
+    || billed.get(item.sessionId) === id), [readings, id, billed])
+  const lastSample = wallet?.data?.samples.at(-1)?.time ?? 0
+  const now = inFlight.reduce((latest, item) => Math.max(latest, item.time + 1),
+    Math.max(clock, (allRows.at(-1)?.time ?? 0) + 1, lastSample + 1))
   const firstCharge = useMemo(() => id === undefined ? allRows[0] : allRows.find(row => row.billingId === id), [id, allRows])
   const firstSample = id === undefined ? wallet?.data?.samples[0]?.time : undefined
-  const earliest = Math.min(firstCharge?.time ?? now, firstSample ?? now)
+  const earliest = inFlight.reduce((first, item) => Math.min(first, item.time), Math.min(firstCharge?.time ?? now, firstSample ?? now))
   const sampling = resolveCostWindow(range, { now, session, earliest })
+  const historyFrom = tierWindow(resolveTier(range.tier, session), now, earliest).from
   const start = sampling.from
   const scope = useMemo<CostScope | undefined>(() => id === undefined ? undefined
     : { key: 'bill:' + id, accept: row => row.billingId === id }, [id])
   const index = ledgerIndex(sampling, scope)
-  const windowRows = useMemo(() => allRows.filter(row => row.time >= sampling.from && row.time < sampling.to),
+  const windowRows = useMemo(() => between(allRows, sampling.from, sampling.to),
     [allRows, sampling.from, sampling.to])
   const rows = useMemo(() => id === undefined ? windowRows : windowRows.filter(row => row.billingId === id),
     [windowRows, id])
-  const samples = useMemo(() => balances(wallet?.data?.samples ?? [], start), [wallet?.data, start])
+  const sampleEnd = sampling.to > lastSample ? Infinity : sampling.to
+  const samples = useMemo(() => balances(wallet?.data?.samples ?? [], { from: start, to: sampleEnd }), [wallet?.data, start, sampleEnd])
   const audit = useMemo(() => reconcile(windowRows, samples), [windowRows, samples])
-  const billed = useMemo(() => new Map([...ledgerState.sessions].map(([sessionId, items]): [SessionId, SessionId] =>
-    [sessionId, items[0]?.billingId ?? sessionId])), [ledgerState.sessions])
-  const live = useMemo(() => readings.filter(item => id === undefined || item.sessionId === id
-    || billed.get(item.sessionId) === id), [readings, id, billed])
-  const unavailable = ledgerState.complete ? ledgerState.unavailable.length : (data?.unavailable.length ?? 0)
+  const live = useMemo(() => inFlight.filter(item => item.time >= sampling.from && item.time < sampling.to),
+    [inFlight, sampling.from, sampling.to])
+  const unavailable = ledgerState.complete ? ledgerState.unavailable : data?.unavailable ?? []
   const loading = !ledgerState.complete && (stream.status === 'loading' || result.status === 'loading')
   const refreshing = stream.status === 'loading' || result.status === 'loading'
   const failures = [fallback && result.status === 'failed' && t('cost.failed'), limits.failed && t('spending.failed')]
     .filter((text): text is string => text !== false)
   const widgetProps: CostWidgetProps = {
-    index,
-    snapshot: ledgerState.snapshot ?? limits.data,
-    live: readings,
-    unavailable: ledgerState.complete ? ledgerState.unavailable : data?.unavailable ?? [],
-    wallet: wallet?.data?.samples ?? [],
+    index, snapshot, quota, historyFrom, choosePeriod, live, unavailable,
     samples, audit, now, bill: id, label, showSession, useResource, t,
   }
   const renderWidget = useCallback((placement: CostWidgetPlacement) => <CostWidget id={placement.id} />, [])
@@ -210,7 +218,7 @@ function Report({ id, revision, running = false, useSessions, useResource, t, us
           </section>
           <div className={css.right}>
             <CostStream id={id} rows={rows} live={live} billed={billed} label={label} showSession={showSession}
-              saveCsv={saveCsv} unavailable={unavailable} loading={loading} refreshing={refreshing}
+              saveCsv={saveCsv} unavailable={unavailable.length} loading={loading} refreshing={refreshing}
               failures={failures} refresh={refresh} t={t} />
           </div>
         </div>
@@ -234,5 +242,5 @@ export function SessionCosts(props: PropsRuntime<'conversation.view'> & Shared) 
 export function AccountCosts(props: PropsRuntime<'shell.overlay'> & Shared) {
   const open = props.useCostsOpen(value => value)
   return <Modal open={open} title={props.t('cost.title')} closeLabel={props.t('close')} onClose={props.closeCosts} enter="fade"
-    className={css.dialog ?? ''} contentClassName={css.content ?? ''}>{open && <Report {...props} />}</Modal>
+    className={css.dialog as string} contentClassName={css.content as string}>{open && <Report {...props} />}</Modal>
 }

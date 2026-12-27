@@ -8,10 +8,12 @@
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Costs"
   - button "More conversation views"
 - complementary "Session panel":
   - region "Environment":
-    - heading "Environment" [level=2]
+    - heading "Environment" [level=2]:
+      - button "Environment" [expanded]
     - text: workspace {{cwd}}
 - text: Reply with a one-sentence description of event sourcing, then stop. {{clock}}
 - button "Copy"
@@ -28,5 +30,8 @@
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Stop generating"
 - button "Sending message" [disabled]
+- button "Quick ask" [disabled]
+- button "Side chat" [disabled]
+- button "Goal" [disabled]
 - 'button "Conversation cost: ￥0.00"': ￥0.00
 - 'button "Spending limits: Off"': "Off"

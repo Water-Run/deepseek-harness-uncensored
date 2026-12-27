@@ -1,12 +1,18 @@
 import { expect, it } from 'vitest'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SpendOrigin, SpendRequest, SpendSeries, SpendSnapshot } from '@deepseek-ai/dsh-spend-limit/types'
-import { CostLedgerStore, HISTOGRAM_EDGES, contextOf, hitOf, meanOf, tokensOf, type CostWindow } from '../src/client/cost-ledger.ts'
+import { CostLedgerStore, HISTOGRAM_EDGES, between, contextOf, hitOf, meanOf, throughputOf, tokensOf,
+  type CostWindow } from '../src/client/cost-ledger.ts'
 import type { Charge } from '../src/client/cost-report.ts'
+import { atIndex } from '../src/client/chart-data.ts'
 
 const main = SessionId('main')
 const side = SessionId('side')
 const everything: CostWindow = { from: 0, to: Number.POSITIVE_INFINITY }
+
+it('rejects a chart position outside the sample range', () => {
+  expect(() => atIndex([0, 2], 2)).toThrow(RangeError)
+})
 
 const row = (seq: number, over: Partial<SpendRequest> = {}): SpendRequest => ({
   seq, time: seq * 60_000, kind: 'answer', turn: 1, step: 1, provider: 'deepseek-official', model: 'flash',
@@ -21,6 +27,11 @@ const snapshot = (historyRevision: number): SpendSnapshot => ({
   historyRevision, preferences: { enabledPeriods: [], autoResume: false, limits: { '15m': 0, '1h': 0, '5h': 0, '1d': 0, '7d': 0, '30d': 0 } },
   paused: false, windows: [], pending: 0, waiting: 0, pausedSessions: [], nextExpiry: null, updatedAt: 0,
 })
+
+function settle(ledger: CostLedgerStore, id: SessionId, next: SpendSeries | null): void {
+  const revision = ledger.getSnapshot().revision + 1
+  ledger.applyFrame({ revision, sessions: [id], snapshot: snapshot(revision) }, new Map([[id, next]]))
+}
 
 it('folds one window into totals, buckets, groups and the cost histogram', () => {
   const ledger = new CostLedgerStore()
@@ -49,17 +60,61 @@ it('folds one window into totals, buckets, groups and the cost histogram', () =>
   expect(HISTOGRAM_EDGES).toHaveLength(6)
 })
 
+it('measures output speed only across requests that reported output and a positive duration', () => {
+  const ledger = new CostLedgerStore()
+  const partial = row(1, { input: null, cacheRead: null, cacheWrite: null, output: null, searches: null,
+    turn: null, step: null, model: null, provider: null, firstTokenMs: null, durationMs: null, parts: null, cost: null })
+  const requests = [partial, { ...partial, kind: 'retry' as const }]
+  const legacy = { sessionId: side, billingId: main, requests }
+  ledger.replaceAll([legacy], [])
+  const index = ledger.index(everything)
+  expect(index.groups('origin')[0]?.id).toBe('side')
+  expect(hitOf(index.totals())).toBeNull()
+  expect(throughputOf(index.totals())).toBeNull()
+  expect(meanOf(index.totals().firstTokenMs, index.totals().firstTimed)).toBeNull()
+  settle(ledger, side, { ...legacy, requests: [...requests, row(2), row(3, { durationMs: 0 }),
+    row(4, { output: null }), row(5, { durationMs: null }), row(6, { output: 100, durationMs: 2_000 })] })
+  expect(throughputOf(index.totals())).toBe(50)
+  expect(index.totals()).toMatchObject({ durationMs: 4_000, timedOutput: 150, outputDurationMs: 3_000 })
+  settle(ledger, side, legacy)
+  expect(throughputOf(index.totals())).toBeNull()
+})
+
+it('preserves tied time boundaries and separates large charges across local days', () => {
+  const ledger = new CostLedgerStore()
+  const start = new Date(2026, 0, 1, 12).getTime()
+  const next = new Date(2026, 0, 2, 12).getTime()
+  ledger.replaceAll([series(main, [row(1, { time: start }), row(2, { time: start }), row(3, { time: next, cost: 100_000_000 })])], [])
+  expect(between(ledger.rows(), start, next).map(item => item.seq)).toEqual([1, 2])
+  expect(between(ledger.rows(), start, start)).toEqual([])
+  const index = ledger.index(everything)
+  expect(index.cumulative(true).map(item => item.value)).toEqual([12_000, 100_012_000])
+  expect(index.originCumulative(true).map(item => item.cost)).toEqual([[12_000, 0, 0], [100_012_000, 0, 0]])
+  expect(index.histogramCounts().at(-1)).toBe(1)
+})
+
+it('rebuilds an evicted scope using current charges', () => {
+  const ledger = new CostLedgerStore()
+  ledger.replaceAll([series(main, [row(1)])], [])
+  const old = ledger.index(everything)
+  for (const key of ['a', 'b', 'c', 'd']) ledger.index(everything, { key, accept: () => false })
+  settle(ledger, main, series(main, [row(1), row(2)]))
+  const fresh = ledger.index(everything)
+  expect(fresh).not.toBe(old)
+  expect(fresh.totals().requests).toBe(2)
+})
+
 it('adds and removes rows without rebuilding the index', () => {
   const ledger = new CostLedgerStore()
   ledger.replaceAll([series(main, [row(1)])], [])
   const index = ledger.index(everything)
   const before = index.version
-  ledger.mergeSession(main, series(main, [row(1), row(2)]))
+  settle(ledger, main, series(main, [row(1), row(2)]))
   expect(ledger.index(everything)).toBe(index)
   expect(index.version).toBeGreaterThan(before)
   expect(index.totals()).toMatchObject({ cost: 12_000, requests: 2 })
   expect(index.groups('model')).toHaveLength(1)
-  ledger.mergeSession(main, null)
+  settle(ledger, main, null)
   expect(ledger.index(everything)).toBe(index)
   expect(index.totals()).toMatchObject({ cost: 0, requests: 0 })
   expect(index.groups('model')).toEqual([])
@@ -72,10 +127,46 @@ it('replaces a changed row instead of counting it twice', () => {
   ledger.replaceAll([series(main, [row(1), row(2)])], [])
   const index = ledger.index(everything)
   const repriced = row(2, { cost: 9_000, parts: { input: 9_000, cacheRead: 0, cacheWrite: 0, output: 0, search: 0 } })
-  ledger.mergeSession(main, series(main, [row(1), repriced]))
+  settle(ledger, main, series(main, [row(1), repriced]))
   expect(ledger.index(everything)).toBe(index)
   expect(index.totals()).toMatchObject({ cost: 15_000, requests: 2 })
   expect(ledger.rows().map(entry => entry.cost)).toEqual([6_000, 9_000])
+})
+
+it('keeps cached groups and buckets in step with the rows when several settlements arrive between reads', () => {
+  const ledger = new CostLedgerStore()
+  const original = series(main, [row(1)])
+  const scope = { key: 'bill:' + main, accept: (entry: Charge) => entry.billingId === main }
+  const corrected = series(side, [row(2, { cost: 9_000, input: 20 })], 'side')
+  ledger.replaceAll([original], [])
+  const account = ledger.index(everything)
+  const conversation = ledger.index(everything, scope)
+  settle(ledger, side, series(side, [row(2, { cost: 1_000, input: 40 })], 'side'))
+  settle(ledger, side, corrected)
+  const fresh = new CostLedgerStore()
+  fresh.replaceAll([original, corrected], [])
+  const expected = fresh.index(everything)
+  expect(ledger.index(everything)).toBe(account)
+  expect(ledger.index(everything, scope)).toBe(conversation)
+  for (const index of [account, conversation]) {
+    expect(index.totals()).toEqual(expected.totals())
+    expect(index.groups('model')).toEqual(expected.groups('model'))
+    expect(index.buckets()).toEqual(expected.buckets())
+    expect(index.hours()).toEqual(expected.hours())
+    expect(index.originBuckets()).toEqual(expected.originBuckets())
+  }
+})
+
+it('clears an unavailable conversation after a successful refresh, even for an empty or deleted conversation', () => {
+  const ledger = new CostLedgerStore()
+  ledger.replaceAll([], [main, side])
+  settle(ledger, main, series(main, [row(1)]))
+  expect(ledger.getSnapshot().unavailable).toEqual([side])
+  settle(ledger, side, null)
+  expect(ledger.getSnapshot().unavailable).toEqual([])
+  ledger.replaceAll([], [main])
+  settle(ledger, main, series(main, []))
+  expect(ledger.getSnapshot().unavailable).toEqual([])
 })
 
 it('keeps rows outside the window out, folds new and removed rows as either handle moves', () => {
@@ -92,7 +183,7 @@ it('keeps rows outside the window out, folds new and removed rows as either hand
   const shrunk = ledger.index({ from: 0, to: 300_000 })
   expect(shrunk).toBe(wide)
   expect(shrunk.totals()).toMatchObject({ cost: 6_000, requests: 1 })
-  ledger.mergeSession(main, series(main, [row(1), row(5), row(15)]))
+  settle(ledger, main, series(main, [row(1), row(5), row(15)]))
   expect(ledger.index({ from: 0, to: 600_000 }).totals()).toMatchObject({ requests: 2 })
   expect(ledger.index({ from: 0, to: 1_000_000 }).totals()).toMatchObject({ requests: 3 })
 })
@@ -103,14 +194,14 @@ it('maintains the same totals as a fresh index through drag, replay and a correc
   const baseline = series(main, requests)
   ledger.replaceAll([baseline], [])
   const initial = ledger.rows()
-  ledger.applyFrame({ revision: 1, sessions: [], snapshot: snapshot(1) })
-  ledger.mergeSession(main, baseline)
+  ledger.applyFrame({ revision: 1, sessions: [], snapshot: snapshot(1) }, new Map())
+  settle(ledger, main, baseline)
   expect(ledger.rows()).toBe(initial)
   const index = ledger.index(everything)
   const corrected = series(main, [row(0), ...requests.slice(1, 110), row(111, { cost: 900 }),
     row(111, { kind: 'retry', cost: 1_200 }), ...requests.slice(111), row(202)])
-  ledger.mergeSession(main, corrected)
-  ledger.mergeSession(main, corrected)
+  settle(ledger, main, corrected)
+  settle(ledger, main, corrected)
   for (const [left, right] of [[0, 202], [8, 195], [7, 186], [9, 190], [10, 10], [0, 220]] as const) {
     const win = { from: left * 60_000, to: right * 60_000 }
     const reference = new CostLedgerStore()
@@ -132,7 +223,7 @@ it('keeps one index per scope and folds new rows into every scope', () => {
   expect(scoped).not.toBe(all)
   expect(all.totals()).toMatchObject({ requests: 2, cost: 15_000 })
   expect(scoped.totals()).toMatchObject({ requests: 1, cost: 6_000 })
-  ledger.mergeSession(side, series(side, [row(2, { cost: 9_000 }), row(3)], 'side'))
+  settle(ledger, side, series(side, [row(2, { cost: 9_000 }), row(3)], 'side'))
   expect(ledger.index(everything).totals()).toMatchObject({ requests: 3 })
   expect(ledger.index(everything, scope).totals()).toMatchObject({ requests: 1 })
 })
@@ -152,18 +243,19 @@ it('reuses a derived view until a row changes', () => {
   const groups = index.groups('model')
   expect(index.groups('model')).toBe(groups)
   expect(index.totals()).toBe(index.totals())
-  ledger.mergeSession(main, series(main, [row(1), row(2)]))
+  settle(ledger, main, series(main, [row(1), row(2)]))
   expect(ledger.index(everything).groups('model')).not.toBe(groups)
 })
 
 it('plans a full read only when a durable change names no conversation', () => {
   const ledger = new CostLedgerStore()
   ledger.replaceAll([series(main, [row(1)])], [])
-  expect(ledger.applyFrame({ revision: 1, sessions: [], snapshot: snapshot(1) })).toEqual({ dirty: [], resync: false })
-  expect(ledger.applyFrame({ revision: 2, sessions: [main], snapshot: snapshot(2) })).toEqual({ dirty: [main], resync: false })
-  expect(ledger.applyFrame({ revision: 3, sessions: [], snapshot: snapshot(2) })).toEqual({ dirty: [], resync: false })
-  expect(ledger.applyFrame({ revision: 4, sessions: [], snapshot: snapshot(3) })).toEqual({ dirty: [], resync: true })
-  expect(ledger.getSnapshot()).toMatchObject({ revision: 4, historyRevision: 3, complete: true })
+  expect(ledger.needsHistory({ revision: 1, sessions: [], snapshot: snapshot(1) })).toBe(false)
+  ledger.applyFrame({ revision: 1, sessions: [], snapshot: snapshot(1) }, new Map())
+  expect(ledger.needsHistory({ revision: 2, sessions: [main], snapshot: snapshot(2) })).toBe(false)
+  expect(ledger.needsHistory({ revision: 2, sessions: [], snapshot: snapshot(1) })).toBe(false)
+  expect(ledger.needsHistory({ revision: 2, sessions: [], snapshot: snapshot(2) })).toBe(true)
+  expect(ledger.getSnapshot()).toMatchObject({ revision: 1, historyRevision: 1, complete: true })
 })
 
 it('keeps every page of one conversation', () => {
@@ -178,9 +270,9 @@ it('notifies subscribers once per applied change', () => {
   let calls = 0
   const stop = ledger.subscribe(() => { calls++ })
   ledger.replaceAll([series(main, [row(1)])], [])
-  ledger.mergeSession(main, series(main, [row(1), row(2)]))
+  settle(ledger, main, series(main, [row(1), row(2)]))
   expect(calls).toBe(2)
   stop()
-  ledger.mergeSession(main, null)
+  settle(ledger, main, null)
   expect(calls).toBe(2)
 })

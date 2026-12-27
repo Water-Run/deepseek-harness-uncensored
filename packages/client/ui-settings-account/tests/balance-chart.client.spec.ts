@@ -1,6 +1,13 @@
 import { expect, it } from 'vitest'
-import { balanceChart } from '../src/client/balance-chart.ts'
+import { balanceChart, retainedBalanceSample } from '../src/client/balance-chart.ts'
 import { amountNumber, amountPrefix, formatRolling } from '../src/client/rolling-amount.ts'
+
+it('keeps the nearest timestamp when the selected balance sample leaves the retained history', () => {
+  const samples = [{ time: 10, value: 8 }, { time: 20, value: 6 }]
+  const selected = (time: number) => retainedBalanceSample(samples, { time, value: 7 })
+  expect([5, 15, 16, 22].map(selected)).toEqual([0, 0, 1, 1])
+  expect(retainedBalanceSample([], { time: 30, value: 5 })).toBe(0)
+})
 
 it('draws additions vertically at the new sample time while preserving declines and expense curves', () => {  const samples = [{ time: 0, value: 10 }, { time: 10, value: 0 }, { time: 20, value: 10 }, { time: 30, value: 5 }]
   const balance = balanceChart(samples, { stepIncreases: true })

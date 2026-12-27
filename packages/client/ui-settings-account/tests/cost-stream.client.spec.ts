@@ -26,6 +26,8 @@ class Frames implements AsyncIterable<CostStreamItem> {
   private readonly pending: CostStreamItem[] = []
   private waiting: ((frame: IteratorResult<CostStreamItem>) => void) | undefined
   private closed = false
+  readonly waitingForFrame = Promise.withResolvers<undefined>()
+  readonly dispose = vi.fn(async () => { this.close() })
 
   /**
    * @param value - Frame the Host would deliver next.
@@ -59,6 +61,7 @@ class Frames implements AsyncIterable<CostStreamItem> {
         continue
       }
       if (this.closed) return
+      this.waitingForFrame.resolve(undefined)
       const next = await new Promise<IteratorResult<CostStreamItem>>((resolve) => { this.waiting = resolve })
       if (next.done === true) return
       yield next.value
@@ -186,13 +189,12 @@ it('reports a failure frame when the history cannot be read', async () => {
   expect((await stream.next()).done).toBe(true)
 })
 
-it('keeps the last view when one conversation cannot be read', async () => {
+it('retries a failed conversation along with later changes before reporting recovery', async () => {
   const frames = new Frames()
   const page = vi.fn(async (cursor?: SpendCursor): Promise<RemoteResult<SpendReport>> =>
     ({ ok: true, value: pages[cursor === undefined ? 0 : 1]! }))
-  const session = vi.fn(async (id: SessionId): Promise<RemoteResult<SpendSeries | null>> => id === side
-    ? ({ ok: false, error: new RemoteError('gateway/internal', 'Session cost is unavailable.', {}) })
-    : ({ ok: true, value: series(main, [row(1), row(2)]) }))
+  const session = vi.fn<CostStreamDeps['session']>(async id => ({ ok: true, value: series(id, [row(1), row(2)]) }))
+    .mockResolvedValueOnce({ ok: false, error: new RemoteError('gateway/internal', 'Session cost is unavailable.', {}) })
   frames.push({ revision: 1, sessions: [], snapshot: snapshot(1) })
   const stream = open({ page, session, stream: () => frames, warn: () => {} })
   const first = value(await nextFrame(stream))
@@ -205,20 +207,121 @@ it('keeps the last view when one conversation cannot be read', async () => {
   const recovered = value(await nextFrame(stream))
   expect(recovered.revision).toBe(3)
   expect(recovered.sessions.get(main)).toHaveLength(2)
-  expect(recovered.sessions.get(side)).toEqual(first.sessions.get(side))
+  expect(first.sessions.get(side)).toHaveLength(1)
+  expect(recovered.sessions.get(side)).toHaveLength(2)
+  expect(page).toHaveBeenCalledTimes(2)
+  expect(session).toHaveBeenCalledTimes(3)
+  frames.close()
+  expect((await stream.next()).done).toBe(true)
 })
 
-it('stops when the address is released', async () => {
+it('publishes all changed conversations and their totals in one update after a partial failure', async () => {
+  const frames = new Frames()
+  const ledger = new CostLedgerStore()
+  const page = vi.fn<CostStreamDeps['page']>(async () => ({
+    ok: true, value: { series: [series(main, [row(1)])], unavailable: [side], next: null },
+  }))
+  const session = vi.fn<CostStreamDeps['session']>(async id => ({ ok: true, value: series(id, [row(1), row(2)]) }))
+    .mockResolvedValueOnce({ ok: true, value: series(main, [row(1), row(2)]) })
+    .mockResolvedValueOnce({ ok: false, error: new RemoteError('gateway/internal', 'Offline', {}) })
+  const history: CostLedgerState[] = []
+  const stop = ledger.subscribe(() => history.push(ledger.getSnapshot()))
+  const provider = costStreamProvider(ledger, { page, session, stream: () => frames, warn: () => {} })
+  const stream = provider.open('dsh-resource://cost-stream/ledger', { signal: new AbortController().signal })[Symbol.asyncIterator]()
+  frames.push({ revision: 1, sessions: [], snapshot: snapshot(1) })
+  const first = value(await nextFrame(stream))
+  frames.push({ revision: 2, sessions: [main, side], snapshot: snapshot(2) })
+  expect((await nextFrame(stream)).ok).toBe(false)
+  expect(ledger.getSnapshot()).toBe(first)
+  frames.push({ revision: 3, sessions: [side, main], snapshot: snapshot(3) })
+  const last = value(await nextFrame(stream))
+  expect(history).toEqual([first, last])
+  expect(last).toMatchObject({ revision: 3, historyRevision: 3, unavailable: [] })
+  expect(ledger.rows()).toHaveLength(4)
+  expect(session).toHaveBeenCalledTimes(4)
+  expect(page).toHaveBeenCalledTimes(1)
+  stop()
+  await stream.return?.()
+})
+
+it('does not open a watch for an already released address', async () => {
+  const stream = vi.fn(() => new Frames())
+  const result = open({ stream, page: vi.fn(), session: vi.fn(), warn: vi.fn() }, AbortSignal.abort())
+  expect((await result.next()).done).toBe(true)
+  expect(stream).not.toHaveBeenCalled()
+})
+
+it('reports an empty opening as unavailable and releases the watch', async () => {
+  const frames = new Frames()
+  frames.close()
+  const page = vi.fn<CostStreamDeps['page']>()
+  const stream = open({ stream: () => frames, page, session: vi.fn(), warn: vi.fn() })
+  expect(await nextFrame(stream)).toMatchObject({ ok: false, error: { code: 'gateway/internal' } })
+  expect(page).not.toHaveBeenCalled()
+  expect((await stream.next()).done).toBe(true)
+  expect(frames.dispose).toHaveBeenCalledOnce()
+})
+
+it.each(['initial history', 'reconnect', 'conversation', 'cancelled read'])('drops data after release during %s', async (stage) => {
+  const frames = new Frames()
+  const controller = new AbortController()
+  const warn = vi.fn()
+  const page = vi.fn<CostStreamDeps['page']>(async () => {
+    if (stage === 'initial history' || stage === 'cancelled read') controller.abort()
+    if (stage === 'cancelled read') throw new Error('cancelled')
+    return { ok: true, value: { ...pages[0]!, next: null } }
+  })
+  const session = vi.fn<CostStreamDeps['session']>(async () => {
+    controller.abort()
+    return { ok: true, value: null }
+  })
+  frames.push({ revision: 1, sessions: [], snapshot: snapshot(1) })
+  const stream = open({ stream: () => frames, page, session, warn }, controller.signal)
+  if (stage === 'reconnect' || stage === 'conversation') {
+    value(await nextFrame(stream))
+    page.mockImplementationOnce(async () => {
+      controller.abort()
+      return { ok: true, value: pages[0]! }
+    })
+    frames.push({ revision: 2, sessions: [main], snapshot: snapshot(2) }, stage === 'reconnect' ? 2 : 1)
+  }
+  expect((await stream.next()).done).toBe(true)
+  expect(warn).not.toHaveBeenCalled()
+  expect(frames.dispose).toHaveBeenCalledOnce()
+  expect(page).toHaveBeenCalledTimes(stage === 'reconnect' ? 2 : 1)
+})
+
+it.each([new Error('read interrupted'), new RemoteError('gateway/internal', 'Offline', {})])(
+  'reports a thrown history read and preserves a remote failure', async (failure) => {
+    const frames = new Frames()
+    frames.push({ revision: 1, sessions: [], snapshot: snapshot(1) })
+    const warn = vi.fn()
+    const page = vi.fn<CostStreamDeps['page']>().mockRejectedValueOnce(failure)
+    const stream = open({ stream: () => frames, page, session: vi.fn(), warn })
+    const result = await nextFrame(stream)
+    expect(result).toMatchObject({ ok: false, error: { code: 'gateway/internal' } })
+    if (!result.ok && failure instanceof RemoteError) expect(result.error).toBe(failure)
+    expect(warn).toHaveBeenCalledWith('account: the cost stream failed', failure)
+    expect((await stream.next()).done).toBe(true)
+    expect(frames.dispose).toHaveBeenCalledOnce()
+  },
+)
+
+it.each(['baseline', 'later frame'])('releases the Host watch while waiting for a %s', async (phase) => {
   const frames = new Frames()
   const controller = new AbortController()
   const page = vi.fn(async (cursor?: SpendCursor): Promise<RemoteResult<SpendReport>> =>
     ({ ok: true, value: pages[cursor === undefined ? 0 : 1]! }))
   const session = vi.fn(async (): Promise<RemoteResult<SpendSeries | null>> => ({ ok: true, value: null }))
-  frames.push({ revision: 1, sessions: [], snapshot: snapshot(1) })
   const stream = open({ page, session, stream: () => frames, warn: () => {} }, controller.signal)
-  value(await nextFrame(stream))
-
+  if (phase === 'later frame') {
+    frames.push({ revision: 1, sessions: [], snapshot: snapshot(1) })
+    value(await nextFrame(stream))
+  }
+  const pending = stream.next()
+  await frames.waitingForFrame.promise
   controller.abort()
-  frames.close()
-  expect((await stream.next()).done).toBe(true)
+  expect(frames.dispose).toHaveBeenCalledTimes(1)
+  expect((await pending).done).toBe(true)
+  expect(frames.dispose).toHaveBeenCalledTimes(1)
 })

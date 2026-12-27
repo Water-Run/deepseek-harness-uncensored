@@ -31,6 +31,8 @@
 
 /* Dialogs use the prominent elevation on the secondary layer. */
 .dialog {
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   box-sizing: border-box;
   position: relative;
   z-index: 1;

@@ -76,6 +76,13 @@ it('asks separately, edits the goal with its original revision and preserves the
           await expect.poll(() => field.evaluate(box => box === document.activeElement)).toBe(true)
           await phone.setViewportSize({ width, height })
           await field.fill('正在编辑中的内容')
+          // The automatic focus marker yields the ring to explicit keyboard navigation.
+          await field.press('End')
+          expect(await field.evaluate((box) => {
+            const style = getComputedStyle(box)
+            return document.activeElement === box && style.outlineStyle !== 'none'
+              && Number.parseFloat(style.outlineWidth) > 0 && style.outlineColor !== 'rgba(0, 0, 0, 0)'
+          })).toBe(true)
           expect(await modal.evaluate(box => box.scrollWidth <= box.clientWidth)).toBe(true)
           const submit = modal.getByRole('button', { name: name === '目标' ? '保存目标' : '提问', exact: true })
           for (const control of [field, submit]) {
@@ -85,6 +92,8 @@ it('asks separately, edits the goal with its original revision and preserves the
                 && element.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2))
             })).toBe(true)
           }
+          const directory = process.env['DSH_QUESTION_SCREENSHOTS']
+          if (directory) await phone.screenshot({ path: `${directory}/${name}-${height}.png`, animations: 'disabled' })
           await modal.getByRole('button', { name: '取消' }).tap({ timeout: 5000 })
           await modal.waitFor({ state: 'hidden' })
           await phone.setViewportSize({ width: 393, height: 742 })
@@ -116,6 +125,8 @@ it('asks separately, edits the goal with its original revision and preserves the
       const changed = dialog.getByRole('button', { name: 'High', exact: true })
       await expect.poll(() => changed.isEnabled()).toBe(true)
       await question.fill('Quick draft 273')
+      const directory = process.env['DSH_QUESTION_SCREENSHOTS']
+      if (directory) await page.screenshot({ path: `${directory}/quick-dark.png`, animations: 'disabled' })
       await question.press('Enter')
       expect(await question.inputValue()).toBe('Quick draft 273\n')
       await question.press('Escape')

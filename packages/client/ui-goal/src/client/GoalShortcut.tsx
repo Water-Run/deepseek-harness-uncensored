@@ -39,6 +39,7 @@ function Editor({ locked, t, useProjection, useAccess, save }: Props) {
     setOpen(true)
   }
 
+  const close = () => { setOpen(false) }
   const stale = ref?.id !== goal?.id || ref?.revision !== goal?.revision
   const limit = rounds.trim() === '' ? undefined : Number(rounds)
   const minimum = goal === undefined ? 1 : Math.max(1, current?.roundsStarted ?? 0)
@@ -53,13 +54,13 @@ function Editor({ locked, t, useProjection, useAccess, save }: Props) {
       description={t('dialog.description')} closeLabel={t('close')} cancelLabel={t('dialog.cancel')} submitLabel={t('action.save')}
       inputLabel={t('objective.aria')} placeholder={t('dialog.placeholder')}
       value={objective} onChange={setObjective} disabled={locked || stale || invalid || unchanged || !objective.trim()}
-      failure={failure} onDismiss={() => setOpen(false)} onSuccess={() => setOpen(false)}
+      failure={failure} onDismiss={close} onSuccess={close}
       onSubmit={async () => (await save(ref, objective.trim(), limit)).ok ? undefined : failure}>
       <PreferenceControlRow title={t('dialog.rounds')} layout="inline"
         feedback={stale ? t('dialog.changed') : invalid ? t('dialog.invalid', { minimum }) : undefined}>
         <span className={css.limit}><Input inputMode="numeric" aria-label={t('dialog.rounds')}
           placeholder={t('dialog.default')} aria-invalid={invalid}
-          value={rounds} onChange={event => setRounds(event.currentTarget.value)} /></span>
+          value={rounds} onChange={(event) => { setRounds(event.currentTarget.value) }} /></span>
       </PreferenceControlRow>
     </TextActionDialog>
   </>

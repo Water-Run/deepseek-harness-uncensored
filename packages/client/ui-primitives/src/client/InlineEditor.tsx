@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import clsx from 'clsx'
+import { isCompositionKey } from './keyboard-composition.ts'
 import css from './InlineEditor.module.css'
 
 /**
@@ -47,9 +48,7 @@ export function InlineEditor({ value, label, onChange, onSave, onCancel, classNa
       onCancel()
       return
     }
-    // keyCode 229 is the legacy IME-composition signal engines emit without isComposing.
-    const composing = event.nativeEvent.isComposing || Reflect.get(event.nativeEvent, 'keyCode') === 229
-    if (event.key !== 'Enter' || event.shiftKey || composing) return
+    if (event.key !== 'Enter' || event.shiftKey || isCompositionKey(event.nativeEvent)) return
     event.preventDefault()
     onSave()
   }

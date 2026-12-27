@@ -114,7 +114,6 @@ describe('web e2e: queue row actions', () => {
     await input.press('Enter')
     await expect.poll(() => existsSync(readyFile), { timeout: 15_000 }).toBe(true)
 
-    const admitted = page.waitForResponse('**/api/session/prompt')
     const received = Promise.withResolvers<undefined>()
     const release = Promise.withResolvers<undefined>()
     await page.route('**/api/session/prompt', async (route) => {
@@ -122,6 +121,7 @@ describe('web e2e: queue row actions', () => {
       await release.promise
       await route.continue()
     }, { times: 1 })
+    let admitted: ReturnType<Page['waitForResponse']>
     try {
       await input.fill(REMOVE)
       await input.press('Meta+Enter')
@@ -135,6 +135,7 @@ describe('web e2e: queue row actions', () => {
       expect(await page.locator('[data-queue-dock] [data-submission-echo]').count()).toBe(0)
       const sending = await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd)
       await compareOrRefreshGolden(SENDING_EXPECTED, sending, MODE)
+      admitted = page.waitForResponse('**/api/session/prompt')
     } finally {
       release.resolve(undefined)
     }
