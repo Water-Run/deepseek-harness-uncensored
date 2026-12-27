@@ -10,6 +10,7 @@ import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
 import { DocumentPreviewRegistry } from '../src/client/registry.ts'
 import { apply } from '../src/client/pdf/index.ts'
 import { PdfReaderSeat } from '../src/client/pdf/PdfReaderSeat.tsx'
+import { PdfPageNoticeSeat } from '../src/client/pdf/PageNotice.tsx'
 import type { PdfBodyProps } from '../src/client/pdf/contract.ts'
 import type { PdfReaderInputProps } from '../src/client/index.ts'
 import type { PdfView } from '../src/client/pdf/store.ts'
@@ -17,7 +18,7 @@ import { harness } from './fixtures.client.ts'
 
 vi.mock('../src/client/pdf/pdf.tsx', () => ({ PdfBody: ProbeReader }))
 
-const INITIAL_VIEW: PdfView = { page: 1 }
+const INITIAL_VIEW: PdfView = { position: { page: 1 } }
 
 function missingViewport(): never { throw new Error('The reader lost its viewport selection') }
 
@@ -31,8 +32,9 @@ function ProbeReader(props: PdfBodyProps) {
     labels={{ controls: 'Zoom controls', menu: 'Zoom', out: 'Out', into: 'In', fitWidth: 'Fit width', value: value => String(value) }}
     signal={tab.signal} scrollportRef={props.scrollportRef} onPreference={(value) => { props.actions.zoom(tab.id, value) }}>
     <div data-pdf-reader={tab.id}>
-      <button onClick={() => { props.actions.page(tab.id, view.page + 1) }}>Next {tab.id}</button>
-      <span data-reader-page={tab.id}>{view.page}</span>
+      <button onClick={() => { props.actions.position(tab.id, { page: view.position.page + 1 }) }}>Next {tab.id}</button>
+      <button onClick={() => { props.actions.failPage(tab.id, 2) }}>Warn {tab.id}</button>
+      <span data-reader-page={tab.id}>{view.position.page}</span>
       <input aria-label={`Local ${tab.id}`} defaultValue="" />
     </div>
   </Viewport>
@@ -66,10 +68,14 @@ it('retains independent tab views and stable local viewport content through upda
     return visible ? <>
       <PdfReaderSeat {...a} renderFactorySlot={renderFactorySlot} />
       <PdfReaderSeat {...b} renderFactorySlot={renderFactorySlot} />
+      <PdfPageNoticeSeat useTabInfo={a.useTabInfo} renderFactorySlot={renderFactorySlot} />
+      <PdfPageNoticeSeat useTabInfo={b.useTabInfo} renderFactorySlot={renderFactorySlot} />
     </> : null
   })
   const view = runtime.renderRoot()
   await waitFor(() => { expect(view.getByRole('button', { name: 'Next first' })).toBeTruthy() })
+  fireEvent.click(view.getByRole('button', { name: 'Warn first' }))
+  await waitFor(() => { expect(view.container.querySelectorAll('[data-pdf-page-warning]')).toHaveLength(1) })
   fireEvent.click(view.getByRole('button', { name: 'Next first' }))
   await waitFor(() => { expect(view.container.querySelector('[data-reader-page="first"]')?.textContent).toBe('2') })
   expect(view.container.querySelector('[data-reader-page="second"]')?.textContent).toBe('1')

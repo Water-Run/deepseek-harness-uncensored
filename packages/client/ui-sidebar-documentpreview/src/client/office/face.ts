@@ -1,4 +1,4 @@
-/** Office conversion reads and settlements bound to the renderer's declared store. */
+/** Authorized workbook reads and document conversions bound to the Office preview store. */
 import type { BoundActions } from '@deepseek-ai/dsh-client-store'
 import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -6,10 +6,10 @@ import type { RemoteFailure } from '@deepseek-ai/dsh-api-remotes/client'
 import type { SessionFile, ReadDocumentBytes } from '../rpc.ts'
 import type { OfficeStore } from './store.ts'
 
-/** Conversion loading callback supplied to the Office body through Slot injection. */
+/** Document loading callback supplied to the Office body through Slot injection. */
 export interface OfficeLoadInjected {
   /**
-   * Read one conversion revision; cancellation suppresses its store writes and version report.
+   * Read one Office revision; cancellation suppresses its store writes and version report.
    * @param tabId - owning tab.
    * @param revision - requested content revision.
    * @param file - addressed Session and source path.

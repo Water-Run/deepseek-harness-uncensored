@@ -1,4 +1,4 @@
-/** Office preview registration backed by authorized Host rendering and the existing PDF body. */
+/** Office previews share authorized workspace reads and the existing PDF and workbook renderers. */
 import type { Context } from '@deepseek-ai/cordis'
 import { retainDocumentTabs } from '../tab-lifetime.ts'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
@@ -6,6 +6,7 @@ import type {} from '@deepseek-ai/dsh-office-kit/remote'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-api-workspace-files/remote'
 import { failureLine } from '../failure-line.ts'
+import type { ReadDocumentBytes } from '../rpc.ts'
 import { documentTabInfoFactory } from '../contract.ts'
 import { en, ja, es, fr, de, ru, pt, zh, type OfficePreviewKey } from './locales.ts'
 import { OfficePreviewCache, type ReadOfficeBytes, type ReadOfficeDocument } from './cache.ts'
@@ -13,6 +14,7 @@ import { OfficeBody, type OfficeBodyInjected } from './OfficeBody.tsx'
 import { OfficeFontAction } from './OfficeFontAction.tsx'
 import { officeFace } from './face.ts'
 import { createOfficeStore } from './store.ts'
+import { officeFallback } from './fallback.ts'
 import type { Config } from '../../config.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
@@ -25,20 +27,25 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 export const OFFICE_BODY_ID = '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/office'
 
 /**
- * Register Office previews with versioned PDF reuse and missing-font notices.
+ * Register Office previews with direct workbook reads and versioned PDF conversion for documents and slides.
  * @param ctx - Client renderer registry, localized copy, and optional Host Remotes.
  * @param config - Resolved Office preview cache limits.
  */
 export function apply(ctx: Context, config: Config['office']): void {
   const id = OFFICE_BODY_ID
-  const extensions = ['doc', 'docx', 'ppt', 'pptx']
+  const extensions = ['doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx']
   ctx.effect(() => ctx.locale.register('sidebarOffice', { zh, en, ja, es, fr, de, ru, pt }))
   const t = ctx.locale.bind('sidebarOffice')
   const unavailable: ReadOfficeDocument = (_file, signal) => {
     signal.throwIfAborted()
     return Promise.reject(new Error(t('unavailable')))
   }
-  let read = unavailable
+  let readPdf = unavailable
+  let readWorkbook: ReadDocumentBytes = unavailable
+  ctx.inject(['remote', 'remote.workspaceFiles'], (scope) => {
+    readWorkbook = (file, signal) => scope.remote.workspaceFiles.readBytes(file.sessionId, file.path, {}, signal)
+    scope.effect(() => () => { readWorkbook = unavailable })
+  })
   ctx.effect(() => ctx.documentPreviews.register({
     id,
     extensions, binaryExtensions: extensions, priority: 'builtin',
@@ -54,7 +61,10 @@ export function apply(ctx: Context, config: Config['office']): void {
   const retainTab = retainDocumentTabs(ctx)
   const documentT = ctx.locale.bind('sidebarDocumentPreview')
   const face = officeFace(
-    (file, signal) => read(file, signal),
+    (file, signal) => {
+      const read = officeFallback(file.path) === 'spreadsheet' ? readWorkbook : readPdf
+      return read(file, signal)
+    },
     failure => 'code' in failure ? failureLine(documentT, failure) : documentT('error.unavailable', { message: failure.message }),
   )
   ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document', () => ctx.slots.register({
@@ -109,7 +119,7 @@ export function apply(ctx: Context, config: Config['office']): void {
     )
     let cache = createCache()
     const retired = new Set<Promise<void>>()
-    read = async (file, signal) => {
+    readPdf = async (file, signal) => {
       const result = await cache.read(file, signal)
       if (!result.ok && (result.error.code === 'gateway/invocation-unavailable' || result.error.code === 'gateway/service-unavailable')) {
         throw new Error(t('unavailable'), { cause: result.error })
@@ -122,7 +132,10 @@ export function apply(ctx: Context, config: Config['office']): void {
       const closing = previous.dispose().finally(() => { retired.delete(closing) })
       retired.add(closing)
     })
-    scope.effect(() => async () => { read = unavailable; await Promise.all([...retired, cache.dispose()]) })
+    scope.effect(() => async () => {
+      readPdf = unavailable
+      await Promise.all([...retired, cache.dispose()])
+    })
   })
 }
 

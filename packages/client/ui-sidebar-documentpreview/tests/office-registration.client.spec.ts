@@ -1,4 +1,4 @@
-/** Authorized Host PDFs remain binary through Client reuse and disposal. */
+/** Workbook reads use Session file access and are independent of cached Host conversions. */
 import type { OfficeKitGeneration } from '@deepseek-ai/dsh-office-kit/types'
 import { Context } from '@deepseek-ai/cordis'
 import { expect, it, vi } from 'vitest'
@@ -7,7 +7,8 @@ import type { ClientRemote } from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-office-kit/remote'
 import { makeTranslate, RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
 import { DocumentPreviewRegistry } from '../src/client/registry.ts'
-import { apply } from '../src/client/office/index.ts'
+import { apply, OFFICE_BODY_ID } from '../src/client/office/index.ts'
+import { apply as registerExcel } from '../src/client/excel/index.ts'
 import { officeFace } from '../src/client/office/face.ts'
 import { Config } from '../src/config.ts'
 import { OfficeBody, type OfficeBodyInjected } from '../src/client/office/OfficeBody.tsx'
@@ -93,13 +94,16 @@ it.each(['remote', 'render', 'files'] as const)('keeps Word and PowerPoint regis
   try {
     expect(h.locale.register).toHaveBeenCalledWith('sidebarOffice', { zh, en, ja, es, fr, de, ru, pt })
     for (const path of ['a.DOC', 'b.DOCX', 'c.PPT', 'd.pptx']) {
-      expect(h.registry.candidates(path)[0]!.binaryExtensions).toEqual(['doc', 'docx', 'ppt', 'pptx'])
+      expect(h.registry.candidates(path)[0]!.binaryExtensions).toEqual(['doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx'])
       expect(h.registry.candidates(path)[0]!.title()).toBe(en.title)
       expect(h.registry.candidates(path)[0]!.loading).toBe('renderer')
       expect(h.registry.candidates(path)[0]).not.toHaveProperty('read')
       await expect(h.read(undefined, path)).rejects.toThrow(en.unavailable)
     }
-    for (const path of ['sheet.XLS', 'sheet.xlsx']) expect(h.registry.candidates(path)).toEqual([])
+    for (const path of ['sheet.XLS', 'sheet.xlsx']) {
+      expect(h.registry.candidates(path).map(candidate => candidate.id)).toEqual([OFFICE_BODY_ID])
+      if (missing !== 'render') await expect(h.read(undefined, path)).rejects.toThrow(en.unavailable)
+    }
     expect(h.render).not.toHaveBeenCalled()
   } finally { await h.close() }
   expect(h.registry.getSnapshot()).toEqual([])
@@ -108,6 +112,32 @@ it.each(['remote', 'render', 'files'] as const)('keeps Word and PowerPoint regis
     name: 'sidebar.right.tab.document', key: '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/office', locale: 'sidebarOffice',
   }), OfficeBody)
   expect(h.removeNotice).toHaveBeenCalledTimes(2)
+})
+
+it.each([undefined, 'render'] as const)('reads workbook bytes without relying on conversion (absent service %s)', async (missing) => {
+  const h = await harness({}, missing)
+  const excel = h.ctx.plugin({ apply: (scope: Context) => { registerExcel(scope, Config({}).excel) } })
+  try {
+    await excel.await()
+    for (const path of ['book.xlsx', 'legacy.XLS']) {
+      expect(h.registry.candidates(path).map(candidate => candidate.id)).toEqual([OFFICE_BODY_ID])
+      const fileBytes = { ...source, absolutePath: `/repo/${path}` }
+      const signal = new AbortController().signal
+      h.readBytes.mockResolvedValueOnce({ ok: true, value: fileBytes })
+      expect(await h.read(signal, path)).toEqual({ ok: true, value: fileBytes })
+      expect(h.readBytes).toHaveBeenLastCalledWith(file.sessionId, path, {}, signal)
+    }
+    const failure = new RemoteError('workspace-file/too-large', 'Too large', { path: 'book.xlsx', limit: 1024 })
+    h.readBytes.mockResolvedValueOnce({ ok: false, error: failure })
+    expect(await h.read(undefined, 'book.xlsx')).toEqual({ ok: false, error: failure })
+    expect(h.readBytes).toHaveBeenCalledTimes(3)
+    expect(h.stat).not.toHaveBeenCalled()
+    expect(h.render).not.toHaveBeenCalled()
+    expect(h.rendererGeneration).not.toHaveBeenCalled()
+  } finally {
+    await excel.dispose()
+    await h.close()
+  }
 })
 
 it('requests a Host PDF with source identity and borrows the same binary cache result', async () => {

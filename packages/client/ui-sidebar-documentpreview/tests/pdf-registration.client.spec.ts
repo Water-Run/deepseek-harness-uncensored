@@ -16,6 +16,7 @@ vi.mock('../src/client/pdf/pdf.tsx', () => ({ PdfBody: renderedPdf }))
 import { apply, PDF_BODY_ID } from '../src/client/pdf/index.ts'
 import { LazyPdfBody } from '../src/client/pdf/LazyPdfBody.tsx'
 import { PdfReaderSeat } from '../src/client/pdf/PdfReaderSeat.tsx'
+import { PdfPageNoticeAction, PdfPageNoticeSeat } from '../src/client/pdf/PageNotice.tsx'
 import { en, ja, zh, es, fr, de, ru, pt } from '../src/client/pdf/locales.ts'
 
 afterEach(() => { cleanup(); renderedPdf.mockClear() })
@@ -39,14 +40,11 @@ describe('PDF registration', () => {
       inject: (actions: ReturnType<ReturnType<typeof createPdfStore>['create']>['actions']) => PdfBodyInjected
     }> = []
     const registerFactory = vi.fn((options: typeof entries[number], component: unknown) => {
-      expect(component).toBe(LazyPdfBody)
+      expect(component).toBe(options.name === 'sidebar.document.pdf.notice' ? PdfPageNoticeAction : LazyPdfBody)
       entries.push(options)
       return () => { entries.splice(entries.indexOf(options), 1) }
     })
-    const register = vi.fn((_options: object, component: unknown) => {
-      expect(component).toBe(PdfReaderSeat)
-      return () => {}
-    })
+    const register = vi.fn((_options: object, _component: unknown) => () => {})
     ctx.provide('documentPreviews', previews)
     ctx.provide('locale', {
       register: (name: string, value: unknown) => { dictionaries.set(name, value); return () => { dictionaries.delete(name) } },
@@ -65,27 +63,30 @@ describe('PDF registration', () => {
       expect(dictionaries.get('sidebarPdf')).toEqual({ zh, en, ja, es, fr, de, ru, pt })
       expect(entries[0]).toMatchObject({ name: 'sidebar.document.pdf.reader', scope: 'root', locale: 'sidebarPdf' })
       expect(register).toHaveBeenCalledWith({ name: 'sidebar.right.tab.document', key: PDF_BODY_ID }, PdfReaderSeat)
+      expect(entries[1]).toMatchObject({ name: 'sidebar.document.pdf.notice', scope: 'root', locale: 'sidebarPdf' })
+      expect(entries[1]?.store).toBe(entries[0]?.store)
+      expect(register).toHaveBeenCalledWith({ name: 'sidebar.right.tab.document.action', key: PDF_BODY_ID }, PdfPageNoticeSeat)
       const instance = entries[0]!.store.create()
       const face = entries[0]!.inject(instance.actions)
       expect(Object.keys(face).sort()).toEqual(['retainTab', 'zoomSurfaceClass'])
       const controller = new AbortController()
       face.retainTab('one' as TabId, controller.signal)
       face.retainTab('one' as TabId, controller.signal)
-      instance.actions.page('one' as TabId, 2)
+      instance.actions.position('one' as TabId, { page: 2 })
       instance.actions.zoom('one' as TabId, { kind: 'fixed', scale: 1.5 })
-      expect(instance.getSnapshot().byTab['one' as TabId]).toEqual({ page: 2, zoom: { kind: 'fixed', scale: 1.5 } })
+      expect(instance.getSnapshot().byTab['one' as TabId]).toEqual({ position: { page: 2 }, zoom: { kind: 'fixed', scale: 1.5 } })
       const kept = new AbortController()
       face.retainTab('kept' as TabId, kept.signal)
-      instance.actions.page('kept' as TabId, 3)
+      instance.actions.position('kept' as TabId, { page: 3 })
       controller.abort()
-      expect(instance.getSnapshot().byTab).toEqual({ kept: { page: 3 } })
+      expect(instance.getSnapshot().byTab).toEqual({ kept: { position: { page: 3 } } })
       kept.abort()
-      instance.actions.page('ended' as TabId, 3)
+      instance.actions.position('ended' as TabId, { page: 3 })
       face.retainTab('ended' as TabId, controller.signal)
       expect(instance.getSnapshot().byTab).toEqual({})
       const other = new AbortController()
       face.retainTab('two' as TabId, other.signal)
-      instance.actions.page('two' as TabId, 2)
+      instance.actions.position('two' as TabId, { page: 2 })
       await fiber.dispose()
       expect(instance.getSnapshot().byTab).toEqual({})
       expect(previews.getSnapshot()).toEqual([])

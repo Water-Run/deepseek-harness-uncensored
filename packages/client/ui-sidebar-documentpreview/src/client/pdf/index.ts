@@ -5,6 +5,7 @@ import type {} from '../index.ts'
 import type { DocumentPreviewDefinition } from '../registry.ts'
 import type { PdfBodyInjected } from './contract.ts'
 import { LazyPdfBody } from './LazyPdfBody.tsx'
+import { PdfPageNoticeAction, PdfPageNoticeSeat } from './PageNotice.tsx'
 import { PdfReaderSeat } from './PdfReaderSeat.tsx'
 import type { BoundActions } from '@deepseek-ai/dsh-client-store'
 import { createPdfStore, type PdfStore } from './store.ts'
@@ -36,6 +37,12 @@ export function apply(ctx: Context): void {
   ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document', () => ctx.slots.register({
     name: 'sidebar.right.tab.document', key: PDF_BODY_ID,
   }, PdfReaderSeat)))
+  ctx.effect(() => ctx.slots.registerFactory({
+    name: 'sidebar.document.pdf.notice', scope: 'root', locale: 'sidebarPdf', store: presentation.store,
+  }, PdfPageNoticeAction))
+  ctx.effect(() => ctx.slots.inject('sidebar.right.tab.document.action', () => ctx.slots.register({
+    name: 'sidebar.right.tab.document.action', key: PDF_BODY_ID,
+  }, PdfPageNoticeSeat)))
 }
 
 /**

@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.5/pdf-viewer-position/guide.md
+/:
+  en: e38a356933f73115
+  zh: 3223c797f782f6b6
+/restore-pdf-positions-in-page-coordinates:
+  en: e749cceb8b8a4966
+  zh: 0d1c5e36167376d1
+/restore-pdf-positions-in-page-coordinates/change:
+  en: 1b0943cc49a0856b
+  zh: 5fc5397f1555b058
+/restore-pdf-positions-in-page-coordinates/migration:
+  en: b5eafafd0061310a
+  zh: e542abfa32d07fb0

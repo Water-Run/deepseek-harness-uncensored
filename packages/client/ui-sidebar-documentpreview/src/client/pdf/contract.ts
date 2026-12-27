@@ -23,6 +23,13 @@ export interface PdfBodyInjected {
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotFactoryMap {
+    /** Toolbar status for a PDF or Office tab, sharing the root reader store. */
+    'sidebar.document.pdf.notice': {
+      scope: 'root'
+      props: { readonly tabId: TabId }
+      store: PdfStore
+      locale: 'sidebarPdf'
+    }
     /** PDF reader with a caller-selected viewport, shared by PDF and converted Office documents. */
     'sidebar.document.pdf.reader': {
       scope: 'root'
