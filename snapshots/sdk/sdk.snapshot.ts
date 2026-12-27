@@ -1611,6 +1611,12 @@ describe('TypeScript SDK snapshots over the jsonrpc runtime', () => {
         const notices = parentEvents.filter(event => event.type === 'user/message'
           && (event.data as JsonObject | undefined)?.source !== undefined
           && ((event.data as JsonObject).source as JsonObject).kind === 'subagent-settled')
+        if (assertions.dshSdkChild !== undefined) {
+          for (const log of ordered) {
+            const permissions = records(log.content).filter(event => event.type === 'permission/preset')
+            expect(permissions).toMatchObject([{ data: { preset: 'workspace-write' } }])
+          }
+        }
         const expectedCount = scenario.name === 'subagent-dsh-sdk-diagnostic' ? 2 : 1
         expect(notices).toHaveLength(expectedCount)
         const catalog = parentEvents.filter(event => event.type === 'subagent/catalog')

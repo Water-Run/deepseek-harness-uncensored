@@ -160,6 +160,8 @@ interface ResolvedSubagentStartRequest extends SubagentStartRequest {
  * history.
  */
 interface ContinuableCreateRequest {
+  /** Exclusive parent offset captured before startup waits, excluding the entire active step. */
+  readonly parentEnd: SessionLogOffset
   /** Absolute initial directory captured before provider preparation. */
   readonly cwd: string
   /** The reserved durable child session id, for provider diagnostics. */
@@ -183,10 +185,10 @@ interface ContinuableCreateRequest {
  */
 interface ContinuableCreateSpec {
   /**
-   * Unmodified completed-turn prefix of the parent's log, contiguous from seq
-   * 0 with lossless JSON and balanced steps and turns; absent for a fresh child.
-   * The manager uses its length as the fork cut and stores the prefix as
-   * supplied, so a transformed prefix would diverge from the parent history.
+   * Unmodified parent history from zero through an exclusive offset no greater
+   * than `parentEnd`. A fork may end inside a turn between steps. The manager
+   * closes the inherited turn and clears pending input on the child only.
+   * Omit for a fresh child.
    */
   readonly seed?: readonly SessionEvent[]
 }
@@ -390,9 +392,9 @@ interface SubagentProvider {
   /** The start-time features this provider supports (see {@link SubagentCapabilities}). */
   readonly capabilities: SubagentCapabilities
   /**
-   * Whether the child sees the parent's completed-turn prefix. This is descriptive, not a
-   * service-validated start capability: the model-facing tool derives truthful wording from it.
-   * It says nothing about tool registration, injected services, or authority inheritance.
+   * Whether the child inherits parent context through the last completed step.
+   * An in-process fork excludes the active tool batch. This describes history
+   * only and grants no tools, services, or authority.
    */
   readonly inheritsParentContext: boolean
   /**

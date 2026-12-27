@@ -7,7 +7,7 @@ import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import SubagentRuntime from '../src/index.ts'
+import SubagentRuntime, { SubagentError } from '../src/index.ts'
 import type { SubagentStartRequest, SubagentRun, SubagentResult } from '../src/types.ts'
 import { externalTestParent } from './external-activation-helpers.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -41,6 +41,20 @@ function run(id: string, result: Promise<SubagentResult>, dispose = () => Promis
 }
 
 describe('external activation ownership', () => {
+  it.each(['INVALID_CWD', 'PROVIDER_CHANGED'] as const)('preserves an external startup message with a nested %s cause', async (code) => {
+    const cause = new SubagentError('private provider detail', code)
+    const failure = new Error('External agent could not start', { cause })
+    const fixture = await setup(async () => { throw failure })
+    try {
+      const starting = fixture.start()
+      if (code === 'INVALID_CWD') {
+        await expect(starting).rejects.toMatchObject({ code, message: failure.message, cause: failure })
+      } else {
+        await expect(starting).rejects.toBe(failure)
+      }
+    } finally { await fixture.ctx.fiber.dispose() }
+  })
+
   it('observes admitted startup and reports no children after the execution releases', async () => {
     const entered = Promise.withResolvers<undefined>()
     const published = Promise.withResolvers<SubagentRun>()

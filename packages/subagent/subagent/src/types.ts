@@ -10,7 +10,7 @@
 import type { Agent, AgentOptions } from '@deepseek-ai/dsh-agent'
 import type { Branded } from '@deepseek-ai/dsh-brand'
 import type { ContentBlock, MessageId } from '@deepseek-ai/dsh-llm'
-import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
+import type { SessionEvent, SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
 import type { ObjectJsonSchema } from '@deepseek-ai/dsh-tools'
 
 /** Current concurrency capacity of one subagent tree; observing it reserves no slots. */
@@ -212,6 +212,8 @@ export interface ResolvedSubagentStartRequest extends SubagentStartRequest {
  * history.
  */
 export interface ContinuableCreateRequest {
+  /** Exclusive parent offset captured before startup waits, excluding the entire active step. */
+  readonly parentEnd: SessionLogOffset
   /** Absolute initial directory captured before provider preparation. */
   readonly cwd: string
   /** The reserved durable child session id, for provider diagnostics. */
@@ -233,10 +235,10 @@ export interface ContinuableCreateRequest {
  */
 export interface ContinuableCreateSpec {
   /**
-   * Unmodified completed-turn prefix of the parent's log, contiguous from seq
-   * 0 with lossless JSON and balanced steps and turns; absent for a fresh child.
-   * The manager uses its length as the fork cut and stores the prefix as
-   * supplied, so a transformed prefix would diverge from the parent history.
+   * Unmodified parent history from zero through an exclusive offset no greater
+   * than `parentEnd`. A fork may end inside a turn between steps. The manager
+   * closes the inherited turn and clears pending input on the child only.
+   * Omit for a fresh child.
    */
   readonly seed?: readonly SessionEvent[]
 }
@@ -334,9 +336,9 @@ export interface SubagentProvider {
   /** The start-time features this provider supports (see {@link SubagentCapabilities}). */
   readonly capabilities: SubagentCapabilities
   /**
-   * Whether the child sees the parent's completed-turn prefix. This is descriptive, not a
-   * service-validated start capability: the model-facing tool derives truthful wording from it.
-   * It says nothing about tool registration, injected services, or authority inheritance.
+   * Whether the child inherits parent context through the last completed step.
+   * An in-process fork excludes the active tool batch. This describes history
+   * only and grants no tools, services, or authority.
    */
   readonly inheritsParentContext: boolean
   /**

@@ -226,6 +226,7 @@ describe('dsh-subagent-spawn-in-process', () => {
     const spec = await provider.prepareContinuable!({
       cwd: process.cwd(),
       sessionId: brandString<SessionId>('continuable-child'),
+      parentEnd: parent.session.seq,
       parent,
       signal: new AbortController().signal,
     })

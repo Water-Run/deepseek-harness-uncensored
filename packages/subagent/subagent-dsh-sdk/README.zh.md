@@ -112,6 +112,8 @@ kind: "package-reference"
 
 ### 进程边界
 
+独立 SDK 运行时使用自己的权限配置。子进程需要指定权限时，在 `subagent-dsh-sdk` 配置项下显式设置 `env.DSH_PERMISSION_MODE`，例如 `workspace-write`。依赖子进程的访问限制前，先检查父子会话各自的 `permission/preset` 记录。
+
 子进程环境以子进程 seam 中已清除凭据的父环境为基础，并在清除之后合并显式 `config.env` 值。子进程由 SDK 客户端 spawn，而不是经由 `ctx.subprocess`——这是 SDK 托管传输的文档化例外——因此本后端会自行执行环境清理。
 
 </details>

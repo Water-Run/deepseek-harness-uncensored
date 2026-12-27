@@ -1,9 +1,11 @@
-/** Forked Web agents inherit the standard preset and refuse every reminder tool. */
+/** Web forks keep the parent prompt, reject scheduling and distinguish direct human messages. */
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
-import { createUserMessage } from '@deepseek-ai/dsh-llm'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import type { SubagentPromptRequestId } from '@deepseek-ai/dsh-subagent'
+import { createUserMessage, type ContentBlock } from '@deepseek-ai/dsh-llm'
 import { parseSessionLog, prepareSessionSnapshotFixtureForComparison } from '@deepseek-ai/dsh-llm-replay'
 import type { Session } from '@deepseek-ai/dsh-session'
 import {
@@ -16,22 +18,22 @@ import type {} from '@deepseek-ai/dsh-schedule'
 import type {} from '@deepseek-ai/dsh-subagent'
 import {
   fixtureUserPrompts, launchWebScaffold, normalizeWebSessionVolatiles, rawSessionLog, readPersistedEvents,
-  selectedSessionFixture, webSnapshotMode,
+  selectedSessionFixture, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import { REPO_ROOT } from './support.ts'
 
 const DIR = fileURLToPath(new URL('../../../snapshots/web/subagent-fork-schedule', import.meta.url))
 const PIN = join(DIR, '../fresh-round-trip')
-const CHILD_PROMPT = join(DIR, 'child-system-prompt.expected.md')
+const HUMAN_DIR = join(DIR, '../subagent-human-message')
+const PERMISSIONS = fileURLToPath(new URL('./fixtures/legacy-minimal-permissions.overlay.yml', import.meta.url))
 const MODE = webSnapshotMode()
 
 it.skipIf(MODE === 'record')('replays inherited schedule tools and refusals in a seeded Web fork', async () => {
   const paths = await Promise.all(['session.v4.jsonl', 'session.1.v4.jsonl']
     .map(file => selectedSessionFixture(join(DIR, file))))
   const inputs = await Promise.all(paths.map(path => readFile(path, 'utf8')))
-  const outputs = paths.map((_, index) => join(DIR, writerSnapshotName(index)))
-  let expected = await Promise.all(outputs.map(path => readFile(path, 'utf8')))
   const scaffold = await launchWebScaffold({
+    extraOverlayPath: PERMISSIONS,
     replayFixture: paths[0]!, replayChildFixtures: [paths[1]!], compareReplaySession: false,
     replayOverride: join(DIR, 'replay.override.json'),
   })
@@ -46,13 +48,12 @@ it.skipIf(MODE === 'record')('replays inherited schedule tools and refusals in a
     parent.followup(createUserMessage({ content: [{ type: 'text', text: prompt }], source: { kind: 'user' } }))
     await parent.whenIdle()
 
-    const childPrompt = parseSessionLog(inputs[1]!).findLast(event => event.type === 'user/message'
-      && event.data.source.kind === 'user')
-    if (childPrompt?.type !== 'user/message') throw new Error('child fixture has no user prompt')
+    const childPrompt = fixtureChildInputs(inputs[1]!)[0]
+    if (childPrompt === undefined) throw new Error('child fixture has no delegated task')
     const activation = await scaffold.ctx.subagents.startActivation({
       provider: 'fork', label: 'Check child reminder refusal', delivery: 'caller',
       signal: new AbortController().signal,
-      parent, prompt: [...childPrompt.data.content],
+      parent, prompt: childPrompt,
     })
     try {
       await activation.result
@@ -73,31 +74,6 @@ it.skipIf(MODE === 'record')('replays inherited schedule tools and refusals in a
     expect(inheritedHeader).toMatchObject({ data: { header: parentHeader } })
     expect(child.requestHeader()).toEqual({ ...parentHeader, tools: childTools })
 
-    for (const session of sessions) {
-      expect(await readPersistedEvents(scaffold, session.id)).toEqual(session.snapshotEvents())
-    }
-    const raw = sessions.map(session => normalizeWebSessionVolatiles(rawSessionLog(session), scaffold.workspaceCwd))
-    const context = { sessionIds: sessions.map(session => String(session.id)), cwd: scaffold.workspaceCwd }
-    const schemas = parseToolSchemasSnapshot(await readFile(join(PIN, 'tool-schemas.expected.json'), 'utf8'))
-    const childSchemaPin = schemas.initial.filter(tool => typeof tool !== 'object' || tool === null
-      || !('name' in tool) || tool.name !== 'read_side_context')
-    const promptPin = await readFile(join(PIN, 'system-prompt.expected.md'), 'utf8')
-    for (const [sessionIndex, log] of raw.entries()) {
-      const headers = normalizedToolSchemas(log, context)
-      expect(headers.length).toBeGreaterThan(0)
-      for (const [headerIndex, tools] of headers.entries()) {
-        expect(tools).toEqual(sessionIndex === 1 && headerIndex > 0 ? childSchemaPin : schemas.initial)
-      }
-      const prompts = normalizedSystemPrompts(log, context)
-      expect(prompts).toHaveLength(sessionIndex === 1 ? 2 : 1)
-      for (const [promptIndex, prompt] of prompts.entries()) {
-        const formatted = formatSystemPromptSnapshot(prompt.split(REPO_ROOT).join('{{sourceRoot}}')
-          .split(scaffold.baseUrl).join('{{webUrl}}'))
-        const childOwned = sessionIndex === 1 && promptIndex > 0
-        if (childOwned && MODE === 'refresh') await writeFile(CHILD_PROMPT, formatted)
-        expect(formatted).toBe(childOwned ? await readFile(CHILD_PROMPT, 'utf8') : promptPin)
-      }
-    }
     const ownEvents = child.snapshotEvents().slice(child.inheritedEventCount)
     expect(ownEvents.some(event => event.type === 'agent-preset/selected')).toBe(false)
     const results = ownEvents.filter(event => event.type === 'tool/result')
@@ -108,21 +84,118 @@ it.skipIf(MODE === 'record')('replays inherited schedule tools and refusals in a
     ]))
     expect((await scaffold.ctx.schedule.list({ active: true })).items).toEqual([])
 
-    if (MODE === 'refresh') {
-      const replacements = refreshFixtureReplacements(raw.map((content, index) => ({
-        id: sessions[index]!.id, createdAt: sessions[index]!.header.createdAt, content,
-      })), expected)
-      expected = redactSessionSnapshotIds(stabilizeFixtureMessageIds(raw.map((log, index) =>
-        tokenizeSessionFixtureCwd(scrubSessionSnapshot(stabilizeRefreshLog(
-          prepareSessionSnapshotFixtureForComparison(log), expected[index]!, replacements, context,
-        ))).split(scaffold.harnessHome).join('{{harnessHome}}')), expected))
-      await Promise.all(expected.map((log, index) => writeFile(
-        outputs[index]!, log,
-      )))
-    }
-    expect(normalizeSessionSnapshots(raw, context))
-      .toEqual(normalizeSessionSnapshots(expected, fixtureContext(expected[0]!)))
+    await assertSubagentSessions(scaffold, sessions, DIR)
   } finally {
     await scaffold.close()
   }
 })
+
+it.skipIf(MODE === 'record')('distinguishes the delegated task from a direct human message after a Web subagent cold resume', async () => {
+  const paths = await Promise.all(['session.v4.jsonl', 'session.1.v4.jsonl']
+    .map(file => selectedSessionFixture(join(HUMAN_DIR, file))))
+  const recorded = await Promise.all(paths.map(path => readFile(path, 'utf8')))
+  const scaffold = await launchWebScaffold({
+    extraOverlayPath: PERMISSIONS,
+    replayFixture: paths[0]!, replayChildFixtures: [paths[1]!], compareReplaySession: false,
+  })
+  try {
+    const { sessionId } = await scaffold.ctx.sessionController.create({ cwd: scaffold.workspaceCwd })
+    const parent = scaffold.ctx.agents.get(sessionId)!
+    parent.followup(createUserMessage({
+      content: [{ type: 'text', text: fixtureUserPrompts(recorded[0]!)[0]! }],
+      source: { kind: 'user', rpcId: brandString<SubagentPromptRequestId>('root-question') },
+    }))
+    await parent.whenIdle()
+    let child: Session | undefined
+    scaffold.ctx.on('subagent/start', (info) => { child = scaffold.ctx.agents.get(info.id)!.session })
+    const inputs = fixtureChildInputs(recorded[1]!)
+    const activation = await scaffold.ctx.subagents.startActivation({
+      provider: 'fork', label: 'Identify direct human messages', delivery: 'caller',
+      parent, prompt: inputs[0]!, signal: new AbortController().signal,
+    })
+    try {
+      await activation.result
+    } finally {
+      await activation.dispose()
+    }
+    expect(scaffold.ctx.agents.get(activation.childId)).toBeUndefined()
+    const settled = Promise.withResolvers<undefined>()
+    scaffold.ctx.on('subagent/end', (info) => {
+      if (info.id === activation.childId) settled.resolve(undefined)
+    })
+    const content = inputs[1]!.map((block) => {
+      if (block.type !== 'text') throw new Error('human fixture input must be text')
+      return block
+    })
+    const receipt = await scaffold.ctx.subagents.prompt({
+      childSessionId: activation.childId,
+      requestId: brandString<SubagentPromptRequestId>('human-question'), delivery: 'steer', content,
+    }, new AbortController().signal)
+    await settled.promise
+    await parent.whenIdle()
+    await scaffold.ctx.sessions.flush(parent.session)
+    if (child === undefined) throw new Error('subagent start did not expose its Session')
+    const received = child.deriveMessages().find(message => message.id === receipt.messageId)
+    expect(received).toMatchObject({
+      source: { kind: 'user', rpcId: 'human-question' },
+      content,
+    })
+    await assertSubagentSessions(scaffold, [parent.session, child], HUMAN_DIR)
+  } finally {
+    await scaffold.close()
+  }
+})
+
+/** Check the original tool visibility, the child's restricted headers and both current writer logs. */
+async function assertSubagentSessions(scaffold: WebScaffold, sessions: Session[], dir: string): Promise<void> {
+  const outputs = sessions.map((_, index) => join(dir, writerSnapshotName(index)))
+  let expected = await Promise.all(outputs.map(path => readFile(path, 'utf8')))
+  for (const session of sessions) {
+    const events = session.snapshotEvents()
+    expect(await readPersistedEvents(scaffold, session.id)).toEqual(events)
+    expect(events.findLast(event => event.type === 'sandbox/mode')).toMatchObject({ data: { mode: 'workspace-write' } })
+  }
+  const raw = sessions.map(session => normalizeWebSessionVolatiles(rawSessionLog(session), scaffold.workspaceCwd))
+  const context = { sessionIds: sessions.map(session => String(session.id)), cwd: scaffold.workspaceCwd }
+  const schemas = parseToolSchemasSnapshot(await readFile(join(PIN, 'tool-schemas.expected.json'), 'utf8'))
+  const childSchemaPin = schemas.initial.filter(tool => typeof tool !== 'object' || tool === null
+    || !('name' in tool) || tool.name !== 'read_side_context')
+  const promptPin = await readFile(join(PIN, 'system-prompt.expected.md'), 'utf8')
+  for (const [sessionIndex, log] of raw.entries()) {
+    const headers = normalizedToolSchemas(log, context)
+    expect(headers.length).toBeGreaterThan(0)
+    for (const [headerIndex, tools] of headers.entries()) {
+      expect(tools).toEqual(sessionIndex === 1 && headerIndex > 0 ? childSchemaPin : schemas.initial)
+    }
+    const prompts = normalizedSystemPrompts(log, context)
+    expect(prompts).toHaveLength(1)
+    const formatted = formatSystemPromptSnapshot(prompts[0]!.split(REPO_ROOT).join('{{sourceRoot}}')
+      .split(scaffold.baseUrl).join('{{webUrl}}'))
+    expect(formatted).toBe(promptPin)
+  }
+  if (MODE === 'refresh') {
+    const replacements = refreshFixtureReplacements(raw.map((content, index) => ({
+      id: sessions[index]!.id, createdAt: sessions[index]!.header.createdAt, content,
+    })), expected)
+    expected = redactSessionSnapshotIds(stabilizeFixtureMessageIds(raw.map((log, index) =>
+      tokenizeSessionFixtureCwd(scrubSessionSnapshot(stabilizeRefreshLog(
+        prepareSessionSnapshotFixtureForComparison(log), expected[index]!, replacements, context,
+      ))).split(scaffold.harnessHome).join('{{harnessHome}}')), expected))
+    await Promise.all(expected.map((log, index) => writeFile(
+      outputs[index]!, log,
+    )))
+  }
+  expect(normalizeSessionSnapshots(raw, context))
+    .toEqual(normalizeSessionSnapshots(expected, fixtureContext(expected[0]!)))
+}
+
+/** Read the child's admitted inputs, removing the parent prefix when recreating its initial task. */
+function fixtureChildInputs(log: string): ContentBlock[][] {
+  const events = parseSessionLog(log)
+  const start = events.findLastIndex(event => event.type === 'subagent/descriptor')
+  return events.slice(start + 1).flatMap(event => event.type === 'agent/inbox/spliced'
+    ? event.data.inserted.map(message => message.source.kind === 'agent-message'
+      ? message.content.slice(1)
+      : [...message.content])
+    : [])
+}

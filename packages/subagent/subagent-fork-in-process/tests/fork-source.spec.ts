@@ -46,7 +46,10 @@ it('reuses capacity and releases write ownership after fork setup fails', async 
   const created = vi.spyOn(ctx.agents, 'create').mockImplementation(async function (this: AgentRegistry, options) {
     childIds.push(options.sessionId)
     expect(options.parentSource).toMatchObject({ sessionId: parent.id })
-    expect(options.seed).toEqual(parent.session.snapshotEvents().slice(0, options.parentSource?.endSeq))
+    expect(options.inheritedEventCount).toBe(options.parentSource?.endSeq)
+    expect(options.seed?.slice(0, options.inheritedEventCount))
+      .toEqual(parent.session.snapshotEvents().slice(0, options.parentSource?.endSeq))
+    expect(options.seed?.at(-1)?.type).toBe('session/end-seed')
     return create.call(this, { ...options, setup: async (childCtx, child) => {
       await options.setup?.(childCtx, child)
       throw failure
@@ -73,17 +76,22 @@ it('transfers delegated creation to its owner', async () => {
   await run.dispose()
   expect(created).toHaveBeenCalledOnce()
   expect(created.mock.calls[0]?.[0].parentSource).toMatchObject({ sessionId: parent.id })
-  expect(created.mock.calls[0]?.[0].seed).toHaveLength(created.mock.calls[0]?.[0].parentSource?.endSeq ?? -1)
+  const options = created.mock.calls[0]![0]
+  expect(options.inheritedEventCount).toBe(options.parentSource!.endSeq)
+  expect(options.seed).toHaveLength(options.parentSource!.endSeq + 1)
+  expect(options.seed!.at(-1)?.type).toBe('session/end-seed')
   expect(ctx.agents.get(run.id)).toBeUndefined()
   const stored = await ctx.sessionPersistence.open(run.id, 'write')
   await stored.close()
 })
 
-it('takes the completed parent prefix from the live log without including its in-flight turn', async () => {
+it('takes a stored parent prefix excluding its active step and closes the inherited turn on the child', async () => {
   const { ctx, parent, adapter } = await fixture([textResponse('parent reply'), 'hang', textResponse('child reply')])
-  const selected = parent.session.snapshotEvents()
   parent.followup(createUserMessage({ content: [{ type: 'text', text: 'parent in-flight prompt' }], source: { kind: 'user' } }))
   await vi.waitFor(() => { expect(adapter.requests).toHaveLength(2) })
+  const source = await parent.session.readEvents()
+  const cut = source.findLast(event => event.type === 'step/start')!.seq
+  const selected = source.slice(0, cut)
   const flushing = vi.spyOn(ctx.sessions, 'flush')
   const opening = vi.spyOn(ctx.sessionPersistence, 'open')
   const run = await startTestActivation(ctx, 'fork', { parent, prompt: [{ type: 'text', text: 'child task' }] })

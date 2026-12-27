@@ -1,6 +1,7 @@
 version: 1
 scenario: team-default-enabled
 profile: sdk
+permission: workspace-write
 composition: sdk-team-default-enabled
 recording: authored
 header:

@@ -112,6 +112,8 @@ The child's last `turn/end` reason maps into the shared stop-reason vocabulary i
 
 ### Process boundary
 
+The separate SDK runtime uses its own permissions. Set `env.DSH_PERMISSION_MODE` explicitly on the `subagent-dsh-sdk` entry when the child needs a specific policy, such as `workspace-write`. Verify the `permission/preset` record in both Sessions before relying on the child's access limits.
+
 The child environment is the subprocess seam's credential-scrubbed parent environment with explicit `config.env` values merged after the scrub. The child is spawned by the SDK client rather than through `ctx.subprocess` — the documented exception for SDK-managed transports — which is why this backend applies the scrub itself.
 
 </details>

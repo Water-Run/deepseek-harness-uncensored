@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { zstdCompressSync } from 'node:zlib'
-import type { Browser, Page } from 'playwright'
+import type { Browser, Locator, Page, Response } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed, onTestFinished, vi } from 'vitest'
 import { prepareSessionSnapshotFixtureForComparison } from '@deepseek-ai/dsh-llm-replay'
@@ -20,7 +20,10 @@ import {
   launchWebScaffold, readPersistedEvents, realizeSeedFixture, seedSession, selectedSessionFixture, watchConsole,
   webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newConversationReplayPage, pinBrowserClock, pinHostClock, saveFailureShot, writeComposerDraft } from './support.ts'
+import {
+  connectFreshWorkspace, dismissSessionPanel, newConversationReplayPage,
+  pinBrowserClock, pinHostClock, saveFailureShot, showSessionPanel, writeComposerDraft,
+} from './support.ts'
 
 const BASE_FIXTURE = fileURLToPath(new URL('../../../snapshots/web/live-interactions/session.v3.jsonl', import.meta.url))
 const AVAILABLE_CHILD_EXPECTED = fileURLToPath(new URL('../../../snapshots/web/subagent-conversation/ui.expected.md', import.meta.url))
@@ -38,12 +41,13 @@ const MIGRATING_CHILD_EXPECTED = fileURLToPath(new URL(
   './expected/subagent-conversation/migration-required-child.expected.md', import.meta.url,
 ))
 const MODE = webSnapshotMode()
+const SUBAGENTS_SECTION = '[data-session-panel-section="subagents"]'
 const LABEL = 'event-sourcing researcher'
 /** The live child's catalog name; it is the parent's first named child. */
 const CHILD_NAME = 'agent-1'
 const ONE_SHOT_LABEL = 'event-sourcing reviewer'
 const NESTED_LABEL = 'example editor'
-const CHILD_TITLE = 'Explain event sourcing in one'
+const CHILD_TITLE = 'Now give the same explanation'
 const PARENT_PROMPT = 'Ask a research subagent to explain event sourcing.'
 const INITIAL_PROMPT = 'Explain event sourcing in one sentence.'
 /** The grandchild's own first message; its arrival is what says its history finished loading. */
@@ -79,6 +83,25 @@ function childFixture(source: string, fixtureId: string, withContinuation: boole
   return [childHeader, ...eventLines, ...continued, ''].join('\n')
 }
 
+/**
+ * Show the Session panel and return its Subagents section.
+ * @param page - the page under test.
+ * @returns the section.
+ */
+async function showSubagentsSection(page: Page): Promise<Locator> {
+  const section = (await showSessionPanel(page)).locator(SUBAGENTS_SECTION)
+  return section
+}
+
+/** Whether a response answers the projection read of one Session. */
+function projectionReadOf(sessionId: SessionId): (response: Response) => boolean {
+  return (response) => {
+    if (!response.url().endsWith('/api/session/projections')) return false
+    const body = response.request().postDataJSON() as { payload: { args: { request: { sessionId: SessionId } } } }
+    return body.payload.args.request.sessionId === sessionId
+  }
+}
+
 async function waitForAgentToSettle(scaffold: WebScaffold, id: SessionId): Promise<void> {
   const deadline = Date.now() + 30_000
   while (scaffold.ctx.agents.get(id) !== undefined) {
@@ -87,7 +110,7 @@ async function waitForAgentToSettle(scaffold: WebScaffold, id: SessionId): Promi
   }
 }
 
-/** Poll until the cold-read write-back of {@link coldSnapshot} lands a visible row. */
+/** Poll until the cold snapshot is visible to readers. */
 async function waitForCacheRow(
   scaffold: WebScaffold,
   header: SessionHeader,
@@ -222,7 +245,8 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     await oneShotHandle.close()
     scaffold.ctx.sessionProjectionCache.coldSnapshot(oneShotHeader, SessionLogOffset(0), oneShotEvents)
     await waitForCacheRow(scaffold, oneShotHeader)
-    await page.getByRole('button', { name: '1 subagent', exact: true }).waitFor({ timeout: 15_000 })
+    const pushedSection = await showSubagentsSection(page)
+    await pushedSection.locator('[data-activity-row]').filter({ hasText: LABEL }).waitFor({ timeout: 15_000 })
     const catalogReads = apiCalls.filter(path => path === '/api/session/projections').length
     parent.session.append('subagent/catalog', {
       version: 0,
@@ -231,10 +255,15 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
       mode: 'one-shot',
       label: ONE_SHOT_LABEL,
     })
-    const pushedCount = page.getByRole('button', { name: '2 subagents', exact: true })
-    await pushedCount.waitFor({ timeout: 15_000 })
+    await pushedSection.locator('[data-activity-row]').filter({ hasText: ONE_SHOT_LABEL }).waitFor({ timeout: 15_000 })
     expect(apiCalls.filter(path => path === '/api/session/projections')).toHaveLength(catalogReads)
-    await compareOrRefreshGolden(CATALOG_PUSH_EXPECTED, await pushedCount.ariaSnapshot(), MODE)
+    await compareOrRefreshGolden(
+      CATALOG_PUSH_EXPECTED,
+      (await pushedSection.locator('[data-session-panel-activities="subagents"]').ariaSnapshot())
+        .replace(/\b(?:now|\d+m ago)(?="|$)/gm, '{{age}}'),
+      MODE,
+    )
+    await dismissSessionPanel(page)
     grandchildId = sessionId('recorded-grandchild')
     const authoredAt = Date.now()
     const grandchildHeader: SessionHeader = {
@@ -305,9 +334,7 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     await childHandle.append([grandchildCatalogEvent])
     await childHandle.close()
     scaffold.ctx.sessionProjectionCache.coldSnapshot(
-      childHeader,
-      childInheritedEventCount,
-      [...childEvents, grandchildCatalogEvent],
+      childHeader, childInheritedEventCount, [...childEvents, grandchildCatalogEvent],
     )
     expect(scaffold.ctx.agents.get(childId)).toBeUndefined()
     expect(scaffold.ctx.agents.get(oneShotId)).toBeUndefined()
@@ -343,13 +370,9 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     const warningStart = tripwire.warnings.length
     await page.reload({ waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
-    const catalogButton = page.getByRole('button', { name: '2 subagents', exact: true })
-    await catalogButton.waitFor({ timeout: 15_000 })
-    await catalogButton.hover()
-    const catalogTree = page.getByRole('tree', { name: 'Subagent sessions' })
-    await catalogTree.getByRole('treeitem').nth(1).waitFor({ timeout: 15_000 })
-    await catalogTree.press('Escape')
-    await page.getByRole('button', { name: '2 subagents' }).waitFor({ timeout: 15_000 })
+    const reloadedSubagents = await showSubagentsSection(page)
+    await reloadedSubagents.locator('[data-activity-row]').nth(1).waitFor({ timeout: 15_000 })
+    await dismissSessionPanel(page)
     acknowledgeReloadConnectionLoss(tripwire, warningStart)
   }, 120_000)
 
@@ -366,58 +389,60 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     if (failures.length > 1) throw new AggregateError(failures, 'subagent Web teardown failed')
   })
 
-  it('retries a failed cold catalog and discovers descendants without reopening the menu', async () => {
+  it('retries a failed cold catalog and discovers descendants through the breadcrumb switcher', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-subagent-unread-catalog'))
-    const reads = apiCalls.filter(path => path === '/api/session/projections').length
-    const observe = vi.spyOn(scaffold.ctx.sessionQuery, 'observeSession')
+    // The Session panel reads nothing when it shows; the child's switcher is the explicit activation of the parent's level.
+    const hierarchy = page.getByRole('navigation', { name: 'Session hierarchy' })
+    const trigger = hierarchy.getByRole('button', { name: `Switch subagent: ${LABEL}`, exact: true })
+    const subagentsSection = await showSubagentsSection(page)
+    await subagentsSection.locator('[data-activity-row]').getByRole('button').filter({ hasText: LABEL }).click()
+    await trigger.waitFor()
+    // A reload forgets every catalog read while the child conversation stays open.
+    const warningStart = tripwire.warnings.length
+    await page.reload({ waitUntil: 'load' })
+    await trigger.waitFor({ timeout: 30_000 })
+    acknowledgeReloadConnectionLoss(tripwire, warningStart)
     const projections = vi.spyOn(scaffold.ctx.sessionController, 'projections')
+    const menu = page.locator('[data-subagent-panel]')
+    const tree = menu.getByRole('tree', { name: 'Subagent sessions' })
     try {
-      const trigger = page.getByRole('button', { name: '2 subagents', exact: true })
+      const childUrl = page.url()
       await page.locator('[data-composer-input]').first().hover()
+      const reads = apiCalls.filter(path => path === '/api/session/projections').length
       await trigger.hover()
-      const tree = page.getByRole('tree', { name: 'Subagent sessions' })
-      const child = tree.getByRole('treeitem', { name: new RegExp(LABEL) })
-      await child.waitFor()
-      expect(await child.getAttribute('aria-expanded')).toBeNull()
-      expect(await tree.getByRole('button', { name: /^(Expand|Collapse) /u }).count()).toBe(0)
-      expect(await tree.getByText(/Loading subagents|unknown/u).count()).toBe(0)
+      await tree.getByRole('treeitem', { name: new RegExp(LABEL) }).waitFor()
+      // The open child's own conversation supplies its catalog; its sibling's stays unread until activation.
+      expect(await tree.getByRole('button', { name: `Expand ${ONE_SHOT_LABEL} descendants`, exact: true }).count()).toBe(0)
       expect(apiCalls.filter(path => path === '/api/session/projections')).toHaveLength(reads)
-      expect(observe).not.toHaveBeenCalled()
-      const parentUrl = page.url()
       await page.route('**/api/session/projections', route => route.abort('failed'), { times: 1 })
       await trigger.click()
       const retry = tree.getByRole('button', { name: 'Retry', exact: true })
       await retry.waitFor()
-      expect(await tree.getByRole('button', { name: /^(Expand|Collapse) /u }).count()).toBe(0)
-      expect(apiCalls.filter(path => path === '/api/session/projections')).toHaveLength(reads + 1)
       expect(projections).not.toHaveBeenCalled()
+      const siblingsRead = page.waitForResponse(projectionReadOf(oneShotId))
       await retry.click()
+      await (await siblingsRead).finished()
       await retry.waitFor({ state: 'detached' })
-      const expand = page.getByRole('button', { name: `Expand ${LABEL} descendants`, exact: true })
+      const expand = tree.getByRole('button', { name: `Expand ${LABEL} descendants`, exact: true })
       await expand.waitFor()
-      await expect.poll(() => projections.mock.calls.map(([request]) => request.sessionId)).toEqual([parentId, childId, oneShotId])
-      expect(observe.mock.calls.some(([id]) => id === grandchildId)).toBe(false)
-      const lastRead = page.waitForResponse('**/api/session/projections')
+      expect(projections.mock.calls.map(([request]) => request.sessionId)).toEqual(expect.arrayContaining([parentId, oneShotId]))
+      expect(projections.mock.calls.some(([request]) => request.sessionId === grandchildId)).toBe(false)
+      const descendantsRead = page.waitForResponse(projectionReadOf(grandchildId))
       await expand.click()
-      await (await lastRead).finished()
-      await expect.poll(() => projections.mock.calls.map(([request]) => request.sessionId))
-        .toEqual([parentId, childId, oneShotId, grandchildId])
+      await (await descendantsRead).finished()
       const grandchild = tree.getByRole('treeitem', { name: new RegExp(NESTED_LABEL) })
       await grandchild.waitFor()
       expect(await grandchild.getAttribute('aria-expanded')).toBeNull()
-      await compareOrRefreshGolden(
-        TREE_EXPECTED,
-        await captureStableAria(page, '[role="tree"][aria-label="Subagent sessions"]', scaffold.workspaceCwd), MODE,
-      )
-      expect(page.url()).toBe(parentUrl)
+      expect(page.url()).toBe(childUrl)
       expect(scaffold.ctx.agents.get(childId)).toBeUndefined()
       expect(scaffold.ctx.agents.get(grandchildId)).toBeUndefined()
       await page.keyboard.press('Escape')
-      await page.locator('[data-subagent-panel]').waitFor({ state: 'detached' })
+      await menu.waitFor({ state: 'detached' })
     } finally {
       await page.unroute('**/api/session/projections')
-      observe.mockRestore()
       projections.mockRestore()
+      await hierarchy.getByRole('button').first().click()
+      await trigger.waitFor({ state: 'detached' })
     }
   })
 
@@ -435,9 +460,11 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     await writeComposerDraft(page, input, '')
   })
 
-  it('enters the member tree after pointer or keyboard activation of its trigger', async () => {
+  it('enters the sibling tree after pointer or keyboard activation of the breadcrumb switcher', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-subagent-trigger-focus'))
-    const trigger = page.getByRole('button', { name: '2 subagents', exact: true })
+    await (await showSubagentsSection(page)).locator('[data-activity-row]').getByRole('button').filter({ hasText: LABEL }).click()
+    const hierarchy = page.getByRole('navigation', { name: 'Session hierarchy' })
+    const trigger = hierarchy.getByRole('button', { name: `Switch subagent: ${LABEL}`, exact: true })
     const panel = page.locator('[data-subagent-panel]')
     try {
       for (const activation of ['click', 'Enter', 'Space']) {
@@ -453,83 +480,87 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
       }
     } finally {
       await page.locator('[data-composer-input]').first().hover()
+      await hierarchy.getByRole('button').first().click()
+      await trigger.waitFor({ state: 'detached' })
     }
   })
 
-  it('shows complete descriptions and names without hover at desktop and touch widths', async () => {
+  it('shows each subagent on one line and its name, state, and measures in a hover card', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-subagent-catalog-labels'))
-    const originalViewport = page.viewportSize()!
     const originalUrl = page.url()
     try {
-      for (const width of [originalViewport.width, 390]) {
-        await page.setViewportSize({ ...originalViewport, width })
-        const trigger = page.getByRole('button', { name: '2 subagents', exact: true })
-        await trigger.click()
-        const panel = page.locator('[data-subagent-panel]')
-        const row = panel.getByRole('treeitem', { name: new RegExp(LABEL) })
-        const primary = row.getByText(LABEL, { exact: true })
-        const secondary = row.getByText(CHILD_NAME, { exact: true })
-        const primaryBounds = await primary.boundingBox()
-        const secondaryBounds = await secondary.boundingBox()
-        expect(primaryBounds).not.toBeNull()
-        expect(secondaryBounds).not.toBeNull()
-        expect(primaryBounds!.y + primaryBounds!.height).toBeLessThanOrEqual(secondaryBounds!.y)
-        for (const label of [primary, secondary]) {
-          expect(await label.evaluate(element => element.scrollWidth <= element.clientWidth
-            && element.scrollHeight <= element.clientHeight)).toBe(true)
+      const panel = await showSubagentsSection(page)
+      const row = panel.locator('[data-activity-row]').filter({ hasText: LABEL })
+      const primary = row.getByText(LABEL, { exact: true })
+      // The row holds one 28px line; the name stays in its hover card.
+      expect(await row.evaluate(element => element.getBoundingClientRect().height)).toBe(28)
+      expect(await primary.evaluate(element => getComputedStyle(element).whiteSpace)).toBe('nowrap')
+      expect(await row.getByText(CHILD_NAME, { exact: true }).count()).toBe(0)
+      expect(await row.getByRole('button', { name: /description/u }).count()).toBe(0)
+      await primary.hover()
+      const card = page.locator('[data-session-panel-details]')
+      await card.waitFor()
+      expect(await card.evaluate(element => [...element.children].map(child => child.textContent).slice(0, 3)))
+        .toEqual([LABEL, expect.stringContaining('completed · continuable'), `Name: ${CHILD_NAME}`])
+      // Hover cards open 8px to the left of the panel's outer edge (16px from the row's start edge), top-aligned with the row.
+      const rowBox = await row.boundingBox()
+      const panelBox = await page.locator('[data-session-panel]').boundingBox()
+      const placement = await card.evaluate((element, { anchor, panelRect }) => {
+        // The details sit inside the fixed card, and the card's anchor is the row itself.
+        let fixed = element
+        while (getComputedStyle(fixed).position !== 'fixed') fixed = fixed.parentElement!
+        const bounds = fixed.getBoundingClientRect()
+        return {
+          inside: bounds.left >= 8,
+          panelGap: Math.round(panelRect.x - bounds.right),
+          top: Math.round(bounds.top - anchor.y),
         }
-        expect(await row.getAttribute('aria-label')).toContain(`${LABEL} ${CHILD_NAME} `)
-        expect(await row.getByRole('button', { name: /description/u }).count()).toBe(0)
-        await row.getByRole('button', { name: `Expand ${LABEL} descendants`, exact: true }).waitFor()
-        expect(await row.getByRole('button', { name: `Open ${LABEL} in sidebar`, exact: true }).count()).toBe(1)
-        expect(page.url()).toBe(originalUrl)
-        expect(await page.getByRole('tooltip').count()).toBe(0)
-        expect(scaffold.ctx.agents.get(childId)).toBeUndefined()
-        await page.keyboard.press('Escape')
-        await panel.waitFor({ state: 'detached' })
-      }
+      }, { anchor: rowBox!, panelRect: panelBox! })
+      expect(placement).toEqual({ inside: true, panelGap: 8, top: 0 })
+      expect(page.url()).toBe(originalUrl)
+      expect(scaffold.ctx.agents.get(childId)).toBeUndefined()
+      await page.locator('[data-composer-input]').first().hover()
+      await card.waitFor({ state: 'detached' })
+      await dismissSessionPanel(page)
     } finally {
-      await page.setViewportSize(originalViewport)
       await page.locator('[data-composer-input]').first().hover()
     }
   })
 
-  it('expands locally available cold catalogs without requesting or activating either level', async () => {
+  it('expands locally available cold catalogs in the switcher without requesting or activating either level', async () => {
     onTestFailed(() => saveFailureShot(page, 'screenshots/non-migrating-session-reads/web-e2e-subagent-tree'))
+    // From a fresh page, the child's switcher prepares the parent's level and the child's; reopening the
+    // switcher expands both from the catalogs those reads left, requesting nothing more.
+    const hierarchy = page.getByRole('navigation', { name: 'Session hierarchy' })
+    const trigger = hierarchy.getByRole('button', { name: `Switch subagent: ${LABEL}`, exact: true })
+    const subagentsSection = await showSubagentsSection(page)
+    await subagentsSection.locator('[data-activity-row]').getByRole('button').filter({ hasText: LABEL }).click()
+    await trigger.waitFor()
     const warningStart = tripwire.warnings.length
     await page.reload({ waitUntil: 'load' })
-    const trigger = page.getByRole('button', { name: '2 subagents', exact: true })
-    await trigger.waitFor()
+    await trigger.waitFor({ timeout: 30_000 })
     acknowledgeReloadConnectionLoss(tripwire, warningStart)
-    const siblingsRead = page.waitForResponse((response) => {
-      if (!response.url().endsWith('/api/session/projections')) return false
-      const body = response.request().postDataJSON() as { payload: { args: { request: { sessionId: SessionId } } } }
-      return body.payload.args.request.sessionId === oneShotId
-    })
+    const siblingsRead = page.waitForResponse(projectionReadOf(oneShotId))
     await trigger.click()
     await (await siblingsRead).finished()
-    const expand = page.getByRole('button', { name: `Expand ${LABEL} descendants`, exact: true })
+    const menu = page.locator('[data-subagent-panel]')
+    const expand = menu.getByRole('button', { name: `Expand ${LABEL} descendants`, exact: true })
     await expand.waitFor()
-    const descendantsRead = page.waitForResponse((response) => {
-      if (!response.url().endsWith('/api/session/projections')) return false
-      const body = response.request().postDataJSON() as { payload: { args: { request: { sessionId: SessionId } } } }
-      return body.payload.args.request.sessionId === grandchildId
-    })
+    const descendantsRead = page.waitForResponse(projectionReadOf(grandchildId))
     await expand.click()
     await (await descendantsRead).finished()
     await page.keyboard.press('Escape')
-    await page.locator('[data-subagent-panel]').waitFor({ state: 'detached' })
+    await menu.waitFor({ state: 'detached' })
+    // Reopen the switcher to verify cached tree expansion and geometry without additional projection requests.
     const catalogReads = apiCalls.filter(path => path === '/api/session/projections').length
-    await page.locator('[data-composer-input]').first().hover()
-    await trigger.hover()
-    const catalogTree = page.getByRole('tree', { name: 'Subagent sessions' })
+    await trigger.click()
+    const catalogTree = menu.getByRole('tree', { name: 'Subagent sessions' })
+    await catalogTree.getByRole('button', { name: `Expand ${LABEL} descendants`, exact: true }).waitFor()
     expect(await catalogTree.evaluate((element) => {
       const rect = element.getBoundingClientRect()
       const hit = document.elementFromPoint(rect.left + 8, rect.top + 8)
       return hit !== null && element.contains(hit)
     })).toBe(true)
-    const sectionHeader = page.locator('[data-subagent-section-header]')
-    expect(await sectionHeader.count()).toBe(0)
     const oneShotDisclosure = page.getByRole('button', {
       name: `Expand ${ONE_SHOT_LABEL} descendants`,
     })
@@ -583,7 +614,6 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
       expect(await body.evaluate(element => getComputedStyle(element).backgroundColor)).toBe('rgba(0, 0, 0, 0)')
       await page.mouse.click(geometry.target.x, geometry.target.y)
       expect(page.url()).toBe(beforeDisclosureUrl)
-      expect(await page.getByText(PARENT_PROMPT, { exact: true }).isVisible()).toBe(true)
       expect(await page.locator('[data-sidebar-chat]').count()).toBe(0)
     }
     await clickDisclosureGutter(3)
@@ -592,7 +622,6 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     expect(await catalogTree.getByText('Loading subagents…', { exact: true }).count()).toBe(0)
     expect(await grandchildRow.getAttribute('aria-expanded')).toBeNull()
     expect(await grandchildRow.getByRole('button', { name: `Expand ${NESTED_LABEL} descendants` }).count()).toBe(0)
-    expect(await sectionHeader.count()).toBe(0)
     await clickDisclosureGutter(26)
     await page.getByRole('treeitem', { name: new RegExp(NESTED_LABEL) }).waitFor({ state: 'detached' })
     expect(await childRow.getAttribute('aria-expanded')).toBe('false')
@@ -605,7 +634,7 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
       const dotBounds = dot.getBoundingClientRect()
       const slot = dot.parentElement!.getBoundingClientRect()
       const horizontal = getComputedStyle(row, '::before')
-      const node = row.parentElement!
+      const node = row.closest('[role="group"] > *')!
       const spine = getComputedStyle(node, '::before')
       const stroke = Number.parseFloat(horizontal.borderTopWidth)
       const colorProbe = document.createElement('span')
@@ -652,22 +681,51 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     )
     await compareOrRefreshGolden(TREE_EXPECTED, snapshot, MODE)
     expect(apiCalls.filter(path => path === '/api/session/projections')).toHaveLength(catalogReads)
-    await page.getByRole('treeitem', { name: new RegExp(NESTED_LABEL) }).getByText(grandchildId, { exact: true }).click()
+    await page.getByRole('treeitem', { name: new RegExp(NESTED_LABEL) }).getByText(NESTED_LABEL, { exact: true }).click()
     await page.getByText(NESTED_PROMPT).waitFor()
-    const hierarchy = page.getByRole('navigation', { name: 'Session hierarchy' })
     await hierarchy.getByRole('button', { name: `Switch subagent: ${LABEL}`, exact: true }).waitFor()
     expect(scaffold.ctx.agents.get(childId)).toBeUndefined()
     expect(scaffold.ctx.agents.get(grandchildId)).toBeUndefined()
     await hierarchy.getByRole('button').first().click()
-    await page.getByRole('button', { name: '2 subagents', exact: true }).waitFor()
+    await hierarchy.getByRole('button', { name: /^Switch subagent:/u }).waitFor({ state: 'detached' })
+    // The parent's Session panel flattens reachable descendants (including the loaded grandchild) and marks lineage in the hover card.
+    const parentPanel = await showSubagentsSection(page)
+    const flatOneShot = parentPanel.locator('[data-activity-row]').filter({ hasText: ONE_SHOT_LABEL })
+    await flatOneShot.waitFor()
+    expect(await flatOneShot.locator('[data-activity-icon="done"]').count()).toBe(1)
+    expect(await flatOneShot.locator('[data-activity-time]').count()).toBe(1)
+    expect(await parentPanel.locator('[data-activity-row]').count()).toBe(3)
+    const flatGrandchild = parentPanel.locator('[data-activity-row]').filter({ hasText: NESTED_LABEL })
+    await flatGrandchild.getByText(NESTED_LABEL, { exact: true }).hover()
+    const grandchildCard = page.locator('[data-session-panel-details]')
+    await grandchildCard.waitFor()
+    expect(await grandchildCard.textContent()).toContain(`From: ${CHILD_NAME}`)
+    await page.locator('[data-composer-input]').first().hover()
+    await grandchildCard.waitFor({ state: 'detached' })
+    await dismissSessionPanel(page)
   })
 
   it('opens child history in the right Sidebar and releases it when closed', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-subagent-sidebar-chat'))
-    await page.getByRole('button', { name: '2 subagents' }).hover()
-    await page.getByRole('treeitem', { name: new RegExp(LABEL) }).getByRole('button', { name: `Open ${LABEL} in sidebar`, exact: true }).click()
+    const hierarchy = page.getByRole('navigation', { name: 'Session hierarchy' })
+    // A Session panel row opens its subagent in the right Sidebar from its row-end control and leaves the root in place.
+    await (await showSubagentsSection(page)).locator('[data-activity-row]').filter({ hasText: LABEL })
+      .getByRole('button', { name: `Open ${LABEL} in sidebar`, exact: true }).click()
+    await page.locator('[data-sidebar-chat]').getByRole('button', { name: /^Task message received/ }).waitFor({ timeout: 15_000 })
+    expect(await hierarchy.getByRole('button', { name: /^Switch subagent:/u }).count()).toBe(0)
+    await page.locator('[data-sidebar-right-panel] [data-dockkit-tab-close]').click()
+    await page.locator('[data-sidebar-chat]').waitFor({ state: 'detached' })
+    // Open the one-shot child first so the breadcrumb switcher offers "Open in sidebar" for its continuable sibling.
+    const subagentsSection = await showSubagentsSection(page)
+    await subagentsSection.locator('[data-activity-row]').getByRole('button').filter({ hasText: ONE_SHOT_LABEL }).click()
+    const oneShotTrigger = hierarchy.getByRole('button', { name: `Switch subagent: ${ONE_SHOT_LABEL}`, exact: true })
+    await oneShotTrigger.waitFor()
+    await oneShotTrigger.click()
+    const switcherPanel = page.locator('[data-subagent-panel]')
+    await switcherPanel.getByRole('treeitem', { name: new RegExp(LABEL) })
+      .getByRole('button', { name: `Open ${LABEL} in sidebar`, exact: true }).click()
     const sidebarChat = page.locator('[data-sidebar-chat]')
-    await sidebarChat.getByText(/^Explain event sourcing in one sentence\./).waitFor({ timeout: 15_000 })
+    await sidebarChat.getByRole('button', { name: /^Task message received/ }).waitFor({ timeout: 15_000 })
     await compareOrRefreshGolden(
       SIDEBAR_CHAT_EXPECTED,
       await captureStableAria(page, '[data-sidebar-chat]', scaffold.workspaceCwd),
@@ -676,21 +734,29 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     await page.locator('[data-sidebar-right-panel] [data-dockkit-tab-close]').click()
     await sidebarChat.waitFor({ state: 'detached' })
 
-    await page.getByRole('button', { name: '2 subagents' }).hover()
-    await page.getByRole('treeitem', { name: new RegExp(ONE_SHOT_LABEL) }).getByRole('button', { name: `Open ${ONE_SHOT_LABEL} in sidebar`, exact: true }).click()
+    // Switch to the continuable child so the breadcrumb switcher offers "Open in sidebar" for the one-shot sibling.
+    await oneShotTrigger.click()
+    await switcherPanel.getByRole('treeitem', { name: new RegExp(LABEL) }).getByText(LABEL, { exact: true }).click()
+    const childTrigger = hierarchy.getByRole('button', { name: `Switch subagent: ${LABEL}`, exact: true })
+    await childTrigger.waitFor()
+    await childTrigger.click()
+    await switcherPanel.getByRole('treeitem', { name: new RegExp(ONE_SHOT_LABEL) })
+      .getByRole('button', { name: `Open ${ONE_SHOT_LABEL} in sidebar`, exact: true }).click()
     await page.locator('[data-sidebar-chat]').getByText(
       'One-shot tasks do not accept follow-ups; review the full execution record here.',
     ).waitFor({ timeout: 15_000 })
     await page.locator('[data-sidebar-right-panel] [data-dockkit-tab-close]').click()
     await page.locator('[data-sidebar-chat]').waitFor({ state: 'detached' })
+    await hierarchy.getByRole('button').first().click()
+    await childTrigger.waitFor({ state: 'detached' })
   })
 
   it('opens the completed child from persistence without activating it', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-subagent-open'))
-    await page.getByRole('button', { name: '2 subagents' }).hover()
-    await page.getByRole('treeitem', { name: new RegExp(LABEL) }).getByText(LABEL, { exact: true }).click()
+    const subagentsSection = await showSubagentsSection(page)
+    await subagentsSection.locator('[data-activity-row]').getByRole('button').filter({ hasText: LABEL }).click()
     await expect.poll(
-      () => page.getByText(/^Explain event sourcing in one sentence\./).count(),
+      () => page.getByRole('button', { name: /^Task message received/ }).count(),
       { timeout: 15_000 },
     ).toBe(1)
     if (scaffold.ctx.agents.get(childId) !== undefined) {
@@ -714,8 +780,12 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
       .toEqual([{ fontSize: '14px', lineHeight: '20px' }, { fontSize: '14px', lineHeight: '20px' }])
     expect(Math.abs(crumbGeometry[0]!.top - crumbGeometry[1]!.top), JSON.stringify(crumbGeometry)).toBeLessThanOrEqual(1)
     expect(Math.abs(crumbGeometry[0]!.bottom - crumbGeometry[1]!.bottom), JSON.stringify(crumbGeometry)).toBeLessThanOrEqual(1)
-    expect(await hierarchy.getByRole('button', { name: '1 subagent', exact: true })
-      .evaluate(element => getComputedStyle(element).fontSize)).toBe('12px')
+    // The breadcrumb holds only the two titles; the child's own subagents are listed by its Session panel.
+    expect(await hierarchy.getByRole('button').count()).toBe(2)
+    await (await showSubagentsSection(page)).locator('[data-activity-row]').filter({ hasText: NESTED_LABEL }).waitFor()
+    await dismissSessionPanel(page)
+    // Park the pointer off the toggle so its tooltip stays out of later captures.
+    await page.locator('[data-composer-input]').first().hover()
     const sidebar = await captureStableAria(
       page,
       '[role="tree"][aria-label="Sessions"]',
@@ -744,7 +814,7 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
       await expect.poll(() => requested, { timeout: 15_000 }).toBe(true)
       expect(await page.getByText('This subagent is read-only for now', { exact: true }).count()).toBe(0)
       expect(await page.getByRole('navigation', { name: 'Session hierarchy' }).count()).toBe(0)
-      expect(await page.getByText(/^Explain event sourcing in one sentence\./).count()).toBe(0)
+      expect(await page.getByRole('button', { name: /^Task message received/ }).count()).toBe(0)
       releaseCatalog()
       await page.getByRole('button', { name: `Switch subagent: ${LABEL}` }).waitFor({ timeout: 15_000 })
       const input = page.getByRole('textbox', { name: 'Message or run a task, / commands, @ files or sessions' })
@@ -845,34 +915,29 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
 
   it('opens a persisted grandchild with input enabled while its creator is offline', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-subagent-grandchild'))
-    await page.getByRole('button', { name: '1 subagent' }).hover()
-    const tree = page.getByRole('tree', { name: 'Subagent sessions' })
-    const nestedRow = tree.locator('[role="treeitem"]').filter({ hasText: NESTED_LABEL })
+    const list = (await showSubagentsSection(page)).locator('[data-session-panel-activities="subagents"]')
+    const nestedRow = list.locator('[data-activity-row]').filter({ hasText: NESTED_LABEL })
     await nestedRow.waitFor({ timeout: 15_000 })
-    const nestedDisclosure = page.getByRole('button', {
-      name: `Expand ${NESTED_LABEL} descendants`,
-    })
-    expect(await nestedDisclosure.count()).toBe(0)
-    const clickArea = nestedRow.locator(':scope > div')
-    expect(await clickArea.count()).toBe(1)
-    const [menuBox, clickAreaBox] = await Promise.all([
-      page.locator('[data-subagent-panel]').boundingBox(),
-      clickArea.boundingBox(),
+    const [panelBox, rowBox] = await Promise.all([
+      page.locator('[data-session-panel]').boundingBox(),
+      nestedRow.boundingBox(),
     ])
-    expect(menuBox).not.toBeNull()
-    expect(clickAreaBox).not.toBeNull()
+    expect(panelBox).not.toBeNull()
+    expect(rowBox).not.toBeNull()
     expect([
-      Math.round(clickAreaBox!.x - menuBox!.x),
-      Math.round(menuBox!.x + menuBox!.width - clickAreaBox!.x - clickAreaBox!.width),
-    // Menu padding plus the branchless row's one-pixel leading inset.
-    ]).toEqual([7, 6])
+      Math.round(rowBox!.x - panelBox!.x),
+      Math.round(panelBox!.x + panelBox!.width - rowBox!.x - rowBox!.width),
+    // The panel's padding on both sides: the row spans the section body.
+    ]).toEqual([8, 8])
     await compareOrRefreshGolden(
       BRANCHLESS_EXPECTED,
-      await captureStableAria(page, '[role="tree"][aria-label="Subagent sessions"]', scaffold.workspaceCwd),
+      await captureStableAria(page, '[data-session-panel-activities="subagents"]', scaffold.workspaceCwd, { normalizeAge: true }),
       MODE,
     )
-    await nestedRow.getByText(grandchildId, { exact: true }).click()
+    await nestedRow.getByRole('button').filter({ hasText: NESTED_LABEL }).click()
     await page.getByText(NESTED_PROMPT).waitFor()
+    // The docked panel stays beside the grandchild's conversation; the snapshot below is of the conversation alone.
+    await dismissSessionPanel(page)
     expect(await page.getByRole('textbox', { name: 'Message or run a task, / commands, @ files or sessions' }).isEnabled()).toBe(true)
     const hierarchy = page.getByRole('navigation', { name: 'Session hierarchy' })
     const crumbs = await hierarchy.getByRole('button').allTextContents()
@@ -891,8 +956,8 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     const parentSession = page.getByRole('tree', { name: 'Sessions' })
       .getByRole('treeitem', { name: /Ask a research subagent to/ })
     await parentSession.click()
-    await page.getByRole('button', { name: '2 subagents' }).hover()
-    await page.getByRole('treeitem', { name: new RegExp(ONE_SHOT_LABEL) }).getByText(oneShotId, { exact: true }).click()
+    await (await showSubagentsSection(page)).locator('[data-activity-row]')
+      .getByRole('button').filter({ hasText: ONE_SHOT_LABEL }).click()
     await page.getByText('One-shot tasks do not accept follow-ups; review the full execution record here.').waitFor()
     expect(scaffold.ctx.agents.get(oneShotId)).toBeUndefined()
   })
@@ -902,8 +967,8 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     await page.getByRole('tree', { name: 'Sessions' })
       .getByRole('treeitem', { name: /Ask a research subagent to/ })
       .click()
-    await page.getByRole('button', { name: '2 subagents' }).hover()
-    await page.getByRole('treeitem', { name: new RegExp(LABEL) }).getByText(CHILD_NAME, { exact: true }).click()
+    await (await showSubagentsSection(page)).locator('[data-activity-row]')
+      .getByRole('button').filter({ hasText: LABEL }).click()
     await page.getByRole('textbox', { name: 'Message or run a task, / commands, @ files or sessions' }).waitFor()
     const forkResponse = page.waitForResponse(response =>
       new URL(response.url()).pathname === '/api/session/fork')
@@ -931,8 +996,8 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     onTestFailed(() => saveFailureShot(page, 'web-e2e-subagent-post-fork-followup'))
     const sessions = page.getByRole('tree', { name: 'Sessions' })
     await sessions.getByRole('treeitem', { name: /Ask a research subagent to/ }).click()
-    await page.getByRole('button', { name: '2 subagents' }).hover()
-    await page.getByRole('treeitem', { name: new RegExp(LABEL) }).getByText(CHILD_NAME, { exact: true }).click()
+    await (await showSubagentsSection(page)).locator('[data-activity-row]')
+      .getByRole('button').filter({ hasText: LABEL }).click()
     await page.locator('[data-composer-input][contenteditable="true"]').first().waitFor()
     expect(scaffold.ctx.agents.get(childId)).toBeUndefined()
 
@@ -948,8 +1013,8 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     await expect.poll(() => scaffold.ctx.agents.get(forkId)).not.toBeUndefined()
 
     await sessions.getByRole('treeitem', { name: /Ask a research subagent to/ }).click()
-    await page.getByRole('button', { name: '2 subagents' }).press('ArrowDown')
-    await page.getByRole('treeitem', { name: new RegExp(LABEL) }).getByText(CHILD_NAME, { exact: true }).click()
+    await (await showSubagentsSection(page)).locator('[data-activity-row]')
+      .getByRole('button').filter({ hasText: LABEL }).click()
     const input = page.locator('[data-composer-input][contenteditable="true"]').first()
     await input.waitFor()
     const promptResponse = page.waitForResponse(response =>
@@ -985,25 +1050,22 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     })
     await page.getByRole('tree', { name: 'Sessions' })
       .getByRole('treeitem', { name: /Ask a research subagent to/ }).click()
-    await page.getByRole('button', { name: '2 subagents', exact: true }).click()
-    await page.locator('[data-team-panel]').getByText('Root-only shared task', { exact: true }).waitFor()
-    const rootHeader = page.locator('[data-subagent-section-header]')
-    expect(await rootHeader.textContent()).toBe('Subagents1 completed\u2002·\u20021 not running')
-    expect(await rootHeader.getByRole('button').count()).toBe(0)
-    expect(await rootHeader.locator('[data-icon="dsw-icon-users-outline-regular"]').count()).toBe(1)
-    const progress = await rootHeader.textContent()
-    await page.getByRole('button', { name: `Expand ${LABEL} descendants`, exact: true }).click()
-    await page.getByRole('treeitem', { name: new RegExp(NESTED_LABEL) }).waitFor()
-    expect(await rootHeader.textContent()).toBe(progress)
-    await page.getByRole('treeitem', { name: new RegExp(LABEL) }).getByText(CHILD_NAME, { exact: true }).click()
+    const rootSection = await showSubagentsSection(page)
+    await page.locator('[data-session-panel-section="shared-tasks"] [data-session-panel-activities="shared-tasks"]')
+      .getByText('Root-only shared task', { exact: true }).waitFor()
+    const rootHeader = rootSection.getByRole('heading', { level: 2 }).locator('..')
+    expect(await rootHeader.getByRole('heading', { level: 2 }).textContent()).toBe('Subagents')
+    expect(await rootHeader.locator('[data-activity-badge="total"] [aria-hidden="true"]').textContent()).toBe('3')
+    expect(await rootHeader.getByRole('button').count()).toBe(1)
+    expect(await rootHeader.locator('[data-section-collapse]').count()).toBe(1)
+    await rootSection.locator('[data-activity-row]').getByRole('button').filter({ hasText: LABEL }).click()
     const switcher = page.getByRole('button', { name: `Switch subagent: ${LABEL}`, exact: true })
     await switcher.click()
     const panel = page.locator('[data-subagent-panel]')
     await panel.getByRole('treeitem', { name: new RegExp(ONE_SHOT_LABEL) }).waitFor()
-    expect(await panel.locator('[data-team-panel]').count()).toBe(0)
+    expect(await panel.locator('[data-session-panel-activities="shared-tasks"]').count()).toBe(0)
     expect(await panel.evaluate(element => element.getBoundingClientRect().width)).toBe(360)
-    const header = panel.locator('[data-subagent-section-header]')
-    expect(await header.count()).toBe(0)
+    expect(await panel.getByRole('heading').count()).toBe(0)
     expect(await switcher.textContent()).toBe(LABEL)
     const currentRow = panel.getByRole('treeitem', { name: new RegExp(LABEL) })
     const currentCheck = currentRow.locator('[data-subagent-current]')
@@ -1022,7 +1084,50 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     await page.keyboard.press('Escape')
   })
 
-
+  it('holds back the subagents past five behind the fold control and keeps the choice while the panel is hidden', async () => {
+    onTestFailed(() => saveFailureShot(page, 'web-e2e-subagent-fold'))
+    const parent = scaffold.ctx.agents.get(parentId)
+    if (parent === undefined) throw new Error('fold fixture requires the live parent')
+    await page.getByRole('tree', { name: 'Sessions' })
+      .getByRole('treeitem', { name: /Ask a research subagent to/ }).click()
+    // Eight catalog-only members (+ 3 existing = 11 total, > 10 fold threshold), all settled so all 11 fold behind Show 11 more.
+    const createdAfter = Date.now() + 60_000
+    for (let index = 0; index < 8; index++) {
+      parent.session.append('subagent/catalog', {
+        version: 0,
+        childId: sessionId(`fold-member-${String(index)}`),
+        childCreatedAt: createdAfter + index,
+        mode: 'one-shot',
+        label: `fold member ${String(index)}`,
+      })
+    }
+    const section = await showSubagentsSection(page)
+    const rows = section.locator('[data-activity-row]')
+    const fold = section.locator('[data-activity-fold]')
+    const labels = async (): Promise<string[]> => (await rows.locator('[data-activity-text]').allTextContents())
+      .map(label => /^fold member \d/.exec(label)?.[0] ?? 'earlier')
+    // Zero active members and 11 settled (> 10 total): all 11 sit behind Expand.
+    await expect.poll(() => fold.textContent(), { timeout: 15_000 }).toBe('Expand')
+    expect(await rows.count()).toBe(0)
+    expect(await section.locator('ul [data-activity-fold]').count()).toBe(0)
+    expect(await fold.locator('svg').count()).toBe(1)
+    await section.getByRole('button', { name: 'Expand (Subagents)', exact: true }).click()
+    await expect.poll(labels).toEqual([
+      'fold member 7', 'fold member 6', 'fold member 5', 'fold member 4', 'fold member 3', 'fold member 2', 'fold member 1', 'fold member 0',
+      'earlier', 'earlier', 'earlier',
+    ])
+    const less = section.getByRole('button', { name: 'Collapse (Subagents)', exact: true })
+    expect([await less.textContent(), await less.getAttribute('aria-expanded')]).toEqual(['Collapse', 'true'])
+    // The choice is the Session's: it holds while the panel is hidden.
+    await dismissSessionPanel(page)
+    await showSubagentsSection(page)
+    await expect.poll(() => rows.count()).toBe(11)
+    await less.click()
+    await expect.poll(() => rows.count()).toBe(0)
+    expect(await fold.textContent()).toBe('Expand')
+    expect(tripwire.pageErrors).toEqual([])
+    await dismissSessionPanel(page)
+  })
 })
 
 describe('web e2e: migration-required subagent catalog', () => {
@@ -1115,36 +1220,32 @@ describe('web e2e: migration-required subagent catalog', () => {
       const workspaceRow = page.getByRole('tree', { name: 'Sessions' }).getByRole('treeitem').first()
       await workspaceRow.click()
       await page.locator(`[data-row-key="session:${parentId}"]`).click()
-      await page.getByRole('button', { name: '1 subagent', exact: true }).hover()
-      const tree = page.getByRole('tree', { name: 'Subagent sessions' })
-      const childRow = tree.getByRole('treeitem', { name: new RegExp(childLabel) })
+      await showSessionPanel(page)
+      const list = page.locator(SUBAGENTS_SECTION).locator('[data-session-panel-activities="subagents"]')
+      const childRow = list.locator('[data-activity-row]').filter({ hasText: childLabel })
       await childRow.waitFor()
-      await expect.poll(() => childRow.getByRole('button', { name: `Expand ${childLabel} descendants`, exact: true }).count()).toBe(0)
-      expect(await childRow.getAttribute('aria-expanded')).toBeNull()
       expect(await childRow.textContent()).not.toContain('Migration required')
       expect(await childRow.textContent()).not.toContain('unknown mode')
-      expect(await childRow.getByRole('button', { name: `Open ${childLabel} in sidebar`, exact: true }).isEnabled()).toBe(true)
-      expect(await tree.getByRole('treeitem').count()).toBe(1)
+      expect(await childRow.getByRole('button').filter({ hasText: childLabel }).isEnabled()).toBe(true)
+      expect(await list.locator('[data-activity-row]').count()).toBe(1)
       for (const { id, directory, path, source } of predecessors) {
         expect(scaffold.ctx.agents.get(id)).toBeUndefined()
         expect(await readdir(directory)).toEqual(['session.v3.jsonl.zstd'])
         expect(await readFile(path)).toEqual(source)
       }
-      const before = await captureStableAria(page, '[role="tree"][aria-label="Subagent sessions"]', scaffold.workspaceCwd)
+      const before = await captureStableAria(page, '[data-session-panel-activities="subagents"]', scaffold.workspaceCwd)
       expect(observe.mock.calls.some(([id]) => id === childId || id === grandchildId)).toBe(false)
       expect(projections).not.toHaveBeenCalled()
 
-      await childRow.getByText(childId, { exact: true }).click()
+      await childRow.getByRole('button').filter({ hasText: childLabel }).click()
       await page.getByRole('button', { name: `Switch subagent: ${childLabel}`, exact: true }).waitFor()
-      await page.getByRole('button', { name: '1 subagent', exact: true }).hover()
-      const grandchildRow = tree.getByRole('treeitem', { name: new RegExp(grandchildLabel) })
+      await showSessionPanel(page)
+      const grandchildRow = list.locator('[data-activity-row]').filter({ hasText: grandchildLabel })
       await grandchildRow.waitFor()
       expect(await grandchildRow.textContent()).not.toContain('Migration required')
-      expect(await grandchildRow.getAttribute('aria-expanded')).toBeNull()
-      expect(await grandchildRow.getByRole('button', { name: `Expand ${grandchildLabel} descendants`, exact: true }).count()).toBe(0)
       expect(projections).not.toHaveBeenCalled()
       expect(observe.mock.calls.some(([id]) => id === childId)).toBe(true)
-      const after = await captureStableAria(page, '[role="tree"][aria-label="Subagent sessions"]', scaffold.workspaceCwd)
+      const after = await captureStableAria(page, '[data-session-panel-activities="subagents"]', scaffold.workspaceCwd)
       if (MODE === 'refresh') await mkdir(dirname(MIGRATING_CHILD_EXPECTED), { recursive: true })
       await compareOrRefreshGolden(MIGRATING_CHILD_EXPECTED,
         `# Before opening the child\n\n${before}\n\n# After opening the child\n\n${after}`, MODE)

@@ -677,6 +677,23 @@ function pinOf(scenario: HeadlessScenario): HeadlessScenario {
   return pin
 }
 
+// A retained current-format input can describe an older deployment with different tools.
+function headerOracle(primary: string, retained: SnapshotManifest['sessionFormat']): string {
+  if (retained === undefined) return primary
+  if (retained.version !== SESSION_FORMAT_VERSION || retained.coverage.length !== 1 || retained.coverage[0] !== 'behavior-update') {
+    throw new Error('A historical or retired-tool Session cannot pin a current header')
+  }
+  return writerSnapshotName(0)
+}
+
+async function currentHeaderFixture(pin: HeadlessScenario): Promise<string> {
+  const primary = await primaryFixtureFile(pin.dir)
+  const file = headerOracle(primary, pin.manifest.sessionFormat)
+  const content = await readFile(join(pin.dir, file), 'utf8')
+  expect(sessionHeaderVersion(content, file), `${pin.name}: current-writer header pin`).toBe(SESSION_FORMAT_VERSION)
+  return content
+}
+
 function spillReferenceSource(events: readonly JsonObject[], label: string): JsonObject {
   const messages = events.filter((event) => {
     const source = (event.data as JsonObject | undefined)?.source as JsonObject | undefined
@@ -1087,7 +1104,7 @@ async function verifyHeaders(
 ): Promise<void> {
   const pin = pinOf(scenario)
   const expectedContext = contextOf(expectedLogs)
-  const fixture = await readFile(join(pin.dir, await primaryFixtureFile(pin.dir)), 'utf8')
+  const fixture = await currentHeaderFixture(pin)
   const pinned = normalizedHeaders(fixture, fixtureContext(fixture))
   const changes = pin.manifest.header.changes ?? 0
   expect(pinned, `${scenario.name}: pin header count`).toHaveLength(1 + changes)
@@ -1167,11 +1184,20 @@ describe('headless recorded-session snapshots', () => {
       .toEqual(['session.v4.jsonl'])
   })
 
-  it('gives every composition and header class exactly one current-writer pin', () => {
+  it('checks the current writer for each header class and rejects historical or retired-tool pins', async () => {
+    const pins = new Set<HeadlessScenario>()
     for (const scenario of scenarios) {
       expect(ownerOf(scenario), `${scenario.name}: composition owner`).toBeDefined()
-      expect(pinOf(scenario).manifest.sessionFormat, `${scenario.name}: current-writer header pin`).toBeUndefined()
+      pins.add(pinOf(scenario))
     }
+    for (const pin of pins) await currentHeaderFixture(pin)
+    const version = SESSION_FORMAT_VERSION
+    const current = sessionFixtureName(0, version)
+    expect(headerOracle(current, undefined)).toBe(current)
+    expect(headerOracle(current, { version, coverage: ['behavior-update'] })).toBe('writer.expected.jsonl')
+    expect(() => headerOracle(current, { version: version - 1, coverage: ['adjacent-migration'] })).toThrow('cannot pin')
+    expect(() => headerOracle(current, { version, coverage: ['retired-tools'] })).toThrow('cannot pin')
+    expect(() => headerOracle(current, { version, coverage: ['behavior-update', 'retired-tools'] })).toThrow('cannot pin')
   })
 
   it('recognizes the supported OS-assigned listener forms', () => {
@@ -1469,7 +1495,7 @@ describe('headless recorded-session snapshots', () => {
         try {
           model = modelFromSession(primaryFixture)
         } catch {
-          model = modelFromSession(await readFile(join(pin.dir, await primaryFixtureFile(pin.dir)), 'utf8'))
+          model = modelFromSession(await currentHeaderFixture(pin))
         }
       }
       const composition = ownerOf(scenario)

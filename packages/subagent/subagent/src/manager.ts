@@ -16,7 +16,8 @@ import type { Agent, AgentOptions, CreateAgentOptions, ModelSelection } from '@d
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { contentHasImage, createUserMessage, errorChain } from '@deepseek-ai/dsh-llm'
 import type { ContentBlock, MessageId, MessageSource } from '@deepseek-ai/dsh-llm'
-import { SessionLogOffset } from '@deepseek-ai/dsh-session'
+import { SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
+import { buildForkSeed } from '@deepseek-ai/dsh-session/fork'
 import type { Session, SessionId, SessionEvent, UserMessage } from '@deepseek-ai/dsh-session'
 import type { SessionPersistence } from '@deepseek-ai/dsh-session-persistence'
 import type { SessionObservation, SessionQueryEngine } from '@deepseek-ai/dsh-session-query'
@@ -344,6 +345,14 @@ export class SubagentManager {
     }
   }
 
+  /** Exclude the open step and its whole batch, retaining edits and prior steps from this turn. */
+  private parentHistoryEnd(session: Session): SessionLogOffset {
+    const { openTurnStartSeq, lastStepBoundary: step } = this.ctx.agents.turnBoundaryOf(session)
+    return openTurnStartSeq !== null && step?.kind === 'start' && step.seq > openTurnStartSeq
+      ? SessionLogOffset(step.seq)
+      : session.seq
+  }
+
   /** Create one local child under a name reserved before any await. */
   private startLocalNamed(
     spec: SubagentActivationSpec,
@@ -368,6 +377,7 @@ export class SubagentManager {
       // Capture before the first await: a later parent switch belongs to the
       // parent's future, not to this child.
       const delegatedPolicies = captureDelegatedPolicyOverrides(parent)
+      const parentEnd = this.parentHistoryEnd(parent.session)
 
       if (spec.agentOptions?.provider !== undefined || spec.agentOptions?.model !== undefined
         || spec.agentOptions?.reasoningEffort !== undefined) {
@@ -376,6 +386,7 @@ export class SubagentManager {
       const cwd = await this.resolveDirectory(spec, signal)
       const prepared = await prepare({
         sessionId: childId,
+        parentEnd,
         cwd,
         parent,
         signal,
@@ -384,7 +395,9 @@ export class SubagentManager {
       this.assertAdmitting(parent)
 
       const inheritedEventCount = SessionLogOffset(prepared.seed?.length ?? 0)
-      const seed = prepared.seed
+      const seed = prepared.seed === undefined || prepared.seed.length === 0
+        ? undefined
+        : buildForkSeed(prepared.seed, SessionSeq(prepared.seed.length - 1))
       let established!: Activation
       const messageId = await this.locks.run(childId, async () => {
         signal.throwIfAborted()
@@ -409,7 +422,7 @@ export class SubagentManager {
             parent,
             cwd,
             seed,
-            meta: childSessionMeta(parent, childDepth, prepared.seed !== undefined, spec.agentPreset),
+            meta: childSessionMeta(parent, childDepth, seed !== undefined, spec.agentPreset),
             inheritedEventCount,
             delegatedPolicies,
             descriptor,
@@ -1025,6 +1038,8 @@ export class SubagentManager {
       const { create, childId } = inputs
       let structured: StructuredAttachment | undefined
       const setup = async (childCtx: Context, child: Agent): Promise<void> => {
+        // Only the parent may consume messages still pending at delegation.
+        if (create?.seed !== undefined) child.inbox.clear()
         // Only fresh creation appends the descriptor and delegated policy after
         // the inherited marker; a cold resume replays those persisted events.
         if (inputs.composition.agentPreset !== undefined) {
@@ -1070,7 +1085,7 @@ export class SubagentManager {
           sessionId: childId,
           meta: create.meta,
           ...(create.seed === undefined ? {} : {
-            seed: create.seed, parentSource: { sessionId: create.parent.id, endSeq: SessionLogOffset(create.seed.length) },
+            seed: create.seed, parentSource: { sessionId: create.parent.id, endSeq: create.inheritedEventCount },
           }),
           inheritedEventCount: create.inheritedEventCount,
           agentOptions: inputs.agentOptions,

@@ -1,5 +1,5 @@
 ---
-description: "In-process fork subagent backend for users and maintainers choosing, configuring, or debugging children seeded with the parent's completed turns."
+description: "In-process fork subagents inherit completed steps and earlier tool results from the current turn."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-subagent-fork-in-process` is an in-process subagent backend that seeds each child with the parent's completed conversation turns: the child sees every finished turn and none of the in-flight one, so follow-up work builds on the conversation without duplicating it. A delegation tool reaches it under the `fork` provider name, and its behavior matches the spawn backend except for the session seed. Choose it when a subtask continues this conversation; choose spawn when the child must stand alone. The seed is a one-time snapshot taken at fork time: later parent turns never reach the child.
+`dsh-subagent-fork-in-process` registers the `fork` provider. A child can use the parent's completed steps, including earlier tool results from the turn that started it. The current step and all its tool calls stay with the parent. A resumed child uses its saved history.
 
 ## Table of Contents
 
@@ -29,11 +29,11 @@ Mount this backend when delegated work must build on the parent's conversation. 
 
 ### When to choose it
 
-Choose fork when the child needs the conversation's completed turns — a follow-up analysis, a review, a continuation. Choose spawn when the child should start clean, or an out-of-process backend when the child must not share this process. The seed carries conversation history only: the child still gets a fresh tool scope and none of the parent's authority.
+Choose `fork` for analysis, review or follow-up work that relies on the current conversation. Choose `spawn` for a fresh conversation or a separate process provider for process isolation. The child gets a fresh tool scope. Delegation policy controls permissions separately.
 
 ### Seed boundary
 
-The seed ends at the parent's last completed turn. A parent's current tool-calling turn is still open when a subagent starts, so that in-flight turn is never included; before the first completed turn the seed is empty and the child behaves like a fresh spawn.
+The manager captures the exclusive end of the parent log before awaiting model or directory resolution. During a step it stops immediately before `step/start`, excluding the whole tool batch. Between steps or while idle it includes every event already recorded. An empty log yields a fresh child.
 
 ### Minimal configuration
 
@@ -69,7 +69,7 @@ This section explains the design decisions behind the backend and where the beha
 
 ### Design concept
 
-This backend supplies the balanced completed-turn prefix of the parent log as the child session seed. The subagent service records the inherited range so results contain only the child’s own output.
+The child inherits the unmodified prefix through that cut. The child log then records `session/end-seed` and closes any open turn as `forked`. Only the parent consumes input pending at delegation. A result includes only the child's own output.
 
 ### Source map
 
@@ -79,7 +79,7 @@ This backend supplies the balanced completed-turn prefix of the parent log as th
 
 ### Run flow
 
-`prepareContinuable()` captures the parent’s completed-turn prefix once at creation. `startActivation()` creates the child with that seed, and the subagent service composes the inherited preset and optional structured output. The provider advertises agent options, output, and depth capabilities; independent preset selection is unsupported.
+`prepareContinuable()` reads the prefix up to `parentEnd`. The manager creates the child with the parent's preset revision and optional structured output. This provider supports model options and depth limits. A fork cannot select a different preset at creation.
 
 ### Lifecycle binding
 
@@ -109,11 +109,11 @@ Read these pages when the package-level contract is not enough; they move from t
 
 #### What the model sees
 
-The child receives the parent's balanced completed-turn prefix, then the new task as a message from the parent agent: `Agent <parent name> sent a message: ` followed by the task content verbatim. It joins the parent's preset revision, which supplies persona and tools. Parent agent-local restrictions are not copied. An optional structured-output request adds a child-only tool; the parent's current in-flight turn is excluded.
+After the inherited history the child receives `Agent <parent name> sent a message: ` followed by the task. The preset supplies its persona and tools. Agent-local restrictions are independent. A structured output request adds a child-only tool.
 
 #### Token effect
 
-Forking duplicates retained completed history into the child's request, which then accumulates its own tokens independently. A first-turn fork has no inherited history.
+Inherited context counts toward the child's input. Even on the first turn, a fork in the second step can include the first step's result.
 
 #### KV Cache effect
 
@@ -140,7 +140,7 @@ Append-only; newly visible content follows the reusable request prefix and does 
 
 These limits define when the backend is the wrong choice; they are current package constraints.
 
-- **The seed is a one-time snapshot** — the child sees the parent's completed turns as of the fork and nothing the parent logs afterwards; there is no live context sharing.
+- **History at delegation** — later parent events do not reach the child.
 - **Prefix reuse depends on matching request inputs** — parent and child messaging definitions match byte for byte; structured output, generated-SDK, route changes, or restored historical overrides can still break equality. Rationale: the [cache-preserving fork Agent Note](../../../.agents/notes/implemented/architecture/2026-08-10-fork-children-stay-one-shot.md).
 - **Shipped fork tools do not expose child LLM route selection** — they inherit the parent's provider and model so the copied history remains eligible for KV Cache reuse. Route selection stays disabled until a change can preserve reuse or expose a bounded recomputation cost.
 
