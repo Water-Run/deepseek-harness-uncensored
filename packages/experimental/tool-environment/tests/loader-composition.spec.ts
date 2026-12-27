@@ -171,7 +171,7 @@ async function agent(ctx: Context): Promise<Agent> {
   const value: Agent = {
     id, options: { provider: 'visual', model: 'vision-model' }, session: await createUnpublishedSession(ctx, { id }), model: unsupportedModel(), inbox: unsupportedInbox(),
     status: 'idle', ctx: ctx.plugin(() => {}).ctx,
-    followup: () => {}, steer: () => {}, inject: () => {}, send: () => {}, cancel() {},
+    followup: () => {}, steer: () => {}, inject: () => {}, send: () => {}, wake() {}, cancel() {},
     runMaintenance: task => task(new AbortController().signal),
     whenIdle: () => Promise.resolve(),
   }

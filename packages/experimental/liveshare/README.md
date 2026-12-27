@@ -27,6 +27,8 @@ Share a Session with colleagues through the normal DSH browser interface. The ow
 <a id="use-this-package"></a>
 ## Use this package
 
+Only the owner can call `session/resumeQueue`. Viewing a shared Session does not grant permission to run its queued messages.
+
 ### Profile and build requirements
 
 The manifest declares an installable `dsh.bundle` layer and a browser face. The bundle stays hidden until a profile enables it, as described in [Default visibility and enabling](#default-visibility-and-enabling); supported applications still start through `dsh --profile`.

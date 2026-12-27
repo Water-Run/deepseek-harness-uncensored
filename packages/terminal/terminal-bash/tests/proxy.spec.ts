@@ -28,7 +28,7 @@ function owner(ctx: Context, id: string, preset: string, cwd: string): Agent {
       version: SESSION_FORMAT_VERSION, id: sessionId, createdAt: 0, isSeeded: false, agentPreset: preset, cwd,
     }),
     model: unsupportedModel(), inbox: unsupportedInbox(),
-    send() {}, followup() {}, steer() {}, inject() {}, cancel() {},
+    send() {}, followup() {}, steer() {}, inject() {}, wake() {}, cancel() {},
     runMaintenance: task => task(new AbortController().signal), whenIdle: async () => {},
   }
 }

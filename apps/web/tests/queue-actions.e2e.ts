@@ -93,13 +93,18 @@ describe('web e2e: queue row actions', () => {
       { kind: 'hang', readyFile },
       recorded[0]!,
       recorded[0]!,
-      recorded[0]!,
+      ...(method === 'keyboard' ? [recorded[0]!] : []),
     ]
     await writeFile(overridePath, JSON.stringify(replay))
 
     const sessionEvents: SessionEvent[] = []
     scaffold = await launchWebScaffold({ extraOverlayPath: join(import.meta.dirname, 'pin-browse-picker.overlay.yml'), replayFixture: FIXTURE, replayOverride: overridePath, compareReplaySession: false })
     scaffold.ctx.on('session/event', (_session, event: SessionEvent) => { sessionEvents.push(event) })
+    let modelRequests = 0
+    scaffold.ctx.on('llm/stream', async function* (_options, next) {
+      modelRequests++
+      yield* next()
+    })
     browser = await chromium.launch()
     page = await newConversationReplayPage(browser)
     const tripwire = watchConsole(page)
@@ -303,8 +308,11 @@ describe('web e2e: queue row actions', () => {
     await expect.poll(() => page.getByRole('button', { name: 'Remove queued message' }).count())
       .toBe(2)
 
-    // The disabled Send button must dismiss the active Stop tooltip without mouseleave.
-    await expect.poll(() => page.getByRole('tooltip').count()).toBe(0)
+    // The Stop tooltip must not outlive Stop. A click dismisses it; after a keyboard Stop the
+    // still-hovered primary button shows the Resume queue tooltip instead.
+    await expect.poll(() => page.getByRole('tooltip', { name: 'Stop generating Esc Esc', exact: true }).count()).toBe(0)
+    if (method === 'button') await expect.poll(() => page.getByRole('tooltip').count()).toBe(0)
+    else await page.getByRole('tooltip', { name: 'Resume queue', exact: true }).waitFor()
     const preservedSnapshot = await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(PRESERVED_EXPECTED, preservedSnapshot, MODE)
     const expanded = await captureExpandedTurnProcessAria(
@@ -314,15 +322,28 @@ describe('web e2e: queue row actions', () => {
     )
     await compareOrRefreshGolden(PRESERVED_EXPANDED_EXPECTED, expanded, MODE)
 
+    const requests: string[] = []
+    page.on('request', (request) => {
+      const route = new URL(request.url()).pathname
+      if (route === '/api/session/prompt' || route === '/api/session/resumeQueue') requests.push(route)
+    })
     const settled = scaffold.whenTurnSettled()
-    await input.fill(WAKE)
-    await input.press('Enter')
+    const direct = method === 'button'
+    if (direct) {
+      await page.getByRole('button', { name: 'Resume queue', exact: true }).click()
+    } else {
+      await input.fill(WAKE)
+      await input.press('Enter')
+    }
     await settled
+    const expected = direct ? [ACTIVE_PROMPT, EDITED_CONTENT, TAIL] : [ACTIVE_PROMPT, EDITED_CONTENT, TAIL, WAKE]
     await expect.poll(() => turnEndReasons(sessionEvents), { timeout: 15_000 })
-      .toEqual(['aborted', 'completed', 'completed', 'completed'])
+      .toEqual(expected.map((_, index) => index === 0 ? 'aborted' : 'completed'))
     expect(sessionEvents.flatMap(event => event.type === 'user/message' && event.data.source.kind === 'user'
       ? event.data.content.flatMap(block => block.type === 'text' ? [block.text] : [])
-      : [])).toEqual([ACTIVE_PROMPT, EDITED_CONTENT, TAIL, WAKE])
+      : [])).toEqual(expected)
+    expect(requests).toEqual([direct ? '/api/session/resumeQueue' : '/api/session/prompt'])
+    expect(modelRequests).toBe(expected.length)
     await expect.poll(() => page.locator('[data-queue-dock]').count()).toBe(0)
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])

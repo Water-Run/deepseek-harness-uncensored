@@ -25,7 +25,7 @@ import {
   acknowledgeReloadConnectionLoss, assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, readPersistedEvents, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newConversationReplayPage, openSettings, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, dismissSessionPanel, newConversationReplayPage, openSettings, saveFailureShot, showSessionPanel } from './support.ts'
 
 const BASE_FIXTURE = fileURLToPath(new URL('../../../snapshots/web/live-interactions/session.v3.jsonl', import.meta.url))
 
@@ -96,6 +96,15 @@ describe.skipIf(MODE === 'record')('web e2e: composer interrupt for a running co
   let childId: SessionId
   let tripwire: ReturnType<typeof watchConsole>
   const apiCalls: string[] = []
+
+  const childRow = async () => (await showSessionPanel(page))
+    .locator('[data-session-panel-activities="subagents"] [data-activity-row]')
+    .filter({ hasText: LABEL })
+
+  const openChild = async () => {
+    await (await childRow()).getByRole('button').filter({ hasText: LABEL }).press('Enter')
+    await dismissSessionPanel(page)
+  }
 
   beforeAll(async () => {
     sidecarRoot = await mkdtemp(join(tmpdir(), 'dsh-web-subagent-interrupt-ui-'))
@@ -177,7 +186,7 @@ describe.skipIf(MODE === 'record')('web e2e: composer interrupt for a running co
     const warningStart = tripwire.warnings.length
     await page.reload({ waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
-    await page.getByRole('button', { name: /1 subagent/ }).waitFor({ timeout: 15_000 })
+    await (await childRow()).waitFor({ timeout: 15_000 })
     acknowledgeReloadConnectionLoss(tripwire, warningStart)
     expect(scaffold.ctx.agents.get(childId)?.status).toBe('running')
   }, 120_000)
@@ -215,11 +224,10 @@ describe.skipIf(MODE === 'record')('web e2e: composer interrupt for a running co
       await page.reload({ waitUntil: 'load' })
       await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
       acknowledgeReloadConnectionLoss(tripwire, warningStart)
-      await page.getByRole('button', { name: /1 subagent/ }).click()
-      await page.getByRole('treeitem', { name: new RegExp(LABEL) }).press('Enter')
+      await openChild()
       const input = page.locator('[data-composer-input]').first()
       await input.waitFor({ timeout: 15_000 })
-      await page.getByText(/^Explain event sourcing in one sentence\./)
+      await page.getByRole('button', { name: /^Task message received/ })
         .waitFor({ timeout: 15_000 })
       expect(await input.isDisabled()).toBe(false)
       const stop = page.getByRole('button', { name: 'Stop generating' })
@@ -277,8 +285,7 @@ describe.skipIf(MODE === 'record')('web e2e: composer interrupt for a running co
     acknowledgeReloadConnectionLoss(tripwire, warningStart)
     await page.getByRole('navigation', { name: 'Session hierarchy' })
       .getByRole('button').first().click()
-    await page.getByRole('button', { name: /1 subagent/ }).click()
-    await page.getByRole('treeitem', { name: new RegExp(LABEL) }).press('Enter')
+    await openChild()
     // A live continuable child advertises the ordinary steer-all gesture, so
     // that placeholder is the composer's accessible name in this window. It
     // changes back as the queue drains, so later interactions address the
@@ -353,15 +360,15 @@ describe.skipIf(MODE === 'record')('web e2e: composer interrupt for a running co
     await aborted
 
     // Parked: the Activation stays resident and idle with the retained
-    // follow-up; the primary returns to Send without a new turn starting.
+    // follow-up; the primary offers Resume queue without a new turn starting.
     await expect.poll(() => scaffold.ctx.agents.get(childId)?.status, { timeout: 15_000 }).toBe('idle')
     const child = scaffold.ctx.agents.get(childId)
     expect(child).toBeDefined()
     expect(child!.inbox.nextTurn).toHaveLength(3)
     expect(child!.session.snapshotEvents().filter(event => event.type === 'turn/start')).toHaveLength(2)
-    await page.getByRole('button', { name: 'Send message' }).waitFor({ timeout: 15_000 })
+    await page.getByRole('button', { name: 'Resume queue' }).waitFor({ timeout: 15_000 })
 
-    // Only the waking send resumes the parked queue, FIFO, to settlement.
+    // A waking send resumes the parked queue, FIFO, to settlement.
     await input.fill(WAKING)
     await input.press('Enter')
     await expect.poll(() => page.getByText(REARMED_ANSWER, { exact: true }).count(), { timeout: 30_000 }).toBe(1)
@@ -377,9 +384,18 @@ describe.skipIf(MODE === 'record')('web e2e: composer interrupt for a running co
       && event.data.source.kind === 'user'
       ? event.data.content.flatMap(block => block.type === 'text' ? [block.text] : [])
       : [])
-    expect(userTexts[0]).toBe(INITIAL)
-    expect(userTexts[1]).toMatch(/^Your final answer is delivered automatically if your parent is still online\./)
-    expect(userTexts.slice(2)).toEqual([REARM, REARM_WAKE, EDITED_FOLLOWUP, WAKING])
+    expect(userTexts).toEqual([REARM, REARM_WAKE, EDITED_FOLLOWUP, WAKING])
+    const delegatedTask = events.find(event => event.type === 'user/message'
+      && event.data.source.kind === 'agent-message')
+    const taskContent = delegatedTask?.type === 'user/message' ? delegatedTask.data.content : undefined
+    expect(taskContent).toHaveLength(3)
+    expect(taskContent?.slice(0, 2)).toEqual([
+      { type: 'text', text: 'Agent lead sent a message: ' },
+      { type: 'text', text: INITIAL },
+    ])
+    const guidance = taskContent?.[2]
+    expect(guidance?.type === 'text' && guidance.text)
+      .toMatch(/^Your final answer is delivered automatically if your parent is still online\./)
     const imageMessage = events.find(event => event.type === 'user/message'
       && event.data.content.some(block => block.type === 'image'))
     expect(imageMessage?.type === 'user/message' && imageMessage.data.content.map(block => block.type)).toEqual(['image'])

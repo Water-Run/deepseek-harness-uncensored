@@ -14,6 +14,8 @@
   - region "Environment":
     - heading "Environment" [level=2]:
       - button "Environment" [expanded]
+    - text: workspace
+    - button "Edit workspace"
     - text: workspace {{cwd}}
 - navigation "Turn navigation":
   - button "Jump to turn 1"

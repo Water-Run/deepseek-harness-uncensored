@@ -10,18 +10,28 @@ function isAudit(value: unknown, types: Set<string>): value is { type: string } 
   return value !== null && typeof value === 'object' && 'type' in value && typeof value.type === 'string' && types.has(value.type)
 }
 
-it.each(['session-environment-projection.json', 'input-prediction-projection.json', 'memory-extraction-projection.json', 'target-admission-projection.json'])(
-  'preserves %s audit data without turning it into submitted conversation text', async (fixture) => {
+it.each([
+  'session-environment-projection.json', 'queue-resume-projection.json', 'input-prediction-projection.json',
+  'memory-extraction-projection.json', 'target-admission-projection.json',
+])(
+  'preserves %s with one notification per event and an unchanged assistant response', async (fixture) => {
     const expectedPath = fileURLToPath(new URL(`./expected/${fixture}`, import.meta.url))
     const expected = JSON.parse(await readFile(expectedPath, 'utf8')) as { finalResponse: string; auditEvents: { type: string }[] }
     const types = new Set(expected.auditEvents.map(event => event.type))
-    const eventKey = types.has('environment/change') ? 'FAKE_BEFORE_RESPONSE_EVENTS' : 'FAKE_SESSION_EVENTS'
+    const beforeResponse = types.has('environment/change') || types.has('user/message')
+    const eventKey = beforeResponse ? 'FAKE_BEFORE_RESPONSE_EVENTS' : 'FAKE_SESSION_EVENTS'
     const harness = createProcessDeepSeekHarness({ command: process.execPath, args: [fakeRuntime],
       environment: () => ({ ...process.env, FAKE_TEXT: expected.finalResponse, [eventKey]: JSON.stringify(expected.auditEvents) }),
       description: 'scripted SDK Session events', initializeTimeoutMs: 5000,
     })
     try {
       const result = await harness.run('Keep the original response.', { sessionId: 'sdk-audit' })
+      if (types.has('user/message')) {
+        const enqueued = result.events.flatMap(event => event.type === 'agent/inbox/spliced' ? event.data.inserted.map(item => item.id) : [])
+        const delivered = result.events.flatMap(event => event.type === 'user/message' ? [event.data.id] : [])
+        expect(enqueued).toHaveLength(1)
+        expect(delivered).toEqual(enqueued)
+      }
       expect({
         finalResponse: result.finalResponse,
         auditEvents: result.events.filter(event => isAudit(event, types)),

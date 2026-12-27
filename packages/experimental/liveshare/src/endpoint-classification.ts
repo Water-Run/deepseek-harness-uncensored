@@ -176,6 +176,7 @@ export const VIEWER_ENDPOINT_CLASSES = {
   'session/searchStream': 'owner-only', // owner searches across Sessions
   'session/selectModel': 'owner-only', // owner selects a Session model
   'session/updateQueue': 'owner-only', // owner edits queued input
+  'session/resumeQueue': 'owner-only', // owner resumes queued input
   'desktopFiles/applications': 'owner-only', // owner lists a Host file's desktop applications
   'credentials/describe': 'owner-only', // owner credentials; secrets never reach a reader
   'credentials/set': 'owner-only', // owner credentials; secrets never reach a reader

@@ -10,7 +10,7 @@ import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { type ToolCallId, createUserMessage, expandAssistantStream } from '@deepseek-ai/dsh-llm'
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import LlmRuntime from '@deepseek-ai/dsh-llm'
 import { type SessionId, TurnEndReason } from '@deepseek-ai/dsh-session'
@@ -221,6 +221,84 @@ describe('Agent.cancel()', () => {
     send(agent, 'wake it')
     await idle
     expect(userTexts(agent)).toEqual(['active', 'preserved', 'wake it'])
+    expect(adapter.requests).toHaveLength(3)
+  })
+
+  it('wake() consumes preserved queued work in order without inserting an extra user message', async () => {
+    const adapter = new MockAdapter([
+      'hang',
+      textResponse('first preserved'),
+      textResponse('second preserved'),
+    ])
+    const ctx = await harness(adapter)
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('wake-preserved-order'), { provider: 'mock', model: 'mock' })
+
+    // No-op when idle with empty inbox.
+    agent.wake()
+    expect(agent.status).toBe('idle')
+    expect(adapter.requests).toHaveLength(0)
+
+    send(agent, 'active')
+    await vi.waitFor(() => { expect(adapter.requests).toHaveLength(1) })
+    send(agent, 'Q1')
+    send(agent, 'Q2')
+    // Safe no-op while already running normally.
+    agent.wake()
+    agent.cancel({ kind: 'user' }, { keepInbox: true })
+    await agent.whenIdle()
+
+    expect(userTexts(agent)).toEqual(['active'])
+    expect(agent.inbox.nextTurn).toHaveLength(2)
+
+    const idle = waitForIdle(ctx, agent)
+    agent.wake()
+    await idle
+    expect(userTexts(agent)).toEqual(['active', 'Q1', 'Q2'])
+    expect(agent.inbox.nextTurn).toHaveLength(0)
+    expect(adapter.requests).toHaveLength(3)
+  })
+
+  it('wake() latches behind an aborting turn or maintenance task and is ignored after disposal', async () => {
+    const adapter = new MockAdapter([
+      'hang-slow',
+      textResponse('after abort'),
+      textResponse('after maintenance'),
+    ])
+    const ctx = await harness(adapter)
+    const handle = await ctx.agents.create({
+      sessionId: brandString<SessionId>('wake-latch-and-dispose'),
+      agentOptions: { provider: 'mock', model: 'mock' },
+    })
+    const { agent } = handle
+
+    // Latch across an aborting turn's convergence window.
+    send(agent, 'active')
+    await vi.waitFor(() => { expect(adapter.requests).toHaveLength(1) })
+    send(agent, 'preserved-abort')
+    agent.cancel({ kind: 'user' }, { keepInbox: true })
+    agent.wake()
+    await agent.whenIdle()
+    expect(userTexts(agent)).toEqual(['active', 'preserved-abort'])
+    expect(agent.inbox.nextTurn).toHaveLength(0)
+
+    // Latch across an active maintenance task.
+    const releaseMaintenance = Promise.withResolvers<undefined>()
+    const maintenanceDone = agent.runMaintenance(async () => {
+      agent.inbox.append('next-turn', createUserMessage({ content: [{ type: 'text', text: 'after-maint' }], source: { kind: 'user' } }))
+      agent.wake()
+      await releaseMaintenance.promise
+    })
+    expect(adapter.requests).toHaveLength(2)
+    releaseMaintenance.resolve(undefined)
+    await maintenanceDone
+    await agent.whenIdle()
+    expect(userTexts(agent)).toEqual(['active', 'preserved-abort', 'after-maint'])
+    expect(adapter.requests).toHaveLength(3)
+
+    // No-op after disposal begins even when inbox has pending work.
+    agent.inbox.append('next-turn', createUserMessage({ content: [{ type: 'text', text: 'post-dispose' }], source: { kind: 'user' } }))
+    await handle.dispose()
+    agent.wake()
     expect(adapter.requests).toHaveLength(3)
   })
 

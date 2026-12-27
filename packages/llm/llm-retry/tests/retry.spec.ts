@@ -755,9 +755,11 @@ describe('provider-routed retry policy', () => {
     const retriedContext = JSON.stringify(adapter.requests[1]?.messages)
     expect(retriedContext).not.toContain(diagnostic)
     expect(retriedContext).not.toContain('discarded partial output')
-    expect(agent.session.snapshotEvents().some(event =>
-      event.type === 'llm/retry' && event.data.failure.message === diagnostic,
-    )).toBe(true)
+    const events = agent.session.snapshotEvents()
+    expect(events.find(event => event.type === 'llm/retry')).toMatchObject({
+      data: { failure: { code: 'AUTH', message: 'Provider authentication failed' } },
+    })
+    expect(JSON.stringify(events)).not.toContain(diagnostic)
   })
 
   it('lets downstream specialized recovery run before always fallback', async () => {

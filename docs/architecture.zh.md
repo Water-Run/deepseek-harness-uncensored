@@ -78,6 +78,8 @@ Subagent Activation 拥有运行时树成员关系。
 
 AgentLoop 回滚失败的初始化，并在启动已排队工作前等待串行 `agent/created`；关闭时即使队列清理失败，也会取消并等待当前工作，再释放资源（[顺序](../packages/core/agent-loop/README.zh.md#understand-the-implementation)）。
 
+`Agent.wake()` 让现有驱动器处理收件箱中待发送的消息，不另存一条提示。取消或维护期间发起的请求等智能体空闲后再执行。
+
 [事件生产者与消费者](event-producer-consumer.zh.md)。
 
 <a id="turn-flow"></a>

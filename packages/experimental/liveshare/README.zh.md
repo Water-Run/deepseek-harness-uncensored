@@ -27,6 +27,8 @@ DSHU 在独立资料目录内保存所有者的分享状态。自动重连停止
 <a id="use-this-package"></a>
 ## 使用本包
 
+只有所有者可以调用 `session/resumeQueue`。能查看共享会话不代表能让会话执行队列中的消息。
+
 ### Profile 与构建要求
 
 manifest（元数据清单）声明可安装的 `dsh.bundle` 层和浏览器端入口。该组合包在被 profile 启用前保持隐藏，见[默认可见性与启用](#default-visibility-and-enabling)；受支持的应用仍通过 `dsh --profile` 启动。

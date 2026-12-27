@@ -153,6 +153,8 @@ console.log(result.finalResponse)
 
 ### 自有活动流程
 
+继续发送队列会保留原消息 ID。订阅方只会收到一次原始 `user/message`，恢复操作本身不会插入新提示词。
+
 一次运行会订阅会话树、把提示词排入队列，等待提示词的消息 id 出现在持久的 `agent/inbox/spliced` 回执中，然后持续收集通知，直到整个 agent 报告 `idle`。`finalResponse` 从收集到的事件中最后一条 `assistant/message` 派生。传输丢失、超时与协议违例会使本次运行被拒绝；模型结果仍可在事件流中观察，但不会归属于某一输入。
 
 ### 错误与关闭

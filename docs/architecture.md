@@ -78,6 +78,8 @@ Subagent Activations own runtime tree membership.
 
 AgentLoop rolls back failed initialization and awaits serial `agent/created` before queued work; shutdown cancels and awaits active work despite queue-cleanup failures before releasing resources ([ordering](../packages/core/agent-loop/README.md#understand-the-implementation)).
 
+`Agent.wake()` asks the existing driver to process pending inbox work. No extra prompt is stored. A request during cancellation or maintenance waits for the Agent to become idle.
+
 [Event producers and consumers](event-producer-consumer.md).
 
 <a id="turn-flow"></a>

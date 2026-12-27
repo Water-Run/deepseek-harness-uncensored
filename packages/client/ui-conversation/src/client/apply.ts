@@ -507,6 +507,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
           toggleCommandMenu: undefined,
           stop: undefined,
           retry: undefined,
+          resumeQueue: undefined,
           hooks: {
             stopShortcut,
             busyEnter: submissionPolicy.busyEnter,
@@ -593,6 +594,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
           return sessions.binding(sessionId)?.session.predict(draft, signal, locale) ?? Promise.resolve('')
         },
         retry: (failureSeq) => { inputHub.retry(sessionId, failureSeq) },
+        resumeQueue: () => scopedConversation(sessions, sessionId).resumeQueue(),
         hooks: {
           stopShortcut,
           busyEnter: submissionPolicy.busyEnter,

@@ -333,6 +333,7 @@ function mount(
           usePredictionPreference={bindSnapshotSelector(createSnapshotStore({ enabled: true, failed: false }))}
           useBusyEnter={bindSnapshotSelector(createSnapshotStore<'queue' | 'steer'>('queue'))}
           retry={undefined}
+          resumeQueue={undefined}
           useStopShortcut={bindSnapshotSelector(createSnapshotStore<readonly string[]>([]))}
           useNotices={bindSnapshotSelector(wiring.notices)}
           useLexicon={bindSnapshotSelector(wiring.lexicon)}

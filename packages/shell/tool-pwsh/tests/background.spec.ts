@@ -158,6 +158,20 @@ describe('background pwsh output', () => {
     expect(jobs.get(job!.id).detail).toBe('exit code: 0')
   })
 
+  it('omits job description when a background pwsh call omits description', async () => {
+    const { ctx, pwsh } = await setup()
+    const scripted = observableProcess({ stdout: { text: 'ok\n' }, stderr: { text: '' } })
+    pwsh.backgroundHandler = () => scripted.proc
+
+    await call(ctx, { command: 'Write-Output ok', run_in_background: true })
+    const job = ctx.jobs.list()[0]
+    expect(job).toBeDefined()
+    expect(job?.label).toBe('Write-Output ok')
+    expect(job?.description).toBeUndefined()
+    scripted.finish()
+    await until(() => ctx.jobs.get(job!.id).status === 'completed' ? true : undefined)
+  })
+
   it('a failing reader warns once and never fakes a terminal state onto the running job', async () => {
     const { ctx, pwsh } = await setup()
     const warn = vi.fn()
@@ -225,6 +239,7 @@ describe('owned background output (pwsh)', () => {
       ctx,
       send: () => {},
       followup: () => {},
+      wake: () => {},
       steer: () => {},
       inject: () => {},
       cancel: () => {},
@@ -232,6 +247,10 @@ describe('owned background output (pwsh)', () => {
       whenIdle: () => Promise.resolve(),
     }
     ctx.agents.register(owner)
+    const local = { DSH_TEST_OWNER: owner.id }
+    const environment = vi.fn(async () => local)
+    ctx.provide('securityProxy', { environment })
+    const resolve = vi.spyOn(pwsh, 'resolve')
     const scripted = observableProcess()
     pwsh.backgroundHandler = () => scripted.proc
     await executeToolFixture(ctx, {
@@ -241,6 +260,10 @@ describe('owned background output (pwsh)', () => {
       arguments: { command: 'Get-Slow', description: 'test command', run_in_background: true },
       agent: owner,
     })
+    expect(environment).toHaveBeenCalledExactlyOnceWith(owner, 'pwsh')
+    const request = resolve.mock.calls[0]?.[0]
+    expect(request?.env).toEqual(local)
+    expect(request?.env).not.toBe(local)
     const owned = ctx.jobs
     const job = owned.list(owner.id)[0]
     expect(job).toBeDefined()
@@ -296,17 +319,22 @@ describe('foreground commands as jobs (pwsh)', () => {
     const scripted = runningExecution('early-output\n')
     pwsh.backgroundHandler = () => scripted.proc
 
-    const result = await call(ctx, { command: 'Get-Slow', description: 'test command', timeoutMs: 250 })
+    const pending = call(ctx, { command: 'Get-Slow', description: 'test command', timeoutMs: 250 })
+    const initial = await until(() => ctx.jobs.list()[0])
+    expect(initial.attached).toBe(true)
+    const result = await pending
     const body = (result.content[0] as { text: string }).text
     expect(body).toContain('early-output')
     const jobId = ctx.jobs.list()[0]?.id
+    expect(jobId).toBe(initial.id)
     expect(jobId).toMatch(/^pwsh-[0-9a-f]{16}$/)
     expect(body).toContain(`moved to background job ${jobId}]`)
     expect(body.endsWith(`moved to background job ${jobId}]`)).toBe(true)
 
     const jobs = ctx.jobs
     const job = jobs.list()[0]
-    expect(job).toMatchObject({ id: jobId, kind: 'pwsh', status: 'running' })
+    expect(job).toMatchObject({ id: jobId, kind: 'pwsh', status: 'running', description: 'test command' })
+    expect(job?.attached).toBeUndefined()
     // The hand-over was one consuming read: the next read repeats nothing.
     expect(jobs.read(job!.id).chunks).toEqual([])
     scripted.finish()
@@ -439,10 +467,26 @@ describe('foreground commands as jobs (pwsh)', () => {
       arguments: { command: 'Get-Slow', description: 'test command', timeoutMs: 100 },
     })
     const job = await until(() => ctx.jobs.list()[0])
+    expect(job.attached).toBe(true)
+    const detached: string[] = []
+    ctx.jobs.events.subscribe({ owners: 'all' }, (event) => {
+      if (event.type === 'detached') detached.push(event.job.id)
+    })
     controller.abort()
     const result = await pending
     expect(result.isError).toBe(true)
-    expect(ctx.jobs.get(job.id).status).toBe('stopping')
+    const lingering = ctx.jobs.get(job.id)
+    expect(lingering.status).toBe('stopping')
+    expect(lingering.attached).toBeUndefined()
+    expect(detached).toEqual([job.id])
+    const listed = await executeToolFixture(ctx, {
+      signal: testToolSignal,
+      callId: brandString<ToolCallId>('pwsh-call-aborted-slow-kill-list'),
+      name: 'job_list',
+      arguments: {},
+    })
+    expect(listed.isError).toBe(false)
+    expect((listed.content[0] as { text: string }).text).toContain(job.id)
     scripted.finish()
     await until(() => ctx.jobs.get(job.id).status === 'completed' ? true : undefined)
   })
@@ -476,6 +520,7 @@ describe('foreground commands as jobs (pwsh)', () => {
       ctx,
       send: () => {},
       followup: () => {},
+      wake: () => {},
       steer: () => {},
       inject: () => {},
       cancel: () => {},

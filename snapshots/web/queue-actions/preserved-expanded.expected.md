@@ -14,6 +14,8 @@
   - region "Environment":
     - heading "Environment" [level=2]:
       - button "Environment" [expanded]
+    - text: workspace
+    - button "Edit workspace"
     - text: workspace {{cwd}}
 - text: Reply with a one-sentence description of event sourcing, then stop. {{clock}}
 - button "Copy"
@@ -45,7 +47,7 @@
 - button "Add files or run commands"
 - 'button "Access mode, current: Full access"': Full access
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
-- button "Send message" [disabled]
+- button "Resume queue"
 - button "Quick ask"
 - button "Side chat"
 - button "Goal"

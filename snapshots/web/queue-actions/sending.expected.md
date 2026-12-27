@@ -14,6 +14,8 @@
   - region "Environment":
     - heading "Environment" [level=2]:
       - button "Environment" [expanded]
+    - text: workspace
+    - button "Edit workspace"
     - text: workspace {{cwd}}
 - text: Reply with a one-sentence description of event sourcing, then stop. {{clock}}
 - button "Copy"

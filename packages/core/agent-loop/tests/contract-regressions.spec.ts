@@ -821,14 +821,16 @@ describe('a finish-error stream chunk ends the turn as error, not completed', ()
     send(agent, 'go')
     await waitForIdle(ctx, agent)
 
-    expect(reasons).toEqual([{ kind: 'error', error: failure }])
+    const recorded = { ...failure, message: 'Provider authentication failed' }
+    expect(reasons).toEqual([{ kind: 'error', error: recorded }])
     expect(errors).toHaveLength(1)
     expect(errors[0]).toBeInstanceOf(LlmError)
-    expect((errors[0] as LlmError).failure).toEqual(failure)
+    expect((errors[0] as LlmError).failure).toEqual(recorded)
 
     const events = agent.session.snapshotEvents()
+    expect(JSON.stringify(events)).not.toContain(failure.message)
     const turnEnd = events.find(event => event.type === 'turn/end')
-    expect(turnEnd).toMatchObject({ data: { reason: { kind: 'error', error: failure } } })
+    expect(turnEnd).toMatchObject({ data: { reason: { kind: 'error', error: recorded } } })
     // A failed step must not synthesize an assistant message.
     expect(events.some(event => event.type === 'assistant/message')).toBe(false)
   })

@@ -14,6 +14,8 @@
   - region "Environment":
     - heading "Environment" [level=2]:
       - button "Environment" [expanded]
+    - text: workspace
+    - button "Edit workspace"
     - text: workspace {{cwd}}
 - group "Command input": /goal Keep the composer context panels aligned
 - 'button "goal Goal created Status: active Objective: Keep the composer context panels aligned Rounds: 0/256 Activation: armed Commands: /goal edit <objective>, /goal pause, /goal clear"'

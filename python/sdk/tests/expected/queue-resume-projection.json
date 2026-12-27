@@ -1,0 +1,51 @@
+{
+  "finalResponse": "Resumed once.",
+  "auditEvents": [
+    {
+      "type": "user/message",
+      "seq": 2,
+      "time": 0,
+      "data": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Keep the original response."
+          }
+        ],
+        "source": {
+          "kind": "user"
+        },
+        "role": "user",
+        "id": "fake-user-0"
+      },
+      "surfaceOp": "append"
+    }
+  ],
+  "auditNotifications": [
+    {
+      "method": "session.event",
+      "event": {
+        "type": "user/message",
+        "seq": 2,
+        "time": 0,
+        "data": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Keep the original response."
+            }
+          ],
+          "source": {
+            "kind": "user"
+          },
+          "role": "user",
+          "id": "fake-user-0"
+        },
+        "surfaceOp": "append"
+      }
+    }
+  ],
+  "assistantTexts": [
+    "Resumed once."
+  ]
+}

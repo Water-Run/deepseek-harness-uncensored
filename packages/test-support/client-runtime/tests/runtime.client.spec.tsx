@@ -146,6 +146,24 @@ describe('sessions', () => {
     await runtime.dispose()
   })
 
+  it('offers no default prediction and publishes deletion after the fixture leaves the catalog', async () => {
+    const runtime = await runtimeWithFrame()
+    const id = 'fixture-to-delete' as SessionId
+    try {
+      await runtime.sessions.add({ id })
+      using reference = runtime.sessions.retain(id, { source: 'testFixture', connection: false })
+      await reference.ready
+      await expect(reference.binding.session.predict('draft', new AbortController().signal)).resolves.toBe('')
+      const deleted = vi.fn((sessionId: SessionId) => {
+        expect(runtime.sessions.list.getSnapshot().ids).not.toContain(sessionId)
+      })
+      runtime.ctx.on('client-session/deleted', deleted)
+      await expect(runtime.sessions.delete(id)).resolves.toEqual({ ok: true, value: { deletedSessionIds: [id] } })
+      expect(deleted).toHaveBeenCalledWith(id)
+      expect(runtime.sessions.calls).toContainEqual({ method: 'delete', args: [id] })
+    } finally { await runtime.dispose() }
+  })
+
   it('mints REAL-tag scopes lazily and resolves them through the production scopeOf; bindings expose the behavior face', async () => {
     const runtime = await runtimeWithFrame()
     const prompt = vi.fn()
@@ -760,6 +778,7 @@ describe('fixture session face', () => {
       attachmentId: AttachmentId('att-1'), mediaType: 'image/png', bytes: 1, width: 1, height: 1,
     })).toThrow(/readAttachment is not stubbed/)
     expect(() => bare.updateQueue()).toThrow(/updateQueue is not stubbed/)
+    expect(() => bare.resumeQueue()).toThrow(/resumeQueue is not stubbed/)
     expect(() => bare.cancel()).toThrow(/cancel is not stubbed/)
     expect(() => bare.command()).toThrow(/command is not stubbed/)
     expect(() => bare.loadOlder()).toThrow(/loadOlder is not stubbed/)

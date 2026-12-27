@@ -1,4 +1,4 @@
-/** Background-job menu geometry over the normal Browser dock in the shipped Web composition. */
+/** Background job visibility and focus beside the browser in the Session panel. */
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -11,10 +11,10 @@ import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { JobId } from '@deepseek-ai/dsh-jobs'
 import {
-  assertFixtureInventory, compareOrRefreshGolden, launchWebScaffold, seedSession,
+  assertFixtureInventory, compareOrRefreshGolden, launchWebScaffold, seedSession, selectedSessionFixture,
   watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { hideSessionPanel, newConversationReplayPage, saveFailureShot, sessionPanelToggle, showSessionPanel } from './support.ts'
 
 const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v3.jsonl', import.meta.url))
 const EXPECTED_DIR = fileURLToPath(new URL('./expected/jobs-menu-layering', import.meta.url))
@@ -24,40 +24,25 @@ const SEED_ID = SessionId('jobs-menu-layering-web-e2e')
 const RELEASE = '.jobs-menu-layering.release'
 const COMMAND = `printf 'jobs-menu-%s\\n' output; for _ in $(seq 1 3000); do [ -e ${RELEASE} ] && break; sleep 0.2; done`
 
-/** Measure actual overlap and hit testing; ARIA alone cannot expose clipping or stacking. */
+/** Both the live output and the embedded browser must be clickable through a resize. */
 function placement(page: Page) {
   return page.evaluate(() => {
-    const list = document.querySelector<HTMLElement>('ul[aria-label="Background jobs"]')
-    const anchor = document.querySelector<HTMLElement>('button[aria-label="1 background job"]')
+    const panel = document.querySelector<HTMLElement>('[data-session-panel]')
     const frame = document.querySelector<HTMLElement>('[data-sidebar-browser-frame]')
-    const dock = document.querySelector<HTMLElement>('[data-sidebar-right-panel][data-sidebar-right-open]')
-    if (list === null || anchor === null || frame === null || dock === null) {
-      throw new Error('job menu, trigger, or Browser dock is missing')
-    }
-    const menu = list.closest<HTMLElement>('[data-menu-material]') ?? list
-    const box = menu.getBoundingClientRect()
-    const trigger = anchor.getBoundingClientRect()
+    const dock = document.querySelector<HTMLElement>('[data-rightbar-col]')
+    if (!panel || !frame || !dock) throw new Error('Session panel or Browser dock missing')
+    const box = panel.getBoundingClientRect()
     const browser = frame.getBoundingClientRect()
-    const left = Math.max(box.left, browser.left)
-    const right = Math.min(box.right, browser.right)
-    const top = Math.max(box.top, browser.top)
-    const bottom = Math.min(box.bottom, browser.bottom)
-    const overlapsBrowser = right - left > 8 && bottom - top > 8
-    const aboveBrowser = overlapsBrowser && [0.25, 0.5, 0.75].every(x =>
-      [0.25, 0.5, 0.75].every(y => menu.contains(document.elementFromPoint(
-        left + (right - left) * x, top + (bottom - top) * y,
+    const inside = (element: HTMLElement, rect: DOMRect): boolean => [0.25, 0.5, 0.75].every(x =>
+      [0.25, 0.5, 0.75].every(y => element.contains(document.elementFromPoint(
+        rect.left + rect.width * x, rect.top + rect.height * y,
       ))))
-    const verticalGap = Math.min(Math.abs(box.top - trigger.bottom - 5), Math.abs(trigger.top - box.bottom - 5))
-    const horizontalAlignment = Math.min(Math.abs(box.left - trigger.left), Math.abs(box.right - trigger.right))
     return {
-      dockMode: dock.dataset.sidebarRightPanel,
-      bodyMounted: menu.parentElement === document.body,
-      fixed: getComputedStyle(menu).position === 'fixed',
-      anchored: verticalGap <= 1 && horizontalAlignment <= 1,
-      viewportBounded: box.left >= 11 && box.top >= 11
-        && box.right <= innerWidth - 11 && box.bottom <= innerHeight - 11,
-      overlapsBrowser,
-      aboveBrowser,
+      presentation: panel.dataset.sessionPanel,
+      viewportBounded: box.left >= 0 && box.top >= 0 && box.bottom <= innerHeight,
+      besideDock: box.right <= dock.getBoundingClientRect().left,
+      panelInteractive: inside(panel, box),
+      browserInteractive: inside(frame, browser),
     }
   })
 }
@@ -74,9 +59,9 @@ describe.skipIf(MODE === 'record')('web e2e: jobs menu layering', () => {
     scaffold = await launchWebScaffold({
       extraOverlayPath: fileURLToPath(new URL('./sidebar-browser.overlay.yml', import.meta.url)),
     })
-    await seedSession(scaffold, await readFile(FIXTURE, 'utf8'), SEED_ID)
+    await seedSession(scaffold, await readFile(await selectedSessionFixture(FIXTURE), 'utf8'), SEED_ID)
     browser = await chromium.launch()
-    page = await newEnglishPage(browser)
+    page = await newConversationReplayPage(browser)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.route('https://browser.test/**', async route => route.fulfill({
       contentType: 'text/html', body: '<h1>Jobs menu browser fixture</h1>',
@@ -103,7 +88,7 @@ describe.skipIf(MODE === 'record')('web e2e: jobs menu layering', () => {
     if (failures.length > 0) throw new AggregateError(failures, 'jobs menu layering teardown failed')
   })
 
-  it('keeps the list and live output above the Browser dock while anchored and dismissable', async () => {
+  it('keeps live output beside the Browser dock and restores focus after closing the overlay', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-jobs-menu-layering'))
     const initialViewport = page.viewportSize()!
     const session = page.locator(`[data-row-key="session:${SEED_ID}"]`)
@@ -149,48 +134,40 @@ describe.skipIf(MODE === 'record')('web e2e: jobs menu layering', () => {
     await page.frameLocator('[data-sidebar-browser-frame]')
       .getByRole('heading', { name: 'Jobs menu browser fixture' }).waitFor()
 
-    const trigger = page.getByRole('button', { name: '1 background job', exact: true })
-    await trigger.waitFor({ timeout: 15_000 })
+    const trigger = sessionPanelToggle(page)
+    await hideSessionPanel(page)
     await trigger.focus()
     await page.keyboard.press('Enter')
-    const list = page.getByRole('list', { name: 'Background jobs' })
-    await list.waitFor()
-    await page.keyboard.press('Tab')
-    expect(await list.getByRole('button', { name: /Show live output/ })
-      .evaluate(element => element === document.activeElement)).toBe(true)
+    const panel = await showSessionPanel(page)
+    const list = panel.locator('[data-session-panel-section="background-jobs"]')
+    const row = list.locator('[data-activity-row]').filter({ hasText: 'Emit output and hold the jobs menu fixture' })
+    const expand = row.getByRole('button', { expanded: false })
+    await expand.waitFor({ timeout: 15_000 })
     const expectedPlacement = {
-      dockMode: 'push', bodyMounted: true, fixed: true, anchored: true,
-      viewportBounded: true, overlapsBrowser: true, aboveBrowser: true,
+      presentation: 'overlay', viewportBounded: true, besideDock: true, panelInteractive: true, browserInteractive: true,
     }
     await expect.poll(() => placement(page)).toEqual(expectedPlacement)
     const collapsed = await placement(page)
-
-    await list.getByRole('button', { name: /Show live output/ }).click()
+    await expand.focus()
+    await page.keyboard.press('Enter')
     await list.getByText('jobs-menu-output', { exact: true }).waitFor({ timeout: 15_000 })
     await expect.poll(() => placement(page)).toEqual(expectedPlacement)
     const expanded = await placement(page)
-
     await page.setViewportSize({ width: 1280, height: 760 })
     await expect.poll(() => placement(page)).toEqual(expectedPlacement)
     const resized = await placement(page)
-    await list.getByRole('button', { name: /Hide live output/ }).focus()
+    await row.getByRole('button', { expanded: true }).focus()
     await page.keyboard.press('Escape')
-    await list.waitFor({ state: 'detached' })
+    await panel.waitFor({ state: 'detached' })
     const escapeRestoresFocus = await trigger.evaluate(node => node === document.activeElement)
     expect(escapeRestoresFocus).toBe(true)
-
     await trigger.click()
     await list.waitFor()
     await address.click()
-    await list.waitFor({ state: 'detached' })
+    await panel.waitFor({ state: 'detached' })
     const outsideDismisses = await trigger.getAttribute('aria-expanded') === 'false'
     expect(outsideDismisses).toBe(true)
     await page.setViewportSize(initialViewport)
-    await trigger.hover()
-    await list.waitFor()
-    expect(await address.evaluate(element => element === document.activeElement)).toBe(true)
-    await page.keyboard.press('Escape')
-    await list.waitFor({ state: 'detached' })
     expect(await address.evaluate(element => element === document.activeElement)).toBe(true)
     expect(scaffold.ctx.jobs.get(jobId, agent.id).status).toBe('running')
     expect(tripwire.pageErrors).toEqual([])
@@ -198,7 +175,7 @@ describe.skipIf(MODE === 'record')('web e2e: jobs menu layering', () => {
 
     await mkdir(EXPECTED_DIR, { recursive: true })
     await compareOrRefreshGolden(join(EXPECTED_DIR, 'geometry.expected.md'), [
-      '# Background jobs above the Browser dock', '',
+      '# Background jobs beside the Browser dock', '',
       '```json',
       JSON.stringify({ collapsed, expanded, resized, escapeRestoresFocus, outsideDismisses }, null, 2),
       '```',

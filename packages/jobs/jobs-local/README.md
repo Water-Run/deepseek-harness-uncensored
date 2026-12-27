@@ -50,6 +50,8 @@ The generated [configuration catalog](https://github.com/deepseek-ai/deepseek-ha
 
 ### What each owner gets
 
+Foreground jobs count toward the same limit. While `attached` is set, the registry keeps their identity and output available to the caller. The first `detach()` clears the flag and publishes a `detached` event with the same job ID. The optional description labels the job in the Session panel.
+
 The limit counts the exact owner's `running` and `stopping` records; all unowned jobs share one separate service-level bucket. Terminal history does not occupy capacity, and only a producer's `done` settlement releases a stopping job's place. At capacity, `start()` fails before the producer runs, with an error that names the limit and tells the agent to kill an unneeded job, wait for it to finish, and retry — the registry neither queues nor preempts.
 
 ### Lifecycle

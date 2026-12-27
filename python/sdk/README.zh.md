@@ -145,6 +145,8 @@ with DeepSeekHarness(
 
 ## 结果与通知
 
+继续发送队列会保留原消息 ID。订阅方只会收到一次原始 `user/message`，恢复操作本身不会插入新提示词。
+
 会话跟随工作区环境时，`environment/change` 通知的 `event.data.id` 给出保存的环境标识。原始会话事件保留该标识。事件不含目录列表，也不会增加助手回复文本。
 
 对于普通提示词，`Session.run()` 的活动区间从提示词被持久 inbox 接收时开始，到整个 agent 下一次进入空闲状态时结束，并返回 `RunResult(session_id, final_response, finish_reason, events, notifications)`。`final_response` 是该区间内根会话最后提交的助手文本。`finish_reason` 是最后一个根会话 `turn/end` 的 `kind`，例如 `completed`、`max-tokens` 或 `error`；没有轮次结束时为 `None`。缺少字符串 `data.reason.kind` 的 `turn/end` 违反协议，并会抛出 `SdkProtocolError`。

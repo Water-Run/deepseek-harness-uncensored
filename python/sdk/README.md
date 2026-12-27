@@ -145,6 +145,8 @@ Callbacks run on separate threads so the reader can process cancellation and oth
 
 ## Results and notifications
 
+Resuming pending input preserves its original message ID. Consumers see the original `user/message` once. The resume action itself adds no prompt.
+
 For a Session following a workspace, an `environment/change` notification carries its saved environment id in `event.data.id`. The raw Session events retain that id. It contains no directory listing and adds no assistant text.
 
 For ordinary prompts, `Session.run()` owns an activity interval from its prompt's durable inbox receipt through the next whole-agent idle and returns `RunResult(session_id, final_response, finish_reason, events, notifications)`. `final_response` is the last committed root-session assistant text in the interval. `finish_reason` is the `kind` of the last root-session `turn/end`, such as `completed`, `max-tokens`, or `error`, and is `None` when no turn ended. A `turn/end` without a string `data.reason.kind` violates the protocol and raises `SdkProtocolError`.

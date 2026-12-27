@@ -1,6 +1,6 @@
 /** Budget recovery through real AgentLoop, JSONL and the API's normal Agent ownership. */
 import { Context } from '@deepseek-ai/cordis'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi, type MockInstance } from 'vitest'
 import { mkdtemp, mkdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -12,9 +12,9 @@ import SqliteQuery from '@deepseek-ai/dsh-session-query-sqlite'
 import WorkspaceRegistry from '@deepseek-ai/dsh-workspace'
 import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import type { SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import * as spending from '@deepseek-ai/dsh-spend-limit'
-import type { SpendSnapshot } from '@deepseek-ai/dsh-spend-limit/types'
+import type { SpendPauseId, SpendSnapshot } from '@deepseek-ai/dsh-spend-limit/types'
 import { SpendLedger, DEFAULT_PREFERENCES, MICRO_CNY } from '@deepseek-ai/dsh-spend-limit/src/ledger.ts'
 import { SpendGate } from '@deepseek-ai/dsh-spend-limit/src/gate.ts'
 import { SpendRecovery } from '@deepseek-ai/dsh-spend-limit/src/continuation.ts'
@@ -338,4 +338,54 @@ it('acknowledges recovery only after persistence succeeds and does not repeat an
     expect(fixture.adapter.requests).toHaveLength(1)
     expect(agent.session.snapshotEvents().filter(event => event.type === 'user/message' && event.data.source.kind === 'spend-limit')).toHaveLength(1)
   } finally { await recovery.close(); await gate.close() }
+})
+
+it('distinguishes unavailable, missing and failed spending recovery without delivering a model request', async () => {
+  let registration!: MockInstance<Context['spendLimit']['registerContinuation']>
+  const { ctx, api, cwd, adapter } = await setup(undefined, async (owner) => {
+    registration = vi.spyOn(owner.spendLimit, 'registerContinuation')
+  })
+  const [resume] = registration.mock.calls[0]!
+  const id = 'paused' as SpendPauseId
+  const signal = new AbortController().signal
+  const { sessionId } = await api.create({ cwd })
+  const archive = vi.spyOn(ctx.workspaceRegistry, 'archivedSessionIds', 'get')
+  archive.mockReturnValueOnce([sessionId])
+  await expect(resume({ id, sessionId }, signal)).resolves.toBe('unavailable')
+  // The Session may be archived while its owner is resolving a cold Agent.
+  archive.mockReturnValueOnce([]).mockReturnValueOnce([sessionId])
+  await expect(resume({ id, sessionId }, signal)).resolves.toBe('unavailable')
+  archive.mockRestore()
+  const missing = { id, sessionId: SessionId('missing-recovery') }
+  await expect(resume(missing, signal)).resolves.toBe('missing')
+  vi.spyOn(ctx.sessionQuery, 'observeSession').mockRejectedValueOnce(new Error('storage read failed'))
+  await expect(resume(missing, signal)).rejects.toMatchObject({ code: 'gateway/internal' })
+  expect(adapter.requests).toHaveLength(0)
+})
+
+it('retains an unresolved side pause and reports a failed post-deletion cleanup', async () => {
+  const sessionId = SessionId('session-side-unavailable')
+  let forget!: MockInstance<Context['spendLimit']['forgetSession']>
+  let list!: MockInstance<Context['sessionQuery']['listSessions']>
+  const { ctx, spendingFiber } = await setup(undefined, async (owner) => {
+    const snapshot = await owner.spendLimit.get()
+    vi.spyOn(owner.spendLimit, 'get').mockResolvedValueOnce({
+      ...snapshot, pausedSessions: [{ sessionId, state: 'blocked', resumeAt: null }],
+    })
+    forget = vi.spyOn(owner.spendLimit, 'forgetSession')
+    list = vi.spyOn(owner.sessionQuery, 'listSessions')
+  })
+  await vi.waitFor(() => { expect(list).toHaveBeenCalled() })
+  expect(forget).not.toHaveBeenCalled()
+  const failure = new Error('spending ledger unavailable')
+  forget.mockRejectedValueOnce(failure)
+  const report = vi.spyOn(ctx.logger, 'error').mockImplementation(() => {})
+  try {
+    ctx.emit('api-session/deleted', sessionId)
+    await vi.waitFor(() => { expect(report).toHaveBeenCalledWith(failure) })
+    expect(forget).toHaveBeenCalledExactlyOnceWith(sessionId)
+  } finally {
+    report.mockRestore()
+    await spendingFiber.dispose()
+  }
 })

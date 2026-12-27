@@ -316,7 +316,7 @@ export interface Config {
 
 - `inject`: `agentDefaultModel` · `agents` · `attachments` · `fileUploads` · `llm` · `remoteAccess` · `sessions` · `sessionProjections` · `sessionQuery` · `typert` · `typertGateway` · `workspaceRegistry`
 - `refs`: `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/api/session-controller/src/index.ts:144`](../packages/api/session-controller/src/index.ts)
+- `source`: [`packages/api/session-controller/src/index.ts:146`](../packages/api/session-controller/src/index.ts)
 
 ```ts config-catalog
 /** Plain deployment options or the Loader's already-resolved live configuration. */

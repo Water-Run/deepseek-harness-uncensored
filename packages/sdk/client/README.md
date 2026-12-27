@@ -153,6 +153,8 @@ The client is two layers over one wire: `DeepSeekHarness` (owned runs) over `Har
 
 ### Owned activity flow
 
+Resuming pending input preserves its original message ID. Consumers see the original `user/message` once. The resume action itself adds no prompt.
+
 A run subscribes to the session tree, queues the prompt, waits until the prompt's message id appears in a durable `agent/inbox/spliced` receipt, then collects notifications until the whole agent reports `idle`. `finalResponse` is derived from the last `assistant/message` in the collected events. Transport loss, timeout, and protocol violations reject the run; model outcomes remain observable in the event stream without being attributed to one input.
 
 ### Errors and teardown

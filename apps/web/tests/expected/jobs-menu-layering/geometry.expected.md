@@ -1,33 +1,27 @@
-# Background jobs above the Browser dock
+# Background jobs beside the Browser dock
 
 ```json
 {
   "collapsed": {
-    "dockMode": "push",
-    "bodyMounted": true,
-    "fixed": true,
-    "anchored": true,
+    "presentation": "overlay",
     "viewportBounded": true,
-    "overlapsBrowser": true,
-    "aboveBrowser": true
+    "besideDock": true,
+    "panelInteractive": true,
+    "browserInteractive": true
   },
   "expanded": {
-    "dockMode": "push",
-    "bodyMounted": true,
-    "fixed": true,
-    "anchored": true,
+    "presentation": "overlay",
     "viewportBounded": true,
-    "overlapsBrowser": true,
-    "aboveBrowser": true
+    "besideDock": true,
+    "panelInteractive": true,
+    "browserInteractive": true
   },
   "resized": {
-    "dockMode": "push",
-    "bodyMounted": true,
-    "fixed": true,
-    "anchored": true,
+    "presentation": "overlay",
     "viewportBounded": true,
-    "overlapsBrowser": true,
-    "aboveBrowser": true
+    "besideDock": true,
+    "panelInteractive": true,
+    "browserInteractive": true
   },
   "escapeRestoresFocus": true,
   "outsideDismisses": true
