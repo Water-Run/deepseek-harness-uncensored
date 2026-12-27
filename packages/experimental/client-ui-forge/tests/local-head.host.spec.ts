@@ -74,7 +74,10 @@ describe('forgePanel local changes of a branch no worktree has checked out', () 
     // Without a chosen base the branch is compared with the Session's own branch.
     const automatic = await forgePanel.localDiff(opened.session, whole(TOPIC), signal)
     expect([automatic.base, paths(automatic), automatic.omitted, automatic.worktree]).toEqual(['main', ['more.txt', 'topic.txt'], 0, undefined])
+    const heads = () => opened.sandbox.calls.filter(call => call.argv.includes('HEAD^{commit}')).length
+    expect(heads()).toBe(1)
     const chosen = await forgePanel.localDiff(opened.session, { kind: 'branch', head: TOPIC, base: 'refs/remotes/origin/release', commits: null }, signal)
+    expect(heads()).toBe(1)
     expect([chosen.base, paths(chosen)]).toEqual(['origin/release', ['more.txt']])
     const one: ForgeLocalScope = { kind: 'branch', head: TOPIC, base: null, commits: { from: first, to: first } }
     expect(paths(await forgePanel.localDiff(opened.session, one, signal))).toEqual(['topic.txt'])
@@ -101,6 +104,9 @@ describe('forgePanel local changes of a branch no worktree has checked out', () 
       await expect(opened.ctx.forgePanel.localDiff(opened.session, { kind, head: TOPIC }, signal), kind).rejects.toMatchObject(refused)
     }
     await expect(opened.ctx.forgePanel.localText(opened.session, { kind: 'unstaged', head: TOPIC }, 'topic.txt', signal)).rejects.toMatchObject(refused)
+    const commands = opened.sandbox.calls.map(call => call.argv.join(' '))
+    expect(commands.filter(command => command.includes('show-ref --verify'))).toHaveLength(4)
+    expect(commands.filter(command => command.includes('HEAD^{commit}'))).toHaveLength(0)
   })
 
   it('lists the bases of the branch without that branch and without the Session\'s branch, which is the automatic base', async () => {
@@ -269,6 +275,10 @@ describe('forgePanel local changes of a branch a worktree has checked out', () =
     const opened = await open(repo)
     const diff = await opened.ctx.forgePanel.localDiff(opened.session, { kind: 'uncommitted', head: 'refs/heads/main' }, signal)
     expect([paths(diff), diff.worktree]).toEqual([['notes.md'], undefined])
+    const commands = opened.sandbox.calls.map(call => call.argv.join(' '))
+    expect(commands.filter(command => command.includes('show-ref --verify'))).toHaveLength(1)
+    expect(commands.filter(command => command.includes('worktree list'))).toHaveLength(0)
+    expect(commands.filter(command => command.includes('--show-toplevel'))).toHaveLength(1)
   })
 
   it('falls back to the branch\'s commits once the worktree holds another branch or its directory is gone', async () => {

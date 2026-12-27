@@ -12,6 +12,7 @@ import { HOST, merge } from './fixtures.ts'
 import { mergeRequestNode } from './status.spec.ts'
 
 let ctx: Context | undefined
+const NO_GLAB = { glabCommand: join(tmpdir(), 'forge-gitlab-plugin-spec', 'no-such-glab') }
 
 afterEach(async () => {
   await ctx?.fiber.dispose()
@@ -60,6 +61,25 @@ describe('forge-gitlab plugin', () => {
 
     expect(context.forge.repositoryFromRemote('git@gitlab.com:group/app.git')).toEqual({ forge: 'gitlab', host: 'gitlab.com', owner: 'group', name: 'app' })
     expect(context.forge.repositoryFromRemote('git@gitlab.example.test:group/app.git')).toBeUndefined()
+  })
+
+  it('answers a readiness probe without a glab and keeps serving the configured hosts', async () => {
+    const context = await forge()
+    await context.plugin(ForgeGitLab, NO_GLAB)
+
+    const readiness = await context.forge.readiness({ forge: 'gitlab', host: 'gitlab.com' }, new AbortController().signal)
+
+    expect(readiness).toEqual({ state: 'tool-missing', message: `glab was not found: ${NO_GLAB.glabCommand}`, signIn: null })
+    expect(context.forge.repositoryFromRemote('git@gitlab.com:group/app.git')).toMatchObject({ forge: 'gitlab', host: 'gitlab.com' })
+  })
+
+  it('reports tool-missing on every platform when no file has the name of a bare glabCommand', async () => {
+    const context = await forge()
+    await context.plugin(ForgeGitLab, { glabCommand: 'dsh-forge-gitlab-spec-absent-glab' })
+
+    await expect(context.forge.readiness({ forge: 'gitlab', host: 'gitlab.com' }, new AbortController().signal)).resolves.toEqual({
+      state: 'tool-missing', message: 'glab was not found: dsh-forge-gitlab-spec-absent-glab', signIn: null,
+    })
   })
 
   it('registers the glab commands with forge-session while both run', async () => {

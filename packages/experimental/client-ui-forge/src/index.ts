@@ -64,6 +64,14 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
+type LocalRead = 'working-tree' | 'branch' | 'automatic-base'
+
+/** Only an automatic comparison uses the commit of the Session's own checkout. */
+function localRead(scope: ForgeLocalScope): LocalRead {
+  if (scope.kind !== 'branch') return 'working-tree'
+  return scope.base === null ? 'automatic-base' : 'branch'
+}
+
 /** What a local read targets. */
 interface LocalTarget {
   /** The checkout Git runs in: the Session's own, or the worktree that has the head branch checked out. */
@@ -76,7 +84,7 @@ interface LocalTarget {
   readonly worktree: string | null
   /**
    * The Session's own HEAD, which a head branch is compared with while no base branch is chosen; null for the
-   * Session's own checkout, and while its checked-out branch has no commit.
+   * Session's own checkout, while its checked-out branch has no commit, and for reads without an automatic base.
    */
   readonly against: SessionHead | null
 }
@@ -786,7 +794,7 @@ export class ForgePanelController extends TypertRemoteService {
   @Remote
   async diffBases(session: Session, head: string | null, query: string, signal: AbortSignal): Promise<ForgeBaseBranches> {
     signal.throwIfAborted()
-    const { inspection, created, tip, against } = await this.localTarget(session, head, false, signal)
+    const { inspection, created, tip, against } = await this.localTarget(session, head, 'automatic-base', signal)
     // A search can match any branch, so every ref is listed; a repository's refs can far exceed other short Git output.
     const git = gitIn(this.home, { ...this.config, maxOutputBytes: this.config.maxDiffBytes }, session, inspection.checkout.root, signal)
     return await baseBranches(git, inspection, created, query, this.config.maxBranches, tip, against)
@@ -868,7 +876,7 @@ export class ForgePanelController extends TypertRemoteService {
   @Remote
   async localDiff(session: Session, scope: ForgeLocalScope, signal: AbortSignal): Promise<ForgeLocalDiff> {
     signal.throwIfAborted()
-    const target = await this.localTarget(session, scope.head ?? null, scope.kind !== 'branch', signal)
+    const target = await this.localTarget(session, scope.head ?? null, localRead(scope), signal)
     const { inspection, created, tip, worktree, against } = target
     const root = inspection.checkout.root
     const git = gitIn(this.home, this.config, session, root, signal)
@@ -893,7 +901,7 @@ export class ForgePanelController extends TypertRemoteService {
   @Remote
   async localCommits(session: Session, head: string | null, base: string | null, signal: AbortSignal): Promise<ForgeLocalCommits> {
     signal.throwIfAborted()
-    const { inspection, created, tip, against } = await this.localTarget(session, head, false, signal)
+    const { inspection, created, tip, against } = await this.localTarget(session, head, base === null ? 'automatic-base' : 'branch', signal)
     const git = gitIn(this.home, { ...this.config, maxOutputBytes: this.config.maxDiffBytes }, session, inspection.checkout.root, signal)
     const fork = await diffing(base === null ? forkPoint(git, inspection, created, tip, against) : chosenForkPoint(git, base, tip))
     if (fork === null) throw new RemoteError('forgePanel/no-fork-point', 'The checkout has no fork point to compare its branch with', {})
@@ -917,7 +925,7 @@ export class ForgePanelController extends TypertRemoteService {
   @Remote
   async localText(session: Session, scope: ForgeLocalScope, path: string, signal: AbortSignal): Promise<string> {
     signal.throwIfAborted()
-    const { inspection, tip } = await this.localTarget(session, scope.head ?? null, scope.kind !== 'branch', signal)
+    const { inspection, tip } = await this.localTarget(session, scope.head ?? null, scope.kind === 'branch' ? 'branch' : 'working-tree', signal)
     return await diffing(localText(this.home, this.config, session, inspection.checkout.root, scope, path, signal, tip))
   }
 
@@ -1631,11 +1639,11 @@ export class ForgePanelController extends TypertRemoteService {
    * the worktree of the repository that has it checked out, read as a checkout; or, when none has, the verified
    * branch itself, read from its commits. A head branch also carries the Session's own HEAD, which is what it is
    * compared with while no base branch is chosen.
-   * @param working - whether the read needs a working tree, as every scope but `branch` does.
+   * @param read - whether this operation needs working files, a branch alone or an automatic comparison base.
    * @throws `forgePanel/not-a-checkout` outside a checkout; `forgePanel/head-missing` when the branch does not exist;
-   * `forgePanel/no-working-tree` when `working` and no worktree has the branch checked out.
+   * `forgePanel/no-working-tree` when working files are required but no worktree has the branch checked out.
    */
-  private async localTarget(session: Session, head: string | null, working: boolean, signal: AbortSignal): Promise<LocalTarget> {
+  private async localTarget(session: Session, head: string | null, read: LocalRead, signal: AbortSignal): Promise<LocalTarget> {
     const own = await this.checkoutOf(session, signal)
     const ownTarget: LocalTarget = {
       inspection: own, created: this.worktreeState(session).created, tip: 'HEAD', worktree: null, against: null,
@@ -1644,7 +1652,8 @@ export class ForgePanelController extends TypertRemoteService {
     // Worktree paths are as long as the directories users choose, so the listing takes the larger limit.
     const git = gitIn(this.home, { ...this.config, maxOutputBytes: this.config.maxDiffBytes }, session, own.checkout.root, signal)
     const tip = await diffing(branchTip(git, head))
-    const against = await sessionHead(git, own.checkout)
+    if (own.checkout.branch !== null && head === `${LOCAL_REF_PREFIX}${own.checkout.branch}`) return ownTarget
+    const against = read === 'automatic-base' ? await sessionHead(git, own.checkout) : null
     // Only a local branch can be checked out; a remote-tracking one is always read from its commits.
     const directory = head.startsWith(LOCAL_REF_PREFIX) ? (await branchWorktrees(git)).get(head) : undefined
     // The directory is as Git's listing spells it, which can be cut short or name one that is gone, so the read
@@ -1655,7 +1664,9 @@ export class ForgePanelController extends TypertRemoteService {
       return inspection.checkout.root === own.checkout.root ? ownTarget
         : { inspection, created: null, tip: 'HEAD', worktree: inspection.checkout.root, against }
     }
-    if (working) throw new RemoteError('forgePanel/no-working-tree', 'No worktree has the branch checked out, so it has no working tree', {})
+    if (read === 'working-tree') {
+      throw new RemoteError('forgePanel/no-working-tree', 'No worktree has the branch checked out, so it has no working tree', {})
+    }
     return { inspection: own, created: null, tip, worktree: null, against }
   }
 
@@ -1932,7 +1943,7 @@ export class ForgePanelController extends TypertRemoteService {
   ): Promise<LensSubject & { readonly key: string }> {
     if (source.kind === 'local') {
       const { scope } = source
-      const target = await this.localTarget(session, scope.head ?? null, scope.kind !== 'branch', signal)
+      const target = await this.localTarget(session, scope.head ?? null, localRead(scope), signal)
       const { inspection, created, tip, against } = target
       const root = inspection.checkout.root
       const fork: ForkPoint | null = scope.kind !== 'branch' ? null : await diffing(scope.base === null
@@ -2089,6 +2100,7 @@ function readError(failure: ForgeFailure): RemoteError {
     case 'unauthenticated':
     case 'rate-limited':
     case 'unsupported':
+    case 'tool-missing':
     case 'unavailable': return new RemoteError('forgePanel/diff-failed', failure.message, {})
     /* v8 ignore next -- closed ForgeFailure code union exhaustiveness guard */
     default: return assertNever(failure.code, 'ForgeFailure.code')
@@ -2118,6 +2130,7 @@ function reviewError(failure: ForgeFailure): RemoteError {
     case 'unauthenticated':
     case 'too-large':
     case 'rate-limited':
+    case 'tool-missing':
     case 'unavailable': return new RemoteError('forgePanel/review-failed', failure.message, {})
     /* v8 ignore next -- closed ForgeFailure code union exhaustiveness guard */
     default: return assertNever(failure.code, 'ForgeFailure.code')

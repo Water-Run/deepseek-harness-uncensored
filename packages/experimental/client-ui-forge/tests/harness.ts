@@ -78,6 +78,23 @@ export async function git(cwd: string, ...args: string[]): Promise<string> {
 }
 
 /**
+ * Read the missing-base diagnostic in the local Git installation's language.
+ * @param repo - checkout whose base branch is absent.
+ * @param revision - revision the worktree service will resolve.
+ * @returns the worktree error with the exact Git exit status and diagnostic.
+ */
+export async function missingBaseMessage(repo: string, revision: string): Promise<string> {
+  try {
+    await git(repo, 'rev-parse', '--verify', '--end-of-options', `${revision}^{commit}`)
+  } catch (error) {
+    if (!(error instanceof Error) || !('code' in error) || error.code !== 128
+      || !('stderr' in error) || typeof error.stderr !== 'string' || !error.stderr.trim()) throw error
+    return `worktree command failed (128): ${error.stderr.trim()}`
+  }
+  throw new Error(`Expected missing base ${revision}`)
+}
+
+/**
  * Commit one new file on the checked-out branch with a fixed author and committer date.
  * @param repo - repository path.
  * @param file - new file name inside `repo`; its content is its name.

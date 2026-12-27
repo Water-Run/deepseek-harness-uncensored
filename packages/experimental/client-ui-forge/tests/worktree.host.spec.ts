@@ -15,7 +15,8 @@ import type {} from '@deepseek-ai/dsh-working-directory'
 import type { ForgeSessionWorktree, ForgeWorktreeCreation, ForgeWorktreeState } from '../src/index.ts'
 import { CreationFailure, forgeWorktreeProjection, WORKTREE_RECORD, WorktreeCreations } from '../src/worktree.ts'
 import {
-  branches, commitAt, git, hold, notice, plainSession, prompt, proposeStep, rejectionOf, repository, runtime, scratch, startStep, startTurn,
+  branches, commitAt, git, hold, missingBaseMessage, notice, plainSession, prompt, proposeStep, rejectionOf,
+  repository, runtime, scratch, startStep, startTurn,
 } from './harness.ts'
 import type { Runtime } from './harness.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -280,9 +281,6 @@ async function creating(cwd: string, options: { readonly prefix?: string; readon
 /** Matches a generated branch name with the default prefix. */
 const GENERATED_BRANCH: unknown = expect.stringMatching(/^dsh-[0-9a-f]{8}$/)
 
-/** Matches the failure of an attempt whose base branch does not exist. */
-const MISSING_BASE: unknown = expect.stringMatching(/^worktree command failed \(128\): fatal: /)
-
 function request(opened: Runtime, from: string | null): void {
   appendPluginRecord(opened.session, WORKTREE_RECORD, { action: 'request', from })
 }
@@ -363,12 +361,13 @@ describe('creating a requested worktree', () => {
 
   it('fails with the branch and step of a failed attempt, recording nothing and keeping the request open', async () => {
     const repo = await project()
+    const missingBase = await missingBaseMessage(repo, 'later')
     const opened = await creating(repo)
     request(opened, 'later')
 
     const attempt = opened.creations.create(opened.agent, { from: 'later', name: null }, signal, false, false)
     const branch = opened.changes[0]?.branch
-    const cause: unknown = expect.objectContaining({ message: MISSING_BASE })
+    const cause: unknown = expect.objectContaining({ message: missingBase })
 
     await expect(attempt).rejects.toBeInstanceOf(CreationFailure)
     await expect(attempt).rejects.toMatchObject({
@@ -376,7 +375,7 @@ describe('creating a requested worktree', () => {
       message: `The requested worktree ${branch} could not be created`,
       branch,
       phase: 'prepare',
-      reason: MISSING_BASE,
+      reason: missingBase,
       cause,
     })
     expect(branch).toEqual(GENERATED_BRANCH)
@@ -574,12 +573,13 @@ describe('worktree creation at the first step proposal', () => {
 
   it('ends the turn with the failure and keeps the request open for the next turn', async () => {
     const repo = await project()
+    const missingBase = await missingBaseMessage(repo, 'later')
     const opened = await creating(repo)
     request(opened, 'later')
     startTurn(opened.session, 1)
 
     await expect(proposeStep(opened.ctx, opened.agent, { turn: 1, step: 1, messages: [prompt('go')] }))
-      .rejects.toMatchObject({ name: 'CreationFailure', branch: GENERATED_BRANCH, phase: 'prepare', reason: MISSING_BASE })
+      .rejects.toMatchObject({ name: 'CreationFailure', branch: GENERATED_BRANCH, phase: 'prepare', reason: missingBase })
     const failed = opened.changes[0]?.branch
     expect(stateOf(opened)).toEqual({ ...EMPTY, request: { from: 'later', name: null }, locked: true, cwd: repo })
     expect(opened.records).toEqual([{ action: 'request', from: 'later' }])

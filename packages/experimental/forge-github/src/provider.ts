@@ -11,7 +11,7 @@ import type {
 import { listCommits } from './commits.ts'
 import type { GraphqlReader } from './commits.ts'
 import { REFUSED, sendMutation, type GraphqlWriter } from './mutation.ts'
-import { GhOutputLimitError, GhTimeoutError, GhUnavailableError } from './gh.ts'
+import { GhMissingError, GhOutputLimitError, GhTimeoutError, GhUnavailableError, graphqlCall } from './gh.ts'
 import type { GhOutput, GhRunner } from './gh.ts'
 import { readComparison } from './compare.ts'
 import {
@@ -251,7 +251,7 @@ export class GitHubProvider implements ForgeProvider {
   ): Promise<ReadonlyMap<ChangeRequestKey, ChangeRequestBrief | ForgeFailure>> {
     const results = new Map<ChangeRequestKey, ChangeRequestBrief | ForgeFailure>()
     for (const { host, query } of this.statusQueries(refs, results, this.limits.briefBatchSize, briefQuery)) {
-      const output = await this.statusOutput(host, ['-f', `query=${query.document}`], signal)
+      const output = await this.statusOutput(host, query.document, {}, signal)
       let briefs: ReadonlyMap<ChangeRequestKey, ChangeRequestBrief | ForgeFailure>
       if ('stdout' in output) {
         const body = parseJson(output.stdout)
@@ -274,10 +274,8 @@ export class GitHubProvider implements ForgeProvider {
   async findByHead(repository: ForgeRepository, branch: string, signal: AbortSignal): Promise<readonly ChangeRequestRef[]> {
     const failure = this.hostFailure(repository.host)
     if (failure !== undefined) throw new Error(failure.message)
-    const output = await this.gh([
-      'api', 'graphql', '--hostname', repository.host,
-      '-f', `query=${HEAD_QUERY}`, '-f', `owner=${repository.owner}`, '-f', `name=${repository.name}`, '-f', `branch=${branch}`,
-    ], signal)
+    const { args, input } = graphqlCall(repository.host, HEAD_QUERY, { owner: repository.owner, name: repository.name, branch })
+    const output = await this.gh(args, signal, input)
     const body = parseJson(output.stdout)
     if (!hasGraphqlFields(body)) throw new Error(`forge-github: head branch lookup failed: ${responseFailure(output, body).message}`)
     return mapHeadResponse(body, repository, branch)
@@ -349,10 +347,8 @@ export class GitHubProvider implements ForgeProvider {
       await settled
     }
     try {
-      const output = await this.read([
-        'api', 'graphql', '--hostname', host,
-        '-f', `query=${PULL_REQUEST_COMMITS_QUERY}`, '-f', `owner=${owner}`, '-f', `name=${name}`, '-F', `number=${ref.number}`,
-      ], signal)
+      const { args, input } = graphqlCall(host, PULL_REQUEST_COMMITS_QUERY, { owner, name, number: ref.number })
+      const output = await this.read(args, signal, input)
       if (typeof output !== 'string') return output
       const commits = mapPullRequestCommitsResponse(parseJson(output))
       if (commits === undefined) return { code: 'unavailable', message: 'unexpected GitHub response to the pull request commit read' }
@@ -508,25 +504,26 @@ export class GitHubProvider implements ForgeProvider {
         signIn: { command: `gh auth login --hostname ${host}` },
       }
     } catch (error) {
+      if (error instanceof GhMissingError) return { state: 'tool-missing', message: error.message, signIn: null }
       if (error instanceof GhUnavailableError) return { state: 'unavailable', message: error.message, signIn: null }
       throw error
     }
   }
 
   /**
-   * Run one reading `gh` command, returning its output. A refusal, a `gh` that
-   * cannot start, output over `maxOutputBytes`, and a run past `timeoutMs` become failures.
+   * Run one reading `gh` command, with `input` on its standard input when given, returning its output. A refusal, a
+   * `gh` that cannot start, output over `maxOutputBytes`, and a run past `timeoutMs` become failures.
    */
-  private async read(args: readonly string[], signal: AbortSignal): Promise<string | ForgeFailure> {
+  private async read(args: readonly string[], signal: AbortSignal, input?: string): Promise<string | ForgeFailure> {
     let output: GhOutput | GhUnavailableError
     try {
-      output = await this.attempt(args, signal)
+      output = await this.attempt(args, signal, input)
     } catch (error) {
       if (error instanceof GhOutputLimitError) return { code: 'too-large', message: error.message }
       if (error instanceof GhTimeoutError) return { code: 'unavailable', message: error.message }
       throw error
     }
-    if (output instanceof GhUnavailableError) return { code: 'unavailable', message: output.message }
+    if (output instanceof GhUnavailableError) return startFailure(output)
     if (output.exitCode === 0) return output.stdout
     const { message, status } = refusal(output)
     if (AUTHENTICATION.test(output.stderr)) return { code: 'unauthenticated', message }
@@ -536,8 +533,9 @@ export class GitHubProvider implements ForgeProvider {
   }
 
   /** Run one GraphQL request; a refusal, a body that is not GraphQL, and GraphQL errors become failures. */
-  private readonly graphql: GraphqlReader = async (args, signal) => {
-    const output = await this.read(args, signal)
+  private readonly graphql: GraphqlReader = async (host, query, variables, signal) => {
+    const { args, input } = graphqlCall(host, query, variables)
+    const output = await this.read(args, signal, input)
     if (typeof output !== 'string') return { ok: false, failure: output }
     const body = parseJson(output)
     if (!hasGraphqlFields(body)) return { ok: false, failure: { code: 'unavailable', message: 'unexpected GitHub response' } }
@@ -567,9 +565,9 @@ export class GitHubProvider implements ForgeProvider {
   }
 
   /** Run one `gh` command; a `gh` that cannot start resolves to its error, and every other rejection passes on. */
-  private async attempt(args: readonly string[], signal: AbortSignal): Promise<GhOutput | GhUnavailableError> {
+  private async attempt(args: readonly string[], signal: AbortSignal, input?: string): Promise<GhOutput | GhUnavailableError> {
     try {
-      return await this.gh(args, signal)
+      return await this.gh(args, signal, input)
     } catch (error) {
       if (error instanceof GhUnavailableError) return error
       throw error
@@ -631,7 +629,7 @@ export class GitHubProvider implements ForgeProvider {
     signal: AbortSignal,
     completeChecks: boolean,
   ): Promise<ReadonlyMap<ChangeRequestKey, ChangeRequestSnapshot | ForgeFailure>> {
-    const output = await this.statusOutput(host, ['-f', `query=${query.document}`], signal)
+    const output = await this.statusOutput(host, query.document, {}, signal)
     if (!('stdout' in output)) return failAll(query, output)
     const body = parseJson(output.stdout)
     // A complete check read retains every response it reads, so all of them share one byte budget.
@@ -643,21 +641,21 @@ export class GitHubProvider implements ForgeProvider {
       return bytes > this.limits.maxOutputBytes
     }
     const continuation = async <T>(
-      variables: readonly string[], map: (value: unknown) => PageResult<T>,
+      document: string, variables: Readonly<Record<string, unknown>>, map: (value: unknown) => PageResult<T>,
     ): Promise<PageResult<T>> => {
-      const page = await this.statusOutput(host, variables, signal)
+      const page = await this.statusOutput(host, document, variables, signal)
       if (!('stdout' in page)) return { ok: false, failure: page }
       if (overBudget(page)) return { ok: false, failure: tooLarge }
       const value = parseJson(page.stdout)
       return hasGraphqlFields(value) ? map(value) : { ok: false, failure: responseFailure(page, value) }
     }
     const threads: SnapshotPages['threads'] = async (id, cursor, first) => await continuation(
-      ['-f', `query=${THREADS_QUERY}`, '-f', `id=${id}`, '-f', `cursor=${cursor}`, '-F', `first=${first}`], mapThreadPageResponse)
+      THREADS_QUERY, { id, cursor, first }, mapThreadPageResponse)
     if (!completeChecks && hasGraphqlFields(body)) return await mapSnapshotResponse(body, query, { threads })
     if (bytes > this.limits.maxOutputBytes) return failAll(query, tooLarge)
     if (hasGraphqlFields(body)) {
       return await mapSnapshotResponse(body, query, { threads, checks: async (id, cursor) => await continuation(
-        ['-f', `query=${CHECKS_QUERY}`, '-f', `id=${id}`, '-f', `cursor=${cursor}`], mapCheckPageResponse) })
+        CHECKS_QUERY, { id, cursor }, mapCheckPageResponse) })
     }
     return failAll(query, responseFailure(output, body))
   }
@@ -665,15 +663,19 @@ export class GitHubProvider implements ForgeProvider {
   /**
    * Run one GraphQL request of a status read: a snapshot query, a brief query, or a continuation page.
    * @param host - host the status is read from.
-   * @param variables - `gh api graphql` field flags, the query first.
+   * @param document - GraphQL document of the request.
+   * @param variables - variables of the document; a snapshot or brief query inlines its values and has none.
    * @param signal - cancellation of the status read.
    * @returns the output, or the failure of a `gh` that cannot start, times out, or prints over its limit.
    * @throws with `signal.reason` when the read is cancelled.
    */
-  private async statusOutput(host: string, variables: readonly string[], signal: AbortSignal): Promise<GhOutput | ForgeFailure> {
+  private async statusOutput(
+    host: string, document: string, variables: Readonly<Record<string, unknown>>, signal: AbortSignal,
+  ): Promise<GhOutput | ForgeFailure> {
     signal.throwIfAborted()
+    const { args, input } = graphqlCall(host, document, variables)
     try {
-      return await this.gh(['api', 'graphql', '--hostname', host, ...variables], signal)
+      return await this.gh(args, signal, input)
     } catch (error) {
       if (signal.aborted) throw signal.reason
       return processFailure(error)
@@ -694,8 +696,18 @@ function failAll(query: StatusQuery, failure: ForgeFailure): Map<ChangeRequestKe
  */
 function processFailure(error: unknown): ForgeFailure {
   if (error instanceof GhOutputLimitError) return { code: 'too-large', message: error.message }
-  if (error instanceof GhUnavailableError || error instanceof GhTimeoutError) return { code: 'unavailable', message: error.message }
+  if (error instanceof GhUnavailableError) return startFailure(error)
+  if (error instanceof GhTimeoutError) return { code: 'unavailable', message: error.message }
   throw error
+}
+
+/**
+ * Report a `gh` that did not start.
+ * @param error - what the runner threw.
+ * @returns `tool-missing` when no executable was found, else `unavailable`.
+ */
+function startFailure(error: GhUnavailableError): ForgeFailure {
+  return { code: error instanceof GhMissingError ? 'tool-missing' : 'unavailable', message: error.message }
 }
 
 /** Why `gh` refused: GitHub's message, else its first diagnostic line, with the HTTP status it names. */

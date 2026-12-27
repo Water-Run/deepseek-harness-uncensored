@@ -13746,6 +13746,9 @@ importers:
       '@deepseek-ai/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
+      which-command:
+        specifier: ^0.1.0
+        version: 0.1.0
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~

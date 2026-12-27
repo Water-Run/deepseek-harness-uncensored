@@ -13,7 +13,7 @@ import { GitOutputTooLarge } from '../src/git.ts'
 import { WORKTREE_RECORD } from '../src/worktree.ts'
 import { missingWorktree } from '../src/panel.ts'
 import {
-  bench, branches, commitAt, demo, follow, git, hold, notice, prompt, proposeStep, pullUrl,
+  bench, branches, commitAt, demo, follow, git, hold, missingBaseMessage, notice, prompt, proposeStep, pullUrl,
   rejectionOf, repository, scratch, sendPrompt, shellTurn, snapshot, startStep, startTurn,
 } from './harness.ts'
 import type { Bench, BenchOptions, Follower } from './harness.ts'
@@ -82,9 +82,6 @@ const IN_WORKTREE = { ...UNAVAILABLE, blocker: process.platform === 'win32' ? 'o
 const GENERATED_BRANCH: unknown = expect.stringMatching(/^dsh-[0-9a-f]{8}$/)
 /** Abbreviated commit object name Git prints for HEAD. */
 const COMMIT: unknown = expect.stringMatching(/^[0-9a-f]{7,}$/)
-
-/** Matches the failure of an attempt whose base branch does not exist. */
-const MISSING_BASE: unknown = expect.stringMatching(/^worktree command failed \(128\): fatal: /)
 
 /** Whether the change request at `url` holds a snapshot. */
 function polled(state: ForgePanelState, url: string): boolean {
@@ -1435,6 +1432,7 @@ describe('forgePanel worktree creation while a message waits', () => {
 
   it('keeps the message waiting with the failure the panel shows, and tries again with a new branch when asked', async () => {
     const { repo } = await project()
+    const missingBase = await missingBaseMessage(repo, 'later')
     const opened = await open(repo, {}, { worktrees: true })
     const follower = reader(opened)
     await follower.until(ready)
@@ -1450,7 +1448,7 @@ describe('forgePanel worktree creation while a message waits', () => {
 
     expect(failed.worktree).toEqual({
       ...UNAVAILABLE, editable: true, request: { from: 'later', name: null }, waiting: 'creation',
-      failure: { branch: GENERATED_BRANCH, from: 'later', fetch: false, phase: 'prepare', message: MISSING_BASE, exists: false },
+      failure: { branch: GENERATED_BRANCH, from: 'later', fetch: false, phase: 'prepare', message: missingBase, exists: false },
     })
     expect(retrying.worktree.failure).toBeNull()
     const created = worktreeState(opened)?.created ?? null

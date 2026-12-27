@@ -2,9 +2,24 @@ import { chmod, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { GlabOutputLimitError, GlabTimeoutError, GlabUnavailableError, glabRunner } from '../src/glab.ts'
+import { GlabMissingError, GlabOutputLimitError, GlabTimeoutError, GlabUnavailableError, glabRunner } from '../src/glab.ts'
+
+/** Whether the spec runs on Windows, read before a case replaces `process.platform`. */
+const WINDOWS = process.platform === 'win32'
 
 let root = ''
+
+/**
+ * Make the runner take its Windows path. On another system a script that reads its standard input and exits 0 stands
+ * in for `cmd.exe`, so a run that execa starts through it resolves.
+ */
+async function asOnWindows(): Promise<void> {
+  vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
+  if (WINDOWS) return
+  const shell = join(root, 'comspec')
+  await writeFile(shell, '#!/bin/sh\ncat > /dev/null\n', { mode: 0o755 })
+  vi.stubEnv('comspec', shell)
+}
 
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'dsh-forge-glab-'))
@@ -12,6 +27,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.unstubAllEnvs()
+  vi.restoreAllMocks()
   await rm(root, { recursive: true, force: true })
 })
 
@@ -93,11 +109,54 @@ describe.skipIf(process.platform === 'win32')('glab runner', () => {
     await expect(result).rejects.toThrow('glab big output exceeds maxOutputBytes')
   })
 
-  it('reports an executable that cannot start', async () => {
-    const run = glabRunner({ glabCommand: join(root, 'missing-glab'), timeoutMs: 5_000, maxOutputBytes: 1_000 })
-    const result = run([], new AbortController().signal)
+  it('reports a missing executable apart from one that is found and cannot start', async () => {
+    const missing = join(root, 'missing-glab')
+    const absent = glabRunner({ glabCommand: missing, timeoutMs: 5_000, maxOutputBytes: 1_000 })(['api', 'user'], new AbortController().signal)
+    await expect(absent).rejects.toBeInstanceOf(GlabMissingError)
+    await expect(absent).rejects.toThrow(`glab was not found: ${missing}`)
 
-    await expect(result).rejects.toBeInstanceOf(GlabUnavailableError)
-    await expect(result).rejects.toThrow(/^glab could not start: /)
+    // A file without the execute permission is found; the message names the cause and leaves out the arguments.
+    const plain = join(root, 'plain-glab')
+    await writeFile(plain, '')
+    const refused = glabRunner({ glabCommand: plain, timeoutMs: 5_000, maxOutputBytes: 1_000 })(['api', 'user'], new AbortController().signal)
+    await expect(refused).rejects.toBeInstanceOf(GlabUnavailableError)
+    await expect(refused).rejects.not.toBeInstanceOf(GlabMissingError)
+    await expect(refused).rejects.toThrow(/^glab could not start: spawn \S+plain-glab EACCES$/)
   })
+
+  it('reports a bare name whose file on PATH lacks the execute permission as a failed start, not as missing', async () => {
+    await writeFile(join(root, 'dsh-forge-gitlab-spec-plain-glab'), '')
+    vi.stubEnv('PATH', `${root}:/usr/bin:/bin`)
+
+    const refused = glabRunner({ glabCommand: 'dsh-forge-gitlab-spec-plain-glab', timeoutMs: 5_000, maxOutputBytes: 1_000 })(['auth', 'status'], new AbortController().signal)
+
+    await expect(refused).rejects.not.toBeInstanceOf(GlabMissingError)
+    await expect(refused).rejects.toThrow('glab could not start: spawn dsh-forge-gitlab-spec-plain-glab EACCES')
+  })
+})
+
+describe('glab runner missing tool on Windows', () => {
+  const signal = new AbortController().signal
+
+  it.each([
+    ['a bare name', (): string => 'dsh-forge-gitlab-spec-absent-glab'],
+    ['a path', (): string => join(root, 'absent-glab')],
+  ])('reports %s that names no file as missing before any process starts', async (_, command) => {
+    await asOnWindows()
+    const run = glabRunner({ glabCommand: command(), timeoutMs: 30_000, maxOutputBytes: 10_000 })
+
+    const absent = run(['auth', 'status'], signal)
+
+    // A run that reached `cmd.exe`, or its stand-in, would resolve with an exit code.
+    await expect(absent).rejects.toBeInstanceOf(GlabMissingError)
+    await expect(absent).rejects.toThrow(`glab was not found: ${command()}`)
+  }, 60_000)
+
+  it('starts a command the lookup finds', async () => {
+    await asOnWindows()
+    // Node stands in for glab: it is an executable file on every system.
+    const run = glabRunner({ glabCommand: process.execPath, timeoutMs: 30_000, maxOutputBytes: 10_000 })
+
+    await expect(run(['--version'], signal)).resolves.toMatchObject({ exitCode: 0 })
+  }, 60_000)
 })

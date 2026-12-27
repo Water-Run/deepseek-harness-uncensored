@@ -84,7 +84,6 @@
       "@deepseek-ai/dsh-session-data-persisted": ["./packages/session/session-data-persisted/src"],
       "@deepseek-ai/dsh-session-store": ["./packages/core/session-store/src"],
       "@deepseek-ai/dsh-tool-environment": ["./packages/experimental/tool-environment/src"],
-      "@deepseek-ai/dsh-desktop-publisher/*": ["./apps/desktop-publisher/src/*"],
       "@deepseek-ai/dsh-sandbox-policy-git": ["./packages/experimental/sandbox-policy-git/src/index.ts"],
       "@deepseek-ai/dsh-tool-registry-ptc": ["./packages/core/tool-registry-ptc/src/index.ts"],
       "@deepseek-ai/dsh-desktop-publisher/*": ["./apps/desktop-publisher/src/*"],
@@ -474,6 +473,7 @@
       "@deepseek-ai/dsh-experimental-worktree/types": ["./packages/experimental/worktree/src/types.ts"],
       "@deepseek-ai/dsh-experimental-tool-worktree": ["./packages/experimental/tool-worktree/src"],
       "@deepseek-ai/dsh-experimental-forge": ["./packages/experimental/forge/src"],
+      "@deepseek-ai/dsh-experimental-forge/cli": ["./packages/experimental/forge/src/cli.ts"],
       "@deepseek-ai/dsh-experimental-forge/types": ["./packages/experimental/forge/src/types.ts"],
       "@deepseek-ai/dsh-experimental-forge-github": ["./packages/experimental/forge-github/src"],
       "@deepseek-ai/dsh-forge-gitlab": ["./packages/experimental/forge-gitlab/src"],
@@ -545,7 +545,6 @@
       "@deepseek-ai/dsh-shared-texture/types": ["./packages/shared-texture/shared-texture/src/types.ts"],
       "@deepseek-ai/dsh-client-ui-settings-plugins": ["./packages/client/ui-settings-plugins/src"],
       "@deepseek-ai/dsh-client-ui-settings-plugin-inventory": ["./packages/client/ui-settings-plugin-inventory/src"],
-      "@deepseek-ai/dsh-client-ui-responsive": ["./packages/client/ui-responsive/src"],
       "@deepseek-ai/dsh-experimental-ptc-runtime-python": ["./packages/experimental/ptc-runtime-python/src"],
       "@deepseek-ai/dsh-prompt-appends": ["./packages/context/prompt-appends/src"],
       // The package directory is `seep-knowledge`, so the name/directory rule

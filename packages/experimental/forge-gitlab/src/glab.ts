@@ -1,6 +1,7 @@
 /** Runs the GitLab CLI on the host with a scrubbed, non-interactive environment that cannot redirect it to another host. */
 
 import { tmpdir } from 'node:os'
+import { missingWindowsCommand } from '@deepseek-ai/dsh-experimental-forge/cli'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
 import { execa } from 'execa'
 
@@ -27,9 +28,14 @@ export interface GlabConfig {
   readonly maxOutputBytes: number
 }
 
-/** Thrown when the `glab` executable cannot start, for example because it is not installed. */
+/** Thrown when the `glab` executable cannot start. */
 export class GlabUnavailableError extends Error {
   override name = 'GlabUnavailableError'
+}
+
+/** Thrown when no `glab` executable is found at the configured command. */
+export class GlabMissingError extends GlabUnavailableError {
+  override name = 'GlabMissingError'
 }
 
 /** Thrown when one invocation outlives `timeoutMs`; the process is killed. */
@@ -57,21 +63,26 @@ const REDIRECTING = [
  * Build a runner for `glab` on the host. The child inherits the scrubbed parent environment without the variables that
  * redirect `glab` to another host or repository, so `glab` authenticates from its own credential store; it runs in the
  * temporary directory, so no checkout's remotes choose a host. Prompts, update checks, telemetry, pagers, and colors
- * are disabled.
+ * are disabled. On Windows a `glabCommand` that names no file is reported as missing before any process starts.
  * @param config - executable and limits.
  * @returns the runner.
  */
 export function glabRunner(config: GlabConfig): GlabRunner {
   return async (args, signal, input) => {
-    const env = scrubbedParentEnv()
-    for (const name of REDIRECTING) Reflect.deleteProperty(env, name)
+    const inherited = scrubbedParentEnv()
+    for (const name of REDIRECTING) Reflect.deleteProperty(inherited, name)
+    const env = {
+      ...inherited, GLAB_NO_PROMPT: '1', GLAB_CHECK_UPDATE: 'false', GLAB_SEND_TELEMETRY: 'false', GLAB_PAGER: 'cat',
+      NO_COLOR: '1', GLAB_COLOR: 'never',
+    }
+    const cwd = tmpdir()
+    if (process.platform === 'win32' && await missingWindowsCommand(config.glabCommand, env, cwd)) {
+      throw new GlabMissingError(`glab was not found: ${config.glabCommand}`)
+    }
     const result = await execa(config.glabCommand, args, {
-      env: {
-        ...env, GLAB_NO_PROMPT: '1', GLAB_CHECK_UPDATE: 'false', GLAB_SEND_TELEMETRY: 'false', GLAB_PAGER: 'cat',
-        NO_COLOR: '1', GLAB_COLOR: 'never',
-      },
+      env,
       extendEnv: false,
-      cwd: tmpdir(),
+      cwd,
       ...input === undefined ? { stdin: 'ignore' as const } : { input },
       reject: false,
       timeout: config.timeoutMs,
@@ -84,8 +95,12 @@ export function glabRunner(config: GlabConfig): GlabRunner {
     if (result.isCanceled) throw signal.reason
     if (result.timedOut) throw new GlabTimeoutError(`${command} timed out after ${config.timeoutMs}ms`)
     if (result.isMaxBuffer) throw new GlabOutputLimitError(`${command} output exceeds maxOutputBytes`)
-    // A result without an exit code failed before the process ran; execa then always sets shortMessage.
-    if (result.exitCode === undefined) throw new GlabUnavailableError(`glab could not start: ${String(result.shortMessage)}`)
+    // A result without an exit code failed before the process ran; execa then names the cause in originalMessage,
+    // without the command line that shortMessage repeats.
+    if (result.exitCode === undefined) {
+      if (result.code === 'ENOENT') throw new GlabMissingError(`glab was not found: ${config.glabCommand}`)
+      throw new GlabUnavailableError(`glab could not start: ${String(result.originalMessage)}`)
+    }
     return { exitCode: result.exitCode, stdout: result.stdout, stderr: result.stderr }
   }
 }
