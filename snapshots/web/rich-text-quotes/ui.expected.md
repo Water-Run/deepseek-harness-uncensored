@@ -7,6 +7,7 @@
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Costs"
   - button "More conversation views"
 - text: Durable source phrase selected from an earlier message and preserved as structured quote metadata. {{clock}}
 - button "Copy"
@@ -133,6 +134,9 @@
 - 'button "Access mode, current: Full access"': Full access
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Send message"
+- button "Quick ask"
+- button "Side chat"
+- button "Goal"
 - 'button "Turns: 1 · Steps: 1"'
 - 'button "Conversation cost: ≥ ￥0.00"': ≥ ￥0.00
 - 'button "Spending limits: Off"': "Off"

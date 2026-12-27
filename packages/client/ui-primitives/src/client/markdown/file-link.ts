@@ -1,4 +1,29 @@
-/** Local Markdown destinations accepted by the file-preview callback. */
+/** Classify Markdown destinations for preview, navigation and quote serialization. */
+
+const NONPORTABLE_PROTOCOLS = new Set(['javascript:', 'vbscript:', 'data:', 'blob:'])
+
+/**
+ * Parse a destination without resolving it against the current page.
+ * @param value - original or rendered URL.
+ * @returns the absolute URL, or undefined for relative and malformed destinations.
+ */
+export function absoluteMarkdownUrl(value: string): URL | undefined {
+  try {
+    return new URL(value)
+  } catch (_error) {
+    // A relative path or malformed destination has no absolute URL.
+    return undefined
+  }
+}
+
+/**
+ * Exclude scripts, embedded payloads and per-window object URLs from links and quotes.
+ * @param url - parsed absolute destination.
+ * @returns whether its protocol is eligible for a Markdown link.
+ */
+export function allowsMarkdownLink(url: URL): boolean {
+  return !NONPORTABLE_PROTOCOLS.has(url.protocol)
+}
 
 /**
  * Recognize a relative, rooted, or absolute Windows path before URL parsing.

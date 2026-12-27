@@ -23,6 +23,8 @@
   color: var(--dsw-alias-label-tertiary);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: calc(18px + var(--dsh-content-font-delta-secondary, 0px));
+  -webkit-user-select: none;
+  user-select: none;
 }
 .contextRow {
   padding: 2px 0;
@@ -36,6 +38,8 @@
      are the same measurement, so both read it from here. */
   --dsh-compaction-header-height: calc(24px + var(--dsh-content-font-delta, 0px));
   padding: 2px 0;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .compactionButton {
@@ -288,6 +292,8 @@
   margin-right: 6px;
   color: var(--dsw-alias-state-error-primary);
   font-weight: 600;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .turnErrorMessage {
@@ -314,6 +320,8 @@
   margin-right: 6px;
   color: var(--dsw-alias-state-warn-primary);
   font-weight: 600;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .attachmentRow {
@@ -322,6 +330,8 @@
   justify-content: flex-end;
   max-width: 100%;
   gap: 8px;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .fileCard {
