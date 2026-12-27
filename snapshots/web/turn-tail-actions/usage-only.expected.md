@@ -1,0 +1,4 @@
+- button "15.8K tok · Cache hit 50%": 15.8K tokCache hit 50%
+- 'button "Conversation cost: ￥0.02"': ￥0.02
+- 'button "Spending limits: Off"': "Off"
+- button "6% of context used": 6%

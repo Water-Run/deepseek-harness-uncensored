@@ -1,12 +1,19 @@
 - banner:
   - navigation "Session hierarchy": {{workspace}}
   - button "Side question"
+  - button "Session panel" [expanded]
   - button "More actions"
   - button "Open right sidebar"
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Costs"
   - button "More conversation views"
+- complementary "Session panel":
+  - region "Environment":
+    - heading "Environment" [level=2]:
+      - button "Environment" [expanded]
+    - text: {{workspace}} {{workspaceParent}}
 - navigation "Turn navigation":
   - button "Jump to turn 1"
   - button "Jump to turn 2"
@@ -296,6 +303,10 @@
 - 'button "Access mode, current: Full access"': Full access
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Send message" [disabled]
-- 'button "Turns: 28 · Steps: 28"'
-- 'button "Conversation cost: ￥0.00"': ￥0.00
+- button "Quick ask"
+- button "Side chat"
+- button "Goal"
+- 'button "Turns: 28 · Steps: 28 · {{throughput}} tok/s"': "Turns: 28 · Steps: {{throughput}} tok/s"
+- button "100 tok · Cache hit 0%": 100 tokCache hit 0%
+- 'button "Conversation cost: ≥ ￥0.00"': ≥ ￥0.00
 - 'button "Spending limits: Off"': "Off"

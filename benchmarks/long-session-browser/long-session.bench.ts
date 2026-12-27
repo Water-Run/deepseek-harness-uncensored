@@ -8,7 +8,7 @@ import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { chromium, type Page, type CDPSession, type Locator } from 'playwright'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { launchWebScaffold, seedSession, watchConsole, webSnapshotMode } from '../../apps/web/tests/scaffold.ts'
-import { newEnglishPage } from '../../apps/web/tests/support.ts'
+import { newConversationReplayPage } from '../../apps/web/tests/support.ts'
 import { ciTimeBudget, PERFORMANCE_BUDGET_HEADROOM } from '../support/calibration.ts'
 import { recordTimings, type BenchmarkCase } from '../support/scaling-report.ts'
 import { HISTORY_TURNS, SESSION_ID, FIRST, DONE, DELTAS, PACE_MS, syntheticHistory, syntheticReply } from './synthetic-history.ts'
@@ -357,12 +357,16 @@ it('opens, pages, navigates and streams into a 240-turn browser history', async 
       await writeFile(replayOverride, JSON.stringify([{ kind: 'chunks', chunks: syntheticReply() }]))
       const scaffold = await launchWebScaffold({ replayFixture: join(root, 'override-only.jsonl'), replayOverride, paceMs: PACE_MS, replayContextWindow: 10000000 })
       try {
+        const predictions = vi.fn()
+        scaffold.ctx.on('session/event', (_session, event) => {
+          if (event.type === 'input/prediction') predictions()
+        })
         const history = await syntheticHistory(historyCtx)
         await seedSession(scaffold, history, SESSION_ID)
         console.log(JSON.stringify({ benchmark: 'long-session-browser/fixture', bytes: Buffer.byteLength(history) }))
         const browser = await chromium.launch({ headless: true })
         try {
-          const page = await newEnglishPage(browser)
+          const page = await newConversationReplayPage(browser)
           const consoleWatch = watchConsole(page)
           page.setDefaultTimeout(30000)
           await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
@@ -435,6 +439,7 @@ it('opens, pages, navigates and streams into a 240-turn browser history', async 
           const lateInputOverlapped = await composer.getAttribute('data-benchmark-input-overlap') === 'true'
           expect(await composer.getAttribute('data-benchmark-input-witness')).toBe(JSON.stringify({ trusted: true, first: true, done: true }))
           expect(() => expectInputOverlap(lateInputOverlapped)).toThrow()
+          expect(predictions).not.toHaveBeenCalled()
           expect(consoleWatch.pageErrors).toEqual([])
           expect(consoleWatch.warnings).toEqual([])
         } catch (error) { failures.push(error) } finally {

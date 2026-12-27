@@ -28,30 +28,44 @@ function teamTaskItems(value: unknown, t: DetailTranslate): DetailItem[] {
   }))
 }
 
+// The tool reserves "lead" for the root. Historical lists can contain only Session IDs.
+const ROOT_AGENT_NAME = 'lead'
+
+function agentSummary(total: number, hasRoot: boolean, t: DetailTranslate): string {
+  if (!hasRoot && total > 0) return t('detail.agents.count', { count: total })
+  const count = hasRoot ? total - 1 : 0
+  return t(count === 1 ? 'detail.subagents.count.one' : 'detail.subagents.count.other', { count })
+}
+
 function agentList(text: string, json: unknown, t: DetailTranslate): ToolDetailsModel | null {
-  if (Array.isArray(json)) {
-    const items = inspectionItems(json, t).map((item) => {
+  const agents = detailRecord(json) ? json.agents : json
+  if (Array.isArray(agents)) {
+    const items = inspectionItems(agents, t).map((item) => {
       if (item.title === undefined || item.description === undefined) return item
       const { title, description, ...rest } = item
       return { ...rest, title: description, subtitle: title }
     })
-    return { ...detailList(items, t('detail.agents.count', { count: json.length }), t), compact: true }
+    const hasRoot = agents.some((entry: unknown) => detailRecord(entry) && entry.name === ROOT_AGENT_NAME)
+    return { ...detailList(items, agentSummary(agents.length, hasRoot, t), t), compact: true }
   }
-  if (text === '(no subagents)') return detailList([], t('detail.agents.count', { count: 0 }), t)
+  const memberText = text.replace(/^Subagent capacity: running=\d+, limit=\d+\n/u, '')
+  if (memberText === '(no subagents)') return detailList([], agentSummary(0, false, t), t)
   const items: DetailItem[] = []
-  for (const line of text.split('\n')) {
+  let hasRoot = false
+  for (const line of memberText.split('\n')) {
     // Historical rows name agents by Session ID and carry parent and depth.
     const match = /^(\S+) \[([^\]]+)\](?: parent=\S+ depth=\d+)?(?: — (.*))?$/u.exec(line)
     if (match === null) return null
     const [, agent, state, title] = match
     if (agent === undefined || state === undefined) return null
+    if (agent === ROOT_AGENT_NAME) hasRoot = true
     items.push({
       title: title || agent, ...(title ? { subtitle: agent } : {}),
       badge: detailBadge(state, t),
       fields: [],
     })
   }
-  return { ...detailList(items, t('detail.agents.count', { count: items.length }), t), compact: true }
+  return { ...detailList(items, agentSummary(items.length, hasRoot, t), t), compact: true }
 }
 
 function jobList(text: string, t: DetailTranslate): ToolDetailsModel | null {
