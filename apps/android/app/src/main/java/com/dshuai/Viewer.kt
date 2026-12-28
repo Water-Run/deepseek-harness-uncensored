@@ -150,7 +150,7 @@ internal class Viewer(
                     is Document.Binary -> text(context.resources.getQuantityString(R.plurals.oversize, data.head.size, data.head.size) + "\n\n" + hexSummary(data.head))
                     is Document.Text -> {
                         original = data.bytes
-                        val view = CodeView(context, path, data, palette)
+                        val view = CodeView(context, path, data, palette, activity::openBrowser)
                         code = view
                         body.addView(view)
                         view.editor.subscribeEvent(ContentChangeEvent::class.java) { _, _ ->

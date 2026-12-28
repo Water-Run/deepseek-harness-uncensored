@@ -261,4 +261,13 @@
     <string name="command_mode_active">命令输入 · 使用半角符号输入命令</string>
     <string name="system_in_use">这套系统可能仍保存着个人文件，已停止删除。请先检查主目录和个人备份。</string>
     <string name="home_missing_content">个人文件依赖的系统数据缺失。请保留当前安装，在原设备上更新应用并重新导出个人备份。</string>
+    <string name="browser_title">内置浏览器</string>
+    <string name="browser_back">后退</string>
+    <string name="browser_forward">前进</string>
+    <string name="browser_copy_link">复制链接</string>
+    <string name="browser_link_copied">已复制链接</string>
+    <string name="browser_open_external">在系统浏览器打开</string>
+    <string name="browser_external_error">没有可打开此链接的浏览器</string>
+    <string name="browser_load_error">无法加载此页面。请检查网络后重试，或在系统浏览器中打开。</string>
+    <string name="browser_blocked">已拦截不受支持或受限的链接</string>
 </resources>

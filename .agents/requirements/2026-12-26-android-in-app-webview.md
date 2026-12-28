@@ -1,6 +1,6 @@
 # Android 页外部浏览器跳转改用内置 WebView 计划
 
-记录日期：2026-12-26。状态：**已列入计划，暂未开发**。
+记录日期：2026-12-26。状态：**已实现（2026-12-28）**，已接入 `InAppBrowser.kt`、`Development.kt`、`CodeView.kt`、`Viewer.kt`、`MainActivity.kt`，附 `InAppBrowserPolicyTest.kt` 与 `PanelsTest.kt` 测试，待随实机覆盖安装验证登录闭环与外链交互。
 
 ## 目标
 

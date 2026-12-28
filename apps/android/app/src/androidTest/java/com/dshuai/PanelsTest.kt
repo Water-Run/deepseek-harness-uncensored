@@ -559,4 +559,116 @@ class PanelsTest {
             }
         }
     }
+
+    @Test fun inAppBrowserIsolatesBridgesHandlesCallbackPopupAndMarkdownLinks() {
+        val server = java.net.ServerSocket(0, 4, java.net.InetAddress.getByName("127.0.0.1"))
+        val origin = "http://127.0.0.1:${server.localPort}"
+        val worker = Thread {
+            try {
+                while (!server.isClosed) {
+                    val socket = try { server.accept() } catch (_: java.io.IOException) { break }
+                    socket.use { client ->
+                        val requestLine = client.getInputStream().bufferedReader().readLine().orEmpty()
+                        val body = if ("/oauth/callback?step=2" in requestLine) {
+                            "<!doctype html><html><head><title>Step 2</title></head><body>step-two</body></html>"
+                        } else {
+                            "<!doctype html><html><head><title>Callback Page</title></head><body><a id=\"next\" href=\"$origin/oauth/callback?step=2\">next</a></body></html>"
+                        }
+                        val bytes = body.toByteArray()
+                        val header = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n"
+                        client.getOutputStream().write(header.toByteArray())
+                        client.getOutputStream().write(bytes)
+                        client.getOutputStream().flush()
+                    }
+                }
+            } catch (_: java.io.IOException) {
+            }
+        }.apply { isDaemon = true; start() }
+
+        try {
+            // 1. Direct InAppBrowser isolation, history back, close, and blocked scheme enforcement.
+            lateinit var browserOverlay: InAppBrowser
+            instrumentation.runOnMainSync {
+                val context = instrumentation.targetContext
+                browserOverlay = InAppBrowser(context, Palette(false))
+                assertFalse(browserOverlay.open(android.net.Uri.parse("file:///etc/hosts")))
+                assertFalse(browserOverlay.open(android.net.Uri.parse("javascript:alert(1)")))
+                assertFalse(browserOverlay.open(android.net.Uri.parse("$origin/oauth/callback")))
+                assertTrue(browserOverlay.open(android.net.Uri.parse("$origin/oauth/callback?step=1"), origin))
+                assertTrue(browserOverlay.isOpen)
+            }
+            checkEventually {
+                var loaded = false
+                instrumentation.runOnMainSync {
+                    val page = browserOverlay.activeWebView
+                    loaded = page != null && page.progress == 100 && page.url?.contains("step=1") == true
+                }
+                loaded
+            }
+            val isolated = java.util.concurrent.CompletableFuture<String>()
+            instrumentation.runOnMainSync {
+                requireNotNull(browserOverlay.activeWebView).evaluateJavascript(
+                    "typeof DshuPanels === 'undefined' && typeof DshuWorkspace === 'undefined'",
+                    isolated::complete,
+                )
+            }
+            assertEquals("true", isolated.get(10, java.util.concurrent.TimeUnit.SECONDS))
+            instrumentation.runOnMainSync {
+                requireNotNull(browserOverlay.activeWebView).evaluateJavascript("document.getElementById('next').click()", null)
+            }
+            checkEventually {
+                var navigated = false
+                instrumentation.runOnMainSync {
+                    val page = browserOverlay.activeWebView
+                    navigated = page != null && page.url?.contains("step=2") == true && page.canGoBack()
+                }
+                navigated
+            }
+            instrumentation.runOnMainSync {
+                assertTrue(browserOverlay.back())
+                assertTrue(browserOverlay.isOpen)
+            }
+            checkEventually {
+                var backToFirst = false
+                instrumentation.runOnMainSync {
+                    val page = browserOverlay.activeWebView
+                    backToFirst = page != null && page.url?.contains("step=1") == true && !page.canGoBack()
+                }
+                backToFirst
+            }
+            instrumentation.runOnMainSync {
+                assertTrue(browserOverlay.back())
+                assertFalse(browserOverlay.isOpen)
+                assertNull(browserOverlay.activeWebView)
+            }
+
+            // 2. Markdown CodeView link routes HTTP(S) links to the injected in-app browser callback.
+            val openedLinks = mutableListOf<android.net.Uri>()
+            instrumentation.runOnMainSync {
+                val context = instrumentation.targetContext
+                val temp = java.nio.file.Files.createTempFile(context.cacheDir.toPath(), "doc", ".md")
+                try {
+                    val md = "[Docs](https://example.com/guide)"
+                    val codeView = CodeView(
+                        context,
+                        temp,
+                        Document.Text(md.toByteArray(), md),
+                        Palette(false),
+                        openedLinks::add,
+                    )
+                    val previewText = views(codeView).filterIsInstance<android.widget.TextView>()
+                        .first { it.text.toString().contains("Docs") }
+                    val spanned = previewText.text as android.text.Spanned
+                    val spans = spanned.getSpans(0, spanned.length, android.text.style.ClickableSpan::class.java)
+                    assertEquals(1, spans.size)
+                    spans[0].onClick(previewText)
+                    assertEquals(listOf(android.net.Uri.parse("https://example.com/guide")), openedLinks)
+                } finally {
+                    java.nio.file.Files.deleteIfExists(temp)
+                }
+            }
+        } finally {
+            server.close()
+        }
+    }
 }

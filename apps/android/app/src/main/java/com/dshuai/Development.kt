@@ -2,7 +2,6 @@ package com.dshuai
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Message
@@ -37,6 +36,8 @@ internal class Development(
     private val changePanel: (Int, Boolean) -> Unit,
     private val storage: () -> Unit,
     pick: (Boolean) -> Boolean,
+    private val openBrowser: (Uri) -> Unit = { openInSystemBrowser(context, it) },
+    private val openPopup: (Message, String?) -> Boolean = { _, _ -> false },
     private val retry: () -> Unit,
 ) : FrameLayout(context) {
     private val status = ScrollView(context).apply { isFillViewport = true }
@@ -64,7 +65,6 @@ internal class Development(
     private val selected get() = remote ?: local
     private var workspacePort: JavaScriptReplyProxy? = null
     private var settingsPort: JavaScriptReplyProxy? = null
-    private val popups = mutableMapOf<WebView, WebView>()
     private val upload = WebUpload(pick)
     var workspace: File? = null
         private set
@@ -214,19 +214,6 @@ internal class Development(
         }
     }
 
-    private fun openExternal(address: Uri) {
-        if (address.scheme !in setOf("https", "http") || address.host.isNullOrBlank() ||
-            address.userInfo != null || address.host == "127.0.0.1") return
-        val open = Intent(Intent.ACTION_VIEW, address).addCategory(Intent.CATEGORY_BROWSABLE)
-        try {
-            context.startActivity(open)
-        } catch (noBrowser: android.content.ActivityNotFoundException) {
-            context.notice(context.getString(R.string.external_error))
-        } catch (denied: SecurityException) {
-            context.notice(context.getString(R.string.external_error))
-        }
-    }
-
     fun systemThemeChanged() {
         local?.page?.let(::matchSystemTheme)
         remote?.page?.let(::matchSystemTheme)
@@ -331,7 +318,7 @@ internal class Development(
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val address = request.url
                 if ("${address.scheme}://${address.encodedAuthority}" == origin) return false
-                if (request.isForMainFrame && request.hasGesture()) openExternal(address)
+                if (request.isForMainFrame && request.hasGesture()) openBrowser(address)
                 return true
             }
 
@@ -421,30 +408,7 @@ internal class Development(
             // The account flow preopens about:blank during the tap and assigns the authorization URL later.
             override fun onCreateWindow(view: WebView, dialog: Boolean, gesture: Boolean, result: Message): Boolean {
                 if (!gesture || view !== selected?.page) return false
-                val transport = result.obj as? WebView.WebViewTransport ?: return false
-                popups.remove(page)?.destroy()
-                val popup = WebView(context)
-                popups[page] = popup
-                popup.settings.allowFileAccess = false
-                popup.settings.allowContentAccess = false
-                popup.webViewClient = object : WebViewClient() {
-                    override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-                        if (popups.remove(page, view)) view.destroy()
-                        return true
-                    }
-
-                    override fun shouldOverrideUrlLoading(child: WebView, request: WebResourceRequest): Boolean {
-                        if (request.url.toString() == "about:blank") return false
-                        if (request.isForMainFrame && popups[page] === child && selected?.page === page) {
-                            openExternal(request.url)
-                            child.post { if (popups.remove(page, child)) child.destroy() }
-                        }
-                        return true
-                    }
-                }
-                transport.webView = popup
-                result.sendToTarget()
-                return true
+                return openPopup(result, if (onDevice) origin else null)
             }
 
             override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
@@ -470,7 +434,6 @@ internal class Development(
             welcomeScene = false
             syncWelcomeFullscreen()
         }
-        popups.remove(page)?.destroy()
         removeView(page)
         if (!rendererGone) page.stopLoading()
         page.destroy()

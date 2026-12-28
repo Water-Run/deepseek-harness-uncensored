@@ -29,8 +29,13 @@ import org.eclipse.tm4e.core.registry.IGrammarSource
 import org.eclipse.tm4e.core.registry.IThemeSource
 
 /** Keep editor and preview attached while toggling source, preserving cursor and undo history. */
-internal class CodeView(context: Context, val path: Path, document: Document.Text, private var palette: Palette) :
-    LinearLayout(context) {
+internal class CodeView(
+    context: Context,
+    val path: Path,
+    document: Document.Text,
+    private var palette: Palette,
+    private val openLink: (Uri) -> Unit = { openInSystemBrowser(context, it) },
+) : LinearLayout(context) {
     val editor = CodeEditor(context)
     val markdown = grammars[path.toFile().extension.lowercase()] == "markdown"
     var previewing = markdown
@@ -107,12 +112,8 @@ internal class CodeView(context: Context, val path: Path, document: Document.Tex
                     })
                     builder.linkResolver { _, link ->
                         val uri = Uri.parse(link)
-                        if (uri.scheme == "https" || uri.scheme == "http") {
-                            try {
-                                context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri))
-                            } catch (noBrowser: android.content.ActivityNotFoundException) {
-                                context.notice(context.getString(R.string.external_error))
-                            }
+                        if (uri.scheme.equals("https", ignoreCase = true) || uri.scheme.equals("http", ignoreCase = true)) {
+                            openLink(uri)
                         }
                     }
                 }
