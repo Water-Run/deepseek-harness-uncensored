@@ -273,5 +273,7 @@
     <string name="browser_open_external">Open in system browser</string>
     <string name="browser_external_error">No browser can open this link.</string>
     <string name="browser_load_error">Could not load this page. Check the connection, retry, or open it in the system browser.</string>
+    <string name="browser_stopped">The browser page stopped working. Retry reloads the page or open it in the system browser.</string>
+    <string name="browser_webview_unavailable">Could not open the in-app browser. Check that Android System WebView is enabled and up to date.</string>
     <string name="browser_blocked">Blocked an unsupported or restricted link.</string>
 </resources>

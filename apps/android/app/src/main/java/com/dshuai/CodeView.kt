@@ -111,9 +111,12 @@ internal class CodeView(
                         override fun process(destination: String) = "local:" + Uri.encode(destination)
                     })
                     builder.linkResolver { _, link ->
-                        val uri = Uri.parse(link)
-                        if (uri.scheme.equals("https", ignoreCase = true) || uri.scheme.equals("http", ignoreCase = true)) {
-                            openLink(uri)
+                        val normalized = normalizeAllowedBrowserUrl(link)
+                        if (normalized != null) {
+                            openLink(Uri.parse(normalized))
+                        } else if (link.trim().startsWith("http://", ignoreCase = true) ||
+                            link.trim().startsWith("https://", ignoreCase = true)) {
+                            context.notice(context.getString(R.string.browser_blocked))
                         }
                     }
                 }

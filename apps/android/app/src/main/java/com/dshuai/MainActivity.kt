@@ -13,6 +13,7 @@ import android.text.InputType
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.Window
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
@@ -227,17 +228,34 @@ class MainActivity : ComponentActivity() {
     }
 
     internal fun openBrowser(address: Uri) {
-        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(header.windowToken, 0)
-        browser.open(address)
+        if (!isAllowedBrowserUrl(address.toString())) {
+            val scheme = address.scheme?.lowercase()
+            if (scheme == "http" || scheme == "https") notice(getString(R.string.browser_blocked))
+            return
+        }
+        window.decorView.windowToken?.let { token ->
+            getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(token, 0)
+        }
+        browser.open(address, notifyOnBlocked = true)
     }
 
     internal fun openBrowserPopup(result: Message, callbackOrigin: String?): Boolean {
-        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(header.windowToken, 0)
+        window.decorView.windowToken?.let { token ->
+            getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(token, 0)
+        }
         return browser.attachPopup(result, callbackOrigin)
     }
 
     private fun applyChrome() {
         rail.visibility = if (mediaFullscreen || welcomeFullscreen) View.GONE else View.VISIBLE
+        if (browser.isOpen) {
+            root.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            root.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            root.clearFocus()
+        } else {
+            root.descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+            root.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        }
         val welcomeBars = welcomeFullscreen && !browser.isOpen
         val barsColor = if (welcomeBars) welcomeBarColor else if (browser.isOpen) palette.surface else palette.paper
         val lightBars = !welcomeBars && !palette.dark
@@ -508,7 +526,10 @@ class MainActivity : ComponentActivity() {
     private var tabStart: Float? = null
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (browser.isOpen) {
-            tabStart = null
+            if (tabStart != null) {
+                deck.preview(0f)
+                tabStart = null
+            }
             return super.dispatchTouchEvent(event)
         }
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
@@ -661,14 +682,21 @@ class MainActivity : ComponentActivity() {
         super.onConfigurationChanged(newConfig)
         arrangeWindow()
         development.systemThemeChanged()
+        browser.theme(palette)
         browser.systemThemeChanged()
         if (!ready) updateTheme(Palette(systemDark(), palette.mode))
         renderHeader()
         deck.requestLayout()
     }
 
+    override fun onResume() {
+        super.onResume()
+        browser.resume()
+    }
+
     override fun onPause() {
         heldShortcuts.clear()
+        browser.pause()
         files.pause()
         super.onPause()
     }
