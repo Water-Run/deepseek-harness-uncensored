@@ -86,4 +86,13 @@ describe('ModelsSection theme styles', () => {
     // branch, and a literal here is a single colour for both themes.
     expect(css).not.toMatch(/var\(--dsw-[a-z0-9-]+\s*,\s*(?:#|rgb|rgba|hsl|hsla)/)
   })
+
+  it('gives model rows the full entry width with two equal input columns', () => {
+    // A multi-column grid on `.modelEntry` traps `.modelRow` in column 1 and
+    // squeezes every field into the left half; `.modelRow` owns the 4-track
+    // layout directly across the full container width.
+    expect(block('.modelEntry')).toContain('display: block;')
+    expect(block('.modelEntry')).not.toContain('grid-template-columns:')
+    expect(block('.modelRow')).toContain('grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px 28px;')
+  })
 })

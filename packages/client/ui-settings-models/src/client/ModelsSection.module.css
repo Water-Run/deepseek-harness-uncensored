@@ -679,14 +679,11 @@
   display: none;
 }
 
-/* The start padding is wider than the rest: the row's fields begin at the
-   card's edge, while its end holds icon buttons whose glyphs sit inside their
-   own boxes. */
+/* The start padding is wider than the rest: the drag handle sits at the
+   start inset while the row grid itself fills the remaining width. */
 .modelEntry {
   container: model-row / inline-size;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px 28px;
-  column-gap: 6px;
+  display: block;
   position: relative;
   border: 0.5px solid var(--dsw-alias-border-l4);
   border-radius: var(--dsw-radius-lg);
@@ -755,13 +752,14 @@
 
 .modelRow {
   display: grid;
-  grid-template-columns: auto minmax(0, 1.4fr) minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px 28px;
   align-items: center;
   gap: 6px;
 }
 
-/* The folded row's text: the model ID, then the display name. It starts where
-   the ID field's text starts, so unfolding does not move the ID. */
+/* The folded row's text: the model ID, then the display name, with any source
+   tags anchored to the trailing edge before the row action buttons.
+   It starts where the ID field's text starts, so unfolding does not move the ID. */
 .modelSummary {
   grid-column: 1 / 3;
   display: flex;
@@ -770,6 +768,24 @@
   min-width: 0;
   min-height: 32px;
   padding-left: 10px;
+}
+
+.modelSummaryText {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.modelRowBadges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  flex: none;
+  margin-inline-start: auto;
 }
 
 .modelEntry:not([draggable='true']) .modelSummary {
@@ -818,6 +834,13 @@
 
   .modelSummary {
     grid-column: 1;
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .modelRowBadges {
+    justify-content: flex-start;
+    margin-inline-start: 0;
   }
 
   .modelSummaryName {
@@ -841,12 +864,12 @@
   }
 }
 
-/* The row's own grid leaves its right-hand columns free, so the source
-   badges sit there instead of squeezing the summary's id and name. */
-.modelSourceBadges {
-  grid-column: 2 / -1;
-  justify-self: end;
-  align-self: center;
+.modelAdvancedBadges {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
 }
 
 .modelEntry[data-dragging] {

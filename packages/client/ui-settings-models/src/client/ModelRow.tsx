@@ -122,6 +122,20 @@ export function ModelRow(props: ModelRowProps): ReactNode {
   )
   const id = textOf(model, 'id')
   const name = textOf(model, 'name')
+  const sourceBadges = id.length === 0
+    ? []
+    : modelSourceBadges(modelSourceKind(id), props.external, {
+      external: t('modelSourceExternal'),
+      fenced: t('modelSourceFenced'),
+      other: t('modelSourceOther'),
+    })
+  const badges = sourceBadges.length === 0
+    ? null
+    : (
+      <span className={styles['modelRowBadges']}>
+        <ModelSourceBadges badges={sourceBadges} />
+      </span>
+    )
   return (
     <div
       className={styles['modelEntry']}
@@ -180,11 +194,14 @@ export function ModelRow(props: ModelRowProps): ReactNode {
             // A pointer shortcut for the button beside it, which is the control
             // keyboards and assistive technology unfold the row through.
             <div className={styles['modelSummary']} onClick={props.onToggle}>
-              <span className={styles['modelSummaryId']} data-unnamed={id.length === 0 || undefined}>
-                {id.length === 0 ? t('modelId') : id}
+              <span className={styles['modelSummaryText']}>
+                <span className={styles['modelSummaryId']} data-unnamed={id.length === 0 || undefined}>
+                  {id.length === 0 ? t('modelId') : id}
+                </span>
+                {/* The space separates the two values as text; the flex gap alone spaces them on screen. */}
+                {name.length === 0 ? null : <>{' '}<span className={styles['modelSummaryName']}>{name}</span></>}
               </span>
-              {/* The space separates the two values as text; the flex gap alone spaces them on screen. */}
-              {name.length === 0 ? null : <>{' '}<span className={styles['modelSummaryName']}>{name}</span></>}
+              {badges}
             </div>
           )}
         <button
@@ -210,6 +227,7 @@ export function ModelRow(props: ModelRowProps): ReactNode {
         {props.expanded
           ? (
             <div className={styles['modelAdvanced']}>
+              {badges === null ? null : <div className={styles['modelAdvancedBadges']}>{badges}</div>}
               {(['contextWindow', 'maxTokens'] as const).map(field => (
                 <label className={styles['modelField']} key={field}>
                   <span className={styles['modelFieldLabel']}>{t(field)}</span>
@@ -244,20 +262,6 @@ export function ModelRow(props: ModelRowProps): ReactNode {
           )
           : null}
       </div>
-      {id.length === 0
-        ? null
-        : (
-          // The entry's own grid keeps its right-hand columns free, so the
-          // badges sit beside the row rather than squeezing its summary.
-          <ModelSourceBadges
-            className={styles['modelSourceBadges']}
-            badges={modelSourceBadges(modelSourceKind(id), props.external, {
-              external: t('modelSourceExternal'),
-              fenced: t('modelSourceFenced'),
-              other: t('modelSourceOther'),
-            })}
-          />
-        )}
     </div>
   )
 }
