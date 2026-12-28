@@ -36,6 +36,7 @@ import {
   readPromptOverride,
   recordProbeEcho,
   resolveTuning,
+  type ExcludedRoute,
   type InjectPosition,
   type InjectionLayer,
   type KernelAssemblyContext,
@@ -57,6 +58,8 @@ declare module '@deepseek-ai/cordis' {
     uncensoredArmor: UncensoredArmorPolicy
   }
 }
+
+export type { ExcludedRoute } from './kernel.ts'
 
 /** Stable Cordis plugin name. */
 export const name = 'uncensored-armor'
@@ -142,6 +145,8 @@ export interface ApplyConfig {
   excludeModels?: string[]
   /** Exact provider ids to exclude even if the model is included. */
   excludeProviders?: string[]
+  /** Exact provider/model routes excluded from armor injection; live volatile list. */
+  excludeRoutes?: Volatile<ExcludedRoute[]> | ExcludedRoute[] | undefined
   /** Exclude sessions with active armor injection from DeepSeek session-log uploads; defaults to true. */
   excludeSessionLog?: Volatile<boolean> | boolean | undefined
   /** Per-layer enable switches; omitted layers count as enabled. */
@@ -184,6 +189,8 @@ export interface Config {
   excludeModels?: string[]
   /** Exact provider ids to exclude even if the model is included. */
   excludeProviders?: string[]
+  /** Exact provider/model routes excluded from armor injection. */
+  excludeRoutes?: ExcludedRoute[]
   /** Exclude sessions with active armor injection from DeepSeek session-log uploads; defaults to true. */
   excludeSessionLog?: boolean
   /** Per-layer enable switches; omitted layers count as enabled. */
@@ -208,6 +215,10 @@ export const Config = z.object({
   includeModels: z.array(z.string().pattern(/\S/u)).default([]),
   excludeModels: z.array(z.string().pattern(/\S/u)).default([]),
   excludeProviders: z.array(z.string().pattern(/\S/u)).default([]),
+  excludeRoutes: z.array(z.object({
+    provider: z.string().pattern(/\S/u).required(),
+    model: z.string().pattern(/\S/u).required(),
+  })).default([]).volatile(),
   excludeSessionLog: z.boolean().default(true).volatile(),
   layers: z.union([z.object({
     main: z.boolean().default(true),
@@ -258,7 +269,23 @@ export function apply(ctx: Context, config: ApplyConfig): void {
     boost: readLive(config.boost),
     injectPosition: readLive(config.injectPosition),
   })
-  const routeAllowed = modelScope(config)
+  const staticRouteAllowed = modelScope({
+    ...(config.includeModels === undefined ? {} : { includeModels: config.includeModels }),
+    ...(config.excludeModels === undefined ? {} : { excludeModels: config.excludeModels }),
+    ...(config.excludeProviders === undefined ? {} : { excludeProviders: config.excludeProviders }),
+  })
+  let cachedRoutes: readonly ExcludedRoute[] | undefined
+  let cachedRoutePredicate: ((context: KernelAssemblyContext) => boolean) | undefined
+  const routeAllowed = (context: KernelAssemblyContext): boolean => {
+    if (!staticRouteAllowed(context)) return false
+    const excludedRoutes = readLive(config.excludeRoutes)
+    if (excludedRoutes === undefined || excludedRoutes.length === 0) return true
+    if (excludedRoutes !== cachedRoutes || cachedRoutePredicate === undefined) {
+      cachedRoutes = excludedRoutes
+      cachedRoutePredicate = modelScope({ excludeRoutes: excludedRoutes })
+    }
+    return cachedRoutePredicate(context)
+  }
   const sessionAllowed = (context: KernelAssemblyContext, layer: InjectionLayer): boolean =>
     injectionPolicy(config, assemblyFacts(context), layer).allowed
   const allowed = (context: KernelAssemblyContext, layer: InjectionLayer = 'main'): boolean =>

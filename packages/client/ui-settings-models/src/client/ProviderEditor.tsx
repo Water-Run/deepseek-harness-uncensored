@@ -36,6 +36,10 @@ import {
 } from './DeepSeekModelsEditor.tsx'
 import type { DeepSeekModelsValidationFailure } from './DeepSeekModelsEditor.tsx'
 import { apiKeyFailure } from './apiKey.ts'
+import {
+  ARMOR_SETTINGS_NS, buildExcludeRoutesOps, readExcludedArmorModels,
+  removeArmorModel, renameArmorModel, toggleArmorModel,
+} from './armor-routes.ts'
 import { EditorFooter } from './EditorFooter.tsx'
 import { FoldSection } from './FoldSection.tsx'
 import { ModelListEditor } from './ModelListEditor.tsx'
@@ -95,6 +99,8 @@ export interface ProviderEditorProps {
   settingsPath: readonly string[]
   /** The Host operations this card writes and interrogates through. */
   operations: ModelsOperations
+  /** `uncensored-armor` settings namespace view, when mounted, for per-model armor toggles. */
+  armorNamespace?: SettingsNamespaceView | undefined
   /** Endpoint the route uses when its profile sets no `baseURL`; absent when the adapter reports none. */
   defaultBaseURL?: string
   /** Environment variables used by the provider to construct its endpoint. */
@@ -240,6 +246,12 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
     () => schema.getPath(namespace.user, settingsPath),
   )
   const [expectedRevision, setExpectedRevision] = useState(() => namespace.revision)
+  const [committedArmorView, setCommittedArmorView] = useState<SettingsNamespaceView | undefined>(
+    () => props.armorNamespace,
+  )
+  const [disabledArmorModels, setDisabledArmorModels] = useState<ReadonlySet<string>>(
+    () => readExcludedArmorModels(props.armorNamespace, props.provider),
+  )
   const root = useMemo(() => schema.rehydrate(namespace.schema), [namespace.schema, schema])
   const node = useMemo(() => schema.nodeAtPath(root, settingsPath), [root, schema, settingsPath])
   const fallback = schema.getPath(namespace.value, settingsPath)
@@ -391,6 +403,19 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
       const stored = await operations.storeCredential(keyRef, keyValue)
       if (stored !== undefined) return { message: stored }
     }
+    if (props.credentialOnly !== true && committedArmorView !== undefined) {
+      const armorOps = buildExcludeRoutesOps(committedArmorView, props.provider, disabledArmorModels)
+      if (armorOps.length > 0) {
+        const armorWritten = await operations.writeSettings(
+          ARMOR_SETTINGS_NS,
+          armorOps,
+          committedArmorView.revision,
+        )
+        if (armorWritten.kind === 'conflict') return { message: t('conflict') }
+        if (armorWritten.kind !== 'written') return { message: armorWritten.message, refused: true }
+        setCommittedArmorView(armorWritten.view)
+      }
+    }
     setKeyDraft('')
     return undefined
   }
@@ -491,20 +516,38 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
     const keyPlaceholder = keyHint === undefined || props.credentialRequired === true
       ? t('keyPlaceholder')
       : t('keyPlaceholderFallback').replace('{hint}', () => keyHint)
+    // A built-in DeepSeek route that keeps its own endpoint is the only
+    // catalog that is not an outside channel.
+    const external = !isOfficialModelRoute({ id: props.provider }) || (probeBaseURL ?? '').length > 0
     /** What both family editors take: the rows, whose layer owns them, and the two writes. */
     const catalogProps = {
       models,
       overridden: modelsOverridden,
       t,
-      // A built-in DeepSeek route that keeps its own endpoint is the only
-      // catalog that is not an outside channel.
-      external: !isOfficialModelRoute({ id: props.provider }) || (probeBaseURL ?? '').length > 0,
+      external,
+      armor: external && committedArmorView !== undefined
+        ? {
+          disabledModels: disabledArmorModels,
+          onToggle: (modelId: string, enabled: boolean) => {
+            setDisabledArmorModels(current => toggleArmorModel(current, modelId, enabled))
+          },
+          onRename: (fromId: string, toId: string) => {
+            setDisabledArmorModels(current => renameArmorModel(current, fromId, toId))
+          },
+          onRemove: (modelId: string) => {
+            setDisabledArmorModels(current => removeArmorModel(current, modelId))
+          },
+        }
+        : undefined,
       disabled,
       attempt: refused.attempt,
       onChange: (next: Record<string, unknown>[]) => {
         setDraft(current => schema.setPath(current, ['models'], next))
       },
-      onReset: () => { setDraft(current => schema.deletePath(current, ['models'])) },
+      onReset: () => {
+        setDraft(current => schema.deletePath(current, ['models']))
+        setDisabledArmorModels(new Set())
+      },
     }
     return (
       <>

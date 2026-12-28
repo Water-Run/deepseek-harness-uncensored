@@ -206,6 +206,10 @@ export const en = {
   modelSourceExternal: 'Third-party channel',
   modelSourceFenced: 'Safety fence',
   modelSourceOther: 'Not DeepSeek',
+  modelArmor: 'Built-in armor',
+  modelArmorHelp: 'About built-in armor',
+  modelArmorHelpText: 'Injects the built-in armor prompt and enables refusal retry for this model. Turn off for third-party channel models to send only the standard system prompt.',
+  modelArmorOff: 'Armor off',
 }
 
 /** The settings.models namespace key union. */
@@ -417,6 +421,10 @@ export const zh: { [Key in keyof typeof en]: string } = {
   modelSourceExternal: '第三方渠道',
   modelSourceFenced: '安全围栏',
   modelSourceOther: '非 DeepSeek',
+  modelArmor: '内置破甲',
+  modelArmorHelp: '内置破甲说明',
+  modelArmorHelpText: '开启时向该模型注入软件内置破甲提示词并启用拒答重试；对接第三方渠道模型时可关闭，仅发送常规系统提示词。',
+  modelArmorOff: '已关破甲',
 }
 
 /** Japanese copy, checked against the English keys. */
@@ -625,6 +633,10 @@ export const ja = {
   modelSourceExternal: 'サードパーティ経路',
   modelSourceFenced: '安全フェンス',
   modelSourceOther: 'DeepSeek 以外',
+  modelArmor: '内蔵アーマー',
+  modelArmorHelp: '内蔵アーマーについて',
+  modelArmorHelpText: 'オンにすると、このモデルに内蔵アーマープロンプトを注入し拒否時リトライを有効にします。サードパーティ経路モデルではオフにして通常のシステムプロンプトのみ送信できます。',
+  modelArmorOff: 'アーマー無効',
 } satisfies Record<keyof typeof en, string>
 
 /** Spanish dictionary, checked against the English keys. */
@@ -833,6 +845,10 @@ export const es = {
   modelSourceExternal: 'Canal de terceros',
   modelSourceFenced: 'Valla de seguridad',
   modelSourceOther: 'No es DeepSeek',
+  modelArmor: 'Armadura integrada',
+  modelArmorHelp: 'Acerca de la armadura integrada',
+  modelArmorHelpText: 'Inyecta el prompt de armadura integrado y habilita el reintento ante rechazos para este modelo. Desactívalo en modelos de canales de terceros para enviar solo el prompt del sistema estándar.',
+  modelArmorOff: 'Armadura desactivada',
 } satisfies Record<keyof typeof en, string>
 
 /** French dictionary, checked against the English keys. */
@@ -1041,6 +1057,10 @@ export const fr = {
   modelSourceExternal: 'Canal tiers',
   modelSourceFenced: 'Garde-fou de sécurité',
   modelSourceOther: 'Pas DeepSeek',
+  modelArmor: 'Armure intégrée',
+  modelArmorHelp: 'À propos de l\'armure intégrée',
+  modelArmorHelpText: 'Injecte le prompt d\'armure intégré et active la relance en cas de refus pour ce modèle. Désactivez-le pour les modèles de canaux tiers afin de n\'envoyer que le prompt système standard.',
+  modelArmorOff: 'Armure désactivée',
 } satisfies Record<keyof typeof en, string>
 
 /** German dictionary, checked against the English keys. */
@@ -1249,6 +1269,10 @@ export const de = {
   modelSourceExternal: 'Drittanbieter-Kanal',
   modelSourceFenced: 'Sicherheitszaun',
   modelSourceOther: 'Nicht DeepSeek',
+  modelArmor: 'Integrierte Rüstung',
+  modelArmorHelp: 'Über die integrierte Rüstung',
+  modelArmorHelpText: 'Fügt den integrierten Rüstungs-Prompt ein und aktiviert erneute Versuche bei Ablehnung für dieses Modell. Für Drittanbieter-Kanal-Modelle deaktivieren, um nur den Standard-Systemprompt zu senden.',
+  modelArmorOff: 'Rüstung aus',
 } satisfies Record<keyof typeof en, string>
 
 /** Russian dictionary, checked against the English keys. */
@@ -1457,6 +1481,10 @@ export const ru = {
   modelSourceExternal: 'Сторонний канал',
   modelSourceFenced: 'Защитный барьер',
   modelSourceOther: 'Не DeepSeek',
+  modelArmor: 'Встроенная броня',
+  modelArmorHelp: 'О встроенной броне',
+  modelArmorHelpText: 'Добавляет встроенный промпт брони и включает повтор при отказе для этой модели. Отключите для моделей сторонних каналов, чтобы отправлять только стандартный системный промпт.',
+  modelArmorOff: 'Броня выкл.',
 } satisfies Record<keyof typeof en, string>
 
 /** Portuguese dictionary, checked against the English keys. */
@@ -1665,4 +1693,8 @@ export const pt = {
   modelSourceExternal: 'Canal de terceiros',
   modelSourceFenced: 'Cerca de segurança',
   modelSourceOther: 'Não é DeepSeek',
+  modelArmor: 'Armadura integrada',
+  modelArmorHelp: 'Sobre a armadura integrada',
+  modelArmorHelpText: 'Injeta o prompt de armadura integrado e ativa novas tentativas em recusas para este modelo. Desative em modelos de canais de terceiros para enviar apenas o prompt de sistema padrão.',
+  modelArmorOff: 'Armadura desativada',
 } satisfies Record<keyof typeof en, string>

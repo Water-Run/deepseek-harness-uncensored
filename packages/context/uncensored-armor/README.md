@@ -39,6 +39,7 @@ The upstream plugin shell is not ported: the host string-patch engine, rule-set 
 | `includeModels` | model id patterns | `[]` | Case-insensitive whole-id match. Only `*` matches arbitrary text. An empty list imposes no model restriction. |
 | `excludeModels` | model ids | `[]` | Exact case-sensitive exclusions take priority over model inclusions. |
 | `excludeProviders` | provider ids | `[]` | Exact case-sensitive exclusions apply to all models on that provider. |
+| `excludeRoutes` | `{ provider, model }` list | `[]` | Exact case-sensitive provider/model route exclusions; volatile so per-model toggles take effect on the next prompt assembly and refusal check. |
 | `excludeSessionLog` | `true`, `false` | `true` | Exclude sessions with active armor injection from DeepSeek session-log uploads |
 | `layers` | `main`, `boost`, `protocol` booleans | all enabled | Per-layer injection switches |
 | `postPrompt` | text | `""` | Operator post prompt mounted after the ordinary sections |

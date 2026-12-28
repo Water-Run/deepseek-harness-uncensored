@@ -7,6 +7,7 @@
 
 import type { ReactNode } from 'react'
 import { AnimatedRows, IconPlusOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { ModelListArmorProps } from './armor-routes.ts'
 import { FoldSection } from './FoldSection.tsx'
 import type { en } from './locales.ts'
 import { ModelRow } from './ModelRow.tsx'
@@ -146,6 +147,8 @@ export interface DeepSeekModelsEditorProps {
   t: (key: keyof typeof en) => string
   /** Whether this catalog belongs to a route outside DeepSeek's own service. */
   external: boolean
+  /** Optional per-model built-in armor toggles, shown when routed through a third-party endpoint. */
+  armor?: ModelListArmorProps | undefined
   /** Disable every mutation. */
   disabled: boolean
   /** Count of the card's refused saves; each one marks the fields that fail on their rows. */
@@ -180,8 +183,13 @@ export function DeepSeekModelsEditor(props: DeepSeekModelsEditorProps): ReactNod
   }
 
   const remove = (index: number): void => {
+    const removedId = typeof props.models[index]?.['id'] === 'string' ? props.models[index]['id'].trim() : ''
+    const remaining = props.models.filter((_model, at) => at !== index).map(model => ({ ...model }))
+    if (removedId.length > 0 && !remaining.some(row => typeof row['id'] === 'string' && row['id'].trim() === removedId)) {
+      props.armor?.onRemove(removedId)
+    }
     rowState.forget(new Set([index]))
-    props.onChange(props.models.filter((_model, at) => at !== index).map(model => ({ ...model })))
+    props.onChange(remaining)
   }
 
   const reset = (): void => {
@@ -237,31 +245,46 @@ export function DeepSeekModelsEditor(props: DeepSeekModelsEditorProps): ReactNod
     >
       <AnimatedRows className={styles['modelList'] as string} rowKeys={rowState.rows.map(row => String(row.key))} ready resetKey="">
         {props.models.length === 0 ? <p className={styles['modelEmpty']}>{props.t('modelsEmpty')}</p> : null}
-        {rowState.rows.map(({ model, key, expanded, order, marked }, index) => (
-          <ModelRow
-            key={key}
-            rowKey={key}
-            order={order}
-            model={model}
-            position={index + 1}
-            inputField="inputModalities"
-            external={props.external}
-            expanded={expanded}
-            failures={shownFailures(marked, failures[index] as ModelRowFailures)}
-            disabled={props.disabled}
-            t={props.t}
-            contextWindow={capacityInput(model, index, 'contextWindow', props.defaultContextWindow)}
-            maxTokens={capacityInput(model, index, 'maxTokens', props.defaultMaxTokens)}
-            onFieldChange={(field, value) => { update(index, field, value) }}
-            onIdBlur={(value) => {
-              const trimmed = value.trim()
-              if (trimmed !== value) update(index, 'id', trimmed)
-            }}
-            onChange={(next) => { props.onChange(props.models.map((row, at) => at === index ? next : row)) }}
-            onToggle={() => { rowState.toggle(index) }}
-            onRemove={() => { remove(index) }}
-          />
-        ))}
+        {rowState.rows.map(({ model, key, expanded, order, marked }, index) => {
+          const rawId = typeof model['id'] === 'string' ? model['id'] : ''
+          const modelId = rawId.trim()
+          const armor = props.armor
+          return (
+            <ModelRow
+              key={key}
+              rowKey={key}
+              order={order}
+              model={model}
+              position={index + 1}
+              inputField="inputModalities"
+              external={props.external}
+              armor={armor === undefined
+                ? undefined
+                : {
+                  enabled: modelId.length === 0 || !armor.disabledModels.has(modelId),
+                  disabled: modelId.length === 0,
+                  onChange: (enabled) => { armor.onToggle(modelId, enabled) },
+                }}
+              expanded={expanded}
+              failures={shownFailures(marked, failures[index] as ModelRowFailures)}
+              disabled={props.disabled}
+              t={props.t}
+              contextWindow={capacityInput(model, index, 'contextWindow', props.defaultContextWindow)}
+              maxTokens={capacityInput(model, index, 'maxTokens', props.defaultMaxTokens)}
+              onFieldChange={(field, value) => {
+                if (field === 'id') armor?.onRename(rawId, value ?? '')
+                update(index, field, value)
+              }}
+              onIdBlur={(value) => {
+                const trimmed = value.trim()
+                if (trimmed !== value) update(index, 'id', trimmed)
+              }}
+              onChange={(next) => { props.onChange(props.models.map((row, at) => at === index ? next : row)) }}
+              onToggle={() => { rowState.toggle(index) }}
+              onRemove={() => { remove(index) }}
+            />
+          )
+        })}
       </AnimatedRows>
       <button
         type="button"

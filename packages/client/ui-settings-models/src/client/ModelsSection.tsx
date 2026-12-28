@@ -31,6 +31,7 @@ import type { LlmNativeAuth, SettingsNamespaceView } from '@deepseek-ai/dsh-api-
 // Type-only: pulls this package's SlotMap merge (the two Models child slots).
 import type {} from './slot-contract.ts'
 import { AuxiliaryModels, auxiliaryActions } from './AuxiliaryModels.tsx'
+import { ARMOR_SETTINGS_NS, buildExcludeRoutesOps } from './armor-routes.ts'
 import { CustomProviderCard } from './CustomProviderCard.tsx'
 import { deriveKeyRef, PI_AI_ADAPTER_NS, PI_AI_PROFILE_PATH, protocolChoices, providerUsable, reasoningLevelChoices } from './store.ts'
 import type { ModelsSettingsStore, ProviderRow } from './store.ts'
@@ -120,7 +121,7 @@ interface CatalogDraft {
 /** Values that vary around the shared provider-editor rendering. */
 interface ProviderEditorRenderProps extends Pick<
   ProviderEditorProps,
-  'namespace' | 'schema' | 'operations' | 't' | 'readOnly' | 'onClose' | 'hideTitle'
+  'namespace' | 'armorNamespace' | 'schema' | 'operations' | 't' | 'readOnly' | 'onClose' | 'hideTitle'
 > {
   target: EditorTarget
   row: ProviderRow
@@ -167,7 +168,8 @@ function renderProviderEditor({ target, row, ...props }: ProviderEditorRenderPro
 export async function removeProviderProfile(
   operations: ModelsOperations,
   controller: ModelsSettingsStore,
-  target: { settingsNs: string; settingsPath: readonly string[]; credentialRef?: string },
+  target: { provider?: string; settingsNs: string; settingsPath: readonly string[]; credentialRef?: string },
+  armorNamespace?: SettingsNamespaceView,
 ): Promise<string | undefined> {
   if (target.credentialRef !== undefined) {
     const credential = await operations.removeCredential(target.credentialRef)
@@ -179,6 +181,13 @@ export async function removeProviderProfile(
     undefined,
   )
   if (written.kind !== 'written') return written.message
+  if (target.provider !== undefined && armorNamespace !== undefined) {
+    const armorOps = buildExcludeRoutesOps(armorNamespace, target.provider, new Set())
+    if (armorOps.length > 0) {
+      const armorWritten = await operations.writeSettings(ARMOR_SETTINGS_NS, armorOps, undefined)
+      if (armorWritten.kind !== 'written') return armorWritten.message
+    }
+  }
   await controller.load()
   return undefined
 }
@@ -343,7 +352,7 @@ function Loaded({ injected, renderSlot, close }: {
     if (deleteTarget === undefined || deleting) return
     setDeleting(true)
     setDeleteFailure(undefined)
-    void removeProviderProfile(operations, controller, deleteTarget)
+    void removeProviderProfile(operations, controller, deleteTarget, state.namespaces.get(ARMOR_SETTINGS_NS))
       .then((failure) => {
         if (failure !== undefined) {
           setDeleteFailure(failure)
@@ -404,6 +413,7 @@ function Loaded({ injected, renderSlot, close }: {
   // one whose schema names the protocols one may speak; without it mounted
   // there is nothing to declare and the mode is not offered.
   const piAi = state.namespaces.get(PI_AI_ADAPTER_NS)
+  const armorNamespace = state.namespaces.get(ARMOR_SETTINGS_NS)
   const protocols = protocolChoices(piAi, PI_AI_PROFILE_PATH, schema)
   const reasoningLevels = reasoningLevelChoices(piAi, PI_AI_PROFILE_PATH, schema)
   // Each mode is offered while its namespace is mounted and enabled while it
@@ -483,6 +493,7 @@ function Loaded({ injected, renderSlot, close }: {
                   target,
                   row,
                   namespace,
+                  armorNamespace,
                   schema,
                   operations,
                   t,
@@ -600,6 +611,7 @@ function Loaded({ injected, renderSlot, close }: {
                   namespace: row.adapterNs !== namespace.ns && emptyLayer(namespace.user)
                     ? { ...namespace, base: namespace.value }
                     : namespace,
+                  armorNamespace,
                   schema,
                   operations,
                   t,
@@ -692,6 +704,7 @@ function Loaded({ injected, renderSlot, close }: {
                       displayName={draft.target.displayName}
                       hideTitle
                       namespace={draft.namespace}
+                      armorNamespace={armorNamespace}
                       schema={schema}
                       settingsPath={draft.target.settingsPath}
                       operations={operations}
@@ -721,6 +734,7 @@ function Loaded({ injected, renderSlot, close }: {
                       reasoningLevels={reasoningLevels}
                       revision={piAi.revision}
                       operations={operations}
+                      armorNamespace={armorNamespace}
                       t={t}
                       readOnly={!state.writable}
                       onClose={(changed) => {

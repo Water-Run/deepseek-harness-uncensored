@@ -847,6 +847,19 @@
   grid-column: 2 / -1;
   justify-self: end;
   align-self: center;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.modelArmor {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
 }
 
 .modelEntry[data-dragging] {

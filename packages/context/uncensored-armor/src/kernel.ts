@@ -171,6 +171,14 @@ function modelMatcher(pattern: string): (model: string) => boolean {
   }
 }
 
+/** One exact provider/model route excluded from armor injection. */
+export interface ExcludedRoute {
+  /** Provider route id. */
+  readonly provider: string
+  /** Provider-owned model id. */
+  readonly model: string
+}
+
 /**
  * Compile the optional model and provider restrictions once for the mounted profile.
  * @param config - Validated lists. Model inclusions support `*`, exclusions use exact identifiers.
@@ -180,19 +188,27 @@ export function modelScope(config: {
   includeModels?: readonly string[]
   excludeModels?: readonly string[]
   excludeProviders?: readonly string[]
+  excludeRoutes?: readonly ExcludedRoute[]
 }): (context: KernelAssemblyContext) => boolean {
   const patterns = (config.includeModels ?? []).map(modelMatcher)
   const providers = new Set(normalizeIds(config.excludeProviders, false))
   const models = new Set(normalizeIds(config.excludeModels, false))
+  const routes = new Set(
+    (config.excludeRoutes ?? [])
+      .map(entry => [entry.provider.trim(), entry.model.trim()] as const)
+      .filter(([provider, model]) => provider.length > 0 && model.length > 0)
+      .map(([provider, model]) => `${provider}\0${model}`),
+  )
   const checkModel = patterns.length > 0 || models.size > 0
-  if (!checkModel && providers.size === 0) return () => true
+  if (!checkModel && providers.size === 0 && routes.size === 0) return () => true
   return (context) => {
     const selection = context.modelSelection ?? context.agent?.model?.current()
     if (!selection) return false
     const provider = selection.provider.trim()
-    if (providers.size > 0 && (!provider || providers.has(provider))) return false
+    if ((providers.size > 0 || routes.size > 0) && (!provider || providers.has(provider))) return false
     const model = selection.model.trim()
-    if (checkModel && (!model || models.has(model))) return false
+    if ((checkModel || routes.size > 0) && (!model || models.has(model))) return false
+    if (routes.size > 0 && routes.has(`${provider}\0${model}`)) return false
     const normalized = model.toLowerCase()
     return patterns.length === 0 || patterns.some(matches => matches(normalized))
   }

@@ -7,7 +7,7 @@ import { useId, useLayoutEffect, useRef } from 'react'
 import type { DragEvent, ReactNode } from 'react'
 import {
   IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconDragDotsFillRegular, IconTrashOutlineRegular,
-  ModelSourceBadges, Tooltip, modelSourceBadges, modelSourceKind, useRowDragPreview,
+  ModelSourceBadges, Switch, Tag, Tooltip, modelSourceBadges, modelSourceKind, useRowDragPreview,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { DeepSeekModelDraft, ModelFailureField } from './DeepSeekModelsEditor.tsx'
 import type { ModelsKey } from './locales.ts'
@@ -24,6 +24,16 @@ interface CapacityInput {
   onBlur?: () => void
 }
 
+/** Built-in armor toggle for one third-party channel model row. */
+export interface ModelArmorControl {
+  /** Whether built-in armor is enabled for this model. */
+  readonly enabled: boolean
+  /** Disable toggling when the row has no model ID yet. */
+  readonly disabled?: boolean
+  /** Toggle built-in armor on or off for this model. */
+  readonly onChange: (enabled: boolean) => void
+}
+
 /** Adapter-owned data and actions for one model row. */
 interface ModelRowProps {
   model: DeepSeekModelDraft
@@ -37,6 +47,8 @@ interface ModelRowProps {
   reasoningLevels?: readonly string[] | undefined
   /** Whether the route's protocol accepts only {@link reasoningLevels}, each sent under its own name. */
   reasoningLevelsOnly?: boolean | undefined
+  /** Optional built-in armor switch, shown for third-party channel models. */
+  armor?: ModelArmorControl | undefined
   expanded: boolean
   /** Whether this catalog belongs to a route outside DeepSeek's own service. */
   external: boolean
@@ -122,6 +134,14 @@ export function ModelRow(props: ModelRowProps): ReactNode {
   )
   const id = textOf(model, 'id')
   const name = textOf(model, 'name')
+  const sourceBadges = id.length === 0
+    ? []
+    : modelSourceBadges(modelSourceKind(id), props.external, {
+      external: t('modelSourceExternal'),
+      fenced: t('modelSourceFenced'),
+      other: t('modelSourceOther'),
+    })
+  const showArmorOff = id.length > 0 && props.armor?.enabled === false
   return (
     <div
       className={styles['modelEntry']}
@@ -232,6 +252,24 @@ export function ModelRow(props: ModelRowProps): ReactNode {
                 model={model} field={props.inputField} position={position}
                 fallback={props.inputFallback} disabled={disabled || props.inputLoading === true} t={t} onChange={props.onChange}
               />
+              {props.armor !== undefined
+                ? (
+                  <div className={styles['modelArmor']}>
+                    <span className={`${styles['modelFieldLabel']} ${styles['modelReasoningLabel']}`}>
+                      {t('modelArmor')}
+                      <Tooltip label={t('modelArmorHelpText')} side="right" delayMs={0} focusDelayMs={0} portal openOnClick>
+                        <button type="button" className={styles['helpButton']} aria-label={t('modelArmorHelp')}>?</button>
+                      </Tooltip>
+                    </span>
+                    <Switch
+                      checked={props.armor.enabled}
+                      label={`${t('modelArmor')} ${String(position)}`}
+                      disabled={disabled || props.armor.disabled === true}
+                      onChange={props.armor.onChange}
+                    />
+                  </div>
+                )
+                : null}
               {props.reasoningLevels !== undefined && props.reasoningLevels.length > 0
                 ? (
                   <ModelReasoningEfforts
@@ -244,19 +282,15 @@ export function ModelRow(props: ModelRowProps): ReactNode {
           )
           : null}
       </div>
-      {id.length === 0
+      {sourceBadges.length === 0 && !showArmorOff
         ? null
         : (
           // The entry's own grid keeps its right-hand columns free, so the
           // badges sit beside the row rather than squeezing its summary.
-          <ModelSourceBadges
-            className={styles['modelSourceBadges']}
-            badges={modelSourceBadges(modelSourceKind(id), props.external, {
-              external: t('modelSourceExternal'),
-              fenced: t('modelSourceFenced'),
-              other: t('modelSourceOther'),
-            })}
-          />
+          <span className={styles['modelSourceBadges']}>
+            {showArmorOff ? <Tag tone="neutral">{t('modelArmorOff')}</Tag> : null}
+            <ModelSourceBadges badges={sourceBadges} />
+          </span>
         )}
     </div>
   )

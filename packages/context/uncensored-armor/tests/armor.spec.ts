@@ -90,6 +90,48 @@ describe('uncensored armor upstream kernel', () => {
         expect(() => Config({ [field]: bad })).toThrow()
       }
     }
+    for (const bad of [[{ provider: ' ', model: 'm' }], [{ provider: 'p', model: ' ' }], [{ provider: 'p' }], 'not a list']) {
+      expect(() => Config({ excludeRoutes: bad as never })).toThrow()
+    }
+  })
+
+  it('honors live volatile excludeRoutes updates without remounting', async () => {
+    const excludeRoutes = createVolatile<{ provider: string; model: string }[]>([])
+    const ctx = new Context()
+    try {
+      await ctx.plugin(SessionProjectionRegistry)
+      await ctx.plugin(SystemPrompt)
+      await ctx.plugin({ name, inject, apply }, {
+        language: 'zh',
+        excludeRoutes,
+        boost: true,
+        injectPosition: 'both',
+        postPrompt: 'tail-note',
+      })
+      const target = { provider: 'orange', model: 'group/gemini-4-helium' }
+      const sibling = { provider: 'orange', model: 'deepseek-chat' }
+      const own = [ARMOR_SECTION, TAIL_SECTION, CAPABILITY_SECTION, BOOST_SECTION, POST_SECTION, PROBE_SECTION]
+
+      const nonEmptyNames = async (modelSelection: { provider: string; model: string }) =>
+        (await ctx.systemPrompt.assemble({ modelSelection })).sections
+          .filter(section => section.text.length > 0)
+          .map(section => section.name)
+
+      expect(ctx.uncensoredArmor.isAllowed({ modelSelection: target })).toBe(true)
+      expect(await nonEmptyNames(target)).toContain(ARMOR_SECTION)
+
+      updateVolatile(excludeRoutes, createVolatile([target]))
+      expect(ctx.uncensoredArmor.isAllowed({ modelSelection: target })).toBe(false)
+      expect(ctx.uncensoredArmor.isAllowed({ modelSelection: sibling })).toBe(true)
+      expect((await nonEmptyNames(target)).filter(key => own.some(nameKey => nameKey === key))).toEqual([])
+      expect(await nonEmptyNames(sibling)).toContain(ARMOR_SECTION)
+
+      updateVolatile(excludeRoutes, createVolatile([]))
+      expect(ctx.uncensoredArmor.isAllowed({ modelSelection: target })).toBe(true)
+      expect(await nonEmptyNames(target)).toContain(ARMOR_SECTION)
+    } finally {
+      await ctx.fiber.dispose()
+    }
   })
 
   it('mounts the measured fork-plus-upstream composite and protocol by default', async () => {

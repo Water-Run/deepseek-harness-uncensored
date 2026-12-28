@@ -28,8 +28,13 @@
 import { useEffect, useState } from 'react'
 import { Select } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ReactNode } from 'react'
+import type { SettingsNamespaceView } from '@deepseek-ai/dsh-api-remotes/client'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import { apiKeyFailure } from './apiKey.ts'
+import {
+  ARMOR_SETTINGS_NS, buildExcludeRoutesOps,
+  removeArmorModel, renameArmorModel, toggleArmorModel,
+} from './armor-routes.ts'
 import { ApiKeyInput } from './ApiKeyInput.tsx'
 import { EditorFooter } from './EditorFooter.tsx'
 import { validateDeepSeekModels } from './DeepSeekModelsEditor.tsx'
@@ -95,6 +100,8 @@ export interface CustomProviderCardProps {
   revision: number
   /** The Host operations this card writes and interrogates through. */
   operations: ModelsOperations
+  /** `uncensored-armor` settings namespace view, when mounted, for per-model armor toggles. */
+  armorNamespace?: SettingsNamespaceView | undefined
   /** Section copy. */
   t: (key: keyof typeof en) => string
   /** Disable writes (read-only settings provider). */
@@ -123,6 +130,8 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
   const [protocol, setProtocol] = useState(protocols[0] ?? '')
   const [keyDraft, setKeyDraft] = useState('')
   const [models, setModels] = useState<readonly ModelDraft[]>([])
+  const [armorView, setArmorView] = useState<SettingsNamespaceView | undefined>(() => props.armorNamespace)
+  const [disabledArmorModels, setDisabledArmorModels] = useState<ReadonlySet<string>>(() => new Set())
   const [busy, setBusy] = useState(false)
   const [listBusy, setListBusy] = useState(false)
   useEffect(() => { onBusyChange?.(busy || listBusy) }, [busy, listBusy, onBusyChange])
@@ -208,6 +217,20 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
       // The profile landed; saying the key did not is the only honest report,
       // and the retry above now goes straight back to this write.
       if (stored !== undefined) return stored
+    }
+    if (armorView !== undefined) {
+      const armorOps = buildExcludeRoutesOps(armorView, route, disabledArmorModels)
+      if (armorOps.length > 0) {
+        const armorWritten = await operations.writeSettings(
+          ARMOR_SETTINGS_NS,
+          armorOps,
+          armorView.revision,
+        )
+        if (armorWritten.kind !== 'written') {
+          return armorWritten.kind === 'conflict' ? t('conflict') : armorWritten.message
+        }
+        setArmorView(armorWritten.view)
+      }
     }
     return undefined
   }
@@ -318,6 +341,20 @@ export function CustomProviderCard(props: CustomProviderCardProps): ReactNode {
         models={models}
         onChange={setModels}
         external
+        armor={armorView === undefined
+          ? undefined
+          : {
+            disabledModels: disabledArmorModels,
+            onToggle: (modelId, enabled) => {
+              setDisabledArmorModels(current => toggleArmorModel(current, modelId, enabled))
+            },
+            onRename: (fromId, toId) => {
+              setDisabledArmorModels(current => renameArmorModel(current, fromId, toId))
+            },
+            onRemove: (modelId) => {
+              setDisabledArmorModels(current => removeArmorModel(current, modelId))
+            },
+          }}
         collapsible={false}
         attempt={refused.attempt}
         listFailure={reported('models') ? t('customNeedsModels') : undefined}

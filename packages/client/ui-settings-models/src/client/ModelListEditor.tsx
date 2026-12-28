@@ -23,6 +23,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { LlmDiscoveredModel } from '@deepseek-ai/dsh-api-remotes/client'
 import { AnimatedRows, Button, IconPlusOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { ModelListArmorProps } from './armor-routes.ts'
 import { formatCapacity, modelRowFailures, parseCapacity } from './DeepSeekModelsEditor.tsx'
 import type { ModelsOperations } from './operations.ts'
 import type { DeepSeekModelDraft, ModelRowFailures } from './DeepSeekModelsEditor.tsx'
@@ -113,6 +114,8 @@ export interface ModelListEditorProps {
   t: (key: keyof typeof en) => string
   /** Whether this catalog belongs to a route outside DeepSeek's own service. */
   external: boolean
+  /** Optional per-model built-in armor toggles, shown for third-party routes. */
+  armor?: ModelListArmorProps | undefined
   /** Disable every control (read-only deployment or a pending write). */
   disabled: boolean
   /**
@@ -290,7 +293,13 @@ export function ModelListEditor(props: ModelListEditorProps): ReactNode {
   const emptiesList = models.length > 0 && keptRows.length === 0 && addedRows.length === 0
 
   const adoptPicked = (): void => {
-    onChange([...keptRows, ...addedRows])
+    const nextModels = [...keptRows, ...addedRows]
+    const nextIds = new Set(nextModels.map(row => textOf(row, 'id').trim()).filter(Boolean))
+    for (const removedIndex of removedRows) {
+      const removedId = textOf(models[removedIndex] ?? {}, 'id').trim()
+      if (removedId.length > 0 && !nextIds.has(removedId)) props.armor?.onRemove(removedId)
+    }
+    onChange(nextModels)
     rowState.forget(removedRows)
     closePicker()
   }
@@ -376,42 +385,60 @@ export function ModelListEditor(props: ModelListEditorProps): ReactNode {
         ? <p className={styles['modelEmpty']}>{t('modelsInherited')}</p>
         : null}
       <AnimatedRows className={styles['modelList'] as string} rowKeys={rowState.rows.map(row => String(row.key))} ready resetKey="">
-        {rowState.rows.map(({ model, key, expanded, order, marked }, index) => (
-          <ModelRow
-            key={key}
-            rowKey={key}
-            order={order}
-            model={model}
-            position={index + 1}
-            inputField="input"
-            external={props.external}
-            inputFallback={inputDefaults.get(textOf(model, 'id')) ?? props.defaultInput}
-            inputLoading={catalogProvider !== undefined && catalog === undefined}
-            reasoningLevels={props.reasoningLevels}
-            reasoningLevelsOnly={props.reasoningLevelsOnly}
-            expanded={expanded}
-            failures={shownFailures(marked, failures[index] as ModelRowFailures)}
-            disabled={disabled}
-            t={t}
-            contextWindow={{
-              value: capacityText(model, index, 'contextWindow'),
-              placeholder: CAPACITY_HINT.contextWindow,
-              onChange: (text) => { editCapacity(index, 'contextWindow', text) },
-            }}
-            maxTokens={{
-              value: capacityText(model, index, 'maxTokens'),
-              placeholder: CAPACITY_HINT.maxTokens,
-              onChange: (text) => { editCapacity(index, 'maxTokens', text) },
-            }}
-            onFieldChange={(field, value) => { patch(index, { [field]: value }) }}
-            onChange={(next) => { onChange(models.map((row, at) => at === index ? next : row)) }}
-            onToggle={() => { rowState.toggle(index) }}
-            onRemove={() => {
-              onChange(models.filter((_model, at) => at !== index))
-              rowState.forget(new Set([index]))
-            }}
-          />
-        ))}
+        {rowState.rows.map(({ model, key, expanded, order, marked }, index) => {
+          const modelId = textOf(model, 'id').trim()
+          const armor = props.armor
+          return (
+            <ModelRow
+              key={key}
+              rowKey={key}
+              order={order}
+              model={model}
+              position={index + 1}
+              inputField="input"
+              external={props.external}
+              armor={armor === undefined
+                ? undefined
+                : {
+                  enabled: modelId.length === 0 || !armor.disabledModels.has(modelId),
+                  disabled: modelId.length === 0,
+                  onChange: (enabled) => { armor.onToggle(modelId, enabled) },
+                }}
+              inputFallback={inputDefaults.get(textOf(model, 'id')) ?? props.defaultInput}
+              inputLoading={catalogProvider !== undefined && catalog === undefined}
+              reasoningLevels={props.reasoningLevels}
+              reasoningLevelsOnly={props.reasoningLevelsOnly}
+              expanded={expanded}
+              failures={shownFailures(marked, failures[index] as ModelRowFailures)}
+              disabled={disabled}
+              t={t}
+              contextWindow={{
+                value: capacityText(model, index, 'contextWindow'),
+                placeholder: CAPACITY_HINT.contextWindow,
+                onChange: (text) => { editCapacity(index, 'contextWindow', text) },
+              }}
+              maxTokens={{
+                value: capacityText(model, index, 'maxTokens'),
+                placeholder: CAPACITY_HINT.maxTokens,
+                onChange: (text) => { editCapacity(index, 'maxTokens', text) },
+              }}
+              onFieldChange={(field, value) => {
+                if (field === 'id') armor?.onRename(textOf(model, 'id'), value ?? '')
+                patch(index, { [field]: value })
+              }}
+              onChange={(next) => { onChange(models.map((row, at) => at === index ? next : row)) }}
+              onToggle={() => { rowState.toggle(index) }}
+              onRemove={() => {
+                const remaining = models.filter((_model, at) => at !== index)
+                if (modelId.length > 0 && !remaining.some(row => textOf(row, 'id').trim() === modelId)) {
+                  armor?.onRemove(modelId)
+                }
+                onChange(remaining)
+                rowState.forget(new Set([index]))
+              }}
+            />
+          )
+        })}
       </AnimatedRows>
       <button
         type="button"

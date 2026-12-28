@@ -263,6 +263,19 @@ describe('Community model scope', () => {
     expect(allowed({})).toBe(false)
     expect(modelScope({ excludeProviders: ['private'] })(route('other'))).toBe(true)
   })
+
+  it('excludes exact provider/model routes without affecting sibling models or providers', () => {
+    const allowed = modelScope({
+      excludeRoutes: [{ provider: ' orange ', model: ' group/gemini-4-helium ' }],
+    })
+    expect(allowed(route('group/gemini-4-helium', 'orange'))).toBe(false)
+    expect(allowed(route('deepseek-chat', 'orange'))).toBe(true)
+    expect(allowed(route('group/gemini-4-helium', 'other'))).toBe(true)
+    expect(allowed(route('Group/Gemini-4-Helium', 'orange'))).toBe(true)
+    expect(allowed(route(' ', 'orange'))).toBe(false)
+    expect(allowed(route('group/gemini-4-helium', ' '))).toBe(false)
+    expect(allowed({})).toBe(false)
+  })
 })
 
 describe('armor injection policy', () => {
