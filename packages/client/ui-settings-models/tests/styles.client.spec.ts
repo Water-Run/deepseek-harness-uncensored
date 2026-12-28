@@ -87,12 +87,18 @@ describe('ModelsSection theme styles', () => {
     expect(css).not.toMatch(/var\(--dsw-[a-z0-9-]+\s*,\s*(?:#|rgb|rgba|hsl|hsla)/)
   })
 
-  it('gives model rows the full entry width with two equal input columns', () => {
+  it('gives model rows the full entry width with aligned controls and wrapping badges', () => {
     // A multi-column grid on `.modelEntry` traps `.modelRow` in column 1 and
     // squeezes every field into the left half; `.modelRow` owns the 4-track
-    // layout directly across the full container width.
+    // layout directly across the full container width and pins action buttons
+    // to the first line so wrapped summaries stay aligned with the drag handle.
     expect(block('.modelEntry')).toContain('display: block;')
     expect(block('.modelEntry')).not.toContain('grid-template-columns:')
     expect(block('.modelRow')).toContain('grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px 28px;')
+    expect(block('.modelRow')).toContain('align-items: start;')
+    // Badges wrap directly on ModelSourceBadges and stay left-aligned when expanded.
+    expect(css).toMatch(/\.modelSummary > \.modelRowBadges \{[^}]*flex-wrap: wrap;/s)
+    expect(css).toMatch(/\.modelAdvanced > \.modelAdvancedBadges \{[^}]*justify-content: flex-start;/s)
+    expect(css).toMatch(/\.modelAdvanced > \.modelAdvancedBadges \{[^}]*flex-wrap: wrap;/s)
   })
 })

@@ -28,10 +28,9 @@
         - text: 已自定义
         - button "恢复默认"
         - button "调整模型顺序 1"
-        - text: clear-model
+        - text: clear-model 第三方渠道 非 DeepSeek
         - button "模型选项 1"
         - button "删除模型 1"
-        - text: 第三方渠道 非 DeepSeek
         - button "添加模型"
       - region "高级设置":
         - button "高级设置"

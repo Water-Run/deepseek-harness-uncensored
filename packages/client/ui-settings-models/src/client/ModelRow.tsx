@@ -129,13 +129,6 @@ export function ModelRow(props: ModelRowProps): ReactNode {
       fenced: t('modelSourceFenced'),
       other: t('modelSourceOther'),
     })
-  const badges = sourceBadges.length === 0
-    ? null
-    : (
-      <span className={styles['modelRowBadges']}>
-        <ModelSourceBadges badges={sourceBadges} />
-      </span>
-    )
   return (
     <div
       className={styles['modelEntry']}
@@ -201,7 +194,7 @@ export function ModelRow(props: ModelRowProps): ReactNode {
                 {/* The space separates the two values as text; the flex gap alone spaces them on screen. */}
                 {name.length === 0 ? null : <>{' '}<span className={styles['modelSummaryName']}>{name}</span></>}
               </span>
-              {badges}
+              <ModelSourceBadges className={styles['modelRowBadges']} badges={sourceBadges} />
             </div>
           )}
         <button
@@ -226,8 +219,8 @@ export function ModelRow(props: ModelRowProps): ReactNode {
         </button>
         {props.expanded
           ? (
-            <div className={styles['modelAdvanced']}>
-              {badges === null ? null : <div className={styles['modelAdvancedBadges']}>{badges}</div>}
+            <div className={styles['modelAdvanced']} data-has-badges={sourceBadges.length > 0 || undefined}>
+              <ModelSourceBadges className={styles['modelAdvancedBadges']} badges={sourceBadges} />
               {(['contextWindow', 'maxTokens'] as const).map(field => (
                 <label className={styles['modelField']} key={field}>
                   <span className={styles['modelFieldLabel']}>{t(field)}</span>

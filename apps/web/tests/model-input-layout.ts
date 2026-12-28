@@ -23,17 +23,27 @@ export async function assertModelInputLayout(page: Page, editor: Locator): Promi
     if (id === null || name === null || context === null || output === null || types === null) {
       throw new Error('Expanded model fields are not visible')
     }
+    const badgesLocator = entry.locator('[class*="modelAdvancedBadges"]')
+    const badges = await badgesLocator.count() > 0 ? await badgesLocator.boundingBox() : null
     const geometry = await entry.evaluate((element) => {
       const style = getComputedStyle(element)
       const row = element.querySelector(':scope > [data-expanded]')!
+      const rowRect = row.getBoundingClientRect()
       return {
         contentWidth: element.getBoundingClientRect().width - Number.parseFloat(style.paddingLeft)
           - Number.parseFloat(style.paddingRight) - Number.parseFloat(style.borderLeftWidth) - Number.parseFloat(style.borderRightWidth),
-        rowWidth: row.getBoundingClientRect().width,
+        rowWidth: rowRect.width,
+        rowRight: rowRect.right,
         gap: Number.parseFloat(getComputedStyle(row).columnGap),
         buttons: [...row.querySelectorAll(':scope > button')].map(button => button.getBoundingClientRect().width),
       }
     })
+    if (badges !== null) {
+      expect(Math.abs(badges.x - id.x)).toBeLessThan(1)
+      expect(badges.y).toBeGreaterThanOrEqual(Math.max(id.y + id.height, name.y + name.height))
+      expect(context.y).toBeGreaterThanOrEqual(badges.y + badges.height)
+      expect(badges.x + badges.width).toBeLessThanOrEqual(geometry.rowRight + 1)
+    }
     expect(Math.abs(context.y - output.y)).toBeLessThan(1)
     expect(types.y).toBeGreaterThanOrEqual(Math.max(context.y + context.height, output.y + output.height))
     expect(types.width).toBeGreaterThan(context.width)

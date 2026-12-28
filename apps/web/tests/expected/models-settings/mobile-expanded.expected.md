@@ -42,7 +42,7 @@
           - text: 手机上的完整显示名称
         - button "模型选项 1" [expanded]
         - button "删除模型 1"
-        - text: 上下文窗口
+        - text: 第三方渠道 非 DeepSeek 上下文窗口
         - textbox "上下文窗口 1":
           - /placeholder: 1M
         - text: 最大输出 token 数
@@ -58,17 +58,14 @@
           - text: 推理等级
           - button "推理等级说明": "?"
           - switch "推理等级 1"
-        - text: 第三方渠道 非 DeepSeek
         - button "调整模型顺序 2"
-        - text: order-third
+        - text: order-third 第三方渠道 非 DeepSeek
         - button "模型选项 2"
         - button "删除模型 2"
-        - text: 第三方渠道 非 DeepSeek
         - button "调整模型顺序 3"
-        - text: acme-large
+        - text: acme-large 第三方渠道 非 DeepSeek
         - button "模型选项 3"
         - button "删除模型 3"
-        - text: 第三方渠道 非 DeepSeek
         - button "添加模型"
       - region "高级设置":
         - button "高级设置" [expanded]

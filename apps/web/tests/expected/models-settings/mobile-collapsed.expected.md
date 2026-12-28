@@ -33,20 +33,17 @@
         - button "恢复默认"
         - button "获取可用模型"
         - button "调整模型顺序 1"
-        - text: order-second
+        - text: order-second 第三方渠道 非 DeepSeek
         - button "模型选项 1"
         - button "删除模型 1"
-        - text: 第三方渠道 非 DeepSeek
         - button "调整模型顺序 2"
-        - text: order-third
+        - text: order-third 第三方渠道 非 DeepSeek
         - button "模型选项 2"
         - button "删除模型 2"
-        - text: 第三方渠道 非 DeepSeek
         - button "调整模型顺序 3"
-        - text: acme-large
+        - text: acme-large 第三方渠道 非 DeepSeek
         - button "模型选项 3"
         - button "删除模型 3"
-        - text: 第三方渠道 非 DeepSeek
         - button "添加模型"
       - region "高级设置":
         - button "高级设置" [expanded]

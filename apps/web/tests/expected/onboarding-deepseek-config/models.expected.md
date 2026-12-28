@@ -37,7 +37,7 @@
           - text: Private Preview
         - button "模型选项 1" [expanded]
         - button "删除模型 1"
-        - text: 上下文窗口
+        - text: 非 DeepSeek 上下文窗口
         - textbox "上下文窗口 1":
           - /placeholder: 1M
           - text: "131072"
@@ -51,7 +51,6 @@
           - text: 文本
           - checkbox "图片" [checked]
           - text: 图片
-        - text: 非 DeepSeek
         - button "添加模型"
       - region "高级设置":
         - button "高级设置"

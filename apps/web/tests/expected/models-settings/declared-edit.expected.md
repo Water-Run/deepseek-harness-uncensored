@@ -40,7 +40,7 @@
           - /placeholder: 显示名称
         - button "模型选项 1" [expanded]
         - button "删除模型 1"
-        - text: 上下文窗口
+        - text: 第三方渠道 非 DeepSeek 上下文窗口
         - textbox "上下文窗口 1":
           - /placeholder: 1M
         - text: 最大输出 token 数
@@ -67,7 +67,6 @@
             - text: high
           - button "删除档位 high"
           - button "添加档位"
-        - text: 第三方渠道 非 DeepSeek
         - button "添加模型"
       - region "高级设置":
         - button "高级设置" [expanded]
