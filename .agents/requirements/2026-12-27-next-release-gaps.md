@@ -1,6 +1,6 @@
 # DSHU 下一版缺口与验收证据
 
-**截至 2026-12-27，建议继续作为开发候选，暂缓正式发布。** [公开版 v2026.12.25.0](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.25.0) 的五个安装包来自 `fec262f97c`。[产品清单](../../product.json)已更新至 `2026.12.27.0`。以下为首轮核查，后续适配见[内核验收](../../kernel/0.4.0-rc.1/integration.md)。首轮核查时 `main` 与 `origin/main` 均在 `27c8ac9f1a`，较正式版多 26 个提交。下述工作区修复尚未进入正式安装包。
+**截至 2026-12-28，候选版代码缺口已基本收口，仍需实体机实测与同一最终提交下的全平台重打后方可正式发布。** [公开版 v2026.12.25.0](https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.25.0) 的五个安装包来自 `fec262f97c`。[产品清单](../../product.json)已更新至 `2026.12.27.0`。首轮核查点为 `27c8ac9f1a`，2026-12-28 已继续合入 `#74`（`ee6240d28c`）、桌面更新窗自绘下拉与最新态（`e422bcaea8`）、模式长按排序（`9dfb757104`）、Community `v1.9.4` 同步（`ddaf97f668`）及 Android 独立内置 WebView 浏览器（`ea8d7c48f1`），均须随最终统一提交重新打包验收。
 
 [范围定稿](2026-12-25-next-release-plan.md) · [旧候选包与摘要](2026-12-26-next-release-implementation.md) · [逐项验收](../../发布稿/下一版验收清单.md) · [用户更新说明](../../发布稿/Release-下一版.md)
 
@@ -8,7 +8,7 @@
 
 | 顺序 | 缺口与影响 | 怎样验收 |
 | --- | --- | --- |
-| 1. 统一源码 | 桌面五包来自 `079afcac0f`，落后核查点 12 个提交，缺少随问、旁问和目标弹窗。Android ARM64 测试包来自 `8c3eca5d6b`，落后 3 个提交。两批均缺少最新欢迎页或 [#73](https://github.com/Water-Run/deepseek-harness-uncensored/issues/73) 的会话恢复修复。另有 7 个未提交的模式排序文件。 | 确认模式排序和本轮修复的纳入范围，从同一干净提交指定相同版本重建。登记源码、安装包 SHA-256、发布版本与签名状态。旧包的摘要和测试不可直接转用。 |
+| 1. 统一源码 | 旧桌面五包来自 `079afcac0f`，旧 Android 测试包来自 `8c3eca5d6b`，均落后于 `0.4.0-rc.1`、#73、#74、更新窗改进、模式长按排序（已提交 `9dfb757104`）、Community `1.9.4`（`ddaf97f668`）及 Android 内置浏览器（`ea8d7c48f1`）。 | 从同一干净提交指定相同版本重建全部目标。登记源码、安装包 SHA-256、发布版本与签名状态。旧包的摘要和测试不可直接转用。 |
 | 2. 费用开放条件 | [费用面板](2026-12-24-cost-panel-widgets.md)已开放，真实旧账本迁移、实账与辅助技术仍缺验收。 | 在独立副本核对升级前后的请求、归属和金额。用有凭据的充值、赠额、折扣及其他应用消费记录对账，分别检查未知价格与零元。用真实读屏软件操作时间条、图表和明细。 |
 | 3. 桌面安装与许可 | 既有 Windows Sandbox、两版 DMG、Linux 普通用户安装升级和真实问答证据属于旧包。签名与随包第三方材料仍需复核。 | 对最终五包按[真机清单](2026-12-06-real-usage-acceptance.md)重测安装、升级、会话冷读、图片和真实问答。保留 Linux arm64 无空格路径迁移、桌面远程配对及撤销、安装器重启提示的回执。分别复核各目标两份运行时清单、源码与签名策略。 |
 | 4. Android 分发 | 模拟器覆盖不到实体手机和平板的后台回收、外接设备和文档提供方。当前 APK 为本机测试签名，桌面发布清单只接收桌面附件。 | 实测后台、相册、键盘、触控板、真实局域网或 Tailscale 配对和断网恢复。确定 APK 分发位置、签名、版本码与迁移方案。先做加密备份并在独立设备验证恢复，再处理签名不兼容的旧安装。 |
@@ -60,7 +60,7 @@ Chromium 的 3 项费用测试覆盖 8 种语言、390 与 1280 像素宽度、1
 | 项目 | 本轮核查 |
 | --- | --- |
 | [DeepSeek Harness 0.4.0-rc.1](../../kernel/0.4.0-rc.1/review.md) | 已按项适配 180 个普通提交，暂未引入 712 个。重点为会话、工作区、模型、阅读与评审。保留本地模式和费用布局。 |
-| [Community 1.9.1](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.9.1) 与 [1.9.2](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.9.2) | 已从 1.8.24 [适配至 1.9.2](2026-12-27-community-1.9.2.md)。新增可选的模型与提供商限制，保留自有移动端、四模式与桌面安装方式。 |
+| [Community 1.9.1](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.9.1)–[1.9.4](https://github.com/kingcharleslzy-ai/dsh-purge/releases/tag/v1.9.4) | 已从 1.8.24 [适配至 1.9.2](2026-12-27-community-1.9.2.md) 并进一步[同步至 1.9.4](2026-12-28-community-1.9.4.md)。新增模型/提供商范围限制与工具返回尾开头显式拒答判定（跳过 `seed` 臂），保留自有移动端、四模式与桌面安装方式。 |
 | [REA](https://github.com/morluto/rea/releases/tag/rea-agents-7.2.0) | 核对时上游最新发布与产品固定版本均为 `7.2.0`。 |
 | 原计划 06、16、07 | 前两项未进现有候选。07 的 [#65](https://github.com/Water-Run/deepseek-harness-uncensored/issues/65) 已关闭，缺报告所用 CLI 和服务商的同条件对照。不能按关闭状态核销验收。 |
-| 其他计划 | [#53](https://github.com/Water-Run/deepseek-harness-uncensored/issues/53)、[#60](https://github.com/Water-Run/deepseek-harness-uncensored/issues/60) 仍开放。[内置浏览器](2026-12-26-android-in-app-webview.md)另案，现有外链仍走系统浏览器。[#72](https://github.com/Water-Run/deepseek-harness-uncensored/issues/72) 已关闭，本版没有纳入该插件。摘要阅读层、独立安装器与 PTC Python 继续留在后续计划。 |
+| 其他计划 | [#53](https://github.com/Water-Run/deepseek-harness-uncensored/issues/53)、[#60](https://github.com/Water-Run/deepseek-harness-uncensored/issues/60) 仍开放。[#74](https://github.com/Water-Run/deepseek-harness-uncensored/issues/74) 已修复关闭（`ee6240d28c`）。[内置浏览器](2026-12-26-android-in-app-webview.md)已实现（`ea8d7c48f1`），待实体机验证。[#72](https://github.com/Water-Run/deepseek-harness-uncensored/issues/72) 已关闭，本版没有纳入该插件。摘要阅读层、独立安装器与 PTC Python 继续留在后续计划。 |

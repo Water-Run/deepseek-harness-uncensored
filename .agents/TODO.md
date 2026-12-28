@@ -8,20 +8,20 @@
 
 ### 2026.12.27.0 候选已实现
 
-- [x] [DSH 0.4.0-rc.1](../kernel/0.4.0-rc.1/review.md) 选取 180 个上游提交，完成 [Community 1.9.2](requirements/2026-12-27-community-1.9.2.md) 适配。双端为测试交付，未发布新正式版。
+- [x] [DSH 0.4.0-rc.1](../kernel/0.4.0-rc.1/review.md) 选取 180 个上游提交，完成 [Community 1.9.4](requirements/2026-12-28-community-1.9.4.md) 适配（含模型/提供商范围限制与工具返回尾拒答重试收严）。尚未发布新正式版。
 
 [缺口与复验](requirements/2026-12-27-next-release-gaps.md) · [实现记录与证据](requirements/2026-12-26-next-release-implementation.md) · [验收清单](../发布稿/下一版验收清单.md) · [用户更新说明](../发布稿/Release-下一版.md)
 
 - [x] **Android（#53、#60）** 默认从左到右是文件、开发和终端。开发居中，当前页文字使用主题色。终端和文件可独立开关。开发服务与多窗口 fish 共享 Fedora 45 和项目目录，提供输入法支持、存储管理、镜像导入导出、加密个人备份和独立回退。[构建与使用](../apps/android/README.zh.md)
+- [x] **Android 内置 WebView 浏览器** 独立无桥接浮层（`InAppBrowser.kt`）接管开发页外链、`BrowserLogin` 登录授权弹窗与 Markdown 预览外链，保留返回、刷新、复制链接与系统浏览器兜底。[设计记录](requirements/2026-12-26-android-in-app-webview.md)
 - [x] **15 费用面板** 开放账号和会话入口，优化时间范围拖动、实时新增和重连补齐。[方案](requirements/2026-12-24-cost-panel-widgets.md)
-- [x] **18 Windows** 更新重启等待窗显示完整产品名，改进图标、高分屏、动画和深浅色。
+- [x] **18 Windows 与桌面更新窗** 更新重启等待窗显示完整产品名，改进图标、高分屏、动画和深浅色；更新中心改用自绘下载链路下拉菜单，已是最新时居中显示勾选提示并隐藏链路选择；模式排序改为长按拖动。
 - [x] **Linux arm64** DEB 使用无空格目录，保留菜单与产品显示名。[升级说明](../docs/upgrade-guide/v0.3.0-rc.5/linux-arm64-install-directory/guide.zh.md)
-- [x] **macOS 更新** [10 件桌面附件演练](requirements/2026-12-26-remove-macos-zip.md)通过。索引直接列出 DMG，保留 Windows 差分块，首发版用户须手动覆盖一次。
+- [x] **macOS 更新（#74）** [10 件桌面附件演练](requirements/2026-12-26-remove-macos-zip.md)通过，索引直接列出 DMG 并修复未签名构建 `cdhash` 校验失败与本地网络权限声明；`2026.12.25.0` 及之前所有未签名 macOS 版本须手动覆盖 DMG 一次，升级后后续可正常自动更新。
 
 ### 待验收与未纳入候选
 
-- [ ] **Android** 补验实体设备、厂商后台策略、外置键盘和触控板、局域网或 Tailscale 配对及正式签名。Android 16 ARM64 4 KB 与 16 KB 页模拟器已验证离线准备与设备测试。
-- [ ] **Android 内置 WebView 浏览器跳转** 将开发页与文档预览中的外部浏览器跳转（含 DeepSeek 登录授权页、`target="_blank"` 及普通外链）改为应用内独立内置 WebView 打开，隔离本机桥接并保留系统浏览器兜底，暂未开发。详见[计划](requirements/2026-12-26-android-in-app-webview.md)。
+- [ ] **Android** 补验实体设备、厂商后台策略、外置键盘和触控板、内置 WebView 实机登录/外链跳转、局域网或 Tailscale 配对及正式签名。Android 16 ARM64 4 KB 与 16 KB 页模拟器已验证离线准备与设备测试。
 - [ ] **15 费用** 补验真实历史资料的账本迁移、充值、赠额、折扣、外部消费及真实读屏。八语布局与万笔记录拖动已在浏览器验证。
 - [ ] **桌面** 从正式发版提交统一构建，完成签名、许可复核与公开在线更新验证。候选包已覆盖四平台本地资料迁移与真实问答、发图回读。
 - [ ] **07 第三方路由** [#65](https://github.com/Water-Run/deepseek-harness-uncensored/issues/65) 已关闭，未使用原报告的 CLI 和服务商完成可复现对照。
