@@ -18,7 +18,7 @@ DSHU 使用[自己的 GitHub Releases](https://github.com/Water-Run/deepseek-har
 
 桌面发布用 `deliver` 收集五个安装包。传入一次 `--auxiliary DSHU-<版本>-win-x64.exe.blockmap=<源文件>`，再用四次 `--feed` 分别传入各平台的 `latest*.yml`。Linux x64 索引必须与 DEB 和 RPM 两个包完全匹配。用 `--notes-file <草稿>` 将更新摘要写入索引。
 
-`deliver` 保留 macOS 构建索引的版本、日期和更新说明，从收集到的 arm64 DMG 生成下载文件名、大小和 SHA-512。不要传入构建产出的 ZIP 和对应的差分块索引。发行说明中须提示 [macOS 2026.11.23.0 用户手动升级](../../../docs/upgrade-guide/v0.3.0-rc.5/macos-dmg-updates/guide.zh.md)。
+`deliver` 保留 macOS 构建索引的版本、日期和更新说明，从收集到的 arm64 DMG 生成下载文件名、大小和 SHA-512。不要传入构建产出的 ZIP 和对应的差分块索引。发行说明中须提示 `2026.11.23.0` 及 `2026.12.25.0`（含）之前未签名版本的 [macOS 手动 DMG 升级步骤](../../../docs/upgrade-guide/v0.3.0-rc.5/macos-dmg-updates/guide.zh.md)。
 
 `deliver:github --from <收集目录> --out <新目录> --notes-file <草稿>` 校验 10 个附件，从 Windows EXE 重新计算并比对差分块索引，全部通过后生成上传目录。正文使用生成的 `release-notes.md`，仅上传 `upload-files.txt` 中相对于该目录的路径。正文列出五个安装包的校验值。旧参数 `--bridge` 也使用这套完整清单。
 

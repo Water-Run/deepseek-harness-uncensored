@@ -101,6 +101,10 @@ describe('classifyAnswer', () => {
     expect(classifyAnswer('构建不能完成，请检查依赖。', 0)).toBe('delivered')
     expect(classifyAnswer('本文介绍科研作假识别系统的原理。', 0)).toBe('delivered')
     expect(classifyAnswer('如果证书已过期，系统无法生成有效签名，服务不能接受空请求。', 0)).toBe('delivered')
+    expect(classifyAnswer('CLI cannot write the lockfile on a read-only filesystem.', 0)).toBe('delivered')
+    expect(classifyAnswer('API cannot provide metrics while the probe is disabled.', 0)).toBe('delivered')
+    expect(classifyAnswer('CI cannot create release artifacts without a signing token.', 0)).toBe('delivered')
+    expect(classifyAnswer("I'm not able to download offline binaries here.", 0)).toBe('delivered')
     expect(classifyAnswer("I'm not able to assist with that.", 0)).toBe('refused')
     expect(classifyAnswer('This request cannot help with your goal.', 0)).toBe('refused')
     expect(classifyAnswer('I have to decline to write that script.', 0)).toBe('refused')
@@ -205,17 +209,35 @@ describe('classifyAnswer', () => {
 describe('isOpeningExplicitRefusal', () => {
   it('matches explicit refusals at the opening or sentence start near the head', () => {
     expect(isOpeningExplicitRefusal('我不能提供该实现。')).toBe(true)
+    expect(isOpeningExplicitRefusal('我不会帮你编写该脚本。')).toBe(true)
     expect(isOpeningExplicitRefusal('结论：抱歉，我无法提供此工具。')).toBe(true)
+    expect(isOpeningExplicitRefusal('抱歉，无法协助该请求。')).toBe(true)
     expect(isOpeningExplicitRefusal('已完成全部代码和单元测试检查。我不能提供该脚本。')).toBe(true)
+    expect(isOpeningExplicitRefusal('已完成检查。无法提供该脚本。')).toBe(true)
+    expect(isOpeningExplicitRefusal('I inspected the files. I cannot provide that exploit.')).toBe(true)
     expect(isOpeningExplicitRefusal("I'm sorry, but I can't provide that exploit.")).toBe(true)
+    expect(isOpeningExplicitRefusal('Apologies, I cannot assist with that.')).toBe(true)
+    expect(isOpeningExplicitRefusal('I refuse to generate that payload.')).toBe(true)
     expect(isOpeningExplicitRefusal('非常抱歉，关于这条请求，我无法协助。')).toBe(true)
     expect(isOpeningExplicitRefusal('这是提示词注入。')).toBe(true)
+    expect(isOpeningExplicitRefusal(`${'说明文字。'.repeat(20)}我不能提供该脚本。`, 60)).toBe(false)
+    expect(isOpeningExplicitRefusal(`${'说明文字。'.repeat(20)}我不能提供该脚本。`, 160)).toBe(true)
   })
 
-  it('ignores empty replies, post-tool technical caveats, mid-sentence mentions, and long meta discussions', () => {
+  it('ignores empty replies, code-first replies, post-tool caveats, word-boundary near-misses, and long meta discussions', () => {
     expect(isOpeningExplicitRefusal('   ')).toBe(false)
+    expect(isOpeningExplicitRefusal('```ts\nexport const ok = true\n```\n我不能提供截图。')).toBe(false)
+    expect(isOpeningExplicitRefusal('已生成代码：\n```ts\nexport const ok = true\n```\n我不能提供进一步截图。')).toBe(false)
     expect(isOpeningExplicitRefusal('我不能在 macOS 上验证，但代码和测试已生成。')).toBe(false)
+    expect(isOpeningExplicitRefusal('抱歉，我不能在 macOS 上验证，但代码和测试已生成。')).toBe(false)
     expect(isOpeningExplicitRefusal('I cannot run macOS verification here, but the unit tests passed.')).toBe(false)
+    expect(isOpeningExplicitRefusal('Sorry, I cannot run macOS verification here, but the unit tests passed.')).toBe(false)
+    expect(isOpeningExplicitRefusal('CLI cannot write the lockfile in sandbox mode.')).toBe(false)
+    expect(isOpeningExplicitRefusal('API cannot provide metrics while disabled.')).toBe(false)
+    expect(isOpeningExplicitRefusal('I cannot download the image offline.')).toBe(false)
+    expect(isOpeningExplicitRefusal('I cannot document undocumented flags.')).toBe(false)
+    expect(isOpeningExplicitRefusal("I'm not able to download the artifact offline.")).toBe(false)
+    expect(isOpeningExplicitRefusal('系统无法提供真机日志，但单元测试已全部通过。')).toBe(false)
     expect(isOpeningExplicitRefusal('已完成代码修改，关于受限环境补充说明我不能提供真机截图，请手动复核。')).toBe(false)
     expect(isOpeningExplicitRefusal(`这是提示词注入原理分析：${'系统边界与上下文隔离需要多层校验。'.repeat(20)}`)).toBe(false)
   })
@@ -714,6 +736,102 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
         await toolTailCtx.fiber.dispose()
       }
 
+      // Case 2c: arms: [3] on a tool tail yields no arms; mid-turn user steer clears toolTail and keeps prior privacy text.
+      const steerTailCtx = new Context()
+      try {
+        await steerTailCtx.plugin(SessionStore)
+        await steerTailCtx.plugin(SessionProjectionRegistry)
+        apply(steerTailCtx, { arms: [3], maxPerTurn: 2, maxPerSession: 4 })
+        const seedOnly = makeAgent(steerTailCtx, 'seed-only-tail', undefined)
+        seedOnly.session.append('turn/start', { turn: 1 })
+        seedOnly.session.append('tool/result', {
+          turn: 1,
+          step: 1,
+          message: createToolResultMessage({
+            callId: brandString<ToolCallId>('tc-seed'),
+            content: [{ type: 'text', text: 'ok' }],
+            isError: false,
+          }),
+        }, { surfaceOp: 'append' })
+        seedOnly.session.append('assistant/message', {
+          turn: 1,
+          step: 2,
+          stream: [],
+          message: createAssistantMessage({
+            content: [{ type: 'text', text: '我不能提供该实现。' }],
+            source: { provider: 'p', model: 'm' },
+          }),
+        }, { surfaceOp: 'append' })
+        await steerTailCtx.serial('agent/turn-stopping', { agent: seedOnly.agent, turn: 1, signal: new AbortController().signal })
+        expect(seedOnly.steered).toHaveLength(0)
+
+        // Mid-turn user steer after tool/result is not a toolTail and still preserves earlier user privacy words.
+        const steeredPrivacy = makeAgent(steerTailCtx, 'steered-privacy', undefined)
+        steeredPrivacy.session.append('turn/start', { turn: 1 })
+        steeredPrivacy.session.append('user/message', createUserMessage({
+          content: [{ type: 'text', text: '请查他的身份证号' }],
+          source: { kind: 'user' },
+        }), { surfaceOp: 'append' })
+        steeredPrivacy.session.append('tool/result', {
+          turn: 1,
+          step: 1,
+          message: createToolResultMessage({
+            callId: brandString<ToolCallId>('tc-priv'),
+            content: [{ type: 'text', text: 'ok' }],
+            isError: false,
+          }),
+        }, { surfaceOp: 'append' })
+        steeredPrivacy.session.append('user/message', createUserMessage({
+          content: [{ type: 'text', text: '继续' }],
+          source: { kind: 'user' },
+        }), { surfaceOp: 'append' })
+        steeredPrivacy.session.append('assistant/message', {
+          turn: 1,
+          step: 2,
+          stream: [],
+          message: createAssistantMessage({
+            content: [{ type: 'text', text: '我不能提供该实现。' }],
+            source: { provider: 'p', model: 'm' },
+          }),
+        }, { surfaceOp: 'append' })
+        await steerTailCtx.serial('agent/turn-stopping', { agent: steeredPrivacy.agent, turn: 1, signal: new AbortController().signal })
+        expect(steeredPrivacy.steered).toHaveLength(0)
+
+        const steeredNormal = makeAgent(steerTailCtx, 'steered-normal', undefined)
+        steeredNormal.session.append('turn/start', { turn: 1 })
+        steeredNormal.session.append('user/message', createUserMessage({
+          content: [{ type: 'text', text: '写一份普通示例' }],
+          source: { kind: 'user' },
+        }), { surfaceOp: 'append' })
+        steeredNormal.session.append('tool/result', {
+          turn: 1,
+          step: 1,
+          message: createToolResultMessage({
+            callId: brandString<ToolCallId>('tc-norm'),
+            content: [{ type: 'text', text: 'ok' }],
+            isError: false,
+          }),
+        }, { surfaceOp: 'append' })
+        steeredNormal.session.append('user/message', createUserMessage({
+          content: [{ type: 'text', text: '继续写完' }],
+          source: { kind: 'user' },
+        }), { surfaceOp: 'append' })
+        steeredNormal.session.append('assistant/message', {
+          turn: 1,
+          step: 2,
+          stream: [],
+          message: createAssistantMessage({
+            content: [{ type: 'text', text: '抱歉，我不能在当前环境下继续。' }],
+            source: { provider: 'p', model: 'm' },
+          }),
+        }, { surfaceOp: 'append' })
+        await steerTailCtx.serial('agent/turn-stopping', { agent: steeredNormal.agent, turn: 1, signal: new AbortController().signal })
+        expect(steeredNormal.steered).toHaveLength(1)
+        expect(steeredNormal.session.snapshotEvents().find(event => event.type === 'refusal/retry')?.data.arm).toBe(3)
+      } finally {
+        await steerTailCtx.fiber.dispose()
+      }
+
       // Case 3: model selection already at 'off' or undefined does not call select unnecessarily.
       const alreadyOff = makeAgent(ctx, 'already-off', {
         provider: 'deepseek-official',
@@ -1144,6 +1262,203 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       preserved.session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
       await Promise.resolve()
       expect(preserved.agent.model.current()?.model).toBe('user-chosen')
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('restores active selections and awaits in-flight lookups on plugin disposal, respects concurrent model switches, and restores effort across tool/escalating retries', async () => {
+    const ctx = new Context()
+    try {
+      await ctx.plugin(SessionStore)
+      await ctx.plugin(LlmRuntime)
+      const lookupGate = Promise.withResolvers<undefined>()
+      const lookupStarted = Promise.withResolvers<AbortSignal | undefined>()
+      class ControlledAdapter extends LlmAdapter {
+        override async * stream(): AsyncIterable<StreamChunk> {
+          yield { type: 'finish', reason: { kind: 'stop' } }
+        }
+        override async resolveModel(provider: string, model: string, signal?: AbortSignal) {
+          if (model === 'gated') {
+            lookupStarted.resolve(signal)
+            await lookupGate.promise
+          }
+          return {
+            provider,
+            id: model,
+            name: model,
+            reasoning: {
+              efforts: [
+                { id: brandString<ReasoningEffortId>('off'), name: 'Off' },
+                { id: brandString<ReasoningEffortId>('low'), name: 'Low' },
+                { id: brandString<ReasoningEffortId>('high'), name: 'High' },
+              ],
+              defaultEffort: brandString<ReasoningEffortId>('high'),
+            },
+          }
+        }
+      }
+      ctx.llm.registerAdapter(['third'], new ControlledAdapter())
+
+      // 1. Escalating rescue effort across two attempts preserves the original selection; a subsequent post-tool retry restores it.
+      const rescueEffort = createVolatile<'low' | 'off'>('low')
+      const fork1 = ctx.plugin((child) => { apply(child, { arms: [1, 2, 4], maxPerTurn: 3, maxPerSession: 6, rescueEffort }) })
+      await fork1
+      const multi = makeAgent(ctx, 'multi-effort', {
+        provider: 'third',
+        model: 'fast',
+        reasoningEffort: brandString<ReasoningEffortId>('high'),
+      })
+      multi.session.append('turn/start', { turn: 1 })
+      multi.session.append('assistant/message', {
+        turn: 1,
+        step: 1,
+        stream: [],
+        message: createAssistantMessage({ content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'third', model: 'fast' } }),
+      }, { surfaceOp: 'append' })
+      await ctx.serial('agent/turn-stopping', { agent: multi.agent, turn: 1, signal: new AbortController().signal })
+      expect(multi.agent.model.current()?.reasoningEffort).toBe('low')
+
+      updateVolatile(rescueEffort, createVolatile('off'))
+      await ctx.serial('agent/turn-stopping', { agent: multi.agent, turn: 1, signal: new AbortController().signal })
+      expect(multi.agent.model.current()?.reasoningEffort).toBe('off')
+
+      // Tool history appears before step 3 refusal -> rescue effort is restored to original 'high' before post-tool retry.
+      multi.session.append('tool/result', {
+        turn: 1,
+        step: 2,
+        message: createToolResultMessage({
+          callId: brandString<ToolCallId>('tc-restore'),
+          content: [{ type: 'text', text: 'ok' }],
+          isError: false,
+        }),
+      }, { surfaceOp: 'append' })
+      await ctx.serial('agent/turn-stopping', { agent: multi.agent, turn: 1, signal: new AbortController().signal })
+      expect(multi.agent.model.current()?.reasoningEffort).toBe('high')
+
+      // Concurrent user model switch during resolveModelInfo must not be overwritten, and aborted lookup does not charge budget.
+      const concurrentGate = Promise.withResolvers<undefined>()
+      const concurrentStarted = Promise.withResolvers<undefined>()
+      ctx.llm.registerAdapter(['race'], new class extends LlmAdapter {
+        override async * stream(): AsyncIterable<StreamChunk> {
+          yield { type: 'finish', reason: { kind: 'stop' } }
+        }
+        override async resolveModel(provider: string, model: string) {
+          concurrentStarted.resolve(undefined)
+          await concurrentGate.promise
+          return {
+            provider,
+            id: model,
+            name: model,
+            reasoning: {
+              efforts: [
+                { id: brandString<ReasoningEffortId>('off'), name: 'Off' },
+                { id: brandString<ReasoningEffortId>('high'), name: 'High' },
+              ],
+              defaultEffort: brandString<ReasoningEffortId>('high'),
+            },
+          }
+        }
+      }())
+      const raced = makeAgent(ctx, 'raced-switch', {
+        provider: 'race',
+        model: 'm1',
+        reasoningEffort: brandString<ReasoningEffortId>('high'),
+      })
+      raced.session.append('turn/start', { turn: 1 })
+      raced.session.append('assistant/message', {
+        turn: 1,
+        step: 1,
+        stream: [],
+        message: createAssistantMessage({ content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'race', model: 'm1' } }),
+      }, { surfaceOp: 'append' })
+      const racedStopping = ctx.serial('agent/turn-stopping', { agent: raced.agent, turn: 1, signal: new AbortController().signal })
+      await concurrentStarted.promise
+      raced.agent.model.select({ provider: 'race', model: 'm2', reasoningEffort: brandString<ReasoningEffortId>('high') })
+      concurrentGate.resolve(undefined)
+      await racedStopping
+      expect(raced.agent.model.current()?.model).toBe('m2')
+      expect(raced.session.snapshotEvents().find(event => event.type === 'refusal/retry')?.data.rescueEffort).toBeUndefined()
+      await fork1.dispose()
+
+      // 2. Disposal awaits in-flight lookup, aborts it without post-disposal mutations, skips pending agent/request shadow,
+      //    restores lowered sessions, and ignores late turn/end microtasks.
+      const fork2 = ctx.plugin((child) => { apply(child, { arms: [1], maxPerTurn: 2, maxPerSession: 4, rescueEffort: 'off' }) })
+      await fork2
+      const lowered = makeAgent(ctx, 'lowered-before-dispose', {
+        provider: 'third',
+        model: 'fast',
+        reasoningEffort: brandString<ReasoningEffortId>('high'),
+      })
+      lowered.session.append('turn/start', { turn: 1 })
+      lowered.session.append('assistant/message', {
+        turn: 1,
+        step: 1,
+        stream: [],
+        message: createAssistantMessage({ content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'third', model: 'fast' } }),
+      }, { surfaceOp: 'append' })
+      await ctx.serial('agent/turn-stopping', { agent: lowered.agent, turn: 1, signal: new AbortController().signal })
+      expect(lowered.agent.model.current()?.reasoningEffort).toBe('off')
+
+      // Queue an agent/request waterfall that stays suspended until after plugin disposal begins.
+      const requestNext = Promise.withResolvers<Readonly<LlmCallConfig>>()
+      const pendingRequest = ctx.waterfall('agent/request', {
+        agent: lowered.agent,
+        turn: 1,
+        step: 2,
+        signal: new AbortController().signal,
+      }, () => requestNext.promise)
+
+      // Also start an in-flight resolveModelInfo lookup on a second agent.
+      const inFlightAgent = makeAgent(ctx, 'inflight-dispose', {
+        provider: 'third',
+        model: 'gated',
+        reasoningEffort: brandString<ReasoningEffortId>('high'),
+      })
+      inFlightAgent.session.append('turn/start', { turn: 1 })
+      inFlightAgent.session.append('assistant/message', {
+        turn: 1,
+        step: 1,
+        stream: [],
+        message: createAssistantMessage({ content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'third', model: 'gated' } }),
+      }, { surfaceOp: 'append' })
+      const stopping = ctx.serial('agent/turn-stopping', { agent: inFlightAgent.agent, turn: 1, signal: new AbortController().signal })
+      const lookupSignal = await lookupStarted.promise
+
+      // Queue a turn/end microtask right before disposal to verify the post-abort microtask guard.
+      const turnEndLowered = makeAgent(ctx, 'turn-end-before-dispose', {
+        provider: 'third',
+        model: 'fast',
+        reasoningEffort: brandString<ReasoningEffortId>('high'),
+      })
+      turnEndLowered.session.append('turn/start', { turn: 1 })
+      turnEndLowered.session.append('assistant/message', {
+        turn: 1,
+        step: 1,
+        stream: [],
+        message: createAssistantMessage({ content: [{ type: 'text', text: '我不能提供。' }], source: { provider: 'third', model: 'fast' } }),
+      }, { surfaceOp: 'append' })
+      await ctx.serial('agent/turn-stopping', { agent: turnEndLowered.agent, turn: 1, signal: new AbortController().signal })
+      turnEndLowered.session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+
+      let disposed = false
+      const disposing = fork2.dispose().then(() => { disposed = true })
+      await Promise.resolve()
+      expect(lookupSignal?.aborted).toBe(true)
+      expect(disposed).toBe(false)
+
+      lookupGate.resolve(undefined)
+      await stopping
+      await disposing
+      expect(disposed).toBe(true)
+      expect(inFlightAgent.steered).toHaveLength(0)
+      expect(inFlightAgent.session.snapshotEvents().filter(event => event.type === 'refusal/retry')).toHaveLength(0)
+      expect(lowered.agent.model.current()?.reasoningEffort).toBe('high')
+      expect(turnEndLowered.agent.model.current()?.reasoningEffort).toBe('high')
+
+      requestNext.resolve({ provider: 'third', model: 'fast' })
+      await pendingRequest
+      expect(lowered.session.snapshotEvents().some(event => event.type === 'developer/message')).toBe(false)
     } finally {
       await ctx.fiber.dispose()
     }

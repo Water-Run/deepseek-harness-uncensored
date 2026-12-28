@@ -16,7 +16,7 @@ Use the [packaging commands](../packaging/README.md) to prepare and verify local
 
 For a desktop release, collect the five installers with `deliver`. Pass `--auxiliary DSHU-<version>-win-x64.exe.blockmap=<source>` once and each of the four `latest*.yml` files with `--feed`. The Linux x64 index must match both the DEB and RPM. Pass `--notes-file <draft>` to embed highlights in the indexes.
 
-`deliver` keeps the build version, date and notes from the macOS index and derives the download name, size and SHA-512 from the collected arm64 DMG. Omit the build's ZIP and ZIP blockmap. Include the [manual upgrade steps for macOS 2026.11.23.0](../../../docs/upgrade-guide/v0.3.0-rc.5/macos-dmg-updates/guide.md) in the release notes.
+`deliver` keeps the build version, date and notes from the macOS index and derives the download name, size and SHA-512 from the collected arm64 DMG. Omit the build's ZIP and ZIP blockmap. Include the [manual macOS DMG upgrade steps](../../../docs/upgrade-guide/v0.3.0-rc.5/macos-dmg-updates/guide.md) for `2026.11.23.0` and unsigned builds through `2026.12.25.0` in the release notes.
 
 `deliver:github --from <collection> --out <new-directory> --notes-file <draft>` verifies all ten files and recomputes the Windows blockmap from the EXE before exposing the upload directory. Use the generated `release-notes.md` as the body and upload only the paths in `upload-files.txt` relative to that directory. The notes list five installer checksums. The legacy `--bridge` option selects the same complete set.
 

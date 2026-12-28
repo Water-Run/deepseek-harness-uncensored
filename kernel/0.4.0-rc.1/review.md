@@ -2,7 +2,7 @@
 
 DSHU `2026.12.27.0` 测试版按项适配 [dsh-v0.4.0-rc.1](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.1)，保留独立提交历史、版本号和更新渠道。与 [0.3.0-rc.5](../0.3.0-rc.5/review.md) 之间共有 1,125 个提交，其中 233 个是合并提交，涉及 6,825 个不同文件。892 个普通提交中选取 180 个，跳过 712 个。选取包含按本地接口重写或只采用部分功能的提交。
 
-[来源和映射](source.json) · [逐项取舍](selection.tsv) · [集成验收](integration.md) · [独立的 Community 1.9.2 适配](../../.agents/requirements/2026-12-27-community-1.9.2.md)
+[来源和映射](source.json) · [逐项取舍](selection.tsv) · [集成验收](integration.md) · [Community 1.9.2 适配](../../.agents/requirements/2026-12-27-community-1.9.2.md) · [Community 1.9.4 同步](../../.agents/requirements/2026-12-28-community-1.9.4.md)
 
 ## 进入候选的功能
 

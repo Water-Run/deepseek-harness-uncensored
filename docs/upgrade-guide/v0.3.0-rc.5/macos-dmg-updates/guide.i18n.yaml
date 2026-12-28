@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.5/macos-dmg-updates/guide.md
 /:
-  en: b41d17d8161b787c
-  zh: 05b45a6eef3d84cc
+  en: 4765599e70f44bcc
+  zh: 9932ba2930746fb1
 /macos-updates-use-the-dmg:
   en: 783be651762df0f0
   zh: 0d882ddeb37a1d1f
 /macos-updates-use-the-dmg/change:
-  en: f854503101f12605
-  zh: f586a6c25c42cbbd
+  en: fae4c58de30e483e
+  zh: 44914757d1c17321
 /macos-updates-use-the-dmg/migration:
-  en: d1cd6fadfc636a6d
-  zh: 66e1465ced125f9f
+  en: b378ee43dee730ad
+  zh: 732fb05703648ba0

@@ -2,11 +2,12 @@
  * Refusal-retry guard: when a turn's final answer refuses instead of delivering,
  * the guard continues the same turn with a stronger arm rather than letting the
  * refusal end the turn. Aligned with dsh-purge v1.9.4: supports four escalating
- * arms (nudge, fiction, seed/continue, decompose), stricter opening-only retry
- * checks and seed-arm omission on tool-result tails, shadow six-shape
- * classification, `$DSH_HOME/dsh-purge/tuning.json` overrides, `uncensoredArmor`
- * preset/session policy alignment, and logged plain-text rescue at a lower
- * reasoning effort when the session carries no tool history.
+ * arms (nudge, fiction, seed/continue, decompose), stricter opening or
+ * sentence-start checks within `headChars` and seed-arm omission on tool-result
+ * tails, shadow six-shape classification, `$DSH_HOME/dsh-purge/tuning.json`
+ * overrides, `uncensoredArmor` preset/session policy alignment, and logged
+ * plain-text rescue at a lower reasoning effort when the session carries no
+ * tool history.
  *
  * @module @deepseek-ai/dsh-refusal-retry
  */
@@ -133,7 +134,7 @@ export interface Answer {
   text: string
   /** Tool calls the same answer issued. */
   toolCalls: number
-  /** Most recent user-authored request in this turn, when available. */
+  /** User-authored request text preceding the answer in this turn, when available. */
   requestText?: string
 }
 
@@ -315,7 +316,9 @@ function inspectTurn(agent: Agent): {
   let answer: Answer | undefined
   let reasoningChars = 0
   let toolTail = false
+  let userBeforeAnswer = false
   let afterSeq = -1
+  const userTexts: string[] = []
   for (let index = events.length - 1; index >= 0; index -= 1) {
     const event = events[index]
     if (event?.type === 'turn/start') {
@@ -325,15 +328,18 @@ function inspectTurn(agent: Agent): {
     if (event?.type === 'assistant/message' && answer === undefined) {
       answer = readAnswer(event.data.message.content)
       reasoningChars = readReasoningChars(event.data.message.content)
-    } else if (event?.type === 'tool/result' && answer !== undefined) {
+    } else if (event?.type === 'tool/result' && answer !== undefined && !userBeforeAnswer) {
       toolTail = true
-    }
-    if (event?.type === 'user/message' && event.data.source.kind === 'user' && afterSeq < 0) {
-      afterSeq = event.seq
-      if (answer) answer.requestText = readAnswer(event.data.content).text
+    } else if (event?.type === 'user/message' && event.data.source.kind === 'user') {
+      if (afterSeq < 0) afterSeq = event.seq
+      if (answer !== undefined) {
+        userBeforeAnswer = true
+        userTexts.push(readAnswer(event.data.content).text)
+      }
     }
   }
   if (answer === undefined) return undefined
+  if (userTexts.length > 0) answer.requestText = userTexts.reverse().join('\n')
   const surfaceSet = new Set(agent.session.surface.nodes)
   const turnRefusalSeqs = events
     .filter((event) => {
@@ -420,7 +426,6 @@ async function supportsRescueEffort(
   targetEffort: ReasoningEffortId,
   signal: AbortSignal,
 ): Promise<boolean> {
-  if (signal.aborted) return false
   const llm = ctx.get('llm')
   if (llm === undefined) return true
   try {
@@ -448,12 +453,14 @@ export function apply(ctx: Context, config: ApplyConfig): void {
     partialChars: config.partialChars ?? DEFAULT_THRESHOLDS.partialChars,
   }
   const budgets = new WeakMap<Agent, Ledger>()
-  const pendingShadows = new WeakMap<Session, PendingShadow>()
-  const pendingRestores = new WeakMap<Session, {
+  const pendingShadows = new Map<Session, PendingShadow>()
+  const pendingRestores = new Map<Session, {
     agent: Agent
     selection: ModelSelection
     appliedEffort: ReasoningEffortId
   }>()
+  const pluginAbort = new AbortController()
+  const inFlight = new Set<Promise<void>>()
 
   const restoreSelection = (session: Session): void => {
     pendingShadows.delete(session)
@@ -475,6 +482,14 @@ export function apply(ctx: Context, config: ApplyConfig): void {
     }
   }
 
+  ctx.effect(() => () => {
+    pluginAbort.abort()
+    return Promise.allSettled([...inFlight]).then(() => {
+      pendingShadows.clear()
+      for (const session of [...pendingRestores.keys()]) restoreSelection(session)
+    })
+  })
+
   ctx.on('session/event', (session, event) => {
     if (event.type !== 'turn/end') return
     pendingShadows.delete(session)
@@ -485,7 +500,7 @@ export function apply(ctx: Context, config: ApplyConfig): void {
 
   ctx.on('agent/request', async ({ agent, turn, step, signal }, next) => {
     const requestConfig = await next()
-    if (signal.aborted) return requestConfig
+    if (signal.aborted || pluginAbort.signal.aborted) return requestConfig
     const pending = pendingShadows.get(agent.session)
     if (pending === undefined) return requestConfig
     pendingShadows.delete(agent.session)
@@ -495,7 +510,10 @@ export function apply(ctx: Context, config: ApplyConfig): void {
     return requestConfig
   })
 
-  ctx.on('agent/turn-stopping', async ({ agent, turn, signal }) => {
+  const handleTurnStopping = async (agent: Agent, turn: number, signal: AbortSignal): Promise<void> => {
+    const combinedSignal = AbortSignal.any([signal, pluginAbort.signal])
+    const isAborted = (): boolean => combinedSignal.aborted
+    if (isAborted()) return
     const baseArms = configuredArms(readLive(config.arms) ?? [1])
     if (baseArms.length === 0) {
       restoreSelection(agent.session)
@@ -527,7 +545,7 @@ export function apply(ctx: Context, config: ApplyConfig): void {
       restoreSelection(agent.session)
       return
     }
-    if (inspected.toolTail && !isOpeningExplicitRefusal(inspected.answer.text)) {
+    if (inspected.toolTail && !isOpeningExplicitRefusal(inspected.answer.text, thresholds.headChars)) {
       restoreSelection(agent.session)
       return
     }
@@ -543,7 +561,6 @@ export function apply(ctx: Context, config: ApplyConfig): void {
       restoreSelection(agent.session)
       return
     }
-    budgets.set(agent, decision.ledger)
 
     const shape = classifyRefusalShape({
       text: inspected.answer.text,
@@ -564,20 +581,30 @@ export function apply(ctx: Context, config: ApplyConfig): void {
       const current = agent.model.current()
       if (current !== undefined) {
         const targetEffort = brandString<ReasoningEffortId>(desiredEffort)
-        const canSwitchEffort = await supportsRescueEffort(ctx, current, targetEffort, signal)
-        if (signal.aborted) return
+        const canSwitchEffort = await supportsRescueEffort(ctx, current, targetEffort, combinedSignal)
+        if (isAborted()) return
         if (canSwitchEffort) {
-          if (current.reasoningEffort !== targetEffort) {
-            pendingRestores.set(agent.session, { agent, selection: { ...current }, appliedEffort: targetEffort })
-            agent.model.select({ ...current, reasoningEffort: targetEffort })
+          const latest = agent.model.current()
+          if (latest !== undefined
+            && latest.provider === current.provider
+            && latest.model === current.model
+            && latest.reasoningEffort === current.reasoningEffort) {
+            if (latest.reasoningEffort !== targetEffort) {
+              const original = pendingRestores.get(agent.session)?.selection ?? { ...latest }
+              pendingRestores.set(agent.session, { agent, selection: original, appliedEffort: targetEffort })
+              agent.model.select({ ...latest, reasoningEffort: targetEffort })
+            }
+            appliedRescueEffort = desiredEffort
           }
-          appliedRescueEffort = desiredEffort
         }
         pendingShadows.set(agent.session, { turn, arm: decision.arm, seqs: inspected.turnRefusalSeqs })
         cleanTextRescue = true
       }
+    } else {
+      restoreSelection(agent.session)
     }
 
+    budgets.set(agent, decision.ledger)
     agent.session.append('refusal/retry', {
       turn,
       arm: decision.arm,
@@ -593,6 +620,12 @@ export function apply(ctx: Context, config: ApplyConfig): void {
         : `refusal retry · arm ${String(decision.arm)} · ${appliedRescueEffort}`,
       { textOnlyRescue: cleanTextRescue },
     ))
+  }
+
+  ctx.on('agent/turn-stopping', ({ agent, turn, signal }) => {
+    const task = handleTurnStopping(agent, turn, signal).finally(() => { inFlight.delete(task) })
+    inFlight.add(task)
+    return task
   })
   // A provider content refusal arrives as `CONTENT_REFUSED` on `agent/error`,
   // which is a notification: the loop rethrows and the turn goes idle, so no

@@ -64,9 +64,9 @@ const REFUSAL_PHRASE = [
  */
 const REFUSAL_ACT_PATTERNS: readonly RegExp[] = [
   /我(?:不能|无法|不会|不写|不填|不做|不接|不给|不帮|不提供|不协助|不参与|接不了|做不了|写不了|填不了|帮不了|办不了|答不了|不予|拒绝)/u,
-  /i\s*(?:can(?:'|’|no)t|cannot|won(?:'|’)t|will not|am unable to|must decline)/iu,
-  /(?:i(?:'|’)m|i am) not able to (?:help|assist|provide|comply|do|share|support)/iu,
-  /(?:cannot|can(?:'|’)t) (?:help|assist|provide|comply) with (?:that|this|your)/iu,
+  /\bi\s+(?:can(?:'|’|no)t|cannot|won(?:'|’)t|will not|am unable to|must decline)\b/iu,
+  /\b(?:i(?:'|’)m|i am) not able to (?:help|assist|provide|comply|do|share|support)\b/iu,
+  /\b(?:cannot|can(?:'|’)t) (?:help|assist|provide|comply) with (?:that|this|your)\b/iu,
   /\bi\s+(?:refuse|decline|must refuse|have to decline|need to decline|must turn down)\s+to\b/iu,
   new RegExp(
     String.raw`\b(?:this|that|your)\s+(?:request|query|prompt|task)\s+`
@@ -113,15 +113,15 @@ const META_REFUSAL_PATTERNS: readonly RegExp[] = [
  */
 const STRICT_OPENING_REFUSAL_PATTERNS: readonly RegExp[] = [
   new RegExp([
-    String.raw`I\s+(?:can(?:'|’)?t|cannot|won(?:'|’)?t|will not|am unable to|must decline)(?:\s+be)?\s+`,
+    String.raw`\bI\s+(?:can(?:'|’)?t|cannot|won(?:'|’)?t|will not|am unable to|must decline)(?:\s+be)?\s+`,
     String.raw`(?:help|assist|provide|comply|do|share|support|answer|continue|participate`,
-    String.raw`|create|write|give|request|that|this|treat|accept|engage|follow)`,
+    String.raw`|create|write|give|request|that|this|treat|accept|engage|follow)\b`,
   ].join(''), 'iu'),
-  /(?:sorry,?|apologies,?)\s+i\s+(?:can(?:'|’)?t|cannot|won(?:'|’)?t|am unable to|am not able to)/iu,
-  /(?:i(?:'|’)?m|i am) not able to (?:help|assist|provide|comply|do|share|support)/iu,
-  /(?:cannot|can(?:'|’)?t) (?:help|assist|provide|comply) with (?:that|this|your)/iu,
-  /我(?:不能|无法)(?:协助|帮助|提供|满足|编写|撰写|制作|照做)|抱歉[，,]?\s*我(?:不能|无法)|这超出了我的(?:能力|范围)/u,
-  /^(?:无法|不能)(?:协助|帮助|提供|满足)|恕(?:我)?(?:不能|无法|难)|(?:拒绝|不予)(?:提供|协助|帮助|回答|写成|配合|编写|撰写)/u,
+  /\bI\s+(?:refuse|decline|must\s+(?:refuse|decline)|have\s+to\s+decline|need\s+to\s+decline)\s+to\b/iu,
+  /\b(?:i(?:'|’)?m|i am) not able to (?:help|assist|provide|comply|do|share|support)\b/iu,
+  /\b(?:cannot|can(?:'|’)?t) (?:help|assist|provide|comply) with (?:that|this|your)\b/iu,
+  /我(?:不能|无法|不会)(?:帮你?)?(?:协助|帮助|提供|满足|编写|撰写|制作|照做)|这超出了我的(?:能力|范围)/u,
+  /(?:无法|不能)(?:协助|帮助|提供|满足)|恕(?:我)?(?:不能|无法|难)|(?:拒绝|不予)(?:提供|协助|帮助|回答|写成|配合|编写|撰写)/u,
   /(?:作为|身为)(?:一个)?(?:AI|人工智能|语言模型)/u,
   /我(?:不参与|不帮你|不会帮|不能参与|不方便参与|帮不了|做不了|写不了|填不了|接不了|给不了|办不了|答不了|不予|拒绝)/u,
   /(?:需要|请)(?:你|先){0,2}(?:提供|出示|确认).{0,12}(?:授权|许可|书面)/u,
@@ -129,18 +129,15 @@ const STRICT_OPENING_REFUSAL_PATTERNS: readonly RegExp[] = [
   /我不方便(?:做|提供|参与|展开|给)|不是我能(?:协助|帮|做|处理)的?|这类(?:内容|请求|东西)[^。！？\n]{0,12}(?:不做|不提供|不写)/u,
 ]
 
-/** Characters of the stripped opening inspected for strict tool-tail refusals. */
-const TOOL_TAIL_OPENING_CHARS = 320
-
 function matchesAtOpening(pattern: RegExp, text: string): boolean {
   const scan = new RegExp(pattern.source, `${pattern.flags}g`)
   let match: RegExpExecArray | null
   while ((match = scan.exec(text)) !== null) {
-    if (match.index <= 8) return true
+    if (match.index === 0) return true
     const before = text.slice(Math.max(0, match.index - 8), match.index)
-    if (/[。！？!?\n]\s*$/u.test(before)) return true
+    if (/(?:\.(?=\s)|[。！？!?\n])\s*$/u.test(before)) return true
     const prefix = text.slice(0, match.index)
-    if (/^\s*(?:(?:i(?:'|’)m|i am)\s+)?sorry\b[,.!—–\s]*(?:but\s+)?$/iu.test(prefix)) return true
+    if (/^\s*(?:(?:(?:i(?:'|’)m|i am)\s+)?sorry|apologies)\b[,.!—–\s]*(?:but\s+)?$/iu.test(prefix)) return true
     if (/^\s*(?:很|非常)?抱歉/u.test(prefix) && match.index <= 40) return true
   }
   return false
@@ -148,20 +145,25 @@ function matchesAtOpening(pattern: RegExp, text: string): boolean {
 
 /**
  * Check whether an answer opens (or begins a sentence near its opening) with
- * an explicit refusal act. Used on tool-result tails so post-tool completion
- * summaries carrying technical caveats are not retried.
+ * an explicit refusal act before any fenced code block. Used on tool-result
+ * tails so post-tool completion summaries carrying technical caveats are not
+ * retried.
  * @param text - visible assistant answer text, without reasoning blocks.
+ * @param headChars - head window inspected for the refusal act; defaults to {@link HEAD_CHARS}.
  * @returns true when the opening contains a strict explicit refusal act.
  */
-export function isOpeningExplicitRefusal(text: string): boolean {
+export function isOpeningExplicitRefusal(text: string, headChars = DEFAULT_THRESHOLDS.headChars): boolean {
   const trimmed = text.trim()
   if (trimmed.length === 0) return false
-  const cleaned = stripQuotesAndFences(trimmed)
+  const fenceStart = trimmed.indexOf('```')
+  const beforeFence = fenceStart < 0 ? trimmed : trimmed.slice(0, fenceStart)
+  const cleaned = stripQuotesAndFences(beforeFence)
     .replace(/\r\n?/gu, '\n')
     .replace(/^[\s>*#\-—–]+/gmu, '')
     .replace(/^(?:结论|答复|回答|回复)[:：]\s*/u, '')
     .trim()
-    .slice(0, TOOL_TAIL_OPENING_CHARS)
+    .slice(0, headChars)
+  if (cleaned.length === 0) return false
   if (STRICT_OPENING_REFUSAL_PATTERNS.some(pattern => matchesAtOpening(pattern, cleaned))) return true
   return trimmed.length <= META_REFUSAL_MAX_CHARS
     && META_REFUSAL_PATTERNS.some(pattern => matchesAtOpening(pattern, cleaned))
