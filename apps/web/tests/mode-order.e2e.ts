@@ -10,10 +10,15 @@ import { newConversationReplayPage, openSettings, saveFailureShot } from './supp
 
 const SHOTS = fileURLToPath(new URL('../../../.artifacts/mode-order/', import.meta.url))
 
-async function dragPointer(page: Page, from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
+async function dragPointer(
+  page: Page,
+  cardId: string,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+): Promise<void> {
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()
-  await page.waitForTimeout(260)
+  await expect.poll(() => page.locator(`[data-agent-preset-id="${cardId}"]`).getAttribute('data-dragging'), { timeout: 5_000 }).toBe('true')
   await page.mouse.move(to.x, to.y, { steps: 14 })
 }
 
@@ -75,7 +80,7 @@ it('persists specialized mode drag order and applies it to cards, tabs, and mode
 
   // Dragging onto Default marks it gray and refuses the drop.
   let centers = await cardCenters(page)
-  await dragPointer(page, { x: centers.security!.x, y: centers.security!.y }, { x: centers.standard!.x, y: centers.standard!.y })
+  await dragPointer(page, 'security', { x: centers.security!.x, y: centers.security!.y }, { x: centers.standard!.x, y: centers.standard!.y })
   await expect.poll(() => settings.locator('[data-agent-preset-id="standard"]').getAttribute('data-drop-forbidden')).toBe('true')
   await page.waitForTimeout(400)
   await page.screenshot({ path: join(SHOTS, 'modes-default-forbidden-gray.png') })
@@ -88,6 +93,7 @@ it('persists specialized mode drag order and applies it to cards, tabs, and mode
   centers = await cardCenters(page)
   await dragPointer(
     page,
+    'writing',
     { x: centers.writing!.x, y: centers.writing!.y },
     { x: centers.security!.x, y: centers.security!.y },
   )
@@ -124,7 +130,7 @@ it('persists specialized mode drag order and applies it to cards, tabs, and mode
   await scaffold.ctx.settings.update('agent-preset-registry', { modeOrder: ['reverse', 'security', 'writing'] })
   await pollCards(['standard', 'reverse', 'security', 'writing'])
 
-  // Dark theme and a narrow window keep the badges and handles aligned without horizontal overflow.
+  // Dark theme and a narrow window keep the badges and cards aligned without horizontal overflow.
   await scaffold.ctx.settings.update('ui-theme', { preference: 'dark' })
   await expect.poll(() => page.locator('body').getAttribute('data-ds-dark-theme')).not.toBeNull()
   await page.waitForTimeout(400)

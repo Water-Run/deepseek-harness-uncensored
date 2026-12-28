@@ -75,11 +75,13 @@ function selectRouteValue(next, fromKeyboard = false) {
   routeValue = next
   syncRouteDisplay(current?.text)
   showError('')
-  closeMenu(fromKeyboard && next !== 'proxy')
   if (next === 'proxy') {
+    closeMenu(false)
     proxy.scrollIntoView?.({ block: 'nearest' })
-    if (changed) proxy.focus()
+    if (changed || fromKeyboard) proxy.focus()
+    return
   }
+  closeMenu(fromKeyboard)
 }
 
 route.onclick = (event) => {
@@ -87,10 +89,17 @@ route.onclick = (event) => {
   else openMenu(undefined, event.detail === 0)
 }
 routeLabel.onclick = () => {
-  if (isMenuOpen()) closeMenu(false)
-  else openMenu(undefined, false)
+  if (isMenuOpen()) closeMenu(true)
+  else {
+    route.focus()
+    openMenu(undefined, false)
+  }
 }
 route.onkeydown = (event) => {
+  if (event.key === 'Tab') {
+    if (isMenuOpen()) closeMenu(false)
+    return
+  }
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
   event.preventDefault()
   const selected = Math.max(0, routeOptions.findIndex(option => option.dataset.value === routeValue))
@@ -112,7 +121,7 @@ routeOptions.forEach((option, index) => {
       event.preventDefault()
       routeOptions[routeOptions.length - 1]?.focus()
     } else if (event.key === 'Tab') {
-      closeMenu(false)
+      closeMenu(true)
     }
   }
 })
@@ -125,7 +134,7 @@ function onOutsidePointerDown(event) {
   closeMenu(false)
 }
 function onWindowKeyDown(event) {
-  if (event.key !== 'Escape') return
+  if (event.isComposing || event.key !== 'Escape') return
   if (isMenuOpen()) {
     event.preventDefault()
     closeMenu(true)
@@ -156,7 +165,7 @@ async function choose(id, button) {
   }
   const showNetwork = !byId('network').hidden
   const raw = routeValue === 'proxy' ? proxy.value.trim() : routeValue
-  if (['download', 'restart', 'resume'].includes(id) && routeValue === 'proxy' && !validLocalProxy(raw)) {
+  if (showNetwork && ['check', 'download', 'restart', 'resume'].includes(id) && routeValue === 'proxy' && !validLocalProxy(raw)) {
     showError(current.text.invalidProxy)
     proxy.focus()
     return
@@ -232,8 +241,9 @@ function render(view) {
   byId('speed').textContent = speedText
   byId('eta').textContent = etaText
   byId('speed').parentElement.hidden = !speedText && !etaText
-  byId('detail').hidden = !view.detail
-  byId('detail').textContent = view.detail
+  const detailText = view.detail || (phase === 'error' && !view.version ? view.heading : '')
+  byId('detail').hidden = !detailText
+  byId('detail').textContent = detailText
   byId('release').hidden = !view.notes && !actions.includes('notes')
   byId('notes-title').textContent = text.notes
   byId('notes-link').textContent = view.labels.notes
@@ -245,6 +255,8 @@ function render(view) {
   }
   byId('notes').hidden = !view.notes
   const showNetwork = actions.some(action => ['download', 'resume', 'restart'].includes(action))
+    || (phase === 'error' && actions.includes('check'))
+  const lostMenuFocus = !showNetwork && routeMenu.contains(document.activeElement)
   byId('network').hidden = !showNetwork
   if (!showNetwork) closeMenu(false)
   routeLabel.textContent = text.route
@@ -256,9 +268,12 @@ function render(view) {
   syncRouteDisplay(text)
   const rebuild = !current || view.revision !== current.revision || view.locale !== current.locale
   current = view
-  if (!rebuild) return
+  if (!rebuild) {
+    if (lostMenuFocus) (footer.lastElementChild ?? close).focus()
+    return
+  }
   showError('')
-  const focus = footer.contains(document.activeElement)
+  const focus = footer.contains(document.activeElement) || lostMenuFocus
   const choices = actions.filter(id => id !== 'notes' && id !== 'close')
   const primary = choices.shift()
   footer.replaceChildren()

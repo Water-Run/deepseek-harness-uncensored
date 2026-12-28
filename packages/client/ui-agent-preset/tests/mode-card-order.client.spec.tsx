@@ -122,12 +122,14 @@ describe('useModeCardOrder long-press and pointer guards', () => {
     act(() => { vi.advanceTimersByTime(LONG_PRESS_MS) })
     expect(h.result.current.items[1]?.order.dragging).toBe(false)
 
-    // Holding steadily for LONG_PRESS_MS lifts the card and suppresses context menus.
+    // Holding steadily (even with slight jitter <= HOLD_CANCEL_PX) lifts the card and suppresses context menus.
     act(() => {
       h.result.current.items[1]?.order.onPointerDown?.({
         button: 0, pointerId: 2, clientX: 300, clientY: 90, target: null, currentTarget: rowEl,
       } as never)
     })
+    act(() => { window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 2, clientX: 302, clientY: 91 })) })
+    expect(h.result.current.items[1]?.order.pressing).toBe(true)
     const ctxMenu = { preventDefault: vi.fn() }
     act(() => { h.result.current.listHandlers.onContextMenuCapture(ctxMenu as never) })
     expect(ctxMenu.preventDefault).toHaveBeenCalledTimes(1)
@@ -163,7 +165,7 @@ describe('useModeCardOrder long-press and pointer guards', () => {
     act(() => { h.result.current.listHandlers.onContextMenuCapture(idleMenu as never) })
     expect(idleMenu.preventDefault).not.toHaveBeenCalled()
 
-    // Becoming disabled mid-hold aborts on lift.
+    // Becoming disabled mid-hold aborts on lift; detached list ref also aborts on lift.
     act(() => {
       h.result.current.items[1]?.order.onPointerDown?.({
         button: 0, pointerId: 5, clientX: 300, clientY: 90, target: rowEl, currentTarget: rowEl,
@@ -173,8 +175,16 @@ describe('useModeCardOrder long-press and pointer guards', () => {
     act(() => { vi.advanceTimersByTime(LONG_PRESS_MS) })
     expect(h.result.current.items.some(item => item.order.dragging)).toBe(false)
 
-    // Lifting, moving onto writing slot, handling list-less move, then cancelling.
     h.rerender({ enabled: true })
+    act(() => {
+      h.result.current.items[1]?.order.onPointerDown?.({
+        button: 0, pointerId: 51, clientX: 300, clientY: 90, target: rowEl, currentTarget: rowEl,
+      } as never)
+      h.result.current.listRef.current = null
+      vi.advanceTimersByTime(LONG_PRESS_MS)
+    })
+    expect(h.result.current.items.some(item => item.order.dragging)).toBe(false)
+    h.result.current.listRef.current = h.list
     act(() => {
       h.result.current.items[1]?.order.onPointerDown?.({
         button: 0, pointerId: 6, clientX: 300, clientY: 90, target: rowEl, currentTarget: rowEl,
@@ -210,6 +220,8 @@ describe('useModeCardOrder long-press and pointer guards', () => {
     h.rerender({ enabled: true })
     act(() => { h.result.current.items[1]?.order.onKeyDown?.(keyEvent('ArrowLeft')) })
     expect(h.saveOrder).not.toHaveBeenCalled()
+    act(() => { h.result.current.items[3]?.order.onKeyDown?.(keyEvent('ArrowRight')) })
+    expect(h.saveOrder).not.toHaveBeenCalled()
     act(() => { h.result.current.items[2]?.order.onKeyDown?.(keyEvent('Enter')) })
     expect(h.saveOrder).not.toHaveBeenCalled()
 
@@ -223,46 +235,59 @@ describe('useModeCardOrder long-press and pointer guards', () => {
   it('finalizes an in-flight settle if a new press begins and suppresses synthetic click right after drop', () => {
     vi.useFakeTimers()
     vi.stubGlobal('requestAnimationFrame', undefined)
+    const originalVibrate = Object.getOwnPropertyDescriptor(navigator, 'vibrate')
     const vibrate = vi.fn()
     Object.defineProperty(navigator, 'vibrate', { configurable: true, value: vibrate })
-    const h = setup()
-    const rowEl = h.list.querySelector<HTMLElement>('[data-agent-preset-id="security"]') as HTMLElement
-    rowEl.hasPointerCapture = vi.fn(() => true)
-    const release = vi.fn()
-    rowEl.releasePointerCapture = release
+    try {
+      const h = setup()
+      const rowEl = h.list.querySelector<HTMLElement>('[data-agent-preset-id="security"]') as HTMLElement
+      rowEl.hasPointerCapture = vi.fn(() => true)
+      const release = vi.fn()
+      rowEl.releasePointerCapture = release
 
-    act(() => {
-      h.result.current.items[1]?.order.onPointerDown?.({
-        button: 0, pointerId: 8, clientX: 300, clientY: 90, target: rowEl, currentTarget: rowEl,
-      } as never)
-      vi.advanceTimersByTime(LONG_PRESS_MS)
-    })
-    expect(vibrate).toHaveBeenCalledWith(12)
-    act(() => { window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 8, clientX: 330, clientY: 250 })) })
-    expect(h.result.current.liveSpecialOrder).toEqual(['reverse', 'writing', 'security'])
-    act(() => { window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 8, clientX: 330, clientY: 250 })) })
-    expect(release).toHaveBeenCalledWith(8)
-    expect(h.result.current.items.find(item => item.row.id === 'security')?.order.settling).toBe(true)
+      act(() => {
+        h.result.current.items[1]?.order.onPointerDown?.({
+          button: 0, pointerId: 8, clientX: 300, clientY: 90, target: rowEl, currentTarget: rowEl,
+        } as never)
+        vi.advanceTimersByTime(LONG_PRESS_MS)
+      })
+      expect(vibrate).toHaveBeenCalledWith(12)
+      act(() => { window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 8, clientX: 330, clientY: 250 })) })
+      expect(h.result.current.liveSpecialOrder).toEqual(['reverse', 'writing', 'security'])
+      act(() => { window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 8, clientX: 330, clientY: 250 })) })
+      expect(release).toHaveBeenCalledWith(8)
+      expect(h.result.current.items.find(item => item.row.id === 'security')?.order.settling).toBe(true)
 
-    const during = { preventDefault: vi.fn(), stopPropagation: vi.fn() }
-    act(() => { h.result.current.listHandlers.onClickCapture(during as never) })
-    expect(during.preventDefault).toHaveBeenCalledTimes(1)
-    expect(during.stopPropagation).toHaveBeenCalledTimes(1)
+      const during = { preventDefault: vi.fn(), stopPropagation: vi.fn() }
+      act(() => { h.result.current.listHandlers.onClickCapture(during as never) })
+      expect(during.preventDefault).toHaveBeenCalledTimes(1)
+      expect(during.stopPropagation).toHaveBeenCalledTimes(1)
+      // Once consumed, a subsequent ordinary click passes through immediately.
+      const afterConsume = { preventDefault: vi.fn(), stopPropagation: vi.fn() }
+      act(() => { h.result.current.listHandlers.onClickCapture(afterConsume as never) })
+      expect(afterConsume.preventDefault).not.toHaveBeenCalled()
 
-    // Starting another press during settle finalizes the first order immediately.
-    act(() => {
-      h.result.current.items[2]?.order.onPointerDown?.({
-        button: 0, pointerId: 9, clientX: 120, clientY: 250, target: rowEl, currentTarget: rowEl,
-      } as never)
-    })
-    expect(h.saveOrder).toHaveBeenCalledWith(['reverse', 'writing', 'security'])
-    act(() => { vi.advanceTimersByTime(10) })
-    const after = { preventDefault: vi.fn(), stopPropagation: vi.fn() }
-    act(() => { h.result.current.listHandlers.onClickCapture(after as never) })
-    expect(after.preventDefault).not.toHaveBeenCalled()
+      // Starting another press during settle finalizes the first order immediately without starting a stale hold.
+      act(() => {
+        h.result.current.items[2]?.order.onPointerDown?.({
+          button: 0, pointerId: 9, clientX: 120, clientY: 250, target: rowEl, currentTarget: rowEl,
+        } as never)
+      })
+      expect(h.saveOrder).toHaveBeenCalledWith(['reverse', 'writing', 'security'])
+      expect(h.result.current.items.some(item => item.order.pressing)).toBe(false)
+      act(() => { vi.advanceTimersByTime(10) })
+      const after = { preventDefault: vi.fn(), stopPropagation: vi.fn() }
+      act(() => { h.result.current.listHandlers.onClickCapture(after as never) })
+      expect(after.preventDefault).not.toHaveBeenCalled()
+    } finally {
+      if (originalVibrate === undefined) delete (navigator as { vibrate?: unknown }).vibrate
+      else Object.defineProperty(navigator, 'vibrate', originalVibrate)
+    }
   })
 
   it('settles immediately under reduced motion, handles forbidden hover revert, and glides keyboard FLIP', async () => {
+    const originalAnimate = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'animate')
+    const originalGetRect = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'getBoundingClientRect')
     const animations: { cancel: ReturnType<typeof vi.fn>; onfinish: (() => void) | null }[] = []
     const animate = vi.fn(() => {
       const entry = { cancel: vi.fn(), onfinish: null as (() => void) | null }
@@ -278,47 +303,61 @@ describe('useModeCardOrder long-press and pointer guards', () => {
       const pos = rectPositions.get(this.dataset.agentPresetId ?? '') ?? { left: 0, top: 0 }
       return { left: pos.left, top: pos.top, width: 80, height: 80, right: pos.left + 80, bottom: pos.top + 80 } as DOMRect
     }
-    const onSave = vi.fn(async () => true)
-    const props = { rows: BASE_ROWS, order: [], enabled: true, saveOrder: onSave }
-    const view = render(createElement(OrderListForTest, props))
+    try {
+      const onSave = vi.fn(async () => true)
+      const props = { rows: BASE_ROWS, order: [], enabled: true, saveOrder: onSave }
+      const view = render(createElement(OrderListForTest, props))
 
-    rectPositions.set('security', { left: 200, top: 0 })
-    rectPositions.set('reverse', { left: 200, top: 40 })
-    rectPositions.set('writing', { left: 305, top: 35 })
-    fireEvent.keyDown(screen.getByRole('button', { name: 'writing' }), { key: 'ArrowLeft' })
-    await act(async () => {})
-    expect(animate).toHaveBeenCalledTimes(3)
-    expect(animations[0]?.onfinish).not.toBeNull()
+      rectPositions.set('security', { left: 200, top: 0 })
+      rectPositions.set('reverse', { left: 200, top: 40 })
+      rectPositions.set('writing', { left: 305, top: 35 })
+      fireEvent.keyDown(screen.getByRole('button', { name: 'writing' }), { key: 'ArrowLeft' })
+      await act(async () => {})
+      expect(animate).toHaveBeenCalledTimes(3)
+      expect(animations[0]?.onfinish).not.toBeNull()
 
-    rectPositions.set('writing', { left: 20, top: 20 })
-    const countBeforeSecond = animate.mock.calls.length
-    fireEvent.keyDown(screen.getByRole('button', { name: 'security' }), { key: 'ArrowRight' })
-    await act(async () => {})
-    expect(animate.mock.calls.length).toBeGreaterThan(countBeforeSecond)
-    expect(animations.some(entry => entry.cancel.mock.calls.length > 0)).toBe(true)
+      rectPositions.set('writing', { left: 20, top: 20 })
+      const countBeforeSecond = animate.mock.calls.length
+      fireEvent.keyDown(screen.getByRole('button', { name: 'security' }), { key: 'ArrowRight' })
+      await act(async () => {})
+      expect(animate.mock.calls.length).toBeGreaterThan(countBeforeSecond)
+      expect(animations.some(entry => entry.cancel.mock.calls.length > 0)).toBe(true)
 
-    for (const entry of animations.filter(e => e.onfinish !== null)) act(() => { entry.onfinish?.() })
+      for (const entry of animations.filter(e => e.onfinish !== null)) act(() => { entry.onfinish?.() })
 
-    // Reduced motion skips FLIP and settles pointer drags immediately without settle timer.
-    vi.useFakeTimers()
-    vi.stubGlobal('matchMedia', () => ({ matches: true }))
-    vi.stubGlobal('requestAnimationFrame', undefined)
-    const callsBeforeMotionOff = animate.mock.calls.length
-    fireEvent.keyDown(screen.getByRole('button', { name: 'security' }), { key: 'ArrowRight' })
-    await act(async () => {})
-    expect(animate.mock.calls.length).toBe(callsBeforeMotionOff)
+      // Reduced motion skips FLIP and settles pointer drags immediately without settle timer.
+      vi.useFakeTimers()
+      vi.stubGlobal('matchMedia', () => ({ matches: true }))
+      vi.stubGlobal('requestAnimationFrame', undefined)
+      const callsBeforeMotionOff = animate.mock.calls.length
+      fireEvent.keyDown(screen.getByRole('button', { name: 'security' }), { key: 'ArrowRight' })
+      await act(async () => {})
+      expect(animate.mock.calls.length).toBe(callsBeforeMotionOff)
 
-    const writingCard = screen.getByRole('button', { name: 'writing' }).closest('li') as HTMLElement
-    fireEvent.pointerDown(writingCard, { button: 0, pointerId: 31, clientX: 340, clientY: 40 })
-    act(() => { vi.advanceTimersByTime(LONG_PRESS_MS) })
-    // Hover over standard (0..80, 0..80) marks forbidden, then release reverts.
-    act(() => { window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 31, clientX: 40, clientY: 40 })) })
-    act(() => { window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 31, clientX: 40, clientY: 40 })) })
+      const writingCard = screen.getByRole('button', { name: 'writing' }).closest('li') as HTMLElement
+      fireEvent.pointerDown(writingCard, { button: 0, pointerId: 31, clientX: 340, clientY: 40 })
+      act(() => { vi.advanceTimersByTime(LONG_PRESS_MS) })
+      // Hover over standard (0..80, 0..80) marks forbidden, then release reverts.
+      act(() => { window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 31, clientX: 40, clientY: 40 })) })
+      act(() => { window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 31, clientX: 40, clientY: 40 })) })
 
-    view.rerender(createElement(OrderListForTest, { ...props, order: ['reverse', 'security', 'writing'] }))
-    cleanup()
-    delete (HTMLElement.prototype as { getBoundingClientRect?: unknown }).getBoundingClientRect
-    delete (HTMLElement.prototype as { animate?: unknown }).animate
+      view.rerender(createElement(OrderListForTest, { ...props, order: ['reverse', 'security', 'writing'] }))
+
+      // Unmounting while a FLIP animation is active cancels the running animation.
+      vi.useRealTimers()
+      vi.stubGlobal('matchMedia', undefined)
+      rectPositions.set('security', { left: 10, top: 10 })
+      fireEvent.keyDown(screen.getByRole('button', { name: 'security' }), { key: 'ArrowLeft' })
+      await act(async () => {})
+      view.unmount()
+      expect(animations.at(-1)?.cancel).toHaveBeenCalled()
+    } finally {
+      cleanup()
+      if (originalGetRect === undefined) delete (HTMLElement.prototype as { getBoundingClientRect?: unknown }).getBoundingClientRect
+      else Object.defineProperty(HTMLElement.prototype, 'getBoundingClientRect', originalGetRect)
+      if (originalAnimate === undefined) delete (HTMLElement.prototype as { animate?: unknown }).animate
+      else Object.defineProperty(HTMLElement.prototype, 'animate', originalAnimate)
+    }
   })
 
   it('runs rAF drag frames, handles normal-motion forbidden hover, queues overlapping saves, and cleans up on unmount', async () => {
@@ -341,6 +380,12 @@ describe('useModeCardOrder long-press and pointer guards', () => {
       } as never)
       vi.advanceTimersByTime(LONG_PRESS_MS)
     })
+    // Advance enough frames for scale and tilt to converge and stop scheduling rAF.
+    act(() => {
+      window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 12, clientX: 380, clientY: 90 }))
+      vi.advanceTimersByTime(600)
+    })
+    // Hover over forbidden standard slot, then move back and release while rAF is queued.
     act(() => {
       window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 12, clientX: 60, clientY: 60 }))
       vi.advanceTimersByTime(32)
@@ -380,5 +425,138 @@ describe('useModeCardOrder long-press and pointer guards', () => {
     })
     cleanup()
     expect(rowEl.style.transform).toBe('')
+
+    // Unmounting mid-pending-hold and mid-settle also cancels timers cleanly.
+    const hPending = setup()
+    const pendingEl = hPending.list.querySelector<HTMLElement>('[data-agent-preset-id="security"]') as HTMLElement
+    act(() => {
+      hPending.result.current.items[1]?.order.onPointerDown?.({
+        button: 0, pointerId: 16, clientX: 300, clientY: 90, target: pendingEl, currentTarget: pendingEl,
+      } as never)
+    })
+    cleanup()
+
+    vi.stubGlobal('requestAnimationFrame', undefined)
+    const hSettle = setup()
+    const settleEl = hSettle.list.querySelector<HTMLElement>('[data-agent-preset-id="security"]') as HTMLElement
+    act(() => {
+      hSettle.result.current.items[1]?.order.onPointerDown?.({
+        button: 0, pointerId: 17, clientX: 300, clientY: 90, target: settleEl, currentTarget: settleEl,
+      } as never)
+      vi.advanceTimersByTime(LONG_PRESS_MS)
+      window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 17, clientX: 300, clientY: 90 }))
+    })
+    cleanup()
+    expect(settleEl.style.transform).toBe('')
+  })
+
+  it('honors external order changes, cancels on Escape/blur/touchmove, stops queued saves after unmount, and keeps boundary focus intact', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('requestAnimationFrame', undefined)
+
+    // 1. External order change works with settledOrder === null and clears settledOrder when set.
+    const h = setup({ order: ['security', 'reverse', 'writing'] })
+    h.rerender({ order: ['writing', 'security', 'reverse'] })
+    expect(h.result.current.liveSpecialOrder).toEqual(['writing', 'security', 'reverse'])
+    h.rerender({ order: ['security', 'reverse', 'writing'] })
+    const body = document.createElement('button')
+    body.setAttribute('data-mode-card-body', '')
+    act(() => { h.result.current.items[3]?.order.onKeyDown?.({ key: 'ArrowLeft', preventDefault: vi.fn(), target: body } as never) })
+    await act(async () => {})
+    expect(h.result.current.liveSpecialOrder).toEqual(['security', 'writing', 'reverse'])
+    // Host broadcasts a completely different external order before rows refresh.
+    h.rerender({ order: ['reverse', 'security', 'writing'] })
+    expect(h.result.current.liveSpecialOrder).toEqual(['reverse', 'security', 'writing'])
+
+    // Idle touchmove does not suppress scrolling, and idle blur is a safe no-op.
+    const idleTouch = new Event('touchmove', { cancelable: true })
+    act(() => { window.dispatchEvent(idleTouch) })
+    expect(idleTouch.defaultPrevented).toBe(false)
+    act(() => { window.dispatchEvent(new Event('blur')) })
+
+    // 2. Escape and blur cancel holds/drags; touchmove prevents scroll while dragging.
+    const rowEl = h.list.querySelector<HTMLElement>('[data-agent-preset-id="security"]') as HTMLElement
+    Object.defineProperty(rowEl, 'offsetParent', { configurable: true, value: h.list })
+    Object.defineProperty(rowEl, 'offsetLeft', { configurable: true, value: 230 })
+    Object.defineProperty(rowEl, 'offsetTop', { configurable: true, value: 20 })
+    Object.defineProperty(rowEl, 'offsetWidth', { configurable: true, value: 200 })
+    Object.defineProperty(rowEl, 'offsetHeight', { configurable: true, value: 140 })
+
+    act(() => {
+      h.result.current.items.find(item => item.row.id === 'security')?.order.onPointerDown?.({
+        button: 0, pointerId: 20, clientX: 300, clientY: 90, target: rowEl, currentTarget: rowEl,
+      } as never)
+    })
+    act(() => { window.dispatchEvent(new Event('blur')) })
+    expect(h.result.current.items.find(item => item.row.id === 'security')?.order.pressing).toBe(false)
+
+    act(() => {
+      h.result.current.items.find(item => item.row.id === 'security')?.order.onPointerDown?.({
+        button: 0, pointerId: 21, clientX: 300, clientY: 90, target: rowEl, currentTarget: rowEl,
+      } as never)
+    })
+    expect(h.result.current.items.find(item => item.row.id === 'security')?.order.pressing).toBe(true)
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })) })
+    expect(h.result.current.items.find(item => item.row.id === 'security')?.order.pressing).toBe(false)
+
+    act(() => {
+      h.result.current.items.find(item => item.row.id === 'security')?.order.onPointerDown?.({
+        button: 0, pointerId: 22, clientX: 300, clientY: 90, target: rowEl, currentTarget: rowEl,
+      } as never)
+      vi.advanceTimersByTime(LONG_PRESS_MS)
+    })
+    const touchMove = new Event('touchmove', { cancelable: true })
+    act(() => { window.dispatchEvent(touchMove) })
+    expect(touchMove.defaultPrevented).toBe(true)
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })) })
+    act(() => { vi.advanceTimersByTime(300) })
+    expect(h.result.current.items.some(item => item.order.dragging)).toBe(false)
+
+    act(() => {
+      h.result.current.items.find(item => item.row.id === 'security')?.order.onPointerDown?.({
+        button: 0, pointerId: 23, clientX: 300, clientY: 90, target: rowEl, currentTarget: rowEl,
+      } as never)
+      vi.advanceTimersByTime(LONG_PRESS_MS)
+    })
+    act(() => { window.dispatchEvent(new Event('blur')) })
+    act(() => { vi.advanceTimersByTime(300) })
+    expect(h.result.current.items.some(item => item.order.dragging)).toBe(false)
+
+    // 3. Pressing during a cancelled drag settle does not commit the reverted order.
+    act(() => {
+      h.result.current.items.find(item => item.row.id === 'security')?.order.onPointerDown?.({
+        button: 0, pointerId: 24, clientX: 300, clientY: 90, target: rowEl, currentTarget: rowEl,
+      } as never)
+      vi.advanceTimersByTime(LONG_PRESS_MS)
+    })
+    const callsBeforeCancel = h.saveOrder.mock.calls.length
+    act(() => { window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 24 })) })
+    act(() => {
+      h.result.current.items.find(item => item.row.id === 'writing')?.order.onPointerDown?.({
+        button: 0, pointerId: 25, clientX: 300, clientY: 250, target: rowEl, currentTarget: rowEl,
+      } as never)
+    })
+    expect(h.saveOrder.mock.calls.length).toBe(callsBeforeCancel)
+
+    // 4. Unmounting while save #1 is in flight does not fire queued save #2.
+    cleanup()
+    const first = Promise.withResolvers<boolean>()
+    const saveOrder = vi.fn<(order: SpecialModeId[]) => Promise<boolean>>().mockImplementationOnce(() => first.promise)
+    const view = render(createElement(OrderListForTest, { rows: BASE_ROWS, order: ['security', 'reverse', 'writing'], enabled: true, saveOrder }))
+    // Boundary no-op ArrowLeft on first specialized card must not steal focus on later rerender.
+    const externalBtn = document.createElement('button')
+    document.body.append(externalBtn)
+    fireEvent.keyDown(screen.getByRole('button', { name: 'security' }), { key: 'ArrowLeft' })
+    externalBtn.focus()
+    view.rerender(createElement(OrderListForTest, { rows: BASE_ROWS, order: ['security', 'reverse', 'writing'], enabled: true, saveOrder }))
+    expect(document.activeElement).toBe(externalBtn)
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'security' }), { key: 'ArrowRight' })
+    fireEvent.keyDown(screen.getByRole('button', { name: 'security' }), { key: 'ArrowRight' })
+    expect(saveOrder).toHaveBeenCalledTimes(1)
+    view.unmount()
+    first.resolve(true)
+    await act(async () => {})
+    expect(saveOrder).toHaveBeenCalledTimes(1)
   })
 })

@@ -163,11 +163,6 @@
   touch-action: pan-y;
 }
 
-/* Even the currently active specialized mode stays long-press draggable. */
-.cardReorderable .cardMain:disabled {
-  pointer-events: none;
-}
-
 .cardReorderable[data-pressing] {
   transform: scale(0.982);
   border-color: color-mix(in srgb, var(--mode-fill) 42%, var(--dsw-alias-border-l2));
@@ -181,7 +176,7 @@
   inset: 0 0 auto 0;
   height: 2px;
   background: color-mix(in srgb, var(--mode-fill) 72%, transparent);
-  transform-origin: left center;
+  transform-origin: inline-start center;
   animation: mode-hold-charge 200ms linear forwards;
   pointer-events: none;
 }
@@ -694,8 +689,9 @@
 }
 @keyframes modeEnter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) {
-  .card, .card::before, .brokenTip, .dropSlot, .card[data-shifting], .cardReorderable[data-settling] { transition: none; }
-  .cardReorderable[data-pressing]::after { animation: none; }
+  .card, .card::before, .brokenTip, .dropSlot, .card[data-shifting], .cardReorderable[data-dragging], .cardReorderable[data-settling] { transition: none; }
+  .cardReorderable[data-pressing], .card[data-drop-forbidden] { transform: none; }
+  .cardReorderable[data-pressing]::after { display: none; animation: none; }
   .cardIcon { flex: none; }
 
 .cardActive .cardIcon { animation: none; }

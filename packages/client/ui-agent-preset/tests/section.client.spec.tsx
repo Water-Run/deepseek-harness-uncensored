@@ -426,9 +426,26 @@ it('configures a mode through its selector without making it the current mode', 
 
 it('opens a mode configuration from its card without selecting that mode', () => {
   const actions = view({ rows: configurableRows() }, undefined, undefined, true, ['security', 'reverse'])
+  // jsdom omits scrollIntoView by default; choosing a config mode must succeed without it.
   fireEvent.click(within(rowFor('reverse')).getByRole('button', { name: en.configure }))
   expect(actions.configured.at(-1)).toBe('reverse')
   expect(actions.selectCurrent).not.toHaveBeenCalled()
+
+  const scrollIntoView = vi.fn()
+  const originalScroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView')
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollIntoView })
+  try {
+    fireEvent.click(within(rowFor('security')).getByRole('button', { name: en.configure }))
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'start', behavior: 'smooth' })
+
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    fireEvent.click(within(rowFor('reverse')).getByRole('button', { name: en.configure }))
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'start', behavior: 'instant' })
+  } finally {
+    vi.unstubAllGlobals()
+    if (originalScroll === undefined) delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView
+    else Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', originalScroll)
+  }
 })
 
 it('reveals the selected conversation mode configuration after an explicit switch', () => {
@@ -721,4 +738,21 @@ it('reorders configuration tabs immediately during live optimistic card reorderi
   expect(tabLabels()).toEqual([en.presetSecurityName, en.presetWritingName, en.presetReverseName])
   gate.resolve(true)
   await waitFor(() => { expect(actions.saveModeOrder).toHaveBeenCalledWith(['security', 'writing', 'reverse']) })
+})
+
+it('keeps the selected specialized mode card keyboard-focusable for arrow reordering without re-selecting it on click', async () => {
+  const actions = view({ rows: fourModeRows() }, undefined, undefined, true, [], { id: 'security' })
+  const selectedBody = within(rowFor('security')).getByRole<HTMLButtonElement>('button', {
+    name: `${en.selected}: ${en.presetSecurityName}`,
+  })
+  expect(selectedBody.disabled).toBe(false)
+  expect(selectedBody.getAttribute('aria-disabled')).toBe('true')
+  expect(selectedBody.getAttribute('aria-description')).toBe(en.reorderModeHint)
+  expect(selectedBody.getAttribute('aria-keyshortcuts')).toBe('ArrowLeft ArrowRight ArrowUp ArrowDown')
+
+  fireEvent.click(selectedBody)
+  expect(actions.selectCurrent).not.toHaveBeenCalled()
+
+  fireEvent.keyDown(selectedBody, { key: 'ArrowRight' })
+  await waitFor(() => { expect(actions.saveModeOrder).toHaveBeenCalledWith(['reverse', 'security', 'writing']) })
 })

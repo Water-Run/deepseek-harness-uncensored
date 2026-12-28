@@ -57,6 +57,7 @@ interface PendingPress {
 
 interface DragSession<T extends { readonly id: string }> {
   phase: 'dragging' | 'settling'
+  pendingCommit: boolean
   element: HTMLElement
   id: SpecialModeId
   pointerId: number
@@ -71,9 +72,11 @@ interface DragSession<T extends { readonly id: string }> {
   scale: number
   tilt: number
   frozenRows: readonly T[]
+  originSlot: SlotRect
   slots: readonly SlotRect[]
-  initialSlotById: ReadonlyMap<string, number>
-  specialSlots: readonly number[]
+  initialSlots: ReadonlyMap<string, SlotRect>
+  forbiddenSlots: readonly { id: string; rect: SlotRect }[]
+  specialSlots: readonly SlotRect[]
   startOrder: SpecialModeId[]
   previewOrder: SpecialModeId[]
   forbiddenId: string | null
@@ -172,12 +175,19 @@ function moveSpecialToIndex(order: readonly SpecialModeId[], id: SpecialModeId, 
   return rest
 }
 
-function computeTargetSlotMap(
+function computeTargetSlots(
   frozenRows: readonly { readonly id: string }[],
+  slots: readonly SlotRect[],
   specialOrder: readonly SpecialModeId[],
-): Map<string, number> {
+): Map<string, SlotRect> {
   const ordered = sortSpecialModes(frozenRows, specialOrder)
-  return new Map(ordered.map((row, index) => [row.id, index]))
+  const map = new Map<string, SlotRect>()
+  for (const [index, row] of ordered.entries()) {
+    const slot = slots[index]
+    /* v8 ignore next -- slots are measured 1-to-1 with frozenRows when dragging starts. */
+    if (slot !== undefined) map.set(row.id, slot)
+  }
+  return map
 }
 
 function formatDragTransform(dx: number, dy: number, scale: number, tilt: number): string {
@@ -186,6 +196,24 @@ function formatDragTransform(dx: number, dy: number, scale: number, tilt: number
   const rs = Math.round(scale * 10000) / 10000
   const rt = Math.round(tilt * 100) / 100
   return `translate3d(${String(rx)}px, ${String(ry)}px, 0) scale(${String(rs)}) rotate(${String(rt)}deg)`
+}
+
+function measureUnscaledSlot(card: HTMLElement, list: HTMLElement, listRect: DOMRect): SlotRect {
+  if (card.offsetParent === list && card.offsetWidth > 0 && card.offsetHeight > 0) {
+    return {
+      left: card.offsetLeft,
+      top: card.offsetTop,
+      width: card.offsetWidth,
+      height: card.offsetHeight,
+    }
+  }
+  const rect = card.getBoundingClientRect()
+  return {
+    left: rect.left - listRect.left,
+    top: rect.top - listRect.top,
+    width: rect.width,
+    height: rect.height,
+  }
 }
 
 /**
@@ -202,6 +230,7 @@ export function useModeCardOrder<T extends { readonly id: string }>(
   options: ModeCardOrderOptions<T>,
 ): ModeCardOrderResult<T> {
   const { rows, order, enabled, saveOrder } = options
+  const normalizedOrder = normalizeModeOrder(order)
   const [pressingId, setPressingId] = useState<SpecialModeId | null>(null)
   const [dragTick, setDragTick] = useState(0)
   const [settledOrder, setSettledOrder] = useState<SpecialModeId[] | null>(null)
@@ -209,11 +238,14 @@ export function useModeCardOrder<T extends { readonly id: string }>(
   const [failed, setFailed] = useState(false)
 
   const listRef = useRef<HTMLUListElement | null>(null)
+  const mountedRef = useRef(true)
   const pendingRef = useRef<PendingPress | null>(null)
   const sessionRef = useRef<DragSession<T> | null>(null)
   const suppressClickRef = useRef(false)
+  const suppressClickTimerRef = useRef<number | null>(null)
   const savingRef = useRef(false)
   const enabledRef = useRef(enabled)
+  const prevOrderRef = useRef<SpecialModeId[]>(normalizedOrder)
   const orderRef = useRef(order)
   const basisRef = useRef<SpecialModeId[] | null>(null)
   const queuedOrderRef = useRef<SpecialModeId[] | null>(null)
@@ -226,12 +258,34 @@ export function useModeCardOrder<T extends { readonly id: string }>(
 
   const bumpDragView = (): void => { setDragTick(value => value + 1) }
 
+  const clearSuppressClick = (): void => {
+    if (suppressClickTimerRef.current !== null) {
+      window.clearTimeout(suppressClickTimerRef.current)
+      suppressClickTimerRef.current = null
+    }
+    suppressClickRef.current = false
+  }
+
   useEffect(() => {
     enabledRef.current = enabled
-    if (orderRef.current !== order && !savingRef.current) basisRef.current = null
     orderRef.current = order
     rowsRef.current = rows
     saveOrderRef.current = saveOrder
+    const orderChangedExternally = !sameSpecialOrder(prevOrderRef.current, normalizedOrder)
+    prevOrderRef.current = normalizedOrder
+    if (!savingRef.current) {
+      if (orderChangedExternally) {
+        basisRef.current = null
+        if (settledOrder !== null) setSettledOrder(null)
+      } else if (
+        sessionRef.current === null
+        && settledOrder !== null
+        && sameIds(rows, sortSpecialModes(rows, settledOrder))
+      ) {
+        basisRef.current = null
+        setSettledOrder(null)
+      }
+    }
   })
 
   const clearPending = (): void => {
@@ -242,18 +296,18 @@ export function useModeCardOrder<T extends { readonly id: string }>(
     setPressingId(null)
   }
 
-  const commitOrder = (next: SpecialModeId[]): void => {
+  const commitOrder = (next: SpecialModeId[]): boolean => {
     const current = basisRef.current ?? normalizeModeOrder(orderRef.current)
-    if (sameSpecialOrder(current, next)) return
+    if (sameSpecialOrder(current, next)) return false
     basisRef.current = next
     queuedOrderRef.current = next
     setSettledOrder(next)
-    if (savingRef.current) return
+    if (savingRef.current) return true
     savingRef.current = true
     setSavingState(true)
     void (async () => {
       let lastAccepted = true
-      while (queuedOrderRef.current !== null) {
+      while (mountedRef.current && queuedOrderRef.current !== null) {
         const batch = queuedOrderRef.current
         queuedOrderRef.current = null
         setFailed(false)
@@ -261,6 +315,7 @@ export function useModeCardOrder<T extends { readonly id: string }>(
         catch (_error) { lastAccepted = false }
       }
       savingRef.current = false
+      if (!mountedRef.current) return
       setSavingState(false)
       if (!lastAccepted) {
         setFailed(true)
@@ -268,19 +323,16 @@ export function useModeCardOrder<T extends { readonly id: string }>(
         setSettledOrder(null)
       }
     })()
+    return true
   }
   const commitRef = useRef(commitOrder)
   useEffect(() => { commitRef.current = commitOrder })
 
-  const finalizeSession = (commit: boolean): void => {
-    const session = sessionRef.current
-    if (session === null) return
-    if (session.rafId !== null) window.cancelAnimationFrame(session.rafId)
+  const finalizeSession = (session: DragSession<T>, commit: boolean): void => {
     if (session.settleTimer !== null) window.clearTimeout(session.settleTimer)
-    session.element.style.transform = ''
     const nextOrder = commit ? session.previewOrder : session.startOrder
     sessionRef.current = null
-    skipNextFlipRef.current = true
+    if (!sameSpecialOrder(session.startOrder, nextOrder)) skipNextFlipRef.current = true
     bumpDragView()
     if (commit) commitRef.current(nextOrder)
   }
@@ -290,9 +342,7 @@ export function useModeCardOrder<T extends { readonly id: string }>(
   const updatePointerGeometry = (session: DragSession<T>): boolean => {
     const list = listRef.current
     if (list === null) return false
-    const initSlotIndex = session.initialSlotById.get(session.id)
-    const initSlot = initSlotIndex === undefined ? undefined : session.slots[initSlotIndex]
-    if (initSlot === undefined) return false
+    const initSlot = session.originSlot
 
     const listRect = list.getBoundingClientRect()
     const dx = session.pointerX - session.grabX - (listRect.left + initSlot.left)
@@ -301,6 +351,42 @@ export function useModeCardOrder<T extends { readonly id: string }>(
     session.lastDx = dx
     session.dx = dx
     session.dy = dy
+
+    // Weighted probe (60% lifted card center + 40% pointer) matches mobile launcher hit feel.
+    const cardCenterX = initSlot.left + dx + initSlot.width / 2
+    const cardCenterY = initSlot.top + dy + initSlot.height / 2
+    const pointerLocalX = session.pointerX - listRect.left
+    const pointerLocalY = session.pointerY - listRect.top
+    const hx = cardCenterX * 0.6 + pointerLocalX * 0.4
+    const hy = cardCenterY * 0.6 + pointerLocalY * 0.4
+
+    let nextForbiddenId: string | null = null
+    let nextPreviewOrder = session.previewOrder
+    for (const candidate of session.forbiddenSlots) {
+      if (pointInSlot(hx, hy, candidate.rect, 0)) {
+        nextForbiddenId = candidate.id
+        break
+      }
+    }
+
+    if (nextForbiddenId !== null) {
+      nextPreviewOrder = session.startOrder
+    } else {
+      for (const [specialIdx, slot] of session.specialSlots.entries()) {
+        if (pointInSlot(hx, hy, slot, HIT_GAP_PAD_PX)) {
+          const currentSpecialIdx = session.previewOrder.indexOf(session.id)
+          if (specialIdx !== currentSpecialIdx) {
+            nextPreviewOrder = moveSpecialToIndex(session.previewOrder, session.id, specialIdx)
+          }
+          break
+        }
+      }
+    }
+
+    const viewChanged = nextForbiddenId !== session.forbiddenId
+      || !sameSpecialOrder(nextPreviewOrder, session.previewOrder)
+    session.forbiddenId = nextForbiddenId
+    session.previewOrder = nextPreviewOrder
 
     const motion = !reducedMotion()
     session.smoothVx = session.smoothVx * 0.72 + vx * 0.28
@@ -316,46 +402,6 @@ export function useModeCardOrder<T extends { readonly id: string }>(
       session.tilt = 0
     }
 
-    // Weighted probe (60% lifted card center + 40% pointer) matches mobile launcher hit feel.
-    const cardCenterX = initSlot.left + dx + initSlot.width / 2
-    const cardCenterY = initSlot.top + dy + initSlot.height / 2
-    const pointerLocalX = session.pointerX - listRect.left
-    const pointerLocalY = session.pointerY - listRect.top
-    const hx = cardCenterX * 0.6 + pointerLocalX * 0.4
-    const hy = cardCenterY * 0.6 + pointerLocalY * 0.4
-
-    let nextForbiddenId: string | null = null
-    let nextPreviewOrder = session.previewOrder
-    for (let index = 0; index < session.slots.length; index += 1) {
-      const slotRow = session.frozenRows[index]
-      const slot = session.slots[index]
-      if (slotRow === undefined || slot === undefined || isSpecialModeId(slotRow.id)) continue
-      if (pointInSlot(hx, hy, slot, 0)) {
-        nextForbiddenId = slotRow.id
-        break
-      }
-    }
-
-    if (nextForbiddenId !== null) {
-      nextPreviewOrder = session.startOrder
-    } else {
-      for (let specialIdx = 0; specialIdx < session.specialSlots.length; specialIdx += 1) {
-        const slotIndex = session.specialSlots[specialIdx]
-        const slot = slotIndex === undefined ? undefined : session.slots[slotIndex]
-        if (slot !== undefined && pointInSlot(hx, hy, slot, HIT_GAP_PAD_PX)) {
-          const currentSpecialIdx = session.previewOrder.indexOf(session.id)
-          if (specialIdx !== currentSpecialIdx) {
-            nextPreviewOrder = moveSpecialToIndex(session.previewOrder, session.id, specialIdx)
-          }
-          break
-        }
-      }
-    }
-
-    const viewChanged = nextForbiddenId !== session.forbiddenId
-      || !sameSpecialOrder(nextPreviewOrder, session.previewOrder)
-    session.forbiddenId = nextForbiddenId
-    session.previewOrder = nextPreviewOrder
     session.element.style.transform = formatDragTransform(session.dx, session.dy, session.scale, session.tilt)
     if (viewChanged) bumpDragView()
     return motion && (Math.abs(session.scale - targetScale) > 0.001 || Math.abs(session.tilt - targetTilt) > 0.05)
@@ -370,6 +416,7 @@ export function useModeCardOrder<T extends { readonly id: string }>(
     }
     session.rafId = raf(() => {
       session.rafId = null
+      /* v8 ignore next -- cancelled frames only fire if the host ignores cancelAnimationFrame. */
       if (sessionRef.current !== session || session.phase !== 'dragging') return
       const keepAnimating = updatePointerGeometry(session)
       if (keepAnimating) scheduleFrame(session)
@@ -379,6 +426,7 @@ export function useModeCardOrder<T extends { readonly id: string }>(
   useEffect(() => { scheduleFrameRef.current = scheduleFrame })
 
   const liftPending = (pending: PendingPress): void => {
+    /* v8 ignore next -- clearPending cancels pending.timer before replacing pendingRef. */
     if (pendingRef.current !== pending) return
     pendingRef.current = null
     setPressingId(null)
@@ -389,25 +437,33 @@ export function useModeCardOrder<T extends { readonly id: string }>(
     const startOrder = basisRef.current ?? normalizeModeOrder(orderRef.current)
     const frozenRows = sortSpecialModes(rowsRef.current, startOrder)
     const listRect = list.getBoundingClientRect()
-    const cardElements = Array.from(list.querySelectorAll<HTMLElement>(':scope > [data-agent-preset-id]'))
-    const slots: SlotRect[] = cardElements.map((card) => {
-      const rect = card.getBoundingClientRect()
-      return {
-        left: rect.left - listRect.left,
-        top: rect.top - listRect.top,
-        width: rect.width,
-        height: rect.height,
-      }
-    })
-    const initialSlotById = new Map<string, number>()
-    const specialSlots: number[] = []
-    for (const [index, row] of frozenRows.entries()) {
-      initialSlotById.set(row.id, index)
-      if (isSpecialModeId(row.id)) specialSlots.push(index)
+    const cardById = new Map<string, HTMLElement>()
+    for (const card of list.querySelectorAll<HTMLElement>(':scope > [data-agent-preset-id]')) {
+      const cardId = card.getAttribute('data-agent-preset-id')
+      /* v8 ignore next -- selector requires the data-agent-preset-id attribute. */
+      if (cardId !== null) cardById.set(cardId, card)
     }
+    const slots: SlotRect[] = []
+    const initialSlots = new Map<string, SlotRect>()
+    const forbiddenSlots: { id: string; rect: SlotRect }[] = []
+    const specialSlots: SlotRect[] = []
+    for (const row of frozenRows) {
+      const card = cardById.get(row.id)
+      /* v8 ignore next -- every rendered built-in row mounts an item in listRef. */
+      const slot = card === undefined
+        ? { left: 0, top: 0, width: 0, height: 0 }
+        : measureUnscaledSlot(card, list, listRect)
+      slots.push(slot)
+      initialSlots.set(row.id, slot)
+      if (isSpecialModeId(row.id)) specialSlots.push(slot)
+      else forbiddenSlots.push({ id: row.id, rect: slot })
+    }
+    /* v8 ignore next -- the pressed specialized card is always part of frozenRows. */
+    const originSlot = initialSlots.get(pending.id) ?? { left: 0, top: 0, width: 0, height: 0 }
 
     const session: DragSession<T> = {
       phase: 'dragging',
+      pendingCommit: false,
       element: pending.element,
       id: pending.id,
       pointerId: pending.pointerId,
@@ -422,8 +478,10 @@ export function useModeCardOrder<T extends { readonly id: string }>(
       scale: reducedMotion() ? LIFT_SCALE : PRESS_SCALE,
       tilt: 0,
       frozenRows,
+      originSlot,
       slots,
-      initialSlotById,
+      initialSlots,
+      forbiddenSlots,
       specialSlots,
       startOrder,
       previewOrder: startOrder,
@@ -443,6 +501,53 @@ export function useModeCardOrder<T extends { readonly id: string }>(
   useEffect(() => { liftRef.current = liftPending })
 
   useEffect(() => {
+    mountedRef.current = true
+
+    const finishDrag = (session: DragSession<T>, commit: boolean, suppressClick: boolean): void => {
+      if (session.rafId !== null) {
+        window.cancelAnimationFrame(session.rafId)
+        session.rafId = null
+      }
+      try {
+        if (session.element.hasPointerCapture(session.pointerId)) {
+          session.element.releasePointerCapture(session.pointerId)
+        }
+      } catch (_error) { /* Capture may already be gone after browser cancellation. */ }
+
+      if (suppressClick) {
+        clearSuppressClick()
+        suppressClickRef.current = true
+        suppressClickTimerRef.current = window.setTimeout(() => {
+          suppressClickTimerRef.current = null
+          suppressClickRef.current = false
+        }, 0)
+      }
+
+      const finalOrder = commit ? session.previewOrder : session.startOrder
+      session.pendingCommit = commit
+      session.previewOrder = finalOrder
+      session.forbiddenId = null
+
+      if (reducedMotion()) {
+        finalizeRef.current(session, commit)
+        return
+      }
+      const targetSlots = computeTargetSlots(session.frozenRows, session.slots, finalOrder)
+      const finalSlot = targetSlots.get(session.id)
+      /* v8 ignore next -- the dragged specialized card is always in frozenRows. */
+      if (finalSlot === undefined) { finalizeRef.current(session, commit); return }
+
+      session.phase = 'settling'
+      session.dx = finalSlot.left - session.originSlot.left
+      session.dy = finalSlot.top - session.originSlot.top
+      session.scale = 1
+      session.tilt = 0
+      bumpDragView()
+      session.settleTimer = window.setTimeout(() => {
+        finalizeRef.current(session, session.pendingCommit)
+      }, SETTLE_MS)
+    }
+
     const onPointerMove = (event: globalThis.PointerEvent): void => {
       const pending = pendingRef.current
       if (pending !== null && event.pointerId === pending.pointerId) {
@@ -470,52 +575,48 @@ export function useModeCardOrder<T extends { readonly id: string }>(
       }
       const session = sessionRef.current
       if (session === null || session.phase !== 'dragging' || event.pointerId !== session.pointerId) return
-      if (session.rafId !== null) {
-        window.cancelAnimationFrame(session.rafId)
-        session.rafId = null
+      const commit = event.type === 'pointerup' && enabledRef.current && session.forbiddenId === null
+      finishDrag(session, commit, true)
+    }
+
+    const onTouchMove = (event: TouchEvent): void => {
+      if (sessionRef.current?.phase === 'dragging') event.preventDefault()
+    }
+
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return
+      if (pendingRef.current !== null) {
+        event.preventDefault()
+        event.stopPropagation()
+        clearPending()
+      } else if (sessionRef.current?.phase === 'dragging') {
+        event.preventDefault()
+        event.stopPropagation()
+        finishDrag(sessionRef.current, false, false)
       }
-      try {
-        if (session.element.hasPointerCapture(event.pointerId)) session.element.releasePointerCapture(event.pointerId)
-      } catch (_error) { /* Capture may already be gone after browser cancellation. */ }
+    }
 
-      suppressClickRef.current = true
-      window.setTimeout(() => { suppressClickRef.current = false }, 0)
-
-      const commit = event.type === 'pointerup' && session.forbiddenId === null
-      const finalOrder = commit ? session.previewOrder : session.startOrder
-      session.previewOrder = finalOrder
-      session.forbiddenId = null
-
-      const initIdx = session.initialSlotById.get(session.id)
-      const targetMap = computeTargetSlotMap(session.frozenRows, finalOrder)
-      const finalIdx = targetMap.get(session.id)
-      const initSlot = initIdx === undefined ? undefined : session.slots[initIdx]
-      const finalSlot = finalIdx === undefined ? undefined : session.slots[finalIdx]
-
-      if (reducedMotion() || initSlot === undefined || finalSlot === undefined) {
-        finalizeRef.current(commit)
-        return
-      }
-
-      session.phase = 'settling'
-      session.dx = finalSlot.left - initSlot.left
-      session.dy = finalSlot.top - initSlot.top
-      session.scale = 1
-      session.tilt = 0
-      bumpDragView()
-      session.element.style.transform = formatDragTransform(session.dx, session.dy, 1, 0)
-      session.settleTimer = window.setTimeout(() => {
-        finalizeRef.current(commit)
-      }, SETTLE_MS)
+    const onWindowBlur = (): void => {
+      clearPending()
+      if (sessionRef.current?.phase === 'dragging') finishDrag(sessionRef.current, false, false)
     }
 
     window.addEventListener('pointermove', onPointerMove, { passive: false })
     window.addEventListener('pointerup', onPointerEnd)
     window.addEventListener('pointercancel', onPointerEnd)
+    window.addEventListener('touchmove', onTouchMove, { passive: false })
+    window.addEventListener('keydown', onKeyDown, true)
+    window.addEventListener('blur', onWindowBlur)
     return () => {
+      mountedRef.current = false
+      queuedOrderRef.current = null
+      clearSuppressClick()
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerup', onPointerEnd)
       window.removeEventListener('pointercancel', onPointerEnd)
+      window.removeEventListener('touchmove', onTouchMove)
+      window.removeEventListener('keydown', onKeyDown, true)
+      window.removeEventListener('blur', onWindowBlur)
       const pending = pendingRef.current
       if (pending !== null) {
         window.clearTimeout(pending.timer)
@@ -536,14 +637,12 @@ export function useModeCardOrder<T extends { readonly id: string }>(
   // Reference dragTick so React reads current session view after explicit state transitions.
   void dragTick
   const session = sessionRef.current
-  const effectiveOrder = session?.previewOrder ?? settledOrder ?? undefined
+  const effectiveOrder = session?.previewOrder
+    ?? settledOrder
+    ?? (order !== undefined && order.length > 0 ? normalizedOrder : undefined)
   const displayRows = session !== null
     ? session.frozenRows
     : (effectiveOrder === undefined ? [...rows] : sortSpecialModes(rows, effectiveOrder))
-
-  if (session === null && settledOrder !== null && sameIds(rows, displayRows)) {
-    setSettledOrder(null)
-  }
 
   const liveSpecialOrder: readonly SpecialModeId[] = session !== null
     ? session.previewOrder
@@ -551,7 +650,7 @@ export function useModeCardOrder<T extends { readonly id: string }>(
 
   const targetSlotById = session === null
     ? null
-    : computeTargetSlotMap(session.frozenRows, session.previewOrder)
+    : computeTargetSlots(session.frozenRows, session.slots, session.previewOrder)
 
   const liveMainRows = session === null
     ? displayRows
@@ -566,6 +665,7 @@ export function useModeCardOrder<T extends { readonly id: string }>(
   useLayoutEffect(() => {
     const list = listRef.current
     if (list === null) return
+    const listRect = list.getBoundingClientRect()
     const elements = Array.from(list.querySelectorAll<HTMLElement>(':scope > [data-agent-preset-id]'))
     const previous = prevRectsRef.current
     const nextRects = new Map<HTMLElement, { x: number; y: number }>()
@@ -573,11 +673,13 @@ export function useModeCardOrder<T extends { readonly id: string }>(
     skipNextFlipRef.current = false
     for (const element of elements) {
       const rect = element.getBoundingClientRect()
-      nextRects.set(element, { x: rect.left, y: rect.top })
+      const x = rect.left - listRect.left
+      const y = rect.top - listRect.top
+      nextRects.set(element, { x, y })
       const before = previous.get(element)
       if (before === undefined || !motion || typeof element.animate !== 'function') continue
-      const dx = before.x - rect.left
-      const dy = before.y - rect.top
+      const dx = before.x - x
+      const dy = before.y - y
       if (dx === 0 && dy === 0) continue
       animationsRef.current.get(element)?.cancel()
       const animation = element.animate([
@@ -599,12 +701,12 @@ export function useModeCardOrder<T extends { readonly id: string }>(
     focusCardRef.current = null
     const target = listRef.current?.querySelector<HTMLElement>(`[data-agent-preset-id="${id}"] [data-mode-card-body]`)
     target?.focus()
-  })
+  }, [orderKey])
 
   let dropSlot: ModeCardDropSlot | null = null
   if (session !== null && targetSlotById !== null) {
-    const slotIdx = targetSlotById.get(session.id)
-    const rect = slotIdx === undefined ? undefined : session.slots[slotIdx]
+    const rect = targetSlotById.get(session.id)
+    /* v8 ignore next -- the dragged specialized card always resolves to a target slot. */
     if (rect !== undefined) {
       dropSlot = {
         id: session.id,
@@ -623,6 +725,7 @@ export function useModeCardOrder<T extends { readonly id: string }>(
     listHandlers: {
       onClickCapture: (event: ReactMouseEvent<HTMLElement>) => {
         if (!suppressClickRef.current) return
+        clearSuppressClick()
         event.preventDefault()
         event.stopPropagation()
       },
@@ -640,10 +743,9 @@ export function useModeCardOrder<T extends { readonly id: string }>(
       if (isDragged) {
         style = { transform: formatDragTransform(session.dx, session.dy, session.scale, session.tilt) }
       } else if (shifting && targetSlotById !== null) {
-        const initIdx = session.initialSlotById.get(row.id)
-        const targetIdx = targetSlotById.get(row.id)
-        const initSlot = initIdx === undefined ? undefined : session.slots[initIdx]
-        const targetSlot = targetIdx === undefined ? undefined : session.slots[targetIdx]
+        const initSlot = session.initialSlots.get(row.id)
+        const targetSlot = targetSlotById.get(row.id)
+        /* v8 ignore next -- every shifting row belongs to frozenRows and has both initial and target slots. */
         if (initSlot !== undefined && targetSlot !== undefined) {
           style = {
             transform: `translate3d(${String(targetSlot.left - initSlot.left)}px, ${String(targetSlot.top - initSlot.top)}px, 0)`,
@@ -666,9 +768,12 @@ export function useModeCardOrder<T extends { readonly id: string }>(
           onPointerDown: reorderable
             ? (event: ReactPointerEvent<HTMLElement>) => {
               if (event.button !== 0 || pendingRef.current !== null || !isReorderOrigin(event.target)) return
+              clearSuppressClick()
               if (sessionRef.current !== null) {
-                if (sessionRef.current.phase === 'settling') finalizeRef.current(true)
-                else return
+                if (sessionRef.current.phase === 'settling') {
+                  finalizeRef.current(sessionRef.current, sessionRef.current.pendingCommit)
+                }
+                return
               }
               const rect = event.currentTarget.getBoundingClientRect()
               const pending: PendingPress = {
@@ -693,12 +798,14 @@ export function useModeCardOrder<T extends { readonly id: string }>(
               if (!isReorderOrigin(event.target) || sessionRef.current !== null) return
               if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
                 event.preventDefault()
-                focusCardRef.current = row.id
-                commitOrder(shiftSpecialMode(basisRef.current ?? orderRef.current, row.id, -1))
+                if (commitOrder(shiftSpecialMode(basisRef.current ?? orderRef.current, row.id, -1))) {
+                  focusCardRef.current = row.id
+                }
               } else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
                 event.preventDefault()
-                focusCardRef.current = row.id
-                commitOrder(shiftSpecialMode(basisRef.current ?? orderRef.current, row.id, 1))
+                if (commitOrder(shiftSpecialMode(basisRef.current ?? orderRef.current, row.id, 1))) {
+                  focusCardRef.current = row.id
+                }
               }
             }
             : undefined,

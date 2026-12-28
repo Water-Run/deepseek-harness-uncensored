@@ -260,4 +260,89 @@ it('uses a custom listbox for route selection without a native select, closes me
   downloadButton.click()
   await expect.poll(() => actions).toHaveLength(2)
   expect(actions[1]).toEqual([1, 'download', 'http://127.0.0.1:7890'])
+
+  // Keyboard re-selection of 'proxy' keeps focus on #proxy instead of dropping to body.
+  trigger.dispatchEvent(new p.dom.window.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }))
+  expect(p.document.activeElement).toBe(options[2])
+  options[2]!.click()
+  expect(menu.hidden).toBe(true)
+  expect(p.document.activeElement).toBe(proxy)
+
+  // IME composing Escape does not close the menu or update card.
+  trigger.dispatchEvent(new p.dom.window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+  expect(menu.hidden).toBe(false)
+  p.dom.window.dispatchEvent(new p.dom.window.KeyboardEvent('keydown', { key: 'Escape', isComposing: true }))
+  expect(menu.hidden).toBe(false)
+  expect(actions).toHaveLength(2)
+
+  // Home/End navigation and Tab restoring focus to trigger before closing.
+  options[2]!.dispatchEvent(new p.dom.window.KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
+  expect(p.document.activeElement).toBe(options[0])
+  options[0]!.dispatchEvent(new p.dom.window.KeyboardEvent('keydown', { key: 'End', bubbles: true }))
+  expect(p.document.activeElement).toBe(options[2])
+  options[2]!.dispatchEvent(new p.dom.window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+  expect(menu.hidden).toBe(true)
+  expect(p.document.activeElement).toBe(trigger)
+
+  // Clicking label focuses trigger and opens menu; mouse Tab on trigger closes it.
+  p.document.getElementById('route-label')!.click()
+  expect(menu.hidden).toBe(false)
+  expect(p.document.activeElement).toBe(trigger)
+  trigger.dispatchEvent(new p.dom.window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+  expect(menu.hidden).toBe(true)
+})
+
+it('shows the error message and route controls on a check error so users can switch proxy and retry, and recovers focus when #network hides', async () => {
+  const p = page()
+  const base = view('')
+  type Snapshot = Omit<typeof base, 'version' | 'total'> & { version: string | undefined; total: number | undefined }
+  const checkError: Snapshot = {
+    ...base,
+    revision: 1,
+    phase: 'error',
+    heading: '检查更新失败，请稍后重试',
+    actions: ['close', 'check'],
+    version: undefined,
+    total: undefined,
+    released: '',
+    detail: '',
+  }
+  const actions: Array<[number, string, unknown]> = []
+  let push: ((next: Snapshot) => void) | undefined
+  Object.defineProperty(p.dom.window, 'dshuUpdates', { value: {
+    status: async () => checkError,
+    action: async (revision: number, id: string, selected: unknown) => { actions.push([revision, id, selected]); return true },
+    subscribe: (listener: (next: Snapshot) => void) => { push = listener; return () => {} },
+  } })
+  p.run('update-markdown')
+  p.run('update-center')
+
+  await expect.poll(() => p.document.getElementById('network')!.hidden).toBe(false)
+  expect(p.document.getElementById('detail')!.hidden).toBe(false)
+  expect(p.document.getElementById('detail')!.textContent).toBe('检查更新失败，请稍后重试')
+
+  const trigger = p.document.getElementById('route') as HTMLButtonElement
+  const menu = p.document.getElementById('route-menu') as HTMLElement
+  const options = [...menu.querySelectorAll('.route-option')] as HTMLButtonElement[]
+  const proxy = p.document.getElementById('proxy') as HTMLInputElement
+  const retryButton = p.document.querySelector('footer button.primary') as HTMLButtonElement
+
+  // Invalid local proxy blocks check retry with an alert.
+  trigger.click()
+  options[2]!.click()
+  proxy.value = 'invalid'
+  retryButton.click()
+  expect((p.document.querySelector('[role="alert"]') as HTMLElement).hidden).toBe(false)
+  expect(actions).toHaveLength(0)
+
+  proxy.value = 'http://127.0.0.1:7890'
+  retryButton.click()
+  await expect.poll(() => actions).toEqual([[1, 'check', 'http://127.0.0.1:7890']])
+
+  // Hiding #network while focus sits inside #route-menu restores focus to footer/close instead of body.
+  trigger.dispatchEvent(new p.dom.window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+  expect(menu.contains(p.document.activeElement)).toBe(true)
+  push!({ ...checkError, revision: 2, phase: 'checking', actions: ['close'] })
+  expect(menu.hidden).toBe(true)
+  expect(p.document.activeElement).toBe(p.document.getElementById('close'))
 })

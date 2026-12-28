@@ -111,7 +111,11 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
   const chooseConfig = (id: string): void => {
     setConfigChoice(id)
     const panel = configPanel.current
-    if (panel !== null && typeof panel.scrollIntoView === 'function') panel.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+    if (panel !== null && typeof panel.scrollIntoView === 'function') {
+      const reduced = typeof window.matchMedia === 'function'
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      panel.scrollIntoView({ block: 'start', behavior: reduced ? 'instant' : 'smooth' })
+    }
   }
   const [guide, setGuide] = useState<{
     content: NonNullable<ReturnType<typeof presetGuide>>
@@ -213,10 +217,17 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
                 cardOrderState?.reorderable ? css.cardReorderable : undefined,
               ].filter(Boolean).join(' ')}>
               <button type="button" className={css.cardMain} aria-pressed={selected} data-mode-card-body
-                disabled={selected || (row.broken === undefined && state.saving)}
-                aria-disabled={row.broken !== undefined || blocked}
-                aria-label={`${selectionAction}: ${display.name}`} title={blocked ? t('modeSwitch.blocked') : selectionAction}
-                onClick={() => { if (row.broken === undefined) { if (!blocked) setConfigChoice(row.id); void selectCurrent(row.id) } }}>
+                disabled={(selected && !cardOrderState?.reorderable) || (row.broken === undefined && state.saving)}
+                aria-disabled={selected || row.broken !== undefined || blocked}
+                aria-label={`${selectionAction}: ${display.name}`}
+                aria-description={cardOrderState?.reorderable ? t('reorderModeHint') : undefined}
+                aria-keyshortcuts={cardOrderState?.reorderable ? 'ArrowLeft ArrowRight ArrowUp ArrowDown' : undefined}
+                title={blocked ? t('modeSwitch.blocked') : selectionAction}
+                onClick={() => {
+                  if (selected || row.broken !== undefined) return
+                  if (!blocked) setConfigChoice(row.id)
+                  void selectCurrent(row.id)
+                }}>
                 <span className={css.cardHead}>
                   {mainPosition === undefined ? null : <span className={css.orderBadge} data-mode-position={mainPosition} aria-hidden="true">{mainPosition}</span>}
                   <span className={css.cardIdentity}>

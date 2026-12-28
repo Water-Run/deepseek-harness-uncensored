@@ -16,7 +16,7 @@ export type AgentPresetSettingsKey =
   | 'newConversation.lastGlobal' | 'newConversation.lastProject'
   | 'newConversation.loadFailed' | 'newConversation.saveFailed'
   | 'pageTitle' | 'currentMode' | 'modeConfig' | 'modeConfigHint' | 'modeConfigTabs' | 'configure'
-  | 'reorderMode' | 'reorderModeHint' | 'modePinned' | 'orderSaveFailed'
+  | 'reorderModeHint' | 'modePinned' | 'orderSaveFailed'
   | 'selectCurrent' | 'selected'
   | 'securityEntry.title' | 'securityEntry.responsibility' | 'securityEntry.scope'
   | 'securityEntry.declarationLabel' | 'securityEntry.declarationHint'
@@ -107,7 +107,6 @@ export const en: Record<AgentPresetSettingsKey, string> = {
   modeConfigHint: 'Configure one mode here. This never changes the mode of the current conversation.',
   modeConfigTabs: 'Modes with configuration',
   configure: 'Configure',
-  reorderMode: 'Reorder {name}',
   reorderModeHint: 'Long-press and drag a mode card to reorder, or press arrow keys. Default stays fixed.',
   modePinned: 'Pinned',
   orderSaveFailed: 'Could not save the mode order. Try again.',
@@ -240,7 +239,6 @@ export const zh: Record<AgentPresetSettingsKey, string> = {
   'securityEntry.error.expired': '确认已过期，请重试',
   'securityEntry.error.failed': '确认失败，请重试',
   currentMode: '当前模式', selectCurrent: '选择模式', selected: '当前选择',
-  reorderMode: '调整{name}顺序',
   reorderModeHint: '长按模式卡片拖动或按方向键调整顺序，缺省位置固定',
   modePinned: '位置固定',
   orderSaveFailed: '模式顺序保存失败，请重试',

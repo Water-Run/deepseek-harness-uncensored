@@ -106,7 +106,8 @@ body.update-card button.route-trigger {
   min-width: 132px;
   max-width: 100%;
   min-height: 34px;
-  padding: 6px 10px 6px 12px;
+  padding-block: 6px;
+  padding-inline: 12px 10px;
   box-sizing: border-box;
   border: 1px solid var(--dsw-alias-border-l3);
   border-radius: 10px;
@@ -136,13 +137,13 @@ body.update-card button.route-trigger[aria-expanded="true"] .route-chevron { tra
 .route-menu {
   position: fixed;
   position-anchor: --dshu-route-trigger;
-  top: max(12px, calc(anchor(bottom) + 4px));
+  top: calc(anchor(bottom) + 4px);
   bottom: 12px;
   left: 12px;
-  right: max(12px, anchor(right));
+  right: anchor(right);
   justify-self: end;
   align-self: start;
-  position-try-fallbacks: --dshu-route-menu-above, --dshu-route-menu-window;
+  position-try-fallbacks: --dshu-route-menu-above, --dshu-route-menu-wide-below, --dshu-route-menu-wide-above, --dshu-route-menu-window;
   z-index: 20;
   box-sizing: border-box;
   display: flex;
@@ -167,12 +168,34 @@ body.update-card[data-ds-dark-theme] .route-menu {
 }
 @position-try --dshu-route-menu-above {
   top: 12px;
-  bottom: max(12px, calc(anchor(top) + 4px));
+  bottom: calc(anchor(top) + 4px);
+  left: 12px;
+  right: anchor(right);
+  justify-self: end;
+  align-self: end;
+}
+@position-try --dshu-route-menu-wide-below {
+  top: calc(anchor(bottom) + 4px);
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  justify-self: safe start;
+  align-self: start;
+}
+@position-try --dshu-route-menu-wide-above {
+  top: 12px;
+  bottom: calc(anchor(top) + 4px);
+  left: 12px;
+  right: 12px;
+  justify-self: safe start;
   align-self: end;
 }
 @position-try --dshu-route-menu-window {
   top: 12px;
   bottom: 12px;
+  left: 12px;
+  right: 12px;
+  justify-self: safe start;
   align-self: safe start;
 }
 @keyframes route-menu-enter {
@@ -197,7 +220,16 @@ body.update-card button.route-option {
   text-align: start;
 }
 body.update-card button.route-option:focus { outline: none; }
-body.update-card button.route-option:focus-visible { background: var(--dsw-alias-interactive-bg-hover); outline: none; }
+body.update-card button.route-option:focus-visible {
+  background: var(--dsw-alias-interactive-bg-hover);
+  outline: 2px solid var(--dsw-alias-link);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  body.update-card button.route-option:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
 body.update-card button.route-option[aria-selected="true"] { font-weight: 500; }
 .route-option-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .route-option-check { flex: none; width: 14px; height: 14px; color: currentColor; opacity: 0; }
@@ -219,7 +251,7 @@ body.update-card button.route-option[aria-selected="true"] .route-option-check {
 }
 #proxy::placeholder { color: var(--hint); }
 #proxy:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: var(--dsw-alias-link);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-link) 22%, transparent);
 }
