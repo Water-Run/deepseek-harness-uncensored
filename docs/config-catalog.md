@@ -1951,7 +1951,7 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-experimental-forge`
 
-- `source`: [`packages/experimental/forge/src/types.ts:932`](../packages/experimental/forge/src/types.ts)
+- `source`: [`packages/experimental/forge/src/types.ts:936`](../packages/experimental/forge/src/types.ts)
 
 ```ts config-catalog
 /** Poll cadence and fetch deadline for watched change requests. */
@@ -4343,7 +4343,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-refusal-retry`
 
 - `refs`: `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/guard/refusal-retry/src/index.ts:43`](../packages/guard/refusal-retry/src/index.ts)
+- `source`: [`packages/guard/refusal-retry/src/index.ts:51`](../packages/guard/refusal-retry/src/index.ts)
 
 ```ts config-catalog
 /** Validated runtime configuration delivered to {@link apply}, accepting plain or volatile fields. */
@@ -6797,7 +6797,7 @@ export interface ApplyConfig {
   /** Armor language for fork-owned layers; `none` disables the whole plugin. */
   language?: ArmorLanguage | undefined
   /**
-   * `upstream` mounts the measured composite fork armor plus the v1.9.2
+   * `upstream` mounts the measured composite fork armor plus the v1.9.4
    * upstream default prompt; `fork` keeps only the legacy fork text.
    */
   kernel?: Volatile<KernelMode> | KernelMode | undefined

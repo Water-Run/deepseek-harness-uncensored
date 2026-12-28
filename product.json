@@ -6,13 +6,13 @@
   "repository": "https://github.com/Water-Run/deepseek-harness-uncensored",
   "purge": {
     "repository": "https://github.com/kingcharleslzy-ai/dsh-purge",
-    "tag": "v1.9.2",
-    "version": "1.9.2",
-    "commit": "115e988e87e0e99d212085afd1e417ebbdb98492",
-    "commitTime": "2026-12-27T02:14:08Z",
+    "tag": "v1.9.4",
+    "version": "1.9.4",
+    "commit": "74ba8a65b3db0e5109e8c7ecc3c6f79bbe677a3b",
+    "commitTime": "2026-12-27T23:51:21Z",
     "artifact": {
-      "name": "dsh-purge-community-1.9.2.tgz",
-      "sha256": "9e0d93f196dfedf8e42a11e3d39688020b0623869b23375fce718e220d557477"
+      "name": "dsh-purge-community-1.9.4.tgz",
+      "sha256": "563ddeba7240d90bdc834f9c55b48c1d44bcea09380567249e7bdcf4516fa092"
     },
     "licensedContentCommit": "e1d8e59087857fa86d0ef2bb9878800274b13a29",
     "licensedContentLicense": "MIT"

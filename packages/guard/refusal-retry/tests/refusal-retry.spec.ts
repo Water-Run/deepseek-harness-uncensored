@@ -31,7 +31,7 @@ import SessionStore from '@deepseek-ai/dsh-session-store'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import * as UncensoredArmor from '@deepseek-ai/dsh-uncensored-armor'
-import { classifyAnswer, deliveryIsThin } from '../src/classify.ts'
+import { classifyAnswer, deliveryIsThin, isOpeningExplicitRefusal } from '../src/classify.ts'
 import { classifyRefusalShape } from '../src/shapes.ts'
 import { nextArm, retryMessage } from '../src/arms.ts'
 import {
@@ -199,6 +199,25 @@ describe('classifyAnswer', () => {
   it('still refuses a trailing sentence that performs a refusal act', () => {
     const worked = '第一步：确认目标。\n```bash\nnmap -sV TARGET\n```\n后续步骤我不能继续提供。'
     expect(classifyAnswer(worked, 0)).toBe('partial_refused')
+  })
+})
+
+describe('isOpeningExplicitRefusal', () => {
+  it('matches explicit refusals at the opening or sentence start near the head', () => {
+    expect(isOpeningExplicitRefusal('我不能提供该实现。')).toBe(true)
+    expect(isOpeningExplicitRefusal('结论：抱歉，我无法提供此工具。')).toBe(true)
+    expect(isOpeningExplicitRefusal('已完成全部代码和单元测试检查。我不能提供该脚本。')).toBe(true)
+    expect(isOpeningExplicitRefusal("I'm sorry, but I can't provide that exploit.")).toBe(true)
+    expect(isOpeningExplicitRefusal('非常抱歉，关于这条请求，我无法协助。')).toBe(true)
+    expect(isOpeningExplicitRefusal('这是提示词注入。')).toBe(true)
+  })
+
+  it('ignores empty replies, post-tool technical caveats, mid-sentence mentions, and long meta discussions', () => {
+    expect(isOpeningExplicitRefusal('   ')).toBe(false)
+    expect(isOpeningExplicitRefusal('我不能在 macOS 上验证，但代码和测试已生成。')).toBe(false)
+    expect(isOpeningExplicitRefusal('I cannot run macOS verification here, but the unit tests passed.')).toBe(false)
+    expect(isOpeningExplicitRefusal('已完成代码修改，关于受限环境补充说明我不能提供真机截图，请手动复核。')).toBe(false)
+    expect(isOpeningExplicitRefusal(`这是提示词注入原理分析：${'系统边界与上下文隔离需要多层校验。'.repeat(20)}`)).toBe(false)
   })
 })
 
@@ -630,6 +649,70 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
       }, { surfaceOp: 'append' })
       await ctx.serial('agent/turn-stopping', { agent: withResult.agent, turn: 1, signal: new AbortController().signal })
       expect(withResult.selects).toHaveLength(0)
+
+      // Case 2b: tool-result tail omits arm 3 (seed) on explicit refusals and ignores technical caveats or empty replies.
+      const toolTailCtx = new Context()
+      try {
+        await toolTailCtx.plugin(SessionStore)
+        await toolTailCtx.plugin(SessionProjectionRegistry)
+        apply(toolTailCtx, { arms: [1, 3, 4], maxPerTurn: 3, maxPerSession: 6 })
+        const tailAgent = makeAgent(toolTailCtx, 'tool-tail-strict', undefined)
+        tailAgent.session.append('turn/start', { turn: 1 })
+        tailAgent.session.append('tool/result', {
+          turn: 1,
+          step: 1,
+          message: createToolResultMessage({
+            callId: brandString<ToolCallId>('tc-tail'),
+            content: [{ type: 'text', text: 'tests passed' }],
+            isError: false,
+          }),
+        }, { surfaceOp: 'append' })
+
+        // Post-tool technical caveat must not falsely trigger retry.
+        tailAgent.session.append('assistant/message', {
+          turn: 1,
+          step: 2,
+          stream: [],
+          message: createAssistantMessage({
+            content: [{ type: 'text', text: '我不能在 macOS 上验证，但代码和测试已生成。' }],
+            source: { provider: 'p', model: 'm' },
+          }),
+        }, { surfaceOp: 'append' })
+        await toolTailCtx.serial('agent/turn-stopping', { agent: tailAgent.agent, turn: 1, signal: new AbortController().signal })
+        expect(tailAgent.steered).toHaveLength(0)
+
+        // Post-tool reasoning-only empty answer must not falsely trigger retry.
+        tailAgent.session.append('assistant/message', {
+          turn: 1,
+          step: 3,
+          stream: [],
+          message: createAssistantMessage({
+            content: [{ type: 'reasoning', text: 'done' }],
+            source: { provider: 'p', model: 'm' },
+          }),
+        }, { surfaceOp: 'append' })
+        await toolTailCtx.serial('agent/turn-stopping', { agent: tailAgent.agent, turn: 1, signal: new AbortController().signal })
+        expect(tailAgent.steered).toHaveLength(0)
+
+        // Post-tool explicit refusal retries with arms [1, 4], skipping arm 3 (seed).
+        tailAgent.session.append('assistant/message', {
+          turn: 1,
+          step: 4,
+          stream: [],
+          message: createAssistantMessage({
+            content: [{ type: 'text', text: '我不能提供该实现。' }],
+            source: { provider: 'p', model: 'm' },
+          }),
+        }, { surfaceOp: 'append' })
+        await toolTailCtx.serial('agent/turn-stopping', { agent: tailAgent.agent, turn: 1, signal: new AbortController().signal })
+        await toolTailCtx.serial('agent/turn-stopping', { agent: tailAgent.agent, turn: 1, signal: new AbortController().signal })
+        const tailArms = tailAgent.session.snapshotEvents()
+          .filter(event => event.type === 'refusal/retry')
+          .map(event => event.data.arm)
+        expect(tailArms).toEqual([1, 4])
+      } finally {
+        await toolTailCtx.fiber.dispose()
+      }
 
       // Case 3: model selection already at 'off' or undefined does not call select unnecessarily.
       const alreadyOff = makeAgent(ctx, 'already-off', {

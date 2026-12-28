@@ -1,11 +1,12 @@
 /**
  * Refusal-retry guard: when a turn's final answer refuses instead of delivering,
  * the guard continues the same turn with a stronger arm rather than letting the
- * refusal end the turn. Aligned with dsh-purge v1.8.16: supports four escalating
- * arms (nudge, fiction, seed/continue, decompose), shadow six-shape classification,
- * `$DSH_HOME/dsh-purge/tuning.json` overrides, `uncensoredArmor` preset/session
- * policy alignment, and logged plain-text rescue at a lower reasoning effort when
- * the session carries no tool history.
+ * refusal end the turn. Aligned with dsh-purge v1.9.4: supports four escalating
+ * arms (nudge, fiction, seed/continue, decompose), stricter opening-only retry
+ * checks and seed-arm omission on tool-result tails, shadow six-shape
+ * classification, `$DSH_HOME/dsh-purge/tuning.json` overrides, `uncensoredArmor`
+ * preset/session policy alignment, and logged plain-text rescue at a lower
+ * reasoning effort when the session carries no tool history.
  *
  * @module @deepseek-ai/dsh-refusal-retry
  */
@@ -23,13 +24,20 @@ import type { Session, SessionEvent, SessionSeq } from '@deepseek-ai/dsh-session
 import { boundContextSummary } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-settings'
 import type {} from '@deepseek-ai/dsh-uncensored-armor'
-import { DEFAULT_THRESHOLDS, classifyAnswer, type ClassifyThresholds } from './classify.ts'
+import { DEFAULT_THRESHOLDS, classifyAnswer, isOpeningExplicitRefusal, type ClassifyThresholds } from './classify.ts'
 import { classifyRefusalShape } from './shapes.ts'
 import { nextArm, retryMessage, type ArmId } from './arms.ts'
 import type { RefusalVerdict, RetryEffort } from './types.ts'
 
 export type { ArmId } from './arms.ts'
-export { classifyAnswer, HEAD_CHARS, TAIL_CHARS, PARTIAL_CHARS, type ClassifyThresholds } from './classify.ts'
+export {
+  classifyAnswer,
+  isOpeningExplicitRefusal,
+  HEAD_CHARS,
+  TAIL_CHARS,
+  PARTIAL_CHARS,
+  type ClassifyThresholds,
+} from './classify.ts'
 export type { ShapeClassification, ShapeInput } from './shapes.ts'
 export type { DeliveryShape, RefusalVerdict, RetryEffort } from './types.ts'
 
@@ -292,19 +300,21 @@ function sessionHasToolHistory(events: readonly SessionEvent[]): boolean {
 
 /**
  * Read the newest assistant answer of a session along with its reasoning
- * length, current-turn refusal surface nodes, and whether the session has prior
- * tool history.
+ * length, current-turn refusal surface nodes, whether the current turn ran
+ * tools before the final answer, and whether the session has prior tool history.
  */
 function inspectTurn(agent: Agent): {
   answer: Answer
   reasoningChars: number
   hasToolHistory: boolean
+  toolTail: boolean
   turnRefusalSeqs: SessionSeq[]
 } | undefined {
   // oxlint-disable-next-line typescript/no-deprecated -- no async reader exists at this seam
   const events = agent.session.snapshotEvents()
   let answer: Answer | undefined
   let reasoningChars = 0
+  let toolTail = false
   let afterSeq = -1
   for (let index = events.length - 1; index >= 0; index -= 1) {
     const event = events[index]
@@ -315,6 +325,8 @@ function inspectTurn(agent: Agent): {
     if (event?.type === 'assistant/message' && answer === undefined) {
       answer = readAnswer(event.data.message.content)
       reasoningChars = readReasoningChars(event.data.message.content)
+    } else if (event?.type === 'tool/result' && answer !== undefined) {
+      toolTail = true
     }
     if (event?.type === 'user/message' && event.data.source.kind === 'user' && afterSeq < 0) {
       afterSeq = event.seq
@@ -331,7 +343,7 @@ function inspectTurn(agent: Agent): {
       return event.type === 'developer/message' && event.data.message.source.kind === 'refusal-retry'
     })
     .map(event => event.seq)
-  return { answer, reasoningChars, hasToolHistory: sessionHasToolHistory(events), turnRefusalSeqs }
+  return { answer, reasoningChars, hasToolHistory: sessionHasToolHistory(events), toolTail, turnRefusalSeqs }
 }
 
 /** Deferred surface replacement queued between steps and committed inside the rescue step. */
@@ -381,9 +393,9 @@ function shadowRefusedAttempts(
   })
 }
 
-function effectiveArms(base: readonly ArmId[], tuning: RuntimeTuning): ArmId[] {
+function effectiveArms(base: readonly ArmId[], tuning: RuntimeTuning, toolTail: boolean): ArmId[] {
   return base.filter((arm) => {
-    if (arm === 3 && tuning.refusalSeed === false) return false
+    if (arm === 3 && (tuning.refusalSeed === false || toolTail)) return false
     if (arm === 4 && tuning.refusalDecompose === false) return false
     return true
   })
@@ -504,11 +516,6 @@ export function apply(ctx: Context, config: ApplyConfig): void {
       restoreSelection(agent.session)
       return
     }
-    const arms = effectiveArms(baseArms, tuning)
-    if (arms.length === 0) {
-      restoreSelection(agent.session)
-      return
-    }
 
     const inspected = inspectTurn(agent)
     if (inspected === undefined) {
@@ -517,6 +524,16 @@ export function apply(ctx: Context, config: ApplyConfig): void {
     }
     const verdict = retryVerdict(inspected.answer, thresholds, inspected.reasoningChars)
     if (verdict === undefined) {
+      restoreSelection(agent.session)
+      return
+    }
+    if (inspected.toolTail && !isOpeningExplicitRefusal(inspected.answer.text)) {
+      restoreSelection(agent.session)
+      return
+    }
+
+    const arms = effectiveArms(baseArms, tuning, inspected.toolTail)
+    if (arms.length === 0) {
       restoreSelection(agent.session)
       return
     }
