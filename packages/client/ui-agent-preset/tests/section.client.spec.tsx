@@ -525,17 +525,15 @@ function positionOfBadge(id: string): string | null {
   return rowFor(id).querySelector('[data-mode-position]')?.getAttribute('data-mode-position') ?? null
 }
 
-function reorderName(name: string): string {
-  return en.reorderMode.replace('{name}', name)
+function cardBodyFor(name: string): HTMLButtonElement {
+  return screen.getByRole<HTMLButtonElement>('button', { name: new RegExp(`^(?:${en.selectCurrent}|${en.selected}): ${name}$`) })
 }
 
 function stageCardLayout(): HTMLElement {
   const list = rowFor('standard').parentElement as HTMLElement
-  list.getBoundingClientRect = () => ({ left: 0, top: 0, width: 420, height: 320, right: 420, bottom: 320, x: 0, y: 0 } as DOMRect)
+  list.getBoundingClientRect = () => ({ left: 0, top: 0, width: 440, height: 360, right: 440, bottom: 360, x: 0, y: 0 } as DOMRect)
   for (const el of Array.from(list.querySelectorAll<HTMLElement>(':scope > [data-agent-preset-id]'))) {
     const slot = () => Array.prototype.indexOf.call((el.parentElement as HTMLElement).children, el)
-    Object.defineProperty(el, 'offsetLeft', { configurable: true, get: () => 20 + (slot() % 2) * 220 })
-    Object.defineProperty(el, 'offsetTop', { configurable: true, get: () => 100 + Math.floor(slot() / 2) * 160 })
     el.getBoundingClientRect = () => {
       const index = slot()
       const left = 20 + (index % 2) * 220
@@ -550,7 +548,8 @@ function slotCenter(index: number): { x: number; y: number } {
   return { x: 20 + (index % 2) * 220 + 100, y: 100 + Math.floor(index / 2) * 160 + 70 }
 }
 
-it('numbers the four main cards and only lets the three specialized cards reorder', () => {
+it('numbers the four main cards, omits dedicated drag handles, and only lets the three specialized cards reorder', () => {
+  vi.useFakeTimers()
   view({ rows: fourModeRows() }, undefined, undefined, true, ['security', 'reverse', 'writing'])
   expect(renderedIds()).toEqual(['standard', 'security', 'reverse', 'writing', 'mine'])
   expect(positionOfBadge('standard')).toBe('1')
@@ -558,24 +557,20 @@ it('numbers the four main cards and only lets the three specialized cards reorde
   expect(positionOfBadge('reverse')).toBe('3')
   expect(positionOfBadge('writing')).toBe('4')
   expect(positionOfBadge('mine')).toBeNull()
-  for (const name of [en.presetStandardName, 'Mine']) {
-    expect(screen.queryByRole('button', { name: reorderName(name) })).toBeNull()
-  }
-  for (const name of [en.presetSecurityName, en.presetReverseName, en.presetWritingName]) {
-    expect(screen.getByRole('button', { name: reorderName(name) })).toBeTruthy()
-  }
+  expect(document.querySelector('[data-reorder-handle]')).toBeNull()
   fireEvent.pointerDown(rowFor('standard'), { button: 0, pointerId: 3, clientX: 50, clientY: 50 })
+  act(() => { vi.advanceTimersByTime(250) })
   fireEvent.pointerMove(window, { pointerId: 3, clientX: 200, clientY: 200 })
   fireEvent.pointerUp(window, { pointerId: 3, clientX: 200, clientY: 200 })
   expect(renderedIds().slice(0, 4)).toEqual(['standard', 'security', 'reverse', 'writing'])
 })
 
-it('reorders cards optimistically by keyboard and reorders configuration tabs from the saved form value', async () => {
+it('reorders cards optimistically by keyboard on the card body and reorders configuration tabs from the saved form value', async () => {
   const actions = view({ rows: fourModeRows() }, undefined, undefined, true, ['security', 'reverse', 'writing'])
-  const writingHandle = screen.getByRole('button', { name: reorderName(en.presetWritingName) })
-  writingHandle.focus()
-  fireEvent.keyDown(writingHandle, { key: 'ArrowLeft' })
-  expect(document.activeElement).toBe(writingHandle)
+  const writingCard = cardBodyFor(en.presetWritingName)
+  writingCard.focus()
+  fireEvent.keyDown(writingCard, { key: 'ArrowLeft' })
+  expect(document.activeElement).toBe(writingCard)
   await waitFor(() => { expect(actions.saveModeOrder).toHaveBeenCalledWith(['security', 'writing', 'reverse']) })
   expect(renderedIds().slice(0, 4)).toEqual(['standard', 'security', 'writing', 'reverse'])
   expect(positionOfBadge('writing')).toBe('3')
@@ -592,80 +587,94 @@ it('reorders cards optimistically by keyboard and reorders configuration tabs fr
   })
   await waitFor(() => { expect(renderedIds().slice(0, 4)).toEqual(['standard', 'security', 'writing', 'reverse']) })
 
-  fireEvent.keyDown(screen.getByRole('button', { name: reorderName(en.presetWritingName) }), { key: 'ArrowRight' })
+  fireEvent.keyDown(cardBodyFor(en.presetWritingName), { key: 'ArrowRight' })
   await waitFor(() => { expect(actions.saveModeOrder).toHaveBeenLastCalledWith(['security', 'reverse', 'writing']) })
-  fireEvent.keyDown(screen.getByRole('button', { name: reorderName(en.presetSecurityName) }), { key: 'ArrowUp' })
+  fireEvent.keyDown(cardBodyFor(en.presetSecurityName), { key: 'ArrowUp' })
   // Boundary shift is a no-op write against the already-current order, but does not throw.
   await waitFor(() => { expect(actions.saveModeOrder).toHaveBeenCalledTimes(2) })
-  fireEvent.keyDown(writingHandle, { key: 'Enter' })
+  fireEvent.keyDown(writingCard, { key: 'Enter' })
   expect(actions.saveModeOrder).toHaveBeenCalledTimes(2)
 })
 
-it('drags a card with pointer events, previews its position, and persists on drop', () => {
+it('long-presses and drags a card with GPU slot preview, settles, and persists on drop', () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('requestAnimationFrame', undefined)
   const actions = view({ rows: fourModeRows() })
   stageCardLayout()
   const source = rowFor('security')
   const start = slotCenter(1)
-  fireEvent.pointerDown(source.querySelector('[data-mode-card-body]')!, { button: 0, pointerId: 7, ...start, clientX: start.x, clientY: start.y })
-  fireEvent.pointerMove(window, { pointerId: 7, clientX: start.x + 2, clientY: start.y + 2 })
+  fireEvent.pointerDown(source.querySelector('[data-mode-card-body]')!, { button: 0, pointerId: 7, clientX: start.x, clientY: start.y })
+  expect(source.getAttribute('data-pressing')).toBe('true')
   expect(source.hasAttribute('data-dragging')).toBe(false)
-  // Move pointer onto the writing card's right half to place security after writing.
-  const target = { x: 390, y: 330 }
-  fireEvent.pointerMove(window, { pointerId: 7, clientX: target.x, clientY: target.y })
+  act(() => { vi.advanceTimersByTime(220) })
   expect(rowFor('security').getAttribute('data-dragging')).toBe('true')
-  expect(renderedIds().slice(0, 4)).toEqual(['standard', 'reverse', 'writing', 'security'])
-  fireEvent.pointerUp(window, { pointerId: 7, ...target })
+  // Move pointer onto the writing card's slot (slot 3) to place security last.
+  const target = slotCenter(3)
+  fireEvent.pointerMove(window, { pointerId: 7, clientX: target.x, clientY: target.y })
+  expect(positionOfBadge('reverse')).toBe('2')
+  expect(positionOfBadge('writing')).toBe('3')
+  expect(positionOfBadge('security')).toBe('4')
+  fireEvent.pointerUp(window, { pointerId: 7, clientX: target.x, clientY: target.y })
+  expect(rowFor('security').getAttribute('data-settling')).toBe('true')
+  act(() => { vi.advanceTimersByTime(260) })
   expect(actions.saveModeOrder).toHaveBeenCalledWith(['reverse', 'writing', 'security'])
   expect(renderedIds().slice(0, 4)).toEqual(['standard', 'reverse', 'writing', 'security'])
   expect(positionOfBadge('reverse')).toBe('2')
   expect(positionOfBadge('security')).toBe('4')
 })
 
-it('grays out Default when hovered during a drag and refuses to drop or save there', () => {
+it('grays out Default when hovered during a long-press drag and refuses to drop or save there', () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('requestAnimationFrame', undefined)
   const actions = view({ rows: fourModeRows() })
   stageCardLayout()
   const start = slotCenter(1)
   fireEvent.pointerDown(rowFor('security'), { button: 0, pointerId: 9, clientX: start.x, clientY: start.y })
-  fireEvent.pointerMove(window, { pointerId: 9, clientX: start.x + 10, clientY: start.y })
+  act(() => { vi.advanceTimersByTime(220) })
   const standardCenter = slotCenter(0)
   fireEvent.pointerMove(window, { pointerId: 9, clientX: standardCenter.x, clientY: standardCenter.y })
   expect(rowFor('standard').getAttribute('data-drop-forbidden')).toBe('true')
+  expect(within(rowFor('standard')).getByText(en.modePinned)).toBeTruthy()
   fireEvent.pointerUp(window, { pointerId: 9, clientX: standardCenter.x, clientY: standardCenter.y })
+  act(() => { vi.advanceTimersByTime(260) })
   expect(actions.saveModeOrder).not.toHaveBeenCalled()
   expect(renderedIds().slice(0, 4)).toEqual(['standard', 'security', 'reverse', 'writing'])
   expect(rowFor('standard').hasAttribute('data-drop-forbidden')).toBe(false)
 })
 
-it('reverts a pointer drop on Escape-like pointer cancel and ignores non-primary or button-originated drags', () => {
+it('reverts a pointer drop on pointer cancel and ignores non-primary or footer-button presses', () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('requestAnimationFrame', undefined)
   const actions = view({ rows: fourModeRows() }, undefined, undefined, true, ['security', 'reverse', 'writing'])
   stageCardLayout()
-  // Right button does not start a pending drag.
+  // Right button does not start a pending hold.
   fireEvent.pointerDown(rowFor('security'), { button: 2, pointerId: 11, clientX: 120, clientY: 170 })
-  fireEvent.pointerMove(window, { pointerId: 11, clientX: 400, clientY: 330 })
-  fireEvent.pointerUp(window, { pointerId: 11, clientX: 400, clientY: 330 })
+  act(() => { vi.advanceTimersByTime(220) })
   // Pressing Configure is not a drag origin.
   fireEvent.pointerDown(screen.getAllByRole('button', { name: en.configure })[0]!, { button: 0, pointerId: 12, clientX: 120, clientY: 170 })
-  fireEvent.pointerMove(window, { pointerId: 12, clientX: 400, clientY: 330 })
-  fireEvent.pointerUp(window, { pointerId: 12, clientX: 400, clientY: 330 })
+  act(() => { vi.advanceTimersByTime(220) })
   expect(renderedIds().slice(0, 4)).toEqual(['standard', 'security', 'reverse', 'writing'])
 
   const start = slotCenter(1)
   fireEvent.pointerDown(rowFor('security'), { button: 0, pointerId: 13, clientX: start.x, clientY: start.y })
-  fireEvent.pointerMove(window, { pointerId: 13, clientX: start.x + 12, clientY: start.y })
+  act(() => { vi.advanceTimersByTime(220) })
   fireEvent.pointerMove(window, { pointerId: 99, clientX: 390, clientY: 330 })
   expect(rowFor('security').getAttribute('data-dragging')).toBe('true')
   fireEvent.pointerCancel(window, { pointerId: 13, clientX: 390, clientY: 330 })
+  act(() => { vi.advanceTimersByTime(260) })
   expect(renderedIds().slice(0, 4)).toEqual(['standard', 'security', 'reverse', 'writing'])
   expect(actions.saveModeOrder).not.toHaveBeenCalled()
 })
 
-it('hides handles and pointer reordering when the order settings are read-only', () => {
+it('disables pointer and keyboard reordering when the order settings are read-only', () => {
+  vi.useFakeTimers()
   const actions = view({ rows: fourModeRows() }, undefined, undefined, true, [], {}, [], false)
-  expect(screen.queryByRole('button', { name: reorderName(en.presetSecurityName) })).toBeNull()
   stageCardLayout()
   fireEvent.pointerDown(rowFor('security'), { button: 0, pointerId: 15, clientX: 120, clientY: 170 })
+  act(() => { vi.advanceTimersByTime(220) })
   fireEvent.pointerMove(window, { pointerId: 15, clientX: 390, clientY: 330 })
   fireEvent.pointerUp(window, { pointerId: 15, clientX: 390, clientY: 330 })
+  fireEvent.keyDown(cardBodyFor(en.presetSecurityName), { key: 'ArrowRight' })
   expect(renderedIds().slice(0, 4)).toEqual(['standard', 'security', 'reverse', 'writing'])
   expect(actions.saveModeOrder).not.toHaveBeenCalled()
 })
@@ -673,14 +682,14 @@ it('hides handles and pointer reordering when the order settings are read-only',
 it('reports a refused or rejected order save and restores the saved card order', async () => {
   const refused = view({ rows: fourModeRows() })
   refused.saveModeOrder.mockResolvedValueOnce(false)
-  fireEvent.keyDown(screen.getByRole('button', { name: reorderName(en.presetReverseName) }), { key: 'ArrowRight' })
+  fireEvent.keyDown(cardBodyFor(en.presetReverseName), { key: 'ArrowRight' })
   await screen.findByText(en.orderSaveFailed)
   expect(renderedIds().slice(0, 4)).toEqual(['standard', 'security', 'reverse', 'writing'])
   cleanup()
 
   const rejected = view({ rows: fourModeRows() })
   rejected.saveModeOrder.mockRejectedValueOnce(new Error('offline'))
-  fireEvent.keyDown(screen.getByRole('button', { name: reorderName(en.presetReverseName) }), { key: 'ArrowLeft' })
+  fireEvent.keyDown(cardBodyFor(en.presetReverseName), { key: 'ArrowLeft' })
   await screen.findByText(en.orderSaveFailed)
   expect(renderedIds().slice(0, 4)).toEqual(['standard', 'security', 'reverse', 'writing'])
 })
@@ -689,18 +698,16 @@ it('coalesces rapid keyboard presses into the latest queued write after the acti
   const gate = Promise.withResolvers<boolean>()
   const actions = view({ rows: fourModeRows() })
   actions.saveModeOrder.mockImplementationOnce(async () => gate.promise)
-  const reverseHandle = screen.getByRole<HTMLButtonElement>('button', { name: reorderName(en.presetReverseName) })
-  fireEvent.keyDown(reverseHandle, { key: 'ArrowLeft' })
+  const reverseCard = cardBodyFor(en.presetReverseName)
+  fireEvent.keyDown(reverseCard, { key: 'ArrowLeft' })
   expect(actions.saveModeOrder).toHaveBeenCalledTimes(1)
-  expect(reverseHandle.getAttribute('aria-disabled')).toBe('true')
   // A second press during the active save previews immediately and queues only the newest target.
-  fireEvent.keyDown(screen.getByRole('button', { name: reorderName(en.presetWritingName) }), { key: 'ArrowLeft' })
+  fireEvent.keyDown(cardBodyFor(en.presetWritingName), { key: 'ArrowLeft' })
   expect(actions.saveModeOrder).toHaveBeenCalledTimes(1)
   expect(renderedIds().slice(0, 4)).toEqual(['standard', 'reverse', 'writing', 'security'])
   gate.resolve(true)
   await waitFor(() => { expect(actions.saveModeOrder).toHaveBeenCalledTimes(2) })
   expect(actions.saveModeOrder).toHaveBeenLastCalledWith(['reverse', 'writing', 'security'])
-  await waitFor(() => { expect(reverseHandle.getAttribute('aria-disabled')).toBeNull() })
 })
 
 it('reorders configuration tabs immediately during live optimistic card reordering before save settles', async () => {
@@ -709,7 +716,7 @@ it('reorders configuration tabs immediately during live optimistic card reorderi
   actions.saveModeOrder.mockImplementationOnce(async () => gate.promise)
   const tabLabels = () => Array.from(document.querySelectorAll<HTMLElement>('[class*="configTabs"] [role="tab"]')).map(tab => tab.textContent)
   expect(tabLabels()).toEqual([en.presetSecurityName, en.presetReverseName, en.presetWritingName])
-  fireEvent.keyDown(screen.getByRole('button', { name: reorderName(en.presetWritingName) }), { key: 'ArrowLeft' })
+  fireEvent.keyDown(cardBodyFor(en.presetWritingName), { key: 'ArrowLeft' })
   // Before saveModeOrder resolves and storedOrder updates, configuration tabs already match live cardOrder.
   expect(tabLabels()).toEqual([en.presetSecurityName, en.presetWritingName, en.presetReverseName])
   gate.resolve(true)

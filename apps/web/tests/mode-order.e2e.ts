@@ -13,7 +13,8 @@ const SHOTS = fileURLToPath(new URL('../../../.artifacts/mode-order/', import.me
 async function dragPointer(page: Page, from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()
-  await page.mouse.move(to.x, to.y, { steps: 12 })
+  await page.waitForTimeout(260)
+  await page.mouse.move(to.x, to.y, { steps: 14 })
 }
 
 async function cardCenters(page: Page): Promise<Record<string, { x: number; y: number; left: number; width: number }>> {
@@ -83,14 +84,14 @@ it('persists specialized mode drag order and applies it to cards, tabs, and mode
   expect(await settings.locator('[data-agent-preset-id="standard"]').getAttribute('data-drop-forbidden')).toBeNull()
   expect(scaffold.ctx.agentPresets.defaultId).toBe('standard')
 
-  // Drag Writing before Security from its card body; Default and badges stay in place.
+  // Drag Writing onto Security's slot by long-pressing its card body; Default stays in place.
   centers = await cardCenters(page)
   await dragPointer(
     page,
     { x: centers.writing!.x, y: centers.writing!.y },
-    { x: centers.security!.left + 24, y: centers.security!.y },
+    { x: centers.security!.x, y: centers.security!.y },
   )
-  await pollCards(['standard', 'writing', 'security', 'reverse'])
+  await expect.poll(() => settings.locator('[data-agent-preset-id="writing"] [data-mode-position]').textContent()).toBe('2')
   await page.waitForTimeout(350)
   await page.screenshot({ path: join(SHOTS, 'modes-drag-preview.png') })
   await page.mouse.up()
@@ -111,12 +112,12 @@ it('persists specialized mode drag order and applies it to cards, tabs, and mode
   await expect.poll(() => menuOrder(page)).toEqual(['Default', 'Writing', 'Security', 'Reverse engineering'])
   await page.keyboard.press('Escape')
 
-  // Keyboard handle reorder and external Host settings edits both converge open surfaces.
+  // Keyboard card-body reorder and external Host settings edits both converge open surfaces.
   await openSettings(page, 'en')
   await settings.getByRole('button', { name: 'Modes', exact: true }).click()
   await pollCards(['standard', 'writing', 'security', 'reverse'])
-  const reverseHandle = settings.getByRole('button', { name: 'Reorder Reverse engineering', exact: true })
-  await reverseHandle.press('ArrowLeft')
+  const reverseCard = settings.locator('[data-agent-preset-id="reverse"] [data-mode-card-body]')
+  await reverseCard.press('ArrowLeft')
   await pollCards(['standard', 'writing', 'reverse', 'security'])
   await page.keyboard.press('ArrowLeft')
   await pollCards(['standard', 'reverse', 'writing', 'security'])

@@ -123,6 +123,7 @@
   --mode-fill: var(--dsw-mode-neutral-fill);
   --mode-icon: var(--mode-fill);
   position: relative;
+  z-index: 1;
   isolation: isolate;
   overflow: hidden;
   border: 0.5px solid var(--dsw-alias-settings-card-stroke);
@@ -130,7 +131,7 @@
   display: flex;
   flex-direction: column;
   background: linear-gradient(135deg, color-mix(in srgb, var(--mode-fill) 5%, var(--dsw-alias-settings-card-fill)), var(--dsw-alias-settings-card-fill) 72%);
-  transition: border-color .3s, background-color .3s, box-shadow .3s, transform .3s, color .3s;
+  transition: border-color 220ms ease, background-color 220ms ease, box-shadow 220ms ease, transform 200ms cubic-bezier(0.2, 0, 0, 1), filter 200ms ease, color 220ms ease;
 }
 
 /* The inset edge marks the active mode in both palettes. */
@@ -159,33 +160,110 @@
 .cardActive::before { opacity: 1; transform: none; }
 
 .cardReorderable {
-  cursor: grab;
   touch-action: pan-y;
 }
 
-.cardReorderable .cardMain {
-  cursor: grab;
+/* Even the currently active specialized mode stays long-press draggable. */
+.cardReorderable .cardMain:disabled {
+  pointer-events: none;
 }
 
-.cardReorderable button:not(.cardMain) {
-  cursor: pointer;
-}
-
-.cardReorderable[data-dragging] {
-  z-index: 3;
-  cursor: grabbing;
-  box-shadow: var(--dsw-elevation-prominent);
+.cardReorderable[data-pressing] {
+  transform: scale(0.982);
+  border-color: color-mix(in srgb, var(--mode-fill) 42%, var(--dsw-alias-border-l2));
   user-select: none;
+  -webkit-user-select: none;
 }
 
-.cardReorderable[data-dragging] .cardMain {
+.cardReorderable[data-pressing]::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: color-mix(in srgb, var(--mode-fill) 72%, transparent);
+  transform-origin: left center;
+  animation: mode-hold-charge 200ms linear forwards;
+  pointer-events: none;
+}
+
+@keyframes mode-hold-charge {
+  from { transform: scaleX(0); opacity: 0.45; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+/* Zero transform transition while following the pointer so motion stays 1:1 with the cursor. */
+.cardReorderable[data-dragging] {
+  z-index: 20;
+  cursor: grabbing;
+  border-color: color-mix(in srgb, var(--mode-fill) 55%, var(--dsw-alias-border-l2));
+  box-shadow:
+    0 20px 44px -10px light-dark(rgb(15 17 21 / 22%), rgb(0 0 0 / 56%)),
+    0 6px 16px -4px light-dark(rgb(15 17 21 / 10%), rgb(0 0 0 / 32%));
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+  transition: box-shadow 200ms ease, border-color 180ms ease, filter 180ms ease;
+}
+
+.cardReorderable[data-dragging] .cardMain,
+.cardReorderable[data-dragging] button {
   cursor: grabbing;
 }
 
-/* Non-sortable slots such as Default reject a drop and dim under a neutral veil. */
+.cardReorderable[data-over-forbidden] {
+  cursor: no-drop;
+  border-color: var(--dsw-alias-border-l3);
+  box-shadow:
+    0 12px 26px -10px light-dark(rgb(15 17 21 / 14%), rgb(0 0 0 / 38%)),
+    0 4px 10px -4px light-dark(rgb(15 17 21 / 8%), rgb(0 0 0 / 22%));
+  filter: saturate(0.65);
+}
+
+.cardReorderable[data-over-forbidden] .cardMain,
+.cardReorderable[data-over-forbidden] button {
+  cursor: no-drop;
+}
+
+.cardReorderable[data-settling] {
+  z-index: 20;
+  will-change: transform;
+  box-shadow: none;
+  transition: transform 240ms cubic-bezier(0.22, 1.04, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease, filter 180ms ease;
+}
+
+.card[data-shifting] {
+  will-change: transform;
+  transition: transform 280ms cubic-bezier(0.22, 1.08, 0.36, 1), border-color 200ms ease, background-color 200ms ease, filter 200ms ease;
+}
+
+/* Recessed drop placeholder showing the active card's target slot. */
+.dropSlot {
+  --slot-fill: var(--dsw-mode-neutral-fill);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  box-sizing: border-box;
+  border-radius: var(--dsw-radius-xl);
+  border: 1.5px dashed color-mix(in srgb, var(--slot-fill) 36%, var(--dsw-alias-border-l3));
+  background: color-mix(in srgb, var(--slot-fill) 5%, var(--dsw-alias-bg-layer-1));
+  pointer-events: none;
+  opacity: 1;
+  transition: transform 280ms cubic-bezier(0.22, 1.08, 0.36, 1), opacity 160ms ease;
+}
+
+.dropSlot[data-drop-slot-mode='security'] { --slot-fill: var(--dsw-mode-security-fill); }
+.dropSlot[data-drop-slot-mode='reverse'] { --slot-fill: var(--dsw-mode-reverse-fill); }
+.dropSlot[data-drop-slot-mode='writing'] { --slot-fill: var(--dsw-mode-writing-fill); }
+.dropSlot[data-hidden] { opacity: 0; }
+
+/* Non-sortable slots such as Default turn neutral gray and stay pinned. */
 .card[data-drop-forbidden] {
   cursor: no-drop;
-  filter: grayscale(.8);
+  filter: grayscale(1);
+  transform: scale(0.985);
+  border-style: dashed;
+  border-color: var(--dsw-alias-border-l3);
 }
 
 .card[data-drop-forbidden]::after {
@@ -195,8 +273,21 @@
   z-index: 2;
   border-radius: inherit;
   background: var(--dsw-alias-bg-layer-2);
-  opacity: .5;
+  opacity: 0.56;
   pointer-events: none;
+}
+
+.pinnedHint {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  corner-shape: round;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-1);
+  border: 0.5px solid var(--dsw-alias-border-l3);
 }
 
 .orderBadge {
@@ -595,14 +686,16 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .card { animation: modeEnter 220ms var(--ds-ease-in-out) both; }
+  .card { animation: modeEnter 220ms var(--ds-ease-in-out) backwards; }
   .card:nth-child(2) { animation-delay: 35ms; }
   .card:nth-child(3) { animation-delay: 70ms; }
   .card:nth-child(4) { animation-delay: 105ms; }
+  .card[data-pressing], .card[data-dragging], .card[data-settling], .card[data-shifting], .card[data-drop-forbidden] { animation: none; }
 }
 @keyframes modeEnter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) {
-  .card, .card::before, .brokenTip { transition: none; }
+  .card, .card::before, .brokenTip, .dropSlot, .card[data-shifting], .cardReorderable[data-settling] { transition: none; }
+  .cardReorderable[data-pressing]::after { animation: none; }
   .cardIcon { flex: none; }
 
 .cardActive .cardIcon { animation: none; }
