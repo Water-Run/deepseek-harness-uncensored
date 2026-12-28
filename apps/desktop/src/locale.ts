@@ -394,7 +394,7 @@ export const zh = {
   transferKeep: '关闭窗口后仍会在后台下载。更换代理后，暂停再继续即可切换线路。',
   updateCheckTitle: '检查更新',
   updateCurrentDetail: '当前版本：{version}',
-  updateCurrent: '已是最新版本',
+  updateCurrent: '你当前是最新的',
   updateChecking: '正在检查更新…',
   updateDownload: '下载更新',
   updateDownloadedTitle: '新版本 {version} 已准备就绪',
