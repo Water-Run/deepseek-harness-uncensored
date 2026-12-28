@@ -10,6 +10,9 @@ import {
 } from '../scripts/desktop-release-environment.mjs'
 import { notarizeMacOSDiskImageArtifact } from '../scripts/notarize-macos-disk-images.mjs'
 import {
+  assertMacOSAdHocSignatureDetails,
+  assertMacOSAppEntitlements,
+  assertMacOSDesignatedRequirement,
   assertMacOSRuntimeSignatureDetails,
   assertMacOSSignatureDetails,
 } from '../scripts/verify-macos-signature.mjs'
@@ -51,6 +54,7 @@ describe('desktop macOS release signature', () => {
     const config = createElectronBuilderConfig(RELEASE_ENVIRONMENT, 'darwin', 'arm64')
     expect(config.protocols).toEqual([{ name: 'DeepSeek Harness Uncensored', schemes: ['dshu'] }])
     expect(portablePath(config.directories.output)).toContain('/.desktop-build/targets/mac-arm64/artifacts')
+    expect(config.mac.extendInfo.NSLocalNetworkUsageDescription).toContain('local network')
     expect(config.mac.extendInfo.NSMicrophoneUsageDescription).toContain('microphone')
     expect(config.mac.extendInfo.CFBundleLocalizations).toEqual(SHIPPED_LOCALE_IDS.map(id => id === 'zh' ? 'zh_CN' : id))
     expect(config.mac.entitlementsInherit).toBe(config.mac.entitlements)
@@ -173,7 +177,6 @@ describe('desktop macOS release signature', () => {
     expect(config.publish).toEqual([{ provider: 'generic', channel: 'latest',
       url: 'https://github.com/Water-Run/deepseek-harness-uncensored/releases/latest/download/' }])
     expect(config.extraMetadata).not.toHaveProperty('dshMandatoryUpdatePolicy')
-    await expect(config.afterSign({ electronPlatformName: 'darwin' } as Parameters<typeof config.afterSign>[0])).resolves.toBeUndefined()
     expect(config.artifactBuildCompleted({ file: '/tmp/local-unsigned.dmg' })).toBeUndefined()
   })
 
@@ -215,6 +218,48 @@ describe('desktop macOS release signature', () => {
     expect(() => {
       assertMacOSRuntimeSignatureDetails(details.replace('flags=0x10000(runtime)', 'flags=0x0(none)'), expected)
     }).toThrow(/hardened runtime/u)
+  })
+
+  it('validates ad-hoc hardened runtime details, stable designated requirements, and required entitlements', () => {
+    const appId = 'com.deepseek.dsh.uncensored'
+    const adHocDetails = [
+      'Executable=/Applications/DeepSeek Harness Uncensored.app/Contents/MacOS/DeepSeek Harness Uncensored',
+      `Identifier=${appId}`,
+      'CodeDirectory v=20500 size=773 flags=0x10002(adhoc,runtime) hashes=13+7 location=embedded',
+      'Signature=adhoc',
+      'TeamIdentifier=not set',
+    ].join('\n')
+    expect(() => { assertMacOSAdHocSignatureDetails(adHocDetails, appId) }).not.toThrow()
+    expect(() => { assertMacOSAdHocSignatureDetails(adHocDetails.replace('flags=0x10002(adhoc,runtime)', 'flags=0x2(adhoc)'), appId) })
+      .toThrow(/hardened runtime/u)
+    expect(() => { assertMacOSAdHocSignatureDetails(adHocDetails.replace(`Identifier=${appId}`, 'Identifier=com.other.app'), appId) })
+      .toThrow(/Identifier=com\.deepseek\.dsh\.uncensored/u)
+
+    expect(() => {
+      assertMacOSDesignatedRequirement(`Executable=/app\ndesignated => identifier "${appId}"\n`, appId)
+    }).not.toThrow()
+    expect(() => {
+      assertMacOSDesignatedRequirement('Executable=/app\ndesignated => cdhash H"1185f9c0063ccb62f2f72768426cb391cbbe7be7"\n', appId)
+    }).toThrow(/designated requirement must be identifier/u)
+    expect(() => { assertMacOSDesignatedRequirement('Executable=/app\n', appId) }).toThrow(/no designated requirement/u)
+
+    const minifiedEntitlements = 'Executable=/app\n<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>'
+      + '<key>com.apple.security.cs.allow-jit</key><true/>'
+      + '<key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/>'
+      + '<key>com.apple.security.cs.disable-library-validation</key><true/>'
+      + '<key>com.apple.security.device.audio-input</key><true/>'
+      + '</dict></plist>'
+    expect(() => { assertMacOSAppEntitlements(minifiedEntitlements) }).not.toThrow()
+    expect(() => {
+      assertMacOSAppEntitlements(minifiedEntitlements.replace('<key>com.apple.security.cs.allow-jit</key><true/>', ''))
+    }).toThrow(/com\.apple\.security\.cs\.allow-jit/u)
+    expect(() => {
+      assertMacOSAppEntitlements(minifiedEntitlements.replace(
+        '<key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/>',
+        '<key>com.apple.security.cs.allow-unsigned-executable-memory</key><false/>',
+      ))
+    }).toThrow(/com\.apple\.security\.cs\.allow-unsigned-executable-memory/u)
+    expect(() => { assertMacOSAppEntitlements('Executable=/app\n') }).toThrow(/missing required entitlements/u)
   })
 
   it('rejects another developer identity', () => {

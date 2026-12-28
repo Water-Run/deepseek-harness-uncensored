@@ -29,6 +29,7 @@ export interface DesktopElectronBuilderConfig {
   readonly mac: {
     readonly extendInfo: {
       readonly CFBundleLocalizations: readonly string[]
+      readonly NSLocalNetworkUsageDescription: string
       readonly NSMicrophoneUsageDescription: string
     }
     readonly entitlements: string

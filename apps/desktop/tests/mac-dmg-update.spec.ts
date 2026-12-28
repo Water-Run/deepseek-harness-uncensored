@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { copyFile, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import type { Server } from 'node:http'
 import { MacUpdater } from 'electron-updater/out/MacUpdater.js'
@@ -11,6 +12,7 @@ import { NoOpLogger, type DownloadUpdateOptions } from 'electron-updater/out/App
 import { DownloadedUpdateHelper } from 'electron-updater/out/DownloadedUpdateHelper.js'
 import { CancellationToken } from 'electron-updater/out/types.js'
 import { expect, it, onTestFinished } from 'vitest'
+import { signMacOSAdHocApp, verifyMacOSAdHocSignature } from '../scripts/verify-macos-signature.mjs'
 import { DmgMacUpdater, prepareMacUpdateArchive } from '../src/updates/electron-updater/mac-dmg.ts'
 import { GithubInstallerProvider } from '../src/updates/github-release.ts'
 
@@ -94,6 +96,45 @@ it.runIf(process.platform === 'darwin')('serves a signed app from a re-downloade
   await run('/usr/bin/ditto', ['-x', '-k', zip, extracted])
   await run('/usr/bin/codesign', ['--verify', '--deep', '--strict', join(extracted, 'Notes.app')])
   expect(await readFile(join(extracted, 'Notes.app', 'Contents', 'MacOS', 'Notes'))).toEqual(await readFile(join(contents, 'MacOS', 'Notes')))
+}, 120_000)
+
+it.runIf(process.platform === 'darwin')('ad-hoc identifier designated requirement lets a newer build satisfy the installed app requirement', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'dshu-adhoc-dr-'))
+  onTestFinished(() => rm(dir, { recursive: true, force: true }))
+  const run = promisify(execFile)
+  const appId = 'org.dshu.test.notes'
+  const entitlements = fileURLToPath(new URL('../scripts/macos-entitlements.plist', import.meta.url))
+  const buildBundle = async (name: string, version: string) => {
+    const bundle = join(dir, name, 'Notes.app')
+    const contents = join(bundle, 'Contents')
+    await mkdir(join(contents, 'MacOS'), { recursive: true })
+    await copyFile('/usr/bin/true', join(contents, 'MacOS', 'Notes'))
+    await writeFile(join(contents, 'Info.plist'), `<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>${appId}</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleExecutable</key><string>Notes</string>
+<key>CFBundleVersion</key><string>${version}</string>
+</dict></plist>`)
+    return bundle
+  }
+  const v1 = await buildBundle('v1', '1')
+  const v2 = await buildBundle('v2', '2')
+  // Negative control: plain ad-hoc signing pins cdhash, so v2 fails v1's designated requirement.
+  await run('/usr/bin/codesign', ['--force', '--sign', '-', v1])
+  await run('/usr/bin/codesign', ['--force', '--sign', '-', v2])
+  const plainDr = (await run('/usr/bin/codesign', ['--display', '--requirements', '-', v1])).stdout.replace(/^designated\s*=>\s*/mu, '').trim()
+  await expect(run('/usr/bin/codesign', ['--verify', '--strict', '-R', `=${plainDr}`, v2])).rejects.toThrow()
+
+  // With explicit identifier-based designated requirement, v2 satisfies v1's requirement while retaining entitlements.
+  signMacOSAdHocApp(v1, appId, entitlements)
+  signMacOSAdHocApp(v2, appId, entitlements)
+  verifyMacOSAdHocSignature(v1, appId)
+  verifyMacOSAdHocSignature(v2, appId)
+  const stableDr = (await run('/usr/bin/codesign', ['--display', '--requirements', '-', v1])).stdout.replace(/^designated\s*=>\s*/mu, '').trim()
+  expect(stableDr).toBe(`identifier "${appId}"`)
+  await run('/usr/bin/codesign', ['--verify', '--deep', '--strict', v2])
+  await run('/usr/bin/codesign', ['--verify', '--strict', '-R', `=${stableDr}`, v2])
 }, 120_000)
 
 it.each(['ready', 'duplicate', 'signature', 'archive', 'detach'] as const)('handles the signed bundle and volume on %s', async (outcome) => {
