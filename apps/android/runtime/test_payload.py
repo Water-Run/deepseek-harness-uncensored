@@ -71,6 +71,12 @@ class PackagingTests(unittest.TestCase):
                 else:
                     check_elf(abi, arch, binary)
 
+    def test_android_overlay_disables_browser_network_pause_for_loopback_host(self):
+        overlay = (ANDROID / "runtime/android.overlay.yml").read_text(encoding="utf-8")
+        self.assertIn("id: connection", overlay)
+        self.assertIn("trustedHosts: !!js ctx.webStartup.trustedHosts", overlay)
+        self.assertIn("followBrowserNetwork: false", overlay)
+
     def test_lock_contains_both_toolchains_without_external_paths(self):
         rows = (ANDROID / "runtime/termux.lock").read_text().splitlines()
         self.assertEqual(rows, sorted(set(rows), key=lambda row: row.split()[1]))

@@ -624,7 +624,9 @@ class PanelsTest {
             }
             assertEquals("true", isolated.get(10, java.util.concurrent.TimeUnit.SECONDS))
             instrumentation.runOnMainSync {
-                requireNotNull(browserOverlay?.activeWebView).evaluateJavascript("document.getElementById('next').click()", null)
+                // Use loadUrl rather than a gestureless JS link click so Chromium's history
+                // manipulation intervention does not mark the first entry skippable on back().
+                requireNotNull(browserOverlay?.activeWebView).loadUrl("$origin/oauth/callback?step=2")
             }
             checkEventually {
                 var navigated = false
@@ -693,16 +695,16 @@ class PanelsTest {
         withPanels { scenario, browser, _ ->
             dismissWelcome(scenario, browser)
             lateinit var origin: String
+            val btnMounted = java.util.concurrent.CompletableFuture<String>()
             scenario.onActivity { activity ->
                 val uri = android.net.Uri.parse(requireNotNull(browser.url))
                 origin = "${uri.scheme}://${uri.encodedAuthority}"
                 // Simulate BrowserLogin preopening about:blank on user tap, navigating to OAuth callback, then closing popup.
-                val down = SystemClock.uptimeMillis()
                 browser.evaluateJavascript("""
                     (() => {
                       const btn = document.createElement('button');
                       btn.id = '__test_oauth_btn';
-                      btn.style.cssText = 'position:fixed;left:0;top:0;width:80px;height:80px;z-index:99999';
+                      btn.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:2147483647;pointer-events:auto';
                       btn.addEventListener('click', () => {
                         window.__testPopup = window.open('about:blank', '_blank');
                         if (window.__testPopup) {
@@ -710,20 +712,68 @@ class PanelsTest {
                         }
                       });
                       document.body.appendChild(btn);
+                      return 'mounted';
                     })()
-                """.trimIndent(), null)
-                val tapDown = MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, 20f, 20f, 0)
-                val tapUp = MotionEvent.obtain(down, down + 20, MotionEvent.ACTION_UP, 20f, 20f, 0)
-                try {
-                    browser.dispatchTouchEvent(tapDown)
-                    browser.dispatchTouchEvent(tapUp)
-                } finally {
-                    tapDown.recycle()
-                    tapUp.recycle()
-                }
+                """.trimIndent(), btnMounted::complete)
             }
+            assertEquals("\"mounted\"", btnMounted.get(10, java.util.concurrent.TimeUnit.SECONDS))
+            scenario.waitFor { it.hasWindowFocus() && browser.isShown && browser.width > 0 && browser.height > 0 }
             fun overlay(activity: MainActivity) = views(activity.window.decorView).filterIsInstance<InAppBrowser>().single()
-            scenario.waitFor { overlay(it).isOpen && overlay(it).activeWebView != null }
+            // Wait two animation frames so the compositor commits the new button's hit-test region before tapping.
+            scenario.onActivity {
+                browser.evaluateJavascript(
+                    "new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r('ready')))).then(v => { window.__testReady = v; })",
+                    null,
+                )
+            }
+            checkEventually(5_000) {
+                val done = java.util.concurrent.CompletableFuture<String>()
+                scenario.onActivity { browser.evaluateJavascript("window.__testReady || ''", done::complete) }
+                done.get(2, java.util.concurrent.TimeUnit.SECONDS) == "\"ready\""
+            }
+            val props = arrayOf(MotionEvent.PointerProperties().apply {
+                id = 0
+                toolType = MotionEvent.TOOL_TYPE_FINGER
+            })
+            var attempt = 0
+            checkEventually(20_000) {
+                var opened = false
+                var tapX = 0f
+                var tapY = 0f
+                scenario.onActivity { activity ->
+                    opened = overlay(activity).isOpen && overlay(activity).activeWebView != null
+                    if (!opened && activity.hasWindowFocus() && browser.width > 0 && browser.height > 0) {
+                        val location = IntArray(2)
+                        browser.getLocationOnScreen(location)
+                        tapX = location[0] + browser.width / 2f
+                        tapY = location[1] + browser.height / 2f
+                    }
+                }
+                if (opened) return@checkEventually true
+                if (tapX > 0f && tapY > 0f && attempt++ % 5 == 0) {
+                    val coords = arrayOf(MotionEvent.PointerCoords().apply {
+                        x = tapX
+                        y = tapY
+                        pressure = 1f
+                        size = 1f
+                    })
+                    val down = SystemClock.uptimeMillis()
+                    val tapDown = MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, 1, props, coords, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0)
+                    try {
+                        instrumentation.sendPointerSync(tapDown)
+                    } finally {
+                        tapDown.recycle()
+                    }
+                    SystemClock.sleep(35)
+                    val tapUp = MotionEvent.obtain(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, 1, props, coords, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0)
+                    try {
+                        instrumentation.sendPointerSync(tapUp)
+                    } finally {
+                        tapUp.recycle()
+                    }
+                }
+                false
+            }
             val bridgeCheck = java.util.concurrent.CompletableFuture<String>()
             scenario.onActivity { activity ->
                 requireNotNull(overlay(activity).activeWebView).evaluateJavascript(

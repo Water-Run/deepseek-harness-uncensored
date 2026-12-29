@@ -3,6 +3,7 @@ package com.dshuai
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.Configuration
+import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
@@ -203,8 +204,11 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
                 startX = event.x
                 startY = event.y
                 startPage = pageIndex
+                val pointer = event.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE ||
+                    event.isFromSource(InputDevice.SOURCE_MOUSE)
                 val edge = context.dp(26)
-                tracking = pages.size > 1 && width > 0 && (allowFullSwipe || startX < edge || startX > width - edge)
+                tracking = !pointer && pages.size > 1 && width > 0 &&
+                    (allowFullSwipe || startX < edge || startX > width - edge)
                 if (tracking) velocity = VelocityTracker.obtain().apply { addMovement(event) }
             }
             MotionEvent.ACTION_MOVE -> if (tracking) {

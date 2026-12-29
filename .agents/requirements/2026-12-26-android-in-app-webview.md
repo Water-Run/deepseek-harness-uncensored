@@ -1,6 +1,6 @@
 # Android 页外部浏览器跳转改用内置 WebView 计划
 
-记录日期：2026-12-26。状态：**已实现（2026-12-28）**，已接入 `InAppBrowser.kt`、`Development.kt`、`CodeView.kt`、`Viewer.kt`、`MainActivity.kt`，附 `InAppBrowserPolicyTest.kt` 与 `PanelsTest.kt` 测试，待随实机覆盖安装验证登录闭环与外链交互。
+记录日期：2026-12-26。状态：**已实现并通过小米平板 6 Pro 真机仪器回归（2026-12-29）**，已接入 `InAppBrowser.kt`、`Development.kt`、`CodeView.kt`、`Viewer.kt`、`MainActivity.kt`，补齐 Chromium WebView 159 `javaScriptCanOpenWindowsAutomatically` 弹窗支持与 `InAppBrowserPolicyTest.kt` / `PanelsTest.kt`（含实机 9/9 通过），待用户态手工冒烟复核真实 DeepSeek 登录授权。
 
 ## 目标
 

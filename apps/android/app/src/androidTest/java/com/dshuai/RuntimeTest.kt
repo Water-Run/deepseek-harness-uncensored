@@ -169,15 +169,30 @@ class RuntimeTest {
             }
         }
         try {
-            val connection = URL(ready.get(100, TimeUnit.SECONDS)).openConnection() as HttpURLConnection
+            val authUrl = URL(ready.get(100, TimeUnit.SECONDS))
+            val cookie: String
+            val connection = authUrl.openConnection() as HttpURLConnection
             try {
                 connection.instanceFollowRedirects = false
                 connection.connectTimeout = 5000
                 connection.readTimeout = 5000
                 assertTrue(connection.responseCode in 300..399)
-                assertTrue(!connection.getHeaderField("Set-Cookie").isNullOrBlank())
+                cookie = connection.getHeaderField("Set-Cookie").orEmpty()
+                assertTrue(cookie.isNotBlank())
             } finally {
                 connection.disconnect()
+            }
+            val page = URL(authUrl.protocol, authUrl.host, authUrl.port, "/").openConnection() as HttpURLConnection
+            try {
+                page.connectTimeout = 5000
+                page.readTimeout = 5000
+                page.setRequestProperty("Cookie", cookie.substringBefore(';'))
+                assertEquals(200, page.responseCode)
+                val html = page.inputStream.bufferedReader().use { it.readText() }
+                assertTrue("Expected Android loopback recovery overlay in boot payload",
+                    html.contains("\"followBrowserNetwork\":false"))
+            } finally {
+                page.disconnect()
             }
         } finally {
             process.outputStream.close()

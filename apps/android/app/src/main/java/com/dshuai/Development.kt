@@ -13,6 +13,7 @@ import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -49,15 +50,12 @@ internal class Development(
     private class Destination(val entry: Uri) {
         var page: WebView? = null
         var problem: Int? = null
+        var retriedAuth = false
+        var httpErrorOnLoad = false
     }
 
     private val again = context.button(context.getString(R.string.retry), palette, true) {
-        val target = selected
-        if (target == null) retry() else {
-            release(target)
-            target.problem = null
-            present()
-        }
+        if (selected == null) retry() else reload()
     }
     private val manage = context.button(context.getString(R.string.storage), palette, action = storage)
     private var local: Destination? = null
@@ -77,6 +75,7 @@ internal class Development(
     var onWorkspacesChanged: () -> Unit = {}
     var onWelcomeFullscreen: (Boolean) -> Unit = {}
     val isRemote get() = remote != null
+    val canReload get() = selected != null
     private var webDragging = false
     private var editorDialog = false
     private var welcomeScene = false
@@ -223,6 +222,21 @@ internal class Development(
         (local?.page ?: remote?.page)?.clearCache(true)
     }
 
+    /** Recreate the active WebView without restarting the local Host or running terminals. */
+    fun reload() {
+        val target = selected ?: return
+        release(target)
+        target.problem = null
+        target.retriedAuth = false
+        target.httpErrorOnLoad = false
+        present()
+    }
+
+    /** Resume the active page renderer after returning from background without disrupting running sessions. */
+    fun resume() {
+        selected?.takeIf { it.problem == null }?.page?.onResume()
+    }
+
     // API 28 WebViews need the legacy strategy to expose prefers-color-scheme to the page.
     @Suppress("DEPRECATION")
     private fun matchSystemTheme(page: WebView) {
@@ -250,6 +264,7 @@ internal class Development(
         val origin = "${entry.scheme}://${entry.encodedAuthority}"
         page.settings.apply {
             javaScriptEnabled = true
+            javaScriptCanOpenWindowsAutomatically = true
             domStorageEnabled = true
             allowFileAccess = false
             allowContentAccess = false
@@ -285,6 +300,13 @@ internal class Development(
                     "welcome" -> {
                         welcomeScene = data.optBoolean("open")
                         syncWelcomeFullscreen()
+                    }
+                    "boot-failed" -> {
+                        val target = local ?: return@addWebMessageListener
+                        if (target.page === page && target.problem == null) {
+                            target.problem = R.string.offline_error
+                            if (!isRemote) present()
+                        }
                     }
                     "theme" -> onPalette(Palette(data.optBoolean("dark"), data.optString("mode")))
                     "workspace" -> {
@@ -334,11 +356,17 @@ internal class Development(
                     syncWelcomeFullscreen()
                 }
                 target.problem = null
+                target.httpErrorOnLoad = false
                 if (selected === target) present()
             }
 
             override fun onPageFinished(view: WebView, url: String?) {
                 if (!onDevice || page !== local?.page || url == null || !url.startsWith("$origin/")) return
+                if (target.httpErrorOnLoad || target.problem != null) return
+                if (shouldCommitAuthenticatedPage(url, origin, target.httpErrorOnLoad, target.problem != null)) {
+                    target.retriedAuth = false
+                    CookieManager.getInstance().flush()
+                }
                 // Old system images can load the page but fail before the application can render any errors.
                 view.evaluateJavascript("typeof globalThis === 'object' && typeof Array.prototype.at === 'function'") { result ->
                     if (result == "false" && page === local?.page && target.problem == null) {
@@ -367,20 +395,41 @@ internal class Development(
                       };
                       new MutationObserver(updateOverlays).observe(document.body, {childList:true});
                       updateOverlays();
+                      const bootRoot = document.getElementById('root');
+                      if (bootRoot && bootRoot.querySelector('[data-dsh-boot]')) {
+                        const bootObserver = new MutationObserver(() => {
+                          const boot = bootRoot.querySelector('[data-dsh-boot]');
+                          if (!boot) { bootObserver.disconnect(); return; }
+                          if (!boot.querySelector('[data-dsh-boot-spinner]')) {
+                            bootObserver.disconnect();
+                            DshuWorkspace.postMessage(JSON.stringify({kind:'boot-failed'}));
+                          }
+                        });
+                        bootObserver.observe(bootRoot, {childList:true, subtree:true});
+                        const bootNow = bootRoot.querySelector('[data-dsh-boot]');
+                        if (bootNow && !bootNow.querySelector('[data-dsh-boot-spinner]')) {
+                          bootObserver.disconnect();
+                          DshuWorkspace.postMessage(JSON.stringify({kind:'boot-failed'}));
+                        }
+                      }
                       const publish = () => DshuWorkspace.postMessage(JSON.stringify({
                         kind: 'theme', dark: document.body.hasAttribute('data-ds-dark-theme'),
                         mode: document.body.dataset.dshMode || 'standard'
                       }));
                       const gesture = reserved => DshuWorkspace.postMessage(JSON.stringify({kind: 'gesture', reserved}));
-                      document.addEventListener('touchstart', event => {
+                      const reserveFromEvent = event => {
                         const reserved = event.composedPath().some(node => node instanceof Element && (
                           node.matches('input,textarea,pre,table,[contenteditable=true],[role=slider],[draggable=true]') ||
                           node.scrollWidth > node.clientWidth && /auto|scroll/.test(getComputedStyle(node).overflowX)
                         ));
                         gesture(reserved || !getSelection().isCollapsed);
+                      };
+                      document.addEventListener('touchstart', reserveFromEvent, {passive:true,capture:true});
+                      document.addEventListener('pointerdown', event => {
+                        if (event.pointerType !== 'mouse') reserveFromEvent(event);
                       }, {passive:true,capture:true});
-                      for (const name of ['touchend','touchcancel']) document.addEventListener(name, () => gesture(false),
-                          {passive:true,capture:true});
+                      for (const name of ['touchend','touchcancel','pointerup','pointercancel'])
+                        document.addEventListener(name, () => gesture(false), {passive:true,capture:true});
                       new MutationObserver(publish).observe(document.body, {
                         attributes: true, attributeFilter: ['data-ds-dark-theme','data-dsh-mode']
                       });
@@ -393,6 +442,27 @@ internal class Development(
                 if (!request.isForMainFrame || view !== target.page) return
                 target.problem = R.string.offline_error
                 if (selected === target) present()
+            }
+
+            override fun onReceivedHttpError(
+                view: WebView,
+                request: WebResourceRequest,
+                errorResponse: WebResourceResponse,
+            ) {
+                if (!request.isForMainFrame || view !== target.page) return
+                when (localHttpErrorAction(onDevice, errorResponse.statusCode, target.retriedAuth)) {
+                    LocalHttpErrorAction.IGNORE -> return
+                    LocalHttpErrorAction.REAUTH -> {
+                        target.httpErrorOnLoad = true
+                        target.retriedAuth = true
+                        view.loadUrl(entry.toString())
+                    }
+                    LocalHttpErrorAction.SHOW_ERROR -> {
+                        target.httpErrorOnLoad = true
+                        target.problem = R.string.offline_error
+                        if (selected === target) present()
+                    }
+                }
             }
 
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -446,6 +516,30 @@ internal class Development(
         local = null
     }
 }
+
+/** Recovery action for a main-frame HTTP error response on the Development WebView. */
+internal enum class LocalHttpErrorAction { IGNORE, REAUTH, SHOW_ERROR }
+
+/**
+ * Decide how to recover from a main-frame HTTP error. Remote pages keep their own server-rendered
+ * status pages; the local loopback Host re-authenticates once on 401/503 and otherwise shows Retry.
+ */
+internal fun localHttpErrorAction(onDevice: Boolean, statusCode: Int, retriedAuth: Boolean): LocalHttpErrorAction = when {
+    !onDevice || statusCode < 400 -> LocalHttpErrorAction.IGNORE
+    (statusCode == 401 || statusCode == 503) && !retriedAuth -> LocalHttpErrorAction.REAUTH
+    else -> LocalHttpErrorAction.SHOW_ERROR
+}
+
+/**
+ * Return true only after a clean, post-redirect local page load so an error page's delayed
+ * onPageFinished callback cannot clear the one-shot reauth flag or flush an invalid cookie.
+ */
+internal fun shouldCommitAuthenticatedPage(
+    url: String?,
+    origin: String,
+    httpErrorOnLoad: Boolean,
+    hasProblem: Boolean,
+): Boolean = url != null && url.startsWith("$origin/") && !url.contains("?token=") && !httpErrorOnLoad && !hasProblem
 
 /** Accept an explicit HTTPS origin or a private IPv4 HTTP desktop address. */
 internal fun desktopAddress(text: String): Uri? {

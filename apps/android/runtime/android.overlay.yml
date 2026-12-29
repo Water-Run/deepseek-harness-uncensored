@@ -1,0 +1,10 @@
+# Android hosts the Web profile over loopback inside PRoot, so browser
+# offline events must not pause local reconnection and recovery retries
+# stay fast after the WebView wakes from background throttling.
+- id: connection
+  config:
+    trustedHosts: !!js ctx.webStartup.trustedHosts
+    recovery:
+      followBrowserNetwork: false
+      backoffBaseMs: 300
+      backoffMaxMs: 2000

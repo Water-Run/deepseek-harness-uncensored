@@ -30,7 +30,8 @@ internal class Bootstrap(private val context: Context, private val paths: Runtim
             val marker = File(it.dir, ".installed")
             val complete = if (it.dir == paths.host) paths.cli.isFile && paths.launcher.canExecute() &&
                 File(paths.host, "home_backup.py").isFile && File(paths.host, "system_image.py").isFile &&
-                File(paths.host, "supervise.py").isFile else paths.python.canExecute()
+                File(paths.host, "supervise.py").isFile && File(paths.host, "android.overlay.yml").isFile
+                else paths.python.canExecute()
             check(!Files.isSymbolicLink(it.dir.toPath()))
             repair || !complete || !Files.isRegularFile(marker.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS) ||
                 marker.length() != it.hash.length.toLong() || marker.readText() != it.hash

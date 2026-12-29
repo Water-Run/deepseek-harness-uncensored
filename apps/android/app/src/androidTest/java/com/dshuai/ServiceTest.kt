@@ -64,6 +64,18 @@ class ServiceTest {
         } finally {
             if (child.isAlive) child.destroyForcibly().waitFor()
         }
+        val orphanScript = "echo 'dsh web: http://127.0.0.1:12346/?token=fixture'; (sleep 30) & exit 7"
+        val orphanChild = ProcessBuilder("/system/bin/sh", "-c", orphanScript).start()
+        try {
+            val ready = CompletableDeferred<Int>()
+            val exitCode = withTimeout(5_000) {
+                WebHost(context) { orphanChild }.run(5_000) { ready.complete(it.port) }
+            }
+            assertEquals(12346, withTimeout(1_000) { ready.await() })
+            assertEquals(7, exitCode)
+        } finally {
+            if (orphanChild.isAlive) orphanChild.destroyForcibly().waitFor()
+        }
     }
 
     private suspend fun ready(owner: RuntimeService): HostState.Ready {

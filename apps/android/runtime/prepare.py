@@ -45,7 +45,8 @@ def verify_archive(path, abi):
                 (GENERATED / "common/assets/notices" / (license_name + ".txt")).write_bytes(text)
         else:
             for entry in ("node_modules/@deepseek-ai/dsh/lib/bin.js", "packages.json", "documents.py",
-                          "system_image.py", "home_backup.py", "supervise.py", "bin/dsh", "bin/dsh-uncensored", "bin/pnpm"):
+                          "system_image.py", "home_backup.py", "supervise.py", "android.overlay.yml",
+                          "bin/dsh", "bin/dsh-uncensored", "bin/pnpm"):
                 if entry not in names:
                     raise ValueError(f"Incomplete Host: {entry}")
         if path.with_suffix(".sha256").read_text().split() != [digest(path), str(size)]:

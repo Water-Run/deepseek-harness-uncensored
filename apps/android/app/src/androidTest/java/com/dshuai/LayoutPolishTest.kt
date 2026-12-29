@@ -1,10 +1,14 @@
 package com.dshuai
 
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -74,6 +78,50 @@ class LayoutPolishTest {
             )
             browser.layout(0, 0, context.dp(393), portraitHeightPx)
             assertEquals(context.dp(48), bar.height)
+        }
+    }
+
+    @Test fun panelDeckIgnoresMouseDragWhilePreservingTouchSwipe() {
+        instrumentation.runOnMainSync {
+            val context = instrumentation.targetContext
+            val deck = PanelDeck(context).apply {
+                addView(View(context))
+                addView(View(context))
+                addView(View(context))
+                configure(PanelPreferences(terminal = true, files = true))
+            }
+            val widthPx = context.dp(1000)
+            val heightPx = context.dp(600)
+            deck.measure(
+                View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY),
+            )
+            deck.layout(0, 0, widthPx, heightPx)
+
+            fun horizontalDrag(toolType: Int, source: Int): Boolean {
+                val downTime = SystemClock.uptimeMillis()
+                val props = arrayOf(MotionEvent.PointerProperties().apply {
+                    id = 0
+                    this.toolType = toolType
+                })
+                val start = arrayOf(MotionEvent.PointerCoords().apply { x = widthPx * 0.7f; y = heightPx * 0.5f })
+                val end = arrayOf(MotionEvent.PointerCoords().apply { x = widthPx * 0.2f; y = heightPx * 0.5f })
+                val down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, 1, props, start, 0, 0, 1f, 1f, 0, 0, source, 0)
+                val move = MotionEvent.obtain(downTime, downTime + 20, MotionEvent.ACTION_MOVE, 1, props, end, 0, 0, 1f, 1f, 0, 0, source, 0)
+                val cancel = MotionEvent.obtain(downTime, downTime + 40, MotionEvent.ACTION_CANCEL, 1, props, end, 0, 0, 1f, 1f, 0, 0, source, 0)
+                return try {
+                    deck.onInterceptTouchEvent(down)
+                    deck.onInterceptTouchEvent(move)
+                } finally {
+                    deck.onInterceptTouchEvent(cancel)
+                    down.recycle()
+                    move.recycle()
+                    cancel.recycle()
+                }
+            }
+
+            assertFalse(horizontalDrag(MotionEvent.TOOL_TYPE_MOUSE, InputDevice.SOURCE_MOUSE))
+            assertTrue(horizontalDrag(MotionEvent.TOOL_TYPE_FINGER, InputDevice.SOURCE_TOUCHSCREEN))
         }
     }
 }

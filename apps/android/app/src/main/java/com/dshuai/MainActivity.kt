@@ -629,6 +629,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        if (deck.active == 0 && development.canReload) {
+            option(getString(R.string.reload_page)) { development.reload() }
+        }
         if (development.isRemote) option(getString(R.string.local)) { development.connect(null); deck.show(0) }
         option(getString(R.string.connect)) { connectDialog() }
         if (deck.wide && deck.pages.size > 1) option(getString(R.string.split), deck.paired) { toggleSplit() }
@@ -755,6 +758,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         browser.resume()
+        development.resume()
+        service?.verifyAlive()
     }
 
     override fun onPause() {

@@ -98,7 +98,8 @@ internal class RuntimePaths(context: Context, val root: File = File("/data/data/
         }
 
     fun launch(): Process = process(File(home, "work"), "/opt/dshu/bin/dsh",
-        "--profile", "web", "--host", "127.0.0.1", "--port", "0", "--no-open").apply {
+        "--profile", "web", "--patch", "/opt/dshu/android.overlay.yml",
+        "--host", "127.0.0.1", "--port", "0", "--no-open").apply {
             command().addAll(0, listOf(python.path, "-I", File(host, "supervise.py").path))
         }.start()
 }

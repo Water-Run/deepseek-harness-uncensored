@@ -6,7 +6,7 @@
 
 ## 下一版
 
-当前候选 `2026.12.27.0` 采用 [DSH 0.4.0-rc.1 选取清单](../kernel/0.4.0-rc.1/review.md) 与 [Community 1.9.6](requirements/2026-12-29-community-1.9.6.md)，已补齐 `#74` macOS 未签名自动更新修复、`#75` 模型行排版修复、`#77` 工具不存在拒答误判修复、五项静态门禁收口、桌面更新窗自定义下拉菜单与最新勾选态、设置页模式长按排序、费用面板左右分栏与实时流水动态、长会话气泡间距与滚动条复验，以及 [Android 独立内置 WebView 浏览器](requirements/2026-12-26-android-in-app-webview.md)与横竖屏深度打磨。仅交付测试包，尚未公开发布正式版。升级前备份工作区、定时任务和会话。详见[本轮缺口与复验](requirements/2026-12-27-next-release-gaps.md)。
+当前候选 `2026.12.27.0` 采用 [DSH 0.4.0-rc.1 选取清单](../kernel/0.4.0-rc.1/review.md) 与 [Community 1.9.6](requirements/2026-12-29-community-1.9.6.md)，已补齐 `#74` macOS 未签名自动更新修复、`#75` 模型行排版修复、`#77` 工具不存在拒答误判修复、五项静态门禁收口、桌面更新窗自定义下拉菜单与最新勾选态、设置页模式长按排序、费用面板左右分栏与实时流水动态、长会话气泡间距与滚动条复验，以及 [Android 独立内置 WebView 浏览器](requirements/2026-12-26-android-in-app-webview.md)、横竖屏深度打磨与小米平板 6 Pro 真机 32/32 仪器测试/久用稳定性加固。仅交付测试包，尚未公开发布正式版。升级前备份工作区、定时任务和会话。详见[本轮缺口与复验](requirements/2026-12-27-next-release-gaps.md)。
 
 `2026.12.26.0` 已有 Android 测试版、费用面板、Windows 更新重启提示与 Linux arm64 路径调整。对照[实现与证据](requirements/2026-12-26-next-release-implementation.md)和[验收清单](../发布稿/下一版验收清单.md)确认候选范围。Android 默认启用文件、开发和终端，开发居中。终端和开发服务共用 Fedora，支持系统镜像和独立的加密个人备份。桌面测试包来自 `079afcac0f`，该轮 Android 测试包来自 `8c3eca5d6b`。[Android 使用说明](../apps/android/README.zh.md)包含本机开发、键盘和工具限制。
 

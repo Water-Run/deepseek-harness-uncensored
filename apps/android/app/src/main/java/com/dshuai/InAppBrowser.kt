@@ -505,6 +505,7 @@ internal class InAppBrowser(
         page.setBackgroundColor(palette.paper)
         page.settings.apply {
             javaScriptEnabled = true
+            javaScriptCanOpenWindowsAutomatically = true
             domStorageEnabled = true
             allowFileAccess = false
             allowContentAccess = false

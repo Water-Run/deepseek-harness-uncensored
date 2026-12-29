@@ -11,11 +11,13 @@
     <string name="storage_interrupted">The last storage operation was interrupted. Check the active system, projects and local backups. Repeat any interrupted export because its file may be incomplete.</string>
     <string name="storage_record_failed">Could not save the recovery status. Free some space and try again.</string>
     <string name="host_timeout">The workspace took too long to start. Retry or check available space in Storage.</string>
+    <string name="host_unreachable">The local service stopped responding. Tap Retry to start it again.</string>
     <string name="host_invalid">The local service returned an invalid address. Rebuild the offline tools and retry.</string>
     <string name="preparing">Preparing the offline tools… %1$d%%</string>
     <string name="launching">Starting the local service…</string>
     <string name="failed">Local service unavailable (%1$s)</string>
     <string name="retry">Retry</string>
+    <string name="reload_page">Reload page</string>
     <string name="storage_low">Free at least %1$d MB of device space, then retry.</string>
     <string name="wrong_user">Install in the primary Android profile to use the embedded tools.</string>
     <string name="develop">Develop</string>

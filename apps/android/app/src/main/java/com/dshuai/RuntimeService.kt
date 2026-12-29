@@ -18,6 +18,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +26,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.Socket
 
 internal sealed interface HostState {
     data class Preparing(val percent: Int) : HostState
@@ -65,6 +69,7 @@ class RuntimeService : Service() {
     private var maintenance: Job? = null
     internal val maintaining get() = maintenance?.isActive == true
     private var runner: Job? = null
+    private var healthCheck: Job? = null
     private val exclusive = Mutex()
     private var stopping: Job? = null
     private var stopRequested = false
@@ -109,6 +114,8 @@ class RuntimeService : Service() {
     /** Host bootstrap, teardown and changes to the active directories never run concurrently. */
     internal fun startHost(repair: Boolean = false) {
         if (!started || maintaining || runner?.isActive == true) return
+        healthCheck?.cancel()
+        healthCheck = null
         prefs.edit().putBoolean("running", true).remove("pendingStorage").apply()
         current.value = HostState.Preparing(0)
         val task = scope.launch(start = CoroutineStart.LAZY) {
@@ -173,6 +180,33 @@ class RuntimeService : Service() {
         startHost(repair = true)
     }
 
+    /** Probe the active loopback listener after resuming from background so a dead host never stays stuck in Ready. */
+    internal fun verifyAlive() {
+        val ready = current.value as? HostState.Ready ?: return
+        if (!started || maintaining || healthCheck?.isActive == true) return
+        val port = ready.entry.port
+        if (port !in 1..65535) return
+        healthCheck = scope.launch {
+            val reachable = withContext(Dispatchers.IO) {
+                fun probe(): Boolean = try {
+                    Socket().use { socket ->
+                        socket.connect(InetSocketAddress("127.0.0.1", port), 1_500)
+                        true
+                    }
+                } catch (_: IOException) {
+                    false
+                }
+                if (probe()) return@withContext true
+                delay(300)
+                probe()
+            }
+            if (!reachable && started && !maintaining && current.value === ready) {
+                runner?.cancel()
+                current.value = HostState.Failed(getString(R.string.host_unreachable))
+            }
+        }
+    }
+
     /** The service retains a single operation across rotation or dismissal of its progress view. */
     internal suspend fun maintain(operation: StorageOperation) {
         if (!started || maintaining || (!current.value.toolsReady && !current.value.needsRecovery)) {
@@ -218,6 +252,8 @@ class RuntimeService : Service() {
     }
 
     private fun shutdown() {
+        healthCheck?.cancel()
+        healthCheck = null
         runner?.cancel()
         terminals.closeAll()
         current.value = HostState.Maintaining(R.string.stopping)

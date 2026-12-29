@@ -178,5 +178,6 @@ def build(abi):
         file("system_image.py", (Path(__file__).parent / "system_image.py").read_bytes())
         file("home_backup.py", (Path(__file__).parent / "home_backup.py").read_bytes())
         file("supervise.py", (Path(__file__).parent / "supervise.py").read_bytes())
+        file("android.overlay.yml", (Path(__file__).parent / "android.overlay.yml").read_bytes())
         archive.write("x", "launch", (Path(__file__).parent / "fedora.sh").read_text(encoding="utf-8").encode())
     print(f"Packaged {len(packages)} Node dependencies")
