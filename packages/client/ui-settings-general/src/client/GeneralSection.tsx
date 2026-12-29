@@ -14,7 +14,7 @@ export type GeneralSectionComponentProps =
 export function GeneralSection({ renderSlot, t }: GeneralSectionComponentProps) {
   return (
     <div className={css.section}>
-      <h2 className={css.title}>{t('general.nav')}</h2>
+      <h2 className={css.title} data-settings-section-title="">{t('general.nav')}</h2>
       <div className={css.rows}>{renderSlot('settings.general.item', {})}</div>
     </div>
   )

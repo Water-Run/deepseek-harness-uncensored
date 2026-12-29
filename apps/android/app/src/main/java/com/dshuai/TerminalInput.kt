@@ -1,6 +1,71 @@
 package com.dshuai
 
+import android.text.InputType
 import android.view.KeyEvent
+import android.view.inputmethod.EditorInfo
+
+/**
+ * Resolve `EditorInfo.inputType` for the terminal view.
+ *
+ * Command mode uses `TYPE_NULL` (Termux's standard raw-input contract): it never triggers OEM
+ * secure password keyboards (such as HyperOS/MIUI's security IME triggered by
+ * `TYPE_TEXT_VARIATION_VISIBLE_PASSWORD`), avoids illegal `MULTI_LINE + PASSWORD` combinations,
+ * and disables predictive English autocorrect while still accepting committed UTF-8 text.
+ * Text/IME mode uses normal single-line no-suggestions text input for full inline CJK composition.
+ */
+internal fun terminalInputType(textInput: Boolean): Int = if (textInput) {
+    InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_VARIATION_NORMAL
+} else {
+    InputType.TYPE_NULL
+}
+
+/** Shared IME flags preventing fullscreen extract-UI takeovers in landscape or split panes. */
+internal fun terminalImeOptions(): Int =
+    EditorInfo.IME_FLAG_NO_FULLSCREEN or EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_ENTER_ACTION
+
+/**
+ * Pure state machine tracking `InputConnection` batch edits without dropping commits.
+ *
+ * `BaseInputConnection.beginBatchEdit()` returns `false` on Android; returning `false` while
+ * incrementing a local depth counter causes IMEs (including MIUI/Sogou/Gboard) to skip
+ * `endBatchEdit()`, permanently trapping subsequent `commitText()` calls. This guard always
+ * acknowledges `beginBatchEdit()` with `true`, tracks nested depth safely, and forces immediate
+ * flush on direct commits or `finishComposingText()`.
+ */
+internal class TerminalBatchGuard {
+    var depth: Int = 0
+        private set
+    var dirty: Boolean = false
+        private set
+
+    fun begin(): Boolean {
+        depth++
+        return true
+    }
+
+    /** Decrement batch depth and report whether a deferred flush should now execute. */
+    fun end(): Pair<Boolean, Boolean> {
+        if (depth > 0) depth--
+        val shouldFlush = depth == 0 && dirty
+        if (shouldFlush) dirty = false
+        return (depth > 0) to shouldFlush
+    }
+
+    /** Mark dirty when inside an active batch; returns true if the caller may flush immediately. */
+    fun shouldFlushNow(): Boolean {
+        if (depth > 0) {
+            dirty = true
+            return false
+        }
+        dirty = false
+        return true
+    }
+
+    fun reset() {
+        depth = 0
+        dirty = false
+    }
+}
 
 /** Pre-IME routing choice for a hardware key delivered to the focused terminal view. */
 internal enum class TerminalPreImeAction {

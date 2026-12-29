@@ -7,6 +7,7 @@ import {
 } from '@deepseek-ai/dsh-host-open-in-app/shared'
 
 import { APP_LABEL_KEY } from './applications.ts'
+import { hasAndroidNativeOpen, invokeAndroidNativeOpen } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { OpenInAppOutcome } from './outcome.ts'
 
 /** Shared launch status for controls targeting the captured workspace path. */
@@ -80,6 +81,12 @@ export class OpenInAppController {
   async launch(appId: string, path: string): Promise<OpenInAppOutcome> {
     if (this.operation.getSnapshot().phase === 'busy') return { kind: 'skipped' }
     this.operation.set({ phase: 'busy', path })
+    if (hasAndroidNativeOpen()) {
+      const action = appId === 'terminal' ? 'terminal' : 'reveal'
+      const ok = await invokeAndroidNativeOpen(action, path)
+      this.operation.set({ phase: ok ? 'idle' : 'error', path })
+      return ok ? { kind: 'opened' } : { kind: 'failed', failure: 'openError' }
+    }
     const body: OpenInAppOpenPayload = { app: appId, path }
     try {
       const response = await this.fetcher(OPEN_IN_APP_OPEN_ROUTE, {
@@ -107,6 +114,10 @@ export class OpenInAppController {
   }
 
   private async run(): Promise<void> {
+    if (hasAndroidNativeOpen()) {
+      this.apps.set(['filemanager', 'terminal'])
+      return
+    }
     let apps: readonly string[] = []
     try {
       apps = await this.fetchAvailableApps()

@@ -62,6 +62,7 @@ function SecurityEntryDialogView({ dialog, confirm, cancel, retry, t }: ViewProp
   }
   return <Modal
     open
+    mobileFullscreen
     onClose={close}
     title={t('securityEntry.title')}
     closeLabel={t('close')}

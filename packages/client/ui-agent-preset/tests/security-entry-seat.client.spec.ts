@@ -66,16 +66,15 @@ describe('Security entry gate in the preset seat', () => {
     expect(select).toHaveBeenCalledExactlyOnceWith(session, 'security')
   })
 
-  it('defers a protected pick until a blank session appears', async () => {
+  it('prompts immediately for a protected pick before a session exists and applies once a blank session appears', async () => {
     const { seat, gate, select, setSession } = setup({ session: undefined })
-    const before = seat.store.getSnapshot().current
     await seat.select('security')
-    expect(seat.store.getSnapshot().current).toBe(before)
-    expect(gate.request).not.toHaveBeenCalled()
+    expect(gate.request).toHaveBeenCalledExactlyOnceWith(null)
+    expect(seat.store.getSnapshot().current).toBe('security')
+    expect(select).not.toHaveBeenCalled()
 
     setSession(summary())
     await seat.apply()
-    expect(gate.request).toHaveBeenCalledExactlyOnceWith(session)
     expect(select).toHaveBeenCalledExactlyOnceWith(session, 'security')
     expect(seat.store.getSnapshot().current).toBe('security')
   })
@@ -87,26 +86,27 @@ describe('Security entry gate in the preset seat', () => {
     expect(select).toHaveBeenCalledExactlyOnceWith(session, 'reverse')
   })
 
-  it('drops a deferred protected pick when the session already started', async () => {
+  it('drops a staged protected pick when the attached session already started', async () => {
     const { seat, select, setSession } = setup({ session: undefined })
-    const before = seat.store.getSnapshot().current
     await seat.select('security')
+    expect(seat.store.getSnapshot().current).toBe('security')
     setSession(summary(session, false))
     await seat.apply()
     expect(select).not.toHaveBeenCalled()
-    expect(seat.store.getSnapshot().current).toBe(before)
+    expect(seat.store.getSnapshot().current).toBe('standard')
   })
 
-  it('keeps the previous mode when the deferred confirmation is cancelled', async () => {
+  it('keeps the previous mode when pre-session confirmation is cancelled', async () => {
     const request = vi.fn(async () => false)
     const { seat, select, setSession } = setup({ session: undefined, gate: { request } })
     const before = seat.store.getSnapshot().current
     await seat.select('security')
+    expect(request).toHaveBeenCalledExactlyOnceWith(null)
+    expect(seat.store.getSnapshot().current).toBe(before)
     setSession(summary())
     await seat.apply()
-    expect(request).toHaveBeenCalledExactlyOnceWith(session)
     expect(select).not.toHaveBeenCalled()
-    expect(seat.store.getSnapshot().current).toBe(before)
+    expect(seat.store.getSnapshot().current).toBe('standard')
   })
 
   it('leaves a non-blank session to the established-conversation policy', async () => {

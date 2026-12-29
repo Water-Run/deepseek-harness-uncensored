@@ -81,6 +81,7 @@ internal class TerminalPanel(
     private var alt = false
     var onChromeChanged: () -> Unit = {}
     val isSidebarPinned get() = pinned
+    val isDrawerOpen get() = !pinned && isDrawerVisible(drawer)
     val blocksSwipe get() = terminal.isSelectingText || isDrawerVisible(drawer) ||
         terminal.mEmulator?.let { it.isAlternateBufferActive || it.isMouseTrackingActive } == true
     val composing get() = terminal.composing
@@ -145,6 +146,7 @@ internal class TerminalPanel(
         strip.layoutParams.width = if (effectiveSide) context.dp(192) else FILL
         strip.layoutParams.height = if (effectiveSide) FILL else WRAP
         showKeys(width)
+        terminal.post { terminal.updateSize() }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -166,9 +168,11 @@ internal class TerminalPanel(
         addDrawerListener(object : SimpleDrawerListener() {
             override fun onDrawerOpened(drawerView: View) {
                 setDrawerLockMode(LOCK_MODE_UNLOCKED)
+                onChromeChanged()
             }
             override fun onDrawerClosed(drawerView: View) {
                 setDrawerLockMode(LOCK_MODE_LOCKED_CLOSED)
+                onChromeChanged()
             }
         })
         setScrimColor(0x55232934)
@@ -196,6 +200,8 @@ internal class TerminalPanel(
         strip.addView(keys)
         strip.isFillViewport = true
         strip.isHorizontalScrollBarEnabled = false
+        strip.isFocusable = false
+        strip.isFocusableInTouchMode = false
         content.item(stripDivider, FILL, context.dp(1))
         content.item(strip)
         exitBanner.apply {
@@ -457,6 +463,15 @@ internal class TerminalPanel(
         sessions?.current?.write("\u0003")
     }
 
+    private fun sendBackTab() {
+        terminal.commitComposing()
+        terminal.requestFocus()
+        val down = KeyEvent(0L, 0L, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_TAB, 0, KeyEvent.META_SHIFT_ON)
+        val up = KeyEvent(0L, 0L, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_TAB, 0, KeyEvent.META_SHIFT_ON)
+        terminal.onKeyDown(KeyEvent.KEYCODE_TAB, down)
+        terminal.onKeyUp(KeyEvent.KEYCODE_TAB, up)
+    }
+
     private fun refresh() {
         val current = sessions?.current
         val exited = current != null && current.pid == -1
@@ -516,6 +531,8 @@ internal class TerminalPanel(
             val count = sessions?.items?.size ?: 0
             tabs.item(context.button(count.toString(), palette, true) { showWindows() }.apply {
                 windowCount = this
+                isFocusable = false
+                isFocusableInTouchMode = false
                 textSize = 12.5f
                 minWidth = context.dp(32)
                 minHeight = context.dp(28)
@@ -530,6 +547,8 @@ internal class TerminalPanel(
             val imeActive = sessions?.textInput(current) == true
             val modeLabel = context.getString(if (imeActive) R.string.terminal_ime else R.string.terminal_cmd_short)
             val imeChip = context.button(modeLabel, palette, imeActive) { toggleTextInput() }.apply {
+                isFocusable = false
+                isFocusableInTouchMode = false
                 textSize = 12f
                 minWidth = context.dp(38)
                 minHeight = context.dp(28)
@@ -549,13 +568,19 @@ internal class TerminalPanel(
             (imeChip.layoutParams as LinearLayout.LayoutParams).marginEnd = context.dp(2)
         }
         tabs.item(context.icon(R.drawable.ic_file_code, R.string.toolbox, palette) { tools() }.apply {
+            isFocusable = false
+            isFocusableInTouchMode = false
             imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
         }, WRAP)
         tabs.item(context.icon(R.drawable.ic_add, R.string.new_terminal, palette) { newWindow() }.apply {
+            isFocusable = false
+            isFocusableInTouchMode = false
             imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
         }, WRAP)
         if (current != null) {
             tabs.item(context.icon(R.drawable.ic_more_horizontal, R.string.actions, palette) { options(it, current) }.apply {
+                isFocusable = false
+                isFocusableInTouchMode = false
                 imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
             }, WRAP)
             if (terminal.mTermSession !== current) {
@@ -617,8 +642,10 @@ internal class TerminalPanel(
         var order = 0
         fun cap(name: String, selected: Boolean = false, action: () -> Unit) {
             val key = context.button(name, palette, selected, action)
+            key.isFocusable = false
+            key.isFocusableInTouchMode = false
             key.setPadding(0, 0, 0, 0)
-            key.textSize = 13f
+            key.textSize = if (name.length >= 4) 11.5f else 13f
             key.minHeight = context.dp(chrome.keyHeightDp)
             key.round(
                 fill = if (selected) palette.accent else palette.paper,
@@ -658,11 +685,18 @@ internal class TerminalPanel(
         key("→", KeyEvent.KEYCODE_DPAD_RIGHT)
         if (sideKeys) cap(context.getString(R.string.terminal_ime), terminal.textInput) { toggleTextInput() }
         cap("^C") { sendInterrupt() }
+        cap("S-Tab") { sendBackTab() }
+        key("Home", KeyEvent.KEYCODE_MOVE_HOME)
+        key("End", KeyEvent.KEYCODE_MOVE_END)
+        key("PgUp", KeyEvent.KEYCODE_PAGE_UP)
+        key("PgDn", KeyEvent.KEYCODE_PAGE_DOWN)
         for (symbol in listOf("/", "-", "|", "~", "_", "$", ":", "&")) {
             cap(symbol) { sendExtraSymbol(symbol) }
         }
         fun iconCap(row: LinearLayout, iconRes: Int, labelRes: Int, action: () -> Unit) {
             val btn = context.icon(iconRes, labelRes, palette) { action() }.apply {
+                isFocusable = false
+                isFocusableInTouchMode = false
                 imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
                 minimumWidth = cell - context.dp(4)
                 minimumHeight = context.dp(chrome.keyHeightDp)

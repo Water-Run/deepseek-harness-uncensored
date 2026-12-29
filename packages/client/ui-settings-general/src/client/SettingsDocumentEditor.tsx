@@ -1,13 +1,14 @@
-/** Built-in YAML configuration file editor with durable checkpoints, restore, and corruption recovery. */
+/** Built-in YAML configuration file editor with syntax highlighting, live diagnostics, checkpoints, and recovery. */
 
-import { useState, useSyncExternalStore } from 'react'
-import type { KeyboardEvent, ReactNode } from 'react'
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import type { KeyboardEvent, ReactNode, UIEvent } from 'react'
 import {
-  Button, IconCloseOutlineRegular, IconWarningOutlineRegular, Modal, StateDot,
+  Button, IconChevronLeftOutlineRegular, IconCloseOutlineRegular, IconWarningOutlineRegular, Modal, StateDot, useMobileFullscreen,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SettingsDocumentCheckpointReason } from '@deepseek-ai/dsh-api-remotes/client'
 import type { SettingsDocumentStore } from './settings-document-store.ts'
+import { analyzeCordisPatchYaml, tokenizeYamlLine, type YamlDiagnosticCode } from './yaml-syntax.ts'
 import css from './SettingsDocumentEditor.module.css'
 
 /** Props for {@link SettingsDocumentEditor}. */
@@ -37,11 +38,26 @@ function checkpointReasonKey(reason: SettingsDocumentCheckpointReason):
   }
 }
 
+function diagnosticKey(code: YamlDiagnosticCode):
+  'editor.diag.tabIndent'
+  | 'editor.diag.unclosedQuote'
+  | 'editor.diag.expectedList'
+  | 'editor.diag.singleBangJs'
+  | 'editor.diag.missingColonSpace' {
+  switch (code) {
+    case 'tabIndent': return 'editor.diag.tabIndent'
+    case 'unclosedQuote': return 'editor.diag.unclosedQuote'
+    case 'expectedList': return 'editor.diag.expectedList'
+    case 'singleBangJs': return 'editor.diag.singleBangJs'
+    case 'missingColonSpace': return 'editor.diag.missingColonSpace'
+  }
+}
+
 /**
  * Render the in-app YAML configuration editor whenever the store opens it.
- * Expands full-screen on phones for comfortable editing, supports word-wrap toggle,
- * Tab indentation, Ctrl/Cmd+S saving, manual/automatic checkpoints, one-tap restore,
- * and robust corruption recovery without discarding user drafts.
+ * Expands full-screen on phones with top-left back navigation, scroll-synced
+ * YAML syntax highlighting, line numbers, live syntax diagnostics, auto-indent,
+ * manual/automatic checkpoints, one-tap restore, and corruption recovery.
  * @param props - document store and locale lookup.
  * @returns modal editor while open, or null while closed.
  */
@@ -50,13 +66,45 @@ export function SettingsDocumentEditor({ controller, t }: SettingsDocumentEditor
     listener => controller.editorStore.subscribe(listener),
     () => controller.editorStore.getSnapshot(),
   )
+  const mobileFullscreen = useMobileFullscreen()
   const [showCheckpoints, setShowCheckpoints] = useState(false)
-  const [wordWrap, setWordWrap] = useState(true)
+  const [wordWrap, setWordWrap] = useState(false)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const highlightRef = useRef<HTMLPreElement>(null)
+  const gutterRef = useRef<HTMLDivElement>(null)
 
   const busy = editor.saving || editor.checkpointBusy || editor.restoringId !== null
   const dirty = editor.draft !== editor.savedContent
   const canSave = !editor.loading && !busy && (dirty || editor.corrupted) && editor.error?.kind !== 'load'
   const latestValidCheckpoint = editor.checkpoints.find(item => item.reason !== 'corrupted-backup')
+
+  const lines = useMemo(() => editor.draft.split(/\r?\n/u), [editor.draft])
+  const analysis = useMemo(() => analyzeCordisPatchYaml(editor.draft), [editor.draft])
+  const errorLineSet = useMemo(() => new Set(analysis.diagnostics.map(item => item.line)), [analysis.diagnostics])
+  const tokenizedLines = useMemo(() => lines.map(tokenizeYamlLine), [lines])
+
+  const syncScroll = (event: UIEvent<HTMLTextAreaElement>): void => {
+    const target = event.currentTarget
+    if (highlightRef.current !== null) {
+      highlightRef.current.scrollTop = target.scrollTop
+      highlightRef.current.scrollLeft = target.scrollLeft
+    }
+    if (gutterRef.current !== null) {
+      gutterRef.current.scrollTop = target.scrollTop
+    }
+  }
+
+  const jumpToLine = (lineNumber: number): void => {
+    const field = textareaRef.current
+    if (field === null) return
+    let offset = 0
+    for (let i = 0; i < lineNumber - 1 && i < lines.length; i++) {
+      offset += (lines[i]?.length ?? 0) + 1
+    }
+    const lineEnd = offset + (lines[lineNumber - 1]?.length ?? 0)
+    field.focus()
+    field.setSelectionRange(offset, lineEnd)
+  }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
@@ -75,8 +123,31 @@ export function SettingsDocumentEditor({ controller, t }: SettingsDocumentEditor
         field.selectionStart = start + 2
         field.selectionEnd = start + 2
       })
+      return
+    }
+    if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const field = event.currentTarget
+      const start = field.selectionStart
+      const end = field.selectionEnd
+      const lineStart = editor.draft.lastIndexOf('\n', start - 1) + 1
+      const currentLine = editor.draft.slice(lineStart, start)
+      const indent = /^(\s*)/.exec(currentLine)?.[1] ?? ''
+      const extra = /:\s*$/.test(currentLine.trimEnd()) || currentLine.trim() === '-' ? '  ' : ''
+      if (indent.length > 0 || extra.length > 0) {
+        event.preventDefault()
+        const insertion = `\n${indent}${extra}`
+        const next = `${editor.draft.slice(0, start)}${insertion}${editor.draft.slice(end)}`
+        controller.setDraft(next)
+        const nextPos = start + insertion.length
+        requestAnimationFrame(() => {
+          field.selectionStart = nextPos
+          field.selectionEnd = nextPos
+        })
+      }
     }
   }
+
+  const firstDiag = analysis.diagnostics[0]
 
   return (
     <Modal
@@ -91,19 +162,32 @@ export function SettingsDocumentEditor({ controller, t }: SettingsDocumentEditor
       <div className={css.shell}>
         <header className={css.headerBar}>
           <div className={css.titleGroup}>
+            {mobileFullscreen && (
+              <button
+                type="button"
+                className={css.backButton}
+                aria-label={t('back')}
+                disabled={busy}
+                onClick={() => { controller.closeEditor() }}
+              >
+                <IconChevronLeftOutlineRegular size={18} />
+              </button>
+            )}
             <h2 className={css.title}>{t('editor.title')}</h2>
             {editor.fileName !== '' && <span className={css.fileBadge}>{editor.fileName}</span>}
             {dirty && <span className={css.dirtyBadge}>{t('editor.unsaved')}</span>}
           </div>
-          <button
-            type="button"
-            className={css.closeButton}
-            aria-label={t('close')}
-            disabled={busy}
-            onClick={() => { controller.closeEditor() }}
-          >
-            <IconCloseOutlineRegular size={16} />
-          </button>
+          {!mobileFullscreen && (
+            <button
+              type="button"
+              className={css.closeButton}
+              aria-label={t('close')}
+              disabled={busy}
+              onClick={() => { controller.closeEditor() }}
+            >
+              <IconCloseOutlineRegular size={16} />
+            </button>
+          )}
         </header>
 
         <div className={css.toolbar}>
@@ -135,6 +219,36 @@ export function SettingsDocumentEditor({ controller, t }: SettingsDocumentEditor
             {t('editor.wrap')}
           </button>
         </div>
+
+        {!editor.loading && editor.error?.kind !== 'load' && (
+          <div className={css.syntaxBar} data-valid={analysis.valid ? 'true' : 'false'}>
+            {firstDiag !== undefined ? (
+              <button
+                type="button"
+                className={css.syntaxIssueButton}
+                onClick={() => { jumpToLine(firstDiag.line) }}
+              >
+                <StateDot state="error" size={8} />
+                <span>
+                  {t('editor.syntaxIssue', {
+                    line: String(firstDiag.line),
+                    hint: t(diagnosticKey(firstDiag.code)),
+                  })}
+                </span>
+              </button>
+            ) : (
+              <div className={css.syntaxStatus}>
+                <StateDot state="done" size={8} />
+                <span>
+                  {analysis.entryCount > 0
+                    ? t('editor.syntaxValid', { count: String(analysis.entryCount) })
+                    : t('editor.syntaxEmpty')}
+                </span>
+              </div>
+            )}
+            <span className={css.syntaxHint}>{t('editor.syntaxHint')}</span>
+          </div>
+        )}
 
         {editor.corrupted && !editor.loading && (
           <div className={css.corruptedBanner} role="alert">
@@ -227,20 +341,57 @@ export function SettingsDocumentEditor({ controller, t }: SettingsDocumentEditor
               <span>{t('editor.loading')}</span>
             </div>
           ) : editor.error?.kind !== 'load' ? (
-            <textarea
-              className={css.textarea}
-              data-wrap={wordWrap ? 'on' : 'off'}
-              aria-label={t('editor.fieldLabel')}
-              value={editor.draft}
-              disabled={busy}
-              spellCheck={false}
-              autoCapitalize="off"
-              autoComplete="off"
-              autoCorrect="off"
-              data-modal-autofocus=""
-              onChange={(event) => { controller.setDraft(event.target.value) }}
-              onKeyDown={handleKeyDown}
-            />
+            <div className={css.codeFrame} data-wrap={wordWrap ? 'on' : 'off'}>
+              {!wordWrap && (
+                <div ref={gutterRef} className={css.gutter} aria-hidden="true">
+                  {lines.map((_, index) => {
+                    const lineNumber = index + 1
+                    const hasError = errorLineSet.has(lineNumber)
+                    return (
+                      <div key={lineNumber} className={css.gutterLine} data-error={hasError || undefined}>
+                        {lineNumber}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+              <div className={css.codeStage}>
+                <pre
+                  ref={highlightRef}
+                  className={css.highlightLayer}
+                  data-wrap={wordWrap ? 'on' : 'off'}
+                  aria-hidden="true"
+                >
+                  {tokenizedLines.map((tokens, lineIndex) => {
+                    const lineNumber = lineIndex + 1
+                    const hasError = errorLineSet.has(lineNumber)
+                    return (
+                      <div key={lineNumber} className={css.codeLine} data-error={hasError || undefined}>
+                        {tokens.length === 0 ? '\u200b' : tokens.map((token, tokenIndex) => (
+                          <span key={tokenIndex} className={css[`tok_${token.kind}`]}>{token.text}</span>
+                        ))}
+                      </div>
+                    )
+                  })}
+                </pre>
+                <textarea
+                  ref={textareaRef}
+                  className={css.textarea}
+                  data-wrap={wordWrap ? 'on' : 'off'}
+                  aria-label={t('editor.fieldLabel')}
+                  value={editor.draft}
+                  disabled={busy}
+                  spellCheck={false}
+                  autoCapitalize="off"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  data-modal-autofocus=""
+                  onChange={(event) => { controller.setDraft(event.target.value) }}
+                  onKeyDown={handleKeyDown}
+                  onScroll={syncScroll}
+                />
+              </div>
+            </div>
           ) : null}
         </div>
 

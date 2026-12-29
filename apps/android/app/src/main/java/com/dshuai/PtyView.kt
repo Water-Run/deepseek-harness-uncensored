@@ -6,7 +6,6 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Rect
 import android.os.Build
-import android.text.InputType
 import android.text.Selection
 import android.view.KeyEvent
 import android.view.inputmethod.BaseInputConnection
@@ -37,6 +36,15 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
 
     init {
         importantForAutofill = IMPORTANT_FOR_AUTOFILL_NO
+    }
+
+    private fun clearPreeditVisuals() {
+        preedit = ""
+        cursorUpdates = false
+        lastAnchor = null
+        bypassedPreImeKeys.clear()
+        editor?.clearPending()
+        invalidate()
     }
 
     private fun abandon() {
@@ -73,13 +81,15 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
         abandon()
         textInput = useTextInput
         if (mTermSession !== session) attachSession(session)
-        if (hasFocus()) inputManager.restartInput(this)
+        if (hasFocus() || isShown) inputManager.restartInput(this)
     }
 
     val composing get() = preedit.isNotEmpty()
 
     override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
-        if (!gainFocus) abandon()
+        // Clear stale composing paint on blur, but keep the active InputConnection alive until
+        // Android closes it or switches sessions so transient toolbar taps never drop keystrokes.
+        if (!gainFocus) clearPreeditVisuals()
         super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
     }
 
@@ -124,17 +134,24 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
         return super.onKeyDown(keyCode, event)
     }
 
+    override fun onKeyMultiple(keyCode: Int, repeatCount: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_UNKNOWN) {
+            val chars = event.characters
+            if (!chars.isNullOrEmpty() && mTermSession?.isRunning == true) {
+                if (isSelectingText) stopTextSelectionMode()
+                mTermSession?.write(chars)
+                return true
+            }
+        }
+        return super.onKeyMultiple(keyCode, repeatCount, event)
+    }
+
     override fun onCreateInputConnection(attrs: EditorInfo): InputConnection? {
         abandon()
         val session = mTermSession ?: return null
         val target = super.onCreateInputConnection(attrs) ?: return null
-        // Keep the complete keystroke sequence in the IME. Disable English autocorrect/suggestions
-        // in both modes while preserving full CJK IME composition whenever textInput is active.
-        val variation = if (textInput) InputType.TYPE_TEXT_VARIATION_NORMAL else InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-        attrs.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
-            InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or variation
-        attrs.imeOptions = EditorInfo.IME_FLAG_NO_FULLSCREEN or EditorInfo.IME_FLAG_NO_EXTRACT_UI or
-            EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING or EditorInfo.IME_FLAG_NO_ENTER_ACTION
+        attrs.inputType = terminalInputType(textInput)
+        attrs.imeOptions = terminalImeOptions()
         attrs.initialSelStart = 0
         attrs.initialSelEnd = 0
         return Editor(session, target).also { editor = it }
@@ -199,10 +216,15 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
         private val target: InputConnection,
     ) : BaseInputConnection(this@PtyView, true) {
         private val consumedComposingKeys = mutableSetOf<Int>()
-        private var batchDepth = 0
-        private var batchDirty = false
+        private val batch = TerminalBatchGuard()
         private val current get() = editor === this && owner === mTermSession && owner.isRunning &&
-            mEmulator != null && this@PtyView.hasFocus() && this@PtyView.isShown
+            mEmulator != null && this@PtyView.isAttachedToWindow
+
+        private fun ensureFocused() {
+            if (!this@PtyView.hasFocus() && this@PtyView.isShown) {
+                this@PtyView.requestFocus()
+            }
+        }
 
         fun clearPending() {
             editable?.let {
@@ -210,12 +232,10 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
                 Selection.setSelection(it, 0)
             }
             consumedComposingKeys.clear()
-            batchDepth = 0
-            batchDirty = false
+            batch.reset()
         }
 
         private fun flushRender() {
-            batchDirty = false
             val pending = editable ?: return
             preedit = pending.toString()
             val start = Selection.getSelectionStart(pending).coerceAtLeast(0)
@@ -232,8 +252,7 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
         private fun render() {
             val pending = editable ?: return
             preedit = pending.toString()
-            if (batchDepth > 0) {
-                batchDirty = true
+            if (!batch.shouldFlushNow()) {
                 invalidate()
                 return
             }
@@ -242,21 +261,21 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
 
         override fun beginBatchEdit(): Boolean {
             if (!current) return false
-            batchDepth++
-            return super.beginBatchEdit()
+            super.beginBatchEdit()
+            return batch.begin()
         }
 
         fun commitAll(): Boolean {
-            batchDepth = 0
+            batch.reset()
             return finishComposingText()
         }
 
         override fun endBatchEdit(): Boolean {
             if (!current) return false
-            val result = super.endBatchEdit()
-            if (batchDepth > 0) batchDepth--
-            if (batchDepth == 0 && batchDirty) flushCommitted()
-            return result
+            super.endBatchEdit()
+            val (stillInBatch, shouldFlush) = batch.end()
+            if (shouldFlush) flushCommitted(force = true)
+            return stillInBatch
         }
 
         override fun setSelection(start: Int, end: Int): Boolean {
@@ -275,8 +294,9 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
             textAttribute: TextAttribute?,
         ): Boolean {
             if (!current) return false
+            ensureFocused()
             if (!super.replaceText(start, end, text, newCursorPosition, textAttribute)) return false
-            return flushCommitted()
+            return flushCommitted(force = !textInput)
         }
 
         override fun requestCursorUpdates(mode: Int): Boolean {
@@ -293,6 +313,7 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
 
         override fun setComposingText(text: CharSequence?, cursor: Int): Boolean {
             if (!current || text == null) return false
+            ensureFocused()
             if (shouldCommitStickyModifiedComposing(text, preedit, hasStickyModifier())) {
                 clearPending()
                 preedit = ""
@@ -314,14 +335,14 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
             return true
         }
 
-        private fun flushCommitted(): Boolean {
+        private fun flushCommitted(force: Boolean = false): Boolean {
             val pending = editable ?: return false
-            if (batchDepth > 0) {
-                batchDirty = true
+            if (!force && !batch.shouldFlushNow()) {
                 preedit = pending.toString()
                 invalidate()
                 return true
             }
+            if (force) batch.reset()
             val split = splitCommittedPrefix(
                 pending.toString(),
                 getComposingSpanStart(pending),
@@ -336,13 +357,26 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
         }
 
         override fun commitText(text: CharSequence?, cursor: Int): Boolean {
-            if (!current || text == null || !super.commitText(text, cursor)) return false
-            return flushCommitted()
+            if (!current || text == null) return false
+            ensureFocused()
+            // Fast path: in command mode (or with an armed sticky Ctrl/Alt modifier and no active
+            // preedit), deliver committed text straight to the PTY so an unbalanced IME batch can
+            // never swallow keystrokes.
+            if (preedit.isEmpty() && (!textInput || hasStickyModifier()) && text.isNotEmpty()) {
+                clearPending()
+                preedit = ""
+                val sent = target.commitText(text, 1)
+                inputManager.updateSelection(this@PtyView, 0, 0, -1, -1)
+                invalidate()
+                return sent
+            }
+            if (!super.commitText(text, cursor)) return false
+            return flushCommitted(force = false)
         }
 
         override fun finishComposingText(): Boolean {
             if (!current || !super.finishComposingText()) return false
-            return flushCommitted()
+            return flushCommitted(force = true)
         }
 
         override fun deleteSurroundingText(left: Int, right: Int): Boolean = delete(left, right, false)
@@ -350,6 +384,7 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
 
         private fun delete(left: Int, right: Int, points: Boolean): Boolean {
             if (!current || left < 0 || right < 0) return false
+            ensureFocused()
             val pending = editable ?: return false
             if (pending.isNotEmpty()) {
                 val caret = Selection.getSelectionEnd(pending).coerceIn(0, pending.length)
@@ -376,6 +411,7 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
 
         override fun performEditorAction(action: Int): Boolean {
             if (!current) return false
+            ensureFocused()
             if (preedit.isNotEmpty()) return finishComposingText()
             press(KeyEvent.KEYCODE_ENTER)
             return true
@@ -383,6 +419,14 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
 
         override fun sendKeyEvent(event: KeyEvent): Boolean {
             if (!current) return false
+            ensureFocused()
+            if (event.action == KeyEvent.ACTION_MULTIPLE && event.keyCode == KeyEvent.KEYCODE_UNKNOWN) {
+                val chars = event.characters
+                if (!chars.isNullOrEmpty()) {
+                    if (preedit.isNotEmpty()) finishComposingText()
+                    return target.commitText(chars, 1)
+                }
+            }
             if (event.action == KeyEvent.ACTION_UP && consumedComposingKeys.remove(event.keyCode)) {
                 return true
             }

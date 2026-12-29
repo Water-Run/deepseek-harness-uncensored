@@ -21,7 +21,8 @@ The plugin owns no text of its own beyond the presets it ships. It is a function
 | Field | Values | Default | Meaning |
 |---|---|---|---|
 | `language` | `zh`, `en`, `none` | `zh` | Preset language; `none` mounts no preset while leaving `appends` in place |
-| `presets` | shipped preset ids | `[]` | Presets to mount, in reading order |
+| `presets` | shipped preset ids (`safety/destructive-operations`, `runtime/android-proot`) | `[]` | Presets to mount, in reading order (`runtime/android-proot` also auto-mounts when `DSHU_ANDROID_ENV=1`) |
+| `environmentPrompt` | `boolean` (volatile) | `true` | Enables or withdraws `runtime/*` environment context presets live from General Settings |
 | `appends` | `{ id, text, order? }` | `[]` | Deployment-authored appends, mounted after the presets |
 
 `id` is lower-case segments joined by `/` or `-`; it becomes the section name suffix, so it stays stable across reloads, resume, and forks. `text` is mounted literally (`interpolate: false`), so `{{…}}` in operator prose never becomes a required variable. An explicit `order` overrides the slot, and two appends may not share one.
@@ -38,7 +39,7 @@ The section text participates in ordinary system-prompt admission: changing it s
 
 ## Known Limitations and Deferred Work
 
-- The configuration surface is deployment-only. There is no runtime editing API and no settings page; a deployment that wants user-editable appends needs its own store and a writer, not a wider plugin API.
+- Operator `appends` remain deployment-only; only `environmentPrompt` is exposed as a live volatile General Settings toggle (`settings.configure({ auto: false })` keeps the raw schema out of the auto-generated Plugins settings list).
 - Presets are fixed text shipped in the package. Adding one means adding both its text module and its id to `PRESET_IDS`, which is a build-time change.
 - The section-name alphabet excludes upper case, so an id copied from a display label fails at load rather than being normalized.
 - Orders are relative to the deployment persona suffix. The defaults fill 100-990; an explicit `order` above 999 renders past the reinforcement block the armor package mounts, which is a deployment choice this package does not police.

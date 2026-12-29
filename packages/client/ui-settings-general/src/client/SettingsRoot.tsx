@@ -17,11 +17,13 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import {
-  ConnectionIndicator, Tooltip, useModalLayer, useNarrowViewport,
+  ConnectionIndicator, Tooltip, useMobileFullscreen, useModalLayer, useNarrowViewport,
   IconAgentPresetOutlineMedium, IconArchiveOutlineMedium, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular,
-  IconCloseOutlineRegular, IconDataOutlineMedium, IconPersonalizationOutlineMedium, IconSettingsOutlineMedium, IconUserOutlineMedium,
+  IconCloseOutlineRegular, IconCodeOutlineRegular, IconDataOutlineMedium, IconPersonalizationOutlineMedium,
+  IconSettingsOutlineMedium, IconUserOutlineMedium,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ConnectionIndicatorState } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { SettingsKey } from './locales.ts'
 import type { SettingsRootComponentProps, SettingsSectionRow } from './shell-contract.ts'
 import css from './SettingsRoot.module.css'
 import { DesktopUpdateIndicator } from './DesktopUpdateIndicator.tsx'
@@ -30,6 +32,16 @@ const RECOVERY_CONFIRMATION_MS = 2_000
 
 /** Minimum visible time for the connecting pill; shorter attempts read as flicker. */
 const CONNECTING_MIN_VISIBLE_MS = 800
+
+const SECTION_SUBTITLE_KEYS: Readonly<Record<string, SettingsKey>> = {
+  general: 'mobile.subtitle.general',
+  account: 'mobile.subtitle.account',
+  models: 'mobile.subtitle.models',
+  'agent-presets': 'mobile.subtitle.agent-presets',
+  'remote-connection': 'mobile.subtitle.remote-connection',
+  plugins: 'mobile.subtitle.plugins',
+  'archived-sessions': 'mobile.subtitle.archived-sessions',
+}
 
 /** Nav glyph by section id; unknown ids fall back to the settings gear. */
 function navIcon(id: string) {
@@ -77,11 +89,14 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
   const active = activeRow?.id
   const titleId = useId()
   const narrowViewport = useNarrowViewport()
+  const mobileFullscreen = useMobileFullscreen()
   const desktopChrome = typeof document !== 'undefined' && (
     document.documentElement.hasAttribute('data-windows-titlebar')
     || document.documentElement.dataset.platform === 'darwin'
   )
   const mobileMasterDetail = narrowViewport && !desktopChrome
+  const mobileLandscape = mobileFullscreen && !narrowViewport && !desktopChrome
+  const mobileMode = mobileMasterDetail || mobileLandscape
   const [mobileView, setMobileView] = useState<'list' | 'detail'>(() => activeId !== undefined ? 'detail' : 'list')
   const prevActiveId = useRef(activeId)
   useEffect(() => {
@@ -107,14 +122,19 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
   // chrome row that declares window drag after it would override its subtraction.
   // Beside the root, base.css's `body > :not(#root)` rule subtracts it instead.
   return createPortal((
-    <div className={css.overlay} role="presentation" data-mobile-settings={mobileMasterDetail ? 'true' : undefined}>
+    <div
+      className={css.overlay}
+      role="presentation"
+      data-mobile-settings={mobileMode ? 'true' : undefined}
+      data-mobile-settings-landscape={mobileLandscape ? 'true' : undefined}
+    >
       <div className={css.mask} aria-hidden="true" onClick={onClose} />
       <div
         ref={panel}
         tabIndex={-1}
         data-shortcut-modal="settings"
         data-settings-mobile-view={mobileMasterDetail ? (inMobileList ? 'list' : 'detail') : undefined}
-        className={clsx(css.panel, mobileMasterDetail && css.mobilePanel)}
+        className={clsx(css.panel, mobileMode && css.mobilePanel)}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -123,17 +143,20 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
             places from its grid: title and header share the first row, the
             navigation and the active section the second. */}
         <div
-          className={clsx(css.navTitle, inMobileDetail && css.navTitleWithBack)}
+          className={clsx(css.navTitle, mobileMode && css.navTitleWithBack)}
           id={titleId}
           tabIndex={-1}
           data-modal-autofocus={active === undefined || inMobileList ? '' : undefined}
         >
-          {inMobileDetail && rows.length > 0 && (
+          {mobileMode && (
             <button
               type="button"
               className={css.mobileBack}
-              aria-label={t('back')}
-              onClick={() => { setMobileView('list') }}
+              aria-label={inMobileDetail ? t('back') : t('close')}
+              onClick={() => {
+                if (inMobileDetail && rows.length > 0) setMobileView('list')
+                else onClose()
+              }}
             >
               <IconChevronLeftOutlineRegular size={18} />
             </button>
@@ -145,37 +168,61 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
         {!inMobileDetail && (
           <nav className={css.nav}>
             <div className={css.navList}>
-              {rows.map(row => (
-                <button
-                  key={row.id}
-                  type="button"
-                  className={clsx(css.navCell, !inMobileList && row.id === active && css.active)}
-                  aria-current={!inMobileList && row.id === active ? 'true' : undefined}
-                  data-modal-autofocus={!inMobileList && row.id === active ? '' : undefined}
-                  onFocus={(event) => { event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}
-                  onClick={() => {
-                    onSelect(row.id)
-                    if (mobileMasterDetail) setMobileView('detail')
-                  }}
-                >
-                  <span className={css.navIcon} aria-hidden="true">
-                    {renderSlot('settings.section.icon', { size: 16, active: !inMobileList && row.id === active }, {
-                      only: row.id, fallback: navIcon(row.id),
-                    })}
-                  </span>
-                  <span className={css.navLabel}>{row.label}</span>
-                  {inMobileList && <IconChevronRightOutlineRegular size={16} className={css.mobileChevron} aria-hidden="true" />}
-                </button>
-              ))}
+              {rows.map((row) => {
+                const subtitleKey = SECTION_SUBTITLE_KEYS[row.id]
+                return (
+                  <button
+                    key={row.id}
+                    type="button"
+                    className={clsx(css.navCell, !inMobileList && row.id === active && css.active)}
+                    aria-label={inMobileList ? row.label : undefined}
+                    aria-current={!inMobileList && row.id === active ? 'true' : undefined}
+                    data-modal-autofocus={!inMobileList && row.id === active ? '' : undefined}
+                    onFocus={(event) => { event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}
+                    onClick={() => {
+                      onSelect(row.id)
+                      if (mobileMasterDetail) setMobileView('detail')
+                    }}
+                  >
+                    <span className={css.navIcon} data-section-id={row.id} aria-hidden="true">
+                      {renderSlot('settings.section.icon', { size: 16, active: !inMobileList && row.id === active }, {
+                        only: row.id, fallback: navIcon(row.id),
+                      })}
+                    </span>
+                    <span className={css.navCopy}>
+                      <span className={css.navLabel}>{row.label}</span>
+                      {inMobileList && subtitleKey !== undefined && (
+                        <span className={css.navSubtitle}>{t(subtitleKey)}</span>
+                      )}
+                    </span>
+                    {inMobileList && <IconChevronRightOutlineRegular size={16} className={css.mobileChevron} aria-hidden="true" />}
+                  </button>
+                )
+              })}
             </div>
+            {inMobileList && (
+              <div className={css.mobileConfigGroup}>
+                <div className={css.mobileGroupTitle}>{t('mobile.group.config')}</div>
+                <div className={css.mobileConfigCard}>
+                  <span className={css.mobileConfigIcon} aria-hidden="true">
+                    <IconCodeOutlineRegular size={16} />
+                  </span>
+                  {renderSlot('settings.action', {})}
+                  <span className={css.mobileConfigSubtitle} aria-hidden="true">{t('mobile.openDocumentSubtitle')}</span>
+                  <IconChevronRightOutlineRegular size={16} className={css.mobileConfigChevron} aria-hidden="true" />
+                </div>
+              </div>
+            )}
           </nav>
         )}
         <div className={css.header}>
-          {!inMobileDetail && <div className={css.actions}>{renderSlot('settings.action', {})}</div>}
-          <button type="button" className={css.close} onClick={onClose}>
-            <IconCloseOutlineRegular size={14} />
-            <span className={css.hiddenLabel}>{renderSlot('settings.close', {})}</span>
-          </button>
+          {!mobileMasterDetail && <div className={css.actions}>{renderSlot('settings.action', {})}</div>}
+          {!mobileMode && (
+            <button type="button" className={css.close} onClick={onClose}>
+              <IconCloseOutlineRegular size={14} />
+              <span className={css.hiddenLabel}>{renderSlot('settings.close', {})}</span>
+            </button>
+          )}
         </div>
         {!inMobileList && (
           <div className={css.options}>

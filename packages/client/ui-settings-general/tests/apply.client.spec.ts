@@ -113,7 +113,7 @@ describe('ui-settings-general apply', () => {
     expect(c.ctx.slots.spec('settings.general.item')).toEqual({ kind: 'list', scope: 'root' })
     // The shared developer-tool control and the version row belong to General; onboarding remains feature-owned.
     const generalRows = c.ctx.slots.entries('settings.general.item').filter(row => row.locale === NS)
-    expect(generalRows.map(row => row.options.id)).toEqual(['developer-tools', 'current-version'])
+    expect(generalRows.map(row => row.options.id)).toEqual(['developer-tools', 'environment-prompt', 'current-version'])
     expect(c.ctx.slots.entries('settings.general.item').find(row => row.options.id === 'current-version')!.inject).toBeUndefined()
     expect(c.ctx.slots.entries('settings.onboarding').filter(row => row.locale === NS)).toEqual([])
     const developer = developerToolsRowOf(c)
@@ -397,7 +397,7 @@ describe('ui-settings-general apply', () => {
       expect(ownEntries(c, name)[0]).not.toBe(before[index])
     })
     expect(c.ctx.slots.spec('settings.general.item')).toEqual({ kind: 'list', scope: 'root' })
-    expect(c.ctx.slots.entries('settings.general.item').filter(row => row.locale === NS).map(row => row.options.id)).toEqual(['developer-tools', 'current-version'])
+    expect(c.ctx.slots.entries('settings.general.item').filter(row => row.locale === NS).map(row => row.options.id)).toEqual(['developer-tools', 'environment-prompt', 'current-version'])
     // The recovered registrations still ride the locale path.
     const english = localeView('en', 1)
     const chinese = localeView('zh', 2)

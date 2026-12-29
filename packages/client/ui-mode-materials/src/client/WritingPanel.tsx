@@ -372,7 +372,7 @@ export function WritingPanel({ operations, t, scope, listing }: WritingPanelProp
       </ul>
     </section>}
 
-    <Modal open={reading !== undefined} onClose={() => { setReading(undefined) }} closeLabel={t('close')}
+    <Modal open={reading !== undefined} mobileFullscreen onClose={() => { setReading(undefined) }} closeLabel={t('close')}
       title={reading?.title ?? ''} className={css.reportDialog as string}
       footer={<Button variant="outline" onClick={() => { setReading(undefined) }}>{t('close')}</Button>}>
       {reading === undefined ? null : <>

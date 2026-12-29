@@ -303,34 +303,34 @@ export class AgentPresetRegistry extends TypertRemoteService {
   securityEntryState(): SecurityEntryState { return this.readSecurityEntry() }
 
   /**
-   * Open the first-entry challenge for one new main conversation.
-   * @param sessionId - Blank top-level conversation the confirmation belongs to.
+   * Open the first-entry challenge for one new main conversation, or for a sessionless Hero (`null`).
+   * @param sessionId - Blank top-level conversation the confirmation belongs to, or null before a session exists.
    * @param locale - Language of the declaration the Host will accept.
    * @returns Single-use challenge with the required authorization declaration.
    * @throws RemoteError `security-entry/disabled` when this deployment does not require the acknowledgement.
    * @throws RemoteError `security-entry/consumed` when this Host lifetime already acknowledged it.
-   * @throws RemoteError `security-entry/session` when the target is not a new main conversation.
+   * @throws RemoteError `security-entry/session` when a non-null target is not a new main conversation.
    */
   @Remote('beginSecurityEntry')
-  beginSecurityEntry(sessionId: SessionId, locale: SecurityEntryLocale): SecurityEntryChallenge {
+  beginSecurityEntry(sessionId: SessionId | null, locale: SecurityEntryLocale): SecurityEntryChallenge {
     this.assertPolicyOwner()
     this.assertSecurityEntryEnabled()
     if (this.securityEntry.read().acknowledged) {
       throw new RemoteError('security-entry/consumed', 'The security-mode notice is already confirmed for this launch.', { acknowledged: true })
     }
-    this.assertNewMainSession(sessionId)
+    if (sessionId !== null) this.assertNewMainSession(sessionId)
     return this.securityEntry.begin(sessionId, locale)
   }
 
   /**
    * Record the Host-lifetime acknowledgement after the reading interval and any declaration.
    * @param id - Challenge returned by beginSecurityEntry.
-   * @param sessionId - Same conversation the challenge was opened for.
+   * @param sessionId - Same conversation (or null) the challenge was opened for.
    * @param declaration - Exact declaration the challenge issued.
    * @returns Updated runtime state.
    */
   @Remote('confirmSecurityEntry')
-  confirmSecurityEntry(id: SecurityEntryChallengeId, sessionId: SessionId, declaration: string): SecurityEntryState {
+  confirmSecurityEntry(id: SecurityEntryChallengeId, sessionId: SessionId | null, declaration: string): SecurityEntryState {
     this.assertPolicyOwner()
     this.assertSecurityEntryEnabled()
     this.securityEntry.confirm(sessionId, id, declaration)

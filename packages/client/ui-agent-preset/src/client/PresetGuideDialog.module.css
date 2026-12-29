@@ -58,18 +58,24 @@
   color: var(--dsw-mode-label-ink);
 }
 
-.guideClose {
-  width: 32px;
-  height: 32px;
-  min-height: 32px;
+.guideClose,
+.guideBack {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
   padding: 0;
-  border-radius: var(--dsw-radius-md);
+  border-radius: 999px;
   color: var(--dsw-mode-label-ink);
-  background: color-mix(in srgb, var(--dsw-mode-label-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--dsw-mode-label-ink) 12%, transparent);
+}
+
+.guideBack {
+  margin-left: -4px;
 }
 
 @media (hover: hover) {
-  .guideHeader .guideClose:hover {
+  .guideHeader .guideClose:hover,
+  .guideHeader .guideBack:hover {
     color: var(--dsw-mode-label-ink);
     background: color-mix(in srgb, var(--dsw-mode-label-ink) 22%, transparent);
   }
@@ -203,8 +209,17 @@
   margin-bottom: 0;
 }
 
-@media (max-width: 480px) {
-  .guideHeader { padding: 20px 18px; }
-  .guideTabs, .securityTabs { margin-inline: 18px; width: calc(100% - 36px); }
-  .guidePanel { padding-inline: 18px; padding-bottom: 20px; }
+@media (max-width: 600px), (pointer: coarse) and (max-height: 480px) {
+  .guideDialog {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+  }
+
+  .guideHeader { padding: 14px 16px 16px; }
+  .guideIcon { width: 34px; height: 34px; }
+  .guideTitle { font-size: 19px; line-height: 26px; }
+  .guideIntro { margin-top: 10px; font-size: 13px; line-height: 20px; }
+  .guideTabs, .securityTabs { margin: 14px 16px; width: calc(100% - 32px); }
+  .guidePanel { flex: 1 1 0; padding: 0 16px max(24px, env(safe-area-inset-bottom)); }
 }

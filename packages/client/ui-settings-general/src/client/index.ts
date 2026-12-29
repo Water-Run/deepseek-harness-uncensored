@@ -42,6 +42,11 @@ import { CloseLabel, HeaderContent, TriggerContent } from './chrome.tsx'
 import { GeneralSection } from './GeneralSection.tsx'
 import { CurrentVersionRow } from './CurrentVersionRow.tsx'
 import { DeveloperToolsRow, type DeveloperToolsRowInjected } from './DeveloperToolsRow.tsx'
+import {
+  EnvironmentPromptRow,
+  type EnvironmentPromptFormValue,
+  type EnvironmentPromptRowInjected,
+} from './EnvironmentPromptRow.tsx'
 import { registerAndroidPanels } from './android-panels.ts'
 import { SettingsDocumentAction, SettingsDocumentToast } from './SettingsDocumentAction.tsx'
 import type { SettingsDocumentActionInjected } from './SettingsDocumentAction.tsx'
@@ -99,6 +104,16 @@ export function apply(ctx: ClientContext): void {
       },
     }),
   }, DeveloperToolsRow))
+  ctx.slots.inject('settings.general.item', () => ctx.slots.register({
+    name: 'settings.general.item', id: 'environment-prompt', order: 16, locale: NS,
+    inject: (): EnvironmentPromptRowInjected => {
+      const form = ctx.configForms.get<EnvironmentPromptFormValue>('prompt-appends')
+      return {
+        hooks: { environmentPrompt: form },
+        setEnabled: enabled => form.set('environmentPrompt', enabled),
+      }
+    },
+  }, EnvironmentPromptRow))
   // Version information follows the core preferences.
   ctx.slots.inject('settings.general.item', () => ctx.slots.register({
     name: 'settings.general.item', id: 'current-version', order: 100, locale: NS,

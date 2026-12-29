@@ -1,5 +1,8 @@
 /** Shared native-open status for delivery cards, the changed-files card, and closing-message file mentions. */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import {
+  ANDROID_NATIVE_EXTERNAL_ID, hasAndroidNativeOpen, invokeAndroidNativeOpen,
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { changedFileUrl } from '../changes.ts'
 import { presentedFileUrl, PRESENT_HOST_ROUTE, isPresentedHost, type PresentedAction, type PresentedHost } from '../presented.ts'
@@ -42,13 +45,14 @@ export class PresentedOpenController {
    * @param index - original file index within that event.
    * @param action - default application open or file-manager reveal.
    * @param application - registered handler identifier for an explicit application choice.
+   * @param absolutePath - resolved Host path when available for local Android native routing.
    * @returns the settled outcome after publishing card status; a dropped
    * request reports `{ kind: 'skipped' }` and announces nothing.
    */
   open(
-    sessionId: SessionId, seq: number, index: number, action: PresentedAction = 'open', application?: string,
+    sessionId: SessionId, seq: number, index: number, action: PresentedAction = 'open', application?: string, absolutePath?: string,
   ): Promise<PresentedOpenOutcome> {
-    return this.openUrl(presentedFileUrl(sessionId, seq, index), action, application)
+    return this.openUrl(presentedFileUrl(sessionId, seq, index), action, application, absolutePath)
   }
 
   /**
@@ -58,20 +62,21 @@ export class PresentedOpenController {
    * @param index - original file index within that event.
    * @param action - application open or file-manager reveal.
    * @param application - registered handler identifier for an explicit application choice.
+   * @param absolutePath - resolved Host path when available for local Android native routing.
    * @returns the settled outcome after publishing card status; a dropped
    * request reports `{ kind: 'skipped' }` and announces nothing.
    */
   openChanged(
-    sessionId: SessionId, seq: number, index: number, action: PresentedAction = 'open', application?: string,
+    sessionId: SessionId, seq: number, index: number, action: PresentedAction = 'open', application?: string, absolutePath?: string,
   ): Promise<PresentedOpenOutcome> {
-    return this.openUrl(changedFileUrl(sessionId, seq, index), action, application)
+    return this.openUrl(changedFileUrl(sessionId, seq, index), action, application, absolutePath)
   }
 
-  private async openUrl(url: string, action: PresentedAction, application?: string): Promise<PresentedOpenOutcome> {
+  private async openUrl(url: string, action: PresentedAction, application?: string, absolutePath?: string): Promise<PresentedOpenOutcome> {
     const phase = this.state.getSnapshot()[url]
     if (this.lifetime.signal.aborted || phase === 'opening' || phase === 'revealing') return { kind: 'skipped' }
     this.state.update((state) => { state[url] = action === 'open' ? 'opening' : 'revealing' })
-    const task = this.request(url, action, application)
+    const task = this.request(url, action, application, absolutePath)
     this.pending.add(task)
     try {
       return await task
@@ -109,6 +114,10 @@ export class PresentedOpenController {
   }
 
   private async readHost(signal: AbortSignal): Promise<void> {
+    if (hasAndroidNativeOpen()) {
+      if (!signal.aborted) this.host.set({ name: 'Android', available: true, fileManager: 'directory' })
+      return
+    }
     let host: PresentedHost | 'error' = 'error'
     try {
       const response = await fetch(PRESENT_HOST_ROUTE, { signal })
@@ -128,17 +137,29 @@ export class PresentedOpenController {
     await Promise.all(this.pending)
   }
 
-  private async request(url: string, action: PresentedAction, application?: string): Promise<PresentedOpenOutcome> {
+  private async request(url: string, action: PresentedAction, application?: string, absolutePath?: string): Promise<PresentedOpenOutcome> {
     const failure = action === 'open' ? 'error' : 'revealError'
     let phase: PresentedOpenPhase | undefined
-    try {
-      const target = action === 'reveal' ? `${url}&action=reveal`
-        : application === undefined ? url : `${url}&application=${encodeURIComponent(application)}`
-      const response = await fetch(target, { method: 'POST', signal: this.lifetime.signal })
-      if (!response.ok) phase = response.status === 422 ? 'nativeUnavailable' : failure
-    } catch {
-      // Transport failures share the retryable card state with Host open failures.
-      phase = failure
+    if (hasAndroidNativeOpen()) {
+      if (absolutePath !== undefined && absolutePath.startsWith('/')) {
+        const nativeAction = action === 'reveal'
+          ? 'reveal'
+          : application === ANDROID_NATIVE_EXTERNAL_ID ? 'open-external' : 'open'
+        const ok = await invokeAndroidNativeOpen(nativeAction, absolutePath)
+        if (!ok) phase = failure
+      } else {
+        phase = 'nativeUnavailable'
+      }
+    } else {
+      try {
+        const target = action === 'reveal' ? `${url}&action=reveal`
+          : application === undefined ? url : `${url}&application=${encodeURIComponent(application)}`
+        const response = await fetch(target, { method: 'POST', signal: this.lifetime.signal })
+        if (!response.ok) phase = response.status === 422 ? 'nativeUnavailable' : failure
+      } catch {
+        // Transport failures share the retryable card state with Host open failures.
+        phase = failure
+      }
     }
     if (!this.lifetime.signal.aborted) {
       this.state.update((state) => {

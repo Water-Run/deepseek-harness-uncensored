@@ -168,7 +168,7 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
     )
   return <section className={css.section}>
     <header className={css.header}>
-      <h2 className={css.title}>{t('pageTitle')}</h2>
+      <h2 className={css.title} data-settings-section-title="">{t('pageTitle')}</h2>
       <p className={css.intro}>{t('sectionIntro')}</p>
     </header>
     {state.error === null ? null : <p className={css.error} role="alert">{state.error}</p>}
@@ -302,7 +302,7 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
       </div>
     </section>}
     {guide === null ? null : <PresetGuideDialog guide={guide.content} initialPage={guide.page} t={t} onClose={() => { setGuide(null) }} />}
-    <Modal open={viewed !== null} onClose={closeViewer} closeLabel={t('close')}
+    <Modal open={viewed !== null} mobileFullscreen onClose={closeViewer} closeLabel={t('close')}
       onKeyDownCapture={(event) => {
         if (event.key === 'Escape') {
           event.preventDefault()

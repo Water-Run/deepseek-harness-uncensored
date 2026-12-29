@@ -12,4 +12,5 @@ exec "$PREFIX/bin/proot-distro" login dshu-fedora-45 --isolated \
     -- /usr/bin/env HOME="$HOME" USER=root SHELL=/usr/bin/fish LANG=C.UTF-8 TERM=xterm-256color \
     COLORTERM=truecolor PATH=/opt/dshu/bin:/usr/local/bin:/usr/bin:/bin \
     XDG_CONFIG_DIRS=/opt/dshu/etc/xdg:/etc/xdg TMPDIR=/tmp \
+    DSHU_ANDROID_ENV=1 \
     DSH_UNCENSORED_HOME="$HOME/.dsh-uncensored" DSH_HOME="$HOME/.dsh-uncensored" "$@"

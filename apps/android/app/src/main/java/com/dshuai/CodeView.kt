@@ -39,7 +39,13 @@ internal class CodeView(
     private var palette: Palette,
     private val openLink: (Uri) -> Unit = { openInSystemBrowser(context, it) },
 ) : LinearLayout(context) {
-    val editor = CodeEditor(context)
+    val editor: CodeEditor = object : CodeEditor(context) {
+        override fun onCreateInputConnection(outAttrs: EditorInfo): android.view.inputmethod.InputConnection? {
+            val connection = super.onCreateInputConnection(outAttrs)
+            outAttrs.imeOptions = outAttrs.imeOptions or EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_FULLSCREEN
+            return connection
+        }
+    }
     val markdown = grammars[path.toFile().extension.lowercase()] == "markdown"
     var previewing = markdown
         private set

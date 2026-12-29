@@ -84,9 +84,6 @@ export class AgentPresetSeatController {
   /** Only the newest roster read may publish after overlapping refreshes. */
   private loadGeneration = 0
 
-  /** A protected pick waiting for the first blank session that can receive it. */
-  private deferred: string | undefined
-
   constructor(
     private readonly ctx: ClientContext,
     /** The session the hero is about to hand over to, when there is one. */
@@ -199,13 +196,9 @@ export class AgentPresetSeatController {
     await this.entry.ready()
     if (!this.entry.protects(preset) || this.entry.acknowledged()) return true
     const session = this.currentSession()
-    if (session === undefined) {
-      this.deferred = preset
-      return false
-    }
-    if (!session.blank) return true
+    if (session !== undefined && !session.blank) return true
     this.set({ busy: true })
-    try { return await this.entry.request(session.id) } finally { this.set({ busy: false }) }
+    try { return await this.entry.request(session?.id ?? null) } finally { this.set({ busy: false }) }
   }
 
   /**
@@ -219,14 +212,6 @@ export class AgentPresetSeatController {
   async apply(): Promise<AgentPresetApplyOutcome> {
     if (this.store.getSnapshot().busy) return UNCHANGED
     const session = this.currentSession()
-    const deferred = this.deferred
-    if (deferred !== undefined && session !== undefined) {
-      this.deferred = undefined
-      // A started conversation cannot receive the deferred pick; its own mode
-      // control follows the established-conversation policy instead.
-      if (!session.blank || !await this.collectEntry(deferred)) return UNCHANGED
-      this.stage(deferred)
-    }
     const staged = this.staged.id
     if (staged === undefined) {
       const current = session === undefined ? this.fallback : presetOf(session) ?? ''
@@ -239,6 +224,8 @@ export class AgentPresetSeatController {
     // host refuses the swap, so the stage is no longer meaningful.
     if (!session.blank || presetOf(session) === staged) {
       this.clearStage()
+      const current = presetOf(session) ?? ''
+      if (current !== this.store.getSnapshot().current) this.set({ current })
       return UNCHANGED
     }
     this.clearStage()

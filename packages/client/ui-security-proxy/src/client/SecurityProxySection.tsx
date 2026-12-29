@@ -361,7 +361,7 @@ function DetailDialog({ detail, failed, onClose, t }: {
     limits?.responseCapture === undefined ? undefined : t(`securityProxy.detail.responseCaptureLimit.${limits.responseCapture}`),
     limits?.responseStorage && t('securityProxy.detail.responseStorageLimit'),
   ].filter(Boolean).join(' ') || (detail?.bodyTruncated ? t('securityProxy.detail.truncated') : '')
-  return <Modal open={open} onClose={onClose} title={t('securityProxy.detail.title')} closeLabel={t('securityProxy.detail.close')}>
+  return <Modal open={open} mobileFullscreen onClose={onClose} title={t('securityProxy.detail.title')} closeLabel={t('securityProxy.detail.close')}>
     {failed
       ? <p role="alert">{t('securityProxy.detail.failed')}</p>
       : detail !== null && <>

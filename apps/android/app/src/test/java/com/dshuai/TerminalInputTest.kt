@@ -1,12 +1,62 @@
 package com.dshuai
 
+import android.text.InputType
 import android.view.KeyEvent
+import android.view.inputmethod.EditorInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TerminalInputTest {
+    @Test fun terminalInputTypeNeverRequestsPasswordOrSecureKeyboard() {
+        val cmdType = terminalInputType(textInput = false)
+        val imeType = terminalInputType(textInput = true)
+        assertEquals(InputType.TYPE_NULL, cmdType)
+        val passwordVariations = setOf(
+            InputType.TYPE_TEXT_VARIATION_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+            InputType.TYPE_NUMBER_VARIATION_PASSWORD,
+        )
+        for (type in listOf(cmdType, imeType)) {
+            val variation = type and InputType.TYPE_MASK_VARIATION
+            assertFalse("Terminal inputType=$type must never request password/secure keyboard", variation in passwordVariations)
+            assertEquals("Terminal inputType must not combine MULTI_LINE", 0, type and InputType.TYPE_TEXT_FLAG_MULTI_LINE)
+        }
+        assertEquals(InputType.TYPE_CLASS_TEXT, imeType and InputType.TYPE_MASK_CLASS)
+        assertTrue((imeType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0)
+        val opts = terminalImeOptions()
+        assertTrue((opts and EditorInfo.IME_FLAG_NO_FULLSCREEN) != 0)
+        assertTrue((opts and EditorInfo.IME_FLAG_NO_EXTRACT_UI) != 0)
+    }
+
+    @Test fun batchGuardAlwaysAcknowledgesBeginAndFlushesOnOuterEndOrReset() {
+        val guard = TerminalBatchGuard()
+        assertTrue(guard.shouldFlushNow())
+        assertTrue("beginBatchEdit MUST return true so IMEs pair endBatchEdit", guard.begin())
+        assertEquals(1, guard.depth)
+        assertFalse(guard.shouldFlushNow())
+        assertTrue(guard.dirty)
+        // Nested batch from BaseInputConnection.commitText inside an IME batch
+        assertTrue(guard.begin())
+        assertEquals(2, guard.depth)
+        assertEquals(true to false, guard.end())
+        assertEquals(1, guard.depth)
+        // Outer endBatchEdit flushes accumulated commit
+        assertEquals(false to true, guard.end())
+        assertEquals(0, guard.depth)
+        assertFalse(guard.dirty)
+        // Extra defensive endBatchEdit stays clamped at 0
+        assertEquals(false to false, guard.end())
+        // Reset clears leaked depth from a buggy ROM IME
+        guard.begin()
+        guard.shouldFlushNow()
+        guard.reset()
+        assertEquals(0, guard.depth)
+        assertTrue(guard.shouldFlushNow())
+    }
+
     @Test fun preImePassesPlainKeysAndImeSwitchesToIme() {
         val plainKeys = listOf(
             KeyEvent.KEYCODE_A,

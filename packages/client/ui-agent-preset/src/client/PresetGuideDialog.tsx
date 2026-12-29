@@ -2,7 +2,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { Button, IconCloseOutlineRegular, IconListPenOutlineRegular, MarkdownText, Modal, SegmentedTabs, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, IconChevronLeftOutlineRegular, IconCloseOutlineRegular, IconListPenOutlineRegular, MarkdownText, Modal, SegmentedTabs, Tag, useMobileFullscreen } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { AgentPresetSettingsKey } from './locales.ts'
 import { PresetIcon } from './PresetIcon.tsx'
 import { SecurityLibrary } from './SecurityLibrary.tsx'
@@ -100,6 +100,7 @@ export function PresetGuideDialog({ guide, initialPage, t, onClose }: {
   onClose: () => void
 }): ReactNode {
   const [page, setPage] = useState<PresetGuidePage | 'library' | 'review'>(initialPage)
+  const mobileFullscreen = useMobileFullscreen()
   const guideId = useId()
   const tab = (value: typeof page, label: string) => ({
     value, label, id: `${guideId}-${value}-tab`, panelId: `${guideId}-${value}-panel`,
@@ -125,15 +126,22 @@ export function PresetGuideDialog({ guide, initialPage, t, onClose }: {
   }
 
   return (
-    <Modal open headless onClose={onClose} title={t(guide.name)} className={`${css.guideDialog} ${modeCard[modeTone(guide.id)]}`}>
+    <Modal open headless mobileFullscreen onClose={onClose} title={t(guide.name)} className={`${css.guideDialog} ${modeCard[modeTone(guide.id)]}`}>
       <div ref={content} className={css.guideLayout} role="presentation" onKeyDownCapture={onKeyDown}>
         <div className={css.guideHeader}>
           <div className={css.guideTitleRow}>
+            {mobileFullscreen && (
+              <Button variant="ghost" className={css.guideBack} aria-label={t('close')} onClick={onClose}>
+                <IconChevronLeftOutlineRegular size={18} />
+              </Button>
+            )}
             <span className={css.guideIcon} aria-hidden="true"><PresetIcon id={guide.id} size={20} /></span>
             <h2 className={css.guideTitle}>{t(guide.name)}</h2>
-            <Button variant="ghost" className={css.guideClose} aria-label={t('close')} onClick={onClose}>
-              <IconCloseOutlineRegular size={18} />
-            </Button>
+            {!mobileFullscreen && (
+              <Button variant="ghost" className={css.guideClose} aria-label={t('close')} onClick={onClose}>
+                <IconCloseOutlineRegular size={18} />
+              </Button>
+            )}
           </div>
           <p className={css.guideIntro}>{t(guide.intro)}</p>
         </div>

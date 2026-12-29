@@ -598,7 +598,7 @@ export function CaseWorkbench(props: CaseWorkbenchProps): ReactNode {
       <p className={css.intro}>{t('security.deleteCaseBody', { slug: open?.slug ?? '' })}</p>
     </Modal>
 
-    <Modal open={report !== undefined} onClose={() => { setReport(undefined); setCopied(false) }}
+    <Modal open={report !== undefined} mobileFullscreen onClose={() => { setReport(undefined); setCopied(false) }}
       closeLabel={t('close')} title={t('security.reportTitle')} className={css.reportDialog as string}
       footer={<>
         <Button variant="ghost" onClick={() => { void copyReport() }}>

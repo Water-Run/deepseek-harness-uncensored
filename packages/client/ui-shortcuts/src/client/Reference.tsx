@@ -1,6 +1,6 @@
 /** Searchable editable shortcut reference and its General Settings row. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Button, IconCloseOutlineRegular, IconRefreshOutlineRegular, Modal, ShortcutKeys, Tooltip, Toast, focusWithoutRing, isBehindModal, rankByName } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, IconChevronLeftOutlineRegular, IconCloseOutlineRegular, IconRefreshOutlineRegular, Modal, ShortcutKeys, Tooltip, Toast, focusWithoutRing, isBehindModal, rankByName, useMobileFullscreen } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ObservableSnapshot, PropsStore } from '@deepseek-ai/dsh-client-store'
 import type { ShortcutCatalogEntry, ShortcutPlatform, Shortcuts } from '@deepseek-ai/dsh-client-shortcuts/client'
@@ -152,18 +152,26 @@ export function ShortcutReference({
       focusWithoutRing(input)
     }
   }, [open, resetRevision, modifiedCount])
-  return <><Modal open={open} onClose={closeReference} title={t('title')} headless
+  const mobileFullscreen = useMobileFullscreen()
+  return <><Modal open={open} mobileFullscreen onClose={closeReference} title={t('title')} headless
     shortcutModal="shortcuts" className={css.dialog as string}>
     <div className={css.contents} onPointerDownCapture={(event) => {
       if (target === null || busy || !(event.target instanceof Element) || event.target.closest('button, input, a, [contenteditable="true"], [role="group"]') !== null) return
       event.preventDefault()
       closeEditor()
     }}>
-      <header className={css.header}>
+      <header className={mobileFullscreen ? css.mobileHeader : css.header}>
+        {mobileFullscreen && (
+          <button type="button" className={css.mobileBack} aria-label={t('close')} disabled={busy} onClick={closeReference}>
+            <IconChevronLeftOutlineRegular size={18} />
+          </button>
+        )}
         <h2 className={css.title}>{t('title')}</h2>
-        <button type="button" className={css.close} aria-label={t('close')} disabled={busy} onClick={closeReference}>
-          <IconCloseOutlineRegular size={14} />
-        </button>
+        {!mobileFullscreen && (
+          <button type="button" className={css.close} aria-label={t('close')} disabled={busy} onClick={closeReference}>
+            <IconCloseOutlineRegular size={14} />
+          </button>
+        )}
       </header>
       <div className={css.searchRow}>
         <div className={css.searchField} role="search" aria-label={t('search')}>

@@ -240,16 +240,16 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'Deployment policy and runtime acknowledgement.',
       },
       {
-        signature: '@Remote(\'beginSecurityEntry\') beginSecurityEntry(sessionId: SessionId, locale: SecurityEntryLocale): SecurityEntryChallenge',
-        description: 'Open the first-entry challenge for one new main conversation.',
-        parameters: [{ name: 'sessionId', description: 'Blank top-level conversation the confirmation belongs to.' }, { name: 'locale', description: 'Language of the declaration the Host will accept.' }],
+        signature: '@Remote(\'beginSecurityEntry\') beginSecurityEntry(sessionId: SessionId | null, locale: SecurityEntryLocale): SecurityEntryChallenge',
+        description: 'Open the first-entry challenge for one new main conversation, or for a sessionless Hero (`null`).',
+        parameters: [{ name: 'sessionId', description: 'Blank top-level conversation the confirmation belongs to, or null before a session exists.' }, { name: 'locale', description: 'Language of the declaration the Host will accept.' }],
         returns: 'Single-use challenge with the required authorization declaration.',
-        throws: ['RemoteError `security-entry/disabled` when this deployment does not require the acknowledgement.', 'RemoteError `security-entry/consumed` when this Host lifetime already acknowledged it.', 'RemoteError `security-entry/session` when the target is not a new main conversation.'],
+        throws: ['RemoteError `security-entry/disabled` when this deployment does not require the acknowledgement.', 'RemoteError `security-entry/consumed` when this Host lifetime already acknowledged it.', 'RemoteError `security-entry/session` when a non-null target is not a new main conversation.'],
       },
       {
-        signature: '@Remote(\'confirmSecurityEntry\') confirmSecurityEntry(id: SecurityEntryChallengeId, sessionId: SessionId, declaration: string): SecurityEntryState',
+        signature: '@Remote(\'confirmSecurityEntry\') confirmSecurityEntry(id: SecurityEntryChallengeId, sessionId: SessionId | null, declaration: string): SecurityEntryState',
         description: 'Record the Host-lifetime acknowledgement after the reading interval and any declaration.',
-        parameters: [{ name: 'id', description: 'Challenge returned by beginSecurityEntry.' }, { name: 'sessionId', description: 'Same conversation the challenge was opened for.' }, { name: 'declaration', description: 'Exact declaration the challenge issued.' }],
+        parameters: [{ name: 'id', description: 'Challenge returned by beginSecurityEntry.' }, { name: 'sessionId', description: 'Same conversation (or null) the challenge was opened for.' }, { name: 'declaration', description: 'Exact declaration the challenge issued.' }],
         returns: 'Updated runtime state.',
       },
       {

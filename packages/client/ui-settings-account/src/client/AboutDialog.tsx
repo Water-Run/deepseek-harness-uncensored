@@ -1,6 +1,6 @@
 /** Build identity and this fork's GitHub release status. */
 import { useEffect, useRef, useState } from 'react'
-import { Button, FishLogo, IconCloseOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, FishLogo, IconChevronLeftOutlineRegular, IconCloseOutlineRegular, Modal, useMobileFullscreen } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { AccountMenuProps } from './AccountMenu.tsx'
 import { GitHubIcon } from './GitHubIcon.tsx'
 import { checkRelease } from './release-check.ts'
@@ -69,6 +69,7 @@ export function AboutDialog({ t, close, open = true, openUpdates }: {
   const kunaVersion = process.env.DSH_CLIENT_KUNA_VERSION
   const defenseCount = process.env.DSH_CLIENT_DEFENSE_COUNT
   const defenseCommit = process.env.DSH_CLIENT_DEFENSE_COMMIT
+  const mobileFullscreen = useMobileFullscreen()
   const [notice, setNotice] = useState<ReleaseNotice>({ phase: 'checking' })
   const [check, setCheck] = useState(0)
   const [now, setNow] = useState(Date.now)
@@ -98,15 +99,18 @@ export function AboutDialog({ t, close, open = true, openUpdates }: {
     return () => { clearTimeout(timer) }
   }, [open, notice.retryAt, now])
   return <Modal open={open} onClose={close} headless mobileFullscreen title={t('about')} enter="fade" className={css.dialog ?? ''}>
-    <header className={css.mobileBar}>
-      <span className={css.mobileBarTitle}>{t('about')}</span>
-      <button type="button" className={css.mobileClose} aria-label={t('close')} onClick={close}>
+    {mobileFullscreen ? (
+      <header className={css.mobileBar}>
+        <button type="button" className={css.mobileBack} aria-label={t('close')} onClick={close}>
+          <IconChevronLeftOutlineRegular size={18} />
+        </button>
+        <span className={css.mobileBarTitle}>{t('about')}</span>
+      </header>
+    ) : (
+      <button type="button" className={css.close} aria-label={t('close')} onClick={close}>
         <IconCloseOutlineRegular size={16} />
       </button>
-    </header>
-    <button type="button" className={css.close} aria-label={t('close')} onClick={close}>
-      <IconCloseOutlineRegular size={16} />
-    </button>
+    )}
     <div className={css.content}>
       <section className={css.identity} aria-label={t('aboutIdentity')}>
         <div className={css.brandRow}><div className={css.logo}><FishLogo size={56} /></div>

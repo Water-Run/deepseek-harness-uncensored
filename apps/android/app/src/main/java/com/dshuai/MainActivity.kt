@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
     private var mediaFullscreen = false
     private var welcomeFullscreen = false
     private var loadingFullscreen = false
+    private var overlayFullscreen = false
     private var lastHostState: HostState? = null
     private var lastActivePanel = -1
     private val welcomeBarColor = android.graphics.Color.parseColor("#101114")
@@ -152,6 +153,7 @@ class MainActivity : ComponentActivity() {
             },
             ::openBrowser,
             ::openBrowserPopup,
+            ::handleNativeOpen,
         ) {
             val owner = service
             if (owner == null || owner.state.value === HostState.Stopped) startLocal() else owner.startHost()
@@ -166,6 +168,7 @@ class MainActivity : ComponentActivity() {
         development.onWorkspacesChanged = files::workspaceLabelsChanged
         development.onWelcomeFullscreen = { syncWelcomeFullscreen() }
         development.onLoadingFullscreen = { syncLoadingFullscreen() }
+        development.onFullscreenOverlay = { syncOverlayFullscreen() }
         development.onChromeChanged = { renderHeader() }
         terminal.onChromeChanged = { renderHeader() }
         files.onChromeChanged = { renderHeader() }
@@ -319,8 +322,31 @@ class MainActivity : ComponentActivity() {
         return browser.attachPopup(result, callbackOrigin)
     }
 
+    private fun handleNativeOpen(action: String, guestPath: String): Boolean {
+        val local = paths.localFile(guestPath) ?: return false
+        return when (action) {
+            "reveal" -> {
+                if (!ready || !panels.files) return false
+                deck.show(2)
+                files.revealPath(local)
+            }
+            "open" -> {
+                if (!ready || !panels.files) return false
+                deck.show(2)
+                files.openPath(local)
+            }
+            "open-external" -> ready && files.openExternalPath(local)
+            "terminal" -> {
+                if (!ready || !panels.terminal || !local.isDirectory) return false
+                startAt(local)
+                true
+            }
+            else -> false
+        }
+    }
+
     private fun applyChrome() {
-        rail.visibility = if (mediaFullscreen || welcomeFullscreen || loadingFullscreen) View.GONE else View.VISIBLE
+        rail.visibility = if (mediaFullscreen || welcomeFullscreen || loadingFullscreen || overlayFullscreen) View.GONE else View.VISIBLE
         if (browser.isOpen) {
             root.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
             root.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
@@ -367,6 +393,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun syncOverlayFullscreen() {
+        val active = !mediaFullscreen && !deck.paired && development.fullscreenOverlay && deck.active == 0
+        if (active == overlayFullscreen) return
+        overlayFullscreen = active
+        applyChrome()
+    }
+
     private fun updateTheme(value: Palette) {
         palette = value
         applyChrome()
@@ -398,6 +431,7 @@ class MainActivity : ComponentActivity() {
         if (deck.active != 1) terminal.hideWindows()
         syncWelcomeFullscreen()
         syncLoadingFullscreen()
+        syncOverlayFullscreen()
         renderHeader()
     }
 
@@ -413,24 +447,33 @@ class MainActivity : ComponentActivity() {
             minimumWidth = buttonWidth
         }
         fun leadingAction(): View? = when {
-            deck.active == 0 && development.canToggleSidebar ->
+            deck.active == 0 && development.canToggleSidebar -> {
+                val active = development.isSidebarOpen
                 icon(R.drawable.ic_sidebar, R.string.sidebar_toggle, palette) { development.toggleSidebar() }.apply {
-                    imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
+                    imageTintList = android.content.res.ColorStateList.valueOf(if (active) palette.accent else palette.minor)
+                    if (active) round(palette.selected, 10, ripple = true)
                     minimumHeight = dp(spec.tabHeightDp)
                     minimumWidth = buttonWidth
                 }
-            deck.active == 1 && ready && !terminal.isSidebarPinned ->
+            }
+            deck.active == 1 && ready && !terminal.isSidebarPinned -> {
+                val active = terminal.isDrawerOpen
                 icon(R.drawable.ic_menu, R.string.windows, palette) { terminal.toggleWindows() }.apply {
-                    imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
+                    imageTintList = android.content.res.ColorStateList.valueOf(if (active) palette.accent else palette.minor)
+                    if (active) round(palette.selected, 10, ripple = true)
                     minimumHeight = dp(spec.tabHeightDp)
                     minimumWidth = buttonWidth
                 }
-            deck.active == 2 && ready && !files.viewing ->
+            }
+            deck.active == 2 && ready && !files.viewing -> {
+                val active = files.isNavigationOpen
                 icon(R.drawable.ic_menu, R.string.files_navigation, palette) { files.toggleNavigation() }.apply {
-                    imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
+                    imageTintList = android.content.res.ColorStateList.valueOf(if (active) palette.accent else palette.minor)
+                    if (active) round(palette.selected, 10, ripple = true)
                     minimumHeight = dp(spec.tabHeightDp)
                     minimumWidth = buttonWidth
                 }
+            }
             else -> null
         }
         if (miniRail) {
@@ -655,6 +698,7 @@ class MainActivity : ComponentActivity() {
         if (enabled) {
             welcomeFullscreen = false
             loadingFullscreen = false
+            overlayFullscreen = false
         }
         applyChrome()
         val bars = androidx.core.view.WindowInsetsCompat.Type.systemBars()
@@ -663,6 +707,7 @@ class MainActivity : ComponentActivity() {
         deck.setSplit(!enabled && preferences.getBoolean("paired", false), 2)
         syncWelcomeFullscreen()
         syncLoadingFullscreen()
+        syncOverlayFullscreen()
     }
 
     private var tabStart: Float? = null

@@ -74,8 +74,10 @@ export function apply(ctx: ClientContext): void {
         loadChangesDiff: (sessionId, seq, index) => diffs.load(sessionId, seq, index),
         reloadPresentedHost: () => opener.loadHost(),
         loadChangesSummary: (sessionId, seq) => summaries.load(sessionId, seq),
-        openPresented: (sessionId, seq, index, action, application) => opener.open(sessionId, seq, index, action, application),
-        openChanged: (sessionId, seq, index, action, application) => opener.openChanged(sessionId, seq, index, action, application),
+        openPresented: (sessionId, seq, index, action, application, absolutePath) =>
+          opener.open(sessionId, seq, index, action, application, absolutePath),
+        openChanged: (sessionId, seq, index, action, application, absolutePath) =>
+          opener.openChanged(sessionId, seq, index, action, application, absolutePath),
         openChangesReview: (coordinates, index) => {
           ctx.sidebarRight.openResource(changesReviewAddress(coordinates), { params: { index } })
         },
@@ -96,7 +98,8 @@ export function apply(ctx: ClientContext): void {
         loadChangesSummary: (sessionId, seq) => summaries.load(sessionId, seq),
         loadChangesDiff: (sessionId, seq, index) => diffs.load(sessionId, seq, index),
         reloadPresentedHost: () => opener.loadHost(),
-        openChanged: (sessionId, seq, index, action, application) => opener.openChanged(sessionId, seq, index, action, application),
+        openChanged: (sessionId, seq, index, action, application, absolutePath) =>
+          opener.openChanged(sessionId, seq, index, action, application, absolutePath),
       }),
     },
     ReviewTab,

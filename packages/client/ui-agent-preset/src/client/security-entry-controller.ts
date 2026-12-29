@@ -9,8 +9,8 @@ import type {
 /** Host operations the confirmation dialog needs; failures are thrown by the registration owner. */
 export interface SecurityEntryRemote {
   read(): Promise<SecurityEntryState>
-  begin(sessionId: SessionId, locale: SecurityEntryLocale): Promise<SecurityEntryChallenge>
-  confirm(id: SecurityEntryChallengeId, sessionId: SessionId, declaration: string): Promise<SecurityEntryState>
+  begin(sessionId: SessionId | null, locale: SecurityEntryLocale): Promise<SecurityEntryChallenge>
+  confirm(id: SecurityEntryChallengeId, sessionId: SessionId | null, declaration: string): Promise<SecurityEntryState>
   cancel(id: SecurityEntryChallengeId): Promise<SecurityEntryState>
 }
 
@@ -19,7 +19,7 @@ export type SecurityEntryFailure = 'declaration' | 'disconnected' | 'expired' | 
 
 /** One open confirmation; a null challenge means the dialog is loading or retrying. */
 export interface SecurityEntryDialogState {
-  readonly sessionId: SessionId
+  readonly sessionId: SessionId | null
   readonly challenge: SecurityEntryChallenge | null
   readonly remaining: number
   readonly busy: boolean
@@ -48,8 +48,11 @@ export interface SecurityEntryGate {
   acknowledged(): boolean
   /** @returns Completion of the first policy read, successful or not. */
   ready(): Promise<void>
-  /** @param sessionId - Blank conversation the choice will apply to. @returns true after the confirmation succeeds. */
-  request(sessionId: SessionId): Promise<boolean>
+  /**
+   * @param sessionId - Blank conversation the choice will apply to, or null on a sessionless Hero.
+   * @returns true after the confirmation succeeds.
+   */
+  request(sessionId: SessionId | null): Promise<boolean>
 }
 
 const INITIAL: SecurityEntrySnapshot = {
@@ -57,7 +60,7 @@ const INITIAL: SecurityEntrySnapshot = {
 }
 
 interface Pending {
-  readonly sessionId: SessionId
+  readonly sessionId: SessionId | null
   readonly promise: Promise<boolean>
   resolve(value: boolean): void
 }
@@ -144,10 +147,10 @@ export class SecurityEntryController implements SecurityEntryGate {
 
   /**
    * Ask for the first-entry acknowledgement before a preset is staged.
-   * @param sessionId - Blank conversation that will receive the preset.
+   * @param sessionId - Blank conversation that will receive the preset, or null on a sessionless Hero.
    * @returns true when the Host already acknowledged this launch or the person confirms.
    */
-  async request(sessionId: SessionId): Promise<boolean> {
+  async request(sessionId: SessionId | null): Promise<boolean> {
     if (this.closedNow()) return false
     await this.ready()
     if (this.closedNow()) return false
@@ -223,7 +226,7 @@ export class SecurityEntryController implements SecurityEntryGate {
    */
   sessionChanged(sessionId: SessionId | undefined): void {
     const dialog = this.store.getSnapshot().dialog
-    if (dialog === null || dialog.sessionId === sessionId) return
+    if (dialog === null || dialog.sessionId === (sessionId ?? null)) return
     this.cancel()
   }
 
@@ -238,7 +241,7 @@ export class SecurityEntryController implements SecurityEntryGate {
     pending?.resolve(false)
   }
 
-  private ensurePending(sessionId: SessionId): Pending {
+  private ensurePending(sessionId: SessionId | null): Pending {
     if (this.pending?.sessionId === sessionId) return this.pending
     /* v8 ignore next -- request() settles the previous session before begin(). */
     if (this.pending !== undefined) this.finish(false)
@@ -248,7 +251,7 @@ export class SecurityEntryController implements SecurityEntryGate {
     return pending
   }
 
-  private async begin(sessionId: SessionId): Promise<boolean> {
+  private async begin(sessionId: SessionId | null): Promise<boolean> {
     const pending = this.ensurePending(sessionId)
     const generation = ++this.dialogGeneration
     this.patch({ dialog: { sessionId, challenge: null, remaining: 0, busy: true, error: null } })
@@ -322,7 +325,7 @@ export class SecurityEntryController implements SecurityEntryGate {
     this.patchDialog({ challenge: null, remaining: 0, error: 'expired' })
   }
 
-  private openError(sessionId: SessionId, error: SecurityEntryFailure): void {
+  private openError(sessionId: SessionId | null, error: SecurityEntryFailure): void {
     this.stopTimer()
     this.dialogGeneration++
     this.patch({ dialog: { sessionId, challenge: null, remaining: 0, busy: false, error } })

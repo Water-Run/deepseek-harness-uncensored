@@ -120,4 +120,15 @@ describe('Security first-entry permission', () => {
       code: 'security-entry/confirmation',
     })
   })
+
+  it('supports pre-session Hero challenges (sessionId = null) while rejecting cross-session confirmation', () => {
+    const { permission, advance } = setup()
+    const challenge = permission.begin(null, 'zh')
+    advance(SECURITY_ENTRY_WAIT_MS)
+    expect(failureOf(() => permission.confirm(session, challenge.id, challenge.declaration))).toMatchObject({
+      code: 'security-entry/session', details: { sessionId: '' },
+    })
+    expect(permission.confirm(null, challenge.id, challenge.declaration)).toMatchObject({ acknowledged: true })
+    expect(permission.read().acknowledged).toBe(true)
+  })
 })

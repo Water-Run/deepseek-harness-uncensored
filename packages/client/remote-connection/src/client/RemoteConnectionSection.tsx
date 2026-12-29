@@ -25,7 +25,7 @@ export function RemoteConnectionSection(props: RemoteConnectionSectionProps) {
     <div className={css.loading} role="status" aria-label={t('loading')}><StateDot state="ongoing" size={20} /></div>
   </section>
   return <section className={css.section} aria-label={t('title')}>
-    <h2 className={css.title}>{t('title')}</h2>
+    <h2 className={css.title} data-settings-section-title="">{t('title')}</h2>
     <ConnectionNotice {...props} />
     <AccessAddressCard {...props} />
     {available && <QrLoginCard {...props} />}

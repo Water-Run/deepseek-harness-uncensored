@@ -2,8 +2,9 @@ import { useLayoutEffect, useRef } from 'react'
 import type { KeyboardEventHandler, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
-import { IconCloseOutlineRegular, IconWarningOutlineRegular } from './icons/index.tsx'
+import { IconChevronLeftOutlineRegular, IconCloseOutlineRegular, IconWarningOutlineRegular } from './icons/index.tsx'
 import { useModalLayer } from './useModalLayer.ts'
+import { useMobileFullscreen } from './useMobileSheet.ts'
 import { useOverlayPresence } from './useOverlayPresence.ts'
 import css from './Modal.module.css'
 
@@ -69,6 +70,7 @@ export function Modal({
   const dialog = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
   const present = useOverlayPresence(open)
+  const mobileFullscreenActive = useMobileFullscreen() && mobileFullscreen
   useLayoutEffect(() => {
     const element = root.current
     // Reopened exit paint must regain DOM order before keyboard ownership and focus.
@@ -91,6 +93,7 @@ export function Modal({
         data-compact-height={compactHeight || undefined}
         data-mobile-sheet-modal={mobileSheet ? 'true' : undefined}
         data-mobile-fullscreen-modal={mobileFullscreen ? 'true' : undefined}
+        data-mobile-fullscreen-active={mobileFullscreenActive ? 'true' : undefined}
         className={clsx(css.dialog, !headless && tone === 'warning' && css.warning, className)}
         role={open ? 'dialog' : undefined}
         aria-modal={open || undefined}
@@ -102,13 +105,20 @@ export function Modal({
             <>
               <div className={clsx(css.content, contentClassName)}>
                 <div className={css.header}>
+                  {mobileFullscreenActive && (
+                    <button type="button" className={css.mobileBack} aria-label={closeLabel} onClick={onClose}>
+                      <IconChevronLeftOutlineRegular size={18} />
+                    </button>
+                  )}
                   <h2 className={css.title}>
                     {tone === 'warning' && <IconWarningOutlineRegular size={18} className={css.warningIcon} aria-hidden="true" />}
                     {title}
                   </h2>
-                  <button type="button" className={css.close} aria-label={closeLabel} onClick={onClose}>
-                    <IconCloseOutlineRegular size={14} />
-                  </button>
+                  {!mobileFullscreenActive && (
+                    <button type="button" className={css.close} aria-label={closeLabel} onClick={onClose}>
+                      <IconCloseOutlineRegular size={14} />
+                    </button>
+                  )}
                 </div>
                 {description !== undefined && description !== '' && (
                   <p className={css.description}>{description}</p>

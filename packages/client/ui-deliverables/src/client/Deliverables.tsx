@@ -1,8 +1,9 @@
 /** The changed-files card, shown only while the Host serves the turn's summary, and explicitly declared files for a closing turn. */
 import { selectSessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories'
+import { resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path'
 import { useEffect, useState } from 'react'
 import type { TurnTailOwnerProps } from '@deepseek-ai/dsh-client-ui-chat/client'
-import { Button, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, hasAndroidNativeOpen, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { GlobalStandardProps, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, SessionStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { PresentedOpenController } from './present-open.ts'
@@ -117,7 +118,9 @@ export function Deliverables({
             available: host !== null && host !== 'error' && host.available,
             pending: states[presentedFileUrl(sessionId, file.seq, file.index)] === 'opening'
               || states[presentedFileUrl(sessionId, file.seq, file.index)] === 'revealing',
-            onAction: (action, application) => openPresented(sessionId, file.seq, file.index, action, application),
+            onAction: (action, application) => hasAndroidNativeOpen()
+              ? openPresented(sessionId, file.seq, file.index, action, application, resolveWorkspacePath(cwd, file.path))
+              : openPresented(sessionId, file.seq, file.index, action, application),
           })} />)}
       </div>
       {collapsible && <button type="button" className={css.toggle}

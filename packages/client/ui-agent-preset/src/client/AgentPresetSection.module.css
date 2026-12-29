@@ -697,4 +697,63 @@
 .cardActive .cardIcon { animation: none; }
 }
 
-@container mode-settings (max-width: 480px) { .cards { grid-template-columns: minmax(0, 1fr); } }
+@container mode-settings (max-width: 500px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .card {
+    border-radius: var(--dsw-radius-lg);
+  }
+
+  .cardMain {
+    gap: 8px;
+    padding: 12px 12px 10px;
+    border-radius: var(--dsw-radius-lg) var(--dsw-radius-lg) 0 0;
+  }
+
+  .orderBadge {
+    display: none;
+  }
+
+  .cardHead {
+    gap: 8px;
+  }
+
+  .cardIdentity {
+    gap: 4px 6px;
+  }
+
+  .cardIcon {
+    padding: 5px;
+  }
+
+  .cardName {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .cardDesc {
+    font-size: 12px;
+    line-height: 1.45;
+    -webkit-line-clamp: 3;
+  }
+
+  .cardFoot {
+    justify-content: space-between;
+    padding: 4px 6px;
+    gap: 2px;
+  }
+
+  .helpButton {
+    padding: 4px 6px;
+    font-size: 11.5px;
+  }
+}
+
+@container mode-settings (max-width: 280px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

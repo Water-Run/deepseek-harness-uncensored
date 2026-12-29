@@ -424,6 +424,7 @@ export function ModelListEditor(props: ModelListEditorProps): ReactNode {
       </button>
       <Modal
         open={candidates !== undefined}
+        mobileFullscreen
         onClose={closePicker}
         title={t('fetchTitle')}
         closeLabel={t('close')}

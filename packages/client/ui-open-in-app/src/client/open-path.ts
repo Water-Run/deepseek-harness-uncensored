@@ -6,6 +6,10 @@
 import { createSnapshotStore, type ObservableSnapshot, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type { DesktopFileOpenRequest, NativeFileApplication } from '@deepseek-ai/dsh-api-remotes/client'
+import {
+  ANDROID_NATIVE_EXTERNAL_ID, ANDROID_NATIVE_VIEWER_ID,
+  hasAndroidNativeOpen, invokeAndroidNativeOpen,
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { OpenInAppOutcome, OpenInAppPathFailure } from './outcome.ts'
 
 type Applications = readonly NativeFileApplication[]
@@ -72,8 +76,15 @@ export class OpenInAppPathController {
 
   /**
    * @param remote - the desktop Files Remote namespace answering availability and running gestures.
+   * @param androidLabels - optional localized names for Android's built-in viewer and external app chooser.
    */
-  constructor(private readonly remote: OpenInAppPathRemote) {}
+  constructor(
+    private readonly remote: OpenInAppPathRemote,
+    private readonly androidLabels: () => { readonly viewer: string; readonly external: string } = () => ({
+      viewer: 'Built-in viewer',
+      external: 'Other app…',
+    }),
+  ) {}
 
   /**
    * Read desktop availability once per controller life; concurrent calls share the read.
@@ -92,6 +103,15 @@ export class OpenInAppPathController {
    * @returns the acknowledged open or reveal, or the named failure to announce.
    */
   async openPath(path: string, action: OpenInAppPathAction, application?: string): Promise<OpenInAppOutcome> {
+    if (hasAndroidNativeOpen()) {
+      const nativeAction = action === 'reveal'
+        ? 'reveal'
+        : application === ANDROID_NATIVE_EXTERNAL_ID ? 'open-external' : 'open'
+      const ok = await invokeAndroidNativeOpen(nativeAction, path)
+      if (ok) return { kind: action === 'reveal' ? 'revealed' : 'opened' }
+      const failure: OpenInAppPathFailure = action === 'open' ? 'openError' : 'revealError'
+      return { kind: 'failed', failure }
+    }
     const request: DesktopFileOpenRequest = action === 'reveal' ? { path, action } : { path, ...(application === undefined ? {} : { application }) }
     let ok = false
     try {
@@ -114,6 +134,15 @@ export class OpenInAppPathController {
    */
   async applications(path: string, signal: AbortSignal): Promise<Applications | null> {
     const order = ++this.queries
+    if (hasAndroidNativeOpen()) {
+      const labels = this.androidLabels()
+      const handlers: Applications = [
+        { id: ANDROID_NATIVE_VIEWER_ID, name: labels.viewer, default: true, icon: null },
+        { id: ANDROID_NATIVE_EXTERNAL_ID, name: labels.external, default: false, icon: null },
+      ]
+      this.record(associationKey(path), order, handlers)
+      return handlers
+    }
     let result: RemoteResult<Applications>
     try {
       result = await this.remote.desktopFiles.applications({ path }, signal)
@@ -173,6 +202,10 @@ export class OpenInAppPathController {
   }
 
   private async run(): Promise<void> {
+    if (hasAndroidNativeOpen()) {
+      this.desktop.set(true)
+      return
+    }
     let result: RemoteResult<boolean> | undefined
     try {
       result = await this.remote.desktopFiles.canOpen()

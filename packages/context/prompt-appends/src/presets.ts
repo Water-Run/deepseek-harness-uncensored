@@ -6,6 +6,8 @@
  * @module @deepseek-ai/dsh-prompt-appends/presets
  */
 
+import { ANDROID_PROOT_EN } from './text/android-proot.en.ts'
+import { ANDROID_PROOT_ZH } from './text/android-proot.zh.ts'
 import { DESTRUCTIVE_OPERATIONS_EN } from './text/destructive-operations.en.ts'
 import { DESTRUCTIVE_OPERATIONS_ZH } from './text/destructive-operations.zh.ts'
 
@@ -13,7 +15,7 @@ import { DESTRUCTIVE_OPERATIONS_ZH } from './text/destructive-operations.zh.ts'
 export type PresetLanguage = 'zh' | 'en'
 
 /** Ids of the presets this build ships. */
-export const PRESET_IDS = ['safety/destructive-operations'] as const
+export const PRESET_IDS = ['safety/destructive-operations', 'runtime/android-proot'] as const
 
 /** One shipped preset id. */
 export type PresetId = (typeof PRESET_IDS)[number]
@@ -23,6 +25,10 @@ const PRESET_TEXT: Record<PresetId, Record<PresetLanguage, string>> = {
   'safety/destructive-operations': {
     zh: DESTRUCTIVE_OPERATIONS_ZH,
     en: DESTRUCTIVE_OPERATIONS_EN,
+  },
+  'runtime/android-proot': {
+    zh: ANDROID_PROOT_ZH,
+    en: ANDROID_PROOT_EN,
   },
 }
 

@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.Binder
@@ -57,6 +58,23 @@ internal sealed interface HostState {
     val needsRecovery get() = this is Failed || this is Interrupted
 }
 
+/**
+ * Distinguish an APK upgrade (Android stops the old process cleanly before launching the new APK)
+ * from an unexpected runtime kill or an interrupted storage transaction.
+ */
+internal fun shouldReportInterruptedAfterRestart(
+    pendingStorage: Boolean,
+    resuming: Boolean,
+    wasRunning: Boolean,
+    previousPackageUpdateTime: Long,
+    currentPackageUpdateTime: Long,
+): Boolean {
+    if (pendingStorage) return true
+    if (resuming || !wasRunning) return false
+    if (currentPackageUpdateTime > 0L && previousPackageUpdateTime != currentPackageUpdateTime) return false
+    return true
+}
+
 /** A single foreground owner for the local Web profile and all human PTYs. */
 class RuntimeService : Service() {
     inner class LocalBinder : Binder() {
@@ -84,6 +102,18 @@ class RuntimeService : Service() {
     private var lastNotifiedPercent = Int.MIN_VALUE
     private val prefs get() = getSharedPreferences("runtime", MODE_PRIVATE)
     internal val wakeLockHeld get() = manualWakeLock
+
+    private fun currentPackageUpdateTime(): Long = try {
+        val info = if (Build.VERSION.SDK_INT >= 33) {
+            packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.getPackageInfo(packageName, 0)
+        }
+        info.lastUpdateTime
+    } catch (_: PackageManager.NameNotFoundException) {
+        0L
+    }
 
     private fun updateState(next: HostState) {
         current.value = next
@@ -252,9 +282,18 @@ class RuntimeService : Service() {
             }
         )
         startForeground(NOTIFICATION_ID, buildNotification())
-        val interrupted = prefs.getBoolean("pendingStorage", false)
-        if (interrupted || !resuming && prefs.getBoolean("running", false)) {
-            updateState(HostState.Interrupted(interrupted))
+        val interruptedStorage = prefs.getBoolean("pendingStorage", false)
+        val wasRunning = prefs.getBoolean("running", false)
+        val previousUpdateTime = prefs.getLong("packageUpdateTime", 0L)
+        val currentUpdateTime = currentPackageUpdateTime()
+        if (shouldReportInterruptedAfterRestart(
+                pendingStorage = interruptedStorage,
+                resuming = resuming,
+                wasRunning = wasRunning,
+                previousPackageUpdateTime = previousUpdateTime,
+                currentPackageUpdateTime = currentUpdateTime,
+            )) {
+            updateState(HostState.Interrupted(interruptedStorage))
         } else {
             startHost()
         }
@@ -266,7 +305,11 @@ class RuntimeService : Service() {
         if (!started || maintaining || runner?.isActive == true) return
         healthCheck?.cancel()
         healthCheck = null
-        prefs.edit().putBoolean("running", true).remove("pendingStorage").apply()
+        prefs.edit()
+            .putBoolean("running", true)
+            .putLong("packageUpdateTime", currentPackageUpdateTime())
+            .remove("pendingStorage")
+            .apply()
         updateState(HostState.Preparing(0))
         val task = scope.launch(start = CoroutineStart.LAZY) {
             try {

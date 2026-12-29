@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import { MAX_APPENDS, SECTION_PREFIX, Config, apply, inject, name, type Config as AppendsConfig } from '../src/index.ts'
 import { PRESET_IDS } from '../src/presets.ts'
+import { ANDROID_PROOT_EN } from '../src/text/android-proot.en.ts'
+import { ANDROID_PROOT_ZH } from '../src/text/android-proot.zh.ts'
 import { DESTRUCTIVE_OPERATIONS_EN } from '../src/text/destructive-operations.en.ts'
 import { DESTRUCTIVE_OPERATIONS_ZH } from '../src/text/destructive-operations.zh.ts'
 
@@ -27,8 +29,12 @@ async function assemble(config: AppendsConfig, prepare?: (ctx: Context) => void)
 }
 
 const PRESET_SECTION = `${SECTION_PREFIX}safety/destructive-operations`
+const ANDROID_SECTION = `${SECTION_PREFIX}runtime/android-proot`
 
 describe('prompt appends', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
   it('mounts nothing without configuration', async () => {
     const sections = await assemble({})
     expect(sections.some(section => section.name.startsWith(SECTION_PREFIX))).toBe(false)
@@ -133,7 +139,28 @@ describe('prompt appends', () => {
     expect(names.at(-1)).toBe(PRESET_SECTION)
   })
 
-  it('ships exactly one preset this build can mount', () => {
-    expect(PRESET_IDS).toEqual(['safety/destructive-operations'])
+  it('ships the expected built-in presets', () => {
+    expect(PRESET_IDS).toEqual(['safety/destructive-operations', 'runtime/android-proot'])
+  })
+
+  it('mounts the Android PRoot environment preset by default when configured or DSHU_ANDROID_ENV=1', async () => {
+    const explicit = await assemble({ presets: ['runtime/android-proot'] })
+    expect(explicit.find(section => section.name === ANDROID_SECTION)?.text).toBe(ANDROID_PROOT_ZH)
+
+    const english = await assemble({ language: 'en', presets: ['runtime/android-proot'] })
+    expect(english.find(section => section.name === ANDROID_SECTION)?.text).toBe(ANDROID_PROOT_EN)
+
+    vi.stubEnv('DSHU_ANDROID_ENV', '1')
+    const detected = await assemble({ presets: ['safety/destructive-operations'] })
+    expect(detected.find(section => section.name === ANDROID_SECTION)?.text).toBe(ANDROID_PROOT_ZH)
+  })
+
+  it('suppresses runtime environment presets when environmentPrompt is false while keeping safety presets', async () => {
+    const sections = await assemble({
+      presets: ['safety/destructive-operations', 'runtime/android-proot'],
+      environmentPrompt: false,
+    })
+    expect(sections.find(section => section.name === PRESET_SECTION)?.text).toBe(DESTRUCTIVE_OPERATIONS_ZH)
+    expect(sections.find(section => section.name === ANDROID_SECTION)?.text).toBe('')
   })
 })

@@ -8,3 +8,8 @@
       followBrowserNetwork: false
       backoffBaseMs: 300
       backoffMaxMs: 2000
+
+- id: prompt-appends
+  config:
+    presets: [safety/destructive-operations, runtime/android-proot]
+    environmentPrompt: true

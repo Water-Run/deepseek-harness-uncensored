@@ -27,7 +27,7 @@ export function securityEntryDeclaration(locale: SecurityEntryLocale): string { 
 
 interface PendingChallenge {
   readonly id: SecurityEntryChallengeId
-  readonly sessionId: SessionId
+  readonly sessionId: SessionId | null
   readonly started: number
   readonly waitMs: number
   readonly declaration: string
@@ -64,13 +64,13 @@ export class SecurityEntryPermission {
   }
 
   /**
-   * Open one challenge for a new main conversation.
-   * @param sessionId - New conversation the challenge belongs to.
+   * Open one challenge for a new main conversation, or before a session exists on Hero (`null`).
+   * @param sessionId - New conversation the challenge belongs to, or null when confirming from a sessionless Hero.
    * @param locale - Language of the declaration the Host will accept.
    * @param waitMs - Reading duration this deployment requires; zero when no confirmation is asked for.
    * @returns Challenge with the required authorization declaration.
    */
-  begin(sessionId: SessionId, locale: SecurityEntryLocale, waitMs: number = SECURITY_ENTRY_WAIT_MS): SecurityEntryChallenge {
+  begin(sessionId: SessionId | null, locale: SecurityEntryLocale, waitMs: number = SECURITY_ENTRY_WAIT_MS): SecurityEntryChallenge {
     const id = brandString<SecurityEntryChallengeId>(randomUUID())
     const declaration = securityEntryDeclaration(locale)
     this.challenge = { id, sessionId, started: this.now(), waitMs, declaration }
@@ -79,7 +79,7 @@ export class SecurityEntryPermission {
 
   /**
    * Consume the challenge after the reading interval and a matching declaration.
-   * @param sessionId - Conversation the caller is confirming.
+   * @param sessionId - Conversation the caller is confirming, or null for a sessionless Hero challenge.
    * @param id - Challenge issued by begin.
    * @param declaration - Typed authorization declaration.
    * @returns Acknowledged runtime state.
@@ -89,7 +89,7 @@ export class SecurityEntryPermission {
    * @throws RemoteError `security-entry/wait` before the reading interval elapsed.
    * @throws RemoteError `security-entry/declaration` when the NFKC-normalized statement does not match.
    */
-  confirm(sessionId: SessionId, id: SecurityEntryChallengeId, declaration: string): SecurityEntryPermissionState {
+  confirm(sessionId: SessionId | null, id: SecurityEntryChallengeId, declaration: string): SecurityEntryPermissionState {
     if (this.acknowledged) {
       throw new RemoteError('security-entry/consumed', 'The security-mode notice is already confirmed for this launch.', { acknowledged: true })
     }
@@ -103,7 +103,7 @@ export class SecurityEntryPermission {
       throw new RemoteError('security-entry/confirmation', 'The confirmation expired. Open it again.', { remainingMs: 0 })
     }
     if (challenge.sessionId !== sessionId) {
-      throw new RemoteError('security-entry/session', 'This confirmation belongs to another conversation.', { sessionId: challenge.sessionId })
+      throw new RemoteError('security-entry/session', 'This confirmation belongs to another conversation.', { sessionId: challenge.sessionId ?? brandString<SessionId>('') })
     }
     if (elapsed < challenge.waitMs) {
       throw new RemoteError('security-entry/wait', 'Wait for the confirmation countdown.', { remainingMs: Math.ceil(challenge.waitMs - elapsed) })

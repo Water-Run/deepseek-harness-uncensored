@@ -41,4 +41,38 @@ class DevelopmentRecoveryTest {
         assertFalse(shouldHideTopBarForDevelopStatus(loadingVisible = false, statusVisible = true, isRemote = true, hasWebViewProblem = false))
         assertFalse(shouldHideTopBarForDevelopStatus(loadingVisible = false, statusVisible = false, isRemote = false, hasWebViewProblem = false))
     }
+
+    @Test fun apkUpgradeWhileRunningDoesNotTriggerInterruptedRecovery() {
+        assertFalse(shouldReportInterruptedAfterRestart(
+            pendingStorage = false,
+            resuming = false,
+            wasRunning = true,
+            previousPackageUpdateTime = 1_700_000_000_000L,
+            currentPackageUpdateTime = 1_700_000_123_456L,
+        ))
+        // Legacy install without recorded update timestamp also upgrades cleanly once.
+        assertFalse(shouldReportInterruptedAfterRestart(
+            pendingStorage = false,
+            resuming = false,
+            wasRunning = true,
+            previousPackageUpdateTime = 0L,
+            currentPackageUpdateTime = 1_700_000_123_456L,
+        ))
+        // Same APK version killed unexpectedly while running still surfaces Interrupted.
+        assertTrue(shouldReportInterruptedAfterRestart(
+            pendingStorage = false,
+            resuming = false,
+            wasRunning = true,
+            previousPackageUpdateTime = 1_700_000_123_456L,
+            currentPackageUpdateTime = 1_700_000_123_456L,
+        ))
+        // Interrupted storage transaction ALWAYS requires recovery even across APK upgrade.
+        assertTrue(shouldReportInterruptedAfterRestart(
+            pendingStorage = true,
+            resuming = false,
+            wasRunning = true,
+            previousPackageUpdateTime = 1_700_000_000_000L,
+            currentPackageUpdateTime = 1_700_000_123_456L,
+        ))
+    }
 }

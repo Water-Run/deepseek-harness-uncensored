@@ -108,10 +108,10 @@ internal class Viewer(
     private fun toolbar() {
         bar.removeAllViews()
         saveButton = null
-        bar.item(context.icon(R.drawable.ic_close, R.string.close, palette) {
+        bar.item(context.icon(R.drawable.ic_back, R.string.close, palette) {
             context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(windowToken, 0)
             back()
-        }.apply { imageTintList = android.content.res.ColorStateList.valueOf(palette.minor) }, WRAP)
+        }.apply { imageTintList = android.content.res.ColorStateList.valueOf(palette.ink) }, WRAP)
         updateTitle()
         bar.item(title, 0, FILL, 1f)
         code?.let { entry ->

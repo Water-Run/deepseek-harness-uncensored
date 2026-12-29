@@ -781,19 +781,38 @@
   display: none;
 }
 
-/* Mobile phone hero chip row: align cleanly with the composer card edges and give
-   the workspace and mode pills comfortable thumb separation. Tablets (>= 601px)
+/* Mobile phone hero chip row: symmetrical left-right alignment flush with the
+   composer card edges (`选择工作区` left, `# 模式` right). Tablets (>= 601px)
    and desktop retain the original compact spacing. */
-@media (pointer: coarse) and (max-width: 600px) {
+@media (max-width: 600px) {
   .composerHero {
     gap: 12px;
     padding-bottom: 24px;
   }
 
   .heroWorkspaceRow {
+    box-sizing: border-box;
+    width: 100%;
+    justify-content: space-between;
     gap: 8px;
     margin-top: 8px;
     padding: 0 var(--dsh-composer-side-clearance);
+  }
+
+  .heroWorkspaceRow > :global([data-slot='conversation.hero.workspace']) {
+    display: contents;
+  }
+
+  .heroWorkspaceRow > :global([data-slot='conversation.hero.agentPreset']) {
+    margin-left: auto;
+  }
+
+  .heroOptions {
+    margin-left: 0;
+  }
+
+  .heroOptions:not(:has(button, a, input, [role])) {
+    display: none;
   }
 }
 

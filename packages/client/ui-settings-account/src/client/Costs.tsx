@@ -241,6 +241,6 @@ export function SessionCosts(props: PropsRuntime<'conversation.view'> & Shared) 
 /** @param props - Account menu visibility and owner callbacks. @returns Account report with a fixed, accessible close action. */
 export function AccountCosts(props: PropsRuntime<'shell.overlay'> & Shared) {
   const open = props.useCostsOpen(value => value)
-  return <Modal open={open} title={props.t('cost.title')} closeLabel={props.t('close')} onClose={props.closeCosts} enter="fade"
+  return <Modal open={open} mobileFullscreen title={props.t('cost.title')} closeLabel={props.t('close')} onClose={props.closeCosts} enter="fade"
     className={css.dialog as string} contentClassName={css.content as string}>{open && <Report {...props} />}</Modal>
 }

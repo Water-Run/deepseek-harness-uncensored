@@ -4,6 +4,7 @@ import type { Context as ClientContext } from '@deepseek-ai/cordis'
 // Pulls the ctx.remote merge into this program and checkpoint types.
 import type { SettingsDocumentCheckpoint } from '@deepseek-ai/dsh-api-remotes/client'
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { isMobileDevice } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SettingsDescribeFace } from '@deepseek-ai/dsh-client-ui-settings/client'
 
 /** Browser state of the Host-owned settings document. */
@@ -111,7 +112,7 @@ export class SettingsDocumentStore {
   async open(): Promise<void> {
     const current = this.store.getSnapshot()
     if (current.status !== 'ready' || current.opening) return
-    if (!this.canOpenNatively) {
+    if (!this.canOpenNatively || isMobileDevice()) {
       await this.openEditor()
       return
     }

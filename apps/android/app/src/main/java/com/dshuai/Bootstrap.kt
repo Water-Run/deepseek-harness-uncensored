@@ -37,9 +37,11 @@ internal class Bootstrap(private val context: Context, private val paths: Runtim
                 marker.length() != it.hash.length.toLong() || marker.readText() != it.hash
         }
         val total = pending.sumOf { it.bytes }
-        val required = total + 128L * 1024 * 1024
-        if (paths.root.usableSpace < required) {
-            throw IOException(context.getString(R.string.storage_low, required / 1_000_000))
+        if (pending.isNotEmpty()) {
+            val required = total + 128L * 1024 * 1024
+            if (paths.root.usableSpace < required) {
+                throw IOException(context.getString(R.string.storage_low, required / 1_000_000))
+            }
         }
         var completed = 0L
         var percent = -1

@@ -4,6 +4,7 @@ import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-cli
 import type {} from '@deepseek-ai/dsh-client-ui-deliverables/client'
 import { parseNativeFileApplications } from '@deepseek-ai/dsh-native-command/types'
 import type { NativeFileApplication } from '@deepseek-ai/dsh-api-remotes/client'
+import { ANDROID_NATIVE_EXTERNAL_ID, ANDROID_NATIVE_VIEWER_ID, hasAndroidNativeOpen } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { useFileApplications } from './file-applications.ts'
 import { OpenTargetButton, type OpenTargetOperation, type OpenTargetReporter } from './OpenTargetButton.tsx'
 import type { NS } from './locales.ts'
@@ -29,7 +30,16 @@ export function FileRouteAction(
   props: Pick<PropsRuntime<'deliverables.file.actions'>, 'actionUrl' | 'available' | 'pending' | 'onAction'>
   & PropsLocale<typeof NS> & InjectFace<OpenTargetReporter>,
 ) {
-  const association = useFileApplications(props.actionUrl, queryRoute, props.available)
+  const query = useCallback((url: string, signal: AbortSignal): Promise<readonly NativeFileApplication[] | null> => {
+    if (hasAndroidNativeOpen()) {
+      return Promise.resolve([
+        { id: ANDROID_NATIVE_VIEWER_ID, name: props.t('app.androidViewer'), default: true, icon: null },
+        { id: ANDROID_NATIVE_EXTERNAL_ID, name: props.t('app.androidExternal'), default: false, icon: null },
+      ])
+    }
+    return queryRoute(url, signal)
+  }, [props.t])
+  const association = useFileApplications(props.actionUrl, query, props.available)
   const execute = useCallback((operation: OpenTargetOperation) => props.onAction(
     operation.kind === 'reveal' ? 'reveal' : 'open',
     operation.kind === 'application' ? operation.id : undefined,

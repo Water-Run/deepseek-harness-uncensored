@@ -70,6 +70,41 @@
   padding: 22px 54px 0 24px;
   box-sizing: border-box;
 }
+.mobileHeader {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: max(6px, env(safe-area-inset-top, 0px)) 16px 6px 8px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+  box-sizing: border-box;
+}
+.mobileBack {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dsw-radius-md);
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+}
+.mobileBack:active {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+.dialog:global([data-mobile-fullscreen-active='true']) {
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  transform: none;
+  border-radius: 0;
+  box-shadow: none;
+}
 .title {
   margin: 0;
   color: var(--dsw-alias-label-primary);

@@ -65,6 +65,22 @@ export function useNarrowViewport(): boolean {
   return narrow && !wide
 }
 
+/**
+ * Whether full-screen mobile navigation (edge-to-edge pages with a top-left back control)
+ * applies: phone portrait (<= 600px) and short-landscape touch screens (<= 480px height),
+ * excluding desktop native window shells and tablets (> 600px wide and > 480px tall).
+ * @returns true when mobile full-screen sub-page navigation is active.
+ */
+export function useMobileFullscreen(): boolean {
+  const narrow = useNarrowViewport()
+  const sheet = useMobileSheet()
+  const desktopChrome = typeof document !== 'undefined' && (
+    document.documentElement.hasAttribute('data-windows-titlebar')
+    || document.documentElement.dataset.platform === 'darwin'
+  )
+  return !desktopChrome && (narrow || sheet)
+}
+
 /** Touch gesture handlers bound to a bottom sheet's drag chrome. */
 export interface SheetSwipeHandlers {
   readonly onTouchStart: (event: ReactTouchEvent<HTMLElement>) => void

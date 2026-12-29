@@ -42,6 +42,7 @@ internal class Development(
     pick: (Boolean) -> Boolean,
     private val openBrowser: (Uri) -> Unit = { openInSystemBrowser(context, it) },
     private val openPopup: (Message, String?) -> Boolean = { _, _ -> false },
+    private val nativeOpen: (String, String) -> Boolean = { _, _ -> false },
     private val retry: () -> Unit,
 ) : FrameLayout(context) {
     private val status = ScrollView(context).apply { isFillViewport = true }
@@ -124,28 +125,35 @@ internal class Development(
     var onWorkspacesChanged: () -> Unit = {}
     var onWelcomeFullscreen: (Boolean) -> Unit = {}
     var onLoadingFullscreen: (Boolean) -> Unit = {}
+    var onFullscreenOverlay: (Boolean) -> Unit = {}
     var onChromeChanged: () -> Unit = {}
     val isRemote get() = remote != null
     val canReload get() = selected != null
-    val canToggleSidebar get() = !loadingFullscreen && !welcomeFullscreen &&
+    val isSidebarOpen get() = sidebarOpen
+    val canToggleSidebar get() = !loadingFullscreen && !welcomeFullscreen && !fullscreenOverlay &&
         selected?.let { it.page != null && it.problem == null } == true
     private var webDragging = false
     private var editorDialog = false
     private var overlayOpen = false
+    private var fullscreenOverlayOpen = false
     private var welcomeScene = false
     private var sidebarOpen = false
     private var lastWelcomeFullscreen = false
     private var lastLoadingFullscreen = false
+    private var lastFullscreenOverlay = false
     private var lastSidebarToggleable = false
+    private var lastSidebarOpen = false
     val welcomeFullscreen get() = !isRemote && state !is HostState.Maintaining &&
         local?.page != null && local?.problem == null && welcomeScene
+    val fullscreenOverlay get() = !isRemote && state !is HostState.Maintaining &&
+        local?.page != null && local?.problem == null && fullscreenOverlayOpen
     val loadingFullscreen get() = shouldHideTopBarForDevelopStatus(
         loadingVisible = loadingStage.visibility == VISIBLE,
         statusVisible = status.visibility == VISIBLE,
         isRemote = isRemote,
         hasWebViewProblem = selected?.problem != null,
     )
-    val blocksSwipe get() = isRemote || webDragging || editorDialog || overlayOpen || welcomeScene || loadingFullscreen
+    val blocksSwipe get() = isRemote || webDragging || editorDialog || overlayOpen || fullscreenOverlayOpen || welcomeScene || loadingFullscreen
     private var state: HostState = HostState.Launching
 
     private fun syncWelcomeFullscreen() {
@@ -164,10 +172,20 @@ internal class Development(
         syncChrome()
     }
 
+    private fun syncFullscreenOverlay() {
+        val active = fullscreenOverlay
+        if (active == lastFullscreenOverlay) return
+        lastFullscreenOverlay = active
+        onFullscreenOverlay(active)
+        syncChrome()
+    }
+
     private fun syncChrome() {
         val toggleable = canToggleSidebar
-        if (toggleable == lastSidebarToggleable) return
+        val open = sidebarOpen
+        if (toggleable == lastSidebarToggleable && open == lastSidebarOpen) return
         lastSidebarToggleable = toggleable
+        lastSidebarOpen = open
         onChromeChanged()
     }
 
@@ -416,6 +434,7 @@ internal class Development(
         local?.page?.visibility = if (loaded && !isRemote) VISIBLE else INVISIBLE
         remote?.page?.visibility = if (loaded) VISIBLE else INVISIBLE
         syncWelcomeFullscreen()
+        syncFullscreenOverlay()
         if (loaded) {
             status.visibility = GONE
             loadingStage.visibility = GONE
@@ -586,6 +605,22 @@ internal class Development(
                     "files:off" -> changePanel(2, false)
                 }
             }
+            WebViewCompat.addWebMessageListener(page, "DshuNativeOpen", setOf(origin)) {
+                _, incoming, _, mainFrame, reply ->
+                val raw = incoming.data
+                if (!mainFrame || page !== local?.page || raw == null || raw.length > 16 * 1024) return@addWebMessageListener
+                val req = try { JSONObject(raw) } catch (_: org.json.JSONException) { return@addWebMessageListener }
+                val id = req.optInt("id", -1)
+                val action = req.optString("action")
+                val path = req.optString("path")
+                val validAction = action in setOf("reveal", "open", "open-external", "terminal")
+                val ok = validAction && path.startsWith("/") && '\u0000' !in path && nativeOpen(action, path)
+                try {
+                    reply.postMessage(JSONObject().put("id", id).put("ok", ok).toString())
+                } catch (_: IllegalStateException) {
+                    // Reply port closed while page navigated away.
+                }
+            }
             WebViewCompat.addWebMessageListener(page, "DshuWorkspace", setOf(origin)) {
                 _, incoming, _, mainFrame, reply ->
                 val value = incoming.data
@@ -595,7 +630,14 @@ internal class Development(
                     "gesture" -> webDragging = data.optBoolean("reserved")
                     "editor" -> editorDialog = data.optBoolean("open")
                     "overlay" -> overlayOpen = data.optBoolean("open")
-                    "sidebar" -> sidebarOpen = data.optBoolean("open")
+                    "fullscreen-overlay" -> {
+                        fullscreenOverlayOpen = data.optBoolean("open")
+                        syncFullscreenOverlay()
+                    }
+                    "sidebar" -> {
+                        sidebarOpen = data.optBoolean("open")
+                        syncChrome()
+                    }
                     "welcome" -> {
                         welcomeScene = data.optBoolean("open")
                         syncWelcomeFullscreen()
@@ -652,9 +694,12 @@ internal class Development(
                     webDragging = false
                     editorDialog = false
                     overlayOpen = false
+                    fullscreenOverlayOpen = false
                     sidebarOpen = false
                     welcomeScene = false
                     syncWelcomeFullscreen()
+                    syncFullscreenOverlay()
+                    syncChrome()
                 }
                 target.problem = null
                 target.httpErrorOnLoad = false
@@ -690,6 +735,7 @@ internal class Development(
                       }
                       let lastDialog = false;
                       let lastOverlay = false;
+                      let lastFullscreenOverlay = false;
                       let lastWelcome = false;
                       let lastSidebar = false;
                       let scheduled = false;
@@ -699,6 +745,10 @@ internal class Development(
                         '[data-menu-popup]:not([aria-hidden="true"]):not([data-exiting])',
                         '[data-mobile-sheet="true"]:not([aria-hidden="true"]):not([data-exiting])',
                         '[data-trigger-menu]',
+                      ].join(',');
+                      const fullscreenSelector = [
+                        '[data-mobile-fullscreen-active="true"]:not([aria-hidden="true"]):not([data-exiting])',
+                        '[data-mobile-settings="true"]:not([aria-hidden="true"]):not([data-exiting])',
                       ].join(',');
                       const updateOverlays = () => {
                         scheduled = false;
@@ -711,6 +761,11 @@ internal class Development(
                         if (lastOverlay !== overlay) {
                           lastOverlay = overlay;
                           DshuWorkspace.postMessage(JSON.stringify({kind:'overlay', open: overlay}));
+                        }
+                        const fullOverlay = !!document.querySelector(fullscreenSelector);
+                        if (lastFullscreenOverlay !== fullOverlay) {
+                          lastFullscreenOverlay = fullOverlay;
+                          DshuWorkspace.postMessage(JSON.stringify({kind:'fullscreen-overlay', open: fullOverlay}));
                         }
                         const welcome = !!document.querySelector('[role="dialog"] [data-welcome-scene]');
                         if (lastWelcome !== welcome) {
@@ -733,7 +788,7 @@ internal class Development(
                         childList: true,
                         subtree: true,
                         attributes: true,
-                        attributeFilter: ['data-sidebar-collapsed', 'aria-hidden', 'data-exiting', 'role', 'data-mobile-sheet', 'data-menu-popup', 'data-trigger-menu'],
+                        attributeFilter: ['data-sidebar-collapsed', 'aria-hidden', 'data-exiting', 'role', 'data-mobile-sheet', 'data-menu-popup', 'data-trigger-menu', 'data-mobile-fullscreen-active', 'data-mobile-settings'],
                       });
                       updateOverlays();
                       const bootRoot = document.getElementById('root');
@@ -842,9 +897,13 @@ internal class Development(
             settingsPort = null
             webDragging = false
             editorDialog = false
+            overlayOpen = false
+            fullscreenOverlayOpen = false
             sidebarOpen = false
             welcomeScene = false
             syncWelcomeFullscreen()
+            syncFullscreenOverlay()
+            syncChrome()
         }
         removeView(page)
         if (!rendererGone) page.stopLoading()

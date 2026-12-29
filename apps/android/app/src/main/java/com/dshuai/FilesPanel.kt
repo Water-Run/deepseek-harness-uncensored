@@ -116,7 +116,9 @@ internal class FilesPanel(
     private var descending = prefs.getBoolean("descending", false)
     private var sort = Sort.entries.firstOrNull { it.name == prefs.getString("sort", "") } ?: Sort.NAME
     private var viewer: Viewer? = null
+    private var pendingReveal: Path? = null
     var onChromeChanged: () -> Unit = {}
+    val isNavigationOpen get() = isDrawerVisible(drawerRoot)
     val viewing get() = viewer != null
     val editing get() = viewer?.editing == true
     val searching get() = searchContainer.visibility == VISIBLE
@@ -129,9 +131,11 @@ internal class FilesPanel(
         addDrawerListener(object : SimpleDrawerListener() {
             override fun onDrawerOpened(drawerView: View) {
                 setDrawerLockMode(LOCK_MODE_UNLOCKED)
+                onChromeChanged()
             }
             override fun onDrawerClosed(drawerView: View) {
                 setDrawerLockMode(LOCK_MODE_LOCKED_CLOSED)
+                onChromeChanged()
             }
         })
 
@@ -679,6 +683,57 @@ internal class FilesPanel(
         }
     }
 
+    /** Reveal a directory or highlight a file inside its parent directory. */
+    fun revealPath(target: File): Boolean {
+        if (!ready) return false
+        val verified = try {
+            store.checked(target.toPath())
+        } catch (_: Exception) {
+            return false
+        }
+        val dir = if (Files.isDirectory(verified)) verified else verified.parent ?: return false
+        pendingReveal = if (Files.isDirectory(verified)) null else verified
+        showDirectory(dir.toFile())
+        return true
+    }
+
+    /** Open a regular file in the built-in Viewer, or browse a directory in the Files panel. */
+    fun openPath(target: File): Boolean {
+        if (!ready) return false
+        val verified = try {
+            store.checked(target.toPath())
+        } catch (_: Exception) {
+            return false
+        }
+        if (Files.isDirectory(verified)) {
+            showDirectory(verified.toFile())
+            return true
+        }
+        if (!Files.isRegularFile(verified)) return false
+        beforeStop {
+            hideNavigation()
+            viewer?.let { it.dispose(); contentHost.removeView(it) }
+            viewer = null
+            browser.visibility = VISIBLE
+            val parent = verified.parent
+            if (parent != null) directory = parent
+            open(verified)
+        }
+        return true
+    }
+
+    /** Share/open a regular file via Android's system app chooser using FileProvider. */
+    fun openExternalPath(target: File): Boolean {
+        val verified = try {
+            store.checked(target.toPath())
+        } catch (_: Exception) {
+            return false
+        }
+        if (!Files.isRegularFile(verified)) return false
+        external(verified, share = false)
+        return true
+    }
+
     fun theme(value: Palette) {
         palette = value
         setBackgroundColor(value.paper)
@@ -730,8 +785,15 @@ internal class FilesPanel(
                 list.visibility = VISIBLE
                 filter()
                 toolbar()
-                val position = positions[path] ?: (0 to 0)
-                list.setSelectionFromTop(position.first, position.second)
+                val reveal = pendingReveal
+                pendingReveal = null
+                val revealIndex = if (reveal != null) visible.indexOfFirst { it.path == reveal } else -1
+                if (revealIndex >= 0) {
+                    list.setSelectionFromTop(revealIndex, context.dp(48))
+                } else {
+                    val position = positions[path] ?: (0 to 0)
+                    list.setSelectionFromTop(position.first, position.second)
+                }
             } catch (cancel: CancellationException) { throw cancel }
             catch (failure: Exception) {
                 all = emptyList()
@@ -937,6 +999,7 @@ internal class FilesPanel(
             if (viewing) return@popup
             option(context.getString(R.string.rename)) {
                 nameDialog(R.string.rename, item.fileName.toString()) { name ->
+                    if (name == item.fileName.toString()) return@nameDialog
                     perform(true) {
                         store.checkSource(item)
                         Files.move(item, store.child(item.parent, name))

@@ -372,7 +372,7 @@ function Loaded({ injected, renderSlot, close }: {
     return (
       <div className={styles['section']}>
         <header className={styles['header']}>
-          <h2 className={styles['title']}>{t('title')}</h2>
+          <h2 className={styles['title']} data-settings-section-title="">{t('title')}</h2>
           <p className={styles['intro']}>{t('intro')}</p>
         </header>
         {renderSlot('settings.models.account', {})}
@@ -442,7 +442,7 @@ function Loaded({ injected, renderSlot, close }: {
   return (
     <div className={styles['section']}>
       <header className={styles['header']}>
-        <h2 className={styles['title']}>{t('title')}</h2>
+        <h2 className={styles['title']} data-settings-section-title="">{t('title')}</h2>
         <p className={styles['intro']}>{t('intro')}</p>
       </header>
       {renderSlot('settings.models.account', {})}

@@ -9,6 +9,9 @@
   ],
   "references": [
     {
+      "path": "../../../vendor/cosmokit"
+    },
+    {
       "path": "../../../vendor/cordis"
     },
     {
@@ -16,6 +19,9 @@
     },
     {
       "path": "../../core/system-prompt"
+    },
+    {
+      "path": "../../settings/settings"
     }
   ]
 }

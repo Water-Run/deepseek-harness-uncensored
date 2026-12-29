@@ -70,6 +70,8 @@ export const zh = {
   'app.explorer': '文件资源管理器',
   'app.filemanager': '文件管理器',
   'app.terminal': '终端',
+  'app.androidViewer': '内置查看器',
+  'app.androidExternal': '其他应用打开…',
 } as const
 
 /** English dictionary, key-identical to the Chinese source of truth. */
@@ -105,6 +107,8 @@ export const en: Record<OpenInAppKey, string> = {
   'app.explorer': 'File Explorer',
   'app.filemanager': 'Files',
   'app.terminal': 'Terminal',
+  'app.androidViewer': 'Built-in viewer',
+  'app.androidExternal': 'Other app…',
 }
 
 /** Key domain of the `open-in-app` namespace (zh is the source of truth). */
@@ -143,6 +147,8 @@ export const ja = {
   'app.explorer': 'エクスプローラー',
   'app.filemanager': 'ファイル',
   'app.terminal': 'ターミナル',
+  'app.androidViewer': '内蔵ビューアー',
+  'app.androidExternal': '他のアプリで開く…',
 } satisfies Record<keyof typeof en, string>
 
 /** Spanish dictionary, checked against the English keys. */
@@ -177,6 +183,8 @@ export const es = {
   'app.explorer': 'Explorador de archivos',
   'app.filemanager': 'Archivos',
   'app.terminal': 'terminales',
+  'app.androidViewer': 'Visor integrado',
+  'app.androidExternal': 'Otra aplicación…',
 } satisfies Record<keyof typeof en, string>
 
 /** French dictionary, checked against the English keys. */
@@ -211,6 +219,8 @@ export const fr = {
   'app.explorer': 'Explorateur de fichiers',
   'app.filemanager': 'Fichiers',
   'app.terminal': 'Borne',
+  'app.androidViewer': 'Visionneuse intégrée',
+  'app.androidExternal': 'Autre application…',
 } satisfies Record<keyof typeof en, string>
 
 /** German dictionary, checked against the English keys. */
@@ -245,6 +255,8 @@ export const de = {
   'app.explorer': 'Datei-Explorer',
   'app.filemanager': 'Dateien',
   'app.terminal': 'Terminal',
+  'app.androidViewer': 'Integrierter Viewer',
+  'app.androidExternal': 'Andere App…',
 } satisfies Record<keyof typeof en, string>
 
 /** Russian dictionary, checked against the English keys. */
@@ -279,6 +291,8 @@ export const ru = {
   'app.explorer': 'Проводник файлов',
   'app.filemanager': 'Файлы',
   'app.terminal': 'Терминал',
+  'app.androidViewer': 'Встроенный просмотр',
+  'app.androidExternal': 'Другое приложение…',
 } satisfies Record<keyof typeof en, string>
 
 /** Portuguese dictionary, checked against the English keys. */
@@ -313,4 +327,6 @@ export const pt = {
   'app.explorer': 'Explorador de arquivos',
   'app.filemanager': 'Arquivos',
   'app.terminal': 'Terminais',
+  'app.androidViewer': 'Visualizador integrado',
+  'app.androidExternal': 'Outro aplicativo…',
 } satisfies Record<keyof typeof en, string>

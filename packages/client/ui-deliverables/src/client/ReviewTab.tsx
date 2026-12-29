@@ -7,7 +7,7 @@ import { selectSessionDirectory } from '@deepseek-ai/dsh-api-session-controller/
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
-  IconChevronDownOutlineRegular, IconCompareSplitOutlineRegular, IconInspectOutlineRegular,
+  hasAndroidNativeOpen, IconChevronDownOutlineRegular, IconCompareSplitOutlineRegular, IconInspectOutlineRegular,
   IconNowrapFillRegular, IconWrapFillRegular, Menu, PathLabel, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -152,7 +152,9 @@ export function ReviewTab({
           {file !== undefined && renderSlot('deliverables.review.file.actions', {
             actionUrl: changedFileUrl(sessionId, seq, index), available: native,
             pending: phase === 'opening' || phase === 'revealing',
-            onAction: (action, application) => openChanged(sessionId, seq, index, action, application),
+            onAction: (action, application) => hasAndroidNativeOpen()
+              ? openChanged(sessionId, seq, index, action, application, resolveWorkspacePath(turnCwd ?? cwd, file.path))
+              : openChanged(sessionId, seq, index, action, application),
           })}
         </span>
       </div>
