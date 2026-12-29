@@ -7,6 +7,19 @@
     <string name="stopping">Stopping the local service and terminals…</string>
     <string name="stop_after_storage">The local service will stop when the storage operation finishes. Keep the app running.</string>
     <string name="restart_local">Start service</string>
+    <string name="runtime_interrupted_title">Service stopped unexpectedly</string>
+    <string name="storage_interrupted_title">Storage operation interrupted</string>
+    <string name="failed_title">Local service unavailable</string>
+    <string name="stopped_title">Local service stopped</string>
+    <string name="webview_error_title">Develop page unavailable</string>
+    <string name="runtime_interrupted_hint">Your workspaces, chats and files are intact. Android may stop background processes during updates or low memory.</string>
+    <string name="service_crashed_notice">Local service stopped unexpectedly. Open Develop to restart it.</string>
+    <string name="sidebar_toggle">Toggle sidebar</string>
+    <string name="files_navigation">Files navigation</string>
+    <string name="files_locations">Locations</string>
+    <string name="files_view_options">Display and sorting</string>
+    <string name="files_quick_actions">Quick actions</string>
+    <string name="hide_keyboard">Hide keyboard</string>
     <string name="runtime_interrupted">The app stopped unexpectedly. Starting the local service will not repeat previous commands.</string>
     <string name="storage_interrupted">The last storage operation was interrupted. Check the active system, projects and local backups. Repeat any interrupted export because its file may be incomplete.</string>
     <string name="storage_record_failed">Could not save the recovery status. Free some space and try again.</string>
@@ -14,6 +27,7 @@
     <string name="host_unreachable">The local service stopped responding. Tap Retry to start it again.</string>
     <string name="host_invalid">The local service returned an invalid address. Rebuild the offline tools and retry.</string>
     <string name="preparing">Preparing the offline tools… %1$d%%</string>
+    <string name="preparing_label">Preparing the offline tools…</string>
     <string name="launching">Starting the local service…</string>
     <string name="failed">Local service unavailable (%1$s)</string>
     <string name="retry">Retry</string>
@@ -69,6 +83,7 @@
     <string name="set_workspace">Add and open in development</string>
     <string name="copy_path">Copy absolute path</string>
     <string name="copied">Path copied</string>
+    <string name="copied_text">Copied</string>
     <string name="create_file">New file</string>
     <string name="create_dir">New folder</string>
     <string name="rename">Rename</string>
@@ -81,6 +96,8 @@
         <item quantity="other">Permanently delete %1$d selected items?</item>
     </plurals>
     <string name="system_prompt">Changing system files can stop the local service. Continue?</string>
+    <string name="app_data_prompt">Deleting files inside app data can permanently remove conversations, credentials or settings. Continue?</string>
+    <string name="protected_item">This protected app directory cannot be deleted or moved.</string>
     <string name="show_hidden">Show hidden files</string>
     <string name="sort">Sort</string>
     <string name="sort_name">Name</string>
@@ -149,6 +166,14 @@
     <string name="proot_info">Terminals and development use the same Fedora 45 system. Use dnf to manage packages.</string>
     <string name="terminal_new_title">Terminal %1$d</string>
     <string name="terminal_exit">Exited · %1$d</string>
+    <string name="terminal_interrupted_title">Terminal stopped unexpectedly (exit %1$d)</string>
+    <string name="terminal_exited_title">Terminal exited (code 0)</string>
+    <string name="terminal_exited_hint">Scroll up to inspect output, or restart in this directory.</string>
+    <string name="terminal_restart">Restart</string>
+    <string name="files_error_title">Could not open this folder</string>
+    <string name="files_error_hint">It may have been moved, deleted, or become inaccessible.</string>
+    <string name="back_to_home">Back to Home</string>
+    <string name="clear_search">Clear search</string>
     <string name="missing_tool">Unavailable</string>
     <string name="window_shortcuts">Ctrl + Shift + L   ·   Window list\nCtrl + Tab / Ctrl + PgDn   ·   Next window\nCtrl + Shift + Tab / Ctrl + PgUp   ·   Previous window</string>
     <string name="terminal_font">Font size</string>
@@ -171,7 +196,7 @@
     <string name="develop_short">Dev</string>
     <string name="shortcut_toggle">Ctrl + Alt + B   ·   Side by side</string>
     <string name="shortcut_edit">Ctrl + S   ·   Save file\nCtrl + F   ·   Find\nPgUp / PgDn   ·   Previous / next image or PDF page\nCtrl + Plus / Minus / 0   ·   Zoom in / out / fit</string>
-    <string name="shortcut_terminal">Ctrl + Shift + T / W   ·   Open / close a terminal\nCtrl + Shift + V   ·   Paste</string>
+    <string name="shortcut_terminal">Ctrl + Shift + T / W   ·   Open / close a terminal\nCtrl + Shift + C / V   ·   Copy / paste</string>
     <string name="directory_missing">Directory unavailable. Refresh the list and try again.</string>
     <string name="workspaces">Workspaces</string>
     <string name="current_workspace">Current workspace</string>
@@ -220,7 +245,7 @@
     <string name="image_restored">System ready</string>
     <string name="image_invalid">Could not confirm the restore. Check the image format, integrity and CPU architecture. Review the active system and backups in Storage.</string>
     <string name="image_export_failed">Export failed. Discard any incomplete file and try again.</string>
-    <string name="storage_image_space">Free at least 1 GB to prepare Fedora. Large images may need more space.</string>
+    <string name="storage_image_space">Free at least 3 GB to prepare Fedora. Large images may need more space.</string>
     <string name="previous_image">Fedora · %1$s</string>
     <string name="previous_tools">Tools · %1$s</string>
     <string name="storage_total">App files · %1$s</string>
@@ -262,6 +287,7 @@
     <string name="image_checking">Checking the installed Fedora tools…</string>
     <string name="terminal_text_mode">Text input mode</string>
     <string name="terminal_ime">IME</string>
+    <string name="terminal_cmd_short">Cmd</string>
     <string name="commit_before_switch">Select or cancel the current candidate before switching.</string>
     <string name="text_mode_active">Text input · Use your input method to compose text</string>
     <string name="command_mode_active">Command input · Use ASCII punctuation for shell commands</string>

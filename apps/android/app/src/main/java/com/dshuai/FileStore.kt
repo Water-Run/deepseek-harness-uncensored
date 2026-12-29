@@ -8,12 +8,14 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.system.Os
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.file.FileVisitResult
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.attribute.BasicFileAttributes
 import java.text.Collator
 import java.util.UUID
@@ -31,9 +33,17 @@ internal data class FileItem(val path: Path, val name: String, val directory: Bo
     val type get() = name.substringAfterLast('.', "").lowercase()
 }
 
+/** Protect the app's session/credential store and required backup root from deletion or relocation. */
+internal fun isProtectedHomePath(path: Path, home: Path): Boolean {
+    val normalized = path.normalize()
+    val base = home.normalize()
+    return normalized == base.resolve(".dsh-uncensored") || normalized == base.resolve("work")
+}
+
 /** Keep raw NIO paths for operations, even if a directory contains non-UTF-8 names. */
 internal class FileStore(private val context: android.content.Context, val paths: RuntimePaths) {
     val home = paths.home.toPath()
+    val appData get() = home.resolve(".dsh-uncensored")
     val prefix get() = (paths.linux ?: File(paths.systems, "unavailable")).toPath()
     val roots get() = listOf(home, prefix)
     private val error get() = IOException(context.getString(R.string.unsafe))
@@ -81,13 +91,29 @@ internal class FileStore(private val context: android.content.Context, val paths
         return result.sortedWith(compareByDescending<FileItem> { it.directory }.then(ordering))
     }
 
-    fun checkSource(path: Path) {
+    fun checkSource(path: Path, allowProtected: Boolean = false) {
         if (path in roots || checked(path.parent) != path.parent) throw error
+        if (!allowProtected && isProtectedHomePath(path, home)) throw IOException(context.getString(R.string.protected_item))
+    }
+
+    private fun atomicCopyRegularFile(source: Path, target: Path) {
+        val temp = Files.createTempFile(target.parent, ".dshu-copy-", null)
+        try {
+            Files.newInputStream(source).use { input ->
+                FileOutputStream(temp.toFile()).use { output ->
+                    input.copyTo(output)
+                    output.fd.sync()
+                }
+            }
+            Files.move(temp, target, ATOMIC_MOVE)
+        } finally {
+            Files.deleteIfExists(temp)
+        }
     }
 
     fun transfer(items: List<Path>, directory: Path, move: Boolean) {
         val plan = items.map { from ->
-            checkSource(from)
+            checkSource(from, allowProtected = !move)
             val target = child(directory, from.fileName.toString())
             if (target.startsWith(from)) throw error
             from to target
@@ -96,7 +122,7 @@ internal class FileStore(private val context: android.content.Context, val paths
             when {
                 move -> Files.move(source, target)
                 Files.isSymbolicLink(source) -> Files.createSymbolicLink(target, Files.readSymbolicLink(source))
-                !Files.isDirectory(source) -> Files.copy(source, target)
+                !Files.isDirectory(source) -> atomicCopyRegularFile(source, target)
                 else -> Files.walkFileTree(source, object : SimpleFileVisitor<Path>() {
                     override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult {
                         Files.createDirectory(target.resolve(source.relativize(dir)))
@@ -104,7 +130,9 @@ internal class FileStore(private val context: android.content.Context, val paths
                     }
                     override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
                         require(attrs.isRegularFile || attrs.isSymbolicLink)
-                        Files.copy(file, target.resolve(source.relativize(file)), NOFOLLOW_LINKS)
+                        val dest = target.resolve(source.relativize(file))
+                        if (attrs.isSymbolicLink) Files.createSymbolicLink(dest, Files.readSymbolicLink(file))
+                        else atomicCopyRegularFile(file, dest)
                         return FileVisitResult.CONTINUE
                     }
                 })
@@ -139,9 +167,12 @@ internal class FileStore(private val context: android.content.Context, val paths
             val temp = Files.createTempFile(directory, ".import-", null)
             try {
                 resolver.openInputStream(uri)?.use { input ->
-                    Files.newOutputStream(temp).use { output -> input.copyTo(output) }
+                    FileOutputStream(temp.toFile()).use { output ->
+                        input.copyTo(output)
+                        output.fd.sync()
+                    }
                 } ?: throw error
-                Files.move(temp, target)
+                Files.move(temp, target, ATOMIC_MOVE)
             } finally {
                 Files.deleteIfExists(temp)
             }

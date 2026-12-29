@@ -33,7 +33,7 @@ import java.net.Socket
 internal sealed interface HostState {
     data class Preparing(val percent: Int) : HostState
     data object Launching : HostState
-    data class Maintaining(val message: Int) : HostState
+    data class Maintaining(val message: Int, val percent: Int? = null) : HostState
     class Ready(val entry: Uri) : HostState
     data class Failed(val reason: String) : HostState
     data class Interrupted(val storage: Boolean) : HostState
@@ -218,21 +218,26 @@ class RuntimeService : Service() {
             var resume = failure == null
             try {
                 if (operation is StorageOperation.Change) {
-                    shutdown()
-                    current.value = HostState.Maintaining(when (operation) {
+                    val label = when (operation) {
                         is StorageOperation.SaveHome -> R.string.home_saving
                         is StorageOperation.LoadHome, is StorageOperation.RestoreHome -> R.string.home_restoring
                         is StorageOperation.Export -> R.string.image_saving
                         is StorageOperation.Import, StorageOperation.Rebuild -> R.string.image_restoring
                         is StorageOperation.Resume, is StorageOperation.Recover -> R.string.image_checking
-                    })
+                    }
+                    shutdown()
+                    current.value = HostState.Maintaining(label, 0)
                     exclusive.withLock {
                         terminals.awaitClosed()
                         withContext(Dispatchers.IO) {
                             check(prefs.edit().putBoolean("pendingStorage", true).commit()) {
                                 getString(R.string.storage_record_failed)
                             }
-                            storage.perform(operation)
+                            storage.perform(operation) { percent ->
+                                launch(Dispatchers.Main.immediate) {
+                                    if (!stopRequested) current.value = HostState.Maintaining(label, percent)
+                                }
+                            }
                             prefs.edit().remove("pendingStorage").apply()
                         }
                     }

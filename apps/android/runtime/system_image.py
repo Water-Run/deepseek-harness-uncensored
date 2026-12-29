@@ -184,6 +184,60 @@ def archive_to(directory, scratch, path):
     distro(directory, scratch, "backup", CONTAINER, "--compress", "zstd", "--output", str(path))
 
 
+def install_nim(base, archive):
+    """Safely unpack the pinned Nim binary release into /usr/local/nim and symlink its tools."""
+    dest = base / "usr/local/nim"
+    bin_dir = base / "usr/local/bin"
+    if dest.is_symlink():
+        raise ValueError("Unexpected Nim directory symlink")
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir(parents=True, mode=0o755)
+    bin_dir.mkdir(parents=True, exist_ok=True, mode=0o755)
+    root_prefix = None
+    with tarfile.open(archive, "r:xz") as tar:
+        for entry in tar:
+            name = PurePosixPath(entry.name)
+            if name.is_absolute() or ".." in name.parts or not name.parts:
+                raise ValueError("Invalid Nim archive path")
+            if root_prefix is None:
+                root_prefix = name.parts[0]
+                if not re.fullmatch(r"nim-[0-9]+(?:\.[0-9]+)+", root_prefix):
+                    raise ValueError("Unexpected Nim archive root")
+            elif name.parts[0] != root_prefix:
+                raise ValueError("Unexpected Nim archive prefix")
+            rel = name.parts[1:]
+            if not rel:
+                continue
+            target = dest.joinpath(*rel)
+            if entry.isdir():
+                target.mkdir(parents=True, exist_ok=True, mode=(entry.mode & 0o777) or 0o755)
+            elif entry.isfile():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                data = tar.extractfile(entry)
+                if data is None:
+                    raise ValueError("Missing Nim archive content")
+                with data, target.open("wb") as output:
+                    shutil.copyfileobj(data, output, CHUNK)
+                os.chmod(target, entry.mode & 0o777)
+            elif entry.issym():
+                link = PurePosixPath(entry.linkname)
+                if link.is_absolute() or ".." in link.parts:
+                    raise ValueError("Unexpected Nim symlink")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if target.exists() or target.is_symlink():
+                    target.unlink()
+                os.symlink(entry.linkname, target)
+            else:
+                raise ValueError("Unsupported Nim archive entry")
+    for tool in ("nim", "nimble", "nimgrep", "nimpretty", "nimsuggest", "testament"):
+        if (dest / "bin" / tool).is_file():
+            link = bin_dir / tool
+            if link.exists() or link.is_symlink():
+                link.unlink()
+            os.symlink(f"../nim/bin/{tool}", link)
+
+
 def provision(directory, scratch, target):
     package_dir = scratch / "rpms"
     package_dir.mkdir()
@@ -208,16 +262,23 @@ def provision(directory, scratch, target):
     distro(directory, scratch, "login", CONTAINER, "--isolated", *sysusers, "--bind", str(package_dir) + ":/tmp/dshu-packages",
            "--", *compat, "/usr/bin/dnf5", "--disablerepo=*", "--setopt=localpkg_gpgcheck=1",
            "--setopt=install_weak_deps=False", "--setopt=tsflags=nodocs", "-y", "install", *packages)
+    nim_archive = scratch / "nim.tar.xz"
+    if nim_archive.is_file():
+        install_nim(base, nim_archive)
 
 
 def verify(directory, scratch):
     print("DSHU verify", flush=True)
     distro(directory, scratch, "login", CONTAINER, "--isolated", "--", "/usr/bin/bash", "-ec",
            "grep -q '^Fedora release 45 ' /etc/fedora-release; "
-           "for cmd in fish git node python3 dnf; do test -x /usr/bin/$cmd; done; "
+           "for cmd in fish git node python3 dnf lua luajit gcc g++ make cmake ninja zig rustc cargo go; "
+           "do test -x /usr/bin/$cmd; done; "
+           "if test -d /usr/local/nim; then test -x /usr/local/bin/nim && /usr/local/bin/nim --version >/dev/null; fi; "
            "/usr/bin/rpm --version; /usr/bin/python3 -c 'import ssl'; "
            "/usr/bin/fish --no-config -c 'test (math 6 \\* 7) = 42'; "
-           "/usr/bin/node -e 'require(\"node:sqlite\")'")
+           "/usr/bin/node -e 'require(\"node:sqlite\")'; "
+           "/usr/bin/lua -e 'assert(6*7==42)'; /usr/bin/zig version >/dev/null; "
+           "/usr/bin/rustc --version >/dev/null; /usr/bin/go version >/dev/null")
 
 
 def installed_revision(directory):

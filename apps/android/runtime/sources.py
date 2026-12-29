@@ -86,7 +86,8 @@ def common_sources():
     syntax = shared / "assets" / "syntax"
     syntax.mkdir(exist_ok=True)
     for lang in ("typescript", "tsx", "javascript", "java", "python", "kotlin", "yaml", "html", "css",
-                 "shellscript", "c", "cpp", "markdown", "json", "go", "rust", "sql", "ruby", "php", "xml"):
+                 "shellscript", "fish", "c", "cpp", "markdown", "json", "toml", "go", "rust", "lua",
+                 "zig", "nim", "sql", "ruby", "php", "xml"):
         module = (grammars / "dist" / (lang + ".mjs")).read_text(encoding="utf-8")
         grammar = json.JSONDecoder().raw_decode(module.split("Object.freeze(JSON.parse(", 1)[1])[0]
         if not json.loads(grammar)["scopeName"]:

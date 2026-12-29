@@ -16,6 +16,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -61,6 +62,9 @@ class MainActivity : ComponentActivity() {
     private var lastHeaderWide = false
     private var mediaFullscreen = false
     private var welcomeFullscreen = false
+    private var loadingFullscreen = false
+    private var lastHostState: HostState? = null
+    private var lastActivePanel = -1
     private val welcomeBarColor = android.graphics.Color.parseColor("#101114")
     private val heldShortcuts = mutableSetOf<Int>()
     private val webSingle = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -89,6 +93,8 @@ class MainActivity : ComponentActivity() {
             observation?.cancel()
             observation = lifecycleScope.launch {
                 owner.state.collect { state ->
+                    val previous = lastHostState
+                    lastHostState = state
                     development.render(state)
                     val installed = state.toolsReady || state.needsRecovery && paths.installed
                     if (ready != installed) {
@@ -98,10 +104,15 @@ class MainActivity : ComponentActivity() {
                         if (ready) updatePanels()
                     }
                     if (!installed) showWaiting(state)
+                    if (previous is HostState.Ready && state.needsRecovery && deck.active != 0) {
+                        notice(getString(R.string.service_crashed_notice))
+                    }
+                    renderHeader()
                 }
             }
         }
         override fun onServiceDisconnected(name: ComponentName) {
+            val wasReady = ready
             service = null
             ready = false
             observation?.cancel()
@@ -109,6 +120,7 @@ class MainActivity : ComponentActivity() {
             files.setReady(false)
             showWaiting(HostState.Stopped)
             development.render(HostState.Stopped)
+            if (wasReady && deck.active != 0) notice(getString(R.string.service_crashed_notice))
         }
     }
 
@@ -149,9 +161,14 @@ class MainActivity : ComponentActivity() {
         terminal = TerminalPanel(this, palette, paths, directories)
         files = FilesPanel(this, paths, palette, directories,
             { if (!launchPicker(importer, arrayOf("*/*"))) files.importDocuments(emptyList()) },
-            { name -> if (!launchPicker(exporter, name)) files.export(null) })
+            { name -> if (!launchPicker(exporter, name)) files.export(null) },
+            ::storage)
         development.onWorkspacesChanged = files::workspaceLabelsChanged
         development.onWelcomeFullscreen = { syncWelcomeFullscreen() }
+        development.onLoadingFullscreen = { syncLoadingFullscreen() }
+        development.onChromeChanged = { renderHeader() }
+        terminal.onChromeChanged = { renderHeader() }
+        files.onChromeChanged = { renderHeader() }
         deck = PanelDeck(this).apply {
             addView(development)
             addView(terminal)
@@ -219,12 +236,15 @@ class MainActivity : ComponentActivity() {
         ViewCompat.requestApplyInsets(container)
         updateTheme(palette)
         deck.configure(panels)
+        syncLoadingFullscreen()
         onBackPressedDispatcher.addCallback(this) {
             when {
                 browser.isOpen -> browser.back()
                 deck.active == 0 && development.dismissEditor() -> Unit
+                deck.active == 0 && development.dismissSidebar() -> Unit
                 terminal.isShown && terminal.hideWindows() -> Unit
                 files.isShown && (deck.active == 2 || files.hasFocus()) && files.back() -> Unit
+                terminal.isShown && terminal.composing -> terminal.cancelComposing()
                 terminal.isShown && terminal.selecting -> terminal.clearSelection()
                 deck.active != 0 -> deck.show(0)
                 development.isRemote -> { development.connect(null); updatePanels() }
@@ -291,7 +311,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun applyChrome() {
-        rail.visibility = if (mediaFullscreen || welcomeFullscreen) View.GONE else View.VISIBLE
+        rail.visibility = if (mediaFullscreen || welcomeFullscreen || loadingFullscreen) View.GONE else View.VISIBLE
         if (browser.isOpen) {
             root.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
             root.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
@@ -319,7 +339,20 @@ class MainActivity : ComponentActivity() {
         applyChrome()
         if (active) {
             if (deck.splitEnabled || deck.active != 0) deck.setSplit(false, 0)
-        } else if (!mediaFullscreen) {
+        } else if (!mediaFullscreen && !loadingFullscreen) {
+            val paired = preferences.getBoolean("paired", false)
+            if (deck.splitEnabled != paired) deck.setSplit(paired, deck.active)
+        }
+    }
+
+    private fun syncLoadingFullscreen() {
+        val active = !mediaFullscreen && development.loadingFullscreen
+        if (active == loadingFullscreen) return
+        loadingFullscreen = active
+        applyChrome()
+        if (active) {
+            if (deck.splitEnabled || deck.active != 0) deck.setSplit(false, 0)
+        } else if (!mediaFullscreen && !welcomeFullscreen) {
             val paired = preferences.getBoolean("paired", false)
             if (deck.splitEnabled != paired) deck.setSplit(paired, deck.active)
         }
@@ -338,15 +371,24 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updatePanels() {
+        val switched = lastActivePanel != -1 && lastActivePanel != deck.active
+        lastActivePanel = deck.active
+        if (switched) {
+            getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(header.windowToken, 0)
+        }
         if (ready && panels.terminal && deck.active == 1 && service?.terminals?.items?.isEmpty() == true) terminal.newWindow()
         if (deck.active == 1) terminal.focusTerminal()
         if (ready && panels.files && files.isShown) files.refreshVisibleDirectory()
-        if (deck.active == 2 && !files.editing) {
+        if (deck.active == 2 && !files.editing && !files.searching) {
             getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(header.windowToken, 0)
         }
-        if (deck.active != 2 && (!deck.paired || deck.secondary != 2)) files.pause()
+        if (deck.active != 2 && (!deck.paired || deck.secondary != 2)) {
+            files.hideNavigation()
+            files.pause()
+        }
         if (deck.active != 1) terminal.hideWindows()
         syncWelcomeFullscreen()
+        syncLoadingFullscreen()
         renderHeader()
     }
 
@@ -355,15 +397,32 @@ class MainActivity : ComponentActivity() {
         header.setBackgroundColor(palette.paper)
         val labels = pageTitles()
         val spec = currentHeaderSpec()
-        fun more() = button("⋮", palette) {}.apply {
-            setOnClickListener(::showMenu)
-            contentDescription = getString(R.string.actions)
-            tooltipText = contentDescription
-            setTextColor(palette.minor)
-            textSize = if (deck.compactLandscape && !miniRail) 20f else 22f
-            minHeight = dp(spec.tabHeightDp)
-            minWidth = dp(if (deck.compactLandscape && !miniRail) 40 else 44)
-            setPadding(0, 0, 0, 0)
+        val buttonWidth = dp(spec.actionButtonWidthDp)
+        fun more() = icon(R.drawable.ic_more_vertical, R.string.actions, palette, ::showMenu).apply {
+            imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
+            minimumHeight = dp(spec.tabHeightDp)
+            minimumWidth = buttonWidth
+        }
+        fun leadingAction(): View? = when {
+            deck.active == 0 && development.canToggleSidebar ->
+                icon(R.drawable.ic_sidebar, R.string.sidebar_toggle, palette) { development.toggleSidebar() }.apply {
+                    imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
+                    minimumHeight = dp(spec.tabHeightDp)
+                    minimumWidth = buttonWidth
+                }
+            deck.active == 1 && ready && !terminal.isSidebarPinned ->
+                icon(R.drawable.ic_menu, R.string.windows, palette) { terminal.toggleWindows() }.apply {
+                    imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
+                    minimumHeight = dp(spec.tabHeightDp)
+                    minimumWidth = buttonWidth
+                }
+            deck.active == 2 && ready && !files.viewing ->
+                icon(R.drawable.ic_menu, R.string.files_navigation, palette) { files.toggleNavigation() }.apply {
+                    imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
+                    minimumHeight = dp(spec.tabHeightDp)
+                    minimumWidth = buttonWidth
+                }
+            else -> null
         }
         if (miniRail) {
             header.setPadding(0, dp(4), 0, dp(4))
@@ -376,7 +435,12 @@ class MainActivity : ComponentActivity() {
                 tabMinHeightDp = spec.tabHeightDp,
             ) { deck.show(deck.pages[it]) }
             header.item(tabs, FILL, dp(spec.tabHeightDp))
-            header.item(more(), FILL, dp(spec.tabHeightDp))
+            val miniControls = row().apply {
+                gravity = android.view.Gravity.CENTER
+                leadingAction()?.let { item(it, 0, dp(40), 1f) }
+                item(more(), 0, dp(40), 1f)
+            }
+            header.item(miniControls, FILL, dp(40))
             return
         }
         val verticalPad = dp(if (deck.compactLandscape) 1 else 2)
@@ -390,12 +454,16 @@ class MainActivity : ComponentActivity() {
             textSizeSp = spec.tabTextSizeSp,
             tabMinHeightDp = spec.tabHeightDp,
         ) { deck.show(deck.pages[it]) }
-        header.item(View(this), 0, FILL, spec.leftSpacerWeight)
+        val leading = row().apply {
+            gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
+            leadingAction()?.let { item(it, buttonWidth, dp(spec.tabHeightDp)) }
+        }
+        header.item(leading, 0, FILL, spec.leftSpacerWeight)
         header.item(tabs, tabWidth, dp(spec.tabHeightDp))
         val actions = row().apply {
             gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
             if (spec.showSideSplitButton) item(navigationText(R.string.split, palette, deck.paired, textSizeSp = spec.tabTextSizeSp, minHeightDp = spec.tabHeightDp) { toggleSplit() }, WRAP)
-            item(more(), dp(if (deck.compactLandscape) 40 else 44), dp(spec.tabHeightDp))
+            item(more(), buttonWidth, dp(spec.tabHeightDp))
         }
         header.item(actions, 0, FILL, spec.rightSpacerWeight)
     }
@@ -575,13 +643,17 @@ class MainActivity : ComponentActivity() {
 
     internal fun fullscreen(enabled: Boolean) {
         mediaFullscreen = enabled
-        if (enabled) welcomeFullscreen = false
+        if (enabled) {
+            welcomeFullscreen = false
+            loadingFullscreen = false
+        }
         applyChrome()
         val bars = androidx.core.view.WindowInsetsCompat.Type.systemBars()
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         if (enabled) controller.hide(bars) else controller.show(bars)
         deck.setSplit(!enabled && preferences.getBoolean("paired", false), 2)
         syncWelcomeFullscreen()
+        syncLoadingFullscreen()
     }
 
     private var tabStart: Float? = null
@@ -600,6 +672,8 @@ class MainActivity : ComponentActivity() {
         }
         val start = tabStart
         if (start != null && event.actionMasked == MotionEvent.ACTION_MOVE && abs(event.x - start) > dp(12)) {
+            files.hideNavigation()
+            terminal.hideWindows()
             deck.preview(event.x - start)
         }
         if (start != null && (event.actionMasked == MotionEvent.ACTION_CANCEL ||
@@ -697,13 +771,15 @@ class MainActivity : ComponentActivity() {
         val input = EditText(palette.themed(this)).apply {
             hint = getString(R.string.remote_url)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
             isSingleLine = true
             isSaveEnabled = false
         }
         val dialog = palette.dialog(this).setTitle(R.string.connect).setMessage(R.string.remote_hint)
             .setView(form(input)).setPositiveButton(R.string.connect, null)
-            .setNegativeButton(android.R.string.cancel, null).show()
-        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            .setNegativeButton(android.R.string.cancel, null).create()
+        fun submit() {
             val address = desktopAddress(input.text.toString())
             if (address == null) input.error = getString(R.string.invalid_address)
             else {
@@ -712,6 +788,13 @@ class MainActivity : ComponentActivity() {
                 deck.show(0)
             }
         }
+        input.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) { submit(); true } else false
+        }
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        dialog.show()
+        input.requestFocus()
+        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener { submit() }
     }
 
     private fun handleShortcut(event: KeyEvent): Boolean {
@@ -723,7 +806,7 @@ class MainActivity : ComponentActivity() {
                 }
                 return false
             }
-            if (welcomeFullscreen) return false
+            if (welcomeFullscreen || loadingFullscreen) return false
             if (event.isCtrlPressed && event.isAltPressed && !event.isShiftPressed &&
                 event.metaState and KeyEvent.META_ALT_RIGHT_ON == 0) {
                 when (event.keyCode) {
@@ -736,7 +819,7 @@ class MainActivity : ComponentActivity() {
                     KeyEvent.KEYCODE_B -> { toggleSplit(); return true }
                 }
             }
-            if (panels.terminal && terminal.isShown && terminal.hasFocus() && terminal.shortcut(event)) return true
+            if (panels.terminal && terminal.isShown && (terminal.hasFocus() || !deck.paired) && terminal.shortcut(event)) return true
             if (panels.files && files.isShown && (files.hasFocus() || !deck.paired) && files.shortcut(event)) return true
         }
         return false

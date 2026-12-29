@@ -10,6 +10,7 @@ import android.text.TextUtils
 import android.graphics.Typeface
 import android.widget.FrameLayout
 import androidx.drawerlayout.widget.DrawerLayout
+import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -44,11 +45,30 @@ internal class TerminalPanel(
         focusTerminal()
     }, ::options, ::tools)
     private var directoryLabel: android.widget.TextView? = null
+    private var statusDot: View? = null
     private var windowCount: View? = null
     private var lastLocation = 0L
     private val tabs = context.row()
+    private val tabsDivider = context.divider(palette)
+    private val stripDivider = context.divider(palette)
     private val keys = context.column().apply { gravity = Gravity.CENTER_VERTICAL }
     private val strip = HorizontalScrollView(context)
+    private val exitBannerDivider = context.divider(palette).apply { visibility = GONE }
+    private val exitBanner = context.column().apply { visibility = GONE }
+    private val exitHeaderRow = context.row()
+    private val exitActionRow = context.row()
+    private val exitIcon = android.widget.ImageView(context)
+    private val exitTitle = context.label("", palette.ink, 13.5f).apply {
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    }
+    private val exitHint = context.label("", palette.minor, 12f)
+    private val exitRestart = context.button(context.getString(R.string.terminal_restart), palette, true) {
+        restartCurrent()
+    }
+    private val exitClose = context.button(context.getString(R.string.close), palette) {
+        sessions?.current?.let { sessions?.close(it) }
+    }
+    private var exitBannerCompactRow = false
     private val terminal = PtyView(context)
     private val empty = context.column().apply { gravity = Gravity.CENTER }
     private val waiting = context.label(context.getString(R.string.preparing, 0), palette.minor).apply {
@@ -59,8 +79,12 @@ internal class TerminalPanel(
     private var fontSize = preferences.getFloat("font", 14f)
     private var ctrl = false
     private var alt = false
+    var onChromeChanged: () -> Unit = {}
+    val isSidebarPinned get() = pinned
     val blocksSwipe get() = terminal.isSelectingText || isDrawerVisible(drawer) ||
         terminal.mEmulator?.let { it.isAlternateBufferActive || it.isMouseTrackingActive } == true
+    val composing get() = terminal.composing
+    fun cancelComposing() = terminal.cancelComposing()
     val selecting get() = terminal.isSelectingText
     fun clearSelection() = terminal.stopTextSelectionMode()
 
@@ -85,12 +109,17 @@ internal class TerminalPanel(
             if (pinned) sidebar.item(windows, FILL, FILL) else drawer.addView(windows)
             sidebar.visibility = if (pinned) VISIBLE else GONE
             refresh()
+            post { onChromeChanged() }
         }
         tabs.layoutParams.height = context.dp(spec.headerHeightDp)
         tabs.visibility = if (spec.hideHeader) GONE else VISIBLE
+        tabsDivider.visibility = tabs.visibility
         windowCount?.visibility = if (spec.showWindowCount) VISIBLE else GONE
         if (chromeChanged) windows.setTitleHeightDp(spec.drawerTitleHeightDp)
         if (pinChanged || chromeChanged || spec.sideKeys != sideKeys || width != measuredWidth) {
+            val drawerWidth = minOf(context.dp(324), (width * 0.84f).roundToInt()).coerceAtLeast(context.dp(220))
+            if (drawer.layoutParams.width != drawerWidth) drawer.layoutParams.width = drawerWidth
+            layoutExitBanner(width)
             placeKeys(spec.sideKeys, width)
         }
         super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
@@ -98,16 +127,23 @@ internal class TerminalPanel(
     }
 
     private fun placeKeys(side: Boolean, width: Int) {
-        sideKeys = side
-        content.orientation = if (side) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        val exited = sessions?.current?.pid == -1
+        val effectiveSide = side && !exited
+        sideKeys = effectiveSide
+        content.orientation = if (effectiveSide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        val showStrip = sessions?.current != null && !exited
+        strip.visibility = if (showStrip) VISIBLE else GONE
+        stripDivider.visibility = if (showStrip) VISIBLE else GONE
+        stripDivider.layoutParams.width = if (effectiveSide) context.dp(1) else FILL
+        stripDivider.layoutParams.height = if (effectiveSide) FILL else context.dp(1)
         val inset = context.dp(chrome.terminalMarginDp)
         (terminal.layoutParams as LinearLayout.LayoutParams).apply {
-            this.width = if (side) 0 else FILL
-            this.height = if (side) FILL else 0
-            setMargins(inset, if (side) 0 else inset, inset, if (side) 0 else inset)
+            this.width = if (effectiveSide) 0 else FILL
+            this.height = if (effectiveSide) FILL else 0
+            setMargins(inset, if (effectiveSide) 0 else inset, inset, if (effectiveSide) 0 else inset)
         }
-        strip.layoutParams.width = if (side) context.dp(192) else FILL
-        strip.layoutParams.height = if (side) FILL else WRAP
+        strip.layoutParams.width = if (effectiveSide) context.dp(192) else FILL
+        strip.layoutParams.height = if (effectiveSide) FILL else WRAP
         showKeys(width)
     }
 
@@ -143,9 +179,11 @@ internal class TerminalPanel(
         drawer.addView(windows)
         addView(drawer, LayoutParams(context.dp(324), FILL, Gravity.START))
         val inset = context.dp(8)
-        tabs.setPadding(context.dp(4), 0, context.dp(4), 0)
+        tabs.setPadding(context.dp(14), 0, context.dp(4), 0)
         content.item(tabs, FILL, context.dp(52))
+        content.item(tabsDivider, FILL, context.dp(1))
         terminal.setTerminalViewClient(this)
+        terminal.hasStickyModifier = { ctrl || alt }
         // The terminal cursor already identifies focus. Android's default tint obscures ANSI colors.
         terminal.defaultFocusHighlightEnabled = false
         terminal.isFocusable = true
@@ -158,8 +196,42 @@ internal class TerminalPanel(
         strip.addView(keys)
         strip.isFillViewport = true
         strip.isHorizontalScrollBarEnabled = false
+        content.item(stripDivider, FILL, context.dp(1))
         content.item(strip)
+        exitBanner.apply {
+            setPadding(context.dp(12), context.dp(10), context.dp(12), context.dp(10))
+            exitHeaderRow.item(exitIcon, context.dp(20), context.dp(20))
+            val textCol = context.column().apply {
+                setPadding(context.dp(10), 0, context.dp(6), 0)
+                exitTitle.maxLines = 2
+                exitTitle.ellipsize = TextUtils.TruncateAt.END
+                exitHint.setPadding(0, context.dp(2), 0, 0)
+                exitHint.maxLines = 2
+                exitHint.ellipsize = TextUtils.TruncateAt.END
+                item(exitTitle)
+                item(exitHint)
+            }
+            exitHeaderRow.item(textCol, 0, WRAP, 1f)
+            exitRestart.minHeight = context.dp(36)
+            exitRestart.setPadding(context.dp(14), 0, context.dp(14), 0)
+            exitClose.minHeight = context.dp(36)
+            exitClose.setPadding(context.dp(12), 0, context.dp(12), 0)
+            exitActionRow.gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            exitActionRow.item(exitRestart, WRAP, context.dp(36))
+            exitActionRow.item(exitClose, WRAP, context.dp(36))
+            (exitClose.layoutParams as LinearLayout.LayoutParams).marginStart = context.dp(8)
+            item(exitHeaderRow, FILL, WRAP)
+            item(exitActionRow, FILL, WRAP)
+            (exitActionRow.layoutParams as LinearLayout.LayoutParams).topMargin = context.dp(8)
+        }
+        content.item(exitBannerDivider, FILL, context.dp(1))
+        content.item(exitBanner, FILL, WRAP)
         theme(palette)
+    }
+
+    fun toggleWindows() {
+        if (pinned || sessions == null) return
+        if (isDrawerVisible(drawer)) closeDrawer(drawer) else showWindows()
     }
 
     fun hideWindows(): Boolean {
@@ -171,7 +243,7 @@ internal class TerminalPanel(
     private fun showWindows() {
         if (pinned) return
         context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(windowToken, 0)
-        windows.render(sessions, palette)
+        windows.render(sessions, palette, closeable = true) { hideWindows() }
         openDrawer(drawer)
     }
 
@@ -225,15 +297,75 @@ internal class TerminalPanel(
         if (terminal.composing) return context.notice(context.getString(R.string.commit_before_switch))
         hideWindows()
         pool.toggleTextInput(current)
-        terminal.connect(current, pool.textInput(current))
         focusTerminal()
+        terminal.connect(current, pool.textInput(current))
+        refresh()
         showKeys()
         context.notice(context.getString(if (terminal.textInput) R.string.text_mode_active else R.string.command_mode_active))
+    }
+
+    private fun restartCurrent() {
+        val pool = sessions ?: return
+        val dead = pool.current ?: return
+        val dir = pool.directory(dead).takeIf { it.isDirectory } ?: paths.home
+        pool.close(dead)
+        newWindow(dir)
+    }
+
+    private fun layoutExitBanner(widthPx: Int) {
+        val availablePx = widthPx - if (pinned) context.dp(264) else 0
+        val singleRow = availablePx >= context.dp(480)
+        if (singleRow == exitBannerCompactRow) return
+        exitBannerCompactRow = singleRow
+        exitBanner.orientation = if (singleRow) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        exitBanner.gravity = if (singleRow) Gravity.CENTER_VERTICAL else Gravity.NO_GRAVITY
+        (exitHeaderRow.layoutParams as? LinearLayout.LayoutParams)?.apply {
+            width = if (singleRow) 0 else FILL
+            weight = if (singleRow) 1f else 0f
+        }
+        (exitActionRow.layoutParams as? LinearLayout.LayoutParams)?.apply {
+            width = if (singleRow) WRAP else FILL
+            topMargin = if (singleRow) 0 else context.dp(8)
+            marginStart = if (singleRow) context.dp(8) else 0
+        }
+    }
+
+    private fun updateExitBanner(current: TerminalSession?) {
+        val dead = current?.takeIf { it.pid == -1 }
+        exitBanner.visibility = if (dead != null) VISIBLE else GONE
+        exitBannerDivider.visibility = if (dead != null) VISIBLE else GONE
+        if (dead == null) return
+        context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(terminal.windowToken, 0)
+        val unexpected = dead.exitStatus != 0
+        exitBanner.setBackgroundColor(if (unexpected) palette.warningBg else palette.surface)
+        exitBannerDivider.setBackgroundColor(if (unexpected) palette.warning else palette.hairline)
+        exitIcon.setImageResource(if (unexpected) R.drawable.ic_warning else R.drawable.ic_information)
+        exitIcon.setColorFilter(if (unexpected) palette.warning else palette.minor)
+        exitTitle.setTextColor(palette.ink)
+        exitTitle.text = if (unexpected) {
+            context.getString(R.string.terminal_interrupted_title, dead.exitStatus)
+        } else {
+            context.getString(R.string.terminal_exited_title)
+        }
+        exitHint.setTextColor(palette.minor)
+        exitHint.text = context.getString(R.string.terminal_exited_hint)
+        exitHint.visibility = if (chrome.hideHeader || chrome.headerHeightDp < 48) GONE else VISIBLE
+        exitRestart.setTextColor(palette.onAccent)
+        exitRestart.round(palette.accent, 8, ripple = true)
+        exitClose.setTextColor(palette.ink)
+        exitClose.round(palette.paper, 8, ripple = true, strokeColor = palette.hairline, strokeDp = 1f)
     }
 
     private fun updateLocation() {
         val owner = sessions ?: return
         val current = owner.current ?: return
+        val active = current.pid != -1 && current.isRunning
+        val dotColor = when {
+            active -> palette.success
+            current.pid == -1 && current.exitStatus != 0 -> palette.warning
+            else -> palette.minor
+        }
+        statusDot?.round(dotColor, 4)
         directoryLabel?.text = if (current.pid == -1) context.getString(R.string.terminal_exit, current.exitStatus)
             else owner.location(current)
     }
@@ -289,39 +421,90 @@ internal class TerminalPanel(
             .setPositiveButton(R.string.end_terminal) { _, _ -> sessions?.close(session) }.show()
     }
 
+    private fun copySelection() {
+        val selected = terminal.selectedText?.takeIf { it.isNotEmpty() } ?: return
+        context.getSystemService(ClipboardManager::class.java)
+            .setPrimaryClip(ClipData.newPlainText(null, selected))
+        terminal.stopTextSelectionMode()
+        context.notice(context.getString(R.string.copied_text))
+    }
+
     private fun paste() {
-        context.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.let {
-            terminal.mEmulator?.paste(it.toString())
+        if (sessions?.current?.isRunning != true) return
+        val clip = context.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0) ?: return
+        val text = clip.coerceToText(context)?.toString()?.takeIf { it.isNotEmpty() } ?: return
+        terminal.cancelComposing()
+        if (terminal.isSelectingText) terminal.stopTextSelectionMode()
+        terminal.mEmulator?.paste(text)
+    }
+
+    private fun sendExtraSymbol(symbol: String) {
+        val codePoint = symbol.codePointAt(0)
+        if (ctrl || alt) terminal.cancelComposing() else terminal.commitComposing()
+        terminal.requestFocus()
+        terminal.inputCodePoint(KeyCharacterMap.VIRTUAL_KEYBOARD, codePoint, false, false)
+    }
+
+    private fun sendInterrupt() {
+        terminal.cancelComposing()
+        if (terminal.isSelectingText) terminal.stopTextSelectionMode()
+        if (ctrl || alt) {
+            ctrl = false
+            alt = false
+            showKeys()
         }
+        terminal.requestFocus()
+        sessions?.current?.write("\u0003")
     }
 
     private fun refresh() {
         val current = sessions?.current
+        val exited = current != null && current.pid == -1
         terminal.visibility = if (current == null) GONE else VISIBLE
         empty.visibility = if (sessions != null && current == null) VISIBLE else GONE
         waiting.visibility = if (sessions == null) VISIBLE else GONE
-        strip.visibility = if (current == null) GONE else VISIBLE
+        if (exited && sideKeys) placeKeys(false, width)
+        strip.visibility = if (current == null || exited) GONE else VISIBLE
+        stripDivider.visibility = if (current == null || exited) GONE else VISIBLE
+        updateExitBanner(current)
         tabs.removeAllViews()
         directoryLabel = null
+        statusDot = null
         windowCount = null
         if (sessions == null) {
             hideWindows()
             return
         }
-        if (pinned || isDrawerVisible(drawer)) windows.render(sessions, palette)
-        if (!pinned) tabs.item(context.icon(R.drawable.ic_menu, R.string.windows, palette) { showWindows() }, WRAP)
+        if (pinned || isDrawerVisible(drawer)) {
+            windows.render(sessions, palette, closeable = !pinned) { hideWindows() }
+        }
+        val dot = View(context).apply {
+            val active = current != null && current.pid != -1 && current.isRunning
+            val color = when {
+                active -> palette.success
+                current != null && current.pid == -1 && current.exitStatus != 0 -> palette.warning
+                else -> palette.minor
+            }
+            round(color, 4)
+        }
+        statusDot = dot
         val label = context.column().apply { gravity = Gravity.CENTER_VERTICAL }
+        val titleRow = context.row()
         val title = current?.let { sessions?.label(it, context) } ?: context.getString(R.string.windows)
-        label.item(context.label(title, palette.ink, 15f).apply {
+        titleRow.item(dot, context.dp(8), context.dp(8))
+        titleRow.item(context.label(title, palette.ink, 14.5f).apply {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setSingleLine()
             ellipsize = TextUtils.TruncateAt.END
-        })
+            setPadding(context.dp(8), 0, 0, 0)
+        }, 0, WRAP, 1f)
+        label.item(titleRow)
         if (current != null) {
-            directoryLabel = context.label("", palette.minor, 12f).apply {
+            directoryLabel = context.label("", palette.minor, 11.5f).apply {
+                typeface = Typeface.MONOSPACE
                 setSingleLine()
                 ellipsize = TextUtils.TruncateAt.MIDDLE
-                setPadding(0, context.dp(2), 0, 0)
+                setPadding(context.dp(16), context.dp(2), 0, 0)
             }
             label.item(requireNotNull(directoryLabel))
             updateLocation()
@@ -333,14 +516,48 @@ internal class TerminalPanel(
             val count = sessions?.items?.size ?: 0
             tabs.item(context.button(count.toString(), palette, true) { showWindows() }.apply {
                 windowCount = this
+                textSize = 12.5f
+                minWidth = context.dp(32)
+                minHeight = context.dp(28)
+                setPadding(context.dp(10), 0, context.dp(10), 0)
+                round(palette.selected, 10, ripple = true, strokeColor = palette.accent, strokeDp = 1f)
                 visibility = if (chrome.showWindowCount) VISIBLE else GONE
                 contentDescription = context.resources.getQuantityString(R.plurals.number_of_windows, count, count)
-            }, WRAP, context.dp(34))
+            }, WRAP, context.dp(28))
+            (windowCount?.layoutParams as? LinearLayout.LayoutParams)?.marginEnd = context.dp(4)
         }
-        tabs.item(context.icon(R.drawable.ic_file_code, R.string.toolbox, palette) { tools() }, WRAP)
-        tabs.item(context.icon(R.drawable.ic_add, R.string.new_terminal, palette) { newWindow() }, WRAP)
+        if (current != null && !exited) {
+            val imeActive = sessions?.textInput(current) == true
+            val modeLabel = context.getString(if (imeActive) R.string.terminal_ime else R.string.terminal_cmd_short)
+            val imeChip = context.button(modeLabel, palette, imeActive) { toggleTextInput() }.apply {
+                textSize = 12f
+                minWidth = context.dp(38)
+                minHeight = context.dp(28)
+                setPadding(context.dp(8), 0, context.dp(8), 0)
+                round(
+                    fill = if (imeActive) palette.accent else palette.surface,
+                    radius = 9,
+                    ripple = true,
+                    strokeColor = if (imeActive) palette.accent else palette.hairline,
+                    strokeDp = 1f,
+                )
+                setTextColor(if (imeActive) palette.onAccent else palette.ink)
+                contentDescription = context.getString(R.string.terminal_text_mode)
+                tooltipText = "${context.getString(R.string.terminal_text_mode)} (Ctrl+Shift+I)"
+            }
+            tabs.item(imeChip, WRAP, context.dp(28))
+            (imeChip.layoutParams as LinearLayout.LayoutParams).marginEnd = context.dp(2)
+        }
+        tabs.item(context.icon(R.drawable.ic_file_code, R.string.toolbox, palette) { tools() }.apply {
+            imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
+        }, WRAP)
+        tabs.item(context.icon(R.drawable.ic_add, R.string.new_terminal, palette) { newWindow() }.apply {
+            imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
+        }, WRAP)
         if (current != null) {
-            tabs.item(context.icon(R.drawable.ic_more_vertical, R.string.actions, palette) { options(it, current) }, WRAP)
+            tabs.item(context.icon(R.drawable.ic_more_vertical, R.string.actions, palette) { options(it, current) }.apply {
+                imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
+            }, WRAP)
             if (terminal.mTermSession !== current) {
                 if (terminal.isSelectingText) terminal.stopTextSelectionMode()
                 ctrl = false
@@ -359,12 +576,18 @@ internal class TerminalPanel(
         terminal.setBackgroundColor(value.paper)
         waiting.setTextColor(value.minor)
         strip.setBackgroundColor(value.surface)
-        tabs.setBackgroundColor(value.surface)
-        windows.render(sessions, value)
+        tabs.setBackgroundColor(value.paper)
+        tabsDivider.setBackgroundColor(value.hairline)
+        stripDivider.setBackgroundColor(value.hairline)
+        windows.render(sessions, value, closeable = !pinned) { hideWindows() }
         drawer.setBackgroundColor(value.surface)
         empty.removeAllViews()
         empty.item(context.label(context.getString(R.string.enter_terminal), value.minor), WRAP, context.dp(56))
-        empty.item(context.button(context.getString(R.string.new_terminal), value, true) { newWindow() }, WRAP)
+        empty.item(context.button(context.getString(R.string.new_terminal), value, true) { newWindow() }.apply {
+            round(value.accent, 10, ripple = true)
+            setTextColor(value.onAccent)
+            setPadding(context.dp(20), 0, context.dp(20), 0)
+        }, WRAP)
         applyColors()
         showKeys()
         refresh()
@@ -383,6 +606,7 @@ internal class TerminalPanel(
     }
 
     private fun showKeys(pageWidth: Int = width) {
+        val savedScrollX = strip.scrollX
         keys.removeAllViews()
         val available = pageWidth - if (pinned) context.dp(264) else 0
         val cell = if (sideKeys) context.dp(48) else (available / 8).coerceIn(context.dp(40), context.dp(60))
@@ -394,9 +618,16 @@ internal class TerminalPanel(
         fun cap(name: String, selected: Boolean = false, action: () -> Unit) {
             val key = context.button(name, palette, selected, action)
             key.setPadding(0, 0, 0, 0)
+            key.textSize = 13f
             key.minHeight = context.dp(chrome.keyHeightDp)
-            key.round(if (selected) palette.selected else palette.paper, 8, true)
-            key.setTextColor(if (selected) palette.accent else palette.ink)
+            key.round(
+                fill = if (selected) palette.accent else palette.paper,
+                radius = 7,
+                ripple = true,
+                strokeColor = if (selected) palette.accent else palette.hairline,
+                strokeDp = 1f,
+            )
+            key.setTextColor(if (selected) palette.onAccent else palette.ink)
             val row = if (order++ % 8 < 4) top else bottom
             row.item(key, cell - context.dp(4), context.dp(chrome.keyHeightDp))
             val pad = context.dp(2)
@@ -404,44 +635,71 @@ internal class TerminalPanel(
             (key.layoutParams as LinearLayout.LayoutParams).setMargins(pad, vertical, pad, vertical)
         }
         fun key(title: String, code: Int) = cap(title) {
+            if (code != KeyEvent.KEYCODE_ESCAPE) terminal.commitComposing()
             terminal.requestFocus()
             terminal.onKeyDown(code, KeyEvent(KeyEvent.ACTION_DOWN, code))
             terminal.onKeyUp(code, KeyEvent(KeyEvent.ACTION_UP, code))
         }
         key("Esc", KeyEvent.KEYCODE_ESCAPE)
         key("Tab", KeyEvent.KEYCODE_TAB)
-        cap("Ctrl", ctrl) { ctrl = !ctrl; showKeys() }
-        cap("Alt", alt) { alt = !alt; showKeys() }
+        cap("Ctrl", ctrl) {
+            ctrl = !ctrl
+            if (ctrl) { terminal.cancelComposing(); terminal.requestFocus() }
+            showKeys()
+        }
+        cap("Alt", alt) {
+            alt = !alt
+            if (alt) { terminal.cancelComposing(); terminal.requestFocus() }
+            showKeys()
+        }
         key("←", KeyEvent.KEYCODE_DPAD_LEFT)
         key("↓", KeyEvent.KEYCODE_DPAD_DOWN)
         key("↑", KeyEvent.KEYCODE_DPAD_UP)
         key("→", KeyEvent.KEYCODE_DPAD_RIGHT)
         cap(context.getString(R.string.terminal_ime), terminal.textInput) { toggleTextInput() }
+        cap("^C") { sendInterrupt() }
         for (symbol in listOf("/", "-", "|", "~", "_", "$", ":", "&")) {
-            cap(symbol) { sessions?.current?.write(symbol) }
+            cap(symbol) { sendExtraSymbol(symbol) }
         }
-        top.item(context.icon(R.drawable.ic_paste, R.string.paste, palette) { paste() }, WRAP)
-        bottom.item(context.icon(R.drawable.ic_menu, R.string.windows, palette) { showWindows() }, WRAP)
+        fun iconCap(row: LinearLayout, iconRes: Int, labelRes: Int, action: () -> Unit) {
+            val btn = context.icon(iconRes, labelRes, palette) { action() }.apply {
+                imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
+                minimumWidth = cell - context.dp(4)
+                minimumHeight = context.dp(chrome.keyHeightDp)
+                setPadding(0, 0, 0, 0)
+                round(palette.paper, 7, ripple = true, strokeColor = palette.hairline, strokeDp = 1f)
+            }
+            row.item(btn, cell - context.dp(4), context.dp(chrome.keyHeightDp))
+            val pad = context.dp(2)
+            val vertical = context.dp(chrome.keyVerticalMarginDp)
+            (btn.layoutParams as LinearLayout.LayoutParams).setMargins(pad, vertical, pad, vertical)
+        }
+        iconCap(top, R.drawable.ic_paste, R.string.paste) { paste() }
+        iconCap(bottom, R.drawable.ic_keyboard_hide, R.string.hide_keyboard) {
+            context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(terminal.windowToken, 0)
+        }
+        if (savedScrollX > 0) strip.post { strip.scrollTo(savedScrollX, 0) }
     }
 
     fun shortcut(event: KeyEvent): Boolean {
-        if (event.keyCode == KeyEvent.KEYCODE_ESCAPE && hideWindows()) return true
-        if (!event.isCtrlPressed || event.isAltPressed) return false
-        if (event.keyCode == KeyEvent.KEYCODE_TAB || event.keyCode == KeyEvent.KEYCODE_PAGE_UP ||
-            event.keyCode == KeyEvent.KEYCODE_PAGE_DOWN) {
-            sessions?.cycle(event.keyCode == KeyEvent.KEYCODE_PAGE_UP ||
-                (event.keyCode == KeyEvent.KEYCODE_TAB && event.isShiftPressed))
-            focusTerminal()
-            return true
-        }
-        if (!event.isShiftPressed) return false
-        when (event.keyCode) {
-            KeyEvent.KEYCODE_T -> newWindow()
-            KeyEvent.KEYCODE_W -> sessions?.current?.let { closeTab(it) }
-            KeyEvent.KEYCODE_L -> if (!hideWindows()) showWindows()
-            KeyEvent.KEYCODE_V -> paste()
-            KeyEvent.KEYCODE_I -> toggleTextInput()
-            else -> return false
+        val action = resolveTerminalShortcut(
+            keyCode = event.keyCode,
+            ctrl = event.isCtrlPressed,
+            alt = event.isAltPressed,
+            shift = event.isShiftPressed,
+            drawerOpen = isDrawerVisible(drawer),
+        )
+        when (action) {
+            TerminalShortcutAction.NONE -> return false
+            TerminalShortcutAction.HIDE_WINDOWS -> hideWindows()
+            TerminalShortcutAction.PREV_WINDOW -> { sessions?.cycle(true); focusTerminal() }
+            TerminalShortcutAction.NEXT_WINDOW -> { sessions?.cycle(false); focusTerminal() }
+            TerminalShortcutAction.NEW_WINDOW -> newWindow()
+            TerminalShortcutAction.CLOSE_WINDOW -> sessions?.current?.let { closeTab(it) }
+            TerminalShortcutAction.TOGGLE_WINDOWS -> if (!hideWindows()) showWindows()
+            TerminalShortcutAction.COPY -> copySelection()
+            TerminalShortcutAction.PASTE -> paste()
+            TerminalShortcutAction.TOGGLE_TEXT_INPUT -> toggleTextInput()
         }
         return true
     }

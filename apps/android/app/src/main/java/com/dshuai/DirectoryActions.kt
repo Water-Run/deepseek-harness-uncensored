@@ -36,6 +36,9 @@ internal class DirectoryActions(
 ) {
     private val store = FileStore(activity, paths)
     val current get() = development.workspace?.let { paths.localFile(it.path) }
+    val entries get() = development.workspaces
+    val activeId get() = development.workspaceId
+    fun localDirectory(entry: LocalWorkspace): File? = paths.localFile(entry.path.path)
     val canBrowse get() = preferences().files
     val canStart get() = preferences().terminal
     fun registered(directory: File): Boolean = development.workspaces.any { it.path == directory }

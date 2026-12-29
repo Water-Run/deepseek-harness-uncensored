@@ -22,7 +22,7 @@ internal class Sessions(private val paths: RuntimePaths) : TerminalSessionClient
     private var serial = 0
     private val directories = mutableMapOf<TerminalSession, File>()
     private val names = mutableMapOf<TerminalSession, String>()
-    private val textModes = mutableSetOf<TerminalSession>()
+    private val commandModes = mutableSetOf<TerminalSession>()
     private val closing = mutableMapOf<TerminalSession, CompletableDeferred<Unit>>()
 
     fun open(dir: File = paths.home) {
@@ -47,11 +47,12 @@ internal class Sessions(private val paths: RuntimePaths) : TerminalSessionClient
 
     fun directory(session: TerminalSession): File = directories[session] ?: paths.home
 
-    fun textInput(session: TerminalSession) = session in textModes
+    /** Default to Chinese/IME-friendly text mode; users can switch any window to strict ASCII command mode. */
+    fun textInput(session: TerminalSession) = session !in commandModes
 
     fun toggleTextInput(session: TerminalSession) {
         if (session !== current) return
-        if (!textModes.remove(session)) textModes.add(session)
+        if (!commandModes.remove(session)) commandModes.add(session)
     }
 
     fun location(session: TerminalSession): String {
@@ -82,7 +83,7 @@ internal class Sessions(private val paths: RuntimePaths) : TerminalSessionClient
             items.removeAt(index)
             directories.remove(session)
             names.remove(session)
-            textModes.remove(session)
+            commandModes.remove(session)
             select(if (current == session) items.getOrNull(index) ?: items.lastOrNull() else current)
         }
     }
@@ -92,7 +93,7 @@ internal class Sessions(private val paths: RuntimePaths) : TerminalSessionClient
         items.clear()
         directories.clear()
         names.clear()
-        textModes.clear()
+        commandModes.clear()
         select(null)
     }
 

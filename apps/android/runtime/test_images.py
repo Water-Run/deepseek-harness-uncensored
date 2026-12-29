@@ -240,3 +240,25 @@ class Images(unittest.TestCase):
             else:
                 with self.assertRaises((ValueError, OSError)):
                     images.validate_archive(self.archive, space)
+
+    def test_install_nim_extracts_clean_archive_and_rejects_traversal(self):
+        base = self.directory / "rootfs"
+        base.mkdir()
+        good = self.directory / "nim-good.tar.xz"
+        with tarfile.open(good, "w:xz") as tar:
+            info = tarfile.TarInfo("nim-2.4.4/bin/nim")
+            data = b"#!/bin/sh\necho 2.4.4\n"
+            info.size = len(data)
+            info.mode = 0o755
+            tar.addfile(info, BytesIO(data))
+        images.install_nim(base, good)
+        self.assertEqual((base / "usr/local/nim/bin/nim").read_bytes(), data)
+        if os.name == "posix":
+            self.assertTrue((base / "usr/local/bin/nim").is_symlink())
+        bad = self.directory / "nim-bad.tar.xz"
+        with tarfile.open(bad, "w:xz") as tar:
+            info = tarfile.TarInfo("nim-2.4.4/../../escape")
+            info.size = 1
+            tar.addfile(info, BytesIO(b"x"))
+        with self.assertRaisesRegex(ValueError, "Invalid Nim archive path"):
+            images.install_nim(base, bad)

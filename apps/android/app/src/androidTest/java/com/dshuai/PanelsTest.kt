@@ -469,6 +469,8 @@ class PanelsTest {
                 printed
             }
             scenario.onActivity { activity ->
+                assertTrue(canvas.textInput)
+                beforeIme(activity, KeyEvent.KEYCODE_I, shift = true)
                 assertFalse(canvas.textInput)
                 beforeIme(activity, KeyEvent.KEYCODE_I, shift = true)
                 assertTrue(canvas.textInput)
@@ -543,6 +545,8 @@ class PanelsTest {
                 beforeIme(activity, KeyEvent.KEYCODE_T, shift = true)
                 assertFalse(previousInput.commitText("不要串到下一窗口", 1))
                 assertNotSame(shell, canvas.mTermSession)
+                assertTrue(canvas.textInput)
+                beforeIme(activity, KeyEvent.KEYCODE_I, shift = true)
                 assertFalse(canvas.textInput)
                 val second = canvas.mTermSession
                 assertTrue(shell.isRunning)

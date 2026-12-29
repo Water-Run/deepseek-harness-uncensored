@@ -14,7 +14,7 @@ English | [中文](README.zh.md)
 
 ## Use the app
 
-The test APK runs on the primary user profile of an arm64 Android 9 or newer device. Reserve 3 GB for installation and initial setup, plus space for any backups and projects. The first launch verifies the bundled files and installs Fedora 45 and the development tools offline. After verification, Files and Terminal can open while the development service starts. Model calls, sign-in, new packages and external services need network access.
+The test APK runs on the primary user profile of an arm64 Android 9 or newer device. Reserve 3 GB for installation and initial setup, plus space for any backups and projects. The first launch verifies the bundled files and installs Fedora 45 and the offline development toolchains (Node.js 24, Python 3.15, Lua/LuaJIT, GCC/G++, Make/CMake/Ninja/GDB, Zig, Nim, Rust/Cargo, and Go). While preparing tools or running storage tasks, a fullscreen progress stage hides the top panel selector. Model calls, sign-in, new packages and external services need network access.
 
 On arm64 the installer uses generic CPU instructions for the offline package transaction when the base image contains OpenSSL 4.0.3. RPM signature checks stay enabled. Before switching systems, setup runs RPM and loads Python TLS with normal CPU detection. The interactive shell and development service use the installed libraries without an override.
 
@@ -25,8 +25,8 @@ All three panels start enabled. **Files** is on the left, **Develop** opens in t
 In **Settings → General** or **⋮ → Panel settings**, turn Terminal or Files on or off independently. The choices persist on the device. Closing a running terminal requires confirmation. The file viewer asks about unsaved work. These switches control visibility and do not change agent permissions.
 
 - **Develop** starts the local `dsh --profile web` on an authenticated loopback port. Select a workspace and configure an account or API key. Paste a trusted address from the desktop Remote settings into Connect to desktop to pair. Files and terminal windows always operate on this Android device. External HTTP(S) links and the DeepSeek account sign-in flow open in an isolated in-app browser overlay without native bridges; Back returns through browser history before closing, and the toolbar menu offers Copy link and Open in system browser.
-- **Files** opens the shared home. Use the menu on a folder to open a new terminal there, add a workspace without switching, or open it in Develop. When multiple workspaces share a main folder, choose the workspace from the list. Identical names and paths show the workspace ID. Removing a workspace preserves its folder and moves its conversations to Ungrouped. Deleting files is a separate operation. Long-press for multiple selection. Import and export use the Android document picker. The editor checks the original content before saving. Markdown preview HTTP(S) links also open in the isolated in-app browser. Binary files and files over 2 MiB have read-only summaries.
-- **Terminal** starts fish in the active workspace when available. Use the window list to select or rename shells and open their directories in Files. New windows inherit the current directory. Each window keeps independent input, scrollback and processes. The tool list inserts examples without executing them.
+- **Files** opens the shared home with a slide-out navigation drawer from the top-left button. Use the menu on a folder to open a new terminal there, add a workspace without switching, or open it in Develop. When multiple workspaces share a main folder, choose the workspace from the list. Identical names and paths show the workspace ID. Removing a workspace preserves its folder and moves its conversations to Ungrouped. Core app data directories (`~/.dsh-uncensored` and `~/work`) are protected from deletion or relocation, file copies and imports write atomically with fsync, and the editor checks original content before saving. Long-press for multiple selection. Markdown preview HTTP(S) links also open in the isolated in-app browser. Binary files and files over 2 MiB have read-only summaries.
+- **Terminal** starts fish in the active workspace when available. Use the top-left window drawer button to select or rename shells and open their directories in Files. New windows inherit the current directory. Each window keeps independent input, scrollback and processes. Exited or unexpectedly interrupted terminals display an inline status banner with one-tap Restart and Close actions. The tool list inserts examples without executing them.
 
 Use **Quick ask**, **Side chat** and **Goal** below the main composer. Each opens a separate dialog. Choose a reasoning level for quick questions or whether to clear history when closing a side tab. Questions keep the main draft and attachments separate. Create or edit the goal and its round limit. Enter inserts a newline and Ctrl or Cmd plus Enter submits. With the keyboard hidden, Back dismisses the local editor dialog.
 
@@ -41,13 +41,13 @@ Phone navigation stays centered at the top in either orientation with a gliding 
 | Ctrl + Shift + T / W / L | New terminal / close terminal / window list |
 | Ctrl + Tab / Ctrl + Shift + Tab | Next / previous terminal |
 | Ctrl + PageDown / Ctrl + PageUp | Next / previous terminal |
-| Ctrl + Shift + V | Paste in the terminal |
+| Ctrl + Shift + C / V | Copy selection / paste in the terminal |
 | Ctrl + Shift + I | Switch between command and text input in this terminal |
 | Ctrl + S / Ctrl + F | Save / find in the editor |
 | PageUp / PageDown | Previous / next image or PDF page |
 | Ctrl + Plus / Minus / 0 | Zoom in / zoom out / fit the preview to the screen |
 
-Command input defaults to ASCII punctuation. If your keyboard hides language candidates, choose **Text input mode** in the current terminal menu or scroll the extra keys horizontally and tap **IME**. Finish or cancel composition before switching. Each window keeps its own mode until it closes. Use your input method’s own language shortcut with a physical keyboard. The terminal leaves Ctrl + Space available to the input method and keeps uncommitted text out of other windows. Stop in the notification or menu ends the service and terminals. After an unexpected stop the app asks before restarting and never repeats a command or model request to recover a lost process.
+Terminal windows default to IME-ready text input so Chinese and other input methods compose inline right at the cursor with floating candidate tracking and no separate copy box. Tap the mode pill in the terminal header or press Ctrl + Shift + I to switch any window to strict ASCII command input. Terminal Ctrl and Left-Alt shell chords bypass the IME directly to the shell while keeping Ctrl + Space, Ctrl + Shift, and AltGr available to the input method, and sticky on-screen Ctrl/Alt keys fire immediately even during composition. Stop in the notification or menu ends the service and terminals. After an unexpected stop the app shows a recovery card before restarting and never repeats a command or model request.
 
 ## Storage and updates
 

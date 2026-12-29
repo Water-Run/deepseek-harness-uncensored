@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Rect
+import android.os.Build
 import android.text.InputType
 import android.text.Selection
 import android.view.KeyEvent
@@ -13,6 +14,9 @@ import android.view.inputmethod.CursorAnchorInfo
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
+import android.view.inputmethod.TextAttribute
+import androidx.annotation.RequiresApi
+import androidx.core.graphics.ColorUtils
 import com.termux.terminal.TerminalSession
 import com.termux.terminal.TextStyle
 import com.termux.view.TerminalView
@@ -26,6 +30,8 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
     private var cursorUpdates = false
     private val screenPosition = IntArray(2)
     private var lastAnchor: CursorAnchorInfo? = null
+    private val bypassedPreImeKeys = mutableSetOf<Int>()
+    var hasStickyModifier: () -> Boolean = { false }
     var textInput = false
         private set
 
@@ -38,7 +44,28 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
         preedit = ""
         cursorUpdates = false
         lastAnchor = null
+        bypassedPreImeKeys.clear()
         invalidate()
+    }
+
+    /** Commit active IME preedit straight to the PTY before firing a follow-up key such as Tab or a symbol. */
+    fun commitComposing(): Boolean {
+        if (preedit.isEmpty()) return false
+        return editor?.commitAll() == true
+    }
+
+    /** Cancel active IME preedit cleanly and reset the IME's composing buffer. */
+    fun cancelComposing(): Boolean {
+        if (preedit.isEmpty()) return false
+        preedit = ""
+        lastAnchor = null
+        editor?.clearPending()
+        if (hasFocus()) {
+            inputManager.updateSelection(this, 0, 0, -1, -1)
+            inputManager.restartInput(this)
+        }
+        invalidate()
+        return true
     }
 
     fun connect(session: TerminalSession, useTextInput: Boolean) {
@@ -61,14 +88,51 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
         super.onDetachedFromWindow()
     }
 
+    override fun onKeyPreIme(keyCode: Int, event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_UP && bypassedPreImeKeys.remove(keyCode)) {
+            return onKeyUp(keyCode, event)
+        }
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount > 0 && keyCode in bypassedPreImeKeys) {
+            return onKeyDown(keyCode, event)
+        }
+        if (event.action == KeyEvent.ACTION_DOWN &&
+            classifyTerminalPreImeKey(
+                keyCode = keyCode,
+                metaState = event.metaState,
+                isSystem = event.isSystem,
+                isModifierKey = KeyEvent.isModifierKey(keyCode),
+                composing = composing,
+            ) == TerminalPreImeAction.BYPASS_IME_TO_TERMINAL
+        ) {
+            if (composing) cancelComposing()
+            bypassedPreImeKeys.add(keyCode)
+            return onKeyDown(keyCode, event)
+        }
+        return super.onKeyPreIme(keyCode, event)
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        // Bare modifier keys must not consume sticky on-screen modifiers or cancel active text selection.
+        if (KeyEvent.isModifierKey(keyCode)) return false
+        if (keyCode == KeyEvent.KEYCODE_ESCAPE) {
+            if (cancelComposing()) return true
+            if (isSelectingText) {
+                stopTextSelectionMode()
+                return true
+            }
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
     override fun onCreateInputConnection(attrs: EditorInfo): InputConnection? {
         abandon()
         val session = mTermSession ?: return null
         val target = super.onCreateInputConnection(attrs) ?: return null
-        // Keep the complete keystroke sequence in the IME. Intercepting only punctuation can
-        // put flags ahead of pending letters when a hardware keyboard types quickly.
+        // Keep the complete keystroke sequence in the IME. Disable English autocorrect/suggestions
+        // in both modes while preserving full CJK IME composition whenever textInput is active.
         val variation = if (textInput) InputType.TYPE_TEXT_VARIATION_NORMAL else InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-        attrs.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or variation
+        attrs.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+            InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or variation
         attrs.imeOptions = EditorInfo.IME_FLAG_NO_FULLSCREEN or EditorInfo.IME_FLAG_NO_EXTRACT_UI or
             EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING or EditorInfo.IME_FLAG_NO_ENTER_ACTION
         attrs.initialSelStart = 0
@@ -78,16 +142,30 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
 
     private fun notifyCursor() {
         val terminal = mEmulator ?: return
-        if (!isShown || !hasFocus()) return
+        if (!isShown || !hasFocus() || width <= 0 || height <= 0) return
         getLocationOnScreen(screenPosition)
         val matrix = Matrix().apply { setTranslate(screenPosition[0].toFloat(), screenPosition[1].toFloat()) }
-        val row = getPointY(terminal.cursorRow).toFloat()
-        val line = mRenderer.fontLineSpacing.toFloat()
-        val offset = getPointX(terminal.cursorCol).toFloat()
+        val line = mRenderer.fontLineSpacing.toFloat().coerceAtLeast(1f)
+        val row = getPointY(terminal.cursorRow).toFloat().coerceIn(0f, (height - line).coerceAtLeast(0f))
+        val rawX = getPointX(terminal.cursorCol).toFloat()
+        paint.textSize = line * .82f
+        val preeditWidth = if (preedit.isEmpty()) 0f else paint.measureText(preedit)
+        val bounds = preeditDrawBounds(rawX, preeditWidth, width.toFloat())
+        val caretX = if (preedit.isEmpty()) rawX.coerceIn(0f, width.toFloat()) else bounds.clipRight
         val info = CursorAnchorInfo.Builder().setMatrix(matrix)
             .setSelectionRange(preedit.length, preedit.length)
-            .setInsertionMarkerLocation(offset, row, row + line * .8f, row + line, CursorAnchorInfo.FLAG_HAS_VISIBLE_REGION)
-        if (preedit.isNotEmpty()) info.setComposingText(0, preedit)
+            .setInsertionMarkerLocation(caretX, row, row + line * .8f, row + line, CursorAnchorInfo.FLAG_HAS_VISIBLE_REGION)
+        if (preedit.isNotEmpty()) {
+            info.setComposingText(0, preedit)
+            var cursor = bounds.textX
+            for (index in preedit.indices) {
+                val advance = paint.measureText(preedit, index, index + 1)
+                val left = cursor.coerceIn(bounds.clipLeft, bounds.clipRight)
+                val right = (cursor + advance).coerceIn(left, bounds.clipRight)
+                info.addCharacterBounds(index, left, row, right, row + line, CursorAnchorInfo.FLAG_HAS_VISIBLE_REGION)
+                cursor += advance
+            }
+        }
         val anchor = info.build()
         if (lastAnchor == anchor) return
         lastAnchor = anchor
@@ -105,31 +183,100 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
         val y = getPointY(terminal.cursorRow).toFloat().coerceIn(0f, (height - size).coerceAtLeast(0f))
         paint.textSize = size * .82f
         val colors = terminal.mColors.mCurrentColors
-        val position = (width - paint.measureText(preedit)).coerceAtMost(x)
-        val end = (position + paint.measureText(preedit)).coerceAtMost(width.toFloat())
-        paint.color = colors[TextStyle.COLOR_INDEX_BACKGROUND]
-        canvas.drawRect(position, y, end, y + size, paint)
+        val bounds = preeditDrawBounds(x, paint.measureText(preedit), width.toFloat())
+        canvas.save()
+        canvas.clipRect(bounds.clipLeft, y, bounds.clipRight, y + size)
+        paint.color = ColorUtils.blendARGB(colors[TextStyle.COLOR_INDEX_BACKGROUND], colors[TextStyle.COLOR_INDEX_CURSOR], 0.14f)
+        canvas.drawRect(bounds.clipLeft, y, bounds.clipRight, y + size, paint)
         paint.color = colors[TextStyle.COLOR_INDEX_CURSOR]
-        canvas.drawText(preedit, position, y + size * .8f, paint)
-        canvas.drawRect(position, y + size - context.dp(1), end, y + size, paint)
+        canvas.drawText(preedit, bounds.textX, y + size * .8f, paint)
+        canvas.drawRect(bounds.clipLeft, y + size - context.dp(2), bounds.clipRight, y + size, paint)
+        canvas.restore()
     }
 
     private inner class Editor(
         private val owner: TerminalSession,
         private val target: InputConnection,
     ) : BaseInputConnection(this@PtyView, true) {
+        private val consumedComposingKeys = mutableSetOf<Int>()
+        private var batchDepth = 0
+        private var batchDirty = false
         private val current get() = editor === this && owner === mTermSession && owner.isRunning &&
-            this@PtyView.hasFocus() && this@PtyView.isShown
+            mEmulator != null && this@PtyView.hasFocus() && this@PtyView.isShown
 
-        private fun render() {
+        fun clearPending() {
+            editable?.let {
+                it.clear()
+                Selection.setSelection(it, 0)
+            }
+            consumedComposingKeys.clear()
+            batchDepth = 0
+            batchDirty = false
+        }
+
+        private fun flushRender() {
+            batchDirty = false
             val pending = editable ?: return
             preedit = pending.toString()
             val start = Selection.getSelectionStart(pending).coerceAtLeast(0)
             val end = Selection.getSelectionEnd(pending).coerceAtLeast(0)
-            inputManager.updateSelection(this@PtyView, start, end, if (pending.isEmpty()) -1 else 0,
-                if (pending.isEmpty()) -1 else pending.length)
+            val composingStart = getComposingSpanStart(pending)
+            val composingEnd = getComposingSpanEnd(pending)
+            val reportCompStart = if (composingStart >= 0) composingStart else if (pending.isEmpty()) -1 else 0
+            val reportCompEnd = if (composingEnd >= 0) composingEnd else if (pending.isEmpty()) -1 else pending.length
+            inputManager.updateSelection(this@PtyView, start, end, reportCompStart, reportCompEnd)
             if (cursorUpdates) notifyCursor()
             invalidate()
+        }
+
+        private fun render() {
+            val pending = editable ?: return
+            preedit = pending.toString()
+            if (batchDepth > 0) {
+                batchDirty = true
+                invalidate()
+                return
+            }
+            flushRender()
+        }
+
+        override fun beginBatchEdit(): Boolean {
+            if (!current) return false
+            batchDepth++
+            return super.beginBatchEdit()
+        }
+
+        fun commitAll(): Boolean {
+            batchDepth = 0
+            return finishComposingText()
+        }
+
+        override fun endBatchEdit(): Boolean {
+            if (!current) return false
+            val result = super.endBatchEdit()
+            if (batchDepth > 0) batchDepth--
+            if (batchDepth == 0 && batchDirty) flushCommitted()
+            return result
+        }
+
+        override fun setSelection(start: Int, end: Int): Boolean {
+            if (!current) return false
+            if (!super.setSelection(start, end)) return false
+            render()
+            return true
+        }
+
+        @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+        override fun replaceText(
+            start: Int,
+            end: Int,
+            text: CharSequence,
+            newCursorPosition: Int,
+            textAttribute: TextAttribute?,
+        ): Boolean {
+            if (!current) return false
+            if (!super.replaceText(start, end, text, newCursorPosition, textAttribute)) return false
+            return flushCommitted()
         }
 
         override fun requestCursorUpdates(mode: Int): Boolean {
@@ -146,28 +293,56 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
 
         override fun setComposingText(text: CharSequence?, cursor: Int): Boolean {
             if (!current || text == null) return false
+            if (shouldCommitStickyModifiedComposing(text, preedit, hasStickyModifier())) {
+                clearPending()
+                preedit = ""
+                val sent = target.commitText(text, 1)
+                inputManager.updateSelection(this@PtyView, 0, 0, -1, -1)
+                inputManager.restartInput(this@PtyView)
+                invalidate()
+                return sent
+            }
             if (!super.setComposingText(text, cursor)) return false
             render()
             return true
         }
 
-        private fun flush(): Boolean {
-            val pending = editable ?: return false
-            val value = pending.toString()
-            pending.clear()
-            Selection.setSelection(pending, 0)
+        override fun setComposingRegion(start: Int, end: Int): Boolean {
+            if (!current) return false
+            if (!super.setComposingRegion(start, end)) return false
             render()
-            return value.isEmpty() || target.commitText(value, 1)
+            return true
+        }
+
+        private fun flushCommitted(): Boolean {
+            val pending = editable ?: return false
+            if (batchDepth > 0) {
+                batchDirty = true
+                preedit = pending.toString()
+                invalidate()
+                return true
+            }
+            val split = splitCommittedPrefix(
+                pending.toString(),
+                getComposingSpanStart(pending),
+                getComposingSpanEnd(pending),
+            )
+            if (split.consumeCount > 0) {
+                pending.delete(0, split.consumeCount)
+                if (pending.isEmpty()) Selection.setSelection(pending, 0)
+            }
+            flushRender()
+            return split.committed.isEmpty() || target.commitText(split.committed, 1)
         }
 
         override fun commitText(text: CharSequence?, cursor: Int): Boolean {
             if (!current || text == null || !super.commitText(text, cursor)) return false
-            return flush()
+            return flushCommitted()
         }
 
         override fun finishComposingText(): Boolean {
             if (!current || !super.finishComposingText()) return false
-            return flush()
+            return flushCommitted()
         }
 
         override fun deleteSurroundingText(left: Int, right: Int): Boolean = delete(left, right, false)
@@ -208,10 +383,29 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
 
         override fun sendKeyEvent(event: KeyEvent): Boolean {
             if (!current) return false
+            if (event.action == KeyEvent.ACTION_UP && consumedComposingKeys.remove(event.keyCode)) {
+                return true
+            }
             if (event.action == KeyEvent.ACTION_DOWN && preedit.isNotEmpty()) when (event.keyCode) {
-                KeyEvent.KEYCODE_DEL -> return delete(1, 0, true)
-                KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> return finishComposingText()
-                KeyEvent.KEYCODE_ESCAPE -> return setComposingText("", 1)
+                KeyEvent.KEYCODE_DEL -> {
+                    consumedComposingKeys.add(event.keyCode)
+                    return delete(1, 0, true)
+                }
+                KeyEvent.KEYCODE_FORWARD_DEL -> {
+                    consumedComposingKeys.add(event.keyCode)
+                    return delete(0, 1, true)
+                }
+                KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                    consumedComposingKeys.add(event.keyCode)
+                    return finishComposingText()
+                }
+                KeyEvent.KEYCODE_ESCAPE -> {
+                    consumedComposingKeys.add(event.keyCode)
+                    return setComposingText("", 1)
+                }
+                KeyEvent.KEYCODE_TAB -> {
+                    finishComposingText()
+                }
             }
             return this@PtyView.dispatchKeyEvent(event)
         }

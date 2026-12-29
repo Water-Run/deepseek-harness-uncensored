@@ -125,26 +125,26 @@ internal class LocalStorage(private val context: Context, private val paths: Run
             bytes(paths.shares), cache, inventory.allBackups.associateWith { bytes(it.file) })
     }
 
-    suspend fun perform(operation: StorageOperation) {
+    suspend fun perform(operation: StorageOperation, progress: (Int) -> Unit = {}) {
         paths.checkRoot()
         when (operation) {
             is StorageOperation.Personal -> try {
-                SystemImages(context, paths).personal(operation)
+                SystemImages(context, paths).personal(operation, progress)
             } finally {
                 operation.code.fill('\u0000')
             }
             is StorageOperation.RestoreHome -> {
                 checkBackup(operation.backup)
                 check(operation.backup.file.parentFile == paths.root && homeBackup.matches(operation.backup.file.name))
-                SystemImages(context, paths).restoreHome(operation.backup.file.name)
+                SystemImages(context, paths).restoreHome(operation.backup.file.name, progress)
             }
-            is StorageOperation.Import -> SystemImages(context, paths).importFrom(operation.source)
-            is StorageOperation.Export -> SystemImages(context, paths).exportTo(operation.destination)
-            is StorageOperation.Resume -> SystemImages(context, paths).resume(operation.id)
-            is StorageOperation.Rebuild -> SystemImages(context, paths).rebuild()
+            is StorageOperation.Import -> SystemImages(context, paths).importFrom(operation.source, progress)
+            is StorageOperation.Export -> SystemImages(context, paths).exportTo(operation.destination, progress)
+            is StorageOperation.Resume -> SystemImages(context, paths).resume(operation.id, progress)
+            is StorageOperation.Rebuild -> SystemImages(context, paths).rebuild(progress)
             is StorageOperation.Recover -> {
                 checkBackup(operation.generation, recovering = true)
-                SystemImages(context, paths).restore(operation.generation.file.name)
+                SystemImages(context, paths).restore(operation.generation.file.name, progress)
             }
             StorageOperation.ClearShares -> {
                 if (Files.isDirectory(paths.shares.toPath(), NOFOLLOW_LINKS)) {

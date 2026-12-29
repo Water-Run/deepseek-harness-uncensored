@@ -3,10 +3,12 @@ package com.dshuai
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Message
 import android.view.Gravity
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
@@ -18,7 +20,8 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
-import android.widget.ProgressBar
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
@@ -42,10 +45,48 @@ internal class Development(
     private val retry: () -> Unit,
 ) : FrameLayout(context) {
     private val status = ScrollView(context).apply { isFillViewport = true }
-    private val spinner = ProgressBar(context)
-    private val message = context.label("", palette.minor).apply {
+    private val statusWrap = context.column().apply {
         gravity = Gravity.CENTER
-        setPadding(context.dp(24), context.dp(16), context.dp(24), context.dp(16))
+        setPadding(context.dp(20), context.dp(24), context.dp(20), context.dp(24))
+    }
+    private val recoveryCard = context.column().apply {
+        gravity = Gravity.CENTER_HORIZONTAL
+        setPadding(context.dp(24), context.dp(22), context.dp(24), context.dp(22))
+    }
+    private val statusBadge = FrameLayout(context)
+    private val statusIcon = ImageView(context)
+    private val statusTitle = context.label("", palette.ink, 17.5f).apply {
+        gravity = Gravity.CENTER
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        setPadding(0, context.dp(14), 0, context.dp(8))
+    }
+    private val statusHint = context.label("", palette.minor, 12.5f).apply {
+        gravity = Gravity.CENTER
+        setLineSpacing(context.dp(3).toFloat(), 1f)
+        setPadding(0, context.dp(8), 0, 0)
+        visibility = GONE
+    }
+    private val loadingStage = context.column().apply {
+        gravity = Gravity.CENTER_HORIZONTAL
+        visibility = GONE
+    }
+    private val inkView = InkProgressView(context, palette)
+    private val percentLabel = context.label("", palette.ink, 32f).apply {
+        gravity = Gravity.CENTER
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        fontFeatureSettings = "tnum"
+        visibility = GONE
+    }
+    private val progressTrack = ProgressTrackView(context, palette)
+    private val loadingCaption = context.label("", palette.minor, 14f).apply {
+        gravity = Gravity.CENTER
+    }
+    private val loadingFooter = context.column().apply {
+        gravity = Gravity.CENTER_HORIZONTAL
+    }
+    private val message = context.label("", palette.minor, 14f).apply {
+        gravity = Gravity.CENTER
+        setLineSpacing(context.dp(4).toFloat(), 1f)
     }
     private class Destination(val entry: Uri) {
         var page: WebView? = null
@@ -58,6 +99,7 @@ internal class Development(
         if (selected == null) retry() else reload()
     }
     private val manage = context.button(context.getString(R.string.storage), palette, action = storage)
+    private val recoveryActions = context.row()
     private var local: Destination? = null
     private var remote: Destination? = null
     private val selected get() = remote ?: local
@@ -74,15 +116,23 @@ internal class Development(
         private set
     var onWorkspacesChanged: () -> Unit = {}
     var onWelcomeFullscreen: (Boolean) -> Unit = {}
+    var onLoadingFullscreen: (Boolean) -> Unit = {}
+    var onChromeChanged: () -> Unit = {}
     val isRemote get() = remote != null
     val canReload get() = selected != null
+    val canToggleSidebar get() = !loadingFullscreen && !welcomeFullscreen &&
+        selected?.let { it.page != null && it.problem == null } == true
     private var webDragging = false
     private var editorDialog = false
     private var welcomeScene = false
+    private var sidebarOpen = false
     private var lastWelcomeFullscreen = false
+    private var lastLoadingFullscreen = false
+    private var lastSidebarToggleable = false
     val welcomeFullscreen get() = !isRemote && state !is HostState.Maintaining &&
         local?.page != null && local?.problem == null && welcomeScene
-    val blocksSwipe get() = isRemote || webDragging || editorDialog || welcomeScene
+    val loadingFullscreen get() = loadingStage.visibility == VISIBLE
+    val blocksSwipe get() = isRemote || webDragging || editorDialog || welcomeScene || loadingFullscreen
     private var state: HostState = HostState.Launching
 
     private fun syncWelcomeFullscreen() {
@@ -90,6 +140,53 @@ internal class Development(
         if (active == lastWelcomeFullscreen) return
         lastWelcomeFullscreen = active
         onWelcomeFullscreen(active)
+        syncChrome()
+    }
+
+    private fun syncLoadingFullscreen() {
+        val active = loadingFullscreen
+        if (active == lastLoadingFullscreen) return
+        lastLoadingFullscreen = active
+        onLoadingFullscreen(active)
+        syncChrome()
+    }
+
+    private fun syncChrome() {
+        val toggleable = canToggleSidebar
+        if (toggleable == lastSidebarToggleable) return
+        lastSidebarToggleable = toggleable
+        onChromeChanged()
+    }
+
+    /** Close the narrow WebView sidebar drawer on Back instead of backgrounding the activity. */
+    fun dismissSidebar(): Boolean {
+        val view = local?.page ?: return false
+        if (!sidebarOpen || !view.isShown || isRemote) return false
+        toggleSidebar()
+        return true
+    }
+
+    /** Toggle the Web sidebar drawer or desktop-width sidebar rail from the native top bar. */
+    fun toggleSidebar() {
+        val view = selected?.takeIf { it.problem == null }?.page ?: return
+        context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(view.windowToken, 0)
+        view.evaluateJavascript("""
+            (() => {
+              const frame = document.querySelector('[data-sidebar-drawer]');
+              const collapsed = frame ? frame.hasAttribute('data-sidebar-collapsed') : false;
+              const btn = (collapsed && document.querySelector('[data-sidebar-opener]'))
+                || document.querySelector('[data-sidebar-toggle]')
+                || document.querySelector('[data-sidebar-opener]');
+              if (!btn) return;
+              btn.click();
+              requestAnimationFrame(() => {
+                const active = document.activeElement;
+                if (active && active instanceof HTMLElement && active.matches('[data-sidebar-toggle],[data-sidebar-opener]')) {
+                  active.blur();
+                }
+              });
+            })()
+        """.trimIndent(), null)
     }
 
     /** The Web modal owns Escape, including any open menu or composition inside it. */
@@ -107,29 +204,141 @@ internal class Development(
     }
 
     init {
-        status.addView(context.column().apply {
+        inkView.onPercentChanged = { pct ->
+            if (pct == null) {
+                percentLabel.visibility = GONE
+            } else {
+                percentLabel.visibility = VISIBLE
+                percentLabel.text = "$pct%"
+            }
+        }
+        inkView.onTrackUpdate = { fraction, phase -> progressTrack.update(fraction, phase) }
+        loadingFooter.item(percentLabel, WRAP, WRAP)
+        loadingFooter.item(progressTrack, context.dp(260), context.dp(5))
+        loadingFooter.item(loadingCaption, WRAP, WRAP)
+        loadingStage.item(inkView, FILL, 0, 1f)
+        loadingStage.item(loadingFooter, FILL, WRAP)
+        statusBadge.addView(statusIcon, FrameLayout.LayoutParams(context.dp(24), context.dp(24), Gravity.CENTER))
+        recoveryCard.item(statusBadge, context.dp(48), context.dp(48))
+        recoveryCard.item(statusTitle)
+        recoveryCard.item(message)
+        recoveryCard.item(statusHint)
+        recoveryActions.apply {
             gravity = Gravity.CENTER
-            item(spinner, context.dp(36), context.dp(36))
-            item(message)
-            item(context.row().apply {
-                item(again, WRAP)
-                item(manage, WRAP)
-            }, WRAP)
-        })
+            setPadding(0, context.dp(18), 0, 0)
+            again.setPadding(context.dp(20), 0, context.dp(20), 0)
+            manage.setPadding(context.dp(16), 0, context.dp(16), 0)
+            item(again, WRAP)
+            item(manage, WRAP)
+            (manage.layoutParams as LinearLayout.LayoutParams).marginStart = context.dp(10)
+        }
+        recoveryCard.item(recoveryActions, FILL, WRAP)
+        statusWrap.item(recoveryCard, FILL, WRAP)
+        status.addView(statusWrap)
         addView(status)
+        addView(loadingStage)
+        applyLoadingFooterMetrics(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels)
         theme(palette)
         render(HostState.Launching)
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (w > 0 && h > 0) applyLoadingFooterMetrics(w, h)
+    }
+
+    private fun applyLoadingFooterMetrics(widthPx: Int, heightPx: Int) {
+        val compact = heightPx < context.dp(420)
+        val horizontal = context.dp(28)
+        val bottom = context.dp(if (compact) 16 else 32)
+        val top = context.dp(if (compact) 4 else 8)
+        loadingFooter.setPadding(horizontal, top, horizontal, bottom)
+        percentLabel.textSize = if (compact) 22f else 32f
+        val barWidth = (widthPx - horizontal * 2).coerceIn(context.dp(140), context.dp(300))
+        (progressTrack.layoutParams as? LinearLayout.LayoutParams)?.apply {
+            width = barWidth
+            height = context.dp(if (compact) 4 else 5)
+            topMargin = context.dp(if (compact) 6 else 10)
+            bottomMargin = context.dp(if (compact) 8 else 12)
+        }
+        progressTrack.requestLayout()
+        val cardWidth = (widthPx - context.dp(40)).coerceIn(context.dp(240), context.dp(380))
+        (recoveryCard.layoutParams as? LinearLayout.LayoutParams)?.width = cardWidth
+        val density = resources.displayMetrics.density
+        val fontScale = resources.configuration.fontScale.coerceAtLeast(1f)
+        val stackActions = (cardWidth / density) < 310f * fontScale
+        recoveryActions.orientation = if (stackActions) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        (again.layoutParams as? LinearLayout.LayoutParams)?.apply {
+            width = if (stackActions) FILL else WRAP
+            marginStart = 0
+            topMargin = 0
+        }
+        (manage.layoutParams as? LinearLayout.LayoutParams)?.apply {
+            width = if (stackActions) FILL else WRAP
+            marginStart = if (stackActions) 0 else context.dp(10)
+            topMargin = if (stackActions) context.dp(8) else 0
+        }
+        recoveryActions.requestLayout()
+        recoveryCard.requestLayout()
     }
 
     fun theme(value: Palette) {
         palette = value
         status.setBackgroundColor(palette.paper)
+        loadingStage.setBackgroundColor(palette.paper)
         setBackgroundColor(palette.paper)
+        inkView.theme(palette)
+        progressTrack.theme(palette)
+        percentLabel.setTextColor(palette.ink)
+        loadingCaption.setTextColor(palette.minor)
+        recoveryCard.round(palette.surface, 16, strokeColor = palette.hairline, strokeDp = 1f)
+        statusTitle.setTextColor(palette.ink)
         message.setTextColor(palette.minor)
-        again.setTextColor(palette.accent)
-        manage.setTextColor(palette.accent)
-        again.round(palette.selected, ripple = true)
-        spinner.indeterminateTintList = android.content.res.ColorStateList.valueOf(palette.accent)
+        statusHint.setTextColor(palette.minor)
+        again.setTextColor(palette.onAccent)
+        again.round(palette.accent, 10, ripple = true)
+        manage.setTextColor(palette.ink)
+        manage.round(palette.paper, 10, ripple = true, strokeColor = palette.hairline, strokeDp = 1f)
+        styleRecoveryStatus(selected?.problem)
+    }
+
+    private fun styleRecoveryStatus(problem: Int?) {
+        val current = state
+        when {
+            problem != null -> {
+                statusBadge.round(palette.errorBg, 14)
+                statusIcon.setImageResource(R.drawable.ic_warning)
+                statusIcon.setColorFilter(palette.error)
+                statusTitle.setText(R.string.webview_error_title)
+                statusHint.visibility = GONE
+            }
+            current is HostState.Interrupted -> {
+                statusBadge.round(palette.warningBg, 14)
+                statusIcon.setImageResource(R.drawable.ic_warning)
+                statusIcon.setColorFilter(palette.warning)
+                statusTitle.setText(if (current.storage) R.string.storage_interrupted_title else R.string.runtime_interrupted_title)
+                if (current.storage) {
+                    statusHint.visibility = GONE
+                } else {
+                    statusHint.setText(R.string.runtime_interrupted_hint)
+                    statusHint.visibility = VISIBLE
+                }
+            }
+            current is HostState.Failed -> {
+                statusBadge.round(palette.errorBg, 14)
+                statusIcon.setImageResource(R.drawable.ic_warning)
+                statusIcon.setColorFilter(palette.error)
+                statusTitle.setText(R.string.failed_title)
+                statusHint.visibility = GONE
+            }
+            else -> {
+                statusBadge.round(palette.paper, 14, strokeColor = palette.hairline, strokeDp = 1f)
+                statusIcon.setImageResource(R.drawable.ic_information)
+                statusIcon.setColorFilter(palette.minor)
+                statusTitle.setText(R.string.stopped_title)
+                statusHint.visibility = GONE
+            }
+        }
     }
 
     fun render(value: HostState) {
@@ -157,13 +366,45 @@ internal class Development(
         val loaded = target != null && problem == null
         local?.page?.visibility = if (loaded && !isRemote) VISIBLE else INVISIBLE
         remote?.page?.visibility = if (loaded) VISIBLE else INVISIBLE
-        status.visibility = if (loaded) GONE else VISIBLE
         syncWelcomeFullscreen()
-        if (loaded) return
+        if (loaded) {
+            status.visibility = GONE
+            loadingStage.visibility = GONE
+            inkView.setProgress(null, running = false)
+            syncLoadingFullscreen()
+            syncChrome()
+            return
+        }
         val loading = target == null && (state is HostState.Preparing || state === HostState.Launching || state is HostState.Maintaining)
-        spinner.visibility = if (loading) VISIBLE else GONE
+        if (loading) {
+            status.visibility = GONE
+            again.visibility = GONE
+            manage.visibility = GONE
+            loadingStage.visibility = VISIBLE
+            val current = state
+            val percent = when (current) {
+                is HostState.Preparing -> current.percent
+                is HostState.Maintaining -> current.percent
+                else -> null
+            }
+            loadingCaption.text = when (current) {
+                is HostState.Preparing -> context.getString(R.string.preparing_label)
+                is HostState.Maintaining -> context.getString(current.message)
+                else -> current.description(context)
+            }
+            inkView.setProgress(percent, running = true)
+            syncLoadingFullscreen()
+            syncChrome()
+            return
+        }
+        loadingStage.visibility = GONE
+        inkView.setProgress(null, running = false)
+        syncLoadingFullscreen()
+        syncChrome()
+        status.visibility = VISIBLE
+        styleRecoveryStatus(problem)
         again.setText(if (target == null && state is HostState.Interrupted) R.string.restart_local else R.string.retry)
-        again.visibility = if (loading) GONE else VISIBLE
+        again.visibility = VISIBLE
         manage.visibility = if (target == null && state.needsRecovery) VISIBLE else GONE
         message.text = if (problem != null) context.getString(problem) else state.description(context)
     }
@@ -297,6 +538,7 @@ internal class Development(
                 when (data.optString("kind")) {
                     "gesture" -> webDragging = data.optBoolean("reserved")
                     "editor" -> editorDialog = data.optBoolean("open")
+                    "sidebar" -> sidebarOpen = data.optBoolean("open")
                     "welcome" -> {
                         welcomeScene = data.optBoolean("open")
                         syncWelcomeFullscreen()
@@ -352,6 +594,7 @@ internal class Development(
                     settingsPort = null
                     webDragging = false
                     editorDialog = false
+                    sidebarOpen = false
                     welcomeScene = false
                     syncWelcomeFullscreen()
                 }
@@ -379,8 +622,17 @@ internal class Development(
                     (() => {
                       if (!window.DshuWorkspace || !document.body || window.__dshuWatching) return;
                       window.__dshuWatching = true;
+                      if (!document.getElementById('__dshu_android_chrome')) {
+                        const style = document.createElement('style');
+                        style.id = '__dshu_android_chrome';
+                        style.textContent =
+                          '[data-sidebar-drawer]{--dsh-frame-leading-clearance:0px !important;}' +
+                          '[data-sidebar-drawer] [data-sidebar-opener]{opacity:0 !important;pointer-events:none !important;width:0 !important;height:0 !important;padding:0 !important;margin:0 !important;overflow:hidden !important;}';
+                        (document.head || document.documentElement).appendChild(style);
+                      }
                       let lastDialog = false;
                       let lastWelcome = false;
+                      let lastSidebar = false;
                       const updateOverlays = () => {
                         const open = !!document.querySelector('[role="dialog"][data-compact-height]');
                         if (lastDialog !== open) {
@@ -392,8 +644,15 @@ internal class Development(
                           lastWelcome = welcome;
                           DshuWorkspace.postMessage(JSON.stringify({kind:'welcome', open: welcome}));
                         }
+                        const frame = document.querySelector('[data-sidebar-drawer]');
+                        const sidebar = !!(frame && !frame.hasAttribute('data-sidebar-collapsed'));
+                        if (lastSidebar !== sidebar) {
+                          lastSidebar = sidebar;
+                          DshuWorkspace.postMessage(JSON.stringify({kind:'sidebar', open: sidebar}));
+                        }
                       };
                       new MutationObserver(updateOverlays).observe(document.body, {childList:true});
+                      new MutationObserver(updateOverlays).observe(document.body, {attributes:true, subtree:true, attributeFilter:['data-sidebar-collapsed']});
                       updateOverlays();
                       const bootRoot = document.getElementById('root');
                       if (bootRoot && bootRoot.querySelector('[data-dsh-boot]')) {
@@ -501,6 +760,7 @@ internal class Development(
             settingsPort = null
             webDragging = false
             editorDialog = false
+            sidebarOpen = false
             welcomeScene = false
             syncWelcomeFullscreen()
         }

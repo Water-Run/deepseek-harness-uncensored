@@ -17,9 +17,10 @@ private val archives = setOf("zip", "tar", "gz", "xz", "tgz", "txz")
 internal val grammars = mapOf(
     "kt" to "kotlin", "kts" to "kotlin", "py" to "python", "java" to "java", "ts" to "typescript",
     "tsx" to "tsx", "js" to "javascript", "mjs" to "javascript", "cjs" to "javascript",
-    "jsx" to "javascript", "json" to "json", "yml" to "yaml", "yaml" to "yaml",
+    "jsx" to "javascript", "json" to "json", "toml" to "toml", "yml" to "yaml", "yaml" to "yaml",
     "css" to "css", "html" to "html", "htm" to "html", "sh" to "shellscript", "bash" to "shellscript",
-    "c" to "c", "h" to "c", "cpp" to "cpp", "hpp" to "cpp", "go" to "go", "rs" to "rust",
+    "fish" to "fish", "c" to "c", "h" to "c", "cpp" to "cpp", "hpp" to "cpp", "go" to "go",
+    "rs" to "rust", "lua" to "lua", "zig" to "zig", "nim" to "nim", "nims" to "nim", "nimble" to "nim",
     "md" to "markdown", "markdown" to "markdown", "sql" to "sql", "rb" to "ruby", "php" to "php", "xml" to "xml"
 )
 

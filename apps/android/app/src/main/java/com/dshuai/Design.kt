@@ -41,6 +41,11 @@ internal data class Palette(val dark: Boolean, val mode: String = "standard") {
         "writing" -> color("#A16207", "#FACC15")
         else -> color("#2563EB", "#6EA2FF")
     }
+    val warning = color("#D97706", "#FBBF24")
+    val warningBg = color("#FEF3C7", "#3A2B12")
+    val errorBg = color("#FEE2E2", "#3B1B1F")
+    val success = color("#16A34A", "#4ADE80")
+    val onAccent = if (dark) Color.parseColor("#0F1115") else Color.WHITE
     val selected = ColorUtils.blendARGB(paper, accent, if (dark) .18f else .09f)
     private fun color(light: String, night: String) = Color.parseColor(if (dark) night else light)
     fun themed(context: Context): Context = ContextThemeWrapper(context,
@@ -59,13 +64,18 @@ internal fun LinearLayout.item(child: View, width: Int = FILL, height: Int = WRA
     addView(child, LinearLayout.LayoutParams(width, height, weight))
 }
 
-internal fun View.round(fill: Int, radius: Int = 8, ripple: Boolean = false) {
+internal fun View.round(fill: Int, radius: Int = 8, ripple: Boolean = false, strokeColor: Int = Color.TRANSPARENT, strokeDp: Float = 0f) {
     val shape = GradientDrawable().apply {
         setColor(fill)
         cornerRadius = context.dp(radius).toFloat()
+        if (strokeDp > 0f && strokeColor != Color.TRANSPARENT) {
+            setStroke((context.resources.displayMetrics.density * strokeDp).roundToInt().coerceAtLeast(1), strokeColor)
+        }
     }
     background = if (ripple) RippleDrawable(ColorStateList.valueOf(0x305981CA), shape, null) else shape
 }
+
+internal fun Context.divider(palette: Palette) = View(this).apply { setBackgroundColor(palette.hairline) }
 
 internal fun Context.label(value: CharSequence, color: Int, size: Float = 14f) = TextView(this).apply {
     text = value

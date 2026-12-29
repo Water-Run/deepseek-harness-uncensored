@@ -18,7 +18,8 @@ internal class SystemImages(private val context: Context, private val paths: Run
     private val target = asset("system.target")
     private val base = asset("fedora.sha256")
     private val packages = asset("packages.sha256")
-    private val revision = "$target:$base:$packages"
+    private val nim = asset("nim.sha256")
+    private val revision = "$target:$base:$packages:$nim"
 
     private fun asset(name: String) = context.assets.open(name).bufferedReader().use { it.readLine() }
 
@@ -41,17 +42,17 @@ internal class SystemImages(private val context: Context, private val paths: Run
         run("prepare", progress = progress)
     }
 
-    suspend fun exportTo(uri: Uri) = run("export", document = uri)
-    suspend fun importFrom(uri: Uri) = run("import", document = uri)
-    suspend fun restore(id: String) = run("rollback", requested = id)
-    suspend fun resume(id: String) = run("resume", requested = id)
-    suspend fun rebuild() = run("rebuild")
-    suspend fun restoreHome(id: String) = run("home-recover", requested = id)
+    suspend fun exportTo(uri: Uri, progress: (Int) -> Unit = {}) = run("export", document = uri, progress = progress)
+    suspend fun importFrom(uri: Uri, progress: (Int) -> Unit = {}) = run("import", document = uri, progress = progress)
+    suspend fun restore(id: String, progress: (Int) -> Unit = {}) = run("rollback", requested = id, progress = progress)
+    suspend fun resume(id: String, progress: (Int) -> Unit = {}) = run("resume", requested = id, progress = progress)
+    suspend fun rebuild(progress: (Int) -> Unit = {}) = run("rebuild", progress = progress)
+    suspend fun restoreHome(id: String, progress: (Int) -> Unit = {}) = run("home-recover", requested = id, progress = progress)
     suspend fun checkUnused(id: String) = run("home-check", requested = id)
 
-    suspend fun personal(operation: StorageOperation.Personal) {
+    suspend fun personal(operation: StorageOperation.Personal, progress: (Int) -> Unit = {}) {
         val action = if (operation is StorageOperation.SaveHome) "home-export" else "home-import"
-        run(action, operation.document, code = operation.code)
+        run(action, operation.document, code = operation.code, progress = progress)
     }
 
     private suspend fun transfer(input: InputStream, output: OutputStream?, digest: MessageDigest? = null,
@@ -94,18 +95,28 @@ internal class SystemImages(private val context: Context, private val paths: Run
         val stage = Files.createTempDirectory(paths.cache.toPath(), "dshu-image-").toFile()
         val home = action.startsWith("home-")
         val image = File(stage, if (home) "home.zip" else "image.dshu")
+        // Bootstrap owns 0..65% during initial prepare; standalone storage tasks span the full 0..100% range.
+        val prepareRange = action == "prepare"
+        fun mapProgress(raw: Int): Int {
+            val clamped = raw.coerceIn(0, 100)
+            if (prepareRange) return clamped
+            return (((clamped - 66).coerceAtLeast(0)) * 100 / 34).coerceIn(0, 100)
+        }
         try {
-            progress(66)
+            progress(if (prepareRange) 66 else 4)
             if (action == "prepare" || action == "rebuild") {
-                if (paths.root.usableSpace < 1024L * 1024 * 1024)
+                if (paths.root.usableSpace < 3072L * 1024 * 1024)
                     throw IOException(context.getString(R.string.storage_image_space))
-                for ((name, sha) in listOf("fedora.oci.tar.xz" to base, "packages.zip" to packages)) {
+                for ((index, item) in listOf("fedora.oci.tar.xz" to base, "nim.tar.xz" to nim, "packages.zip" to packages).withIndex()) {
+                    val (name, sha) = item
                     val digest = MessageDigest.getInstance("SHA-256")
                     context.assets.open(name).use { input ->
                         File(stage, name).outputStream().use { output -> transfer(input, output, digest) }
                     }
                     if (digest.digest().joinToString("") { "%02x".format(it) } != sha)
                         throw IOException(context.getString(R.string.fedora_checksum))
+                    if (index == 0) progress(if (prepareRange) 68 else 8)
+                    else if (index == 1) progress(if (prepareRange) 70 else 14)
                 }
             } else if (action == "import" || action == "home-import") {
                 val input = context.contentResolver.openInputStream(requireNotNull(document))
@@ -115,6 +126,7 @@ internal class SystemImages(private val context: Context, private val paths: Run
                         transfer(it, output, limit = paths.root.usableSpace - 128L * 1024 * 1024)
                     }
                 }
+                progress(28)
                 if (home) {
                     try {
                         HomeArchive.decrypt(stage, image, requireNotNull(code))
@@ -125,9 +137,10 @@ internal class SystemImages(private val context: Context, private val paths: Run
                     } catch (invalid: Exception) {
                         throw IOException(context.getString(R.string.home_invalid), invalid)
                     }
+                    progress(42)
                 }
             }
-            progress(72)
+            progress(if (prepareRange) 72 else if (action == "rebuild") 20 else if (action == "import" || action == "home-import") 48 else 24)
             val log = File(stage, "task.log")
             val worker = if (home) listOf(File(paths.host, "home_backup.py").path, paths.root.path, stage.path, action)
                 else listOf(File(paths.host, "system_image.py").path, paths.systems.path, stage.path, action, target, revision)
@@ -146,14 +159,13 @@ internal class SystemImages(private val context: Context, private val paths: Run
                     if (android.os.SystemClock.elapsedRealtime() - started > 900_000)
                         throw IOException(context.getString(R.string.storage_timeout))
                     if (last < 96) {
-                        val next = log.bufferedReader().useLines { lines -> lines.fold(last) { current, line ->
-                            when (line) {
-                                "DSHU packages" -> 79
-                                "DSHU verify" -> 96
-                                else -> if (line.startsWith("[") && "Installing " in line) maxOf(current, 87) else current
-                            }
-                        } }
-                        if (next > last) { last = next; progress(next) }
+                        val next = log.bufferedReader().useLines { lines ->
+                            lines.fold(last) { current, line -> InkMotion.parsePrepareLogProgress(line, current) }
+                        }
+                        if (next > last) {
+                            last = next
+                            progress(mapProgress(next))
+                        }
                     }
                 }
                 if (process.exitValue() != 0) {
@@ -178,7 +190,9 @@ internal class SystemImages(private val context: Context, private val paths: Run
                 }
             }
             if (action == "export" || action == "home-export") {
+                progress(68)
                 if (home) HomeArchive.encrypt(stage, image, requireNotNull(code))
+                progress(80)
                 coroutineContext.ensureActive()
                 val uri = requireNotNull(document)
                 val output = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException(

@@ -4,6 +4,9 @@ import android.content.Context
 import android.graphics.Typeface
 import android.net.Uri
 import android.view.View
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
 import android.widget.TextView
 import coil.imageLoader
@@ -99,6 +102,9 @@ internal class CodeView(
         previewing = show
         editor.visibility = if (show) GONE else VISIBLE
         scroll.visibility = if (show) VISIBLE else GONE
+        if (show) {
+            context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(editor.windowToken, 0)
+        }
         if (!show) return
         val renderer = Markwon.builder(context)
             .usePlugin(TablePlugin.create(context))
@@ -125,8 +131,16 @@ internal class CodeView(
     }
 
     fun find() {
-        val query = android.widget.EditText(palette.themed(context)).apply { setHint(R.string.search); isSingleLine = true }
-        val replacement = android.widget.EditText(palette.themed(context)).apply { setHint(R.string.replace); isSingleLine = true }
+        val query = android.widget.EditText(palette.themed(context)).apply {
+            setHint(R.string.search)
+            isSingleLine = true
+            imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+        }
+        val replacement = android.widget.EditText(palette.themed(context)).apply {
+            setHint(R.string.replace)
+            isSingleLine = true
+            imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+        }
         val form = context.column().apply {
             setPadding(context.dp(16), 0, context.dp(16), 0)
             item(query)
@@ -135,7 +149,16 @@ internal class CodeView(
         val dialog = palette.dialog(context).setTitle(R.string.search).setView(form)
             .setNegativeButton(android.R.string.cancel, null)
             .setNeutralButton(R.string.replace_all, null)
-            .setPositiveButton(R.string.next, null).show()
+            .setPositiveButton(R.string.next, null).create()
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        dialog.show()
+        query.requestFocus()
+        query.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH && editor.searcher.hasQuery()) {
+                editor.searcher.gotoNext()
+                true
+            } else false
+        }
         query.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
