@@ -247,3 +247,40 @@ it('still follows scroll events on older views without a resize observer', () =>
     vi.unstubAllGlobals()
   }
 })
+
+it('highlights incrementally settled rows, resets on scope switch, and skips bulk loads', () => {
+  vi.useFakeTimers()
+  try {
+    const base = [charge(main, main, 'main', row(1))]
+    const view = render(<CostStream {...props({ rows: base })} />)
+    expect(view.container.querySelectorAll('[data-fresh="true"]')).toHaveLength(0)
+
+    const second = [...base, charge(main, main, 'main', row(2))]
+    view.rerender(<CostStream {...props({ rows: second })} />)
+    expect(view.container.querySelectorAll('[data-fresh="true"]')).toHaveLength(1)
+
+    const third = [...second, charge(main, main, 'main', row(3))]
+    view.rerender(<CostStream {...props({ rows: third })} />)
+    expect(view.container.querySelectorAll('[data-fresh="true"]')).toHaveLength(1)
+
+    act(() => { vi.advanceTimersByTime(1_700) })
+    expect(view.container.querySelectorAll('[data-fresh="true"]')).toHaveLength(0)
+
+    const fourth = [...third, charge(main, main, 'main', row(4))]
+    view.rerender(<CostStream {...props({ rows: fourth })} />)
+    expect(view.container.querySelectorAll('[data-fresh="true"]')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: t('cost.byRequest') }))
+    expect(view.container.querySelectorAll('[data-fresh="true"]')).toHaveLength(0)
+
+    const bulk = [...fourth, ...Array.from({ length: 25 }, (_, i) => charge(main, main, 'main', row(i + 10)))]
+    view.rerender(<CostStream {...props({ rows: bulk })} />)
+    expect(view.container.querySelectorAll('[data-fresh="true"]')).toHaveLength(0)
+
+    const fifth = [...bulk, charge(main, main, 'main', row(40))]
+    view.rerender(<CostStream {...props({ rows: fifth })} />)
+    expect(view.container.querySelectorAll('[data-fresh="true"]')).toHaveLength(1)
+    view.unmount()
+  } finally {
+    vi.useRealTimers()
+  }
+})

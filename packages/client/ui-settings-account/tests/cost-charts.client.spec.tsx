@@ -75,7 +75,11 @@ it('ranks donut shares, rolls the tail into one other segment and reads the sele
   expect(slider.getAttribute('aria-valuenow')).toBe('1')
   fireEvent.pointerMove(at(paths, 2))
   expect(slider.getAttribute('aria-valuenow')).toBe('3')
-  expect(screen.getByTitle(`${biggest.label} ${money(biggest.value)}`)).toBeTruthy()
+  const secondLegend = screen.getByTitle(`${at(shares, 1).label} ${money(at(shares, 1).value)}`)
+  fireEvent.pointerEnter(secondLegend)
+  expect(slider.getAttribute('aria-valuenow')).toBe('2')
+  fireEvent.click(screen.getByTitle(`${biggest.label} ${money(biggest.value)}`))
+  expect(slider.getAttribute('aria-valuenow')).toBe('1')
 })
 
 it('orders equal shares by id so the ring stays deterministic', () => {
@@ -105,9 +109,10 @@ it('draws a pie to the centre and keeps a single full-turn segment drawable', ()
 })
 
 it('shows the translated empty message without a read-out when no share carries a value', () => {
-  render(<CostDonut title={t('cost.components')} shares={[{ id: 'none', label: 'None', value: 0 }]} other={t('cost.other')}
-    empty={t('cost.empty')} />)
+  render(<CostDonut title={t('cost.components')} hideTitle shares={[{ id: 'none', label: 'None', value: 0 }]} other={t('cost.other')}
+    empty={t('cost.empty')}><span>control</span></CostDonut>)
   expect(screen.getByText(t('cost.empty'))).toBeTruthy()
+  expect(screen.getByText('control')).toBeTruthy()
   expect(screen.queryByRole('slider')).toBeNull()
 })
 
@@ -136,6 +141,13 @@ it('stacks capped series over decimated buckets and reads every series at the fo
   expect(slider.getAttribute('aria-valuenow')).toBe('1')
   fireEvent.keyDown(slider, { key: 'a' })
   expect(slider.getAttribute('aria-valuenow')).toBe('1')
+  fireEvent.pointerMove(slider, { clientX: 50 })
+  expect(slider.getAttribute('aria-valuenow')).toBe('1')
+  slider.getBoundingClientRect = () => new DOMRect(0, 0, 200, 132)
+  fireEvent.pointerMove(slider, { clientX: 100 })
+  expect(slider.getAttribute('aria-valuenow')).toBe('41')
+  fireEvent.pointerLeave(slider)
+  expect(slider.getAttribute('aria-valuenow')).toBe('81')
   for (const path of container.querySelectorAll('svg path')) expect(path.getAttribute('d') ?? '').not.toContain('NaN')
 })
 
@@ -151,9 +163,10 @@ it('folds extra series into one other series and stays finite for one all-zero b
 })
 
 it('shows the translated empty message when the window holds no bucket', () => {
-  render(<CostStackedArea title="Stack" buckets={[]} series={[]} label={() => 'none'} other={t('cost.other')}
-    empty={t('cost.empty')} />)
+  render(<CostStackedArea title="Stack" hideTitle buckets={[]} series={[]} label={() => 'none'} other={t('cost.other')}
+    empty={t('cost.empty')}><span>extra</span></CostStackedArea>)
   expect(screen.getByText(t('cost.empty'))).toBeTruthy()
+  expect(screen.getByText('extra')).toBeTruthy()
   expect(screen.queryByRole('slider')).toBeNull()
 })
 

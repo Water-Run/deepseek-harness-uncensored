@@ -12,6 +12,7 @@
   font-size: 12px;
 }
 .figure { position: relative; min-width: 0; touch-action: pan-y; }
+.figure[data-scrub='true'] { cursor: crosshair; }
 .figure:focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 1px; }
 .arcs { display: block; width: 100%; max-width: 160px; height: auto; margin-inline: auto; }
 .area { display: block; width: 100%; height: 132px; }
@@ -25,6 +26,7 @@
   font-size: 12px;
 }
 .legendItem { display: inline-flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; }
+.legendItem[data-interactive='true'] { cursor: pointer; }
 .legendItem[data-selected='true'] { color: var(--dsw-alias-label-primary); }
 .legendName { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .chip { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; corner-shape: round; }

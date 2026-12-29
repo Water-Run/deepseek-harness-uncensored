@@ -121,6 +121,7 @@ function askTwice(text: string): string {
 it.each(['question-composer', 'question-composer-twice', 'minimal-compact'] as const)('spaces message bubbles in cold %s history', async (scenario) => {
   const scaffold = await launchWebScaffold({})
   onTestFinished(() => scaffold.close())
+  await scaffold.ctx.settings.update('ui-chat', { transcriptView: 'standard', collapseTiming: 'completion' })
   const fixture = await selectedSessionFixture(fileURLToPath(
     new URL(`../../../snapshots/web/${scenario.replace('-twice', '')}/session.v4.jsonl`, import.meta.url),
   ))

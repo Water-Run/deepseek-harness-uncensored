@@ -24,11 +24,19 @@ export function CostTimeBar({ range, session, now, earliest = 0, change, t }: {
   const span = tierWindow(tier, now, earliest)
   const at = (position: number) => Math.round(span.from + (span.to - span.from) * position / 100)
   const sampling = resolveCostWindow(range, { now, session, earliest })
+  const narrowed = range.start > 0 || range.end < 100
   return <div className={css.timeBar}>
     <CostSegments value={tier} options={tiers.map(value => ({ value, label: t(tierLabelKey(value)) }))}
       label={t('cost.range')} onChange={(value) => { change({ ...range, tier: value }) }} />
     <CostRange range={{ start: range.start, end: range.end }} label={position => new Date(at(position)).toLocaleString()}
       change={(next) => { change({ ...range, start: next.start, end: next.end }) }} t={t} />
-    <small className={css.timeBarWindow}>{new Date(sampling.from).toLocaleString()} – {new Date(sampling.to).toLocaleString()}</small>
+    <div className={css.timeBarFooter}>
+      <small className={css.timeBarWindow}>{new Date(sampling.from).toLocaleString()} – {new Date(sampling.to).toLocaleString()}</small>
+      {narrowed && (
+        <button type="button" className={css.timeBarReset} onClick={() => { change({ ...range, start: 0, end: 100 }) }}>
+          {t('cost.clearFilter')}
+        </button>
+      )}
+    </div>
   </div>
 }

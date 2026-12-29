@@ -34,11 +34,16 @@ it('moves one handle inside the tier and keeps the other', () => {
   expect(change).toHaveBeenLastCalledWith({ tier: '7', start: 0, end: 60 })
 })
 
-it('reads the resolved window out in text', () => {
-  const { container } = render(<CostTimeBar range={FULL} session={false} now={NOW} change={vi.fn()} t={t} />)
+it('reads the resolved window out in text and resets a narrowed selection', () => {
+  const change = vi.fn()
+  const { container, rerender } = render(<CostTimeBar range={FULL} session={false} now={NOW} change={change} t={t} />)
   const anchor = Math.floor(NOW / 60_000) * 60_000 - 7 * 86_400_000
   expect(container.querySelector('small')?.textContent)
     .toBe(`${new Date(anchor).toLocaleString()} – ${new Date(NOW).toLocaleString()}`)
+  expect(screen.queryByRole('button', { name: t('cost.clearFilter') })).toBeNull()
+  rerender(<CostTimeBar range={{ tier: '7', start: 20, end: 80 }} session={false} now={NOW} change={change} t={t} />)
+  fireEvent.click(screen.getByRole('button', { name: t('cost.clearFilter') }))
+  expect(change).toHaveBeenCalledWith({ tier: '7', start: 0, end: 100 })
 })
 
 it('keeps the two range handles apart and shifts the selection by dragging', () => {

@@ -181,6 +181,21 @@ it('updates the owner cost stream and includes quick questions in the parent bil
   const accountStream = dialog.getByRole('region', { name: '计费流', exact: true })
   await accountStream.getByText('下方明细已筛选 4 / 4 条', { exact: true }).waitFor()
   expect((await widgets.boundingBox())!.x).toBeLessThan((await accountStream.boundingBox())!.x)
+  if (process.env['DSH_COST_SCREENSHOTS']) {
+    await page.screenshot({ path: `${process.env['DSH_COST_SCREENSHOTS']}/zh-account-1280-light.png`, animations: 'disabled' })
+    await scaffold.ctx.settings.update('ui-theme', { preference: 'dark' })
+    await expect.poll(() => page.locator('body').getAttribute('data-ds-dark-theme')).toBe('')
+    await page.screenshot({ path: `${process.env['DSH_COST_SCREENSHOTS']}/zh-account-1280-dark.png`, animations: 'disabled' })
+    await scaffold.ctx.settings.update('ui-theme', { preference: 'light' })
+    await expect.poll(() => page.locator('body').getAttribute('data-ds-dark-theme')).toBeNull()
+  }
+  await page.setViewportSize({ width: 1040, height: 844 })
+  await expect.poll(async () => (await widgets.boundingBox())!.x < (await accountStream.boundingBox())!.x).toBe(true)
+  expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
+  if (process.env['DSH_COST_SCREENSHOTS']) {
+    await page.screenshot({ path: `${process.env['DSH_COST_SCREENSHOTS']}/zh-account-1040-light.png`, animations: 'disabled' })
+  }
+  await page.setViewportSize({ width: 1280, height: 900 })
   await accountStream.getByRole('button', { name: '逐请求' }).click()
   await accountStream.getByRole('button', { name: '仅看未定价' }).click()
   await accountStream.getByText('下方明细已筛选 1 / 4 条', { exact: true }).waitFor()

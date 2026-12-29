@@ -18,6 +18,7 @@
   font: inherit;
   font-size: 12px;
   cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 .conflict {
   display: flex;
@@ -101,11 +102,29 @@
 .announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .root :focus-visible { outline: 2px solid var(--dsw-focus-ring-color); outline-offset: 1px; }
 
-@container (max-width: 720px) {
+@media (hover: hover) {
+  .libraryToggle:hover, .conflict button:hover, .library button:hover, .empty button:hover {
+    border-color: var(--dsw-alias-border-l3);
+    background: var(--dsw-alias-interactive-bg-hover);
+    color: var(--dsw-alias-label-primary);
+  }
+  .handle:hover, .sizeButton:hover, .remove:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+    color: var(--dsw-alias-label-primary);
+  }
+}
+@media (pointer: coarse) {
+  .libraryToggle, .sizeButton, .remove { min-height: 30px; }
+  .remove { width: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .libraryToggle { transition: none; }
+}
+@container (max-width: 640px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .frame[data-size='M'], .frame[data-size='L'] { grid-column: 1 / -1; }
 }
-@container (max-width: 420px) {
+@container (max-width: 440px) {
   .grid { grid-template-columns: minmax(0, 1fr); }
   .frame[data-size='S'] { grid-column: 1 / -1; }
 }

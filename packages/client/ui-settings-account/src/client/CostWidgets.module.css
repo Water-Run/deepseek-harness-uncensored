@@ -59,3 +59,18 @@
   cursor: pointer;
 }
 .pager button:disabled { color: var(--dsw-alias-label-tertiary); cursor: default; }
+
+@media (hover: hover) {
+  .tile:hover {
+    border-color: var(--dsw-alias-border-l3);
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+  .pager button:hover:not(:disabled) {
+    border-color: var(--dsw-alias-border-l3);
+    background: var(--dsw-alias-interactive-bg-hover);
+    color: var(--dsw-alias-label-primary);
+  }
+}
+@media (pointer: coarse) {
+  .pager button { min-height: 30px; }
+}

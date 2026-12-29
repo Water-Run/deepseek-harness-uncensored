@@ -183,15 +183,22 @@ export function CostStackedArea<Point extends CostAreaPoint>({
   return <div className={css.chart}>
     {head}
     <div className={css.axis}><span title={format(top)}>{brief(top)}</span></div>
-    <div className={css.figure} role="slider" tabIndex={0} aria-label={title} aria-valuemin={1} aria-valuemax={points.length}
-      aria-valuenow={focus + 1}
+    <div className={css.figure} data-scrub="true" role="slider" tabIndex={0} aria-label={title} aria-valuemin={1}
+      aria-valuemax={points.length} aria-valuenow={focus + 1}
       aria-valuetext={[current.label, ...current.values.map(entry => `${entry.name} ${format(entry.value)}`)].join(' ')}
       onKeyDown={(event) => {
         const next = steps[event.key]
         if (next === undefined) return
         event.preventDefault()
         select(Math.min(last, Math.max(0, next)))
-      }}>
+      }}
+      onPointerMove={(event) => {
+        const rect = event.currentTarget.getBoundingClientRect()
+        if (rect.width <= 0 || last === 0) return
+        const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
+        select(Math.round(ratio * last))
+      }}
+      onPointerLeave={() => { select(undefined) }}>
       <svg className={css.area} aria-hidden="true" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none">
         {[8, 48, 88, BASE].map(value => <path key={value} d={`M0 ${String(value)}H${String(WIDTH)}`} stroke="var(--dsw-alias-border-l2)"
           strokeDasharray={value === BASE ? undefined : '3 4'} vectorEffect="non-scaling-stroke" />)}

@@ -93,8 +93,9 @@ function Arcs({ title, shares, format = money, brief = briefMoney, other, empty,
       </svg>
     </div>
     <div className={css.legend}>
-      {segments.map((segment, index) => <span key={index} className={css.legendItem}
-        data-selected={index === focus ? 'true' : 'false'} title={`${segment.label} ${format(segment.value)}`}>
+      {segments.map((segment, index) => <span key={index} className={css.legendItem} data-interactive="true"
+        data-selected={index === focus ? 'true' : 'false'} title={`${segment.label} ${format(segment.value)}`}
+        onPointerEnter={() => { select(index) }} onClick={() => { select(index) }}>
         <i className={css.chip} style={{ background: paint(index) }} />
         <span className={css.legendName}>{segment.label}</span>
         <span>{brief(segment.value)}</span>

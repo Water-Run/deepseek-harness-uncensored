@@ -517,6 +517,8 @@ describe('web e2e: sidebar session list scrollbar (reserved gutter / themed thum
 
   it('renders the themed thumb through the WebKit path in both palettes', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-sidebar-scrollbar-theme'))
+    await pointAt(page, 'list')
+    await expect.poll(async () => resolveThumb(page), { timeout: 10_000 }).not.toBe(NO_THUMB)
     const light = await measureList(page)
     // The gate's signature on this engine, and the reason it exists: chromium
     // implements `::-webkit-scrollbar`, so the standard properties stay at
@@ -535,14 +537,23 @@ describe('web e2e: sidebar session list scrollbar (reserved gutter / themed thum
     expect(light.hoverRules).toEqual(['var(--dsh-scrollbar-thumb-hover)'])
     expect(light.token).toMatch(/^rgba?\(/)
     expect(light.hoverToken).not.toBe(light.token)
-    await scaffold.ctx.settings.update('ui-theme', { preference: 'dark' })
-    await expect.poll(() => page.locator('body').getAttribute('data-ds-dark-theme')).toBe('')
-    const dark = await measureList(page)
-    expect(dark.token).not.toBe(light.token)
-    expect(dark.hoverToken).not.toBe(dark.token)
-    expect(dark.hoverToken).not.toBe(light.hoverToken)
-    await scaffold.ctx.settings.update('ui-theme', { preference: 'light' })
-    await expect.poll(() => page.locator('body').getAttribute('data-ds-dark-theme')).toBeNull()
+    try {
+      await scaffold.ctx.settings.update('ui-theme', { preference: 'dark' })
+      await expect.poll(() => page.locator('body').getAttribute('data-ds-dark-theme')).toBe('')
+      await page.waitForFunction(() => !document.documentElement.hasAttribute('data-dsh-theme-reveal'))
+      await pointAt(page, 'list')
+      await expect.poll(async () => resolveThumb(page), { timeout: 10_000 }).not.toBe(NO_THUMB)
+      const dark = await measureList(page)
+      expect(dark.token).not.toBe(light.token)
+      expect(dark.hoverToken).not.toBe(dark.token)
+      expect(dark.hoverToken).not.toBe(light.hoverToken)
+    } finally {
+      await scaffold.ctx.settings.update('ui-theme', { preference: 'light' })
+      await expect.poll(() => page.locator('body').getAttribute('data-ds-dark-theme')).toBeNull()
+      await page.waitForFunction(() => !document.documentElement.hasAttribute('data-dsh-theme-reveal'))
+    }
+    await pointAt(page, 'list')
+    await expect.poll(async () => resolveThumb(page), { timeout: 10_000 }).not.toBe(NO_THUMB)
     const restored = await measureList(page)
     expect(restored.token).toBe(light.token)
     expect(restored.hoverToken).toBe(light.hoverToken)

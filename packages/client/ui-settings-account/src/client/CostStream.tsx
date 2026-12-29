@@ -42,6 +42,10 @@ type T = PropsLocale<'settings.account'>['t']
 const DEFAULT_VIEWPORT = 560
 /** Distance from the bottom that still counts as following the stream. */
 const BOTTOM_SLACK = 24
+/** Duration of the arrival highlight on newly settled incremental rows. */
+const FRESH_HIGHLIGHT_MS = 1_600
+/** Maximum newly arrived rows highlighted at once so initial or bulk loads do not flash. */
+const MAX_FRESH_BATCH = 20
 
 const shortTime = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 const shortDateTime = (ms: number) => new Date(ms).toLocaleString([], { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
@@ -92,16 +96,25 @@ export const CostStream = memo(function CostStream({
   const [unread, setUnread] = useState(0)
   const [pinned, setPinned] = useState(true)
   const [exporting, setExporting] = useState<'busy' | 'failed'>()
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set())
   const [scroll, setScroll] = useState({ top: 0, height: DEFAULT_VIEWPORT })
   const position = useRef({ top: 0, height: DEFAULT_VIEWPORT })
   const pinnedRef = useRef(true)
   const seen = useRef(0)
+  const knownRows = useRef<ReadonlySet<string> | undefined>(undefined)
+  const freshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const anchor = useRef<{ total: number; top: number } | undefined>(undefined)
 
   const filtered = useMemo(() => filterCostRows(rows, filter), [rows, filter])
+  const filteredSummary = useMemo(() => summarizeRows(filtered), [filtered])
   const groups = useMemo(() => groupCostRows(filtered, mode, granularity), [filtered, mode, granularity])
   const loaded = useMemo(() => trailingGroups(groups, batches), [groups, batches])
   const items = useMemo(() => streamItems(loaded, collapsed, live), [loaded, collapsed, live])
+  const loadedRowKeys = useMemo(() => {
+    const keys = new Set<string>()
+    for (const item of items) if (item.kind === 'row') keys.add(item.key)
+    return keys
+  }, [items])
   const layout = useMemo(() => layoutOf(items), [items])
   const range = visibleRange(layout, scroll.top, scroll.height)
   const loadedRows = useMemo(() => loaded.reduce((total, group) => total + group.rows.length, 0), [loaded])
@@ -165,6 +178,36 @@ export const CostStream = memo(function CostStream({
   // A new grouping or filter restarts the stream at its newest batch and follows it again.
   const signature = `${mode}|${granularity}|${filter.query}|${filter.kind}|${filter.origin}|${String(filter.unpriced)}`
   const lastSignature = useRef(signature)
+  const freshScope = `${signature}|${String(batches)}`
+  const lastFreshScope = useRef(freshScope)
+
+  useEffect(() => {
+    const scopeChanged = lastFreshScope.current !== freshScope
+    lastFreshScope.current = freshScope
+    const previous = knownRows.current
+    knownRows.current = loadedRowKeys
+    if (scopeChanged || previous === undefined || previous.size === 0) {
+      if (freshTimer.current !== undefined) {
+        clearTimeout(freshTimer.current)
+        freshTimer.current = undefined
+      }
+      setFresh(current => current.size === 0 ? current : new Set())
+      return
+    }
+    const added: string[] = []
+    for (const key of loadedRowKeys) if (!previous.has(key)) added.push(key)
+    if (added.length === 0 || added.length > MAX_FRESH_BATCH) return
+    if (freshTimer.current !== undefined) clearTimeout(freshTimer.current)
+    setFresh(new Set(added))
+    freshTimer.current = setTimeout(() => {
+      freshTimer.current = undefined
+      setFresh(new Set())
+    }, FRESH_HIGHLIGHT_MS)
+  }, [loadedRowKeys, freshScope])
+
+  useEffect(() => () => {
+    if (freshTimer.current !== undefined) clearTimeout(freshTimer.current)
+  }, [])
 
   useLayoutEffect(() => {
     if (lastSignature.current !== signature) {
@@ -230,11 +273,23 @@ export const CostStream = memo(function CostStream({
   return (
     <section className={css.stream} aria-label={t('cost.stream')}>
       <div className={css.toolbar}>
-        <div className={css.modes}>
-          <CostSegments value={mode} options={modeOptions} label={t('cost.groupBy')} onChange={setMode} />
-          {mode === 'time' && (
-            <CostSegments value={granularity} options={granularityOptions} label={t('cost.granularity')} onChange={setGranularity} />
-          )}
+        <div className={css.toolbarTop}>
+          <div className={css.modes}>
+            <CostSegments value={mode} options={modeOptions} label={t('cost.groupBy')} onChange={setMode} />
+            {mode === 'time' && (
+              <CostSegments value={granularity} options={granularityOptions} label={t('cost.granularity')} onChange={setGranularity} />
+            )}
+          </div>
+          <div className={css.actions}>
+            <Button size="sm" className={css.refreshBtn} aria-busy={refreshing || undefined} onClick={refresh}>
+              <span className={css.btnIcon} aria-hidden="true">
+                {refreshing ? <StateDot state="ongoing" size={13} /> : <IconRefreshOutlineRegular size={13} />}
+              </span>
+              <span>{t('balance.refresh')}</span>
+            </Button>
+            <Button size="sm" variant="outline" disabled={filtered.length === 0 || exporting === 'busy'}
+              title={t('cost.exportHint', { count: filtered.length })} onClick={exportCsv}>{t('cost.export')}</Button>
+          </div>
         </div>
         <div className={css.filters}>
           <span className={css.search}>
@@ -271,16 +326,6 @@ export const CostStream = memo(function CostStream({
           <button type="button" className={css.chip} aria-pressed={filter.unpriced}
             onClick={() => { change({ unpriced: !filter.unpriced }) }}>{t('cost.onlyUnpriced')}</button>
         </div>
-        <div className={css.actions}>
-          <Button size="sm" className={css.refreshBtn} aria-busy={refreshing || undefined} onClick={refresh}>
-            <span className={css.btnIcon} aria-hidden="true">
-              {refreshing ? <StateDot state="ongoing" size={13} /> : <IconRefreshOutlineRegular size={13} />}
-            </span>
-            <span>{t('balance.refresh')}</span>
-          </Button>
-          <Button size="sm" variant="outline" disabled={filtered.length === 0 || exporting === 'busy'}
-            title={t('cost.exportHint', { count: filtered.length })} onClick={exportCsv}>{t('cost.export')}</Button>
-        </div>
       </div>
       {failures.length > 0 && (
         <div role="alert" className={css.notice}>
@@ -290,14 +335,28 @@ export const CostStream = memo(function CostStream({
       {exporting === 'failed' && <div role="alert" className={css.notice}>{t('cost.exportFailed')}</div>}
       {unavailable > 0 && <div role="alert" className={css.notice}>{t('cost.partial', { count: unavailable })}</div>}
       <div className={css.meta}>
-        <small>
+        <small className={css.metaInfo}>
           <span>{t('cost.filtered', { count: loadedRows, total: rows.length })}</span>
           {id === undefined && <span> · {t('cost.conversations', { count: conversations })}</span>}
           {refreshing && <span> · {t('cost.updating')}</span>}
         </small>
-        {filtered.length !== rows.length && (
-          <Button size="sm" onClick={() => { setFilter(everyRow) }}>{t('cost.clearFilter')}</Button>
-        )}
+        <div className={css.metaRight}>
+          {live.length > 0 && (
+            <span className={css.livePill}>
+              <StateDot state="ongoing" size={11} />
+              <span>{t('cost.liveNow')}</span>
+              <span>{live.length}</span>
+            </span>
+          )}
+          {filtered.length > 0 && (
+            <span className={css.metaTotal} title={money(filteredSummary.cost)}>
+              {filteredSummary.unpriced > 0 ? '≥ ' : ''}{briefMoney(filteredSummary.cost)}
+            </span>
+          )}
+          {filtered.length !== rows.length && (
+            <Button size="sm" onClick={() => { setFilter(everyRow) }}>{t('cost.clearFilter')}</Button>
+          )}
+        </div>
       </div>
       <div className={css.viewportWrap}>
         <div ref={viewport} className={css.viewport} onScroll={onScroll} tabIndex={0} role="region" aria-label={t('cost.details')}>
@@ -320,7 +379,8 @@ export const CostStream = memo(function CostStream({
                   height: item.kind === 'head' ? HEAD_HEIGHT : ROW_HEIGHT,
                 }
                 return (
-                  <div key={item.key} className={css.line} data-kind={item.kind} style={style}>
+                  <div key={item.key} className={css.line} data-kind={item.kind}
+                    data-fresh={item.kind === 'row' && fresh.has(item.key) ? 'true' : undefined} style={style}>
                     {item.kind === 'head' && (
                       <GroupHead group={item.group} open={!collapsed.has(item.group.key)} toggle={toggle}
                         account={id === undefined} label={label} showSession={showSession} t={t} />
