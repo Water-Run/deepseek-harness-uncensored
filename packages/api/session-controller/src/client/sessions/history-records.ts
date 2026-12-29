@@ -2,8 +2,12 @@
 
 import type {
   SessionHistoryRecord,
+  SessionWireEvent,
 } from '../../types.ts'
+import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
 import type { SessionEventLikeEntry } from '../contract/events.ts'
+
+type AlignedHistoryEntry = { readonly type: 'event'; readonly event: SessionWireEvent | SessionEvent }
 
 /**
  * Narrow aligned wire records to their Client event types without allocation.
@@ -13,7 +17,8 @@ import type { SessionEventLikeEntry } from '../contract/events.ts'
 export function historyEntries(
   records: readonly SessionHistoryRecord[],
 ): readonly SessionEventLikeEntry[] {
-  return records as unknown as readonly SessionEventLikeEntry[]
+  const aligned: readonly AlignedHistoryEntry[] = records
+  return aligned as readonly SessionEventLikeEntry[]
 }
 
 /**

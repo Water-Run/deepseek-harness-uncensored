@@ -4,8 +4,8 @@ import { assessProductRows, flattenComposedEntries, PRODUCT_ROWS, type ProductRo
 
 const armor: ProductRow = { bundle: 'packages/bundle/base', id: 'uncensored-armor', name: '@deepseek-ai/dsh-uncensored-armor' }
 const entries = (
-  ...rows: { id?: string; name?: string; disabled?: unknown; config?: unknown }[]
-): EntryOptions[] => rows as unknown as EntryOptions[]
+  ...rows: Partial<EntryOptions>[]
+): EntryOptions[] => rows as EntryOptions[]
 
 describe('shipped DSHU product rows', () => {
   it('accepts a composed row that loads the declared package', () => {

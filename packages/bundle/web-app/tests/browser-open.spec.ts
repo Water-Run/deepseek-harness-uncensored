@@ -92,12 +92,10 @@ describe('web app browser startup', () => {
       '',
     ].join('\n'))
 
-    const globals = globalThis as unknown as {
-      __dshWebAppApply: typeof apply
-      __dshWebServer: typeof WebServer
-    }
-    globals.__dshWebAppApply = apply
-    globals.__dshWebServer = WebServer
+    Object.assign(globalThis, {
+      __dshWebAppApply: apply,
+      __dshWebServer: WebServer,
+    })
 
     let openedUrl: string | undefined
     let openedStatus: number | undefined

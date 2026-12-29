@@ -3,7 +3,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { createElement } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
+import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { ConfigForm, ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { ComponentProps } from 'react'
@@ -29,8 +29,8 @@ function fixture(writable = true) {
   const props = {
     useUpload: bindSnapshotSelector(formState), useMutation: bindSnapshotSelector(preference.state),
     setEnabled: (enabled: boolean) => preference.setEnabled(enabled), dismiss: () => { preference.dismiss() },
-    t: (key: keyof typeof en) => en[key],
-  } as unknown as ComponentProps<typeof UploadRow>
+    t: makeTranslate(en),
+  } as Partial<ComponentProps<typeof UploadRow>> as ComponentProps<typeof UploadRow>
   return { formState, set, preference, props }
 }
 
@@ -70,9 +70,8 @@ it('disables input until a pending write settles', async () => {
 
 it('shows the Chinese label and cannot edit read-only settings', async () => {
   const { props, set } = fixture(false)
-  const translated: Record<string, string> = zh
-  const viewProps = { ...props, t: (key: string) => translated[key] ?? key } as unknown as Parameters<typeof UploadRow>[0]
-  const { container } = render(createElement(UploadRow, viewProps as never))
+  const viewProps: ComponentProps<typeof UploadRow> = { ...props, t: makeTranslate(zh) }
+  const { container } = render(createElement(UploadRow, viewProps))
   await expect(container.textContent + '\n').toMatchFileSnapshot('./expected/upload-row.zh.txt')
   expect(screen.getByRole('switch', { name: zh.title }).hasAttribute('disabled')).toBe(true)
   expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true')

@@ -206,9 +206,11 @@ function currentPreset(header: AdoptableHeader, events: Iterable<SessionEvent>, 
   for (const event of events) {
     // Owned by dsh-agent-preset-registry, which this bundle does not compose, so the
     // event is read structurally rather than through its module augmentation.
-    const candidate = event as unknown as { type: string; data?: { agentPreset?: unknown } }
+    const candidate: { type: string; data?: object } = event
     if (candidate.type !== 'agent-preset/selected') continue
-    const selected = candidate.data?.agentPreset
+    const selected = candidate.data !== undefined && 'agentPreset' in candidate.data
+      ? candidate.data.agentPreset
+      : undefined
     // A corrupt record must not read as "no preset": that would let the run
     // continue under this bundle's composition instead of the recorded one.
     if (typeof selected !== 'string' || selected === '') {

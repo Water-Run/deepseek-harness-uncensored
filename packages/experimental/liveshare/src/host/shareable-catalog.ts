@@ -103,13 +103,14 @@ export function readTitles(root: string): Readonly<Record<string, string>> | und
   for (const language of TITLE_LANGUAGES) {
     const path = join(root, 'locale', `${language}.json`)
     if (!existsSync(path)) continue
+    let locale: { meta?: { title?: unknown } } | undefined
     try {
-      const locale = JSON.parse(readFileSync(path, 'utf8')) as { meta?: { title?: unknown } }
-      const title = locale.meta?.title
-      if (typeof title === 'string' && title !== '') titles[language] = title
-    } catch {
+      locale = JSON.parse(readFileSync(path, 'utf8')) as { meta?: { title?: unknown } }
+    } catch (_unreadableLocale) {
       // One unreadable locale file does not hide the package's other names.
     }
+    const title = locale?.meta?.title
+    if (typeof title === 'string' && title !== '') titles[language] = title
   }
   return Object.keys(titles).length === 0 ? undefined : titles
 }

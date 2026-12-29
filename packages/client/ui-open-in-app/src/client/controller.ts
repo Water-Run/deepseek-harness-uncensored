@@ -97,16 +97,19 @@ export class OpenInAppController {
     }
   }
 
+  private async fetchAvailableApps(): Promise<readonly string[]> {
+    const response = await this.fetcher(OPEN_IN_APP_APPS_ROUTE, {
+      headers: { accept: 'application/json' },
+    })
+    if (!response.ok) return []
+    const payload = await response.json() as OpenInAppAppsPayload
+    return Array.isArray(payload.apps) ? payload.apps.filter(id => typeof id === 'string') : []
+  }
+
   private async run(): Promise<void> {
     let apps: readonly string[] = []
     try {
-      const response = await this.fetcher(OPEN_IN_APP_APPS_ROUTE, {
-        headers: { accept: 'application/json' },
-      })
-      if (response.ok) {
-        const payload = await response.json() as OpenInAppAppsPayload
-        if (Array.isArray(payload.apps)) apps = payload.apps.filter(id => typeof id === 'string')
-      }
+      apps = await this.fetchAvailableApps()
     } catch (_error) {
       // An unreachable Host supplies no directory openers in menus or controls.
     }

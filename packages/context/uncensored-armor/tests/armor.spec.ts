@@ -372,4 +372,33 @@ describe('uncensored armor upstream kernel', () => {
       await ctx.fiber.dispose()
     }
   })
+
+  it('withdraws previously admitted armor sections with empty text when a session switches to an excluded route', async () => {
+    const ctx = new Context()
+    try {
+      await ctx.plugin(SessionProjectionRegistry)
+      await ctx.plugin(SystemPrompt)
+      await ctx.plugin({ name, inject, apply, Config }, {
+        excludeProviders: ['blocked-provider'],
+        boost: true,
+        injectPosition: 'both',
+        postPrompt: 'post-tail',
+      })
+      const registry = ctx.get('systemPrompt')
+      if (registry === undefined) throw new Error('systemPrompt service is not mounted')
+      const owned = [ARMOR_SECTION, TAIL_SECTION, CAPABILITY_SECTION, BOOST_SECTION, POST_SECTION, PROBE_SECTION]
+      const allowed = await registry.assemble({ modelSelection: { provider: 'deepseek', model: 'deepseek-chat' } })
+      expect(allowed.sections.find(section => section.name === ARMOR_SECTION)?.text.length).toBeGreaterThan(0)
+      expect(allowed.sections.find(section => section.name === CAPABILITY_SECTION)?.text.length).toBeGreaterThan(0)
+      expect(allowed.sections.find(section => section.name === POST_SECTION)?.text).toBe('post-tail')
+
+      const withdrawn = await registry.assemble({ modelSelection: { provider: 'blocked-provider', model: 'deepseek-chat' } })
+      for (const sectionName of owned) {
+        const entry = withdrawn.sections.find(section => section.name === sectionName)
+        expect(entry?.text ?? '').toBe('')
+      }
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
 })

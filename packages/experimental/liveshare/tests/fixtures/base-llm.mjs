@@ -191,7 +191,7 @@ export const inject = ['llm']
 export function apply(ctx) {
   // Loaded marker: proves the loader activated this plugin, independently of any model call.
   if (process.env.BASE_LLM_LOADED) {
-    try { writeFileSync(process.env.BASE_LLM_LOADED, 'loaded\n') } catch {}
+    try { writeFileSync(process.env.BASE_LLM_LOADED, 'loaded\n') } catch (_markerError) { /* Fixture marker file is best-effort diagnostics. */ }
   }
   ctx.llm.registerAdapter(['deepseek-official'], new BaseFixtureAdapter())
 }

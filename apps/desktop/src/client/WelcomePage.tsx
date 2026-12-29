@@ -143,10 +143,13 @@ export function Welcome({ api }: { api: WelcomeApi }) {
     setCancelling(true)
     const current = ++revision.current
     try {
-      const state = await api.cancelSignIn(attemptRef.current.id)
-      if (mounted.current && revision.current === current) showAccount(state)
-    } catch {
-      // The current attempt remains visible so cancellation can be retried.
+      let state: Awaited<ReturnType<typeof api.cancelSignIn>> | undefined
+      try {
+        state = await api.cancelSignIn(attemptRef.current.id)
+      } catch (_cancelError) {
+        // The current attempt remains visible so cancellation can be retried.
+      }
+      if (state !== undefined && mounted.current && revision.current === current) showAccount(state)
     } finally {
       if (mounted.current) setCancelling(false)
     }

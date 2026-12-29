@@ -44,8 +44,9 @@ function bench(options: { running?: boolean; asked?: boolean; statusRunning?: bo
     clear,
     interrupt,
   }
+  const Panel: (props: typeof input) => ReactNode = SidebarAsidePanel as never
   return {
-    view: render(<SidebarAsidePanel {...input as unknown as Parameters<typeof SidebarAsidePanel>[0]} />),
+    view: render(<Panel {...input} />),
     clear,
     interrupt,
   }

@@ -210,11 +210,15 @@ export function createViewerDispatch(input: ViewerDispatchDeps): ViewerDispatch 
       // by the same setup every agent creation runs through. Preparing the source Session through the owner's
       // own service is what makes that happen; the state is read back afterwards, and a host that still has
       // no usable layer refuses rather than driving the Session unconstrained.
+      const prepareSourceSession = async (): Promise<boolean> => {
+        if (deps.prepareSource === undefined) return false
+        await deps.prepareSource(source)
+        return true
+      }
       let prepared = false
       try {
-        await deps.prepareSource?.(source)
-        prepared = deps.prepareSource !== undefined
-      } catch {
+        prepared = await prepareSourceSession()
+      } catch (_prepareError) {
         // An unsuccessful preparation changes nothing: the refusal below is the answer either way.
       }
       const refusedDuringPreparation = lifecycle.shareRefusal(shareId, actor)

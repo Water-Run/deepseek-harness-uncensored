@@ -181,19 +181,24 @@ export class LocalSubprocessRuntime extends SubprocessRuntime {
       )
     }
     const candidates = absolute ? [command] : this.executableCandidates(command, environment)
+    const isExecutable = async (candidate: string): Promise<boolean> => {
+      const info = await stat(candidate)
+      if (!info.isFile()) return false
+      await access(candidate, constants.X_OK)
+      lookupSignal.throwIfAborted()
+      return true
+    }
     for (const candidate of candidates) {
       lookupSignal.throwIfAborted()
       await this.authorizeExecutable(candidate, lookupSignal)
       lookupSignal.throwIfAborted()
+      let found = false
       try {
-        const info = await stat(candidate)
-        if (!info.isFile()) continue
-        await access(candidate, constants.X_OK)
-        lookupSignal.throwIfAborted()
-        return candidate
-      } catch {
+        found = await isExecutable(candidate)
+      } catch (_notExecutable) {
         // Try the next PATH candidate; the final miss receives one stable error.
       }
+      if (found) return candidate
     }
     lookupSignal.throwIfAborted()
     throw new SubprocessExecutableNotFoundError(absolute

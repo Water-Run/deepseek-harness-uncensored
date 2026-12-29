@@ -27,17 +27,21 @@ function deadline(): number {
   } catch (_error) { return 0 } // Storage may be unavailable in private Web sessions.
 }
 
+async function readArchivedUpdate(fetcher: typeof fetch, current: string, signal: AbortSignal): Promise<ReleaseNotice | undefined> {
+  const response = await fetcher(ARCHIVE, { signal, credentials: 'omit', redirect: 'error' })
+  if (!response.ok) return
+  const text = await response.text()
+  const releases = Array.from(text.matchAll(/^\|\s*\[(\d{4}\.\d{2}\.\d{2}\.\d+)\]\(Release-\1\.md\)\s*\|/gmu), match => ({
+    version: match[1] ?? '', prerelease: false, url: `${RELEASES}/tag/v${match[1]}`,
+  }))
+  const result = classifyReleases(current, releases)
+  return result.phase === 'available' ? result : undefined
+}
+
 /** Archived release notes may identify a newer public tag. They cannot establish that the device is current. */
 async function archivedUpdate(fetcher: typeof fetch, current: string, signal: AbortSignal): Promise<ReleaseNotice | undefined> {
   try {
-    const response = await fetcher(ARCHIVE, { signal, credentials: 'omit', redirect: 'error' })
-    if (!response.ok) return
-    const text = await response.text()
-    const releases = Array.from(text.matchAll(/^\|\s*\[(\d{4}\.\d{2}\.\d{2}\.\d+)\]\(Release-\1\.md\)\s*\|/gmu), match => ({
-      version: match[1] ?? '', prerelease: false, url: `${RELEASES}/tag/v${match[1]}`,
-    }))
-    const result = classifyReleases(current, releases)
-    if (result.phase === 'available') return result
+    return await readArchivedUpdate(fetcher, current, signal)
   } catch (_error) {
     // Keep the original rate-limit status when GitHub's archive is also unreachable.
   }

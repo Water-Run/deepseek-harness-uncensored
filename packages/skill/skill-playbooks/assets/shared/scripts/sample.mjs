@@ -55,7 +55,7 @@ function magicOf(head) {
   for (const format of FORMATS) {
     try {
       if (format.test(head)) return format.name
-    } catch {
+    } catch (_shortRead) {
       // A short file cannot satisfy a multi-byte signature.
     }
   }

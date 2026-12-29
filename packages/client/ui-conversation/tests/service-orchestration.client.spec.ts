@@ -234,7 +234,7 @@ describe('ConversationController', () => {
   })
 
   it('falls back to the default concurrency when the Loader supplies no numeric limit', async () => {
-    const b = await bench(null as unknown as number)
+    const b = await bench(null as never)
     try {
       const created = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:default-limit')
       const session = b.runtime.sessions.binding('s1')!.session

@@ -8,13 +8,14 @@ const PREFIX = 'dshu.aside.read.'
 type Receipt = { readonly child: SessionId; readonly seq: number }
 
 function saved(parent: SessionId): Receipt | null {
+  let value: unknown
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(PREFIX + parent) ?? 'null')
-    if (value && typeof value === 'object' && 'child' in value && typeof value.child === 'string'
-      && 'seq' in value && typeof value.seq === 'number' && Number.isSafeInteger(value.seq) && value.seq >= 0) {
-      return { child: SessionId(value.child), seq: value.seq }
-    }
+    value = JSON.parse(localStorage.getItem(PREFIX + parent) ?? 'null')
   } catch (_unavailableOrInvalidReceipt) { /* Local storage is optional. */ }
+  if (value && typeof value === 'object' && 'child' in value && typeof value.child === 'string'
+    && 'seq' in value && typeof value.seq === 'number' && Number.isSafeInteger(value.seq) && value.seq >= 0) {
+    return { child: SessionId(value.child), seq: value.seq }
+  }
   return null
 }
 

@@ -1645,7 +1645,7 @@ export class PythonPtcRuntime extends PtcRuntime {
             if (hasUnsafeIntegerToken(text)) continue
             let parsed: unknown
             try {
-              parsed = JSON.parse(text) as unknown
+              parsed = JSON.parse(text)
             } catch {
               continue // Junk frames drop silently (hostile-peer stance).
             }
@@ -2036,7 +2036,7 @@ export class PythonPtcRuntime extends PtcRuntime {
               await waitForDrain()
             }
           }
-        } catch {
+        } catch (_pipeClosed) {
           // Pipe closed under us (child exited), or `drain` never arrives because
           // the child died. The close path settles the run either way.
         } finally {
@@ -2091,29 +2091,29 @@ export class PythonPtcRuntime extends PtcRuntime {
       // because a dependency on that package would be a new architectural edge.
       const leaderStarted = child.pid === undefined ? undefined : readProcessStart(child.pid)
       const killGroup = (sig: NodeJS.Signals): void => {
+        /* v8 ignore next -- undefined pid means spawn never produced a process; finish() short-circuits before reaching kill(). */
+        if (child.pid === undefined) return
+        // A pid alone cannot answer this: `process.kill(pid, 0)` succeeds just
+        // as well for a REPLACEMENT process holding the recycled number. Only
+        // the start time distinguishes the two, so a reading that DISAGREES
+        // means the number now belongs to another process and must not be
+        // signalled.
+        //
+        // An ABSENT reading is the ordinary case, not a mismatch: once the
+        // leader is reaped its `/proc/<pid>/stat` is gone, while the group it
+        // led can still hold survivors that this teardown exists to reap. So
+        // only a present-and-different reading blocks the signal; undefined
+        // falls through, which is also the behavior on platforms with no
+        // `/proc` to read.
+        const nowStarted = readProcessStart(child.pid)
+        // The refusal arm needs a real pid recycled into a new group leader
+        // between spawn and teardown, which no test can schedule; the reader
+        // itself is covered directly by the process-identity test.
+        /* v8 ignore next -- unreachable without real pid reuse; see above. */
+        if (leaderStarted !== undefined && nowStarted !== undefined && nowStarted !== leaderStarted) return
         try {
-          /* v8 ignore next -- undefined pid means spawn never produced a process; finish() short-circuits before reaching kill(). */
-          if (child.pid === undefined) return
-          // A pid alone cannot answer this: `process.kill(pid, 0)` succeeds just
-          // as well for a REPLACEMENT process holding the recycled number. Only
-          // the start time distinguishes the two, so a reading that DISAGREES
-          // means the number now belongs to another process and must not be
-          // signalled.
-          //
-          // An ABSENT reading is the ordinary case, not a mismatch: once the
-          // leader is reaped its `/proc/<pid>/stat` is gone, while the group it
-          // led can still hold survivors that this teardown exists to reap. So
-          // only a present-and-different reading blocks the signal; undefined
-          // falls through, which is also the behavior on platforms with no
-          // `/proc` to read.
-          const nowStarted = readProcessStart(child.pid)
-          // The refusal arm needs a real pid recycled into a new group leader
-          // between spawn and teardown, which no test can schedule; the reader
-          // itself is covered directly by the process-identity test.
-          /* v8 ignore next -- unreachable without real pid reuse; see above. */
-          if (leaderStarted !== undefined && nowStarted !== undefined && nowStarted !== leaderStarted) return
           process.kill(-child.pid, sig)
-        } catch {
+        } catch (_alreadyExited) {
           // ESRCH — the process already died. Nothing to do.
         }
       }

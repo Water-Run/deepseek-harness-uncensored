@@ -55,16 +55,18 @@ function localizedProps(list: PluginInventorySettingsTabInjected['list']) {
   return { locale, pageProps }
 }
 
+const entryId = (id: string): PluginEntryId => id as PluginEntryId
+
 /** A deployment with a roster: one failed global row, two preset-provided rows. */
-const SNAPSHOT = {
+const SNAPSHOT: Snapshot = {
   entries: [
-    { entryId: 'telemetry', moduleName: '@fixture/telemetry', enabled: true, fiberPhase: 'failed' },
-    { entryId: 'timer', moduleName: 'cordis:timer', enabled: true, fiberPhase: 'active' },
-    { entryId: '8a1b2c3d', moduleName: '@deepseek-ai/cordis-plugin-hmr', enabled: true, fiberPhase: 'active' },
-    { entryId: 'unobserved', moduleName: '@fixture/unobserved-name', enabled: true, fiberPhase: null },
-    { entryId: 'bash-host', moduleName: '@deepseek-ai/dsh-tool-bash', enabled: false, fiberPhase: null },
-    { entryId: 'fs-host', moduleName: '@deepseek-ai/dsh-tool-fs', enabled: false, fiberPhase: null },
-    { entryId: 'dormant', moduleName: '@fixture/dormant', enabled: false, fiberPhase: null },
+    { entryId: entryId('telemetry'), moduleName: '@fixture/telemetry', enabled: true, fiberPhase: 'failed' },
+    { entryId: entryId('timer'), moduleName: 'cordis:timer', enabled: true, fiberPhase: 'active' },
+    { entryId: entryId('8a1b2c3d'), moduleName: '@deepseek-ai/cordis-plugin-hmr', enabled: true, fiberPhase: 'active' },
+    { entryId: entryId('unobserved'), moduleName: '@fixture/unobserved-name', enabled: true, fiberPhase: null },
+    { entryId: entryId('bash-host'), moduleName: '@deepseek-ai/dsh-tool-bash', enabled: false, fiberPhase: null },
+    { entryId: entryId('fs-host'), moduleName: '@deepseek-ai/dsh-tool-fs', enabled: false, fiberPhase: null },
+    { entryId: entryId('dormant'), moduleName: '@fixture/dormant', enabled: false, fiberPhase: null },
   ],
   agentPresets: [
     {
@@ -72,17 +74,17 @@ const SNAPSHOT = {
       name: '标准模式',
       isDefault: true,
       rows: [
-        { entryId: 'bash', moduleName: '@deepseek-ai/dsh-tool-bash', enabled: true, fiberPhase: 'active' },
-        { entryId: 'fs', moduleName: '@deepseek-ai/dsh-tool-fs', enabled: true, fiberPhase: null },
+        { entryId: entryId('bash'), moduleName: '@deepseek-ai/dsh-tool-bash', enabled: true, fiberPhase: 'active' },
+        { entryId: entryId('fs'), moduleName: '@deepseek-ai/dsh-tool-fs', enabled: true, fiberPhase: null },
         {
-          entryId: 'pwsh',
+          entryId: entryId('pwsh'),
           moduleName: '@fixture/pwsh',
           enabled: 'conditional',
           condition: 'process.platform === \'win32\'',
           fiberPhase: null,
         },
-        { entryId: 'codex', moduleName: '@fixture/codex', enabled: false, fiberPhase: null },
-        { entryId: 'crashy', moduleName: '@fixture/crashy', enabled: true, fiberPhase: 'failed' },
+        { entryId: entryId('codex'), moduleName: '@fixture/codex', enabled: false, fiberPhase: null },
+        { entryId: entryId('crashy'), moduleName: '@fixture/crashy', enabled: true, fiberPhase: 'failed' },
         { entryId: null, moduleName: '@fixture/anonymous', enabled: true, fiberPhase: null },
       ],
     },
@@ -90,14 +92,14 @@ const SNAPSHOT = {
       id: 'ptc',
       isDefault: false,
       rows: [
-        { entryId: 'bash', moduleName: '@deepseek-ai/dsh-tool-bash', enabled: true, fiberPhase: null },
-        { entryId: 'bash-fork', moduleName: '@deepseek-ai/dsh-tool-bash', enabled: true, fiberPhase: null },
-        { entryId: 'fs', moduleName: '@deepseek-ai/dsh-tool-fs', enabled: 'conditional', fiberPhase: null },
+        { entryId: entryId('bash'), moduleName: '@deepseek-ai/dsh-tool-bash', enabled: true, fiberPhase: null },
+        { entryId: entryId('bash-fork'), moduleName: '@deepseek-ai/dsh-tool-bash', enabled: true, fiberPhase: null },
+        { entryId: entryId('fs'), moduleName: '@deepseek-ai/dsh-tool-fs', enabled: 'conditional', fiberPhase: null },
       ],
     },
     { id: 'shattered', name: '坏预设', isDefault: false, broken: 'the composition file is missing', rows: [] },
   ],
-} as unknown as Snapshot
+}
 
 async function renderReady(snapshot: Snapshot = SNAPSHOT): Promise<ReturnType<typeof render>> {
   const view = render(<PluginInventorySettingsTab {...props(async () => snapshot)} />)
@@ -369,20 +371,20 @@ describe('PluginInventorySettingsTab', () => {
   it('marks a live phase with a dot on an untagged enabled row', async () => {
     await renderReady({
       entries: [
-        { entryId: 'booting', moduleName: '@fixture/booting', enabled: true, fiberPhase: 'loading' },
-        { entryId: 'waiting', moduleName: '@fixture/waiting', enabled: true, fiberPhase: 'pending' },
-        { entryId: 'running', moduleName: '@fixture/running', enabled: true, fiberPhase: 'active' },
-        { entryId: 'unobserved', moduleName: '@fixture/unobserved', enabled: true, fiberPhase: null },
+        { entryId: entryId('booting'), moduleName: '@fixture/booting', enabled: true, fiberPhase: 'loading' },
+        { entryId: entryId('waiting'), moduleName: '@fixture/waiting', enabled: true, fiberPhase: 'pending' },
+        { entryId: entryId('running'), moduleName: '@fixture/running', enabled: true, fiberPhase: 'active' },
+        { entryId: entryId('unobserved'), moduleName: '@fixture/unobserved', enabled: true, fiberPhase: null },
       ],
       agentPresets: [{
         id: 'standard',
         isDefault: true,
         rows: [
-          { entryId: 'stopping', moduleName: '@fixture/stopping', enabled: true, fiberPhase: 'unloading' },
-          { entryId: 'preset-running', moduleName: '@fixture/preset-running', enabled: true, fiberPhase: 'active' },
+          { entryId: entryId('stopping'), moduleName: '@fixture/stopping', enabled: true, fiberPhase: 'unloading' },
+          { entryId: entryId('preset-running'), moduleName: '@fixture/preset-running', enabled: true, fiberPhase: 'active' },
         ],
       }],
-    } as unknown as Snapshot)
+    })
 
     fireEvent.click(globalToggle())
     expect(screen.getAllByRole('listitem')).toHaveLength(6)
@@ -580,10 +582,10 @@ describe('PluginInventorySettingsTab', () => {
   it('renders a rosterless deployment as one global list, folded until opened', async () => {
     const view = await renderReady({
       entries: [
-        { entryId: 'hmr', moduleName: '@deepseek-ai/cordis-plugin-hmr', enabled: true, fiberPhase: 'active' },
-        { entryId: 'off', moduleName: '@fixture/off', enabled: false, fiberPhase: null },
+        { entryId: entryId('hmr'), moduleName: '@deepseek-ai/cordis-plugin-hmr', enabled: true, fiberPhase: 'active' },
+        { entryId: entryId('off'), moduleName: '@fixture/off', enabled: false, fiberPhase: null },
       ],
-    } as unknown as Snapshot)
+    })
 
     expect(screen.queryByRole('button', { name: en.switcherLabel })).toBeNull()
     expect(globalToggle().getAttribute('aria-expanded')).toBe('false')

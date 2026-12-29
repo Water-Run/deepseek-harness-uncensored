@@ -90,7 +90,8 @@ export async function readInstalledUpdateRun(path: string): Promise<InstalledUpd
   if (row.releaseTag !== destination.releaseTag || row.feedBaseUrl !== destination.feedBaseUrl) {
     throw new Error('installed update: manifest GitHub qualification destination changed')
   }
-  validateVersions(row.versions as [string, string])
+  const versions: [string, string] = [row.versions[0] as string, row.versions[1] as string]
+  validateVersions(versions)
   if (typeof row.source !== 'object' || row.source === null || Array.isArray(row.source)) {
     throw new Error('installed update: missing source version and commit')
   }
@@ -101,7 +102,23 @@ export async function readInstalledUpdateRun(path: string): Promise<InstalledUpd
     || typeof row.createdAt !== 'string' || !Number.isFinite(Date.parse(row.createdAt))) {
     throw new Error('installed update: invalid source version, commit, file list, or creation time')
   }
-  return row as unknown as InstalledUpdateRun
+  return {
+    schemaVersion: 2,
+    id: row.id,
+    root: row.root,
+    createdAt: row.createdAt,
+    source: {
+      version: source.version,
+      commit: source.commit,
+      dirtyFiles: source.dirtyFiles as string[],
+    },
+    versions,
+    appId: row.appId,
+    productName: row.productName,
+    environment: 'test',
+    releaseTag: destination.releaseTag,
+    feedBaseUrl: destination.feedBaseUrl,
+  }
 }
 
 interface JournalRecord {
@@ -149,8 +166,9 @@ function parseRecord(line: string, sequence: number): JournalRecord {
   catch { throw new Error('installed update: invalid journal JSON; raw input is withheld') }
   if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error('installed update: invalid journal record')
   const row = value as Record<string, unknown>
+  const pid = row.pid
   if (Object.keys(row).some(key => !FIELDS.has(key)) || row.schemaVersion !== 1 || row.sequence !== sequence
-    || !Number.isSafeInteger(row.pid) || (row.pid as number) <= 0
+    || typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0
     || typeof row.time !== 'string' || !Number.isFinite(Date.parse(row.time))
     || new Date(row.time).toISOString() !== row.time || typeof row.version !== 'string' || valid(row.version) !== row.version
     || typeof row.event !== 'string' || !ACTIONS.has(row.event)
@@ -164,7 +182,17 @@ function parseRecord(line: string, sequence: number): JournalRecord {
     || (row.targetVersion !== undefined && (typeof row.targetVersion !== 'string' || valid(row.targetVersion) !== row.targetVersion))) {
     throw new Error('installed update: unsupported or inconsistent journal record; raw input is withheld')
   }
-  return row as unknown as JournalRecord
+  return {
+    pid,
+    sequence,
+    time: row.time,
+    version: row.version,
+    event: row.event,
+    ...(typeof row.phase === 'string' ? { phase: row.phase } : {}),
+    ...(typeof row.targetVersion === 'string' ? { targetVersion: row.targetVersion } : {}),
+    ...(typeof row.failedOperation === 'string' ? { failedOperation: row.failedOperation } : {}),
+    ...(typeof row.percent === 'number' ? { percent: row.percent } : {}),
+  }
 }
 
 /**

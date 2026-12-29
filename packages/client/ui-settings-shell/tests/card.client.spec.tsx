@@ -3,7 +3,7 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
+import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { SettingsFieldState, SettingsFormShell } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { ShellCard, type ShellCardProps } from '../src/client/ShellCard.tsx'
@@ -12,7 +12,7 @@ import { en } from '../src/client/locales.ts'
 
 afterEach(cleanup)
 
-const t = (key: keyof typeof en) => en[key]
+const t = makeTranslate(en)
 
 const settled: SettingsFormShell = { available: true, writable: true, dirty: false, invalid: false, saving: false, failed: false }
 
@@ -25,7 +25,7 @@ function renderCard(state: Partial<ShellCardState> = {}, view: 'summary' | 'page
     ...settled, timeoutMs: field('60000'), maxOutputBytes: field('64000'), ...state,
   })
   const actions = { edit: vi.fn(), resetField: vi.fn(), save: vi.fn(), discard: vi.fn() }
-  const props = { ...actions, view, t, useShellCard: bindSnapshotSelector(store) } as unknown as ShellCardProps
+  const props = { ...actions, view, t, useShellCard: bindSnapshotSelector(store) } as Partial<ShellCardProps> as ShellCardProps
   render(<ShellCard {...props} />)
   return actions
 }

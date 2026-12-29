@@ -1,17 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
+import type { MessageId } from '@deepseek-ai/dsh-llm/brand'
+import { SessionSeq, type SessionEvent } from '@deepseek-ai/dsh-session/types'
 import { inspectSystemPrompt, type SystemPromptState } from '../src/client/contract/system-prompt.ts'
 
 function system(seq: number, text: string, replaces?: number): SessionEvent {
   return {
-    seq, time: seq, type: 'system/message',
-    data: { turn: 1, step: seq, message: { role: 'system', source: { kind: 'system-prompt' }, content: [{ type: 'text', text }] } },
-    surfaceOp: replaces === undefined ? 'append' : { op: 'replace', startSeq: replaces, endSeq: replaces },
-  } as unknown as SessionEvent
+    seq: SessionSeq(seq), time: seq, type: 'system/message',
+    data: {
+      turn: 1, step: seq,
+      message: {
+        id: `sys-${seq}` as MessageId, role: 'system',
+        source: { kind: 'system-prompt' }, content: [{ type: 'text', text }],
+      },
+    },
+    surfaceOp: replaces === undefined ? 'append' : { op: 'replace', startSeq: SessionSeq(replaces), endSeq: SessionSeq(replaces) },
+  }
 }
 
 function replace(seq: number, start: number, end: number): SessionEvent {
-  return { seq, time: seq, type: 'user/message', surfaceOp: { op: 'replace', startSeq: start, endSeq: end } } as SessionEvent
+  return {
+    seq: SessionSeq(seq), time: seq, type: 'user/message',
+    data: { id: `usr-${seq}` as MessageId, role: 'user' as const, source: { kind: 'user' as const }, content: [] },
+    surfaceOp: { op: 'replace', startSeq: SessionSeq(start), endSeq: SessionSeq(end) },
+  }
 }
 
 function fold(events: readonly SessionEvent[]): SystemPromptState | undefined {

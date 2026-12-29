@@ -237,7 +237,7 @@ describe('memory records', () => {
     // empty store; the loader reports the thrown `storage-unavailable` cause.
     try {
       await ctx.plugin(MemoryService)
-    } catch {
+    } catch (_openFailure) {
       // The fiber may surface the failure as a rejection or as a failed load.
     }
     expect(ctx.get('memory')).toBeUndefined()
