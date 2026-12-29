@@ -23,6 +23,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import androidx.core.graphics.ColorUtils
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -55,15 +56,16 @@ internal class Development(
     }
     private val statusBadge = FrameLayout(context)
     private val statusIcon = ImageView(context)
-    private val statusTitle = context.label("", palette.ink, 17.5f).apply {
+    private val statusTitle = context.label("", palette.ink, 19.5f).apply {
         gravity = Gravity.CENTER
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        setPadding(0, context.dp(14), 0, context.dp(8))
+        letterSpacing = -0.01f
+        setPadding(0, context.dp(14), 0, context.dp(6))
     }
     private val statusHint = context.label("", palette.minor, 12.5f).apply {
         gravity = Gravity.CENTER
-        setLineSpacing(context.dp(3).toFloat(), 1f)
-        setPadding(0, context.dp(8), 0, 0)
+        setLineSpacing(context.dp(2).toFloat(), 1f)
+        setPadding(context.dp(14), context.dp(9), context.dp(14), context.dp(9))
         visibility = GONE
     }
     private val loadingStage = context.column().apply {
@@ -80,6 +82,11 @@ internal class Development(
     private val progressTrack = ProgressTrackView(context, palette)
     private val loadingCaption = context.label("", palette.minor, 14f).apply {
         gravity = Gravity.CENTER
+    }
+    private val loadingHint = context.label("", palette.minor, 12.5f).apply {
+        gravity = Gravity.CENTER
+        alpha = 0.82f
+        setLineSpacing(context.dp(2).toFloat(), 1f)
     }
     private val loadingFooter = context.column().apply {
         gravity = Gravity.CENTER_HORIZONTAL
@@ -131,7 +138,12 @@ internal class Development(
     private var lastSidebarToggleable = false
     val welcomeFullscreen get() = !isRemote && state !is HostState.Maintaining &&
         local?.page != null && local?.problem == null && welcomeScene
-    val loadingFullscreen get() = loadingStage.visibility == VISIBLE
+    val loadingFullscreen get() = shouldHideTopBarForDevelopStatus(
+        loadingVisible = loadingStage.visibility == VISIBLE,
+        statusVisible = status.visibility == VISIBLE,
+        isRemote = isRemote,
+        hasWebViewProblem = selected?.problem != null,
+    )
     val blocksSwipe get() = isRemote || webDragging || editorDialog || welcomeScene || loadingFullscreen
     private var state: HostState = HostState.Launching
 
@@ -216,21 +228,28 @@ internal class Development(
         loadingFooter.item(percentLabel, WRAP, WRAP)
         loadingFooter.item(progressTrack, context.dp(260), context.dp(5))
         loadingFooter.item(loadingCaption, WRAP, WRAP)
+        loadingFooter.item(loadingHint, WRAP, WRAP)
+        (loadingHint.layoutParams as LinearLayout.LayoutParams).topMargin = context.dp(6)
         loadingStage.item(inkView, FILL, 0, 1f)
         loadingStage.item(loadingFooter, FILL, WRAP)
         statusBadge.addView(statusIcon, FrameLayout.LayoutParams(context.dp(24), context.dp(24), Gravity.CENTER))
-        recoveryCard.item(statusBadge, context.dp(48), context.dp(48))
+        recoveryCard.item(statusBadge, context.dp(52), context.dp(52))
         recoveryCard.item(statusTitle)
         recoveryCard.item(message)
-        recoveryCard.item(statusHint)
+        recoveryCard.item(statusHint, WRAP, WRAP)
+        (statusHint.layoutParams as LinearLayout.LayoutParams).topMargin = context.dp(12)
         recoveryActions.apply {
             gravity = Gravity.CENTER
-            setPadding(0, context.dp(18), 0, 0)
-            again.setPadding(context.dp(20), 0, context.dp(20), 0)
-            manage.setPadding(context.dp(16), 0, context.dp(16), 0)
+            setPadding(0, context.dp(20), 0, 0)
+            again.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            manage.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            again.textSize = 14.5f
+            manage.textSize = 14.5f
+            again.setPadding(context.dp(22), 0, context.dp(22), 0)
+            manage.setPadding(context.dp(18), 0, context.dp(18), 0)
             item(again, WRAP)
             item(manage, WRAP)
-            (manage.layoutParams as LinearLayout.LayoutParams).marginStart = context.dp(10)
+            (manage.layoutParams as LinearLayout.LayoutParams).marginStart = context.dp(12)
         }
         recoveryCard.item(recoveryActions, FILL, WRAP)
         statusWrap.item(recoveryCard, FILL, WRAP)
@@ -254,6 +273,9 @@ internal class Development(
         val top = context.dp(if (compact) 4 else 8)
         loadingFooter.setPadding(horizontal, top, horizontal, bottom)
         percentLabel.textSize = if (compact) 22f else 32f
+        loadingCaption.textSize = if (compact) 13.5f else 14.5f
+        loadingHint.textSize = if (compact) 11.5f else 12.5f
+        (loadingHint.layoutParams as? LinearLayout.LayoutParams)?.topMargin = context.dp(if (compact) 4 else 6)
         val barWidth = (widthPx - horizontal * 2).coerceIn(context.dp(140), context.dp(300))
         (progressTrack.layoutParams as? LinearLayout.LayoutParams)?.apply {
             width = barWidth
@@ -262,11 +284,34 @@ internal class Development(
             bottomMargin = context.dp(if (compact) 8 else 12)
         }
         progressTrack.requestLayout()
-        val cardWidth = (widthPx - context.dp(40)).coerceIn(context.dp(240), context.dp(380))
+        val cardWidth = (widthPx - context.dp(40)).coerceIn(context.dp(240), context.dp(420))
+        statusWrap.setPadding(context.dp(20), context.dp(if (compact) 14 else 28), context.dp(20), context.dp(if (compact) 14 else 28))
+        recoveryCard.setPadding(
+            context.dp(if (compact) 22 else 28),
+            context.dp(if (compact) 18 else 26),
+            context.dp(if (compact) 22 else 28),
+            context.dp(if (compact) 18 else 24),
+        )
+        val badgeSize = context.dp(if (compact) 46 else 52)
+        (statusBadge.layoutParams as? LinearLayout.LayoutParams)?.apply {
+            width = badgeSize
+            height = badgeSize
+        }
+        statusTitle.textSize = if (compact) 18f else 20f
+        statusTitle.setPadding(0, context.dp(if (compact) 10 else 14), 0, context.dp(6))
+        message.textSize = if (compact) 13.5f else 14.5f
+        (statusHint.layoutParams as? LinearLayout.LayoutParams)?.topMargin = context.dp(if (compact) 10 else 14)
+        recoveryActions.setPadding(0, context.dp(if (compact) 16 else 22), 0, 0)
+        val btnHeight = context.dp(if (compact) 42 else 46)
+        again.minimumHeight = btnHeight
+        manage.minimumHeight = btnHeight
         (recoveryCard.layoutParams as? LinearLayout.LayoutParams)?.width = cardWidth
         val density = resources.displayMetrics.density
         val fontScale = resources.configuration.fontScale.coerceAtLeast(1f)
         val stackActions = (cardWidth / density) < 310f * fontScale
+        val minButtonWidth = context.dp(if (stackActions) 0 else 128)
+        again.minimumWidth = minButtonWidth
+        manage.minimumWidth = minButtonWidth
         recoveryActions.orientation = if (stackActions) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         (again.layoutParams as? LinearLayout.LayoutParams)?.apply {
             width = if (stackActions) FILL else WRAP
@@ -275,7 +320,7 @@ internal class Development(
         }
         (manage.layoutParams as? LinearLayout.LayoutParams)?.apply {
             width = if (stackActions) FILL else WRAP
-            marginStart = if (stackActions) 0 else context.dp(10)
+            marginStart = if (stackActions) 0 else context.dp(12)
             topMargin = if (stackActions) context.dp(8) else 0
         }
         recoveryActions.requestLayout()
@@ -291,14 +336,17 @@ internal class Development(
         progressTrack.theme(palette)
         percentLabel.setTextColor(palette.ink)
         loadingCaption.setTextColor(palette.minor)
-        recoveryCard.round(palette.surface, 16, strokeColor = palette.hairline, strokeDp = 1f)
+        loadingHint.setTextColor(palette.minor)
+        val cardFill = if (palette.dark) palette.surface else ColorUtils.blendARGB(palette.paper, palette.surface, 0.55f)
+        recoveryCard.round(cardFill, 20, strokeColor = palette.hairline, strokeDp = 1f)
         statusTitle.setTextColor(palette.ink)
         message.setTextColor(palette.minor)
         statusHint.setTextColor(palette.minor)
+        statusHint.round(palette.paper, 12, strokeColor = palette.hairline, strokeDp = 1f)
         again.setTextColor(palette.onAccent)
-        again.round(palette.accent, 10, ripple = true)
+        again.round(palette.accent, 12, ripple = true)
         manage.setTextColor(palette.ink)
-        manage.round(palette.paper, 10, ripple = true, strokeColor = palette.hairline, strokeDp = 1f)
+        manage.round(palette.paper, 12, ripple = true, strokeColor = palette.hairline, strokeDp = 1f)
         styleRecoveryStatus(selected?.problem)
     }
 
@@ -306,14 +354,14 @@ internal class Development(
         val current = state
         when {
             problem != null -> {
-                statusBadge.round(palette.errorBg, 14)
+                statusBadge.round(palette.errorBg, 16, strokeColor = ColorUtils.setAlphaComponent(palette.error, 48), strokeDp = 1f)
                 statusIcon.setImageResource(R.drawable.ic_warning)
                 statusIcon.setColorFilter(palette.error)
                 statusTitle.setText(R.string.webview_error_title)
                 statusHint.visibility = GONE
             }
             current is HostState.Interrupted -> {
-                statusBadge.round(palette.warningBg, 14)
+                statusBadge.round(palette.warningBg, 16, strokeColor = ColorUtils.setAlphaComponent(palette.warning, 56), strokeDp = 1f)
                 statusIcon.setImageResource(R.drawable.ic_warning)
                 statusIcon.setColorFilter(palette.warning)
                 statusTitle.setText(if (current.storage) R.string.storage_interrupted_title else R.string.runtime_interrupted_title)
@@ -325,14 +373,14 @@ internal class Development(
                 }
             }
             current is HostState.Failed -> {
-                statusBadge.round(palette.errorBg, 14)
+                statusBadge.round(palette.errorBg, 16, strokeColor = ColorUtils.setAlphaComponent(palette.error, 48), strokeDp = 1f)
                 statusIcon.setImageResource(R.drawable.ic_warning)
                 statusIcon.setColorFilter(palette.error)
                 statusTitle.setText(R.string.failed_title)
                 statusHint.visibility = GONE
             }
             else -> {
-                statusBadge.round(palette.paper, 14, strokeColor = palette.hairline, strokeDp = 1f)
+                statusBadge.round(palette.paper, 16, strokeColor = palette.hairline, strokeDp = 1f)
                 statusIcon.setImageResource(R.drawable.ic_information)
                 statusIcon.setColorFilter(palette.minor)
                 statusTitle.setText(R.string.stopped_title)
@@ -392,6 +440,13 @@ internal class Development(
                 is HostState.Maintaining -> context.getString(current.message)
                 else -> current.description(context)
             }
+            loadingHint.text = context.getString(
+                when (current) {
+                    is HostState.Preparing -> R.string.preparing_eta_hint
+                    is HostState.Maintaining -> R.string.maintaining_eta_hint
+                    else -> R.string.launching_eta_hint
+                },
+            )
             inkView.setProgress(percent, running = true)
             syncLoadingFullscreen()
             syncChrome()
@@ -399,9 +454,9 @@ internal class Development(
         }
         loadingStage.visibility = GONE
         inkView.setProgress(null, running = false)
+        status.visibility = VISIBLE
         syncLoadingFullscreen()
         syncChrome()
-        status.visibility = VISIBLE
         styleRecoveryStatus(problem)
         again.setText(if (target == null && state is HostState.Interrupted) R.string.restart_local else R.string.retry)
         again.visibility = VISIBLE
@@ -800,6 +855,19 @@ internal fun shouldCommitAuthenticatedPage(
     httpErrorOnLoad: Boolean,
     hasProblem: Boolean,
 ): Boolean = url != null && url.startsWith("$origin/") && !url.contains("?token=") && !httpErrorOnLoad && !hasProblem
+
+/**
+ * Hide the top panel switcher during fullscreen setup/maintenance AND whenever the local service
+ * is interrupted, failed, or stopped (so unusable Files/Terminal tabs do not clutter recovery).
+ * Keep the top bar visible if a WebView error happens while the local service is running or when
+ * viewing a remote desktop.
+ */
+internal fun shouldHideTopBarForDevelopStatus(
+    loadingVisible: Boolean,
+    statusVisible: Boolean,
+    isRemote: Boolean,
+    hasWebViewProblem: Boolean,
+): Boolean = loadingVisible || (!isRemote && statusVisible && !hasWebViewProblem)
 
 /** Accept an explicit HTTPS origin or a private IPv4 HTTP desktop address. */
 internal fun desktopAddress(text: String): Uri? {

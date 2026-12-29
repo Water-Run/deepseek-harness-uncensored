@@ -33,4 +33,12 @@ class DevelopmentRecoveryTest {
         assertFalse(shouldCommitAuthenticatedPage("https://example.com/", origin, httpErrorOnLoad = false, hasProblem = false))
         assertFalse(shouldCommitAuthenticatedPage(null, origin, httpErrorOnLoad = false, hasProblem = false))
     }
+
+    @Test fun topBarHidesOnLoadingAndLocalServiceRecoveryButStaysForWebViewErrorsOrRemote() {
+        assertTrue(shouldHideTopBarForDevelopStatus(loadingVisible = true, statusVisible = false, isRemote = false, hasWebViewProblem = false))
+        assertTrue(shouldHideTopBarForDevelopStatus(loadingVisible = false, statusVisible = true, isRemote = false, hasWebViewProblem = false))
+        assertFalse(shouldHideTopBarForDevelopStatus(loadingVisible = false, statusVisible = true, isRemote = false, hasWebViewProblem = true))
+        assertFalse(shouldHideTopBarForDevelopStatus(loadingVisible = false, statusVisible = true, isRemote = true, hasWebViewProblem = false))
+        assertFalse(shouldHideTopBarForDevelopStatus(loadingVisible = false, statusVisible = false, isRemote = false, hasWebViewProblem = false))
+    }
 }

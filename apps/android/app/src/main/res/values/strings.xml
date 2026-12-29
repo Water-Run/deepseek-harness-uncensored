@@ -25,7 +25,7 @@
     <string name="failed_title">Local service unavailable</string>
     <string name="stopped_title">Local service stopped</string>
     <string name="webview_error_title">Develop page unavailable</string>
-    <string name="runtime_interrupted_hint">Your workspaces, chats and files are intact. Android may stop background processes during updates or low memory.</string>
+    <string name="runtime_interrupted_hint">Your workspaces, chats and local files are safely preserved.</string>
     <string name="service_crashed_notice">Local service stopped unexpectedly. Open Develop to restart it.</string>
     <string name="sidebar_toggle">Toggle sidebar</string>
     <string name="files_navigation">Files navigation</string>
@@ -33,7 +33,7 @@
     <string name="files_view_options">Display and sorting</string>
     <string name="files_quick_actions">Quick actions</string>
     <string name="hide_keyboard">Hide keyboard</string>
-    <string name="runtime_interrupted">The app stopped unexpectedly. Starting the local service will not repeat previous commands.</string>
+    <string name="runtime_interrupted">Starting the local service will not repeat previous commands.</string>
     <string name="storage_interrupted">The last storage operation was interrupted. Check the active system, projects and local backups. Repeat any interrupted export because its file may be incomplete.</string>
     <string name="storage_record_failed">Could not save the recovery status. Free some space and try again.</string>
     <string name="host_timeout">The workspace took too long to start. Retry or check available space in Storage.</string>
@@ -41,6 +41,9 @@
     <string name="host_invalid">The local service returned an invalid address. Rebuild the offline tools and retry.</string>
     <string name="preparing">Preparing the offline tools… %1$d%%</string>
     <string name="preparing_label">Preparing the offline tools…</string>
+    <string name="preparing_eta_hint">First setup or toolchain upgrades typically take 2–5 minutes. You can follow progress in the notification.</string>
+    <string name="maintaining_eta_hint">Backup and restore typically take 1–4 minutes. Keep the app running until finished.</string>
+    <string name="launching_eta_hint">Starting the local service, usually takes a few seconds.</string>
     <string name="launching">Starting the local service…</string>
     <string name="failed">Local service unavailable (%1$s)</string>
     <string name="retry">Retry</string>
