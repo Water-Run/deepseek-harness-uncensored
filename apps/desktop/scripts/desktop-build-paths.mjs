@@ -149,7 +149,8 @@ export function desktopArtifactFilename(version, os, arch, suffix, extension) {
 
 /**
  * Return the architecture segment electron-builder writes into a Linux artifact filename.
- * Debian and RPM artifacts use distribution architecture names rather than the Node architecture.
+ * Debian and RPM artifacts use distribution architecture names rather than the Node architecture;
+ * electron-builder also names arm64 pacman artifacts with `aarch64`.
  * @param {'arm64' | 'x64'} arch - Payload architecture.
  * @param {string} extension - Artifact extension without the leading dot.
  * @returns Architecture segment of the final artifact filename.
@@ -157,6 +158,7 @@ export function desktopArtifactFilename(version, os, arch, suffix, extension) {
 export function desktopArtifactArch(arch, extension) {
   if (extension === 'deb') return arch === 'x64' ? 'amd64' : 'arm64'
   if (extension === 'rpm') return arch === 'x64' ? 'x86_64' : 'aarch64'
+  if (extension === 'pacman' && arch === 'arm64') return 'aarch64'
   return arch
 }
 

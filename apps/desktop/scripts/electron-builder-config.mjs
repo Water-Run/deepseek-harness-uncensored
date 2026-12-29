@@ -32,7 +32,12 @@ import { resolveDesktopBuildCommit } from './desktop-build-commit.mjs'
 import { uncensoredUpdateConfig } from './uncensored-update.mjs'
 import { resolveDesktopBuildVersion } from './desktop-build-version.mjs'
 import { desktopArtifactFilename, desktopArtifactOutput, desktopTargetBuildPaths, resolveDesktopBuildTarget } from './desktop-build-paths.mjs'
-import { LINUX_ARM64_DIRECTORY, linuxPackageFormats } from './linux-package-settings.mjs'
+import {
+  LINUX_ARM64_DIRECTORY,
+  LINUX_PACMAN_COMPRESSION,
+  LINUX_PACMAN_DEPENDENCIES,
+  linuxPackageFormats,
+} from './linux-package-settings.mjs'
 import { normalizeLinuxPackageModes } from './linux-package-permissions.mjs'
 import { installWindowsDirectoryInstaller } from './windows-directory-installer.mjs'
 import { preserveWindowsRuntimeSignature, signWindowsCode } from './windows-runtime-signature.mjs'
@@ -344,6 +349,11 @@ export function createElectronBuilderConfig(
       // Old packages run their %postun after this package's %post; restore the
       // alternative and profile after the transaction.
       fpm: ['--rpm-posttrans', fileURLToPath(new URL('../scripts/linux-rpm-posttrans.sh', import.meta.url))],
+    },
+    pacman: {
+      depends: LINUX_PACMAN_DEPENDENCIES,
+      afterRemove: fileURLToPath(new URL('../scripts/linux-after-remove.sh', import.meta.url)),
+      compression: LINUX_PACMAN_COMPRESSION,
     },
     nsis: {
       menuCategory: DESKTOP_PRODUCT_NAME,

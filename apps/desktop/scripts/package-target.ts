@@ -58,6 +58,7 @@ const AUTOMATIC_BUILD_VERSION = 'auto'
 const LINUX_VERIFIERS = {
   deb: 'debian-archive.ts',
   rpm: 'rpm-archive.ts',
+  pacman: 'pacman-archive.ts',
   'tar.gz': 'portable-archive.ts',
 } as const
 

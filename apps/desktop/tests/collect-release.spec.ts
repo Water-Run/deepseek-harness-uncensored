@@ -60,11 +60,12 @@ it('accepts only the versioned Windows blockmap as an auxiliary file', async () 
   expect(sums).toContain('  ' + name + '\n')
 })
 
-function payload(kind: 'deb' | 'dmg' | 'exe' | 'rpm' | 'tar.gz'): Buffer {
+function payload(kind: 'deb' | 'dmg' | 'exe' | 'pacman' | 'rpm' | 'tar.gz'): Buffer {
   switch (kind) {
     case 'exe': return Buffer.concat([Buffer.from('MZ', 'latin1'), Buffer.alloc(64)])
     case 'deb': return Buffer.concat([Buffer.from('!<arch>\n', 'latin1'), Buffer.alloc(64)])
     case 'rpm': return Buffer.concat([Buffer.from([0xed, 0xab, 0xee, 0xdb]), Buffer.alloc(64)])
+    case 'pacman': return Buffer.concat([Buffer.from([0x28, 0xb5, 0x2f, 0xfd]), Buffer.alloc(64)])
     case 'dmg': return Buffer.concat([Buffer.alloc(256), Buffer.from('koly', 'latin1'), Buffer.alloc(256)])
     case 'tar.gz': return Buffer.concat([Buffer.from([0x1f, 0x8b]), Buffer.alloc(64)])
   }
@@ -80,26 +81,30 @@ it('collects one verified file per target under a uniform name', async () => {
   const root = await workspace()
   const sources = [
     ['win-x64', 'deepseek-harness-uncensored-2026.11.23.2-win-x64.exe', 'exe'],
-    ['linux-x64', 'deepseek-harness-uncensored-2026.11.23.2-linux-amd64.deb', 'deb'],
+    ['linux-x64-deb', 'deepseek-harness-uncensored-2026.11.23.2-linux-amd64.deb', 'deb'],
     ['linux-x64-rpm', 'deepseek-harness-uncensored-2026.11.23.2-linux-x86_64.rpm', 'rpm'],
-    ['linux-arm64', 'deepseek-harness-uncensored-2026.11.23.2-linux-arm64.deb', 'deb'],
+    ['linux-x64-pacman', 'deepseek-harness-uncensored-2026.11.23.2-linux-x64-unsigned.pacman', 'pacman'],
+    ['linux-arm64-deb', 'deepseek-harness-uncensored-2026.11.23.2-linux-arm64.deb', 'deb'],
+    ['linux-arm64-pacman', 'deepseek-harness-uncensored-2026.11.23.2-linux-aarch64-unsigned.pacman', 'pacman'],
     ['mac-arm64', 'deepseek-harness-uncensored-2026.11.23.2-mac-arm64.dmg', 'dmg'],
   ] as const
   const artifacts: { target: string; path: string }[] = []
-  for (const [target, filename, kind] of sources) {
+  for (const [sourceTarget, filename, kind] of sources) {
     const path = join(root, filename)
     await writeFile(path, payload(kind))
-    artifacts.push({ target: target === 'linux-x64-rpm' ? 'linux-x64' : target, path })
+    artifacts.push({ target: sourceTarget.replace(/-(?:deb|rpm|pacman)$/u, ''), path })
   }
   const out = join(root, 'release')
   const collected = await collectRelease({ version: VERSION, out, artifacts, commit: 'abc1234' })
   expect(collected.map(artifact => artifact.name)).toEqual([
     `DSHU-${VERSION}-win-x64.exe`, `DSHU-${VERSION}-linux-x64.deb`, `DSHU-${VERSION}-linux-x64.rpm`,
-    `DSHU-${VERSION}-linux-arm64.deb`, `DSHU-${VERSION}-mac-arm64.dmg`,
+    `DSHU-${VERSION}-linux-x64.pacman`, `DSHU-${VERSION}-linux-arm64.deb`, `DSHU-${VERSION}-linux-arm64.pacman`,
+    `DSHU-${VERSION}-mac-arm64.dmg`,
   ])
   const sums = await readFile(join(out, 'SHA256SUMS.txt'), 'utf8')
-  expect(sums.trimEnd().split('\n')).toHaveLength(6)
+  expect(sums.trimEnd().split('\n')).toHaveLength(8)
   expect(sums).toContain(`  DSHU-${VERSION}-win-x64.exe\n`)
+  expect(sums).toContain(`  DSHU-${VERSION}-linux-x64.pacman\n`)
   expect(sums.trimEnd().split('\n').at(-1)).toMatch(/^[0-9a-f]{64} {2}LICENSE$/u)
   const manifest = JSON.parse(await readFile(join(out, 'RELEASE-MANIFEST.json'), 'utf8')) as {
     version: string
@@ -111,12 +116,15 @@ it('collects one verified file per target under a uniform name', async () => {
   expect(manifest.sourceCommit).toBe('abc1234')
   expect(manifest.sourceDirty).toBe(false)
   expect(manifest.artifacts.map(artifact => [artifact.target, artifact.format])).toEqual([
-    ['win-x64', 'exe'], ['linux-x64', 'deb'], ['linux-x64', 'rpm'], ['linux-arm64', 'deb'], ['mac-arm64', 'dmg'],
+    ['win-x64', 'exe'], ['linux-x64', 'deb'], ['linux-x64', 'rpm'], ['linux-x64', 'pacman'],
+    ['linux-arm64', 'deb'], ['linux-arm64', 'pacman'], ['mac-arm64', 'dmg'],
   ])
   expect(manifest.artifacts[1]?.sha256).toMatch(/^[0-9A-F]{64}$/u)
   const readme = await readFile(join(out, 'README.txt'), 'utf8')
   expect(readme).toContain(`DSHU-${VERSION}-linux-x64.deb`)
+  expect(readme).toContain(`DSHU-${VERSION}-linux-x64.pacman`)
   expect(readme).toContain('sudo apt install ./')
+  expect(readme).toContain('sudo pacman -U ./')
   expect(readme).toContain('sha256sum ')
   expect(readme).toContain('shasum -a 256 ')
   expect(readme).toContain('Get-FileHash -Algorithm SHA256')
@@ -128,6 +136,34 @@ it('collects one verified file per target under a uniform name', async () => {
   expect(readme).toContain(`DSHU ${VERSION} · abc1234 · GPL-3.0-or-later`)
   expect(readme).not.toContain('#')
   expect(readme).not.toContain('|')
+})
+
+it('rewrites the Linux x64 update index for DEB, RPM and pacman', async () => {
+  const root = await workspace(), out = join(root, 'release')
+  const sources = [
+    ['deepseek-harness-uncensored-2026.11.23.2-linux-amd64.deb', 'deb'],
+    ['deepseek-harness-uncensored-2026.11.23.2-linux-x86_64.rpm', 'rpm'],
+    ['deepseek-harness-uncensored-2026.11.23.2-linux-x64-unsigned.pacman', 'pacman'],
+  ] as const
+  const artifacts: { target: string; path: string }[] = []
+  const files: { url: string; size: number; sha512: string }[] = []
+  for (const [filename, kind] of sources) {
+    const path = join(root, filename), bytes = payload(kind)
+    await writeFile(path, bytes)
+    artifacts.push({ target: 'linux-x64', path })
+    files.push({ url: filename, size: bytes.length, sha512: createHash('sha512').update(bytes).digest('base64') })
+  }
+  const feed = join(root, 'latest-linux.yml')
+  await writeFile(feed, yaml.dump({
+    version: '2026.1123.2', path: files[0]!.url, sha512: files[0]!.sha512, files,
+  }))
+  await collectRelease({ version: VERSION, out, artifacts, feeds: [feed] })
+  const index = yaml.load(await readFile(join(out, 'latest-linux.yml'), 'utf8')) as { files: { url: string }[] }
+  expect(index.files.map(file => file.url)).toEqual([
+    `DSHU-${VERSION}-linux-x64.deb`,
+    `DSHU-${VERSION}-linux-x64.rpm`,
+    `DSHU-${VERSION}-linux-x64.pacman`,
+  ])
 })
 
 it('rejects two artifacts that would share one release name', async () => {
@@ -150,6 +186,14 @@ it('rejects an artifact whose container signature does not match its extension',
   await writeFile(installer, Buffer.from('not a portable executable', 'utf8'))
   await expect(collectRelease({ version: VERSION, out: join(root, 'release'), artifacts: [{ target: 'win-x64', path: installer }] }))
     .rejects.toThrow(/does not start with the PE signature/u)
+})
+
+it('rejects a pacman artifact that is not Zstandard-compressed', async () => {
+  const root = await workspace()
+  const installer = join(root, 'deepseek-harness-uncensored-2026.11.23.2-linux-x64-unsigned.pacman')
+  await writeFile(installer, Buffer.from('not a zstd pacman archive', 'utf8'))
+  await expect(collectRelease({ version: VERSION, out: join(root, 'release'), artifacts: [{ target: 'linux-x64', path: installer }] }))
+    .rejects.toThrow(/Zstandard frame magic/u)
 })
 
 it('refuses to replace an existing artifact without force', async () => {

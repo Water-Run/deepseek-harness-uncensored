@@ -15,7 +15,7 @@ import { blockmaps, verifyReleaseFeed, verifyReleaseFile } from './release-layou
 import { writeStoredZip } from './release-zip.ts'
 
 /** Installer container a collected artifact uses. */
-export type ReleaseArtifactFormat = 'deb' | 'dmg' | 'exe' | 'rpm' | 'tar.gz'
+export type ReleaseArtifactFormat = 'deb' | 'dmg' | 'exe' | 'pacman' | 'rpm' | 'tar.gz'
 
 /** Operating system the artifact installs on. */
 type ReleaseArtifactPlatform = 'darwin' | 'linux' | 'win32'
@@ -46,6 +46,10 @@ const SIGNATURES: Record<ReleaseArtifactFormat, (path: string, bytes: number) =>
     const head = await readBytes(path, 0, 4)
     if (!head.equals(Buffer.from([0xed, 0xab, 0xee, 0xdb]))) throw new Error('does not start with the RPM lead magic')
   },
+  pacman: async (path) => {
+    const head = await readBytes(path, 0, 4)
+    if (!head.equals(Buffer.from([0x28, 0xb5, 0x2f, 0xfd]))) throw new Error('does not start with the Zstandard frame magic')
+  },
   dmg: async (path, bytes) => {
     // UDIF writes its trailer, whose signature is "koly", in the last 512 bytes.
     const tail = await readBytes(path, bytes - 512, 512)
@@ -58,7 +62,7 @@ const SIGNATURES: Record<ReleaseArtifactFormat, (path: string, bytes: number) =>
 }
 
 const FORMAT_EXTENSIONS: readonly (readonly [ReleaseArtifactFormat, string])[] = [
-  ['tar.gz', '.tar.gz'], ['deb', '.deb'], ['rpm', '.rpm'], ['dmg', '.dmg'], ['exe', '.exe'],
+  ['tar.gz', '.tar.gz'], ['deb', '.deb'], ['rpm', '.rpm'], ['pacman', '.pacman'], ['dmg', '.dmg'], ['exe', '.exe'],
 ]
 
 async function readBytes(path: string, start: number, length: number): Promise<Buffer> {
@@ -104,7 +108,7 @@ function releaseName(version: string, target: string, format: ReleaseArtifactFor
 const README_TEMPLATE_PATH = fileURLToPath(new URL('./release-readme-template.txt', import.meta.url))
 
 /** Order the artifact blocks appear in the README, matching how a reader picks a platform. */
-const README_FORMAT_ORDER: readonly ReleaseArtifactFormat[] = ['exe', 'dmg', 'deb', 'rpm', 'tar.gz']
+const README_FORMAT_ORDER: readonly ReleaseArtifactFormat[] = ['exe', 'dmg', 'deb', 'rpm', 'pacman', 'tar.gz']
 
 /** Order architectures inside one format: x64 first, then arm64. */
 const README_ARCH_ORDER: readonly ('x64' | 'arm64')[] = ['x64', 'arm64']
@@ -123,6 +127,7 @@ function readmeLabel(artifact: ReleaseArtifact): string {
     case 'dmg': return 'macOS · Apple Silicon'
     case 'deb': return `Debian / Ubuntu · ${artifact.arch}`
     case 'rpm': return `Fedora / RHEL / Rocky · ${artifact.arch}`
+    case 'pacman': return `Arch Linux · ${artifact.arch}`
     case 'tar.gz': return `Linux 免安装包 · ${artifact.arch}`
   }
 }
@@ -138,6 +143,7 @@ function readmeCommand(artifact: ReleaseArtifact): string {
     case 'dmg': return '双击挂载，把应用拖进「应用程序」文件夹'
     case 'deb': return `$ sudo apt install ./${artifact.name}`
     case 'rpm': return `$ sudo dnf install ./${artifact.name}`
+    case 'pacman': return `$ sudo pacman -U ./${artifact.name}`
     case 'tar.gz': return `$ tar -xzf ${artifact.name}`
   }
 }

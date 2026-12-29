@@ -14,6 +14,7 @@ import type { DownloadRoute } from '../src/updates/installer-transfer.ts'
 import { zh } from '../src/locale.ts'
 
 class MockDebUpdater extends EventEmitter {}
+class MockPacmanUpdater extends EventEmitter {}
 class MockRpmUpdater extends EventEmitter {}
 
 vi.mock('electron', () => ({ app: { isPackaged: false } }))
@@ -22,6 +23,7 @@ vi.mock('electron-updater', () => ({
     autoUpdater: { autoDownload: true, autoInstallOnAppQuit: true },
     NsisUpdater: vi.fn(),
     DebUpdater: MockDebUpdater,
+    PacmanUpdater: MockPacmanUpdater,
     RpmUpdater: MockRpmUpdater,
   },
 }))
@@ -622,7 +624,7 @@ it('routes public update checks through the selected route and records download 
   expect(failed.checkRetryAt).toBeGreaterThan(Date.now() + 60_000)
 })
 
-it.each(['deb', 'rpm'] as const)('verifies pending Linux %s SHA-512 before quitAndInstall and retires corrupt cache', async (format) => {
+it.each(['deb', 'rpm', 'pacman'] as const)('verifies pending Linux %s SHA-512 before quitAndInstall and retires corrupt cache', async (format) => {
   const dir = await mkdtemp(join(tmpdir(), `dshu-linux-verify-${format}-`))
   try {
     const payload = Buffer.from(`linux-${format}-installer`)
@@ -633,7 +635,7 @@ it.each(['deb', 'rpm'] as const)('verifies pending Linux %s SHA-512 before quitA
     await writeFile(infoFile, JSON.stringify({ fileName: `update.${format}`, sha512 }))
 
     const createCoordinator = (expectedSha512: string) => {
-      const updater = format === 'deb' ? new MockDebUpdater() : new MockRpmUpdater()
+      const updater = format === 'deb' ? new MockDebUpdater() : format === 'rpm' ? new MockRpmUpdater() : new MockPacmanUpdater()
       const quitAndInstall = vi.fn()
       Object.assign(updater, {
         checkForUpdates: vi.fn(async () => ({ isUpdateAvailable: true, updateInfo: { version: '1.1.0-rc.2' } })),

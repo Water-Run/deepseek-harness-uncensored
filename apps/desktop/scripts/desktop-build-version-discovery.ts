@@ -7,11 +7,13 @@ import { calendarBuildVersion, displayProductVersion, parseCalendarVersion, runt
 import { desktopBuildVersionPrefix, validateDesktopBuildVersion } from './desktop-build-version.mjs'
 
 /** Artifact name electron-builder writes for one build, on either platform; unsigned and unnotarized builds add a suffix. */
-const ARTIFACT =
-  /^deepseek-harness-uncensored-(?<version>.+)-(?:mac|win|linux)-(?:arm64|x64)(?:-unsigned|-unnotarized)?\.(?:exe|dmg|zip|deb|tar\.gz)$/u
+const ARTIFACT = new RegExp(
+  '^deepseek-harness-uncensored-(?<version>.+)-(?:mac|win|linux)-(?:arm64|aarch64|x64|x86_64)'
+  + '(?:-unsigned|-unnotarized)?\\.(?:exe|dmg|zip|deb|rpm|pacman|tar\\.gz)$', 'u')
 
-const DELIVERY_ARTIFACT =
-  /^DSHU-(?<version>\d{4}\.\d{2}\.\d{2}\.(?:0|[1-9]\d*))-core-.+-(?:win|linux|mac)-(?:arm64|x64)-[a-f0-9]+\.(?:exe|dmg|zip|deb|tar\.gz)$/u
+const DELIVERY_ARTIFACT = new RegExp(
+  '^DSHU-(?<version>\\d{4}\\.\\d{2}\\.\\d{2}\\.(?:0|[1-9]\\d*))-core-.+-(?:win|linux|mac)'
+  + '-(?:arm64|aarch64|x64|x86_64)-[a-f0-9]+\\.(?:exe|dmg|zip|deb|rpm|pacman|tar\\.gz)$', 'u')
 
 /** Inputs that decide which versions are already taken. */
 export interface DesktopBuildVersionSuggestionOptions {

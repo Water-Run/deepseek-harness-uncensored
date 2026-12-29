@@ -97,6 +97,8 @@ it('reports missing C++ tools before attempting native preparation', async () =>
 it('checks the Linux C and musl compilers before building native payloads', async () => {
   execute.mockImplementation(async (file) => {
     if (file === 'musl-gcc') throw new Error('musl-gcc not found')
+    if (file === 'bsdtar') return { stdout: 'bsdtar 3.8.0', stderr: '' }
+    if (file === 'zstd') return { stdout: '*** Zstandard CLI 1.6.0 ***', stderr: '' }
     return { stdout: file === 'tar' ? 'probe.txt' : 'compiler version', stderr: '' }
   })
   const failures = await probeDesktopToolchain('linux', { PATH: 'build-tools' })
@@ -109,6 +111,8 @@ it('checks the Linux C and musl compilers before building native payloads', asyn
 it('rejects a musl compiler that reports a version but cannot link the static program', async () => {
   execute.mockImplementation(async (file, args) => {
     if (file === 'musl-gcc' && args.includes('-static')) throw new Error('cannot find the musl static library')
+    if (file === 'bsdtar') return { stdout: 'bsdtar 3.8.0', stderr: '' }
+    if (file === 'zstd') return { stdout: '*** Zstandard CLI 1.6.0 ***', stderr: '' }
     return { stdout: file === 'tar' ? 'probe.txt' : 'compiler available', stderr: '' }
   })
   const failures = await probeDesktopToolchain('linux', { PATH: 'build-tools' })
@@ -122,6 +126,8 @@ it('links both Linux musl outputs using the selected PATH and cleans the probe d
   const invocations: { args: readonly string[]; source: string }[] = []
   execute.mockImplementation(async (file, args, options) => {
     if (file === 'tar') return { stdout: 'probe.txt', stderr: '' }
+    if (file === 'bsdtar') return { stdout: 'bsdtar 3.8.0', stderr: '' }
+    if (file === 'zstd') return { stdout: '*** Zstandard CLI 1.6.0 ***', stderr: '' }
     expect(options.env).toEqual(environment)
     if (file === 'cc') {
       expect(args).toEqual(['--version'])
@@ -139,4 +145,20 @@ it('links both Linux musl outputs using the selected PATH and cleans the probe d
   expect(invocations[0]!.args).toContain('-static')
   expect(invocations[1]!.args).toEqual(expect.arrayContaining(['-shared', '-fPIC', '-Wl,-z,defs']))
   await expect(stat(dirname(invocations[0]!.source))).rejects.toMatchObject({ code: 'ENOENT' })
+})
+
+it('reports missing bsdtar and zstd commands for Linux pacman packaging', async () => {
+  execute.mockImplementation(async (file, args) => {
+    if (file === 'bsdtar') throw new Error('bsdtar not found')
+    if (file === 'zstd') throw new Error('zstd not found')
+    if (file === 'musl-gcc') {
+      const output = args[args.indexOf('-o') + 1]!
+      await writeFile(output, 'fixture output')
+    }
+    return { stdout: file === 'tar' ? 'probe.txt' : 'compiler version', stderr: '' }
+  })
+  const failures = await probeDesktopToolchain('linux', { PATH: 'build-tools' })
+  expect(failures.map(failure => failure.tool)).toEqual(['bsdtar', 'zstd'])
+  expect(failures[0]?.detail).toContain('bsdtar not found')
+  expect(failures[1]?.detail).toContain('zstd not found')
 })

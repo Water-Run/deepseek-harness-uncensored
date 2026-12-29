@@ -12,7 +12,7 @@ export const LINUX_LAUNCHERS: ReadonlySet<string> = new Set(['deepseek-harness-u
 /** Application files every Linux package must carry, relative to the application directory. */
 export const LINUX_APPLICATION_FILES = [...LINUX_LAUNCHERS, 'resources/app.asar', 'resources/tray.png'] as const
 
-/** Installation directory shared by the x64 DEB and RPM. */
+/** Installation directory shared by the x64 DEB, RPM and pacman packages. */
 export const LINUX_APPLICATION_DIRECTORY = 'opt/DeepSeek Harness Uncensored'
 
 /** Icon sizes the Linux desktop entry and hicolor theme must provide. */
@@ -35,7 +35,15 @@ interface LinuxArchiveEntry {
   readonly path: string
   readonly type: string
   readonly mode: number
+  readonly size: number
 }
+
+interface LinuxArchiveRead {
+  readonly files: readonly PortableFingerprint[]
+  readonly controlFiles: ReadonlyMap<string, Buffer>
+}
+
+const MAX_CONTROL_FILE_BYTES = 16 * 1024 * 1024
 
 function assertReadableEntry(label: string, entry: LinuxArchiveEntry): void {
   if (entry.type === 'Directory') {
@@ -51,22 +59,46 @@ function assertReadableEntry(label: string, entry: LinuxArchiveEntry): void {
 }
 
 /**
- * Read the launchers, ASAR and tray icon from a Linux application payload.
+ * Read the launchers, ASAR and tray icon plus requested root control files from a Linux archive.
  * @param source - Tar or gzip stream owned by the verifier.
  * @param label - Artifact description used in diagnostics.
  * @param applicationPrefix - Required application directory followed by a slash, or undefined for one portable root.
  * @param metadataPaths - System package paths that must be present and readable.
- * @returns Verified file fingerprints relative to the archive's application directory.
+ * @param controlPaths - Root control files whose bytes are returned after bounded collection.
+ * @returns Verified file fingerprints and the requested control-file bytes.
  */
-export async function readLinuxArchiveFiles(
+export async function readLinuxArchive(
   source: Readable, label: string, applicationPrefix?: string, metadataPaths: readonly string[] = [],
-): Promise<readonly PortableFingerprint[]> {
+  controlPaths: readonly string[] = [],
+): Promise<LinuxArchiveRead> {
   const expected = new Set<string>(LINUX_APPLICATION_FILES)
+  const expectedControls = new Set(controlPaths.map(path => path.replace(/^\.\//u, '').replace(/\/+$/u, '')))
+  const controlFiles = new Map<string, Buffer>()
+  const controlSizes = new Map<string, number>()
+  let controlFailure: string | undefined
   const archiveEntries: LinuxArchiveEntry[] = []
   const records: { root: string; path: string; type: string; size: number; bytes: number; sha256: string; executable: boolean }[] = []
   await pipeline(source, list({ strict: true, onReadEntry(entry) {
     const name = entry.path.replace(/^\.\//u, '')
-    archiveEntries.push({ path: name.replace(/\/+$/u, ''), type: entry.type, mode: entry.mode ?? 0 })
+    archiveEntries.push({
+      path: name.replace(/\/+$/u, ''), type: entry.type, mode: entry.mode ?? 0, size: entry.size ?? 0,
+    })
+    if (expectedControls.has(name)) {
+      if (entry.type !== 'File' || (entry.size ?? 0) <= 0) throw new Error(`${label}: invalid control file ${name}`)
+      if (controlFiles.has(name) || controlSizes.has(name)) throw new Error(`${label}: repeated control file ${name}`)
+      if (entry.size > MAX_CONTROL_FILE_BYTES) throw new Error(`${label}: control file is too large: ${name}`)
+      controlSizes.set(name, entry.size)
+      const chunks: Buffer[] = []
+      let bytes = 0
+      entry.on('data', (chunk: Buffer) => { bytes += chunk.length; chunks.push(chunk) })
+      entry.once('end', () => {
+        if (bytes !== entry.size) {
+          controlFailure ??= `${label}: truncated control file ${name}`
+          return
+        }
+        controlFiles.set(name, Buffer.concat(chunks))
+      })
+    }
     const prefix = applicationPrefix ?? name.slice(0, name.indexOf('/') + 1)
     if (prefix === '' || !name.startsWith(prefix)) return
     const path = name.slice(prefix.length)
@@ -112,7 +144,7 @@ export async function readLinuxArchiveFiles(
     const found = new Set<string>()
     for (const entry of archiveEntries) {
       if (metadataFiles.has(entry.path)) {
-        if (entry.type !== 'File') throw new Error(`${label}: metadata is not a file: ${entry.path}`)
+        if (entry.type !== 'File' || entry.size <= 0) throw new Error(`${label}: invalid metadata file: ${entry.path}`)
         assertReadableEntry(label, entry)
         found.add(entry.path)
       }
@@ -125,7 +157,29 @@ export async function readLinuxArchiveFiles(
       if (!found.has(path)) throw new Error(`${label}: required metadata file missing: ${path}`)
     }
   }
-  return records.map(({ path, bytes, sha256, executable }) => ({ path, bytes, sha256, executable }))
+  if (controlFailure !== undefined) throw new Error(controlFailure)
+  for (const path of expectedControls) {
+    if (!controlSizes.has(path)) throw new Error(`${label}: required control file missing: ${path}`)
+    if (!controlFiles.has(path)) throw new Error(`${label}: invalid control file: ${path}`)
+  }
+  return {
+    files: records.map(({ path, bytes, sha256, executable }) => ({ path, bytes, sha256, executable })),
+    controlFiles,
+  }
+}
+
+/**
+ * Read the launchers, ASAR and tray icon from a Linux application payload.
+ * @param source - Tar or gzip stream owned by the verifier.
+ * @param label - Artifact description used in diagnostics.
+ * @param applicationPrefix - Required application directory followed by a slash, or undefined for one portable root.
+ * @param metadataPaths - System package paths that must be present and readable.
+ * @returns Verified file fingerprints relative to the archive's application directory.
+ */
+export async function readLinuxArchiveFiles(
+  source: Readable, label: string, applicationPrefix?: string, metadataPaths: readonly string[] = [],
+): Promise<readonly PortableFingerprint[]> {
+  return (await readLinuxArchive(source, label, applicationPrefix, metadataPaths)).files
 }
 
 /**

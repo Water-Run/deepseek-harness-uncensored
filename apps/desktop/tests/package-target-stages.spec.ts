@@ -210,6 +210,21 @@ it('checks the RPM package before the portable archive', async () => {
   expect(writeFileSync).not.toHaveBeenCalled()
 })
 
+it('checks the pacman package before the portable archive', async () => {
+  const stage = 'exec tsx scripts/verify-linux-pacman-archive.ts'
+  const { run, stages } = supervisor(stage)
+  const invocation = parseDesktopPackageInvocation(['linux-x64', '--unsigned'], 'linux', 'x64')
+  await expect(packageTarget(invocation, { ...environment, DSH_DESKTOP_BUILD_VERSION: fixtureBuild }, run))
+    .rejects.toThrow('stage refused')
+  const verification = run.run.mock.calls.find(([name]) => name.startsWith(stage))!
+  expect(verification[2].at(-2)?.replaceAll('\\', '/'))
+    .toMatch(new RegExp(`/unsigned-artifacts/runs/fixture-record/deepseek-harness-uncensored-${fixtureBuildPattern}-linux-x64-unsigned\\.pacman$`, 'u'))
+  expect(verification[2].at(-1)).toMatch(/linux-unpacked$/u)
+  expect(stages.at(-2)).toMatch(/^exec tsx scripts\/verify-linux-rpm-archive\.ts/u)
+  expect(stages.at(-1)).toBe(verification[0])
+  expect(writeFileSync).not.toHaveBeenCalled()
+})
+
 it.each([undefined, '3'])('passes the package cache and selected compression to their subprocesses (%s)', async (level) => {
   const { run } = supervisor()
   const cache = resolve('fixture-package-cache')

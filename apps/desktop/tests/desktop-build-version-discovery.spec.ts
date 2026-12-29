@@ -125,6 +125,16 @@ it('numbers calendar builds from public artifact names across formats and keeps 
     .resolves.toBe('2026.1115.0')
 })
 
+it('counts pacman and RPM artifacts under their electron-builder architecture names', async () => {
+  const artifactsRoot = await artifactsWith([
+    'deepseek-harness-uncensored-2026.11.14.4-linux-x64-unsigned.pacman',
+    'deepseek-harness-uncensored-2026.11.14.7-linux-aarch64-unsigned.pacman',
+    'deepseek-harness-uncensored-2026.11.14.9-linux-x86_64-unsigned.rpm',
+  ])
+  await expect(suggestDesktopBuildVersion({ productVersion: '2026.1114.1', date: '20261114', artifactsRoot }))
+    .resolves.toBe('2026.1114.10')
+})
+
 it('numbers the first build of a calendar day from 0 and continues after it', async () => {
   const artifactsRoot = await artifactsWith([])
   await expect(suggestDesktopBuildVersion({ productVersion: '2026.1114.1', date: '20261115', artifactsRoot }))

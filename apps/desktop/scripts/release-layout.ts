@@ -13,15 +13,17 @@ export const installers = [
   ['mac-arm64.dmg', 'macOS Apple 芯片'],
   ['linux-x64.deb', 'Linux x64 · DEB'],
   ['linux-x64.rpm', 'Linux x64 · RPM'],
+  ['linux-x64.pacman', 'Linux x64 · pacman'],
   ['linux-arm64.deb', 'Linux arm64 · DEB'],
+  ['linux-arm64.pacman', 'Linux arm64 · pacman'],
 ] as const
 
 /** Payloads listed in each platform's update index. */
 export const feeds = {
   'latest.yml': ['win-x64.exe'],
   'latest-mac.yml': ['mac-arm64.dmg'],
-  'latest-linux.yml': ['linux-x64.deb', 'linux-x64.rpm'],
-  'latest-linux-arm64.yml': ['linux-arm64.deb'],
+  'latest-linux.yml': ['linux-x64.deb', 'linux-x64.rpm', 'linux-x64.pacman'],
+  'latest-linux-arm64.yml': ['linux-arm64.deb', 'linux-arm64.pacman'],
 }
 
 /** Only the Windows installer uses a separately published block map. */

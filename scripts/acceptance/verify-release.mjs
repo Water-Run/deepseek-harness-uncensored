@@ -3,7 +3,7 @@
  * Verify a published DSHU release against the updater's contract.
  *
  * Use --from with the original collection to compare every GitHub digest, including
- * the auxiliary files, before accepting the release. Without it only the five installer
+ * the auxiliary files, before accepting the release. Without it only the seven installer
  * receipts, index contents, and public file metadata are available.
  *
  * Usage:

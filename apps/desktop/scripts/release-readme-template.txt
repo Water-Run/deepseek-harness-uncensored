@@ -40,7 +40,7 @@
 
 {{ARTIFACTS}}
 
-   x64 DEB / RPM 安装到 /opt/DeepSeek Harness Uncensored，arm64 DEB 安装到 /opt/DeepSeekHarnessUncensored。两种架构均在 /usr/bin 注册命令。
+   x64 DEB / RPM / pacman 安装到 /opt/DeepSeek Harness Uncensored，arm64 DEB / pacman 安装到 /opt/DeepSeekHarnessUncensored。两种架构均在 /usr/bin 注册命令。
 
 
  ═══╡ 02 ╞════════════════════════════════════════════════════════════════════
@@ -77,6 +77,7 @@
 
    ► deb       $ sudo apt remove deepseek-harness-uncensored
    ► rpm       $ sudo dnf remove deepseek-harness-uncensored
+   ► pacman    $ sudo pacman -R deepseek-harness-uncensored
    ► Windows   「设置 → 应用」中卸载
    ► macOS     把应用拖进废纸篓
 

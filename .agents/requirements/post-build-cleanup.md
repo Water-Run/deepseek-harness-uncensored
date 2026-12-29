@@ -13,7 +13,7 @@
 
 | 位置 | 清理对象 | 清理时机 |
 | --- | --- | --- |
-| `%USERPROFILE%/DSHU-Deliveries/<日期或批次>/` | 顶层二进制安装包与归档（`*.exe`、`*.deb`、`*.rpm`、`*.dmg`、`*.zip`、`*.tar.gz`、`*.gz`、`*.7z`、`*.blockmap`、`*.candidate`） | 废弃候选立即清理；正式版公开回验通过后清理 |
+| `%USERPROFILE%/DSHU-Deliveries/<日期或批次>/` | 顶层二进制安装包与归档（`*.exe`、`*.deb`、`*.rpm`、`*.pacman`、`*.dmg`、`*.zip`、`*.tar.gz`、`*.gz`、`*.7z`、`*.blockmap`、`*.candidate`） | 废弃候选立即清理；正式版公开回验通过后清理 |
 | `%USERPROFILE%/DSHU-Deliveries/<日期或批次>/` | 大体积中间、收集与解包目录（如 `checks/`、`progress/`、`work/`、`files/`、`final-files/`、`collected*/`、`release*/`、`windows-x64-candidate/`、`linux-x64-candidate/`、`installer-check-*/`、版本候选子目录） | 验收摘要已写入仓库文档或回执文件后立即清理 |
 | 仓库与打包机本地构建树 | `.tmp/shallow`、`*.bundle`、已淘汰的 `apps/desktop/.desktop-build/targets/<target>/unsigned-artifacts/runs/<旧批次>/`（避开历史被拒路径）以及打包机（`blue` / `red` / `green` / `dgxspark` / `yymacstudio`）上的旧构建目录 | 本轮打包与回传校验完成后立即清理 |
 | 本机临时缓存 | `%LOCALAPPDATA%/Temp/node-compile-cache`、本轮产生的独立临时安装测试目录；需要重建仓库产物时运行 `pnpm run clean` | 构建收尾或磁盘空闲不足时清理 |

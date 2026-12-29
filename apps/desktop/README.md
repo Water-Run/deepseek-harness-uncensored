@@ -284,7 +284,7 @@ Use `node apps/desktop/scripts/test-windows-installer.mjs --uninstall-only --com
 
 ## Updates
 
-DSHU checks the published static platform index first. Windows and Linux validate filenames, sizes and SHA-512 hashes for the same release tag. Linux x64 requires both DEB and RPM. Only an unreachable index or an older macOS ZIP-only index requires the latest-release API and its installer receipts. Invalid metadata stops the check. The asset and API hosts keep independent HTTP 403 and 429 retry deadlines across restarts. The updater reuses a validated REST fallback response for one minute.
+DSHU checks the published static platform index first. Windows and Linux validate filenames, sizes and SHA-512 hashes for the same release tag. Linux x64 requires DEB, RPM and pacman; Linux arm64 requires DEB and pacman. Only an unreachable index or an older macOS ZIP-only index requires the latest-release API and its installer receipts. Invalid metadata stops the check. The asset and API hosts keep independent HTTP 403 and 429 retry deadlines across restarts. The updater reuses a validated REST fallback response for one minute.
 
 On Windows, the downloaded-update confirmation explains that the application closes during installation, reopens automatically, and should not be launched again while updating. An installer restart carrying `--updated` raises and focuses the main window once when startup opens the workspace directly, without enabling always-on-top. Startup into the welcome page discards that request so a later login keeps its normal activation behavior. Ordinary launches and other platforms do not use this foregrounding step.
 

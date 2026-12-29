@@ -70,6 +70,11 @@ export interface DesktopElectronBuilderConfig {
     readonly afterRemove: string
     readonly fpm: readonly string[]
   }
+  readonly pacman: {
+    readonly depends: readonly string[]
+    readonly afterRemove: string
+    readonly compression: 'zstd'
+  }
   readonly nsis: {
     readonly menuCategory: 'DeepSeek Harness Uncensored'
     readonly uninstallDisplayName: '${productName}'

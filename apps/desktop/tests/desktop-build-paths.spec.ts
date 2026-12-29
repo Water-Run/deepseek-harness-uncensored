@@ -110,11 +110,13 @@ describe('desktop build paths', () => {
     expect(() => desktopTargetBuildPaths('linux-ia32' as 'mac-x64')).toThrow(/unsupported target/u)
   })
 
-  it('names Debian and RPM artifacts after distribution architectures', () => {
+  it('names Debian, RPM and pacman artifacts after distribution architectures', () => {
     expect(desktopArtifactArch('x64', 'deb')).toBe('amd64')
     expect(desktopArtifactArch('arm64', 'deb')).toBe('arm64')
     expect(desktopArtifactArch('x64', 'rpm')).toBe('x86_64')
     expect(desktopArtifactArch('arm64', 'rpm')).toBe('aarch64')
+    expect(desktopArtifactArch('x64', 'pacman')).toBe('x64')
+    expect(desktopArtifactArch('arm64', 'pacman')).toBe('aarch64')
     expect(desktopArtifactArch('arm64', 'tar.gz')).toBe('arm64')
   })
 

@@ -91,7 +91,7 @@ export function verifyWindowsUpdateInstaller(updater: AppUpdater): Promise<strin
 }
 
 /**
- * Verify the pending Linux `.deb` or `.rpm` installer's SHA-512 and file identity before handoff.
+ * Verify the pending Linux `.deb`, `.rpm` or `.pacman` installer's SHA-512 and file identity before handoff.
  * A failed verification retires the in-memory target and the owned pending cache index.
  * @param updater - Settled Linux package updater with automatic installation disabled.
  * @returns The absolute installer path after identity and digest checks.

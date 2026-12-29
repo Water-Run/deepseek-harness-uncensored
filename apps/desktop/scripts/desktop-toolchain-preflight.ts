@@ -35,6 +35,27 @@ async function probeTar(): Promise<string | undefined> {
   }
 }
 
+async function probeBsdtar(environment: NodeJS.ProcessEnv): Promise<string | undefined> {
+  try {
+    const { stdout } = await run('bsdtar', ['--version'], { env: environment, windowsHide: true, timeout: 20_000 })
+    if (!/\bbsdtar\b/iu.test(stdout)) return `bsdtar reported ${JSON.stringify(stdout.trim())}`
+    return undefined
+  } catch (error) {
+    return 'Linux pacman packaging requires bsdtar for the .MTREE index (install libarchive-tools on Ubuntu). '
+      + (error instanceof Error ? error.message : String(error))
+  }
+}
+
+async function probeZstd(environment: NodeJS.ProcessEnv): Promise<string | undefined> {
+  try {
+    await run('zstd', ['--version'], { env: environment, windowsHide: true, timeout: 20_000 })
+    return undefined
+  } catch (error) {
+    return 'Linux pacman packaging requires the zstd command on the build PATH. '
+      + (error instanceof Error ? error.message : String(error))
+  }
+}
+
 async function probeWindowsRuntimeToolchain(installation: string, environment: NodeJS.ProcessEnv): Promise<string | undefined> {
   const directory = await mkdtemp(join(tmpdir(), 'dshu-msvc-probe-'))
   try {
@@ -164,6 +185,10 @@ export async function probeDesktopToolchain(
     }
     const musl = await probeLinuxMusl(environment)
     if (musl !== undefined) failures.push({ tool: 'musl-gcc', detail: musl })
+    const bsdtar = await probeBsdtar(environment)
+    if (bsdtar !== undefined) failures.push({ tool: 'bsdtar', detail: bsdtar })
+    const zstd = await probeZstd(environment)
+    if (zstd !== undefined) failures.push({ tool: 'zstd', detail: zstd })
   }
   return failures
 }

@@ -144,7 +144,7 @@ pnpm run package:desktop:mac:x64:unsigned
 
 ## Linux x64 检查包
 
-在 Linux x64 上构建，准备 Node 24、锁定版本的 pnpm、Git、tar、C 编译器和 musl 开发工具（Ubuntu 的 `build-essential` 与 `musl-tools`）。Electron 还需要发行版的桌面库。预检检查 `cc`，并使用构建 `PATH` 中的 `musl-gcc` 链接一个小型静态程序和共享对象。预检报告链接失败并清理临时产物。构建随后在组装运行时前编译并打包本地 Linux 原生组件。
+在 Linux x64 上构建，准备 Node 24、锁定版本的 pnpm、Git、tar、bsdtar、zstd、C 编译器和 musl 开发工具（Ubuntu 的 `build-essential`、`musl-tools`、`libarchive-tools` 与 `zstd`）。Electron 还需要发行版的桌面库。预检检查 `cc`、`bsdtar` 和 `zstd`，并使用构建 `PATH` 中的 `musl-gcc` 链接一个小型静态程序和共享对象。预检报告失败并清理临时产物。构建随后在组装运行时前编译并打包本地 Linux 原生组件。
 
 ```sh
 pnpm run package:desktop:linux:x64:unsigned --check
@@ -153,15 +153,15 @@ pnpm run package:desktop:linux:x64:unsigned --build-version auto
 
 运行 `python3 scripts/acceptance/linux-media.py <package.deb> --results <directory>` 验收最终 DEB。需要 Xvfb、xclip、dpkg、Python 3.11 或更高版本、Pillow 和 Playwright。脚本核对桌面入口、八种尺寸的 hicolor 图标与托盘位图，在独立显示环境中进入工作区，检查两个顶栏菜单并粘贴 PNG，再通过本机模拟接口验证 CLI 图片往返。回执记录 DEB 的 SHA-256 和粘贴前后的缩略图数量。
 
-x64 命令在 `apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/runs/<run-id>/` 生成 DEB、RPM 和 tar.gz。arm64 生成 DEB 和 tar.gz。追加 `--dir` 时停在解包后的应用目录。DEB 和 RPM 将 `resources/icons` 的多尺寸 PNG 安装到 hicolor 目录，供 `deepseek-harness-uncensored` 桌面入口使用。
+x64 命令在 `apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/runs/<run-id>/` 生成 DEB、RPM、pacman 和 tar.gz。arm64 生成 DEB、pacman 和 tar.gz。追加 `--dir` 时停在解包后的应用目录。DEB、RPM 和 pacman 将 `resources/icons` 的多尺寸 PNG 安装到 hicolor 目录，供 `deepseek-harness-uncensored` 桌面入口使用。Arch 包是 zstd 压缩的 `.pacman` 归档，内含 `.PKGINFO`、`.MTREE` 和 `.INSTALL`，使用 `pacman -U` 安装。
 
-Linux 完整打包将各个归档内的桌面程序、`resources/app.asar`、`resources/tray.png` 和 CLI 启动器与组装目录逐一比对 SHA-256，并核对两个启动文件的执行权限，同时拒绝其他账户无法读取或遍历的应用文件和目录。DEB 和 RPM 都检查桌面入口及全部 8 种尺寸的 hicolor 图标是否存在并可读。组装时仅调整应用产物与图标副本的权限。清理脚本区分升级与卸载。从 2026.12.15.4 或更早的 DEB 升级时，预安装脚本只修复旧包清单中位于应用目录内、属主为 root 且权限为 0700 的目录，跳过符号链接和显式 dpkg 权限覆盖。RPM 在旧包的 `%postun` 执行后通过 `%posttrans` 恢复命令入口及适用的 AppArmor 配置。
+Linux 完整打包将各个归档内的桌面程序、`resources/app.asar`、`resources/tray.png` 和 CLI 启动器与组装目录逐一比对 SHA-256，并核对两个启动文件的执行权限，同时拒绝其他账户无法读取或遍历的应用文件和目录。DEB、RPM 和 pacman 都检查桌面入口及全部 8 种尺寸的 hicolor 图标是否存在并可读。pacman 校验还会检查 `.PKGINFO` 的包身份、架构与依赖，gzip 压缩的 `.MTREE`，以及 `.INSTALL` 钩子。组装时仅调整应用产物与图标副本的权限。清理脚本区分升级与卸载。从 2026.12.15.4 或更早的 DEB 升级时，预安装脚本只修复旧包清单中位于应用目录内、属主为 root 且权限为 0700 的目录，跳过符号链接和显式 dpkg 权限覆盖。RPM 在旧包的 `%postun` 执行后通过 `%posttrans` 恢复命令入口及适用的 AppArmor 配置。
 
-发布验收使用 `umask 077` 构建，在隔离环境中按系统属主安装成品包，换用普通用户启动程序并读取桌面入口和图标。通过原生包管理器分别验证全新安装、从上一正式版升级及卸载，每次事务完成后核对命令入口。安装和升级后执行 `sh scripts/acceptance/linux-installed-access.sh installed`，卸载后改用 `removed`。单独记录解包测试结果。Debian 包的 XZ 载荷由构建使用的 7-Zip 流式解压。
+发布验收使用 `umask 077` 构建，在隔离环境中按系统属主安装成品包，换用普通用户启动程序并读取桌面入口和图标。通过原生包管理器分别验证全新安装、从上一正式版升级及卸载，每次事务完成后核对命令入口。安装和升级后执行 `sh scripts/acceptance/linux-installed-access.sh installed`，卸载后改用 `removed`。单独记录解包测试结果。Debian 包的 XZ 载荷由构建使用的 7-Zip 流式解压，pacman 包的 Zstandard 载荷由 Node 的解压器流式读取。
 
 便携启动时，将完整的 tar.gz 解压到有权限的目录，再进入解压后的应用目录运行 `./deepseek-harness-uncensored`。将 `resources/` 保留在可执行文件旁。启动后使用独立的 DSHU 配置和资料。
 
-通过发行版的包管理器安装 deb，以便解析桌面运行库。deb 声明 ALSA 和 GBM，并兼容 time64 迁移前后的 ALSA 包名。Debian 将包版本的 `~test` 后缀排在对应稳定版本之前。Debian 12 验收通过 APT 安装旧版 deb、原位升级并彻底卸载新版，保留了测试用户的资料文件。
+通过发行版的包管理器安装 DEB、RPM 和 pacman 包，以便解析桌面运行库。DEB 声明 ALSA 和 GBM，并兼容 time64 迁移前后的 ALSA 包名。Debian 将包版本的 `~test` 后缀排在对应稳定版本之前。Debian 12 验收通过 APT 安装旧版 deb、原位升级并彻底卸载新版，保留了测试用户的资料文件。pacman 包声明对应的 Arch 运行库名称，并使用 `pacman -U` 安装。
 
 Linux 未签名构建无需 dotenv 文件，并忽略继承的发布凭据。保留标准网络代理、构建工具变量、`DSH_DESKTOP_NPM_REGISTRY` 和 `DSH_DESKTOP_LINUX_PACK_CONCURRENCY`；并发数为正整数，默认四个 worker。构建省略更新源与发布记录，不上传产物。可选的 [Linux 模板](../.env.linux.example) 用于配置式打包，不由此本地检查命令读取。
 

@@ -9,7 +9,12 @@ import { desktopTargetBuildPaths } from '../scripts/desktop-build-paths.mjs'
 import { createElectronBuilderConfig } from '../scripts/electron-builder-config.mjs'
 import { linuxPackageMode, normalizeLinuxPackageModes } from '../scripts/linux-package-permissions.mjs'
 import { loadDesktopPackageEnvironment, localUnsignedPackageEnvironment, validateDesktopPackageEnvironment } from '../scripts/desktop-package-environment.mjs'
-import { linuxPackageFormats, resolveLinuxPackageSettings } from '../scripts/linux-package-settings.mjs'
+import {
+  LINUX_PACMAN_COMPRESSION,
+  LINUX_PACMAN_DEPENDENCIES,
+  linuxPackageFormats,
+  resolveLinuxPackageSettings,
+} from '../scripts/linux-package-settings.mjs'
 import { presentCommandManagement } from '../src/command-management.ts'
 import { en, zh } from '../src/locale.ts'
 
@@ -25,11 +30,18 @@ it('selects a native Linux x64 target with independent outputs and product ident
   const config = createElectronBuilderConfig({ DSH_DESKTOP_UNSIGNED: '1' }, 'linux', 'x64')
   expect(config.productName).toBe('DeepSeek Harness Uncensored')
   expect(config.appId).toBe('com.deepseek.dsh.uncensored')
-  expect(config.linux).toMatchObject({ executableName: 'deepseek-harness-uncensored', syncDesktopName: true, target: ['deb', 'rpm', 'tar.gz'] })
+  expect(config.linux).toMatchObject({
+    executableName: 'deepseek-harness-uncensored', syncDesktopName: true, target: ['deb', 'rpm', 'pacman', 'tar.gz'],
+  })
   expect(config.deb.afterRemove).toMatch(/scripts[\\/]linux-after-remove\.sh$/u)
   expect(config.deb.fpm).toEqual(['--before-install', expect.stringMatching(/scripts[\\/]linux-deb-preinstall\.sh$/u)])
   expect(config.rpm.afterRemove).toMatch(/scripts[\\/]linux-after-remove\.sh$/u)
   expect(config.rpm.fpm).toEqual(['--rpm-posttrans', expect.stringMatching(/scripts[\\/]linux-rpm-posttrans\.sh$/u)])
+  expect(config.pacman).toMatchObject({
+    depends: LINUX_PACMAN_DEPENDENCIES,
+    compression: LINUX_PACMAN_COMPRESSION,
+  })
+  expect(config.pacman.afterRemove).toMatch(/scripts[\\/]linux-after-remove\.sh$/u)
   expect(config.protocols).toEqual([{ name: 'DeepSeek Harness Uncensored', schemes: ['dshu'] }])
   expect(config.publish).toEqual([{ provider: 'generic', url: 'https://github.com/Water-Run/deepseek-harness-uncensored/releases/latest/download/', channel: 'latest' }])
   // The Linux Host runs on the bundled Node, which reads plain files rather than the archive.
@@ -64,9 +76,9 @@ it('selects a native Linux arm64 target that publishes the Debian package withou
   const config = createElectronBuilderConfig({ DSH_DESKTOP_UNSIGNED: '1' }, 'linux', 'arm64')
   expect(config.productName).toBe('DeepSeekHarnessUncensored')
   expect(config.linux.desktop?.entry.Name).toBe('DeepSeek Harness Uncensored')
-  expect(config.linux).toMatchObject({ target: ['deb', 'tar.gz'] })
-  expect(linuxPackageFormats('x64')).toEqual(['deb', 'rpm', 'tar.gz'])
-  expect(linuxPackageFormats('arm64')).toEqual(['deb', 'tar.gz'])
+  expect(config.linux).toMatchObject({ target: ['deb', 'pacman', 'tar.gz'] })
+  expect(linuxPackageFormats('x64')).toEqual(['deb', 'rpm', 'pacman', 'tar.gz'])
+  expect(linuxPackageFormats('arm64')).toEqual(['deb', 'pacman', 'tar.gz'])
   expect(() => linuxPackageFormats('ia32')).toThrow('unsupported Linux architecture')
 })
 

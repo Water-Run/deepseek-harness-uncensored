@@ -21,7 +21,7 @@ import { verifyLinuxUpdateInstaller, verifyWindowsUpdateInstaller } from './upda
 import { launchWindowsUpdateInstaller } from './updates/electron-updater/launch-installer.ts'
 import { verifyWindowsUpdatePublisher } from './updates/electron-updater/windows-publisher.ts'
 
-const { DebUpdater, NsisUpdater, RpmUpdater } = electronUpdater
+const { DebUpdater, NsisUpdater, PacmanUpdater, RpmUpdater } = electronUpdater
 const autoUpdater = process.platform === 'darwin' ? new DmgMacUpdater() : electronUpdater.autoUpdater
 
 type RouteOpener = (route: DownloadRoute) => Promise<(url: string, init: RequestInit) => Promise<Response>>
@@ -37,6 +37,7 @@ async function defaultOpenRoute(route: DownloadRoute): Promise<(url: string, ini
 function isLinuxPackageUpdater(updater: AppUpdater): boolean {
   return (typeof DebUpdater === 'function' && updater instanceof DebUpdater)
     || (typeof RpmUpdater === 'function' && updater instanceof RpmUpdater)
+    || (typeof PacmanUpdater === 'function' && updater instanceof PacmanUpdater)
 }
 
 interface WindowsUpdateHandoff {
@@ -154,9 +155,12 @@ export class DesktopUpdateCoordinator {
   /** Selected route for public update checks and installer requests. */
   get downloadRoute(): DownloadRoute { return this.route }
 
-  /** Distinguish the two x64 Linux installers when both share an index. */
+  /** Distinguish the Linux installers when several share an index. */
   get installerExtension(): string {
-    return process.platform === 'linux' && this.updater instanceof electronUpdater.RpmUpdater ? '.rpm' : '.deb'
+    if (process.platform !== 'linux') return '.deb'
+    if (this.updater instanceof electronUpdater.RpmUpdater) return '.rpm'
+    if (this.updater instanceof electronUpdater.PacmanUpdater) return '.pacman'
+    return '.deb'
   }
 
   /** Whether the active downloader can retain bytes across a pause. */
