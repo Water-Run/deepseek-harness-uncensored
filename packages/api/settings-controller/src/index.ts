@@ -22,7 +22,8 @@ import { z } from 'zod'
 import { CredentialsController } from './credentials.ts'
 import { ModelController } from './models.ts'
 import type {
-  SettingsDocumentContentValue, SettingsDocumentOpenValue, SettingsDocumentSaveValue,
+  SettingsDocumentCheckpointValue, SettingsDocumentContentValue,
+  SettingsDocumentOpenValue, SettingsDocumentSaveValue,
 } from './types.ts'
 
 export { CredentialsController } from './credentials.ts'
@@ -199,9 +200,9 @@ export class SettingsController extends TypertRemoteService {
   }
 
   /**
-   * Read the provider-owned configuration document for in-app viewing and editing.
+   * Read the provider-owned configuration document, corruption diagnostics, and checkpoints for in-app editing.
    * @param signal - caller lifetime; abort cancels the read before returning.
-   * @returns file basename and raw YAML content without exposing Host directories.
+   * @returns file basename, YAML content, validation state, and checkpoints without exposing Host directories.
    * @throws RemoteError when no provider is mounted, preparation fails, or reading fails.
    */
   @Remote
@@ -211,9 +212,15 @@ export class SettingsController extends TypertRemoteService {
     try {
       const path = await settings.prepareDocument()
       if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings document read was aborted', {})
-      const content = await settings.readDocument()
+      const inspection = await settings.inspectDocument()
       if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings document read was aborted', {})
-      return { fileName: basename(path), content }
+      return {
+        fileName: basename(path),
+        content: inspection.content,
+        corrupted: inspection.corrupted,
+        ...(inspection.diagnostic !== undefined ? { diagnostic: inspection.diagnostic } : {}),
+        checkpoints: inspection.checkpoints,
+      }
     } catch (error: unknown) {
       if (error instanceof RemoteError) throw error
       if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings document read was aborted', {})
@@ -223,9 +230,10 @@ export class SettingsController extends TypertRemoteService {
 
   /**
    * Validate, atomically persist, and reconcile edited configuration document text.
+   * Automatically records a pre-save checkpoint before replacing the file.
    * @param content - full YAML text to write into the active profile patch.
    * @param signal - caller lifetime; checked before beginning the write.
-   * @returns confirmation after Loader reconciliation succeeds.
+   * @returns confirmation and updated checkpoint list after Loader reconciliation succeeds.
    * @throws RemoteError when the payload is invalid, cancelled, or rejected by YAML/Loader validation.
    */
   @Remote
@@ -236,10 +244,65 @@ export class SettingsController extends TypertRemoteService {
     const settings = this.provider()
     if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings document write was aborted', {})
     try {
-      await settings.writeDocument(content)
-      return { saved: true }
+      const checkpoints = await settings.writeDocument(content)
+      return { saved: true, checkpoints }
     } catch (error: unknown) {
       if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings document write was aborted', {})
+      throw new RemoteError('settings/rejected', messageOf(error), { ns: 'document' }, { cause: error })
+    }
+  }
+
+  /**
+   * Create a manual configuration checkpoint on the Host before editing or experimenting.
+   * @param label - optional short label describing the checkpoint.
+   * @param signal - caller lifetime; checked before recording.
+   * @returns the newly recorded checkpoint and updated checkpoint list.
+   * @throws RemoteError when the payload is invalid, cancelled, or checkpoint storage fails.
+   */
+  @Remote
+  async createSettingsCheckpoint(
+    label: string | undefined,
+    signal: AbortSignal,
+  ): Promise<SettingsDocumentCheckpointValue> {
+    if (label !== undefined && typeof label !== 'string') {
+      throw new RemoteError('gateway/bad-request', 'invalid payload for settings.createSettingsCheckpoint', {})
+    }
+    const settings = this.provider()
+    if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings checkpoint creation was aborted', {})
+    try {
+      return await settings.createDocumentCheckpoint(label)
+    } catch (error: unknown) {
+      if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings checkpoint creation was aborted', {})
+      throw new RemoteError('gateway/internal', `checkpoint creation failed: ${messageOf(error)}`, {}, { cause: error })
+    }
+  }
+
+  /**
+   * Restore a recorded configuration checkpoint, validating and applying it live through Loader.
+   * @param id - checkpoint identifier returned by `readSettingsDocument` or `createSettingsCheckpoint`.
+   * @param signal - caller lifetime; checked before starting the restore.
+   * @returns refreshed file basename, restored YAML content, and updated checkpoint list.
+   * @throws RemoteError when the id is invalid, missing, cancelled, or rejected by validation.
+   */
+  @Remote
+  async restoreSettingsCheckpoint(id: string, signal: AbortSignal): Promise<SettingsDocumentContentValue> {
+    if (typeof id !== 'string' || id.trim() === '') {
+      throw new RemoteError('gateway/bad-request', 'invalid payload for settings.restoreSettingsCheckpoint', {})
+    }
+    const settings = this.provider()
+    if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings checkpoint restore was aborted', {})
+    try {
+      const path = await settings.prepareDocument()
+      const inspection = await settings.restoreDocumentCheckpoint(id)
+      return {
+        fileName: basename(path),
+        content: inspection.content,
+        corrupted: inspection.corrupted,
+        ...(inspection.diagnostic !== undefined ? { diagnostic: inspection.diagnostic } : {}),
+        checkpoints: inspection.checkpoints,
+      }
+    } catch (error: unknown) {
+      if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings checkpoint restore was aborted', {})
       throw new RemoteError('settings/rejected', messageOf(error), { ns: 'document' }, { cause: error })
     }
   }

@@ -10,6 +10,36 @@
   overscroll-behavior: contain;
   color: var(--dsw-alias-label-primary);
 }
+.mobileBar {
+  display: none;
+}
+
+.mobileBarTitle {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+}
+
+.mobileClose {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+}
+
+.mobileClose:active {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
 .close {
   position: absolute;
   z-index: 2;
@@ -113,9 +143,63 @@
   .identity, .details { padding: 24px; }
   .identity { gap: 10px; }
   .brandRow { margin-bottom: 2px; }
-  .build { padding-top: 8px; }
-  .build .versionRow { display: flex; margin-bottom: 6px; }
+  .build { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
+  .build .versionRow { display: flex; align-items: baseline; margin-bottom: 4px; }
   .close { background: var(--dsw-alias-brand-panel-end); color: var(--dsw-alias-brand-panel-label); }
+}
+@media (max-width: 600px) {
+  .dialog[data-enter] {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+  }
+
+  .mobileBar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px 10px 16px;
+    border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+    background: var(--dsw-alias-bg-layer-2);
+  }
+
+  .close {
+    display: none;
+  }
+
+  .content {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .identity {
+    padding: 20px 18px 22px;
+    gap: 12px;
+  }
+
+  .product {
+    font-size: 26px;
+  }
+
+  .version {
+    font-size: 24px;
+  }
+
+  .build {
+    gap: 10px;
+    padding-top: 12px;
+  }
+
+  .update {
+    padding-top: 14px;
+    gap: 10px;
+  }
+
+  .details {
+    padding: 20px 18px max(28px, env(safe-area-inset-bottom));
+  }
 }
 @media (max-width: 440px) {
   .matrix { grid-template-columns: minmax(0, 1fr); gap: 14px; }

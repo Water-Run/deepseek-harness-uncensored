@@ -181,11 +181,13 @@ export const VIEWER_ENDPOINT_CLASSES = {
   'credentials/describe': 'owner-only', // owner credentials; secrets never reach a reader
   'credentials/set': 'owner-only', // owner credentials; secrets never reach a reader
   'credentials/unset': 'owner-only', // owner credentials; secrets never reach a reader
+  'settings/createSettingsCheckpoint': 'owner-only', // owner settings
   'settings/describe': 'owner-only', // owner settings
   'settings/mutate': 'owner-only', // owner settings
   'settings/openSettingsDocument': 'owner-only', // owner settings
   'settings/readSettingsDocument': 'owner-only', // owner settings
   'settings/replace': 'owner-only', // owner settings
+  'settings/restoreSettingsCheckpoint': 'owner-only', // owner settings
   'settings/update': 'owner-only', // owner settings
   'settings/writeSettingsDocument': 'owner-only', // owner settings
   'terminal/attach': 'owner-only', // owner terminals

@@ -1,4 +1,5 @@
 /** Remote form operations over real Cordis profile configuration. */
+import { writeFile } from 'node:fs/promises'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { remoteErrorOf, remoteMethods } from '@deepseek-ai/dsh-typert-protocol'
@@ -19,6 +20,7 @@ describe('settings Remote', () => {
     expect(remoteMethods(controller).map(method => method.method)).toEqual([
       'describe', 'update', 'replace', 'mutate', 'openSettingsDocument',
       'readSettingsDocument', 'writeSettingsDocument',
+      'createSettingsCheckpoint', 'restoreSettingsCheckpoint',
     ])
     expect(ctx.get('credentialsController')).toBeDefined()
   })
@@ -124,7 +126,7 @@ it('classifies document preparation failures and cancellation during opening', a
   await expect(controller.openSettingsDocument(abort.signal)).rejects.toMatchObject({ code: 'gateway/cancelled' })
 })
 
-it('reads, validates, saves, and rolls back the profile configuration document', async () => {
+it('reads, validates, saves, checkpoints, restores, and recovers a corrupted profile configuration document', async () => {
   const { ctx, profile } = await configurationFixture()
   const controller = new SettingsController(ctx, { canOpenTextFile: () => false })
   expect(controller.describe().canOpenDocumentNatively).toBe(false)
@@ -132,11 +134,25 @@ it('reads, validates, saves, and rolls back the profile configuration document',
   const initial = await controller.readSettingsDocument(abort.signal)
   expect(initial.fileName).toBe('cordis.patch.yml')
   expect(initial.content).toContain('[]')
+  expect(initial.corrupted).toBe(false)
+  expect(initial.checkpoints).toEqual([])
+
+  // Manual checkpoint records current baseline.
+  const manual = await controller.createSettingsCheckpoint('Before edits', abort.signal)
+  expect(manual.checkpoint.reason).toBe('manual')
+  expect(manual.checkpoint.label).toBe('Before edits')
+  expect(manual.checkpoints).toHaveLength(1)
 
   const next = '- id: first\n  name: cordis:probe\n  config:\n    ordinary: fixed\n    token: private\n    count: 7\n'
-  expect(await controller.writeSettingsDocument(next, abort.signal)).toEqual({ saved: true })
+  const saved = await controller.writeSettingsDocument(next, abort.signal)
+  expect(saved.saved).toBe(true)
+  expect(saved.checkpoints?.some(item => item.reason === 'auto-before-save')).toBe(true)
   expect((await controller.readSettingsDocument(abort.signal)).content).toBe(next)
   expect(ctx.settings.describe().find(row => row.ns === 'first')?.value).toMatchObject({ count: 7 })
+
+  // Manual checkpoint of the valid count=7 state.
+  const validCp = await controller.createSettingsCheckpoint('Good v7', abort.signal)
+  expect(validCp.checkpoint.reason).toBe('manual')
 
   await expect(controller.writeSettingsDocument('not: a: valid: [yaml', abort.signal))
     .rejects.toMatchObject({ code: 'settings/rejected' })
@@ -148,9 +164,25 @@ it('reads, validates, saves, and rolls back the profile configuration document',
   // Rejected writes must leave the stored document unchanged.
   expect((await controller.readSettingsDocument(abort.signal)).content).toBe(next)
   expect(ctx.settings.describe().find(row => row.ns === 'first')?.value).toMatchObject({ count: 7 })
+
+  // Simulate on-disk file corruption: read must still succeed with corrupted=true and diagnostic.
+  await writeFile(profile.patchPath, '- id: [broken\n', 'utf8')
+  const damaged = await controller.readSettingsDocument(abort.signal)
+  expect(damaged.corrupted).toBe(true)
+  expect(damaged.diagnostic).toBeTruthy()
+  expect(damaged.content).toBe('- id: [broken\n')
+
+  // Restoring a valid checkpoint recovers cleanly and backs up the corrupted text first.
+  const restored = await controller.restoreSettingsCheckpoint(validCp.checkpoint.id, abort.signal)
+  expect(restored.corrupted).toBe(false)
+  expect(restored.content).toBe(next)
+  expect(restored.checkpoints?.some(item => item.reason === 'corrupted-backup')).toBe(true)
+  expect(ctx.settings.describe().find(row => row.ns === 'first')?.value).toMatchObject({ count: 7 })
   expect(profile.patchPath.endsWith('cordis.patch.yml')).toBe(true)
 
   abort.abort()
   await expect(controller.readSettingsDocument(abort.signal)).rejects.toMatchObject({ code: 'gateway/cancelled' })
   await expect(controller.writeSettingsDocument(next, abort.signal)).rejects.toMatchObject({ code: 'gateway/cancelled' })
+  await expect(controller.createSettingsCheckpoint(undefined, abort.signal)).rejects.toMatchObject({ code: 'gateway/cancelled' })
+  await expect(controller.restoreSettingsCheckpoint(validCp.checkpoint.id, abort.signal)).rejects.toMatchObject({ code: 'gateway/cancelled' })
 })

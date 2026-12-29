@@ -30,6 +30,27 @@
   .row[data-preference-layout='responsive'] > .control { width: 100%; }
 }
 
+@media (max-width: 600px) {
+  .row {
+    gap: 10px 14px;
+    padding: 14px 0;
+  }
+
+  .rowText {
+    flex: 1 1 136px;
+  }
+
+  .control {
+    margin-left: auto;
+  }
+
+  .selector {
+    min-height: 38px;
+    padding: 7px 12px;
+    gap: 8px;
+  }
+}
+
 .title {
   font-size: 14px;
   font-weight: 400;

@@ -1,29 +1,50 @@
 .dialog.dialog {
-  width: min(720px, 100%);
-  height: min(620px, calc(100dvh - 32px));
+  width: min(820px, 100%);
+  height: min(680px, calc(100dvh - 32px));
   padding: 0;
   gap: 0;
 }
 
-.content {
+.shell {
   display: flex;
   flex-direction: column;
-  flex: 1 1 0;
+  width: 100%;
+  height: 100%;
   min-height: 0;
+  background: var(--dsw-alias-bg-layer-2);
 }
 
-.metaBar {
+.headerBar {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 0 24px 12px;
+  padding: 14px 12px 12px 20px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.titleGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
 }
 
 .fileBadge {
   display: inline-flex;
   align-items: center;
   min-width: 0;
+  max-width: 220px;
   padding: 2px 8px;
   border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-bg-module-platform);
@@ -47,13 +68,209 @@
   font-weight: 500;
 }
 
-.editorWrap {
+.closeButton {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .closeButton:hover:not(:disabled) {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.closeButton:active:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.toolbarSpacer {
+  flex: 1 1 0;
+}
+
+.wrapToggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.wrapToggle[data-active] {
+  border-color: var(--dsw-alias-state-business-primary);
+  background: var(--dsw-alias-state-business-tertiary);
+  color: var(--dsw-alias-state-business-primary);
+}
+
+.corruptedBanner {
+  flex: none;
   display: flex;
   flex-direction: column;
+  gap: 10px;
+  margin: 10px 20px 0;
+  padding: 12px 14px;
+  border-radius: var(--dsw-radius-md);
+  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 45%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent);
+}
+
+.corruptedHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.corruptedIcon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--dsw-alias-state-warn-primary);
+}
+
+.corruptedCopy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.corruptedTitle {
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+}
+
+.corruptedDetail {
+  font-family: var(--ds-font-family-code);
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--dsw-alias-label-secondary);
+  overflow-wrap: anywhere;
+}
+
+.corruptedActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.checkpointPanel {
+  flex: none;
+  max-height: 220px;
+  overflow-y: auto;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.checkpointEmpty {
+  padding: 14px 20px;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.checkpointList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.checkpointRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
+}
+
+.checkpointRow + .checkpointRow {
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.checkpointInfo {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.checkpointReason {
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.checkpointMeta {
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--dsw-alias-label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.infoBanner {
+  flex: none;
+  margin: 10px 20px 0;
+  padding: 8px 12px;
+  border-radius: var(--dsw-radius-md);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent);
+  color: var(--dsw-alias-state-success-primary);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+
+.errorBanner {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 10px 20px 0;
+  padding: 10px 12px;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-interactive-bg-hover-danger);
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 12.5px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.editorArea {
   flex: 1 1 0;
   min-height: 0;
-  gap: 10px;
-  padding: 0 24px 16px;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 20px;
 }
 
 .statusRow {
@@ -66,25 +283,11 @@
   line-height: 20px;
 }
 
-.errorBanner {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-interactive-bg-hover-danger);
-  color: var(--dsw-alias-state-error-primary);
-  font-size: 12.5px;
-  line-height: 18px;
-  overflow-wrap: anywhere;
-}
-
 .textarea {
   box-sizing: border-box;
   flex: 1 1 0;
   width: 100%;
-  min-height: 220px;
+  min-height: 0;
   margin: 0;
   padding: 12px 14px;
   border: 0.5px solid var(--dsw-alias-border-l3);
@@ -92,14 +295,22 @@
   background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
   font-family: var(--ds-font-family-code);
-  font-size: 13px;
-  line-height: 20px;
+  font-size: 13.5px;
+  line-height: 21px;
   tab-size: 2;
   resize: none;
   outline: none;
-  white-space: pre;
   overflow: auto;
   overscroll-behavior: contain;
+}
+
+.textarea[data-wrap='on'] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.textarea[data-wrap='off'] {
+  white-space: pre;
 }
 
 .textarea:focus {
@@ -107,12 +318,13 @@
 }
 
 .footerBar {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
   width: 100%;
-  padding: 14px 24px;
+  padding: 12px 20px;
   border-top: 0.5px solid var(--dsw-alias-border-l2);
   box-sizing: border-box;
 }
@@ -121,38 +333,46 @@
   flex: 1 1 0;
 }
 
-@media (pointer: coarse) {
-  .textarea {
-    font-size: 15px;
-    line-height: 22px;
-  }
-}
-
-@media (pointer: coarse) and (max-width: 600px) {
+@media (max-width: 600px) {
   .dialog.dialog {
     width: 100%;
-    height: min(88dvh, 680px);
+    height: 100%;
   }
 
-  .metaBar {
-    padding: 0 16px 10px;
+  .headerBar {
+    padding: 10px 10px 10px 16px;
   }
 
-  .editorWrap {
-    padding: 0 16px 12px;
+  .toolbar {
+    padding: 8px 12px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .corruptedBanner,
+  .infoBanner,
+  .errorBanner {
+    margin: 8px 12px 0;
+  }
+
+  .checkpointEmpty,
+  .checkpointRow {
+    padding-inline: 14px;
+  }
+
+  .editorArea {
+    padding: 0;
+  }
+
+  .textarea {
+    border: 0;
+    border-radius: 0;
+    padding: 12px 14px;
+    font-size: 13.5px;
+    line-height: 21px;
   }
 
   .footerBar {
-    padding: 12px 16px max(14px, env(safe-area-inset-bottom));
-  }
-}
-
-@media (pointer: coarse) and (max-height: 480px) {
-  .dialog.dialog {
-    height: min(92dvh, 440px);
-  }
-
-  .textarea {
-    min-height: 120px;
+    padding: 10px 14px max(12px, env(safe-area-inset-bottom));
   }
 }

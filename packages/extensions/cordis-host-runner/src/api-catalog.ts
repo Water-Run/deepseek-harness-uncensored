@@ -924,10 +924,34 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'The stored YAML content.',
       },
       {
-        signature: 'async writeDocument(content: string): Promise<void>',
-        description: 'Validate, atomically persist, and reconcile raw profile patch YAML text under the profile lock. Rejects syntax errors or non-sequence roots before touching disk, and restores the prior file and Loader state if reconciliation fails.',
-        parameters: [{ name: 'content', description: 'Complete YAML document to save as the profile patch.' }],
-        returns: 'Fulfillment after Loader reconciliation completes.',
+        signature: 'async inspectDocument(): Promise<DocumentInspection>',
+        description: 'Inspect the current profile patch YAML text, corruption diagnostics, and checkpoint list. Never throws on corrupted YAML so the editor can offer recovery and checkpoint restore.',
+        parameters: [],
+        returns: 'Stored content, validation state, and checkpoints newest first.',
+      },
+      {
+        signature: 'async createDocumentCheckpoint( label?: string, snapshotContent?: string, ): Promise<{ checkpoint: DocumentCheckpoint; checkpoints: DocumentCheckpoint[] }>',
+        description: 'Record a durable checkpoint of the current profile patch on disk (or supplied content).',
+        parameters: [{ name: 'label', description: 'Optional short user label for this checkpoint.' }, { name: 'snapshotContent', description: 'Optional YAML content to snapshot; defaults to the file currently on disk.' }],
+        returns: 'The created checkpoint and updated checkpoint list.',
+      },
+      {
+        signature: 'async listDocumentCheckpoints(): Promise<DocumentCheckpoint[]>',
+        description: 'List recorded profile-patch checkpoints newest first.',
+        parameters: [],
+        returns: 'Available checkpoints stored beside the profile patch.',
+      },
+      {
+        signature: 'async writeDocument( content: string, backupReason: \'auto-before-save\' | \'auto-before-restore\' = \'auto-before-save\', ): Promise<DocumentCheckpoint[]>',
+        description: 'Validate, atomically persist, and reconcile raw profile patch YAML text under the profile lock. Automatically records a pre-save checkpoint (or corrupted-file backup when the file on disk is damaged), validates active plugin schemas before touching disk, and restores the prior file and Loader state if reconciliation fails.',
+        parameters: [{ name: 'content', description: 'Complete YAML document to save as the profile patch.' }, { name: 'backupReason', description: 'Checkpoint reason recorded for the replaced document.' }],
+        returns: 'Updated checkpoint list after Loader reconciliation completes.',
+      },
+      {
+        signature: 'async restoreDocumentCheckpoint(id: string): Promise<DocumentInspection>',
+        description: 'Restore a previously recorded checkpoint, validating and applying it live through Loader. Preserves the replaced file in a pre-restore or corrupted backup checkpoint first.',
+        parameters: [{ name: 'id', description: 'Checkpoint identifier from {@link inspectDocument} or {@link listDocumentCheckpoints}.' }],
+        returns: 'Fresh document inspection after the restore completes.',
       },
       {
         signature: 'entries(): Entry[]',
@@ -5552,10 +5576,28 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'Current YAML text of the active profile patch.',
       },
       {
-        signature: 'writeDocument(content: string): Promise<void>',
-        description: 'Validate, save, and reconcile raw profile patch YAML text.',
+        signature: 'inspectDocument(): Promise<DocumentInspection>',
+        description: 'Inspect the profile patch text, corruption state, and available checkpoints.',
+        parameters: [],
+        returns: 'Stored YAML text, corruption diagnostics, and checkpoints newest first.',
+      },
+      {
+        signature: 'writeDocument(content: string): Promise<DocumentCheckpoint[]>',
+        description: 'Validate, save, and reconcile raw profile patch YAML text, recording an automatic checkpoint first.',
         parameters: [{ name: 'content', description: 'Complete YAML document to persist.' }],
-        returns: 'Fulfillment after atomic persistence and Loader reconciliation.',
+        returns: 'Updated checkpoint list after atomic persistence and Loader reconciliation.',
+      },
+      {
+        signature: 'createDocumentCheckpoint( label?: string, snapshotContent?: string, ): Promise<{ checkpoint: DocumentCheckpoint; checkpoints: DocumentCheckpoint[] }>',
+        description: 'Record a durable manual checkpoint of the current profile patch (or supplied text).',
+        parameters: [{ name: 'label', description: 'Optional short label for this checkpoint.' }, { name: 'snapshotContent', description: 'Optional YAML content to snapshot instead of reading disk.' }],
+        returns: 'The created checkpoint and updated checkpoint list.',
+      },
+      {
+        signature: 'restoreDocumentCheckpoint(id: string): Promise<DocumentInspection>',
+        description: 'Restore a previously recorded checkpoint and apply it live.',
+        parameters: [{ name: 'id', description: 'Checkpoint identifier to restore.' }],
+        returns: 'Fresh document inspection after restore completes.',
       },
       {
         signature: 'describe(options?: SettingsDescribeOptions): SettingsDescriptor[]',
@@ -5622,17 +5664,31 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: '@Remote async readSettingsDocument(signal: AbortSignal): Promise<SettingsDocumentContentValue>',
-        description: 'Read the provider-owned configuration document for in-app viewing and editing.',
+        description: 'Read the provider-owned configuration document, corruption diagnostics, and checkpoints for in-app editing.',
         parameters: [{ name: 'signal', description: 'caller lifetime; abort cancels the read before returning.' }],
-        returns: 'file basename and raw YAML content without exposing Host directories.',
+        returns: 'file basename, YAML content, validation state, and checkpoints without exposing Host directories.',
         throws: ['RemoteError when no provider is mounted, preparation fails, or reading fails.'],
       },
       {
         signature: '@Remote async writeSettingsDocument(content: string, signal: AbortSignal): Promise<SettingsDocumentSaveValue>',
-        description: 'Validate, atomically persist, and reconcile edited configuration document text.',
+        description: 'Validate, atomically persist, and reconcile edited configuration document text. Automatically records a pre-save checkpoint before replacing the file.',
         parameters: [{ name: 'content', description: 'full YAML text to write into the active profile patch.' }, { name: 'signal', description: 'caller lifetime; checked before beginning the write.' }],
-        returns: 'confirmation after Loader reconciliation succeeds.',
+        returns: 'confirmation and updated checkpoint list after Loader reconciliation succeeds.',
         throws: ['RemoteError when the payload is invalid, cancelled, or rejected by YAML/Loader validation.'],
+      },
+      {
+        signature: '@Remote async createSettingsCheckpoint( label: string | undefined, signal: AbortSignal, ): Promise<SettingsDocumentCheckpointValue>',
+        description: 'Create a manual configuration checkpoint on the Host before editing or experimenting.',
+        parameters: [{ name: 'label', description: 'optional short label describing the checkpoint.' }, { name: 'signal', description: 'caller lifetime; checked before recording.' }],
+        returns: 'the newly recorded checkpoint and updated checkpoint list.',
+        throws: ['RemoteError when the payload is invalid, cancelled, or checkpoint storage fails.'],
+      },
+      {
+        signature: '@Remote async restoreSettingsCheckpoint(id: string, signal: AbortSignal): Promise<SettingsDocumentContentValue>',
+        description: 'Restore a recorded configuration checkpoint, validating and applying it live through Loader.',
+        parameters: [{ name: 'id', description: 'checkpoint identifier returned by `readSettingsDocument` or `createSettingsCheckpoint`.' }, { name: 'signal', description: 'caller lifetime; checked before starting the restore.' }],
+        returns: 'refreshed file basename, restored YAML content, and updated checkpoint list.',
+        throws: ['RemoteError when the id is invalid, missing, cancelled, or rejected by validation.'],
       },
     ],
   },
@@ -9811,6 +9867,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'DirectoryResource',
     declaration: 'export interface DirectoryResource {\n    readonly kind: \'dir\';\n    readonly path: string;\n}',
+  },
+  {
+    name: 'DocumentCheckpoint',
+    declaration: 'export interface DocumentCheckpoint {\n    readonly id: string;\n    readonly createdAt: number;\n    readonly reason: DocumentCheckpointReason;\n    readonly label?: string;\n    readonly bytes: number;\n}',
+  },
+  {
+    name: 'DocumentCheckpointReason',
+    declaration: 'export type DocumentCheckpointReason = \'manual\' | \'auto-before-save\' | \'auto-before-restore\' | \'corrupted-backup\';',
+  },
+  {
+    name: 'DocumentInspection',
+    declaration: 'export interface DocumentInspection {\n    readonly content: string;\n    readonly corrupted: boolean;\n    readonly diagnostic?: string;\n    readonly checkpoints: readonly DocumentCheckpoint[];\n}',
   },
   {
     name: 'DocumentRenderer',
@@ -14105,8 +14173,20 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SettingsDescriptor {\n    ns: SettingsNamespace;\n    autoGenerate: boolean;\n    schema: unknown;\n    value: unknown;\n    revision: number;\n    base?: unknown;\n    user?: unknown;\n    applies: \'live\';\n    secrets?: RedactedSecret[];\n}',
   },
   {
+    name: 'SettingsDocumentCheckpoint',
+    declaration: 'export interface SettingsDocumentCheckpoint {\n    readonly id: string;\n    readonly createdAt: number;\n    readonly reason: SettingsDocumentCheckpointReason;\n    readonly label?: string;\n    readonly bytes: number;\n}',
+  },
+  {
+    name: 'SettingsDocumentCheckpointReason',
+    declaration: 'export type SettingsDocumentCheckpointReason = \'manual\' | \'auto-before-save\' | \'auto-before-restore\' | \'corrupted-backup\';',
+  },
+  {
+    name: 'SettingsDocumentCheckpointValue',
+    declaration: 'export interface SettingsDocumentCheckpointValue {\n    readonly checkpoint: SettingsDocumentCheckpoint;\n    readonly checkpoints: readonly SettingsDocumentCheckpoint[];\n}',
+  },
+  {
     name: 'SettingsDocumentContentValue',
-    declaration: 'export interface SettingsDocumentContentValue {\n    readonly fileName: string;\n    readonly content: string;\n}',
+    declaration: 'export interface SettingsDocumentContentValue {\n    readonly fileName: string;\n    readonly content: string;\n    readonly corrupted?: boolean;\n    readonly diagnostic?: string;\n    readonly checkpoints?: readonly SettingsDocumentCheckpoint[];\n}',
   },
   {
     name: 'SettingsDocumentOpenValue',
@@ -14114,7 +14194,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SettingsDocumentSaveValue',
-    declaration: 'export interface SettingsDocumentSaveValue {\n    readonly saved: true;\n}',
+    declaration: 'export interface SettingsDocumentSaveValue {\n    readonly saved: true;\n    readonly checkpoints?: readonly SettingsDocumentCheckpoint[];\n}',
   },
   {
     name: 'SettingsNamespace',

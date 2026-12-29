@@ -1,6 +1,7 @@
 /** Profile-owned configuration edits, serialized with Loader hot reload. */
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { randomBytes } from 'node:crypto'
+import { mkdir, readFile, unlink } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { Context, FiberState, Service } from '@deepseek-ai/cordis'
 import { parseEntryYaml, type PatchOptions } from '@deepseek-ai/cordis-plugin-include'
@@ -33,6 +34,52 @@ export interface RowInsert {
   readonly config: Record<string, unknown>
   /** Add the row switched off. */
   readonly off?: true
+}
+
+/** Why a profile-patch checkpoint was recorded. */
+export type DocumentCheckpointReason =
+  | 'manual'
+  | 'auto-before-save'
+  | 'auto-before-restore'
+  | 'corrupted-backup'
+
+/** Metadata describing one saved profile-patch checkpoint on disk. */
+export interface DocumentCheckpoint {
+  /** Opaque checkpoint identifier (`<timestamp>-<hex>`). */
+  readonly id: string
+  /** Epoch milliseconds when this checkpoint was recorded. */
+  readonly createdAt: number
+  /** Reason this checkpoint was created. */
+  readonly reason: DocumentCheckpointReason
+  /** Optional user label for manual checkpoints. */
+  readonly label?: string
+  /** UTF-8 byte length of the saved YAML text. */
+  readonly bytes: number
+}
+
+/** Result of inspecting the active profile patch on disk for editing and recovery. */
+export interface DocumentInspection {
+  /** Stored YAML text (`[]\n` when absent). */
+  readonly content: string
+  /** Whether the stored text currently fails YAML or patch-sequence validation. */
+  readonly corrupted: boolean
+  /** Validation error text when `corrupted` is true. */
+  readonly diagnostic?: string
+  /** Available checkpoints, newest first. */
+  readonly checkpoints: readonly DocumentCheckpoint[]
+}
+
+const MAX_DOCUMENT_CHECKPOINTS = 20
+const CHECKPOINT_ID_PATTERN = /^[a-zA-Z0-9_-]{4,64}$/u
+
+function parseValidatedPatch(content: string): PatchOptions[] {
+  const document = parseDocument(content, {
+    customTags: [{ tag: 'tag:yaml.org,2002:js', resolve: (value: string) => value }],
+  })
+  if (document.errors[0] !== undefined) throw document.errors[0]
+  if (document.contents === null) return []
+  if (!isSeq(document.contents)) throw new Error('Profile patch must be a YAML sequence')
+  return parseEntryYaml(content) as PatchOptions[]
 }
 
 /** A row as the profile patch's insert list holds it. */
@@ -110,6 +157,74 @@ export class ConfigEditor extends Service {
   /** The profile patch edited by this service. */
   get documentPath(): string { return this.ownerContext.profileContext.patchPath }
 
+  private get checkpointDir(): string { return join(dirname(this.documentPath), '.config-checkpoints') }
+
+  private get checkpointIndexPath(): string { return join(this.checkpointDir, 'index.json') }
+
+  private async readCheckpointIndex(): Promise<DocumentCheckpoint[]> {
+    try {
+      const raw = await readFile(this.checkpointIndexPath, 'utf8')
+      const parsed = JSON.parse(raw) as { items?: unknown }
+      if (!Array.isArray(parsed.items)) return []
+      return parsed.items.filter((item): item is DocumentCheckpoint => (
+        typeof item === 'object' && item !== null
+        && typeof (item as DocumentCheckpoint).id === 'string'
+        && CHECKPOINT_ID_PATTERN.test((item as DocumentCheckpoint).id)
+        && typeof (item as DocumentCheckpoint).createdAt === 'number'
+        && typeof (item as DocumentCheckpoint).reason === 'string'
+        && typeof (item as DocumentCheckpoint).bytes === 'number'
+      ))
+    } catch (error) {
+      // Missing or damaged checkpoint index degrades cleanly to an empty history without blocking recovery.
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        this.ownerContext.logger.warn('Failed to read configuration checkpoint index', error)
+      }
+      return []
+    }
+  }
+
+  private async recordCheckpoint(
+    content: string,
+    reason: DocumentCheckpointReason,
+    label?: string,
+  ): Promise<{ checkpoint: DocumentCheckpoint; checkpoints: DocumentCheckpoint[] }> {
+    const existing = await this.readCheckpointIndex()
+    const latest = existing[0]
+    if (reason !== 'manual' && latest !== undefined && latest.reason === reason) {
+      try {
+        const previousText = await readFile(join(this.checkpointDir, `${latest.id}.yml`), 'utf8')
+        if (previousText === content) return { checkpoint: latest, checkpoints: existing }
+      } catch (error) {
+        // Missing latest snapshot file means we must write a fresh checkpoint below.
+        void error
+      }
+    }
+    await mkdir(this.checkpointDir, { recursive: true, mode: 0o700 })
+    const now = Date.now()
+    const id = `${now}-${randomBytes(4).toString('hex')}`
+    const trimmedLabel = label?.trim()
+    const checkpoint: DocumentCheckpoint = {
+      id,
+      createdAt: now,
+      reason,
+      ...(trimmedLabel !== undefined && trimmedLabel !== '' ? { label: trimmedLabel.slice(0, 80) } : {}),
+      bytes: Buffer.byteLength(content, 'utf8'),
+    }
+    await writeFileAtomic(join(this.checkpointDir, `${id}.yml`), content, { mode: 0o600 })
+    const next = [checkpoint, ...existing]
+    const pruned = next.slice(MAX_DOCUMENT_CHECKPOINTS)
+    const kept = next.slice(0, MAX_DOCUMENT_CHECKPOINTS)
+    await writeFileAtomic(this.checkpointIndexPath, `${JSON.stringify({ version: 1, items: kept }, null, 2)}\n`, { mode: 0o600 })
+    for (const stale of pruned) {
+      try { await unlink(join(this.checkpointDir, `${stale.id}.yml`)) }
+      catch (error) {
+        // Pruned file may already be gone; index no longer references it.
+        void error
+      }
+    }
+    return { checkpoint, checkpoints: kept }
+  }
+
   /** Read the current profile patch YAML text; an absent file reads as an empty sequence.
    * @returns The stored YAML content.
    */
@@ -121,30 +236,118 @@ export class ConfigEditor extends Service {
     }
   }
 
+  /** Inspect the current profile patch YAML text, corruption diagnostics, and checkpoint list.
+   * Never throws on corrupted YAML so the editor can offer recovery and checkpoint restore.
+   * @returns Stored content, validation state, and checkpoints newest first.
+   */
+  async inspectDocument(): Promise<DocumentInspection> {
+    const content = await this.readDocument()
+    const checkpoints = await this.readCheckpointIndex()
+    try {
+      parseValidatedPatch(content)
+      return { content, corrupted: false, checkpoints }
+    } catch (error) {
+      const diagnostic = error instanceof Error ? error.message : String(error)
+      return { content, corrupted: true, diagnostic, checkpoints }
+    }
+  }
+
+  /** Record a durable checkpoint of the current profile patch on disk (or supplied content).
+   * @param label - Optional short user label for this checkpoint.
+   * @param snapshotContent - Optional YAML content to snapshot; defaults to the file currently on disk.
+   * @returns The created checkpoint and updated checkpoint list.
+   */
+  async createDocumentCheckpoint(
+    label?: string,
+    snapshotContent?: string,
+  ): Promise<{ checkpoint: DocumentCheckpoint; checkpoints: DocumentCheckpoint[] }> {
+    return this.exclusive(async () => {
+      const content = snapshotContent ?? await this.readDocument()
+      let corrupted = false
+      try { parseValidatedPatch(content) }
+      catch (error) {
+        // Snapshotting damaged YAML marks it as a corrupted backup rather than failing.
+        void error
+        corrupted = true
+      }
+      return this.recordCheckpoint(content, corrupted ? 'corrupted-backup' : 'manual', label)
+    })
+  }
+
+  /** List recorded profile-patch checkpoints newest first.
+   * @returns Available checkpoints stored beside the profile patch.
+   */
+  async listDocumentCheckpoints(): Promise<DocumentCheckpoint[]> {
+    return this.readCheckpointIndex()
+  }
+
   /** Validate, atomically persist, and reconcile raw profile patch YAML text under the profile lock.
-   * Rejects syntax errors or non-sequence roots before touching disk, and restores the prior file and
+   * Automatically records a pre-save checkpoint (or corrupted-file backup when the file on disk is
+   * damaged), validates active plugin schemas before touching disk, and restores the prior file and
    * Loader state if reconciliation fails.
    * @param content - Complete YAML document to save as the profile patch.
-   * @returns Fulfillment after Loader reconciliation completes.
+   * @param backupReason - Checkpoint reason recorded for the replaced document.
+   * @returns Updated checkpoint list after Loader reconciliation completes.
    */
-  async writeDocument(content: string): Promise<void> {
+  async writeDocument(
+    content: string,
+    backupReason: 'auto-before-save' | 'auto-before-restore' = 'auto-before-save',
+  ): Promise<DocumentCheckpoint[]> {
+    return this.exclusive(async () => this.applyValidatedDocument(content, backupReason))
+  }
+
+  /** Restore a previously recorded checkpoint, validating and applying it live through Loader.
+   * Preserves the replaced file in a pre-restore or corrupted backup checkpoint first.
+   * @param id - Checkpoint identifier from {@link inspectDocument} or {@link listDocumentCheckpoints}.
+   * @returns Fresh document inspection after the restore completes.
+   */
+  async restoreDocumentCheckpoint(id: string): Promise<DocumentInspection> {
+    if (!CHECKPOINT_ID_PATTERN.test(id)) throw new Error(`Invalid checkpoint id "${id}"`)
     await this.exclusive(async () => {
-      const document = parseDocument(content, {
-        customTags: [{ tag: 'tag:yaml.org,2002:js', resolve: (value: string) => value }],
-      })
-      if (document.errors[0] !== undefined) throw document.errors[0]
-      if (!isSeq(document.contents)) throw new Error('Profile patch must be a YAML sequence')
-      const parsed = parseEntryYaml(content) as PatchOptions[]
-      const path = this.documentPath
-      let before: string
-      try { before = await readFile(path, 'utf8') }
-      catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
-        before = '[]\n'
-      }
-      const profile = this.ownerContext.profileContext
-      const beforePatches = readProfilePatches('dsh', profile)
+      const index = await this.readCheckpointIndex()
+      if (!index.some(item => item.id === id)) throw new Error(`Checkpoint "${id}" was not found`)
+      const targetContent = await readFile(join(this.checkpointDir, `${id}.yml`), 'utf8')
+      await this.applyValidatedDocument(targetContent, 'auto-before-restore')
+    })
+    return this.inspectDocument()
+  }
+
+  private async applyValidatedDocument(
+    content: string,
+    backupReason: 'auto-before-save' | 'auto-before-restore',
+  ): Promise<DocumentCheckpoint[]> {
+    const parsed = parseValidatedPatch(content)
+    const path = this.documentPath
+    let before: string
+    try { before = await readFile(path, 'utf8') }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      before = '[]\n'
+    }
+    let beforeCorrupted = false
+    try { parseValidatedPatch(before) }
+    catch (error) {
+      // A corrupted file on disk must never prevent saving a valid replacement or restoring a checkpoint.
+      void error
+      beforeCorrupted = true
+    }
+    let checkpoints = await this.readCheckpointIndex()
+    if (before !== content) {
+      const recorded = await this.recordCheckpoint(before, beforeCorrupted ? 'corrupted-backup' : backupReason)
+      checkpoints = recorded.checkpoints
+    }
+    const profile = this.ownerContext.profileContext
+    let beforePatches: PatchOptions[] | undefined
+    if (beforeCorrupted) {
+      // `loadProfileDirectory` parses the on-disk patch file; write the validated
+      // candidate first after backing up the damaged file, restoring on failure.
+      await writeFileAtomic(path, content, { mode: 0o600 })
+    }
+    try {
       const loaded = loadProfileDirectory('dsh', profile.dir, profile.installAnchor)
+      beforePatches = beforeCorrupted
+        ? undefined
+        : readProfilePatches('dsh', profile)
       const patches = readProfilePatches('dsh', profile, { ...loaded, patches: parsed })
       const disabledIds = new Set(parsed.filter(patch => patch.disabled === true && typeof patch.id === 'string').map(patch => patch.id as string))
       const effective = flatten(composeEntries([patches]))
@@ -155,17 +358,18 @@ export class ConfigEditor extends Service {
         if (row !== undefined) entry.fiber.resolveConfig(row.config ?? {})
         requiredIds.push(entry.options.id)
       }
-      await writeFileAtomic(path, content, { mode: 0o600 })
-      try {
-        await this.reconcile(patches, requiredIds)
-      } catch (error) {
-        await writeFileAtomic(path, before, { mode: 0o600 })
+      if (!beforeCorrupted) await writeFileAtomic(path, content, { mode: 0o600 })
+      await this.reconcile(patches, requiredIds)
+    } catch (error) {
+      await writeFileAtomic(path, before, { mode: 0o600 })
+      if (beforePatches !== undefined) {
         await this.reconcile(beforePatches).catch((restoreError: unknown) => {
           this.ownerContext.logger.warn('Prior profile patches did not reconcile after a rejected document write', restoreError)
         })
-        throw error
       }
-    })
+      throw error
+    }
+    return checkpoints
   }
 
   /** Addressable profile rows; nested Includes have independent configuration ownership.
@@ -398,12 +602,16 @@ export class ConfigEditor extends Service {
   }
 
   /** Run one profile write under the profile lock, alone with respect to hot reloads. */
-  private async exclusive(run: () => Promise<void>): Promise<void> {
+  private async exclusive<T>(run: () => Promise<T>): Promise<T> {
+    let result!: T
     const locked = async (): Promise<void> => {
-      await withFileLock(join(this.ownerContext.profileContext.dir, 'package.json'), run)
+      await withFileLock(join(this.ownerContext.profileContext.dir, 'package.json'), async () => {
+        result = await run()
+      })
     }
     const hmr = this.ownerContext.get('hmr')
     await (hmr === undefined ? locked() : hmr.runExclusive(locked))
+    return result
   }
 
   /** Reconcile the Loader with the patch files as they are; `entry` must exist before and after.

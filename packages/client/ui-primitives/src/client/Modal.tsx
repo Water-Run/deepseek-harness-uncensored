@@ -24,6 +24,8 @@ interface ModalBaseProps {
   enter?: 'rise' | 'fade'
   /** Present as a bottom-anchored sheet on narrow/short touch screens; tablets and desktop stay centered. */
   mobileSheet?: boolean
+  /** Fill the viewport edge-to-edge on phone viewports (<= 600px); tablets and desktop stay centered. */
+  mobileFullscreen?: boolean
 }
 
 type ModalProps = ModalBaseProps & (
@@ -56,11 +58,13 @@ type ModalProps = ModalBaseProps & (
  * header/close/body chrome); mask, card, Escape, and aria-label remain.
  * @param props.onKeyDownCapture - handle a nested dialog's keys before the document Escape listeners.
  * @param props.mobileSheet - dock as a bottom sheet on phone/short-landscape touch viewports.
+ * @param props.mobileFullscreen - expand edge-to-edge on phone viewports (<= 600px).
  * @returns The overlay tree, retained inert for a 120 ms exit after closing; reduced motion removes it immediately.
  */
 export function Modal({
   open, onClose, title, closeLabel, description, children, footer, className, contentClassName,
-  onKeyDownCapture, headless = false, compactHeight = false, backdropBlur = true, shortcutModal, tone, enter = 'rise', mobileSheet = false,
+  onKeyDownCapture, headless = false, compactHeight = false, backdropBlur = true, shortcutModal, tone, enter = 'rise',
+  mobileSheet = false, mobileFullscreen = false,
 }: ModalProps) {
   const dialog = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
@@ -86,6 +90,7 @@ export function Modal({
         data-enter={enter}
         data-compact-height={compactHeight || undefined}
         data-mobile-sheet-modal={mobileSheet ? 'true' : undefined}
+        data-mobile-fullscreen-modal={mobileFullscreen ? 'true' : undefined}
         className={clsx(css.dialog, !headless && tone === 'warning' && css.warning, className)}
         role={open ? 'dialog' : undefined}
         aria-modal={open || undefined}

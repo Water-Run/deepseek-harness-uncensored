@@ -159,13 +159,40 @@ Persist complete raw configs and profile rows, and apply them through the normal
  */
 async readDocument(): Promise<string>
 
+/** Inspect the current profile patch YAML text, corruption diagnostics, and checkpoint list.
+ * Never throws on corrupted YAML so the editor can offer recovery and checkpoint restore.
+ * @returns Stored content, validation state, and checkpoints newest first.
+ */
+async inspectDocument(): Promise<DocumentInspection>
+
+/** Record a durable checkpoint of the current profile patch on disk (or supplied content).
+ * @param label - Optional short user label for this checkpoint.
+ * @param snapshotContent - Optional YAML content to snapshot; defaults to the file currently on disk.
+ * @returns The created checkpoint and updated checkpoint list.
+ */
+async createDocumentCheckpoint( label?: string, snapshotContent?: string, ): Promise<{ checkpoint: DocumentCheckpoint; checkpoints: DocumentCheckpoint[] }>
+
+/** List recorded profile-patch checkpoints newest first.
+ * @returns Available checkpoints stored beside the profile patch.
+ */
+async listDocumentCheckpoints(): Promise<DocumentCheckpoint[]>
+
 /** Validate, atomically persist, and reconcile raw profile patch YAML text under the profile lock.
- * Rejects syntax errors or non-sequence roots before touching disk, and restores the prior file and
+ * Automatically records a pre-save checkpoint (or corrupted-file backup when the file on disk is
+ * damaged), validates active plugin schemas before touching disk, and restores the prior file and
  * Loader state if reconciliation fails.
  * @param content - Complete YAML document to save as the profile patch.
- * @returns Fulfillment after Loader reconciliation completes.
+ * @param backupReason - Checkpoint reason recorded for the replaced document.
+ * @returns Updated checkpoint list after Loader reconciliation completes.
  */
-async writeDocument(content: string): Promise<void>
+async writeDocument( content: string, backupReason: 'auto-before-save' | 'auto-before-restore' = 'auto-before-save', ): Promise<DocumentCheckpoint[]>
+
+/** Restore a previously recorded checkpoint, validating and applying it live through Loader.
+ * Preserves the replaced file in a pre-restore or corrupted backup checkpoint first.
+ * @param id - Checkpoint identifier from {@link inspectDocument} or {@link listDocumentCheckpoints}.
+ * @returns Fresh document inspection after the restore completes.
+ */
+async restoreDocumentCheckpoint(id: string): Promise<DocumentInspection>
 
 /** Addressable profile rows; nested Includes have independent configuration ownership.
  * @returns Active entries with unique profile patch ids.

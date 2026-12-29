@@ -341,6 +341,14 @@
   transition: none;
 }
 
+.frame[data-sidebar-fullscreen] .sidebarCol {
+  width: 100%;
+}
+
+.frame[data-sidebar-fullscreen] .drawerMask {
+  backdrop-filter: none;
+}
+
 .drawerMask {
   position: absolute;
   inset: var(--dsh-frame-chrome-top, 0px) 0 0;

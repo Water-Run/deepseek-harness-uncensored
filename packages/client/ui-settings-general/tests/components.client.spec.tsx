@@ -306,6 +306,74 @@ describe('SettingsDocumentAction', () => {
     expect(writeDocument).toHaveBeenCalledWith('- id: first\n')
     expect(await screen.findByText('Configuration file saved and applied')).toBeTruthy()
   })
+
+  it('supports creating checkpoints, listing and restoring checkpoints, and recovering a corrupted document', async () => {
+    const checkpoint = { id: 'cp-good', createdAt: Date.UTC(2026, 11, 29, 9, 0, 0), reason: 'manual' as const, bytes: 12 }
+    const readDocument = vi.fn(() => Promise.resolve({
+      ok: true as const,
+      value: {
+        fileName: 'cordis.patch.yml',
+        content: '- id: [broken\n',
+        corrupted: true,
+        diagnostic: 'Unexpected end of YAML flow sequence',
+        checkpoints: [checkpoint],
+      },
+    }))
+    const createCheckpoint = vi.fn(() => Promise.resolve({
+      ok: true as const,
+      value: {
+        checkpoint: { id: 'cp-2', createdAt: Date.UTC(2026, 11, 29, 9, 5, 0), reason: 'corrupted-backup' as const, bytes: 14 },
+        checkpoints: [
+          { id: 'cp-2', createdAt: Date.UTC(2026, 11, 29, 9, 5, 0), reason: 'corrupted-backup' as const, bytes: 14 },
+          checkpoint,
+        ],
+      },
+    }))
+    const restoreCheckpoint = vi.fn(() => Promise.resolve({
+      ok: true as const,
+      value: {
+        fileName: 'cordis.patch.yml',
+        content: '- id: first\n',
+        corrupted: false,
+        checkpoints: [checkpoint],
+      },
+    }))
+    const describe = vi.fn(() => Promise.resolve({
+      ok: true as const,
+      value: { writable: true, hasDocument: true, canOpenDocumentNatively: false, namespaces: [] },
+    }))
+    const controller = derivedDocumentStore({
+      settings: {
+        describe,
+        openSettingsDocument: vi.fn(),
+        readSettingsDocument: readDocument,
+        writeSettingsDocument: vi.fn(),
+        createSettingsCheckpoint: createCheckpoint,
+        restoreSettingsCheckpoint: restoreCheckpoint,
+      },
+    })
+    render(<><SettingsDocumentAction
+      {...kit}
+      t={t}
+      controller={controller}
+      useSnapshot={bindSnapshotSelector(controller.store)}
+    /><SettingsDocumentToast {...kit} t={t} controller={controller} useSnapshot={bindSnapshotSelector(controller.store)} /></>)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Open configuration file' }))
+    expect(await screen.findByText('Configuration file is corrupted')).toBeTruthy()
+    expect(screen.getByText('Unexpected end of YAML flow sequence')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create checkpoint' }))
+    expect(createCheckpoint).toHaveBeenCalledTimes(1)
+    expect(await screen.findByText('Configuration checkpoint saved')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restore latest valid checkpoint' }))
+    expect(restoreCheckpoint).toHaveBeenCalledWith('cp-good')
+    await waitFor(() => {
+      expect((screen.getByRole('textbox', { name: 'Configuration file content (YAML)' }) as HTMLTextAreaElement).value).toBe('- id: first\n')
+    })
+    expect(screen.queryByText('Configuration file is corrupted')).toBeNull()
+  })
 })
 
 it('reports a failed developer-tool write and allows retry', async () => {

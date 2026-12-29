@@ -6,7 +6,7 @@ import { parse } from 'yaml'
 import { Context, FiberState, Service, resolveConfig, type Fiber } from '@deepseek-ai/cordis'
 import type z from '@deepseek-ai/schemastery'
 import { interpolate, type Entry } from '@deepseek-ai/cordis-plugin-loader'
-import type {} from '@deepseek-ai/dsh-config-editor'
+import type { DocumentCheckpoint, DocumentInspection } from '@deepseek-ai/dsh-config-editor'
 import type {} from '@deepseek-ai/dsh-app-boot'
 import { redactSecrets, type RedactedSecret } from './redact.ts'
 import { isVolatilePath, plainConfig, projectForm, volatileForm } from './schema.ts'
@@ -298,11 +298,33 @@ export class SettingsForms extends Service {
    * @returns Current YAML text of the active profile patch.
    */
   readDocument(): Promise<string> { return this.ownerContext.configEditor.readDocument() }
-  /** Validate, save, and reconcile raw profile patch YAML text.
-   * @param content - Complete YAML document to persist.
-   * @returns Fulfillment after atomic persistence and Loader reconciliation.
+  /** Inspect the profile patch text, corruption state, and available checkpoints.
+   * @returns Stored YAML text, corruption diagnostics, and checkpoints newest first.
    */
-  writeDocument(content: string): Promise<void> { return this.ownerContext.configEditor.writeDocument(content) }
+  inspectDocument(): Promise<DocumentInspection> { return this.ownerContext.configEditor.inspectDocument() }
+  /** Validate, save, and reconcile raw profile patch YAML text, recording an automatic checkpoint first.
+   * @param content - Complete YAML document to persist.
+   * @returns Updated checkpoint list after atomic persistence and Loader reconciliation.
+   */
+  writeDocument(content: string): Promise<DocumentCheckpoint[]> { return this.ownerContext.configEditor.writeDocument(content) }
+  /** Record a durable manual checkpoint of the current profile patch (or supplied text).
+   * @param label - Optional short label for this checkpoint.
+   * @param snapshotContent - Optional YAML content to snapshot instead of reading disk.
+   * @returns The created checkpoint and updated checkpoint list.
+   */
+  createDocumentCheckpoint(
+    label?: string,
+    snapshotContent?: string,
+  ): Promise<{ checkpoint: DocumentCheckpoint; checkpoints: DocumentCheckpoint[] }> {
+    return this.ownerContext.configEditor.createDocumentCheckpoint(label, snapshotContent)
+  }
+  /** Restore a previously recorded checkpoint and apply it live.
+   * @param id - Checkpoint identifier to restore.
+   * @returns Fresh document inspection after restore completes.
+   */
+  restoreDocumentCheckpoint(id: string): Promise<DocumentInspection> {
+    return this.ownerContext.configEditor.restoreDocumentCheckpoint(id)
+  }
 
   /** Read active plugin schemas and their live values.
    * @param options Whether a read strips schema-declared secret fields.

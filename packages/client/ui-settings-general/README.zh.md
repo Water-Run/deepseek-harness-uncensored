@@ -60,7 +60,7 @@ Web 与桌面端的通用设置底部显示当前发布版本，使用构建注�
 
 ### 打开配置文件
 
-在回环浏览器上，只有当宿主确认可准备好一份由提供方持有的本地文档时，外壳才渲染**打开配置文件**。当宿主具备原生打开能力（`canOpenDocumentNatively` 不为 `false`）时，该操作会在原生文本编辑器中打开该文档（macOS 上绕过浏览器文件关联）。在 Android 或无桌面环境的 Linux 宿主上（`canOpenDocumentNatively: false`），同一入口会打开内置 YAML 配置文件编辑器弹窗（`SettingsDocumentEditor`），经 `settings/readSettingsDocument` 与 `settings/writeSettingsDocument` 读取并在通过语法及运行中插件配置校验后实时应用。远程浏览器从不注册这项操作，配置了公共 URL 的部署也不例外；它们的偏好通过 Host settings 服务持久化。
+在回环浏览器上，只有当宿主确认可准备好一份由提供方持有的本地文档时，外壳才渲染**打开配置文件**。当宿主具备原生打开能力（`canOpenDocumentNatively` 不为 `false`）时，该操作会在原生文本编辑器中打开该文档（macOS 上绕过浏览器文件关联）。在 Android 或无桌面环境的 Linux 宿主上（`canOpenDocumentNatively: false`），同一入口会打开内置 YAML 配置文件编辑器（`SettingsDocumentEditor`），经 `settings/readSettingsDocument`、`settings/writeSettingsDocument`、`settings/createSettingsCheckpoint` 与 `settings/restoreSettingsCheckpoint` 读写配置；手机端全屏展示并支持自动换行、保存前自动与手动存档点、一键还原、校验回滚以及损坏文件诊断恢复。远程浏览器从不注册这项操作，配置了公共 URL 的部署也不例外；它们的偏好通过 Host settings 服务持久化。
 
 ### 引导步骤
 

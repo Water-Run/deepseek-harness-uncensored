@@ -97,7 +97,13 @@ export function AboutDialog({ t, close, open = true, openUpdates }: {
     const timer = setTimeout(() => { setNow(Date.now()) }, Math.max(0, Math.min(notice.retryAt - Date.now(), 2 ** 31 - 1)))
     return () => { clearTimeout(timer) }
   }, [open, notice.retryAt, now])
-  return <Modal open={open} onClose={close} headless title={t('about')} enter="fade" className={css.dialog ?? ''}>
+  return <Modal open={open} onClose={close} headless mobileFullscreen title={t('about')} enter="fade" className={css.dialog ?? ''}>
+    <header className={css.mobileBar}>
+      <span className={css.mobileBarTitle}>{t('about')}</span>
+      <button type="button" className={css.mobileClose} aria-label={t('close')} onClick={close}>
+        <IconCloseOutlineRegular size={16} />
+      </button>
+    </header>
     <button type="button" className={css.close} aria-label={t('close')} onClick={close}>
       <IconCloseOutlineRegular size={16} />
     </button>

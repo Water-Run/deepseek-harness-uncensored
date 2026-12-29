@@ -685,7 +685,7 @@ internal class Development(
                         style.id = '__dshu_android_chrome';
                         style.textContent =
                           '[data-sidebar-drawer]{--dsh-frame-leading-clearance:0px !important;}' +
-                          '[data-sidebar-drawer] [data-sidebar-opener]{opacity:0 !important;pointer-events:none !important;width:0 !important;height:0 !important;padding:0 !important;margin:0 !important;overflow:hidden !important;}';
+                          '[data-sidebar-drawer] [data-sidebar-opener],[data-sidebar-drawer] [data-sidebar-toggle]{opacity:0 !important;pointer-events:none !important;width:0 !important;height:0 !important;padding:0 !important;margin:0 !important;border:0 !important;overflow:hidden !important;}';
                         (document.head || document.documentElement).appendChild(style);
                       }
                       let lastDialog = false;

@@ -2151,11 +2151,20 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
     openSettingsDocument(): RpcResult<{ opened: true }> {
       return { ok: true, value: { opened: true } }
     },
-    readSettingsDocument(): RpcResult<{ fileName: string; content: string }> {
-      return { ok: true, value: { fileName: 'cordis.patch.yml', content: '[]\n' } }
+    readSettingsDocument(): RpcResult<{ fileName: string; content: string; corrupted: false; checkpoints: [] }> {
+      return { ok: true, value: { fileName: 'cordis.patch.yml', content: '[]\n', corrupted: false, checkpoints: [] } }
     },
-    writeSettingsDocument(): RpcResult<{ saved: true }> {
-      return { ok: true, value: { saved: true } }
+    writeSettingsDocument(): RpcResult<{ saved: true; checkpoints: [] }> {
+      return { ok: true, value: { saved: true, checkpoints: [] } }
+    },
+    createSettingsCheckpoint(): RpcResult<{
+      checkpoint: { id: string; createdAt: number; reason: 'manual'; bytes: number }
+      checkpoints: []
+    }> {
+      return { ok: true, value: { checkpoint: { id: 'cp-1', createdAt: 0, reason: 'manual', bytes: 3 }, checkpoints: [] } }
+    },
+    restoreSettingsCheckpoint(): RpcResult<{ fileName: string; content: string; corrupted: false; checkpoints: [] }> {
+      return { ok: true, value: { fileName: 'cordis.patch.yml', content: '[]\n', corrupted: false, checkpoints: [] } }
     },
     openAgentPresetDirectory(agentPreset: string): RpcResult<
       { opened: true } | { opened: false; path: string }
@@ -4289,8 +4298,10 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
         case 'credentials/unset': return Promise.resolve(credentialRemotes.unset(args.ref as string))
         case 'settings/describe': return Promise.resolve(settingsRemotes.describe())
         case 'settings/canOpenAgentPresetDirectory': return Promise.resolve({ ok: true, value: true })
+        case 'settings/createSettingsCheckpoint': return Promise.resolve(settingsRemotes.createSettingsCheckpoint())
         case 'settings/openSettingsDocument': return Promise.resolve(settingsRemotes.openSettingsDocument())
         case 'settings/readSettingsDocument': return Promise.resolve(settingsRemotes.readSettingsDocument())
+        case 'settings/restoreSettingsCheckpoint': return Promise.resolve(settingsRemotes.restoreSettingsCheckpoint())
         case 'settings/writeSettingsDocument': return Promise.resolve(settingsRemotes.writeSettingsDocument())
         case 'settings/openAgentPresetDirectory': return Promise.resolve(
           settingsRemotes.openAgentPresetDirectory(args.agentPreset as string),

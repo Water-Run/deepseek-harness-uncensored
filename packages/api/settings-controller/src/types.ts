@@ -40,17 +40,54 @@ export interface SettingsDocumentOpenValue {
   readonly opened: true
 }
 
-/** Stored profile configuration document content returned for in-app editing. */
+/** Reason a configuration checkpoint was recorded. */
+export type SettingsDocumentCheckpointReason =
+  | 'manual'
+  | 'auto-before-save'
+  | 'auto-before-restore'
+  | 'corrupted-backup'
+
+/** Metadata for one durable configuration checkpoint stored on the Host. */
+export interface SettingsDocumentCheckpoint {
+  /** Opaque checkpoint identifier. */
+  readonly id: string
+  /** Epoch milliseconds when this checkpoint was recorded. */
+  readonly createdAt: number
+  /** Reason this checkpoint was created. */
+  readonly reason: SettingsDocumentCheckpointReason
+  /** Optional short label supplied for manual checkpoints. */
+  readonly label?: string
+  /** UTF-8 byte length of the saved YAML text. */
+  readonly bytes: number
+}
+
+/** Stored profile configuration document content, validation state, and checkpoints for in-app editing. */
 export interface SettingsDocumentContentValue {
   /** Basename of the configuration file (omits Host directory path). */
   readonly fileName: string
   /** Current YAML text of the active profile patch. */
   readonly content: string
+  /** Whether the stored file currently fails YAML or patch-sequence validation. */
+  readonly corrupted?: boolean
+  /** Validation diagnostic when `corrupted` is true. */
+  readonly diagnostic?: string
+  /** Available checkpoints newest first. */
+  readonly checkpoints?: readonly SettingsDocumentCheckpoint[]
 }
 
 /** Confirmation that edited profile configuration text was validated and applied. */
 export interface SettingsDocumentSaveValue {
   readonly saved: true
+  /** Updated checkpoint list after automatic pre-save backup. */
+  readonly checkpoints?: readonly SettingsDocumentCheckpoint[]
+}
+
+/** Result of creating a manual configuration checkpoint on the Host. */
+export interface SettingsDocumentCheckpointValue {
+  /** Newly recorded checkpoint metadata. */
+  readonly checkpoint: SettingsDocumentCheckpoint
+  /** Updated checkpoint list newest first. */
+  readonly checkpoints: readonly SettingsDocumentCheckpoint[]
 }
 
 /** One adapter-owned reasoning effort for an exact model route. */
