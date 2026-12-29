@@ -24,6 +24,7 @@ internal class WindowList(
     private val items = context.column()
     private val footer = context.column()
     private val scroll = ScrollView(context).apply { addView(items) }
+    private var titleHeightDp = 56
 
     init {
         orientation = VERTICAL
@@ -32,10 +33,16 @@ internal class WindowList(
         item(footer)
     }
 
+    fun setTitleHeightDp(heightDp: Int) {
+        if (titleHeightDp == heightDp) return
+        titleHeightDp = heightDp
+        title.layoutParams.height = context.dp(titleHeightDp)
+    }
+
     fun render(pool: Sessions?, palette: Palette) {
         val inset = context.dp(12)
         setPadding(inset, 0, inset, context.dp(8))
-        title.layoutParams.height = context.dp(56)
+        title.layoutParams.height = context.dp(titleHeightDp)
         setBackgroundColor(palette.surface)
         title.removeAllViews()
         items.removeAllViews()

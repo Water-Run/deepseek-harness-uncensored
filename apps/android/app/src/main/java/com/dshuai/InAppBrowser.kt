@@ -35,6 +35,7 @@ import androidx.webkit.WebViewFeature
 import java.io.ByteArrayInputStream
 import java.net.URI
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private const val OAUTH_CALLBACK_PATH = "/oauth/callback"
 private const val OAUTH_AUTHORIZED_PATH = "/dsh/authorized"
@@ -289,6 +290,9 @@ internal class InAppBrowser(
     private var receivedValidNavigation = false
     private var oauthCallbackSeen = false
     private var oauthCompleted = false
+    private var cutoutLeft = 0
+    private var cutoutRight = 0
+    private var barHeightDp = 48
 
     val isOpen get() = visibility == VISIBLE
     val activeWebView get() = webView
@@ -317,10 +321,28 @@ internal class InAppBrowser(
         theme(palette)
     }
 
+    fun applyCutoutInsets(left: Int, right: Int) {
+        if (left == cutoutLeft && right == cutoutRight) return
+        cutoutLeft = left
+        cutoutRight = right
+        bar.setPadding(context.dp(2) + cutoutLeft, 0, context.dp(2) + cutoutRight, 0)
+        body.setPadding(cutoutLeft, 0, cutoutRight, 0)
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val heightDp = (MeasureSpec.getSize(heightMeasureSpec) / resources.displayMetrics.density).roundToInt()
+        val nextHeight = toolbarHeightDp(heightDp)
+        if (nextHeight != barHeightDp) {
+            barHeightDp = nextHeight
+            bar.layoutParams.height = context.dp(barHeightDp)
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
     fun theme(value: Palette) {
         palette = value
         setBackgroundColor(value.paper)
-        bar.layoutParams.height = context.dp(48)
+        bar.layoutParams.height = context.dp(barHeightDp)
         progress.layoutParams.height = context.dp(2)
         divider.layoutParams.height = context.dp(1)
         bar.setBackgroundColor(value.surface)
@@ -691,7 +713,7 @@ internal class InAppBrowser(
 
     private fun buildToolbar() {
         bar.removeAllViews()
-        bar.setPadding(context.dp(2), 0, context.dp(2), 0)
+        bar.setPadding(context.dp(2) + cutoutLeft, 0, context.dp(2) + cutoutRight, 0)
         bar.item(context.icon(R.drawable.ic_close, R.string.close, palette) { close() }, WRAP)
         meta.setPadding(context.dp(4), 0, context.dp(4), 0)
         bar.item(meta, 0, FILL, 1f)

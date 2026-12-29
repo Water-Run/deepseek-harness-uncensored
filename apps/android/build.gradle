@@ -8,3 +8,12 @@ ext.abi = providers.gradleProperty("abi").getOrElse("arm64-v8a")
 if (!(abi in ["arm64-v8a", "x86_64"])) throw new GradleException("Unsupported Android ABI: $abi")
 ext.payload = file("generated/$abi")
 ext.termux = file("generated/termux")
+def sdkDir = providers.environmentVariable("ANDROID_HOME").orElse(providers.environmentVariable("ANDROID_SDK_ROOT")).orNull
+def selectedBuildTools = providers.gradleProperty("buildToolsVersion").orNull
+if (selectedBuildTools == null && sdkDir != null) {
+    def toolsDir = new File(sdkDir, "build-tools")
+    if (!new File(toolsDir, "35.0.0").isDirectory() && new File(toolsDir, "36.0.0").isDirectory()) {
+        selectedBuildTools = "36.0.0"
+    }
+}
+ext.androidBuildTools = selectedBuildTools

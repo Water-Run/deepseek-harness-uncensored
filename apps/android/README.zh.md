@@ -32,7 +32,7 @@ description: "使用 Android 应用、共享的 Fedora 工作区、fish 终端�
 
 如果 Android [回收了 WebView 渲染进程](https://developer.android.com/develop/ui/views/layout/webapps/managing-webview)，在受影响的页面点按**重试**即可。本机服务和终端会继续运行。远程开发页会保持选中，直到手动切回本机。应用只接受系统文件选择器已授予所需权限的文件。如果选取期间页面关闭或切换，请在新页面重新选择附件。
 
-手机横竖屏均使用顶部居中导航。软键盘弹出后可用高度过小时，三个标签仍按原顺序排成一行，移到左侧，终端扩展键移到右侧。宽度达到 840 dp 时可以双栏显示，文件在开发页左边，终端在右边。导航高亮跟随触摸和键盘焦点。宽屏独立终端常驻窗口列表。
+手机横竖屏均使用顶部居中导航与跟随滑动的底部指示条，并在横屏两侧自动避让挖孔等异形屏区域。手机横屏下，顶部导航栏、工具栏、终端标题与扩展键及文件行距会自动收紧以留出更多内容高度，文件主目录的快捷入口切换为单行横向胶囊而非直接隐藏。软键盘弹出后可用高度过小时，三个标签仍按原顺序排成一行移至更紧凑的左侧栏，终端扩展键移到右侧。宽度达到 840 dp 时可以双栏显示，文件在开发页左边，终端在右边。导航高亮跟随触摸和键盘焦点。宽屏独立终端常驻窗口列表。
 
 | 快捷键 | 操作 |
 | --- | --- |
@@ -77,7 +77,7 @@ description: "使用 Android 应用、共享的 Fedora 工作区、fish 终端�
 
 ## 构建与验证
 
-准备 Python 3.11 以上版本、curl、支持 Linux 交叉编译的 Zig、JDK 21、Android SDK platform 36、build tools 35.0.0 和 NDK 28.2.13676358。设置 `ANDROID_HOME` 和 `JAVA_HOME`。Gradle 包装器会验证 Gradle 8.13。从仓库根目录运行以下命令。
+准备 Python 3.11 以上版本、curl、支持 Linux 交叉编译的 Zig、JDK 21、Android SDK platform 36、build tools 35.0.0（或 36.0.0）和 NDK 28.2.13676358。设置 `ANDROID_HOME` 和 `JAVA_HOME`。Gradle 包装器会验证 Gradle 8.13。从仓库根目录运行以下命令。
 
 ```sh
 pnpm install --frozen-lockfile

@@ -32,7 +32,7 @@ Use **Quick ask**, **Side chat** and **Goal** below the main composer. Each open
 
 If Android [stops the WebView renderer](https://developer.android.com/develop/ui/views/layout/webapps/managing-webview), select **Retry** on the affected page. DSHU keeps the local service and terminals running. A remote page stays selected until you switch back. Only documents with the requested access are accepted from the system picker. If the page closes or changes during selection, choose the attachment again on the new page.
 
-Phone navigation stays centered at the top in either orientation. When a landscape keyboard leaves little height, the labels move to the left in one row and extra terminal keys move to the right. At 840 dp or wider, Side by side pairs Develop with Files on its left or Terminal on its right. The labels follow touch and keyboard focus. A full-width terminal keeps the window list visible.
+Phone navigation stays centered at the top in either orientation with a gliding active indicator and clears landscape display cutouts on both sides. In phone landscape, the top rail, toolbars, terminal header, extra keys and file rows tighten to keep more content visible, and the Files home shortcuts switch to a compact single-row strip instead of disappearing. When a landscape keyboard leaves little height, the labels move to a slimmer left rail in one row and extra terminal keys move to the right. At 840 dp or wider, Side by side pairs Develop with Files on its left or Terminal on its right. The labels follow touch and keyboard focus. A full-width terminal keeps the window list visible.
 
 | Shortcut | Action |
 | --- | --- |
@@ -77,7 +77,7 @@ Image operations stop the service and terminal windows. Save documents and finis
 
 ## Build and verify
 
-Install Python 3.11 or later, curl, Zig with Linux cross-compilation support, JDK 21, Android SDK platform 36, build tools 35.0.0 and NDK 28.2.13676358. Set `ANDROID_HOME` and `JAVA_HOME`. The Gradle wrapper verifies Gradle 8.13. Run these commands from the repository root.
+Install Python 3.11 or later, curl, Zig with Linux cross-compilation support, JDK 21, Android SDK platform 36, build tools 35.0.0 (or 36.0.0) and NDK 28.2.13676358. Set `ANDROID_HOME` and `JAVA_HOME`. The Gradle wrapper verifies Gradle 8.13. Run these commands from the repository root.
 
 ```sh
 pnpm install --frozen-lockfile

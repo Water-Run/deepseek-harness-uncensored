@@ -15,6 +15,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -22,7 +23,9 @@ import android.widget.LinearLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -30,6 +33,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Owns the three attached panels. Only RuntimeService owns processes. */
 class MainActivity : ComponentActivity() {
@@ -37,6 +41,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var panels: PanelPreferences
     private val paths by lazy { RuntimePaths(applicationContext) }
     private lateinit var palette: Palette
+    private lateinit var container: FrameLayout
     private lateinit var root: LinearLayout
     private lateinit var browser: InAppBrowser
     private lateinit var rail: android.widget.ScrollView
@@ -52,6 +57,8 @@ class MainActivity : ComponentActivity() {
     private var bound = false
     private var ready = false
     private var miniRail = false
+    private var lastHeaderWidth = -1
+    private var lastHeaderWide = false
     private var mediaFullscreen = false
     private var welcomeFullscreen = false
     private val welcomeBarColor = android.graphics.Color.parseColor("#101114")
@@ -113,6 +120,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
         panels = PanelPreferences.read(preferences)
         palette = Palette(systemDark())
         header = row()
@@ -178,19 +188,35 @@ class MainActivity : ComponentActivity() {
         rail = android.widget.ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(header) }
         root.item(rail)
         root.item(deck)
-        root.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
+        root.addOnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
+            val available = (right - left - root.paddingLeft - root.paddingRight).coerceAtLeast(0)
             val compact = deck.compactLandscape && bottom - top < dp(244)
-            if (compact != miniRail) {
+            val wideNow = deck.wide
+            if (compact != miniRail || available != lastHeaderWidth || wideNow != lastHeaderWide) {
                 miniRail = compact
-                arrangeWindow()
-                renderHeader()
+                lastHeaderWidth = available
+                lastHeaderWide = wideNow
+                root.post {
+                    arrangeWindow()
+                    renderHeader()
+                }
             }
         }
         arrangeWindow()
-        setContentView(FrameLayout(this).apply {
+        container = FrameLayout(this).apply {
             addView(root, FrameLayout.LayoutParams(FILL, FILL))
             addView(browser, FrameLayout.LayoutParams(FILL, FILL))
-        })
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(container) { _, insets ->
+            val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+            if (cutout.left != root.paddingLeft || cutout.right != root.paddingRight) {
+                root.setPadding(cutout.left, 0, cutout.right, 0)
+            }
+            browser.applyCutoutInsets(cutout.left, cutout.right)
+            insets
+        }
+        setContentView(container)
+        ViewCompat.requestApplyInsets(container)
         updateTheme(palette)
         deck.configure(panels)
         onBackPressedDispatcher.addCallback(this) {
@@ -214,17 +240,35 @@ class MainActivity : ComponentActivity() {
         if (!bound) bound = bindService(intent, connection, Context.BIND_AUTO_CREATE)
     }
 
+    private fun availableContentWidthPx(): Int {
+        val fromRoot = (root.width - root.paddingLeft - root.paddingRight).takeIf { it > 0 }
+        return fromRoot ?: deck.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+    }
+
+    private fun currentHeaderSpec(): HeaderLayoutSpec {
+        val widthDp = (availableContentWidthPx() / resources.displayMetrics.density).roundToInt()
+        return headerLayoutSpec(
+            availableWidthDp = widthDp,
+            pageCount = deck.pages.size,
+            wide = deck.wide,
+            compactLandscape = deck.compactLandscape,
+            miniRail = miniRail,
+            fontScale = resources.configuration.fontScale,
+        )
+    }
+
     private fun arrangeWindow() {
         val config = resources.configuration
         val compact = config.orientation == Configuration.ORIENTATION_LANDSCAPE && config.screenHeightDp < 480
         if (!compact) miniRail = false
+        deck.compactLandscape = compact
+        val spec = currentHeaderSpec()
         root.orientation = if (miniRail) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
         header.orientation = if (miniRail) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         rail.isFillViewport = !miniRail
-        rail.layoutParams = if (miniRail) LinearLayout.LayoutParams(dp(50 * deck.pages.size), FILL)
-            else LinearLayout.LayoutParams(FILL, dp(48))
+        rail.layoutParams = if (miniRail) LinearLayout.LayoutParams(dp(spec.miniRailWidthDp), FILL)
+            else LinearLayout.LayoutParams(FILL, dp(spec.railHeightDp))
         deck.layoutParams = if (miniRail) LinearLayout.LayoutParams(0, FILL, 1f) else LinearLayout.LayoutParams(FILL, 0, 1f)
-        deck.compactLandscape = compact
     }
 
     internal fun openBrowser(address: Uri) {
@@ -259,6 +303,7 @@ class MainActivity : ComponentActivity() {
         val welcomeBars = welcomeFullscreen && !browser.isOpen
         val barsColor = if (welcomeBars) welcomeBarColor else if (browser.isOpen) palette.surface else palette.paper
         val lightBars = !welcomeBars && !palette.dark
+        root.setBackgroundColor(if (welcomeBars) welcomeBarColor else palette.paper)
         window.statusBarColor = barsColor
         window.navigationBarColor = if (browser.isOpen) palette.paper else barsColor
         WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -309,34 +354,50 @@ class MainActivity : ComponentActivity() {
         header.removeAllViews()
         header.setBackgroundColor(palette.paper)
         val labels = pageTitles()
+        val spec = currentHeaderSpec()
         fun more() = button("⋮", palette) {}.apply {
             setOnClickListener(::showMenu)
             contentDescription = getString(R.string.actions)
             tooltipText = contentDescription
             setTextColor(palette.minor)
-            textSize = 22f
+            textSize = if (deck.compactLandscape && !miniRail) 20f else 22f
+            minHeight = dp(spec.tabHeightDp)
+            minWidth = dp(if (deck.compactLandscape && !miniRail) 40 else 44)
             setPadding(0, 0, 0, 0)
         }
         if (miniRail) {
             header.setPadding(0, dp(4), 0, dp(4))
-            tabs.configure(labels, deck.pageIndex, palette, dp(50 * labels.size)) { deck.show(deck.pages[it]) }
-            header.item(tabs, FILL, dp(46))
-            header.item(more(), FILL, dp(46))
+            tabs.configure(
+                labels = labels,
+                selected = deck.pageIndex,
+                palette = palette,
+                width = dp(spec.tabWidthDp),
+                textSizeSp = spec.tabTextSizeSp,
+                tabMinHeightDp = spec.tabHeightDp,
+            ) { deck.show(deck.pages[it]) }
+            header.item(tabs, FILL, dp(spec.tabHeightDp))
+            header.item(more(), FILL, dp(spec.tabHeightDp))
             return
         }
-        header.setPadding(dp(4), dp(2), dp(4), dp(2))
-        val available = deck.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-        val tabWidth = if (deck.wide) dp(108 * labels.size)
-            else minOf((available - dp(96)).coerceAtLeast(0), dp(100 * labels.size))
-        tabs.configure(labels, deck.pageIndex, palette, tabWidth) { deck.show(deck.pages[it]) }
-        header.item(View(this), 0, FILL, 1f)
-        header.item(tabs, tabWidth, dp(44))
+        val verticalPad = dp(if (deck.compactLandscape) 1 else 2)
+        header.setPadding(dp(4), verticalPad, dp(4), verticalPad)
+        val tabWidth = dp(spec.tabWidthDp)
+        tabs.configure(
+            labels = labels,
+            selected = deck.pageIndex,
+            palette = palette,
+            width = tabWidth,
+            textSizeSp = spec.tabTextSizeSp,
+            tabMinHeightDp = spec.tabHeightDp,
+        ) { deck.show(deck.pages[it]) }
+        header.item(View(this), 0, FILL, spec.leftSpacerWeight)
+        header.item(tabs, tabWidth, dp(spec.tabHeightDp))
         val actions = row().apply {
             gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
-            if (deck.wide && labels.size > 1) item(navigationText(R.string.split, palette, deck.paired) { toggleSplit() }, WRAP)
-            item(more(), dp(44), dp(44))
+            if (spec.showSideSplitButton) item(navigationText(R.string.split, palette, deck.paired, textSizeSp = spec.tabTextSizeSp, minHeightDp = spec.tabHeightDp) { toggleSplit() }, WRAP)
+            item(more(), dp(if (deck.compactLandscape) 40 else 44), dp(spec.tabHeightDp))
         }
-        header.item(actions, 0, FILL, 1f)
+        header.item(actions, 0, FILL, spec.rightSpacerWeight)
     }
 
     private fun pageTitles() = deck.pages.map { page ->
@@ -680,12 +741,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        lastHeaderWidth = -1
         arrangeWindow()
         development.systemThemeChanged()
         browser.theme(palette)
         browser.systemThemeChanged()
         if (!ready) updateTheme(Palette(systemDark(), palette.mode))
         renderHeader()
+        ViewCompat.requestApplyInsets(container)
         deck.requestLayout()
     }
 

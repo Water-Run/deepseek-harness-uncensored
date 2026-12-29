@@ -32,6 +32,7 @@ android {
     namespace "com.dshuai"
     ndkVersion "28.2.13676358"
     compileSdk 36
+    if (rootProject.ext.androidBuildTools != null) buildToolsVersion rootProject.ext.androidBuildTools
     defaultConfig {
         applicationId "com.dshuai"
         minSdk 28

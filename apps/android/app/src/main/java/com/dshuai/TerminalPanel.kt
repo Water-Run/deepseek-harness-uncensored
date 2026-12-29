@@ -36,6 +36,7 @@ internal class TerminalPanel(
     private val preferences = context.getSharedPreferences("terminal", Context.MODE_PRIVATE)
     private var pinned = false
     private var sideKeys = false
+    private var chrome = terminalChromeSpec(widthDp = 400, heightDp = 640, hasSessions = false, hasCurrent = false)
     private var displayDensity = resources.displayMetrics.densityDpi
     private val windows = WindowList(context, { hideWindows(); newWindow() }, { session ->
         hideWindows()
@@ -66,22 +67,32 @@ internal class TerminalPanel(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
         val height = MeasureSpec.getSize(heightMeasureSpec)
-        val shouldPin = sessions != null && width >= context.dp(840) && height >= context.dp(440)
-        val pinChanged = pinned != shouldPin
+        val density = resources.displayMetrics.density
+        val spec = terminalChromeSpec(
+            widthDp = (width / density).roundToInt(),
+            heightDp = (height / density).roundToInt(),
+            hasSessions = sessions != null,
+            hasCurrent = sessions?.current != null,
+            fontScale = resources.configuration.fontScale,
+        )
+        val pinChanged = pinned != spec.pinSidebar
+        val chromeChanged = spec != chrome
+        chrome = spec
         if (pinChanged) {
             closeDrawer(drawer, false)
-            pinned = shouldPin
+            pinned = spec.pinSidebar
             (windows.parent as? android.view.ViewGroup)?.removeView(windows)
             if (pinned) sidebar.item(windows, FILL, FILL) else drawer.addView(windows)
             sidebar.visibility = if (pinned) VISIBLE else GONE
             refresh()
         }
-        val compact = height < context.dp(180) && sessions?.current != null
-        tabs.visibility = if (compact || sessions == null) GONE else VISIBLE
-        windowCount?.visibility = if (width - context.dp(232) >= context.dp(96) * resources.configuration.fontScale)
-            VISIBLE else GONE
-        val side = compact && width >= context.dp(424)
-        if (pinChanged || side != sideKeys || width != measuredWidth) placeKeys(side, width)
+        tabs.layoutParams.height = context.dp(spec.headerHeightDp)
+        tabs.visibility = if (spec.hideHeader) GONE else VISIBLE
+        windowCount?.visibility = if (spec.showWindowCount) VISIBLE else GONE
+        if (chromeChanged) windows.setTitleHeightDp(spec.drawerTitleHeightDp)
+        if (pinChanged || chromeChanged || spec.sideKeys != sideKeys || width != measuredWidth) {
+            placeKeys(spec.sideKeys, width)
+        }
         super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
     }
@@ -89,7 +100,7 @@ internal class TerminalPanel(
     private fun placeKeys(side: Boolean, width: Int) {
         sideKeys = side
         content.orientation = if (side) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-        val inset = context.dp(8)
+        val inset = context.dp(chrome.terminalMarginDp)
         (terminal.layoutParams as LinearLayout.LayoutParams).apply {
             this.width = if (side) 0 else FILL
             this.height = if (side) FILL else 0
@@ -106,7 +117,7 @@ internal class TerminalPanel(
         displayDensity = newConfig.densityDpi
         sidebar.layoutParams.width = context.dp(264)
         drawer.layoutParams.width = context.dp(324)
-        tabs.layoutParams.height = context.dp(52)
+        tabs.layoutParams.height = context.dp(chrome.headerHeightDp)
         tabs.setPadding(context.dp(4), 0, context.dp(4), 0)
         terminal.setTextSize((fontSize * resources.displayMetrics.density).roundToInt())
         placeKeys(sideKeys, width)
@@ -322,6 +333,7 @@ internal class TerminalPanel(
             val count = sessions?.items?.size ?: 0
             tabs.item(context.button(count.toString(), palette, true) { showWindows() }.apply {
                 windowCount = this
+                visibility = if (chrome.showWindowCount) VISIBLE else GONE
                 contentDescription = context.resources.getQuantityString(R.plurals.number_of_windows, count, count)
             }, WRAP, context.dp(34))
         }
@@ -382,12 +394,14 @@ internal class TerminalPanel(
         fun cap(name: String, selected: Boolean = false, action: () -> Unit) {
             val key = context.button(name, palette, selected, action)
             key.setPadding(0, 0, 0, 0)
+            key.minHeight = context.dp(chrome.keyHeightDp)
             key.round(if (selected) palette.selected else palette.paper, 8, true)
             key.setTextColor(if (selected) palette.accent else palette.ink)
             val row = if (order++ % 8 < 4) top else bottom
-            row.item(key, cell - context.dp(4), context.dp(42))
+            row.item(key, cell - context.dp(4), context.dp(chrome.keyHeightDp))
             val pad = context.dp(2)
-            (key.layoutParams as LinearLayout.LayoutParams).setMargins(pad, context.dp(5), pad, context.dp(5))
+            val vertical = context.dp(chrome.keyVerticalMarginDp)
+            (key.layoutParams as LinearLayout.LayoutParams).setMargins(pad, vertical, pad, vertical)
         }
         fun key(title: String, code: Int) = cap(title) {
             terminal.requestFocus()

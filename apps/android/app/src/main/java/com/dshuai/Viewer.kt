@@ -31,6 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 /** Owns one open document and releases background work and codecs on close. */
 internal class Viewer(
@@ -59,6 +60,7 @@ internal class Viewer(
     private var job: Job? = null
     private var page = 0
     private var pageCount = 0
+    private var barHeightDp = 48
     val editing get() = code?.previewing == false
     private val title = context.label("", palette.ink).apply {
         setSingleLine()
@@ -71,9 +73,19 @@ internal class Viewer(
         item(body, FILL, 0, 1f)
     }
 
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val heightDp = (MeasureSpec.getSize(heightMeasureSpec) / resources.displayMetrics.density).roundToInt()
+        val nextHeight = toolbarHeightDp(heightDp)
+        if (nextHeight != barHeightDp) {
+            barHeightDp = nextHeight
+            bar.layoutParams.height = context.dp(barHeightDp)
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
     fun theme(value: Palette) {
         palette = value
-        bar.layoutParams.height = context.dp(48)
+        bar.layoutParams.height = context.dp(barHeightDp)
         title.textSize = 14f
         setBackgroundColor(value.paper)
         bar.setBackgroundColor(value.surface)

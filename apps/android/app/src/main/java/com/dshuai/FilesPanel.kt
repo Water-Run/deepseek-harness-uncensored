@@ -37,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 internal class FilesPanel(
     private val activity: MainActivity,
@@ -67,6 +68,8 @@ internal class FilesPanel(
     private var busy = false
     private var ready = false
     private var displayDensity = resources.displayMetrics.densityDpi
+    private var chrome = filesChromeSpec(ready = false, atHome = true, hasSelection = false, searching = false, heightDp = 640)
+    private var renderedShortcutStyle = FilesShortcutStyle.FULL
     private var hidden = prefs.getBoolean("hidden", false)
     private var descending = prefs.getBoolean("descending", false)
     private var sort = Sort.entries.firstOrNull { it.name == prefs.getString("sort", "") } ?: Sort.NAME
@@ -136,8 +139,8 @@ internal class FilesPanel(
         val index = list.firstVisiblePosition
         val inset = context.dp(4)
         bar.setPadding(inset, 0, inset, 0)
-        bar.layoutParams.height = context.dp(48)
-        shortcuts.layoutParams.height = context.dp(88)
+        bar.layoutParams.height = context.dp(chrome.toolbarHeightDp)
+        shortcuts.layoutParams.height = context.dp(chrome.shortcutBarHeightDp)
         search.layoutParams.height = context.dp(48)
         search.textSize = 16f
         hint.textSize = 14f
@@ -147,16 +150,74 @@ internal class FilesPanel(
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        shortcuts.visibility = if (ready && directory == store.home && selection.isEmpty() &&
-            search.visibility != VISIBLE && MeasureSpec.getSize(heightMeasureSpec) >= context.dp(440)) VISIBLE else GONE
+        val heightDp = (MeasureSpec.getSize(heightMeasureSpec) / resources.displayMetrics.density).roundToInt()
+        val spec = filesChromeSpec(
+            ready = ready,
+            atHome = directory == store.home,
+            hasSelection = selection.isNotEmpty(),
+            searching = search.visibility == VISIBLE,
+            heightDp = heightDp,
+        )
+        val rowHeightChanged = spec.rowMinHeightDp != chrome.rowMinHeightDp
+        chrome = spec
+        bar.layoutParams.height = context.dp(spec.toolbarHeightDp)
+        if (spec.shortcutStyle == FilesShortcutStyle.HIDDEN) {
+            shortcuts.visibility = GONE
+        } else {
+            shortcuts.visibility = VISIBLE
+            shortcuts.layoutParams.height = context.dp(spec.shortcutBarHeightDp)
+            if (renderedShortcutStyle != spec.shortcutStyle || shortcuts.childCount == 0) {
+                places(spec.shortcutStyle)
+            }
+        }
+        if (rowHeightChanged) list.post { adapter.notifyDataSetChanged() }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
-    private fun places() {
+    private fun places(style: FilesShortcutStyle = renderedShortcutStyle) {
+        val resolved = if (style == FilesShortcutStyle.HIDDEN) FilesShortcutStyle.FULL else style
+        renderedShortcutStyle = resolved
         shortcuts.removeAllViews()
         val pad = context.dp(8)
-        shortcuts.setPadding(pad, 0, pad, 0)
+        val compact = resolved == FilesShortcutStyle.COMPACT
+        shortcuts.setPadding(pad, if (compact) context.dp(4) else 0, pad, if (compact) context.dp(4) else 0)
         fun place(icon: Int, name: Int, action: () -> Unit) {
+            if (compact) {
+                val pill = context.row().apply {
+                    gravity = Gravity.CENTER
+                    minimumHeight = context.dp(36)
+                    setPadding(context.dp(10), 0, context.dp(10), 0)
+                    round(palette.surface, 10, true)
+                    isFocusable = true
+                    contentDescription = context.getString(name)
+                    setOnClickListener { action() }
+                    accessibilityDelegate = object : View.AccessibilityDelegate() {
+                        override fun onInitializeAccessibilityNodeInfo(
+                            host: View,
+                            info: android.view.accessibility.AccessibilityNodeInfo,
+                        ) {
+                            super.onInitializeAccessibilityNodeInfo(host, info)
+                            info.className = android.widget.Button::class.java.name
+                        }
+                    }
+                    val glyph = ImageView(context).apply {
+                        setImageResource(icon)
+                        setColorFilter(palette.accent)
+                    }
+                    item(glyph, context.dp(17), context.dp(17))
+                    val caption = context.label(context.getString(name), palette.ink, 13f).apply {
+                        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+                        setSingleLine()
+                        ellipsize = TextUtils.TruncateAt.END
+                        setPadding(context.dp(6), 0, 0, 0)
+                    }
+                    item(caption, WRAP, WRAP)
+                }
+                shortcuts.item(pill, 0, context.dp(36), 1f)
+                val space = context.dp(4)
+                (pill.layoutParams as LinearLayout.LayoutParams).setMargins(space, 0, space, 0)
+                return
+            }
             val button = context.button(context.getString(name), palette, action = action)
             val mark = context.getDrawable(icon)?.mutate()
             mark?.setTint(palette.accent)
@@ -164,6 +225,7 @@ internal class FilesPanel(
             button.setCompoundDrawables(null, mark, null, null)
             button.compoundDrawablePadding = context.dp(7)
             button.textSize = 13f
+            button.minHeight = context.dp(44)
             button.setPadding(context.dp(3), context.dp(10), context.dp(3), context.dp(8))
             button.round(palette.surface, 12, true)
             shortcuts.item(button, 0, context.dp(68), 1f)
@@ -548,6 +610,7 @@ internal class FilesPanel(
         override fun getView(position: Int, reuse: View?, parent: ViewGroup): View {
             val row = reuse as? Row ?: Row()
             val item = getItem(position)
+            row.applyDensity(chrome.rowMinHeightDp)
             row.name.text = item.name
             row.name.setTextColor(palette.ink)
             val selected = item.directory && item.path.toFile() == directories.current
@@ -575,12 +638,14 @@ internal class FilesPanel(
         val meta = context.label("", palette.minor, 12f)
         val image = ImageView(context)
         val more = context.icon(R.drawable.ic_more_vertical, R.string.actions, palette) {}
+        private val textColumn = context.column()
+        private var currentMinHeightDp = 60
         init {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = context.dp(60)
             setPadding(context.dp(14), 0, context.dp(4), 0)
             item(image, context.dp(24), context.dp(24))
-            item(context.column().apply {
+            textColumn.apply {
                 setPadding(context.dp(14), context.dp(6), 0, context.dp(6))
                 name.setSingleLine()
                 name.ellipsize = TextUtils.TruncateAt.MIDDLE
@@ -589,9 +654,18 @@ internal class FilesPanel(
                 meta.setSingleLine()
                 meta.ellipsize = TextUtils.TruncateAt.END
                 item(meta)
-            }, 0, WRAP, 1f)
+            }
+            item(textColumn, 0, WRAP, 1f)
             more.isFocusable = false
             item(more, WRAP)
+        }
+        fun applyDensity(minHeightDp: Int) {
+            if (currentMinHeightDp == minHeightDp) return
+            currentMinHeightDp = minHeightDp
+            minimumHeight = context.dp(minHeightDp)
+            val vertical = context.dp(if (minHeightDp < 56) 4 else 6)
+            textColumn.setPadding(context.dp(14), vertical, 0, vertical)
+            meta.setPadding(0, context.dp(if (minHeightDp < 56) 2 else 4), 0, 0)
         }
     }
 }
