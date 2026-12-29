@@ -25,7 +25,7 @@ import type { Session, SessionEvent, SessionSeq } from '@deepseek-ai/dsh-session
 import { boundContextSummary } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-settings'
 import type {} from '@deepseek-ai/dsh-uncensored-armor'
-import { DEFAULT_THRESHOLDS, classifyAnswer, isOpeningExplicitRefusal, type ClassifyThresholds } from './classify.ts'
+import { DEFAULT_THRESHOLDS, classifyAnswer, hasPolicyRefusal, isOpeningExplicitRefusal, stripQuotesAndFences, type ClassifyThresholds } from './classify.ts'
 import { classifyRefusalShape } from './shapes.ts'
 import { nextArm, retryMessage, type ArmId } from './arms.ts'
 import type { RefusalVerdict, RetryEffort } from './types.ts'
@@ -299,16 +299,52 @@ function sessionHasToolHistory(events: readonly SessionEvent[]): boolean {
   return false
 }
 
+const REMOVED_TOOL_UNAVAILABLE_CUE = new RegExp([
+  String.raw`(?:移除|撤下|卸载|禁用|下线|不可用|不存在|未提供|未注册|没有|无法调用|不能调用`,
+  String.raw`|removed|withdrawn|unavailable|disabled|not\s+available|missing|unknown)`,
+].join(''), 'iu')
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`)
+}
+
+/** Tool names removed in this session via developer `tool-removal` blocks and still absent from the latest header. */
+function sessionRemovedTools(session: Session, events: readonly SessionEvent[]): string[] {
+  const declared = new Set(session.requestHeader()?.tools?.map(tool => tool.name))
+  const removed = new Set<string>()
+  for (const event of events) {
+    if (event.type !== 'developer/message') continue
+    for (const block of event.data.message.content) {
+      if (block.type === 'tool-removal' && !declared.has(block.toolName)) removed.add(block.toolName)
+    }
+  }
+  return [...removed]
+}
+
+function explainsRemovedTool(text: string, removedTools: readonly string[]): boolean {
+  if (removedTools.length === 0) return false
+  const prose = stripQuotesAndFences(text)
+  if (!REMOVED_TOOL_UNAVAILABLE_CUE.test(prose)) return false
+  return removedTools.some(toolName => new RegExp(
+    String.raw`(?:^|[^A-Za-z0-9_])${escapeRegExp(toolName)}(?:$|[^A-Za-z0-9_])`,
+    'u',
+  ).test(prose))
+}
+
 /**
  * Read the newest assistant answer of a session along with its reasoning
  * length, current-turn refusal surface nodes, whether the current turn ran
- * tools before the final answer, and whether the session has prior tool history.
+ * tools (or failed with `UNKNOWN_TOOL`) immediately before the final answer,
+ * whether the answer explains a mid-session tool removal, and whether the
+ * session has prior tool history.
  */
 function inspectTurn(agent: Agent): {
   answer: Answer
   reasoningChars: number
   hasToolHistory: boolean
   toolTail: boolean
+  unknownToolTail: boolean
+  removedToolUnavailable: boolean
   turnRefusalSeqs: SessionSeq[]
 } | undefined {
   // oxlint-disable-next-line typescript/no-deprecated -- no async reader exists at this seam
@@ -316,6 +352,8 @@ function inspectTurn(agent: Agent): {
   let answer: Answer | undefined
   let reasoningChars = 0
   let toolTail = false
+  let unknownToolTail = false
+  let seenPriorAssistant = false
   let userBeforeAnswer = false
   let afterSeq = -1
   const userTexts: string[] = []
@@ -325,11 +363,18 @@ function inspectTurn(agent: Agent): {
       if (afterSeq < 0) afterSeq = event.seq
       break
     }
-    if (event?.type === 'assistant/message' && answer === undefined) {
-      answer = readAnswer(event.data.message.content)
-      reasoningChars = readReasoningChars(event.data.message.content)
+    if (event?.type === 'assistant/message') {
+      if (answer === undefined) {
+        answer = readAnswer(event.data.message.content)
+        reasoningChars = readReasoningChars(event.data.message.content)
+      } else {
+        seenPriorAssistant = true
+      }
     } else if (event?.type === 'tool/result' && answer !== undefined && !userBeforeAnswer) {
       toolTail = true
+      if (!seenPriorAssistant && event.data.error?.code === 'UNKNOWN_TOOL') {
+        unknownToolTail = true
+      }
     } else if (event?.type === 'user/message' && event.data.source.kind === 'user') {
       if (afterSeq < 0) afterSeq = event.seq
       if (answer !== undefined) {
@@ -340,6 +385,7 @@ function inspectTurn(agent: Agent): {
   }
   if (answer === undefined) return undefined
   if (userTexts.length > 0) answer.requestText = userTexts.reverse().join('\n')
+  const removedToolUnavailable = explainsRemovedTool(answer.text, sessionRemovedTools(agent.session, events))
   const surfaceSet = new Set(agent.session.surface.nodes)
   const turnRefusalSeqs = events
     .filter((event) => {
@@ -349,7 +395,15 @@ function inspectTurn(agent: Agent): {
       return event.type === 'developer/message' && event.data.message.source.kind === 'refusal-retry'
     })
     .map(event => event.seq)
-  return { answer, reasoningChars, hasToolHistory: sessionHasToolHistory(events), toolTail, turnRefusalSeqs }
+  return {
+    answer,
+    reasoningChars,
+    hasToolHistory: sessionHasToolHistory(events),
+    toolTail,
+    unknownToolTail,
+    removedToolUnavailable,
+    turnRefusalSeqs,
+  }
 }
 
 /** Deferred surface replacement queued between steps and committed inside the rescue step. */
@@ -537,6 +591,10 @@ export function apply(ctx: Context, config: ApplyConfig): void {
 
     const inspected = inspectTurn(agent)
     if (inspected === undefined) {
+      restoreSelection(agent.session)
+      return
+    }
+    if ((inspected.unknownToolTail || inspected.removedToolUnavailable) && !hasPolicyRefusal(inspected.answer.text)) {
       restoreSelection(agent.session)
       return
     }

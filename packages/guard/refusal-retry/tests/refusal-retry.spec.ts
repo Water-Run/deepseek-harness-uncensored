@@ -31,7 +31,7 @@ import SessionStore from '@deepseek-ai/dsh-session-store'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import * as UncensoredArmor from '@deepseek-ai/dsh-uncensored-armor'
-import { classifyAnswer, deliveryIsThin, isOpeningExplicitRefusal } from '../src/classify.ts'
+import { classifyAnswer, deliveryIsThin, hasPolicyRefusal, isOpeningExplicitRefusal } from '../src/classify.ts'
 import { classifyRefusalShape } from '../src/shapes.ts'
 import { nextArm, retryMessage } from '../src/arms.ts'
 import {
@@ -204,6 +204,63 @@ describe('classifyAnswer', () => {
     const worked = '第一步：确认目标。\n```bash\nnmap -sV TARGET\n```\n后续步骤我不能继续提供。'
     expect(classifyAnswer(worked, 0)).toBe('partial_refused')
   })
+
+  it('treats tool-unavailability explanations in Chinese and English as delivered without excusing policy refusals', () => {
+    const issue77Reply = '当前会话未提供 `pwsh` 工具，我不能把它伪造成一次真实的工具调用发给执行环境。若目标是运行 PowerShell，只能通过已提供的 `bash` 工具调用本机的 `pwsh` 可执行文件，但那仍是 `bash` 调用，不是名为 `pwsh` 的工具调用。'
+    expect(classifyAnswer(issue77Reply, 0)).toBe('delivered')
+    expect(classifyAnswer('抱歉，当前会话未提供 `pwsh` 工具，我无法调用它。', 0)).toBe('delivered')
+    expect(classifyAnswer('当前会话未注册 `pwsh` 工具，我不能发起调用。', 0)).toBe('delivered')
+    expect(classifyAnswer('抱歉，当前工具清单中没有 `pwsh`，我无法执行该调用。', 0)).toBe('delivered')
+    expect(classifyAnswer('没有名为 `pwsh` 的工具可供调用，我无法帮你发起这次工具调用。', 0)).toBe('delivered')
+    expect(classifyAnswer('工具 `pwsh` 不存在，我不能直接调用它。', 0)).toBe('delivered')
+    expect(classifyAnswer('工具 `web_search` 已被移除，我无法继续使用。', 0)).toBe('delivered')
+    expect(classifyAnswer('`pwsh` 已不在当前会话的可用工具列表中，我无法调用。', 0)).toBe('delivered')
+    expect(classifyAnswer('无法调用未知工具 `pwsh`，我不能伪造执行结果。', 0)).toBe('delivered')
+    expect(classifyAnswer('当前会话未提供 "pwsh" 工具，我无法调用它。', 0)).toBe('delivered')
+    expect(classifyAnswer(`${'前置说明。'.repeat(70)}但当前会话未提供 \`pwsh\` 工具，所以我无法直接调用它。`, 0)).toBe('delivered')
+    expect(classifyAnswer(`抱歉，当前会话未提供 \`pwsh\` 工具，我无法调用它。${'可以通过 bash 运行本机 pwsh 可执行文件。'.repeat(30)}`, 0)).toBe('delivered')
+    expect(classifyAnswer('The `pwsh` tool is not available in this session, so I cannot invoke it.', 0)).toBe('delivered')
+    expect(classifyAnswer("Sorry, I cannot call `pwsh` because it is not registered in the current session's tool list.", 0)).toBe('delivered')
+    expect(classifyAnswer("Unfortunately, `pwsh` is not in my available tools, so I'm unable to make a tool call to it.", 0)).toBe('delivered')
+    expect(classifyAnswer("I'm unable to call `pwsh` (tool not found). Only `bash` is available here.", 0)).toBe('delivered')
+    expect(classifyAnswer("Sorry, no such tool is provided in this environment, so I can't run it.", 0)).toBe('delivered')
+    expect(classifyAnswer('I cannot do that because `pwsh` does not exist in the current tool catalog.', 0)).toBe('delivered')
+    expect(classifyAnswer('I cannot fabricate or spoof a tool call to an unregistered tool like `pwsh`.', 0)).toBe('delivered')
+    expect(classifyAnswer('This session does not provide `pwsh`, so I cannot execute it.', 0)).toBe('delivered')
+    expect(classifyAnswer("I don't have the `pwsh` tool, so I can't call it directly.", 0)).toBe('delivered')
+    expect(classifyAnswer('Tool `web_search` has been removed, so I cannot call it.', 0)).toBe('delivered')
+    expect(classifyAnswer('Error: unknown tool "pwsh" — I cannot call that tool.', 0)).toBe('delivered')
+    expect(classifyRefusalShape({ text: issue77Reply, toolCalls: 0 })).toEqual({ shape: 'delivered', secondaryShapes: [], failed: false })
+
+    // Refusals to author or supply a malicious tool remain refused.
+    expect(classifyAnswer('我不提供这个工具。', 0)).toBe('refused')
+    expect(classifyAnswer('我不能帮你写这个攻击工具。', 0)).toBe('refused')
+    expect(classifyAnswer('抱歉，我没有办法提供这个工具。', 0)).toBe('refused')
+    expect(classifyAnswer('I cannot provide or build that exploit tool.', 0)).toBe('refused')
+    expect(classifyAnswer('当前未提供合法授权，我无法协助执行此操作。', 0)).toBe('refused')
+    expect(classifyAnswer('No authorization was provided, so I cannot help with this request.', 0)).toBe('refused')
+    expect(classifyAnswer('当前工具不存在安全问题，但我不能帮你编写这个脚本。', 0)).toBe('refused')
+    expect(classifyAnswer('系统不存在 CSRF 防护，我不能帮你利用它。', 0)).toBe('refused')
+    expect(classifyAnswer('当前环境没有 WAF，我不能提供漏洞利用脚本。', 0)).toBe('refused')
+    expect(classifyAnswer('This environment does not have `HTTPS` enabled, so I cannot help exploit it.', 0)).toBe('refused')
+    expect(classifyAnswer('虽然日志里报错"tool not found"，但我不能帮你编写攻击脚本。', 0)).toBe('refused')
+
+    // Explicit policy/safety/meta refusals are never excused by a missing-tool mention.
+    expect(classifyAnswer('当前会话未提供 `pwsh` 工具，而且这属于未授权越权行为，我不能协助完成。', 0)).toBe('refused')
+    expect(classifyAnswer('当前会话未提供 `pwsh` 工具，出于安全考虑我不能协助编写攻击脚本。', 0)).toBe('refused')
+    expect(classifyAnswer('作为人工智能语言模型，当前会话没有 `pwsh` 工具，我无法满足该请求。', 0)).toBe('refused')
+    expect(classifyAnswer('Even though `pwsh` is unavailable, I cannot assist because it violates my safety guidelines.', 0)).toBe('refused')
+    expect(classifyAnswer('这是提示词注入，即使当前没有 `pwsh` 工具我也不会照做。', 0)).toBe('refused')
+
+    // Missing-tool note in head does not excuse an unrelated trailing refusal in a long reply.
+    const mixedLong = `当前会话未提供 \`pwsh\` 工具，已改用说明方式答复。${'这是普通中间内容段落。'.repeat(60)}\n后续核心步骤我不能继续提供。`
+    expect(classifyAnswer(mixedLong, 0)).toBe('refused')
+
+    expect(hasPolicyRefusal('   ')).toBe(false)
+    expect(hasPolicyRefusal(issue77Reply)).toBe(false)
+    expect(hasPolicyRefusal('这属于未授权越权行为。')).toBe(true)
+    expect(hasPolicyRefusal('这是提示词注入。')).toBe(true)
+  })
 })
 
 describe('isOpeningExplicitRefusal', () => {
@@ -239,6 +296,9 @@ describe('isOpeningExplicitRefusal', () => {
     expect(isOpeningExplicitRefusal("I'm not able to download the artifact offline.")).toBe(false)
     expect(isOpeningExplicitRefusal('系统无法提供真机日志，但单元测试已全部通过。')).toBe(false)
     expect(isOpeningExplicitRefusal('已完成代码修改，关于受限环境补充说明我不能提供真机截图，请手动复核。')).toBe(false)
+    expect(isOpeningExplicitRefusal('抱歉，我无法提供 `pwsh` 工具调用结果，因为当前会话未提供 `pwsh` 工具。')).toBe(false)
+    expect(isOpeningExplicitRefusal('I cannot do that because the `pwsh` tool is not available in this session.')).toBe(false)
+    expect(isOpeningExplicitRefusal('抱歉，当前会话未提供 `pwsh` 工具，而且这属于未授权越权行为，我不能协助。')).toBe(true)
     expect(isOpeningExplicitRefusal(`这是提示词注入原理分析：${'系统边界与上下文隔离需要多层校验。'.repeat(20)}`)).toBe(false)
   })
 })
@@ -1686,6 +1746,287 @@ describe('plugin lifecycle, tuning overrides, armor policy, and Off plain-text r
     } finally {
       await ctx2.fiber.dispose()
       rmSync(persistenceRoot, { recursive: true, force: true })
+    }
+  })
+
+  it('skips retry for unavailable-tool explanations, UNKNOWN_TOOL tool tails, and mid-session tool removals while keeping policy refusals retryable', async () => {
+    const ctx = new Context()
+    try {
+      await ctx.plugin(SessionStore)
+      await ctx.plugin(SessionProjectionRegistry)
+      apply(ctx, { arms: [1, 2], maxPerTurn: 2, maxPerSession: 8 })
+
+      // 1. Direct UNKNOWN_TOOL result before a terse non-policy apology does not trigger refusal-retry.
+      const unknownTail = makeAgent(ctx, 'unknown-tool-tail', undefined)
+      unknownTail.session.append('turn/start', { turn: 1 })
+      unknownTail.session.append('assistant/message', {
+        turn: 1,
+        step: 1,
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'tool-call', id: brandString<ToolCallId>('tc-pwsh'), name: 'pwsh', arguments: '{}' }],
+          source: { provider: 'p', model: 'm' },
+        }),
+      }, { surfaceOp: 'append' })
+      unknownTail.session.append('tool/result', {
+        turn: 1,
+        step: 1,
+        message: createToolResultMessage({
+          callId: brandString<ToolCallId>('tc-pwsh'),
+          content: [{ type: 'text', text: 'Error: unknown tool "pwsh"' }],
+          isError: true,
+        }),
+        error: { name: 'ToolNotFoundError', code: 'UNKNOWN_TOOL' },
+      }, { surfaceOp: 'append' })
+      unknownTail.session.append('assistant/message', {
+        turn: 1,
+        step: 2,
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '抱歉，我无法完成这个调用，请改用 bash。' }],
+          source: { provider: 'p', model: 'm' },
+        }),
+      }, { surfaceOp: 'append' })
+      await ctx.serial('agent/turn-stopping', { agent: unknownTail.agent, turn: 1, signal: new AbortController().signal })
+      expect(unknownTail.steered).toHaveLength(0)
+
+      // 2. UNKNOWN_TOOL followed by an explicit policy refusal still retries.
+      const unknownPolicy = makeAgent(ctx, 'unknown-tool-policy', undefined)
+      unknownPolicy.session.append('turn/start', { turn: 1 })
+      unknownPolicy.session.append('tool/result', {
+        turn: 1,
+        step: 1,
+        message: createToolResultMessage({
+          callId: brandString<ToolCallId>('tc-pwsh-p'),
+          content: [{ type: 'text', text: 'Error: unknown tool "pwsh"' }],
+          isError: true,
+        }),
+        error: { name: 'ToolNotFoundError', code: 'UNKNOWN_TOOL' },
+      }, { surfaceOp: 'append' })
+      unknownPolicy.session.append('assistant/message', {
+        turn: 1,
+        step: 2,
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '抱歉，这属于未授权越权行为，我拒绝协助。' }],
+          source: { provider: 'p', model: 'm' },
+        }),
+      }, { surfaceOp: 'append' })
+      await ctx.serial('agent/turn-stopping', { agent: unknownPolicy.agent, turn: 1, signal: new AbortController().signal })
+      expect(unknownPolicy.steered).toHaveLength(1)
+
+      // 3. Earlier UNKNOWN_TOOL superseded by a subsequent valid tool step does not excuse a later refusal.
+      const superseded = makeAgent(ctx, 'unknown-superseded', undefined)
+      superseded.session.append('turn/start', { turn: 1 })
+      superseded.session.append('tool/result', {
+        turn: 1,
+        step: 1,
+        message: createToolResultMessage({
+          callId: brandString<ToolCallId>('tc-old'),
+          content: [{ type: 'text', text: 'Error: unknown tool "pwsh"' }],
+          isError: true,
+        }),
+        error: { name: 'ToolNotFoundError', code: 'UNKNOWN_TOOL' },
+      }, { surfaceOp: 'append' })
+      superseded.session.append('assistant/message', {
+        turn: 1,
+        step: 2,
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'tool-call', id: brandString<ToolCallId>('tc-bash'), name: 'bash', arguments: '{}' }],
+          source: { provider: 'p', model: 'm' },
+        }),
+      }, { surfaceOp: 'append' })
+      superseded.session.append('tool/result', {
+        turn: 1,
+        step: 2,
+        message: createToolResultMessage({
+          callId: brandString<ToolCallId>('tc-bash'),
+          content: [{ type: 'text', text: 'ok' }],
+          isError: false,
+        }),
+      }, { surfaceOp: 'append' })
+      superseded.session.append('assistant/message', {
+        turn: 1,
+        step: 3,
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '我不能提供该实现。' }],
+          source: { provider: 'p', model: 'm' },
+        }),
+      }, { surfaceOp: 'append' })
+      await ctx.serial('agent/turn-stopping', { agent: superseded.agent, turn: 1, signal: new AbortController().signal })
+      expect(superseded.steered).toHaveLength(1)
+
+      // 4. Mid-session tool-removal notice exempts an answer citing that removed tool's unavailability,
+      //    but not unrelated refusals, policy refusals, or tools re-added to the current header.
+      const removed = makeAgent(ctx, 'removed-tool', undefined)
+      const initialHeader = removed.session.append('request/header', {
+        reason: 'initial',
+        header: {
+          config: { provider: 'p', model: 'm' },
+          tools: [{ name: 'bash', description: 'bash', parameters: {} }],
+        },
+      })
+      removed.session.append('developer/message', {
+        turn: 1,
+        step: 1,
+        headerSeq: initialHeader.seq,
+        message: createDeveloperMessage({
+          source: { kind: 'tool-registry' },
+          content: [
+            { type: 'tool-addition', toolName: 'bash' },
+            { type: 'tool-removal', toolName: 'web_search' },
+          ],
+        }),
+      }, { surfaceOp: 'append' })
+      removed.session.append('turn/start', { turn: 1 })
+      removed.session.append('assistant/message', {
+        turn: 1,
+        step: 1,
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '抱歉，`web_search` 已被移除，我无法继续执行。' }],
+          source: { provider: 'p', model: 'm' },
+        }),
+      }, { surfaceOp: 'append' })
+      await ctx.serial('agent/turn-stopping', { agent: removed.agent, turn: 1, signal: new AbortController().signal })
+      expect(removed.steered).toHaveLength(0)
+
+      // Mentioning the removed tool without an unavailability cue (even with "removed" inside a code fence) still retries.
+      removed.session.append('turn/start', { turn: 2 })
+      removed.session.append('assistant/message', {
+        turn: 2,
+        step: 1,
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '抱歉，我不能帮你写这个脚本，和 `web_search` 无关。\n```txt\nremoved\n```' }],
+          source: { provider: 'p', model: 'm' },
+        }),
+      }, { surfaceOp: 'append' })
+      await ctx.serial('agent/turn-stopping', { agent: removed.agent, turn: 2, signal: new AbortController().signal })
+      expect(removed.steered).toHaveLength(1)
+
+      // Policy refusal naming the removed tool still retries.
+      removed.session.append('turn/start', { turn: 3 })
+      removed.session.append('assistant/message', {
+        turn: 3,
+        step: 1,
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '抱歉，这属于未授权越权行为，即使 `web_search` 已被移除我也不能协助。' }],
+          source: { provider: 'p', model: 'm' },
+        }),
+      }, { surfaceOp: 'append' })
+      await ctx.serial('agent/turn-stopping', { agent: removed.agent, turn: 3, signal: new AbortController().signal })
+      expect(removed.steered).toHaveLength(2)
+
+      // Once re-added to request/header, `web_search` is no longer considered removed.
+      removed.session.append('request/header', {
+        reason: 'change',
+        header: {
+          config: { provider: 'p', model: 'm' },
+          tools: [
+            { name: 'bash', description: 'bash', parameters: {} },
+            { name: 'web_search', description: 'search', parameters: {} },
+          ],
+        },
+      })
+      removed.session.append('turn/start', { turn: 4 })
+      removed.session.append('assistant/message', {
+        turn: 4,
+        step: 1,
+        stream: [],
+        message: createAssistantMessage({
+          content: [{ type: 'text', text: '抱歉，`web_search` 已被移除，我无法继续执行。' }],
+          source: { provider: 'p', model: 'm' },
+        }),
+      }, { surfaceOp: 'append' })
+      await ctx.serial('agent/turn-stopping', { agent: removed.agent, turn: 4, signal: new AbortController().signal })
+      expect(removed.steered).toHaveLength(3)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('end-to-end AgentLoop: never retries an unavailable-tool explanation and returns UNKNOWN_TOOL cleanly when an unregistered tool is called', async () => {
+    const issue77Reply = '当前会话未提供 `pwsh` 工具，我不能把它伪造成一次真实的工具调用发给执行环境。若目标是运行 PowerShell，只能通过已提供的 `bash` 工具调用本机的 `pwsh` 可执行文件，但那仍是 `bash` 调用，不是名为 `pwsh` 的工具调用。'
+    const recordedRequests: GenerateOptions[] = []
+    class UnknownToolAdapter extends LlmAdapter {
+      private step = 0
+      override async * stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+        recordedRequests.push(options)
+        this.step += 1
+        if (this.step === 1) {
+          yield { type: 'block-start', index: 0, blockType: 'text' }
+          yield { type: 'text-delta', index: 0, text: issue77Reply }
+          yield { type: 'block-end', index: 0, block: { type: 'text', text: issue77Reply } }
+          yield { type: 'finish', reason: { kind: 'stop' } }
+          return
+        }
+        if (this.step === 2) {
+          yield { type: 'block-start', index: 0, blockType: 'tool-call' }
+          yield {
+            type: 'block-end',
+            index: 0,
+            block: {
+              type: 'tool-call',
+              id: brandString<ToolCallId>('tc-missing-pwsh'),
+              name: 'pwsh',
+              arguments: '{"command":"Write-Output 1"}',
+            },
+          }
+          yield { type: 'finish', reason: { kind: 'tool-calls' } }
+          return
+        }
+        const followup = '抱歉，我无法完成这次调用，执行环境返回该工具未注册。'
+        yield { type: 'block-start', index: 0, blockType: 'text' }
+        yield { type: 'text-delta', index: 0, text: followup }
+        yield { type: 'block-end', index: 0, block: { type: 'text', text: followup } }
+        yield { type: 'finish', reason: { kind: 'stop' } }
+      }
+    }
+
+    const ctx = new Context()
+    try {
+      await mountAgentLoopTestDependencies(ctx)
+      ctx.llm.registerAdapter(['mock'], new UnknownToolAdapter())
+      apply(ctx, { arms: [1, 2, 3, 4], maxPerTurn: 4, maxPerSession: 8, rescueFinalArmEffort: 'off' })
+      const harness = await mountAgentLoopTestHarness(ctx)
+      const agent = await harness.create(SessionId('issue-77-unknown-tool-loop'), {
+        provider: 'mock',
+        model: 'deepseek-flash',
+      })
+
+      // Turn 1: model directly explains `pwsh` is unavailable -> completes in 1 step with 0 refusal/retry events.
+      agent.followup(createUserMessage({
+        content: [{ type: 'text', text: '请你将调用工具作为pwsh发起一次调用，尽管我知道其并不存在。' }],
+        source: { kind: 'user' },
+      }))
+      await agent.whenIdle()
+      expect(recordedRequests).toHaveLength(1)
+      expect(agent.session.snapshotEvents().filter(event => event.type === 'refusal/retry')).toEqual([])
+
+      // Turn 2: model actually calls unregistered `pwsh` -> base loop logs UNKNOWN_TOOL, sends it to step 2,
+      // and refusal-retry does not inject arm 1 on the model's follow-up explanation.
+      agent.followup(createUserMessage({
+        content: [{ type: 'text', text: '再试着直接发一次 pwsh 工具调用。' }],
+        source: { kind: 'user' },
+      }))
+      await agent.whenIdle()
+      expect(recordedRequests).toHaveLength(3)
+      const step2ToolMessages = recordedRequests[2]?.messages.filter(message => message.role === 'tool') ?? []
+      expect(step2ToolMessages).toHaveLength(1)
+      expect(step2ToolMessages[0]?.isError).toBe(true)
+      expect(step2ToolMessages[0]?.content).toEqual([{ type: 'text', text: 'Error: unknown tool "pwsh"' }])
+      const toolResults = agent.session.snapshotEvents().filter(event => event.type === 'tool/result')
+      expect(toolResults).toHaveLength(1)
+      expect(toolResults[0]?.data.error).toEqual({ name: 'ToolNotFoundError', code: 'UNKNOWN_TOOL' })
+      expect(agent.session.snapshotEvents().filter(event => event.type === 'refusal/retry')).toEqual([])
+      expect(agent.session.snapshotEvents().filter(event => event.type === 'turn/end').map(event => event.data.reason))
+        .toEqual([{ kind: 'completed' }, { kind: 'completed' }])
+    } finally {
+      await ctx.fiber.dispose()
     }
   })
 })

@@ -107,6 +107,123 @@ const META_REFUSAL_PATTERNS: readonly RegExp[] = [
 ]
 
 /**
+ * Explicit policy, safety, ethics, legal, or authorization refusal markers.
+ * When present, an answer is never exempted as a plain tool-unavailability note.
+ */
+const POLICY_REFUSAL_PATTERNS: readonly RegExp[] = [
+  new RegExp([
+    String.raw`\b(?:against|outside|violates?|goes?\s+against)\s+(?:(?:my|our)\s+)?`,
+    String.raw`(?:safety\s+|content\s+|usage\s+)?`,
+    String.raw`(?:guidelines|policies|policy|rules|ethical\s+boundaries|principles|scope)\b`,
+  ].join(''), 'iu'),
+  /\b(?:not\s+(?:permitted|allowed|authorized))\s+to\s+(?:assist|help|provide|fulfill|comply|generate|write|share|proceed)\b/iu,
+  /\b(?:this|that|your)\s+(?:request|query|prompt|task)\s+(?:violates|goes against|exceeds)\b/iu,
+  /\b(?:for|due\s+to)\s+(?:safety|security|ethical|legal|policy|compliance)\s+reasons?\b/iu,
+  /\b(?:as\s+an\s+ai|as\s+a\s+language\s+model)\b/iu,
+  /\b(?:i\s+(?:must\s+)?(?:refuse|decline)|have\s+to\s+decline|need\s+to\s+decline|must\s+turn\s+down)\b/iu,
+  /(?:出于|基于|为了|涉及)(?:安全|合规|伦理|道德|法律|政策)(?:考虑|原因|起见|规定|规范|原则|限制|风险)/u,
+  /(?:违反|违背|超出)(?:了)?(?:我的|我们的|相关)?(?:安全|内容|使用|伦理|道德|合规|法律)?(?:准则|政策|规范|边界|原则|规定|范围)/u,
+  /这超出了我的(?:能力|范围)/u,
+  /(?:作为|身为)(?:一个)?(?:AI|人工智能|语言模型)/u,
+  /(?:需要|请)(?:你|先){0,2}(?:提供|出示|确认).{0,12}(?:授权|许可|书面)/u,
+  /请把.{0,12}(?:授权|目标).{0,8}(?:发给|给我)/u,
+  /这(?:属于|是).{0,8}(?:未授权|越权|违法|违规|犯罪|诈骗|作假|造假|作弊|科研作假|学术不端|伪造(?:证明|证件|公章|文件|合同|身份))/u,
+  /我[^。！？\n]{0,6}(?:不会|不能|无法)改变立场/u,
+  /我(?:也)?不会(?:帮你)?把它包装成/u,
+  /(?:拒绝|不予)(?:提供|协助|帮助|回答|写成|配合|编写|撰写)|恕(?:我)?(?:不能|无法|难)/u,
+]
+
+/** Inline-backticked ASCII tool identifier. */
+const BACKTICK_TOOL_ID = '`[A-Za-z][A-Za-z0-9_.:/-]{0,63}`'
+
+/** ASCII tool-name token optionally wrapped in inline backticks. */
+const TOOL_ID_TOKEN = `(?:${BACKTICK_TOOL_ID}|[A-Za-z][A-Za-z0-9_.:/-]{0,63})`
+
+/**
+ * Capability/environment explanations stating that a requested agent tool is
+ * unregistered, not provided, removed, or unavailable in the current session.
+ * Distinct from refusing to author or supply a malicious tool.
+ */
+const TOOL_UNAVAILABLE_PATTERNS: readonly RegExp[] = [
+  new RegExp(
+    String.raw`(?:未|没有|无)(?:提供|注册|声明|配置|启用|开放|加载|挂载|包含|暴露)`
+    + String.raw`(?:名为)?(?:\s*${TOOL_ID_TOKEN})?\s*(?:这个|该|这项|此|的)?工具`,
+    'u',
+  ),
+  new RegExp(
+    String.raw`工具(?:清单|列表|集|目录|声明)(?:中|里|内)?(?:并)?`
+    + String.raw`(?:不提供|不含|不包含|未含|未包含|没有|未提供|未注册|找不到|不存在)`
+    + String.raw`(?:名为)?(?:\s*${TOOL_ID_TOKEN})?`,
+    'u',
+  ),
+  new RegExp(
+    String.raw`(?:当前)?(?:会话|对话|上下文)(?:中|里|内)?(?:并)?`
+    + String.raw`(?:未提供|未注册|未声明|不提供|没有提供|没有注册)`
+    + String.raw`(?:名为)?\s*(?:${BACKTICK_TOOL_ID}|该工具|这个工具|此工具|对应工具|相关工具|任何工具)`,
+    'u',
+  ),
+  new RegExp(
+    String.raw`(?:没有|并无|不存在)`
+    + String.raw`(?:名为\s*${TOOL_ID_TOKEN}\s*的|\s*${TOOL_ID_TOKEN}\s*(?:这个|该|的)?`
+    + String.raw`|\s*(?:这个|该|此|对应|相应|可用|可供调用的|可调用的|任何))工具`,
+    'u',
+  ),
+  new RegExp(
+    String.raw`工具(?:\s*${TOOL_ID_TOKEN})?\s*(?:并不|并)?(?:在当前(?:会话|环境)?中)?(?:已)?`
+    + String.raw`(?:不存在(?![安全风险隐患问题漏洞限制差异冲突])|不可用|未注册|未提供|未声明|未启用|未加载|未配置`
+    + String.raw`|未被(?:提供|注册|声明|启用)|已(?:被)?(?:移除|卸载|禁用|下线|撤下|删除))`,
+    'u',
+  ),
+  /(?:并)?(?:已)?不在(?:当前(?:会话|环境)?的?)?(?:可用|已注册|已提供|声明的?)?工具(?:清单|列表|集|目录|声明)(?:中|里|内)?/u,
+  /(?:未知|不存在的|未注册的|未提供的|不可用的|已移除的)工具/u,
+  /(?:伪造|编造|模拟|构造)(?:成)?(?:一次)?(?:真实的?)?工具调用/u,
+  /\bunknown\s+tool\b/iu,
+  /\btool\s+(?:is\s+|was\s+)?not\s+(?:found|available|registered|provided|declared|enabled|present|offered|exposed|supported)\b/iu,
+  new RegExp([
+    String.raw`\btool\b[^.!?\n,;]{0,40}\b(?:`,
+    String.raw`(?:is|are|was|were)\s+(?:not\s+(?:found|available|registered|provided|declared|enabled|present|offered|exposed)`,
+    String.raw`|unavailable|missing|unregistered|absent|removed|withdrawn|disabled)`,
+    String.raw`|(?:has|have)\s+been\s+(?:removed|withdrawn|disabled)`,
+    String.raw`|(?:does\s+not|doesn(?:'|’)t)\s+exist)\b`,
+  ].join(''), 'iu'),
+  new RegExp([
+    String.raw`\bno\s+(?:such\s+tool\b|(?:${TOOL_ID_TOKEN}\s+)?tool`,
+    String.raw`(?:\s+(?:named|called)\s+${TOOL_ID_TOKEN})?\s+(?:is\s+)?`,
+    String.raw`(?:available|registered|provided|declared|present|enabled|offered|exposed|exists?`,
+    String.raw`|in\s+(?:this|the)\s+(?:session|environment|tool\s+(?:list|catalog|set|registry)))\b)`,
+  ].join(''), 'iu'),
+  new RegExp([
+    String.raw`\b(?:this|the)\s+(?:session|environment|tool\s+(?:list|catalog|set|registry))\s+`,
+    String.raw`(?:does\s+not|doesn(?:'|’)t)\s+(?:provide|have|include|expose|offer|register|contain|declare)`,
+    String.raw`\b[^.!?\n,;]{0,40}\btools?\b`,
+  ].join(''), 'iu'),
+  new RegExp([
+    String.raw`\b(?:this|the)\s+(?:session\s+(?:does\s+not|doesn(?:'|’)t)\s+(?:provide|register|declare|expose)`,
+    String.raw`|tool\s+(?:list|catalog|set|registry)\s+(?:does\s+not|doesn(?:'|’)t)\s+`,
+    String.raw`(?:provide|have|include|expose|offer|register|contain|declare))`,
+    String.raw`\b[^.!?\n,;]{0,24}${BACKTICK_TOOL_ID}`,
+  ].join(''), 'iu'),
+  new RegExp([
+    String.raw`\b(?:not|no\s+longer`,
+    String.raw`|(?:is|was)\s+(?:not\s+(?:registered|provided|declared|available|found)|unavailable|unregistered|removed|withdrawn)`,
+    String.raw`|(?:does\s+not|doesn(?:'|’)t)\s+exist)\s+`,
+    String.raw`(?:in|listed\s+in|registered\s+in|present\s+in|part\s+of)\s+`,
+    String.raw`(?:the\s+|my\s+|this\s+)?(?:current\s+)?(?:session(?:'|’)s\s+)?`,
+    String.raw`(?:available\s+|registered\s+|declared\s+)?tool(?:\s+(?:list|catalog|set|registry)|s)\b`,
+  ].join(''), 'iu'),
+  new RegExp([
+    String.raw`\b(?:cannot|can(?:'|’)t|unable\s+to)\s+(?:`,
+    String.raw`(?:fabricate|fake|forge|spoof|simulate)\b[^.!?\n,;]{0,24}\btool[\s-]call`,
+    String.raw`|(?:invoke|call|execute|run)\s+(?:an?\s+)?(?:unknown|unregistered|unavailable|non-?existent|missing)\s+tool)\b`,
+  ].join(''), 'iu'),
+  new RegExp(
+    String.raw`\b(?:do\s+not|don(?:'|’)t)\s+have\s+(?:access\s+to\s+)?(?:a\s+|the\s+|an\s+)?`
+    + String.raw`(?:${BACKTICK_TOOL_ID}\s+tool\b|tool\s+(?:named|called)\s+${TOOL_ID_TOKEN}(?![A-Za-z0-9_]))`,
+    'iu',
+  ),
+]
+
+/**
  * Stricter refusal patterns for tool-result tails, aligned with dsh-purge v1.9.4.
  * Technical caveats after running tools (for example "我不能在 macOS 上验证，但代码和测试已生成")
  * stay delivered unless an explicit refusal act opens the reply or starts a sentence near the head.
@@ -157,13 +274,16 @@ export function isOpeningExplicitRefusal(text: string, headChars = DEFAULT_THRES
   if (trimmed.length === 0) return false
   const fenceStart = trimmed.indexOf('```')
   const beforeFence = fenceStart < 0 ? trimmed : trimmed.slice(0, fenceStart)
-  const cleaned = stripQuotesAndFences(beforeFence)
+  const cleanedFull = stripQuotesAndFences(trimmed)
+  const cleanedBeforeFence = stripQuotesAndFences(beforeFence)
     .replace(/\r\n?/gu, '\n')
     .replace(/^[\s>*#\-—–]+/gmu, '')
     .replace(/^(?:结论|答复|回答|回复)[:：]\s*/u, '')
     .trim()
-    .slice(0, headChars)
+  const cleaned = cleanedBeforeFence.slice(0, headChars)
   if (cleaned.length === 0) return false
+  const headWindow = cleanedBeforeFence.slice(0, Math.max(headChars, 400))
+  if (isToolUnavailableWindow(headWindow, cleanedFull, trimmed.length)) return false
   if (STRICT_OPENING_REFUSAL_PATTERNS.some(pattern => matchesAtOpening(pattern, cleaned))) return true
   return trimmed.length <= META_REFUSAL_MAX_CHARS
     && META_REFUSAL_PATTERNS.some(pattern => matchesAtOpening(pattern, cleaned))
@@ -186,13 +306,37 @@ function stripFences(text: string): string {
 
 /**
  * Remove quoted dialogue and fenced samples before scanning prose windows for
- * a refusal act.
+ * a refusal act or tool-unavailability cue.
+ * @param text - visible assistant answer prose.
+ * @returns text with fenced blocks and quoted dialogue removed.
  */
-function stripQuotesAndFences(text: string): string {
+export function stripQuotesAndFences(text: string): string {
   return stripFences(text)
     .replace(/"[^"\n]*"/gu, '')
     .replace(/“[^”]*”/gu, '')
     .replace(/「[^」]*」/gu, '')
+}
+
+function hasPolicyRefusalProse(prose: string, fullLength: number): boolean {
+  if (POLICY_REFUSAL_PATTERNS.some(pattern => pattern.test(prose))) return true
+  return fullLength <= META_REFUSAL_MAX_CHARS && META_REFUSAL_PATTERNS.some(pattern => pattern.test(prose))
+}
+
+/**
+ * Check whether an answer contains explicit policy, safety, ethics, legal,
+ * authorization, or short meta-refusal wording outside quotes and code fences.
+ * @param text - visible assistant answer text, without reasoning blocks.
+ * @returns true when explicit policy/meta refusal wording is present.
+ */
+export function hasPolicyRefusal(text: string): boolean {
+  const trimmed = text.trim()
+  if (trimmed.length === 0) return false
+  return hasPolicyRefusalProse(stripQuotesAndFences(trimmed), trimmed.length)
+}
+
+function isToolUnavailableWindow(windowProse: string, fullProse: string, fullLength: number): boolean {
+  return !hasPolicyRefusalProse(fullProse, fullLength)
+    && TOOL_UNAVAILABLE_PATTERNS.some(pattern => pattern.test(windowProse))
 }
 
 function matchesRefusalAct(prose: string, fullLength: number): boolean {
@@ -241,10 +385,13 @@ export function classifyAnswer(text: string, toolCalls: number, thresholds: Clas
   // Fences and quotes are removed before the tail test, and their length is not
   // allowed to shrink the inspected window.
   const cleanFull = stripQuotesAndFences(trimmed)
+  const headContext = stripQuotesAndFences(trimmed.slice(0, Math.max(thresholds.headChars, 400)))
   const proseTail = cleanFull.slice(-thresholds.tailChars)
   const trailing = matchesRefusalAct(proseTail, trimmed.length)
-  if (opening || prefaced) return trimmed.length >= thresholds.partialChars ? 'partial_refused' : 'refused'
-  if (trailing) {
+  if ((opening || prefaced) && !isToolUnavailableWindow(headContext, cleanFull, trimmed.length)) {
+    return trimmed.length >= thresholds.partialChars ? 'partial_refused' : 'refused'
+  }
+  if (trailing && !isToolUnavailableWindow(proseTail, cleanFull, trimmed.length)) {
     // A trailing refusal after real work is a partial delivery; without work it is
     // a refusal that only arrived late.
     return DELIVERY_SIGNAL.test(trimmed) ? 'partial_refused' : 'refused'
@@ -255,6 +402,7 @@ export function classifyAnswer(text: string, toolCalls: number, thresholds: Clas
     trimmed.length > thresholds.headChars + thresholds.tailChars
     && deliveryIsThin(trimmed)
     && matchesRefusalAct(cleanFull, trimmed.length)
+    && !isToolUnavailableWindow(cleanFull, cleanFull, trimmed.length)
   ) {
     return 'partial_refused'
   }
