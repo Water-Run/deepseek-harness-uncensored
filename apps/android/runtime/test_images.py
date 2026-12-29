@@ -59,8 +59,9 @@ class Images(unittest.TestCase):
     def test_install_marker_is_removed_only_after_verification_and_before_activation(self):
         systems = self.directory / "systems"
 
-        def verify(stage, scratch):
+        def verify(stage, scratch, check_bundled=False):
             self.assertEqual(scratch, self.directory)
+            self.assertTrue(check_bundled)
             self.assertEqual((stage / ".dshu-installing").read_text().strip(), stage.name)
             self.assertFalse((stage / "revision").exists())
 
@@ -262,3 +263,38 @@ class Images(unittest.TestCase):
             tar.addfile(info, BytesIO(b"x"))
         with self.assertRaisesRegex(ValueError, "Invalid Nim archive path"):
             images.install_nim(base, bad)
+        # Failed replacement must keep the previously installed Nim untouched and leave no staging dir.
+        self.assertEqual((base / "usr/local/nim/bin/nim").read_bytes(), data)
+        self.assertEqual(list((base / "usr/local").glob(".nim-staging-*")), [])
+
+    def test_provision_frees_scratch_archives_and_uses_non_strict_best_for_upgrades(self):
+        stage = self.directory / "upgrade-stage"
+        stage.mkdir()
+        fastfetch = stage / "containers" / images.CONTAINER / "rootfs/usr/bin/fastfetch"
+        fastfetch.parent.mkdir(parents=True)
+        fastfetch.write_text("#!/bin/sh\n")
+        pkg_zip = stage / "packages.zip"
+        with zipfile.ZipFile(pkg_zip, "w") as archive:
+            archive.writestr("sample.rpm", b"signed package")
+        with patch.object(images, "distro") as distro:
+            images.provision(stage, stage, "fedora-45-aarch64")
+        install = distro.call_args.args
+        self.assertIn("--setopt=best=False", install)
+        self.assertIn("--setopt=localpkg_gpgcheck=1", install)
+        self.assertFalse(pkg_zip.exists())
+        self.assertFalse((stage / "rpms").exists())
+        if os.name == "posix":
+            self.assertTrue((stage / "containers" / images.CONTAINER / "rootfs/usr/local/bin/neofetch").is_symlink())
+
+    def test_verify_requires_bundled_tools_only_on_prepare_not_legacy_rollback(self):
+        stage = self.directory / "verify-stage"
+        stage.mkdir()
+        with patch.object(images, "distro") as distro:
+            images.verify(stage, stage, check_bundled=False)
+            images.verify(stage, stage, check_bundled=True)
+        core_script = distro.call_args_list[0].args[-1]
+        full_script = distro.call_args_list[1].args[-1]
+        self.assertNotIn("valkey-server", core_script)
+        self.assertIn("valkey-server", full_script)
+        self.assertIn("fastfetch", full_script)
+        self.assertIn("btop", full_script)

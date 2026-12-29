@@ -138,10 +138,16 @@ internal class LocalStorage(private val context: Context, private val paths: Run
                 check(operation.backup.file.parentFile == paths.root && homeBackup.matches(operation.backup.file.name))
                 SystemImages(context, paths).restoreHome(operation.backup.file.name, progress)
             }
-            is StorageOperation.Import -> SystemImages(context, paths).importFrom(operation.source, progress)
+            is StorageOperation.Import -> {
+                clearStaging()
+                SystemImages(context, paths).importFrom(operation.source, progress)
+            }
             is StorageOperation.Export -> SystemImages(context, paths).exportTo(operation.destination, progress)
             is StorageOperation.Resume -> SystemImages(context, paths).resume(operation.id, progress)
-            is StorageOperation.Rebuild -> SystemImages(context, paths).rebuild(progress)
+            is StorageOperation.Rebuild -> {
+                clearStaging()
+                SystemImages(context, paths).rebuild(progress)
+            }
             is StorageOperation.Recover -> {
                 checkBackup(operation.generation, recovering = true)
                 SystemImages(context, paths).restore(operation.generation.file.name, progress)

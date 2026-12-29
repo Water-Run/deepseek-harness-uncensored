@@ -185,70 +185,91 @@ def archive_to(directory, scratch, path):
 
 
 def install_nim(base, archive):
-    """Safely unpack the pinned Nim binary release into /usr/local/nim and symlink its tools."""
-    dest = base / "usr/local/nim"
-    bin_dir = base / "usr/local/bin"
+    """Atomically unpack the pinned Nim binary release into /usr/local/nim and symlink its tools."""
+    local_dir = base / "usr/local"
+    dest = local_dir / "nim"
+    bin_dir = local_dir / "bin"
     if dest.is_symlink():
         raise ValueError("Unexpected Nim directory symlink")
-    if dest.exists():
-        shutil.rmtree(dest)
-    dest.mkdir(parents=True, mode=0o755)
+    local_dir.mkdir(parents=True, exist_ok=True, mode=0o755)
     bin_dir.mkdir(parents=True, exist_ok=True, mode=0o755)
-    root_prefix = None
-    with tarfile.open(archive, "r:xz") as tar:
-        for entry in tar:
-            name = PurePosixPath(entry.name)
-            if name.is_absolute() or ".." in name.parts or not name.parts:
-                raise ValueError("Invalid Nim archive path")
-            if root_prefix is None:
-                root_prefix = name.parts[0]
-                if not re.fullmatch(r"nim-[0-9]+(?:\.[0-9]+)+", root_prefix):
-                    raise ValueError("Unexpected Nim archive root")
-            elif name.parts[0] != root_prefix:
-                raise ValueError("Unexpected Nim archive prefix")
-            rel = name.parts[1:]
-            if not rel:
-                continue
-            target = dest.joinpath(*rel)
-            if entry.isdir():
-                target.mkdir(parents=True, exist_ok=True, mode=(entry.mode & 0o777) or 0o755)
-            elif entry.isfile():
-                target.parent.mkdir(parents=True, exist_ok=True)
-                data = tar.extractfile(entry)
-                if data is None:
-                    raise ValueError("Missing Nim archive content")
-                with data, target.open("wb") as output:
-                    shutil.copyfileobj(data, output, CHUNK)
-                os.chmod(target, entry.mode & 0o777)
-            elif entry.issym():
-                link = PurePosixPath(entry.linkname)
-                if link.is_absolute() or ".." in link.parts:
-                    raise ValueError("Unexpected Nim symlink")
-                target.parent.mkdir(parents=True, exist_ok=True)
-                if target.exists() or target.is_symlink():
-                    target.unlink()
-                os.symlink(entry.linkname, target)
-            else:
-                raise ValueError("Unsupported Nim archive entry")
-    for tool in ("nim", "nimble", "nimgrep", "nimpretty", "nimsuggest", "testament"):
-        if (dest / "bin" / tool).is_file():
-            link = bin_dir / tool
-            if link.exists() or link.is_symlink():
-                link.unlink()
-            os.symlink(f"../nim/bin/{tool}", link)
+    staging = local_dir / (".nim-staging-" + uuid.uuid4().hex)
+    previous = local_dir / (".nim-previous-" + uuid.uuid4().hex)
+    staging.mkdir(mode=0o755)
+    try:
+        root_prefix = None
+        with tarfile.open(archive, "r:xz") as tar:
+            for entry in tar:
+                name = PurePosixPath(entry.name)
+                if name.is_absolute() or ".." in name.parts or not name.parts:
+                    raise ValueError("Invalid Nim archive path")
+                if root_prefix is None:
+                    root_prefix = name.parts[0]
+                    if not re.fullmatch(r"nim-[0-9]+(?:\.[0-9]+)+", root_prefix):
+                        raise ValueError("Unexpected Nim archive root")
+                elif name.parts[0] != root_prefix:
+                    raise ValueError("Unexpected Nim archive prefix")
+                rel = name.parts[1:]
+                if not rel:
+                    continue
+                target = staging.joinpath(*rel)
+                if entry.isdir():
+                    target.mkdir(parents=True, exist_ok=True, mode=(entry.mode & 0o777) or 0o755)
+                elif entry.isfile():
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    data = tar.extractfile(entry)
+                    if data is None:
+                        raise ValueError("Missing Nim archive content")
+                    with data, target.open("wb") as output:
+                        shutil.copyfileobj(data, output, CHUNK)
+                    os.chmod(target, entry.mode & 0o777)
+                elif entry.issym():
+                    link = PurePosixPath(entry.linkname)
+                    if link.is_absolute() or ".." in link.parts:
+                        raise ValueError("Unexpected Nim symlink")
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    if target.exists() or target.is_symlink():
+                        target.unlink()
+                    os.symlink(entry.linkname, target)
+                else:
+                    raise ValueError("Unsupported Nim archive entry")
+        if not (staging / "bin/nim").is_file():
+            raise ValueError("Incomplete Nim archive")
+        if dest.exists():
+            os.replace(dest, previous)
+        try:
+            os.replace(staging, dest)
+        except Exception:
+            if previous.exists() and not dest.exists():
+                os.replace(previous, dest)
+            raise
+        if previous.exists():
+            shutil.rmtree(previous, ignore_errors=True)
+        for tool in ("nim", "nimble", "nimgrep", "nimpretty", "nimsuggest", "testament"):
+            if (dest / "bin" / tool).is_file():
+                link = bin_dir / tool
+                if link.exists() or link.is_symlink():
+                    link.unlink()
+                os.symlink(f"../nim/bin/{tool}", link)
+    finally:
+        if staging.exists():
+            shutil.rmtree(staging, ignore_errors=True)
 
 
 def provision(directory, scratch, target):
     package_dir = scratch / "rpms"
     package_dir.mkdir()
     packages = []
-    with zipfile.ZipFile(scratch / "packages.zip") as archive:
+    packages_zip = scratch / "packages.zip"
+    with zipfile.ZipFile(packages_zip) as archive:
         for member in archive.infolist():
-            if not re.fullmatch(r"[a-zA-Z0-9_.+~-]+\.rpm", member.filename):
+            if not re.fullmatch(r"[a-zA-Z0-9_.+~^-]+\.rpm", member.filename):
                 raise ValueError("Invalid RPM filename")
             with archive.open(member) as data, (package_dir / member.filename).open("xb") as dest:
                 shutil.copyfileobj(data, dest, CHUNK)
             packages.append("/tmp/dshu-packages/" + member.filename)
+    # Free the compressed archive before dnf5 unpacks RPM payloads to lower peak upgrade disk usage.
+    packages_zip.unlink(missing_ok=True)
     print("DSHU packages", flush=True)
     # Fedora 45 Minimal's OpenSSL 4.0.3 can trap on ARM64 when SVE2 is advertised without SVE.
     # Only the offline transaction needs the generic implementation. It installs the fixed library.
@@ -259,26 +280,47 @@ def provision(directory, scratch, target):
     # Fedora ships RPM's shell implementation for systems where systemd-sysusers cannot run.
     legacy = os.environ.get("PROOT_NO_SECCOMP") == "1"
     sysusers = ("--bind", str(base / "usr/lib/rpm/sysusers.sh") + ":/usr/bin/systemd-sysusers") if legacy else ()
-    distro(directory, scratch, "login", CONTAINER, "--isolated", *sysusers, "--bind", str(package_dir) + ":/tmp/dshu-packages",
-           "--", *compat, "/usr/bin/dnf5", "--disablerepo=*", "--setopt=localpkg_gpgcheck=1",
-           "--setopt=install_weak_deps=False", "--setopt=tsflags=nodocs", "-y", "install", *packages)
+    try:
+        # best=False allows in-place upgrades to keep newer user-updated packages without failing offline.
+        distro(directory, scratch, "login", CONTAINER, "--isolated", *sysusers, "--bind", str(package_dir) + ":/tmp/dshu-packages",
+               "--", *compat, "/usr/bin/dnf5", "--disablerepo=*", "--setopt=localpkg_gpgcheck=1",
+               "--setopt=install_weak_deps=False", "--setopt=best=False", "--setopt=tsflags=nodocs", "-y", "install", *packages)
+    finally:
+        shutil.rmtree(package_dir, ignore_errors=True)
+    if (base / "usr/bin/fastfetch").is_file():
+        bin_dir = base / "usr/local/bin"
+        bin_dir.mkdir(parents=True, exist_ok=True, mode=0o755)
+        alias = bin_dir / "neofetch"
+        if alias.is_symlink() or not alias.exists():
+            if alias.is_symlink():
+                alias.unlink()
+            os.symlink("../../bin/fastfetch", alias)
     nim_archive = scratch / "nim.tar.xz"
     if nim_archive.is_file():
+        print("DSHU nim", flush=True)
         install_nim(base, nim_archive)
+        nim_archive.unlink(missing_ok=True)
 
 
-def verify(directory, scratch):
+def verify(directory, scratch, check_bundled=False):
     print("DSHU verify", flush=True)
-    distro(directory, scratch, "login", CONTAINER, "--isolated", "--", "/usr/bin/bash", "-ec",
-           "grep -q '^Fedora release 45 ' /etc/fedora-release; "
-           "for cmd in fish git node python3 dnf lua luajit gcc g++ make cmake ninja zig rustc cargo go; "
-           "do test -x /usr/bin/$cmd; done; "
-           "if test -d /usr/local/nim; then test -x /usr/local/bin/nim && /usr/local/bin/nim --version >/dev/null; fi; "
-           "/usr/bin/rpm --version; /usr/bin/python3 -c 'import ssl'; "
-           "/usr/bin/fish --no-config -c 'test (math 6 \\* 7) = 42'; "
-           "/usr/bin/node -e 'require(\"node:sqlite\")'; "
-           "/usr/bin/lua -e 'assert(6*7==42)'; /usr/bin/zig version >/dev/null; "
-           "/usr/bin/rustc --version >/dev/null; /usr/bin/go version >/dev/null")
+    script = (
+        "grep -q '^Fedora release 45 ' /etc/fedora-release; "
+        "for cmd in fish git node python3 dnf; do test -x /usr/bin/$cmd; done; "
+        "if test -d /usr/local/nim; then test -x /usr/local/bin/nim && /usr/local/bin/nim --version >/dev/null; fi; "
+        "/usr/bin/rpm --version; /usr/bin/python3 -c 'import ssl'; "
+        "/usr/bin/fish --no-config -c 'test (math 6 \\* 7) = 42'; "
+        "/usr/bin/node -e 'require(\"node:sqlite\")'"
+    )
+    if check_bundled:
+        script += (
+            "; for cmd in lua luajit gcc g++ make cmake ninja zig rustc cargo go ruby uv ruff "
+            "sqlite3 psql mariadb valkey-server fastfetch btop nvim; "
+            "do test -x /usr/bin/$cmd; done; "
+            "/usr/bin/lua -e 'assert(6*7==42)'; /usr/bin/zig version >/dev/null; "
+            "/usr/bin/rustc --version >/dev/null; /usr/bin/go version >/dev/null"
+        )
+    distro(directory, scratch, "login", CONTAINER, "--isolated", "--", "/usr/bin/bash", "-ec", script)
 
 
 def installed_revision(directory):
@@ -336,14 +378,19 @@ def manage(systems, scratch, action, target, revision, requested=None):
             if action == "import":
                 read_image(image, backup, target)
             else:
+                print("DSHU backup", flush=True)
                 archive_to(current, scratch, backup)
             validate_archive(backup, shutil.disk_usage(systems).free)
+            print("DSHU restore", flush=True)
             distro(stage, scratch, "restore", str(backup))
+            backup.unlink(missing_ok=True)
         else:
-            distro(stage, scratch, "install", "--name", CONTAINER, str(scratch / "fedora.oci.tar.xz"))
+            oci = scratch / "fedora.oci.tar.xz"
+            distro(stage, scratch, "install", "--name", CONTAINER, str(oci))
+            oci.unlink(missing_ok=True)
         if action != "import":
             provision(stage, scratch, target)
-        verify(stage, scratch)
+        verify(stage, scratch, check_bundled=(action != "import"))
         publish_marker(stage / "revision", revision)
         (stage / ".dshu-installing").unlink()
         commit(systems, stage)

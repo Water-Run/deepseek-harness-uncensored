@@ -385,17 +385,20 @@ internal object InkMotion {
 
     private val DNF_INSTALL_REGEX = Regex("""\[\s*(\d+)\s*/\s*(\d+)\s*]\s+Installing\b""")
 
-    /** Map Fedora setup log lines to smooth monotonic progress percentages in [current, 96]. */
+    /** Map Fedora setup and upgrade log lines to smooth monotonic progress percentages in [current, 97]. */
     internal fun parsePrepareLogProgress(line: String, current: Int): Int {
-        if (line == "DSHU packages") return max(current, 79)
-        if (line == "DSHU verify") return max(current, 96)
+        if (line == "DSHU backup") return max(current, 74)
+        if (line == "DSHU restore") return max(current, 77)
+        if (line == "DSHU packages") return max(current, 80)
+        if (line == "DSHU nim") return max(current, 95)
+        if (line == "DSHU verify") return max(current, 97)
         val match = DNF_INSTALL_REGEX.find(line)
         if (match != null) {
             val done = match.groupValues[1].toIntOrNull() ?: 0
             val total = match.groupValues[2].toIntOrNull() ?: 0
             if (total > 0) {
-                val mapped = 79 + ((done.coerceIn(0, total).toDouble() / total) * 16.0).roundToInt()
-                return max(current, mapped.coerceIn(79, 95))
+                val mapped = 80 + ((done.coerceIn(0, total).toDouble() / total) * 14.0).roundToInt()
+                return max(current, mapped.coerceIn(80, 94))
             }
         }
         if (line.startsWith("[") && "Installing " in line) return max(current, 87)

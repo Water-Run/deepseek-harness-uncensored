@@ -107,7 +107,14 @@ internal class SystemImages(private val context: Context, private val paths: Run
             if (action == "prepare" || action == "rebuild") {
                 if (paths.root.usableSpace < 3072L * 1024 * 1024)
                     throw IOException(context.getString(R.string.storage_image_space))
-                for ((index, item) in listOf("fedora.oci.tar.xz" to base, "nim.tar.xz" to nim, "packages.zip" to packages).withIndex()) {
+                // Skip staging the 52 MiB base OCI archive when upgrading an existing Fedora system in place.
+                val needsBase = action == "rebuild" || paths.system == null
+                val assets = buildList {
+                    if (needsBase) add("fedora.oci.tar.xz" to base)
+                    add("nim.tar.xz" to nim)
+                    add("packages.zip" to packages)
+                }
+                for ((index, item) in assets.withIndex()) {
                     val (name, sha) = item
                     val digest = MessageDigest.getInstance("SHA-256")
                     context.assets.open(name).use { input ->
@@ -156,9 +163,9 @@ internal class SystemImages(private val context: Context, private val paths: Run
                 var last = 72
                 while (!process.waitFor(500, TimeUnit.MILLISECONDS)) {
                     coroutineContext.ensureActive()
-                    if (android.os.SystemClock.elapsedRealtime() - started > 900_000)
+                    if (android.os.SystemClock.elapsedRealtime() - started > 1_800_000)
                         throw IOException(context.getString(R.string.storage_timeout))
-                    if (last < 96) {
+                    if (last < 97) {
                         val next = log.bufferedReader().useLines { lines ->
                             lines.fold(last) { current, line -> InkMotion.parsePrepareLogProgress(line, current) }
                         }

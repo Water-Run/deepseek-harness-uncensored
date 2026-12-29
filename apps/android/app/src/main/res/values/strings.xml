@@ -2,6 +2,19 @@
     <string name="product" translatable="false">DeepSeek Harness Uncensored</string>
     <string name="runtime_channel">Local development</string>
     <string name="runtime_active">Local development service is running</string>
+    <string name="runtime_active_terminals">Local service running · %1$d active terminals</string>
+    <string name="runtime_wake_tag"> · Wake lock</string>
+    <string name="keep_awake">Keep awake in background</string>
+    <string name="keep_awake_on">Keep awake</string>
+    <string name="keep_awake_off">Release wake</string>
+    <string name="background_keepalive">Background keep-alive</string>
+    <string name="keepalive_status_message">Battery optimization exemption: %1$s\nPersistent notification: %2$s\n\nKeeping both enabled helps prevent Android from suspending long builds, terminals, or upgrades in the background.</string>
+    <string name="keepalive_on">Enabled</string>
+    <string name="keepalive_off">Not enabled</string>
+    <string name="open_battery_settings">Battery settings</string>
+    <string name="open_notification_settings">Notification settings</string>
+    <string name="wake_lock_enabled">Background wake lock enabled</string>
+    <string name="wake_lock_disabled">Background wake lock released</string>
     <string name="stop">Stop</string>
     <string name="stopped">Local service stopped. Previous commands will not run again.</string>
     <string name="stopping">Stopping the local service and terminals…</string>

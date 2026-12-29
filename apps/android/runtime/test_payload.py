@@ -96,8 +96,10 @@ class PackagingTests(unittest.TestCase):
                 self.assertTrue(filename.endswith((f".{arch}.rpm", ".noarch.rpm")))
             names = {name.rsplit("-", 2)[0] for name, _, _ in packages}
             self.assertTrue({"fish", "nodejs24", "nodejs24-npm", "git-core", "python3-pip", "python3-devel",
-                             "openssh-clients", "ripgrep", "jq", "fd-find", "tmux", "sqlite",
-                             "lua", "luajit", "gcc", "gcc-c++", "make", "cmake", "ninja-build",
+                             "openssh-clients", "ripgrep", "jq", "fd-find", "tmux", "sqlite", "sqlite-devel",
+                             "valkey", "postgresql", "mariadb", "fastfetch", "btop", "neovim", "bat", "fzf",
+                             "zoxide", "eza", "git-delta", "lazygit", "just", "yq", "uv", "ruff", "ruby",
+                             "lua", "luajit", "gcc", "gcc-c++", "make", "cmake", "ninja-build", "ccache",
                              "patch", "gdb-minimal", "zig", "zig-libs", "rust", "cargo", "golang"} <= names)
 
     def test_fedora_checks_the_pinned_architecture_and_payload(self):

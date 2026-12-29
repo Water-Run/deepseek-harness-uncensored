@@ -30,7 +30,7 @@ def packages(arch):
     """Resolve only this CPU and architecture-independent RPMs."""
     for row in Path(__file__).with_suffix(".lock").read_text(encoding="utf-8").splitlines():
         checksum, name, source = row.split()
-        if not re.fullmatch(r"[a-zA-Z0-9_.+~-]+", name) or not re.fullmatch(r"[a-zA-Z0-9_.+~-]+", source):
+        if not re.fullmatch(r"[a-zA-Z0-9_.+~^-]+", name) or not re.fullmatch(r"[a-zA-Z0-9_.+~^-]+", source):
             raise ValueError("Invalid Fedora package filename")
         if name.endswith((f".{arch}.rpm", ".noarch.rpm")):
             yield name, checksum, source

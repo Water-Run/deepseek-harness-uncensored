@@ -716,6 +716,14 @@ class MainActivity : ComponentActivity() {
         option(getString(R.string.shortcuts)) { palette.dialog(this@MainActivity).setTitle(R.string.shortcuts)
             .setMessage(shortcutText())
             .setPositiveButton(android.R.string.ok, null).show() }
+        service?.let { owner ->
+            option(getString(R.string.keep_awake), owner.wakeLockHeld) {
+                val next = !owner.wakeLockHeld
+                owner.setWakeLock(next)
+                notice(getString(if (next) R.string.wake_lock_enabled else R.string.wake_lock_disabled))
+            }
+        }
+        option(getString(R.string.background_keepalive)) { backgroundKeepaliveDialog() }
         option(getString(R.string.permissions)) { about() }
         option(getString(R.string.repair)) {
             palette.dialog(this@MainActivity).setMessage(R.string.repair_prompt)
@@ -727,6 +735,48 @@ class MainActivity : ComponentActivity() {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.stop) { _, _ -> files.beforeStop { service?.stop(); finish() } }.show()
         }
+    }
+
+    private fun backgroundKeepaliveDialog() {
+        val pm = getSystemService(android.os.PowerManager::class.java)
+        val nm = getSystemService(android.app.NotificationManager::class.java)
+        val batteryExempt = pm.isIgnoringBatteryOptimizations(packageName)
+        val notificationsOn = nm.areNotificationsEnabled()
+        val onText = getString(R.string.keepalive_on)
+        val offText = getString(R.string.keepalive_off)
+        val builder = palette.dialog(this)
+            .setTitle(R.string.background_keepalive)
+            .setMessage(
+                getString(
+                    R.string.keepalive_status_message,
+                    if (batteryExempt) onText else offText,
+                    if (notificationsOn) onText else offText,
+                ),
+            )
+            .setPositiveButton(R.string.open_battery_settings) { _, _ ->
+                val direct = Intent(
+                    if (batteryExempt) android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS
+                    else android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                ).apply {
+                    if (!batteryExempt) data = Uri.parse("package:$packageName")
+                }
+                try {
+                    startActivity(direct)
+                } catch (_: android.content.ActivityNotFoundException) {
+                    startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                }
+            }
+            .setNeutralButton(R.string.open_notification_settings) { _, _ ->
+                val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                try {
+                    startActivity(intent)
+                } catch (_: android.content.ActivityNotFoundException) {
+                    startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                }
+            }
+            .setNegativeButton(R.string.done, null)
+        builder.show()
     }
 
     private fun about() {
@@ -842,6 +892,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         browser.resume()
         development.resume()
+        service?.ensureNotification()
         service?.verifyAlive()
     }
 

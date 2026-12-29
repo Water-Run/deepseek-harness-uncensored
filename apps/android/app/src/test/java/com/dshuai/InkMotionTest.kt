@@ -73,11 +73,14 @@ class InkMotionTest {
     }
 
     @Test fun dnfPrepareLogAdvancesSmoothlyAcrossPackages() {
-        assertEquals(79, InkMotion.parsePrepareLogProgress("DSHU packages", 72))
-        assertEquals(81, InkMotion.parsePrepareLogProgress("[ 10/78] Installing git-0:2.98.0.aarch64", 79))
-        assertEquals(87, InkMotion.parsePrepareLogProgress("[ 39/78] Installing python3-0:3.15.3.aarch64", 81))
-        assertEquals(95, InkMotion.parsePrepareLogProgress("[ 78/78] Installing fish-0:4.9.3.aarch64", 87))
-        assertEquals(96, InkMotion.parsePrepareLogProgress("DSHU verify", 95))
+        assertEquals(74, InkMotion.parsePrepareLogProgress("DSHU backup", 72))
+        assertEquals(77, InkMotion.parsePrepareLogProgress("DSHU restore", 74))
+        assertEquals(80, InkMotion.parsePrepareLogProgress("DSHU packages", 77))
+        assertEquals(82, InkMotion.parsePrepareLogProgress("[ 10/78] Installing git-0:2.98.0.aarch64", 80))
+        assertEquals(87, InkMotion.parsePrepareLogProgress("[ 39/78] Installing python3-0:3.15.3.aarch64", 82))
+        assertEquals(94, InkMotion.parsePrepareLogProgress("[ 78/78] Installing fish-0:4.9.3.aarch64", 87))
+        assertEquals(95, InkMotion.parsePrepareLogProgress("DSHU nim", 94))
+        assertEquals(97, InkMotion.parsePrepareLogProgress("DSHU verify", 95))
         // Never regresses backward.
         assertEquals(95, InkMotion.parsePrepareLogProgress("[  5/78] Installing foo", 95))
     }

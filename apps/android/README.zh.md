@@ -14,7 +14,7 @@ description: "使用 Android 应用、共享的 Fedora 工作区、fish 终端�
 
 ## 使用应用
 
-测试 APK 适用于 Android 9 及以上 arm64 设备的主用户。安装和首次准备建议预留 3 GB，备份和项目还需额外空间。首次启动会校验内置文件，离线安装 Fedora 45 与多语言开发环境（Node.js 24、Python 3.15、Lua/LuaJIT、GCC/G++、Make/CMake/Ninja/GDB、Zig、Nim、Rust/Cargo 与 Go）。准备工具或执行存储操作期间，全屏进度动画会隐藏顶部面板切换栏。调用模型、登录账号、安装新软件和访问外部服务需要网络。
+测试 APK 适用于 Android 9 及以上 arm64 设备的主用户。安装和首次准备建议预留 3 GB，备份和项目还需额外空间。首次启动会校验内置文件，离线安装 Fedora 45 与移动开发工具栈（Node.js 24、Python 3.15 + uv/ruff、Lua/LuaJIT、GCC/G++ + CMake/Ninja/GDB/ccache、Zig、Nim、Rust/Cargo、Go、Ruby；SQLite、Valkey/Redis 本地服务、PostgreSQL 与 MariaDB/MySQL 客户端；Neovim、fastfetch/neofetch、btop、lazygit、bat、fzf、zoxide、eza、delta、yq、just 及常用网络诊断工具）。准备工具或执行存储操作期间，全屏进度动画会隐藏顶部面板切换栏。调用模型、登录账号、安装新软件和访问外部服务需要网络。
 
 当 arm64 基础镜像含 OpenSSL 4.0.3 时，安装器只在离线安装软件包期间使用通用 CPU 指令，始终检查 RPM 签名。切换系统前，应用会在正常的 CPU 检测设置下运行 RPM、加载 Python 的 TLS 模块。终端和开发服务沿用安装后的库及其默认设置。
 
@@ -47,7 +47,7 @@ description: "使用 Android 应用、共享的 Fedora 工作区、fish 终端�
 | PageUp / PageDown | 切换图片或 PDF 页面 |
 | Ctrl + 加号 / 减号 / 0 | 放大 / 缩小 / 适应屏幕 |
 
-终端默认启用支持中文输入法的文字输入模式，可在光标处直接内联预编辑并跟随定位候选栏，无需另开小框复制。可点按终端顶栏模式胶囊或按 Ctrl + Shift + I 将当前窗口切到纯半角命令输入。终端的 Ctrl 与左 Alt 快捷键会直接绕过输入法送达 Shell，同时保留 Ctrl + 空格、Ctrl + Shift 与右 Alt（AltGr）给输入法切换语言；屏幕粘滞 Ctrl/Alt 键在输入法组词期间也能即时触发。通过常驻通知或菜单中的「停止」结束本机服务和终端。发生意外中断时，应用会展示恢复提示卡片询问是否重启，不会重放命令或模型请求。
+终端默认启用支持中文输入法的文字输入模式，可在光标处直接内联预编辑并跟随定位候选栏，无需另开小框复制。可点按终端顶栏模式胶囊或按 Ctrl + Shift + I 将当前窗口切到纯半角命令输入。终端的 Ctrl 与左 Alt 快捷键会直接绕过输入法送达 Shell，同时保留 Ctrl + 空格、Ctrl + Shift 与右 Alt（AltGr）给输入法切换语言；屏幕粘滞 Ctrl/Alt 键在输入法组词期间也能即时触发。系统常驻前台通知会实时更新准备进度、活跃终端数与后台唤醒状态，在准备或存储维护期间自动持有 CPU 与 Wi-Fi 唤醒锁，并在通知栏与菜单提供一键「保持唤醒」与「后台保活设置」。通过常驻通知或菜单中的「停止」结束本机服务和终端。发生意外中断时，应用会展示恢复提示卡片询问是否重启，不会重放命令或模型请求。
 
 ## 存储与更新
 
