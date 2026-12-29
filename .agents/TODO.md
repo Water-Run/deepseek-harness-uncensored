@@ -8,13 +8,13 @@
 
 ### 2026.12.27.0 候选已实现
 
-- [x] [DSH 0.4.0-rc.1](../kernel/0.4.0-rc.1/review.md) 选取 180 个上游提交，完成 [Community 1.9.4](requirements/2026-12-28-community-1.9.4.md) 适配（含模型/提供商范围限制与工具返回尾拒答重试收严）。尚未发布新正式版。
+- [x] [DSH 0.4.0-rc.1](../kernel/0.4.0-rc.1/review.md) 选取 180 个上游提交，完成 [Community 1.9.6](requirements/2026-12-29-community-1.9.6.md) 适配（含 `#77` 工具不存在防误判、模型/提供商范围限制、工具返回尾拒答重试收严与排除预设空段撤回单测），并收口 `#75` 模型行排版与五项静态门禁（`7122a2220c`）。尚未发布新正式版。
 
 [缺口与复验](requirements/2026-12-27-next-release-gaps.md) · [实现记录与证据](requirements/2026-12-26-next-release-implementation.md) · [验收清单](../发布稿/下一版验收清单.md) · [用户更新说明](../发布稿/Release-下一版.md)
 
-- [x] **Android（#53、#60）** 默认从左到右是文件、开发和终端。开发居中，当前页文字使用主题色。终端和文件可独立开关。开发服务与多窗口 fish 共享 Fedora 45 和项目目录，提供输入法支持、存储管理、镜像导入导出、加密个人备份和独立回退。[构建与使用](../apps/android/README.zh.md)
-- [x] **Android 内置 WebView 浏览器** 独立无桥接浮层（`InAppBrowser.kt`）接管开发页外链、`BrowserLogin` 登录授权弹窗与 Markdown 预览外链，保留返回、刷新、复制链接与系统浏览器兜底。[设计记录](requirements/2026-12-26-android-in-app-webview.md)
-- [x] **15 费用面板** 开放账号和会话入口，优化时间范围拖动、实时新增和重连补齐。[方案](requirements/2026-12-24-cost-panel-widgets.md)
+- [x] **Android（#53、#60）** 默认从左到右是文件、开发和终端。开发居中，当前页文字使用主题色并配滑动底部指示条。横竖屏自动避让异形屏区域，横屏下顶部栏、工具栏、终端标题与扩展键及文件行距收紧，文件主目录切换为单行横向胶囊快捷入口（`58f75b07cd`，`LayoutGeometryTest` + `LayoutPolishTest` + `arm64-v8a` 候选 APK 16 KB 对齐校验通过）。终端和文件可独立开关，共享 Fedora 45 和项目目录，提供输入法支持、存储管理、镜像导入导出、加密个人备份和独立回退。[构建与使用](../apps/android/README.zh.md)
+- [x] **Android 内置 WebView 浏览器** 独立无桥接浮层（`InAppBrowser.kt`）接管开发页外链、`BrowserLogin` 登录授权弹窗与 Markdown 预览外链，适配横屏紧凑工具栏与异形屏避让，保留返回、刷新、复制链接与系统浏览器兜底。[设计记录](requirements/2026-12-26-android-in-app-webview.md)
+- [x] **15 费用面板与长会话布局复验** 开放账号和会话入口，深入打磨宽屏左右分栏（960px 断点、640px 四列图表）与右侧流水动态（进行中状态胶囊、筛选小计、新条目到达高亮、一键复位时间窗、面积图指针滑查与环形图图例交互），并修复长会话问答/压缩气泡间距与滚动条主题切换竞态（`7eeaa572fe`，Chromium + WebKit 全部 E2E 与账户包 V8 100% 覆盖通过；宽屏停靠会话面板按 DSHU 配置保留 99.5px 偏移）。[方案](requirements/2026-12-24-cost-panel-widgets.md)
 - [x] **18 Windows 与桌面更新窗** 更新重启等待窗显示完整产品名，改进图标、高分屏、动画和深浅色；更新中心改用自绘下载链路下拉菜单，已是最新时居中显示勾选提示并隐藏链路选择；模式排序改为长按拖动。
 - [x] **Linux arm64** DEB 使用无空格目录，保留菜单与产品显示名。[升级说明](../docs/upgrade-guide/v0.3.0-rc.5/linux-arm64-install-directory/guide.zh.md)
 - [x] **macOS 更新（#74）** [10 件桌面附件演练](requirements/2026-12-26-remove-macos-zip.md)通过，索引直接列出 DMG 并修复未签名构建 `cdhash` 校验失败与本地网络权限声明；`2026.12.25.0` 及之前所有未签名 macOS 版本须手动覆盖 DMG 一次，升级后后续可正常自动更新。
@@ -26,7 +26,6 @@
 - [ ] **桌面** 从正式发版提交统一构建，完成签名、许可复核与公开在线更新验证。候选包已覆盖四平台本地资料迁移与真实问答、发图回读。
 - [ ] **07 第三方路由** [#65](https://github.com/Water-Run/deepseek-harness-uncensored/issues/65) 已关闭，未使用原报告的 CLI 和服务商完成可复现对照。
 - [ ] **06、16** [原计划](requirements/2026-12-25-next-release-plan.md)中的策略面板和重试规则调整未纳入该候选。
-- [ ] **长会话布局复验** 在保留费用与快捷操作的配置下检查聊天和轨迹标签切换、停靠宽度、工具行距及 WebKit 滚动条。
 
 ## 2026.12.25.0 已交付
 
