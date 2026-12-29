@@ -8,7 +8,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { UseProjection } from '@deepseek-ai/dsh-api-session-controller/client'
 // Type-only: the `contextPressure` / `contextBreakdown` projection key merges.
 import type {} from '@deepseek-ai/dsh-token-meter/client'
-import { Tooltip, useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Modal, Tooltip, useDismissOnOutsidePointer, useMobileSheet } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ComposerBarProps } from '../contract/slots.ts'
 import { contextOccupancy } from '../context-occupancy.ts'
 import css from './ContextMeter.module.css'
@@ -58,12 +58,13 @@ export function ContextMeter({ useProjection, t, Portal }: ContextMeterProps) {
   const pressure = useProjection('contextPressure')
   const breakdown = useProjection('contextBreakdown')
   const [open, setOpen] = useState(false)
+  const mobileSheet = useMobileSheet()
   const rootRef = useRef<HTMLSpanElement | null>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
   const context = contextOccupancy(pressure)
   const available = context !== null
   const anchorName = `--dsh-context-${useId().replace(/[^\w-]/g, '')}`
-  useDismissOnOutsidePointer(rootRef, open && available, setOpen, panelRef)
+  useDismissOnOutsidePointer(rootRef, open && available && !mobileSheet, setOpen, panelRef)
 
   // A model switch can temporarily remove capacity while this component stays
   // mounted. Close the now-unavailable panel instead of preserving stale UI.
@@ -94,9 +95,48 @@ export function ContextMeter({ useProjection, t, Portal }: ContextMeterProps) {
     : ROWS.map(row => ({ key: row.key, color: row.color, width: percent * breakdown[row.key] / breakdownTotal }))
   const segments = parts.filter(part => part.width > 0)
 
+  const detailsBody = (
+    <>
+      <div className={css.header}>
+        {/* Empty sides collapse through `.headline:empty` so the locale that
+            needs no leading (or trailing) text spends no header gap. */}
+        <span className={css.headline}>{headBefore}</span>
+        <span className={css.percent}>{reading}</span>
+        <span className={css.headline}>{headAfter}</span>
+        {/* `~`: usedTokens prefers projectedTokens, whose surface delta is
+            heuristically repriced on top of the provider-anchored sample. */}
+        <span className={css.figures}>
+          {`~${formatTokens(context.usedTokens, t)} / ${formatTokens(context.contextWindow, t)}`}
+        </span>
+      </div>
+      <div className={css.bar}>
+        {segments.map(segment => (
+          <div
+            key={segment.key}
+            className={segment.color === undefined ? css.segment : `${css.segment} ${segment.color}`}
+            style={{ width: `${segment.width}%` }}
+          />
+        ))}
+      </div>
+      {breakdown !== undefined && (
+        <dl className={css.rows}>
+          {ROWS.map(row => (
+            <div key={row.key} className={css.row}>
+              <dt>
+                <span className={`${css.swatch} ${row.color}`} aria-hidden />
+                {t(row.label)}
+              </dt>
+              <dd>{`~${formatTokens(breakdown[row.key], t)}`}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </>
+  )
+
   return (
     <span ref={rootRef} style={{ anchorName }} className={css.root} data-composer-pressure>
-      <Tooltip label={t('context.aria', { percent: reading })} side="top" delayMs={200} disabled={open} portal>
+      <Tooltip label={t('context.aria', { percent: reading })} side="top" delayMs={200} disabled={open || mobileSheet} portal>
         <button
           type="button"
           className={css.trigger}
@@ -119,8 +159,11 @@ export function ContextMeter({ useProjection, t, Portal }: ContextMeterProps) {
           <span>{reading}</span>
         </button>
       </Tooltip>
-      {/* Escape anywhere closes the panel. */}
-      {open && <Portal onKeyDown={closeOnEscape}>
+      {mobileSheet ? (
+        <Modal open={open} onClose={() => { setOpen(false) }} headless mobileSheet title={t('context.used')} className={css.sheet ?? ''}>
+          <div className={css.sheetBody}>{detailsBody}</div>
+        </Modal>
+      ) : open && <Portal onKeyDown={closeOnEscape}>
         <div
           ref={panelRef}
           className={css.panel}
@@ -128,40 +171,7 @@ export function ContextMeter({ useProjection, t, Portal }: ContextMeterProps) {
           role="dialog"
           aria-label={t('context.used')}
         >
-          <div className={css.header}>
-            {/* Empty sides collapse through `.headline:empty` so the locale that
-                needs no leading (or trailing) text spends no header gap. */}
-            <span className={css.headline}>{headBefore}</span>
-            <span className={css.percent}>{reading}</span>
-            <span className={css.headline}>{headAfter}</span>
-            {/* `~`: usedTokens prefers projectedTokens, whose surface delta is
-                heuristically repriced on top of the provider-anchored sample. */}
-            <span className={css.figures}>
-              {`~${formatTokens(context.usedTokens, t)} / ${formatTokens(context.contextWindow, t)}`}
-            </span>
-          </div>
-          <div className={css.bar}>
-            {segments.map(segment => (
-              <div
-                key={segment.key}
-                className={segment.color === undefined ? css.segment : `${css.segment} ${segment.color}`}
-                style={{ width: `${segment.width}%` }}
-              />
-            ))}
-          </div>
-          {breakdown !== undefined && (
-            <dl className={css.rows}>
-              {ROWS.map(row => (
-                <div key={row.key} className={css.row}>
-                  <dt>
-                    <span className={`${css.swatch} ${row.color}`} aria-hidden />
-                    {t(row.label)}
-                  </dt>
-                  <dd>{`~${formatTokens(breakdown[row.key], t)}`}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
+          {detailsBody}
         </div>
       </Portal>}
     </span>

@@ -91,6 +91,7 @@ class MainActivity : ComponentActivity() {
         override fun onServiceConnected(name: ComponentName, binder: IBinder) {
             val owner = (binder as RuntimeService.LocalBinder).service
             service = owner
+            development.publishSettings()
             observation?.cancel()
             observation = lifecycleScope.launch {
                 owner.state.collect { state ->
@@ -116,6 +117,7 @@ class MainActivity : ComponentActivity() {
             val wasReady = ready
             service = null
             ready = false
+            development.publishSettings()
             observation?.cancel()
             terminal.bind(null)
             files.setReady(false)
@@ -145,9 +147,8 @@ class MainActivity : ComponentActivity() {
             this,
             palette,
             ::updateTheme,
-            { panels },
-            ::changePanel,
-            ::storage,
+            ::readShellSettings,
+            ::handleShellAction,
             { multiple ->
                 if (multiple) launchPicker(webMultiple, arrayOf("*/*")) else launchPicker(webSingle, arrayOf("*/*"))
             },
@@ -244,6 +245,7 @@ class MainActivity : ComponentActivity() {
             when {
                 browser.isOpen -> browser.back()
                 deck.active == 0 && development.dismissOverlay() -> Unit
+                deck.active == 0 && development.dismissRightSidebar() -> Unit
                 deck.active == 0 && development.dismissSidebar() -> Unit
                 terminal.isShown && terminal.hideWindows() -> Unit
                 files.isShown && (deck.active == 2 || files.hasFocus()) && files.back() -> Unit
@@ -441,10 +443,39 @@ class MainActivity : ComponentActivity() {
         val labels = pageTitles()
         val spec = currentHeaderSpec()
         val buttonWidth = dp(spec.actionButtonWidthDp)
-        fun more() = icon(R.drawable.ic_more_vertical, R.string.actions, palette, ::showMenu).apply {
-            imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
-            minimumHeight = dp(spec.tabHeightDp)
-            minimumWidth = buttonWidth
+        fun trailingAction(): View? = when {
+            deck.active == 0 && (development.isRemote || development.hasWebViewProblem) -> {
+                icon(R.drawable.ic_more_vertical, R.string.actions, palette, ::showDevelopFallbackMenu).apply {
+                    imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
+                    minimumHeight = dp(spec.tabHeightDp)
+                    minimumWidth = buttonWidth
+                }
+            }
+            deck.active == 0 && development.canToggleRightSidebar -> {
+                val active = development.isRightSidebarOpen
+                icon(R.drawable.ic_sidebar, R.string.right_sidebar_toggle, palette) { development.toggleRightSidebar() }.apply {
+                    scaleX = -1f
+                    imageTintList = android.content.res.ColorStateList.valueOf(if (active) palette.accent else palette.minor)
+                    if (active) round(palette.selected, 10, ripple = true)
+                    minimumHeight = dp(spec.tabHeightDp)
+                    minimumWidth = buttonWidth
+                }
+            }
+            deck.active == 1 && ready && terminal.hasOptionsMenu -> {
+                icon(R.drawable.ic_more_horizontal, R.string.actions, palette) { terminal.showCurrentOptions(it) }.apply {
+                    imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
+                    minimumHeight = dp(spec.tabHeightDp)
+                    minimumWidth = buttonWidth
+                }
+            }
+            deck.active == 2 && ready && files.hasToolbarMenu -> {
+                icon(R.drawable.ic_more_horizontal, R.string.actions, palette) { files.showToolbarMenu(it) }.apply {
+                    imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
+                    minimumHeight = dp(spec.tabHeightDp)
+                    minimumWidth = buttonWidth
+                }
+            }
+            else -> null
         }
         fun leadingAction(): View? = when {
             deck.active == 0 && development.canToggleSidebar -> {
@@ -490,7 +521,7 @@ class MainActivity : ComponentActivity() {
             val miniControls = row().apply {
                 gravity = android.view.Gravity.CENTER
                 leadingAction()?.let { item(it, 0, dp(40), 1f) }
-                item(more(), 0, dp(40), 1f)
+                trailingAction()?.let { item(it, 0, dp(40), 1f) }
             }
             header.item(miniControls, FILL, dp(40))
             return
@@ -515,7 +546,7 @@ class MainActivity : ComponentActivity() {
         val actions = row().apply {
             gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
             if (spec.showSideSplitButton) item(navigationText(R.string.split, palette, deck.paired, textSizeSp = spec.tabTextSizeSp, minHeightDp = spec.tabHeightDp) { toggleSplit() }, WRAP)
-            item(more(), buttonWidth, dp(spec.tabHeightDp))
+            trailingAction()?.let { item(it, buttonWidth, dp(spec.tabHeightDp)) }
         }
         header.item(actions, 0, FILL, spec.rightSpacerWeight)
     }
@@ -528,41 +559,126 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun shortcutText() = buildList {
-        pageTitles().forEachIndexed { index, title -> add("Ctrl + Alt + ${index + 1}   ·   ${getString(title)}") }
-        if (deck.pages.size > 1) add(getString(R.string.shortcut_toggle))
-        if (panels.terminal) {
-            add(getString(R.string.shortcut_terminal))
-            add(getString(R.string.window_shortcuts))
-            add(getString(R.string.ime_hint))
-        }
-        if (panels.files) add(getString(R.string.shortcut_edit))
-    }.joinToString("\n")
+    private fun readShellSettings(): AndroidShellSettings {
+        val owner = service
+        return AndroidShellSettings(
+            fullSwipe = deck.allowFullSwipe,
+            wakeLock = owner?.wakeLockHeld == true,
+            wakeLockAvailable = owner != null,
+        )
+    }
 
-    private fun changePanel(page: Int, enabled: Boolean) {
-        if (page !in 1..2 || (page in panels.order) == enabled) return
-        fun applyChange() {
-            panels = if (page == 1) panels.copy(terminal = enabled) else panels.copy(files = enabled)
-            panels.store(preferences)
-            if (page == 1) {
-                if (!enabled) {
-                    terminal.hideWindows()
-                    service?.terminals?.closeAll()
+    private fun handleShellAction(action: String) {
+        when (action) {
+            "storage" -> storage()
+            "fullSwipe:on", "fullSwipe:off" -> {
+                deck.allowFullSwipe = action.endsWith(":on")
+                preferences.edit().putBoolean("fullSwipe", deck.allowFullSwipe).apply()
+                development.publishSettings()
+            }
+            "wakeLock:on", "wakeLock:off" -> {
+                val owner = service ?: return notice(getString(R.string.unavailable))
+                val next = action.endsWith(":on")
+                owner.setWakeLock(next)
+                notice(getString(if (next) R.string.wake_lock_enabled else R.string.wake_lock_disabled))
+                development.publishSettings()
+            }
+            "keepalive" -> backgroundKeepaliveDialog()
+            "connect" -> connectDialog()
+            "shortcuts" -> showShortcutsDialog()
+            "about" -> about()
+            "repair" -> palette.dialog(this).setMessage(R.string.repair_prompt)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.repair) { _, _ -> files.beforeStop { service?.repair() } }.show()
+            "stop" -> palette.dialog(this).setMessage(R.string.stop_prompt)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.stop) { _, _ -> files.beforeStop { service?.stop(); finish() } }.show()
+        }
+    }
+
+    private fun showShortcutsDialog() {
+        val body = column().apply {
+            setPadding(dp(20), dp(8), dp(20), dp(12))
+        }
+        var sectionCount = 0
+        fun section(titleRes: Int, rows: List<Pair<String, List<String>>>) {
+            if (sectionCount++ > 0) {
+                body.item(divider(palette), FILL, dp(1))
+                (body.getChildAt(body.childCount - 1).layoutParams as LinearLayout.LayoutParams)
+                    .setMargins(0, dp(10), 0, dp(10))
+            }
+            body.item(label(getString(titleRes), palette.minor, 12f).apply {
+                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+                setPadding(0, dp(2), 0, dp(6))
+            })
+            for ((desc, combos) in rows) {
+                val entry = row().apply {
+                    setPadding(0, dp(5), 0, dp(5))
+                    gravity = android.view.Gravity.CENTER_VERTICAL
                 }
-                terminal.bind(if (enabled && ready) service?.terminals else null)
-            } else files.setReady(ready && enabled)
-            deck.configure(panels)
-            if (miniRail) arrangeWindow()
-            development.publishPanels()
+                entry.item(label(desc, palette.ink, 13.5f).apply {
+                    maxLines = 2
+                    setPadding(0, 0, dp(10), 0)
+                }, 0, WRAP, 1f)
+                val keyGroup = row().apply { gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL }
+                combos.forEachIndexed { idx, combo ->
+                    if (idx > 0) {
+                        keyGroup.item(label("/", palette.minor, 11.5f).apply {
+                            setPadding(dp(4), 0, dp(4), 0)
+                        }, WRAP)
+                    }
+                    val cap = label(combo, palette.ink, 11.5f).apply {
+                        typeface = android.graphics.Typeface.MONOSPACE
+                        setSingleLine()
+                        setPadding(dp(7), dp(3), dp(7), dp(3))
+                        round(palette.surface, 6, strokeColor = palette.hairline, strokeDp = 1f)
+                    }
+                    keyGroup.item(cap, WRAP)
+                }
+                entry.item(keyGroup, WRAP)
+                body.item(entry)
+            }
         }
-        when {
-            !enabled && page == 1 && service?.terminals?.items?.any { it.isRunning } == true ->
-                palette.dialog(this).setMessage(R.string.close_terminals)
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(R.string.disable) { _, _ -> applyChange() }.show()
-            !enabled && page == 2 -> files.closePanel(::applyChange)
-            else -> applyChange()
+        val panelRows = buildList {
+            pageTitles().forEachIndexed { index, title ->
+                add(getString(R.string.shortcut_desc_switch_panel, getString(title)) to listOf("Ctrl+Alt+${index + 1}"))
+            }
+            if (deck.pages.size > 1) add(getString(R.string.shortcut_desc_split) to listOf("Ctrl+Alt+B"))
         }
+        section(R.string.shortcut_section_panels, panelRows)
+        section(
+            R.string.shortcut_section_windows,
+            listOf(
+                getString(R.string.shortcut_desc_new_terminal) to listOf("Ctrl+Shift+T"),
+                getString(R.string.shortcut_desc_close_terminal) to listOf("Ctrl+Shift+W"),
+                getString(R.string.shortcut_desc_window_list) to listOf("Ctrl+Shift+L"),
+                getString(R.string.shortcut_desc_next_window) to listOf("Ctrl+Tab", "Ctrl+PgDn"),
+                getString(R.string.shortcut_desc_prev_window) to listOf("Ctrl+Shift+Tab", "Ctrl+PgUp"),
+            ),
+        )
+        section(
+            R.string.shortcut_section_terminal,
+            listOf(
+                getString(R.string.shortcut_desc_copy_paste) to listOf("Ctrl+Shift+C", "V"),
+                getString(R.string.shortcut_desc_ime_toggle) to listOf("Ctrl+Shift+I"),
+                getString(R.string.shortcut_desc_terminal_zoom) to listOf("Ctrl++", "-", "0"),
+                getString(R.string.shortcut_desc_ime_space) to listOf("Ctrl+Space"),
+            ),
+        )
+        section(
+            R.string.shortcut_section_files,
+            listOf(
+                getString(R.string.shortcut_desc_file_find) to listOf("Ctrl+F"),
+                getString(R.string.shortcut_desc_file_save) to listOf("Ctrl+S"),
+                getString(R.string.shortcut_desc_preview_page) to listOf("PgUp", "PgDn"),
+                getString(R.string.shortcut_desc_preview_zoom) to listOf("Ctrl++", "-", "0"),
+            ),
+        )
+        palette.dialog(this)
+            .setTitle(R.string.shortcuts)
+            .setView(android.widget.ScrollView(this).apply { addView(body) })
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     private fun storage() {
@@ -620,69 +736,6 @@ class MainActivity : ComponentActivity() {
         terminal.hideWindows()
         terminal.newWindow(directory)
         deck.show(1)
-    }
-
-    private fun panelSettings() {
-        val form = column().apply { setPadding(dp(20), dp(6), dp(20), dp(6)) }
-        fun setting(page: Int, title: Int, summary: Int) {
-            val control = android.widget.Switch(palette.themed(this)).apply {
-                isChecked = page in panels.order
-                val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-                thumbTintList = android.content.res.ColorStateList(states, intArrayOf(palette.accent, palette.minor))
-                trackTintList = android.content.res.ColorStateList(states,
-                    intArrayOf(androidx.core.graphics.ColorUtils.blendARGB(palette.paper, palette.accent, .35f), palette.hairline))
-                isClickable = false
-                isFocusable = false
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }
-            val line = row().apply {
-                minimumHeight = dp(76)
-                setPadding(0, dp(10), 0, dp(10))
-                val text = column().apply {
-                    item(label(getString(title), palette.ink, 16f))
-                    item(label(getString(summary), palette.minor, 13f).apply {
-                        setPadding(0, dp(5), dp(10), 0)
-                    })
-                }
-                item(text, 0, WRAP, 1f)
-                item(control, WRAP)
-                isFocusable = true
-                contentDescription = getString(title) + ". " + getString(summary)
-                accessibilityDelegate = object : View.AccessibilityDelegate() {
-                    override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
-                        super.onInitializeAccessibilityNodeInfo(host, info)
-                        info.className = android.widget.Switch::class.java.name
-                        info.isCheckable = true
-                        info.isChecked = control.isChecked
-                    }
-                }
-                round(android.graphics.Color.TRANSPARENT, ripple = true)
-                setOnClickListener {
-                    changePanel(page, page !in panels.order)
-                    control.isChecked = page in panels.order
-                }
-            }
-            val sync = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-                control.isChecked = page in panels.order
-                line.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
-            }
-            line.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-                override fun onViewAttachedToWindow(view: View) = preferences.registerOnSharedPreferenceChangeListener(sync)
-                override fun onViewDetachedFromWindow(view: View) = preferences.unregisterOnSharedPreferenceChangeListener(sync)
-            })
-            form.item(line)
-        }
-        setting(1, R.string.show_terminal, R.string.terminal_description)
-        setting(2, R.string.show_files, R.string.files_description)
-        val dialog = palette.dialog(this).setTitle(R.string.panel_settings)
-            .setView(android.widget.ScrollView(this).apply { addView(form) })
-            .setPositiveButton(R.string.done, null).create()
-        form.item(button(getString(R.string.storage), palette) { dialog.dismiss(); storage() }.apply {
-            setTextColor(palette.accent)
-            gravity = android.view.Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, 0)
-        })
-        dialog.show()
     }
 
     private fun toggleSplit() {
@@ -746,49 +799,15 @@ class MainActivity : ComponentActivity() {
         return super.dispatchTouchEvent(event)
     }
 
-    private fun showMenu(anchor: View) = popup(anchor, palette) {
-        option(getString(R.string.panel_settings)) { panelSettings() }
-        option(getString(R.string.storage)) { storage() }
-        if (ready && !development.isRemote && deck.active == 0) {
-            directories.current?.let { current ->
-                if (panels.files) option(getString(R.string.reveal_workspace)) { directories.browse(current) }
-                if (panels.terminal) {
-                    option(getString(R.string.shell_workspace)) { directories.openTerminal(current) }
-                }
-            }
-        }
-        if (deck.active == 0 && development.canReload) {
-            option(getString(R.string.reload_page)) { development.reload() }
-        }
+    private fun showDevelopFallbackMenu(anchor: View) = popup(anchor, palette) {
         if (development.isRemote) option(getString(R.string.local)) { development.connect(null); deck.show(0) }
+        if (development.canReload) option(getString(R.string.reload_page)) { development.reload() }
         option(getString(R.string.connect)) { connectDialog() }
-        if (deck.wide && deck.pages.size > 1) option(getString(R.string.split), deck.paired) { toggleSplit() }
-        if (deck.pages.size > 1) option(getString(R.string.swipe), deck.allowFullSwipe) {
-            deck.allowFullSwipe = !deck.allowFullSwipe
-            preferences.edit().putBoolean("fullSwipe", deck.allowFullSwipe).apply()
+        option(getString(R.string.storage)) { storage() }
+        if (!development.isRemote) {
+            option(getString(R.string.repair)) { handleShellAction("repair") }
         }
-        option(getString(R.string.shortcuts)) { palette.dialog(this@MainActivity).setTitle(R.string.shortcuts)
-            .setMessage(shortcutText())
-            .setPositiveButton(android.R.string.ok, null).show() }
-        service?.let { owner ->
-            option(getString(R.string.keep_awake), owner.wakeLockHeld) {
-                val next = !owner.wakeLockHeld
-                owner.setWakeLock(next)
-                notice(getString(if (next) R.string.wake_lock_enabled else R.string.wake_lock_disabled))
-            }
-        }
-        option(getString(R.string.background_keepalive)) { backgroundKeepaliveDialog() }
-        option(getString(R.string.permissions)) { about() }
-        option(getString(R.string.repair)) {
-            palette.dialog(this@MainActivity).setMessage(R.string.repair_prompt)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.repair) { _, _ -> files.beforeStop { service?.repair() } }.show()
-        }
-        option(getString(R.string.stop)) {
-            palette.dialog(this@MainActivity).setMessage(R.string.stop_prompt)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.stop) { _, _ -> files.beforeStop { service?.stop(); finish() } }.show()
-        }
+        option(getString(R.string.stop)) { handleShellAction("stop") }
     }
 
     private fun backgroundKeepaliveDialog() {
@@ -836,9 +855,12 @@ class MainActivity : ComponentActivity() {
     private fun about() {
         val version = packageManager.getPackageInfo(packageName, 0).versionName
         val names = assets.list("notices").orEmpty().sorted()
-        val text = listOfNotNull(getString(R.string.version, version) + " · GPL-3.0-only",
+        val text = listOfNotNull(
+            getString(R.string.version, version) + " · GPL-3.0-only",
+            getString(R.string.android_oss_summary),
             getString(R.string.process_notice),
-            if (android.os.Build.VERSION.SDK_INT >= 31) getString(R.string.runtime_restrictions) else null)
+            if (android.os.Build.VERSION.SDK_INT >= 31) getString(R.string.runtime_restrictions) else null,
+        )
         val actions = column().apply {
             setPadding(dp(24), dp(12), dp(24), dp(8))
             item(label(text.joinToString("\n\n"), palette.ink))

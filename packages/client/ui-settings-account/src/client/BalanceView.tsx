@@ -2,7 +2,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { Big } from 'big.js'
-import { Button, HoverCard, IconClockOutlineRegular, IconRefreshOutlineRegular, Input, PreferenceControlRow, Select, Switch, Toast } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, HoverCard, IconChevronRightOutlineRegular, IconClockOutlineRegular, IconRefreshOutlineRegular, Input, Modal, PreferenceControlRow, Select, Switch, Toast, useMobileSheet } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ConfigForm } from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
@@ -312,10 +312,16 @@ export function BalanceSettings({ useBalance, useBalancePreferences, inspectHist
   </section>
 }
 
-/** @param props - Sidebar geometry and shared balance observations. @returns Parallel balances and a keyboard-accessible hover card. */
+/**
+ * Sidebar balance summary: inline hover card on desktop and expandable bottom sheet on mobile.
+ * @param props - Sidebar geometry and shared balance observations.
+ * @returns The balance card row.
+ */
 export function BalanceSidebar({ wide, useBalance, useBalancePreferences, refresh, dismissToast, t }: BalanceSidebarProps) {
   const state = useBalance(value => value)
   const preferences = useBalancePreferences(value => value.value)
+  const mobileSheet = useMobileSheet()
+  const [sheetOpen, setSheetOpen] = useState(false)
   const enabled = preferences?.enabled && preferences.showInSidebar
   const wallets = state.data?.samples.at(-1)?.wallets
   const wallet = wallets?.find(entry => total(entry).gt(0)) ?? wallets?.[0]
@@ -326,19 +332,73 @@ export function BalanceSidebar({ wide, useBalance, useBalancePreferences, refres
   const periodLabel = t(period === 'peak' ? 'balance.peak' : period === 'valley' ? 'balance.valley' : 'balance.unknownPeriod')
   const endsAt = balancePeriodEnd(now)
   const left = endsAt === undefined ? undefined : remainingTime(endsAt - now)
+  const summaryButton = (onClick: () => void, expandable: boolean) => (
+    <button
+      type="button"
+      onClick={onClick}
+      className={css.summary}
+      data-period={period}
+      data-wide={wide}
+      data-failed={state.failed}
+      aria-label={t('balance.title')}
+      aria-busy={state.loading}
+      aria-haspopup={expandable ? 'dialog' : undefined}
+      aria-expanded={expandable ? sheetOpen : undefined}
+    >
+      {wide ? <>
+        <span className={css.period}>
+          <span className={css.periodLabel}><i className={css.periodDot} />{periodLabel}</span>
+          <span className={css.periodTrailing}>
+            {left !== undefined && <span className={css.remaining} aria-label={t('balance.periodLeftLabel', { period: periodLabel, time: left })}><IconClockOutlineRegular size={12} />{left}</span>}
+            {expandable && <IconChevronRightOutlineRegular size={12} className={css.expandChevron} aria-hidden="true" />}
+          </span>
+        </span>
+        <div className={css.wallets}>
+          {wallet !== undefined && new Big(wallet.granted).gt(0) && <div><span>{t('bonusBalance')}</span><strong><RollingAmount text={amount(wallet.granted, wallet.currency)} /></strong></div>}
+          {wallet !== undefined && <div><span>{t('balance')}</span><strong><RollingAmount text={amount(wallet.toppedUp, wallet.currency)} /></strong></div>}
+        </div>
+      </>
+        : <strong>{wallet?.currency === 'CNY' ? '¥' : '$'}</strong>}
+    </button>
+  )
   return <>
     {state.toast !== null && <Toast key={state.toastId} text={t(TOAST_KEYS[state.toast])} onDone={() => { dismissToast(state.toastId) }} />}
     {enabled && wallet !== undefined && <div className={css.sidebar}>
-      <HoverCard inline anchor={<button type="button" onClick={refresh} className={css.summary} data-period={period} data-wide={wide} data-failed={state.failed}
-        aria-label={t('balance.title')} aria-busy={state.loading}>
-        {wide ? <><span className={css.period}>
-          <span className={css.periodLabel}><i className={css.periodDot} />{periodLabel}</span>
-          {left !== undefined && <span className={css.remaining} aria-label={t('balance.periodLeftLabel', { period: periodLabel, time: left })}><IconClockOutlineRegular size={12} />{left}</span>}
-        </span>
-        <div className={css.wallets}>{new Big(wallet.granted).gt(0) && <div><span>{t('bonusBalance')}</span><strong><RollingAmount text={amount(wallet.granted, wallet.currency)} /></strong></div>}<div><span>{t('balance')}</span><strong><RollingAmount text={amount(wallet.toppedUp, wallet.currency)} /></strong></div></div>
-        </>
-          : <strong>{wallet.currency === 'CNY' ? '¥' : '$'}</strong>}
-      </button>} content={<div className={css.hover}><h3>{t('balance.title')}</h3>{state.failed && <p role="alert" className={css.error}>{t('balance.failed')}</p>}<BalanceDetails data={state.data} refreshing={state.loading} sidebarDays={preferences.sidebarDays} t={t} /></div>} />
+      {mobileSheet ? <>
+        {summaryButton(() => {
+          setSheetOpen(true)
+          refresh()
+        }, true)}
+        <Modal
+          open={sheetOpen}
+          onClose={() => { setSheetOpen(false) }}
+          mobileSheet
+          title={t('balance.title')}
+          closeLabel={t('close')}
+        >
+          <div className={css.mobileSheetBody}>
+            <div className={css.mobileSheetBar}>
+              <span className={css.mobilePeriodPill} data-period={period}>
+                <i className={css.periodDot} />
+                <span>{periodLabel}</span>
+                {left !== undefined && <span className={css.remaining}><IconClockOutlineRegular size={12} />{left}</span>}
+              </span>
+              <Button variant="ghost" size="sm" disabled={state.loading} onClick={refresh}>
+                <IconRefreshOutlineRegular />
+                {t('balance.refresh')}
+              </Button>
+            </div>
+            {state.failed && <p role="alert" className={css.error}>{t('balance.failed')}</p>}
+            <BalanceDetails data={state.data} refreshing={state.loading} sidebarDays={preferences.sidebarDays} t={t} />
+          </div>
+        </Modal>
+      </> : (
+        <HoverCard
+          inline
+          anchor={summaryButton(refresh, false)}
+          content={<div className={css.hover}><h3>{t('balance.title')}</h3>{state.failed && <p role="alert" className={css.error}>{t('balance.failed')}</p>}<BalanceDetails data={state.data} refreshing={state.loading} sidebarDays={preferences.sidebarDays} t={t} /></div>}
+        />
+      )}
     </div>}
   </>
 }

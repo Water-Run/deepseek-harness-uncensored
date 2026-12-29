@@ -2,7 +2,7 @@
 
 import { memo, useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { IconDatabaseOutlineRegular, IconGaugeOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { IconDatabaseOutlineRegular, IconGaugeOutlineRegular, Modal, Tooltip, useMobileSheet } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { UseProjection } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { InjectFace, OwnerOf } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionStatsProjection } from '@deepseek-ai/dsh-session-stats/client'
@@ -115,8 +115,21 @@ function StatPill({ stat, icon, label, text, title, titleValue, children }: Pill
   titleValue?: string
   children?: ReactNode
 }) {
-  const { open, setOpen, rootRef, panelRef, anchorName } = useStatDialog()
+  const mobileSheet = useMobileSheet()
+  const { open, setOpen, rootRef, panelRef, anchorName } = useStatDialog(!mobileSheet)
   useEffect(() => { if (title === undefined && open) setOpen(false) }, [title, open, setOpen])
+  const dialogHeader = (
+    <>
+      <div className={dialogCss.title}>
+        <span className={dialogCss.titleLabel}>
+          {icon}
+          {title}
+        </span>
+        {titleValue !== undefined && <span className={dialogCss.titleValue}>{titleValue}</span>}
+      </div>
+      <div className={dialogCss.titleRule} aria-hidden />
+    </>
+  )
   return (
     <span ref={rootRef} style={{ anchorName }} className={css.anchor} data-composer-stat={stat}>
       {title === undefined ? <Tooltip label={text} {...FULL_READING_TOOLTIP} openOnClick>
@@ -124,7 +137,7 @@ function StatPill({ stat, icon, label, text, title, titleValue, children }: Pill
           {icon}
           <span className={css.label}>{label}</span>
         </span>
-      </Tooltip> : <Tooltip label={text} {...FULL_READING_TOOLTIP} disabled={open}>
+      </Tooltip> : <Tooltip label={text} {...FULL_READING_TOOLTIP} disabled={open || mobileSheet}>
         <button
           type="button"
           className={css.pill}
@@ -137,7 +150,14 @@ function StatPill({ stat, icon, label, text, title, titleValue, children }: Pill
           <span className={css.label}>{label}</span>
         </button>
       </Tooltip>}
-      {title !== undefined && open && createPortal(
+      {title !== undefined && (mobileSheet ? (
+        <Modal open={open} onClose={() => { setOpen(false) }} headless mobileSheet title={title} className={dialogCss.sheet ?? ''}>
+          <div className={dialogCss.sheetBody}>
+            {dialogHeader}
+            {children}
+          </div>
+        </Modal>
+      ) : open && createPortal(
         <div
           ref={panelRef}
           className={dialogCss.panel}
@@ -145,18 +165,11 @@ function StatPill({ stat, icon, label, text, title, titleValue, children }: Pill
           aria-label={title}
           style={{ positionAnchor: anchorName }}
         >
-          <div className={dialogCss.title}>
-            <span className={dialogCss.titleLabel}>
-              {icon}
-              {title}
-            </span>
-            {titleValue !== undefined && <span className={dialogCss.titleValue}>{titleValue}</span>}
-          </div>
-          <div className={dialogCss.titleRule} aria-hidden />
+          {dialogHeader}
           {children}
         </div>,
         document.body,
-      )}
+      ))}
     </span>
   )
 }

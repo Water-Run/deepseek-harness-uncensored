@@ -205,6 +205,9 @@ export const costsEn = {
   'cost.loadEarlier': 'Load earlier',
   'cost.unread': '{count} unread',
   'cost.backToBottom': 'Back to bottom',
+  'cost.mobileCharts': 'Charts & data',
+  'cost.mobileStream': 'Live stream',
+  'cost.filtersToggle': 'Filters',
 }
 
 /** Chinese cost report labels. */
@@ -414,6 +417,9 @@ export const costsZh: Record<keyof typeof costsEn, string> = {
   'cost.loadEarlier': '加载更早',
   'cost.unread': '{count} 条未读',
   'cost.backToBottom': '回到底部',
+  'cost.mobileCharts': '图表与数据',
+  'cost.mobileStream': '实时流水',
+  'cost.filtersToggle': '筛选',
 }
 
 /** Japanese cost report labels. */
@@ -623,6 +629,9 @@ export const costsJa: Record<keyof typeof costsEn, string> = {
   'cost.loadEarlier': '以前を読み込む',
   'cost.unread': '未読 {count} 件',
   'cost.backToBottom': '末尾へ戻る',
+  'cost.mobileCharts': 'グラフとデータ',
+  'cost.mobileStream': 'ライブ明細',
+  'cost.filtersToggle': 'フィルター',
 }
 
 /** Spanish cost report labels. */
@@ -832,6 +841,9 @@ export const costsEs: Record<keyof typeof costsEn, string> = {
   'cost.loadEarlier': 'Cargar anteriores',
   'cost.unread': '{count} sin leer',
   'cost.backToBottom': 'Volver al final',
+  'cost.mobileCharts': 'Gráficos y datos',
+  'cost.mobileStream': 'Flujo en vivo',
+  'cost.filtersToggle': 'Filtros',
 }
 
 /** French cost report labels. */
@@ -1041,6 +1053,9 @@ export const costsFr: Record<keyof typeof costsEn, string> = {
   'cost.loadEarlier': 'Charger les précédentes',
   'cost.unread': '{count} non lues',
   'cost.backToBottom': 'Retour en bas',
+  'cost.mobileCharts': 'Graphiques et données',
+  'cost.mobileStream': 'Flux en direct',
+  'cost.filtersToggle': 'Filtres',
 }
 
 /** German cost report labels. */
@@ -1250,6 +1265,9 @@ export const costsDe: Record<keyof typeof costsEn, string> = {
   'cost.loadEarlier': 'Frühere laden',
   'cost.unread': '{count} ungelesen',
   'cost.backToBottom': 'Nach unten',
+  'cost.mobileCharts': 'Diagramme und Daten',
+  'cost.mobileStream': 'Live-Verlauf',
+  'cost.filtersToggle': 'Filter',
 }
 
 /** Russian cost report labels. */
@@ -1459,6 +1477,9 @@ export const costsRu: Record<keyof typeof costsEn, string> = {
   'cost.loadEarlier': 'Загрузить более ранние',
   'cost.unread': 'Непрочитанных: {count}',
   'cost.backToBottom': 'Вниз',
+  'cost.mobileCharts': 'Графики и данные',
+  'cost.mobileStream': 'Лента в реальном времени',
+  'cost.filtersToggle': 'Фильтры',
 }
 
 /** Portuguese cost report labels. */
@@ -1668,4 +1689,7 @@ export const costsPt: Record<keyof typeof costsEn, string> = {
   'cost.loadEarlier': 'Carregar anteriores',
   'cost.unread': '{count} por ler',
   'cost.backToBottom': 'Voltar ao fundo',
+  'cost.mobileCharts': 'Gráficos e dados',
+  'cost.mobileStream': 'Fluxo em tempo real',
+  'cost.filtersToggle': 'Filtros',
 }

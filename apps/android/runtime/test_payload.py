@@ -14,6 +14,7 @@ from archive import Archive
 import bootstrap
 import documents
 import fedora
+import host
 from native import check_elf
 from prepare import verify_fedora, verify_nim
 from sources import ANDROID, ABIS, PREFIX
@@ -32,6 +33,19 @@ class PackagingTests(unittest.TestCase):
         self.assertIn("export DSHU_LOCAL_LINKS=1", (ANDROID / "runtime/fedora.sh").read_text())
         with self.assertRaises(ValueError):
             bootstrap.local_backing(sample.replace(b"dirfd.", b"changed."))
+
+    def test_fedora_launcher_shadows_unreadable_sysfs_and_host_ships_cli_wrappers(self):
+        launcher = (ANDROID / "runtime/fedora.sh").read_text(encoding="utf-8")
+        self.assertIn("dshu-sys-empty", launcher)
+        self.assertIn("/sys/class/hwmon", launcher)
+        self.assertIn("/sys/class/thermal", launcher)
+        self.assertIn("/sys/devices/system/cpu:/sys/devices/system/cpu", launcher)
+        self.assertEqual(set(host.CLI_WRAPPERS), {"bin/fastfetch", "bin/btop", "bin/python", "bin/vim"})
+        self.assertIn("--logo-type small --logo-position top", host.CLI_WRAPPERS["bin/fastfetch"])
+        self.assertIn("check_temp = False", host.CLI_WRAPPERS["bin/btop"])
+        self.assertIn("-p 1", host.CLI_WRAPPERS["bin/btop"])
+        self.assertIn("/usr/bin/python3", host.CLI_WRAPPERS["bin/python"])
+        self.assertIn("/usr/bin/nvim", host.CLI_WRAPPERS["bin/vim"])
 
     def test_prefix_relocation_never_changes_elf_size(self):
         old = b"#!/data/data/com.termux/files/usr/bin/bash\n\x00/data/user/0/com.termux/files/home"

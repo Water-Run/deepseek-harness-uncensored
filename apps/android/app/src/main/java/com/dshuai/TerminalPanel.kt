@@ -69,19 +69,40 @@ internal class TerminalPanel(
         sessions?.current?.let { sessions?.close(it) }
     }
     private var exitBannerCompactRow = false
+    private val terminalStage = FrameLayout(context)
     private val terminal = PtyView(context)
+    private val zoomHud = context.label("", palette.ink, 12f).apply {
+        typeface = Typeface.MONOSPACE
+        setSingleLine()
+        setPadding(context.dp(10), context.dp(5), context.dp(10), context.dp(5))
+        elevation = context.dp(4).toFloat()
+        isClickable = false
+        isFocusable = false
+        visibility = GONE
+    }
+    private val hideZoomHud = Runnable {
+        zoomHud.animate().alpha(0f).setDuration(180).withEndAction {
+            zoomHud.visibility = GONE
+            zoomHud.alpha = 1f
+        }.start()
+    }
+    private var pendingHudNotice = false
     private val empty = context.column().apply { gravity = Gravity.CENTER }
     private val waiting = context.label(context.getString(R.string.preparing, 0), palette.minor).apply {
         gravity = Gravity.CENTER
         setPadding(context.dp(24), 0, context.dp(24), 0)
     }
     private var sessions: Sessions? = null
-    private var fontSize = preferences.getFloat("font", 14f)
+    private var fontSize = clampTerminalFontSp(preferences.getFloat("font", TERMINAL_DEFAULT_FONT_SP))
+    private var minColumns = preferences.getInt("minColumns", 0).takeIf { it in setOf(0, 80, 100, 120) } ?: 0
     private var ctrl = false
     private var alt = false
+    private var drawerActive = false
+    private var lastHasOptions = false
     var onChromeChanged: () -> Unit = {}
     val isSidebarPinned get() = pinned
-    val isDrawerOpen get() = !pinned && isDrawerVisible(drawer)
+    val isDrawerOpen get() = !pinned && drawerActive
+    val hasOptionsMenu get() = sessions?.current != null
     val blocksSwipe get() = terminal.isSelectingText || isDrawerVisible(drawer) ||
         terminal.mEmulator?.let { it.isAlternateBufferActive || it.isMouseTrackingActive } == true
     val composing get() = terminal.composing
@@ -138,7 +159,7 @@ internal class TerminalPanel(
         stripDivider.layoutParams.width = if (effectiveSide) context.dp(1) else FILL
         stripDivider.layoutParams.height = if (effectiveSide) FILL else context.dp(1)
         val inset = context.dp(chrome.terminalMarginDp)
-        (terminal.layoutParams as LinearLayout.LayoutParams).apply {
+        (terminalStage.layoutParams as LinearLayout.LayoutParams).apply {
             this.width = if (effectiveSide) 0 else FILL
             this.height = if (effectiveSide) FILL else 0
             setMargins(inset, if (effectiveSide) 0 else inset, inset, if (effectiveSide) 0 else inset)
@@ -166,13 +187,26 @@ internal class TerminalPanel(
     init {
         setDrawerLockMode(LOCK_MODE_LOCKED_CLOSED)
         addDrawerListener(object : SimpleDrawerListener() {
+            override fun onDrawerSlide(drawerView: View, slideOffset: Float) {
+                val active = slideOffset > 0.05f
+                if (drawerActive != active) {
+                    drawerActive = active
+                    onChromeChanged()
+                }
+            }
             override fun onDrawerOpened(drawerView: View) {
                 setDrawerLockMode(LOCK_MODE_UNLOCKED)
-                onChromeChanged()
+                if (!drawerActive) {
+                    drawerActive = true
+                    onChromeChanged()
+                }
             }
             override fun onDrawerClosed(drawerView: View) {
                 setDrawerLockMode(LOCK_MODE_LOCKED_CLOSED)
-                onChromeChanged()
+                if (drawerActive) {
+                    drawerActive = false
+                    onChromeChanged()
+                }
             }
         })
         setScrimColor(0x55232934)
@@ -188,13 +222,27 @@ internal class TerminalPanel(
         content.item(tabsDivider, FILL, context.dp(1))
         terminal.setTerminalViewClient(this)
         terminal.hasStickyModifier = { ctrl || alt }
+        terminal.minColumns = minColumns
+        terminal.onGridSizeChanged = { cols, rows ->
+            if (pendingHudNotice) {
+                pendingHudNotice = false
+                showZoomHud(cols, rows)
+            }
+        }
         // The terminal cursor already identifies focus. Android's default tint obscures ANSI colors.
         terminal.defaultFocusHighlightEnabled = false
         terminal.isFocusable = true
         terminal.isFocusableInTouchMode = true
         terminal.setTextSize(context.dp(fontSize.roundToInt()))
-        content.item(terminal, FILL, 0, 1f)
-        (terminal.layoutParams as LinearLayout.LayoutParams).setMargins(inset, inset, inset, inset)
+        terminalStage.addView(terminal, FrameLayout.LayoutParams(FILL, FILL))
+        terminalStage.addView(
+            zoomHud,
+            FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP or Gravity.END).apply {
+                setMargins(context.dp(10), context.dp(10), context.dp(10), context.dp(10))
+            },
+        )
+        content.item(terminalStage, FILL, 0, 1f)
+        (terminalStage.layoutParams as LinearLayout.LayoutParams).setMargins(inset, inset, inset, inset)
         content.item(empty, FILL, 0, 1f)
         content.item(waiting, FILL, 0, 1f)
         strip.addView(keys)
@@ -237,19 +285,39 @@ internal class TerminalPanel(
 
     fun toggleWindows() {
         if (pinned || sessions == null) return
-        if (isDrawerVisible(drawer)) closeDrawer(drawer) else showWindows()
+        if (isDrawerVisible(drawer)) {
+            if (drawerActive) {
+                drawerActive = false
+                onChromeChanged()
+            }
+            closeDrawer(drawer)
+        } else showWindows()
     }
 
     fun hideWindows(): Boolean {
         if (!isDrawerVisible(drawer)) return false
+        if (drawerActive) {
+            drawerActive = false
+            onChromeChanged()
+        }
         closeDrawer(drawer)
         return true
+    }
+
+    /** Open the active terminal session's options menu from the native top-right action slot. */
+    fun showCurrentOptions(anchor: View) {
+        val current = sessions?.current ?: return
+        options(anchor, current)
     }
 
     private fun showWindows() {
         if (pinned) return
         context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(windowToken, 0)
         windows.render(sessions, palette, closeable = true) { hideWindows() }
+        if (!drawerActive) {
+            drawerActive = true
+            onChromeChanged()
+        }
         openDrawer(drawer)
     }
 
@@ -282,18 +350,72 @@ internal class TerminalPanel(
             if (session === pool.current && session.isRunning) {
                 option(context.getString(R.string.terminal_text_mode), terminal.textInput) { toggleTextInput() }
             }
+            option(context.getString(R.string.terminal_wide_mode)) { showWideModeDialog() }
             option(context.getString(R.string.terminal_font)) {
+                val sizes = intArrayOf(8, 10, 11, 12, 13, 14, 16, 18, 20, 22, 24)
+                val labels = sizes.map { "${it}sp" }.toTypedArray()
+                val checked = sizes.indexOfFirst { it == fontSize.roundToInt() }.coerceAtLeast(0)
                 palette.dialog(context).setTitle(R.string.terminal_font)
-                    .setItems(arrayOf("12", "14", "16", "18", "20")) { _, which -> setFont(12f + 2 * which) }.show()
+                    .setSingleChoiceItems(labels, checked) { dialog, which ->
+                        dialog.dismiss()
+                        setFont(sizes[which].toFloat())
+                    }.show()
             }
             option(context.getString(R.string.close_window)) { closeTab(session) }
         }
     }
 
+    private fun showWideModeDialog() {
+        val choices = intArrayOf(0, 80, 100, 120)
+        val labels = arrayOf(
+            context.getString(R.string.terminal_wide_auto),
+            context.getString(R.string.terminal_wide_cols, 80),
+            context.getString(R.string.terminal_wide_cols, 100),
+            context.getString(R.string.terminal_wide_cols, 120),
+        )
+        val checked = choices.indexOf(minColumns).coerceAtLeast(0)
+        palette.dialog(context)
+            .setTitle(R.string.terminal_wide_mode)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                dialog.dismiss()
+                setMinColumns(choices[which])
+            }
+            .show()
+    }
+
+    private fun setMinColumns(cols: Int) {
+        val valid = cols.takeIf { it in setOf(0, 80, 100, 120) } ?: 0
+        if (minColumns == valid) return
+        minColumns = valid
+        preferences.edit().putInt("minColumns", minColumns).apply()
+        pendingHudNotice = true
+        terminal.minColumns = minColumns
+        refresh()
+        terminal.mEmulator?.let { showZoomHud(it.mColumns, it.mRows) }
+    }
+
+    private fun showZoomHud(cols: Int, rows: Int) {
+        zoomHud.animate().cancel()
+        removeCallbacks(hideZoomHud)
+        zoomHud.alpha = 1f
+        zoomHud.text = if (terminal.isWidePanActive) {
+            context.getString(R.string.terminal_zoom_hud_wide, fontSize.roundToInt(), cols, rows)
+        } else {
+            context.getString(R.string.terminal_zoom_hud, fontSize.roundToInt(), cols, rows)
+        }
+        zoomHud.setTextColor(palette.ink)
+        zoomHud.round(palette.surface, 12, strokeColor = palette.hairline, strokeDp = 1f)
+        zoomHud.visibility = VISIBLE
+        postDelayed(hideZoomHud, 1400L)
+    }
+
     private fun setFont(size: Float) {
-        fontSize = size.coerceIn(10f, 28f)
+        val clamped = clampTerminalFontSp(size)
+        fontSize = clamped
         preferences.edit().putFloat("font", fontSize).apply()
+        pendingHudNotice = true
         terminal.setTextSize((fontSize * resources.displayMetrics.density).roundToInt())
+        terminal.mEmulator?.let { showZoomHud(it.mColumns, it.mRows) }
     }
 
     private fun toggleTextInput() {
@@ -474,8 +596,13 @@ internal class TerminalPanel(
 
     private fun refresh() {
         val current = sessions?.current
+        val hasOptionsNow = current != null
+        if (hasOptionsNow != lastHasOptions) {
+            lastHasOptions = hasOptionsNow
+            onChromeChanged()
+        }
         val exited = current != null && current.pid == -1
-        terminal.visibility = if (current == null) GONE else VISIBLE
+        terminalStage.visibility = if (current == null) GONE else VISIBLE
         empty.visibility = if (sessions != null && current == null) VISIBLE else GONE
         waiting.visibility = if (sessions == null) VISIBLE else GONE
         if (exited && sideKeys) placeKeys(false, width)
@@ -544,6 +671,23 @@ internal class TerminalPanel(
             (windowCount?.layoutParams as? LinearLayout.LayoutParams)?.marginEnd = context.dp(4)
         }
         if (current != null && !exited) {
+            if (minColumns > 0) {
+                val wideChip = context.button(context.getString(R.string.terminal_wide_chip, minColumns), palette, true) {
+                    showWideModeDialog()
+                }.apply {
+                    isFocusable = false
+                    isFocusableInTouchMode = false
+                    textSize = 11.5f
+                    minWidth = context.dp(36)
+                    minHeight = context.dp(28)
+                    setPadding(context.dp(7), 0, context.dp(7), 0)
+                    round(palette.selected, 10, ripple = true, strokeColor = palette.accent, strokeDp = 1f)
+                    setTextColor(palette.accent)
+                    contentDescription = context.getString(R.string.terminal_wide_mode)
+                }
+                tabs.item(wideChip, WRAP, context.dp(28))
+                (wideChip.layoutParams as LinearLayout.LayoutParams).marginEnd = context.dp(4)
+            }
             val imeActive = sessions?.textInput(current) == true
             val modeLabel = context.getString(if (imeActive) R.string.terminal_ime else R.string.terminal_cmd_short)
             val imeChip = context.button(modeLabel, palette, imeActive) { toggleTextInput() }.apply {
@@ -578,11 +722,6 @@ internal class TerminalPanel(
             imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
         }, WRAP)
         if (current != null) {
-            tabs.item(context.icon(R.drawable.ic_more_horizontal, R.string.actions, palette) { options(it, current) }.apply {
-                isFocusable = false
-                isFocusableInTouchMode = false
-                imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
-            }, WRAP)
             if (terminal.mTermSession !== current) {
                 if (terminal.isSelectingText) terminal.stopTextSelectionMode()
                 ctrl = false
@@ -598,7 +737,10 @@ internal class TerminalPanel(
     fun theme(value: Palette) {
         palette = value
         setBackgroundColor(value.paper)
+        terminalStage.setBackgroundColor(value.paper)
         terminal.setBackgroundColor(value.paper)
+        zoomHud.setTextColor(value.ink)
+        zoomHud.round(value.surface, 12, strokeColor = value.hairline, strokeDp = 1f)
         waiting.setTextColor(value.minor)
         strip.setBackgroundColor(value.surface)
         tabs.setBackgroundColor(value.paper)
@@ -734,6 +876,9 @@ internal class TerminalPanel(
             TerminalShortcutAction.COPY -> copySelection()
             TerminalShortcutAction.PASTE -> paste()
             TerminalShortcutAction.TOGGLE_TEXT_INPUT -> toggleTextInput()
+            TerminalShortcutAction.ZOOM_IN -> setFont(fontSize + 1f)
+            TerminalShortcutAction.ZOOM_OUT -> setFont(fontSize - 1f)
+            TerminalShortcutAction.ZOOM_RESET -> setFont(TERMINAL_DEFAULT_FONT_SP)
         }
         return true
     }
@@ -744,8 +889,8 @@ internal class TerminalPanel(
     }
 
     override fun onScale(scale: Float): Float {
-        if (scale > 1.1f || scale < .9f) {
-            setFont(fontSize + if (scale > 1f) 1 else -1)
+        if (scale > 1.07f || scale < .93f) {
+            setFont(fontSize + if (scale > 1f) 1f else -1f)
             return 1f
         }
         return scale

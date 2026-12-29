@@ -816,6 +816,45 @@
   }
 }
 
+/* Mobile phone keyboard-open and trigger-menu focus: collapse Hero chrome and
+   below-card shortcut chips and dock the composer to the bottom so `+`, `/`,
+   and `@` overlays get unobstructed height instead of being crushed. */
+@media (pointer: coarse) and (max-width: 600px) {
+  .root[data-phase='hero']:has([data-trigger-menu]) .scrollBody,
+  .root[data-phase='hero']:has([data-popup-select]) .scrollBody {
+    justify-content: flex-end;
+  }
+
+  .root[data-phase='hero']:has([data-trigger-menu]) .composerHero,
+  .root[data-phase='hero']:has([data-popup-select]) .composerHero {
+    gap: 6px;
+    padding-bottom: 8px;
+  }
+
+  .root[data-phase='hero']:has([data-trigger-menu]) [data-hero-shell],
+  .root[data-phase='hero']:has([data-popup-select]) [data-hero-shell],
+  .root[data-phase='hero']:has([data-trigger-menu]) [data-composer-shortcuts],
+  .root[data-phase='hero']:has([data-popup-select]) [data-composer-shortcuts] {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) and (max-width: 600px) and (max-height: 580px) {
+  .root[data-phase='hero'][data-composer-focused] .scrollBody {
+    justify-content: flex-end;
+  }
+
+  .root[data-phase='hero'][data-composer-focused] .composerHero {
+    gap: 6px;
+    padding-bottom: 8px;
+  }
+
+  .root[data-phase='hero'][data-composer-focused] [data-hero-shell],
+  .root[data-phase='hero'][data-composer-focused] [data-composer-shortcuts] {
+    display: none;
+  }
+}
+
 /* A landscape phone can have less than 150px above its keyboard. */
 @media (pointer: coarse) and (max-height: 220px) {
   .composerHero {
@@ -825,6 +864,14 @@
 
   .heroWorkspaceRow { margin-top: 0; }
   .composerSeat { --dsh-composer-text-max-height: clamp(32px, 100dvh - 116px, 80px); }
+}
+
+/* On portrait and landscape phones, full-screen session views (Costs, Trajectory)
+   own the entire viewport rather than losing half the screen to a docked composer. */
+@media (pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 480px) {
+  .scrollBody:has([data-conversation-composer-overlay]) > .composerSeat {
+    display: none;
+  }
 }
 
 @media (pointer: coarse) and (max-height: 170px) {

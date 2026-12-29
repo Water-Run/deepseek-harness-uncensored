@@ -1,47 +1,71 @@
-/** Local Android panel toggles, reflecting the result after native close confirmations. */
+/** Native Android settings switches and action entries mounted inside General Settings. */
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { Button, PreferenceControlRow, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { SettingsKey } from './locales.ts'
 
-/** Native panel visibility. Development always stays available. */
-export interface PanelChoice {
-  terminal: boolean
-  files: boolean
+/** Live Android shell preferences pushed over the local `DshuPanels` WebMessage channel. */
+export interface AndroidSettingsState {
+  fullSwipe: boolean
+  wakeLock: boolean
+  wakeLockAvailable: boolean
 }
 
-/** The local Android activity owns persistence and any unsaved-work prompt. */
-export interface PanelRowInjected {
-  panel: keyof PanelChoice
-  hooks: { panelPreferences: ObservableSnapshot<PanelChoice | null> }
-  setPanel(enabled: boolean): void
+/** Switch keys exposed from the local Android shell into General Settings. */
+export type AndroidSwitchKey = 'fullSwipe' | 'wakeLock'
+
+/** Action keys forwarded to the local Android shell from General Settings. */
+export type AndroidActionKey =
+  | 'storage'
+  | 'keepalive'
+  | 'connect'
+  | 'shortcuts'
+  | 'about'
+  | 'repair'
+  | 'stop'
+
+/** Injected props for one native Android boolean switch row. */
+export interface AndroidSwitchRowInjected {
+  setting: AndroidSwitchKey
+  titleKey: SettingsKey
+  descriptionKey: SettingsKey
+  hooks: { androidSettings: ObservableSnapshot<AndroidSettingsState | null> }
+  setEnabled(enabled: boolean): void
 }
 
 /**
- * @param props - Native preference snapshot, requested panel and translated copy.
- * @returns One switch whose value changes only on a native update.
+ * Render a General Settings switch backed by the local Android shell.
+ * @param props - Native preference snapshot, localized copy keys and write callback.
+ * @returns One switch whose checked state reflects native confirmation.
  */
-export function AndroidPanelRow({ panel, usePanelPreferences, setPanel, t }:
-  PropsRuntime<'settings.general.item'> & PropsLocale<'settings'> & InjectFace<PanelRowInjected>) {
-  const enabled = usePanelPreferences(value => value?.[panel])
-  const title = t(`android.${panel}`)
-  return <PreferenceControlRow title={title} description={t(`android.${panel}Description`)}
-    feedback={enabled === undefined ? t('android.unavailable') : undefined}>
-    <Switch label={title} checked={enabled === true} disabled={enabled === undefined} onChange={setPanel} />
+export function AndroidSwitchRow({ setting, titleKey, descriptionKey, useAndroidSettings, setEnabled, t }:
+  PropsRuntime<'settings.general.item'> & PropsLocale<'settings'> & InjectFace<AndroidSwitchRowInjected>) {
+  const state = useAndroidSettings(value => value)
+  const title = t(titleKey)
+  const checked = state?.[setting] === true
+  const disabled = state === null || (setting === 'wakeLock' && !state.wakeLockAvailable)
+  return <PreferenceControlRow title={title} description={t(descriptionKey)}
+    feedback={state === null ? t('android.unavailable') : undefined}>
+    <Switch label={title} checked={checked} disabled={disabled} onChange={setEnabled} />
   </PreferenceControlRow>
 }
 
-/** Opens the local app's file-size inventory and offline environment controls. */
-export interface StorageRowInjected {
-  openStorage: () => void
+/** Injected props for one native Android action row. */
+export interface AndroidActionRowInjected {
+  titleKey: SettingsKey
+  descriptionKey: SettingsKey
+  actionLabelKey: SettingsKey
+  run: () => void
 }
 
 /**
- * @param props - Local Android action and translated labels.
- * @returns The entry point to the native storage manager.
+ * Render a General Settings row that opens a local Android native dialog or tool.
+ * @param props - Localized copy keys and native action callback.
+ * @returns One preference row with an outline action button.
  */
-export function AndroidStorageRow({ openStorage, t }:
-  PropsRuntime<'settings.general.item'> & PropsLocale<'settings'> & StorageRowInjected) {
-  return <PreferenceControlRow title={t('android.storage')} description={t('android.storageDescription')}>
-    <Button variant="outline" onClick={openStorage}>{t('android.manage')}</Button>
+export function AndroidActionRow({ titleKey, descriptionKey, actionLabelKey, run, t }:
+  PropsRuntime<'settings.general.item'> & PropsLocale<'settings'> & AndroidActionRowInjected) {
+  return <PreferenceControlRow title={t(titleKey)} description={t(descriptionKey)}>
+    <Button variant="outline" onClick={run}>{t(actionLabelKey)}</Button>
   </PreferenceControlRow>
 }

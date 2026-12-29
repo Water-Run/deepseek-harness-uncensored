@@ -14,7 +14,7 @@ import { DesktopChannelRow, DesktopChannelToast } from '../src/client/DesktopCha
 import { DesktopChannelSource } from '../src/client/desktop-channel-source.ts'
 import type { DesktopChannelChangeResult, DesktopChannelState } from '../src/types.ts'
 import { DeveloperToolsRow } from '../src/client/DeveloperToolsRow.tsx'
-import { AndroidPanelRow, AndroidStorageRow, type PanelChoice } from '../src/client/AndroidPanelRow.tsx'
+import { AndroidActionRow, AndroidSwitchRow, type AndroidSettingsState } from '../src/client/AndroidPanelRow.tsx'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { SettingsDescribeMirror } from '@deepseek-ai/dsh-client-ui-settings/src/client/settings-mirror.ts'
 import { SettingsDocumentStore } from '../src/client/settings-document-store.ts'
@@ -96,29 +96,58 @@ describe('Desktop collapsed update badge', () => {
   })
 })
 
-it('shows the two Android switches after the device reports its panel selection', () => {
-  const state = createSnapshotStore<PanelChoice | null>(null)
-  const setPanel = vi.fn()
-  const props = { ...kit, t, usePanelPreferences: bindSnapshotSelector(state), setPanel }
+it('shows Android switches and native actions once the device reports shell preferences', () => {
+  const state = createSnapshotStore<AndroidSettingsState | null>(null)
+  const setFullSwipe = vi.fn()
+  const setWakeLock = vi.fn()
   const openStorage = vi.fn()
+  const useAndroidSettings = bindSnapshotSelector(state)
   render(<>
-    <AndroidPanelRow {...props} panel="terminal" />
-    <AndroidPanelRow {...props} panel="files" />
-    <AndroidStorageRow {...kit} t={t} openStorage={openStorage} />
+    <AndroidSwitchRow
+      {...kit}
+      t={t}
+      setting="fullSwipe"
+      titleKey="android.fullSwipe"
+      descriptionKey="android.fullSwipeDescription"
+      useAndroidSettings={useAndroidSettings}
+      setEnabled={setFullSwipe}
+    />
+    <AndroidSwitchRow
+      {...kit}
+      t={t}
+      setting="wakeLock"
+      titleKey="android.wakeLock"
+      descriptionKey="android.wakeLockDescription"
+      useAndroidSettings={useAndroidSettings}
+      setEnabled={setWakeLock}
+    />
+    <AndroidActionRow
+      {...kit}
+      t={t}
+      titleKey="android.storage"
+      descriptionKey="android.storageDescription"
+      actionLabelKey="android.manage"
+      run={openStorage}
+    />
   </>)
   fireEvent.click(screen.getByRole('button', { name: 'Manage' }))
   expect(openStorage).toHaveBeenCalledOnce()
-  const terminal = screen.getByRole('switch', { name: 'Show terminal' })
-  const files = screen.getByRole('switch', { name: 'Show files' })
-  expect(terminal.hasAttribute('disabled')).toBe(true)
-  act(() => { state.set({ terminal: false, files: true }) })
-  expect(terminal.getAttribute('aria-checked')).toBe('false')
-  expect(files.getAttribute('aria-checked')).toBe('true')
-  fireEvent.click(terminal)
-  expect(setPanel).toHaveBeenCalledWith(true)
-  expect(terminal.getAttribute('aria-checked')).toBe('false')
-  act(() => { state.set({ terminal: true, files: true }) })
-  expect(terminal.getAttribute('aria-checked')).toBe('true')
+  const swipe = screen.getByRole('switch', { name: en['android.fullSwipe'] })
+  const wake = screen.getByRole('switch', { name: en['android.wakeLock'] })
+  expect(swipe.hasAttribute('disabled')).toBe(true)
+  expect(wake.hasAttribute('disabled')).toBe(true)
+  act(() => { state.set({ fullSwipe: true, wakeLock: false, wakeLockAvailable: false }) })
+  expect(swipe.hasAttribute('disabled')).toBe(false)
+  expect(swipe.getAttribute('aria-checked')).toBe('true')
+  expect(wake.hasAttribute('disabled')).toBe(true)
+  fireEvent.click(swipe)
+  expect(setFullSwipe).toHaveBeenCalledWith(false)
+  act(() => { state.set({ fullSwipe: false, wakeLock: true, wakeLockAvailable: true }) })
+  expect(swipe.getAttribute('aria-checked')).toBe('false')
+  expect(wake.hasAttribute('disabled')).toBe(false)
+  expect(wake.getAttribute('aria-checked')).toBe('true')
+  fireEvent.click(wake)
+  expect(setWakeLock).toHaveBeenCalledWith(false)
 })
 
 it('toggles developer tools using the accepted setting and disables duplicate writes', async () => {
@@ -370,7 +399,7 @@ describe('SettingsDocumentAction', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Restore latest valid checkpoint' }))
     expect(restoreCheckpoint).toHaveBeenCalledWith('cp-good')
     await waitFor(() => {
-      expect((screen.getByRole('textbox', { name: 'Configuration file content (YAML)' }) as HTMLTextAreaElement).value).toBe('- id: first\n')
+      expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Configuration file content (YAML)' }).value).toBe('- id: first\n')
     })
     expect(screen.queryByText('Configuration file is corrupted')).toBeNull()
   })

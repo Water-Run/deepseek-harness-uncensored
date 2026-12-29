@@ -231,3 +231,40 @@
   outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);
   outline-offset: 1px;
 }
+
+.sheet {
+  gap: 0;
+}
+
+.sheetBody {
+  box-sizing: border-box;
+  padding: 4px 20px 8px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.sheetBody .header {
+  font-size: 15px;
+}
+
+.sheetBody .bar {
+  height: 6px;
+  margin: 12px 0 14px;
+}
+
+.sheetBody .row {
+  padding: 5px 0;
+}
+
+@media (pointer: coarse) {
+  .trigger {
+    min-height: 30px;
+    padding: 4px 6px;
+  }
+
+  .trigger:active {
+    background: var(--dsw-alias-interactive-bg-hover);
+    color: var(--dsw-alias-label-secondary);
+  }
+}

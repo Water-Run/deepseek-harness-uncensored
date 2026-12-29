@@ -110,10 +110,26 @@
   border-radius: var(--dsw-radius-lg);
   background: var(--dsw-alias-bg-layer-2);
 }
-@container cost-report (width > 960px) {
+@container cost-report (width > 740px) {
   .stream { flex: 1 1 0; }
   .viewportWrap { flex: 1 0 168px; }
   .viewport { flex: 1 1 0; height: auto; min-height: 0; }
+}
+
+[data-mobile-tab='stream'] .stream {
+  flex: 1 1 0;
+  height: 100%;
+}
+
+[data-mobile-tab='stream'] .viewportWrap {
+  flex: 1 1 0;
+  min-height: 240px;
+}
+
+[data-mobile-tab='stream'] .viewport {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 240px;
 }
 .batchBar {
   position: sticky;
@@ -243,4 +259,9 @@
 @container cost-stream (max-width: 520px) {
   .search { flex: 1 1 100%; max-width: none; }
   .headCost, .cost { min-width: 56px; }
+}
+@container cost-stream (max-width: 440px) {
+  .line { padding: 0 8px; gap: 6px; }
+  .sub { gap: 5px; font-size: 10.5px; }
+  .headCost, .cost { min-width: 52px; font-size: 12px; }
 }

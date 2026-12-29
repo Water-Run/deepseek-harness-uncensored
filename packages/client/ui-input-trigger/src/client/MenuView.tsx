@@ -15,7 +15,7 @@
 import { MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import clsx from 'clsx'
-import { IconChevronRightOutlineRegular, ReferenceIconRegular, useAnchoredMaxHeight } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { IconChevronRightOutlineRegular, ReferenceIconRegular, useAnchoredMaxHeight, useMobileSheet } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import css from './MenuView.module.css'
 import type { MenuViewInjected } from './slots.ts'
@@ -57,10 +57,12 @@ export function MenuView({ activate, menu, headers, onPick, onCrumb, onHover, on
   const listRef = useRef<HTMLDivElement>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
   const [hasOverflowBelow, setHasOverflowBelow] = useState(false)
+  const mobileSheet = useMobileSheet()
   // The list is bottom-anchored above the composer; clamp the design cap to
   // the space above it, re-measured on every store update (the anchor moves
-  // when the composer grows).
-  const maxHeight = useAnchoredMaxHeight(listRef, MAX_HEIGHT, state, TOP_MARGIN)
+  // when the composer grows). Mobile uses a compact top inset so soft-keyboard
+  // sessions keep plenty of visible items.
+  const maxHeight = useAnchoredMaxHeight(listRef, MAX_HEIGHT, state, mobileSheet ? 16 : TOP_MARGIN)
   const updateOverflowHint = useCallback(() => {
     const viewport = viewportRef.current
     setHasOverflowBelow(viewport !== null

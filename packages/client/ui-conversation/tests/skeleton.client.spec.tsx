@@ -898,6 +898,23 @@ describe('ConversationRoot resident composer', () => {
     expect(b.actionsOwner().entries).toEqual([])
   })
 
+  it('keeps Chat, Trajectory, and Costs visible on coarse portrait phones', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)' }))
+    try {
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(360)
+      const viewTabs = [
+        { id: 'chat', label: '对话' },
+        { id: 'trajectory', label: '轨迹' },
+        { id: 'costs', label: '费用' },
+      ]
+      const b = mount(sessionSnapshotOf(), undefined, undefined, { viewTabs, entryActions: true, headerOnly: true })
+      expect(within(b.view.getByRole('tablist')).getAllByRole('tab').map(tab => tab.textContent))
+        .toEqual(['对话', '轨迹', '费用'])
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('omits More while the View actions list has no registrations', () => {
     const b = mount(sessionSnapshotOf())
     expect(b.view.getByRole('tablist')).toBeTruthy()

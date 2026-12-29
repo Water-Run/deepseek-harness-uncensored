@@ -149,3 +149,33 @@
   align-self: safe start;
   justify-self: safe end;
 }
+
+.sheet {
+  gap: 0;
+}
+
+.sheetBody {
+  box-sizing: border-box;
+  padding: 4px 20px 8px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.sheetBody .title {
+  margin-bottom: 10px;
+  font-size: 15px;
+}
+
+.sheetBody .titleLabel svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sheetBody .titleRule {
+  margin-bottom: 12px;
+}
+
+.sheetBody .details {
+  gap: 10px 16px;
+}

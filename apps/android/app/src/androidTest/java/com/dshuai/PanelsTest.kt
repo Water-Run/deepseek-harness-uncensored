@@ -115,8 +115,14 @@ class PanelsTest {
             assertFalse(HostState.Preparing(100).toolsReady)
             assertTrue(HostState.Launching.toolsReady)
             assertFalse(HostState.Maintaining(R.string.home_restoring).toolsReady)
-            val development = Development(context, Palette(false), {}, { PanelPreferences(true, true) },
-                { _, _ -> }, { opened++ }, { false }) { fail("Unexpected retry") }
+            val development = Development(
+                context,
+                Palette(false),
+                {},
+                { AndroidShellSettings(fullSwipe = true, wakeLock = false, wakeLockAvailable = true) },
+                { action -> if (action == "storage") opened++ },
+                { false },
+            ) { fail("Unexpected retry") }
             val manage = views(development).filterIsInstance<android.widget.TextView>()
                 .single { it.text == context.getString(R.string.storage) }
             assertEquals(View.GONE, manage.visibility)
@@ -407,32 +413,6 @@ class PanelsTest {
                 checkNavigation(activity)
                 assertNull(canvas.mTermSession)
             }
-            checkEventually(30_000) {
-                scenario.onActivity {
-                    if (browser.url?.endsWith("/") == true) {
-                        browser.evaluateJavascript("window.DshuPanels?.postMessage('terminal:off')", null)
-                    }
-                }
-                pager.pages == listOf(2, 0)
-            }
-            swipe(pager, false)
-            checkEventually { pager.active == 2 && !browser.isShown }
-            assertNull(canvas.mTermSession)
-            scenario.onActivity { activity -> shortcut(activity, KeyEvent.KEYCODE_2) }
-            checkEventually(30_000) {
-                scenario.onActivity {
-                    if (browser.url?.endsWith("/") == true) {
-                        browser.evaluateJavascript("window.DshuPanels?.postMessage('files:off')", null)
-                    }
-                }
-                pager.pages == listOf(0)
-            }
-            swipe(pager, true)
-            assertEquals(0, pager.active)
-            scenario.onActivity {
-                browser.evaluateJavascript("DshuPanels.postMessage('terminal:on');DshuPanels.postMessage('files:on')", null)
-            }
-            checkEventually { pager.pages == listOf(2, 0, 1) }
             assertEquals(PanelPreferences(true, true), PanelPreferences.read(prefs))
             assertNull(canvas.mTermSession)
             var initial = 0

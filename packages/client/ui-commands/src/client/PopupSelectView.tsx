@@ -16,7 +16,7 @@ import { Fragment, useEffect, useMemo, useRef } from 'react'
 import { useSyncExternalStore } from 'react'
 import clsx from 'clsx'
 import {
-  IconCheckOutlineRegular, isMobileDevice, NoticeDialog, RiskConfirmation, Tag, useAnchoredMaxHeight,
+  IconCheckOutlineRegular, isMobileDevice, NoticeDialog, RiskConfirmation, Tag, useAnchoredMaxHeight, useMobileSheet,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { filterOptions } from './popup.ts'
@@ -58,9 +58,10 @@ export function PopupSelectView({ popup, t }: PopupSelectViewProps) {
     if (viewport === null) return
     return observeStickyMenuGroups(viewport)
   }, [state.open, state.status, state.confirming, groups])
+  const mobileSheet = useMobileSheet()
   // The card is bottom-anchored above the composer; clamp the design cap to
   // the space above it, re-measured on every store update.
-  const maxHeight = useAnchoredMaxHeight(cardRef, MAX_HEIGHT, state)
+  const maxHeight = useAnchoredMaxHeight(cardRef, MAX_HEIGHT, state, mobileSheet ? 16 : undefined)
   const active = state.open ? state.active : null
 
   // The search input keeps focus while arrows move a virtual highlight, so
@@ -175,6 +176,7 @@ export function PopupSelectView({ popup, t }: PopupSelectViewProps) {
           ref={cardRef}
           className={css.card}
           style={{ maxHeight }}
+          data-popup-select=""
           aria-label={t('overlay.aria', { command: String(state.command) })}
           onKeyDown={onKeyDown}
         >

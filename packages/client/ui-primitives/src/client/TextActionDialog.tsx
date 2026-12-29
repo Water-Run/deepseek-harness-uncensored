@@ -76,7 +76,7 @@ export function TextActionDialog({
     if (issue === undefined) onSuccess()
     else setError(issue)
   }
-  return <Modal compactHeight open={open} title={title} description={description} closeLabel={closeLabel} onClose={dismiss}
+  return <Modal compactHeight mobileSheet open={open} title={title} description={description} closeLabel={closeLabel} onClose={dismiss}
     className={clsx(css.dialog)} contentClassName={clsx(css.content)}
     footer={<>
       <Button disabled={pending} onClick={dismiss}>{cancelLabel}</Button>

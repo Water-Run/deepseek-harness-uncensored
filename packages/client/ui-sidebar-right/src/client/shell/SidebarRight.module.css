@@ -284,3 +284,140 @@
     animation-timing-function: step-end;
   }
 }
+
+/* Mobile phone full-screen right sidebar: Android-native AppBar (`←` Back,
+   active tab switcher, clean overflow menu) replacing desktop docking strip chrome. */
+.panel[data-mobile-rightbar][data-sidebar-right-open] {
+  z-index: 40;
+  pointer-events: auto;
+  background: var(--dsw-alias-bg-base);
+}
+
+.panel[data-mobile-rightbar] :global([data-dockkit-strip]),
+.panel[data-mobile-rightbar] :global([data-dockkit-divider]) {
+  display: none;
+}
+
+.panel[data-mobile-rightbar] .panelBody:has([data-dockkit-pane-active]) :global([data-dockkit-pane]) {
+  display: none;
+}
+
+.panel[data-mobile-rightbar] .panelBody :global([data-dockkit-pane][data-dockkit-pane-active]) {
+  display: flex;
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+}
+
+.mobileBar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 6px 12px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  z-index: 2;
+}
+
+.mobileBack,
+.mobileMore {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  corner-shape: round;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+}
+
+.mobileBack {
+  margin-left: -4px;
+}
+
+.mobileMore {
+  margin-right: -4px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.mobileBack:active,
+.mobileMore:active,
+.mobileTabTrigger:active {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.mobileTitleSeat {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  min-width: 0;
+}
+
+.mobileTabTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 10px 4px 6px;
+  border: 0;
+  border-radius: var(--dsw-radius-md);
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mobileTitleText {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobileTitleText svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.mobileTabCount {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobileTabChevron {
+  flex: none;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+@media (pointer: coarse) and (max-height: 480px) {
+  .mobileBar {
+    min-height: 44px;
+    padding-block: 4px;
+  }
+}

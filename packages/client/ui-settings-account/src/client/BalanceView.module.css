@@ -39,7 +39,17 @@
 .summary[data-wide='false'] { padding: 10px; text-align: center; border-radius: var(--dsw-radius-md); }
 .period { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 11px; color: var(--dsw-alias-label-secondary); }
 .periodLabel { display: inline-flex; align-items: center; gap: 6px; }
+.periodTrailing { display: inline-flex; align-items: center; gap: 4px; }
+.expandChevron { flex: none; color: var(--dsw-alias-label-tertiary); }
 .periodDot { width: 6px; height: 6px; flex: none; border-radius: 50%; corner-shape: round; background: var(--period-color); }
+.mobileSheetBody { display: grid; gap: 14px; min-width: 0; }
+.mobileSheetBar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.mobilePeriodPill { --period-color: var(--dsw-alias-label-secondary); display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; corner-shape: round; background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.mobilePeriodPill[data-period='peak'] { --period-color: var(--dsw-brand-red); }
+.mobilePeriodPill[data-period='valley'] { --period-color: var(--dsw-alias-state-business-primary); }
+.mobileSheetBody .stats { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.mobileSheetBody .stats > div { display: flex; justify-content: space-between; gap: 12px; }
+.mobileSheetBody .stats dd { text-align: right; }
 .wallets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr)); gap: 12px; }
 .wallets > div { display: grid; gap: 4px; min-width: 0; }
 .wallets > div > span { color: var(--dsw-alias-label-secondary); font-size: 11px; }

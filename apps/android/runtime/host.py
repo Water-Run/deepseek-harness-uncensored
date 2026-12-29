@@ -104,6 +104,84 @@ SHARP = {
             "e371cb713fc8822c96a0d3fb60a3d092799d0aefab6d7f1fb3b72d8d75f1d109"),
 }
 
+# Thin POSIX wrappers in /opt/dshu/bin adapt TUI/fetch tools to mobile portrait terminals and
+# supply standard command names (neofetch, python, vim) inside the Fedora Minimal rootfs.
+CLI_WRAPPERS = {
+    "bin/fastfetch": """#!/bin/sh
+if [ -t 1 ]; then
+    explicit=0
+    for arg in "$@"; do
+        case "$arg" in
+            -l|--logo*|-c|--config*|--format|--json*|-h|--help|-v|--version|--list-*) explicit=1; break ;;
+        esac
+    done
+    if [ "$explicit" -eq 0 ]; then
+        cols="${COLUMNS:-}"
+        if [ -z "$cols" ]; then
+            cols="$(stty size 2>/dev/null | awk '{print $2}')" || cols=""
+        fi
+        case "$cols" in
+            ''|*[!0-9]*) ;;
+            *)
+                if [ "$cols" -gt 0 ] && [ "$cols" -lt 68 ]; then
+                    exec /usr/bin/fastfetch --logo-type small --logo-position top "$@"
+                fi
+                ;;
+        esac
+    fi
+fi
+exec /usr/bin/fastfetch "$@"
+""",
+    "bin/btop": """#!/bin/sh
+cfg_dir="${XDG_CONFIG_HOME:-$HOME/.config}/btop"
+cfg_file="$cfg_dir/btop.conf"
+if [ ! -e "$cfg_file" ]; then
+    mkdir -p "$cfg_dir" 2>/dev/null || true
+    cat >"$cfg_file" 2>/dev/null <<'EOF' || true
+# Default Android PRoot configuration (sensors and battery are blocked by SELinux).
+check_temp = False
+show_battery = False
+rounded_corners = True
+EOF
+fi
+if [ -t 1 ]; then
+    explicit=0
+    for arg in "$@"; do
+        case "$arg" in
+            -p|--preset*|-c|--config*|-h|--help|-v|--version) explicit=1; break ;;
+        esac
+    done
+    if [ "$explicit" -eq 0 ]; then
+        cols="${COLUMNS:-}"
+        if [ -z "$cols" ]; then
+            cols="$(stty size 2>/dev/null | awk '{print $2}')" || cols=""
+        fi
+        case "$cols" in
+            ''|*[!0-9]*) ;;
+            *)
+                if [ "$cols" -gt 0 ] && [ "$cols" -lt 80 ]; then
+                    set -- -p 1 "$@"
+                fi
+                ;;
+        esac
+    fi
+fi
+exec /usr/bin/btop "$@"
+""",
+    "bin/python": """#!/bin/sh
+if [ -x /usr/bin/python ]; then
+    exec /usr/bin/python "$@"
+fi
+exec /usr/bin/python3 "$@"
+""",
+    "bin/vim": """#!/bin/sh
+if [ -x /usr/bin/vim ]; then
+    exec /usr/bin/vim "$@"
+fi
+exec /usr/bin/nvim "$@"
+""",
+}
+
 
 def linux_package(archive, packages, base, name, version, checksum):
     stem = name.split("/")[-1]
@@ -174,6 +252,9 @@ def build(abi):
         archive.link("bin/dsh", "dsh-uncensored")
         archive.link("bin/pnpm", "../node_modules/pnpm/bin/pnpm.mjs")
         archive.link("bin/pnpx", "../node_modules/pnpm/bin/pnpx.mjs")
+        for wrapper_path, script in CLI_WRAPPERS.items():
+            archive.write("x", wrapper_path, script.encode("utf-8"))
+        archive.link("bin/neofetch", "fastfetch")
         file("interactive.fish", (Path(__file__).parent / "fish_prompt.fish").read_bytes())
         file("system_image.py", (Path(__file__).parent / "system_image.py").read_bytes())
         file("home_backup.py", (Path(__file__).parent / "home_backup.py").read_bytes())

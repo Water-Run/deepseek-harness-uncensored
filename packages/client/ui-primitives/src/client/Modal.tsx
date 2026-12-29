@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import { IconChevronLeftOutlineRegular, IconCloseOutlineRegular, IconWarningOutlineRegular } from './icons/index.tsx'
 import { useModalLayer } from './useModalLayer.ts'
-import { useMobileFullscreen } from './useMobileSheet.ts'
+import { useMobileFullscreen, useMobileSheet, useSheetSwipeDismiss } from './useMobileSheet.ts'
 import { useOverlayPresence } from './useOverlayPresence.ts'
 import css from './Modal.module.css'
 
@@ -71,6 +71,8 @@ export function Modal({
   const root = useRef<HTMLDivElement>(null)
   const present = useOverlayPresence(open)
   const mobileFullscreenActive = useMobileFullscreen() && mobileFullscreen
+  const mobileSheetActive = useMobileSheet() && mobileSheet && !mobileFullscreenActive
+  const sheetSwipe = useSheetSwipeDismiss({ enabled: mobileSheetActive && open, onClose, sheetRef: dialog })
   useLayoutEffect(() => {
     const element = root.current
     // Reopened exit paint must regain DOM order before keyboard ownership and focus.
@@ -92,6 +94,7 @@ export function Modal({
         data-enter={enter}
         data-compact-height={compactHeight || undefined}
         data-mobile-sheet-modal={mobileSheet ? 'true' : undefined}
+        data-mobile-sheet-active={mobileSheetActive ? 'true' : undefined}
         data-mobile-fullscreen-modal={mobileFullscreen ? 'true' : undefined}
         data-mobile-fullscreen-active={mobileFullscreenActive ? 'true' : undefined}
         className={clsx(css.dialog, !headless && tone === 'warning' && css.warning, className)}
@@ -99,12 +102,17 @@ export function Modal({
         aria-modal={open || undefined}
         aria-label={title}
       >
+        {mobileSheetActive && (
+          <div className={css.sheetHandle} data-sheet-drag="" aria-hidden="true" {...sheetSwipe}>
+            <span className={css.sheetGrip} />
+          </div>
+        )}
         {headless
           ? children
           : (
             <>
               <div className={clsx(css.content, contentClassName)}>
-                <div className={css.header}>
+                <div className={css.header} {...(mobileSheetActive ? sheetSwipe : undefined)}>
                   {mobileFullscreenActive && (
                     <button type="button" className={css.mobileBack} aria-label={closeLabel} onClick={onClose}>
                       <IconChevronLeftOutlineRegular size={18} />

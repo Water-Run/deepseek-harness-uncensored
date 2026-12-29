@@ -10,6 +10,7 @@ import {
   Input,
   Select,
   StateDot,
+  useMobileSheet,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -91,6 +92,13 @@ export const CostStream = memo(function CostStream({
   const [mode, setMode] = useState<CostStreamMode>(id === undefined ? 'session' : 'turn')
   const [granularity, setGranularity] = useState<CostStreamGranularity>('hour')
   const [filter, setFilter] = useState<CostStreamFilter>(everyRow)
+  const compactPhone = useMobileSheet()
+  const [filtersExpanded, setFiltersExpanded] = useState(false)
+  const activeFilterCount = (filter.query.trim() !== '' ? 1 : 0)
+    + (filter.kind !== '' ? 1 : 0)
+    + (filter.origin !== '' ? 1 : 0)
+    + (filter.unpriced ? 1 : 0)
+  const showFilters = !compactPhone || filtersExpanded || activeFilterCount > 0
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
   const [batches, setBatches] = useState(1)
   const [unread, setUnread] = useState(0)
@@ -281,6 +289,17 @@ export const CostStream = memo(function CostStream({
             )}
           </div>
           <div className={css.actions}>
+            {compactPhone && (
+              <button
+                type="button"
+                className={css.chip}
+                aria-expanded={showFilters}
+                aria-pressed={activeFilterCount > 0}
+                onClick={() => { setFiltersExpanded(open => !open) }}
+              >
+                {activeFilterCount > 0 ? `${t('cost.filtersToggle')} (${String(activeFilterCount)})` : t('cost.filtersToggle')}
+              </button>
+            )}
             <Button size="sm" className={css.refreshBtn} aria-busy={refreshing || undefined} onClick={refresh}>
               <span className={css.btnIcon} aria-hidden="true">
                 {refreshing ? <StateDot state="ongoing" size={13} /> : <IconRefreshOutlineRegular size={13} />}
@@ -291,7 +310,7 @@ export const CostStream = memo(function CostStream({
               title={t('cost.exportHint', { count: filtered.length })} onClick={exportCsv}>{t('cost.export')}</Button>
           </div>
         </div>
-        <div className={css.filters}>
+        {showFilters && <div className={css.filters}>
           <span className={css.search}>
             <Input
               ref={search}
@@ -325,7 +344,7 @@ export const CostStream = memo(function CostStream({
             onChange={(origin) => { change({ origin }) }} />
           <button type="button" className={css.chip} aria-pressed={filter.unpriced}
             onClick={() => { change({ unpriced: !filter.unpriced }) }}>{t('cost.onlyUnpriced')}</button>
-        </div>
+        </div>}
       </div>
       {failures.length > 0 && (
         <div role="alert" className={css.notice}>

@@ -85,6 +85,58 @@ internal enum class TerminalShortcutAction {
     COPY,
     PASTE,
     TOGGLE_TEXT_INPUT,
+    ZOOM_IN,
+    ZOOM_OUT,
+    ZOOM_RESET,
+}
+
+internal const val TERMINAL_MIN_FONT_SP = 8f
+internal const val TERMINAL_MAX_FONT_SP = 26f
+internal const val TERMINAL_DEFAULT_FONT_SP = 14f
+
+/** Clamp terminal font size (sp) across pinch-to-zoom, shortcuts, and menu presets. */
+internal fun clampTerminalFontSp(sizeSp: Float): Float =
+    sizeSp.coerceIn(TERMINAL_MIN_FONT_SP, TERMINAL_MAX_FONT_SP)
+
+/**
+ * Resolve effective PTY column count given viewport pixel width, single-cell font width, and an
+ * optional minimum wide-canvas column count (`0` for viewport auto-fit; e.g. `80`, `100`, `120`).
+ */
+internal fun effectiveTerminalColumns(viewWidthPx: Int, fontWidthPx: Float, minColumns: Int): Int {
+    val safeMin = minColumns.coerceAtLeast(0)
+    if (viewWidthPx <= 0 || fontWidthPx <= 0f) return maxOf(4, safeMin)
+    val natural = maxOf(4, (viewWidthPx / fontWidthPx).toInt())
+    return maxOf(natural, safeMin)
+}
+
+/** Clamp horizontal pan offset inside `[0, max(0, contentWidth - viewWidth)]`. */
+internal fun clampTerminalPanX(panX: Float, contentWidthPx: Float, viewWidthPx: Float): Float {
+    val maxPan = (contentWidthPx - viewWidthPx).coerceAtLeast(0f)
+    return panX.coerceIn(0f, maxPan)
+}
+
+/**
+ * Keep the terminal typing cursor comfortably inside the visible viewport when horizontal wide-canvas
+ * panning is active, without snapping unnecessarily while the cursor is already in view.
+ */
+internal fun followCursorPanX(
+    currentPanX: Float,
+    cursorCol: Int,
+    fontWidthPx: Float,
+    contentWidthPx: Float,
+    viewWidthPx: Float,
+): Float {
+    if (contentWidthPx <= viewWidthPx || viewWidthPx <= 0f || fontWidthPx <= 0f) return 0f
+    val clampedCurrent = clampTerminalPanX(currentPanX, contentWidthPx, viewWidthPx)
+    val margin = minOf(fontWidthPx * 3f, viewWidthPx * 0.2f)
+    val cursorLeft = cursorCol.coerceAtLeast(0) * fontWidthPx
+    val cursorRight = cursorLeft + fontWidthPx
+    val target = when {
+        cursorLeft < clampedCurrent + margin -> cursorLeft - margin
+        cursorRight > clampedCurrent + viewWidthPx - margin -> cursorRight - viewWidthPx + margin
+        else -> clampedCurrent
+    }
+    return clampTerminalPanX(target, contentWidthPx, viewWidthPx)
 }
 
 /** Horizontal bounds for painting inline IME preedit text inside the terminal viewport. */
@@ -193,6 +245,9 @@ internal fun resolveTerminalShortcut(
         KeyEvent.KEYCODE_C -> if (shift) TerminalShortcutAction.COPY else TerminalShortcutAction.NONE
         KeyEvent.KEYCODE_V -> if (shift) TerminalShortcutAction.PASTE else TerminalShortcutAction.NONE
         KeyEvent.KEYCODE_I -> if (shift) TerminalShortcutAction.TOGGLE_TEXT_INPUT else TerminalShortcutAction.NONE
+        KeyEvent.KEYCODE_EQUALS, KeyEvent.KEYCODE_PLUS, KeyEvent.KEYCODE_NUMPAD_ADD -> TerminalShortcutAction.ZOOM_IN
+        KeyEvent.KEYCODE_MINUS, KeyEvent.KEYCODE_NUMPAD_SUBTRACT -> TerminalShortcutAction.ZOOM_OUT
+        KeyEvent.KEYCODE_0, KeyEvent.KEYCODE_NUMPAD_0 -> TerminalShortcutAction.ZOOM_RESET
         else -> TerminalShortcutAction.NONE
     }
 }

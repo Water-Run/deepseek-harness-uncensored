@@ -106,6 +106,9 @@
 .foundationGroup h3 { margin-bottom: 4px; color: var(--dsw-alias-label-secondary); font-size: 12px; font-weight: 400; }
 .foundation { margin: 0; font-size: clamp(18px, 2vw, 22px); font-weight: 500; letter-spacing: -.035em; line-height: 1.3; }
 .licenses { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.androidActions { margin-top: 10px; }
+.ossLinks { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 4px; font-size: 12px; color: var(--dsw-alias-label-primary); }
+.ossLinks a { padding: 1px 7px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-interactive-bg-hover); font-size: 12px; line-height: 20px; }
 .matrix {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

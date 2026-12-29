@@ -136,9 +136,8 @@ class LayoutPolishTest {
                 context = context,
                 palette = Palette(dark = false),
                 onPalette = {},
-                preferences = { PanelPreferences(terminal = true, files = true) },
-                changePanel = { _, _ -> },
-                storage = {},
+                readSettings = { AndroidShellSettings(fullSwipe = true, wakeLock = false, wakeLockAvailable = true) },
+                onShellAction = {},
                 pick = { false },
                 retry = {},
             )
@@ -188,9 +187,9 @@ class LayoutPolishTest {
                 assertTrue(allViews(development).filterIsInstance<TextView>()
                     .none { it.visibility == View.VISIBLE && it.text.endsWith("%") })
                 assertTrue(development.loadingFullscreen)
-                // Non-loading states restore the top panel bar.
+                // Local stopped/interrupted recovery screens also hide the top panel bar.
                 development.render(HostState.Stopped)
-                assertFalse(development.loadingFullscreen)
+                assertTrue(development.loadingFullscreen)
             } finally {
                 bitmap.recycle()
             }

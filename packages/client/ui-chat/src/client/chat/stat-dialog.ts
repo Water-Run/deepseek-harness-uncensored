@@ -16,9 +16,10 @@ export interface StatDialogSeat {
 
 /**
  * One trigger-anchored dialog seat: open state, CSS anchor placement, outside-close.
+ * @param dismissible - whether anchored outside-pointer and Escape listeners stay active; pass `false` while a modal sheet owns dismissal.
  * @returns the seat; assign the anchor name to the trigger and the portaled panel.
  */
-export function useStatDialog(): StatDialogSeat {
+export function useStatDialog(dismissible = true): StatDialogSeat {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLSpanElement | null>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
@@ -30,9 +31,9 @@ export function useStatDialog(): StatDialogSeat {
   // activation of a sibling trigger fires click without pointerdown; the
   // capture phase lets that click close this dialog before the sibling opens.
   // Escape closes.
-  useDismissOnOutsidePointer(rootRef, open, setOpen, panelRef)
+  useDismissOnOutsidePointer(rootRef, open && dismissible, setOpen, panelRef)
   useEffect(() => {
-    if (!open) return
+    if (!open || !dismissible) return
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') setOpen(false)
     }
@@ -49,7 +50,7 @@ export function useStatDialog(): StatDialogSeat {
       document.removeEventListener('keydown', onKeyDown)
       document.removeEventListener('click', onClick, true)
     }
-  }, [open, setOpen])
+  }, [dismissible, open, setOpen])
 
   return { open, setOpen, rootRef, panelRef, anchorName }
 }

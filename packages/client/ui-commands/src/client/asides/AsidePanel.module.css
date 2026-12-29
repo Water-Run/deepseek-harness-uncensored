@@ -31,6 +31,35 @@
 .clearHistory:disabled { color: var(--dsw-alias-label-tertiary); cursor: default; }
 .clearHistory:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color); outline-offset: 3px; }
 @media (hover: hover) { .clearHistory:not(:disabled):hover { text-decoration: underline; } }
+@media (max-width: 600px), (pointer: coarse) and (max-height: 480px) {
+  .context {
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    font-size: 12px;
+    line-height: 1.4;
+    background: var(--dsw-alias-bg-layer-2);
+  }
+
+  .context > span {
+    min-width: 0;
+    color: var(--dsw-alias-label-tertiary);
+  }
+
+  .clearHistory {
+    padding: 5px 10px;
+    border-radius: var(--dsw-radius-sm);
+    background: color-mix(in srgb, var(--dsh-mode-accent) 10%, transparent);
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+
+  .clearHistory:disabled {
+    background: transparent;
+    opacity: 0.45;
+  }
+}
 .confirmNote { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
 .confirmError { margin: 8px 0 0; color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 18px; }
 .content :global([data-composer-seat]), .sidebar :global([data-composer-seat]) { margin-top: auto; }

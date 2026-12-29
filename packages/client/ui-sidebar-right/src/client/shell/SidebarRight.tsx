@@ -33,13 +33,16 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { CSSProperties, RefObject, ReactNode } from 'react'
 import type { ContextMenuTarget } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
-import { IconPanelLeftOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import {
+  IconChevronDownOutlineRegular, IconChevronLeftOutlineRegular, IconEllipsisOutlineRegular, IconPanelLeftOutlineRegular,
+  Menu, type MenuEntry, Tooltip, useMobileFullscreen,
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {
   HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
 } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '../contract/slots.ts'
 import type { DockIntents, DockMode, DockSurfaceProps, FloatRect, TabId, TabRecord, TabRenderer } from '@deepseek-ai/dsh-client-ui-dockkit/client'
-import { canSplit, dockPaneIds, DockLayout, findPaneContentTab } from '@deepseek-ai/dsh-client-ui-dockkit/client'
+import { activeDockPaneId, canSplit, dockPaneIds, DockLayout, findPaneContentTab, getPane, getTab } from '@deepseek-ai/dsh-client-ui-dockkit/client'
 import type { HalvesFit, LayoutState, PaneId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { GUIDE_KIND, pageAddress } from '../contract/seed.ts'
@@ -308,10 +311,16 @@ function PanelChrome({ sessionId, fullscreen, actions, t, shortcuts, toggleFulls
 /**
  * The panel: the docked surface with the two controls in its top-right strip,
  * anchored to the frame's right edge and slid off it while collapsed.
+ * On phone viewports, presents a streamlined Android-native AppBar (`←` Back,
+ * active page switcher, clean overflow menu) instead of desktop docking chrome.
  */
 function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<HTMLDivElement | null> }): ReactNode {
   const { sessionId, surface, actions, t, openTab, width, reportRoom, fullscreen, panelRef } = panel
   const { expanded } = surface.layout
+  const mobileFullscreen = useMobileFullscreen()
+  const mobileActive = mobileFullscreen && expanded
+  const [tabsMenuOpen, setTabsMenuOpen] = useState(false)
+  const [actionsMenuOpen, setActionsMenuOpen] = useState(false)
   const types = panel.useTabTypes(value => value)
   const flash = panel.useFlash(value => value)
   // Each request plays at most once, and only on screen: the request current
@@ -324,6 +333,12 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
     played.current = flash.serial
     return panel.active ? flashPane(panelRef.current, flash) : undefined
   }, [flash, panel.active, panelRef])
+  useEffect(() => {
+    if (!mobileActive) {
+      setTabsMenuOpen(false)
+      setActionsMenuOpen(false)
+    }
+  }, [mobileActive])
   // True from the render that opens the on-screen panel until a transition in
   // it ends, the panel closes, or it leaves the screen, which cancels the
   // slide; the stylesheet starts items mounted meanwhile at the closed position.
@@ -335,6 +350,29 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
   } else if (opening && !panel.active) {
     setOpening(false)
   }
+
+  const paneIds = dockPaneIds(surface.layout)
+  const activePaneId = activeDockPaneId(surface.layout)
+  const activePane = getPane(surface.layout, activePaneId)
+  const activeTabId = activePane.activeTabId ?? activePane.tabs[0]
+  const activeTab = activeTabId !== undefined ? getTab(surface.layout, activeTabId) : undefined
+  const allTabs = paneIds.flatMap((paneId) => {
+    const pane = getPane(surface.layout, paneId)
+    return pane.tabs.map(id => getTab(surface.layout, id))
+  })
+  const closeableOthers = allTabs.filter(tab => tab.id !== activeTab?.id && canCloseTab(surface, tab.id))
+  const canCloseActive = activeTab !== undefined && canCloseTab(surface, activeTab.id)
+  const mobileActionItems: MenuEntry[] = [
+    ...(activeTab?.kind !== GUIDE_KIND ? [{ id: 'more-tools', label: t('tab.guide.more') }] : []),
+    ...(closeableOthers.length > 0 ? [{ id: 'close-others', label: t('menu.closeOthers') }] : []),
+    ...(canCloseActive ? [{ id: 'close-current', label: t('menu.close'), danger: true }] : []),
+  ]
+  const mobileTabItems: MenuEntry[] = allTabs.map(tab => ({
+    id: tab.id,
+    label: tab.kind === GUIDE_KIND ? t('tab.guide.title') : tab.title,
+  }))
+  const renderTitle = titlesFor(panel)
+
   return (
     <div
       ref={panelRef}
@@ -345,10 +383,94 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
       data-sidebar-right-panel={fullscreen ? 'fullscreen' : 'push'}
       data-sidebar-right-open={expanded || undefined}
       data-sidebar-right-opening={opening || undefined}
+      data-mobile-rightbar={mobileFullscreen ? 'true' : undefined}
+      data-mobile-fullscreen-active={mobileActive ? 'true' : undefined}
       onTransitionEnd={opening ? () => { setOpening(false) } : undefined}
       // Dockkit hides individual docked hosts; floating descendants remain accessible.
       aria-hidden={(!expanded && surface.layout.floats.length === 0) || undefined}
     >
+      {mobileActive && (
+        <header className={css.mobileBar}>
+          <button
+            type="button"
+            className={css.mobileBack}
+            data-sidebar-right-mobile-back=""
+            aria-label={t('chrome.collapseAria')}
+            onClick={() => { actions.setExpanded(sessionId, false) }}
+          >
+            <IconChevronLeftOutlineRegular size={18} />
+          </button>
+          <div className={css.mobileTitleSeat}>
+            {allTabs.length > 1 ? (
+              <Menu
+                open={tabsMenuOpen}
+                portal
+                sheetTitle={t('mobile.tabs')}
+                sheetCloseLabel={t('menu.close')}
+                items={mobileTabItems}
+                selectedId={activeTab?.id}
+                onSelect={(id) => {
+                  actions.focusTab(sessionId, id as TabId)
+                  setTabsMenuOpen(false)
+                }}
+                onClose={() => { setTabsMenuOpen(false) }}
+                anchor={(
+                  <button
+                    type="button"
+                    className={css.mobileTabTrigger}
+                    aria-haspopup="menu"
+                    aria-expanded={tabsMenuOpen}
+                    onClick={() => { setTabsMenuOpen(open => !open) }}
+                  >
+                    <span className={css.mobileTitleText}>
+                      {activeTab !== undefined ? renderTitle(activeTab) : t('tab.guide.title')}
+                    </span>
+                    <span className={css.mobileTabCount}>{allTabs.length}</span>
+                    <IconChevronDownOutlineRegular size={14} className={css.mobileTabChevron} />
+                  </button>
+                )}
+              />
+            ) : (
+              <span className={css.mobileTitleText}>
+                {activeTab !== undefined ? renderTitle(activeTab) : t('tab.guide.title')}
+              </span>
+            )}
+          </div>
+          {mobileActionItems.length > 0 && (
+            <Menu
+              open={actionsMenuOpen}
+              portal
+              align="end"
+              sheetTitle={t('mobile.actions')}
+              sheetCloseLabel={t('menu.close')}
+              items={mobileActionItems}
+              onSelect={(id) => {
+                setActionsMenuOpen(false)
+                if (id === 'more-tools') {
+                  openTab(GUIDE_KIND, { paneId: activePaneId, revealIfOpened: true })
+                } else if (id === 'close-others') {
+                  for (const tab of closeableOthers) panel.closeTab(tab.id)
+                } else if (id === 'close-current' && activeTab !== undefined) {
+                  panel.closeTab(activeTab.id)
+                }
+              }}
+              onClose={() => { setActionsMenuOpen(false) }}
+              anchor={(
+                <button
+                  type="button"
+                  className={css.mobileMore}
+                  aria-label={t('mobile.actions')}
+                  aria-haspopup="menu"
+                  aria-expanded={actionsMenuOpen}
+                  onClick={() => { setActionsMenuOpen(open => !open) }}
+                >
+                  <IconEllipsisOutlineRegular size={18} />
+                </button>
+              )}
+            />
+          )}
+        </header>
+      )}
       <div className={css.panelBody}>
         <DockLayout
           state={surface.layout}
@@ -360,7 +482,7 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
           intents={intentsFor(sessionId, actions, openTab, panel.closeTab, panel.splitPane)}
           labels={dockLabels(t, panel.shortcuts.find(entry => entry.id === 'pane.split'), panel.shortcuts.find(entry => entry.id === 'page.close'))}
           renderTab={bodiesFor(panel)}
-          renderTabTitle={titlesFor(panel)}
+          renderTabTitle={renderTitle}
           active={panel.active}
           keepMounted={tab => types.find(type => type.kind === tab.kind)?.keepMounted === true}
           getTabTriggerProps={panel.getTabTriggerProps} tabMenuOpen={panel.tabMenuOpen}

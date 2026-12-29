@@ -46,6 +46,8 @@ export const zh = {
   'tab.guide.title': '开始',
   'tab.guide.more': '更多工具',
   'tab.unavailable': '这类内容还没有可用的查看方式。',
+  'mobile.tabs': '切换页面',
+  'mobile.actions': '页面选项',
 } satisfies Record<string, string>
 
 /** Right-Sidebar dictionary key union. */
@@ -91,6 +93,8 @@ export const en = {
   'tab.guide.title': 'Start',
   'tab.guide.more': 'More tools',
   'tab.unavailable': 'Nothing here can view this kind of content yet.',
+  'mobile.tabs': 'Switch page',
+  'mobile.actions': 'Page options',
 } satisfies Record<SidebarRightKey, string>
 
 /** Japanese copy, checked against the English keys. */
@@ -133,6 +137,8 @@ export const ja = {
   'tab.guide.title': '開始',
   'tab.guide.more': 'その他のツール',
   'tab.unavailable': 'この種類のコンテンツを表示できるものはまだありません。',
+  'mobile.tabs': 'ページを切り替え',
+  'mobile.actions': 'ページオプション',
 } satisfies Record<keyof typeof en, string>
 
 /** Spanish dictionary, checked against the English keys. */
@@ -175,6 +181,8 @@ export const es = {
   'tab.guide.title': 'Empezar',
   'tab.guide.more': 'Más herramientas',
   'tab.unavailable': 'Nada aquí puede ver este tipo de contenido todavía.',
+  'mobile.tabs': 'Cambiar página',
+  'mobile.actions': 'Opciones de página',
 } satisfies Record<keyof typeof en, string>
 
 /** French dictionary, checked against the English keys. */
@@ -217,6 +225,8 @@ export const fr = {
   'tab.guide.title': 'Commencer',
   'tab.guide.more': "Plus d'outils",
   'tab.unavailable': 'Rien ici ne peut encore afficher ce type de contenu.',
+  'mobile.tabs': 'Changer de page',
+  'mobile.actions': 'Options de la page',
 } satisfies Record<keyof typeof en, string>
 
 /** German dictionary, checked against the English keys. */
@@ -259,6 +269,8 @@ export const de = {
   'tab.guide.title': 'Starten',
   'tab.guide.more': 'Weitere Werkzeuge',
   'tab.unavailable': 'Diese Art von Inhalten kann hier noch nicht angezeigt werden.',
+  'mobile.tabs': 'Seite wechseln',
+  'mobile.actions': 'Seitenoptionen',
 } satisfies Record<keyof typeof en, string>
 
 /** Russian dictionary, checked against the English keys. */
@@ -301,6 +313,8 @@ export const ru = {
   'tab.guide.title': 'Старт',
   'tab.guide.more': 'Дополнительные инструменты',
   'tab.unavailable': 'Ничто здесь пока не может просматривать такой контент.',
+  'mobile.tabs': 'Переключить страницу',
+  'mobile.actions': 'Параметры страницы',
 } satisfies Record<keyof typeof en, string>
 
 /** Portuguese dictionary, checked against the English keys. */
@@ -343,4 +357,6 @@ export const pt = {
   'tab.guide.title': 'Começar',
   'tab.guide.more': 'Mais ferramentas',
   'tab.unavailable': 'Nada aqui pode visualizar esse tipo de conteúdo ainda.',
+  'mobile.tabs': 'Alternar página',
+  'mobile.actions': 'Opções da página',
 } satisfies Record<keyof typeof en, string>

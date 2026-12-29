@@ -15,9 +15,10 @@ internal data class PanelPreferences(val terminal: Boolean, val files: Boolean) 
     }
 
     companion object {
+        /** All three panels remain permanently enabled so cross-panel reveal/open/terminal links always work. */
         fun read(preferences: SharedPreferences) = PanelPreferences(
-            preferences.getBoolean("terminal", true),
-            preferences.getBoolean("files", true)
+            terminal = true,
+            files = true,
         )
     }
 }

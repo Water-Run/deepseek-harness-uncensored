@@ -42,3 +42,24 @@ it('returns focus to the reading when pointer activation leaves focus elsewhere'
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(document.activeElement).toBe(trigger)
 })
+
+it('opens as a mobile bottom sheet on touch phones without floating anchor drift', () => {
+  vi.stubGlobal('matchMedia', (query: string) => Object.assign(new EventTarget(), {
+    media: query,
+    matches: query.includes('pointer: coarse'),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+  try {
+    render(<StatPopover label="￥0.22" title="Conversation cost" icon={<svg />}><p>Details</p></StatPopover>)
+    const trigger = screen.getByRole('button', { name: 'Conversation cost: ￥0.22' })
+    fireEvent.click(trigger)
+    const dialog = screen.getByRole('dialog', { name: 'Conversation cost' })
+    expect(dialog.getAttribute('data-mobile-sheet-active')).toBe('true')
+    expect(dialog.textContent).toContain('Details')
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})

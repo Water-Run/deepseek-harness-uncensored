@@ -64,7 +64,7 @@
 .frame[data-size='M'] { grid-column: span 2; }
 .frame[data-size='L'] { grid-column: 1 / -1; }
 .frame[data-dragging] { position: relative; z-index: 2; box-shadow: var(--dsw-elevation-soft); }
-.frameHead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; cursor: grab; touch-action: none; }
+.frameHead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; cursor: grab; }
 .frameHead button { cursor: pointer; }
 .frameHead button:disabled { cursor: default; }
 .frameTitle {
@@ -88,7 +88,7 @@
   font: inherit;
   font-size: 12px;
 }
-.handle { flex: none; width: 18px; }
+.handle { flex: none; width: 18px; touch-action: none; }
 .grip {
   width: 8px;
   height: 12px;
@@ -115,6 +115,7 @@
 }
 @media (pointer: coarse) {
   .libraryToggle, .sizeButton, .remove { min-height: 30px; }
+  .handle { width: 26px; min-height: 30px; }
   .remove { width: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -124,7 +125,32 @@
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .frame[data-size='M'], .frame[data-size='L'] { grid-column: 1 / -1; }
 }
+@container (max-width: 520px) {
+  .head {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .head > :first-child {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .head > :first-child::-webkit-scrollbar {
+    display: none;
+  }
+  .head > :first-child > button {
+    flex: none;
+    white-space: nowrap;
+  }
+  .libraryToggle {
+    flex: none;
+    white-space: nowrap;
+    margin-inline-start: 0;
+  }
+}
 @container (max-width: 440px) {
   .grid { grid-template-columns: minmax(0, 1fr); }
   .frame[data-size='S'] { grid-column: 1 / -1; }
+  .sizeButton { display: none; }
 }

@@ -5,7 +5,7 @@
  * read stands in while that stream is unavailable.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Modal, StateDot, useNarrowViewport } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -78,6 +78,8 @@ function Report({ id, revision, running = false, useSessions, useResource, t, us
   const [tick, update] = useState(0)
   const [clock, setNow] = useState(Date.now)
   const [period, choosePeriod] = useState<SpendPeriod>('1d')
+  const narrow = useNarrowViewport()
+  const [mobileTab, setMobileTab] = useState<'charts' | 'stream'>('charts')
   const layoutState = useLayout(state => state)
   const range = layoutState.layout.range
   const session = id !== undefined
@@ -204,23 +206,60 @@ function Report({ id, revision, running = false, useSessions, useResource, t, us
     setNow(Date.now())
   }, [id, scopeVersion, refreshLimits])
   return (
-    <div className={css.report} data-conversation-composer-overlay={id ? '' : undefined} aria-busy={loading || undefined}>
+    <div
+      className={css.report}
+      data-conversation-composer-overlay={id ? '' : undefined}
+      data-mobile-tab={narrow ? mobileTab : undefined}
+      aria-busy={loading || undefined}
+    >
       <div className={css.body}>
-        <div className={css.columns}>
-          <section className={css.left} aria-label={t('cost.panel')}>
-            <CostTimeBar range={range} session={session} now={now} earliest={earliest}
-              change={(next) => { void layoutWrites.range(next) }} t={t} />
-            <CostWidgetScope value={widgetProps}>
-              <CostGrid layout={layoutState.layout} render={renderWidget} failed={layoutState.failed}
-                editable={layoutState.writable} change={(widgets) => { void layoutWrites.widgets(widgets) }}
-                preset={(preset) => { void layoutWrites.preset(preset) }} discard={layoutWrites.discard} t={t} />
-            </CostWidgetScope>
-          </section>
-          <div className={css.right}>
-            <CostStream id={id} rows={rows} live={live} billed={billed} label={label} showSession={showSession}
-              saveCsv={saveCsv} unavailable={unavailable.length} loading={loading} refreshing={refreshing}
-              failures={failures} refresh={refresh} t={t} />
+        {narrow && (
+          <div className={css.mobileTabs} role="tablist" aria-label={t('cost.viewMode')}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobileTab === 'charts'}
+              className={css.mobileTabButton}
+              onClick={() => { setMobileTab('charts') }}
+            >
+              <span>{t('cost.mobileCharts')}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobileTab === 'stream'}
+              className={css.mobileTabButton}
+              onClick={() => { setMobileTab('stream') }}
+            >
+              <span>{t('cost.mobileStream')}</span>
+              {live.length > 0 && (
+                <span className={css.mobileLiveBadge}>
+                  <StateDot state="ongoing" size={10} />
+                  <span>{live.length}</span>
+                </span>
+              )}
+            </button>
           </div>
+        )}
+        <div className={css.columns}>
+          {(!narrow || mobileTab === 'charts') && (
+            <section className={css.left} aria-label={t('cost.panel')}>
+              <CostTimeBar range={range} session={session} now={now} earliest={earliest}
+                change={(next) => { void layoutWrites.range(next) }} t={t} />
+              <CostWidgetScope value={widgetProps}>
+                <CostGrid layout={layoutState.layout} render={renderWidget} failed={layoutState.failed}
+                  editable={layoutState.writable} change={(widgets) => { void layoutWrites.widgets(widgets) }}
+                  preset={(preset) => { void layoutWrites.preset(preset) }} discard={layoutWrites.discard} t={t} />
+              </CostWidgetScope>
+            </section>
+          )}
+          {(!narrow || mobileTab === 'stream') && (
+            <div className={css.right}>
+              <CostStream id={id} rows={rows} live={live} billed={billed} label={label} showSession={showSession}
+                saveCsv={saveCsv} unavailable={unavailable.length} loading={loading} refreshing={refreshing}
+                failures={failures} refresh={refresh} t={t} />
+            </div>
+          )}
         </div>
       </div>
     </div>

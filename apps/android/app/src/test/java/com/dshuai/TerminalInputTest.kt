@@ -309,4 +309,68 @@ class TerminalInputTest {
         // Multi-clause Pinyin batch commit: leading "你好" is flushed to PTY while "shijie" stays composing.
         assertEquals(CommittedPrefixSplit("你好", 2), splitCommittedPrefix("你好shijie", 2, 8))
     }
+
+    @Test fun terminalZoomShortcutsAndFontClampingStayBounded() {
+        assertEquals(
+            TerminalShortcutAction.ZOOM_IN,
+            resolveTerminalShortcut(KeyEvent.KEYCODE_EQUALS, ctrl = true, alt = false, shift = false, drawerOpen = false),
+        )
+        assertEquals(
+            TerminalShortcutAction.ZOOM_IN,
+            resolveTerminalShortcut(KeyEvent.KEYCODE_PLUS, ctrl = true, alt = false, shift = true, drawerOpen = false),
+        )
+        assertEquals(
+            TerminalShortcutAction.ZOOM_IN,
+            resolveTerminalShortcut(KeyEvent.KEYCODE_NUMPAD_ADD, ctrl = true, alt = false, shift = false, drawerOpen = false),
+        )
+        assertEquals(
+            TerminalShortcutAction.ZOOM_OUT,
+            resolveTerminalShortcut(KeyEvent.KEYCODE_MINUS, ctrl = true, alt = false, shift = false, drawerOpen = false),
+        )
+        assertEquals(
+            TerminalShortcutAction.ZOOM_OUT,
+            resolveTerminalShortcut(KeyEvent.KEYCODE_NUMPAD_SUBTRACT, ctrl = true, alt = false, shift = false, drawerOpen = false),
+        )
+        assertEquals(
+            TerminalShortcutAction.ZOOM_RESET,
+            resolveTerminalShortcut(KeyEvent.KEYCODE_0, ctrl = true, alt = false, shift = false, drawerOpen = false),
+        )
+        assertEquals(TERMINAL_MIN_FONT_SP, clampTerminalFontSp(4f), 0.01f)
+        assertEquals(12.5f, clampTerminalFontSp(12.5f), 0.01f)
+        assertEquals(TERMINAL_MAX_FONT_SP, clampTerminalFontSp(40f), 0.01f)
+    }
+
+    @Test fun wideCanvasColumnsPanClampingAndCursorFollowBehaveDeterministically() {
+        // Portrait phone (~390px wide, 8.5px cell -> 45 natural cols) forced to 80 cols.
+        assertEquals(45, effectiveTerminalColumns(viewWidthPx = 390, fontWidthPx = 8.5f, minColumns = 0))
+        assertEquals(80, effectiveTerminalColumns(viewWidthPx = 390, fontWidthPx = 8.5f, minColumns = 80))
+        // Wide tablet (~1000px wide, 8.5px cell -> 117 natural cols) keeps natural width above 80.
+        assertEquals(117, effectiveTerminalColumns(viewWidthPx = 1000, fontWidthPx = 8.5f, minColumns = 80))
+        assertEquals(120, effectiveTerminalColumns(viewWidthPx = 1000, fontWidthPx = 8.5f, minColumns = 120))
+
+        // Horizontal pan clamps to [0, contentWidth - viewWidth].
+        assertEquals(0f, clampTerminalPanX(-40f, contentWidthPx = 680f, viewWidthPx = 390f), 0.01f)
+        assertEquals(120f, clampTerminalPanX(120f, contentWidthPx = 680f, viewWidthPx = 390f), 0.01f)
+        assertEquals(290f, clampTerminalPanX(500f, contentWidthPx = 680f, viewWidthPx = 390f), 0.01f)
+        assertEquals(0f, clampTerminalPanX(50f, contentWidthPx = 300f, viewWidthPx = 390f), 0.01f)
+
+        // Cursor follow stays still while inside the comfort margin and pans smoothly when crossing edges.
+        assertEquals(
+            0f,
+            followCursorPanX(currentPanX = 0f, cursorCol = 10, fontWidthPx = 10f, contentWidthPx = 800f, viewWidthPx = 400f),
+            0.01f,
+        )
+        // Cursor reaches column 39 (x = 390..400, margin = 30): pan right to 30px so 3 cells remain ahead.
+        assertEquals(
+            30f,
+            followCursorPanX(currentPanX = 0f, cursorCol = 39, fontWidthPx = 10f, contentWidthPx = 800f, viewWidthPx = 400f),
+            0.01f,
+        )
+        // Moving cursor back to column 2 while panned at 200px brings viewport back to 0px.
+        assertEquals(
+            0f,
+            followCursorPanX(currentPanX = 200f, cursorCol = 2, fontWidthPx = 10f, contentWidthPx = 800f, viewWidthPx = 400f),
+            0.01f,
+        )
+    }
 }

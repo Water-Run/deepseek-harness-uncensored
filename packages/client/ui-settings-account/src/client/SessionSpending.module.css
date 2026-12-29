@@ -15,3 +15,9 @@
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   gap: 0;
 }
+
+@media (pointer: coarse) {
+  [data-readings] .pills {
+    gap: 2px;
+  }
+}

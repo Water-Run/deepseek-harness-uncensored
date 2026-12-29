@@ -279,3 +279,25 @@ it('keeps the carry-in baseline and displays the window sample count for sparse 
   expect(screen.getByText(en['balance.change']).parentElement!.querySelector('dd')!.textContent).toBe('-¥1.50')
   expect(screen.getByText(en['balance.samples']).parentElement!.querySelector('dd')!.textContent).toBe('2')
 })
+
+it('opens an expandable bottom sheet on mobile touch viewports when the sidebar balance card is tapped', () => {
+  const { props } = fixture('2.50')
+  vi.stubGlobal('matchMedia', (query: string) => Object.assign(new EventTarget(), {
+    media: query,
+    matches: query.includes('pointer: coarse'),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+  render(<BalanceSidebar {...props} wide />)
+  const trigger = screen.getByRole('button', { name: en['balance.title'] })
+  expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
+  fireEvent.click(trigger)
+  expect(props.refresh).toHaveBeenCalledOnce()
+  const dialog = screen.getByRole('dialog', { name: en['balance.title'] })
+  expect(dialog.getAttribute('data-mobile-sheet-active')).toBe('true')
+  expect(within(dialog).getByText('¥15.00', { selector: 'strong span' })).toBeTruthy()
+  fireEvent.click(within(dialog).getByRole('button', { name: en['balance.refresh'] }))
+  expect(props.refresh).toHaveBeenCalledTimes(2)
+  fireEvent.click(within(dialog).getByRole('button', { name: en.close }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+})

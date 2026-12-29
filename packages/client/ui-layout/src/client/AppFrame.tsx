@@ -288,12 +288,31 @@ export function AppFrame({
   // whole and was corrected two frames later — visible jitter. cols keeps only
   // the discrete decisions (track present, collapse state) and the drag base.
   const rightbarMax = cols.rightbar === 0 ? 0 : clampWidth(rightbarPreference, RIGHTBAR_MIN, viewport * RIGHTBAR_MAX_RATIO)
-  const fullscreenDrawer = drawer && viewport <= 600
+  // Match Android Files (304dp) and Terminal partial drawers on phones so the
+  // dimmed scrim stays tappable to dismiss instead of taking 100% of the screen.
   const sidebarWidth = drawer
-    ? fullscreenDrawer
-      ? viewport
-      : Math.min(layoutInfo.sidebar || SIDEBAR_DEFAULT, Math.max(0, viewport - 48))
+    ? Math.min(
+      viewport <= 600 ? 304 : (layoutInfo.sidebar || SIDEBAR_DEFAULT),
+      Math.max(0, viewport - 56),
+    )
     : cols.sidebar
+  const drawerTouch = useRef<{ x: number; y: number; active: boolean } | null>(null)
+  const onDrawerTouchStart = useCallback((event: React.TouchEvent<HTMLDivElement>) => {
+    if (!drawerOpen || event.touches.length !== 1) return
+    const touch = event.touches[0]
+    if (touch === undefined) return
+    drawerTouch.current = { x: touch.clientX, y: touch.clientY, active: true }
+  }, [drawerOpen])
+  const onDrawerTouchEnd = useCallback((event: React.TouchEvent<HTMLDivElement>) => {
+    const start = drawerTouch.current
+    drawerTouch.current = null
+    if (start === null || !start.active || !drawerOpen) return
+    const touch = event.changedTouches[0]
+    if (touch === undefined) return
+    const dx = touch.clientX - start.x
+    const dy = Math.abs(touch.clientY - start.y)
+    if (dx <= -56 && Math.abs(dx) > dy * 1.2) actions.toggleSidebar()
+  }, [actions, drawerOpen])
   const sidebarAnimating = animateTracks && !dragging
   const sidebar = useMemo(() => renderSlot('sidebar', {
     collapsed: sidebarCollapsed,
@@ -323,7 +342,6 @@ export function AppFrame({
       }}
       data-sidebar-collapsed={sidebarCollapsed || undefined}
       data-sidebar-drawer={drawer || undefined}
-      data-sidebar-fullscreen={fullscreenDrawer || undefined}
       data-sidebar-instant={drawer && sidebarCollapsed && sidebarTransition.instant || undefined}
       data-rightbar-collapsed={cols.rightbar === 0 || undefined}
       data-rightbar-fullscreen={layoutInfo.rightbarFullscreen || undefined}
@@ -340,6 +358,9 @@ export function AppFrame({
         onClick={drawerOpen ? () => { actions.toggleSidebar() } : undefined} />}
       <div className={css.sidebarCol}
         style={drawer ? { width: sidebarWidth } : undefined}
+        onTouchStart={drawerOpen ? onDrawerTouchStart : undefined}
+        onTouchEnd={drawerOpen ? onDrawerTouchEnd : undefined}
+        onTouchCancel={() => { drawerTouch.current = null }}
         {...inertProps(drawer && sidebarCollapsed)}>
         {sidebar}
       </div>

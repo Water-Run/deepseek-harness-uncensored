@@ -31,14 +31,20 @@ import org.json.JSONObject
 import java.io.File
 import java.net.URI
 
+/** Native Android shell preferences synchronized with the local Web Settings screen. */
+internal data class AndroidShellSettings(
+    val fullSwipe: Boolean,
+    val wakeLock: Boolean,
+    val wakeLockAvailable: Boolean,
+)
+
 /** A remote page has its own WebView and never receives a reference to a native object. */
 internal class Development(
     context: Context,
     private var palette: Palette,
     private val onPalette: (Palette) -> Unit,
-    private val preferences: () -> PanelPreferences,
-    private val changePanel: (Int, Boolean) -> Unit,
-    private val storage: () -> Unit,
+    private val readSettings: () -> AndroidShellSettings,
+    private val onShellAction: (String) -> Unit,
     pick: (Boolean) -> Boolean,
     private val openBrowser: (Uri) -> Unit = { openInSystemBrowser(context, it) },
     private val openPopup: (Message, String?) -> Boolean = { _, _ -> false },
@@ -106,7 +112,7 @@ internal class Development(
     private val again = context.button(context.getString(R.string.retry), palette, true) {
         if (selected == null) retry() else reload()
     }
-    private val manage = context.button(context.getString(R.string.storage), palette, action = storage)
+    private val manage = context.button(context.getString(R.string.storage), palette) { onShellAction("storage") }
     private val recoveryActions = context.row()
     private var local: Destination? = null
     private var remote: Destination? = null
@@ -129,20 +135,28 @@ internal class Development(
     var onChromeChanged: () -> Unit = {}
     val isRemote get() = remote != null
     val canReload get() = selected != null
+    val hasWebViewProblem get() = selected?.problem != null
     val isSidebarOpen get() = sidebarOpen
     val canToggleSidebar get() = !loadingFullscreen && !welcomeFullscreen && !fullscreenOverlay &&
         selected?.let { it.page != null && it.problem == null } == true
+    val isRightSidebarOpen get() = rightSidebarOpen
+    val canToggleRightSidebar get() = !isRemote && !loadingFullscreen && !welcomeFullscreen && !fullscreenOverlay &&
+        selected?.let { it.page != null && it.problem == null } == true && rightSidebarAvailable
     private var webDragging = false
     private var editorDialog = false
     private var overlayOpen = false
     private var fullscreenOverlayOpen = false
     private var welcomeScene = false
     private var sidebarOpen = false
+    private var rightSidebarOpen = false
+    private var rightSidebarAvailable = false
     private var lastWelcomeFullscreen = false
     private var lastLoadingFullscreen = false
     private var lastFullscreenOverlay = false
     private var lastSidebarToggleable = false
     private var lastSidebarOpen = false
+    private var lastRightSidebarToggleable = false
+    private var lastRightSidebarOpen = false
     val welcomeFullscreen get() = !isRemote && state !is HostState.Maintaining &&
         local?.page != null && local?.problem == null && welcomeScene
     val fullscreenOverlay get() = !isRemote && state !is HostState.Maintaining &&
@@ -183,9 +197,14 @@ internal class Development(
     private fun syncChrome() {
         val toggleable = canToggleSidebar
         val open = sidebarOpen
-        if (toggleable == lastSidebarToggleable && open == lastSidebarOpen) return
+        val rightToggleable = canToggleRightSidebar
+        val rightOpen = rightSidebarOpen
+        if (toggleable == lastSidebarToggleable && open == lastSidebarOpen &&
+            rightToggleable == lastRightSidebarToggleable && rightOpen == lastRightSidebarOpen) return
         lastSidebarToggleable = toggleable
         lastSidebarOpen = open
+        lastRightSidebarToggleable = rightToggleable
+        lastRightSidebarOpen = rightOpen
         onChromeChanged()
     }
 
@@ -195,6 +214,40 @@ internal class Development(
         if (!sidebarOpen || !view.isShown || isRemote) return false
         toggleSidebar()
         return true
+    }
+
+    /** Close the Web right sidebar (such as Side Chat) on Back before leaving the conversation. */
+    fun dismissRightSidebar(): Boolean {
+        val view = local?.page ?: return false
+        if (!rightSidebarOpen || !view.isShown || isRemote) return false
+        toggleRightSidebar()
+        return true
+    }
+
+    /** Toggle the Web right sidebar from the native top-right action slot. */
+    fun toggleRightSidebar() {
+        val view = local?.takeIf { it.problem == null }?.page ?: return
+        if (isRemote) return
+        context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(view.windowToken, 0)
+        view.evaluateJavascript("""
+            (() => {
+              const back = document.querySelector('[data-sidebar-right-mobile-back]');
+              if (back) { back.click(); return; }
+              const panel = document.querySelector('[data-sidebar-right-panel]');
+              const isOpen = !!(panel && panel.hasAttribute('data-sidebar-right-open'));
+              const btn = isOpen
+                ? (document.querySelector('[data-sidebar-right-toggle]') || document.querySelector('[data-sidebar-right-expand]'))
+                : (document.querySelector('[data-sidebar-right-expand]') || document.querySelector('[data-sidebar-right-toggle]'));
+              if (!btn) return;
+              btn.click();
+              requestAnimationFrame(() => {
+                const active = document.activeElement;
+                if (active && active instanceof HTMLElement && active.matches('[data-sidebar-right-expand],[data-sidebar-right-toggle]')) {
+                  active.blur();
+                }
+              });
+            })()
+        """.trimIndent(), null)
     }
 
     /** Toggle the Web sidebar drawer or desktop-width sidebar rail from the native top bar. */
@@ -226,7 +279,7 @@ internal class Development(
         if ((!overlayOpen && !editorDialog) || !view.isShown || isRemote) return false
         view.evaluateJavascript("""
             (function() {
-              const sel = '[role="dialog"]:not([aria-hidden="true"]):not([data-exiting]),[role="menu"]:not([aria-hidden="true"]):not([data-exiting]),[data-menu-popup]:not([aria-hidden="true"]):not([data-exiting]),[data-mobile-sheet="true"]:not([aria-hidden="true"]):not([data-exiting]),[data-trigger-menu]';
+              const sel = '[role="dialog"]:not([aria-hidden="true"]):not([data-exiting]),[role="menu"]:not([aria-hidden="true"]):not([data-exiting]),[data-menu-popup]:not([aria-hidden="true"]):not([data-exiting]),[data-mobile-sheet="true"]:not([aria-hidden="true"]):not([data-exiting]),[data-trigger-menu],[data-popup-select]';
               const open = document.querySelectorAll(sel);
               if (open.length === 0) return;
               const top = open[open.length - 1];
@@ -517,11 +570,14 @@ internal class Development(
         }
     }
 
-    fun publishPanels() {
+    fun publishSettings() {
         val port = settingsPort ?: return
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
-        val value = preferences()
-        val state = JSONObject().put("terminal", value.terminal).put("files", value.files)
+        val value = readSettings()
+        val state = JSONObject()
+            .put("fullSwipe", value.fullSwipe)
+            .put("wakeLock", value.wakeLock)
+            .put("wakeLockAvailable", value.wakeLockAvailable)
         try {
             port.postMessage(state.toString())
         } catch (closed: IllegalStateException) {
@@ -596,13 +652,15 @@ internal class Development(
                 _, message, _, mainFrame, reply ->
                 if (!mainFrame || page !== local?.page) return@addWebMessageListener
                 settingsPort = reply
-                when (message.data) {
-                    "read" -> publishPanels()
-                    "storage" -> storage()
-                    "terminal:on" -> changePanel(1, true)
-                    "terminal:off" -> changePanel(1, false)
-                    "files:on" -> changePanel(2, true)
-                    "files:off" -> changePanel(2, false)
+                val raw = message.data?.trim() ?: return@addWebMessageListener
+                val command = if (raw.startsWith("{")) {
+                    try { JSONObject(raw).optString("action") } catch (_: org.json.JSONException) { "" }
+                } else raw
+                when (command) {
+                    "read" -> publishSettings()
+                    "fullSwipe:on", "fullSwipe:off",
+                    "wakeLock:on", "wakeLock:off",
+                    "storage", "keepalive", "connect", "shortcuts", "about", "repair", "stop" -> onShellAction(command)
                 }
             }
             WebViewCompat.addWebMessageListener(page, "DshuNativeOpen", setOf(origin)) {
@@ -636,6 +694,11 @@ internal class Development(
                     }
                     "sidebar" -> {
                         sidebarOpen = data.optBoolean("open")
+                        syncChrome()
+                    }
+                    "right-sidebar" -> {
+                        rightSidebarOpen = data.optBoolean("open")
+                        rightSidebarAvailable = data.optBoolean("available")
                         syncChrome()
                     }
                     "welcome" -> {
@@ -696,6 +759,8 @@ internal class Development(
                     overlayOpen = false
                     fullscreenOverlayOpen = false
                     sidebarOpen = false
+                    rightSidebarOpen = false
+                    rightSidebarAvailable = false
                     welcomeScene = false
                     syncWelcomeFullscreen()
                     syncFullscreenOverlay()
@@ -730,7 +795,7 @@ internal class Development(
                         style.id = '__dshu_android_chrome';
                         style.textContent =
                           '[data-sidebar-drawer]{--dsh-frame-leading-clearance:0px !important;}' +
-                          '[data-sidebar-drawer] [data-sidebar-opener],[data-sidebar-drawer] [data-sidebar-toggle]{opacity:0 !important;pointer-events:none !important;width:0 !important;height:0 !important;padding:0 !important;margin:0 !important;border:0 !important;overflow:hidden !important;}';
+                          '[data-sidebar-drawer] [data-sidebar-opener],[data-sidebar-drawer] [data-sidebar-toggle],[data-sidebar-right-expand]{opacity:0 !important;pointer-events:none !important;width:0 !important;height:0 !important;padding:0 !important;margin:0 !important;border:0 !important;overflow:hidden !important;}';
                         (document.head || document.documentElement).appendChild(style);
                       }
                       let lastDialog = false;
@@ -738,6 +803,8 @@ internal class Development(
                       let lastFullscreenOverlay = false;
                       let lastWelcome = false;
                       let lastSidebar = false;
+                      let lastRightOpen = false;
+                      let lastRightAvailable = false;
                       let scheduled = false;
                       const overlaySelector = [
                         '[role="dialog"]:not([aria-hidden="true"]):not([data-exiting])',
@@ -745,6 +812,7 @@ internal class Development(
                         '[data-menu-popup]:not([aria-hidden="true"]):not([data-exiting])',
                         '[data-mobile-sheet="true"]:not([aria-hidden="true"]):not([data-exiting])',
                         '[data-trigger-menu]',
+                        '[data-popup-select]',
                       ].join(',');
                       const fullscreenSelector = [
                         '[data-mobile-fullscreen-active="true"]:not([aria-hidden="true"]):not([data-exiting])',
@@ -778,6 +846,16 @@ internal class Development(
                           lastSidebar = sidebar;
                           DshuWorkspace.postMessage(JSON.stringify({kind:'sidebar', open: sidebar}));
                         }
+                        const inGlobalPanel = !!document.querySelector('[data-global-panel]');
+                        const rightPanel = document.querySelector('[data-sidebar-right-panel]');
+                        const rightExpand = document.querySelector('[data-sidebar-right-expand]');
+                        const rightOpen = !inGlobalPanel && !!(rightPanel && rightPanel.hasAttribute('data-sidebar-right-open'));
+                        const rightAvailable = !inGlobalPanel && !!(rightPanel || rightExpand);
+                        if (lastRightOpen !== rightOpen || lastRightAvailable !== rightAvailable) {
+                          lastRightOpen = rightOpen;
+                          lastRightAvailable = rightAvailable;
+                          DshuWorkspace.postMessage(JSON.stringify({kind:'right-sidebar', open: rightOpen, available: rightAvailable}));
+                        }
                       };
                       const scheduleOverlayCheck = () => {
                         if (scheduled) return;
@@ -788,7 +866,7 @@ internal class Development(
                         childList: true,
                         subtree: true,
                         attributes: true,
-                        attributeFilter: ['data-sidebar-collapsed', 'aria-hidden', 'data-exiting', 'role', 'data-mobile-sheet', 'data-menu-popup', 'data-trigger-menu', 'data-mobile-fullscreen-active', 'data-mobile-settings'],
+                        attributeFilter: ['data-sidebar-collapsed', 'data-sidebar-right-open', 'data-global-panel', 'aria-hidden', 'data-exiting', 'role', 'data-mobile-sheet', 'data-menu-popup', 'data-trigger-menu', 'data-popup-select', 'data-mobile-fullscreen-active', 'data-mobile-settings'],
                       });
                       updateOverlays();
                       const bootRoot = document.getElementById('root');
@@ -900,6 +978,8 @@ internal class Development(
             overlayOpen = false
             fullscreenOverlayOpen = false
             sidebarOpen = false
+            rightSidebarOpen = false
+            rightSidebarAvailable = false
             welcomeScene = false
             syncWelcomeFullscreen()
             syncFullscreenOverlay()

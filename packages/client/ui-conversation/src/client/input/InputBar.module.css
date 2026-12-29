@@ -56,7 +56,15 @@
   .dock[data-readings] [data-composer-stat='activity'] { grid-area: 1 / 1 / 2 / 13; }
   .dock[data-readings] [data-composer-stat='usage'] { grid-area: 1 / 13 / 2 / 25; }
   .dock[data-readings] [data-composer-budget] { grid-area: 2 / 1 / 3 / 19; }
-  .dock[data-readings] [data-composer-pressure] { grid-area: 2 / 19 / 3 / 25; }
+  .dock[data-readings] [data-composer-pressure] { grid-area: 2 / 19 / 3 / 25; justify-self: end; }
+}
+
+@media (pointer: coarse) {
+  .dock[data-readings] {
+    row-gap: 2px;
+    column-gap: 2px;
+    padding-top: 6px;
+  }
 }
 
 /* The docked composer reserves one statistics row before its readings

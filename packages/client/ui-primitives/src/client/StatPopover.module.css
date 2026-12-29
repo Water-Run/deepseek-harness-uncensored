@@ -13,3 +13,44 @@
 
 [data-readings] .trigger { width: 100%; gap: 4px; padding-inline: 4px; }
 [data-readings] .trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+.sheet { gap: 0; }
+.sheetBody {
+  box-sizing: border-box;
+  padding: 4px 20px 8px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.sheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+}
+.sheetTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+}
+.sheetTitle svg { flex: none; width: 16px; height: 16px; color: var(--dsw-alias-label-secondary); }
+.sheetReading {
+  flex: none;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--dsw-alias-label-secondary);
+}
+
+@media (pointer: coarse) {
+  .trigger { min-height: 30px; padding: 4px 6px; }
+  .trigger:active { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); }
+  [data-readings] .trigger { padding: 4px 6px; }
+}

@@ -117,8 +117,10 @@ internal class FilesPanel(
     private var sort = Sort.entries.firstOrNull { it.name == prefs.getString("sort", "") } ?: Sort.NAME
     private var viewer: Viewer? = null
     private var pendingReveal: Path? = null
+    private var navigationActive = false
     var onChromeChanged: () -> Unit = {}
-    val isNavigationOpen get() = isDrawerVisible(drawerRoot)
+    val isNavigationOpen get() = navigationActive
+    val hasToolbarMenu get() = ready && viewer == null
     val viewing get() = viewer != null
     val editing get() = viewer?.editing == true
     val searching get() = searchContainer.visibility == VISIBLE
@@ -129,13 +131,26 @@ internal class FilesPanel(
         setDrawerLockMode(LOCK_MODE_LOCKED_CLOSED)
         setScrimColor(0x55232934)
         addDrawerListener(object : SimpleDrawerListener() {
+            override fun onDrawerSlide(drawerView: View, slideOffset: Float) {
+                val active = slideOffset > 0.05f
+                if (navigationActive != active) {
+                    navigationActive = active
+                    onChromeChanged()
+                }
+            }
             override fun onDrawerOpened(drawerView: View) {
                 setDrawerLockMode(LOCK_MODE_UNLOCKED)
-                onChromeChanged()
+                if (!navigationActive) {
+                    navigationActive = true
+                    onChromeChanged()
+                }
             }
             override fun onDrawerClosed(drawerView: View) {
                 setDrawerLockMode(LOCK_MODE_LOCKED_CLOSED)
-                onChromeChanged()
+                if (navigationActive) {
+                    navigationActive = false
+                    onChromeChanged()
+                }
             }
         })
 
@@ -233,18 +248,36 @@ internal class FilesPanel(
     fun toggleNavigation() {
         if (!ready || viewer != null) return
         if (isDrawerVisible(drawerRoot)) {
+            if (navigationActive) {
+                navigationActive = false
+                onChromeChanged()
+            }
             closeDrawer(drawerRoot)
         } else {
             hideIme()
             renderNavigationDrawer()
+            if (!navigationActive) {
+                navigationActive = true
+                onChromeChanged()
+            }
             openDrawer(drawerRoot)
         }
     }
 
     fun hideNavigation(): Boolean {
         if (!isDrawerVisible(drawerRoot)) return false
+        if (navigationActive) {
+            navigationActive = false
+            onChromeChanged()
+        }
         closeDrawer(drawerRoot)
         return true
+    }
+
+    /** Open the selection or directory options menu from the native top-right action button. */
+    fun showToolbarMenu(anchor: View) {
+        if (!hasToolbarMenu) return
+        if (selection.isNotEmpty()) menuFor(anchor, selection.toList()) else locations(anchor)
     }
 
     private fun showEmptyText(text: String) {
@@ -305,6 +338,7 @@ internal class FilesPanel(
             list.visibility = INVISIBLE
         }
         toolbar()
+        onChromeChanged()
     }
 
     fun waiting(message: String) {
@@ -880,7 +914,6 @@ internal class FilesPanel(
                 }, 0, FILL, 1f)
                 bar.item(context.icon(R.drawable.ic_copy, R.string.copy, palette) { collect(false) }, WRAP)
                 bar.item(context.icon(R.drawable.ic_delete, R.string.remove, palette) { remove(selection.toList()) }, WRAP)
-                bar.item(context.icon(R.drawable.ic_more_horizontal, R.string.actions, palette) { menuFor(it, selection.toList()) }, WRAP)
                 return
             }
         }
@@ -938,9 +971,6 @@ internal class FilesPanel(
                 imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
             }, WRAP)
         }
-        bar.item(context.icon(R.drawable.ic_more_horizontal, R.string.actions, palette) { locations(it) }.apply {
-            imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
-        }, WRAP)
     }
 
     private fun locations(anchor: View) = context.popup(anchor, palette) {
@@ -978,6 +1008,7 @@ internal class FilesPanel(
         selection.clear()
         adapter.notifyDataSetChanged()
         toolbar()
+        onChromeChanged()
     }
 
     private fun copyPath(path: Path) {

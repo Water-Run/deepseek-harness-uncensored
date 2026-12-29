@@ -323,10 +323,14 @@
   inset: 0 auto 0 0;
   z-index: 71;
   box-sizing: border-box;
-  border-right: none;
+  border-right: 0.5px solid var(--dsw-alias-border-l3);
   transform: none;
   visibility: visible;
   transition: transform var(--ds-transition-duration-slow) var(--ds-ease-in-out);
+}
+
+.frame[data-sidebar-drawer]:not([data-sidebar-collapsed]) .sidebarCol {
+  box-shadow: var(--dsw-elevation-prominent);
 }
 
 .frame[data-sidebar-drawer][data-sidebar-collapsed] .sidebarCol {
@@ -339,14 +343,6 @@
 
 .frame[data-sidebar-drawer][data-sidebar-instant] .sidebarCol {
   transition: none;
-}
-
-.frame[data-sidebar-fullscreen] .sidebarCol {
-  width: 100%;
-}
-
-.frame[data-sidebar-fullscreen] .drawerMask {
-  backdrop-filter: none;
 }
 
 .drawerMask {
