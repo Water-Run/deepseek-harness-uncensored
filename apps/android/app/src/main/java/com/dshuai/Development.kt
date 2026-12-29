@@ -23,7 +23,6 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import androidx.core.graphics.ColorUtils
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -56,16 +55,17 @@ internal class Development(
     }
     private val statusBadge = FrameLayout(context)
     private val statusIcon = ImageView(context)
-    private val statusTitle = context.label("", palette.ink, 19.5f).apply {
+    private val statusTitle = context.label("", palette.ink, 21f).apply {
         gravity = Gravity.CENTER
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        letterSpacing = -0.01f
-        setPadding(0, context.dp(14), 0, context.dp(6))
+        letterSpacing = -0.015f
+        setPadding(0, context.dp(16), 0, context.dp(8))
     }
-    private val statusHint = context.label("", palette.minor, 12.5f).apply {
+    private val statusHint = context.label("", palette.minor, 13f).apply {
         gravity = Gravity.CENTER
-        setLineSpacing(context.dp(2).toFloat(), 1f)
-        setPadding(context.dp(14), context.dp(9), context.dp(14), context.dp(9))
+        alpha = 0.78f
+        setLineSpacing(context.dp(3).toFloat(), 1f)
+        setPadding(0, context.dp(6), 0, 0)
         visibility = GONE
     }
     private val loadingStage = context.column().apply {
@@ -237,16 +237,15 @@ internal class Development(
         recoveryCard.item(statusTitle)
         recoveryCard.item(message)
         recoveryCard.item(statusHint, WRAP, WRAP)
-        (statusHint.layoutParams as LinearLayout.LayoutParams).topMargin = context.dp(12)
         recoveryActions.apply {
             gravity = Gravity.CENTER
-            setPadding(0, context.dp(20), 0, 0)
+            setPadding(0, context.dp(24), 0, 0)
             again.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             manage.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             again.textSize = 14.5f
             manage.textSize = 14.5f
-            again.setPadding(context.dp(22), 0, context.dp(22), 0)
-            manage.setPadding(context.dp(18), 0, context.dp(18), 0)
+            again.setPadding(context.dp(26), 0, context.dp(26), 0)
+            manage.setPadding(context.dp(22), 0, context.dp(22), 0)
             item(again, WRAP)
             item(manage, WRAP)
             (manage.layoutParams as LinearLayout.LayoutParams).marginStart = context.dp(12)
@@ -284,32 +283,27 @@ internal class Development(
             bottomMargin = context.dp(if (compact) 8 else 12)
         }
         progressTrack.requestLayout()
-        val cardWidth = (widthPx - context.dp(40)).coerceIn(context.dp(240), context.dp(420))
-        statusWrap.setPadding(context.dp(20), context.dp(if (compact) 14 else 28), context.dp(20), context.dp(if (compact) 14 else 28))
-        recoveryCard.setPadding(
-            context.dp(if (compact) 22 else 28),
-            context.dp(if (compact) 18 else 26),
-            context.dp(if (compact) 22 else 28),
-            context.dp(if (compact) 18 else 24),
-        )
-        val badgeSize = context.dp(if (compact) 46 else 52)
+        val cardWidth = (widthPx - context.dp(48)).coerceIn(context.dp(240), context.dp(380))
+        statusWrap.setPadding(context.dp(24), context.dp(if (compact) 16 else 32), context.dp(24), context.dp(if (compact) 16 else 32))
+        recoveryCard.setPadding(0, 0, 0, 0)
+        val badgeSize = context.dp(if (compact) 48 else 56)
         (statusBadge.layoutParams as? LinearLayout.LayoutParams)?.apply {
             width = badgeSize
             height = badgeSize
         }
-        statusTitle.textSize = if (compact) 18f else 20f
-        statusTitle.setPadding(0, context.dp(if (compact) 10 else 14), 0, context.dp(6))
-        message.textSize = if (compact) 13.5f else 14.5f
-        (statusHint.layoutParams as? LinearLayout.LayoutParams)?.topMargin = context.dp(if (compact) 10 else 14)
-        recoveryActions.setPadding(0, context.dp(if (compact) 16 else 22), 0, 0)
+        statusTitle.textSize = if (compact) 19.5f else 21.5f
+        statusTitle.setPadding(0, context.dp(if (compact) 14 else 18), 0, context.dp(8))
+        message.textSize = if (compact) 14f else 14.5f
+        statusHint.textSize = if (compact) 12.5f else 13f
+        recoveryActions.setPadding(0, context.dp(if (compact) 20 else 28), 0, 0)
         val btnHeight = context.dp(if (compact) 42 else 46)
         again.minimumHeight = btnHeight
         manage.minimumHeight = btnHeight
         (recoveryCard.layoutParams as? LinearLayout.LayoutParams)?.width = cardWidth
         val density = resources.displayMetrics.density
         val fontScale = resources.configuration.fontScale.coerceAtLeast(1f)
-        val stackActions = (cardWidth / density) < 310f * fontScale
-        val minButtonWidth = context.dp(if (stackActions) 0 else 128)
+        val stackActions = (cardWidth / density) < 300f * fontScale
+        val minButtonWidth = context.dp(if (stackActions) 0 else 124)
         again.minimumWidth = minButtonWidth
         manage.minimumWidth = minButtonWidth
         recoveryActions.orientation = if (stackActions) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
@@ -321,7 +315,7 @@ internal class Development(
         (manage.layoutParams as? LinearLayout.LayoutParams)?.apply {
             width = if (stackActions) FILL else WRAP
             marginStart = if (stackActions) 0 else context.dp(12)
-            topMargin = if (stackActions) context.dp(8) else 0
+            topMargin = if (stackActions) context.dp(10) else 0
         }
         recoveryActions.requestLayout()
         recoveryCard.requestLayout()
@@ -337,16 +331,15 @@ internal class Development(
         percentLabel.setTextColor(palette.ink)
         loadingCaption.setTextColor(palette.minor)
         loadingHint.setTextColor(palette.minor)
-        val cardFill = if (palette.dark) palette.surface else ColorUtils.blendARGB(palette.paper, palette.surface, 0.55f)
-        recoveryCard.round(cardFill, 20, strokeColor = palette.hairline, strokeDp = 1f)
+        recoveryCard.background = null
         statusTitle.setTextColor(palette.ink)
         message.setTextColor(palette.minor)
         statusHint.setTextColor(palette.minor)
-        statusHint.round(palette.paper, 12, strokeColor = palette.hairline, strokeDp = 1f)
+        statusHint.background = null
         again.setTextColor(palette.onAccent)
-        again.round(palette.accent, 12, ripple = true)
+        again.round(palette.accent, 24, ripple = true)
         manage.setTextColor(palette.ink)
-        manage.round(palette.paper, 12, ripple = true, strokeColor = palette.hairline, strokeDp = 1f)
+        manage.round(palette.surface, 24, ripple = true)
         styleRecoveryStatus(selected?.problem)
     }
 
@@ -354,14 +347,14 @@ internal class Development(
         val current = state
         when {
             problem != null -> {
-                statusBadge.round(palette.errorBg, 16, strokeColor = ColorUtils.setAlphaComponent(palette.error, 48), strokeDp = 1f)
+                statusBadge.round(palette.errorBg, 18)
                 statusIcon.setImageResource(R.drawable.ic_warning)
                 statusIcon.setColorFilter(palette.error)
                 statusTitle.setText(R.string.webview_error_title)
                 statusHint.visibility = GONE
             }
             current is HostState.Interrupted -> {
-                statusBadge.round(palette.warningBg, 16, strokeColor = ColorUtils.setAlphaComponent(palette.warning, 56), strokeDp = 1f)
+                statusBadge.round(palette.warningBg, 18)
                 statusIcon.setImageResource(R.drawable.ic_warning)
                 statusIcon.setColorFilter(palette.warning)
                 statusTitle.setText(if (current.storage) R.string.storage_interrupted_title else R.string.runtime_interrupted_title)
@@ -373,14 +366,14 @@ internal class Development(
                 }
             }
             current is HostState.Failed -> {
-                statusBadge.round(palette.errorBg, 16, strokeColor = ColorUtils.setAlphaComponent(palette.error, 48), strokeDp = 1f)
+                statusBadge.round(palette.errorBg, 18)
                 statusIcon.setImageResource(R.drawable.ic_warning)
                 statusIcon.setColorFilter(palette.error)
                 statusTitle.setText(R.string.failed_title)
                 statusHint.visibility = GONE
             }
             else -> {
-                statusBadge.round(palette.paper, 16, strokeColor = palette.hairline, strokeDp = 1f)
+                statusBadge.round(palette.surface, 18)
                 statusIcon.setImageResource(R.drawable.ic_information)
                 statusIcon.setColorFilter(palette.minor)
                 statusTitle.setText(R.string.stopped_title)
