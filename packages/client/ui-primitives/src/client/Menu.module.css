@@ -480,3 +480,188 @@
   max-height: calc(100vh - 24px);
   max-height: calc(100dvh - 24px);
 }
+
+/* Mobile bottom-sheet presentation for portaled menus on phones and short
+   landscape touch viewports; tablets (> 600px wide and > 480px tall) and
+   fine-pointer desktop keep the anchored popover above. */
+.sheetBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1099;
+  background: var(--dsw-alias-bg-mask-1);
+  animation: sheetFadeIn 180ms ease-out;
+}
+
+.sheetBackdrop[data-exiting] {
+  pointer-events: none;
+  animation: menuExit 120ms ease-in both;
+}
+
+.mobileSheet.mobileSheet {
+  position: fixed;
+  position-anchor: auto;
+  position-try-fallbacks: none;
+  top: auto;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  align-self: auto;
+  justify-self: auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  max-height: min(82dvh, 640px);
+  margin: 0;
+  padding: 0 10px max(14px, env(safe-area-inset-bottom));
+  border-radius: 20px 20px 0 0;
+  z-index: 1100;
+  overscroll-behavior: contain;
+  animation: sheetSlideUp 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.submenu.mobileSheet.mobileSheet {
+  z-index: 1101;
+}
+
+.mobileSheet.mobileSheet[data-exiting] {
+  animation: sheetSlideDown 140ms ease-in both;
+}
+
+@media (max-height: 480px) and (min-width: 601px) {
+  .mobileSheet.mobileSheet {
+    max-width: min(520px, calc(100vw - 24px));
+    max-height: 88dvh;
+    margin-inline: auto;
+  }
+}
+
+.sheetChrome {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  touch-action: none;
+  user-select: none;
+}
+
+.sheetHandle {
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  margin: 10px 0 6px;
+  border-radius: 999px;
+  background: var(--dsw-alias-border-l4);
+  opacity: 0.72;
+}
+
+.sheetHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 6px 10px;
+  margin-bottom: 4px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.sheetTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+}
+
+.sheetClose {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+
+.sheetClose:active {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.mobileSheet .item {
+  min-height: 48px;
+  padding: 10px 12px;
+  gap: 10px;
+  border-radius: var(--dsw-radius-lg);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.mobileSheet .item:active:not(:disabled):not([aria-disabled='true']) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.mobileSheet .danger:active:not(:disabled):not([aria-disabled='true']) {
+  background: var(--dsw-alias-interactive-bg-hover-danger);
+}
+
+.mobileSheet .itemIcon {
+  width: 18px;
+  height: 18px;
+}
+
+.mobileSheet .itemIcon svg,
+.mobileSheet .check {
+  width: 18px;
+  height: 18px;
+}
+
+.mobileSheet .label {
+  padding: 10px 12px 4px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.mobileSheet .separator {
+  margin: 6px 12px;
+}
+
+.mobileSheet .footer {
+  margin-top: 6px;
+  padding-top: 6px;
+}
+
+.mobileSheet .viewport {
+  overscroll-behavior: contain;
+}
+
+@keyframes sheetFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sheetSlideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes sheetSlideDown {
+  from { transform: translateY(0); }
+  to { transform: translateY(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheetBackdrop,
+  .sheetBackdrop[data-exiting],
+  .mobileSheet.mobileSheet,
+  .mobileSheet.mobileSheet[data-exiting] {
+    animation: none;
+  }
+}

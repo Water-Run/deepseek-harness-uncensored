@@ -40,6 +40,19 @@ export interface SettingsDocumentOpenValue {
   readonly opened: true
 }
 
+/** Stored profile configuration document content returned for in-app editing. */
+export interface SettingsDocumentContentValue {
+  /** Basename of the configuration file (omits Host directory path). */
+  readonly fileName: string
+  /** Current YAML text of the active profile patch. */
+  readonly content: string
+}
+
+/** Confirmation that edited profile configuration text was validated and applied. */
+export interface SettingsDocumentSaveValue {
+  readonly saved: true
+}
+
 /** One adapter-owned reasoning effort for an exact model route. */
 export interface ModelReasoningEffort {
   readonly id: string

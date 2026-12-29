@@ -59,6 +59,8 @@ export interface SettingsDescribeValue {
   writable: boolean
   /** Whether the configuration editor owns a local document, without exposing its Host path. */
   hasDocument: boolean
+  /** Whether the serving Host can open the configuration document in a native desktop editor. */
+  canOpenDocumentNatively?: boolean
   /** One view per profile plugin entry. */
   namespaces: SettingsNamespaceView[]
 }

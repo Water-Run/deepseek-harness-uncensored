@@ -131,6 +131,7 @@ internal class Development(
         selected?.let { it.page != null && it.problem == null } == true
     private var webDragging = false
     private var editorDialog = false
+    private var overlayOpen = false
     private var welcomeScene = false
     private var sidebarOpen = false
     private var lastWelcomeFullscreen = false
@@ -144,7 +145,7 @@ internal class Development(
         isRemote = isRemote,
         hasWebViewProblem = selected?.problem != null,
     )
-    val blocksSwipe get() = isRemote || webDragging || editorDialog || welcomeScene || loadingFullscreen
+    val blocksSwipe get() = isRemote || webDragging || editorDialog || overlayOpen || welcomeScene || loadingFullscreen
     private var state: HostState = HostState.Launching
 
     private fun syncWelcomeFullscreen() {
@@ -201,19 +202,26 @@ internal class Development(
         """.trimIndent(), null)
     }
 
-    /** The Web modal owns Escape, including any open menu or composition inside it. */
-    fun dismissEditor(): Boolean {
+    /** The Web modal, bottom sheet, menu, or command popup owns Escape in foreground order. */
+    fun dismissOverlay(): Boolean {
         val view = local?.page ?: return false
-        if (!editorDialog || !view.isShown || isRemote) return false
+        if ((!overlayOpen && !editorDialog) || !view.isShown || isRemote) return false
         view.evaluateJavascript("""
             (function() {
-              if (!document.querySelector('[role="dialog"][data-compact-height]')) return;
-              (document.activeElement || document.body).dispatchEvent(
-                new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', cancelable: true, bubbles: true }));
+              const sel = '[role="dialog"]:not([aria-hidden="true"]):not([data-exiting]),[role="menu"]:not([aria-hidden="true"]):not([data-exiting]),[data-menu-popup]:not([aria-hidden="true"]):not([data-exiting]),[data-mobile-sheet="true"]:not([aria-hidden="true"]):not([data-exiting]),[data-trigger-menu]';
+              const open = document.querySelectorAll(sel);
+              if (open.length === 0) return;
+              const top = open[open.length - 1];
+              const active = document.activeElement;
+              const target = (active && top.contains(active)) ? active : top;
+              target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', cancelable: true, bubbles: true }));
             })()
         """.trimIndent(), null)
         return true
     }
+
+    /** The Web modal owns Escape, including any open menu or composition inside it. */
+    fun dismissEditor(): Boolean = dismissOverlay()
 
     init {
         inkView.onPercentChanged = { pct ->
@@ -586,6 +594,7 @@ internal class Development(
                 when (data.optString("kind")) {
                     "gesture" -> webDragging = data.optBoolean("reserved")
                     "editor" -> editorDialog = data.optBoolean("open")
+                    "overlay" -> overlayOpen = data.optBoolean("open")
                     "sidebar" -> sidebarOpen = data.optBoolean("open")
                     "welcome" -> {
                         welcomeScene = data.optBoolean("open")
@@ -642,6 +651,7 @@ internal class Development(
                     settingsPort = null
                     webDragging = false
                     editorDialog = false
+                    overlayOpen = false
                     sidebarOpen = false
                     welcomeScene = false
                     syncWelcomeFullscreen()
@@ -679,13 +689,28 @@ internal class Development(
                         (document.head || document.documentElement).appendChild(style);
                       }
                       let lastDialog = false;
+                      let lastOverlay = false;
                       let lastWelcome = false;
                       let lastSidebar = false;
+                      let scheduled = false;
+                      const overlaySelector = [
+                        '[role="dialog"]:not([aria-hidden="true"]):not([data-exiting])',
+                        '[role="menu"]:not([aria-hidden="true"]):not([data-exiting])',
+                        '[data-menu-popup]:not([aria-hidden="true"]):not([data-exiting])',
+                        '[data-mobile-sheet="true"]:not([aria-hidden="true"]):not([data-exiting])',
+                        '[data-trigger-menu]',
+                      ].join(',');
                       const updateOverlays = () => {
+                        scheduled = false;
                         const open = !!document.querySelector('[role="dialog"][data-compact-height]');
                         if (lastDialog !== open) {
                           lastDialog = open;
                           DshuWorkspace.postMessage(JSON.stringify({kind:'editor', open}));
+                        }
+                        const overlay = !!document.querySelector(overlaySelector);
+                        if (lastOverlay !== overlay) {
+                          lastOverlay = overlay;
+                          DshuWorkspace.postMessage(JSON.stringify({kind:'overlay', open: overlay}));
                         }
                         const welcome = !!document.querySelector('[role="dialog"] [data-welcome-scene]');
                         if (lastWelcome !== welcome) {
@@ -699,8 +724,17 @@ internal class Development(
                           DshuWorkspace.postMessage(JSON.stringify({kind:'sidebar', open: sidebar}));
                         }
                       };
-                      new MutationObserver(updateOverlays).observe(document.body, {childList:true});
-                      new MutationObserver(updateOverlays).observe(document.body, {attributes:true, subtree:true, attributeFilter:['data-sidebar-collapsed']});
+                      const scheduleOverlayCheck = () => {
+                        if (scheduled) return;
+                        scheduled = true;
+                        queueMicrotask(updateOverlays);
+                      };
+                      new MutationObserver(scheduleOverlayCheck).observe(document.body, {
+                        childList: true,
+                        subtree: true,
+                        attributes: true,
+                        attributeFilter: ['data-sidebar-collapsed', 'aria-hidden', 'data-exiting', 'role', 'data-mobile-sheet', 'data-menu-popup', 'data-trigger-menu'],
+                      });
                       updateOverlays();
                       const bootRoot = document.getElementById('root');
                       if (bootRoot && bootRoot.querySelector('[data-dsh-boot]')) {

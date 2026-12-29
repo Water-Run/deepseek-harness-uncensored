@@ -294,6 +294,15 @@ export class SettingsForms extends Service {
    * @returns The existing profile patch path.
    */
   prepareDocument(): Promise<string> { return Promise.resolve(this.documentPath) }
+  /** Read the profile patch YAML text for in-app editing.
+   * @returns Current YAML text of the active profile patch.
+   */
+  readDocument(): Promise<string> { return this.ownerContext.configEditor.readDocument() }
+  /** Validate, save, and reconcile raw profile patch YAML text.
+   * @param content - Complete YAML document to persist.
+   * @returns Fulfillment after atomic persistence and Loader reconciliation.
+   */
+  writeDocument(content: string): Promise<void> { return this.ownerContext.configEditor.writeDocument(content) }
 
   /** Read active plugin schemas and their live values.
    * @param options Whether a read strips schema-declared secret fields.

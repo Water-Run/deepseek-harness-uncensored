@@ -38,6 +38,8 @@ A row that `insert()` or `editRow()` writes must be active afterwards unless it 
 
 `switchRows(change, action)` exchanges providers under the profile lock. `apply` checks each ID and module name in `change.off` and adds separate disables and the replacements in `change.insert`. `restore` stops those replacements in memory before restarting the original providers. `ownsSwitch(change)` checks that the profile still owns the disables and unmodified replacements. Both directions verify activation before one atomic write. If activation or writing fails, the editor tries to restart the previous providers. Restart the application if recovery also fails.
 
+`readDocument()` reads the current profile patch YAML text under the profile lock, materializing an empty document when absent. `writeDocument(content)` parses the submitted YAML sequence, validates every active non-disabled plugin configuration before touching disk, writes the patch atomically, reconciles Loader, and rolls back both the file and Loader state if reconciliation fails.
+
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 

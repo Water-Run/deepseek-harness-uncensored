@@ -27,7 +27,7 @@
 .chevron { flex: none; color: var(--dsw-alias-label-secondary); transition: transform 180ms var(--ds-ease-in-out); }
 .trigger[aria-expanded='true'] .chevron { transform: rotate(180deg); }
 .trigger:active:not(:disabled) { transform: scale(.98); }
-.options[role='menu'] {
+.options[role='menu']:not([data-mobile-sheet]) {
   min-width: min(200px, calc(100vw - 24px));
   max-width: min(360px, calc(100vw - 24px));
   max-height: min(320px, calc(100dvh - 24px));

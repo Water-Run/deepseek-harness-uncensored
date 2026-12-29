@@ -190,6 +190,7 @@ function ViewOptionsMenu({ groupBy, orderBy, archivedFilter, onGroupPick, onOrde
       align="end"
       dense
       listClassName={css.viewOptionsMenu}
+      sheetTitle={t('viewOptions.label')}
       // Portal: the section header clips overflow, so an in-place list would
       // be cut off at the header's bounds.
       portal

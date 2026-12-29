@@ -38,6 +38,8 @@ kind: "package-reference"
 
 `switchRows(change, action)` 在同一把配置锁内切换一组服务。`apply` 按 ID 和模块名核对 `change.off`，追加独立的停用项，再加载 `change.insert` 中的替代服务。`restore` 先在内存中停止替代服务，再恢复原有服务。`ownsSwitch(change)` 核对配置中仍有完整的停用项和未经修改的替代项。两种操作都只在验证通过后原子写入一次。启动或写入失败时，编辑器尝试恢复之前的服务。若恢复也失败，请重启应用。
 
+`readDocument()` 在 profile 锁内读取当前 profile patch 的 YAML 文本，文件缺失时创建空文档。`writeDocument(content)` 解析提交的 YAML 序列，在写入磁盘前校验所有处于启用状态的插件配置，再原子落盘并经 Loader 同步；同步失败时同时回滚文件与 Loader 状态。
+
 <a id="understand-the-implementation"></a>
 ## 理解实现
 

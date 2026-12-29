@@ -22,6 +22,8 @@ interface ModalBaseProps {
   onKeyDownCapture?: KeyboardEventHandler<HTMLDivElement>
   backdropBlur?: boolean
   enter?: 'rise' | 'fade'
+  /** Present as a bottom-anchored sheet on narrow/short touch screens; tablets and desktop stay centered. */
+  mobileSheet?: boolean
 }
 
 type ModalProps = ModalBaseProps & (
@@ -53,11 +55,12 @@ type ModalProps = ModalBaseProps & (
  * @param props.headless - render children directly in the card (no default
  * header/close/body chrome); mask, card, Escape, and aria-label remain.
  * @param props.onKeyDownCapture - handle a nested dialog's keys before the document Escape listeners.
+ * @param props.mobileSheet - dock as a bottom sheet on phone/short-landscape touch viewports.
  * @returns The overlay tree, retained inert for a 120 ms exit after closing; reduced motion removes it immediately.
  */
 export function Modal({
   open, onClose, title, closeLabel, description, children, footer, className, contentClassName,
-  onKeyDownCapture, headless = false, compactHeight = false, backdropBlur = true, shortcutModal, tone, enter = 'rise',
+  onKeyDownCapture, headless = false, compactHeight = false, backdropBlur = true, shortcutModal, tone, enter = 'rise', mobileSheet = false,
 }: ModalProps) {
   const dialog = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
@@ -82,6 +85,7 @@ export function Modal({
         data-shortcut-modal={shortcutModal}
         data-enter={enter}
         data-compact-height={compactHeight || undefined}
+        data-mobile-sheet-modal={mobileSheet ? 'true' : undefined}
         className={clsx(css.dialog, !headless && tone === 'warning' && css.warning, className)}
         role={open ? 'dialog' : undefined}
         aria-modal={open || undefined}

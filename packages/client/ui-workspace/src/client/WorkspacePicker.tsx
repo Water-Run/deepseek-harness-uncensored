@@ -234,12 +234,14 @@ export function WorkspacePickFlow({
         anchor={null}
         items={items}
         {...pinAdd ? { footer } : {}}
-        search={!addOnly && workspaces.length > 0 ? { value: query, onChange: setQuery, label: t('picker.search') } : undefined}
+        search={!addOnly && workspaces.length > 0 ? { value: query, onChange: setQuery, label: t('picker.search'), skipAutoFocusOnTouch: true } : undefined}
         selectedId={selectedId === null ? NO_WORKSPACE : selectedId}
         onSelect={handleSelect}
         onClose={onClose}
         side={side}
         portal
+        sheetTitle={t('picker.title')}
+        sheetCloseLabel={t('close')}
         anchorRef={anchorRef ?? absentAnchor}
       />
       {open && !addIsTheOnlyEntry && !menuIsEmpty && workspaceSnapshot.phase === 'pending' && <div className={css.menuStatus} role="status">{t('picker.loading')}</div>}

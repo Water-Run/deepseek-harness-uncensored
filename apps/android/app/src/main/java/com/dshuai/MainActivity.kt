@@ -240,7 +240,7 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this) {
             when {
                 browser.isOpen -> browser.back()
-                deck.active == 0 && development.dismissEditor() -> Unit
+                deck.active == 0 && development.dismissOverlay() -> Unit
                 deck.active == 0 && development.dismissSidebar() -> Unit
                 terminal.isShown && terminal.hideWindows() -> Unit
                 files.isShown && (deck.active == 2 || files.hasFocus()) && files.back() -> Unit

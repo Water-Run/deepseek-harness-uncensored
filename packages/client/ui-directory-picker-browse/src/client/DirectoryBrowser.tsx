@@ -856,6 +856,7 @@ export function DirectoryBrowser({ open, listDirectory, create, onOpen, onClose,
       title={labels.title}
       className={clsx(css.dialog)}
       headless
+      mobileSheet
     >
       {/* Path-edit cancellation is observed at the card scope, not the
         * input: once Tab parks focus on a filtered row the input is off the
@@ -901,6 +902,7 @@ export function DirectoryBrowser({ open, listDirectory, create, onOpen, onClose,
         }}
       >
         <div className={css.header}>
+          <div className={css.sheetHandle} aria-hidden="true" />
           <h2 className={css.title}>{labels.title}</h2>
           <div className={css.crumbBar}>
             {pathDraft === null
@@ -1047,43 +1049,47 @@ export function DirectoryBrowser({ open, listDirectory, create, onOpen, onClose,
           {error !== null && <div className={css.error} role="alert">{error}</div>}
         </div>
         <div className={css.footerBar}>
-          {create === undefined ? null : (
-            <Button
-              variant="outline"
-              icon={<IconPlusOutlineRegular size={14} />}
-              disabled={parent === null || loading || parentInert || draftPending}
-              onClick={startCreateFolder}
+          <div className={css.footerTools}>
+            {create === undefined ? null : (
+              <Button
+                variant="outline"
+                icon={<IconPlusOutlineRegular size={14} />}
+                disabled={parent === null || loading || parentInert || draftPending}
+                onClick={startCreateFolder}
+              >
+                {create.labels.newFolder}
+              </Button>
+            )}
+            <button
+              type="button"
+              className={clsx(css.showHiddenToggle, showHidden && css.showHiddenToggleActive)}
+              aria-pressed={showHidden}
+              disabled={parentInert}
+              // The toggle composes with the path editor (dot-led prefixes and
+              // this filter interleave): while editing, don't steal focus, so
+              // toggling never blur-cancels a draft mid-thought. Outside editing
+              // it keeps native focus behavior.
+              onMouseDown={draftPending ? (event) => { event.preventDefault() } : undefined}
+              onClick={() => { setShowHidden(prev => !prev) }}
             >
-              {create.labels.newFolder}
-            </Button>
-          )}
-          <button
-            type="button"
-            className={clsx(css.showHiddenToggle, showHidden && css.showHiddenToggleActive)}
-            aria-pressed={showHidden}
-            disabled={parentInert}
-            // The toggle composes with the path editor (dot-led prefixes and
-            // this filter interleave): while editing, don't steal focus, so
-            // toggling never blur-cancels a draft mid-thought. Outside editing
-            // it keeps native focus behavior.
-            onMouseDown={draftPending ? (event) => { event.preventDefault() } : undefined}
-            onClick={() => { setShowHidden(prev => !prev) }}
-          >
-            {labels.showHidden}
-            {/* Trailing check (Menu's selected vocabulary): the label never
-              * shifts when the pressed state toggles. */}
-            {showHidden && <IconCheckOutlineRegular size={14} />}
-          </button>
+              {labels.showHidden}
+              {/* Trailing check (Menu's selected vocabulary): the label never
+                * shifts when the pressed state toggles. */}
+              {showHidden && <IconCheckOutlineRegular size={14} />}
+            </button>
+          </div>
           <span className={css.footerGap} />
-          <Button variant="outline" className={clsx(css.footerAction)} disabled={parentInert} onClick={onClose}>{labels.cancel}</Button>
-          <Button
-            variant="primary"
-            className={clsx(css.footerAction)}
-            disabled={targetPath === null || loading || parentInert || draftPending}
-            onClick={openTarget}
-          >
-            {labels.open}
-          </Button>
+          <div className={css.footerActions}>
+            <Button variant="outline" className={clsx(css.footerAction)} disabled={parentInert} onClick={onClose}>{labels.cancel}</Button>
+            <Button
+              variant="primary"
+              className={clsx(css.footerAction)}
+              disabled={targetPath === null || loading || parentInert || draftPending}
+              onClick={openTarget}
+            >
+              {labels.open}
+            </Button>
+          </div>
         </div>
       </div>
       {/* Nested create dialog (figma 813:23278): names one folder inside the target. */}

@@ -2151,6 +2151,12 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
     openSettingsDocument(): RpcResult<{ opened: true }> {
       return { ok: true, value: { opened: true } }
     },
+    readSettingsDocument(): RpcResult<{ fileName: string; content: string }> {
+      return { ok: true, value: { fileName: 'cordis.patch.yml', content: '[]\n' } }
+    },
+    writeSettingsDocument(): RpcResult<{ saved: true }> {
+      return { ok: true, value: { saved: true } }
+    },
     openAgentPresetDirectory(agentPreset: string): RpcResult<
       { opened: true } | { opened: false; path: string }
     > {
@@ -4284,6 +4290,8 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
         case 'settings/describe': return Promise.resolve(settingsRemotes.describe())
         case 'settings/canOpenAgentPresetDirectory': return Promise.resolve({ ok: true, value: true })
         case 'settings/openSettingsDocument': return Promise.resolve(settingsRemotes.openSettingsDocument())
+        case 'settings/readSettingsDocument': return Promise.resolve(settingsRemotes.readSettingsDocument())
+        case 'settings/writeSettingsDocument': return Promise.resolve(settingsRemotes.writeSettingsDocument())
         case 'settings/openAgentPresetDirectory': return Promise.resolve(
           settingsRemotes.openAgentPresetDirectory(args.agentPreset as string),
         )

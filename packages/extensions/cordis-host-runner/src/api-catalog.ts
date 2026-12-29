@@ -918,6 +918,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Persist complete raw configs and profile rows, and apply them through the normal Loader path.',
     methods: [
       {
+        signature: 'async readDocument(): Promise<string>',
+        description: 'Read the current profile patch YAML text; an absent file reads as an empty sequence.',
+        parameters: [],
+        returns: 'The stored YAML content.',
+      },
+      {
+        signature: 'async writeDocument(content: string): Promise<void>',
+        description: 'Validate, atomically persist, and reconcile raw profile patch YAML text under the profile lock. Rejects syntax errors or non-sequence roots before touching disk, and restores the prior file and Loader state if reconciliation fails.',
+        parameters: [{ name: 'content', description: 'Complete YAML document to save as the profile patch.' }],
+        returns: 'Fulfillment after Loader reconciliation completes.',
+      },
+      {
         signature: 'entries(): Entry[]',
         description: 'Addressable profile rows; nested Includes have independent configuration ownership.',
         parameters: [],
@@ -5534,6 +5546,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'The existing profile patch path.',
       },
       {
+        signature: 'readDocument(): Promise<string>',
+        description: 'Read the profile patch YAML text for in-app editing.',
+        parameters: [],
+        returns: 'Current YAML text of the active profile patch.',
+      },
+      {
+        signature: 'writeDocument(content: string): Promise<void>',
+        description: 'Validate, save, and reconcile raw profile patch YAML text.',
+        parameters: [{ name: 'content', description: 'Complete YAML document to persist.' }],
+        returns: 'Fulfillment after atomic persistence and Loader reconciliation.',
+      },
+      {
         signature: 'describe(options?: SettingsDescribeOptions): SettingsDescriptor[]',
         description: 'Read active plugin schemas and their live values.',
         parameters: [{ name: 'options', description: 'Whether a read strips schema-declared secret fields.' }],
@@ -5595,6 +5619,20 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [{ name: 'signal', description: 'caller lifetime; abort terminates preparation or the native command.' }],
         returns: 'confirmation after the native opener accepts the document.',
         throws: ['RemoteError when no document exists, preparation fails, or opening fails.'],
+      },
+      {
+        signature: '@Remote async readSettingsDocument(signal: AbortSignal): Promise<SettingsDocumentContentValue>',
+        description: 'Read the provider-owned configuration document for in-app viewing and editing.',
+        parameters: [{ name: 'signal', description: 'caller lifetime; abort cancels the read before returning.' }],
+        returns: 'file basename and raw YAML content without exposing Host directories.',
+        throws: ['RemoteError when no provider is mounted, preparation fails, or reading fails.'],
+      },
+      {
+        signature: '@Remote async writeSettingsDocument(content: string, signal: AbortSignal): Promise<SettingsDocumentSaveValue>',
+        description: 'Validate, atomically persist, and reconcile edited configuration document text.',
+        parameters: [{ name: 'content', description: 'full YAML text to write into the active profile patch.' }, { name: 'signal', description: 'caller lifetime; checked before beginning the write.' }],
+        returns: 'confirmation after Loader reconciliation succeeds.',
+        throws: ['RemoteError when the payload is invalid, cancelled, or rejected by YAML/Loader validation.'],
       },
     ],
   },
@@ -10260,7 +10298,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ForgeFailure',
-    declaration: 'export interface ForgeFailure {\n    readonly code: \'not-found\' | \'unauthenticated\' | \'too-large\' | \'stale\' | \'rate-limited\' | \'unsupported\' | \'unavailable\';\n    readonly message: string;\n}',
+    declaration: 'export interface ForgeFailure {\n    readonly code: \'not-found\' | \'unauthenticated\' | \'too-large\' | \'stale\' | \'rate-limited\' | \'unsupported\' | \'tool-missing\' | \'unavailable\';\n    readonly message: string;\n}',
   },
   {
     name: 'ForgeFileLayer',
@@ -10364,7 +10402,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ForgeReadiness',
-    declaration: 'export interface ForgeReadiness {\n    readonly state: \'ready\' | \'unauthenticated\' | \'unavailable\';\n    readonly message: string | null;\n    readonly signIn: {\n        readonly command: string;\n    } | null;\n}',
+    declaration: 'export interface ForgeReadiness {\n    readonly state: \'ready\' | \'unauthenticated\' | \'tool-missing\' | \'unavailable\';\n    readonly message: string | null;\n    readonly signIn: {\n        readonly command: string;\n    } | null;\n}',
   },
   {
     name: 'ForgeRegisteredLens',
@@ -14060,15 +14098,23 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SettingsDescribeValue',
-    declaration: 'export interface SettingsDescribeValue {\n    writable: boolean;\n    hasDocument: boolean;\n    namespaces: SettingsNamespaceView[];\n}',
+    declaration: 'export interface SettingsDescribeValue {\n    writable: boolean;\n    hasDocument: boolean;\n    canOpenDocumentNatively?: boolean;\n    namespaces: SettingsNamespaceView[];\n}',
   },
   {
     name: 'SettingsDescriptor',
     declaration: 'export interface SettingsDescriptor {\n    ns: SettingsNamespace;\n    autoGenerate: boolean;\n    schema: unknown;\n    value: unknown;\n    revision: number;\n    base?: unknown;\n    user?: unknown;\n    applies: \'live\';\n    secrets?: RedactedSecret[];\n}',
   },
   {
+    name: 'SettingsDocumentContentValue',
+    declaration: 'export interface SettingsDocumentContentValue {\n    readonly fileName: string;\n    readonly content: string;\n}',
+  },
+  {
     name: 'SettingsDocumentOpenValue',
     declaration: 'export interface SettingsDocumentOpenValue {\n    readonly opened: true;\n}',
+  },
+  {
+    name: 'SettingsDocumentSaveValue',
+    declaration: 'export interface SettingsDocumentSaveValue {\n    readonly saved: true;\n}',
   },
   {
     name: 'SettingsNamespace',

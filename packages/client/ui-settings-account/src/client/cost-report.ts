@@ -134,7 +134,10 @@ export function buckets(rows: Charge[], daily: boolean): { time: number; items: 
  * @param window - The same inclusive start and exclusive end used by the request list.
  * @returns Timed CNY balances and their components in integer micro-CNY.
  */
-export function balances(samples: BalanceSnapshot['samples'], window: CostWindow) {
+export function balances(
+  samples: BalanceSnapshot['samples'],
+  window: CostWindow,
+): Array<{ time: number; value: number; unit: number; toppedUp: number; granted: number }> {
   return samples.flatMap((sample) => {
     if (sample.time < window.from || sample.time >= window.to) return []
     const wallet = sample.wallets.find(entry => entry.currency === 'CNY')

@@ -108,6 +108,7 @@ export function PreferenceRow({
         onSelect={selectOption}
         align="end"
         portal
+        sheetTitle={title}
         anchor={selector}
       />
     </PreferenceControlRow>

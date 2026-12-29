@@ -1,6 +1,7 @@
 /** Composition lifetime for local keyboard handlers, including a late closing keydown. */
 
 /**
+ * Report whether a keydown belongs to active IME composition.
  * @param event - Native key event from a text editor or document listener.
  * @returns Whether the input method owns the key, including legacy composition events.
  */

@@ -414,6 +414,18 @@
   cursor: default;
 }
 
+@media (pointer: coarse) and (max-width: 600px) {
+  .add {
+    width: 34px;
+    height: 34px;
+  }
+
+  .add:not(:disabled):active {
+    background: var(--dsw-alias-interactive-bg-hover-solid);
+    transform: scale(0.95);
+  }
+}
+
 /* Plan / Read-only / model — native <select>, chip-like closed chrome
    (figma ToggleButton: 13/20 medium secondary, 12px chevron). */
 .select {

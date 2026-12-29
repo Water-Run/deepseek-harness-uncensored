@@ -1,6 +1,7 @@
 /** Shared indexed reads for chart samples, sorted charges and virtual rows. */
 
 /**
+ * Read a dense chart or list item at a caller-computed index, throwing on out-of-bounds access.
  * @param items - Dense data in the order used for the chart or list.
  * @param index - Zero-based position calculated by the caller.
  * @returns The item at that position.

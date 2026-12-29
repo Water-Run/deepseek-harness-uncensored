@@ -613,3 +613,81 @@ it('passes current Settings key labels to the launcher and removes them when unb
   setShortcuts([{ ...row, keys: [], aria: undefined, binding: null, modified: true }])
   expect(launcher()).not.toHaveProperty('settingsShortcut')
 })
+
+describe('SettingsPanel mobile master-detail navigation', () => {
+  function stubNarrowMedia(initialNarrow: boolean) {
+    let narrow = initialNarrow
+    const listeners = new Map<string, Set<() => void>>()
+    vi.stubGlobal('matchMedia', vi.fn((query: string) => ({
+      media: query,
+      get matches() {
+        if (query === '(max-width: 600px)') return narrow
+        if (query === '(min-width: 601px)') return !narrow
+        return false
+      },
+      addEventListener: (_event: string, listener: () => void) => {
+        let bucket = listeners.get(query)
+        if (bucket === undefined) {
+          bucket = new Set()
+          listeners.set(query, bucket)
+        }
+        bucket.add(listener)
+      },
+      removeEventListener: (_event: string, listener: () => void) => {
+        listeners.get(query)?.delete(listener)
+      },
+    })))
+    return {
+      setNarrow: (next: boolean) => {
+        narrow = next
+        for (const bucket of listeners.values()) {
+          for (const listener of [...bucket]) listener()
+        }
+      },
+    }
+  }
+
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it('starts on the vertical category list, pushes detail on tap, pops to list on first Escape, and adapts live to wide screens', () => {
+    const media = stubNarrowMedia(true)
+    mount()
+    openPanel()
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.getAttribute('data-settings-mobile-view')).toBe('list')
+    expect(screen.queryByTestId('section-general')).toBeNull()
+    expect(screen.getByRole('button', { name: 'General' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Models' })).toBeTruthy()
+
+    // Selecting a category pushes into the detail screen with a Back control.
+    fireEvent.click(screen.getByRole('button', { name: 'Models' }))
+    expect(dialog.getAttribute('data-settings-mobile-view')).toBe('detail')
+    expect(screen.getByTestId('section-models')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy()
+
+    // Rotating to tablet / wide landscape dynamically restores the desktop two-column view.
+    act(() => { media.setNarrow(false) })
+    expect(dialog.getAttribute('data-settings-mobile-view')).toBeNull()
+    expect(screen.getByRole('button', { name: 'General' })).toBeTruthy()
+    expect(screen.getByTestId('section-models')).toBeTruthy()
+
+    // Narrowing back returns cleanly to mobile detail; Escape pops to list first, then closes.
+    act(() => { media.setNarrow(true) })
+    expect(dialog.getAttribute('data-settings-mobile-view')).toBe('detail')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.getByRole('dialog').getAttribute('data-settings-mobile-view')).toBe('list')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('opens directly on the requested section when deep-linked on a narrow screen', () => {
+    stubNarrowMedia(true)
+    const { renderSlot } = mount()
+    const launcher = renderSlot.mock.calls.find(call => call[0] === 'settings.launcher')!
+    act(() => { (launcher[1] as { openSettings: (id?: string) => void }).openSettings('models') })
+    expect(screen.getByRole('dialog').getAttribute('data-settings-mobile-view')).toBe('detail')
+    expect(screen.getByTestId('section-models')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(screen.getByRole('dialog').getAttribute('data-settings-mobile-view')).toBe('list')
+  })
+})

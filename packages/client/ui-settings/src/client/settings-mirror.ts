@@ -21,6 +21,8 @@ export interface SettingsDescribeView {
   writable: boolean
   /** Whether a native settings document exists for the Host to open. */
   hasDocument: boolean
+  /** Whether the Host can launch a native text editor (`false` falls back to the built-in editor). */
+  canOpenDocumentNatively?: boolean
 }
 
 /** Mirror state every derived settings surface renders from. */

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import clsx from 'clsx'
 import {
   IconChevronDownOutlineRegular, Menu, PermissionIconAutoReviewRegular, PermissionIconFullAccessRegular,
-  PermissionIconReadOnlyRegular, PermissionIconWorkspaceWriteRegular, RiskConfirmation,
+  PermissionIconReadOnlyRegular, PermissionIconWorkspaceWriteRegular, RiskConfirmation, useMobileSheet,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {
@@ -83,6 +83,7 @@ export function PermissionSelect({
   const [open, setOpen] = useState(false)
   const [confirmation, setConfirmation] = useState<string | null>(null)
   const [acknowledged, setAcknowledged] = useState(false)
+  const mobileSheet = useMobileSheet()
 
   useEffect(() => {
     if (!locked && selection !== undefined && catalog !== null
@@ -106,14 +107,23 @@ export function PermissionSelect({
     const icon = permissionGlyph(option.value)
     const label = permissionLabel(option.value, option.name, t)
     const badge = optionBadge(option.value, t)
+    const description = mobileSheet ? optionDescription(option, t) : undefined
+    const heading = badge === undefined
+      ? label
+      : (
+        <span className={css.optionLabel} aria-label={`${label} ${badge}`}>
+          <span className={css.optionLabelText}>{label}</span>
+          <span className={css.badge}>{badge}</span>
+        </span>
+      )
     return {
       id: option.value,
-      label: badge === undefined
-        ? label
+      label: description === undefined || description === ''
+        ? heading
         : (
-          <span className={css.optionLabel} aria-label={`${label} ${badge}`}>
-            <span className={css.optionLabelText}>{label}</span>
-            <span className={css.badge}>{badge}</span>
+          <span className={css.optionStack}>
+            <span className={css.optionTitle}>{heading}</span>
+            <span className={css.optionDesc}>{description}</span>
           </span>
         ),
       ...icon === undefined ? {} : { icon },
@@ -171,6 +181,8 @@ export function PermissionSelect({
         onClose={() => { setOpen(false) }}
         side="top"
         portal
+        sheetTitle={t('sheetTitle')}
+        sheetCloseLabel={t('close')}
         anchor={
           <button
             type="button"

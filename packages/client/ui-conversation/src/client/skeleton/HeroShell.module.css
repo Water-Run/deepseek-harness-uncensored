@@ -243,3 +243,55 @@
   line-height: 18px;
   color: var(--dsw-alias-state-error-primary);
 }
+
+/* Mobile phone portrait hero: centered brand mark stacked above the slogan.
+   Landscape phones (max-height: 480px), keyboard-open viewports, tablets
+   (>= 601px), and fine-pointer desktop automatically use the horizontal bar. */
+@media (pointer: coarse) and (max-width: 600px) and (min-height: 481px) {
+  .headline {
+    flex-direction: column;
+    row-gap: 14px;
+    font-size: 22px;
+    line-height: 30px;
+    text-align: center;
+  }
+
+  .fish,
+  .fishHitbox > svg {
+    width: 56px;
+    height: auto;
+  }
+}
+
+/* Mobile phone tactile workspace pill chip; reverts to desktop flat chip on tablets and desktop. */
+@media (pointer: coarse) and (max-width: 600px) {
+  .root {
+    padding: 0 16px;
+  }
+
+  .workspace {
+    min-height: 36px;
+    padding: 0 12px;
+    gap: 6px;
+    border-radius: 999px;
+    border: 0.5px solid var(--dsw-alias-border-l2);
+    background: var(--dsw-alias-bg-layer-2);
+    font-size: 13.5px;
+    transition: background-color 120ms ease, transform 120ms ease;
+  }
+
+  .workspace:not(:disabled):active {
+    background: var(--dsw-alias-interactive-bg-hover);
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace {
+    transition: none;
+  }
+
+  .workspace:not(:disabled):active {
+    transform: none;
+  }
+}

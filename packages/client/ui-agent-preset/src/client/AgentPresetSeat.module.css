@@ -142,3 +142,49 @@
   color: var(--dsw-alias-label-caption);
   white-space: normal;
 }
+
+:global([data-mobile-sheet]) .item {
+  max-width: none;
+  gap: 3px;
+}
+
+:global([data-mobile-sheet]) .itemName {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+:global([data-mobile-sheet]) .itemDesc {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* Mobile phone tactile preset pill chip; mirrors HeroShell .workspace and
+   returns to the flat desktop chip on tablets (>= 601px) and desktop. */
+@media (pointer: coarse) and (max-width: 600px) {
+  .seat {
+    min-height: 36px;
+    padding: 0 12px;
+    gap: 6px;
+    border-radius: 999px;
+    border: 0.5px solid var(--dsw-alias-border-l2);
+    background: var(--dsw-alias-bg-layer-2);
+    font-size: 13.5px;
+    transition: background-color 120ms ease, transform 120ms ease;
+  }
+
+  .seat:not(:disabled):active {
+    background: var(--dsw-alias-interactive-bg-hover);
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seat {
+    transition: none;
+  }
+
+  .seat:not(:disabled):active {
+    transform: none;
+  }
+}

@@ -18,6 +18,7 @@ describe('settings Remote', () => {
     expect(controller.typertRemote.namespace).toBe('settings')
     expect(remoteMethods(controller).map(method => method.method)).toEqual([
       'describe', 'update', 'replace', 'mutate', 'openSettingsDocument',
+      'readSettingsDocument', 'writeSettingsDocument',
     ])
     expect(ctx.get('credentialsController')).toBeDefined()
   })
@@ -121,4 +122,35 @@ it('classifies document preparation failures and cancellation during opening', a
   await expect(controller.openSettingsDocument(abort.signal)).rejects.toMatchObject({ code: 'gateway/cancelled' })
   abort = new AbortController()
   await expect(controller.openSettingsDocument(abort.signal)).rejects.toMatchObject({ code: 'gateway/cancelled' })
+})
+
+it('reads, validates, saves, and rolls back the profile configuration document', async () => {
+  const { ctx, profile } = await configurationFixture()
+  const controller = new SettingsController(ctx, { canOpenTextFile: () => false })
+  expect(controller.describe().canOpenDocumentNatively).toBe(false)
+  const abort = new AbortController()
+  const initial = await controller.readSettingsDocument(abort.signal)
+  expect(initial.fileName).toBe('cordis.patch.yml')
+  expect(initial.content).toContain('[]')
+
+  const next = '- id: first\n  name: cordis:probe\n  config:\n    ordinary: fixed\n    token: private\n    count: 7\n'
+  expect(await controller.writeSettingsDocument(next, abort.signal)).toEqual({ saved: true })
+  expect((await controller.readSettingsDocument(abort.signal)).content).toBe(next)
+  expect(ctx.settings.describe().find(row => row.ns === 'first')?.value).toMatchObject({ count: 7 })
+
+  await expect(controller.writeSettingsDocument('not: a: valid: [yaml', abort.signal))
+    .rejects.toMatchObject({ code: 'settings/rejected' })
+  await expect(controller.writeSettingsDocument('key: value\n', abort.signal))
+    .rejects.toMatchObject({ code: 'settings/rejected' })
+  // Invalid plugin schema values must reject and roll back to the previous valid file.
+  await expect(controller.writeSettingsDocument('- id: first\n  name: cordis:probe\n  config:\n    ordinary: fixed\n    token: private\n    count: 0\n', abort.signal))
+    .rejects.toMatchObject({ code: 'settings/rejected' })
+  // Rejected writes must leave the stored document unchanged.
+  expect((await controller.readSettingsDocument(abort.signal)).content).toBe(next)
+  expect(ctx.settings.describe().find(row => row.ns === 'first')?.value).toMatchObject({ count: 7 })
+  expect(profile.patchPath.endsWith('cordis.patch.yml')).toBe(true)
+
+  abort.abort()
+  await expect(controller.readSettingsDocument(abort.signal)).rejects.toMatchObject({ code: 'gateway/cancelled' })
+  await expect(controller.writeSettingsDocument(next, abort.signal)).rejects.toMatchObject({ code: 'gateway/cancelled' })
 })

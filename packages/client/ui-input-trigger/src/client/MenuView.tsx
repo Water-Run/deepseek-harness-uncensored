@@ -88,8 +88,17 @@ export function MenuView({ activate, menu, headers, onPick, onCrumb, onHover, on
       if (composerCard?.contains(target)) return
       onDismiss()
     }
+    const onKeyDown = (ev: KeyboardEvent): void => {
+      if (ev.key !== 'Escape' || ev.defaultPrevented || ev.isComposing) return
+      ev.preventDefault()
+      onDismiss()
+    }
     document.addEventListener('pointerdown', onPointerDown, true)
-    return () => { document.removeEventListener('pointerdown', onPointerDown, true) }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('keydown', onKeyDown)
+    }
   }, [state.open, onDismiss])
   if (!state.open) return null
   return (

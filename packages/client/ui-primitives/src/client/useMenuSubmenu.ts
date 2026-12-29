@@ -45,8 +45,9 @@ export function useMenuSubmenu(options: {
   listRef: RefObject<HTMLDivElement | null>
   searchRowsRef: RefObject<HTMLDivElement | null>
   refocusAnchor: () => void
+  forcePage?: boolean
 }): MenuSubmenu {
-  const { open, items, footer, listRef, searchRowsRef, refocusAnchor } = options
+  const { open, items, footer, listRef, searchRowsRef, refocusAnchor, forcePage = false } = options
   const [expanded, setExpanded] = useState<{ id: string; trigger: HTMLButtonElement; activated: boolean } | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   // A DOM target suppresses its focus-open handler until focus restoration completes.
@@ -81,6 +82,10 @@ export function useMenuSubmenu(options: {
     }
     // The layout uses the side card's natural size, not the size a page layout gives it.
     const measure = (): void => {
+      if (forcePage) {
+        setNeedsPage(true)
+        return
+      }
       const layout = panel.getAttribute('data-submenu-layout')
       panel.removeAttribute('data-submenu-layout')
       const width = panel.offsetWidth
@@ -100,7 +105,7 @@ export function useMenuSubmenu(options: {
       parent.removeEventListener('scroll', measureRow, true)
       observer.disconnect()
     }
-  }, [visible, entry, trigger, listRef])
+  }, [visible, entry, trigger, listRef, forcePage])
   const focusFirstChild = (): void => {
     const panel = panelRef.current
     const first = panel?.querySelector<HTMLButtonElement>('button[role="menuitem"]:not(:disabled):not([data-menu-back])')

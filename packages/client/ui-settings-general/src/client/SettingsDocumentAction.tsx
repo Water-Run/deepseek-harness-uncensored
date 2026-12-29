@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { Button, Toast } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SettingsDocumentStore } from './settings-document-store.ts'
+import { SettingsDocumentEditor } from './SettingsDocumentEditor.tsx'
 import css from './SettingsDocumentAction.module.css'
 
 /** Registrant-owned dependencies of {@link SettingsDocumentAction}. */
@@ -57,8 +58,17 @@ export function SettingsDocumentAction({ controller, useSnapshot, t }: SettingsD
 export function SettingsDocumentToast({ controller, useSnapshot, t }:
   PropsRuntime<'shell.overlay'> & PropsLocale<'settings'> & InjectFace<SettingsDocumentActionInjected>): ReactNode {
   const notice = useSnapshot(snapshot => snapshot.notice)
-  if (notice === null) return null
-  return <Toast key={notice.id} text={t(notice.opened ? 'openDocument.success' : 'openDocument.error')}
-    {...notice.opened ? { tone: 'success' as const } : {}}
-    onDone={() => { controller.dismissNotice(notice.id) }} />
+  return (
+    <>
+      <SettingsDocumentEditor controller={controller} t={t} />
+      {notice !== null && (
+        <Toast
+          key={notice.id}
+          text={t(notice.saved ? 'editor.saved' : notice.opened ? 'openDocument.success' : 'openDocument.error')}
+          {...notice.opened ? { tone: 'success' as const } : {}}
+          onDone={() => { controller.dismissNotice(notice.id) }}
+        />
+      )}
+    </>
+  )
 }

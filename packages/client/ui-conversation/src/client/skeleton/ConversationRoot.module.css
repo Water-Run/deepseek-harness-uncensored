@@ -781,6 +781,22 @@
   display: none;
 }
 
+/* Mobile phone hero chip row: align cleanly with the composer card edges and give
+   the workspace and mode pills comfortable thumb separation. Tablets (>= 601px)
+   and desktop retain the original compact spacing. */
+@media (pointer: coarse) and (max-width: 600px) {
+  .composerHero {
+    gap: 12px;
+    padding-bottom: 24px;
+  }
+
+  .heroWorkspaceRow {
+    gap: 8px;
+    margin-top: 8px;
+    padding: 0 var(--dsh-composer-side-clearance);
+  }
+}
+
 /* A landscape phone can have less than 150px above its keyboard. */
 @media (pointer: coarse) and (max-height: 220px) {
   .composerHero {

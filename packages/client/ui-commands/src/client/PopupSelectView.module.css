@@ -148,3 +148,26 @@
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
 }
+
+@media (pointer: coarse) {
+  :global(html:not([data-input-modality='keyboard'])) .rowActive {
+    background: transparent;
+  }
+
+  .row:active {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  .search {
+    font-size: 16px;
+  }
+}
+
+@media (pointer: coarse) and (max-width: 600px) {
+  .row {
+    min-height: 44px;
+    padding: 8px 12px;
+    gap: 8px;
+    font-size: 14px;
+  }
+}

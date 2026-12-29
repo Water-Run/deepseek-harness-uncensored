@@ -57,6 +57,7 @@ export function SessionModeControl(props: AgentPresetLabelProps & Common & {
   return <Menu open={open && !running && !busy} onClose={() => { setOpen(false) }} selectedId={mode ?? undefined}
     items={visibleOptions.map(item => ({ id: item.id, label: presetDisplayText(item, t).name, icon: <PresetIcon id={item.id} /> }))}
     onSelect={(id) => { setOpen(false); void props.selectPreset(id) }} align="start" portal
+    sheetTitle={t('modeSwitch.choose')} sheetCloseLabel={t('close')}
     anchor={<Tooltip label={running ? t('modeSwitch.running') : t('modeSwitch.choose')} side="bottom" portal>
       <button type="button" className={`${card.card} ${card[modeTone(mode)]}`} disabled={running || busy}
         aria-haspopup="menu" aria-expanded={open}

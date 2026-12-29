@@ -7,6 +7,7 @@
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh = {
   'toast.pinDragBlocked': '置顶会话与普通会话分区排序，可先调整置顶状态。',
+  'picker.title': '选择工作区',
   'picker.search': '搜索工作区名称或路径',
   'picker.noMatches': '没有匹配的工作区',
   'mode.standard': '缺省模式',
@@ -187,6 +188,7 @@ export type WorkspaceKey = keyof typeof zh
 /** English dictionary, checked complete against the zh key set. */
 export const en = {
   'toast.pinDragBlocked': 'Pinned and unpinned conversations are ordered separately. Change pin status to move between them.',
+  'picker.title': 'Choose workspace',
   'picker.search': 'Search workspace names or paths',
   'picker.noMatches': 'No matching workspaces',
   'mode.standard': 'Default mode',
@@ -364,6 +366,7 @@ export const en = {
 /** Japanese copy, checked against the English keys. */
 export const ja = {
   ...en,
+  'picker.title': 'ワークスペースを選択',
   'toast.pinDragBlocked': '固定した会話と通常の会話は別々に並びます。移動するには固定状態を変更してください。',
   'defaultWorkspace.failed': 'デフォルトのワークスペースを作成できません。ワークスペースを選択してフォルダーを選んでください。',
   'draft.workspaceRequired': '先にワークスペースを選択してください。',
@@ -519,6 +522,7 @@ export const ja = {
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
   ...en,
+  'picker.title': 'Elegir espacio de trabajo',
   'toast.pinDragBlocked': 'Las conversaciones fijadas y las demás se ordenan por separado. Cambia su estado de fijación para moverlas.',
   'defaultWorkspace.failed': 'No se puede crear el espacio de trabajo predeterminado. Utilice Elegir espacio de trabajo para seleccionar una carpeta.',
   'draft.workspaceRequired': 'Elija un espacio de trabajo primero.',
@@ -674,6 +678,7 @@ export const es = {
 /** French dictionary, checked against the English keys. */
 export const fr = {
   ...en,
+  'picker.title': 'Choisir un espace de travail',
   'toast.pinDragBlocked': 'Les conversations épinglées et les autres sont triées séparément. Modifiez leur épinglage pour les déplacer.',
   'defaultWorkspace.failed': 'Impossible de créer un espace de travail par défaut. Utilisez Choisir un espace de travail pour sélectionner un dossier.',
   'draft.workspaceRequired': "Choisissez d'abord un espace de travail.",
@@ -829,6 +834,7 @@ export const fr = {
 /** German dictionary, checked against the English keys. */
 export const de = {
   ...en,
+  'picker.title': 'Arbeitsbereich wählen',
   'toast.pinDragBlocked': 'Angeheftete und andere Unterhaltungen werden getrennt sortiert. Ändere zum Verschieben den Anheftstatus.',
   'defaultWorkspace.failed': 'Der Standardarbeitsbereich kann nicht erstellt werden. Verwenden Sie „Arbeitsbereich auswählen“, um einen Ordner auszuwählen.',
   'draft.workspaceRequired': 'Wählen Sie zunächst einen Arbeitsbereich.',
@@ -984,6 +990,7 @@ export const de = {
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
   ...en,
+  'picker.title': 'Выбрать рабочую область',
   'toast.pinDragBlocked': 'Закреплённые и обычные беседы сортируются отдельно. Для перемещения измените закрепление.',
   'defaultWorkspace.failed': 'Невозможно создать рабочую область по умолчанию. Используйте «Выбрать рабочее пространство», чтобы выбрать папку.',
   'draft.workspaceRequired': 'Сначала выберите рабочее место.',
@@ -1139,6 +1146,7 @@ export const ru = {
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {
   ...en,
+  'picker.title': 'Escolher espaço de trabalho',
   'toast.pinDragBlocked': 'As conversas fixadas e as restantes são ordenadas separadamente. Altere a fixação para as mover.',
   'defaultWorkspace.failed': 'Não foi possível criar o espaço de trabalho padrão. Use Escolher espaço de trabalho para selecionar uma pasta.',
   'draft.workspaceRequired': 'Escolha um espaço de trabalho primeiro.',

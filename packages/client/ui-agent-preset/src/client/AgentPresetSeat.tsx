@@ -187,6 +187,8 @@ export function AgentPresetSeat({
         }}
         align="start"
         portal
+        sheetTitle={t('selectCurrent')}
+        sheetCloseLabel={t('close')}
         className={css.menuAnchor}
         anchor={(
           <button

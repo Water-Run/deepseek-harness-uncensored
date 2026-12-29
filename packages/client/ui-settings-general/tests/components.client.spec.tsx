@@ -38,7 +38,11 @@ afterEach(() => { cleanup(); vi.unstubAllEnvs() })
 
 // The seat's key domain is settings ∪ common; the stub answers from the
 // package dictionary and falls back to the key like the real chain.
-const t: TriggerContentProps['t'] = key => (en as Record<string, string>)[key] ?? key
+const t: TriggerContentProps['t'] = (key, params) => {
+  const raw = (en as Record<string, string>)[key] ?? key
+  if (params === undefined) return raw
+  return raw.replace(/\{(\w+)\}/g, (match, name: string) => (name in params ? String(params[name]) : match))
+}
 
 // Global standard kit stubs: none of these components consume the hooks.
 const unusedHook = (() => { throw new Error('unused by settings-general components') }) as never
@@ -250,6 +254,57 @@ describe('SettingsDocumentAction', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Open configuration file' }))
     expect((await screen.findByRole('alert')).textContent).toBe('Could not open configuration file')
     expect(screen.getByRole('button', { name: 'Open configuration file' })).toBeTruthy()
+  })
+
+  it('opens the built-in YAML editor when the Host has no native desktop editor, surfaces save errors, and saves valid edits', async () => {
+    const openDocument = vi.fn()
+    const readDocument = vi.fn(() => Promise.resolve({
+      ok: true as const, value: { fileName: 'cordis.patch.yml', content: '[]\n' },
+    }))
+    const writeDocument = vi.fn()
+      .mockResolvedValueOnce({
+        ok: false as const,
+        error: new RemoteError('settings/rejected', 'Profile patch must be a YAML sequence', { ns: 'document' }),
+      })
+      .mockResolvedValueOnce({ ok: true as const, value: { saved: true as const } })
+    const describe = vi.fn(() => Promise.resolve({
+      ok: true as const,
+      value: { writable: true, hasDocument: true, canOpenDocumentNatively: false, namespaces: [] },
+    }))
+    const controller = derivedDocumentStore({
+      settings: {
+        describe,
+        openSettingsDocument: openDocument,
+        readSettingsDocument: readDocument,
+        writeSettingsDocument: writeDocument,
+      },
+    })
+    render(<><SettingsDocumentAction
+      {...kit}
+      t={t}
+      controller={controller}
+      useSnapshot={bindSnapshotSelector(controller.store)}
+    /><SettingsDocumentToast {...kit} t={t} controller={controller} useSnapshot={bindSnapshotSelector(controller.store)} /></>)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Open configuration file' }))
+    expect(openDocument).not.toHaveBeenCalled()
+    expect(await screen.findByText('cordis.patch.yml')).toBeTruthy()
+    const textarea = await screen.findByRole('textbox', { name: 'Configuration file content (YAML)' }) as HTMLTextAreaElement
+    expect(textarea.value).toBe('[]\n')
+
+    fireEvent.change(textarea, { target: { value: 'invalid: true\n' } })
+    expect(screen.getByText('Unsaved')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Save and apply' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Profile patch must be a YAML sequence')
+    expect(textarea.value).toBe('invalid: true\n')
+
+    fireEvent.change(textarea, { target: { value: '- id: first\n' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save and apply' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('textbox', { name: 'Configuration file content (YAML)' })).toBeNull()
+    })
+    expect(writeDocument).toHaveBeenCalledWith('- id: first\n')
+    expect(await screen.findByText('Configuration file saved and applied')).toBeTruthy()
   })
 })
 

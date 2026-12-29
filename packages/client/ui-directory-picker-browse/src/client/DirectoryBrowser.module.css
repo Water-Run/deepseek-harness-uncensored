@@ -453,3 +453,142 @@
   gap: 8px;
   margin-top: 8px;
 }
+
+/* Desktop keeps the single-row footer identical; mobile switches these to rows. */
+.footerTools,
+.footerActions {
+  display: contents;
+}
+
+.sheetHandle {
+  display: none;
+}
+
+/* Phone and narrow touch viewports: bottom-sheet layout, single-pane touch
+   columns, and a balanced two-row footer (tools row + full-width Cancel/Open).
+   Tablets (>= 601px wide and > 480px tall) and desktop keep the two-column
+   centered Miller dialog. */
+@media (max-width: 600px) {
+  .footerBar {
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    gap: 12px;
+    padding: 12px 16px max(14px, env(safe-area-inset-bottom));
+  }
+
+  .footerGap {
+    display: none;
+  }
+
+  .footerTools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .footerActions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .footerAction {
+    flex: 1;
+    min-height: 40px;
+  }
+}
+
+@media (pointer: coarse) and (max-width: 600px) {
+  .dialog.dialog {
+    width: 100%;
+    height: min(84dvh, 640px);
+  }
+
+  .sheetHandle {
+    display: block;
+    align-self: center;
+    width: 36px;
+    height: 4px;
+    margin: 0 0 6px;
+    border-radius: 999px;
+    background: var(--dsw-alias-border-l4);
+    opacity: 0.72;
+  }
+
+  .header {
+    padding: 10px 16px 10px;
+  }
+
+  .content {
+    padding: 10px 12px;
+  }
+
+  .millerRow {
+    gap: 0;
+    scroll-snap-type: x mandatory;
+  }
+
+  .column {
+    flex: 0 0 100%;
+    min-width: 100%;
+    scroll-snap-align: start;
+    padding-right: 0;
+    gap: 2px;
+  }
+
+  .divider {
+    display: none;
+  }
+
+  .row {
+    height: auto;
+    min-height: 46px;
+    padding: 10px 12px;
+    gap: 10px;
+    border-radius: var(--dsw-radius-md);
+  }
+
+  .row:not(:disabled):active {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  .rowName {
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  .crumb {
+    font-size: 14px;
+    line-height: 22px;
+    padding: 4px 2px;
+  }
+
+  .pathInput {
+    font-size: 16px;
+    height: 32px;
+  }
+
+  .showHiddenToggle {
+    min-height: 36px;
+    padding: 0 4px;
+  }
+}
+
+@media (pointer: coarse) and (max-height: 480px) {
+  .dialog.dialog {
+    height: min(90dvh, 440px);
+  }
+
+  .sheetHandle {
+    display: block;
+    align-self: center;
+    width: 36px;
+    height: 4px;
+    margin: 0 0 4px;
+    border-radius: 999px;
+    background: var(--dsw-alias-border-l4);
+    opacity: 0.72;
+  }
+}

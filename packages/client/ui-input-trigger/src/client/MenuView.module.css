@@ -283,3 +283,39 @@
   display: inline-flex;
   color: var(--dsw-alias-menu-icon);
 }
+
+@media (pointer: coarse) {
+  :global(html:not([data-input-modality='keyboard'])) .item.active {
+    background: transparent;
+  }
+
+  .item:active {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+@media (pointer: coarse) and (max-width: 600px) {
+  .item {
+    min-height: 44px;
+    padding: 8px 12px;
+    gap: 8px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .itemIcon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .itemIcon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .crumb {
+    padding: 4px 8px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+}

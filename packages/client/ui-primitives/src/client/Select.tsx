@@ -27,7 +27,7 @@ export function Select<Value extends string>({ value, options, onChange, label, 
   const trigger = useRef<HTMLButtonElement>(null)
   const selectedLabelId = useId()
   const selected = options.find(option => option.value === value)
-  return <Menu open={open && !disabled} portal autoFocus selectedId={value} listClassName={css.options}
+  return <Menu open={open && !disabled} portal autoFocus selectedId={value} listClassName={css.options} sheetTitle={label}
     items={options.map(option => ({ ...option, id: option.value }))}
     onClose={() => { setOpen(false) }}
     onSelect={(id) => {

@@ -235,3 +235,52 @@
   [data-compact-height] .footer { grid-area: 1 / 2; padding: 0; }
   [data-compact-height] .body { grid-area: 2 / 1 / 3 / -1; padding: 0; margin: 0; }
 }
+
+/* Mobile-native bottom-sheet docking for opted-in dialogs on phones and short
+   landscape touch viewports; tablets (> 600px wide and > 480px tall) and
+   desktop remain centered. */
+@media (pointer: coarse) and (max-width: 600px) {
+  .root {
+    padding: max(16px, var(--dsh-frame-overlay-top, 16px)) 16px;
+  }
+
+  .close {
+    width: 36px;
+    height: 36px;
+  }
+
+  .root:has(> [data-mobile-sheet-modal]) {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .dialog[data-mobile-sheet-modal] {
+    width: 100%;
+    max-width: 100%;
+    border-radius: 20px 20px 0 0;
+    animation: modalSheetRise 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@media (pointer: coarse) and (max-height: 480px) {
+  .root:has(> [data-mobile-sheet-modal]) {
+    align-items: flex-end;
+    padding: 8px 12px 0;
+  }
+
+  .dialog[data-mobile-sheet-modal] {
+    border-radius: 20px 20px 0 0;
+    animation: modalSheetRise 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@keyframes modalSheetRise {
+  from { opacity: 0.6; transform: translateY(100%); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog[data-mobile-sheet-modal] {
+    animation: none;
+  }
+}

@@ -6,8 +6,10 @@
  * @module @deepseek-ai/dsh-api-settings-controller
  */
 
+import { basename } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import {
+  canOpenNativePath,
   openNativeTextFile,
 } from '@deepseek-ai/dsh-native-command'
 import type { SettingsDescriptor, SettingsPathOp, SettingsForms } from '@deepseek-ai/dsh-settings'
@@ -19,7 +21,9 @@ import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import { z } from 'zod'
 import { CredentialsController } from './credentials.ts'
 import { ModelController } from './models.ts'
-import type { SettingsDocumentOpenValue } from './types.ts'
+import type {
+  SettingsDocumentContentValue, SettingsDocumentOpenValue, SettingsDocumentSaveValue,
+} from './types.ts'
 
 export { CredentialsController } from './credentials.ts'
 export { ModelController } from './models.ts'
@@ -36,6 +40,8 @@ function isAborted(signal: AbortSignal): boolean {
 export interface SettingsControllerInternals {
   /** Host text-editor integration used to open the settings document. */
   readonly openTextFile?: (path: string, signal: AbortSignal) => Promise<void>
+  /** Native desktop opener availability probe. */
+  readonly canOpenTextFile?: () => boolean
 }
 
 /**
@@ -76,6 +82,7 @@ declare module '@deepseek-ai/cordis' {
  */
 export class SettingsController extends TypertRemoteService {
   private readonly openTextFile: (path: string, signal: AbortSignal) => Promise<void>
+  private readonly canOpenTextFile: () => boolean
 
   /**
    * Register the settings namespace and mount the credentials and models
@@ -88,6 +95,8 @@ export class SettingsController extends TypertRemoteService {
   constructor(ctx: Context, internals: SettingsControllerInternals = {}) {
     super(ctx, 'settingsController', { namespace: 'settings' })
     this.openTextFile = internals.openTextFile ?? openNativeTextFile
+    this.canOpenTextFile = internals.canOpenTextFile
+      ?? (internals.openTextFile !== undefined ? () => true : canOpenNativePath)
     ctx.plugin(CredentialsController)
     ctx.plugin(ModelController)
   }
@@ -104,6 +113,7 @@ export class SettingsController extends TypertRemoteService {
     return {
       writable: settings.writable,
       hasDocument: true,
+      canOpenDocumentNatively: this.canOpenTextFile(),
       namespaces: settings.describe({ redactSecrets: true }).map(namespaceView),
     }
   }
@@ -185,6 +195,52 @@ export class SettingsController extends TypertRemoteService {
     } catch (error: unknown) {
       if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings document open was aborted', {})
       throw new RemoteError('gateway/internal', `path open failed: ${messageOf(error)}`, {}, { cause: error })
+    }
+  }
+
+  /**
+   * Read the provider-owned configuration document for in-app viewing and editing.
+   * @param signal - caller lifetime; abort cancels the read before returning.
+   * @returns file basename and raw YAML content without exposing Host directories.
+   * @throws RemoteError when no provider is mounted, preparation fails, or reading fails.
+   */
+  @Remote
+  async readSettingsDocument(signal: AbortSignal): Promise<SettingsDocumentContentValue> {
+    const settings = this.provider()
+    if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings document read was aborted', {})
+    try {
+      const path = await settings.prepareDocument()
+      if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings document read was aborted', {})
+      const content = await settings.readDocument()
+      if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings document read was aborted', {})
+      return { fileName: basename(path), content }
+    } catch (error: unknown) {
+      if (error instanceof RemoteError) throw error
+      if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings document read was aborted', {})
+      throw new RemoteError('gateway/internal', `settings document read failed: ${messageOf(error)}`, {}, { cause: error })
+    }
+  }
+
+  /**
+   * Validate, atomically persist, and reconcile edited configuration document text.
+   * @param content - full YAML text to write into the active profile patch.
+   * @param signal - caller lifetime; checked before beginning the write.
+   * @returns confirmation after Loader reconciliation succeeds.
+   * @throws RemoteError when the payload is invalid, cancelled, or rejected by YAML/Loader validation.
+   */
+  @Remote
+  async writeSettingsDocument(content: string, signal: AbortSignal): Promise<SettingsDocumentSaveValue> {
+    if (typeof content !== 'string') {
+      throw new RemoteError('gateway/bad-request', 'invalid payload for settings.writeSettingsDocument', {})
+    }
+    const settings = this.provider()
+    if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings document write was aborted', {})
+    try {
+      await settings.writeDocument(content)
+      return { saved: true }
+    } catch (error: unknown) {
+      if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings document write was aborted', {})
+      throw new RemoteError('settings/rejected', messageOf(error), { ns: 'document' }, { cause: error })
     }
   }
 

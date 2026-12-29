@@ -154,6 +154,19 @@ Source: [`packages/connector/cli-account/src/index.ts`](../../packages/connector
 Persist complete raw configs and profile rows, and apply them through the normal Loader path.
 
 ```ts cordis-catalog
+/** Read the current profile patch YAML text; an absent file reads as an empty sequence.
+ * @returns The stored YAML content.
+ */
+async readDocument(): Promise<string>
+
+/** Validate, atomically persist, and reconcile raw profile patch YAML text under the profile lock.
+ * Rejects syntax errors or non-sequence roots before touching disk, and restores the prior file and
+ * Loader state if reconciliation fails.
+ * @param content - Complete YAML document to save as the profile patch.
+ * @returns Fulfillment after Loader reconciliation completes.
+ */
+async writeDocument(content: string): Promise<void>
+
 /** Addressable profile rows; nested Includes have independent configuration ownership.
  * @returns Active entries with unique profile patch ids.
  */

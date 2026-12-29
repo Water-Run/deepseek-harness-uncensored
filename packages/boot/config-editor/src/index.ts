@@ -110,6 +110,64 @@ export class ConfigEditor extends Service {
   /** The profile patch edited by this service. */
   get documentPath(): string { return this.ownerContext.profileContext.patchPath }
 
+  /** Read the current profile patch YAML text; an absent file reads as an empty sequence.
+   * @returns The stored YAML content.
+   */
+  async readDocument(): Promise<string> {
+    try { return await readFile(this.documentPath, 'utf8') }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return '[]\n'
+      throw error
+    }
+  }
+
+  /** Validate, atomically persist, and reconcile raw profile patch YAML text under the profile lock.
+   * Rejects syntax errors or non-sequence roots before touching disk, and restores the prior file and
+   * Loader state if reconciliation fails.
+   * @param content - Complete YAML document to save as the profile patch.
+   * @returns Fulfillment after Loader reconciliation completes.
+   */
+  async writeDocument(content: string): Promise<void> {
+    await this.exclusive(async () => {
+      const document = parseDocument(content, {
+        customTags: [{ tag: 'tag:yaml.org,2002:js', resolve: (value: string) => value }],
+      })
+      if (document.errors[0] !== undefined) throw document.errors[0]
+      if (!isSeq(document.contents)) throw new Error('Profile patch must be a YAML sequence')
+      const parsed = parseEntryYaml(content) as PatchOptions[]
+      const path = this.documentPath
+      let before: string
+      try { before = await readFile(path, 'utf8') }
+      catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+        before = '[]\n'
+      }
+      const profile = this.ownerContext.profileContext
+      const beforePatches = readProfilePatches('dsh', profile)
+      const loaded = loadProfileDirectory('dsh', profile.dir, profile.installAnchor)
+      const patches = readProfilePatches('dsh', profile, { ...loaded, patches: parsed })
+      const disabledIds = new Set(parsed.filter(patch => patch.disabled === true && typeof patch.id === 'string').map(patch => patch.id as string))
+      const effective = flatten(composeEntries([patches]))
+      const requiredIds: string[] = []
+      for (const entry of this.entries()) {
+        if (entry.fiber?.state !== FiberState.ACTIVE || disabledIds.has(entry.options.id)) continue
+        const row = effective.find(candidate => candidate.id === entry.options.id)
+        if (row !== undefined) entry.fiber.resolveConfig(row.config ?? {})
+        requiredIds.push(entry.options.id)
+      }
+      await writeFileAtomic(path, content, { mode: 0o600 })
+      try {
+        await this.reconcile(patches, requiredIds)
+      } catch (error) {
+        await writeFileAtomic(path, before, { mode: 0o600 })
+        await this.reconcile(beforePatches).catch((restoreError: unknown) => {
+          this.ownerContext.logger.warn('Prior profile patches did not reconcile after a rejected document write', restoreError)
+        })
+        throw error
+      }
+    })
+  }
+
   /** Addressable profile rows; nested Includes have independent configuration ownership.
    * @returns Active entries with unique profile patch ids.
    */

@@ -276,6 +276,7 @@ function firstAt(rows: readonly Charge[], time: number): number {
 }
 
 /**
+ * Slice settlement-ordered rows within a half-open timestamp range.
  * @param rows - Rows in settlement order.
  * @param from - Inclusive lower bound.
  * @param to - Exclusive upper bound.
@@ -578,6 +579,7 @@ export class CostLedgerStore {
   }
 
   /**
+   * Decide whether an incoming Host frame requires a full history reload.
    * @param change - Next Host frame, before reading any changed rows.
    * @returns Whether the durable revision changed without naming the affected conversations.
    */

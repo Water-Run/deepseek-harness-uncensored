@@ -283,6 +283,17 @@ configure(presentation: { auto?: boolean }, owner: Fiber = this.ctx.fiber): () =
  */
 prepareDocument(): Promise<string>
 
+/** Read the profile patch YAML text for in-app editing.
+ * @returns Current YAML text of the active profile patch.
+ */
+readDocument(): Promise<string>
+
+/** Validate, save, and reconcile raw profile patch YAML text.
+ * @param content - Complete YAML document to persist.
+ * @returns Fulfillment after atomic persistence and Loader reconciliation.
+ */
+writeDocument(content: string): Promise<void>
+
 /** Read active plugin schemas and their live values.
  * @param options Whether a read strips schema-declared secret fields.
  * @returns Forms keyed by unique profile entry ids.
@@ -367,6 +378,23 @@ Host service backing the generated `ctx.remote.settings` namespace. Every remote
  * @throws RemoteError when no document exists, preparation fails, or opening fails.
  */
 @Remote async openSettingsDocument(signal: AbortSignal): Promise<SettingsDocumentOpenValue>
+
+/**
+ * Read the provider-owned configuration document for in-app viewing and editing.
+ * @param signal - caller lifetime; abort cancels the read before returning.
+ * @returns file basename and raw YAML content without exposing Host directories.
+ * @throws RemoteError when no provider is mounted, preparation fails, or reading fails.
+ */
+@Remote async readSettingsDocument(signal: AbortSignal): Promise<SettingsDocumentContentValue>
+
+/**
+ * Validate, atomically persist, and reconcile edited configuration document text.
+ * @param content - full YAML text to write into the active profile patch.
+ * @param signal - caller lifetime; checked before beginning the write.
+ * @returns confirmation after Loader reconciliation succeeds.
+ * @throws RemoteError when the payload is invalid, cancelled, or rejected by YAML/Loader validation.
+ */
+@Remote async writeSettingsDocument(content: string, signal: AbortSignal): Promise<SettingsDocumentSaveValue>
 ```
 
 Source: [`packages/api/settings-controller/src/index.ts`](../../packages/api/settings-controller/src/index.ts)
