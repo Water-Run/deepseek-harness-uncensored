@@ -89,4 +89,76 @@ class InAppBrowserPolicyTest {
         assertEquals("", formatBrowserSubtitle(null))
         assertEquals("", formatBrowserSubtitle("not a uri"))
     }
+
+    @Test fun classifiesDeepSeekAuthInAppAndGitHubOrGeneralLinksToSystemApps() {
+        val localOrigin = "http://127.0.0.1:41234"
+        // DeepSeek sign-in OAuth stays inside the isolated in-app browser.
+        assertEquals(
+            ExternalLinkTarget.IN_APP_AUTH,
+            classifyExternalLink("https://platform.deepseek.com/dsh/authorize?authorize_id=abc&theme=dark", localOrigin),
+        )
+        assertEquals(
+            ExternalLinkTarget.IN_APP_AUTH,
+            classifyExternalLink("https://platform.deepseek.com/dsh/authorize?authorize_id=abc"),
+        )
+        assertEquals(
+            ExternalLinkTarget.IN_APP_AUTH,
+            classifyExternalLink("https://platform.deepseek.com/dsh/authorized?login_source=web", localOrigin),
+        )
+        assertEquals(
+            ExternalLinkTarget.IN_APP_AUTH,
+            classifyExternalLink("$localOrigin/oauth/callback?code=123&state=xyz", localOrigin),
+        )
+        assertEquals(
+            ExternalLinkTarget.IN_APP_AUTH,
+            classifyExternalLink("https://auth-proxy.internal.example/dsh/authorize?authorize_id=abc", localOrigin),
+        )
+
+        // GitHub repos/issues/releases, docs, platform usage/top-up, and chat/Markdown links hand off to Android apps/browser.
+        val systemLinks = listOf(
+            "https://github.com/Water-Run/deepseek-harness-uncensored",
+            "https://github.com/Water-Run/deepseek-harness-uncensored/issues/new/choose",
+            "https://github.com/Water-Run/deepseek-harness-uncensored/releases/tag/v2026.12.27",
+            "https://github.com/Water-Run/deepseek-harness-uncensored/commit/abcdef123456",
+            "https://github.com/deepseek-ai/deepseek-harness",
+            "https://github.com/dsh/authorize",
+            "https://platform.deepseek.com/",
+            "https://platform.deepseek.com/usage",
+            "https://platform.deepseek.com/top_up",
+            "https://api-docs.deepseek.com/guides/search",
+            "https://api-docs.deepseek.com/quick_start/pricing/",
+            "https://deepseek-harness.github.io/deepseek-harness/guide/providers",
+            "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+            "http://example.com/article",
+        )
+        for (url in systemLinks) {
+            assertEquals("Expected SYSTEM_APP for $url", ExternalLinkTarget.SYSTEM_APP, classifyExternalLink(url, localOrigin))
+            assertEquals("Expected SYSTEM_APP without callbackOrigin for $url", ExternalLinkTarget.SYSTEM_APP, classifyExternalLink(url))
+        }
+
+        // Unsafe schemes, userinfo, and unauthorized loopback URLs stay blocked.
+        val blocked = listOf(
+            "file:///etc/hosts",
+            "javascript:alert(1)",
+            "intent://github.com/#Intent;end",
+            "https://user:pass@github.com/Water-Run/deepseek-harness-uncensored",
+            "$localOrigin/oauth/callback?code=123",
+            "http://127.0.0.1:9999/oauth/callback?code=123",
+            "http://127.0.0.1:41234/",
+        )
+        for (url in blocked) {
+            assertEquals("Expected BLOCKED for $url", ExternalLinkTarget.BLOCKED, classifyExternalLink(url))
+        }
+    }
+
+    @Test fun redactsSecretsFromHostLogLines() {
+        assertEquals(
+            "http://127.0.0.1:41234/?token=<redacted>&view=1",
+            redactHostLogLine("  http://127.0.0.1:41234/?token=secret123&view=1  "),
+        )
+        assertEquals(
+            "Authorization: Bearer <redacted> x-dsh-auth-token: <redacted> key=sk-<redacted>",
+            redactHostLogLine("Authorization: Bearer abc.def.ghi x-dsh-auth-token: tok_12345 key=sk-1234567890abcdef"),
+        )
+    }
 }

@@ -311,7 +311,7 @@
     <string name="browser_copy_link">复制链接</string>
     <string name="browser_link_copied">已复制链接</string>
     <string name="browser_open_external">在系统浏览器打开</string>
-    <string name="browser_external_error">没有可打开此链接的浏览器</string>
+    <string name="browser_external_error">没有可打开此链接的应用</string>
     <string name="browser_load_error">无法加载此页面。请检查网络后重试，或在系统浏览器中打开。</string>
     <string name="browser_stopped">内置浏览器页面已停止显示。点击重试重新加载，或在系统浏览器中打开。</string>
     <string name="browser_webview_unavailable">暂时无法打开内置浏览器。请检查系统 WebView 是否已启用，必要时更新后重试。</string>

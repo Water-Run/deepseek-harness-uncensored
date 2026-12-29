@@ -292,15 +292,24 @@ class MainActivity : ComponentActivity() {
     }
 
     internal fun openBrowser(address: Uri) {
-        if (!isAllowedBrowserUrl(address.toString())) {
-            val scheme = address.scheme?.lowercase()
-            if (scheme == "http" || scheme == "https") notice(getString(R.string.browser_blocked))
-            return
+        when (classifyExternalLink(address.toString())) {
+            ExternalLinkTarget.IN_APP_AUTH -> {
+                window.decorView.windowToken?.let { token ->
+                    getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(token, 0)
+                }
+                browser.open(address, notifyOnBlocked = true)
+            }
+            ExternalLinkTarget.SYSTEM_APP -> {
+                window.decorView.windowToken?.let { token ->
+                    getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(token, 0)
+                }
+                openInSystemBrowser(this, address)
+            }
+            ExternalLinkTarget.BLOCKED -> {
+                val scheme = address.scheme?.lowercase()
+                if (scheme == "http" || scheme == "https") notice(getString(R.string.browser_blocked))
+            }
         }
-        window.decorView.windowToken?.let { token ->
-            getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(token, 0)
-        }
-        browser.open(address, notifyOnBlocked = true)
     }
 
     internal fun openBrowserPopup(result: Message, callbackOrigin: String?): Boolean {

@@ -298,5 +298,6 @@ class Images(unittest.TestCase):
         full_script = distro.call_args_list[1].args[-1]
         self.assertNotIn("valkey-server", core_script)
         self.assertIn("valkey-server", full_script)
+        self.assertIn("Intl.Segmenter", full_script)
         self.assertIn("fastfetch", full_script)
         self.assertIn("btop", full_script)

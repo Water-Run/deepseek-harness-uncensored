@@ -95,7 +95,7 @@ class PackagingTests(unittest.TestCase):
                 self.assertRegex(checksum, r"^[0-9a-f]{64}$")
                 self.assertTrue(filename.endswith((f".{arch}.rpm", ".noarch.rpm")))
             names = {name.rsplit("-", 2)[0] for name, _, _ in packages}
-            self.assertTrue({"fish", "nodejs24", "nodejs24-npm", "git-core", "python3-pip", "python3-devel",
+            self.assertTrue({"fish", "nodejs24", "nodejs24-full-i18n", "nodejs24-npm", "git-core", "python3-pip", "python3-devel",
                              "openssh-clients", "ripgrep", "jq", "fd-find", "tmux", "sqlite", "sqlite-devel",
                              "valkey", "postgresql", "mariadb", "fastfetch", "btop", "neovim", "bat", "fzf",
                              "zoxide", "eza", "git-delta", "lazygit", "just", "yq", "uv", "ruff", "ruby",

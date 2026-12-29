@@ -38,7 +38,18 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 private const val OAUTH_CALLBACK_PATH = "/oauth/callback"
+private const val OAUTH_AUTHORIZE_PATH = "/dsh/authorize"
 private const val OAUTH_AUTHORIZED_PATH = "/dsh/authorized"
+
+/** Destination policy for external HTTP(S) links opened from Develop or Files. */
+internal enum class ExternalLinkTarget {
+    /** DeepSeek sign-in authorization and loopback OAuth callback handled in the isolated in-app browser. */
+    IN_APP_AUTH,
+    /** General external HTTP(S) URLs (GitHub, docs, console, chat/Markdown links) handed to installed apps or system browser. */
+    SYSTEM_APP,
+    /** Disallowed scheme, userinfo, malformed authority, or unauthorized loopback target. */
+    BLOCKED,
+}
 
 private fun parseIpv6Bytes(raw: String): ByteArray? {
     val host = raw.lowercase(Locale.ROOT)
@@ -204,6 +215,45 @@ internal fun isOAuthAuthorizedCompletion(raw: String?): Boolean {
     return (scheme == "https" || scheme == "http") && !isLoopbackHost(host) && uri.rawPath == OAUTH_AUTHORIZED_PATH
 }
 
+private fun isDeepSeekAuthHost(rawHost: String): Boolean {
+    val host = rawHost.lowercase(Locale.ROOT).trimEnd('.')
+    return host == "platform.deepseek.com" || host.endsWith(".deepseek.com")
+}
+
+private fun hasAuthQueryHint(raw: String): Boolean {
+    val query = raw.substringAfter('?', "").substringBefore('#')
+    if (query.isEmpty()) return false
+    return query.split('&').any { pair ->
+        val key = pair.substringBefore('=').lowercase(Locale.ROOT)
+        key == "authorize_id" || key == "state" || key == "code_challenge" || key == "redirect_uri" || key == "login_source"
+    }
+}
+
+/**
+ * Identify URLs that belong to the in-app DeepSeek OAuth sign-in flow rather than general external navigation.
+ * GitHub repositories, documentation, platform usage/top-up pages, and chat or Markdown links stay false so
+ * Android routes them to the installed target app (such as GitHub) or system browser.
+ */
+internal fun isInAppAuthUrl(raw: String?, callbackOrigin: String? = null): Boolean {
+    val normalized = normalizeAllowedBrowserUrl(raw, callbackOrigin) ?: return false
+    if (isLoopbackOAuthCallback(normalized, callbackOrigin)) return true
+    val uri = splitHeadUri(normalized) ?: return false
+    val scheme = uri.scheme?.lowercase(Locale.ROOT) ?: return false
+    val host = uri.host ?: return false
+    val path = uri.rawPath
+    if (path != OAUTH_AUTHORIZE_PATH && path != OAUTH_AUTHORIZED_PATH) return false
+    if (scheme == "https" && isDeepSeekAuthHost(host)) return true
+    // Support custom HTTPS platformOrigin development proxies only when launched from an active local auth flow.
+    return !callbackOrigin.isNullOrBlank() && scheme == "https" && hasAuthQueryHint(normalized)
+}
+
+/** Classify an external link into in-app OAuth, system app/browser handoff, or blocked. */
+internal fun classifyExternalLink(raw: String?, callbackOrigin: String? = null): ExternalLinkTarget {
+    val normalized = normalizeAllowedBrowserUrl(raw, callbackOrigin) ?: return ExternalLinkTarget.BLOCKED
+    return if (isInAppAuthUrl(normalized, callbackOrigin)) ExternalLinkTarget.IN_APP_AUTH
+    else ExternalLinkTarget.SYSTEM_APP
+}
+
 /** Format a compact scheme and host subtitle for the in-app browser toolbar. */
 internal fun formatBrowserSubtitle(raw: String?): String {
     val trimmed = raw?.trim() ?: return ""
@@ -215,10 +265,12 @@ internal fun formatBrowserSubtitle(raw: String?): String {
     return "$prefix · $host"
 }
 
-/** Open a verified external HTTP(S) URL in the device's system browser. */
+/** Open a verified external HTTP(S) URL via Android App Links (e.g. GitHub app) or the system browser. */
 internal fun openInSystemBrowser(context: Context, address: Uri): Boolean {
     val normalized = normalizeAllowedBrowserUrl(address.toString()) ?: return false
-    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(normalized)).addCategory(Intent.CATEGORY_BROWSABLE)
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(normalized)).addCategory(Intent.CATEGORY_BROWSABLE).apply {
+        if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
     return try {
         context.startActivity(intent)
         true
@@ -288,6 +340,7 @@ internal class InAppBrowser(
     private var pageTitle: String? = null
     private var problem: Int? = null
     private var receivedValidNavigation = false
+    private var deferredPopup = false
     private var oauthCallbackSeen = false
     private var oauthCompleted = false
     private var cutoutLeft = 0
@@ -388,6 +441,7 @@ internal class InAppBrowser(
             return false
         }
         receivedValidNavigation = true
+        deferredPopup = false
         showOverlay()
         page.loadUrl(normalized)
         return true
@@ -396,12 +450,15 @@ internal class InAppBrowser(
     /**
      * Attach a `WebChromeClient.onCreateWindow` popup transport (for example `BrowserLogin`
      * opening `about:blank` before `location.replace(authorizeUrl)` or `target="_blank"`).
+     * Keeps the overlay hidden until the first real target URL arrives so non-auth links
+     * (such as GitHub repos or documentation) hand off directly to Android apps or the system
+     * browser without flashing the in-app browser.
      */
     fun attachPopup(result: Message, callbackOrigin: String?): Boolean {
         val transport = result.obj as? WebView.WebViewTransport ?: return false
         val page = prepareSession(callbackOrigin, null) ?: return false
         receivedValidNavigation = false
-        showOverlay()
+        deferredPopup = true
         transport.webView = page
         result.sendToTarget()
         return true
@@ -445,6 +502,7 @@ internal class InAppBrowser(
         pageTitle = null
         problem = null
         receivedValidNavigation = false
+        deferredPopup = false
         oauthCallbackSeen = false
         oauthCompleted = false
         progress.visibility = GONE
@@ -517,6 +575,31 @@ internal class InAppBrowser(
         // Enable third-party cookies only on this isolated browser WebView for sign-in and captcha compatibility.
         CookieManager.getInstance().setAcceptThirdPartyCookies(page, true)
         page.webViewClient = object : WebViewClient() {
+            private fun routeDeferredPopup(view: WebView, target: String): ExternalLinkTarget {
+                val destination = classifyExternalLink(target, callbackOrigin)
+                deferredPopup = false
+                when (destination) {
+                    ExternalLinkTarget.IN_APP_AUTH -> {
+                        val normalized = normalizeAllowedBrowserUrl(target, callbackOrigin)
+                        if (normalized != null) {
+                            if (isLoopbackOAuthCallback(normalized, callbackOrigin)) oauthCallbackSeen = true
+                            if (requestedUrl == null) requestedUrl = normalized
+                        }
+                        showOverlay()
+                    }
+                    ExternalLinkTarget.SYSTEM_APP -> {
+                        val normalized = normalizeAllowedBrowserUrl(target)
+                        if (normalized != null) openInSystemBrowser(context, Uri.parse(normalized))
+                        post { if (view === webView) close() }
+                    }
+                    ExternalLinkTarget.BLOCKED -> {
+                        context.notice(context.getString(R.string.browser_blocked))
+                        post { if (view === webView) close() }
+                    }
+                }
+                return destination
+            }
+
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val target = request.url.toString()
                 val scheme = request.url.scheme?.lowercase(Locale.ROOT)
@@ -535,6 +618,9 @@ internal class InAppBrowser(
                 if (!request.isForMainFrame) {
                     return !isAllowedBrowserUrl(target, callbackOrigin = null)
                 }
+                if (deferredPopup) {
+                    return routeDeferredPopup(view, target) != ExternalLinkTarget.IN_APP_AUTH
+                }
                 val normalized = normalizeAllowedBrowserUrl(target, callbackOrigin)
                 if (normalized != null) {
                     if (isLoopbackOAuthCallback(normalized, callbackOrigin)) oauthCallbackSeen = true
@@ -548,6 +634,13 @@ internal class InAppBrowser(
 
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                 if (view !== webView) return
+                if (deferredPopup && url != null && url != "about:blank") {
+                    val routed = routeDeferredPopup(view, url)
+                    if (routed != ExternalLinkTarget.IN_APP_AUTH) {
+                        view.stopLoading()
+                        return
+                    }
+                }
                 if (url != null && url != "about:blank" && isAllowedBrowserUrl(url, callbackOrigin)) {
                     receivedValidNavigation = true
                     currentUrl = url

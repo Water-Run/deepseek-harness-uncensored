@@ -318,6 +318,8 @@ def verify(directory, scratch, check_bundled=False):
             "; for cmd in lua luajit gcc g++ make cmake ninja zig rustc cargo go ruby uv ruff "
             "sqlite3 psql mariadb valkey-server fastfetch btop nvim; "
             "do test -x /usr/bin/$cmd; done; "
+            "/usr/bin/node -e 'const s = [...new Intl.Segmenter(\"zh-CN\", {granularity: \"grapheme\"}).segment(\"你好\")]; "
+            "if (s.length !== 2) process.exit(1)'; "
             "/usr/bin/lua -e 'assert(6*7==42)'; /usr/bin/zig version >/dev/null; "
             "/usr/bin/rustc --version >/dev/null; /usr/bin/go version >/dev/null"
         )
