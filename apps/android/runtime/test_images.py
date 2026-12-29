@@ -273,6 +273,7 @@ class Images(unittest.TestCase):
         fastfetch = stage / "containers" / images.CONTAINER / "rootfs/usr/bin/fastfetch"
         fastfetch.parent.mkdir(parents=True)
         fastfetch.write_text("#!/bin/sh\n")
+        (fastfetch.parent / "gdb.minimal").write_text("#!/bin/sh\n")
         pkg_zip = stage / "packages.zip"
         with zipfile.ZipFile(pkg_zip, "w") as archive:
             archive.writestr("sample.rpm", b"signed package")
@@ -285,6 +286,7 @@ class Images(unittest.TestCase):
         self.assertFalse((stage / "rpms").exists())
         if os.name == "posix":
             self.assertTrue((stage / "containers" / images.CONTAINER / "rootfs/usr/local/bin/neofetch").is_symlink())
+            self.assertTrue((stage / "containers" / images.CONTAINER / "rootfs/usr/local/bin/gdb").is_symlink())
 
     def test_verify_requires_bundled_tools_only_on_prepare_not_legacy_rollback(self):
         stage = self.directory / "verify-stage"

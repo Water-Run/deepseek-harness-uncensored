@@ -413,7 +413,7 @@ internal class FilesPanel(
             title: String,
             subtitle: String? = null,
             selected: Boolean = false,
-            trailingCheck: Boolean = false,
+            toggleState: Boolean? = null,
             action: () -> Unit,
         ) {
             val row = context.row().apply {
@@ -445,12 +445,25 @@ internal class FilesPanel(
                 }
             }
             row.item(textCol, 0, WRAP, 1f)
-            if (trailingCheck) {
-                val check = ImageView(context).apply {
-                    setImageResource(R.drawable.ic_check)
-                    setColorFilter(palette.accent)
+            if (toggleState != null) {
+                val box = FrameLayout(context).apply {
+                    round(
+                        fill = if (toggleState) palette.accent else Color.TRANSPARENT,
+                        radius = 6,
+                        strokeColor = if (toggleState) palette.accent else palette.minor,
+                        strokeDp = 1.5f,
+                    )
+                    if (toggleState) {
+                        addView(
+                            ImageView(context).apply {
+                                setImageResource(R.drawable.ic_check)
+                                setColorFilter(palette.onAccent)
+                            },
+                            FrameLayout.LayoutParams(context.dp(13), context.dp(13), Gravity.CENTER),
+                        )
+                    }
                 }
-                row.item(check, context.dp(18), context.dp(18))
+                row.item(box, context.dp(18), context.dp(18))
             }
             drawerBody.item(row)
             drawerBody.item(View(context), FILL, context.dp(2))
@@ -510,7 +523,7 @@ internal class FilesPanel(
             iconRes = R.drawable.ic_filter,
             title = context.getString(R.string.show_hidden),
             selected = hidden,
-            trailingCheck = hidden,
+            toggleState = hidden,
         ) {
             hidden = !hidden
             prefs.edit().putBoolean("hidden", hidden).apply()
@@ -550,7 +563,7 @@ internal class FilesPanel(
             iconRes = R.drawable.ic_sort,
             title = context.getString(R.string.descending),
             selected = descending,
-            trailingCheck = descending,
+            toggleState = descending,
         ) {
             descending = !descending
             prefs.edit().putBoolean("descending", descending).apply()
@@ -805,7 +818,7 @@ internal class FilesPanel(
                 }, 0, FILL, 1f)
                 bar.item(context.icon(R.drawable.ic_copy, R.string.copy, palette) { collect(false) }, WRAP)
                 bar.item(context.icon(R.drawable.ic_delete, R.string.remove, palette) { remove(selection.toList()) }, WRAP)
-                bar.item(context.icon(R.drawable.ic_more_vertical, R.string.actions, palette) { menuFor(it, selection.toList()) }, WRAP)
+                bar.item(context.icon(R.drawable.ic_more_horizontal, R.string.actions, palette) { menuFor(it, selection.toList()) }, WRAP)
                 return
             }
         }
@@ -863,7 +876,7 @@ internal class FilesPanel(
                 imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
             }, WRAP)
         }
-        bar.item(context.icon(R.drawable.ic_more_vertical, R.string.actions, palette) { locations(it) }.apply {
+        bar.item(context.icon(R.drawable.ic_more_horizontal, R.string.actions, palette) { locations(it) }.apply {
             imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
         }, WRAP)
     }

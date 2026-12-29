@@ -148,7 +148,7 @@ internal class Viewer(
             pageButton("›", R.string.page_forward, 1)
         }
         if (player != null) bar.item(context.button(context.getString(R.string.speed), palette) { speed(bar) }, WRAP)
-        bar.item(context.icon(R.drawable.ic_more_vertical, R.string.actions, palette) { anchor ->
+        bar.item(context.icon(R.drawable.ic_more_horizontal, R.string.actions, palette) { anchor ->
             val entry = code
             if (entry == null || !editing) menu(anchor, listOf(path)) else context.popup(anchor, palette) {
                 option(context.getString(R.string.undo)) { if (entry.editor.canUndo()) entry.editor.undo() }

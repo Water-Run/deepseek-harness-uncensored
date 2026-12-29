@@ -24,7 +24,7 @@ internal fun Context.showToolbox(palette: Palette, paths: RuntimePaths, insert: 
             "shfmt --version", "grep --help", "find --help", "sed --help", "gawk --version"),
         R.string.tools_terminal to listOf("fastfetch", "neofetch", "btop --version", "htop --version", "nvim --version",
             "tmux -V", "ncdu --version", "duf --version", "lsof -v", "strace --version", "tree -L 2", "tig --version",
-            "nano --version", "vi --version", "patch --version", "7zz i", "zstd --version", "tar --version",
+            "nano --version", "vi --version", "patch --version", "7z i", "zstd --version", "tar --version",
             "zip -v", "unzip -v", "xz --version", "bc --version"),
         R.string.tools_linux to listOf("cat /etc/fedora-release", "dnf --version", "rpm -qa", "uname -m"),
     )
@@ -41,17 +41,21 @@ internal fun Context.showToolbox(palette: Palette, paths: RuntimePaths, insert: 
         if (section == R.string.tools_linux) form.item(label(getString(R.string.proot_info), palette.minor, 12f))
         for (command in examples) {
             val name = command.substringBefore(' ')
-            val installed = paths.linux?.let {
+            val hasBinary = paths.linux?.let {
                 File(it, "usr/bin/$name").canExecute() || File(it, "usr/local/bin/$name").canExecute()
             } == true || File(paths.host, "bin/$name").canExecute()
-            val item = button(command, palette) { dialog.dismiss(); insert(command) }
+            val gdbMinimalFallback = !hasBinary && name == "gdb" &&
+                paths.linux?.let { File(it, "usr/bin/gdb.minimal").canExecute() } == true
+            val resolvedCommand = if (gdbMinimalFallback) command.replaceFirst("gdb", "gdb.minimal") else command
+            val installed = hasBinary || gdbMinimalFallback
+            val item = button(resolvedCommand, palette) { dialog.dismiss(); insert(resolvedCommand) }
             item.typeface = Typeface.MONOSPACE
             item.gravity = Gravity.CENTER_VERTICAL
             item.round(palette.surface, ripple = true)
             item.isEnabled = installed
             if (!installed) {
                 item.setTextColor(palette.minor)
-                item.text = getString(R.string.terminal_status, command, getString(R.string.missing_tool))
+                item.text = getString(R.string.terminal_status, resolvedCommand, getString(R.string.missing_tool))
             }
             form.item(item)
             form.item(View(this), FILL, dp(3))

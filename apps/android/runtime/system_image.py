@@ -287,14 +287,15 @@ def provision(directory, scratch, target):
                "--setopt=install_weak_deps=False", "--setopt=best=False", "--setopt=tsflags=nodocs", "-y", "install", *packages)
     finally:
         shutil.rmtree(package_dir, ignore_errors=True)
-    if (base / "usr/bin/fastfetch").is_file():
-        bin_dir = base / "usr/local/bin"
-        bin_dir.mkdir(parents=True, exist_ok=True, mode=0o755)
-        alias = bin_dir / "neofetch"
-        if alias.is_symlink() or not alias.exists():
-            if alias.is_symlink():
-                alias.unlink()
-            os.symlink("../../bin/fastfetch", alias)
+    for source_name, alias_name in (("fastfetch", "neofetch"), ("gdb.minimal", "gdb")):
+        if (base / "usr/bin" / source_name).is_file():
+            bin_dir = base / "usr/local/bin"
+            bin_dir.mkdir(parents=True, exist_ok=True, mode=0o755)
+            alias = bin_dir / alias_name
+            if alias.is_symlink() or not alias.exists():
+                if alias.is_symlink():
+                    alias.unlink()
+                os.symlink(f"../../bin/{source_name}", alias)
     nim_archive = scratch / "nim.tar.xz"
     if nim_archive.is_file():
         print("DSHU nim", flush=True)

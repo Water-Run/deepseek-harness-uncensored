@@ -43,7 +43,7 @@
     <string name="preparing_label">Preparing the offline tools…</string>
     <string name="preparing_eta_hint">First setup or toolchain upgrades typically take 2–5 minutes. You can follow progress in the notification.</string>
     <string name="maintaining_eta_hint">Backup and restore typically take 1–4 minutes. Keep the app running until finished.</string>
-    <string name="launching_eta_hint">Starting the local service, usually takes a few seconds.</string>
+    <string name="launching_eta_hint">Usually takes just a few seconds.</string>
     <string name="launching">Starting the local service…</string>
     <string name="failed">Local service unavailable (%1$s)</string>
     <string name="retry">Retry</string>

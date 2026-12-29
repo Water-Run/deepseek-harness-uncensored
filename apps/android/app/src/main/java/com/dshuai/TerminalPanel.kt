@@ -535,13 +535,13 @@ internal class TerminalPanel(
                 minHeight = context.dp(28)
                 setPadding(context.dp(8), 0, context.dp(8), 0)
                 round(
-                    fill = if (imeActive) palette.accent else palette.surface,
-                    radius = 9,
+                    fill = if (imeActive) palette.selected else palette.surface,
+                    radius = 10,
                     ripple = true,
                     strokeColor = if (imeActive) palette.accent else palette.hairline,
                     strokeDp = 1f,
                 )
-                setTextColor(if (imeActive) palette.onAccent else palette.ink)
+                setTextColor(if (imeActive) palette.accent else palette.minor)
                 contentDescription = context.getString(R.string.terminal_text_mode)
                 tooltipText = "${context.getString(R.string.terminal_text_mode)} (Ctrl+Shift+I)"
             }
@@ -555,7 +555,7 @@ internal class TerminalPanel(
             imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
         }, WRAP)
         if (current != null) {
-            tabs.item(context.icon(R.drawable.ic_more_vertical, R.string.actions, palette) { options(it, current) }.apply {
+            tabs.item(context.icon(R.drawable.ic_more_horizontal, R.string.actions, palette) { options(it, current) }.apply {
                 imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
             }, WRAP)
             if (terminal.mTermSession !== current) {
@@ -656,7 +656,7 @@ internal class TerminalPanel(
         key("↓", KeyEvent.KEYCODE_DPAD_DOWN)
         key("↑", KeyEvent.KEYCODE_DPAD_UP)
         key("→", KeyEvent.KEYCODE_DPAD_RIGHT)
-        cap(context.getString(R.string.terminal_ime), terminal.textInput) { toggleTextInput() }
+        if (sideKeys) cap(context.getString(R.string.terminal_ime), terminal.textInput) { toggleTextInput() }
         cap("^C") { sendInterrupt() }
         for (symbol in listOf("/", "-", "|", "~", "_", "$", ":", "&")) {
             cap(symbol) { sendExtraSymbol(symbol) }
