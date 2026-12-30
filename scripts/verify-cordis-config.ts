@@ -37,6 +37,7 @@ const root = resolve(import.meta.dirname, '..')
 // resolve from apps/cli.
 const appOverlayFiles = new Set([
   ...globSync('apps/cli/config/examples/**/*.yml', { cwd: root }),
+  'apps/android/runtime/android.overlay.yml',
 ])
 const metadataFields = ['id', 'name', 'group', 'inject', 'intercept', 'isolate'] as const
 
@@ -549,7 +550,7 @@ export function metadataExpressionErrors(entry: Record<string, unknown>, path: s
   const disabled = entry.disabled
   if (disabled !== undefined) {
     if (isJsExpr(disabled)) {
-      const detail = disabledExpressionProblem(disabled.__jsExpr)
+      const detail = expressionSyntaxProblem(disabled.__jsExpr, 'disabled')
       if (detail !== undefined) problems.push(`${path}.disabled${detail}`)
     } else {
       // A non-expression value gates on Boolean() at mount; an expression
@@ -559,25 +560,51 @@ export function metadataExpressionErrors(entry: Record<string, unknown>, path: s
       for (const expressionPath of expressionPaths) problems.push(`${expressionPath}: !!js is not interpolated here`)
     }
   }
+  if ('config' in entry && !isCordisGroupEntry(entry)) {
+    const configExpressions: { readonly path: string; readonly expr: string }[] = []
+    collectExpressionNodes(entry.config, `${path}.config`, configExpressions)
+    for (const item of configExpressions) {
+      const detail = expressionSyntaxProblem(item.expr, 'config')
+      if (detail !== undefined) problems.push(`${item.path}${detail}`)
+    }
+  }
   return problems
 }
 
 /**
- * Parse-only validation of a `disabled` expression: the Loader evaluates it
- * at every mount decision, and a syntax error would fail the boot — rejecting
- * it here moves that failure to the earliest resolvable point.
+ * Parse-only validation of a `!!js` expression: the Loader evaluates it at
+ * mount or config interpolation, and a syntax error would fail the boot —
+ * rejecting it here moves that failure to the earliest resolvable point.
  * @param expression - the `!!js` expression text.
+ * @param role - `'disabled'` or `'config'` for diagnostic wording.
  * @returns the diagnostic suffix, or `undefined` when the expression parses.
  */
-function disabledExpressionProblem(expression: string): string | undefined {
+function expressionSyntaxProblem(expression: string, role: 'disabled' | 'config'): string | undefined {
   try {
     // Compilation only — constructing a Script does not execute its source.
     new Script(`(${expression})`)
     return undefined
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
-    return `: disabled expression does not parse: ${detail}`
+    return `: ${role} expression does not parse: ${detail}`
   }
+}
+
+function collectExpressionNodes(
+  value: unknown,
+  path: string,
+  output: { readonly path: string; readonly expr: string }[],
+): void {
+  if (isJsExpr(value)) {
+    output.push({ path, expr: value.__jsExpr })
+    return
+  }
+  if (isUnknownArray(value)) {
+    for (let index = 0; index < value.length; index++) collectExpressionNodes(value[index], `${path}[${index}]`, output)
+    return
+  }
+  if (!isRecord(value)) return
+  for (const [key, child] of Object.entries(value)) collectExpressionNodes(child, `${path}.${key}`, output)
 }
 
 function collectExpressionPaths(value: unknown, path: string, output: string[]): void {

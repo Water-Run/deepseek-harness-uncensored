@@ -94,6 +94,7 @@ export function MemoryManager(props: PropsRuntime<'shell.overlay'> & PropsLocale
   const state = props.useMemories(snapshot => snapshot)
   return <Modal
     open={state.managerOpen}
+    mobileFullscreen
     onClose={props.closeManager}
     title={t('rowTitle')}
     closeLabel={t('close')}

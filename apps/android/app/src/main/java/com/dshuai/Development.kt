@@ -879,7 +879,7 @@ internal class Development(
                         style.id = '__dshu_android_chrome';
                         style.textContent =
                           '[data-sidebar-drawer]{--dsh-frame-leading-clearance:0px !important;}' +
-                          '[data-sidebar-drawer] [data-sidebar-opener],[data-sidebar-drawer] [data-sidebar-toggle],body:has([data-mobile-rightbar="true"]) [data-sidebar-right-expand]{opacity:0 !important;pointer-events:none !important;width:0 !important;height:0 !important;padding:0 !important;margin:0 !important;border:0 !important;overflow:hidden !important;}';
+                          '[data-sidebar-drawer] [data-sidebar-opener],[data-sidebar-drawer] [data-sidebar-toggle],body:has([data-mobile-rightbar="true"]) [data-sidebar-right-expand],[data-sidebar-drawer] [data-sidebar-right-expand]{opacity:0 !important;pointer-events:none !important;width:0 !important;height:0 !important;padding:0 !important;margin:0 !important;border:0 !important;overflow:hidden !important;}';
                         (document.head || document.documentElement).appendChild(style);
                       }
                       let lastDialog = false;
@@ -936,7 +936,7 @@ internal class Development(
                         const inGlobalPanel = !!document.querySelector('[data-global-panel]');
                         const rightPanel = document.querySelector('[data-sidebar-right-panel]');
                         const rightOpen = !inGlobalPanel && !!(rightPanel && rightPanel.hasAttribute('data-sidebar-right-open'));
-                        const rightAvailable = !inGlobalPanel && !!(rightPanel && rightPanel.getAttribute('data-mobile-rightbar') === 'true');
+                        const rightAvailable = !inGlobalPanel && !!(rightPanel && (rightPanel.getAttribute('data-mobile-rightbar') === 'true' || sidebarAvailable));
                         if (lastRightOpen !== rightOpen || lastRightAvailable !== rightAvailable) {
                           lastRightOpen = rightOpen;
                           lastRightAvailable = rightAvailable;

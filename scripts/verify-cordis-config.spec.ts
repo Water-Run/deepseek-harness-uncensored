@@ -74,6 +74,14 @@ describe('verify-cordis-config metadata expressions', () => {
     expect(problems.some(problem => problem.includes('[0].disabled: disabled expression does not parse'))).toBe(true)
   })
 
+  it('rejects a config !!js expression that does not parse as JavaScript', () => {
+    const problems = metadataExpressionErrors(
+      { id: 'workspace-controller', config: { documentsDirectory: { __jsExpr: 'process.env.HOME ?' } } },
+      '[0]',
+    )
+    expect(problems.some(problem => problem.includes('[0].config.documentsDirectory: config expression does not parse'))).toBe(true)
+  })
+
   it('parses the shipped Android overlay and rejects unquoted ternary !!js scalars', () => {
     const parsed = loadCordisYaml(readFileSync(join(import.meta.dirname, '..', 'apps/android/runtime/android.overlay.yml'), 'utf8'))
     expect(Array.isArray(parsed)).toBe(true)

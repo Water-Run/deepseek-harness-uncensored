@@ -176,7 +176,7 @@ class PanelsTest {
     private fun withPanels(test: (ActivityScenario<MainActivity>, WebView, PtyView) -> Unit) {
         val context = instrumentation.targetContext
         val saved = prefs.all
-        prefs.edit().remove("terminal").remove("files").putBoolean("paired", false).putBoolean("fullSwipe", true).apply()
+        prefs.edit().remove("terminal").remove("files").putBoolean("fullSwipe", true).apply()
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         try {
             var restarted = false
@@ -205,7 +205,7 @@ class PanelsTest {
                 scenario.close()
             }
             prefs.edit().apply {
-                for (name in listOf("terminal", "files", "paired", "fullSwipe")) {
+                for (name in listOf("terminal", "files", "fullSwipe")) {
                     val previous = saved[name]
                     if (previous is Boolean) putBoolean(name, previous) else remove(name)
                 }

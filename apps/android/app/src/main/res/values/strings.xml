@@ -55,8 +55,6 @@
     <string name="terminal">Terminal</string>
     <string name="files">Files</string>
     <string name="actions">More options</string>
-    <string name="split">Side by side</string>
-    <string name="wide">Use a window at least 840 dp wide</string>
     <string name="swipe">Swipe anywhere to switch panels</string>
     <string name="shortcuts">Keyboard shortcuts</string>
     <string name="connect">Connect to desktop</string>
@@ -76,7 +74,6 @@
     <string name="shortcut_section_terminal">Terminal input &amp; view</string>
     <string name="shortcut_section_files">Files &amp; preview</string>
     <string name="shortcut_desc_switch_panel">Switch to %1$s</string>
-    <string name="shortcut_desc_split">Toggle side-by-side view</string>
     <string name="shortcut_desc_new_terminal">New terminal window</string>
     <string name="shortcut_desc_close_terminal">Close current terminal</string>
     <string name="shortcut_desc_window_list">Toggle window list</string>
@@ -237,7 +234,6 @@
     <string name="close_terminals">Turn off the terminal and close all its windows? Running shell commands will stop.</string>
     <string name="disable">Turn off</string>
     <string name="develop_short">Dev</string>
-    <string name="shortcut_toggle">Ctrl + Alt + B   ·   Side by side</string>
     <string name="shortcut_edit">Ctrl + S   ·   Save file\nCtrl + F   ·   Find\nPgUp / PgDn   ·   Previous / next image or PDF page\nCtrl + Plus / Minus / 0   ·   Zoom in / out / fit</string>
     <string name="shortcut_terminal">Ctrl + Shift + T / W   ·   Open / close a terminal\nCtrl + Shift + C / V   ·   Copy / paste</string>
     <string name="directory_missing">Directory unavailable. Refresh the list and try again.</string>

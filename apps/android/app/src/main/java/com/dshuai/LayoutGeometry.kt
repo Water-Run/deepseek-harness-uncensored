@@ -45,7 +45,7 @@ internal data class TerminalChromeSpec(
 /**
  * Compute top-bar or side-rail sizing for the panel switcher.
  * Portrait centers tabs optically while keeping ultra-narrow windows legible; compact phone landscape
- * tightens vertical chrome; tablet widths reserve balanced room for the side-by-side toggle.
+ * tightens vertical chrome; tablet widths scale tabs cleanly inside the single-panel header.
  */
 internal fun headerLayoutSpec(
     availableWidthDp: Int,

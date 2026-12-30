@@ -93,6 +93,18 @@ class PackagingTests(unittest.TestCase):
         self.assertIn("id: workspace-controller", overlay)
         self.assertIn('documentsDirectory: !!js "process.env.HOME ? `${process.env.HOME}/work` : undefined"', overlay)
 
+    def test_runtime_scripts_compile_and_keep_unix_line_endings(self):
+        runtime = ANDROID / "runtime"
+        for name in ("supervise.py", "documents.py", "system_image.py", "home_backup.py"):
+            source = (runtime / name).read_bytes()
+            self.assertNotIn(b"\r\n", source, f"{name} must use LF line endings")
+            compile(source, name, "exec")
+        for name in ("fedora.sh", "dsh.sh", "fish_prompt.fish", "android.overlay.yml"):
+            self.assertNotIn(b"\r\n", (runtime / name).read_bytes(), f"{name} must use LF line endings")
+        for wrapper, script in host.CLI_WRAPPERS.items():
+            self.assertNotIn("\r\n", script, f"{wrapper} must use LF line endings")
+            self.assertTrue(script.startswith("#!/bin/sh\n"), f"{wrapper} must start with #!/bin/sh")
+
     def test_lock_contains_both_toolchains_without_external_paths(self):
         rows = (ANDROID / "runtime/termux.lock").read_text().splitlines()
         self.assertEqual(rows, sorted(set(rows), key=lambda row: row.split()[1]))
