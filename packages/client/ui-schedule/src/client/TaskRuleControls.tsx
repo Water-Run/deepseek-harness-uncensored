@@ -85,6 +85,7 @@ export function RuleStepper({ id, min, max, value, disabled, increaseLabel, decr
       id={id}
       className={clsx(css.ruleInput, css.ruleControl, css.ruleIntervalInput)}
       type="number"
+      inputMode="numeric"
       min={min}
       max={max}
       step={1}

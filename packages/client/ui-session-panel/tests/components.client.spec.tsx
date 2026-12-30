@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react'
 import { useRef, type ReactNode } from 'react'
-import { Tooltip, useModalLayer } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { MOBILE_SHEET_QUERY, Tooltip, useModalLayer } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { SlotTestRuntime, bindSnapshotSelector, contextMenuHook, makeTranslate, responsiveHooks } from '@deepseek-ai/dsh-client-test-runtime'
 import type { FactoryComponentPropsOf } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -474,6 +474,35 @@ describe('SessionPanel', () => {
     } finally {
       toggle.remove()
       menu.remove()
+    }
+  })
+
+  it('presents the overlay as a portaled Material 3 bottom sheet on narrow touch viewports', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('matchMedia', vi.fn((query: string) => ({
+      media: query,
+      matches: query === MOBILE_SHEET_QUERY,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })))
+    try {
+      const { props, closeOverlay } = panelProps(false, { pinned: true, overlay: SID })
+      const view = render(<SessionPanel {...props} />)
+      const sheet = document.querySelector<HTMLElement>('[data-mobile-sheet="true"]')
+      expect(sheet).not.toBeNull()
+      expect(sheet?.getAttribute('data-session-panel')).toBe('overlay')
+      expect(screen.getByText('会话面板')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: '隐藏会话面板' }))
+      expect(closeOverlay).toHaveBeenCalledWith(SID)
+
+      const closed = panelProps(false, { pinned: true, overlay: null })
+      view.rerender(<SessionPanel {...closed.props} />)
+      expect(sheet?.hasAttribute('data-exiting')).toBe(true)
+      act(() => { vi.advanceTimersByTime(220) })
+      expect(document.querySelector('[data-mobile-sheet="true"]')).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+      vi.useRealTimers()
     }
   })
 

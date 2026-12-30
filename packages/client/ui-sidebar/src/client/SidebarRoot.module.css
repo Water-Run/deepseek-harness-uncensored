@@ -893,10 +893,11 @@
   width: auto;
 }
 
-/* Short landscape viewports (such as phones held horizontally) have ~300px of
-   column height; tighten the collapsed rail rhythm and allow the middle icon
-   region to scroll instead of colliding with the footer balance control. */
-@media (max-height: 460px) {
+/* Short landscape viewports (such as phones held horizontally) have ~300–400px
+   of column height; tighten the collapsed rail rhythm and let the expanded
+   sidebar scroll as one unified column so workspaces and sessions are never
+   crushed to zero height between the pinned header and footer balance card. */
+@media (max-height: 480px) {
   .root.collapsed {
     padding: 6px 10px 4px;
   }
@@ -930,6 +931,52 @@
   .root.collapsed :where(:scope, *) .newSession {
     width: 32px;
     height: 32px;
+  }
+
+  .root:not(.collapsed) {
+    padding-block: 4px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .root:not(.collapsed) .logoRow {
+    height: 40px;
+    padding: 4px 0 4px 8px;
+  }
+
+  .root:not(.collapsed) .newSessionRow {
+    margin-bottom: 4px;
+  }
+
+  .root:not(.collapsed) .newSession {
+    height: 32px;
+    padding: 4px 10px;
+  }
+
+  .root:not(.collapsed) .scrollRegion {
+    container-type: normal;
+    flex: 1 0 auto;
+    margin-top: 2px;
+  }
+
+  .root:not(.collapsed) .scrollArea {
+    container-type: normal;
+    grid-template-rows: 4px max-content 2px max-content;
+    overflow: visible;
+  }
+
+  .root:not(.collapsed) .scrollFade {
+    display: none;
+  }
+
+  .root:not(.collapsed) .panelList {
+    margin-bottom: 4px;
+  }
+
+  .root:not(.collapsed) .panelRow {
+    min-height: 28px;
+    padding-block: 3px;
   }
 }
 

@@ -1,4 +1,5 @@
 /** Confirmation shown when this page reconnects to a Host running another release. */
+import { useRef } from 'react'
 import clsx from 'clsx'
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ClientReleaseChange, WebBootRelease } from '@deepseek-ai/dsh-client-modules/client'
@@ -60,13 +61,17 @@ function Transition({ label, from, to, done }: { label: string; from: string; to
  */
 export function HostReleasePrompt({ useReleaseChange, dismissRelease, reloadPage, t }: HostReleasePromptProps) {
   const change = useReleaseChange(value => value)
-  if (change === undefined) return null
+  const retained = useRef<ClientReleaseChange | undefined>(undefined)
+  if (change !== undefined) retained.current = change
+  const shown = change ?? retained.current
+  if (shown === undefined) return null
   const unknown = t('hostRelease.unknown')
-  const [serviceFrom, serviceTo] = transitionText(change.previous, change.host, unknown)
-  const [pageFrom, pageTo] = transitionText(change.page, change.host, unknown)
+  const [serviceFrom, serviceTo] = transitionText(shown.previous, shown.host, unknown)
+  const [pageFrom, pageTo] = transitionText(shown.page, shown.host, unknown)
   return (
     <Modal
-      open
+      open={change !== undefined}
+      mobileSheet
       title={t('hostRelease.title')}
       description={t('hostRelease.description')}
       closeLabel={t('hostRelease.later')}

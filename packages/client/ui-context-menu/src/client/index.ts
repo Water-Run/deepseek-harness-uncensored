@@ -41,7 +41,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
     /** Optional React rows for existing extension positions; data contributions need no renderer. */
     'contextMenu.content': { kind: 'keyed'; scope: 'root'; owner: { target: ContextMenuTarget; dismiss: () => void } }
   }
-  interface LocaleNamespaceMap { /** Menu operation feedback. */ contextMenu: 'failed' | 'back' }
+  interface LocaleNamespaceMap { /** Menu operation feedback. */ contextMenu: 'failed' | 'back' | 'close' | 'actions' }
 }
 
 /** Maximum time to prepare each contribution before omitting its pending actions. */

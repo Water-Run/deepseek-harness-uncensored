@@ -116,3 +116,64 @@
 .expander[aria-expanded='true'] svg {
   transform: rotate(180deg);
 }
+
+/* Touch stepper: generous horizontal minus/plus targets replace stacked micro-chevrons. */
+.touchStepper {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 2px;
+  gap: 2px;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-module-platform);
+  box-sizing: border-box;
+}
+
+.stepBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+}
+
+.stepBtn:active:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.stepBtn:disabled {
+  background: transparent;
+  color: var(--dsw-alias-label-caption);
+  cursor: default;
+}
+
+.touchValue {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px;
+  min-width: 48px;
+  padding: 0 6px;
+}
+
+.touchUnit {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.expander[data-touch='true'] {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--dsw-radius-sm);
+}
+
+.expander[data-touch='true']:active {
+  background: var(--dsw-alias-interactive-bg-hover);
+}

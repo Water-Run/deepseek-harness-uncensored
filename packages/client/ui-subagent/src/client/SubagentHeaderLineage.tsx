@@ -1,7 +1,7 @@
 /** Breadcrumb switcher for subagent Sessions: the current title opens its siblings' tree. */
 import { useCallback, useMemo, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { MenuSurface, Modal, OVERLAY_EXIT_MS, useMobileSheet, useOverlayPresence } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { GlobalStandardProps, InjectFace, PropsLocale, PropsRuntime, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { NS } from './locales.ts'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
@@ -76,6 +76,7 @@ function Switcher({
   const catalog: SubagentCatalogSnapshot = catalogs[rootSessionId] ?? { entries: [], state: 'idle', error: null }
   const prepareLevel = levelPreparer(prepareCatalog)
   const [open, setOpen] = useState<'closed' | 'hover' | 'pinned' | 'keyboard'>('closed')
+  const mobileSheet = useMobileSheet()
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -84,6 +85,8 @@ function Switcher({
   const currentEntry = catalog.entries.find(entry => entry.id === currentSessionId)
   const title = currentEntry !== undefined ? currentEntry.label || entryName(currentEntry) : displayTitle
   const shown = open !== 'closed'
+  const desktopOpen = shown && !mobileSheet
+  const desktopPresent = useOverlayPresence(desktopOpen, OVERLAY_EXIT_MS.menu)
 
   const cancelHover = useCallback((): void => {
     clearTimeout(hoverTimer.current)
@@ -177,14 +180,43 @@ function Switcher({
         <span className={css.switcherTitle}>{title}</span>
         <SubagentSwitcherIcon />
       </button>
-      {shown && <Portal onKeyDown={dismiss}>
+      {mobileSheet ? (
+        <Modal
+          open={shown}
+          onClose={() => { close() }}
+          headless
+          mobileSheet
+          title={t('tree.aria')}
+          className={css.mobileSheet ?? ''}
+        >
+          <div className={css.mobileSheetBody}>
+            <div className={css.mobileSheetTitle}>{t('tree.aria')}</div>
+            <CatalogTree
+              rootSessionId={rootSessionId}
+              currentSessionId={currentSessionId}
+              catalog={catalog}
+              catalogs={catalogs}
+              summaries={summaries}
+              openChild={openChild}
+              openChildAside={openChildAside}
+              prepareLevel={prepareLevel}
+              onOpened={handleOpened}
+              focusFirst={open === 'keyboard'}
+              t={t}
+            />
+          </div>
+        </Modal>
+      ) : desktopPresent && <Portal onKeyDown={dismiss}>
         <MenuSurface
           ref={menuRef}
           className={css.menu}
           style={{ positionAnchor: anchorName }}
-          role="dialog"
+          role={desktopOpen ? 'dialog' : undefined}
           tabIndex={-1}
           aria-label={t('tree.aria')}
+          aria-hidden={!desktopOpen || undefined}
+          inert={!desktopOpen}
+          data-exiting={!desktopOpen || undefined}
           data-subagent-panel
           onKeyDown={menuKeyDown}
           onPointerEnter={menuPointerEnter}

@@ -40,4 +40,21 @@
   color: var(--dsw-alias-label-dimmed);
 }
 
+@media (pointer: coarse) {
+  .wrap {
+    height: 38px;
+    padding: 0 10px;
+  }
+
+  .input[type='number']::-webkit-inner-spin-button,
+  .input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .input[type='number'] {
+    appearance: textfield;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) { .wrap { transition: none; } }

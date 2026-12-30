@@ -49,6 +49,11 @@
     padding: 7px 12px;
     gap: 8px;
   }
+
+  .selector[data-mobile-select='true'] {
+    padding: 8px 4px 8px 10px;
+    gap: 4px;
+  }
 }
 
 .title {
@@ -101,6 +106,27 @@
 .selector:disabled {
   cursor: default;
   opacity: 0.5;
+}
+
+.selectedLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selector[data-mobile-select='true'] {
+  gap: 4px;
+  min-height: 40px;
+  padding: 8px 4px 8px 10px;
+  border-radius: var(--dsw-radius-md);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.mobileChevron {
+  flex: none;
+  color: var(--dsw-alias-label-caption);
 }
 
 .chevron {

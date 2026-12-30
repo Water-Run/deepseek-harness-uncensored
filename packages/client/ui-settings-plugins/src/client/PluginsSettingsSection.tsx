@@ -54,7 +54,7 @@ export function PluginsSettingsSection({ t, renderSlot, useTabs, useNavigation, 
 
   return (
     <div className={css.section}>
-      <h2 className={css.heading}>{t('title')}</h2>
+      <h2 className={css.heading} data-settings-section-title="">{t('title')}</h2>
       <p className={css.intro}>{t('intro')}</p>
       {rows.length === 0 ? <p className={css.empty}>{t('empty')}</p> : null}
       {tabbed ? (

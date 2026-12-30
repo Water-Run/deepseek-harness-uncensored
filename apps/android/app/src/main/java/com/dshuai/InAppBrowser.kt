@@ -1,5 +1,6 @@
 package com.dshuai
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -13,6 +14,7 @@ import android.os.Message
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
+import android.view.animation.PathInterpolator
 import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
@@ -349,8 +351,11 @@ internal class InAppBrowser(
     private var cutoutLeft = 0
     private var cutoutRight = 0
     private var barHeightDp = 48
+    private var closing = false
+    private val emphasizedDecelerate = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
+    private val emphasizedAccelerate = PathInterpolator(0.3f, 0f, 0.8f, 0.15f)
 
-    val isOpen get() = visibility == VISIBLE
+    val isOpen get() = visibility == VISIBLE && !closing
     val activeWebView get() = webView
     val activeUrl get() = currentUrl ?: failedUrl ?: requestedUrl
 
@@ -492,11 +497,32 @@ internal class InAppBrowser(
         return prev > 0 || (prev == 0 && history.getItemAtIndex(0)?.url != "about:blank")
     }
 
-    fun close() {
+    fun close(immediate: Boolean = false) {
         val wasOpen = isOpen
+        animate().cancel()
         windowToken?.let { token ->
             context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(token, 0)
         }
+        if (!immediate && wasOpen && isAttachedToWindow && ValueAnimator.areAnimatorsEnabled()) {
+            closing = true
+            onVisibilityChanged(false)
+            animate()
+                .alpha(0f)
+                .translationY(context.dp(24).toFloat())
+                .setDuration(180L)
+                .setInterpolator(emphasizedAccelerate)
+                .withEndAction {
+                    if (closing) finishClose()
+                }
+                .start()
+            return
+        }
+        finishClose()
+        if (wasOpen) onVisibilityChanged(false)
+    }
+
+    private fun finishClose() {
+        closing = false
         clearWebView()
         callbackOrigin = null
         requestedUrl = null
@@ -510,18 +536,34 @@ internal class InAppBrowser(
         oauthCompleted = false
         progress.visibility = GONE
         errorScroll.visibility = GONE
+        alpha = 1f
+        translationY = 0f
         visibility = GONE
-        if (wasOpen) onVisibilityChanged(false)
     }
 
-    fun dispose() = close()
+    fun dispose() = close(immediate = true)
 
     private fun showOverlay() {
         val wasOpen = isOpen
+        animate().cancel()
+        closing = false
         visibility = VISIBLE
         updateHeader()
         updateErrorState()
         updateNavigationState()
+        if (!wasOpen && isAttachedToWindow && ValueAnimator.areAnimatorsEnabled()) {
+            alpha = 0f
+            translationY = context.dp(28).toFloat()
+            animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(250L)
+                .setInterpolator(emphasizedDecelerate)
+                .start()
+        } else {
+            alpha = 1f
+            translationY = 0f
+        }
         if (webView?.requestFocus() != true) requestFocus()
         if (!wasOpen) onVisibilityChanged(true)
     }

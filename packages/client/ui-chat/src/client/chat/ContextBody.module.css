@@ -76,6 +76,8 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  width: max-content;
+  min-width: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -84,7 +86,7 @@
 .entry {
   display: flex;
   gap: 8px;
-  min-width: 0;
+  white-space: nowrap;
 }
 
 .entryName {
@@ -93,11 +95,8 @@
 }
 
 .entryDescription {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
+  flex: none;
   color: var(--dsw-alias-label-tertiary);
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

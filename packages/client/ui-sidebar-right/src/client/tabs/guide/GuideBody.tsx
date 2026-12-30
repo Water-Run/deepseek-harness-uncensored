@@ -101,7 +101,7 @@ function GuideMoreMenu({ label, entries, onOpen, onPinnedChange, renderSlot }: G
   const [open, setOpen] = useState(false)
   const onDismiss = (): void => { setOpen(false) }
   return (
-    <Menu open={open} onClose={onDismiss} portal autoFocus minWidthFromAnchor align="end"
+    <Menu open={open} onClose={onDismiss} portal autoFocus minWidthFromAnchor align="end" sheetTitle={label}
       className={css.moreAnchor} listClassName={css.moreMenu}
       anchor={(
         <button type="button" className={css.entry} aria-label={label} aria-haspopup="menu" aria-expanded={open}

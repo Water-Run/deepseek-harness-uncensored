@@ -32,6 +32,7 @@ export function DesktopChannelRow({ useChannel, select, t }:
       {(failed || state?.error !== undefined) && <div role="alert">{t(failed ? 'desktop.channel.readError' : 'desktop.channel.error')}</div>}
     </div>
     <Menu open={open} onClose={() => { setOpen(false) }} portal align="end"
+      sheetTitle={t('desktop.channel.title')}
       selectedId={channel ?? ''}
       items={[{ id: 'latest', label: t('desktop.channel.stable') }, { id: 'nightly', label: t('desktop.channel.nightly') }]}
       onSelect={(id) => {

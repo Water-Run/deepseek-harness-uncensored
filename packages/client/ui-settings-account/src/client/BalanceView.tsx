@@ -263,7 +263,7 @@ export function BalanceSettings({ useBalance, useBalancePreferences, inspectHist
     </div>
     <details className={css.preferences}><summary>{t('balance.sampling')}</summary>
       <PreferenceControlRow title={t('balance.interval')}>
-        <div className={css.interval}><Input id={`${id}-interval`} aria-label={t('balance.interval')} type="number" min={3} max={3600} step={1} value={interval} aria-invalid={invalid} aria-describedby={invalid ? `${id}-error` : undefined} disabled={state.saving || !form.writable}
+        <div className={css.interval}><Input id={`${id}-interval`} aria-label={t('balance.interval')} type="number" inputMode="numeric" min={3} max={3600} step={1} value={interval} aria-invalid={invalid} aria-describedby={invalid ? `${id}-error` : undefined} disabled={state.saving || !form.writable}
           onChange={(event) => { setDraft(event.target.value) }} onBlur={() => { if (!invalid && draft !== null) void save('refreshSeconds', Number(draft)).then((ok) => { if (ok) setDraft(null) }) }} /></div>
       </PreferenceControlRow>
       {invalid && <p id={`${id}-error`} role="alert" className={css.error}>{t('balance.intervalError')}</p>}
@@ -272,7 +272,7 @@ export function BalanceSettings({ useBalance, useBalancePreferences, inspectHist
           <Select label={t('balance.cleanup')} value={cleanupMode} disabled={busy || !preferences.enabled}
             options={[{ value: 'age', label: t('balance.cleanupByAge') }, { value: 'count', label: t('balance.cleanupByCount') }, { value: 'all', label: t('balance.cleanupAll') }]}
             onChange={(value) => { setCleanupMode(value); arm(undefined) }} />
-          {cleanupMode !== 'all' && <div className={css.interval}><Input id={`${id}-cleanup`} aria-label={t(cleanupMode === 'count' ? 'balance.keepCount' : 'balance.keepDays')} type="number" min={1} max={cleanupLimit} step={1}
+          {cleanupMode !== 'all' && <div className={css.interval}><Input id={`${id}-cleanup`} aria-label={t(cleanupMode === 'count' ? 'balance.keepCount' : 'balance.keepDays')} type="number" inputMode="numeric" min={1} max={cleanupLimit} step={1}
             value={cleanupDraft} aria-invalid={cleanupInvalid} aria-describedby={cleanupInvalid ? `${id}-cleanup-error` : undefined} disabled={busy || !preferences.enabled}
             onChange={(event) => {
               setCleanupDrafts(drafts => ({ ...drafts, [cleanupMode]: event.target.value }))
@@ -293,7 +293,7 @@ export function BalanceSettings({ useBalance, useBalancePreferences, inspectHist
           <Select label={t('balance.autoCleanup')} value={preferences.autoCleanup} disabled={state.saving || !form.writable}
             options={[{ value: 'off', label: t('balance.autoOff') }, { value: 'count', label: t('balance.cleanupByCount') }, { value: 'age', label: t('balance.cleanupByAge') }]}
             onChange={(value) => { void save('autoCleanup', value) }} />
-          {preferences.autoCleanup !== 'off' && <div className={css.interval}><Input id={`${id}-retain`} aria-label={t(preferences.autoCleanup === 'count' ? 'balance.keepCount' : 'balance.keepDays')} type="number" min={retainMinimum} max={retainLimit} step={1}
+          {preferences.autoCleanup !== 'off' && <div className={css.interval}><Input id={`${id}-retain`} aria-label={t(preferences.autoCleanup === 'count' ? 'balance.keepCount' : 'balance.keepDays')} type="number" inputMode="numeric" min={retainMinimum} max={retainLimit} step={1}
             value={retainValue} aria-invalid={retainInvalid} aria-describedby={retainInvalid ? `${id}-retain-error` : undefined} disabled={state.saving || !form.writable}
             onChange={(event) => { setRetainDrafts(drafts => ({ ...drafts, [retainMode]: event.target.value })) }}
             onBlur={() => {

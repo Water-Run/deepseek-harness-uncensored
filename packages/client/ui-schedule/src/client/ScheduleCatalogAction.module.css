@@ -69,6 +69,77 @@
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
   box-shadow: var(--dsw-elevation-prominent);
+  animation: dshScheduleCatalogEnter var(--dsh-duration-short4, 200ms) var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+}
+
+.menu[data-exiting] {
+  pointer-events: none;
+  animation: dshScheduleCatalogExit var(--dsh-duration-short3, 150ms) var(--dsh-ease-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
+}
+
+@keyframes dshScheduleCatalogEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dshScheduleCatalogExit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  max-height: min(72dvh, 520px);
+  padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+.sheetHandle {
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  margin: 10px 0 8px;
+  border-radius: 2px;
+  background: var(--dsw-alias-border-l4);
+  flex: none;
+}
+
+.sheetHeader {
+  padding: 2px 6px 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+  flex: none;
+}
+
+.sheetList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu,
+  .menu[data-exiting] {
+    animation: none;
+  }
 }
 
 .row {

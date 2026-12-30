@@ -41,7 +41,8 @@ import type { ModelProviderGroup, ModelReasoningEffort } from '@deepseek-ai/dsh-
 import {
   IconCheckOutlineRegular, IconChevronDownOutlineRegular, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular,
   IconCloseFillRegular, IconCloseOutlineRegular, IconDataOutlineRegular, IconWarningOutlineRegular, Input, isMobileDevice,
-  ModelSourceBadges, NoticeDialog, rankByName, StateDot, Tag, Toast, useMobileSheet, useSheetSwipeDismiss,
+  ModelSourceBadges, NoticeDialog, OVERLAY_EXIT_MS, rankByName, StateDot, Tag, Toast, useMobileSheet, useOverlayPresence,
+  useSheetSwipeDismiss,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ModelLabelOwner, ModelSelectInjected } from './slots.ts'
@@ -88,6 +89,7 @@ export function ModelSelect(
   const teamEnabled = useProjection('agentTeam', team => team?.enabled === true)
   const [open, setOpen] = useState(false)
   const [pane, setPane] = useState<Pane>('root')
+  const [paneDirection, setPaneDirection] = useState<'initial' | 'forward' | 'back'>('initial')
   const [query, setQuery] = useState('')
   const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null)
   const [selectionFocus, setSelectionFocus] = useState(false)
@@ -100,6 +102,8 @@ export function ModelSelect(
   // A fenced model is never selected on the picking gesture alone: the menu
   // closes and the blocking notice decides.
   const [pendingFence, setPendingFence] = useState<{ selection: ModelSelection; name: string; route: string } | null>(null)
+  const retainedFence = useRef<{ selection: ModelSelection; name: string; route: string } | null>(null)
+  if (pendingFence !== null) retainedFence.current = pendingFence
   const toastSeq = useRef(0)
   const rootRef = useRef<HTMLDivElement | null>(null)
   const triggerRef = useRef<HTMLButtonElement | null>(null)
@@ -108,9 +112,9 @@ export function ModelSelect(
   const groupsRef = useRef<HTMLDivElement | null>(null)
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
   const mobileSheet = useMobileSheet()
+  const present = useOverlayPresence(open, mobileSheet ? OVERLAY_EXIT_MS.sheet : OVERLAY_EXIT_MS.menu)
   const closeSheet = useCallback((): void => {
     setOpen(false)
-    setPane('root')
   }, [])
   const sheetSwipe = useSheetSwipeDismiss({ enabled: mobileSheet && open, onClose: closeSheet, sheetRef: menuRef })
   const id = useId()
@@ -180,10 +184,10 @@ export function ModelSelect(
       event.preventDefault()
       if (pane !== 'root' && currentChoice !== undefined) {
         paneFocus.current = pane
+        setPaneDirection('back')
         setPane('root')
       } else {
         setOpen(false)
-        setPane('root')
       }
     }
     document.addEventListener('pointerdown', closeOutside)
@@ -260,6 +264,7 @@ export function ModelSelect(
     setQuery('')
     setHighlightedIndex(null)
     if (currentChoice === undefined) paneFocus.current = 'drill'
+    setPaneDirection('initial')
     setPane(currentChoice === undefined ? 'model' : 'root')
     setOpen(true)
     reload()
@@ -267,7 +272,6 @@ export function ModelSelect(
 
   const close = (restoreFocus = false): void => {
     setOpen(false)
-    setPane('root')
     if (restoreFocus) queueMicrotask(() => { triggerRef.current?.focus() })
   }
 
@@ -280,12 +284,14 @@ export function ModelSelect(
     setQuery('')
     setHighlightedIndex(null)
     paneFocus.current = 'drill'
+    setPaneDirection('forward')
     setPane(next)
   }
 
   /** Leave a drilled pane for the root one, handing the keyboard back to its cell. */
   const back = (from: Exclude<Pane, 'root'>): void => {
     paneFocus.current = from
+    setPaneDirection('back')
     setPane('root')
   }
 
@@ -534,11 +540,12 @@ export function ModelSelect(
       {/* Portaled to body (Menu primitive's portal mode) so the sidebar and
           column overflow clips cannot crop the card; synthetic events still
           bubble through this React subtree, keeping onKeyDown/onBlur live. */}
-      {open && createPortal(
+      {present && createPortal(
         <>
           {mobileSheet && (
             <div
               className={css.sheetBackdrop}
+              data-exiting={!open || undefined}
               aria-hidden="true"
               onPointerDown={(event) => { event.stopPropagation() }}
               onClick={(event) => { event.stopPropagation(); close(false) }}
@@ -550,12 +557,16 @@ export function ModelSelect(
             className={clsx(css.menu, mobileSheet && css.mobileSheet)}
             style={mobileSheet ? undefined : anchorStyle}
             data-mobile-sheet={mobileSheet ? 'true' : undefined}
-            role={pane === 'model' ? 'group' : 'menu'}
+            data-exiting={!open || undefined}
+            inert={!open}
+            aria-hidden={!open || undefined}
+            role={open ? (pane === 'model' ? 'group' : 'menu') : undefined}
             aria-label={t('menu.aria')}
             aria-busy={state.status === 'loading' || busy}
+            {...(mobileSheet ? sheetSwipe : undefined)}
           >
             {mobileSheet && (
-              <div className={css.sheetChrome} data-sheet-drag="" {...sheetSwipe}>
+              <div className={css.sheetChrome} data-sheet-drag="">
                 <div className={css.sheetHandle} aria-hidden="true" />
                 <div className={css.sheetHeader}>
                   {pane !== 'root' && currentChoice !== undefined && (
@@ -583,7 +594,7 @@ export function ModelSelect(
               </div>
             )}
             {pane === 'root' && (
-              <>
+              <div key="pane-root" className={css.paneContent} data-pane-transition={paneDirection}>
                 <button ref={itemRef()} type="button" role="menuitem" className={css.cell} onClick={() => { drill('model') }}>
                   <span className={css.cellLabel}>{t('menu.model')}</span>
                   <span className={css.cellValue}>
@@ -606,11 +617,11 @@ export function ModelSelect(
                   },
                   reportFailure: (message) => { setToast({ seq: ++toastSeq.current, text: message }) },
                 })}
-              </>
+              </div>
             )}
 
             {pane === 'model' && (
-              <>
+              <div key="pane-model" className={css.paneContent} data-pane-transition={paneDirection}>
                 {showSearch && <div className={css.searchRow}>
                   <Input
                     ref={searchRef}
@@ -711,11 +722,11 @@ export function ModelSelect(
                 {state.status === 'ready' && filteredGroups.length === 0 && (
                   <div className={css.empty} role="status">{t(choices.length === 0 ? 'empty.models' : 'search.empty')}</div>
                 )}
-              </>
+              </div>
             )}
 
             {pane === 'effort' && (
-              <>
+              <div key="pane-effort" className={css.paneContent} data-pane-transition={paneDirection}>
                 {state.error !== null && lastActionRef.current === 'load' && (
                   <div className={css.error}>
                     <span>{t('error.action', { message: state.error })}</span>
@@ -748,18 +759,18 @@ export function ModelSelect(
                       </button>
                     ))}
                 </div>
-              </>
+              </div>
             )}
           </MenuSurface>
         </>,
         document.body,
       )}
-      {pendingFence !== null && (
+      {retainedFence.current !== null && (
         <NoticeDialog
-          open
+          open={pendingFence !== null}
           copy={fenceNoticeCopy(t)}
-          targetName={pendingFence.name}
-          targetRoute={pendingFence.route}
+          targetName={(pendingFence ?? retainedFence.current).name}
+          targetRoute={(pendingFence ?? retainedFence.current).route}
           onCancel={() => { setPendingFence(null) }}
           onConfirm={confirmFence}
         />

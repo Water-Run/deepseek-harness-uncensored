@@ -65,6 +65,7 @@
   min-height: 34px;
   padding: 0;
   border-radius: 999px;
+  corner-shape: round;
   color: var(--dsw-mode-label-ink);
   background: color-mix(in srgb, var(--dsw-mode-label-ink) 12%, transparent);
 }

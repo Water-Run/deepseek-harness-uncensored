@@ -1,8 +1,8 @@
 /** Formatted hover notice that keeps the pending approval unanswered. */
 import { useEffect, useId, useRef, useState, type FocusEvent, type PointerEvent } from 'react'
 import {
-  Button, IconWarningOutlineRegular, MenuSurface, Tag,
-  isBehindModal, observeComposition, useDismissOnOutsidePointer, usePointerGrace,
+  Button, IconWarningOutlineRegular, MenuSurface, Modal, OVERLAY_EXIT_MS, Tag,
+  isBehindModal, observeComposition, useDismissOnOutsidePointer, useMobileSheet, useOverlayPresence, usePointerGrace,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ApprovalCardInput } from './contract/slots.ts'
@@ -18,12 +18,15 @@ export function ApprovalWarning({ warning, Portal }: {
   Portal: ReturnType<GlobalStandardProps['useDocumentPortal']>
 }) {
   const [open, setOpen] = useState(false)
+  const mobileSheet = useMobileSheet()
+  const desktopOpen = open && !mobileSheet
+  const desktopPresent = useOverlayPresence(desktopOpen, OVERLAY_EXIT_MS.dialog)
   const anchor = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const id = useId()
   const titleId = useId()
   const anchorName = `--dsh-approval-warning-${id.replace(/[^\w-]/g, '')}`
-  useDismissOnOutsidePointer(anchor, open, setOpen, panel)
+  useDismissOnOutsidePointer(anchor, desktopOpen, setOpen, panel)
   const { arm: armClose, cancel: cancelClose } = usePointerGrace(() => {
     if (anchor.current?.matches(':focus-visible')
       || (panel.current?.contains(document.activeElement) && document.activeElement?.matches(':focus-visible'))) return
@@ -48,7 +51,7 @@ export function ApprovalWarning({ warning, Portal }: {
     setOpen(false)
   }
   useEffect(() => {
-    if (!open) return
+    if (!desktopOpen) return
     const composition = observeComposition(document)
     const close = () => { cancelClose(); setOpen(false) }
     const focusOutside = (event: Event) => {
@@ -77,7 +80,8 @@ export function ApprovalWarning({ warning, Portal }: {
       window.removeEventListener('blur', close)
       composition.dispose()
     }
-  }, [open, cancelClose])
+  }, [desktopOpen, cancelClose])
+  const paragraphs = warning.detail.split('\n\n').map(paragraph => <p key={paragraph}>{paragraph}</p>)
   return <>
     <Button ref={anchor} size="sm" className={css.warningTrigger} style={{ anchorName }} aria-haspopup="dialog"
       aria-expanded={open} aria-controls={open ? id : undefined} onClick={show}
@@ -87,12 +91,20 @@ export function ApprovalWarning({ warning, Portal }: {
         <IconWarningOutlineRegular size={12} />{warning.label}
       </Tag>
     </Button>
-    {open && <Portal>
-      <MenuSurface ref={panel} id={id} role="dialog" aria-labelledby={titleId} tabIndex={-1}
+    {mobileSheet ? (
+      <Modal open={open} onClose={() => { setOpen(false) }} headless mobileSheet title={warning.title} className={css.warningSheet ?? ''}>
+        <div className={css.warningSheetBody}>
+          <h3 id={titleId} className={css.warningTitle}>{warning.title}</h3>
+          {paragraphs}
+        </div>
+      </Modal>
+    ) : desktopPresent && <Portal>
+      <MenuSurface ref={panel} id={id} role={desktopOpen ? 'dialog' : undefined} aria-labelledby={desktopOpen ? titleId : undefined}
+        aria-hidden={!desktopOpen || undefined} inert={!desktopOpen} data-exiting={!desktopOpen || undefined} tabIndex={-1}
         className={css.warningPopover} style={{ positionAnchor: anchorName }}
         onPointerEnter={enter} onPointerLeave={leave} onFocus={cancelClose} onBlur={blur}>
         <h3 id={titleId} className={css.warningTitle}>{warning.title}</h3>
-        {warning.detail.split('\n\n').map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+        {paragraphs}
       </MenuSurface>
     </Portal>}
   </>

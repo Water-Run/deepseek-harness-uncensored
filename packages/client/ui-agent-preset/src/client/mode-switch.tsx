@@ -89,7 +89,7 @@ export function ModeSwitchToast({ useModeSwitchState, dismissModeToast, confirmP
     {toast === null ? null : <Toast key={toast.id} text={toast.text}
       {...toast.success ? { tone: 'success' as const } : { icon: <IconWarningOutlineRegular />, holdMs: FAILURE_HOLD_MS }}
       onDone={() => { dismissModeToast(toast.id) }} />}
-    <Modal open={confirmation !== null} onClose={() => { if (!state.saving) cancelPolicy() }}
+    <Modal open={confirmation !== null} mobileSheet onClose={() => { if (!state.saving) cancelPolicy() }}
       closeLabel={t('close')} title={t('modeSwitch.confirmTitle')}
       footer={<>
         <Button variant="outline" disabled={state.saving} onClick={cancelPolicy}>{t('modeSwitch.cancel')}</Button>

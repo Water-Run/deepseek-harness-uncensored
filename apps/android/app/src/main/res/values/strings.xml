@@ -34,6 +34,10 @@
     <string name="files_view_options">Display and sorting</string>
     <string name="files_quick_actions">Quick actions</string>
     <string name="hide_keyboard">Hide keyboard</string>
+    <string name="show_keyboard">Show keyboard</string>
+    <string name="clipboard_empty">Clipboard is empty</string>
+    <string name="parent_directory">Parent folder</string>
+    <string name="select_all">Select all</string>
     <string name="runtime_interrupted">Starting the local service will not repeat previous commands.</string>
     <string name="storage_interrupted">The last storage operation was interrupted. Check the active system, projects and local backups. Repeat any interrupted export because its file may be incomplete.</string>
     <string name="storage_record_failed">Could not save the recovery status. Free some space and try again.</string>

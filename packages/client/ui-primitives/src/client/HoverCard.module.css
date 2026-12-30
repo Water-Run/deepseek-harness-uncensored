@@ -15,6 +15,21 @@
   border-radius: var(--dsw-radius-lg);
   background: var(--dsw-alias-hovercard-bg);
   box-shadow: var(--dsw-shadow-lv3);
+  animation: hoverCardEnter var(--dsh-duration-short3, 150ms) var(--dsh-ease-standard-decelerate, cubic-bezier(0, 0, 0, 1));
+}
+
+.card:not(.preview)[data-closing] {
+  pointer-events: none;
+  animation: hoverCardExit 120ms var(--dsh-ease-standard-accelerate, cubic-bezier(0.3, 0, 1, 1)) both;
+}
+
+@keyframes hoverCardEnter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes hoverCardExit {
+  to { opacity: 0; }
 }
 
 /* A compact card sits beside its anchor's end edge with its top on the
@@ -132,6 +147,7 @@
   background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
   box-shadow: var(--dsw-elevation-panel);
+  animation: none;
   opacity: 1;
   transition: opacity var(--dsh-hover-preview-fade) linear;
 }
@@ -146,7 +162,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .card,
+  .card:not(.preview)[data-closing] { animation: none; }
   .preview { transition: none; }
+}
+
+.mobileSheet {
+  gap: 0;
+}
+
+.mobileSheetBody {
+  box-sizing: border-box;
+  padding: 4px 18px 8px;
+  color: var(--dsw-alias-label-primary);
 }
 
 .inline { display: inline; }

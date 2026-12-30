@@ -7,7 +7,8 @@
  * click echo.
  */
 import {
-  IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, PreferenceControlRow,
+  IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, IconPlusOutlineRegular,
+  PreferenceControlRow, useMediaMatch,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { FONT_SIZE_SPECS, type FontRole } from '../theme-settings.ts'
@@ -49,37 +50,72 @@ export interface FontSizeRowExpander {
 export function FontSizeRow({ t, role, setFontSize, useStore, expander }: FontSizeRowComponentProps) {
   const fontSize = useStore(s => s.fontSizes[role])
   const { min, max } = FONT_SIZE_SPECS[role]
+  const coarsePointer = useMediaMatch('(pointer: coarse)')
+  const finePointer = useMediaMatch('(pointer: fine)')
+  const touchStepper = coarsePointer && !finePointer
   return (
     <PreferenceControlRow title={t(`fontSize.${role}.title`)} description={t(`fontSize.${role}.description`)} layout="inline">
       <div className={css.control}>
-        <div className={css.stepper}>
-          <span className={css.value}>{fontSize}</span>
-          <span className={css.arrows}>
+        {touchStepper ? (
+          <div className={css.touchStepper} data-touch-stepper="true">
             <button
               type="button"
-              className={css.arrow}
-              aria-label={t(`fontSize.${role}.increase`)}
-              disabled={fontSize >= max}
-              onClick={() => { setFontSize(fontSize + 1) }}
-            >
-              <IconChevronUpOutlineRegular size={9} />
-            </button>
-            <button
-              type="button"
-              className={css.arrow}
+              className={css.stepBtn}
               aria-label={t(`fontSize.${role}.decrease`)}
               disabled={fontSize <= min}
               onClick={() => { setFontSize(fontSize - 1) }}
             >
-              <IconChevronDownOutlineRegular size={9} />
+              <svg width={14} height={14} viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M3 7h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
             </button>
-          </span>
-        </div>
-        <span className={css.unit}>{t('fontSize.unit')}</span>
+            <span className={css.touchValue}>
+              <span className={css.value}>{fontSize}</span>
+              <span className={css.touchUnit}>{t('fontSize.unit')}</span>
+            </span>
+            <button
+              type="button"
+              className={css.stepBtn}
+              aria-label={t(`fontSize.${role}.increase`)}
+              disabled={fontSize >= max}
+              onClick={() => { setFontSize(fontSize + 1) }}
+            >
+              <IconPlusOutlineRegular size={14} />
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className={css.stepper}>
+              <span className={css.value}>{fontSize}</span>
+              <span className={css.arrows}>
+                <button
+                  type="button"
+                  className={css.arrow}
+                  aria-label={t(`fontSize.${role}.increase`)}
+                  disabled={fontSize >= max}
+                  onClick={() => { setFontSize(fontSize + 1) }}
+                >
+                  <IconChevronUpOutlineRegular size={9} />
+                </button>
+                <button
+                  type="button"
+                  className={css.arrow}
+                  aria-label={t(`fontSize.${role}.decrease`)}
+                  disabled={fontSize <= min}
+                  onClick={() => { setFontSize(fontSize - 1) }}
+                >
+                  <IconChevronDownOutlineRegular size={9} />
+                </button>
+              </span>
+            </div>
+            <span className={css.unit}>{t('fontSize.unit')}</span>
+          </>
+        )}
         {expander !== undefined && (
           <button
             type="button"
             className={css.expander}
+            data-touch={touchStepper ? 'true' : undefined}
             aria-label={t('fontSize.more')}
             title={t('fontSize.more')}
             aria-expanded={expander.open}

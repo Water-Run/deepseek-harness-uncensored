@@ -10,6 +10,7 @@ import type {
 import type { SubagentAddress, SubagentCatalogEntry } from '@deepseek-ai/dsh-subagent/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
+import { MOBILE_SHEET_QUERY } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { SubagentHeaderLineage, type SubagentHeaderLineageProps } from '../src/client/SubagentHeaderLineage.tsx'
 import {
   CatalogTree, deriveCatalogs, levelPreparer, subagentActivities,
@@ -1648,6 +1649,24 @@ describe('breadcrumb switcher', () => {
     fireEvent.click(switcher)
     expect(openTitle).toHaveBeenCalledOnce()
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('presents the sibling switcher in a mobile bottom sheet on touch viewports', () => {
+    vi.stubGlobal('matchMedia', vi.fn((query: string) => ({
+      media: query,
+      matches: query === MOBILE_SHEET_QUERY,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })))
+    try {
+      render(<HeaderCatalog {...childInput()} />)
+      fireEvent.click(screen.getByRole('button', { name: '切换子智能体：worker' }))
+      expect(screen.getByRole('dialog')).toBeTruthy()
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(screen.queryByRole('dialog')).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
 

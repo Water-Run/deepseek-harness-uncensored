@@ -767,6 +767,7 @@ function Loaded({ injected, renderSlot, close }: {
       {renderSlot('settings.models.footer', { close })}
       <Modal
         open={deleteTarget !== undefined}
+        mobileSheet
         onClose={closeDelete}
         title={deleteTarget === undefined ? '' : providerCopy(t('deleteTitle'), deleteTarget)}
         closeLabel={t('close')}

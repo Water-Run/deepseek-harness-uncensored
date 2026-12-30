@@ -1,11 +1,14 @@
 /** Anchor-preserving tooltips; an optional body portal escapes clipping containers and stacking contexts that cap the bubble's z-index. */
 
-import { cloneElement, createContext, useCallback, useContext, useEffect, useId, useRef, useState, version } from 'react'
+import { cloneElement, createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, version } from 'react'
 import type { FocusEventHandler, MouseEventHandler, RefObject, PointerEventHandler, ReactElement, Ref, RefCallback } from 'react'
 import { createPortal } from 'react-dom'
+import { Modal } from './Modal.tsx'
 import { ShortcutKeys } from './ShortcutKeys.tsx'
 import { placeTooltip, type TooltipSide } from './tooltip-placement.ts'
 import { useDismissOnOutsidePointer } from './useDismissOnOutsidePointer.ts'
+import { useMobileSheet } from './useMobileSheet.ts'
+import { OVERLAY_EXIT_MS, useOverlayPresence } from './useOverlayPresence.ts'
 import css from './Tooltip.module.css'
 // Tooltips take the wide answer — any key returns to the keyboard. Focus rings read the
 // narrower `data-input-modality` attribute the same module publishes.
@@ -21,6 +24,7 @@ export const TooltipSuppression = createContext<((suppressed: boolean) => void) 
 
 /** Props Tooltip injects into its anchor child; the child's own handlers are chained ahead of the tooltip's. */
 interface AnchorProps {
+  'aria-label'?: string | undefined
   'aria-describedby'?: string | undefined
   ref?: Ref<HTMLElement> | undefined
   onPointerEnter?: PointerEventHandler | undefined
@@ -74,21 +78,27 @@ function clipped(anchor: HTMLElement): boolean {
  * @param props.maxWidth - bubble width cap in pixels, for labels long enough that the default
  * half-viewport cap would render a slab wider than the surface the anchor sits on; always bounded by viewport margins.
  * @param props.openOnClick - clicking or tapping also pins the bubble for reading; another click, Escape,
- * Tab, or an outside pointerdown dismisses it. Defaults to false for ordinary action tooltips.
+ * Tab, or an outside pointerdown dismisses it. On narrow or short-landscape touch screens, tapping
+ * presents the explanation in a Material 3 bottom sheet instead of an anchored desktop bubble.
+ * Defaults to false for ordinary action tooltips.
+ * @param props.sheetTitle - optional localized heading for the mobile bottom sheet when `openOnClick` is enabled.
  * @param props.onlyWhenClipped - show the bubble only when the anchor or an HTML element inside it
  * overflows horizontally, measured when the bubble is about to show; for labels that repeat
  * text an ellipsis may cut off. Defaults to false.
  * @param props.children - a single anchor element; its own ref (callback or object) is forwarded alongside the tooltip's.
- * @returns the cloned anchor plus a fixed-position bubble, optionally portaled to the body.
+ * @returns the cloned anchor plus a fixed-position bubble (or mobile bottom sheet when `openOnClick`
+ * is active on touch screens), optionally portaled to the body.
  * The bubble stays hidden until ResizeObserver supplies its size for viewport fitting; clicking the
  * anchor dismisses the bubble unless openOnClick is enabled, and focus arriving after a pointer
  * interaction (a closing menu refocusing its trigger) never raises it. Touch cannot trigger hover
  * tooltips; tapping still invokes the child's action and can open an openOnClick explanation.
  * When no side fits, the viewport-bounded fallback may overlap the anchor; oversized content is scrollable when pinned.
  */
-export function Tooltip({ label, shortcutKeys, side = 'right', align = 'center', delayMs = 0, focusDelayMs = 0, gap = 8, disabled = false, portal = false, maxWidth, openOnClick = false, onlyWhenClipped = false, children }: { label: TooltipLabel; shortcutKeys?: readonly string[] | undefined; side?: TooltipSide; align?: 'center' | 'end'; delayMs?: number; focusDelayMs?: number; gap?: number; disabled?: boolean; portal?: boolean; maxWidth?: number; openOnClick?: boolean; onlyWhenClipped?: boolean; children: ReactElement<AnchorProps> }) {
+export function Tooltip({ label, shortcutKeys, side = 'right', align = 'center', delayMs = 0, focusDelayMs = 0, gap = 8, disabled = false, portal = false, maxWidth, openOnClick = false, sheetTitle, onlyWhenClipped = false, children }: { label: TooltipLabel; shortcutKeys?: readonly string[] | undefined; side?: TooltipSide; align?: 'center' | 'end'; delayMs?: number; focusDelayMs?: number; gap?: number; disabled?: boolean; portal?: boolean; maxWidth?: number; openOnClick?: boolean; sheetTitle?: string | undefined; onlyWhenClipped?: boolean; children: ReactElement<AnchorProps> }) {
   const id = useId()
   const [pinned, setPinned] = useState(false)
+  const mobileSheet = useMobileSheet(openOnClick)
+  const mobileClickSheet = openOnClick && mobileSheet
   const anchor = useRef<HTMLElement | null>(null)
   // Forward the anchor's own ref so wrapping it in Tooltip never silently severs the owner's ref.
   const childRef = anchorRef(children)
@@ -99,9 +109,10 @@ export function Tooltip({ label, shortcutKeys, side = 'right', align = 'center',
   }, [childRef])
   const [pos, setPos] = useState<DOMRect | null>(null)
   const bubble = useRef<HTMLSpanElement | null>(null)
-  const resolvedLabel = pos === null
-    ? null
-    : typeof label === 'function' ? label() : label
+  const resolvedLabel = useMemo(
+    () => (pos === null || disabled ? null : typeof label === 'function' ? label() : label),
+    [pos, disabled, label],
+  )
   const showTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   // Hover and focus are independent triggers: the bubble hides only after
   // BOTH clear (hovering away from a focused anchor must not drop it).
@@ -116,11 +127,16 @@ export function Tooltip({ label, shortcutKeys, side = 'right', align = 'center',
   const [suppressed, setSuppressed] = useState(false)
   const announce = useCallback((active: boolean) => { suppressAncestors?.(active) }, [suppressAncestors])
   const visible = pos !== null && !disabled
+  const activePos = !disabled && !suppressed && !mobileClickSheet ? pos : null
+  const showingBubble = activePos !== null
+  const bubblePresent = useOverlayPresence(showingBubble, OVERLAY_EXIT_MS.tooltip)
+  const retainedBubble = useRef<{ pos: DOMRect; label: string | null } | null>(null)
+  if (activePos !== null) retainedBubble.current = { pos: activePos, label: resolvedLabel }
   // ResizeObserver supplies the laid-out border box; fitting never reads
   // geometry after a position write or needs a React commit to flip sides.
   useEffect(() => {
     const el = bubble.current
-    if (pos === null || !visible || suppressed || el === null) return
+    if (pos === null || !showingBubble || el === null) return
     let size: ResizeObserverSize | undefined
     let anchorRect = pos
     const fit = () => {
@@ -151,7 +167,7 @@ export function Tooltip({ label, shortcutKeys, side = 'right', align = 'center',
       observer.disconnect()
       window.removeEventListener('resize', onResize)
     }
-  }, [align, gap, pos, side, suppressed, visible])
+  }, [align, gap, pos, side, showingBubble])
   useEffect(() => {
     announce(visible)
     return () => { announce(false) }
@@ -208,9 +224,9 @@ export function Tooltip({ label, shortcutKeys, side = 'right', align = 'center',
     triggers.current = { hover: false, focus: false }
     withdraw()
   }, [cancelShow, withdraw])
-  useDismissOnOutsidePointer(anchor, openOnClick && visible, dismiss, bubble)
+  useDismissOnOutsidePointer(anchor, openOnClick && visible && !mobileClickSheet, dismiss, bubble)
   useEffect(() => {
-    if (!openOnClick || !visible) return
+    if (!openOnClick || !visible || mobileClickSheet) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' && event.key !== 'Tab') return
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation() }
@@ -218,32 +234,60 @@ export function Tooltip({ label, shortcutKeys, side = 'right', align = 'center',
     }
     document.addEventListener('keydown', onKeyDown, true)
     return () => { document.removeEventListener('keydown', onKeyDown, true) }
-  }, [dismiss, openOnClick, visible])
+  }, [dismiss, openOnClick, visible, mobileClickSheet])
 
-  const content = visible && !suppressed && (
+  const bubbleData = activePos !== null ? { pos: activePos, label: resolvedLabel } : retainedBubble.current
+  const content = bubblePresent && bubbleData !== null && (
     <span
       ref={bubble}
-      id={openOnClick ? id : undefined}
+      id={openOnClick && showingBubble ? id : undefined}
       className={css.bubble}
       data-side={side}
       data-portal={portal || undefined}
-      data-pinned={pinned || undefined}
+      data-pinned={pinned && showingBubble || undefined}
+      data-exiting={!showingBubble || undefined}
       data-align={align}
       data-has-shortcut={shortcutKeys?.length ? true : undefined}
-      style={{ left: pos.left, top: pos.top, visibility: 'hidden', ...maxWidth === undefined ? {} : { maxWidth: `min(${maxWidth}px, calc(100vw - 24px))` } }}
-      role="tooltip"
-      aria-label={shortcutKeys?.length ? [resolvedLabel, shortcutKeys.join(' ')].filter(Boolean).join(' ') : undefined}
+      style={{
+        left: bubbleData.pos.left,
+        top: bubbleData.pos.top,
+        ...(showingBubble ? { visibility: 'hidden' } : {}),
+        ...maxWidth === undefined ? {} : { maxWidth: `min(${maxWidth}px, calc(100vw - 24px))` },
+      }}
+      role={showingBubble ? 'tooltip' : undefined}
+      aria-hidden={!showingBubble || undefined}
+      aria-label={showingBubble && shortcutKeys?.length ? [bubbleData.label, shortcutKeys.join(' ')].filter(Boolean).join(' ') : undefined}
     >
-      {resolvedLabel && <span className={css.label}>{resolvedLabel}</span>}
+      {bubbleData.label && <span className={css.label}>{bubbleData.label}</span>}
       {shortcutKeys !== undefined && shortcutKeys.length > 0 && <ShortcutKeys keys={shortcutKeys} variant="tooltip" />}
     </span>
+  )
+
+  const sheetHeading = sheetTitle ?? children.props['aria-label']
+  const sheetBody = resolvedLabel ?? ''
+  const mobileSheetModal = mobileClickSheet && (
+    <Modal
+      open={pinned && visible}
+      onClose={dismiss}
+      headless
+      mobileSheet
+      title={sheetHeading !== undefined && sheetHeading !== '' ? sheetHeading : sheetBody}
+      className={css.sheet ?? ''}
+    >
+      <div className={css.sheetBody}>
+        {sheetHeading !== undefined && sheetHeading !== '' && sheetHeading !== sheetBody && (
+          <h3 className={css.sheetTitle}>{sheetHeading}</h3>
+        )}
+        <p className={css.sheetText}>{sheetBody}</p>
+      </div>
+    </Modal>
   )
 
   return (
     <TooltipSuppression.Provider value={setSuppressed}>
       {cloneElement(children, {
         ref: mergedRef,
-        'aria-describedby': openOnClick && visible
+        'aria-describedby': openOnClick && showingBubble
           ? [children.props['aria-describedby'], id].filter(Boolean).join(' ')
           : children.props['aria-describedby'],
         onPointerEnter: (e) => {
@@ -282,6 +326,7 @@ export function Tooltip({ label, shortcutKeys, side = 'right', align = 'center',
         },
         onBlur: (e) => { children.props.onBlur?.(e); triggers.current.focus = false; hide() },
       })}
+      {mobileSheetModal}
       {portal ? (content !== false && createPortal(content, document.body)) : content}
     </TooltipSuppression.Provider>
   )

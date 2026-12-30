@@ -18,7 +18,7 @@ import type { FontRole } from '../src/theme-settings.ts'
 const useResource = (() => ({ status: 'none' as const, value: undefined, failure: undefined, reload: () => {} })) as GlobalStandardProps['useResource']
 const usePanelInfo: GlobalStandardProps['usePanelInfo'] = selector => selector({ activePanelId: null })
 
-afterEach(cleanup)
+afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 const COPY: Record<string, string> = {
   'fontSize.text.title': 'Font size',
@@ -119,5 +119,45 @@ describe('FontSizeRow', () => {
     expect(arrow('Increase terminal font size').disabled).toBe(true)
     fireEvent.click(arrow('Decrease terminal font size'))
     expect(b.setFontSize).toHaveBeenCalledWith(19)
+  })
+
+  it('renders a horizontal touch stepper on coarse-pointer screens and steps cleanly', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(pointer: coarse)',
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    const store = createFontRowStore().create()
+    store.actions.sync({ text: 14, code: 11, terminal: 13 }, { text: '', code: '', terminal: '' }, 0)
+    const setFontSize = vi.fn()
+    const onToggle = vi.fn()
+    render(<FontSizeRow
+      useSessions={emptySessions()}
+      useSessionStatus={useSessionStatus}
+      usePanelInfo={usePanelInfo}
+      useSessionRetainInfo={() => undefined}
+      useResource={useResource}
+      useWorkspaces={emptyWorkspaces()}
+      {...responsiveHooks()}
+      {...allowAllAccess}
+      useContextMenu={contextMenuHook()}
+      {...themeHooks()}
+      useStore={bindSnapshotSelector(store)}
+      actions={store.actions}
+      t={(key: string) => COPY[key] ?? key}
+      role="text"
+      setFontSize={setFontSize}
+      expander={{ open: false, controls: 'more-fonts', onToggle }}
+    />)
+    expect(document.querySelector('[data-touch-stepper="true"]')).toBeTruthy()
+    fireEvent.click(arrow('Decrease font size'))
+    expect(setFontSize).toHaveBeenLastCalledWith(13)
+    fireEvent.click(arrow('Increase font size'))
+    expect(setFontSize).toHaveBeenLastCalledWith(15)
+    const expander = screen.getByRole('button', { name: 'fontSize.more' })
+    expect(expander.getAttribute('data-touch')).toBe('true')
+    fireEvent.click(expander)
+    expect(onToggle).toHaveBeenCalledOnce()
   })
 })

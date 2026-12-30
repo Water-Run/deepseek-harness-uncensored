@@ -1257,6 +1257,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   SettingsDocumentCheckpoint: 'settings.md',
   SettingsDocumentCheckpointReason: 'settings.md',
   SettingsDocumentCheckpointValue: 'settings.md',
+  SettingsDocumentCheckpointDeleteValue: 'settings.md',
   DocumentCheckpoint: 'boot.md',
   DocumentCheckpointReason: 'boot.md',
   DocumentInspection: 'boot.md',

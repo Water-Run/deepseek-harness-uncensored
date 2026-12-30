@@ -81,6 +81,7 @@ function useAccountCommand(
 
 /** Ask before an action that changes the account outside DSH; the dialog closes before it confirms. */
 function Confirm(props: {
+  readonly open: boolean
   readonly t: Translate<ConnectorAccountKey>
   readonly title: string
   readonly body: string
@@ -89,9 +90,9 @@ function Confirm(props: {
   readonly onClose: () => void
   readonly onConfirm: () => void
 }): ReactNode {
-  const { t, title, body, label, disabled, onClose, onConfirm } = props
+  const { open, t, title, body, label, disabled, onClose, onConfirm } = props
   return (
-    <Modal open title={title} closeLabel={t('close')} onClose={onClose}
+    <Modal open={open} mobileSheet title={title} closeLabel={t('close')} onClose={onClose}
       footer={<>
         <Button variant="ghost" onClick={onClose}>{t('action.cancel')}</Button>
         <Button variant="primary" data-modal-autofocus disabled={disabled} onClick={() => { onClose(); onConfirm() }}>{label}</Button>
@@ -113,6 +114,8 @@ export function ConnectorAccountSectionEntry(props: BundleFaceProps): ReactNode 
   const { busy, linked, run } = useAccountCommand(props)
   const disabled = busy || !linked
   const [confirming, setConfirming] = useState<ConnectorAccountButton>()
+  const lastConfirming = useRef<ConnectorAccountButton | undefined>(undefined)
+  if (confirming?.confirm !== undefined) lastConfirming.current = confirming
   if (entry === undefined) return null
   const { display } = entry
   const button = (item: ConnectorAccountButton): ReactNode => {
@@ -121,7 +124,8 @@ export function ConnectorAccountSectionEntry(props: BundleFaceProps): ReactNode 
     return <Button key={label} variant={item.variant ?? 'outline'} size="sm" disabled={disabled} onClick={onClick}>{label}</Button>
   }
   const details = display.failure?.details ?? []
-  const confirm = confirming?.confirm
+  const shownConfirming = confirming?.confirm !== undefined ? confirming : lastConfirming.current
+  const confirm = shownConfirming?.confirm
   return (
     <div className={css.section} data-connector-account={display.phase} data-connector-account-key={entry.key}>
       <h4 className={css.title}>{resolveText(entry.copy.title)}</h4>
@@ -147,9 +151,14 @@ export function ConnectorAccountSectionEntry(props: BundleFaceProps): ReactNode 
         </p>
       )}
       <p className={css.hint}>{resolveText(entry.copy.hint)}</p>
-      {confirming === undefined || confirm === undefined ? null : (
-        <Confirm t={t} title={resolveText(confirm.title)} body={resolveText(confirm.body)} label={resolveText(confirm.label)}
-          disabled={disabled} onClose={() => { setConfirming(undefined) }} onConfirm={() => { run(entry, confirming.command) }} />
+      {shownConfirming === undefined || confirm === undefined ? null : (
+        <Confirm
+          open={confirming?.confirm !== undefined}
+          t={t}
+          title={resolveText(confirm.title)}
+          body={resolveText(confirm.body)}
+          label={resolveText(confirm.label)}
+          disabled={disabled} onClose={() => { setConfirming(undefined) }} onConfirm={() => { run(entry, shownConfirming.command) }} />
       )}
     </div>
   )
@@ -221,7 +230,7 @@ export function ConnectorAccountActivationEntry(
     if (connect !== undefined) run(entry, connect)
   }
   return (
-    <Modal open={phase === 'disconnected'} title={resolveText(activation.title)} closeLabel={t('close')} onClose={onDismiss}
+    <Modal open={phase === 'disconnected'} mobileSheet title={resolveText(activation.title)} closeLabel={t('close')} onClose={onDismiss}
       footer={<>
         <Button variant="ghost" onClick={onDismiss}>{t('activation.later')}</Button>
         <Button variant="primary" data-modal-autofocus disabled={!linked} onClick={onConnect}>{resolveText(activation.connect)}</Button>

@@ -62,6 +62,19 @@ body {
   --ds-transition-duration: 0.2s;
   --ds-transition-duration-fast: 0.1s;
   --ds-transition-duration-slow: 0.3s;
+  /* Material Design 3 motion curves and duration scale. */
+  --dsh-ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --dsh-ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --dsh-ease-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --dsh-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --dsh-ease-standard-decelerate: cubic-bezier(0, 0, 0, 1);
+  --dsh-ease-standard-accelerate: cubic-bezier(0.3, 0, 1, 1);
+  --dsh-duration-short2: 100ms;
+  --dsh-duration-short3: 150ms;
+  --dsh-duration-short4: 200ms;
+  --dsh-duration-medium1: 250ms;
+  --dsh-duration-medium2: 300ms;
+  --dsh-duration-medium4: 400ms;
   --dsw-radius-xs: 4px;
   --dsw-radius-sm: 8px;
   --dsw-radius-md: 12px;

@@ -23,7 +23,7 @@ describe('Turn tail slot spacing', () => {
     const view = read('ChatView.module.css').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\s+/g, ' ').trim()
     expect(view).toContain("@property --dsh-chat-flow-gap { syntax: '<length>'; inherits: false; initial-value: 4px; }")
     // Every declaration and the one flow-row reader sit in this stylesheet on the row itself.
-    expect(view.match(/--dsh-chat-flow-gap:/g)).toHaveLength(6)
+    expect(view.match(/--dsh-chat-flow-gap:/g)).toHaveLength(8)
   })
 
   it('keeps process rows inside and outside a group on the same gap', () => {

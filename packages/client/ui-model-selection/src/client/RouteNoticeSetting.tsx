@@ -228,6 +228,7 @@ export function RouteNoticeSetting({
     </PreferenceControlRow>
     <Modal
       open={open}
+      mobileFullscreen
       onClose={handleClose}
       title={t('route.panel')}
       closeLabel={t('route.close')}
@@ -369,6 +370,7 @@ export function RouteNoticeSetting({
                 <input
                   id={maxTurnId}
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={8}
                   step={1}
@@ -390,6 +392,7 @@ export function RouteNoticeSetting({
                 <input
                   id={maxSessionId}
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={32}
                   step={1}

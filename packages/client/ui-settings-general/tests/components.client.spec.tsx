@@ -219,12 +219,12 @@ describe('SettingsDocumentAction', () => {
         openSettingsDocument: openDocument,
       },
     })
-    render(<SettingsDocumentAction
+    render(<><SettingsDocumentAction
       {...kit}
       t={t}
       controller={controller}
       useSnapshot={bindSnapshotSelector(controller.store)}
-    />)
+    /><SettingsDocumentToast {...kit} t={t} controller={controller} useSnapshot={bindSnapshotSelector(controller.store)} /></>)
     const action = await screen.findByRole('button', { name: 'Open configuration file' })
     fireEvent.click(action)
     await waitFor(() => { expect(openDocument).toHaveBeenCalledWith() })
@@ -246,12 +246,12 @@ describe('SettingsDocumentAction', () => {
     await waitFor(() => { expect(controller.store.getSnapshot().status).toBe('unavailable') })
     expect(screen.queryByRole('button', { name: 'Open configuration file' })).toBeNull()
     first.unmount()
-    render(<SettingsDocumentAction
+    render(<><SettingsDocumentAction
       {...kit}
       t={t}
       controller={controller}
       useSnapshot={bindSnapshotSelector(controller.store)}
-    />)
+    /><SettingsDocumentToast {...kit} t={t} controller={controller} useSnapshot={bindSnapshotSelector(controller.store)} /></>)
     // A remount alone re-reads nothing; availability moves with the mirror's
     // own refresh (a document commit or reconnect in production).
     await waitFor(() => { expect(controller.store.getSnapshot().status).toBe('unavailable') })
@@ -402,6 +402,89 @@ describe('SettingsDocumentAction', () => {
       expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Configuration file content (YAML)' }).value).toBe('- id: first\n')
     })
     expect(screen.queryByText('Configuration file is corrupted')).toBeNull()
+  })
+
+  it('supports touch swipe-to-delete and desktop delete on configuration checkpoints', async () => {
+    const cp1 = { id: 'cp-1', createdAt: Date.UTC(2026, 11, 29, 9, 0, 0), reason: 'manual' as const, label: 'First', bytes: 12 }
+    const cp2 = { id: 'cp-2', createdAt: Date.UTC(2026, 11, 29, 9, 5, 0), reason: 'auto-before-save' as const, bytes: 16 }
+    const cp3 = { id: 'cp-3', createdAt: Date.UTC(2026, 11, 29, 9, 10, 0), reason: 'auto-before-restore' as const, bytes: 18 }
+    let remaining = [cp1, cp2, cp3]
+    const deleteCheckpoint = vi.fn((id: string) => {
+      remaining = remaining.filter(item => item.id !== id)
+      return Promise.resolve({ ok: true as const, value: { deleted: true as const, checkpoints: remaining } })
+    })
+    const controller = derivedDocumentStore({
+      settings: {
+        describe: vi.fn(() => Promise.resolve({
+          ok: true as const,
+          value: { writable: true, hasDocument: true, canOpenDocumentNatively: false, namespaces: [] },
+        })),
+        openSettingsDocument: vi.fn(),
+        readSettingsDocument: vi.fn(() => Promise.resolve({
+          ok: true as const,
+          value: { fileName: 'cordis.patch.yml', content: '[]\n', checkpoints: remaining },
+        })),
+        writeSettingsDocument: vi.fn(),
+        deleteSettingsCheckpoint: deleteCheckpoint,
+      },
+    })
+    render(<><SettingsDocumentAction
+      {...kit}
+      t={t}
+      controller={controller}
+      useSnapshot={bindSnapshotSelector(controller.store)}
+    /><SettingsDocumentToast {...kit} t={t} controller={controller} useSnapshot={bindSnapshotSelector(controller.store)} /></>)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Open configuration file' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Checkpoints (3)' }))
+
+    const item1 = document.querySelector<HTMLElement>('[data-checkpoint-id="cp-1"]')!
+    const row1 = item1.children[1] as HTMLElement
+
+    // Vertical scroll gesture is ignored; tiny horizontal jitter does not open.
+    fireEvent.touchStart(row1, { touches: [{ clientX: 200, clientY: 100 }] })
+    fireEvent.touchMove(row1, { touches: [{ clientX: 202, clientY: 130 }] })
+    fireEvent.touchEnd(row1)
+    fireEvent.touchStart(row1, { touches: [{ clientX: 200, clientY: 100 }] })
+    fireEvent.touchMove(row1, { touches: [{ clientX: 196, clientY: 100 }] })
+    fireEvent.touchEnd(row1)
+    // Short swipe (< 40px) snaps back closed.
+    fireEvent.touchStart(row1, { touches: [{ clientX: 200, clientY: 100 }] })
+    fireEvent.touchMove(row1, { touches: [{ clientX: 180, clientY: 100 }] })
+    fireEvent.touchEnd(row1)
+    // Touch cancel resets reveal.
+    fireEvent.touchStart(row1, { touches: [{ clientX: 200, clientY: 100 }] })
+    fireEvent.touchMove(row1, { touches: [{ clientX: 120, clientY: 100 }] })
+    fireEvent.touchCancel(row1)
+    // Swipe left past reveal threshold (>= 40px) reveals delete action; clicking the row dismisses it.
+    fireEvent.touchStart(row1, { touches: [{ clientX: 200, clientY: 100 }] })
+    fireEvent.touchMove(row1, { touches: [{ clientX: 120, clientY: 100 }] })
+    fireEvent.touchEnd(row1)
+    expect(row1.style.transform).toContain('-84px')
+    fireEvent.click(row1)
+    expect(row1.style.transform).toBe('')
+
+    // Swipe open again and tap the revealed red delete rail button.
+    fireEvent.touchStart(row1, { touches: [{ clientX: 200, clientY: 100 }] })
+    fireEvent.touchMove(row1, { touches: [{ clientX: 120, clientY: 100 }] })
+    fireEvent.touchEnd(row1)
+    fireEvent.click(item1.querySelectorAll('button')[0]!)
+    expect(deleteCheckpoint).toHaveBeenCalledWith('cp-1')
+    expect(await screen.findByText('Checkpoint deleted')).toBeTruthy()
+
+    // Full swipe left (>= 160px) deletes immediately.
+    const item2 = document.querySelector<HTMLElement>('[data-checkpoint-id="cp-2"]')!
+    const row2 = item2.children[1] as HTMLElement
+    fireEvent.touchStart(row2, { touches: [{ clientX: 240, clientY: 100 }] })
+    fireEvent.touchMove(row2, { touches: [{ clientX: 60, clientY: 100 }] })
+    fireEvent.touchEnd(row2)
+    await waitFor(() => { expect(deleteCheckpoint).toHaveBeenCalledWith('cp-2') })
+
+    // Desktop trash icon button deletes directly.
+    const item3 = document.querySelector<HTMLElement>('[data-checkpoint-id="cp-3"]')!
+    const buttons3 = item3.querySelectorAll('button')
+    fireEvent.click(buttons3[buttons3.length - 1]!)
+    await waitFor(() => { expect(deleteCheckpoint).toHaveBeenCalledWith('cp-3') })
   })
 })
 

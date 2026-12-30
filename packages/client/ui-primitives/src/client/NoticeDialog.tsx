@@ -75,6 +75,7 @@ export function NoticeDialog({ open, copy, targetName, targetRoute, onCancel, on
   return (
     <Modal
       open={open}
+      mobileSheet
       onClose={onCancel}
       tone="warning"
       title={copy.title}

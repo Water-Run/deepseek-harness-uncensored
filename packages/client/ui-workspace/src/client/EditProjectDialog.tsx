@@ -76,10 +76,18 @@ function sameResources(left: readonly EnvironmentResource[], right: readonly Env
 export function EditProjectDialog(props: EditProjectDialogProps) {
   const workspaceId = props.useEditProjectRequest(value => value)
   const project = props.useWorkspaces(snapshot => snapshot.items.find(item => item.workspaceId === workspaceId))
+  const retained = useRef<WorkspaceView | undefined>(undefined)
+  const seq = useRef(0)
+  const wasOpen = useRef(false)
+  if (project !== undefined) {
+    if (!wasOpen.current) seq.current += 1
+    retained.current = project
+  }
+  wasOpen.current = project !== undefined
   // A Workspace deleted while its dialog is open leaves nothing to edit.
-  if (project === undefined) return null
-  // The key remounts the form per Workspace, so one Workspace's draft never seeds the next.
-  return <ProjectForm key={project.workspaceId} {...props} project={project} />
+  if (retained.current === undefined) return null
+  // The key remounts the form per open / Workspace, so one draft never seeds the next while closing still animates.
+  return <ProjectForm key={`${retained.current.workspaceId}-${String(seq.current)}`} {...props} open={project !== undefined} project={retained.current} />
 }
 
 /** One folder of the Workspace being edited, with its place in the list. */
@@ -136,13 +144,15 @@ function FolderRow({ path, home, main, sole, editable, unavailable, busy, onMake
 }
 
 type ProjectFormProps = EditProjectDialogProps & {
+  /** Whether the dialog is open (retained false briefly during exit). */
+  readonly open: boolean
   /** The listed Workspace being edited. */
   readonly project: WorkspaceView
 }
 
 /** The name field and the folder list of one Workspace, with the save that writes what changed. */
 function ProjectForm({
-  project, useEnvironments, useHostInfo, useDirectoryFlow, useUnavailableDirectories, useRemoteAccess, renderSlot,
+  open, project, useEnvironments, useHostInfo, useDirectoryFlow, useUnavailableDirectories, useRemoteAccess, renderSlot,
   saveProject, settleEditProject, checkFolders, t,
 }: ProjectFormProps) {
   const savedResources = useEnvironments(list => list.find(row => row.environmentId === project.defaultEnvironmentId)?.resources)
@@ -175,12 +185,12 @@ function ProjectForm({
   // The Host watches no folder: the saved ones are checked as the dialog opens, when their list changes, and
   // whenever the window comes back to the front.
   useEffect(() => {
-    if (!mayCheckFolders) return undefined
+    if (!open || !mayCheckFolders) return undefined
     const check = (): void => { checkFolders(listedFolders) }
     check()
     window.addEventListener('focus', check)
     return () => { window.removeEventListener('focus', check) }
-  }, [checkFolders, listedFolders, mayCheckFolders])
+  }, [open, checkFolders, listedFolders, mayCheckFolders])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<ShownError | null>(null)
   const composing = useRef(false)
@@ -257,7 +267,8 @@ function ProjectForm({
   return (
     <>
       <Modal
-        open
+        open={open}
+        mobileSheet
         onClose={close}
         closeLabel={t('close')}
         className={css.dialog as string}

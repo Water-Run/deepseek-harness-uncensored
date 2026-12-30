@@ -1,8 +1,9 @@
 /** Shared settings rows with localized copy and a supplied control or choice menu. */
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { IconChevronDownOutlineRegular } from './icons/index.tsx'
+import { IconChevronDownOutlineRegular, IconChevronRightOutlineRegular } from './icons/index.tsx'
 import { Menu } from './Menu.tsx'
+import { useMobileSheet } from './useMobileSheet.ts'
 import css from './PreferenceRow.module.css'
 
 /** Full row props for a row whose control the caller supplies. */
@@ -75,6 +76,7 @@ export function PreferenceRow({
 }: PreferenceRowProps) {
   const [open, setOpen] = useState(false)
   const selectorRef = useRef<HTMLButtonElement>(null)
+  const mobileSheet = useMobileSheet()
   // A row that stops accepting changes closes its menu with the disabled selector.
   useEffect(() => { if (disabled) setOpen(false) }, [disabled])
   const selectOption = (id: string): void => {
@@ -87,14 +89,17 @@ export function PreferenceRow({
       ref={selectorRef}
       type="button"
       className={css.selector}
+      data-mobile-select={mobileSheet ? 'true' : undefined}
       aria-haspopup="menu"
       aria-expanded={open}
       aria-label={selectorLabel}
       disabled={disabled}
       onClick={() => { setOpen(current => !current) }}
     >
-      {selectedLabel}
-      <IconChevronDownOutlineRegular className={css.chevron} />
+      <span className={css.selectedLabel}>{selectedLabel}</span>
+      {mobileSheet
+        ? <IconChevronRightOutlineRegular size={16} className={css.mobileChevron} />
+        : <IconChevronDownOutlineRegular className={css.chevron} />}
     </button>
   )
 

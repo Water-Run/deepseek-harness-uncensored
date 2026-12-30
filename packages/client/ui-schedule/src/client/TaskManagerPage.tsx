@@ -209,6 +209,7 @@ export function TaskManagerPage(props: TaskManagerPageProps) {
                   <Button variant="primary" size="sm" className={clsx(css.headerAction, css.createPrimary)} icon={<IconPlusOutlineRegular size={13} />}
                     onClick={onNewTask}>{t('new.action')}</Button>
                   <Menu open={createMenuOpen} onClose={() => { setCreateMenuOpen(false) }} align="end" portal autoFocus
+                    sheetTitle={t('host.createMethod')} sheetCloseLabel={t('clear.close')}
                     listClassName={css.createMenu}
                     anchor={<Button ref={createTriggerRef} variant="primary" size="sm" className={css.createMore} aria-label={t('host.createMethod')}
                       aria-haspopup="menu" aria-expanded={createMenuOpen} onClick={() => { setCreateMenuOpen(value => !value) }}>
@@ -258,6 +259,8 @@ export function TaskManagerPage(props: TaskManagerPageProps) {
                 onClose={() => { setClearMenu(false) }}
                 align="end"
                 portal
+                sheetTitle={t('list.more')}
+                sheetCloseLabel={t('clear.close')}
                 items={[{
                   id: 'clear-inactive', label: t(clearing ? 'clear.pending' : 'clear.action'),
                   icon: <IconTrashOutlineRegular />, danger: true,
@@ -354,6 +357,7 @@ export function TaskManagerPage(props: TaskManagerPageProps) {
         className={css.confirmDialog as string}
         contentClassName={css.confirmContent as string}
         open={clearConfirm}
+        mobileSheet
         title={t('clear.title', { count: endedCount })}
         description={t('clear.description')}
         closeLabel={t('clear.close')}

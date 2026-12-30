@@ -382,7 +382,8 @@ function outcomeOf(update: UpdateState, title: string, t: Translate): Omit<Summa
 }
 
 /** The update dialog: confirmation, then the Host's steps, then the outcome. */
-export function UpdateDialog({ update, title, t, onRun, onClose, onToggleOutput, onApproveBuilds }: {
+export function UpdateDialog({ open = true, update, title, t, onRun, onClose, onToggleOutput, onApproveBuilds }: {
+  readonly open?: boolean
   readonly update: UpdateState
   /** The package's display title. */
   readonly title: string
@@ -405,7 +406,8 @@ export function UpdateDialog({ update, title, t, onRun, onClose, onToggleOutput,
   const approvedBuilds = target !== undefined && !failedChange(target) ? target.approvedBuilds ?? [] : []
   return (
     <Modal
-      open
+      open={open}
+      mobileFullscreen
       onClose={() => { if (!running) onClose() }}
       title={t('updateTitle', { name: title })}
       closeLabel={t('close')}

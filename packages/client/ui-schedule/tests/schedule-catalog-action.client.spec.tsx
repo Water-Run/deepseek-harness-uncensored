@@ -17,6 +17,7 @@ import {
   zoneLabel,
   type FrequencyTranslator,
 } from '../src/client/schedule-format.ts'
+import { MOBILE_SHEET_QUERY } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
   ScheduleCatalogAction,
   type ScheduleCatalogActionProps,
@@ -698,5 +699,24 @@ describe('ScheduleCatalogAction dismissal', () => {
     view.unmount()
     expect(clearInterval).toHaveBeenCalledTimes(2)
     expect(clearInterval).toHaveBeenLastCalledWith(intervals.mock.results[1]!.value)
+  })
+
+  it('presents the reminder list in a mobile bottom sheet on touch viewports', () => {
+    vi.stubGlobal('matchMedia', vi.fn((query: string) => ({
+      media: query,
+      matches: query === MOBILE_SHEET_QUERY,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })))
+    try {
+      render(<ScheduleCatalogAction {...props(active)} />)
+      const trigger = screen.getByRole('button', { name: '2 automation tasks' })
+      fireEvent.click(trigger)
+      expect(screen.getByRole('dialog', { name: en['list.aria'] })).toBeTruthy()
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(screen.queryByRole('dialog')).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

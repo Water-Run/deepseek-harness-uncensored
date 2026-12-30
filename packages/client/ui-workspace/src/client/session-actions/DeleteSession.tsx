@@ -42,7 +42,7 @@ export function DeleteSessionDialog({ controller, useDeletion, t }: PropsRuntime
       {...state.notice.retry === null ? { tone: 'success' as const } : {
         actions: [{ label: t('sessionDelete.retry'), onClick: controller.retry }], holdMs: 8000,
       }} onDone={() => { if (state.notice !== null) controller.dismiss(state.notice.id) }} />}
-    <Modal open={state.target !== null} onClose={controller.cancel} closeLabel={t('close')}
+    <Modal open={state.target !== null} mobileSheet onClose={controller.cancel} closeLabel={t('close')}
       title={t('sessionDelete.title')} description={t('sessionDelete.description', { title: state.target?.title ?? '' })}
       footer={<>
         <Button variant="outline" disabled={state.busy} onClick={controller.cancel}>{t('cancel')}</Button>

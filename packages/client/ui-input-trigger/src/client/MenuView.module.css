@@ -26,6 +26,29 @@
   border: 0;
   --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
   box-shadow: var(--dsw-elevation-prominent);
+  animation: triggerMenuEnter 180ms var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
+}
+
+.menu[data-exiting] {
+  pointer-events: none;
+  animation: triggerMenuExit var(--dsh-duration-short3, 150ms) var(--dsh-ease-standard-accelerate, cubic-bezier(0.3, 0, 1, 1)) both;
+}
+
+@keyframes triggerMenuEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes triggerMenuExit {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu,
+  .menu[data-exiting] {
+    animation: none;
+  }
 }
 
 /* The hint covers content, not the scrollbar rail, and disappears once the

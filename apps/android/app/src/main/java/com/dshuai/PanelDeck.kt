@@ -29,6 +29,8 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
     var onLayoutChanged: () -> Unit = {}
     var onOffset: (Float) -> Unit = {}
     var canSwipe: (Int) -> Boolean = { true }
+    var onTouchDown: ((Int) -> Unit)? = null
+    var waitForSwipeDecision: (Int) -> Boolean = { false }
     val wide get() = !compactLandscape && width >= context.dp(840)
     private var startX = 0f
     private var startY = 0f
@@ -41,6 +43,8 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
     private var config = ViewConfiguration.get(context)
     private val slop get() = config.scaledTouchSlop
     private var velocity: VelocityTracker? = null
+    private val emphasizedInterpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
+    private val emphasizedDecelerate = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
@@ -69,7 +73,13 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
             if (animate && old != index && ValueAnimator.areAnimatorsEnabled()) {
                 val child = getChildAt(index)
                 child.translationX = context.dp(30).toFloat() * if (pageIndex > pages.indexOf(old)) 1 else -1
-                child.animate().translationX(0f).setDuration(145).start()
+                child.alpha = 0.85f
+                child.animate()
+                    .translationX(0f)
+                    .alpha(1f)
+                    .setDuration(250L)
+                    .setInterpolator(emphasizedDecelerate)
+                    .start()
             }
         } else {
             settle()
@@ -101,6 +111,7 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
             val child = getChildAt(i)
             child.animate().cancel()
             child.translationX = 0f
+            child.alpha = 1f
             val displayed = active == i
             child.visibility = when { i !in pages -> GONE; displayed -> VISIBLE; else -> INVISIBLE }
             child.importantForAccessibility = if (displayed) IMPORTANT_FOR_ACCESSIBILITY_AUTO
@@ -133,8 +144,8 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
             return
         }
         animation = ValueAnimator.ofFloat(position, pageIndex.toFloat()).apply {
-            duration = (130 + 140 * abs(pageIndex - position)).toLong()
-            interpolator = PathInterpolator(.2f, .8f, .2f, 1f)
+            duration = (160 + 140 * abs(pageIndex - position)).toLong()
+            interpolator = emphasizedInterpolator
             addUpdateListener { translate(it.animatedValue as Float) }
             start()
         }
@@ -165,7 +176,10 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
                 val edge = context.dp(26)
                 tracking = !pointer && pages.size > 1 && width > 0 &&
                     (allowFullSwipe || startX < edge || startX > width - edge)
-                if (tracking) velocity = VelocityTracker.obtain().apply { addMovement(event) }
+                if (tracking) {
+                    onTouchDown?.invoke(active)
+                    velocity = VelocityTracker.obtain().apply { addMovement(event) }
+                }
             }
             MotionEvent.ACTION_MOVE -> if (tracking) {
                 velocity?.addMovement(event)
@@ -173,6 +187,7 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
                 val dy = event.y - startY
                 if (abs(dy) > slop && abs(dy) > abs(dx)) stopTracking()
                 else if (abs(dx) > slop * 1.5f && abs(dx) > 1.5f * abs(dy)) {
+                    if (waitForSwipeDecision(active)) return false
                     val direction = if (dx < 0) 1 else -1
                     if (startPage + direction !in pages.indices || !canSwipe(active) ||
                         nestedScroll(getChildAt(active), startX, startY, direction)) {

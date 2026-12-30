@@ -186,6 +186,8 @@ f5399388192ee8e4dcee1fbcde3391967bd7047c6b6326503003604ed2775fd1  libvterm-0.3.3
 bf65c439befdf4f62041e7250bd1f49e867b2747b22b7d4d3b7e34e99e386415  libvterm-0.3.3-9.fc45.x86_64.rpm  libvterm-0.3.3-9.fc45
 efe3dabf0656be65ddacec724b6b43e08e9dff8662096cb076bb938f558bfb6d  libxcrypt-devel-4.5.2-4.fc45.aarch64.rpm  libxcrypt-4.5.2-4.fc45
 3b6d7961c3f02338558a4666e9544af05c46f4bbfcce39be040b1ef997b5f1a6  libxcrypt-devel-4.5.2-4.fc45.x86_64.rpm  libxcrypt-4.5.2-4.fc45
+4d1b5ed4baee13f9da042bc41e780b3706a8e292d4ea2210d3f7df6a617b919c  libzstd-1.6.0-1.fc45.aarch64.rpm  zstd-1.6.0-1.fc45
+53be9e9c4553ab13559847b9582787452cc4b43eecda4cf891a81d641bcc9ab2  libzstd-1.6.0-1.fc45.x86_64.rpm  zstd-1.6.0-1.fc45
 f6e1053078d019fbb6cc592e9f6cf3b7364fc2b368b0b4c93fcde2fd7bc62af5  lksctp-tools-1.0.21-4.fc45.aarch64.rpm  lksctp-tools-1.0.21-4.fc45
 076416e246c8db0616dd064a0579aac08384c6b5a0b719a443863305b81469d2  lksctp-tools-1.0.21-4.fc45.x86_64.rpm  lksctp-tools-1.0.21-4.fc45
 b7c77d4707222c4b3e504c60daf6ce74b1d9739020a1b16a9a7adc6afe3bc916  lld21-libs-21.1.8-10.fc45.aarch64.rpm  llvm21-21.1.8-10.fc45

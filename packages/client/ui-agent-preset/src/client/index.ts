@@ -434,6 +434,7 @@ export function apply(ctx: ClientContext): void {
       ...modeInjected(),
       hooks: { ...modeInjected().hooks, agentPresets: controller.store, developerTools: ctx.configForms.developerTools.enabled },
       load: () => controller.load(),
+      openModeSettings: () => { scope.get('settingsNavigation')?.openSection('agent-presets') },
       selectPreset: id => modeSwitch.change(sessionId, id),
     })
 

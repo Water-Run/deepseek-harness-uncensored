@@ -101,6 +101,49 @@
   height: fit-content;
   min-height: 0;
   margin: 0;
+  animation: subagentMenuEnter 180ms var(--dsh-ease-standard-decelerate, cubic-bezier(0, 0, 0, 1));
+}
+
+.menu[data-exiting] {
+  pointer-events: none;
+  animation: subagentMenuExit var(--dsh-duration-short3, 150ms) var(--dsh-ease-standard-accelerate, cubic-bezier(0.3, 0, 1, 1)) both;
+}
+
+.mobileSheet {
+  gap: 0;
+}
+
+.mobileSheetBody {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 14px 10px;
+}
+
+.mobileSheetTitle {
+  padding: 0 6px 8px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+}
+
+@keyframes subagentMenuEnter {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes subagentMenuExit {
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu,
+  .menu[data-exiting] {
+    animation: none;
+  }
 }
 
 .menuBody {

@@ -47,8 +47,9 @@ export function FileReference({ node, raw, interactive, openFile, resolveFilePat
       contextMenuProps={getTriggerProps(interactive ? () => ({ kind: 'file', value: { sessionId, path: resolveFilePath(path) } }) : undefined)}
       {...interactive ? { onActivate: open } : {}}
     />
-    {interactive && failedPath === path && <Modal
-      open
+    <Modal
+      open={interactive && failedPath === path}
+      mobileSheet
       onClose={close}
       closeLabel={t('fileOpen.close')}
       title={t('fileOpen.title')}
@@ -57,7 +58,7 @@ export function FileReference({ node, raw, interactive, openFile, resolveFilePat
         <Button variant="outline" onClick={close}>{t('fileOpen.close')}</Button>
         <Button variant="primary" onClick={open}>{t('fileOpen.retry')}</Button>
       </>}
-    />}
+    />
   </>
 }
 

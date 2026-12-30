@@ -30,6 +30,38 @@
   max-height: calc(100dvh - 12px - max(12px, var(--dsh-frame-overlay-top, 12px)));
   overflow-x: hidden;
   overflow-y: auto;
+  animation: pickerPopoverEnter 180ms var(--dsh-ease-standard-decelerate, cubic-bezier(0, 0, 0, 1));
+}
+
+.panel[data-exiting] {
+  pointer-events: none;
+  animation: pickerPopoverExit var(--dsh-duration-short3, 150ms) var(--dsh-ease-standard-accelerate, cubic-bezier(0.3, 0, 1, 1)) both;
+}
+
+.sheet {
+  gap: 0;
+}
+
+.sheetBody {
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px 12px;
+}
+
+@keyframes pickerPopoverEnter {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pickerPopoverExit {
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .panel[data-exiting] {
+    animation: none;
+  }
 }
 
 /* Flipping preserves the window margins instead of testing against its zero edge. */

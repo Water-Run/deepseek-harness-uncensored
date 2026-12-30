@@ -2,7 +2,7 @@
 
 import { memo, useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { IconDatabaseOutlineRegular, IconGaugeOutlineRegular, Modal, Tooltip, useMobileSheet } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { IconDatabaseOutlineRegular, IconGaugeOutlineRegular, Modal, OVERLAY_EXIT_MS, Tooltip, useMobileSheet, useOverlayPresence } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { UseProjection } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { InjectFace, OwnerOf } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionStatsProjection } from '@deepseek-ai/dsh-session-stats/client'
@@ -117,6 +117,8 @@ function StatPill({ stat, icon, label, text, title, titleValue, children }: Pill
 }) {
   const mobileSheet = useMobileSheet()
   const { open, setOpen, rootRef, panelRef, anchorName } = useStatDialog(!mobileSheet)
+  const desktopOpen = title !== undefined && !mobileSheet && open
+  const desktopPresent = useOverlayPresence(desktopOpen, OVERLAY_EXIT_MS.dialog)
   useEffect(() => { if (title === undefined && open) setOpen(false) }, [title, open, setOpen])
   const dialogHeader = (
     <>
@@ -157,12 +159,15 @@ function StatPill({ stat, icon, label, text, title, titleValue, children }: Pill
             {children}
           </div>
         </Modal>
-      ) : open && createPortal(
+      ) : desktopPresent && createPortal(
         <div
           ref={panelRef}
           className={dialogCss.panel}
-          role="dialog"
+          role={desktopOpen ? 'dialog' : undefined}
           aria-label={title}
+          aria-hidden={!desktopOpen || undefined}
+          inert={!desktopOpen}
+          data-exiting={!desktopOpen || undefined}
           style={{ positionAnchor: anchorName }}
         >
           {dialogHeader}

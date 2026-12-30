@@ -107,7 +107,7 @@ function PreferenceMenu({ label, value, items, busy, disabled, hint, onSelect }:
     item.id === 'automatic' && !('type' in item)
       ? { ...item, label: <>{item.label}<small className={css.menuHint}>{hint}</small></> }
       : item) : items} selectedId={value}
-  portal autoFocus align="end" minWidthFromAnchor onSelect={select}
+  portal autoFocus align="end" minWidthFromAnchor sheetTitle={label} onSelect={select}
   anchor={<button type="button" className={css.preferenceTrigger} value={value} disabled={disabled}
     aria-label={label} aria-describedby={valueId} aria-busy={busy} aria-haspopup="menu" aria-expanded={open}
     onClick={() => { setOpen(!open) }}>
@@ -194,20 +194,19 @@ function PreferenceRow({ label, setting, selection, disabled, defaultEffort, bus
         items={[...levels, ...efforts.map(item => ({ id: item.id, label: item.name }))]}
         disabled={Boolean(disabled) || !canSelectEffort} busy={rowBusy && canSelectEffort}
         onSelect={selectEffort} />
-      {candidate && (
-        <NoticeDialog open targetName={candidate.model.name} targetRoute={candidate.providerName}
-          copy={{
-            title: t('modelSourceFenced'), closeLabel: t('close'),
-            description: t('auxiliaryRouteNotice'), emphasis: [],
-            targetLabel: t('model'), cancelLabel: t('cancel'), confirmLabel: t('apply'),
-          }}
-          onCancel={() => { setPending(undefined) }}
-          onConfirm={() => {
-            setPending(undefined)
-            void write(setting, { ...selection, model: candidate.route })
-          }}
-        />
-      )}
+      <NoticeDialog open={candidate !== undefined} targetName={candidate?.model.name ?? ''} targetRoute={candidate?.providerName ?? ''}
+        copy={{
+          title: t('modelSourceFenced'), closeLabel: t('close'),
+          description: t('auxiliaryRouteNotice'), emphasis: [],
+          targetLabel: t('model'), cancelLabel: t('cancel'), confirmLabel: t('apply'),
+        }}
+        onCancel={() => { setPending(undefined) }}
+        onConfirm={() => {
+          if (candidate === undefined) return
+          setPending(undefined)
+          void write(setting, { ...selection, model: candidate.route })
+        }}
+      />
     </div>
   )
 }

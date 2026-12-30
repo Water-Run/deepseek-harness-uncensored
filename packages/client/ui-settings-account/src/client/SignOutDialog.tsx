@@ -5,7 +5,8 @@ import type { AccountKey } from './locales.ts'
 import css from './SignInDialog.module.css'
 
 /** @param props - task impact at opening, localized copy, and account actions. @returns sign-out confirmation. */
-export function SignOutDialog({ running, signOut, close, t }: {
+export function SignOutDialog({ open = true, running, signOut, close, t }: {
+  open?: boolean
   running: boolean | 'unknown'
   signOut: () => Promise<void>
   close: () => void
@@ -21,7 +22,7 @@ export function SignOutDialog({ running, signOut, close, t }: {
     catch { setFailed(true) }
     finally { setBusy(false) }
   }
-  return <Modal open headless title={t('signOut')} onClose={dismiss} className={css.dialog as string}>
+  return <Modal open={open} headless mobileSheet title={t('signOut')} onClose={dismiss} className={css.dialog as string}>
     <div className={css.content}>
       <div className={css.header}>
         <h2 className={css.title}>{t('signOut')}</h2>

@@ -65,8 +65,7 @@ export function AccountQuotaNotice({ matched, openPlatformPage, useAccount, useP
   }
   // Defer the Modal until the native page closes; do not mount hidden focus or
   // Escape handlers under the opaque view.
-  if (opened || platformPage !== null) return null
-  return <Modal open title={t('quotaTitle')} closeLabel={t('close')} onClose={dismiss}
+  return <Modal open={!opened && platformPage === null} mobileSheet title={t('quotaTitle')} closeLabel={t('close')} onClose={dismiss}
     description={t('quotaDescription')}
     footer={<>
       <Button variant="outline" onClick={dismiss}>{t('cancel')}</Button>

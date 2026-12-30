@@ -602,6 +602,24 @@
   min-width: 96px;
   padding: 4px;
   border: 0.5px solid var(--dsw-alias-border-l2);
+  animation: dshDockkitMenuEnter var(--dsh-duration-short4, 200ms) var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+}
+
+@keyframes dshDockkitMenuEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu {
+    animation: none;
+  }
 }
 
 .menu:not(:has([role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'])) {

@@ -449,7 +449,7 @@ export function WritingPanel({ operations, t, scope, listing }: WritingPanelProp
       </>}
     </FormModal>
 
-    <Modal open={deleting !== undefined} onClose={() => { setDeleting(undefined) }}
+    <Modal open={deleting !== undefined} mobileSheet onClose={() => { setDeleting(undefined) }}
       closeLabel={t('cancel')} title={t('writing.deleteTitle')} className={css.dialog as string}
       footer={<>
         <Button variant="outline" onClick={() => { setDeleting(undefined) }}>{t('cancel')}</Button>

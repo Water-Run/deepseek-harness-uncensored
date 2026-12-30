@@ -131,6 +131,27 @@
      styles/scrollbar.css for the rebinding contract). */
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  animation: modelMenuEnter 180ms var(--dsh-ease-standard-decelerate, cubic-bezier(0, 0, 0, 1));
+}
+
+.menu[data-exiting]:not(.mobileSheet) {
+  pointer-events: none;
+  animation: modelMenuExit var(--dsh-duration-short3, 150ms) var(--dsh-ease-standard-accelerate, cubic-bezier(0.3, 0, 1, 1)) both;
+}
+
+.paneContent {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.paneContent[data-pane-transition='forward'] {
+  animation: modelPaneForward 220ms var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
+}
+
+.paneContent[data-pane-transition='back'] {
+  animation: modelPaneBack var(--dsh-duration-short4, 200ms) var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
 }
 
 .status,
@@ -422,7 +443,12 @@
   inset: 0;
   z-index: 1099;
   background: var(--dsw-alias-bg-mask-1);
-  animation: modelSheetFade 180ms ease-out;
+  animation: modelSheetFade var(--dsh-duration-medium1, 250ms) var(--dsh-ease-standard-decelerate, cubic-bezier(0, 0, 0, 1));
+}
+
+.sheetBackdrop[data-exiting] {
+  pointer-events: none;
+  animation: modelMenuExit var(--dsh-duration-short3, 150ms) var(--dsh-ease-standard-accelerate, cubic-bezier(0.3, 0, 1, 1)) both;
 }
 
 .mobileSheet.mobileSheet {
@@ -441,10 +467,15 @@
   max-height: min(82dvh, 640px);
   margin: 0;
   padding: 0 10px max(14px, env(safe-area-inset-bottom));
-  border-radius: 20px 20px 0 0;
+  border-radius: var(--dsw-radius-xl) var(--dsw-radius-xl) 0 0;
   z-index: 1100;
   overscroll-behavior: contain;
-  animation: modelSheetRise 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: modelSheetRise var(--dsh-duration-medium2, 300ms) var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
+}
+
+.mobileSheet.mobileSheet[data-exiting] {
+  pointer-events: none;
+  animation: modelSheetExit var(--dsh-duration-short4, 200ms) var(--dsh-ease-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
 }
 
 @media (max-height: 480px) and (min-width: 601px) {
@@ -469,6 +500,7 @@
   height: 4px;
   margin: 10px 0 6px;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--dsw-alias-border-l4);
   opacity: 0.72;
 }
@@ -506,6 +538,7 @@
   padding: 0;
   border: none;
   border-radius: 999px;
+  corner-shape: round;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   cursor: pointer;
@@ -556,10 +589,19 @@
   margin: 4px 4px 6px;
 }
 
-.mobileSheet .searchRow .search {
+[data-mobile-sheet='true'] .searchRow .search {
   padding: 8px 10px;
   border: 0.5px solid var(--dsw-alias-border-l2);
   background: var(--dsw-alias-bg-layer-1);
+}
+
+@keyframes modelMenuEnter {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes modelMenuExit {
+  to { opacity: 0; }
 }
 
 @keyframes modelSheetFade {
@@ -572,9 +614,30 @@
   to { transform: translateY(0); }
 }
 
+@keyframes modelSheetExit {
+  from { transform: translateY(var(--dsh-sheet-exit-y, 0px)); }
+  to { transform: translateY(100%); }
+}
+
+@keyframes modelPaneForward {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes modelPaneBack {
+  from { opacity: 0; transform: translateX(-24px); }
+  to { opacity: 1; transform: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .menu,
+  .menu[data-exiting]:not(.mobileSheet),
+  .paneContent[data-pane-transition='forward'],
+  .paneContent[data-pane-transition='back'],
   .sheetBackdrop,
-  .mobileSheet.mobileSheet {
+  .sheetBackdrop[data-exiting],
+  .mobileSheet.mobileSheet,
+  .mobileSheet.mobileSheet[data-exiting] {
     animation: none;
   }
 }

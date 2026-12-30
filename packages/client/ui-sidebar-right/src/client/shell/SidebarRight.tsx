@@ -35,7 +35,7 @@ import type { ContextMenuTarget } from '@deepseek-ai/dsh-client-ui-context-menu/
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
 import {
   IconChevronDownOutlineRegular, IconChevronLeftOutlineRegular, IconEllipsisOutlineRegular, IconPanelLeftOutlineRegular,
-  Menu, type MenuEntry, Tooltip, useMobileFullscreen,
+  Menu, type MenuEntry, OVERLAY_EXIT_MS, Tooltip, useMobileFullscreen, useOverlayPresence,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {
   HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
@@ -319,6 +319,7 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
   const { expanded } = surface.layout
   const mobileFullscreen = useMobileFullscreen()
   const mobileActive = mobileFullscreen && expanded
+  const mobileOverlayPresent = useOverlayPresence(mobileActive && panel.active, OVERLAY_EXIT_MS.sheet)
   const [tabsMenuOpen, setTabsMenuOpen] = useState(false)
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false)
   const types = panel.useTabTypes(value => value)
@@ -384,13 +385,13 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
       data-sidebar-right-open={expanded || undefined}
       data-sidebar-right-opening={opening || undefined}
       data-mobile-rightbar={mobileFullscreen ? 'true' : undefined}
-      data-mobile-fullscreen-active={mobileActive ? 'true' : undefined}
+      data-mobile-fullscreen-active={mobileOverlayPresent ? 'true' : undefined}
       onTransitionEnd={opening ? () => { setOpening(false) } : undefined}
       // Dockkit hides individual docked hosts; floating descendants remain accessible.
       aria-hidden={(!expanded && surface.layout.floats.length === 0) || undefined}
     >
-      {mobileActive && (
-        <header className={css.mobileBar}>
+      {mobileFullscreen && (
+        <header className={css.mobileBar} aria-hidden={!mobileActive || undefined} inert={!mobileActive}>
           <button
             type="button"
             className={css.mobileBack}

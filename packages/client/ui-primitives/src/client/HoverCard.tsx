@@ -3,7 +3,9 @@ import type { CSSProperties, ReactNode, RefObject, SyntheticEvent } from 'react'
 import clsx from 'clsx'
 import { createPortal } from 'react-dom'
 import { writeClipboard } from './clipboard.ts'
+import { Modal } from './Modal.tsx'
 import { useDismissOnOutsidePointer } from './useDismissOnOutsidePointer.ts'
+import { useMobileSheet } from './useMobileSheet.ts'
 import { usePointerGrace } from './pointer-grace.ts'
 import { overlayTopMargin } from './overlay-top-margin.ts'
 import { HoverCardGroupContext } from './HoverCardGroup.tsx'
@@ -63,7 +65,7 @@ const ANCHORED: CardPosition = {}
  */
 export function HoverCard({
   anchor, content, openDelayMs = 500, disabled = false, grouped = false,
-  copyText, copyLabel, copiedLabel, variant = 'compact', widthAnchorRef, inline = false, openOnClick = false, fitContent = false,
+  copyText, copyLabel, copiedLabel, variant = 'compact', widthAnchorRef, inline = false, openOnClick = false, sheetTitle, fitContent = false,
   side = 'end', gap, surface = 'dark',
 }: {
   anchor: ReactNode
@@ -71,6 +73,8 @@ export function HoverCard({
   inline?: boolean
   /** Pin the inline card open on anchor click or touch tap while preserving hover behavior. */
   openOnClick?: boolean
+  /** Optional localized accessible heading when `openOnClick` presents as a mobile bottom sheet. */
+  sheetTitle?: string | undefined
   fitContent?: boolean
   content: ReactNode
   openDelayMs?: number
@@ -104,8 +108,11 @@ export function HoverCard({
   const mountedRef = useRef(true)
   const [phase, setPhase] = useState<'closed' | 'open' | 'closing'>('closed')
   const [pinned, setPinned] = useState(false)
+  const mobileSheet = useMobileSheet(openOnClick)
+  const mobileClickSheet = openOnClick && mobileSheet
   const open = phase !== 'closed'
   const closing = phase === 'closing'
+  const cardOpen = open && !mobileClickSheet
   const [pos, setPos] = useState<CardPosition | null>(null)
   const positioned = pos !== null
   const [copied, setCopied] = useState(false)
@@ -145,7 +152,7 @@ export function HoverCard({
     setPinned(false)
     setPhase('closed')
   }, [clearTimer, cancelClose, clearCopied])
-  useDismissOnOutsidePointer(rootRef, openOnClick && pinned, dismissImmediately, portalRef)
+  useDismissOnOutsidePointer(rootRef, openOnClick && pinned && !mobileClickSheet, dismissImmediately, portalRef)
   // A fading preview still owns the group's visible card until it unmounts or another card replaces it.
   const groupVisible = open && positioned
   useLayoutEffect(() => {
@@ -213,7 +220,7 @@ export function HoverCard({
   // The stylesheet anchors a compact card, so it needs neither the rect nor
   // the tracking.
   useLayoutEffect(() => {
-    if (!open) { setPos(null); return }
+    if (!cardOpen) { setPos(null); return }
     const place = () => {
       const wrapper = rootRef.current
       /* v8 ignore next -- the ref is attached before the layout effect runs and the listeners die with it. */
@@ -286,7 +293,7 @@ export function HoverCard({
       window.removeEventListener('scroll', place, true)
       window.removeEventListener('resize', place)
     }
-  }, [open, compact, variant, widthAnchorRef, positioned, fitContent, dismissImmediately])
+  }, [cardOpen, compact, variant, widthAnchorRef, positioned, fitContent, dismissImmediately])
 
   const copy = async (text: string): Promise<void> => {
     if (copied || copyingRef.current) return
@@ -322,7 +329,7 @@ export function HoverCard({
       setPhase('open')
     }
   }
-  const card = open && pos !== null && (
+  const card = cardOpen && pos !== null && (
     <div
       ref={cardRef}
       className={clsx(
@@ -406,6 +413,18 @@ export function HoverCard({
     >
       {anchor}
       {open && copyable && <span className={css.status} role="status">{copied ? copiedLabel : ''}</span>}
+      {mobileClickSheet && (
+        <Modal
+          open={pinned && open}
+          onClose={dismissImmediately}
+          headless
+          mobileSheet
+          title={sheetTitle ?? copyLabel ?? ''}
+          className={css.mobileSheet ?? ''}
+        >
+          <div className={css.mobileSheetBody}>{content}</div>
+        </Modal>
+      )}
       {card !== false && createPortal(
         <span ref={portalRef} className={css.portal}>
           {pos.bridge !== undefined && <span className={css.bridge} style={pos.bridge} data-hovercard-bridge="" aria-hidden />}

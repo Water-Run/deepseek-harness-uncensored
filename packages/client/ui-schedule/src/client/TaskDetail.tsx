@@ -334,6 +334,7 @@ function TaskDetailView(props: TaskDetailProps): ReactNode {
             </Button></span>
           </Tooltip>
           <Menu open={menuOpen} onClose={() => { setMenuOpen(false) }} align="end" portal autoFocus
+            sheetTitle={t('detail.more')} sheetCloseLabel={t('detail.close')}
             anchor={<Button ref={moreRef} size="sm" className={css.detailIconButton} aria-label={t('detail.more')}
               aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => { setMenuOpen(value => !value) }}>
               <IconEllipsisOutlineRegular />
@@ -419,7 +420,7 @@ function TaskDetailView(props: TaskDetailProps): ReactNode {
         onClick={() => { void save() }}>{t(saving ? task === undefined ? 'host.creating' : 'rule.saving' : task === undefined ? 'host.create' : 'rule.save')}</Button>
       </footer>}
     </aside>
-    {task !== undefined && <Modal open={confirmId === task.id}
+    {task !== undefined && <Modal open={confirmId === task.id} mobileSheet
       className={css.confirmDialog as string} contentClassName={css.confirmContent as string}
       title={t('delete.title')} description={t('delete.description')} closeLabel={t('delete.close')} onClose={() => { onConfirm(null) }}
       footer={<div className={css.confirmActions}>

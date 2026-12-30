@@ -1,5 +1,5 @@
 /** Discover: search one plugin market index, read an entry's page, and install or update a version. */
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Button, IconChevronDownOutlineRegular, IconPlusOutlineRegular, IconRefreshOutlineRegular, IconSearchOutlineRegular,
   IconSlidersTwoOutlineRegular, IconTrashOutlineRegular, IconWarningOutlineRegular, Input, Menu, Modal, Pill,
@@ -315,7 +315,7 @@ function SourcesDialog({ state, t, face }: {
   readonly face: DiscoverActions
 }): ReactNode {
   return (
-    <Modal open={state.editing} onClose={face.toggleSources} title={t('sourcesTitle')} closeLabel={t('close')}
+    <Modal open={state.editing} mobileFullscreen onClose={face.toggleSources} title={t('sourcesTitle')} closeLabel={t('close')}
       description={t('sourcesDescription')} className={css.dialog as string}>
       <div className={css.dialogBody}>
         {state.indexes.length === 0 ? null : (
@@ -361,15 +361,18 @@ function ConfirmDialog({ choice, t, face, onCancel, onConfirm }: {
   readonly onCancel: () => void
   readonly onConfirm: (choice: InstallChoice) => void
 }): ReactNode {
-  if (choice === null) return null
-  const { entry, version } = choice
+  const retained = useRef<InstallChoice | null>(null)
+  if (choice !== null) retained.current = choice
+  const shown = choice ?? retained.current
+  if (shown === null) return null
+  const { entry, version } = shown
   const title = entryTitle(entry, face)
   return (
-    <Modal open onClose={onCancel} title={t('confirmTitle', { name: title })} closeLabel={t('close')} className={css.dialog as string}
+    <Modal open={choice !== null} mobileSheet onClose={onCancel} title={t('confirmTitle', { name: title })} closeLabel={t('close')} className={css.dialog as string}
       footer={(
         <>
           <Button variant="outline" onClick={onCancel}>{t('cancel')}</Button>
-          <Button variant="primary" autoFocus onClick={() => { onConfirm(choice) }}>{t('install')}</Button>
+          <Button variant="primary" autoFocus onClick={() => { onConfirm(shown) }}>{t('install')}</Button>
         </>
       )}>
       <div className={css.dialogBody}>
@@ -495,6 +498,7 @@ function Browser({ state, listing, t, face, hooks, language, onInstall, onUpdate
     <>
       <div className={css.toolbar} data-discover-toolbar>
         <Menu open={menu === 'market'} onClose={() => { setMenu(null) }} portal autoFocus selectedId={listing.url}
+          sheetTitle={t('marketMenu', { market })} sheetCloseLabel={t('close')}
           items={state.indexes.map(index => ({ id: index.url, label: indexLabel(index, face.resolveText) }))}
           footer={[{ id: 'manage', label: t('manageSources'), icon: <IconSlidersTwoOutlineRegular size={14} /> }]}
           onSelect={(id) => {
@@ -513,6 +517,7 @@ function Browser({ state, listing, t, face, hooks, language, onInstall, onUpdate
           placeholder={t('search')} aria-label={t('search')} onChange={(event) => { setText(event.target.value) }} />
         {declarations.labels.length === 0 ? null : (
           <Menu open={menu === 'filter'} onClose={() => { setMenu(null) }} portal autoFocus align="end" selectedIds={query.labels}
+            sheetTitle={t('filter')} sheetCloseLabel={t('close')}
             items={declarations.labels.map(item => ({ id: item.id, label: item.title }))}
             onSelect={(id) => {
               const labels = query.labels.includes(id) ? query.labels.filter(label => label !== id) : [...query.labels, id]
@@ -526,6 +531,7 @@ function Browser({ state, listing, t, face, hooks, language, onInstall, onUpdate
             )} />
         )}
         <Menu open={menu === 'sort'} onClose={() => { setMenu(null) }} portal autoFocus align="end" selectedId={sortMenuId(sort)}
+          sheetTitle={t('sortBy', { sort: sortName })} sheetCloseLabel={t('close')}
           items={sortOptions}
           {...directed
             ? { footer: [{ id: 'direction', label: t(sort.direction === 'asc' ? 'switchToDescending' : 'switchToAscending') }] }

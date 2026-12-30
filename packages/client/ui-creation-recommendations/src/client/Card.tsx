@@ -47,6 +47,7 @@ function LocationPicker({ value, disabled, onChange, t }: {
 } & PropsLocale<'creationRecommendations'>) {
   const [open, setOpen] = useState(false)
   return <Menu open={open && !disabled} portal autoFocus compact
+    sheetTitle={t('location')}
     listClassName={css.locationMenu} selectedId={value}
     onClose={() => { setOpen(false) }}
     onSelect={(id) => { onChange(id as LocationChoice); setOpen(false) }}

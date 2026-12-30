@@ -8,7 +8,10 @@ import android.graphics.Color
 import android.view.Gravity
 import android.text.TextUtils
 import android.graphics.Typeface
+import android.view.HapticFeedbackConstants
 import android.widget.FrameLayout
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
@@ -48,6 +51,9 @@ internal class TerminalPanel(
     private var directoryLabel: android.widget.TextView? = null
     private var statusDot: View? = null
     private var windowCount: View? = null
+    private var keyboardToggleBtn: android.widget.ImageButton? = null
+    private var imeVisible = false
+    private val imeLayoutListener = android.view.ViewTreeObserver.OnGlobalLayoutListener { syncImeState() }
     private var lastLocation = 0L
     private val tabs = context.row()
     private val tabsDivider = context.divider(palette)
@@ -285,7 +291,52 @@ internal class TerminalPanel(
         }
         content.item(exitBannerDivider, FILL, context.dp(1))
         content.item(exitBanner, FILL, WRAP)
+        ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+            val visible = insets.isVisible(WindowInsetsCompat.Type.ime())
+            if (imeVisible != visible) {
+                imeVisible = visible
+                updateKeyboardToggleButton()
+            }
+            insets
+        }
         theme(palette)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        viewTreeObserver.addOnGlobalLayoutListener(imeLayoutListener)
+        post { syncImeState() }
+    }
+
+    override fun onDetachedFromWindow() {
+        viewTreeObserver.removeOnGlobalLayoutListener(imeLayoutListener)
+        super.onDetachedFromWindow()
+    }
+
+    private fun syncImeState() {
+        val visible = ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime()) ?: return
+        if (imeVisible != visible) {
+            imeVisible = visible
+            updateKeyboardToggleButton()
+        }
+    }
+
+    private fun updateKeyboardToggleButton() {
+        val btn = keyboardToggleBtn ?: return
+        btn.setImageResource(if (imeVisible) R.drawable.ic_keyboard_hide else R.drawable.ic_keyboard)
+        btn.contentDescription = context.getString(if (imeVisible) R.string.hide_keyboard else R.string.show_keyboard)
+    }
+
+    private fun toggleSoftKeyboard() {
+        val imm = context.getSystemService(InputMethodManager::class.java) ?: return
+        val currentlyVisible = ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime()) ?: imeVisible
+        if (currentlyVisible) {
+            imm.hideSoftInputFromWindow(terminal.windowToken, 0)
+        } else {
+            terminal.requestFocus()
+            imm.showSoftInput(terminal, InputMethodManager.SHOW_IMPLICIT)
+        }
+        postDelayed({ syncImeState() }, 180L)
     }
 
     fun toggleWindows() {
@@ -347,6 +398,12 @@ internal class TerminalPanel(
                 newWindow(dir)
             }
             directories.menu(this, pool.directory(session), fromTerminal = true)
+            option(context.getString(R.string.copy_path)) {
+                val path = paths.guestPath(pool.directory(session))
+                context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, path))
+                context.notice(context.getString(R.string.copied))
+            }
+            option(context.getString(R.string.toolbox)) { tools() }
             if (session.isRunning) option(context.getString(R.string.paste)) {
                 hideWindows()
                 pool.select(session)
@@ -564,8 +621,12 @@ internal class TerminalPanel(
 
     private fun paste() {
         if (sessions?.current?.isRunning != true) return
-        val clip = context.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0) ?: return
-        val text = clip.coerceToText(context)?.toString()?.takeIf { it.isNotEmpty() } ?: return
+        val clip = context.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)
+        val text = clip?.coerceToText(context)?.toString()?.takeIf { it.isNotEmpty() }
+        if (text == null) {
+            context.notice(context.getString(R.string.clipboard_empty))
+            return
+        }
         terminal.cancelComposing()
         if (terminal.isSelectingText) terminal.stopTextSelectionMode()
         terminal.mEmulator?.paste(text)
@@ -655,7 +716,14 @@ internal class TerminalPanel(
             }
             label.item(requireNotNull(directoryLabel))
             updateLocation()
+            label.round(Color.TRANSPARENT, 10, ripple = true)
+            label.setPadding(context.dp(4), context.dp(2), context.dp(6), context.dp(2))
             label.setOnClickListener { if (pinned) windows.rename(requireNotNull(sessions), current, palette) else showWindows() }
+            label.setOnLongClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                options(it, current)
+                true
+            }
             label.contentDescription = context.getString(R.string.terminal_picker)
         }
         tabs.item(label, 0, FILL, 1f)
@@ -714,18 +782,8 @@ internal class TerminalPanel(
                 tooltipText = "${context.getString(R.string.terminal_text_mode)} (Ctrl+Shift+I)"
             }
             tabs.item(imeChip, WRAP, context.dp(28))
-            (imeChip.layoutParams as LinearLayout.LayoutParams).marginEnd = context.dp(2)
+            (imeChip.layoutParams as LinearLayout.LayoutParams).marginEnd = context.dp(6)
         }
-        tabs.item(context.icon(R.drawable.ic_file_code, R.string.toolbox, palette) { tools() }.apply {
-            isFocusable = false
-            isFocusableInTouchMode = false
-            imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
-        }, WRAP)
-        tabs.item(context.icon(R.drawable.ic_add, R.string.new_terminal, palette) { newWindow() }.apply {
-            isFocusable = false
-            isFocusableInTouchMode = false
-            imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
-        }, WRAP)
         if (current != null) {
             if (terminal.mTermSession !== current) {
                 if (terminal.isSelectingText) terminal.stopTextSelectionMode()
@@ -841,7 +899,7 @@ internal class TerminalPanel(
         for (symbol in listOf("/", "-", "|", "~", "_", "$", ":", "&")) {
             cap(symbol) { sendExtraSymbol(symbol) }
         }
-        fun iconCap(row: LinearLayout, iconRes: Int, labelRes: Int, action: () -> Unit) {
+        fun iconCap(row: LinearLayout, iconRes: Int, labelRes: Int, action: () -> Unit): android.widget.ImageButton {
             val btn = context.icon(iconRes, labelRes, palette) { action() }.apply {
                 isFocusable = false
                 isFocusableInTouchMode = false
@@ -855,11 +913,15 @@ internal class TerminalPanel(
             val pad = context.dp(2)
             val vertical = context.dp(chrome.keyVerticalMarginDp)
             (btn.layoutParams as LinearLayout.LayoutParams).setMargins(pad, vertical, pad, vertical)
+            return btn
         }
         iconCap(top, R.drawable.ic_paste, R.string.paste) { paste() }
-        iconCap(bottom, R.drawable.ic_keyboard_hide, R.string.hide_keyboard) {
-            context.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(terminal.windowToken, 0)
-        }
+        imeVisible = ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime()) ?: imeVisible
+        keyboardToggleBtn = iconCap(
+            bottom,
+            if (imeVisible) R.drawable.ic_keyboard_hide else R.drawable.ic_keyboard,
+            if (imeVisible) R.string.hide_keyboard else R.string.show_keyboard,
+        ) { toggleSoftKeyboard() }
         if (savedScrollX > 0) strip.post { strip.scrollTo(savedScrollX, 0) }
     }
 

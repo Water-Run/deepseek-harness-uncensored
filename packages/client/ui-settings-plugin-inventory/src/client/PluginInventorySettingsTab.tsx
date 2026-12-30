@@ -511,6 +511,7 @@ export function PluginInventorySettingsTab(
                     }}
                     align="end"
                     portal
+                    sheetTitle={t('switcherLabel')}
                     anchor={(
                       <button
                         type="button"

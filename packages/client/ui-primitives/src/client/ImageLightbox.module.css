@@ -21,6 +21,7 @@
   inset: 0;
   background: var(--dsw-alias-bg-mask-1);
   backdrop-filter: var(--dsw-mask-blur);
+  animation: lightboxMaskEnter var(--dsh-duration-medium1, 250ms) var(--dsh-ease-standard-decelerate, cubic-bezier(0, 0, 0, 1));
 }
 
 .image {
@@ -32,6 +33,7 @@
   background: var(--dsw-specific-input-major);
   border: 0;
   box-shadow: var(--dsw-elevation-prominent);
+  animation: lightboxImageEnter 280ms var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
 }
 
 .close {
@@ -49,6 +51,50 @@
   background: var(--dsw-specific-input-major);
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
+  animation: lightboxMaskEnter var(--dsh-duration-short4, 200ms) var(--dsh-ease-standard-decelerate, cubic-bezier(0, 0, 0, 1));
+}
+
+.backdrop[data-exiting] {
+  pointer-events: none;
+}
+
+.backdrop[data-exiting] .mask,
+.backdrop[data-exiting] .close {
+  animation: lightboxMaskExit var(--dsh-duration-short3, 150ms) var(--dsh-ease-standard-accelerate, cubic-bezier(0.3, 0, 1, 1)) both;
+}
+
+.backdrop[data-exiting] .image {
+  animation: lightboxImageExit var(--dsh-duration-short3, 150ms) var(--dsh-ease-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
+}
+
+@keyframes lightboxMaskEnter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes lightboxMaskExit {
+  to { opacity: 0; }
+}
+
+@keyframes lightboxImageEnter {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes lightboxImageExit {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: scale(0.94); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mask,
+  .image,
+  .close,
+  .backdrop[data-exiting] .mask,
+  .backdrop[data-exiting] .image,
+  .backdrop[data-exiting] .close {
+    animation: none;
+  }
 }
 
 .close:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: 3px; }

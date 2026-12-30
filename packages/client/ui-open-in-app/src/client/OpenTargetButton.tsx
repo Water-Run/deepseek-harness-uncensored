@@ -118,6 +118,7 @@ export function OpenTargetButton(props: OpenTargetButtonProps): ReactNode {
       portal
       dense
       align="end"
+      sheetTitle={t('path.more')}
       onClose={() => { setMenuOpen(false) }}
       items={[
         ...applications.map(app => ({

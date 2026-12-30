@@ -14,6 +14,7 @@ import { en as commonEn } from '@deepseek-ai/dsh-client-locale/src/locales/en.ts
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { SessionListState, SessionRetainInfo } from '@deepseek-ai/dsh-api-session-controller/client'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
+import { MOBILE_SHEET_QUERY } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { AgentPresetLabel } from '../src/client/AgentPresetLabel.tsx'
 import type { AgentPresetLabelProps } from '../src/client/AgentPresetLabel.tsx'
 import { AgentPresetSeat } from '../src/client/AgentPresetSeat.tsx'
@@ -86,6 +87,7 @@ function renderLabel(
   summary: { blank: boolean; projectionValues?: { agentPreset?: string | null } } | undefined,
   roster: Partial<AgentPresetSettingsState> = {},
   locked = false,
+  openModeSettings?: () => void,
 ) {
   // The chip and the label read the same roster, metadata included.
   const store = createSnapshotStore<AgentPresetSettingsState>({
@@ -101,6 +103,7 @@ function renderLabel(
     ...unreadGlobalProps,
     ...unreadSessionProps,
     load,
+    ...(openModeSettings === undefined ? {} : { openModeSettings }),
     sessionId: id,
     useSessions: bindSnapshotSelector(sessions),
     useAgentPresets: bindSnapshotSelector(store),
@@ -433,6 +436,39 @@ describe('the session-header label', () => {
     fireEvent.focus(control)
     expect(screen.getByText(en['modeSwitch.disabled'])).toBeTruthy()
     expect(screen.queryByRole('menu')).toBeNull()
+  })
+
+  it('opens a mobile bottom sheet explaining the mode lock and jumps to Modes settings on touch viewports', () => {
+    vi.stubGlobal('matchMedia', vi.fn((query: string) => ({
+      media: query,
+      matches: query === MOBILE_SHEET_QUERY,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })))
+    const openModeSettings = vi.fn()
+    try {
+      renderLabel({ blank: false, projectionValues: { agentPreset: 'standard' } }, {}, true, openModeSettings)
+      const control = screen.getByRole<HTMLButtonElement>('button', { name: en['modeSwitch.current'].replace('{mode}', en.presetStandardName) })
+      expect(control.getAttribute('aria-haspopup')).toBe('dialog')
+      expect(control.getAttribute('aria-expanded')).toBe('false')
+
+      fireEvent.click(control)
+      expect(control.getAttribute('aria-expanded')).toBe('true')
+      expect(screen.getByRole('dialog')).toBeTruthy()
+      expect(screen.getByText(en.presetStandardDescription)).toBeTruthy()
+      expect(screen.getByText(en['modeSwitch.disabled'])).toBeTruthy()
+
+      fireEvent.click(screen.getByRole('button', { name: en['modeSwitch.openSettings'] }))
+      expect(openModeSettings).toHaveBeenCalledOnce()
+      expect(screen.queryByRole('dialog')).toBeNull()
+
+      fireEvent.click(control)
+      const closeButtons = screen.getAllByRole('button', { name: en.close })
+      fireEvent.click(closeButtons[closeButtons.length - 1]!)
+      expect(screen.queryByRole('dialog')).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('renders nothing, and reads no roster, when the session records no preset', async () => {

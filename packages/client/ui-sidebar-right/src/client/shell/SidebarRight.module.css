@@ -286,11 +286,56 @@
 }
 
 /* Mobile phone full-screen right sidebar: Android-native AppBar (`←` Back,
-   active tab switcher, clean overflow menu) replacing desktop docking strip chrome. */
-.panel[data-mobile-rightbar][data-sidebar-right-open] {
+   active tab switcher, clean overflow menu) replacing desktop docking strip chrome.
+   Both the mobile header and panel body slide together as one unified Material 3
+   container so neither tears away or flashes a bare backdrop during open/close. */
+.panel[data-mobile-rightbar] {
   z-index: 40;
+}
+
+.panel[data-mobile-rightbar][data-sidebar-right-open] {
   pointer-events: auto;
+}
+
+.panel[data-mobile-rightbar] :global([data-dockkit-host='dock']),
+.panel[data-mobile-rightbar] :global([data-dockkit-empty]),
+.panel[data-mobile-rightbar] :global([data-dockkit-divider]) {
+  transform: none;
+  visibility: visible;
+  transition: none;
+}
+
+.panel[data-mobile-rightbar] > .mobileBar,
+.panel[data-mobile-rightbar] > .panelBody {
   background: var(--dsw-alias-bg-base);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition:
+    transform var(--dsh-duration-medium1, 250ms) var(--dsh-ease-emphasized, cubic-bezier(0.2, 0, 0, 1)),
+    visibility 0s linear var(--dsh-duration-medium1, 250ms);
+}
+
+.panel[data-mobile-rightbar][data-sidebar-right-open] > .mobileBar,
+.panel[data-mobile-rightbar][data-sidebar-right-open] > .panelBody {
+  transform: none;
+  visibility: visible;
+  transition: transform var(--dsh-duration-medium2, 300ms) var(--dsh-ease-emphasized, cubic-bezier(0.2, 0, 0, 1));
+}
+
+@starting-style {
+  .panel[data-mobile-rightbar][data-sidebar-right-opening] > .mobileBar,
+  .panel[data-mobile-rightbar][data-sidebar-right-opening] > .panelBody {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel[data-mobile-rightbar] > .mobileBar,
+  .panel[data-mobile-rightbar] > .panelBody,
+  .panel[data-mobile-rightbar][data-sidebar-right-open] > .mobileBar,
+  .panel[data-mobile-rightbar][data-sidebar-right-open] > .panelBody {
+    transition: none;
+  }
 }
 
 .panel[data-mobile-rightbar] :global([data-dockkit-strip]),

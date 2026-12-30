@@ -131,6 +131,7 @@ function JsonCopyAction({ store, target, persistent, labels, onCopy, onClose }: 
           compact
           portal
           align="end"
+          sheetTitle={copyTitle}
           anchor={(
             <button
               ref={buttonRef}

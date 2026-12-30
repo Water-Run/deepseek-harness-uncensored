@@ -76,7 +76,7 @@ function AddPluginMenu({ t, disabled, openInstall, renderSlot }: {
           <span className={css.toolbarLabel}>{t('addPlugin')}</span>
         </Button>
       </Tooltip>
-      <Menu open={open} onClose={onDismiss} align="end" portal autoFocus listClassName={css.addMenu}
+      <Menu open={open} onClose={onDismiss} align="end" portal autoFocus sheetTitle={t('chooseAddMethod')} sheetCloseLabel={t('close')} listClassName={css.addMenu}
         anchor={(
           <Button variant="primary" size="sm" className={css.addMore}
             disabled={disabled} aria-label={t('chooseAddMethod')} aria-haspopup="menu" aria-expanded={open}
@@ -1111,6 +1111,7 @@ function InstallDialog({
     return (
       <Modal
         open={install.open}
+        mobileFullscreen
         onClose={onClose}
         title={t(install.failure?.kind === 'timeout' ? 'installGithubTimeoutTitle' : 'installGithubFailedTitle')}
         closeLabel={t('close')}
@@ -1142,6 +1143,7 @@ function InstallDialog({
     return (
       <Modal
         open={install.open}
+        mobileFullscreen
         onClose={onClose}
         title={t(problem === null ? 'installConfirmedTitle' : 'installConfirmedRefused')}
         closeLabel={t('close')}
@@ -1179,6 +1181,7 @@ function InstallDialog({
     return (
       <Modal
         open={install.open}
+        mobileFullscreen
         onClose={onClose}
         title={t('installTitle')}
         closeLabel={t('close')}
@@ -1404,7 +1407,7 @@ function InstallDialog({
   const changeable = phase === 'failed' && !approvable && install.failure?.failedAt === 'registry' && install.confirmed === undefined
   const subject = install.subject
   return (
-    <Modal open={install.open} onClose={onClose} title={heading} headless className={css.installDialog as string}>
+    <Modal open={install.open} mobileFullscreen onClose={onClose} title={heading} headless className={css.installDialog as string}>
       <div className={css.wizard} data-install-phase={phase}>
         <div className={css.wizardHead}>
           {phase === 'done' || (install.confirmed !== undefined && !pending)
@@ -1554,7 +1557,8 @@ function InstallDialog({
 }
 
 /** The confirmation an uninstall waits on. */
-function ConfirmDialog({ name, t, onConfirm, onCancel }: {
+function ConfirmDialog({ open, name, t, onConfirm, onCancel }: {
+  readonly open: boolean
   readonly name: string
   readonly t: Translate
   readonly onConfirm: () => void
@@ -1562,7 +1566,8 @@ function ConfirmDialog({ name, t, onConfirm, onCancel }: {
 }): ReactNode {
   return (
     <Modal
-      open
+      open={open}
+      mobileSheet
       onClose={onCancel}
       title={t('confirmUninstallTitle', { name })}
       closeLabel={t('close')}
@@ -1593,6 +1598,15 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
   // What is open; a package that leaves the list (uninstalled) drops back to the cards.
   const view = props.useStore(state => state.view), { setView, setTab } = props.actions
   const tabs = props.usePluginTabs(snapshot => snapshot)
+  const lastUpdate = useRef<typeof state.update>(null)
+  if (state.update !== null) lastUpdate.current = state.update
+  const lastConfirmName = useRef<string | null>(null)
+  if (state.confirm !== null) {
+    lastConfirmName.current = packageText(
+      state.packages.find(pkg => pkg.name === state.confirm?.packageName) ?? { name: state.confirm.packageName },
+      resolveText,
+    ).title
+  }
   const bundleDetails = props.useBundleDetails(snapshot => snapshot)
   const language = props.useLocale(snapshot => snapshot.active)
   const selectedTab = props.useStore(state => state.tab)
@@ -1677,7 +1691,6 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
     open: (row) => { setView({ kind: 'row', name: pkg.name, rowId: row.rowId, ...pkgOrigin }) },
   })
   const updates = updatesNote(mine, state.versions, t)
-  const updatePkg = state.update === null ? undefined : state.packages.find(pkg => pkg.name === state.update?.packageName)
   const packageBusy = (pkg: PackageView): boolean => bundleBusy(state, pkg.name)
   const packageCard = (pkg: PackageView): ReactNode => (
     <PackageCard
@@ -1735,7 +1748,7 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
             >
               <header className={css.pageHead} data-window-drag>
                 <div className={css.pageHeading}>
-                  <h1 className={css.pageTitle} data-plugin-header-part="title">{t('title')}</h1>
+                  <h1 className={css.pageTitle} data-plugin-header-part="title" data-settings-section-title="">{t('title')}</h1>
                   <div className={css.pageIntro} data-plugin-header-part="intro">
                     <span>{t('intro')}</span>
                     <Tooltip label={t('infoDescription')} side="bottom" delayMs={300} maxWidth={300} portal openOnClick>
@@ -1937,10 +1950,15 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
             },
           }, { entryKey: activated.name }) : null}
       </div>
-      {state.update === null ? null : (
+      {lastUpdate.current === null ? null : (
         <UpdateDialog
-          update={state.update}
-          title={updatePkg === undefined ? state.update.packageName : packageText(updatePkg, resolveText).title}
+          open={state.update !== null}
+          update={state.update ?? lastUpdate.current}
+          title={(() => {
+            const activeUpdate = state.update ?? lastUpdate.current
+            const pkg = state.packages.find(item => item.name === activeUpdate.packageName)
+            return pkg === undefined ? activeUpdate.packageName : packageText(pkg, resolveText).title
+          })()}
           t={t}
           onRun={props.runUpdate}
           onClose={props.closeUpdate}
@@ -1964,14 +1982,12 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
         onChangeRegistry={props.changeRegistry}
         onUseGithubMirror={props.useGithubMirror}
       />
-      {state.confirm === null
+      {lastConfirmName.current === null
         ? null
         : (
           <ConfirmDialog
-            name={packageText(
-              state.packages.find(pkg => pkg.name === state.confirm?.packageName) ?? { name: state.confirm.packageName },
-              resolveText,
-            ).title}
+            open={state.confirm !== null}
+            name={lastConfirmName.current}
             t={t}
             onConfirm={props.confirm}
             onCancel={props.cancelConfirm}

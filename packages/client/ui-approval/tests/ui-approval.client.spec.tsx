@@ -6,6 +6,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApprovalCard } from '../src/client/ApprovalCard.tsx'
+import { MOBILE_SHEET_QUERY } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { ApprovalWarning } from '../src/client/ApprovalWarning.tsx'
 import { createDocumentPortal } from '@deepseek-ai/dsh-client-ui-renderer/src/client/document-portal.tsx'
 import { Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
@@ -812,4 +813,23 @@ it('requests a countdown hold on pointer movement, keyboard focus or a key press
   fireEvent.mouseMove(card)
   fireEvent.keyDown(detail, { key: 'ArrowDown' })
   expect(onClear).toHaveBeenCalledTimes(3)
+})
+
+it('presents approval risk details in a mobile bottom sheet on touch viewports', () => {
+  vi.stubGlobal('matchMedia', vi.fn((query: string) => ({
+    media: query,
+    matches: query === MOBILE_SHEET_QUERY,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })))
+  try {
+    render(<ApprovalWarning Portal={Portal} warning={{ label: 'Risks', title: 'Computer use risks', detail: 'Background control.' }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Risks' }))
+    expect(screen.getByRole('dialog', { name: 'Computer use risks' })).toBeTruthy()
+    expect(screen.getByText('Background control.')).toBeTruthy()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })

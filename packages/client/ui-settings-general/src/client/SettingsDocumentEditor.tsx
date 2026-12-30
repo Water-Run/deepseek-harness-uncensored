@@ -1,12 +1,13 @@
 /** Built-in YAML configuration file editor with syntax highlighting, live diagnostics, checkpoints, and recovery. */
 
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import type { KeyboardEvent, ReactNode, UIEvent } from 'react'
+import type { KeyboardEvent, ReactNode, TouchEvent as ReactTouchEvent, UIEvent } from 'react'
 import {
-  Button, IconChevronLeftOutlineRegular, IconCloseOutlineRegular, IconWarningOutlineRegular, Modal, StateDot, useFullPageModal,
+  Button, IconChevronLeftOutlineRegular, IconCloseOutlineRegular, IconTrashOutlineRegular,
+  IconWarningOutlineRegular, Modal, StateDot, useFullPageModal,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { SettingsDocumentCheckpointReason } from '@deepseek-ai/dsh-api-remotes/client'
+import type { SettingsDocumentCheckpoint, SettingsDocumentCheckpointReason } from '@deepseek-ai/dsh-api-remotes/client'
 import type { SettingsDocumentStore } from './settings-document-store.ts'
 import { analyzeCordisPatchYaml, tokenizeYamlLine, type YamlDiagnosticCode } from './yaml-syntax.ts'
 import css from './SettingsDocumentEditor.module.css'
@@ -61,6 +62,148 @@ function diagnosticKey(code: YamlDiagnosticCode):
  * @param props - document store and locale lookup.
  * @returns modal editor while open, or null while closed.
  */
+const SWIPE_REVEAL_PX = 84
+const SWIPE_OPEN_THRESHOLD_PX = 40
+const SWIPE_COMMIT_THRESHOLD_PX = 160
+
+function CheckpointRowItem({
+  item, label, busy, restoring, deleting, revealed, onReveal, onRestore, onDelete, t,
+}: {
+  readonly item: SettingsDocumentCheckpoint
+  readonly label: string
+  readonly busy: boolean
+  readonly restoring: boolean
+  readonly deleting: boolean
+  readonly revealed: boolean
+  readonly onReveal: (id: string | null) => void
+  readonly onRestore: (id: string) => void
+  readonly onDelete: (id: string) => void
+  readonly t: PropsLocale<'settings'>['t']
+}): ReactNode {
+  const [dragOffset, setDragOffset] = useState<number | null>(null)
+  const gesture = useRef<{
+    startX: number
+    startY: number
+    base: number
+    tracking: boolean
+    cancelled: boolean
+  } | null>(null)
+
+  const currentOffset = dragOffset ?? (revealed ? SWIPE_REVEAL_PX : 0)
+
+  const onTouchStart = (event: ReactTouchEvent<HTMLDivElement>): void => {
+    if (busy || event.touches.length !== 1) return
+    const touch = event.touches[0]
+    if (touch === undefined) return
+    gesture.current = {
+      startX: touch.clientX,
+      startY: touch.clientY,
+      base: revealed ? SWIPE_REVEAL_PX : 0,
+      tracking: false,
+      cancelled: false,
+    }
+  }
+
+  const onTouchMove = (event: ReactTouchEvent<HTMLDivElement>): void => {
+    const state = gesture.current
+    if (state === null || state.cancelled || event.touches.length !== 1) return
+    const touch = event.touches[0]
+    if (touch === undefined) return
+    const dx = touch.clientX - state.startX
+    const dy = touch.clientY - state.startY
+    if (!state.tracking) {
+      if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) {
+        state.cancelled = true
+        return
+      }
+      if (Math.abs(dx) < 8) return
+      state.tracking = true
+    }
+    const next = Math.max(0, Math.min(SWIPE_COMMIT_THRESHOLD_PX + 20, state.base - dx))
+    setDragOffset(next)
+  }
+
+  const finishSwipe = (cancelled: boolean): void => {
+    const state = gesture.current
+    gesture.current = null
+    if (state === null || !state.tracking) return
+    const finalOffset = dragOffset ?? state.base
+    setDragOffset(null)
+    if (cancelled) {
+      onReveal(null)
+      return
+    }
+    if (finalOffset >= SWIPE_COMMIT_THRESHOLD_PX) {
+      onReveal(null)
+      onDelete(item.id)
+    } else if (finalOffset >= SWIPE_OPEN_THRESHOLD_PX) {
+      onReveal(item.id)
+    } else {
+      onReveal(null)
+    }
+  }
+
+  return (
+    <li className={css.checkpointSwipeItem} data-checkpoint-id={item.id}>
+      <div className={css.checkpointDeleteRail}>
+        <button
+          type="button"
+          className={css.checkpointDeleteAction}
+          disabled={busy}
+          aria-label={`${t('editor.delete')}: ${label}`}
+          onClick={() => {
+            onReveal(null)
+            onDelete(item.id)
+          }}
+        >
+          <IconTrashOutlineRegular size={15} />
+          <span>{deleting ? t('editor.deleting') : t('editor.delete')}</span>
+        </button>
+      </div>
+      <div
+        className={css.checkpointRow}
+        data-dragging={dragOffset !== null || undefined}
+        style={{ transform: currentOffset > 0 ? `translate3d(-${String(currentOffset)}px, 0, 0)` : undefined }}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={() => { finishSwipe(false) }}
+        onTouchCancel={() => { finishSwipe(true) }}
+        onClick={() => { if (revealed) onReveal(null) }}
+      >
+        <div className={css.checkpointInfo}>
+          <span className={css.checkpointReason}>{label}</span>
+          <span className={css.checkpointMeta}>
+            {formatCheckpointTime(item.createdAt)} · {item.bytes} B
+          </span>
+        </div>
+        <div className={css.checkpointButtons}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => {
+              onReveal(null)
+              onRestore(item.id)
+            }}
+          >
+            {restoring ? t('editor.restoring') : t('editor.restore')}
+          </Button>
+          <button
+            type="button"
+            className={css.checkpointDesktopDelete}
+            disabled={busy}
+            aria-label={`${t('editor.delete')}: ${label}`}
+            title={t('editor.delete')}
+            onClick={() => { onDelete(item.id) }}
+          >
+            <IconTrashOutlineRegular size={14} />
+          </button>
+        </div>
+      </div>
+    </li>
+  )
+}
+
 export function SettingsDocumentEditor({ controller, t }: SettingsDocumentEditorProps): ReactNode {
   const editor = useSyncExternalStore(
     listener => controller.editorStore.subscribe(listener),
@@ -68,12 +211,13 @@ export function SettingsDocumentEditor({ controller, t }: SettingsDocumentEditor
   )
   const mobileFullscreen = useFullPageModal()
   const [showCheckpoints, setShowCheckpoints] = useState(false)
+  const [revealedCheckpointId, setRevealedCheckpointId] = useState<string | null>(null)
   const [wordWrap, setWordWrap] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const highlightRef = useRef<HTMLPreElement>(null)
   const gutterRef = useRef<HTMLDivElement>(null)
 
-  const busy = editor.saving || editor.checkpointBusy || editor.restoringId !== null
+  const busy = editor.saving || editor.checkpointBusy || editor.restoringId !== null || editor.deletingId !== null
   const dirty = editor.draft !== editor.savedContent
   const canSave = !editor.loading && !busy && (dirty || editor.corrupted) && editor.error?.kind !== 'load'
   const latestValidCheckpoint = editor.checkpoints.find(item => item.reason !== 'corrupted-backup')
@@ -287,35 +431,35 @@ export function SettingsDocumentEditor({ controller, t }: SettingsDocumentEditor
             {editor.checkpoints.length === 0 ? (
               <div className={css.checkpointEmpty}>{t('editor.checkpointsEmpty')}</div>
             ) : (
-              <ul className={css.checkpointList}>
-                {editor.checkpoints.map(item => (
-                  <li key={item.id} className={css.checkpointRow}>
-                    <div className={css.checkpointInfo}>
-                      <span className={css.checkpointReason}>
-                        {item.label ?? t(checkpointReasonKey(item.reason))}
-                      </span>
-                      <span className={css.checkpointMeta}>
-                        {formatCheckpointTime(item.createdAt)} · {item.bytes} B
-                      </span>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => { void controller.restoreCheckpoint(item.id) }}
-                    >
-                      {editor.restoringId === item.id ? t('editor.restoring') : t('editor.restore')}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <div className={css.checkpointSwipeHint}>{t('editor.swipeDeleteHint')}</div>
+                <ul className={css.checkpointList}>
+                  {editor.checkpoints.map(item => (
+                    <CheckpointRowItem
+                      key={item.id}
+                      item={item}
+                      label={item.label ?? t(checkpointReasonKey(item.reason))}
+                      busy={busy}
+                      restoring={editor.restoringId === item.id}
+                      deleting={editor.deletingId === item.id}
+                      revealed={revealedCheckpointId === item.id}
+                      onReveal={setRevealedCheckpointId}
+                      onRestore={(id) => { void controller.restoreCheckpoint(id) }}
+                      onDelete={(id) => { void controller.deleteCheckpoint(id) }}
+                      t={t}
+                    />
+                  ))}
+                </ul>
+              </>
             )}
           </section>
         )}
 
         {editor.info !== null && (
           <div className={css.infoBanner} role="status">
-            {editor.info === 'checkpointCreated' ? t('editor.checkpointCreated') : t('editor.restored')}
+            {editor.info === 'checkpointCreated'
+              ? t('editor.checkpointCreated')
+              : editor.info === 'deleted' ? t('editor.deleted') : t('editor.restored')}
           </div>
         )}
 

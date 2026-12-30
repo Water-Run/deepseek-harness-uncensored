@@ -31,3 +31,32 @@
     display: none;
   }
 }
+
+.lockedSheetBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lockedSheetBadgeRow {
+  display: flex;
+  align-items: center;
+}
+
+.lockedSheetBadge {
+  cursor: default;
+}
+
+.lockedSheetDesc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.lockedSheetReason {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--dsw-alias-label-primary);
+}

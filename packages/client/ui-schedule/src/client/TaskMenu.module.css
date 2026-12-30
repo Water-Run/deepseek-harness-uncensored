@@ -33,6 +33,141 @@
   z-index: 100;
   min-width: min(144px, calc(100vw - 24px));
   max-width: min(360px, calc(100vw - 24px));
+  animation: dshTaskMenuEnter var(--dsh-duration-short4, 200ms) var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+}
+
+.list[data-exiting]:not(.sheetList) {
+  pointer-events: none;
+  animation: dshTaskMenuExit var(--dsh-duration-short3, 150ms) var(--dsh-ease-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
+}
+
+@keyframes dshTaskMenuEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dshTaskMenuExit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+.sheetBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--dsw-alias-bg-mask-1);
+  animation: dshTaskSheetBackdropIn var(--dsh-duration-medium1, 250ms) var(--dsh-ease-standard-decelerate, cubic-bezier(0, 0, 0, 1)) both;
+}
+
+.sheetBackdrop[data-exiting] {
+  pointer-events: none;
+  animation: dshTaskSheetBackdropOut var(--dsh-duration-short4, 200ms) var(--dsh-ease-standard-accelerate, cubic-bezier(0.3, 0, 1, 1)) both;
+}
+
+.sheetList {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 100%;
+  min-width: 100%;
+  max-width: 100%;
+  max-height: min(76dvh, 560px);
+  padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-radius: var(--dsw-radius-xl) var(--dsw-radius-xl) 0 0;
+  background: var(--dsw-alias-bg-layer-2);
+  backdrop-filter: none;
+  animation: dshTaskSheetIn var(--dsh-duration-medium2, 300ms) var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+}
+
+@media (max-height: 480px) and (min-width: 601px) {
+  .sheetList {
+    width: min(520px, calc(100vw - 24px));
+    min-width: 0;
+    max-width: min(520px, calc(100vw - 24px));
+    max-height: 88dvh;
+    margin-inline: auto;
+  }
+}
+
+.sheetList[data-exiting] {
+  pointer-events: none;
+  animation: dshTaskSheetOut var(--dsh-duration-short4, 200ms) var(--dsh-ease-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
+}
+
+.sheetList .item {
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 15px;
+}
+
+.sheetGrip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 4px 8px;
+  touch-action: none;
+  flex: none;
+}
+
+.sheetHandle {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--dsw-alias-border-l4);
+}
+
+.sheetTitle {
+  align-self: flex-start;
+  margin-top: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+
+@keyframes dshTaskSheetBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dshTaskSheetBackdropOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes dshTaskSheetIn {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes dshTaskSheetOut {
+  from { transform: translateY(var(--dsh-sheet-exit-y, 0px)); }
+  to { transform: translateY(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list,
+  .list[data-exiting],
+  .sheetBackdrop,
+  .sheetBackdrop[data-exiting],
+  .sheetList,
+  .sheetList[data-exiting] {
+    animation: none;
+  }
 }
 
 /* CSS anchors follow layout changes without constraining pinch zoom. */

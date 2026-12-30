@@ -152,6 +152,8 @@ function Dropdown(props: {
   selectedId: string
   /** The label the button shows for the current value. */
   valueLabel: string
+  /** Optional mobile bottom-sheet title. */
+  sheetTitle: string
   disabled: boolean
   /** Called with a newly chosen entry; choosing the current one calls nothing. */
   onSelect: (id: string) => void
@@ -183,6 +185,7 @@ function Dropdown(props: {
       portal
       autoFocus
       minWidthFromAnchor
+      sheetTitle={props.sheetTitle}
       anchor={anchor}
     />
   )
@@ -231,7 +234,7 @@ function BillingField(props: {
         )}
       </div>
       <Dropdown id={id} labelledBy={labelId} items={BILLINGS.map(mode => ({ id: mode, label: t(BILLING_COPY[mode].nameKey) }))}
-        selectedId={billing.value} valueLabel={t(BILLING_COPY[billing.value].nameKey)}
+        selectedId={billing.value} valueLabel={t(BILLING_COPY[billing.value].nameKey)} sheetTitle={t('billing')}
         disabled={props.disabled || billing.advancedOverride.length > 0}
         // The menu offers only BILLINGS entries, so the fallback never applies.
         /* v8 ignore next */
@@ -287,7 +290,8 @@ function ProviderSelect(props: {
   return (
     <div className={styles.field}>
       <Dropdown id={props.id} labelledBy={props.labelledBy} items={items} selectedId={section.selected}
-        valueLabel={current === undefined ? t('providerAuto') : providerLabel(t, current)} disabled={props.disabled}
+        valueLabel={current === undefined ? t('providerAuto') : providerLabel(t, current)}
+        sheetTitle={t(props.field === 'searchProvider' ? 'searchSection' : 'fetchSection')} disabled={props.disabled}
         onSelect={(id) => { props.onSelect(props.field, id) }} />
       {props.description !== undefined && <p className={styles.hint}>{props.description}</p>}
       {props.hint !== undefined && <p className={styles.hint}>{props.hint}</p>}

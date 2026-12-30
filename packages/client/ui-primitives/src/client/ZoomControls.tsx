@@ -70,7 +70,7 @@ export const ZoomControls = forwardRef<ZoomControlsHandle, {
         </svg>
       </Button></span>
     </Tooltip>
-    <Menu open={open} side="top" align="start" portal compact listClassName={css.zoomMenu}
+    <Menu open={open} side="top" align="start" portal compact sheetTitle={labels.menu} listClassName={css.zoomMenu}
       anchor={<Button size="sm" className={css.percent} aria-label={labels.menu} aria-expanded={open}
         onMouseDown={(event) => { event.preventDefault() }} onClick={() => { setOpen(value => !value) }}>
         <span>{labels.value(Math.round(displayZoom * 100))}</span>

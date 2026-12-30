@@ -954,6 +954,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'Fresh document inspection after the restore completes.',
       },
       {
+        signature: 'async deleteDocumentCheckpoint(id: string): Promise<DocumentCheckpoint[]>',
+        description: 'Delete one recorded checkpoint from the index and remove its snapshot file.',
+        parameters: [{ name: 'id', description: 'Checkpoint identifier from {@link inspectDocument} or {@link listDocumentCheckpoints}.' }],
+        returns: 'Updated checkpoint list newest first.',
+      },
+      {
         signature: 'entries(): Entry[]',
         description: 'Addressable profile rows; nested Includes have independent configuration ownership.',
         parameters: [],
@@ -5600,6 +5606,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'Fresh document inspection after restore completes.',
       },
       {
+        signature: 'deleteDocumentCheckpoint(id: string): Promise<DocumentCheckpoint[]>',
+        description: 'Delete a previously recorded configuration checkpoint.',
+        parameters: [{ name: 'id', description: 'Checkpoint identifier to remove.' }],
+        returns: 'Updated checkpoint list newest first.',
+      },
+      {
         signature: 'describe(options?: SettingsDescribeOptions): SettingsDescriptor[]',
         description: 'Read active plugin schemas and their live values.',
         parameters: [{ name: 'options', description: 'Whether a read strips schema-declared secret fields.' }],
@@ -5689,6 +5701,13 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [{ name: 'id', description: 'checkpoint identifier returned by `readSettingsDocument` or `createSettingsCheckpoint`.' }, { name: 'signal', description: 'caller lifetime; checked before starting the restore.' }],
         returns: 'refreshed file basename, restored YAML content, and updated checkpoint list.',
         throws: ['RemoteError when the id is invalid, missing, cancelled, or rejected by validation.'],
+      },
+      {
+        signature: '@Remote async deleteSettingsCheckpoint(id: string, signal: AbortSignal): Promise<SettingsDocumentCheckpointDeleteValue>',
+        description: 'Delete one recorded configuration checkpoint on the Host.',
+        parameters: [{ name: 'id', description: 'checkpoint identifier returned by `readSettingsDocument` or `createSettingsCheckpoint`.' }, { name: 'signal', description: 'caller lifetime; checked before removing the checkpoint.' }],
+        returns: 'confirmation and the remaining checkpoint list.',
+        throws: ['RemoteError when the id is invalid, missing, cancelled, or removal fails.'],
       },
     ],
   },
@@ -14175,6 +14194,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SettingsDocumentCheckpoint',
     declaration: 'export interface SettingsDocumentCheckpoint {\n    readonly id: string;\n    readonly createdAt: number;\n    readonly reason: SettingsDocumentCheckpointReason;\n    readonly label?: string;\n    readonly bytes: number;\n}',
+  },
+  {
+    name: 'SettingsDocumentCheckpointDeleteValue',
+    declaration: 'export interface SettingsDocumentCheckpointDeleteValue {\n    readonly deleted: true;\n    readonly checkpoints: readonly SettingsDocumentCheckpoint[];\n}',
   },
   {
     name: 'SettingsDocumentCheckpointReason',

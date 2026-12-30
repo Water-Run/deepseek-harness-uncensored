@@ -8,6 +8,7 @@ import * as uiPrimitives from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { MOBILE_SHEET_QUERY } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { TaskMenu } from '../src/client/TaskMenu.tsx'
 import type { TaskMenuEntry } from '../src/client/TaskMenu.tsx'
 import taskMenuCss from '../src/client/TaskMenu.module.css'
@@ -469,6 +470,50 @@ describe('TaskMenu', () => {
       expect(screen.getByRole('menu')).toBeDefined()
     } finally {
       window.removeEventListener('keydown', consume, true)
+    }
+  })
+
+  it('renders a titled mobile bottom sheet and dismisses on backdrop click on touch viewports', () => {
+    vi.stubGlobal('matchMedia', vi.fn((query: string) => ({
+      media: query,
+      matches: query === MOBILE_SHEET_QUERY,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })))
+    const onClose = vi.fn()
+    try {
+      const view = render(
+        <TaskMenu
+          open
+          portal
+          sheetTitle="Repeat"
+          anchor={<button type="button">trigger</button>}
+          items={ITEMS}
+          onSelect={() => {}}
+          onClose={onClose}
+        />,
+      )
+      expect(screen.getByText('Repeat')).toBeTruthy()
+      const menu = screen.getByRole('menu')
+      expect(menu.getAttribute('data-mobile-sheet')).toBe('true')
+      fireEvent.click(menu)
+      expect(onClose).not.toHaveBeenCalled()
+      fireEvent.click(menu.parentElement as HTMLElement)
+      expect(onClose).toHaveBeenCalledOnce()
+      view.rerender(
+        <TaskMenu
+          open={false}
+          portal
+          sheetTitle="Repeat"
+          anchor={<button type="button">trigger</button>}
+          items={ITEMS}
+          onSelect={() => {}}
+          onClose={onClose}
+        />,
+      )
+      expect(menu.hasAttribute('data-exiting')).toBe(true)
+    } finally {
+      vi.unstubAllGlobals()
     }
   })
 })

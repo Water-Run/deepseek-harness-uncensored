@@ -2,7 +2,7 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import clsx from 'clsx'
 import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { Button, IconCloseOutlineRegular, IconWarningTriangleOutlineRegular, Tooltip, useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, IconCloseOutlineRegular, IconWarningTriangleOutlineRegular, Modal, OVERLAY_EXIT_MS, Tooltip, useDismissOnOutsidePointer, useMobileSheet, useOverlayPresence } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import common from './TextPreview.module.css'
 import css from './WarningNotice.module.css'
 
@@ -35,19 +35,22 @@ export function WarningNotice({
   items, triggerLabel, title, description, countLabel, closeLabel, marker, Portal,
 }: WarningNoticeProps): ReactNode {
   const [open, setOpen] = useState(false)
+  const mobileSheet = useMobileSheet()
+  const desktopOpen = open && !mobileSheet
+  const desktopPresent = useOverlayPresence(desktopOpen, OVERLAY_EXIT_MS.dialog)
   const anchor = useRef<HTMLSpanElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const id = useId()
   const anchorName = `--dsh-warning-notice-${id.replace(/[^\w-]/g, '')}`
-  useDismissOnOutsidePointer(anchor, open, () => { setOpen(false) }, panel)
+  useDismissOnOutsidePointer(anchor, desktopOpen, () => { setOpen(false) }, panel)
   const closeDetails = useCallback((): void => {
     setOpen(false)
     anchor.current?.querySelector('button')?.focus()
   }, [])
   useLayoutEffect(() => {
-    if (!open) return
+    if (!desktopOpen) return
     panel.current?.focus()
-  }, [open])
+  }, [desktopOpen])
   return <>
     <Tooltip label={triggerLabel} side="bottom" delayMs={500} disabled={open}>
       <span ref={anchor} style={{ anchorName }} className={css.anchor}
@@ -60,8 +63,25 @@ export function WarningNotice({
         </button>
       </span>
     </Tooltip>
-    {open && <Portal><div ref={panel} id={id} role="dialog" aria-labelledby={`${id}-title`}
-      aria-describedby={`${id}-description`} tabIndex={-1} className={css.panel}
+    {mobileSheet ? (
+      <Modal
+        open={open}
+        mobileSheet
+        onClose={closeDetails}
+        title={title}
+        description={description}
+        closeLabel={closeLabel}
+      >
+        <p className={css.count}>{countLabel}</p>
+        <ul className={css.items}>{items.map(item => <li key={item}>{item}</li>)}</ul>
+      </Modal>
+    ) : desktopPresent && <Portal><div ref={panel} id={id} role={desktopOpen ? 'dialog' : undefined}
+      aria-labelledby={desktopOpen ? `${id}-title` : undefined}
+      aria-describedby={desktopOpen ? `${id}-description` : undefined}
+      aria-hidden={!desktopOpen || undefined}
+      inert={!desktopOpen}
+      data-exiting={!desktopOpen || undefined}
+      tabIndex={-1} className={css.panel}
       style={{ positionAnchor: anchorName }}
       onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeDetails() } }}
       onBlur={(event) => {

@@ -60,7 +60,7 @@ export function TerminalGuide({
       <span className={css.titleRow}>
         <span className={css.title} aria-hidden="true">{title}</span>
         <Menu
-          open={open} portal autoFocus align="end" className={css.menu}
+          open={open} portal autoFocus align="end" sheetTitle={t('shell')} className={css.menu}
           items={items.length === 0 ? [{ id: 'empty', label: t('shellEmpty'), disabled: true }] : items}
           selectedId={state.phase === 'ready' ? state.choices.selectedShell : undefined}
           onClose={() => { setOpen(false) }}

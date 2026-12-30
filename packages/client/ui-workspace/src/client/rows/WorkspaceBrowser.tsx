@@ -31,7 +31,7 @@ import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { WorkspaceBrowserProps } from '../contract/slots.ts'
+import type { WorkspaceActionRequest, WorkspaceBrowserProps } from '../contract/slots.ts'
 import type { ArchivedFilter, GroupNode, SessionNode, SessionOrderBy, SessionRowState } from '../tree.ts'
 import {
   currentRowSessionId, deriveFlat, deriveGroups, deriveSearchResults, matchSessionMetadata, orderByRecency, owningGroupKey,
@@ -1362,6 +1362,14 @@ export function WorkspaceBrowser({
       console.warn('session unarchive rejected:', reason)
     })
   }
+  const lastWorkspaceAction = useRef<WorkspaceActionRequest | null>(null)
+  const workspaceActionSeq = useRef(0)
+  const workspaceActionWasOpen = useRef(false)
+  if (workspaceActionRequest !== null) {
+    if (!workspaceActionWasOpen.current) workspaceActionSeq.current += 1
+    lastWorkspaceAction.current = workspaceActionRequest
+  }
+  workspaceActionWasOpen.current = workspaceActionRequest !== null
   return (
     <div className={clsx(css.root, !wide && css.rail)}>
       <div className={clsx(css.sectionHeader, wide && searchSpacingMotionEnabled && css.searchSpacingMotion)} data-sidebar-workspace-header="">
@@ -1582,8 +1590,10 @@ export function WorkspaceBrowser({
           ))}
       </div>
 
-      {workspaceActionRequest !== null && <WorkspaceDialogs key={`${workspaceActionRequest.action}/${workspaceActionRequest.workspaceId}`}
-        request={workspaceActionRequest} workspaces={workspaces} deleteWorkspace={deleteWorkspace}
+      {lastWorkspaceAction.current !== null && <WorkspaceDialogs
+        key={`${lastWorkspaceAction.current.action}/${lastWorkspaceAction.current.workspaceId}/${String(workspaceActionSeq.current)}`}
+        open={workspaceActionRequest !== null}
+        request={lastWorkspaceAction.current} workspaces={workspaces} deleteWorkspace={deleteWorkspace}
         settleWorkspaceAction={settleWorkspaceAction} t={t} />}
     </div>
   )

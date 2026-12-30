@@ -1,7 +1,7 @@
 /** Completed-Turn token usage action and its accounting details dialog. */
 
 import { createPortal } from 'react-dom'
-import { IconDatabaseOutlineRegular, Modal, useMobileSheet } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { IconDatabaseOutlineRegular, Modal, OVERLAY_EXIT_MS, useMobileSheet, useOverlayPresence } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TurnTokenUsage } from '../contract/chat-nodes.ts'
 import type { ChatViewSlotProps } from '../contract/slots.ts'
 import { formatCacheHitPercent, formatExactTokens, formatTokens } from './token-format.ts'
@@ -31,6 +31,8 @@ function formatExactCount(value: number, t: ChatViewSlotProps['t']): string {
 export function TurnUsagePanel({ usage, t }: TurnUsagePanelProps) {
   const mobileSheet = useMobileSheet()
   const { open, setOpen, rootRef, panelRef, anchorName } = useStatDialog(!mobileSheet)
+  const desktopOpen = !mobileSheet && open
+  const desktopPresent = useOverlayPresence(desktopOpen, OVERLAY_EXIT_MS.dialog)
 
   const cacheHit = usage.cacheReadTokens === undefined
     ? null
@@ -104,12 +106,15 @@ export function TurnUsagePanel({ usage, t }: TurnUsagePanelProps) {
         <Modal open={open} onClose={() => { setOpen(false) }} headless mobileSheet title={title} className={dialogCss.sheet ?? ''}>
           <div className={dialogCss.sheetBody}>{detailsBody}</div>
         </Modal>
-      ) : open && createPortal(
+      ) : desktopPresent && createPortal(
         <div
           ref={panelRef}
           className={dialogCss.panel}
-          role="dialog"
+          role={desktopOpen ? 'dialog' : undefined}
           aria-label={title}
+          aria-hidden={!desktopOpen || undefined}
+          inert={!desktopOpen}
+          data-exiting={!desktopOpen || undefined}
           style={{ positionAnchor: anchorName }}
         >
           {detailsBody}

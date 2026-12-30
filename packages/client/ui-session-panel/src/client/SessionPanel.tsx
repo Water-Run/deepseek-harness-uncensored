@@ -2,9 +2,10 @@
 import {
   useCallback, useEffect, useId, useMemo, useRef, useState, type AnimationEvent, type DragEvent, type FocusEvent, type ReactNode,
 } from 'react'
+import { createPortal } from 'react-dom'
 import {
-  IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconDragHandleOutlineRegular,
-  isBehindModal, observeComposition, useRowDragPreview,
+  IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconCloseOutlineRegular, IconDragHandleOutlineRegular,
+  isBehindModal, observeComposition, OVERLAY_EXIT_MS, useMobileSheet, useOverlayPresence, useRowDragPreview, useSheetSwipeDismiss,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 // Type-only: the `useMediaQuery` standard prop merge.
 import type {} from '@deepseek-ai/dsh-client-ui-responsive/client'
@@ -38,7 +39,7 @@ function useOverlayDismissal(panel: { readonly current: HTMLElement | null }, op
     const composition = observeComposition(document)
     const inside = (target: Node): boolean => panel.current?.contains(target) === true
       || document.getElementById(toggleId)?.contains(target) === true
-      || (target as Partial<Element>).closest?.('[role="menu"]') != null
+      || (target as Partial<Element>).closest?.('[role="menu"], [data-mobile-sheet="true"]') != null
     const onPointerDown = (event: PointerEvent): void => {
       if (!inside(event.target as Node)) close()
     }
@@ -242,6 +243,7 @@ export function SessionPanel({
   const itemsByActivity = useActivityItems(bySession => bySession.get(sessionId))
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const canHover = useMediaQuery('(hover: hover)')
+  const mobileSheet = useMobileSheet()
   const panel = useRef<HTMLElement>(null)
   const [expandedSections, setExpandedSections] = useState<Readonly<Record<string, boolean>>>({})
   const setSectionExpanded = useCallback((id: string, next: boolean): void => {
@@ -261,13 +263,18 @@ export function SessionPanel({
   }
   const autoCollapsed = selectAutoCollapsedSections(activityEntries, ACTIVITY_PANEL_FOLD_THRESHOLD)
   const dismissOverlay = useCallback(() => { closeOverlay(sessionId) }, [closeOverlay, sessionId])
+  const mobileOverlayOpen = mobileSheet && presentation === 'overlay'
+  const mobileOverlayPresent = useOverlayPresence(mobileOverlayOpen, OVERLAY_EXIT_MS.sheet)
+  const sheetSwipe = useSheetSwipeDismiss({ enabled: mobileOverlayOpen, onClose: dismissOverlay, sheetRef: panel })
   const [motion, setMotion] = useState<PanelMotion>({ presentation, fits })
-  if (motion.presentation !== presentation || motion.fits !== fits) setMotion(motionAfter(motion, presentation, fits, reducedMotion))
+  if (motion.presentation !== presentation || motion.fits !== fits) {
+    setMotion(motionAfter(motion, presentation, fits, reducedMotion || mobileSheet))
+  }
   const rendered = presentation === 'hidden' && motion.leaving !== undefined ? motion.leaving : presentation
-  const owner = useMemo((): SessionPanelSectionOwnerProps | undefined => rendered === 'hidden'
-    ? undefined
-    : { presentation: rendered, dismissOverlay },
-  [rendered, dismissOverlay])
+  const owner = useMemo((): SessionPanelSectionOwnerProps | undefined => {
+    if (mobileOverlayPresent) return { presentation: 'overlay', dismissOverlay }
+    return rendered === 'hidden' ? undefined : { presentation: rendered, dismissOverlay }
+  }, [mobileOverlayPresent, rendered, dismissOverlay])
   useEffect(() => watchActivityItems(sessionId), [sessionId, watchActivityItems])
   useOverlayDismissal(panel, presentation === 'overlay', toggleElementId(sessionId), dismissOverlay)
   const focus = useFocusReturn(presentation === 'hidden', toggleElementId(sessionId))
@@ -276,6 +283,78 @@ export function SessionPanel({
     // Rows animate too, and their events bubble; only the panel's own animation ends its entrance or exit.
     if (event.target === event.currentTarget) setMotion(current => ({ presentation: current.presentation, fits: current.fits }))
   }, [])
+  const sectionsMarkup = owner === undefined ? null : sections.map((section) => {
+    const titleId = `${panelElementId(sessionId)}-${section.id}`
+    const items = section.kind === 'activity' ? (itemsByActivity?.get(section.id) ?? EMPTY_ITEMS) : EMPTY_ITEMS
+    if (section.kind === 'activity' && items.length === 0) return null
+    const sectionCollapsed = collapsedSections[section.id] === true
+    return (
+      <section
+        key={section.id}
+        className={css.section}
+        aria-labelledby={titleId}
+        data-session-panel-section={section.id}
+        data-section-collapsed={sectionCollapsed ? '' : undefined}
+        data-dragging={reorder.dragged === section.id ? '' : undefined}
+        data-drop-target={reorder.target?.id === section.id ? reorder.target.placement : undefined}
+        {...reorder.section(section.id)}
+      >
+        <div className={css.head}>
+          <h2 id={titleId} className={css.titleHeading}>
+            <button
+              type="button"
+              className={css.headToggle}
+              data-section-collapse=""
+              aria-expanded={!sectionCollapsed}
+              onClick={() => { toggleSectionCollapsed(section.id) }}
+            >
+              <span className={css.title}>{section.label}</span>
+            </button>
+          </h2>
+          {section.kind === 'activity' && (
+            <span className={css.badges} data-activity-badges="">
+              <span className={`${css.badge} ${css.badgeTotal}`} data-activity-badge="total">
+                <span aria-hidden="true">{items.length}</span>
+                <span className={css.srOnly}>{t('activity.badge.total', { count: items.length })}</span>
+              </span>
+            </span>
+          )}
+          <span className={css.headFoldIcon} aria-hidden="true" data-section-fold-icon="">
+            {sectionCollapsed
+              ? <IconChevronRightOutlineRegular size={14} />
+              : <IconChevronDownOutlineRegular size={14} />}
+          </span>
+          <div className={css.actions}>
+            {renderSlot('conversation.session.panel.section.actions', {}, { entryKey: section.id })}
+          </div>
+          {section.id !== ENVIRONMENT_SECTION_ID && (
+            <span className={css.grip} aria-hidden="true" data-session-panel-grip="" {...reorder.grip(section.id)}>
+              <IconDragHandleOutlineRegular size={14} />
+            </span>
+          )}
+        </div>
+        <div className={css.body} hidden={sectionCollapsed}>
+          {section.kind === 'activity'
+            ? (
+              <ActivitySection
+                activityId={section.id}
+                sectionTitle={section.label}
+                items={items}
+                dismissOverlay={owner.dismissOverlay}
+                canHover={canHover}
+                fold={autoCollapsed.has(section.id)}
+                expanded={expandedSections[section.id] ?? false}
+                onExpandedChange={setSectionExpanded}
+                renderSlot={renderSlot}
+                useContextMenu={useContextMenu}
+                t={t}
+              />
+            )
+            : renderSlot('conversation.session.panel.section', owner, { only: section.id })}
+        </div>
+      </section>
+    )
+  })
   return (
     <>
       <span
@@ -285,7 +364,43 @@ export function SessionPanel({
         data-session-panel-reserve={docks ? '' : undefined}
         data-session-panel-moving={motion.phase === undefined ? undefined : ''}
       />
-      {owner !== undefined && (
+      {mobileOverlayPresent && createPortal(
+        <>
+          <div
+            className={css.sheetBackdrop}
+            data-exiting={!mobileOverlayOpen || undefined}
+            aria-hidden="true"
+            onClick={dismissOverlay}
+          />
+          <aside
+            id={panelElementId(sessionId)}
+            className={`${css.panel} ${css.mobileSheet}`}
+            aria-label={t('panel.name')}
+            ref={panel}
+            onFocus={focus.onFocus}
+            onBlur={focus.onBlur}
+            data-session-panel="overlay"
+            data-mobile-sheet="true"
+            data-exiting={!mobileOverlayOpen || undefined}
+            aria-hidden={!mobileOverlayOpen || undefined}
+            inert={!mobileOverlayOpen}
+            {...sheetSwipe}
+          >
+            <div className={css.sheetChrome} data-sheet-drag="">
+              <div className={css.sheetHandle} aria-hidden="true" />
+              <div className={css.sheetHeader}>
+                <span className={css.sheetTitle}>{t('panel.name')}</span>
+                <button type="button" className={css.sheetClose} aria-label={t('toggle.hide')} onClick={dismissOverlay}>
+                  <IconCloseOutlineRegular size={16} />
+                </button>
+              </div>
+            </div>
+            <div className={css.sheetBody}>{sectionsMarkup}</div>
+          </aside>
+        </>,
+        document.body,
+      )}
+      {!mobileOverlayPresent && owner !== undefined && (
         <aside
           id={panelElementId(sessionId)}
           className={css.panel}
@@ -297,78 +412,7 @@ export function SessionPanel({
           data-session-panel={owner.presentation}
           data-session-panel-motion={motion.phase}
         >
-          {sections.map((section) => {
-            const titleId = `${panelElementId(sessionId)}-${section.id}`
-            const items = section.kind === 'activity' ? (itemsByActivity?.get(section.id) ?? EMPTY_ITEMS) : EMPTY_ITEMS
-            if (section.kind === 'activity' && items.length === 0) return null
-            const sectionCollapsed = collapsedSections[section.id] === true
-            return (
-              <section
-                key={section.id}
-                className={css.section}
-                aria-labelledby={titleId}
-                data-session-panel-section={section.id}
-                data-section-collapsed={sectionCollapsed ? '' : undefined}
-                data-dragging={reorder.dragged === section.id ? '' : undefined}
-                data-drop-target={reorder.target?.id === section.id ? reorder.target.placement : undefined}
-                {...reorder.section(section.id)}
-              >
-                <div className={css.head}>
-                  <h2 id={titleId} className={css.titleHeading}>
-                    <button
-                      type="button"
-                      className={css.headToggle}
-                      data-section-collapse=""
-                      aria-expanded={!sectionCollapsed}
-                      onClick={() => { toggleSectionCollapsed(section.id) }}
-                    >
-                      <span className={css.title}>{section.label}</span>
-                    </button>
-                  </h2>
-                  {section.kind === 'activity' && (
-                    <span className={css.badges} data-activity-badges="">
-                      <span className={`${css.badge} ${css.badgeTotal}`} data-activity-badge="total">
-                        <span aria-hidden="true">{items.length}</span>
-                        <span className={css.srOnly}>{t('activity.badge.total', { count: items.length })}</span>
-                      </span>
-                    </span>
-                  )}
-                  <span className={css.headFoldIcon} aria-hidden="true" data-section-fold-icon="">
-                    {sectionCollapsed
-                      ? <IconChevronRightOutlineRegular size={14} />
-                      : <IconChevronDownOutlineRegular size={14} />}
-                  </span>
-                  <div className={css.actions}>
-                    {renderSlot('conversation.session.panel.section.actions', {}, { entryKey: section.id })}
-                  </div>
-                  {section.id !== ENVIRONMENT_SECTION_ID && (
-                    <span className={css.grip} aria-hidden="true" data-session-panel-grip="" {...reorder.grip(section.id)}>
-                      <IconDragHandleOutlineRegular size={14} />
-                    </span>
-                  )}
-                </div>
-                <div className={css.body} hidden={sectionCollapsed}>
-                  {section.kind === 'activity'
-                    ? (
-                      <ActivitySection
-                        activityId={section.id}
-                        sectionTitle={section.label}
-                        items={items}
-                        dismissOverlay={owner.dismissOverlay}
-                        canHover={canHover}
-                        fold={autoCollapsed.has(section.id)}
-                        expanded={expandedSections[section.id] ?? false}
-                        onExpandedChange={setSectionExpanded}
-                        renderSlot={renderSlot}
-                        useContextMenu={useContextMenu}
-                        t={t}
-                      />
-                    )
-                    : renderSlot('conversation.session.panel.section', owner, { only: section.id })}
-                </div>
-              </section>
-            )
-          })}
+          {sectionsMarkup}
         </aside>
       )}
     </>

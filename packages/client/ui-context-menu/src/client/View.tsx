@@ -4,8 +4,31 @@ import type { MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsStore, PropsRenderSlots, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { Shortcuts, ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
 import type { createMenuStore } from './store.ts'
-import type { MenuActionView } from './types.ts'
+import type { ContextMenuTarget, MenuActionView } from './types.ts'
 import { isContextMenuTrigger } from './external-trigger.ts'
+
+/** Derive a concise localized sheet heading for mobile bottom-sheet context menus. */
+function sheetTitleFor(
+  target: ContextMenuTarget | null,
+  trigger: HTMLElement | null | undefined,
+  fallback: string,
+): string {
+  if (target !== null) {
+    const value: object = target.value
+    if ('displayTitle' in value && typeof value.displayTitle === 'string' && value.displayTitle.trim() !== '') {
+      return value.displayTitle.trim()
+    }
+    if ('name' in value && typeof value.name === 'string' && value.name.trim() !== '') {
+      return value.name.trim()
+    }
+    if ('tab' in value && value.tab !== null && typeof value.tab === 'object'
+      && 'title' in value.tab && typeof value.tab.title === 'string' && value.tab.title.trim() !== '') {
+      return value.tab.title.trim()
+    }
+  }
+  const triggerLabel = trigger?.getAttribute('aria-label')?.trim() ?? ''
+  return triggerLabel !== '' ? triggerLabel : fallback
+}
 
 /**
  * @param actions - plain presentation.
@@ -46,9 +69,11 @@ type Props = PropsStore<ReturnType<typeof createMenuStore>>
 export function MenuOverlay({ useStore, actions, renderSlot, close, select, returnFocus, useCatalog, t }: Props) {
   const catalog = useCatalog(value => value)
   const { target, point, items, notice, occurrence, closing, replacing } = useStore(s => s)
+  const sheetTitle = sheetTitleFor(target, returnFocus?.(), t('actions'))
   return <>
     <Menu key={occurrence} open={target !== null} anchor={null} portal autoFocus contextual returnFocus={returnFocus}
-      submenuBackLabel={t('back')} isExternalTrigger={isContextMenuTrigger}
+      submenuBackLabel={t('back')} sheetTitle={sheetTitle} sheetCloseLabel={t('close')}
+      isExternalTrigger={isContextMenuTrigger}
       exiting={closing ? replacing ? 'replace' : 'dismiss' : undefined}
       anchorPoint={point}
       items={menuEntries(items.filter(item => !item.afterContent), catalog, renderSlot)}

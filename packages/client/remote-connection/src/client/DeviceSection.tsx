@@ -176,7 +176,7 @@ function DeviceRow({ device, current, canLogout: hasLogoutAccess, pending, headi
     {login && Number.isFinite(login.getTime()) && <dl className={css.record}><dt>{t('recent')}</dt>
       <dd><time dateTime={login.toISOString()}>{date.format(login)}</time></dd>
     </dl>}
-    {confirming && <Modal open title={t('confirm.logout', { name })} closeLabel={t('close')}
+    <Modal open={confirming} mobileSheet title={t('confirm.logout', { name })} closeLabel={t('close')}
       backdropBlur={false} className={css.dialog as string} onKeyDownCapture={preventRepeat} onClose={closeConfirmation}
       footer={<>
         <Button variant="outline" data-modal-autofocus aria-describedby={`${id}-impact`}
@@ -184,6 +184,6 @@ function DeviceRow({ device, current, canLogout: hasLogoutAccess, pending, headi
         <Button variant="primary" className={css.danger} disabled={pending} onClick={confirmLogout}>{t('logout')}</Button>
       </>}>
       <p id={`${id}-impact`} className={panel.description}>{t('impact.logout')}</p>
-    </Modal>}
+    </Modal>
   </li>
 }

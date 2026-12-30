@@ -22,8 +22,8 @@ import { z } from 'zod'
 import { CredentialsController } from './credentials.ts'
 import { ModelController } from './models.ts'
 import type {
-  SettingsDocumentCheckpointValue, SettingsDocumentContentValue,
-  SettingsDocumentOpenValue, SettingsDocumentSaveValue,
+  SettingsDocumentCheckpointDeleteValue, SettingsDocumentCheckpointValue,
+  SettingsDocumentContentValue, SettingsDocumentOpenValue, SettingsDocumentSaveValue,
 } from './types.ts'
 
 export { CredentialsController } from './credentials.ts'
@@ -303,6 +303,29 @@ export class SettingsController extends TypertRemoteService {
       }
     } catch (error: unknown) {
       if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings checkpoint restore was aborted', {})
+      throw new RemoteError('settings/rejected', messageOf(error), { ns: 'document' }, { cause: error })
+    }
+  }
+
+  /**
+   * Delete one recorded configuration checkpoint on the Host.
+   * @param id - checkpoint identifier returned by `readSettingsDocument` or `createSettingsCheckpoint`.
+   * @param signal - caller lifetime; checked before removing the checkpoint.
+   * @returns confirmation and the remaining checkpoint list.
+   * @throws RemoteError when the id is invalid, missing, cancelled, or removal fails.
+   */
+  @Remote
+  async deleteSettingsCheckpoint(id: string, signal: AbortSignal): Promise<SettingsDocumentCheckpointDeleteValue> {
+    if (typeof id !== 'string' || id.trim() === '') {
+      throw new RemoteError('gateway/bad-request', 'invalid payload for settings.deleteSettingsCheckpoint', {})
+    }
+    const settings = this.provider()
+    if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings checkpoint deletion was aborted', {})
+    try {
+      const checkpoints = await settings.deleteDocumentCheckpoint(id)
+      return { deleted: true, checkpoints }
+    } catch (error: unknown) {
+      if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings checkpoint deletion was aborted', {})
       throw new RemoteError('settings/rejected', messageOf(error), { ns: 'document' }, { cause: error })
     }
   }

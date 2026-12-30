@@ -62,7 +62,7 @@ export function FormModal({ open, title, children, confirmLabel, cancelLabel, bu
   /** Optional dialog width class; the default width fits a short form. */
   readonly className?: string | undefined
 }): ReactNode {
-  return <Modal open={open} onClose={busy ? () => {} : onClose} closeLabel={cancelLabel} title={title}
+  return <Modal open={open} mobileSheet onClose={busy ? () => {} : onClose} closeLabel={cancelLabel} title={title}
     className={className === undefined ? css.dialog as string : `${css.dialog} ${className}`}
     footer={<>
       <Button variant="outline" onClick={onClose} disabled={busy}>{cancelLabel}</Button>

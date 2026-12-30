@@ -17,11 +17,20 @@ import css from '../WorkspaceDialogs.module.css'
  */
 export function SessionRenameDialog({ useRenameRequest, settleSessionRename, renameSession, t }: SessionRenameDialogProps) {
   const request = useRenameRequest(pending => pending)
-  if (request === null) return null
+  const retained = useRef<SessionRenameTarget | null>(null)
+  const seq = useRef(0)
+  const wasOpen = useRef(false)
+  if (request !== null) {
+    if (!wasOpen.current) seq.current += 1
+    retained.current = request
+  }
+  wasOpen.current = request !== null
+  if (retained.current === null) return null
   return (
     <RenameForm
-      key={request.sessionId}
-      request={request}
+      key={`${retained.current.sessionId}-${String(seq.current)}`}
+      open={request !== null}
+      request={retained.current}
       renameSession={renameSession}
       onSettle={settleSessionRename}
       t={t}
@@ -30,7 +39,8 @@ export function SessionRenameDialog({ useRenameRequest, settleSessionRename, ren
 }
 
 /** One request's dialog: the draft seeds from the request on mount; in-flight and error state die with it. */
-function RenameForm({ request, renameSession, onSettle, t }: {
+function RenameForm({ open, request, renameSession, onSettle, t }: {
+  open: boolean
   request: SessionRenameTarget
   renameSession: SessionRenameDialogInjected['renameSession']
   onSettle: () => void
@@ -61,7 +71,8 @@ function RenameForm({ request, renameSession, onSettle, t }: {
   }
   return (
     <Modal
-      open
+      open={open}
+      mobileSheet
       onClose={close}
       closeLabel={t('close')}
       title={t('rename.session.title')}

@@ -20,7 +20,7 @@ describe('settings Remote', () => {
     expect(remoteMethods(controller).map(method => method.method)).toEqual([
       'describe', 'update', 'replace', 'mutate', 'openSettingsDocument',
       'readSettingsDocument', 'writeSettingsDocument',
-      'createSettingsCheckpoint', 'restoreSettingsCheckpoint',
+      'createSettingsCheckpoint', 'restoreSettingsCheckpoint', 'deleteSettingsCheckpoint',
     ])
     expect(ctx.get('credentialsController')).toBeDefined()
   })
@@ -180,9 +180,28 @@ it('reads, validates, saves, checkpoints, restores, and recovers a corrupted pro
   expect(ctx.settings.describe().find(row => row.ns === 'first')?.value).toMatchObject({ count: 7 })
   expect(profile.patchPath.endsWith('cordis.patch.yml')).toBe(true)
 
+  // Deleting a checkpoint removes it from the index and rejects blank or missing ids.
+  await expect(controller.deleteSettingsCheckpoint('   ', abort.signal))
+    .rejects.toMatchObject({ code: 'gateway/bad-request' })
+  await expect(controller.deleteSettingsCheckpoint('missing-cp', abort.signal))
+    .rejects.toMatchObject({ code: 'settings/rejected' })
+  const deleted = await controller.deleteSettingsCheckpoint(manual.checkpoint.id, abort.signal)
+  expect(deleted.deleted).toBe(true)
+  expect(deleted.checkpoints.some(item => item.id === manual.checkpoint.id)).toBe(false)
+
+  // Cancellation while deletion is in flight maps to gateway/cancelled.
+  const midAbort = new AbortController()
+  vi.spyOn(ctx.settings, 'deleteDocumentCheckpoint').mockImplementationOnce(async () => {
+    midAbort.abort()
+    throw new Error('interrupted')
+  })
+  await expect(controller.deleteSettingsCheckpoint(validCp.checkpoint.id, midAbort.signal))
+    .rejects.toMatchObject({ code: 'gateway/cancelled' })
+
   abort.abort()
   await expect(controller.readSettingsDocument(abort.signal)).rejects.toMatchObject({ code: 'gateway/cancelled' })
   await expect(controller.writeSettingsDocument(next, abort.signal)).rejects.toMatchObject({ code: 'gateway/cancelled' })
   await expect(controller.createSettingsCheckpoint(undefined, abort.signal)).rejects.toMatchObject({ code: 'gateway/cancelled' })
   await expect(controller.restoreSettingsCheckpoint(validCp.checkpoint.id, abort.signal)).rejects.toMatchObject({ code: 'gateway/cancelled' })
+  await expect(controller.deleteSettingsCheckpoint(validCp.checkpoint.id, abort.signal)).rejects.toMatchObject({ code: 'gateway/cancelled' })
 })

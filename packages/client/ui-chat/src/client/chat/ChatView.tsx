@@ -332,23 +332,23 @@ export function ChatView({
           </button>
         </div>
       )}
-      {fileOpenError !== null && (
-        <FileOpenErrorDialog
-          message={fileOpenError.message}
-          busy={fileOpenBusy}
-          onClose={closeFileOpenError}
-          onRetry={() => { requestOpenFile(fileOpenError.path) }}
-          t={t}
-        />
-      )}
+      <FileOpenErrorDialog
+        open={fileOpenError !== null}
+        message={fileOpenError?.message ?? ''}
+        busy={fileOpenBusy}
+        onClose={closeFileOpenError}
+        onRetry={() => { if (fileOpenError !== null) requestOpenFile(fileOpenError.path) }}
+        t={t}
+      />
     </div>
   )
 }
 
 /** In-page Host open-path refusal: the wire reason plus a retry of the same path. */
 function FileOpenErrorDialog({
-  message, busy, onClose, onRetry, t,
+  open, message, busy, onClose, onRetry, t,
 }: {
+  open: boolean
   message: string
   busy: boolean
   onClose: () => void
@@ -357,7 +357,8 @@ function FileOpenErrorDialog({
 }) {
   return (
     <Modal
-      open
+      open={open}
+      mobileSheet
       onClose={onClose}
       closeLabel={t('close')}
       title={t('fileOpen.title')}

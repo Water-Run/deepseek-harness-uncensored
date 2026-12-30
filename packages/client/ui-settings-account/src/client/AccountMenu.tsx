@@ -48,6 +48,20 @@ export function AccountMenu({
   const trigger = useRef<HTMLButtonElement>(null)
   const [busy, setBusy] = useState(false)
   const [signOutImpact, setSignOutImpact] = useState<boolean | 'unknown'>()
+  const lastSignOutImpact = useRef<boolean | 'unknown'>(false)
+  const signOutSeq = useRef(0)
+  const signOutWasOpen = useRef(false)
+  const signOutOpen = signedIn && signOutImpact !== undefined
+  if (signOutOpen) {
+    if (!signOutWasOpen.current) signOutSeq.current += 1
+    lastSignOutImpact.current = signOutImpact
+  }
+  signOutWasOpen.current = signOutOpen
+  const loginOpen = Boolean(account.loginVisible && !account.onboarding)
+  const loginSeq = useRef(0)
+  const loginWasOpen = useRef(false)
+  if (loginOpen && !loginWasOpen.current) loginSeq.current += 1
+  loginWasOpen.current = loginOpen
   const requestSignOut = async () => {
     setBusy(true)
     try { setSignOutImpact(await hasRunningAccountTasks()); setOpen(false) }
@@ -94,10 +108,11 @@ export function AccountMenu({
         else if (id === 'signin') beginSignIn()
         else void requestSignOut()
       }} />
-    {account.loginVisible && !account.onboarding && <SignInDialog account={account} colorScheme={colorScheme}
+    {loginSeq.current > 0 && <SignInDialog key={loginSeq.current} open={loginOpen} account={account} colorScheme={colorScheme}
       start={start} cancel={cancel} t={t}
       close={() => { showLogin(false) }} useApiKey={() => { showLogin(false); openOnboarding('deepseek-official') }} />}
-    {signedIn && signOutImpact !== undefined && <SignOutDialog running={signOutImpact} signOut={signOut}
+    {signOutSeq.current > 0 && <SignOutDialog
+      key={signOutSeq.current} open={signOutOpen} running={lastSignOutImpact.current} signOut={signOut}
       close={() => { setSignOutImpact(undefined) }} t={t} />}
   </div>
 }

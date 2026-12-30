@@ -90,6 +90,13 @@ export interface SettingsDocumentCheckpointValue {
   readonly checkpoints: readonly SettingsDocumentCheckpoint[]
 }
 
+/** Result of deleting a recorded configuration checkpoint on the Host. */
+export interface SettingsDocumentCheckpointDeleteValue {
+  readonly deleted: true
+  /** Updated checkpoint list newest first. */
+  readonly checkpoints: readonly SettingsDocumentCheckpoint[]
+}
+
 /** One adapter-owned reasoning effort for an exact model route. */
 export interface ModelReasoningEffort {
   readonly id: string

@@ -1,8 +1,8 @@
 /** Session-header mode card: a passive badge, or an inert card while mode switching is off. */
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, Modal, Tooltip, useMobileSheet } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { PresetIcon } from './PresetIcon.tsx'
 // Type-only: pulls the ui-conversation SlotMap merge (the header actions).
@@ -22,6 +22,8 @@ export interface AgentPresetLabelInjected {
   }
   /** Read the roster, so the label can show a name rather than an id. */
   load: () => Promise<void>
+  /** Open the Modes settings page from the mobile locked-mode explanation sheet. */
+  openModeSettings?: () => void
 }
 
 /** Full component props. */
@@ -37,8 +39,10 @@ export type AgentPresetLabelProps =
  * @returns the mode card, or null when the session records no preset.
  */
 export function AgentPresetLabel({
-  sessionId, useSessions, useAgentPresets, load, t, locked = false,
+  sessionId, useSessions, useAgentPresets, load, openModeSettings, t, locked = false,
 }: AgentPresetLabelProps & { locked?: boolean }) {
+  const [lockedSheetOpen, setLockedSheetOpen] = useState(false)
+  const mobileSheet = useMobileSheet()
   const preset = useSessions((state) => {
     const value = state.byId[sessionId]?.projectionValues?.agentPreset
     return typeof value === 'string' ? value : undefined
@@ -58,6 +62,61 @@ export function AgentPresetLabel({
   const name = text.name
   const tone = card[modeTone(preset)]
   if (locked) {
+    if (mobileSheet) {
+      const closeSheet = () => { setLockedSheetOpen(false) }
+      return (
+        <>
+          <button
+            type="button"
+            className={`${card.card} ${tone} ${css.locked}`}
+            aria-disabled="true"
+            aria-haspopup="dialog"
+            aria-expanded={lockedSheetOpen}
+            aria-label={t('modeSwitch.current', { mode: name })}
+            onClick={() => { setLockedSheetOpen(true) }}
+          >
+            <PresetIcon key={preset} id={preset} size={14} className={card.icon} />
+            {name}
+          </button>
+          <Modal
+            open={lockedSheetOpen}
+            mobileSheet
+            onClose={closeSheet}
+            title={t('modeSwitch.current', { mode: name })}
+            closeLabel={t('close')}
+            footer={(
+              <>
+                <Button variant="outline" onClick={closeSheet}>{t('close')}</Button>
+                {openModeSettings !== undefined && (
+                  <Button
+                    variant="primary"
+                    onClick={() => {
+                      closeSheet()
+                      openModeSettings()
+                    }}
+                  >
+                    {t('modeSwitch.openSettings')}
+                  </Button>
+                )}
+              </>
+            )}
+          >
+            <div className={css.lockedSheetBody}>
+              <div className={css.lockedSheetBadgeRow}>
+                <span className={`${card.card} ${tone} ${css.lockedSheetBadge}`}>
+                  <PresetIcon id={preset} size={15} />
+                  <span>{name}</span>
+                </span>
+              </div>
+              {text.description !== undefined && text.description !== '' && (
+                <p className={css.lockedSheetDesc}>{text.description}</p>
+              )}
+              <p className={css.lockedSheetReason}>{t('modeSwitch.disabled')}</p>
+            </div>
+          </Modal>
+        </>
+      )
+    }
     return (
       <Tooltip label={t('modeSwitch.disabled')} side="bottom" portal openOnClick>
         <button type="button" className={`${card.card} ${tone} ${css.locked}`} aria-disabled="true"

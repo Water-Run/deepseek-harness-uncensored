@@ -26,6 +26,7 @@ export function RuleSelectRow({ label, value, current, items, disabled, onChange
   const close = (): void => { setOpen(false); onDismiss?.() }
   return <TaskMenu className={css.ruleRowMenu} open={open && !disabled} onClose={close}
     items={items} selectedId={value} align="end" portal header={header} listClassName={listClassName}
+    sheetTitle={label}
     onSelect={(id) => { close(); onChange(id) }}
     anchor={<button type="button" className={css.ruleValue} disabled={disabled}
       aria-haspopup="menu" aria-expanded={open && !disabled} onClick={() => { if (open) close(); else setOpen(true) }}>

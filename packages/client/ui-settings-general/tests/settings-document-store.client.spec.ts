@@ -112,4 +112,76 @@ describe('SettingsDocumentStore', () => {
     controller.dismissNotice(2)
     expect(controller.store.getSnapshot().notice).toBeNull()
   })
+
+  it('deletes checkpoints, surfaces remote and thrown failures, and guards busy or closed editor sessions', async () => {
+    const cp1 = { id: 'cp-1', createdAt: 1, reason: 'manual' as const, bytes: 3 }
+    const cp2 = { id: 'cp-2', createdAt: 2, reason: 'manual' as const, bytes: 3 }
+    const deleteSettingsCheckpoint = vi.fn()
+      .mockResolvedValueOnce({ ok: true as const, value: { deleted: true as const, checkpoints: [cp2] } })
+      .mockResolvedValueOnce({ ok: false as const, error: new RemoteError('settings/rejected', 'missing', { ns: 'document' }) })
+      .mockRejectedValueOnce(new Error('network down'))
+      .mockRejectedValueOnce('raw failure')
+    const controller = derivedDocumentStore({
+      settings: {
+        describe: () => Promise.resolve({
+          ok: true,
+          value: { writable: true, hasDocument: true, canOpenDocumentNatively: false, namespaces: [] },
+        }),
+        openSettingsDocument: vi.fn(),
+        readSettingsDocument: () => Promise.resolve({ ok: true, value: { fileName: 'cordis.patch.yml', content: '[]\n', checkpoints: [cp1, cp2] } }),
+        deleteSettingsCheckpoint,
+      },
+    })
+    await controller.load()
+    // Closed editor ignores deleteCheckpoint.
+    await controller.deleteCheckpoint('cp-1')
+    expect(deleteSettingsCheckpoint).not.toHaveBeenCalled()
+
+    await controller.open()
+    await controller.deleteCheckpoint('cp-1')
+    expect(controller.editorStore.getSnapshot()).toMatchObject({ deletingId: null, checkpoints: [cp2], info: 'deleted', error: null })
+
+    await controller.deleteCheckpoint('cp-2')
+    expect(controller.editorStore.getSnapshot()).toMatchObject({ deletingId: null, error: { kind: 'save', message: 'missing' } })
+
+    await controller.deleteCheckpoint('cp-2')
+    expect(controller.editorStore.getSnapshot()).toMatchObject({ deletingId: null, error: { kind: 'save', message: 'network down' } })
+
+    await controller.deleteCheckpoint('cp-2')
+    expect(controller.editorStore.getSnapshot()).toMatchObject({ deletingId: null, error: { kind: 'save', message: 'raw failure' } })
+
+    // In-flight delete blocks closing and discards stale settlement after dispose.
+    let finishDelete!: (value: RemoteResult<{ deleted: true; checkpoints: typeof cp1[] }>) => void
+    deleteSettingsCheckpoint.mockImplementationOnce(() => new Promise((resolve) => { finishDelete = resolve }))
+    const pending = controller.deleteCheckpoint('cp-2')
+    expect(controller.editorStore.getSnapshot().deletingId).toBe('cp-2')
+    controller.closeEditor()
+    expect(controller.editorStore.getSnapshot().open).toBe(true)
+    await controller.deleteCheckpoint('cp-2')
+    expect(deleteSettingsCheckpoint).toHaveBeenCalledTimes(5)
+    controller.dispose()
+    finishDelete({ ok: true, value: { deleted: true, checkpoints: [] } })
+    await pending
+    expect(controller.editorStore.getSnapshot().deletingId).toBe('cp-2')
+
+    // Stale thrown error after dispose is also ignored.
+    const controller2 = derivedDocumentStore({
+      settings: {
+        describe: () => Promise.resolve({
+          ok: true,
+          value: { writable: true, hasDocument: true, canOpenDocumentNatively: false, namespaces: [] },
+        }),
+        openSettingsDocument: vi.fn(),
+        readSettingsDocument: () => Promise.resolve({ ok: true, value: { fileName: 'cordis.patch.yml', content: '[]\n', checkpoints: [cp1] } }),
+        deleteSettingsCheckpoint: vi.fn(() => new Promise((_resolve, reject) => {
+          controller2.dispose()
+          reject(new Error('late error'))
+        })),
+      },
+    })
+    await controller2.load()
+    await controller2.open()
+    await controller2.deleteCheckpoint('cp-1')
+    expect(controller2.editorStore.getSnapshot().error).toBeNull()
+  })
 })

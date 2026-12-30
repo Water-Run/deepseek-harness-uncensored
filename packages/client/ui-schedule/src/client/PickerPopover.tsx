@@ -3,7 +3,7 @@ import { useRef } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
-import { useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Modal, OVERLAY_EXIT_MS, useDismissOnOutsidePointer, useMobileSheet, useOverlayPresence } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from './PickerPopover.module.css'
 
 /** Inputs of the picker shell. */
@@ -26,17 +26,30 @@ export interface PickerPopoverProps {
 }
 
 /**
- * Render one picker panel into `document.body`, fixed below its trigger.
+ * Render one picker panel into `document.body`, fixed below its trigger on desktop
+ * or as a Material 3 bottom sheet on narrow/short touch screens.
  *
  * The panel is a portal, so an ancestor's `overflow` cannot crop it, and a
  * pointerdown outside both the trigger and the panel dismisses it.
  * @param props - open state, the trigger, the panel name and layout class, the dismissal callback, and the contents.
- * @returns the panel while open, and nothing while closed.
+ * @returns the panel while open or exiting, and nothing while closed.
  */
 export function PickerPopover({ open, anchorRef, anchorName, label, className, onClose, children }: PickerPopoverProps): ReactNode {
   const panelRef = useRef<HTMLDivElement>(null)
-  useDismissOnOutsidePointer(anchorRef, open, onClose, panelRef)
-  if (!open) return null
+  const mobileSheet = useMobileSheet()
+  const desktopOpen = open && !mobileSheet
+  const desktopPresent = useOverlayPresence(desktopOpen, OVERLAY_EXIT_MS.menu)
+  useDismissOnOutsidePointer(anchorRef, desktopOpen, onClose, panelRef)
+  if (mobileSheet) {
+    return (
+      <Modal open={open} onClose={onClose} headless mobileSheet title={label} className={css.sheet ?? ''}>
+        <div className={clsx(css.sheetBody, className)} onClick={(event) => { event.stopPropagation() }}>
+          {children}
+        </div>
+      </Modal>
+    )
+  }
+  if (!desktopPresent) return null
   return createPortal(
     <div
       ref={panelRef}
@@ -44,8 +57,11 @@ export function PickerPopover({ open, anchorRef, anchorName, label, className, o
       style={{ positionAnchor: anchorName }}
       // The rows that open a picker declare `aria-haspopup="dialog"`, so the
       // panel is the dialog they announce, named by the row's own label.
-      role="dialog"
+      role={desktopOpen ? 'dialog' : undefined}
       aria-label={label}
+      aria-hidden={!desktopOpen || undefined}
+      inert={!desktopOpen}
+      data-exiting={!desktopOpen || undefined}
       // A click inside the panel belongs to the picker, not to the row that
       // opened it: React bubbles portal events through the React tree.
       onClick={(event) => { event.stopPropagation() }}

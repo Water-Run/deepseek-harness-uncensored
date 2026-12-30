@@ -221,7 +221,7 @@ function NavigatorBody({
  * @returns the settings panel.
  */
 function SearchSettingsPanel({ rules, trigger, setDraft, respectGitignore, cwd, setSearchPreferences, closeSettings, t }: {
-  readonly rules: readonly ExclusionRule[]
+  readonly rules: readonly ExclusionRule[] | undefined
   readonly trigger: RefObject<HTMLElement | null>
   readonly setDraft: (rules: readonly ExclusionRule[]) => void
   readonly respectGitignore: boolean
@@ -230,12 +230,15 @@ function SearchSettingsPanel({ rules, trigger, setDraft, respectGitignore, cwd, 
   readonly closeSettings: (rules: readonly ExclusionRule[], refocus: boolean) => void
   readonly t: TranslateNS<'sidebarFiles'>
 }) {
+  const retained = useRef<readonly ExclusionRule[]>([])
+  if (rules !== undefined) retained.current = rules
+  const current = rules ?? retained.current
   const changeGitignore = useCallback((respectGitignore: boolean): void => {
     setSearchPreferences(cwd, { respectGitignore })
   }, [cwd, setSearchPreferences])
-  const close = useCallback((refocus: boolean): void => { closeSettings(rules, refocus) }, [closeSettings, rules])
+  const close = useCallback((refocus: boolean): void => { closeSettings(current, refocus) }, [closeSettings, current])
   return (
-    <SearchSettings rules={rules} trigger={trigger} onChange={setDraft}
+    <SearchSettings open={rules !== undefined} rules={current} trigger={trigger} onChange={setDraft}
       respectGitignore={respectGitignore}
       onRespectGitignore={changeGitignore} onClose={close} t={t} />
   )
@@ -299,6 +302,8 @@ export function FileNavigator({
   const [dragging, setDragging] = useState(false)
   const [draft, setDraft] = useState<readonly ExclusionRule[] | undefined>(undefined)
   const settings = draft !== undefined
+  const settingsMounted = useRef(false)
+  if (settings) settingsMounted.current = true
   const drag = useRef<{ readonly x: number; readonly width: number } | undefined>(undefined)
   const input = useRef<HTMLInputElement | null>(null)
   const trigger = useRef<HTMLButtonElement | null>(null)
@@ -535,7 +540,7 @@ export function FileNavigator({
             resultDirectories={resultDirectories} resultCurrent={resultCurrent} currentRef={currentRef}
             onRetry={retryFailedSearch} renderFactorySlot={renderFactorySlot} t={t} />}
       </div>
-      {searchBarOpen && draft !== undefined && (
+      {searchBarOpen && settingsMounted.current && (
         <SearchSettingsPanel rules={draft} trigger={trigger} setDraft={setDraft}
           respectGitignore={preferences.respectGitignore} cwd={cwd}
           setSearchPreferences={setSearchPreferences} closeSettings={closeSettings} t={t} />

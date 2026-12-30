@@ -126,7 +126,7 @@ export function SidebarAsidePanel({
         ? <div className={css.state} role="alert">{t('aside.failed')}</div>
         : <div className={css.state} role="status" aria-label={t('aside.loading')}><IconLoadingOutlineRegular size={20} className={css.spinner} /></div>
       : <SessionProvider session={resource.value.reference}>{renderSlot('sidebar.aside.conversation', { fromSeq: resource.value.fromSeq })}</SessionProvider>}
-    <Modal open={confirmation !== null} tone="warning" title={t('aside.clearRunningTitle')}
+    <Modal open={confirmation !== null} mobileSheet tone="warning" title={t('aside.clearRunningTitle')}
       closeLabel={t('aside.clearRunningCancel')} description={t('aside.clearRunningDescription')} onClose={cancelClear}
       footer={<>
         <Button variant="outline" disabled={confirmation?.stopping === true} data-modal-autofocus onClick={cancelClear}>{t('aside.clearRunningCancel')}</Button>

@@ -232,14 +232,15 @@
   align-items: center;
   gap: 4px;
   padding-inline: 12px;
-  border: 0.5px solid var(--dsw-alias-border-l3);
+  border: 0;
   border-radius: 999px;
   corner-shape: round;
   background: var(--dsw-alias-bg-layer-1);
+  --dsw-elevation-stroke-color: var(--dsw-alias-border-l3);
   box-shadow: var(--dsw-elevation-panel);
 }
 .jump[data-unread='true'] {
-  border-color: var(--cost-0);
+  --dsw-elevation-stroke-color: var(--cost-0);
   color: var(--cost-0);
 }
 

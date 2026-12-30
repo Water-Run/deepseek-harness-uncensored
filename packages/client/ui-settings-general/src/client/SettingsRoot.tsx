@@ -17,7 +17,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import {
-  ConnectionIndicator, Tooltip, useFullPageModal, useModalLayer, useNarrowViewport,
+  ConnectionIndicator, OVERLAY_EXIT_MS, Tooltip, useFullPageModal, useModalLayer, useNarrowViewport, useOverlayPresence,
   IconAgentPresetOutlineMedium, IconArchiveOutlineMedium, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular,
   IconCloseOutlineRegular, IconCodeOutlineRegular, IconDataOutlineMedium, IconPersonalizationOutlineMedium,
   IconSettingsOutlineMedium, IconUserOutlineMedium,
@@ -61,6 +61,7 @@ function navIcon(id: string) {
 }
 
 type PanelProps = {
+  open: boolean
   rows: readonly SettingsSectionRow[]
   renderSlot: SettingsRootComponentProps['renderSlot']
   renderFactorySlot: SettingsRootComponentProps['renderFactorySlot']
@@ -72,21 +73,12 @@ type PanelProps = {
 
 /**
  * Body-portaled modal layer: full-viewport mask + centered panel. Close paths: the
- * header button, a mask click, and document-level Escape (mounted only while
- * open, so the listener lifetime is the panel's). On narrow non-desktop
- * viewports (at most 600px), presents a two-level mobile master-detail stack
- * instead of a horizontal scrolling tab bar; rotating or expanding past 600px
- * switches live to the two-column desktop layout.
+ * header button, a mask click, and document-level Escape. On narrow non-desktop
+ * viewports (at most 600px), presents a two-level mobile master-detail stack with
+ * Material 3 Shared-Axis X push/pop transitions instead of a horizontal scrolling tab bar;
+ * rotating or expanding past 600px switches live to the two-column desktop layout.
  */
-function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect, onClose, t }: PanelProps) {
-  // Opened without a requested section, the panel shows the first row and keeps showing that section when another
-  // row registers ahead of it, as the account section does once a sign-in completes.
-  const [openedOn] = useState(() => rows[0]?.id)
-  const wanted = activeId ?? openedOn
-  // Entries can unmount underneath the wanted id, so the render-time
-  // projection falls back to the first row when the id is gone.
-  const activeRow = rows.find(r => r.id === wanted) ?? rows[0]
-  const active = activeRow?.id
+function SettingsPanel({ open, rows, renderSlot, renderFactorySlot, activeId, onSelect, onClose, t }: PanelProps) {
   const titleId = useId()
   const narrowViewport = useNarrowViewport()
   const mobileFullscreen = useFullPageModal()
@@ -97,22 +89,56 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
   const mobileMasterDetail = narrowViewport && !desktopChrome
   const mobileLandscape = mobileFullscreen && !narrowViewport && !desktopChrome
   const mobileMode = mobileMasterDetail || mobileLandscape
-  const [mobileView, setMobileView] = useState<'list' | 'detail'>(() => activeId !== undefined ? 'detail' : 'list')
-  const prevActiveId = useRef(activeId)
-  useEffect(() => {
-    if (activeId !== undefined && activeId !== prevActiveId.current) setMobileView('detail')
-    prevActiveId.current = activeId
-  }, [activeId])
+  const present = useOverlayPresence(open, mobileMode ? OVERLAY_EXIT_MS.fullscreen : OVERLAY_EXIT_MS.dialog)
 
+  // Opened without a requested section, the panel shows the first row and keeps showing that section when another
+  // row registers ahead of it, as the account section does once a sign-in completes.
+  const [openedOn, setOpenedOn] = useState<string | undefined>(() => open ? rows[0]?.id : undefined)
+  const [mobileView, setMobileView] = useState<'list' | 'detail'>(() => activeId !== undefined ? 'detail' : 'list')
+  const [navDirection, setNavDirection] = useState<'initial' | 'forward' | 'back'>('initial')
+  const wasOpen = useRef(open)
+  const prevActiveId = useRef(activeId)
+  if (open && !wasOpen.current) {
+    wasOpen.current = true
+    setOpenedOn(rows[0]?.id)
+    setMobileView(activeId !== undefined ? 'detail' : 'list')
+    setNavDirection('initial')
+  } else if (!open && wasOpen.current) {
+    wasOpen.current = false
+  }
+  useEffect(() => {
+    if (open && activeId !== undefined && activeId !== prevActiveId.current) {
+      setMobileView('detail')
+      setNavDirection('forward')
+    }
+    prevActiveId.current = activeId
+  }, [open, activeId])
+
+  const wanted = activeId ?? openedOn
+  // Entries can unmount underneath the wanted id, so the render-time
+  // projection falls back to the first row when the id is gone.
+  const activeRow = rows.find(r => r.id === wanted) ?? rows[0]
+  const active = activeRow?.id
+
+  const overlay = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const onDismissLayer = useCallback((): void => {
     if (mobileMasterDetail && mobileView === 'detail' && rows.length > 0) {
+      setNavDirection('back')
       setMobileView('list')
       return
     }
     onClose()
   }, [mobileMasterDetail, mobileView, rows.length, onClose])
-  useModalLayer(panel, true, onDismissLayer)
+  useLayoutEffect(() => {
+    const element = overlay.current
+    if (open && element !== null && element.parentElement?.lastElementChild !== element) {
+      element.parentElement?.append(element)
+    }
+  }, [open])
+  useModalLayer(panel, open, onDismissLayer)
+
+  if (!present) return null
 
   const inMobileList = mobileMasterDetail && mobileView === 'list' && rows.length > 0
   const inMobileDetail = mobileMasterDetail && !inMobileList
@@ -123,8 +149,12 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
   // Beside the root, base.css's `body > :not(#root)` rule subtracts it instead.
   return createPortal((
     <div
+      ref={overlay}
       className={css.overlay}
       role="presentation"
+      inert={!open}
+      aria-hidden={!open || undefined}
+      data-exiting={!open || undefined}
       data-mobile-settings={mobileMode ? 'true' : undefined}
       data-mobile-settings-landscape={mobileLandscape ? 'true' : undefined}
     >
@@ -134,10 +164,11 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
         tabIndex={-1}
         data-shortcut-modal="settings"
         data-settings-mobile-view={mobileMasterDetail ? (inMobileList ? 'list' : 'detail') : undefined}
+        data-settings-nav-direction={mobileMasterDetail ? navDirection : undefined}
         className={clsx(css.panel, mobileMode && css.mobilePanel)}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
+        role={open ? 'dialog' : undefined}
+        aria-modal={open || undefined}
+        aria-labelledby={open ? titleId : undefined}
       >
         {/* The four seats stay direct children of the panel and take their
             places from its grid: title and header share the first row, the
@@ -154,19 +185,23 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
               className={css.mobileBack}
               aria-label={inMobileDetail ? t('back') : t('close')}
               onClick={() => {
-                if (inMobileDetail && rows.length > 0) setMobileView('list')
-                else onClose()
+                if (inMobileDetail && rows.length > 0) {
+                  setNavDirection('back')
+                  setMobileView('list')
+                } else {
+                  onClose()
+                }
               }}
             >
               <IconChevronLeftOutlineRegular size={18} />
             </button>
           )}
           {inMobileDetail && activeRow !== undefined
-            ? <span className={css.navTitleText}>{activeRow.label}</span>
+            ? <span key={`title:${activeRow.id}`} className={css.navTitleText}>{activeRow.label}</span>
             : renderSlot('settings.header', {})}
         </div>
         {!inMobileDetail && (
-          <nav className={css.nav}>
+          <nav className={css.nav} data-nav-enter={mobileMasterDetail && navDirection === 'back' ? 'back' : undefined}>
             <div className={css.navList}>
               {rows.map((row) => {
                 const subtitleKey = SECTION_SUBTITLE_KEYS[row.id]
@@ -181,7 +216,10 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
                     onFocus={(event) => { event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}
                     onClick={() => {
                       onSelect(row.id)
-                      if (mobileMasterDetail) setMobileView('detail')
+                      if (mobileMasterDetail) {
+                        setNavDirection('forward')
+                        setMobileView('detail')
+                      }
                     }}
                   >
                     <span className={css.navIcon} data-section-id={row.id} aria-hidden="true">
@@ -225,7 +263,11 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
           )}
         </div>
         {!inMobileList && (
-          <div className={css.options}>
+          <div
+            key={active ?? 'empty'}
+            className={css.options}
+            data-section-enter={mobileMasterDetail && navDirection === 'forward' ? 'forward' : 'fade'}
+          >
             {active !== undefined && renderFactorySlot('settings.section.view', { id: active, close: onClose })}
           </div>
         )}
@@ -378,17 +420,16 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
         <DesktopUpdateIndicator wide={wide} hidden={connectionIndicator !== undefined && desktopUpdate.presentation?.phase !== 'installing'}
           t={t} view={desktopUpdate} onOpen={openDesktopUpdate} />
       </div>
-      {open && (
-        <SettingsPanel
-          rows={rows}
-          renderSlot={renderSlot}
-          renderFactorySlot={renderFactorySlot}
-          activeId={activeId}
-          onSelect={actions.select}
-          onClose={close}
-          t={t}
-        />
-      )}
+      <SettingsPanel
+        open={open}
+        rows={rows}
+        renderSlot={renderSlot}
+        renderFactorySlot={renderFactorySlot}
+        activeId={activeId}
+        onSelect={actions.select}
+        onClose={close}
+        t={t}
+      />
       {/* Dialog chrome and `#root` inert ownership live inside each step's
           visible branch. A step still deciding (private facts loading)
           renders null, so nothing paints or blocks while it decides. */}

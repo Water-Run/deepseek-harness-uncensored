@@ -15,7 +15,7 @@
 import { MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import clsx from 'clsx'
-import { IconChevronRightOutlineRegular, ReferenceIconRegular, useAnchoredMaxHeight, useMobileSheet } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { IconChevronRightOutlineRegular, OVERLAY_EXIT_MS, ReferenceIconRegular, useAnchoredMaxHeight, useMobileSheet, useOverlayPresence } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import css from './MenuView.module.css'
 import type { MenuViewInjected } from './slots.ts'
@@ -54,6 +54,10 @@ export function MenuView({ activate, menu, headers, onPick, onCrumb, onHover, on
     fn => headers.subscribe(fn),
     () => headers.getSnapshot(),
   )
+  const present = useOverlayPresence(state.open, OVERLAY_EXIT_MS.menu)
+  const retainedState = useRef(state)
+  if (state.open) retainedState.current = state
+  const shownState = state.open ? state : retainedState.current
   const listRef = useRef<HTMLDivElement>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
   const [hasOverflowBelow, setHasOverflowBelow] = useState(false)
@@ -102,7 +106,7 @@ export function MenuView({ activate, menu, headers, onPick, onCrumb, onHover, on
       document.removeEventListener('keydown', onKeyDown)
     }
   }, [state.open, onDismiss])
-  if (!state.open) return null
+  if (!present || !shownState.open) return null
   return (
     // The listbox role sits on the scrolling viewport, not this shell: a
     // breadcrumb header is not an option, and a listbox may not carry one.
@@ -110,10 +114,13 @@ export function MenuView({ activate, menu, headers, onPick, onCrumb, onHover, on
       ref={listRef}
       className={css.menu}
       style={{ maxHeight }}
-      data-trigger-menu=""
+      data-trigger-menu={state.open ? '' : undefined}
+      data-exiting={!state.open || undefined}
+      aria-hidden={!state.open || undefined}
+      inert={!state.open}
       data-overflow-below={hasOverflowBelow || undefined}
     >
-      {state.groups.map((group) => {
+      {shownState.groups.map((group) => {
         const trail = crumbs.get(group.source)
         return trail === undefined ? null : (
           <nav key={group.source} className={css.crumbs} aria-label={t('crumbs.aria')}>
@@ -141,12 +148,12 @@ export function MenuView({ activate, menu, headers, onPick, onCrumb, onHover, on
       <div
         ref={viewportRef}
         className={css.viewport}
-        role="listbox"
+        role={state.open ? 'listbox' : undefined}
         aria-label={t('suggestions.aria')}
         aria-activedescendant={highlight !== null ? optionId(highlight.source, highlight.index) : undefined}
         onScroll={updateOverflowHint}
       >
-        {state.groups.map(group => (group.status === 'ready' && group.items.length === 0)
+        {shownState.groups.map(group => (group.status === 'ready' && group.items.length === 0)
           ? null
           : (
             <Fragment key={group.source}>

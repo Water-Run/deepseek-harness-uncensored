@@ -4,6 +4,7 @@
  */
 package com.dshuai
 
+import android.animation.ValueAnimator
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -14,9 +15,11 @@ import android.net.Uri
 import android.text.TextUtils
 import android.text.format.Formatter
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.PathInterpolator
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.MimeTypeMap
@@ -116,6 +119,10 @@ internal class FilesPanel(
     private var descending = prefs.getBoolean("descending", false)
     private var sort = Sort.entries.firstOrNull { it.name == prefs.getString("sort", "") } ?: Sort.NAME
     private var viewer: Viewer? = null
+    private var exitingViewer: Viewer? = null
+    private var searchOpen = false
+    private val emphasizedDecelerate = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
+    private val emphasizedAccelerate = PathInterpolator(0.3f, 0f, 0.8f, 0.15f)
     private var pendingReveal: Path? = null
     private var navigationActive = false
     var onChromeChanged: () -> Unit = {}
@@ -219,7 +226,8 @@ internal class FilesPanel(
                     }
                 }
             }
-            setOnItemLongClickListener { _, _, index, _ ->
+            setOnItemLongClickListener { _, view, index, _ ->
+                view?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 hideIme()
                 toggle(visible[index].path)
                 true
@@ -706,11 +714,28 @@ internal class FilesPanel(
         if (isDrawerVisible(drawerRoot)) renderNavigationDrawer()
     }
 
+    private fun clearExitingViewer() {
+        val leaving = exitingViewer ?: return
+        exitingViewer = null
+        leaving.animate().cancel()
+        leaving.dispose()
+        contentHost.removeView(leaving)
+    }
+
+    private fun disposeActiveViewer() {
+        clearExitingViewer()
+        viewer?.let {
+            it.animate().cancel()
+            it.dispose()
+            contentHost.removeView(it)
+        }
+        viewer = null
+    }
+
     fun showDirectory(directory: File) {
         beforeStop {
             hideNavigation()
-            viewer?.let { it.dispose(); contentHost.removeView(it) }
-            viewer = null
+            disposeActiveViewer()
             browser.visibility = VISIBLE
             onChromeChanged()
             navigate(directory.toPath())
@@ -746,8 +771,7 @@ internal class FilesPanel(
         if (!Files.isRegularFile(verified)) return false
         beforeStop {
             hideNavigation()
-            viewer?.let { it.dispose(); contentHost.removeView(it) }
-            viewer = null
+            disposeActiveViewer()
             browser.visibility = VISIBLE
             val parent = verified.parent
             if (parent != null) directory = parent
@@ -853,16 +877,50 @@ internal class FilesPanel(
 
     private fun open(path: Path) {
         hideNavigation()
-        val view = Viewer(activity, store, path, palette, all.map { it.path }, ::menuFor) {
-            viewer?.let { it.dispose(); contentHost.removeView(it) }
-            viewer = null
-            browser.visibility = VISIBLE
-            onChromeChanged()
-            navigate(directory)
+        clearExitingViewer()
+        lateinit var view: Viewer
+        view = Viewer(activity, store, path, palette, all.map { it.path }, ::menuFor) {
+            if (viewer === view) {
+                viewer = null
+                browser.visibility = VISIBLE
+                onChromeChanged()
+                navigate(directory)
+                if (view.isAttachedToWindow && ValueAnimator.areAnimatorsEnabled()) {
+                    clearExitingViewer()
+                    exitingViewer = view
+                    view.animate().cancel()
+                    view.animate()
+                        .alpha(0f)
+                        .translationX(context.dp(30).toFloat())
+                        .setDuration(180L)
+                        .setInterpolator(emphasizedAccelerate)
+                        .withEndAction {
+                            if (exitingViewer === view) clearExitingViewer()
+                        }
+                        .start()
+                } else {
+                    view.dispose()
+                    contentHost.removeView(view)
+                }
+            }
         }
         viewer = view
-        browser.visibility = INVISIBLE
         contentHost.addView(view, FrameLayout.LayoutParams(FILL, FILL))
+        if (isAttachedToWindow && ValueAnimator.areAnimatorsEnabled()) {
+            view.alpha = 0f
+            view.translationX = context.dp(30).toFloat()
+            view.animate()
+                .alpha(1f)
+                .translationX(0f)
+                .setDuration(250L)
+                .setInterpolator(emphasizedDecelerate)
+                .withEndAction {
+                    if (viewer === view) browser.visibility = INVISIBLE
+                }
+                .start()
+        } else {
+            browser.visibility = INVISIBLE
+        }
         onChromeChanged()
         view.load()
     }
@@ -912,10 +970,36 @@ internal class FilesPanel(
                     typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                     setPadding(context.dp(4), 0, 0, 0)
                 }, 0, FILL, 1f)
+                val allSelected = visible.isNotEmpty() && visible.all { it.path in selection }
+                bar.item(context.button(context.getString(R.string.select_all), palette, allSelected) {
+                    if (allSelected) {
+                        clear()
+                    } else {
+                        selection.addAll(visible.map { it.path })
+                        toolbar()
+                        adapter.notifyDataSetChanged()
+                    }
+                }.apply {
+                    textSize = 13f
+                    minHeight = context.dp(36)
+                    setPadding(context.dp(10), 0, context.dp(10), 0)
+                    round(if (allSelected) palette.paper else Color.TRANSPARENT, 8, ripple = true)
+                }, WRAP, context.dp(36))
                 bar.item(context.icon(R.drawable.ic_copy, R.string.copy, palette) { collect(false) }, WRAP)
                 bar.item(context.icon(R.drawable.ic_delete, R.string.remove, palette) { remove(selection.toList()) }, WRAP)
                 return
             }
+        }
+        val canGoUp = directory !in store.roots && directory.parent != null
+        if (canGoUp && clipboard.isEmpty()) {
+            bar.item(context.icon(R.drawable.ic_back, R.string.parent_directory, palette) {
+                hideIme()
+                navigate(directory.parent)
+            }.apply {
+                imageTintList = android.content.res.ColorStateList.valueOf(palette.ink)
+                minimumWidth = context.dp(44)
+                minimumHeight = context.dp(44)
+            }, WRAP)
         }
         val crumbs = context.row()
         val scroll = HorizontalScrollView(context).apply { addView(crumbs); isHorizontalScrollBarEnabled = false }
@@ -936,11 +1020,11 @@ internal class FilesPanel(
                 if (current) locations(scroll) else navigate(part)
             }.apply {
                 textSize = 13.5f
-                minHeight = context.dp(34)
-                setPadding(context.dp(10), 0, context.dp(10), 0)
+                minHeight = context.dp(38)
+                setPadding(context.dp(12), 0, context.dp(12), 0)
                 if (!current) setTextColor(palette.minor)
-                round(if (current) palette.selected else Color.TRANSPARENT, 8, ripple = true)
-            }, WRAP, context.dp(34))
+                round(if (current) palette.selected else Color.TRANSPARENT, 10, ripple = true)
+            }, WRAP, context.dp(38))
         }
         scroll.post { scroll.fullScroll(HorizontalScrollView.FOCUS_RIGHT) }
         if (clipboard.isNotEmpty()) {
@@ -1139,17 +1223,55 @@ internal class FilesPanel(
     }
 
     private fun closeSearch() {
-        searchContainer.visibility = GONE
-        searchDivider.visibility = GONE
+        val wasOpen = searchOpen || searchContainer.visibility == VISIBLE
+        searchOpen = false
         search.text.clear()
         hideIme()
-        requestLayout()
+        searchContainer.animate().cancel()
+        if (wasOpen && isAttachedToWindow && ValueAnimator.areAnimatorsEnabled()) {
+            searchContainer.animate()
+                .alpha(0f)
+                .translationY(-context.dp(6).toFloat())
+                .setDuration(140L)
+                .setInterpolator(emphasizedAccelerate)
+                .withEndAction {
+                    if (!searchOpen) {
+                        searchContainer.visibility = GONE
+                        searchDivider.visibility = GONE
+                        searchContainer.alpha = 1f
+                        searchContainer.translationY = 0f
+                        requestLayout()
+                    }
+                }
+                .start()
+        } else {
+            searchContainer.visibility = GONE
+            searchDivider.visibility = GONE
+            searchContainer.alpha = 1f
+            searchContainer.translationY = 0f
+            requestLayout()
+        }
     }
 
     private fun toggleSearch() {
-        if (searchContainer.visibility == VISIBLE) closeSearch() else {
+        if (searchOpen) closeSearch() else {
+            searchOpen = true
+            searchContainer.animate().cancel()
             searchContainer.visibility = VISIBLE
             searchDivider.visibility = VISIBLE
+            if (isAttachedToWindow && ValueAnimator.areAnimatorsEnabled()) {
+                searchContainer.alpha = 0f
+                searchContainer.translationY = -context.dp(8).toFloat()
+                searchContainer.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(180L)
+                    .setInterpolator(emphasizedDecelerate)
+                    .start()
+            } else {
+                searchContainer.alpha = 1f
+                searchContainer.translationY = 0f
+            }
             requestLayout()
             search.requestFocus()
             search.post {
@@ -1173,7 +1295,7 @@ internal class FilesPanel(
             hideNavigation() -> Unit
             viewer != null -> viewer?.back()
             selection.isNotEmpty() || clipboard.isNotEmpty() -> clear()
-            searchContainer.visibility == VISIBLE -> closeSearch()
+            searchOpen || searchContainer.visibility == VISIBLE -> closeSearch()
             directory !in store.roots -> navigate(directory.parent)
             else -> return false
         }
@@ -1190,15 +1312,14 @@ internal class FilesPanel(
     fun closePanel(disable: () -> Unit) {
         beforeStop {
             hideNavigation()
-            viewer?.let { it.dispose(); contentHost.removeView(it) }
-            viewer = null
+            disposeActiveViewer()
             browser.visibility = VISIBLE
             onChromeChanged()
             clear()
             disable()
         }
     }
-    fun dispose() { load?.cancel(); viewer?.dispose() }
+    fun dispose() { load?.cancel(); disposeActiveViewer() }
 
     private fun iconTintFor(item: FileItem): Pair<Int, Int> {
         if (item.directory) return palette.selected to palette.accent

@@ -79,6 +79,7 @@
   inset: var(--dsh-frame-chrome-top, 0px) 0 0;
   background: var(--dsw-alias-bg-mask-1);
   backdrop-filter: var(--dsw-mask-blur);
+  animation: settingsMaskEnter var(--dsh-duration-medium1, 250ms) var(--dsh-ease-standard-decelerate, cubic-bezier(0, 0, 0, 1));
 }
 
 /* Settings uses a shared 1000×800 panel; longer sections scroll
@@ -108,6 +109,7 @@
   overflow: hidden;
   background: var(--dsw-alias-bg-layer-2);
   box-shadow: var(--dsw-elevation-prominent);
+  animation: settingsDialogEnter var(--dsh-duration-medium1, 250ms) var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
   /* Elevated surface: the scrollbar thumb takes the l2 elevation tokens.
      Declared on the panel rather than the scrolling `.options` child so the
      elevation choice sits with the surface; the custom properties inherit
@@ -115,6 +117,107 @@
      styles/scrollbar.css for the rebinding contract). */
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+}
+
+.overlay[data-exiting] {
+  pointer-events: none;
+}
+
+.overlay[data-exiting] .mask {
+  animation: settingsMaskExit var(--dsh-duration-short3, 150ms) var(--dsh-ease-standard-accelerate, cubic-bezier(0.3, 0, 1, 1)) both;
+}
+
+.overlay[data-exiting] .panel {
+  animation: settingsDialogExit var(--dsh-duration-short3, 150ms) var(--dsh-ease-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
+}
+
+.overlay[data-mobile-settings='true'] .panel {
+  animation: settingsMobileEnter var(--dsh-duration-medium2, 300ms) var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
+}
+
+.overlay[data-mobile-settings='true'][data-exiting] .panel {
+  animation: settingsMobileExit var(--dsh-duration-short4, 200ms) var(--dsh-ease-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
+}
+
+.navTitleText {
+  animation: settingsTitleEnter var(--dsh-duration-short4, 200ms) var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
+}
+
+.nav[data-nav-enter='back'] {
+  animation: settingsAxisBack var(--dsh-duration-medium1, 250ms) var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
+}
+
+.options[data-section-enter='forward'] {
+  animation: settingsAxisForward 280ms var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
+}
+
+.options[data-section-enter='fade'] {
+  animation: settingsSectionFade 180ms var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
+}
+
+@keyframes settingsMaskEnter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes settingsMaskExit {
+  to { opacity: 0; }
+}
+
+@keyframes settingsDialogEnter {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes settingsDialogExit {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(6px) scale(0.97); }
+}
+
+/* Material Design 3 Shared-Axis X enter/exit for full-screen mobile settings and L1 <-> L2 pages. */
+@keyframes settingsMobileEnter {
+  from { opacity: 0; transform: translateX(30px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes settingsMobileExit {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(30px); }
+}
+
+@keyframes settingsAxisForward {
+  from { opacity: 0; transform: translateX(30px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes settingsAxisBack {
+  from { opacity: 0; transform: translateX(-30px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes settingsTitleEnter {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes settingsSectionFade {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mask,
+  .panel,
+  .overlay[data-exiting] .mask,
+  .overlay[data-exiting] .panel,
+  .overlay[data-mobile-settings='true'] .panel,
+  .overlay[data-mobile-settings='true'][data-exiting] .panel,
+  .navTitleText,
+  .nav[data-nav-enter='back'],
+  .options[data-section-enter='forward'],
+  .options[data-section-enter='fade'] {
+    animation: none;
+  }
 }
 
 .panel:focus {
@@ -167,6 +270,7 @@
   padding: 0;
   border: none;
   border-radius: 999px;
+  corner-shape: round;
   background: transparent;
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
@@ -267,7 +371,7 @@
 
 .mobileConfigCard {
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--dsw-radius-lg);
   background: var(--dsw-alias-bg-layer-2);
   border: 0.5px solid var(--dsw-alias-border-l2);
 }
@@ -481,7 +585,7 @@
     flex-direction: column;
     gap: 0;
     overflow: hidden;
-    border-radius: 16px;
+    border-radius: var(--dsw-radius-lg);
     background: var(--dsw-alias-bg-layer-2);
     border: 0.5px solid var(--dsw-alias-border-l2);
   }
@@ -510,29 +614,29 @@
     height: 36px;
     align-items: center;
     justify-content: center;
-    border-radius: 10px;
+    border-radius: var(--dsw-radius-md);
     background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 13%, var(--dsw-alias-bg-layer-1));
     color: var(--dsw-alias-state-business-primary);
   }
 
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .navIcon[data-section-id='models'] {
-    background: color-mix(in srgb, #6366f1 14%, var(--dsw-alias-bg-layer-1));
-    color: light-dark(#4f46e5, #a5b4fc);
+    background: color-mix(in srgb, var(--dsw-alias-state-done-primary) 14%, var(--dsw-alias-bg-layer-1));
+    color: var(--dsw-alias-state-done-primary);
   }
 
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .navIcon[data-section-id='agent-presets'] {
-    background: color-mix(in srgb, var(--dsh-mode-accent, #2563eb) 14%, var(--dsw-alias-bg-layer-1));
+    background: color-mix(in srgb, var(--dsh-mode-accent, var(--dsw-alias-state-business-primary)) 14%, var(--dsw-alias-bg-layer-1));
     color: var(--dsh-mode-accent, var(--dsw-alias-state-business-primary));
   }
 
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .navIcon[data-section-id='remote-connection'] {
-    background: color-mix(in srgb, #0d9488 14%, var(--dsw-alias-bg-layer-1));
-    color: light-dark(#0f766e, #5eead4);
+    background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, var(--dsw-alias-bg-layer-1));
+    color: var(--dsw-alias-state-success-primary);
   }
 
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .navIcon[data-section-id='plugins'] {
-    background: color-mix(in srgb, #d97706 14%, var(--dsw-alias-bg-layer-1));
-    color: light-dark(#b45309, #fcd34d);
+    background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 14%, var(--dsw-alias-bg-layer-1));
+    color: var(--dsw-alias-state-warn-primary);
   }
 
   :global(html:not([data-windows-titlebar]):not([data-platform='darwin'])) .navIcon[data-section-id='archived-sessions'] {
@@ -562,8 +666,8 @@
     justify-content: center;
     width: 34px;
     height: 34px;
-    border-radius: 10px;
-    background: color-mix(in srgb, #64748b 16%, var(--dsw-alias-bg-layer-1));
+    border-radius: var(--dsw-radius-md);
+    background: color-mix(in srgb, var(--dsw-alias-label-secondary) 14%, var(--dsw-alias-bg-layer-1));
     color: var(--dsw-alias-label-secondary);
     pointer-events: none;
   }

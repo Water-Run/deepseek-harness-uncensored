@@ -6,12 +6,13 @@ import type { WorkspaceActionRequest, WorkspaceBrowserProps } from '../contract/
 import css from '../WorkspaceDialogs.module.css'
 
 type Props = Pick<WorkspaceBrowserProps, 'deleteWorkspace' | 'settleWorkspaceAction' | 't'> & {
+  open?: boolean
   request: WorkspaceActionRequest
   workspaces: readonly WorkspaceView[]
 }
 
 /** @param props - captured request, current Workspace list, and existing mutations. @returns the active dialog. */
-export function WorkspaceDialogs({ request, workspaces, deleteWorkspace, settleWorkspaceAction, t }: Props) {
+export function WorkspaceDialogs({ open = true, request, workspaces, deleteWorkspace, settleWorkspaceAction, t }: Props) {
   const [deleting, setDeleting] = useState(false)
   const [deleteCommittedId, setDeleteCommittedId] = useState<WorkspaceId | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -48,7 +49,7 @@ export function WorkspaceDialogs({ request, workspaces, deleteWorkspace, settleW
       request.confirm()
     }
     return (
-      <Modal open onClose={settleWorkspaceAction} closeLabel={t('close')} title={t('menu.archiveAllSessions')}
+      <Modal open={open} mobileSheet onClose={settleWorkspaceAction} closeLabel={t('close')} title={t('menu.archiveAllSessions')}
         description={t('archive.confirmAll', { name: request.displayTitle, count: request.count })}
         footer={(
           <>
@@ -61,7 +62,8 @@ export function WorkspaceDialogs({ request, workspaces, deleteWorkspace, settleW
 
   return (
     <Modal
-      open
+      open={open}
+      mobileSheet
       tone="warning"
       onClose={closeDelete}
       closeLabel={t('close')}

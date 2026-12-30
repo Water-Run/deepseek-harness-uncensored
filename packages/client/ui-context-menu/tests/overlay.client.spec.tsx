@@ -167,3 +167,41 @@ it('tracks configured shortcuts for nested and footer actions without invoking c
   expect(select).toHaveBeenCalledWith('rename')
   expect(resolveCommand).not.toHaveBeenCalled()
 })
+
+it('derives localized mobile sheet titles from target metadata, trigger aria-label, or fallback copy', () => {
+  vi.stubGlobal('matchMedia', vi.fn((query: string) => ({
+    media: query,
+    matches: query.includes('max-width: 600px') && !query.includes('pointer: fine'),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })))
+  try {
+    const store = createMenuStore().create()
+    const labels: Record<string, string> = { back: 'Back', close: 'Close', actions: 'More actions', failed: 'Failed' }
+    const t = (key: string) => labels[key] ?? key
+    const trigger = document.createElement('button')
+    trigger.setAttribute('aria-label', 'Session header actions')
+    store.actions.items([{ id: 'copy', label: 'Copy' }])
+    store.actions.open({ kind: 'image', value: { url: 'blob:a', name: 'diagram.png' } }, { x: 10, y: 10 })
+    const view = render(<MenuOverlay t={t} useCatalog={select => select([])} useStore={bindSnapshotSelector(store)} actions={store.actions}
+      returnFocus={() => trigger} close={vi.fn()} select={vi.fn()} renderSlot={() => null} />)
+    expect(view.getByText('diagram.png')).toBeTruthy()
+
+    act(() => {
+      store.actions.open({
+        kind: 'tab',
+        value: { sessionId: SessionId('s1'), paneId: 'p1' as never, tab: { id: 't1' as never, kind: 'file', title: 'report.md' } as never },
+      }, { x: 10, y: 10 })
+    })
+    expect(view.getByText('report.md')).toBeTruthy()
+
+    act(() => { store.actions.open({ kind: 'url', value: { sessionId: SessionId('s1'), url: 'https://example.com' } }, { x: 10, y: 10 }) })
+    expect(view.getByText('Session header actions')).toBeTruthy()
+
+    trigger.removeAttribute('aria-label')
+    act(() => { store.actions.open({ kind: 'url', value: { sessionId: SessionId('s1'), url: 'https://example.org' } }, { x: 10, y: 10 }) })
+    expect(view.getByText('More actions')).toBeTruthy()
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})

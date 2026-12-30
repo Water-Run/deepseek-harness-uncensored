@@ -325,6 +325,13 @@ export class SettingsForms extends Service {
   restoreDocumentCheckpoint(id: string): Promise<DocumentInspection> {
     return this.ownerContext.configEditor.restoreDocumentCheckpoint(id)
   }
+  /** Delete a previously recorded configuration checkpoint.
+   * @param id - Checkpoint identifier to remove.
+   * @returns Updated checkpoint list newest first.
+   */
+  deleteDocumentCheckpoint(id: string): Promise<DocumentCheckpoint[]> {
+    return this.ownerContext.configEditor.deleteDocumentCheckpoint(id)
+  }
 
   /** Read active plugin schemas and their live values.
    * @param options Whether a read strips schema-declared secret fields.

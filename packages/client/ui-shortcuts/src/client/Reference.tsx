@@ -220,7 +220,7 @@ export function ShortcutReference({
       </footer>
     </div>
   </Modal>
-  <Modal open={open && resetRevision !== null} title={t('reset-title')} description={t('reset-description')}
+  <Modal open={open && resetRevision !== null} mobileSheet title={t('reset-title')} description={t('reset-description')}
     closeLabel={t('close-confirmation')} onClose={() => { if (!busy) setResetRevision(null) }}
     footer={<>
       <Button data-modal-autofocus disabled={busy} onClick={() => { setResetRevision(null) }}>{t('cancel')}</Button>

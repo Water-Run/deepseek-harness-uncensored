@@ -116,7 +116,7 @@ export function ReviewTab({
       <div className={diffCss.header}>
         {file === undefined
           ? <span className={css.selectorLabel}>{t('review.title', { turn: String(coordinates.turn) })}</span>
-          : <Menu className={css.selector} open={menuOpen} autoFocus portal align="start" dense onClose={() => { setMenuOpen(false) }}
+          : <Menu className={css.selector} open={menuOpen} autoFocus portal align="start" dense sheetTitle={t('review.selectFile')} onClose={() => { setMenuOpen(false) }}
             anchor={<button type="button" className={css.selectorButton} aria-haspopup="menu" aria-expanded={menuOpen}
               aria-label={t('review.selectFile')} title={file.display} data-review-file={file.path}
               onClick={() => { setMenuOpen(value => !value) }}>

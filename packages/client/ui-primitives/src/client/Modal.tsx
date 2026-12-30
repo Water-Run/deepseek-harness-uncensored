@@ -5,7 +5,7 @@ import clsx from 'clsx'
 import { IconChevronLeftOutlineRegular, IconCloseOutlineRegular, IconWarningOutlineRegular } from './icons/index.tsx'
 import { useModalLayer } from './useModalLayer.ts'
 import { useFullPageModal, useMobileSheet, useSheetSwipeDismiss } from './useMobileSheet.ts'
-import { useOverlayPresence } from './useOverlayPresence.ts'
+import { OVERLAY_EXIT_MS, useOverlayPresence } from './useOverlayPresence.ts'
 import css from './Modal.module.css'
 
 interface ModalBaseProps {
@@ -60,7 +60,7 @@ type ModalProps = ModalBaseProps & (
  * @param props.onKeyDownCapture - handle a nested dialog's keys before the document Escape listeners.
  * @param props.mobileSheet - dock as a bottom sheet on phone/short-landscape touch viewports.
  * @param props.mobileFullscreen - expand edge-to-edge on phone viewports (<= 600px).
- * @returns The overlay tree, retained inert for a 120 ms exit after closing; reduced motion removes it immediately.
+ * @returns The overlay tree, retained inert during its Material 3 exit transition after closing; reduced motion removes it immediately.
  */
 export function Modal({
   open, onClose, title, closeLabel, description, children, footer, className, contentClassName,
@@ -69,10 +69,18 @@ export function Modal({
 }: ModalProps) {
   const dialog = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
-  const present = useOverlayPresence(open)
   const mobileFullscreenActive = useFullPageModal() && mobileFullscreen
   const mobileSheetActive = useMobileSheet() && mobileSheet && !mobileFullscreenActive
+  const exitMs = mobileFullscreenActive
+    ? OVERLAY_EXIT_MS.fullscreen
+    : mobileSheetActive ? OVERLAY_EXIT_MS.sheet : OVERLAY_EXIT_MS.dialog
+  const present = useOverlayPresence(open, exitMs)
   const sheetSwipe = useSheetSwipeDismiss({ enabled: mobileSheetActive && open, onClose, sheetRef: dialog })
+  // Freeze the last open frame while exiting so callers that clear target state
+  // on close never flash an empty dialog shell during the exit transition.
+  const retained = useRef({ title, description, children, footer })
+  if (open) retained.current = { title, description, children, footer }
+  const view = open ? { title, description, children, footer } : retained.current
   useLayoutEffect(() => {
     const element = root.current
     // Reopened exit paint must regain DOM order before keyboard ownership and focus.
@@ -100,19 +108,20 @@ export function Modal({
         className={clsx(css.dialog, !headless && tone === 'warning' && css.warning, className)}
         role={open ? 'dialog' : undefined}
         aria-modal={open || undefined}
-        aria-label={title}
+        aria-label={view.title}
+        {...(mobileSheetActive ? sheetSwipe : undefined)}
       >
         {mobileSheetActive && (
-          <div className={css.sheetHandle} data-sheet-drag="" aria-hidden="true" {...sheetSwipe}>
+          <div className={css.sheetHandle} data-sheet-drag="" aria-hidden="true">
             <span className={css.sheetGrip} />
           </div>
         )}
         {headless
-          ? children
+          ? view.children
           : (
             <>
               <div className={clsx(css.content, contentClassName)}>
-                <div className={css.header} {...(mobileSheetActive ? sheetSwipe : undefined)}>
+                <div className={css.header} data-sheet-drag={mobileSheetActive ? '' : undefined}>
                   {mobileFullscreenActive && (
                     <button type="button" className={css.mobileBack} aria-label={closeLabel} onClick={onClose}>
                       <IconChevronLeftOutlineRegular size={18} />
@@ -120,7 +129,7 @@ export function Modal({
                   )}
                   <h2 className={css.title}>
                     {tone === 'warning' && <IconWarningOutlineRegular size={18} className={css.warningIcon} aria-hidden="true" />}
-                    {title}
+                    {view.title}
                   </h2>
                   {!mobileFullscreenActive && (
                     <button type="button" className={css.close} aria-label={closeLabel} onClick={onClose}>
@@ -128,12 +137,12 @@ export function Modal({
                     </button>
                   )}
                 </div>
-                {description !== undefined && description !== '' && (
-                  <p className={css.description}>{description}</p>
+                {view.description !== undefined && view.description !== '' && (
+                  <p className={css.description}>{view.description}</p>
                 )}
-                {children !== undefined && <div className={css.body}>{children}</div>}
+                {view.children !== undefined && <div className={css.body}>{view.children}</div>}
               </div>
-              {footer !== undefined && <div className={css.footer}>{footer}</div>}
+              {view.footer !== undefined && <div className={css.footer}>{view.footer}</div>}
             </>
           )}
       </div>

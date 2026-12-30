@@ -367,3 +367,13 @@ it('describes an entry whose required field only the profile supplies, and repor
   const failures = (): unknown[] => restored.logger.buffer.filter(message => message.type === 'error').map((message): unknown => message.args[0])
   await vi.waitFor(() => { expect(failures()).toContainEqual(expect.objectContaining({ message: 'refresh failed' })) })
 })
+
+it('forwards document checkpoint creation, listing, and deletion through Settings', async () => {
+  const { ctx } = await fixture({ hmr: false })
+  const created = await ctx.settings.createDocumentCheckpoint('baseline')
+  expect(created.checkpoints).toHaveLength(1)
+  expect((await ctx.settings.inspectDocument()).checkpoints).toHaveLength(1)
+  const remaining = await ctx.settings.deleteDocumentCheckpoint(created.checkpoint.id)
+  expect(remaining).toEqual([])
+  expect((await ctx.settings.inspectDocument()).checkpoints).toEqual([])
+})

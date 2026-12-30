@@ -16,7 +16,8 @@ import { Fragment, useEffect, useMemo, useRef } from 'react'
 import { useSyncExternalStore } from 'react'
 import clsx from 'clsx'
 import {
-  IconCheckOutlineRegular, isMobileDevice, NoticeDialog, RiskConfirmation, Tag, useAnchoredMaxHeight, useMobileSheet,
+  IconCheckOutlineRegular, isMobileDevice, NoticeDialog, OVERLAY_EXIT_MS, RiskConfirmation, Tag,
+  useAnchoredMaxHeight, useMobileSheet, useOverlayPresence,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { filterOptions } from './popup.ts'
@@ -92,10 +93,18 @@ export function PopupSelectView({ popup, t }: PopupSelectViewProps) {
     searchRef.current?.focus()
   }, [state.open, state.confirming])
 
-  if (!state.open) return null
+  const cardOpen = state.open && state.confirming === null
+  const cardPresent = useOverlayPresence(cardOpen, OVERLAY_EXIT_MS.menu)
+  const retainedConfirming = useRef(state.confirming)
+  if (state.confirming !== null) retainedConfirming.current = state.confirming
+  const noticeOpen = state.open && state.confirming?.notice !== undefined
+  const riskOpen = state.open && state.confirming?.confirmation !== undefined
 
-  const confirmation = state.confirming?.confirmation
-  const notice = state.confirming?.notice
+  if (!cardPresent && !noticeOpen && !riskOpen && retainedConfirming.current === null) return null
+
+  const confirmation = (state.confirming ?? retainedConfirming.current)?.confirmation
+  const notice = (state.confirming ?? retainedConfirming.current)?.notice
+  const confirmTarget = state.confirming ?? retainedConfirming.current
   const emptyLabel = state.searchLabels === null
     ? t('status.empty')
     : state.options.length === 0 ? state.searchLabels.empty : state.searchLabels.noResults
@@ -171,12 +180,15 @@ export function PopupSelectView({ popup, t }: PopupSelectViewProps) {
   let optionIndex = 0
   return (
     <>
-      {state.confirming === null && (
+      {cardPresent && (
         <MenuSurface
           ref={cardRef}
           className={css.card}
           style={{ maxHeight }}
-          data-popup-select=""
+          data-popup-select={cardOpen ? '' : undefined}
+          data-exiting={!cardOpen || undefined}
+          aria-hidden={!cardOpen || undefined}
+          inert={!cardOpen}
           aria-label={t('overlay.aria', { command: String(state.command) })}
           onKeyDown={onKeyDown}
         >
@@ -202,7 +214,7 @@ export function PopupSelectView({ popup, t }: PopupSelectViewProps) {
           {state.submitting && <div className={css.status}>{t('status.applying')}</div>}
           {state.status === 'ready' && rows.length === 0 && <div className={css.status}>{emptyLabel}</div>}
           {state.status === 'ready' && (
-            <div ref={viewportRef} role="listbox" aria-label={t('listbox.aria', { command: String(state.command) })} className={css.viewport}>
+            <div ref={viewportRef} role={cardOpen ? 'listbox' : undefined} aria-label={t('listbox.aria', { command: String(state.command) })} className={css.viewport}>
               {groups.map(({ group, rows: groupRows }) => group === undefined
                 ? <Fragment key="ungrouped">{groupRows.map(option => renderOption(option, optionIndex++))}</Fragment>
                 : <MenuGroup key={`group:${group.name}`} label={group.label}>
@@ -212,19 +224,19 @@ export function PopupSelectView({ popup, t }: PopupSelectViewProps) {
           )}
         </MenuSurface>
       )}
-      {notice !== undefined && state.confirming !== null && (
+      {notice !== undefined && confirmTarget !== null && (
         <NoticeDialog
-          open
+          open={noticeOpen}
           copy={notice}
-          targetName={state.confirming.label}
-          targetRoute={state.confirming.group?.label}
+          targetName={confirmTarget.label}
+          targetRoute={confirmTarget.group?.label}
           onCancel={() => { popup.cancelConfirmation() }}
           onConfirm={() => { void popup.confirm() }}
         />
       )}
       {confirmation !== undefined && (
         <RiskConfirmation
-          open
+          open={riskOpen}
           title={confirmation.title}
           description={confirmation.description}
           acknowledgeLabel={confirmation.acknowledgeLabel}

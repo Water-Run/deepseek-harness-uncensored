@@ -85,6 +85,7 @@ export function FeedbackDialog({
       )}
       <Modal
         open={state.target !== null}
+        mobileSheet
         title={t('dialog.title')}
         closeLabel={t('close')}
         onClose={dismiss}

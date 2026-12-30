@@ -8,7 +8,8 @@ import { authorizeUrlWithTheme } from './authorize-url.ts'
 import css from './SignInDialog.module.css'
 
 /** @param props - safe account state, localized copy, and user actions. @returns login dialog. */
-export function SignInDialog({ account, colorScheme, start, cancel, close, useApiKey, t }: {
+export function SignInDialog({ open = true, account, colorScheme, start, cancel, close, useApiKey, t }: {
+  open?: boolean
   account: AccountSnapshot
   /** Resolved scheme of the active application theme; the copied link carries it. */
   colorScheme: 'light' | 'dark'
@@ -38,7 +39,7 @@ export function SignInDialog({ account, colorScheme, start, cancel, close, useAp
     && phase === 'failed' && attempt?.errorCode === 'no-response' ? 'noResponse' : 'failed'
   const waiting = active && !error
   const committing = phase === 'committing'
-  useEffect(() => { if (account.view?.status === 'credential-stored') close() }, [account.view?.status, close])
+  useEffect(() => { if (open && account.view?.status === 'credential-stored') close() }, [open, account.view?.status, close])
   const run = async (action: () => Promise<void>) => {
     setBusy(true)
     setFailed(false)
@@ -60,7 +61,7 @@ export function SignInDialog({ account, colorScheme, start, cancel, close, useAp
     } catch { setCopyResult({ messageKey: 'copyFailed' }) }
   }
   const title = error ? t('failureTitle') : active ? t('browserTitle') : expired ? t('timeoutTitle') : t('loginTitle')
-  return <Modal open headless title={title} onClose={dismiss} className={css.dialog as string}>
+  return <Modal open={open} headless mobileSheet title={title} onClose={dismiss} className={css.dialog as string}>
     <div className={css.content}>
       <div className={css.header}>
         <h2 className={css.title}>{title}</h2>

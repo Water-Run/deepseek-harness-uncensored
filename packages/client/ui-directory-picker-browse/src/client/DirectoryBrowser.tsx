@@ -1096,6 +1096,7 @@ export function DirectoryBrowser({ open, listDirectory, create, onOpen, onClose,
       {create === undefined ? null : (
         <Modal
           open={folderDraft !== null}
+          mobileSheet
           onClose={dismissCreateFolder}
           title={create.labels.newFolder}
           className={clsx(css.createDialog)}

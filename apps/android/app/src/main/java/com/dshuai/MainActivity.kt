@@ -201,6 +201,8 @@ class MainActivity : ComponentActivity() {
                 1 -> !terminal.blocksSwipe
                 else -> !files.blocksSwipe
             } }
+            onTouchDown = { page -> if (page == 0) development.beginTouchCheck() }
+            waitForSwipeDecision = { page -> page == 0 && development.awaitingGestureDecision }
             onOffset = { tabs.position = it }
             onLayoutChanged = ::updatePanels
         }

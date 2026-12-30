@@ -579,7 +579,7 @@ export function CaseWorkbench(props: CaseWorkbenchProps): ReactNode {
       })}
     </FormModal>
 
-    <Modal open={pendingDelete !== undefined} onClose={() => { setPendingDelete(undefined) }}
+    <Modal open={pendingDelete !== undefined} mobileSheet onClose={() => { setPendingDelete(undefined) }}
       closeLabel={t('cancel')} title={t('record.deleteTitle')} className={css.dialog as string}
       footer={<>
         <Button variant="outline" onClick={() => { setPendingDelete(undefined) }}>{t('cancel')}</Button>
@@ -589,7 +589,7 @@ export function CaseWorkbench(props: CaseWorkbenchProps): ReactNode {
       <p className={css.rowMeta}>{pendingDelete?.id}</p>
     </Modal>
 
-    <Modal open={pendingCaseDelete} onClose={() => { setPendingCaseDelete(false) }}
+    <Modal open={pendingCaseDelete} mobileSheet onClose={() => { setPendingCaseDelete(false) }}
       closeLabel={t('cancel')} title={t('security.deleteCaseTitle')} className={css.dialog as string}
       footer={<>
         <Button variant="outline" onClick={() => { setPendingCaseDelete(false) }}>{t('cancel')}</Button>

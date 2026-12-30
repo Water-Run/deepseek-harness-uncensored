@@ -5,6 +5,24 @@
   display: flex;
   flex-direction: column;
   background: var(--dsw-alias-bg-base);
+  animation: dshPlatformOverlayEnter var(--dsh-duration-medium1, 250ms) var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+}
+
+@keyframes dshPlatformOverlayEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay {
+    animation: none;
+  }
 }
 
 /* Windows Electron: the Desktop caption menu owns the window's top strip, so

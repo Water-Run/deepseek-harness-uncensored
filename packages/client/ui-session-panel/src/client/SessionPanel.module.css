@@ -698,3 +698,173 @@
     color: var(--dsw-alias-label-secondary);
   }
 }
+
+/* Mobile bottom-sheet presentation for the Session Panel on phones and short
+   landscape touch viewports; tablets and desktop retain the docked aside or
+   top-right overlay card above. */
+.sheetBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1049;
+  background: var(--dsw-alias-bg-mask-1);
+  animation: dsh-session-sheet-fade-in var(--dsh-duration-medium1, 250ms) var(--dsh-ease-standard-decelerate, cubic-bezier(0, 0, 0, 1));
+}
+
+.sheetBackdrop[data-exiting] {
+  pointer-events: none;
+  animation: dsh-session-sheet-fade-out var(--dsh-duration-short3, 150ms) var(--dsh-ease-standard-accelerate, cubic-bezier(0.3, 0, 1, 1)) both;
+}
+
+.panel.mobileSheet {
+  position: fixed;
+  top: auto;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1050;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  max-height: min(78dvh, 560px);
+  padding: 0;
+  border-right: 0;
+  border-radius: var(--dsw-radius-xl) var(--dsw-radius-xl) 0 0;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+  background: var(--dsw-alias-bg-layer-2);
+  box-shadow: var(--dsw-elevation-prominent);
+  animation: dsh-session-sheet-in var(--dsh-duration-medium2, 300ms) var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
+}
+
+.panel.mobileSheet[data-exiting] {
+  pointer-events: none;
+  animation: dsh-session-sheet-out var(--dsh-duration-short4, 200ms) var(--dsh-ease-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
+}
+
+@media (max-height: 480px) and (min-width: 601px) {
+  .panel.mobileSheet {
+    max-width: min(520px, calc(100vw - 24px));
+    max-height: 88dvh;
+    margin-inline: auto;
+  }
+}
+
+.sheetChrome {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  touch-action: none;
+  user-select: none;
+}
+
+.sheetHandle {
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  margin: 10px 0 6px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--dsw-alias-border-l4);
+  opacity: 0.72;
+}
+
+.sheetHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 12px 10px 18px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.sheetTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+}
+
+.sheetClose {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  corner-shape: round;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+
+.sheetClose:active {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.sheetBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 14px max(16px, env(safe-area-inset-bottom));
+}
+
+.panel.mobileSheet :where([data-session-panel-row]) {
+  min-height: 42px;
+  padding: 4px 8px;
+  border-radius: var(--dsw-radius-md);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.panel.mobileSheet :where([data-session-panel-row] > [data-row-part='body']) {
+  height: auto;
+  min-height: 34px;
+}
+
+.panel.mobileSheet :where([data-session-panel-row] > [data-row-part='menu']) {
+  width: 32px;
+}
+
+.panel.mobileSheet :where([data-session-panel-row] > [data-row-part='menu']) button {
+  width: 32px;
+  height: 32px;
+  margin: 0;
+}
+
+@keyframes dsh-session-sheet-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dsh-session-sheet-fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes dsh-session-sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes dsh-session-sheet-out {
+  from { transform: translateY(var(--dsh-sheet-exit-y, 0px)); }
+  to { transform: translateY(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheetBackdrop,
+  .sheetBackdrop[data-exiting],
+  .panel.mobileSheet,
+  .panel.mobileSheet[data-exiting] {
+    animation: none;
+  }
+}

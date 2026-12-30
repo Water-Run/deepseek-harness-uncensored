@@ -390,6 +390,64 @@
   border-radius: var(--dsw-radius-lg);
   outline: none;
   box-shadow: var(--dsw-elevation-prominent);
+  animation: dshFilesSettingsEnter var(--dsh-duration-short4, 200ms) var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)) both;
+}
+
+.settings[data-exiting] {
+  pointer-events: none;
+  animation: dshFilesSettingsExit var(--dsh-duration-short3, 150ms) var(--dsh-ease-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
+}
+
+.settingsSheet {
+  position: relative;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  max-height: min(74dvh, 520px);
+  padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+}
+
+.settingsSheetHandle {
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  margin: 10px 0 8px;
+  border-radius: 2px;
+  background: var(--dsw-alias-border-l4);
+  flex: none;
+}
+
+@keyframes dshFilesSettingsEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dshFilesSettingsExit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings,
+  .settings[data-exiting] {
+    animation: none;
+  }
 }
 
 .settingsHeader {

@@ -1,5 +1,5 @@
 /** Archive hover button and confirmation for stopping the Session’s running work. */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { SessionActivity } from '@deepseek-ai/dsh-api-workspace-controller/client'
 // Type-only: the family keys each provider merges; a key this program did not compile takes the generic line.
 import type {} from '@deepseek-ai/dsh-agent/types'
@@ -54,11 +54,20 @@ export function SessionArchiveConfirmDialog({
   useArchiveRequest, settleSessionArchive, stopAndArchiveSession, t,
 }: SessionArchiveConfirmProps) {
   const request = useArchiveRequest(pending => pending)
-  if (request === null) return null
+  const retained = useRef<SessionArchiveConfirmRequest | null>(null)
+  const seq = useRef(0)
+  const wasOpen = useRef(false)
+  if (request !== null) {
+    if (!wasOpen.current) seq.current += 1
+    retained.current = request
+  }
+  wasOpen.current = request !== null
+  if (retained.current === null) return null
   return (
     <ArchiveConfirmForm
-      key={request.sessionId}
-      request={request}
+      key={`${retained.current.sessionId}-${String(seq.current)}`}
+      open={request !== null}
+      request={retained.current}
       stopAndArchiveSession={stopAndArchiveSession}
       onSettle={settleSessionArchive}
       t={t}
@@ -67,7 +76,8 @@ export function SessionArchiveConfirmDialog({
 }
 
 /** One request's dialog: in-flight and error state die with it. */
-function ArchiveConfirmForm({ request, stopAndArchiveSession, onSettle, t }: {
+function ArchiveConfirmForm({ open, request, stopAndArchiveSession, onSettle, t }: {
+  open: boolean
   request: SessionArchiveConfirmRequest
   stopAndArchiveSession: SessionArchiveConfirmInjected['stopAndArchiveSession']
   onSettle: () => void
@@ -92,7 +102,8 @@ function ArchiveConfirmForm({ request, stopAndArchiveSession, onSettle, t }: {
   }
   return (
     <Modal
-      open
+      open={open}
+      mobileSheet
       onClose={close}
       closeLabel={t('close')}
       title={t('archive.confirm.title')}

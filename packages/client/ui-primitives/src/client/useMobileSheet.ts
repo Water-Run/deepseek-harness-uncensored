@@ -28,24 +28,25 @@ const DISMISS_VELOCITY_PX_PER_MS = 0.45
 
 /**
  * Subscribe to a CSS media query and re-render whenever the answer changes.
- * Returns `false` when `window.matchMedia` is unavailable (SSR or minimal test DOM).
+ * Returns `false` when disabled or when `window.matchMedia` is unavailable (SSR or minimal test DOM).
  * @param query - CSS media query string.
+ * @param enabled - when false, skips registering a MediaQueryList listener and returns false.
  * @returns whether the query currently matches.
  */
-export function useMediaMatch(query: string): boolean {
+export function useMediaMatch(query: string, enabled = true): boolean {
   const subscribe = useCallback((listener: () => void) => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {}
+    if (!enabled || typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {}
     const list = window.matchMedia(query)
     if (typeof list.addEventListener === 'function') {
       list.addEventListener('change', listener)
       return () => { list.removeEventListener('change', listener) }
     }
     return () => {}
-  }, [query])
+  }, [query, enabled])
   const getSnapshot = useCallback((): boolean => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+    if (!enabled || typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
     return window.matchMedia(query).matches
-  }, [query])
+  }, [query, enabled])
   return useSyncExternalStore(subscribe, getSnapshot, () => false)
 }
 
@@ -54,11 +55,12 @@ export function useMediaMatch(query: string): boolean {
  * Reacts live to device rotation and split-screen resize. Guards against
  * primary fine-pointer environments (and catch-all `matchMedia` stubs that
  * answer true for every query) by verifying `(pointer: fine)` is false.
+ * @param enabled - when false, skips media-query subscription and returns false.
  * @returns true on narrow or short-landscape touch screens; false on tablets and desktop.
  */
-export function useMobileSheet(): boolean {
-  const sheetViewport = useMediaMatch(MOBILE_SHEET_QUERY)
-  const finePointer = useMediaMatch('(pointer: fine)')
+export function useMobileSheet(enabled = true): boolean {
+  const sheetViewport = useMediaMatch(MOBILE_SHEET_QUERY, enabled)
+  const finePointer = useMediaMatch('(pointer: fine)', enabled)
   return sheetViewport && !finePointer
 }
 
@@ -117,11 +119,33 @@ export interface SheetSwipeHandlers {
 }
 
 /**
- * Provide smooth downward touch drag-to-dismiss on a bottom sheet's handle/header.
+ * Whether any element between the touch target and the sheet root is scrolled away from the top.
+ * When true, vertical downward swipes belong to inner scrolling rather than sheet dismissal.
+ */
+function hasScrolledContainer(target: EventTarget | null, boundary: HTMLElement | null): boolean {
+  let node = target instanceof Element ? target : null
+  while (node !== null && node !== boundary) {
+    if (node.scrollTop > 0) return true
+    node = node.parentElement
+  }
+  return boundary !== null && boundary.scrollTop > 0
+}
+
+/** Whether a touch target owns its own pointer/input drag gesture. */
+function isSheetDragExcluded(target: EventTarget | null): boolean {
+  return target instanceof Element
+    && target.closest('input, textarea, select, [contenteditable="true"], [data-no-sheet-drag]') !== null
+}
+
+/**
+ * Provide smooth downward touch drag-to-dismiss on a bottom sheet.
+ * May be bound to either dedicated drag chrome (`[data-sheet-drag]`) or the
+ * sheet container itself: handle/header touches always drag, while body touches
+ * drag only when inner scroll regions sit at the top (`scrollTop === 0`).
  * Translates the sheet element directly during tracking and springs back when
  * released short of the dismiss threshold.
  * @param options - sheet gesture configuration (`enabled`, `onClose`, `sheetRef`).
- * @returns touch handlers to spread onto the sheet drag chrome.
+ * @returns touch handlers to spread onto the sheet root or drag chrome.
  */
 export function useSheetSwipeDismiss(options: {
   enabled: boolean
@@ -129,14 +153,24 @@ export function useSheetSwipeDismiss(options: {
   sheetRef: RefObject<HTMLElement | null>
 }): SheetSwipeHandlers {
   const { enabled, onClose, sheetRef } = options
-  const drag = useRef<{ startX: number; startY: number; startTime: number; deltaY: number; active: boolean } | null>(null)
+  const drag = useRef<{
+    startX: number
+    startY: number
+    startTime: number
+    deltaY: number
+    active: boolean
+    onHandle: boolean
+  } | null>(null)
   const closeRef = useRef(onClose)
   closeRef.current = onClose
 
   useEffect(() => {
-    if (enabled) return
-    drag.current = null
     const element = sheetRef.current
+    if (enabled) {
+      element?.style.removeProperty('--dsh-sheet-exit-y')
+      return
+    }
+    drag.current = null
     if (element !== null) {
       element.style.removeProperty('transform')
       element.style.removeProperty('transition')
@@ -147,14 +181,20 @@ export function useSheetSwipeDismiss(options: {
     if (!enabled || event.touches.length !== 1) return
     const touch = event.touches[0]
     if (touch === undefined) return
+    const onHandle = event.target instanceof Element && event.target.closest('[data-sheet-drag]') !== null
+    if (!onHandle && (isSheetDragExcluded(event.target) || hasScrolledContainer(event.target, sheetRef.current))) {
+      drag.current = null
+      return
+    }
     drag.current = {
       startX: touch.clientX,
       startY: touch.clientY,
       startTime: Date.now(),
       deltaY: 0,
       active: false,
+      onHandle,
     }
-  }, [enabled])
+  }, [enabled, sheetRef])
 
   const onTouchMove = useCallback((event: ReactTouchEvent<HTMLElement>): void => {
     const current = drag.current
@@ -164,6 +204,10 @@ export function useSheetSwipeDismiss(options: {
     const dy = touch.clientY - current.startY
     const dx = Math.abs(touch.clientX - current.startX)
     if (!current.active) {
+      if (!current.onHandle && hasScrolledContainer(event.target, sheetRef.current)) {
+        drag.current = null
+        return
+      }
       if (dy <= 6 || dy < dx) return
       current.active = true
     }
@@ -191,6 +235,7 @@ export function useSheetSwipeDismiss(options: {
     )
     if (shouldDismiss) {
       if (element !== null) {
+        element.style.setProperty('--dsh-sheet-exit-y', `${String(deltaY)}px`)
         element.style.removeProperty('transition')
         element.style.removeProperty('transform')
       }
@@ -198,14 +243,14 @@ export function useSheetSwipeDismiss(options: {
       return
     }
     if (element !== null) {
-      element.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)'
+      element.style.transition = 'transform var(--dsh-duration-medium1, 250ms) var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1))'
       element.style.transform = 'translateY(0px)'
       window.setTimeout(() => {
         if (drag.current === null && sheetRef.current === element) {
           element.style.removeProperty('transition')
           element.style.removeProperty('transform')
         }
-      }, 200)
+      }, 270)
     }
   }, [sheetRef])
 

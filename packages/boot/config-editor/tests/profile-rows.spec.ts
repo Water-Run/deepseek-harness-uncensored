@@ -1,5 +1,6 @@
 /** Row insertion, removal, and config replacement through a real profile, root Include, and Loader. */
-import { rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { expect, it } from 'vitest'
 import { FiberState } from '@deepseek-ai/cordis'
 import { editorProfile, HEADER, PROBE, TEMPLATE, WAITING } from './profile-fixture.ts'
@@ -283,4 +284,29 @@ it('restarts the replacements and keeps the prior file when the original provide
   expect(row('added').fiber?.state).toBe(FiberState.ACTIVE)
   expect(row('base').disabled).toBe(true)
   expect(read()).toBe(enabled)
+})
+
+it('deletes recorded document checkpoints, validates ids, and tolerates missing snapshot files', async () => {
+  const { ctx, profile } = await editorProfile({ bundle: [{ ...base, config: {} }] })
+  const first = await ctx.configEditor.createDocumentCheckpoint('first')
+  const second = await ctx.configEditor.createDocumentCheckpoint('second')
+  const third = await ctx.configEditor.createDocumentCheckpoint('third')
+  expect(await ctx.configEditor.listDocumentCheckpoints()).toHaveLength(3)
+
+  await expect(ctx.configEditor.deleteDocumentCheckpoint('../escape')).rejects.toThrow('Invalid checkpoint id')
+  await expect(ctx.configEditor.deleteDocumentCheckpoint('missing-id')).rejects.toThrow('was not found')
+
+  const afterFirst = await ctx.configEditor.deleteDocumentCheckpoint(first.checkpoint.id)
+  expect(afterFirst.map(item => item.id)).toEqual([third.checkpoint.id, second.checkpoint.id])
+
+  const checkpointDir = join(dirname(profile.patchPath), '.config-checkpoints')
+  rmSync(join(checkpointDir, `${second.checkpoint.id}.yml`))
+  const afterSecond = await ctx.configEditor.deleteDocumentCheckpoint(second.checkpoint.id)
+  expect(afterSecond.map(item => item.id)).toEqual([third.checkpoint.id])
+
+  // Replacing the snapshot file with a directory triggers a non-ENOENT unlink error.
+  const thirdFile = join(checkpointDir, `${third.checkpoint.id}.yml`)
+  rmSync(thirdFile)
+  mkdirSync(thirdFile)
+  await expect(ctx.configEditor.deleteDocumentCheckpoint(third.checkpoint.id)).rejects.toThrow()
 })

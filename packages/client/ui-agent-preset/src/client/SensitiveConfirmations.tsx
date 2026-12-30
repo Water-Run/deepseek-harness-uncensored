@@ -62,7 +62,7 @@ export function SensitiveConfirmationsPrompt({
   return <>
     {toast === null ? null : <Toast key={toast.id} text={toast.text} {...toast.success ? { tone: 'success' as const } : {}}
       onDone={() => { dismissConfirmations(toast.id) }} />}
-    <Modal open={confirmation !== null} onClose={() => { if (!state.saving) cancelConfirmations() }}
+    <Modal open={confirmation !== null} mobileSheet onClose={() => { if (!state.saving) cancelConfirmations() }}
       closeLabel={t('close')} title={t('sensitive.confirmTitle')}
       footer={<>
         <Button variant="outline" disabled={state.saving} onClick={cancelConfirmations}>{t('sensitive.cancel')}</Button>

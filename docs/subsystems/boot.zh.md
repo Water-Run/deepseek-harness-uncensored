@@ -194,6 +194,12 @@ async writeDocument( content: string, backupReason: 'auto-before-save' | 'auto-b
  */
 async restoreDocumentCheckpoint(id: string): Promise<DocumentInspection>
 
+/** Delete one recorded checkpoint from the index and remove its snapshot file.
+ * @param id - Checkpoint identifier from {@link inspectDocument} or {@link listDocumentCheckpoints}.
+ * @returns Updated checkpoint list newest first.
+ */
+async deleteDocumentCheckpoint(id: string): Promise<DocumentCheckpoint[]>
+
 /** Addressable profile rows; nested Includes have independent configuration ownership.
  * @returns Active entries with unique profile patch ids.
  */

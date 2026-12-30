@@ -9,7 +9,7 @@ import type {
 import type { SubmitOutcome } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
 import { AsideIcon } from './AsideIcon.tsx'
 import { AsideClearRow, type AsideClearInjected } from './ClearSettings.tsx'
-import { AsideReasoningRow, type AsideReasoningInjected } from './ReasoningSettings.tsx'
+import type { AsideReasoningInjected } from './ReasoningSettings.tsx'
 
 type Kind = 'btw' | 'side'
 
@@ -26,16 +26,15 @@ export interface QuestionPreferences {
 }
 
 /** @param props - Current question type and preference readers and writers. @returns One setting for this dialog. */
-export function QuestionPreference({ kind, onSaving, reasoning, history, t }:
+export function QuestionPreference({ kind, onSaving, history, t }:
   PropsRuntime<'conversation.questions.preference'> & PropsLocale<'command'> & InjectFace<QuestionPreferences>) {
+  if (kind === 'btw') return null
   async function write<T>(operation: () => Promise<T>) {
     onSaving(true)
     try { return await operation() }
     finally { onSaving(false) }
   }
-  return kind === 'btw'
-    ? <AsideReasoningRow compact t={t} load={reasoning.load} save={value => write(() => reasoning.save(value))} />
-    : <AsideClearRow compact t={t} load={history.load} save={value => write(() => history.save(value))} />
+  return <AsideClearRow compact t={t} load={history.load} save={value => write(() => history.save(value))} />
 }
 
 type QuestionProps = PropsRuntime<'conversation.input.shortcuts'> & PropsLocale<'command'>

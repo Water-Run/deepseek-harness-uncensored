@@ -54,6 +54,7 @@
   max-height: 141px;
   margin: 4px 0 0 calc(22px + var(--dsh-content-font-delta, 0px));
   overflow: auto;
+  overscroll-behavior-x: contain;
   padding: 10px 16px 12px 12px;
   border: none;
   border-radius: var(--dsw-radius-md);

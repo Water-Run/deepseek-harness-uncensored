@@ -43,6 +43,7 @@ export function RiskConfirmation({
   return (
     <Modal
       open={open}
+      mobileSheet
       onClose={onCancel}
       title={title}
       tone="warning"

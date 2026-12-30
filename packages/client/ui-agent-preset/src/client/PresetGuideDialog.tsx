@@ -93,7 +93,8 @@ function GuideUsage({ text, t }: {
  * @param props - localized guide, initial page, and close callback.
  * @returns the modal reader with independent scroll positions for each page.
  */
-export function PresetGuideDialog({ guide, initialPage, t, onClose }: {
+export function PresetGuideDialog({ open = true, guide, initialPage, t, onClose }: {
+  open?: boolean
   guide: PresetGuide
   initialPage: PresetGuidePage
   t: TranslateNS<'settings.agentPreset'>
@@ -112,8 +113,9 @@ export function PresetGuideDialog({ guide, initialPage, t, onClose }: {
   const content = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
+    if (!open) return
     content.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus()
-  }, [])
+  }, [open])
 
   // This reader sits above Settings. Keep keyboard navigation in the reader,
   // and let Escape dismiss only this layer before returning to its trigger.
@@ -126,7 +128,7 @@ export function PresetGuideDialog({ guide, initialPage, t, onClose }: {
   }
 
   return (
-    <Modal open headless mobileFullscreen onClose={onClose} title={t(guide.name)} className={`${css.guideDialog} ${modeCard[modeTone(guide.id)]}`}>
+    <Modal open={open} headless mobileFullscreen onClose={onClose} title={t(guide.name)} className={`${css.guideDialog} ${modeCard[modeTone(guide.id)]}`}>
       <div ref={content} className={css.guideLayout} role="presentation" onKeyDownCapture={onKeyDown}>
         <div className={css.guideHeader}>
           <div className={css.guideTitleRow}>

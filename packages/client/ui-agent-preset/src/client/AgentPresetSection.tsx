@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import {
   Button, IconBrowseOutlineRegular, IconCheckOutlineRegular, IconPlusOutlineRegular,
-  IconWarningOutlineRegular, Modal, SegmentedControl, Tag, Tooltip,
+  IconWarningOutlineRegular, Modal, SegmentedControl, Tag, Tooltip, useMobileSheet,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ObservableSnapshot, SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { ConfigFormSnapshot } from '@deepseek-ai/dsh-client-ui-settings/client'
@@ -81,6 +81,13 @@ function CardDescription({ text }: { text: string }): ReactNode {
   )
 }
 
+function scrollElementIntoView(el: Element | null, block: ScrollLogicalPosition): void {
+  if (el === null || typeof el.scrollIntoView !== 'function') return
+  const reduced = typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  el.scrollIntoView({ block, behavior: reduced ? 'instant' : 'smooth' })
+}
+
 /** Render the roster with its default, mode help, per-mode configuration, composition viewer, and Creator-mode guidance.
  * @param props Settings actions, snapshot hooks and localized text.
  * @returns The preset settings section.
@@ -101,6 +108,19 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
   useEffect(() => () => { if (noticeId !== undefined) dismissNotice(noticeId) }, [noticeId, dismissNotice])
   const selectedId = current.id ?? state.rows.find(row => row.isDefault)?.id
   const selectionLocked = !current.blank && (permission.status !== 'ready' || !permission.value.allowExistingSessionSwitch)
+  const mobileSheet = useMobileSheet()
+  const noticeRef = useRef<HTMLParagraphElement | null>(null)
+  const prefsRef = useRef<HTMLDivElement | null>(null)
+  const [lockedSheet, setLockedSheet] = useState<{ readonly modeId: string; readonly modeName: string; readonly reason: 'locked' | 'running' } | null>(null)
+  const closeLockedSheet = (): void => { setLockedSheet(null) }
+  useEffect(() => {
+    if (noticeId === undefined || mobileSheet) return
+    scrollElementIntoView(noticeRef.current, 'nearest')
+  }, [noticeId, mobileSheet])
+  const scrollToSwitchSetting = (): void => {
+    setLockedSheet(null)
+    scrollElementIntoView(prefsRef.current, 'center')
+  }
   const developerTools = useDeveloperTools(enabled => enabled)
   const configurableModes = useConfigurableModes(value => value)
   // The configuration target is its own choice: configuring a mode must not
@@ -110,17 +130,16 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
   const configTabsId = useId()
   const chooseConfig = (id: string): void => {
     setConfigChoice(id)
-    const panel = configPanel.current
-    if (panel !== null && typeof panel.scrollIntoView === 'function') {
-      const reduced = typeof window.matchMedia === 'function'
-        && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      panel.scrollIntoView({ block: 'start', behavior: reduced ? 'instant' : 'smooth' })
-    }
+    scrollElementIntoView(configPanel.current, 'start')
   }
+  const guideSeq = useRef(0)
   const [guide, setGuide] = useState<{
     content: NonNullable<ReturnType<typeof presetGuide>>
     page: PresetGuidePage
+    seq: number
   } | null>(null)
+  const retainedGuide = useRef(guide)
+  if (guide !== null) retainedGuide.current = guide
   const viewTrigger = useRef<HTMLButtonElement | null>(null)
   const closeViewOnUnmount = useRef(closeView)
   useEffect(() => { void load() }, [load])
@@ -175,7 +194,7 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
     <h3 className={css.sectionHead}>{t('currentMode')}</h3>
     {notice !== null
       ? (
-        <p role="alert" className={css.notice}>
+        <p ref={noticeRef} key={notice.id} role="alert" className={css.notice}>
           <IconWarningOutlineRegular size={14} className={css.noticeIcon} />
           <span>{notice.text}</span>
         </p>
@@ -225,7 +244,11 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
                 title={blocked ? t('modeSwitch.blocked') : selectionAction}
                 onClick={() => {
                   if (selected || row.broken !== undefined) return
-                  if (!blocked) setConfigChoice(row.id)
+                  if (!blocked) {
+                    setConfigChoice(row.id)
+                  } else if (mobileSheet) {
+                    setLockedSheet({ modeId: row.id, modeName: display.name, reason: current.busy ? 'running' : 'locked' })
+                  }
                   void selectCurrent(row.id)
                 }}>
                 <span className={css.cardHead}>
@@ -258,7 +281,7 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
                     them as two separate entries. */}
                 {help === undefined ? null : <Button variant="ghost" className={css.helpButton}
                   aria-label={`${t('modeExplanation')}: ${display.name}`}
-                  onClick={() => { setGuide({ content: help, page: 'explanation' }) }}>{t('modeExplanation')}</Button>}
+                  onClick={() => { guideSeq.current += 1; setGuide({ content: help, page: 'explanation', seq: guideSeq.current }) }}>{t('modeExplanation')}</Button>}
                 <Tooltip label={`${t('view')}: ${display.name}`} side="top" align="end" portal>
                   <button type="button" className={css.iconButton} aria-label={`${t('view')}: ${display.name}`}
                     onClick={(event) => { viewTrigger.current = event.currentTarget; void view(row.id) }}>
@@ -278,7 +301,7 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
       </section>
     })}
     {cardOrder.failed ? <p className={css.error} role="alert">{t('orderSaveFailed')}</p> : null}
-    <div className={css.prefs}>
+    <div ref={prefsRef} className={css.prefs}>
       <ModeSwitchSetting {...props} />
       <NewConversationDefaultSetting {...props} />
     </div>
@@ -301,7 +324,32 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
         {renderSlot('settings.mode.materials', { modeId: configRow.id })}
       </div>
     </section>}
-    {guide === null ? null : <PresetGuideDialog guide={guide.content} initialPage={guide.page} t={t} onClose={() => { setGuide(null) }} />}
+    {retainedGuide.current === null ? null : (
+      <PresetGuideDialog
+        key={`${retainedGuide.current.content.id}-${retainedGuide.current.page}-${String(retainedGuide.current.seq)}`}
+        open={guide !== null}
+        guide={retainedGuide.current.content}
+        initialPage={retainedGuide.current.page}
+        t={t}
+        onClose={() => { setGuide(null) }}
+      />
+    )}
+    <Modal open={lockedSheet !== null} mobileSheet onClose={closeLockedSheet} closeLabel={t('close')}
+      title={lockedSheet === null ? '' : t('modeSwitch.current', { mode: lockedSheet.modeName })}
+      footer={<>
+        <Button variant="outline" onClick={closeLockedSheet}>{t('close')}</Button>
+        {lockedSheet?.reason === 'locked' && (
+          <Button variant="primary" onClick={scrollToSwitchSetting}>{t('modeSwitch.jumpToAllow')}</Button>
+        )}
+      </>}>
+      {lockedSheet === null ? null : (
+        <div className={css.lockedSheetBody}>
+          <p className={css.lockedSheetText}>
+            {t(lockedSheet.reason === 'running' ? 'modeSwitch.running' : 'modeSwitch.blocked')}
+          </p>
+        </div>
+      )}
+    </Modal>
     <Modal open={viewed !== null} mobileFullscreen onClose={closeViewer} closeLabel={t('close')}
       onKeyDownCapture={(event) => {
         if (event.key === 'Escape') {

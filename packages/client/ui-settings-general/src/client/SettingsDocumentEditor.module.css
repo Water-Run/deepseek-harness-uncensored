@@ -6,6 +6,8 @@
 }
 
 .shell {
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -45,6 +47,7 @@
   padding: 0;
   border: 0;
   border-radius: 999px;
+  corner-shape: round;
   background: transparent;
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
@@ -95,6 +98,7 @@
   flex: none;
   padding: 2px 8px;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--dsw-alias-state-business-tertiary);
   color: var(--dsw-alias-state-business-primary);
   font-size: 12px;
@@ -124,6 +128,7 @@
   padding: 0 10px;
   border: 0.5px solid var(--dsw-alias-border-l3);
   border-radius: 999px;
+  corner-shape: round;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
@@ -257,16 +262,117 @@
   padding: 0;
 }
 
+.checkpointSwipeHint {
+  display: none;
+  padding: 6px 14px 2px;
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+@media (pointer: coarse) {
+  .checkpointSwipeHint {
+    display: block;
+  }
+}
+
+.checkpointSwipeItem {
+  position: relative;
+  overflow: hidden;
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.checkpointSwipeItem + .checkpointSwipeItem {
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.checkpointDeleteRail {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  align-items: stretch;
+  width: 84px;
+  background: var(--dsw-alias-state-error-primary);
+}
+
+.checkpointDeleteAction {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  border: 0;
+  padding: 0 8px;
+  background: transparent;
+  color: var(--dsw-alias-bg-layer-3);
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.checkpointDeleteAction:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .checkpointRow {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 10px 20px;
+  background: var(--dsw-alias-bg-layer-1);
+  touch-action: pan-y;
+  transition: transform 220ms var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
 }
 
-.checkpointRow + .checkpointRow {
-  border-top: 0.5px solid var(--dsw-alias-border-l2);
+.checkpointRow[data-dragging] {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checkpointRow {
+    transition: none;
+  }
+}
+
+.checkpointButtons {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.checkpointDesktopDelete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .checkpointDesktopDelete:hover:not(:disabled) {
+    background: var(--dsw-alias-interactive-bg-hover-danger);
+    color: var(--dsw-alias-state-error-primary);
+  }
+}
+
+@media (pointer: coarse) {
+  .checkpointDesktopDelete {
+    display: none;
+  }
 }
 
 .checkpointInfo {
@@ -445,15 +551,15 @@
   white-space: pre;
 }
 
-/* YAML syntax token colors tuned for both light and dark themes. */
-.tok_comment { color: light-dark(#6b7280, #8b949e); font-style: italic; }
-.tok_key { color: light-dark(#1d4ed8, #79c0ff); }
-.tok_punctuation { color: light-dark(#64748b, #9ca3af); }
-.tok_tag { color: light-dark(#9333ea, #d2a8ff); }
-.tok_string { color: light-dark(#15803d, #7ee787); }
-.tok_number { color: light-dark(#b45309, #ffa657); }
-.tok_boolean { color: light-dark(#0369a1, #79c0ff); }
-.tok_null { color: light-dark(#9f1239, #ff7b72); }
+/* YAML syntax token colors derived from shared theme semantic aliases. */
+.tok_comment { color: var(--dsw-alias-label-tertiary); font-style: italic; }
+.tok_key { color: var(--dsw-alias-state-business-primary); }
+.tok_punctuation { color: var(--dsw-alias-label-secondary); }
+.tok_tag { color: var(--dsw-alias-state-done-primary); }
+.tok_string { color: var(--dsw-alias-state-success-primary); }
+.tok_number { color: var(--dsw-alias-state-warn-primary); }
+.tok_boolean { color: var(--dsw-alias-state-business-primary); }
+.tok_null { color: var(--dsw-alias-state-error-primary); }
 .tok_text { color: var(--dsw-alias-label-primary); }
 
 .footerBar {

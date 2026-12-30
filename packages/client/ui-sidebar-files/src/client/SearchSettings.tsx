@@ -15,7 +15,8 @@ import type { ReactNode, RefObject } from 'react'
 import clsx from 'clsx'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
-  IconCloseOutlineRegular, IconPlusOutlineRegular, IconRefreshOutlineRegular, IconTrashOutlineRegular, Tooltip,
+  IconCloseOutlineRegular, IconPlusOutlineRegular, IconRefreshOutlineRegular, IconTrashOutlineRegular,
+  Modal, OVERLAY_EXIT_MS, Tooltip, useMobileSheet, useOverlayPresence,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {} from './locales.ts'
 import {
@@ -25,6 +26,7 @@ import css from './FilesBody.module.css'
 
 /**
  * The settings panel.
+ * @param props.open - whether the settings panel is currently open (defaults to true).
  * @param props.rules - the navigator's current draft.
  * @param props.respectGitignore - whether the workspace's search leaves out entries `.gitignore` ignores.
  * @param props.onRespectGitignore - saves a new `.gitignore` choice at once.
@@ -34,7 +36,8 @@ import css from './FilesBody.module.css'
  * @param props.t - namespace-bound translate.
  * @returns the panel.
  */
-export function SearchSettings({ rules, respectGitignore, onRespectGitignore, trigger, onChange, onClose, t }: {
+export function SearchSettings({ open = true, rules, respectGitignore, onRespectGitignore, trigger, onChange, onClose, t }: {
+  readonly open?: boolean
   readonly rules: readonly ExclusionRule[]
   readonly respectGitignore: boolean
   readonly onRespectGitignore: (respectGitignore: boolean) => void
@@ -42,6 +45,58 @@ export function SearchSettings({ rules, respectGitignore, onRespectGitignore, tr
   readonly onChange: (rules: readonly ExclusionRule[]) => void
   readonly onClose: (refocus: boolean) => void
   readonly t: TranslateNS<'sidebarFiles'>
+}): ReactNode {
+  const sheet = useMobileSheet()
+  const present = useOverlayPresence(open, OVERLAY_EXIT_MS.menu)
+  if (sheet) {
+    return (
+      <Modal
+        open={open}
+        onClose={() => { onClose(false) }}
+        headless
+        mobileSheet
+        title={t('settings.title')}
+      >
+        <SearchSettingsBody
+          rules={rules}
+          respectGitignore={respectGitignore}
+          onRespectGitignore={onRespectGitignore}
+          trigger={trigger}
+          onChange={onChange}
+          onClose={onClose}
+          t={t}
+          sheet
+          exiting={false}
+        />
+      </Modal>
+    )
+  }
+  if (!present) return null
+  return (
+    <SearchSettingsBody
+      rules={rules}
+      respectGitignore={respectGitignore}
+      onRespectGitignore={onRespectGitignore}
+      trigger={trigger}
+      onChange={onChange}
+      onClose={onClose}
+      t={t}
+      sheet={false}
+      exiting={!open}
+    />
+  )
+}
+
+function SearchSettingsBody({ rules, respectGitignore, onRespectGitignore, trigger, onChange, onClose, t, sheet, exiting }: {
+  readonly rules: readonly ExclusionRule[]
+  readonly respectGitignore: boolean
+  readonly onRespectGitignore: (respectGitignore: boolean) => void
+  readonly trigger: RefObject<HTMLElement | null>
+  readonly onChange: (rules: readonly ExclusionRule[]) => void
+  readonly onClose: (refocus: boolean) => void
+  readonly t: TranslateNS<'sidebarFiles'>
+  readonly sheet: boolean
+  readonly exiting: boolean
 }): ReactNode {
   const [text, setText] = useState('')
   const [invalid, setInvalid] = useState<RuleInvalidReason | undefined>(undefined)
@@ -52,24 +107,27 @@ export function SearchSettings({ rules, respectGitignore, onRespectGitignore, tr
   const keepFocus = (): void => { add.current?.focus() }
   return (
     <section
-      className={css.settings}
-      role="dialog"
+      className={clsx(css.settings, sheet && css.settingsSheet)}
+      role={sheet ? undefined : 'dialog'}
       aria-labelledby={title}
+      aria-hidden={exiting || undefined}
       tabIndex={-1}
       data-files-search-settings
-      onKeyDown={(event) => {
+      data-exiting={exiting ? '' : undefined}
+      onKeyDown={sheet ? undefined : (event) => {
         if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
         // Kept from the navigator's own Escape and the overlay's close on the document.
         event.preventDefault()
         event.stopPropagation()
         onClose(true)
       }}
-      onBlur={(event) => {
+      onBlur={sheet ? undefined : (event) => {
         const next = event.relatedTarget
         if (event.currentTarget.contains(next) || trigger.current?.contains(next) === true) return
         onClose(false)
       }}
     >
+      {sheet && <div className={css.settingsSheetHandle} aria-hidden="true" />}
       <div className={css.settingsHeader}>
         <span id={title} className={css.settingsTitle}>{t('settings.title')}</span>
         {!isDefaultRules(rules) && (

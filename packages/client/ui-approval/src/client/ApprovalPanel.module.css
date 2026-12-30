@@ -100,6 +100,50 @@
   color: var(--dsw-alias-label-secondary);
   font-size: 13px;
   line-height: 20px;
+  animation: warningPopoverEnter var(--dsh-duration-short4, 200ms) var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
+}
+
+.warningPopover[data-exiting] {
+  pointer-events: none;
+  animation: warningPopoverExit var(--dsh-duration-short3, 150ms) var(--dsh-ease-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
+}
+
+.warningSheet {
+  gap: 0;
+}
+
+.warningSheetBody {
+  box-sizing: border-box;
+  padding: 4px 20px 12px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.warningSheetBody p { margin: 12px 0 0; }
+
+.warningSheetBody p:last-child:not(:first-of-type) {
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+  padding-top: 12px;
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+}
+
+@keyframes warningPopoverEnter {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes warningPopoverExit {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(4px) scale(0.98); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .warningPopover,
+  .warningPopover[data-exiting] {
+    animation: none;
+  }
 }
 
 @position-try --dsh-warning-wide-above {

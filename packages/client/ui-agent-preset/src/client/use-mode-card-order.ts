@@ -10,7 +10,7 @@ import {
 } from '@deepseek-ai/dsh-agent-preset-registry/mode-order'
 
 /** Hold duration before a press lifts a card into drag mode. */
-export const LONG_PRESS_MS = 200
+export const LONG_PRESS_MS = 420
 /** Maximum pointer drift allowed while waiting for a long press to lift. */
 export const HOLD_CANCEL_PX = 10
 /** Sibling slot-glide and landing settle timing. */

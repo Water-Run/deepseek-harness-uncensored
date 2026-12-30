@@ -24,7 +24,7 @@ export function LimitAmountInput({ id, value, label, increase, decrease, disable
     onChange(String(next))
   }
   return <div className={css.amountGroup}>
-    <Input id={id} className={css.amountInput ?? ''} icon={<span aria-hidden="true">¥</span>} type="number" min={0.000001} max={1_000_000} step="any"
+    <Input id={id} className={css.amountInput ?? ''} icon={<span aria-hidden="true">¥</span>} type="number" inputMode="decimal" min={0.000001} max={1_000_000} step="any"
       value={value} aria-label={label} aria-invalid={invalid} aria-describedby={descriptionId} disabled={disabled}
       onChange={(event) => { onChange(event.target.value) }}
       onKeyDown={(event) => {

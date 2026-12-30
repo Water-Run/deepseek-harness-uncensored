@@ -3,11 +3,11 @@
 .trigger svg { flex: none; width: 14px; height: 14px; }
 .trigger:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color); outline-offset: 2px; }
 .trigger[aria-expanded='true'] { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); }
-.panel { position: fixed; z-index: 1100; box-sizing: border-box; width: min(360px, calc(100vw - 24px)); max-height: calc(100dvh - max(12px, var(--dsh-frame-overlay-top, 12px)) - 12px); overflow: auto; padding: 16px; box-shadow: var(--dsw-elevation-prominent); color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 1.5; --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2); --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2); animation: enter 140ms ease-out; }
+.panel { position: fixed; z-index: 1100; box-sizing: border-box; width: min(360px, calc(100vw - 24px)); max-height: calc(100dvh - max(12px, var(--dsh-frame-overlay-top, 12px)) - 12px); overflow: auto; padding: 16px; box-shadow: var(--dsw-elevation-prominent); color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 1.5; --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2); --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2); animation: enter var(--dsh-duration-short4, 200ms) var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)); }
 .title { margin: 0 0 12px; font-size: 14px; font-weight: 500; }
-.panel[data-exiting] { animation: leave 120ms ease-in both; pointer-events: none; }
-@keyframes enter { from { opacity: 0; } to { opacity: 1; } }
-@keyframes leave { to { opacity: 0; } }
+.panel[data-exiting] { animation: leave var(--dsh-duration-short3, 150ms) var(--dsh-ease-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both; pointer-events: none; }
+@keyframes enter { from { opacity: 0; transform: translateY(6px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes leave { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(4px) scale(0.98); } }
 @media (hover: hover) { .trigger:hover { background: var(--dsw-alias-interactive-bg-hover); } }
 @media (prefers-reduced-motion: reduce) { .panel, .panel[data-exiting] { animation: none; } }
 

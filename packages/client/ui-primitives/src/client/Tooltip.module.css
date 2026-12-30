@@ -22,7 +22,12 @@
   /* Unbreakable tokens (URLs, paths) must not push past max-width. */
   overflow-wrap: break-word;
   pointer-events: none;
-  animation: tooltip-in 150ms var(--ds-ease-in-out);
+  animation: tooltip-in var(--dsh-duration-short3, 150ms) var(--dsh-ease-standard-decelerate, cubic-bezier(0, 0, 0, 1));
+}
+
+.bubble[data-exiting] {
+  pointer-events: none;
+  animation: tooltip-out var(--dsh-duration-short2, 100ms) var(--dsh-ease-standard-accelerate, cubic-bezier(0.3, 0, 1, 1)) both;
 }
 
 .bubble[data-portal] { z-index: 1100; }
@@ -61,8 +66,42 @@
   from { opacity: 0; }
 }
 
+@keyframes tooltip-out {
+  to { opacity: 0; }
+}
+
+.sheet {
+  gap: 0;
+}
+
+.sheetBody {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 20px 10px;
+}
+
+.sheetTitle {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+}
+
+.sheetText {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--dsw-alias-label-secondary);
+  white-space: pre-line;
+  overflow-wrap: break-word;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .bubble {
+  .bubble,
+  .bubble[data-exiting] {
     animation: none;
   }
 }

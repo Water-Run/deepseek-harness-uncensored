@@ -39,6 +39,29 @@
   height: fit-content;
   min-height: 0;
   margin: 0;
+  animation: statPanelEnter var(--dsh-duration-short4, 200ms) var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
+}
+
+.panel[data-exiting] {
+  pointer-events: none;
+  animation: statPanelExit var(--dsh-duration-short3, 150ms) var(--dsh-ease-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
+}
+
+@keyframes statPanelEnter {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes statPanelExit {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(4px) scale(0.98); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .panel[data-exiting] {
+    animation: none;
+  }
 }
 
 /* Dialog heading row: the section name left, the section's headline value

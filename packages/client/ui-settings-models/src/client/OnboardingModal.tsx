@@ -41,6 +41,7 @@ export function OnboardingModal({
       title={title}
       onClose={ignoreImplicitDismiss}
       headless
+      mobileFullscreen={sceneClass === undefined}
       className={sceneClass ?? css.dialog as string}
     >
       {sceneClass ? <>

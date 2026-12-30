@@ -1,5 +1,5 @@
 /** Session-targeted confirmation that outlives the model menu which opened it. */
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { Button, IconWarningOutlineRegular, Modal, Toast } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -35,13 +35,28 @@ export function TeamDisableConfirmation({ useDisableRequest, ...props }: TeamDis
   const warning = useMemo(() => request?.warning === undefined ? null : {
     text: request.warning, onDone: () => { cancelDisable(request.sessionId) },
   }, [cancelDisable, request])
-  if (request === null) return null
-  if (warning) return <Toast {...warning} icon={<IconWarningOutlineRegular />} />
-  return <DisableConfirmationForm key={request.sessionId} sessionId={request.sessionId} {...props} />
+  const dialogOpen = request !== null && warning === null
+  const retainedId = useRef<SessionId | null>(null)
+  const seq = useRef(0)
+  const wasOpen = useRef(false)
+  if (dialogOpen) {
+    if (!wasOpen.current) seq.current += 1
+    retainedId.current = request.sessionId
+  }
+  wasOpen.current = dialogOpen
+  return (
+    <>
+      {warning !== null && <Toast {...warning} icon={<IconWarningOutlineRegular />} />}
+      {retainedId.current !== null && (
+        <DisableConfirmationForm key={`${retainedId.current}-${String(seq.current)}`} open={dialogOpen} sessionId={retainedId.current} {...props} />
+      )}
+    </>
+  )
 }
 
 /** One confirmation keeps its failure visible until retry or cancellation. */
-function DisableConfirmationForm({ sessionId, cancelDisable, disableTeam, t }: {
+function DisableConfirmationForm({ open, sessionId, cancelDisable, disableTeam, t }: {
+  open: boolean
   sessionId: SessionId
   cancelDisable: TeamDisableConfirmationInjected['cancelDisable']
   disableTeam: TeamDisableConfirmationInjected['disableTeam']
@@ -63,7 +78,7 @@ function DisableConfirmationForm({ sessionId, cancelDisable, disableTeam, t }: {
     })
   }
   return (
-    <Modal open tone="warning" title={t('disable.title')} closeLabel={t('disable.close')} onClose={cancel}
+    <Modal open={open} mobileSheet tone="warning" title={t('disable.title')} closeLabel={t('disable.close')} onClose={cancel}
       className={css.dialog ?? ''} contentClassName={css.content ?? ''}
       footer={(
         <>

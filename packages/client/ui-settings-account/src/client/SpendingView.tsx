@@ -112,7 +112,7 @@ export function SpendingSettings({ useSpending, configureSpendingWindow, setSpen
     </details>
     <div className={css.actions}><Button variant="outline" disabled={state.saving || active === 0} onClick={() => { void disableAllSpending() }}>{t('spending.disableAll')}</Button><Button variant="outline" disabled={state.saving} onClick={() => { setConfirm('all') }}>{t('spending.resetAll')}</Button></div>
     <details className={css.explanation}><summary>{t('spending.explanation')}</summary><p className={css.hint}>{t('spending.estimate')}</p><p className={css.hint}>{t('spending.coverage')}</p><p className={css.hint}>{t('spending.uncertain')}</p></details>
-    <Modal open={confirm !== null} onClose={() => { setConfirm(null) }} closeLabel={t('spending.cancel')}
+    <Modal open={confirm !== null} mobileSheet onClose={() => { setConfirm(null) }} closeLabel={t('spending.cancel')}
       title={confirm === null || confirm === 'all' ? t('spending.resetAllTitle') : t('spending.resetWindowTitle', { period: t(`spending.${confirm}`) })}
       footer={<><Button variant="outline" disabled={state.saving} onClick={() => { setConfirm(null) }}>{t('spending.cancel')}</Button><Button disabled={state.saving} onClick={() => { if (confirm !== null) void resetSpending(confirm === 'all' ? undefined : confirm).then((ok) => { if (ok) setConfirm(null) }) }}>{t('spending.resetConfirm')}</Button></>}>
       <p className={css.hint}>{t(confirm === 'all' ? 'spending.resetHint' : 'spending.resetWindowHint')}</p>

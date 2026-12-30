@@ -10,6 +10,7 @@ import { AgentPresetSection, type AgentPresetSectionProps, type CurrentModeState
 import { ModeSwitchController } from '../src/client/mode-policy-controller.ts'
 import type { AgentPresetSectionState } from '../src/client/section-store.ts'
 import type { NewConversationDefaultState } from '../src/client/new-conversation-default-controller.ts'
+import { LONG_PRESS_MS } from '../src/client/use-mode-card-order.ts'
 import { en } from '../src/client/locales.ts'
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers() })
 const translations: ReadonlyMap<string, string> = new Map(Object.entries(en))
@@ -623,7 +624,7 @@ it('long-presses and drags a card with GPU slot preview, settles, and persists o
   fireEvent.pointerDown(source.querySelector('[data-mode-card-body]')!, { button: 0, pointerId: 7, clientX: start.x, clientY: start.y })
   expect(source.getAttribute('data-pressing')).toBe('true')
   expect(source.hasAttribute('data-dragging')).toBe(false)
-  act(() => { vi.advanceTimersByTime(220) })
+  act(() => { vi.advanceTimersByTime(LONG_PRESS_MS + 20) })
   expect(rowFor('security').getAttribute('data-dragging')).toBe('true')
   // Move pointer onto the writing card's slot (slot 3) to place security last.
   const target = slotCenter(3)
@@ -647,7 +648,7 @@ it('grays out Default when hovered during a long-press drag and refuses to drop 
   stageCardLayout()
   const start = slotCenter(1)
   fireEvent.pointerDown(rowFor('security'), { button: 0, pointerId: 9, clientX: start.x, clientY: start.y })
-  act(() => { vi.advanceTimersByTime(220) })
+  act(() => { vi.advanceTimersByTime(LONG_PRESS_MS + 20) })
   const standardCenter = slotCenter(0)
   fireEvent.pointerMove(window, { pointerId: 9, clientX: standardCenter.x, clientY: standardCenter.y })
   expect(rowFor('standard').getAttribute('data-drop-forbidden')).toBe('true')
@@ -674,7 +675,7 @@ it('reverts a pointer drop on pointer cancel and ignores non-primary or footer-b
 
   const start = slotCenter(1)
   fireEvent.pointerDown(rowFor('security'), { button: 0, pointerId: 13, clientX: start.x, clientY: start.y })
-  act(() => { vi.advanceTimersByTime(220) })
+  act(() => { vi.advanceTimersByTime(LONG_PRESS_MS + 20) })
   fireEvent.pointerMove(window, { pointerId: 99, clientX: 390, clientY: 330 })
   expect(rowFor('security').getAttribute('data-dragging')).toBe('true')
   fireEvent.pointerCancel(window, { pointerId: 13, clientX: 390, clientY: 330 })
@@ -755,4 +756,60 @@ it('keeps the selected specialized mode card keyboard-focusable for arrow reorde
 
   fireEvent.keyDown(selectedBody, { key: 'ArrowRight' })
   await waitFor(() => { expect(actions.saveModeOrder).toHaveBeenCalledWith(['reverse', 'security', 'writing']) })
+})
+
+it('opens a mobile bottom sheet when tapping a locked or busy mode card and scrolls to the switch setting', () => {
+  const scrollIntoView = vi.fn()
+  Element.prototype.scrollIntoView = scrollIntoView
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('pointer: coarse'),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+  const actions = view({ rows: fourModeRows() }, undefined, undefined, true, [], { sessionId: 's1', blank: false, busy: false })
+  fireEvent.click(cardBodyFor(en.presetSecurityName))
+  const dialog = screen.getByRole('dialog', { name: en['modeSwitch.current'].replace('{mode}', en.presetSecurityName) })
+  expect(within(dialog).getByText(en['modeSwitch.blocked'])).toBeTruthy()
+  fireEvent.click(within(dialog).getByRole('button', { name: en['modeSwitch.jumpToAllow'] }))
+  expect(scrollIntoView).toHaveBeenCalled()
+  expect(screen.queryByRole('dialog')).toBeNull()
+
+  // Busy conversation opens the sheet with the running explanation and no switch jump button.
+  act(() => { actions.currentMode.set({ sessionId: 's1', blank: false, busy: true }) })
+  fireEvent.click(cardBodyFor(en.presetReverseName))
+  const runningDialog = screen.getByRole('dialog')
+  expect(within(runningDialog).getByText(en['modeSwitch.running'])).toBeTruthy()
+  expect(within(runningDialog).queryByRole('button', { name: en['modeSwitch.jumpToAllow'] })).toBeNull()
+  const closeButtons = within(runningDialog).getAllByRole('button', { name: en.close })
+  fireEvent.click(closeButtons[closeButtons.length - 1]!)
+  expect(screen.queryByRole('dialog')).toBeNull()
+
+  // Reduced motion uses instant scroll when jumping to the switch setting.
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('pointer: coarse') || query.includes('prefers-reduced-motion'),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+  act(() => { actions.currentMode.set({ sessionId: 's1', blank: false, busy: false }) })
+  fireEvent.click(cardBodyFor(en.presetSecurityName))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: en['modeSwitch.jumpToAllow'] }))
+  expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'center', behavior: 'instant' })
+})
+
+it('scrolls the refusal notice into view on desktop and tablet layouts', () => {
+  const scrollIntoView = vi.fn()
+  Element.prototype.scrollIntoView = scrollIntoView
+  const actions = view({ rows: fourModeRows() }, undefined, undefined, true, [], { sessionId: 's1', blank: false })
+  act(() => { actions.mode.refuse('locked') })
+  expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest', behavior: 'smooth' })
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('prefers-reduced-motion'),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+  act(() => { actions.mode.refuse('running') })
+  expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest', behavior: 'instant' })
 })

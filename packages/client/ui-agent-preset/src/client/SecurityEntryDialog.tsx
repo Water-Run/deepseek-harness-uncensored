@@ -1,5 +1,5 @@
 /** First-entry confirmation dialog for a new Security conversation. */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
@@ -31,11 +31,20 @@ export type SecurityEntryDialogProps = PropsRuntime<'shell.overlay'> & PropsLoca
 export function SecurityEntryDialog(props: SecurityEntryDialogProps) {
   const snapshot = props.useSecurityEntry(value => value)
   const dialog = snapshot.dialog
-  if (dialog === null) return null
-  return <SecurityEntryDialogView key={dialog.challenge?.id ?? 'pending'} dialog={dialog} {...props} />
+  const retained = useRef<SecurityEntryDialogState | null>(null)
+  const seq = useRef(0)
+  const wasOpen = useRef(false)
+  if (dialog !== null) {
+    if (!wasOpen.current) seq.current += 1
+    retained.current = dialog
+  }
+  wasOpen.current = dialog !== null
+  if (retained.current === null) return null
+  return <SecurityEntryDialogView key={String(seq.current)} open={dialog !== null} dialog={retained.current} {...props} />
 }
 
 interface ViewProps extends SecurityEntryDialogProps {
+  readonly open: boolean
   readonly dialog: SecurityEntryDialogState
 }
 
@@ -46,10 +55,16 @@ const ERROR_KEYS = {
   failed: 'securityEntry.error.failed',
 } as const satisfies Record<SecurityEntryFailure, string>
 
-function SecurityEntryDialogView({ dialog, confirm, cancel, retry, t }: ViewProps) {
+function SecurityEntryDialogView({ open, dialog, confirm, cancel, retry, t }: ViewProps) {
   const [declaration, setDeclaration] = useState('')
   const [composing, setComposing] = useState(false)
   const challenge = dialog.challenge
+  const [lastChallengeId, setLastChallengeId] = useState(challenge?.id)
+  if (challenge?.id !== lastChallengeId) {
+    setLastChallengeId(challenge?.id)
+    setDeclaration('')
+    setComposing(false)
+  }
   const expected = (challenge?.declaration ?? '').normalize('NFKC')
   const typed = declaration.normalize('NFKC').trim()
   const matches = typed !== '' && typed === expected
@@ -61,7 +76,7 @@ function SecurityEntryDialogView({ dialog, confirm, cancel, retry, t }: ViewProp
     if (!dialog.busy) cancel()
   }
   return <Modal
-    open
+    open={open}
     mobileFullscreen
     onClose={close}
     title={t('securityEntry.title')}

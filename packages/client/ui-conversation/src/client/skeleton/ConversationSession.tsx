@@ -29,7 +29,14 @@ function ViewsMoreMenu({ label, current, entries, onOpen, onPinnedChange, render
   const [open, setOpen] = useState(false)
   const onDismiss = (): void => { setOpen(false) }
   return (
-    <Menu open={open} onClose={onDismiss} portal autoFocus className={css.viewsMoreAnchor} listClassName={css.viewsMoreMenu}
+    <Menu
+      open={open}
+      onClose={onDismiss}
+      portal
+      autoFocus
+      sheetTitle={label}
+      className={css.viewsMoreAnchor}
+      listClassName={css.viewsMoreMenu}
       anchor={(
         <Tooltip label={label} portal>
           <Button size="sm" className={clsx(css.viewsMore, current && css.viewsMoreActive)} aria-label={label} aria-haspopup="menu" aria-expanded={open}

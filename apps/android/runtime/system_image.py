@@ -316,8 +316,10 @@ def verify(directory, scratch, check_bundled=False):
     if check_bundled:
         script += (
             "; for cmd in lua luajit gcc g++ make cmake ninja zig rustc cargo go ruby uv ruff "
-            "sqlite3 psql mariadb valkey-server fastfetch btop nvim; "
+            "sqlite3 psql mariadb valkey-server fastfetch btop nvim zstd tar xz bzip2 7z rg fd tmux curl ssh; "
             "do test -x /usr/bin/$cmd; done; "
+            "/usr/bin/zstd --version >/dev/null; /usr/bin/tar --version >/dev/null; "
+            "/usr/bin/xz --version >/dev/null; /usr/bin/tmux -V >/dev/null; "
             "/usr/bin/node -e 'const s = [...new Intl.Segmenter(\"zh-CN\", {granularity: \"grapheme\"}).segment(\"你好\")]; "
             "if (s.length !== 2) process.exit(1)'; "
             "/usr/bin/lua -e 'assert(6*7==42)'; /usr/bin/zig version >/dev/null; "

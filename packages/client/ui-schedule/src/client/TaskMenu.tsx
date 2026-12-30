@@ -11,7 +11,13 @@ import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import {
-  IconCheckOutlineRegular, isMobileDevice, useDismissOnOutsidePointer,
+  IconCheckOutlineRegular,
+  isMobileDevice,
+  OVERLAY_EXIT_MS,
+  useDismissOnOutsidePointer,
+  useMobileSheet,
+  useOverlayPresence,
+  useSheetSwipeDismiss,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from './TaskMenu.module.css'
 
@@ -69,6 +75,8 @@ export interface TaskMenuProps {
   className?: string | undefined
   /** Extra class on the dropdown card itself; the only style hook that reaches a portaled list. */
   listClassName?: string | undefined
+  /** Title displayed at the top of the mobile bottom sheet. */
+  sheetTitle?: string | undefined
 }
 
 /**
@@ -109,13 +117,16 @@ function isLabel(entry: TaskMenuEntry): entry is TaskMenuLabel {
  * require explicit field focus.
  * @param props.className - extra class on the anchor wrapper span.
  * @param props.listClassName - extra class on the dropdown card itself.
+ * @param props.sheetTitle - optional title shown when rendered as a mobile bottom sheet.
  * @returns the anchor wrapper with the conditional list.
  */
-export function TaskMenu({ open, anchor, items = [], selectedId, onSelect, onClose, align = 'start', portal = false, header, className, listClassName }: TaskMenuProps) {
+export function TaskMenu({ open, anchor, items = [], selectedId, onSelect, onClose, align = 'start', portal = false, header, className, listClassName, sheetTitle }: TaskMenuProps) {
   const id = useId()
   const anchorName = `--dsh-task-menu-${id.replace(/[^\w-]/g, '')}`
   const rootRef = useRef<HTMLSpanElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const sheet = useMobileSheet()
+  const present = useOverlayPresence(open, sheet ? OVERLAY_EXIT_MS.sheet : OVERLAY_EXIT_MS.menu)
   /** Index the arrow walk last focused, the resume point when focus left the rows. */
   const walkIndex = useRef<number | null>(null)
   /** Whether this open already moved the keyboard into the list. */
@@ -126,8 +137,13 @@ export function TaskMenu({ open, anchor, items = [], selectedId, onSelect, onClo
   const closeRef = useRef(onClose)
   closeRef.current = onClose
   const dismiss = useCallback(() => { closeRef.current() }, [])
+  const handleProps = useSheetSwipeDismiss({
+    sheetRef: listRef,
+    onClose: dismiss,
+    enabled: sheet && open,
+  })
 
-  useDismissOnOutsidePointer(rootRef, open, dismiss, listRef)
+  useDismissOnOutsidePointer(rootRef, open && !sheet, dismiss, listRef)
 
   /* jscpd:ignore-start -- schedule-local copy of the shared ui-primitives Menu; the two owners change independently. */
   /**
@@ -294,12 +310,23 @@ export function TaskMenu({ open, anchor, items = [], selectedId, onSelect, onClo
     )
   }
 
-  const list = open && (
+  const exiting = present && !open
+  const listNode = present && (
     <div
       ref={listRef}
-      className={clsx(css.list, listClassName, css.scrollable, portal && css.portal, align === 'end' && css.alignEnd)}
-      style={portal ? { positionAnchor: anchorName } : undefined}
+      className={clsx(
+        css.list,
+        listClassName,
+        css.scrollable,
+        sheet ? css.sheetList : (portal && css.portal),
+        !sheet && align === 'end' && css.alignEnd,
+      )}
+      style={!sheet && portal ? { positionAnchor: anchorName } : undefined}
       role="menu"
+      aria-hidden={exiting || undefined}
+      data-mobile-sheet={sheet ? 'true' : undefined}
+      data-exiting={exiting ? '' : undefined}
+      {...(sheet ? handleProps : undefined)}
       // React portals bubble synthetic events through the React tree: without
       // this stop, an item click re-fires an owner handler above the anchor.
       // The same bubble is where every row's activation lands, so the
@@ -312,17 +339,34 @@ export function TaskMenu({ open, anchor, items = [], selectedId, onSelect, onClo
         if (row !== null) refocusAfterSelection()
       }}
     >
+      {sheet && (
+        <div className={css.sheetGrip} data-sheet-drag="">
+          <span className={css.sheetHandle} aria-hidden="true" />
+          {sheetTitle !== undefined && <span className={css.sheetTitle}>{sheetTitle}</span>}
+        </div>
+      )}
       {header !== undefined && <div className={css.header} role="presentation">{header}</div>}
       <div className={css.viewport} role="presentation">
         {items.map(renderEntry)}
       </div>
     </div>
   )
+  const overlay = sheet && listNode !== false
+    ? (
+      <div
+        className={css.sheetBackdrop}
+        data-exiting={exiting ? '' : undefined}
+        onClick={dismiss}
+      >
+        {listNode}
+      </div>
+    )
+    : listNode
 
   return (
     <span ref={rootRef} style={{ anchorName }} className={clsx(css.root, className)}>
       {anchor}
-      {portal ? (list !== false && createPortal(list, document.body)) : list}
+      {(portal || sheet) ? (overlay !== false && createPortal(overlay, document.body)) : overlay}
     </span>
   )
 }

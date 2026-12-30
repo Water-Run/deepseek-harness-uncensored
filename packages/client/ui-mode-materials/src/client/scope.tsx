@@ -52,7 +52,7 @@ export function ScopeBar({ state, items, scope, t, load, pickDirectory, createWo
       <span className={css.scopeLabel}>{t('scope.label')}</span>
       {items.length === 0
         ? <span className={css.scopeNone}>{t('scope.none')}</span>
-        : <Menu open={open} onClose={() => { setOpen(false) }} align="start" portal
+        : <Menu open={open} onClose={() => { setOpen(false) }} align="start" portal sheetTitle={t('scope.label')}
           selectedId={state.workspaceId}
           items={items.map(item => ({ id: item.workspaceId, label: item.title }))}
           onSelect={(id) => { setOpen(false); void load(id) }}

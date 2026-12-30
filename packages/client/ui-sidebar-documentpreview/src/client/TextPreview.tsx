@@ -358,6 +358,7 @@ export function TextPreview({
                 align="end"
                 portal
                 dense
+                sheetTitle={t('openWith')}
               />
             )}
           {selected.wrap === true && (

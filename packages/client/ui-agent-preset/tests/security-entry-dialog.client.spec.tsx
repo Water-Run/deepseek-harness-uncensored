@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
@@ -129,5 +129,41 @@ describe('Security entry dialog', () => {
     view({ dialog: { sessionId: session, challenge: null, remaining: 0, busy: false, error: 'failed' } })
     expect(screen.getByText(en['securityEntry.retryHint'])).toBeTruthy()
     expect(screen.getByRole('button', { name: en['securityEntry.retry'] })).toBeTruthy()
+  })
+
+  it('keeps the modal mounted when the challenge arrives and resets typed input on a new challenge id', () => {
+    const store = createSnapshotStore<SecurityEntrySnapshot>({
+      status: 'ready', required: true, preset: 'security', acknowledged: false,
+      dialog: { sessionId: session, challenge: null, remaining: 0, busy: true, error: null },
+    })
+    const props = {
+      confirm: vi.fn(), cancel: vi.fn(), retry: vi.fn(),
+      useSecurityEntry: bindSnapshotSelector(store),
+      t: translate,
+    } as SecurityEntryDialogProps
+    render(<SecurityEntryDialog {...props} />)
+    const dialogEl = screen.getByRole('dialog')
+    act(() => {
+      store.set({
+        ...store.getSnapshot(),
+        dialog: { sessionId: session, challenge: challenge(), remaining: 0, busy: false, error: null },
+      })
+    })
+    expect(screen.getByRole('dialog')).toBe(dialogEl)
+    const input = screen.getByRole<HTMLTextAreaElement>('textbox', { name: en['securityEntry.declarationLabel'] })
+    fireEvent.change(input, { target: { value: '我确认' } })
+    expect(input.value).toBe('我确认')
+    act(() => {
+      store.set({
+        ...store.getSnapshot(),
+        dialog: {
+          sessionId: session,
+          challenge: { id: 'challenge-second' as SecurityEntryChallengeId, waitMs: 10_000, declaration: DECLARATION },
+          remaining: 0, busy: false, error: null,
+        },
+      })
+    })
+    expect(screen.getByRole('dialog')).toBe(dialogEl)
+    expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: en['securityEntry.declarationLabel'] }).value).toBe('')
   })
 })

@@ -31,6 +31,8 @@ export interface SettingsDocumentEditorState {
   checkpointBusy: boolean
   /** Checkpoint id currently being restored, or null when idle. */
   restoringId: string | null
+  /** Checkpoint id currently being deleted, or null when idle. */
+  deletingId: string | null
   /** Basename of the active profile patch file. */
   fileName: string
   /** Last persisted YAML text loaded from or saved to the Host. */
@@ -45,8 +47,8 @@ export interface SettingsDocumentEditorState {
   checkpoints: readonly SettingsDocumentCheckpoint[]
   /** Last read, save, checkpoint, or restore failure shown inline without discarding the draft. */
   error: { kind: 'load' | 'save'; message: string } | null
-  /** Inline confirmation notice inside the editor (checkpoint created / restored). */
-  info: 'checkpointCreated' | 'restored' | null
+  /** Inline confirmation notice inside the editor (checkpoint created / restored / deleted). */
+  info: 'checkpointCreated' | 'restored' | 'deleted' | null
 }
 
 /** Derives local-document availability from the shared mirror and invokes either the native opener or built-in editor. */
@@ -63,6 +65,7 @@ export class SettingsDocumentStore {
     saving: false,
     checkpointBusy: false,
     restoringId: null,
+    deletingId: null,
     fileName: '',
     savedContent: '',
     draft: '',
@@ -149,6 +152,7 @@ export class SettingsDocumentStore {
       state.saving = false
       state.checkpointBusy = false
       state.restoringId = null
+      state.deletingId = null
       state.error = null
       state.info = null
     })
@@ -204,7 +208,7 @@ export class SettingsDocumentStore {
   /** Close the built-in editor unless a save, checkpoint, or restore is currently in flight. */
   closeEditor(): void {
     const current = this.editorStore.getSnapshot()
-    if (current.saving || current.checkpointBusy || current.restoringId !== null) return
+    if (current.saving || current.checkpointBusy || current.restoringId !== null || current.deletingId !== null) return
     this.editorSession += 1
     this.editorStore.update((state) => {
       state.open = false
@@ -214,6 +218,11 @@ export class SettingsDocumentStore {
     })
   }
 
+  private editorBusy(state: SettingsDocumentEditorState): boolean {
+    return state.loading || state.saving || state.checkpointBusy
+      || state.restoringId !== null || state.deletingId !== null
+  }
+
   /**
    * Create a manual checkpoint of the current persisted configuration on the Host.
    * @param label - optional short checkpoint label.
@@ -221,7 +230,7 @@ export class SettingsDocumentStore {
    */
   async createCheckpoint(label?: string): Promise<void> {
     const current = this.editorStore.getSnapshot()
-    if (!current.open || current.loading || current.saving || current.checkpointBusy || current.restoringId !== null) return
+    if (!current.open || this.editorBusy(current)) return
     const session = this.editorSession
     this.editorStore.update((state) => {
       state.checkpointBusy = true
@@ -259,7 +268,7 @@ export class SettingsDocumentStore {
    */
   async restoreCheckpoint(id: string): Promise<void> {
     const current = this.editorStore.getSnapshot()
-    if (!current.open || current.loading || current.saving || current.checkpointBusy || current.restoringId !== null) return
+    if (!current.open || this.editorBusy(current)) return
     const session = this.editorSession
     this.editorStore.update((state) => {
       state.restoringId = id
@@ -298,12 +307,51 @@ export class SettingsDocumentStore {
   }
 
   /**
+   * Delete one recorded configuration checkpoint on the Host.
+   * @param id - checkpoint identifier to delete.
+   * @returns settlement once deletion completes.
+   */
+  async deleteCheckpoint(id: string): Promise<void> {
+    const current = this.editorStore.getSnapshot()
+    if (!current.open || this.editorBusy(current)) return
+    const session = this.editorSession
+    this.editorStore.update((state) => {
+      state.deletingId = id
+      state.error = null
+      state.info = null
+    })
+    try {
+      const result = await this.ctx.remote.settings.deleteSettingsCheckpoint(id)
+      if (session !== this.editorSession) return
+      if (result.ok) {
+        this.editorStore.update((state) => {
+          state.deletingId = null
+          state.checkpoints = result.value.checkpoints
+          state.error = null
+          state.info = 'deleted'
+        })
+      } else {
+        this.editorStore.update((state) => {
+          state.deletingId = null
+          state.error = { kind: 'save', message: result.error.message }
+        })
+      }
+    } catch (error) {
+      if (session !== this.editorSession) return
+      this.editorStore.update((state) => {
+        state.deletingId = null
+        state.error = { kind: 'save', message: error instanceof Error ? error.message : String(error) }
+      })
+    }
+  }
+
+  /**
    * Back up a corrupted configuration document automatically and reset it to an empty valid YAML sequence.
    * @returns settlement after the reset completes.
    */
   async resetCorruptedToEmpty(): Promise<void> {
     const current = this.editorStore.getSnapshot()
-    if (!current.open || current.loading || current.saving || current.checkpointBusy || current.restoringId !== null) return
+    if (!current.open || this.editorBusy(current)) return
     const session = this.editorSession
     const cleanContent = '[]\n'
     this.editorStore.update((state) => {
@@ -354,6 +402,7 @@ export class SettingsDocumentStore {
       || current.saving
       || current.checkpointBusy
       || current.restoringId !== null
+      || current.deletingId !== null
       || (!current.corrupted && current.draft === current.savedContent)
     ) return
     const session = this.editorSession

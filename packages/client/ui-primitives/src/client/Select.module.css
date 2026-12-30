@@ -27,6 +27,14 @@
 .chevron { flex: none; color: var(--dsw-alias-label-secondary); transition: transform 180ms var(--ds-ease-in-out); }
 .trigger[aria-expanded='true'] .chevron { transform: rotate(180deg); }
 .trigger:active:not(:disabled) { transform: scale(.98); }
+.trigger[data-mobile-select='true'] {
+  min-height: 40px;
+  padding: 8px 12px;
+  border-color: var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-module-platform);
+}
+.trigger[data-mobile-select='true'][aria-expanded='true'] .chevron { transform: none; }
 .options[role='menu']:not([data-mobile-sheet]) {
   min-width: min(200px, calc(100vw - 24px));
   max-width: min(360px, calc(100vw - 24px));

@@ -312,6 +312,26 @@ export class ConfigEditor extends Service {
     return this.inspectDocument()
   }
 
+  /** Delete one recorded checkpoint from the index and remove its snapshot file.
+   * @param id - Checkpoint identifier from {@link inspectDocument} or {@link listDocumentCheckpoints}.
+   * @returns Updated checkpoint list newest first.
+   */
+  async deleteDocumentCheckpoint(id: string): Promise<DocumentCheckpoint[]> {
+    if (!CHECKPOINT_ID_PATTERN.test(id)) throw new Error(`Invalid checkpoint id "${id}"`)
+    return this.exclusive(async () => {
+      const existing = await this.readCheckpointIndex()
+      const next = existing.filter(item => item.id !== id)
+      if (next.length === existing.length) throw new Error(`Checkpoint "${id}" was not found`)
+      await mkdir(this.checkpointDir, { recursive: true, mode: 0o700 })
+      await writeFileAtomic(this.checkpointIndexPath, `${JSON.stringify({ version: 1, items: next }, null, 2)}\n`, { mode: 0o600 })
+      try { await unlink(join(this.checkpointDir, `${id}.yml`)) }
+      catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      }
+      return next
+    })
+  }
+
   private async applyValidatedDocument(
     content: string,
     backupReason: 'auto-before-save' | 'auto-before-restore',

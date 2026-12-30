@@ -8,7 +8,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { UseProjection } from '@deepseek-ai/dsh-api-session-controller/client'
 // Type-only: the `contextPressure` / `contextBreakdown` projection key merges.
 import type {} from '@deepseek-ai/dsh-token-meter/client'
-import { Modal, Tooltip, useDismissOnOutsidePointer, useMobileSheet } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Modal, OVERLAY_EXIT_MS, Tooltip, useDismissOnOutsidePointer, useMobileSheet, useOverlayPresence } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ComposerBarProps } from '../contract/slots.ts'
 import { contextOccupancy } from '../context-occupancy.ts'
 import css from './ContextMeter.module.css'
@@ -63,6 +63,8 @@ export function ContextMeter({ useProjection, t, Portal }: ContextMeterProps) {
   const panelRef = useRef<HTMLDivElement | null>(null)
   const context = contextOccupancy(pressure)
   const available = context !== null
+  const desktopOpen = open && available && !mobileSheet
+  const desktopPresent = useOverlayPresence(desktopOpen, OVERLAY_EXIT_MS.dialog)
   const anchorName = `--dsh-context-${useId().replace(/[^\w-]/g, '')}`
   useDismissOnOutsidePointer(rootRef, open && available && !mobileSheet, setOpen, panelRef)
 
@@ -163,13 +165,16 @@ export function ContextMeter({ useProjection, t, Portal }: ContextMeterProps) {
         <Modal open={open} onClose={() => { setOpen(false) }} headless mobileSheet title={t('context.used')} className={css.sheet ?? ''}>
           <div className={css.sheetBody}>{detailsBody}</div>
         </Modal>
-      ) : open && <Portal onKeyDown={closeOnEscape}>
+      ) : desktopPresent && <Portal onKeyDown={closeOnEscape}>
         <div
           ref={panelRef}
           className={css.panel}
           style={{ positionAnchor: anchorName }}
-          role="dialog"
+          role={desktopOpen ? 'dialog' : undefined}
           aria-label={t('context.used')}
+          aria-hidden={!desktopOpen || undefined}
+          inert={!desktopOpen}
+          data-exiting={!desktopOpen || undefined}
         >
           {detailsBody}
         </div>

@@ -2,7 +2,7 @@
 /** Mobile bottom-sheet presentation, dynamic viewport switching, and swipe-down dismissal. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { FULLPAGE_MODAL_QUERY, Menu, MOBILE_SHEET_QUERY, Modal } from '../src/client/index.ts'
+import { FULLPAGE_MODAL_QUERY, HoverCard, ImageLightbox, Menu, MOBILE_SHEET_QUERY, Modal, Tooltip } from '../src/client/index.ts'
 
 interface MockMediaController {
   setMatches: (query: string, value: boolean) => void
@@ -124,14 +124,133 @@ describe('Menu mobile bottom sheet', () => {
     fireEvent.touchEnd(chrome)
     expect(onClose).not.toHaveBeenCalled()
 
-    // Drag past 72px dismisses the sheet.
+    // Drag past 72px dismisses the sheet and hands the current offset to CSS exit animation.
     now.mockReturnValue(2000)
     fireEvent.touchStart(chrome, { touches: [{ clientX: 100, clientY: 200 }] })
     fireEvent.touchMove(chrome, { touches: [{ clientX: 100, clientY: 310 }] })
     now.mockReturnValue(2300)
     fireEvent.touchEnd(chrome)
+    expect(sheet.style.getPropertyValue('--dsh-sheet-exit-y')).toBe('110px')
     expect(onClose).toHaveBeenCalledOnce()
     now.mockRestore()
+  })
+
+  it('supports body-top swipe dismissal while yielding to scrolled inner containers and text inputs', () => {
+    stubResponsiveMedia({ [MOBILE_SHEET_QUERY]: true, '(pointer: fine)': false })
+    const onClose = vi.fn()
+    render(
+      <Modal open mobileSheet title="Details" closeLabel="Close" onClose={onClose}>
+        <input aria-label="Note" />
+        <div data-testid="scroller" style={{ overflowY: 'auto' }}>
+          <div data-testid="content">Body row</div>
+        </div>
+      </Modal>,
+    )
+    const dialog = screen.getByRole('dialog', { name: 'Details' })
+    const input = screen.getByRole('textbox', { name: 'Note' })
+    const scroller = screen.getByTestId('scroller')
+    const content = screen.getByTestId('content')
+    const handle = dialog.querySelector<HTMLElement>('[data-sheet-drag]')!
+
+    // Touching an input field does not hijack drag-to-dismiss.
+    fireEvent.touchStart(input, { touches: [{ clientX: 100, clientY: 200 }] })
+    fireEvent.touchMove(input, { touches: [{ clientX: 100, clientY: 320 }] })
+    fireEvent.touchEnd(input)
+    expect(onClose).not.toHaveBeenCalled()
+
+    // Touching inside a scrolled container does not dismiss until scrolled back to top.
+    scroller.scrollTop = 40
+    fireEvent.touchStart(content, { touches: [{ clientX: 100, clientY: 200 }] })
+    fireEvent.touchMove(content, { touches: [{ clientX: 100, clientY: 320 }] })
+    fireEvent.touchEnd(content)
+    expect(onClose).not.toHaveBeenCalled()
+
+    // Starting at top and scrolling down before crossing threshold cancels sheet drag.
+    scroller.scrollTop = 0
+    fireEvent.touchStart(content, { touches: [{ clientX: 100, clientY: 200 }] })
+    scroller.scrollTop = 12
+    fireEvent.touchMove(content, { touches: [{ clientX: 100, clientY: 320 }] })
+    fireEvent.touchEnd(content)
+    expect(onClose).not.toHaveBeenCalled()
+
+    // Touching the drag handle dismisses even when the inner container is scrolled.
+    fireEvent.touchStart(handle, { touches: [{ clientX: 100, clientY: 200 }] })
+    fireEvent.touchMove(handle, { touches: [{ clientX: 100, clientY: 320 }] })
+    fireEvent.touchCancel(handle)
+    expect(onClose).not.toHaveBeenCalled()
+
+    // Body drag at scrollTop === 0 dismisses cleanly.
+    scroller.scrollTop = 0
+    fireEvent.touchStart(content, { touches: [{ clientX: 100, clientY: 200 }] })
+    fireEvent.touchMove(content, { touches: [{ clientX: 100, clientY: 320 }] })
+    fireEvent.touchEnd(content)
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+})
+
+describe('Mobile click tooltips and hover cards', () => {
+  it('opens Tooltip openOnClick as a Material 3 bottom sheet on narrow touch screens', () => {
+    stubResponsiveMedia({ [MOBILE_SHEET_QUERY]: true, '(pointer: fine)': false })
+    render(
+      <Tooltip label="Mode switching is disabled in active conversations." sheetTitle="Mode locked" openOnClick portal>
+        <button type="button" aria-label="Mode">Default</button>
+      </Tooltip>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Mode' }))
+    const dialog = screen.getByRole('dialog', { name: 'Mode locked' })
+    expect(dialog.getAttribute('data-mobile-sheet-active')).toBe('true')
+    expect(screen.getByText('Mode switching is disabled in active conversations.')).toBeTruthy()
+    expect(screen.queryByRole('tooltip')).toBeNull()
+  })
+
+  it('opens HoverCard openOnClick as a Material 3 bottom sheet on narrow touch screens', () => {
+    stubResponsiveMedia({ [MOBILE_SHEET_QUERY]: true, '(pointer: fine)': false })
+    render(
+      <HoverCard
+        inline
+        openOnClick
+        sheetTitle="Balance details"
+        anchor={<button type="button">Balance</button>}
+        content={<div>Account details</div>}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Balance' }))
+    const dialog = screen.getByRole('dialog', { name: 'Balance details' })
+    expect(dialog.getAttribute('data-mobile-sheet-active')).toBe('true')
+    expect(screen.getByText('Account details')).toBeTruthy()
+  })
+
+  it('retains modal sheet and lightbox exit paint for Material 3 durations', () => {
+    vi.useFakeTimers()
+    stubResponsiveMedia({ [MOBILE_SHEET_QUERY]: true, '(pointer: fine)': false })
+    const modalView = render(
+      <Modal open mobileSheet title="Balance" closeLabel="Close" onClose={vi.fn()}>
+        <span>Current balance</span>
+      </Modal>,
+    )
+    const sheet = screen.getByRole('dialog', { name: 'Balance' })
+    modalView.rerender(
+      <Modal open={false} mobileSheet title="" closeLabel="Close" onClose={vi.fn()} />,
+    )
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(sheet.textContent).toContain('Current balance')
+    act(() => { vi.advanceTimersByTime(150) })
+    expect(document.contains(sheet)).toBe(true)
+    act(() => { vi.advanceTimersByTime(50) })
+    expect(document.contains(sheet)).toBe(false)
+
+    const lightboxView = render(
+      <ImageLightbox open src="blob:img" alt="Preview" labels={{ dialog: 'Image', close: 'Close' }} onClose={vi.fn()} />,
+    )
+    const lightbox = screen.getByRole('dialog', { name: 'Image' })
+    lightboxView.rerender(
+      <ImageLightbox open={false} src="blob:img" alt="Preview" labels={{ dialog: 'Image', close: 'Close' }} onClose={vi.fn()} />,
+    )
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.contains(lightbox)).toBe(true)
+    act(() => { vi.advanceTimersByTime(150) })
+    expect(document.contains(lightbox)).toBe(false)
+    vi.useRealTimers()
   })
 })
 

@@ -248,6 +248,7 @@ export function WorkspacePickFlow({
       {renderDirectoryFlow(flowOwner)}
       <Modal
         open={errorOpen}
+        mobileSheet
         onClose={closeModal}
         closeLabel={t('close')}
         title={t('folderError.title')}

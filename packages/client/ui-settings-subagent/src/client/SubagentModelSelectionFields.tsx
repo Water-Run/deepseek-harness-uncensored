@@ -142,6 +142,7 @@ export function SubagentModelSelectionFields(props: SubagentModelSelectionFields
         <Menu
           className={fieldCss.anchor}
           portal align="end" autoFocus minWidthFromAnchor
+          sheetTitle={t('subagentDefaultModel')}
           open={open} onClose={closeMenu}
           items={items} selectedId={defaultKey}
           onSelect={selectDefaultRoute}

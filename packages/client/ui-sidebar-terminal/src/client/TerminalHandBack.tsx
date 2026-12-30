@@ -45,7 +45,7 @@ export function TerminalHandBack({ model, t }: TerminalHandBackProps): ReactNode
         <Button variant="outline" size="sm" className={css.handBackAction} onClick={request}>{t('handBack.action')}</Button>
       </Tooltip>
     </div>
-    <Modal open={confirming} tone="warning" title={t('handBack.confirmTitle')} description={t('handBack.confirmBody')}
+    <Modal open={confirming} mobileSheet tone="warning" title={t('handBack.confirmTitle')} description={t('handBack.confirmBody')}
       closeLabel={t('handBack.close')} onClose={cancel}
       footer={<>
         <Button variant="outline" data-modal-autofocus onClick={cancel}>{t('handBack.cancel')}</Button>

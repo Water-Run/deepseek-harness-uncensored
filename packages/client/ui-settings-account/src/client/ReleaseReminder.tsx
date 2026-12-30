@@ -39,13 +39,13 @@ export function ReleaseReminder({ t }: { t: AccountMenuProps['t'] }) {
     })
     return () => { controller.abort() }
   }, [])
-  if (!open || notice.phase !== 'available' || notice.version === undefined) return null
+  if (notice.phase !== 'available' || notice.version === undefined) return null
   const dismiss = (): void => {
     try { sessionStorage.setItem(DISMISSED, notice.version ?? '') }
     catch (error) { console.warn('[release] could not remember dismissal for this startup', error) }
     setOpen(false)
   }
-  return <Modal open onClose={dismiss} closeLabel={t('close')} title={t(notice.severity === 'major' ? 'aboutMajor' : 'aboutMinor')}
+  return <Modal open={open} mobileSheet onClose={dismiss} closeLabel={t('close')} title={t(notice.severity === 'major' ? 'aboutMajor' : 'aboutMinor')}
     footer={<Button variant="outline" onClick={dismiss}>{t('aboutDismiss')}</Button>}>
     <div className={css.notice} data-severity={notice.severity}>
       <p className={css.version}>{t('aboutAvailable', { version: notice.version })}</p>

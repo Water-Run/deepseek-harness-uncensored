@@ -8,6 +8,7 @@ import { AsideReasoningController, type SettingsRemoteFace } from '../src/client
 import { AsideReasoningRow } from '../src/client/asides/ReasoningSettings.tsx'
 import { AsideClearController } from '../src/client/asides/clear-settings.ts'
 import { AsideClearRow } from '../src/client/asides/ClearSettings.tsx'
+import { QuestionPreference } from '../src/client/asides/QuestionActions.tsx'
 
 afterEach(() => { cleanup() })
 
@@ -138,4 +139,35 @@ it('rereads the side preference after a conflicting edit and retries against the
   expect(await history.save(true)).toEqual({ status: 'error', value: false, writable: true })
   expect(await history.save(true)).toEqual({ status: 'ready', value: true, writable: true })
   expect(update).toHaveBeenLastCalledWith('session-controller', { sideClearOnClose: true }, 4)
+})
+
+it('omits the reasoning preference from Quick Ask (btw) dialogs while preserving auto-clear on Side dialogs', async () => {
+  const onSaving = vi.fn()
+  const history = {
+    load: vi.fn(async () => ({ status: 'ready' as const, value: false, writable: true })),
+    save: vi.fn(async (value: boolean) => ({ status: 'ready' as const, value, writable: true })),
+  }
+  const reasoning = {
+    load: vi.fn(async () => ({ status: 'ready' as const, value: 'low' as const, writable: true })),
+    save: vi.fn(async () => ({ status: 'ready' as const, value: 'high' as const, writable: true })),
+  }
+  const common = {
+    onSaving,
+    history,
+    reasoning,
+    t: (key: string) => key,
+  } as never as Parameters<typeof QuestionPreference>[0]
+
+  const btwView = render(<QuestionPreference {...common} kind="btw" />)
+  expect(btwView.container.innerHTML).toBe('')
+  expect(reasoning.load).not.toHaveBeenCalled()
+  cleanup()
+
+  render(<QuestionPreference {...common} kind="side" />)
+  const toggle = await screen.findByRole<HTMLButtonElement>('switch', { name: 'dialog.clear' })
+  await waitFor(() => { expect(toggle.disabled).toBe(false) })
+  await act(async () => { fireEvent.click(toggle) })
+  expect(history.save).toHaveBeenCalledExactlyOnceWith(true)
+  expect(onSaving).toHaveBeenNthCalledWith(1, true)
+  expect(onSaving).toHaveBeenLastCalledWith(false)
 })
