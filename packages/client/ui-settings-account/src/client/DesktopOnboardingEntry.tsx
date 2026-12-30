@@ -6,7 +6,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-responsive/client'
 import type { AccountSnapshot } from './AccountSection.tsx'
 import type { DesktopOnboardingProps, DesktopOnboardingState } from './onboarding-contract.ts'
-import { OnboardingSurface } from './OnboardingSurface.tsx'
+import { OnboardingLoading, OnboardingSurface } from './OnboardingSurface.tsx'
 import { DesktopOnboarding } from './DesktopOnboarding.tsx'
 
 /** Observable sources and actions supplied by the account plugin's apply closure. */
@@ -64,7 +64,7 @@ export function DesktopOnboardingEntry({ useOnboarding, useAccount, useMediaQuer
   useLayoutEffect(() => { setVisible(visible) }, [setVisible, visible])
   if (!visible) return null
   return <Portal>{displayed === null
-    ? <OnboardingSurface><div role="status">{props.t('onboardingLoading')}</div></OnboardingSurface>
+    ? <OnboardingSurface><OnboardingLoading label={props.t('onboardingLoading')} /></OnboardingSurface>
     : <DesktopOnboarding {...props} locale={locale} colorScheme={colorScheme} state={pendingCompletion ? { ...displayed, status: 'saving' } : displayed}
       account={account} exiting={exiting} reducedMotion={reducedMotion} />}</Portal>
 }

@@ -13,7 +13,7 @@ Server-expired account credentials clear the displayed account details and emit 
 
 ## Summary
 
-Sign in from the Models settings page. The Budget block at the end of the same page shows balance history and configures spending limits. The sidebar can show the last 12 hours or 1, 7, 15 or 30 days of balance history. About lists the DSHU release on the left and the DSH kernel and components on the right.
+Sign in from the Models settings page. The Budget block at the end of the same page shows balance history and configures spending limits. The sidebar can show the last 12 hours or 1, 7, 15 or 30 days of balance history. About lists the DSHU release on the left and the DSH kernel and components on the right. Sponsor opens a restrained GPL-3.0-or-later dialog with an Afdian QR code, copy, share, and open actions.
 
 ## Table of Contents
 
@@ -47,6 +47,8 @@ Budget settings combine balance samples and six rolling CNY limits. Input predic
 About shows the maintainer, product version, build time, source commit and update controls on the left. The right column lists the DSH kernel, licenses and components recorded at build time. REA links to its repository and commit and identifies optional engines. Seep lists reference text counts and licenses. The REA entry includes the desktop Kuna version, repository and license. The fourth entry shows the number of verified defensive excerpts from PayloadsAllTheThings and their source revision. Narrow windows stack the columns and keep the close control visible. Entrance motion respects reduced-motion preferences.
 
 The sidebar and Desktop application menu open the same root-owned About dialog. Closing it releases modality immediately and preserves its exit transition. Desktop opens the updater shared with the sidebar. Closing About in a browser cancels its release query. The optional Desktop bridge unregisters on plugin unload; older carriers and browsers can use the sidebar entry without it.
+
+The sidebar account menu opens the root-owned Sponsor dialog (`product-sponsor`) with DSHU's GPL-3.0-or-later free-software statement alongside a precomputed 25×25 vector QR code for `https://ifdian.net/a/WaterRun`, direct open link, clipboard copy, and native Android or Web Share with clipboard fallback. Desktop onboarding's initial loading state centers a spinner and status label inside the stage.
 
 The foundation links to its pinned upstream commit. The license and third-party notices links use the recorded build commit when available. In a browser, calendar builds query the latest release only when About opens. Semantic releases retain their startup reminders and paginated comparisons. Concurrent views share requests, and reopening can reuse successful results for ten minutes. A manual refresh respects the rate-limit deadline. Archived release notes can identify a newer published release during a limit but cannot establish that this device is current. The `releaseCheckTimeoutMs` deadline covers both reads. Neither view downloads or installs releases.
 

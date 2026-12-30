@@ -30,7 +30,7 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 
 另外还有几项日常用得上的增强：任务运行中也能提问的**旁问**和**随问**、双栏品牌**桌面独立更新中心**、**模型来源与安全围栏提示**、余额曲线、可选额度限制、跨对话记忆，以及帮你补全后半句的输入预测。
 
-**[Android 测试版](apps/android/README.zh.md)** 针对手机提供移动端原生交互（居中大图标首页、下拉关闭底部抽屉选择器、二级分类设置与内置 YAML 配置文件编辑器），旋转横屏或切换至平板与外接键盘时自动切回类桌面与双栏布局。文件、开发和多窗口 fish 终端共用同一套 Fedora 45 环境。使用说明包含构建步骤、加密个人备份与系统镜像恢复方法。
+DSHU 另外引入了对移动端 Android 平台的支持，采用内嵌免 Root 的 Fedora 45（PRoot）与私有 Termux 引导环境实现，将文件管理、本机开发与多窗口 fish 终端整合在同一共享工作区中，并按屏幕几何尺寸自动切换手机竖屏、横屏紧凑与平板类桌面三种自适应界面。具体请参阅：[DSHU for Android](apps/android/README.zh.md)。
 
 ## 四种模式
 
@@ -362,6 +362,14 @@ https://github.com/user-attachments/assets/69f74147-3377-461c-8ec2-17169bd3ba71
 | 提示词基线 | dsh-purge Community `v1.9.9` |
 | REA / Kuna | REA `7.2.0` · Kuna `1.1000` |
 | 内置参考文本 | PayloadsAllTheThings `144` 篇 · Seep `345` 篇 |
+
+## 赞助
+
+我们相信自由软件运动的精神。
+
+DSHU 支持赞助。你可以通过 [爱发电（ifdian.net/a/WaterRun）](https://ifdian.net/a/WaterRun) 自愿表达支持，用于补贴日常开发成本；提一条 Issue 甚至 PR，也是同样的支持。DSHU 是遵循 [GPL-3.0-or-later](LICENSE) 协议的自由开源软件，全部代码、模式与功能对所有人平等开放。无论是否赞助，每个人享有的软件与自由完全一致。
+
+<p align="center"><a href="https://ifdian.net/a/WaterRun"><img src="docs/assets/dshu/sponsor-afdian.webp" width="660" alt="DSHU 爱发电自愿赞助卡片（ifdian.net/a/WaterRun），遵循 GPL-3.0-or-later"></a></p>
 
 ## Credit
 

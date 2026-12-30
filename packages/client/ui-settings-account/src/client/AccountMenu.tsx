@@ -11,6 +11,7 @@ import { LogoutIcon } from './LogoutIcon.tsx'
 import { AccountAvatar } from './AccountAvatar.tsx'
 import { ExpenseIcon } from './BudgetIcons.tsx'
 import { GitHubIcon } from './GitHubIcon.tsx'
+import { SponsorIcon } from './SponsorIcon.tsx'
 import type {} from './account-ui.ts'
 import { BUDGET_SECTION_ID } from './budget-focus.ts'
 import css from './AccountMenu.module.css'
@@ -25,7 +26,7 @@ export type AccountMenuProps = PropsRuntime<'settings.launcher'> & PropsRenderSl
 export function AccountMenu({
   subscribeSessionExpired, subscribeModelSignInRequired, wide, settingsShortcut, openSettings, openOnboarding, settingsOpen,
   useAccount, useTheme, signOut, hasRunningAccountTasks, refreshAccount, renderSlot,
-  contactUs, showLogin, start, cancel, avatarFailed, openAbout, openCosts, useRemoteAccess, focusBudget, t,
+  contactUs, showLogin, start, cancel, avatarFailed, openAbout, openSponsor, openCosts, useRemoteAccess, focusBudget, t,
 }: AccountMenuProps) {
   // The launcher outlives the panel, so a false-to-true edge is one Settings entry:
   // re-renders, section switches and tab switches inside one open must not read again.
@@ -81,6 +82,7 @@ export function AccountMenu({
         ...(openCosts && canReadCosts ? [{ id: 'costs', label: t('cost.title'), icon: <ExpenseIcon /> }] : []),
         { id: 'contact', label: t('contactUs'), icon: <IconPaperPlaneOutlineMedium size={16} /> },
         { id: 'repository', label: t('repository'), icon: <GitHubIcon /> },
+        { id: 'sponsor', label: t('sponsor'), icon: <SponsorIcon /> },
         { id: 'about', label: t('about'), icon: <IconEllipsisOutlineMedium size={16} /> },
         ...(signedIn ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }]
           : [{ id: 'signin', label: t('signIn'), icon: <IconUserOutlineMedium size={16} /> }]),
@@ -91,6 +93,7 @@ export function AccountMenu({
         else if (id === 'costs') { setOpen(false); trigger.current?.focus(); openCosts?.() }
         else if (id === 'contact') { setOpen(false); contactUs() }
         else if (id === 'repository') { setOpen(false); contactUs('repository') }
+        else if (id === 'sponsor') { setOpen(false); trigger.current?.focus(); openSponsor() }
         else if (id === 'about') { setOpen(false); openAbout() }
         else if (id === 'signin') beginSignIn()
         else void requestSignOut()

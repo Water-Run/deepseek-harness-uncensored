@@ -734,3 +734,15 @@ it('ignores a delayed iterator rejection after the account plugin has unloaded',
   await c.flush()
   expect(actions.hooks.account.getSnapshot()).toMatchObject({ view: undefined, failed: false })
 })
+
+it('opens and closes the root-owned Sponsor overlay from the account launcher operations', async ({ start }) => {
+  const c = await start()
+  const entry = c.ctx.slots.entries('shell.overlay').find(item => item.options.id === 'product-sponsor')!
+  expect(entry).toBeDefined()
+  const injected = injectedOf(entry) as { hooks: { sponsor: { getSnapshot(): boolean } }; close(): void }
+  expect(injected.hooks.sponsor.getSnapshot()).toBe(false)
+  operations(c).openSponsor?.()
+  expect(injected.hooks.sponsor.getSnapshot()).toBe(true)
+  injected.close()
+  expect(injected.hooks.sponsor.getSnapshot()).toBe(false)
+})

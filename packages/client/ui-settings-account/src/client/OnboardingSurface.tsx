@@ -1,8 +1,23 @@
 /** Body-level introduction with shared background interaction ownership. */
+import { IconLoadingOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { acquireOverlayInert } from './overlay-inert.ts'
 import { useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import css from './OnboardingSurface.module.css'
+
+/**
+ * Centered full-stage loading indicator used while desktop onboarding reads initial settings.
+ * @param props.label - Localized loading status text.
+ * @returns Centered spinner and status copy inside the onboarding stage.
+ */
+export function OnboardingLoading({ label }: { label: string }) {
+  return (
+    <div className={css.loading} role="status">
+      <IconLoadingOutlineRegular size={20} className={css.loadingSpinner} />
+      <span>{label}</span>
+    </div>
+  )
+}
 
 /**
  * Render an onboarding stage, which its owner places in the application

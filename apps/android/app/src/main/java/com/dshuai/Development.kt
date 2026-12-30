@@ -2,6 +2,7 @@ package com.dshuai
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Typeface
 import android.net.Uri
@@ -718,11 +719,35 @@ internal class Development(
                 if (!mainFrame || page !== local?.page) return@addWebMessageListener
                 settingsPort = reply
                 val raw = message.data?.trim() ?: return@addWebMessageListener
-                val command = if (raw.startsWith("{")) {
-                    try { JSONObject(raw).optString("action") } catch (_: org.json.JSONException) { "" }
-                } else raw
+                val parsed = if (raw.startsWith("{")) {
+                    try { JSONObject(raw) } catch (_: org.json.JSONException) { null }
+                } else null
+                val command = parsed?.optString("action") ?: raw
                 when (command) {
                     "read" -> publishSettings()
+                    "share" -> {
+                        val shareUrl = parsed?.optString("url")?.takeIf { normalizeAllowedBrowserUrl(it) != null }
+                        val shareText = parsed?.optString("text")?.trim()?.take(500).orEmpty()
+                        val shareTitle = parsed?.optString("title")?.trim()?.take(120).orEmpty()
+                        val body = listOfNotNull(shareText.takeIf { it.isNotEmpty() }, shareUrl).joinToString("\n")
+                        if (body.isNotEmpty()) {
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                if (shareTitle.isNotEmpty()) putExtra(Intent.EXTRA_SUBJECT, shareTitle)
+                                putExtra(Intent.EXTRA_TEXT, body)
+                            }
+                            val chooser = Intent.createChooser(intent, shareTitle.ifEmpty { null }).apply {
+                                if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            try {
+                                context.startActivity(chooser)
+                            } catch (_: android.content.ActivityNotFoundException) {
+                                // No share target installed on this device.
+                            } catch (_: SecurityException) {
+                                // System denied launching the share chooser.
+                            }
+                        }
+                    }
                     "fullSwipe:on", "fullSwipe:off",
                     "wakeLock:on", "wakeLock:off",
                     "storage", "keepalive", "connect", "shortcuts", "about", "repair", "stop" -> onShellAction(command)

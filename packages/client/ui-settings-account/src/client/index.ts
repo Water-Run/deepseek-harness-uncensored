@@ -24,6 +24,7 @@ import { AccountMenu } from './AccountMenu.tsx'
 import { AboutController } from './about-controller.ts'
 import type { DesktopAboutBridge } from '../about-types.ts'
 import { AboutOverlay, type AboutOverlayInjected } from './AboutOverlay.tsx'
+import { SponsorOverlay, type SponsorOverlayInjected } from './SponsorOverlay.tsx'
 import { createPlatformPages, type PlatformPages } from './platform-pages.ts'
 import { AccountSection, type AccountSnapshot, type AccountSectionInjected } from './AccountSection.tsx'
 import { accountClientMetadata } from './client-metadata.ts'
@@ -206,8 +207,10 @@ export function apply(ctx: Context): void {
       if (reason === 'returned' && page === 'top-up') void refreshAfterReturn(refreshing, reRead)
     })
   const costs = createSnapshotStore(false)
+  const sponsor = createSnapshotStore(false)
   const operations: AccountSectionInjected = {
     openCosts: () => { costs.set(true) },
+    openSponsor: () => { sponsor.set(true) },
     openAbout: about.open,
     focusBudget: budgetFocus.request,
     avatarFailed: (value) => { avatar.failed(value) },
@@ -366,6 +369,12 @@ export function apply(ctx: Context): void {
       hooks: { about: about.state }, close: about.close, openUpdates: updates && (() => updates.open()),
     }),
   }, AboutOverlay))
+  ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+    name: 'shell.overlay', id: 'product-sponsor', locale: 'settings.account',
+    inject: (): SponsorOverlayInjected => ({
+      hooks: { sponsor }, close: () => { sponsor.set(false) },
+    }),
+  }, SponsorOverlay))
   if (!updates) ctx.slots.inject('shell.overlay', () => ctx.slots.register({
     name: 'shell.overlay', id: 'fork-release', locale: 'settings.account',
   }, ReleaseReminder))

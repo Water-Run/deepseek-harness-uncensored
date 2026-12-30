@@ -1,82 +1,174 @@
 ---
-description: "使用 Android 应用、共享的 Fedora 工作区、fish 终端、文件管理和系统镜像。"
+description: "使用 Android 版 DSHU：内嵌免 Root Fedora 45 离线开发环境、三面板共享工作区、三种自适应界面形态、加密备份与构建验证。"
 ---
 
-# Android 版 DSHU
+<div align="center">
+
+<img src="../desktop/resources/icon.svg" width="88" alt="DSHU 黑底白鲸标志">
+
+# DSHU for Android
+
+**把完整的 Fedora 45 离线开发环境与 DSHU 智能体工作台装进手机与平板**
 
 [English](README.md) | 中文
 
-<p align="center">
-  <img src="screens/files.png" width="31%" alt="文件页浏览 Orbit 项目">
-  <img src="screens/develop.png" width="31%" alt="开发页选中 Orbit 工作区">
-  <img src="screens/terminal.png" width="31%" alt="Fedora 终端在同一目录运行命令">
-</p>
+![平台](https://img.shields.io/badge/Android-9%2B%20%C2%B7%20arm64--v8a-2563EB?style=flat-square) ![运行环境](https://img.shields.io/badge/%E8%BF%90%E8%A1%8C%E7%8E%AF%E5%A2%83-Fedora%2045%20(PRoot)%20%2B%20Termux-0F172A?style=flat-square) ![内核](https://img.shields.io/badge/%E5%9F%BA%E4%BA%8E-DeepSeek%20Harness%200.4.0--rc.2-15803D?style=flat-square) ![许可](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-GPL--3.0--only-A16207?style=flat-square)
 
-## 使用应用
+[三种自适应形态](#three-adaptive-layouts) · [三面板协同](#three-shared-panels) · [离线开发工具栈](#offline-dev-stack) · [费用与余额](#costs-and-balance) · [平板与全页工作台](#tablet-and-full-page-workspace) · [输入法与快捷键](#ime-and-shortcuts) · [存储与更新](#storage-and-updates) · [构建与验证](#build-and-verify) · [限制](#limitations)
 
-测试 APK 适用于 Android 9 及以上 arm64 设备的主用户。安装和首次准备建议预留 3 GB，备份和项目还需额外空间。首次启动会校验内置文件，离线安装 Fedora 45 与移动开发工具栈（Node.js 24、Python 3.15 + uv/ruff、Lua/LuaJIT、GCC/G++ + CMake/Ninja/GDB/ccache、Zig、Nim、Rust/Cargo、Go、Ruby；SQLite、Valkey/Redis 本地服务、PostgreSQL 与 MariaDB/MySQL 客户端；Neovim、fastfetch/neofetch、btop、lazygit、bat、fzf、zoxide、eza、delta、yq、just 及常用网络诊断工具）。准备工具或执行存储操作期间，全屏进度动画会隐藏顶部面板切换栏。调用模型、登录账号、安装新软件和访问外部服务需要网络。
+</div>
 
-当 arm64 基础镜像含 OpenSSL 4.0.3 时，安装器只在离线安装软件包期间使用通用 CPU 指令，始终检查 RPM 签名。切换系统前，应用会在正常的 CPU 检测设置下运行 RPM、加载 Python 的 TLS 模块。终端和开发服务沿用安装后的库及其默认设置。
+<p align="center"><img src="screens/tablet-keyboard-3d.webp" alt="连接磁吸悬浮键盘的 Android 平板三维展示：屏幕内为小米平板 6 Pro 实机截图，运行 Fedora 45 fish 终端与 fastfetch，顶栏启用中文输入法模式"></p>
+<p align="center"><sub>平板外接键盘与终端工作台（屏幕内为实机截图）：Fedora 45（PRoot）fish 终端、常驻窗口侧栏、中文输入法模式与底部 TUI 扩展键</sub></p>
 
-开发页需要支持现代 JavaScript 的系统 WebView。系统预装版本过旧时，应用会提示更新，终端与文件仍可用。Linux 4.8 以前的内核使用 PRoot 的完整跟踪模式，安装时调用 Fedora 自带的 RPM 用户组脚本。旧版 x86_64 测试环境还使用基于 readlinkat 的文件路径兼容库。
+**DSHU for Android** 将桌面端完整的 **DeepSeek Harness Uncensored** 能力带到 Android 手机与平板。应用通过重定位后的私有 **Termux** 引导组件运行免 Root 的 **Fedora Linux 45（PRoot）** 容器，在设备本地启动带鉴权回环端口的 `dsh --profile web` 服务，并与原生 **文件管理器**、**多窗口 fish 终端** 共享同一主目录与工作区。
 
-三个面板始终保持启用，确保跨面板定位文件、打开查看器与工作区终端联动随时可用。**文件**在左，**开发**居中并在启动时选中，**终端**在右。当前页文字使用主题色，左上角抽屉按钮在抽屉开始滑出时即刻高亮；右上角按当前面板承载专属操作（本机开发页为右侧栏切换、文件页为目录/多选操作菜单、终端页为会话设置菜单）。从开发页向右滑进入文件，向左滑进入终端。编辑时也可点按标签或在导航条上拖动。内容区滑动会避让横向滚动、宽屏终端横向平移、编辑器、文本选区、展开的 Web 弹窗与底部抽屉菜单以及全屏终端程序，鼠标与触控板拖动会直接交给页面处理而不触发内容区翻页。欢迎页、离线准备与维护进度、中断恢复页及移动端全屏二级页面展示期间均自动隐藏顶部面板切换栏。
+除模型调用、账号登录、联网装包和访问外部目标需要网络外，所有离线工具链、文件编辑预览、代码执行与加密备份均在设备本机独立完成。
 
-所有 Android 设备与服务控制项（存储管理、全屏滑动切换、保持后台唤醒、后台保活设置、连接桌面端、外接键盘快捷键弹窗、离线许可与软件清单、重建离线工具及停止本机服务）均统一收敛在**设置 → 通用**中。关闭有运行中任务的终端需要确认，文件有未保存修改时会提示保存。
+<a id="three-adaptive-layouts"></a>
+## 三种自适应形态
 
-- **开发**使用本机 `dsh --profile web` 和带鉴权的回环端口。选择工作区后配置账号或 API Key。手机端自动启用 Android 原生交互：首页将大号标志居中叠放在标语上方且工作区与模式胶囊左右对称对齐，呼出 `+`、`/` 或 `@` 菜单时自动收起欢迎区与下方快捷项以免与软键盘重叠；左侧栏以与文件/终端一致的 304 dp 局部抽屉滑出，支持左滑关闭，侧栏底部余额卡支持点击展开底部抽屉查看详情与刷新；对话底部统计读数（`tok/s`、Token 用量、本对话费用、额度限制与上下文占比）均可点击展开带下拉把手的底部抽屉；主会话的**费用**页在竖屏下提供「图表与数据 / 实时流水」双标签与可折叠筛选器并独占全高，横屏与平板自动切回桌面级左右双栏；**旁问**以全屏原生返回栏与多标签切换器呈现；**关于**页展示 Android 版独占引用的开源项目（Fedora Linux 45、PRoot、PRoot-Distro、Termux、fish、Material Files、Sora Editor、Markwon、Coil、Zip4j 与 AndroidX Media3）并提供离线许可清单入口；设置页将 Android 控件归组在**通用**页中，默认开启**环境背景提示**，**打开配置文件**内置全屏 YAML 编辑器并支持语法高亮、实时诊断、存档点、一键还原与损坏恢复。工作区、文档预览与交付文件的打开/定位动作直接桥接到本机「文件」面板、内置查看器、Android 系统应用选择器与「终端」面板。平板与桌面浏览器完整保留类桌面横向标题、锚定浮层、DockLayout 右侧栏与双栏内容布局；平板端点击侧栏余额卡可展开详情浮层，**关于**、**设置**、**费用**、YAML 编辑器、**快捷键**与**记忆管理**等大页面自动全页铺满展示。DeepSeek 账号登录授权在独立的无桥接内置浏览器浮层中打开；GitHub 仓库、文档与普通外部 HTTP(S) 链接调用标准 Android 系统应用选择器打开。
-- **文件**从共享主目录开始，左上角按钮展开侧滑导航抽屉，右上角按钮提供目录与多选操作菜单。打开文件夹菜单，可在此新建终端、只添加工作区，或在开发页打开。多个工作区共用主目录时，先在列表中选择工作区。同名同路径时还会显示工作区 ID。移出工作区会保留目录，对话归入「未分组」。核心应用数据目录（`~/.dsh-uncensored` 与 `~/work`）受保护禁止删除或移动，文件复制与导入均采用临时文件落盘并 `fsync` 原子替换，编辑器保存前也会比对原文件内容。长按可多选，Markdown 预览中的 HTTP(S) 链接直接交由对应的已安装应用或系统浏览器打开。二进制或超过 2 MiB 的文件显示只读摘要。
-- **终端**默认在当前工作区启动 fish，自动隔离 Android SELinux 不可读的 `/sys` 子树以保证 `btop` 正常启动，并提供面向窄屏自适应的 `fastfetch`/`neofetch`、`btop`、`python` 与 `vim` 入口。左上角抽屉按钮管理窗口，右上角菜单提供字号调整（`8–24 sp`，支持双指捏合与 `Ctrl + +/-/0` 缩放并显示实时字号/行列 HUD）以及**宽屏横向滑动**（`自动 / 80 / 100 / 120` 列，支持单指横向平移与输入光标自动跟随）。新窗口继承当前目录并各自保留独立输入、输出历史和进程。终端退出或意外中断时底部会展示状态横幅，支持一键重新启动或关闭。内置工具列表只填入命令示例，按回车才会执行。
+Android 版不提供割裂的「手机模式 / 双栏开关」，而是根据实时窗口宽度、可用高度与指针类型，在**手机竖屏**、**手机横屏紧凑**与**平板类桌面**三套界面之间自动切换；横竖屏旋转、分屏或连接键鼠均实时响应。
 
-主会话的输入框下方有**随问**、**旁问**和**目标**三个独立按钮。随问可设置思考等级，旁问可设置关闭标签时是否清空历史。问题与主消息草稿和附件分开。目标可以新建或编辑，并可设置轮数上限。弹窗内回车换行，Ctrl 或 Cmd 加回车提交。软键盘收起后，返回键会逐层关闭最上层的 Web 弹窗、底部抽屉、菜单或编辑弹窗，之后再收起侧栏或退回桌面。
+<img src="screens/form-factors-home.webp" alt="同画面比对三种页面样式：左为手机竖屏原生居中大图标与对称胶囊，右上为平板大屏类桌面常驻左侧栏，右下为手机横屏紧凑顶栏与极窄图标侧轨">
+<p align="center"><sub>同画面对比（首页）：手机竖屏 · 平板大屏（类桌面） · 手机横屏紧凑</sub></p>
 
-如果 Android [回收了 WebView 渲染进程](https://developer.android.com/develop/ui/views/layout/webapps/managing-webview)，在受影响的页面点按**重试**即可。本机服务和终端会继续运行。本机回环连接不会因浏览器断网事件暂停；从后台返回时应用会复核本机服务端口，并可通过 **⋮ → 重新加载页面** 单独重建开发页 WebView，不影响运行中的服务与终端。远程开发页会保持选中，直到手动切回本机。应用只接受系统文件选择器已授予所需权限的文件。如果选取期间页面关闭或切换，请在新页面重新选择附件。
+| 形态 | 触发条件 | 典型交互特征 |
+| --- | --- | --- |
+| **手机竖屏** | 窄屏竖向触控视口 | 大号鲸鱼居中叠放在标语上方，工作区与模式胶囊左右对称；呼出 `+`、`/`、`@` 菜单时自动收起欢迎区以免与软键盘重叠；304 dp 局部滑出抽屉、底部下拉关闭抽屉（余额 / 模型 / 统计读数）、二级分类设置页与全屏旁问子页。 |
+| **手机横屏紧凑** | 矮高横屏触控视口 | 自动收紧顶栏、工具条、终端扩展键与文件行距，避让两侧挖孔；左侧切为极窄图标侧轨，文件主目录快捷入口转为单行胶囊，费用页与会话区自动转为紧凑左右双栏；软键盘弹出且高度极小时导航切换至紧凑左侧栏。 |
+| **平板大屏（类桌面）** | 宽屏平板（如 `1152×720 dp`） | 完整保留类桌面常驻左侧栏、横向标题、锚定浮层、三栏 DockLayout 右侧栏与终端常驻窗口列表；点击侧栏余额卡直接弹出锚定浮层；**关于**、**设置**、**费用**、**YAML 编辑器**、**快捷键**与**跨对话记忆**等大页面自动全页铺满展示，无弹窗裁切。 |
 
-横竖屏均使用顶部居中导航与跟随滑动的底部指示条，并在横屏两侧自动避让挖孔等异形屏区域。手机横屏下，顶部导航栏、工具栏、终端标题与扩展键及文件行距会自动收紧以留出更多内容高度，文件主目录的快捷入口切换为单行横向胶囊而非直接隐藏。软键盘弹出后可用高度过小时，三个标签仍按原顺序排成一行移至更紧凑的左侧栏，终端扩展键移到右侧。应用根据实时视口几何尺寸在手机竖屏、横屏紧凑与平板类桌面布局间自动切换。导航高亮跟随触摸和键盘焦点。宽屏独立终端常驻窗口列表。
+<a id="three-shared-panels"></a>
+## 三面板协同
+
+应用始终启用 **文件**、**开发**、**终端** 三个面板，确保跨面板定位文件、打开内置查看器与工作区终端联动随时可用。顶栏居中导航的底部指示条实时跟随滑动，左上角抽屉按钮随抽屉展开即时高亮，右上角按当前面板承载专属操作（本机开发页在窄屏与平板竖屏展示对称右侧栏按钮、文件页展示目录/多选菜单、终端页展示会话菜单）。
+
+<img src="screens/three-panels.webp" alt="Android 端三面板实拍：左为文件面板共享主目录，中为开发面板本机 DSHU，右为终端面板 Fedora 45 fish">
+<p align="center"><sub>三面板共享同一 Fedora 45 主目录与工作区：文件 · 开发 · 终端</sub></p>
+
+- **文件**：改写并集成 Material Files 核心能力，直连共享主目录（`~` 与 `~/work`）。左上角按钮滑出导航抽屉，右上角提供目录与多选菜单；文件夹菜单可一键在此新建终端、添加到工作区或在开发页打开。核心数据目录（`~/.dsh-uncensored` 与 `~/work`）受保护禁止删除或移动，复制与导入均经临时文件落盘并 `fsync` 原子替换；内置 Sora Editor（TextMate 语法高亮与保存前原内容校验）、Markwon（Markdown 预览与外部链接系统分发）、Coil 图片查看器与 AndroidX Media3 媒体预览，二进制或超 2 MiB 文件展示只读摘要。
+- **开发**：本地运行 `dsh --profile web`，完整内置缺省、网安、逆向、写作四种模式与破甲提示词（dsh-purge Community `v1.9.9`、REA `7.2.0`、Seep 与 PayloadsAllTheThings 离线参考文本）。工作区、文档预览与交付文件的打开/定位动作直接桥接到本机「文件」与「终端」面板。DeepSeek 账号授权在独立的无桥接内置浏览器浮层中完成；GitHub 仓库、文档与普通外部 HTTP(S) 链接调用 Android 系统应用选择器打开（已装 GitHub 客户端时可直接拉起）。
+- **终端**：默认在当前工作区启动 `fish`，自动隔离 Android SELinux 不可读的 `/sys` 子树，并针对移动窄屏提供 `fastfetch`/`neofetch`、`btop`、`python`、`vim` 自适应封装。多窗口各自保留独立进程与历史；支持 `8–24 sp` 字号（双指捏合 / `Ctrl + +/-/0` 与实时字号行列 HUD）及**宽屏横向滑动**（`自动 / 80 / 100 / 120` 列、单指平移与光标自动跟随）。进程退出或意外中断时底部显示内联横幅，支持一键重启或关闭。
+
+<a id="offline-dev-stack"></a>
+## 离线开发工具栈
+
+首次启动时校验内置载荷并离线展开完整 **Fedora Linux 45（aarch64）** 根文件系统与预装开发工具链。准备工具、覆盖升级或执行存储维护期间，全屏 360° 墨滴进度页自动隐藏顶部三栏并显示百分比与预计耗时提示，全程统一跟随深浅色外观无白闪。
+
+<img src="screens/tablet-terminal.webp" alt="平板横屏 Fedora 45 终端实拍：左侧常驻终端窗口列表与 1dp 分隔线，右侧运行 fastfetch 显示 Fedora Linux 45 aarch64 与 307 个 RPM 软件包">
+<p align="center"><sub>平板宽屏终端：常驻窗口侧栏、自动定位默认工作区，内置 Fedora 45 aarch64 与完整离线工具栈</sub></p>
+
+| 分类 | 预装组件 |
+| --- | --- |
+| **容器与 Shell** | Fedora Linux 45 Minimal、PRoot、PRoot-Distro、私有重定位 Termux 引导环境、`fish`（默认交互 Shell）、`tmux` |
+| **编程语言与编译器** | Node.js 24（含 full-i18n 与 npm/pnpm）、Python 3.15（含 `pip`/`devel`/`uv`/`ruff`）、GCC / G++、CMake、Ninja、Make、ccache、GDB、Lua / LuaJIT、Zig、Nim、Rust / Cargo、Go、Ruby |
+| **数据库与缓存** | SQLite（CLI 与开发库）、Valkey（Redis 协议本地服务）、PostgreSQL 客户端、MariaDB / MySQL 客户端 |
+| **编辑器与效率工具** | Neovim（`vim` 别名）、`ripgrep`、`fd-find`、`jq`、`yq`、`bat`、`fzf`、`zoxide`、`eza`、`git`、`git-delta`、`lazygit`、`just`、`fastfetch`（`neofetch` 别名）、`btop`、`openssh-clients` |
+
+<details>
+<summary>查看首次准备离线工具的 360° 墨滴进度界面与移动端原生交互细节</summary>
+
+<img src="screens/bootstrap-ink.webp" alt="平板端离线准备进度：360 度墨滴聚拢动画、87% 进度条、2-5 分钟预计耗时提示，顶部三栏自动隐藏">
+<p align="center"><sub>首次准备或工具链升级阶段自动隐藏顶栏，并在常驻通知栏同步进度</sub></p>
+
+<img src="screens/mobile-highlights.webp" alt="手机端原生交互三联图：左为深色 360 度墨滴启动页，中为二级分类设置目录，右为实时费用流水">
+<p align="center"><sub>移动端细节：深色统一冷启动 · 二级分类设置目录 · 实时费用流水</sub></p>
+
+</details>
+
+<a id="costs-and-balance"></a>
+## 费用与余额
+
+主页新增独立**费用**面板，同时支持按当前会话或全局账号维度查看图表、余额对账与逐请求流水，并按设备形态自动切换布局：手机竖屏采用「图表与数据 / 实时流水」双标签与可折叠筛选器，手机横屏与平板自动展开左右双栏（左图表、右实时滚动流水，最新请求在下方）。侧栏底部余额卡在手机端点击展开底部抽屉，在平板端点击展开带手动刷新按钮的锚定浮层。
+
+<img src="screens/form-factors-costs.webp" alt="同画面比对费用面板三种形态：手机竖屏双标签切换、平板大屏全页左图表右流水、手机横屏紧凑双栏">
+<p align="center"><sub>同画面对比（费用面板）：手机竖屏双标签 · 平板大屏全页双栏 · 手机横屏紧凑双栏</sub></p>
+
+<a id="tablet-and-full-page-workspace"></a>
+## 平板与全页工作台
+
+在平板大屏横屏下，开发页还原桌面端操作习惯：左侧常驻会话与工作区侧栏，右侧可自由展开三栏 **DockLayout**（工作区文件、内置终端、旁问与更多工具），点击侧栏余额卡片即可直接展开趋势图与实时刷新；**关于**、**设置**、**费用**、**YAML 配置文件编辑器**、**快捷键**与**跨对话记忆**等复杂页面自动切换为全页铺满视图，避免悬浮弹窗挤压裁切。
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="screens/tablet-dock.webp" alt="平板横屏三栏 DockLayout 工作台：左工作区侧栏、中会话输入区、右开始与工具停靠栏"></td>
+<td width="50%" valign="top"><img src="screens/tablet-balance.webp" alt="平板横屏点击侧栏余额卡片展开的余额与统计浮层"></td>
+</tr>
+<tr>
+<td align="center"><sub>平板横屏三栏 DockLayout 工作台</sub></td>
+<td align="center"><sub>点击侧栏余额卡展开锚定浮层与刷新</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="screens/tablet-yaml-editor.webp" alt="全页内置 YAML 配置文件编辑器，含语法高亮、实时诊断与存档点管理"></td>
+<td width="50%" valign="top"><img src="screens/tablet-about.webp" alt="全页关于页，左侧显示版本与源码提交，右侧展示 Android Linux 与原生开源组件及全部集成基线"></td>
+</tr>
+<tr>
+<td align="center"><sub>内置全页 YAML 配置文件编辑器（语法诊断 / 存档点 / 损坏恢复）</sub></td>
+<td align="center"><sub>全页关于页（含 Android 独占开源声明与离线许可清单）</sub></td>
+</tr>
+</table>
+
+<details>
+<summary>查看平板全页设置（深色）与 2×2 模式配置页</summary>
+
+<table>
+<tr>
+<td width="50%"><img src="screens/tablet-settings.webp" alt="深色全页双栏设置界面，左侧分类导航，右侧通用设置项"></td>
+<td width="50%"><img src="screens/tablet-modes.webp" alt="全页模式设置，展示缺省、网安、逆向、写作 2x2 卡片网格"></td>
+</tr>
+<tr>
+<td align="center"><sub>深色双栏全页设置（含环境背景提示与全部本机设备控制）</sub></td>
+<td align="center"><sub>四种模式 2×2 卡片网格与配置入口</sub></td>
+</tr>
+</table>
+
+</details>
+
+所有 Android 本机控制项（存储管理、全屏滑动切换、保持后台唤醒、后台保活设置、连接桌面端、外接键盘快捷键、离线许可与软件清单、重建离线工具与停止本机服务）统一收敛在 **设置 → 通用** 中，并默认开启 **环境背景提示**，让智能体准确感知 Android 离线 Fedora 环境与内置工具链边界。
+
+<a id="ime-and-shortcuts"></a>
+## 输入法与快捷键
+
+- **中文输入法内联预编辑**：终端默认启用 IME 友好文字输入，中文与其他输入法可在光标处直接内联组词并跟随定位候选栏，无需另开小框复制。点按终端顶栏模式胶囊或按 `Ctrl + Shift + I` 可随时切换为纯命令输入，且不唤起厂商安全密码键盘。
+- **外接键盘与复杂 TUI 适配**：终端 `Ctrl` 与左 `Alt` 组合键绕过输入法直达 Shell，同时保留 `Ctrl + Space`、`Ctrl + Shift` 与右 `Alt`（AltGr）给输入法切语言；屏幕粘滞 `Ctrl` / `Alt` 与 TUI 扩展键（`Esc`、`Tab`、`S-Tab`、`Home`、`End`、`PgUp`、`PgDn` 与方向键）点击不抢占焦点，适配 `tmux`、`btop`、`nvim` 等全屏终端应用。
+- **手势与返回键层级**：内容区滑动自动避让横向滚动、宽屏终端平移、编辑器、文本选区、展开的弹窗/抽屉与全屏 TUI，鼠标与触控板拖动直接交给页面处理；软键盘收起后，返回键逐层关闭最上层 Web 弹窗、抽屉或菜单，再收起侧栏或退回桌面。
+- **前台保活与意外中断恢复**：系统常驻通知实时展示准备进度、活跃终端数与唤醒锁状态，准备或维护期间自动持有 CPU / Wi-Fi 唤醒锁，并提供一键「保持唤醒」与「后台保活设置」。正常覆盖升级 APK 时自动识别包更新时间并平滑进入校验与升级；仅在真正异常崩溃或存储中断时展示居中恢复页，且绝不重放未完成的命令或模型请求。若 Android [回收 WebView 渲染进程](https://developer.android.com/develop/ui/views/layout/webapps/managing-webview)，点按**重试**或重新加载开发页即可恢复，不中断后台服务与终端。
 
 | 快捷键 | 操作 |
 | --- | --- |
-| Ctrl + Alt + 1 / 2 / 3 | 按可见顺序选择面板 |
-| Ctrl + Shift + T / W / L | 新建终端 / 关闭终端 / 窗口列表 |
-| Ctrl + Tab / Ctrl + Shift + Tab | 下一个 / 上一个终端窗口 |
-| Ctrl + PageDown / Ctrl + PageUp | 下一个 / 上一个终端窗口 |
-| Ctrl + Shift + C / V | 在终端复制选区 / 粘贴 |
-| Ctrl + Shift + I | 在当前终端切换命令输入和文字输入 |
-| Ctrl + S / Ctrl + F | 编辑器保存 / 查找 |
-| PageUp / PageDown | 切换图片或 PDF 页面 |
-| Ctrl + 加号 / 减号 / 0 | 终端字号放大 / 缩小 / 重置，或预览缩放 / 适应屏幕 |
+| `Ctrl + Alt + 1 / 2 / 3` | 按可见顺序切换 文件 / 开发 / 终端 面板 |
+| `Ctrl + Shift + T / W / L` | 新建终端 / 关闭当前终端 / 开关窗口列表 |
+| `Ctrl + Tab` / `Ctrl + Shift + Tab` | 下一个 / 上一个终端窗口 |
+| `Ctrl + PageDown` / `Ctrl + PageUp` | 下一个 / 上一个终端窗口 |
+| `Ctrl + Shift + C / V` | 终端复制选区 / 粘贴 |
+| `Ctrl + Shift + I` | 在当前终端切换文字输入（IME）与命令输入 |
+| `Ctrl + S` / `Ctrl + F` | 编辑器保存 / 查找（或搜索目录） |
+| `PageUp` / `PageDown` | 上一页 / 下一页图片或 PDF 页面 |
+| `Ctrl + 加号 / 减号 / 0` | 终端字号放大 / 缩小 / 重置，或预览缩放 / 适应屏幕 |
 
-终端默认启用支持中文输入法的文字输入模式，可在光标处直接内联预编辑并跟随定位候选栏，无需另开小框复制。可点按终端顶栏模式胶囊或按 Ctrl + Shift + I 将当前窗口切到纯命令输入，且不唤起厂商安全密码键盘。终端的 Ctrl 与左 Alt 快捷键会直接绕过输入法送达 Shell，同时保留 Ctrl + 空格、Ctrl + Shift 与右 Alt（AltGr）给输入法切换语言；屏幕粘滞 Ctrl/Alt 与 TUI 扩展键（Esc、Tab、S-Tab、Home、End、PgUp、PgDn 与方向键）点击不抢占输入焦点，适配 `tmux`、`btop`、`nvim` 等复杂终端界面。系统常驻前台通知会实时更新准备进度、活跃终端数与后台唤醒状态，在准备或存储维护期间自动持有 CPU 与 Wi-Fi 唤醒锁，并在通知栏与菜单提供一键「保持唤醒」与「后台保活设置」。通过常驻通知或菜单中的「停止」结束本机服务和终端。运行中覆盖升级 APK 时会自动识别包更新时间并平滑进入校验与升级流程，不误报中断；仅在真正意外崩溃或存储操作中断时展示恢复卡片，且绝不重放命令或模型请求。
-
+<a id="storage-and-updates"></a>
 ## 存储与更新
 
-打开**设置 → 通用 → 存储管理**。用量按可读取的文件大小估算。清理临时数据会保留项目、对话、账号和系统备份。旧备份可单独确认删除。
+测试 APK 适用于 Android 9 及以上 `arm64-v8a` 设备的主用户。安装和首次展开建议预留 **3 GB** 可用空间，备份和项目另需额外空间。打开 **设置 → 通用 → 存储管理** 可查看可读取文件占用、清理临时数据（保留项目、对话、账号与已保存系统）及逐项管理本机备份。
 
-请选择可读写的保存位置。导出加密 ZIP 或系统镜像时，DSHU 会先关闭文件，再重新打开，核对文件长度和 SHA-256 是否与写出的内容一致。校验失败时，请保留本机资料，换一个位置重新导出。校验只覆盖文档提供方返回的副本。使用云盘时，换设备前还要确认同步已完成。
+- **写后回读校验**：导出加密 ZIP 或 `.dshu` 系统镜像时，DSHU 会先关闭目标文档再重新打开，核对长度与 SHA-256 与写出数据完全一致；若文档提供方回读异常会明确报错提示保留本地资料并更换位置导出。
+- **平滑原地升级**：普通应用更新复用已安装的 Fedora 系统；仅当内置根文件系统或软件包清单更新时，才在独立新目录完成离线事务（arm64 遇到含 OpenSSL 4.0.3 的基础镜像时仅在事务期启用通用指令并保持 RPM 签名校验）、运行自检通过后再原子切换，旧系统完整保留。若升级失败，可在启动失败页进入 **存储管理 → 沿用已安装的 Fedora** 恢复旧环境。覆盖安装需相同应用标识与签名密钥；卸载会删除本机应用私有数据。
 
-普通应用更新复用已安装的系统。如果内置系统或软件包清单发生变化，应用会在副本中完成更新，验证后再切换，并保留之前的系统。重建内置系统也会保留旧版本。开发服务程序、Fedora 系统和共享主目录分开保存。
+### 个人加密备份与恢复
 
-备份、导入或恢复过程中点按**停止**，应用会等当前操作完成再关闭服务。重新启动时会等待上次的服务和正在关闭的终端退出。若系统在存储操作期间强行停止了应用，请先检查系统、项目和本机备份，再点按**启动服务**。中断时导出的文件请丢弃并重新导出。启动时会清理遗留的临时副本，包括解密后的临时数据，保留当前主目录和已完成的备份。离线工具就绪后，若本机服务在两分钟内未提供连接地址，应用会停止这次启动并提示重试。
+选择 **个人备份与恢复 → 备份**，先妥善保存本次独立生成的恢复码（丢失无法找回），再选择应用外部保存加密 ZIP（`DSHU-home-v1.tar.gz` 加密封装）。恢复时选择 ZIP 并粘贴恢复码；归档包含共享主目录中的项目、对话、隐藏文件与可能的私钥，不含 WebView Cookie、运行中进程与 Fedora 系统包。
 
-如果更新软件包失败，可从启动失败页进入**存储管理**，点按**沿用已安装的 Fedora**，验证工具并启动原系统。沿用旧系统或恢复备份后，应用会保留该选择，等内置软件再次变化时再更新。覆盖安装 APK 需要相同的应用标识和签名密钥。卸载会删除本机应用数据。
+应用会先解包至新目录，逐项核对内层 tar 尾记录与 gzip 校验值，全部通过后通过 `renameat2(RENAME_EXCHANGE)` 原子交换新旧主目录；支持在「本机备份」中点按 **恢复此主目录** 换回。从早期测试包升级时请先在原设备覆盖安装，让应用自动迁移历史硬链接内容后再重新导出备份。
 
-### 项目和对话
+### Fedora 系统镜像
 
-选择**个人备份与恢复 → 备份**，单独保存恢复码，再选择应用之外的位置保存加密 ZIP。每次备份使用独立的恢复码，丢失后无法找回。在**恢复**中选择 ZIP 并粘贴对应的恢复码。只恢复自己信任的备份。主目录中包含隐藏文件、启动脚本，也可能有账号凭据和私钥。WebView 登录状态、面板偏好、运行中的进程和 Fedora 软件包不在个人备份中。
+**导出镜像** 生成包含已安装系统、软件包与系统配置的 `.dshu` 文件（不含共享主目录与对话，卸载前请另做个人备份）。镜像操作期间会先停止本机服务与全部终端窗口。导入时先校验头部格式、目标架构、大小与 SHA-256，在独立目录展开并验证关键程序通过后才切换，旧系统保留于「本机备份」可随时回滚。
 
-应用将备份解包到新目录，检查内层归档的结束记录和 gzip 校验值。检查通过后才会一次性交换新旧主目录。选择本机备份中的**恢复此主目录**可换回。如果设备不支持目录交换，现有主目录会保留。确认项目和对话无误后再删除旧备份。
-
-从早期测试包升级时，请先在原设备上覆盖安装。应用会把旧系统中代存的会话和附件内容复制回主目录，再启动服务。重新导出个人备份后再换设备。旧 ZIP 如果只含指向原设备的链接，恢复会停止，不能用缺少内容的链接替换现有资料。清理旧系统前还会检查当前和已保存的主目录是否仍引用它。
-
-### Fedora 系统
-
-**导出镜像**生成 `.dshu` 文件，包含已安装系统、软件包和系统配置。共享主目录、其中的项目和 DSHU 对话留在本机。卸载前请另行完成个人备份。镜像可能含有主目录以外的敏感文件，请妥善保管。只导入来源可信、处理器架构和 Fedora 系列匹配的 DSHU 镜像。摘要只能检测文件损坏，不能证明来源可信。
-
-镜像操作期间会停止本机服务和终端窗口，操作前请保存编辑并结束运行中的命令。导入时先检查格式、目标平台、大小和 SHA-256，再恢复到新目录并验证必要程序。可在「本机备份」中恢复之前的系统。
-
+<a id="build-and-verify"></a>
 ## 构建与验证
 
-准备 Python 3.11 以上版本、curl、支持 Linux 交叉编译的 Zig、JDK 21、Android SDK platform 36、build tools 35.0.0（或 36.0.0）和 NDK 28.2.13676358。设置 `ANDROID_HOME` 和 `JAVA_HOME`。Gradle 包装器会验证 Gradle 8.13。从仓库根目录运行以下命令。
+准备 Python 3.11+、curl、支持 Linux 交叉编译的 Zig、JDK 21、Android SDK platform 36、build tools 35.0.0（或 36.0.0）与 NDK 28.2.13676358，设置 `ANDROID_HOME` 与 `JAVA_HOME`。Gradle Wrapper 会校验 Gradle 8.13。从仓库根目录执行：
 
 ```sh
 pnpm install --frozen-lockfile
@@ -85,7 +177,7 @@ pnpm run build:android
 pnpm run build:check
 ```
 
-测试包位于 `apps/android/app/build/outputs/apk/candidate/app-candidate.apk`，关闭调试并使用本机 Android 调试密钥签署。以下测试请使用隔离的 x86_64 模拟器。测试会创建项目、切换并恢复测试系统、启停服务和终端。将 `emulator-5596` 替换成 `adb devices` 显示的设备序列号。Windows 使用 `gradlew.bat`。
+候选非调试包输出在 `apps/android/app/build/outputs/apk/candidate/app-candidate.apk`（关闭调试、使用本机 Android 调试密钥签署）。以下仪器测试请在隔离的 `x86_64` 模拟器上运行（将 `emulator-5596` 替换为 `adb devices` 序列号，Windows 使用 `gradlew.bat`）：
 
 ```sh
 python apps/android/runtime/prepare.py --abi x86_64
@@ -96,14 +188,15 @@ adb -s emulator-5596 install -r -t app/build/outputs/apk/androidTest/debug/app-d
 cd ../..
 ```
 
-全新模拟器上先启动应用。若出现通知权限提示，选择允许或拒绝，避免系统弹窗接收测试输入。通过应用菜单停止服务后，在仓库根目录运行以下命令。脚本核对测试总数、逐项结果和结束状态。即使 `adb` 返回成功，失败、跳过、零用例或中途中断都会使检查失败。
+全新模拟器上先启动一次应用并处理通知权限弹窗，在应用内停止服务后执行：
 
 ```sh
 pnpm run test:android:device -- --serial emulator-5596
 ```
 
-[prepare.py](runtime/prepare.py) 校验 [Android 启动组件](runtime/termux.lock)、[Fedora 基础镜像](runtime/fedora.py)与 [RPM 清单](runtime/fedora.lock)。脚本交叉编译 Android 伪终端和 Linux 文件锁，并校验 APK 载荷与原生库对齐。设置 `DSHU_ANDROID_CACHE` 可复用已校验的下载。只有已准备过相同 ABI、仅更新 Web 或 Host 构建文件时才可使用 `--host-only`。开源组件见[第三方声明](NOTICES.md)。
+[prepare.py](runtime/prepare.py) 校验 [Android 启动组件](runtime/termux.lock)、[Fedora 基础镜像](runtime/fedora.py) 与 [RPM 清单](runtime/fedora.lock)，交叉编译 Android 伪终端与 Linux 文件锁并检查 ELF 16 KiB 页对齐与 `GNU_RELRO`；设置 `DSHU_ANDROID_CACHE` 可复用已校验下载，`--host-only` 仅在同 ABI 已准备过且只改动 Web/Host 构建产物时使用。完整开源组件与许可见 [第三方声明](NOTICES.md)。
 
+<a id="limitations"></a>
 ## 限制
 
-应用使用重定位后的私有 Termux 启动组件运行 PRoot，交互终端和 Web Host 统一使用 Fedora。[PRoot](https://github.com/termux/proot-distro) 在用户空间转换路径，共用 Android 内核和应用权限。大量文件操作可能较慢，不支持完整 systemd、内核模块、Docker 守护进程或特权挂载。请勿依靠它隔离不可信程序。Android 可能回收后台进程。本机不提供桌面操控、Landlock、Frida 和 Kuna。工作区联动需要较新的系统 WebView。原生界面提供中文和英文，Web 客户端内置中英文，安装语言包后可再启用六种语言。
+应用通过重定位的私有 Termux 组件运行 [PRoot](https://github.com/termux/proot-distro)，在用户空间转换路径并共享 Android 内核与应用权限。高频文件系统操作可能较慢，不支持完整 `systemd`、内核模块、Docker 守护进程或特权挂载，请勿将其作为隔离不可信程序的沙箱。Android 仍可能在极端内存压力下回收后台进程。本机不提供桌面操控（Computer Use）、Landlock、Frida 与 Kuna。工作区联动需要较新版本的系统 WebView；内核低于 Linux 4.8 时 PRoot 自动切回完整跟踪模式。原生界面提供中文与英文，Web 客户端内置中英文，安装语言包后可扩展至八种语言。
