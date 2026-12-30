@@ -1,0 +1,19 @@
+序号	上游提交	上游标题	结论	DSHU 提交	理由
+1	b5282842fd7228dfff989f1f1157c44cf346d9b0	test(web): let the header fold read the short scroll before the long one	跳过		上游 Web 端到端测试脚本依赖未引入的界面布局调整，保持当前测试桩。
+2	e9ea223c09b36d2756b133fa4e4ad516fff2a8c0	test(web): wait for responsive layout before reading test state	跳过		上游连接器端到端测试调整对应未引入的插件页改版，保留 DSHU 当前布局与测试。
+3	7e948e141f17a51115c0f483154c3a5b7b5f3269	fix(fs): default new text files to 0644 subject to the host umask	引入	329026f7bdf81471afdf34cc87b8e4d7323f6e8a	POSIX 下新建文本文件改请求 0644 并受宿主 umask 限制，二进制写入保持 0600，保留替换与移动权限位；未携带上游远端执行宿主包。
+4	94868602dcd837a9f7321853e37c8bc133f3f704	docs(fs): flag implicit file creation permissions for refactoring	引入	329026f7bdf81471afdf34cc87b8e4d7323f6e8a	在共享文件写入实现中标注隐式创建权限的后续重构提示。
+5	7e08f1ad5ac39dc0c808fd2982120f8dbc06028b	docs(fs): explain host masks and private workspace files	引入	329026f7bdf81471afdf34cc87b8e4d7323f6e8a	补充 POSIX umask 与私有工作区目录说明、包文档及双语一致记录。
+6	718b76400132461b3eaa47ea48a5f4718b8b2335	feat(ci): emit structured CI evidence as workflow artifacts (#10744)	跳过		上游 GitHub Actions 证据产物工作流与本仓库发布通道独立，不并入。
+7	4a4f842f87baf3d7ba2ced58fe4c8930807115e7	test(bench): gate transcript restyles in Web, macOS and Windows layouts	跳过		依赖 0.4.0-rc.1 阶段已推迟的长会话样式重算与布局基准整组变更，留待后续专项验收。
+8	3df96e0e6ea02eb1015d40b9ae43bea774e4ab76	perf(ui-layout): stop macOS window clearance before the transcript	跳过		依赖 0.4.0-rc.1 阶段已推迟的长会话样式重算与布局基准整组变更，留待后续专项验收。
+9	37692d7ccc21d4e8594d41da1535f8306a117d29	perf(ui-layout): localize Windows caption menu and fullscreen offsets	跳过		依赖 0.4.0-rc.1 阶段已推迟的长会话样式重算与布局基准整组变更，留待后续专项验收。
+10	40a2fc45c86e448c75fa2f0cc52ed175866ea42c	perf(ui-sidebar-right): avoid replaying a hidden single-pane slide on resize	跳过		依赖 0.4.0-rc.1 阶段已推迟的长会话样式重算与布局基准整组变更，留待后续专项验收。
+11	a6d7cfef8222e6004ac2cb8afa6754d033854fe9	fix(ui-sidebar): keep Windows caption controls in the sidebar style scope	引入	329026f7bdf81471afdf34cc87b8e4d7323f6e8a	将 Windows 标题栏样式收敛到侧栏样式作用域，保留本地折叠菜单偏移与移动端横屏侧栏适配。
+12	49f2f406f715069a1eb4e5a52e32ad9864a88df8	test(bench): track residual sidebar work separately by platform	跳过		依赖 0.4.0-rc.1 阶段已推迟的长会话样式重算与布局基准整组变更，留待后续专项验收。
+13	56dd8b421c480ba682cc04fa3e86022215bc6dd8	docs(guidelines): show how to limit the scope of style recalculation	跳过		与已推迟的整组布局样式重算基准配套，留待整组回归复测后统一引入。
+14	11137200db07bbc46b78ae75f459212710f41343	test(web): keep caption checks on the default sidebar configuration	跳过		与已推迟的 Windows 标题栏菜单布局重算改动配套，保留当前窗口拖动测试配置。
+15	32d9bf642349defe65bf9eb7289e2be7f304b9a6	release(dsh): 0.4.0-rc.2	引入	29e5032695c5eebf09a478c75b160ebf92a5046e	同步全部 471 项内核包版本声明至 0.4.0-rc.2，桌面与 CLI 产品版本更新为 2026.12.30.0，保持 DSHU 独立版本与发布渠道。
+16	4658d04fa51481cf46c7c293c2d197ad1c13c31e	docs(release): move new file permissions guide to rc.2	引入	329026f7bdf81471afdf34cc87b8e4d7323f6e8a	按 rc.2 位置收录新建文本文件权限变更的中英双语升级指南。
+17	6e0918fa19977863ceef5e5250e952fcf6fa36db	fix(ui-chat): enable turn-tail branch action on durably closed turns with trailing work	引入	329026f7bdf81471afdf34cc87b8e4d7323f6e8a	对已持久关闭且带有后续工具调用、转向输入或中止思考的回合开放回合尾分支操作，仅对崩溃中断回合保持不可用。
+18	162be11516aff0286e3a59779da69a2012f12d22	docs(ui-chat): align branchUnavailable JSDoc with crash-interrupted turn gating	引入	329026f7bdf81471afdf34cc87b8e4d7323f6e8a	同步 `branchUnavailable` JSDoc 与崩溃中断回合判定条件。

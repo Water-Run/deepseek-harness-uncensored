@@ -1,0 +1,91 @@
+{
+  "source": "introduced",
+  "tag": "dsh-v0.4.0-rc.2",
+  "upstream": "https://github.com/deepseek-ai/deepseek-harness.git",
+  "base": "29eacede0b60be1d4943f53ab40854d55a207ffd",
+  "previousBase": "a27af8b2726eccfcbdbffc1c79b5100248bb81bc",
+  "introduced": [
+    {
+      "commit": "7e948e141f17a51115c0f483154c3a5b7b5f3269",
+      "downstream": "329026f7bdf81471afdf34cc87b8e4d7323f6e8a",
+      "reason": "POSIX 下新建文本文件改请求 0644 并受宿主 umask 限制，二进制写入保持 0600，保留替换与移动权限位；未携带上游远端执行宿主包。"
+    },
+    {
+      "commit": "94868602dcd837a9f7321853e37c8bc133f3f704",
+      "downstream": "329026f7bdf81471afdf34cc87b8e4d7323f6e8a",
+      "reason": "在共享文件写入实现中标注隐式创建权限的后续重构提示。"
+    },
+    {
+      "commit": "7e08f1ad5ac39dc0c808fd2982120f8dbc06028b",
+      "downstream": "329026f7bdf81471afdf34cc87b8e4d7323f6e8a",
+      "reason": "补充 POSIX umask 与私有工作区目录说明、包文档及双语一致记录。"
+    },
+    {
+      "commit": "a6d7cfef8222e6004ac2cb8afa6754d033854fe9",
+      "downstream": "329026f7bdf81471afdf34cc87b8e4d7323f6e8a",
+      "reason": "将 Windows 标题栏样式收敛到侧栏样式作用域，保留本地折叠菜单偏移与移动端横屏侧栏适配。"
+    },
+    {
+      "commit": "32d9bf642349defe65bf9eb7289e2be7f304b9a6",
+      "downstream": "29e5032695c5eebf09a478c75b160ebf92a5046e",
+      "reason": "同步全部 471 项内核包版本声明至 0.4.0-rc.2，桌面与 CLI 产品版本更新为 2026.12.30.0，保持 DSHU 独立版本与发布渠道。"
+    },
+    {
+      "commit": "4658d04fa51481cf46c7c293c2d197ad1c13c31e",
+      "downstream": "329026f7bdf81471afdf34cc87b8e4d7323f6e8a",
+      "reason": "按 rc.2 位置收录新建文本文件权限变更的中英双语升级指南。"
+    },
+    {
+      "commit": "6e0918fa19977863ceef5e5250e952fcf6fa36db",
+      "downstream": "329026f7bdf81471afdf34cc87b8e4d7323f6e8a",
+      "reason": "对已持久关闭且带有后续工具调用、转向输入或中止思考的回合开放回合尾分支操作，仅对崩溃中断回合保持不可用。"
+    },
+    {
+      "commit": "162be11516aff0286e3a59779da69a2012f12d22",
+      "downstream": "329026f7bdf81471afdf34cc87b8e4d7323f6e8a",
+      "reason": "同步 branchUnavailable JSDoc 与崩溃中断回合判定条件。"
+    }
+  ],
+  "skipped": [
+    {
+      "commit": "b5282842fd7228dfff989f1f1157c44cf346d9b0",
+      "reason": "上游 Web 端到端测试脚本依赖未引入的界面布局调整，保持当前测试桩。"
+    },
+    {
+      "commit": "e9ea223c09b36d2756b133fa4e4ad516fff2a8c0",
+      "reason": "上游连接器端到端测试调整对应未引入的插件页改版，保留 DSHU 当前布局与测试。"
+    },
+    {
+      "commit": "718b76400132461b3eaa47ea48a5f4718b8b2335",
+      "reason": "上游 GitHub Actions 证据产物工作流与本仓库发布通道独立，不并入。"
+    },
+    {
+      "commit": "4a4f842f87baf3d7ba2ced58fe4c8930807115e7",
+      "reason": "依赖 0.4.0-rc.1 阶段已推迟的长会话样式重算与布局基准整组变更，留待后续专项验收。"
+    },
+    {
+      "commit": "3df96e0e6ea02eb1015d40b9ae43bea774e4ab76",
+      "reason": "依赖 0.4.0-rc.1 阶段已推迟的长会话样式重算与布局基准整组变更，留待后续专项验收。"
+    },
+    {
+      "commit": "37692d7ccc21d4e8594d41da1535f8306a117d29",
+      "reason": "依赖 0.4.0-rc.1 阶段已推迟的长会话样式重算与布局基准整组变更，留待后续专项验收。"
+    },
+    {
+      "commit": "40a2fc45c86e448c75fa2f0cc52ed175866ea42c",
+      "reason": "依赖 0.4.0-rc.1 阶段已推迟的长会话样式重算与布局基准整组变更，留待后续专项验收。"
+    },
+    {
+      "commit": "49f2f406f715069a1eb4e5a52e32ad9864a88df8",
+      "reason": "依赖 0.4.0-rc.1 阶段已推迟的长会话样式重算与布局基准整组变更，留待后续专项验收。"
+    },
+    {
+      "commit": "56dd8b421c480ba682cc04fa3e86022215bc6dd8",
+      "reason": "与已推迟的整组布局样式重算基准配套，留待整组回归复测后统一引入。"
+    },
+    {
+      "commit": "11137200db07bbc46b78ae75f459212710f41343",
+      "reason": "与已推迟的 Windows 标题栏菜单布局重算改动配套，保留当前窗口拖动测试配置。"
+    }
+  ]
+}
