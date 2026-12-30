@@ -159,9 +159,8 @@ internal class Development(
         pageReady = selected?.let { it.page != null && it.problem == null } == true,
         rightSidebarAvailable = rightSidebarAvailable,
     )
-    private var webDragging = false
-    private var gesturePending = false
-    private val clearGesturePending = Runnable { gesturePending = false }
+    private val touchGuard = WebTouchGestureGuard()
+    private val clearGesturePending = Runnable { touchGuard.onTimeout() }
     private var editorDialog = false
     private var overlayOpen = false
     private var fullscreenOverlayOpen = false
@@ -188,23 +187,26 @@ internal class Development(
         isRemote = isRemote,
         hasWebViewProblem = selected?.problem != null,
     )
-    val blocksSwipe get() = isRemote || webDragging || editorDialog || overlayOpen || fullscreenOverlayOpen || sidebarOpen || welcomeScene || loadingFullscreen
-    val awaitingGestureDecision get() = gesturePending && !isRemote && local?.page != null && !blocksSwipe
+    val blocksSwipe get() = isRemote || touchGuard.reserved || editorDialog || overlayOpen || fullscreenOverlayOpen || sidebarOpen || welcomeScene || loadingFullscreen
+    val awaitingGestureDecision get() = touchGuard.pending && !isRemote && local?.page != null && !blocksSwipe
 
     fun beginTouchCheck() {
         removeCallbacks(clearGesturePending)
         if (isRemote || local?.page == null || blocksSwipe) {
-            gesturePending = false
+            touchGuard.endTouch()
             return
         }
-        gesturePending = true
-        webDragging = false
+        touchGuard.beginTouch()
         postDelayed(clearGesturePending, 90L)
     }
 
-    override fun onDetachedFromWindow() {
+    fun endTouchCheck() {
         removeCallbacks(clearGesturePending)
-        gesturePending = false
+        touchGuard.endTouch()
+    }
+
+    override fun onDetachedFromWindow() {
+        endTouchCheck()
         super.onDetachedFromWindow()
     }
     private var state: HostState = HostState.Launching
@@ -799,14 +801,9 @@ internal class Development(
                 if (!mainFrame || page !== local?.page || value == null || value.length > 1024 * 1024) return@addWebMessageListener
                 val data = try { JSONObject(value) } catch (invalid: org.json.JSONException) { return@addWebMessageListener }
                 when (data.optString("kind")) {
-                    "gesture" -> {
-                        if (data.optBoolean("down")) {
-                            removeCallbacks(clearGesturePending)
-                            gesturePending = false
-                            webDragging = data.optBoolean("reserved")
-                        } else if (!gesturePending) {
-                            webDragging = false
-                        }
+                    "gesture" -> if (data.optBoolean("down")) {
+                        removeCallbacks(clearGesturePending)
+                        touchGuard.onWebDown(data.optBoolean("reserved"))
                     }
                     "editor" -> editorDialog = data.optBoolean("open")
                     "overlay" -> overlayOpen = data.optBoolean("open")
@@ -887,9 +884,7 @@ internal class Development(
                     target.contentReady = false
                     clearWorkspaces()
                     settingsPort = null
-                    removeCallbacks(clearGesturePending)
-                    gesturePending = false
-                    webDragging = false
+                    endTouchCheck()
                     editorDialog = false
                     overlayOpen = false
                     fullscreenOverlayOpen = false
@@ -1054,20 +1049,18 @@ internal class Development(
                         });
                         bootObserver.observe(bootRoot, {childList:true, subtree:true});
                       }
-                      const gesture = (reserved, down) => DshuWorkspace.postMessage(JSON.stringify({kind: 'gesture', reserved, down}));
+                      const gesture = (reserved) => DshuWorkspace.postMessage(JSON.stringify({kind: 'gesture', reserved, down: true}));
                       const reserveFromEvent = event => {
                         const reserved = event.composedPath().some(node => node instanceof Element && (
                           node.matches('input,textarea,pre,table,[contenteditable=true],[role=slider],[draggable=true],[data-checkpoint-id]') ||
-                          (node.scrollWidth > node.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(node).overflowX))
+                          (node.scrollWidth > node.clientWidth + 1 && /auto|scroll|overlay/.test(getComputedStyle(node).overflowX))
                         ));
-                        gesture(reserved || !getSelection().isCollapsed, true);
+                        gesture(reserved || !getSelection().isCollapsed);
                       };
                       document.addEventListener('touchstart', reserveFromEvent, {passive:true,capture:true});
                       document.addEventListener('pointerdown', event => {
                         if (event.pointerType !== 'mouse') reserveFromEvent(event);
                       }, {passive:true,capture:true});
-                      for (const name of ['touchend','touchcancel','pointerup','pointercancel'])
-                        document.addEventListener(name, () => gesture(false, false), {passive:true,capture:true});
                       new MutationObserver(publish).observe(document.body, {
                         attributes: true, attributeFilter: ['data-ds-dark-theme','data-dsh-mode']
                       });
@@ -1142,7 +1135,7 @@ internal class Development(
         if (local === target) {
             clearWorkspaces()
             settingsPort = null
-            webDragging = false
+            endTouchCheck()
             editorDialog = false
             overlayOpen = false
             fullscreenOverlayOpen = false
@@ -1245,6 +1238,41 @@ internal fun shouldHideTopBarForDevelopStatus(
     isRemote: Boolean,
     hasWebViewProblem: Boolean,
 ): Boolean = loadingVisible || (!isRemote && statusVisible && !hasWebViewProblem)
+
+/**
+ * Tracks whether the active touch in the local WebView started inside a horizontally scrollable
+ * or interactive element. Touch start and end stay on Android's native touch stream so Blink's
+ * mid-scroll pointercancel and touchcancel events cannot clear a reservation mid-swipe.
+ */
+internal class WebTouchGestureGuard {
+    private var active = false
+    var pending = false
+        private set
+    var reserved = false
+        private set
+
+    fun beginTouch() {
+        active = true
+        pending = true
+        reserved = false
+    }
+
+    fun onWebDown(isReserved: Boolean) {
+        if (!active) return
+        pending = false
+        if (isReserved) reserved = true
+    }
+
+    fun onTimeout() {
+        pending = false
+    }
+
+    fun endTouch() {
+        active = false
+        pending = false
+        reserved = false
+    }
+}
 
 /** Accept an explicit HTTPS origin or a private IPv4 HTTP desktop address. */
 internal fun desktopAddress(text: String): Uri? {

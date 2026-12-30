@@ -60,7 +60,7 @@ The first launch unpacks the system and its tools, which usually takes 2 to 5 mi
 | Languages and compilers | Node.js 24, Python 3.15 (`pip`, `uv`, `ruff`), GCC / G++, Rust, Go, Zig, Nim, Ruby, Lua / LuaJIT |
 | Building and debugging | CMake, Ninja, Make, `just`, `ccache`, GDB |
 | Databases | SQLite, Valkey (Redis-compatible), PostgreSQL and MariaDB / MySQL clients |
-| Editing and command line | Neovim, `tmux`, `git`, `lazygit`, `ripgrep`, `fd`, `fzf`, `bat`, `eza`, `jq`, `yq`, `btop`, `fastfetch`, `ssh` |
+| Editing and command line | Neovim, `micro`, `tmux`, `git`, `lazygit`, `ripgrep`, `fd`, `fzf`, `bat`, `eza`, `jq`, `yq`, `btop`, `fastfetch`, `ssh` |
 
 Fedora runs with ordinary app permissions through [PRoot](https://github.com/termux/proot-distro). PRoot and the terminal view come from the Termux project and live in DSHU's own directory, so an existing Termux installation is not affected.
 

@@ -144,4 +144,36 @@ class DevelopmentRecoveryTest {
             fullscreenOverlay = false, pageReady = false, rightSidebarAvailable = true,
         ))
     }
+
+    @Test fun webTouchGestureGuardKeepsHorizontalScrollReservationUntilNativeTouchEnds() {
+        val guard = WebTouchGestureGuard()
+        assertFalse(guard.pending)
+        assertFalse(guard.reserved)
+
+        guard.beginTouch()
+        assertTrue(guard.pending)
+        assertFalse(guard.reserved)
+
+        // Touch inside horizontally scrollable skill-catalog reserves the whole gesture.
+        guard.onWebDown(isReserved = true)
+        assertFalse(guard.pending)
+        assertTrue(guard.reserved)
+
+        // A secondary event during the same touch cannot downgrade an active reservation.
+        guard.onWebDown(isReserved = false)
+        assertTrue(guard.reserved)
+
+        // Timeout cannot clear an already-reserved horizontal scroll.
+        guard.onTimeout()
+        assertTrue(guard.reserved)
+
+        // Only native ACTION_UP / ACTION_CANCEL clears the reservation.
+        guard.endTouch()
+        assertFalse(guard.pending)
+        assertFalse(guard.reserved)
+
+        // Stale IPC arriving after the finger already lifted must not poison the next swipe.
+        guard.onWebDown(isReserved = true)
+        assertFalse(guard.reserved)
+    }
 }

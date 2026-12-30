@@ -20,13 +20,10 @@ internal class WindowList(
     private val open: () -> Unit,
     private val select: (TerminalSession) -> Unit,
     private val actions: (View, TerminalSession) -> Unit,
-    private val toolbox: () -> Unit,
 ) : LinearLayout(context) {
     private val title = context.row()
     private val headerDivider = View(context)
     private val items = context.column()
-    private val footerDivider = View(context)
-    private val footer = context.column()
     private val scroll = ScrollView(context).apply { addView(items) }
     private var titleHeightDp = 56
 
@@ -35,8 +32,6 @@ internal class WindowList(
         item(title)
         item(headerDivider, FILL, context.dp(1))
         item(scroll, FILL, 0, 1f)
-        item(footerDivider, FILL, context.dp(1))
-        item(footer)
     }
 
     fun setTitleHeightDp(heightDp: Int) {
@@ -45,17 +40,20 @@ internal class WindowList(
         title.layoutParams.height = context.dp(titleHeightDp)
     }
 
-    fun render(pool: Sessions?, palette: Palette, closeable: Boolean = false, onClose: () -> Unit = {}) {
+    fun render(
+        pool: Sessions?,
+        palette: Palette,
+        closeable: Boolean = false,
+        closeIconRes: Int = R.drawable.ic_close,
+        onClose: () -> Unit = {},
+    ) {
         setBackgroundColor(palette.surface)
         headerDivider.setBackgroundColor(palette.hairline)
-        footerDivider.setBackgroundColor(palette.hairline)
         title.layoutParams.height = context.dp(titleHeightDp)
         title.setPadding(context.dp(18), 0, context.dp(6), 0)
         title.removeAllViews()
         items.removeAllViews()
         items.setPadding(context.dp(12), context.dp(12), context.dp(12), context.dp(12))
-        footer.removeAllViews()
-        footer.setPadding(context.dp(12), context.dp(8), context.dp(12), context.dp(10))
 
         val heading = context.label(context.getString(R.string.windows), palette.ink, 16.5f).apply {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -68,7 +66,8 @@ internal class WindowList(
         }
         title.item(countBadge, WRAP)
         if (closeable) {
-            title.item(context.icon(R.drawable.ic_close, R.string.close, palette) { onClose() }.apply {
+            val descRes = if (closeIconRes == R.drawable.ic_sidebar) R.string.sidebar_toggle else R.string.close
+            title.item(context.icon(closeIconRes, descRes, palette) { onClose() }.apply {
                 imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
             }, WRAP)
         } else {
@@ -142,15 +141,6 @@ internal class WindowList(
                 setPadding(context.dp(8), context.dp(8), context.dp(8), context.dp(8))
             })
         }
-        val tools = context.button(context.getString(R.string.toolbox), palette, action = toolbox).apply {
-            gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            round(Color.TRANSPARENT, 10, ripple = true)
-            val mark = context.getDrawable(R.drawable.ic_file_code)?.mutate()
-            mark?.setTint(palette.minor)
-            setCompoundDrawablesRelativeWithIntrinsicBounds(mark, null, null, null)
-            compoundDrawablePadding = context.dp(10)
-        }
-        footer.item(tools)
     }
 
     fun rename(pool: Sessions, session: TerminalSession, palette: Palette) {

@@ -23,7 +23,7 @@ internal fun Context.showToolbox(palette: Palette, paths: RuntimePaths, insert: 
             "zoxide --version", "jq --help", "yq --version", "tokei --version", "hyperfine --version",
             "shfmt --version", "grep --help", "find --help", "sed --help", "gawk --version"),
         R.string.tools_terminal to listOf("fastfetch", "neofetch", "btop --version", "htop --version", "nvim --version",
-            "tmux -V", "ncdu --version", "duf --version", "lsof -v", "strace --version", "tree -L 2", "tig --version",
+            "micro --version", "tmux -V", "ncdu --version", "duf --version", "lsof -v", "strace --version", "tree -L 2", "tig --version",
             "nano --version", "vi --version", "patch --version", "7z i", "zstd --version", "tar --version",
             "zip -v", "unzip -v", "xz --version", "bc --version"),
         R.string.tools_linux to listOf("cat /etc/fedora-release", "dnf --version", "rpm -qa", "uname -m"),

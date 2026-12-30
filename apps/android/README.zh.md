@@ -60,7 +60,7 @@ DSHU 服务、智能体执行的命令和你打开的终端，都在同一套 Fe
 | 语言与编译 | Node.js 24、Python 3.15（`pip`、`uv`、`ruff`）、GCC / G++、Rust、Go、Zig、Nim、Ruby、Lua / LuaJIT |
 | 构建与调试 | CMake、Ninja、Make、`just`、`ccache`、GDB |
 | 数据库 | SQLite、Valkey（兼容 Redis）、PostgreSQL 和 MariaDB / MySQL 客户端 |
-| 编辑与命令行 | Neovim、`tmux`、`git`、`lazygit`、`ripgrep`、`fd`、`fzf`、`bat`、`eza`、`jq`、`yq`、`btop`、`fastfetch`、`ssh` |
+| 编辑与命令行 | Neovim、`micro`、`tmux`、`git`、`lazygit`、`ripgrep`、`fd`、`fzf`、`bat`、`eza`、`jq`、`yq`、`btop`、`fastfetch`、`ssh` |
 
 Fedora 靠 [PRoot](https://github.com/termux/proot-distro) 在普通应用权限下运行。PRoot 和终端控件来自 Termux 项目，都装在 DSHU 自己的目录里，手机上已有的 Termux 不受影响。
 

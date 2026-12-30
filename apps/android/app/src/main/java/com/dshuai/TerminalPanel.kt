@@ -11,6 +11,7 @@ import android.graphics.Typeface
 import android.view.HapticFeedbackConstants
 import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import android.view.KeyCharacterMap
@@ -40,6 +41,8 @@ internal class TerminalPanel(
     private val drawer = FrameLayout(context)
     private val preferences = context.getSharedPreferences("terminal", Context.MODE_PRIVATE)
     private var pinned = false
+    private var sidebarCollapsed = preferences.getBoolean("sidebarCollapsed", false)
+    private var sidebarAnim: android.animation.ValueAnimator? = null
     private var sideKeys = false
     private var chrome = terminalChromeSpec(widthDp = 400, heightDp = 640, hasSessions = false, hasCurrent = false)
     private var displayDensity = resources.displayMetrics.densityDpi
@@ -47,7 +50,7 @@ internal class TerminalPanel(
         hideWindows()
         sessions?.select(session)
         focusTerminal()
-    }, ::options, ::tools)
+    }, ::options)
     private var directoryLabel: android.widget.TextView? = null
     private var statusDot: View? = null
     private var windowCount: View? = null
@@ -109,6 +112,7 @@ internal class TerminalPanel(
     var onChromeChanged: () -> Unit = {}
     val isSidebarPinned get() = pinned
     val isDrawerOpen get() = !pinned && drawerActive
+    val isWindowsOpen get() = if (pinned) !sidebarCollapsed else drawerActive
     val hasOptionsMenu get() = sessions?.current != null
     val blocksSwipe get() = terminal.isSelectingText || isDrawerVisible(drawer) ||
         terminal.mEmulator?.let { it.isAlternateBufferActive || it.isMouseTrackingActive } == true
@@ -132,12 +136,16 @@ internal class TerminalPanel(
         val chromeChanged = spec != chrome
         chrome = spec
         if (pinChanged) {
+            sidebarAnim?.cancel()
+            sidebarAnim = null
             closeDrawer(drawer, false)
             pinned = spec.pinSidebar
             (windows.parent as? android.view.ViewGroup)?.removeView(windows)
             if (pinned) sidebar.item(windows, FILL, FILL) else drawer.addView(windows)
-            sidebar.visibility = if (pinned) VISIBLE else GONE
-            sidebarDivider.visibility = if (pinned) VISIBLE else GONE
+            val showPinned = pinned && !sidebarCollapsed
+            sidebar.layoutParams.width = if (showPinned) context.dp(264) else 0
+            sidebar.visibility = if (showPinned) VISIBLE else GONE
+            sidebarDivider.visibility = if (showPinned) VISIBLE else GONE
             refresh()
             post { onChromeChanged() }
         }
@@ -182,7 +190,9 @@ internal class TerminalPanel(
         super.onConfigurationChanged(newConfig)
         if (newConfig.densityDpi == displayDensity) return
         displayDensity = newConfig.densityDpi
-        sidebar.layoutParams.width = context.dp(264)
+        sidebarAnim?.cancel()
+        sidebarAnim = null
+        sidebar.layoutParams.width = if (pinned && !sidebarCollapsed) context.dp(264) else 0
         sidebarDivider.layoutParams.width = context.dp(1)
         drawer.layoutParams.width = context.dp(324)
         tabs.layoutParams.height = context.dp(chrome.headerHeightDp)
@@ -309,6 +319,8 @@ internal class TerminalPanel(
     }
 
     override fun onDetachedFromWindow() {
+        sidebarAnim?.cancel()
+        sidebarAnim = null
         viewTreeObserver.removeOnGlobalLayoutListener(imeLayoutListener)
         super.onDetachedFromWindow()
     }
@@ -331,7 +343,14 @@ internal class TerminalPanel(
         val imm = context.getSystemService(InputMethodManager::class.java) ?: return
         val currentlyVisible = ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime()) ?: imeVisible
         if (currentlyVisible) {
+            val window = (context as? android.app.Activity)?.window
+            if (window != null) {
+                WindowCompat.getInsetsController(window, terminal).hide(WindowInsetsCompat.Type.ime())
+            }
             imm.hideSoftInputFromWindow(terminal.windowToken, 0)
+            rootView?.windowToken?.let { token ->
+                if (token != terminal.windowToken) imm.hideSoftInputFromWindow(token, 0)
+            }
         } else {
             terminal.requestFocus()
             imm.showSoftInput(terminal, InputMethodManager.SHOW_IMPLICIT)
@@ -339,8 +358,59 @@ internal class TerminalPanel(
         postDelayed({ syncImeState() }, 180L)
     }
 
+    private fun setSidebarCollapsed(collapsed: Boolean, animate: Boolean) {
+        if (sidebarCollapsed == collapsed) return
+        sidebarCollapsed = collapsed
+        preferences.edit().putBoolean("sidebarCollapsed", collapsed).apply()
+        sidebarAnim?.cancel()
+        sidebarAnim = null
+        val targetWidth = if (collapsed) 0 else context.dp(264)
+        if (!collapsed) {
+            windows.render(sessions, palette, closeable = true, closeIconRes = R.drawable.ic_sidebar) { toggleWindows() }
+            sidebar.visibility = VISIBLE
+            sidebarDivider.visibility = VISIBLE
+        }
+        val finish = {
+            sidebar.layoutParams.width = targetWidth
+            sidebar.visibility = if (collapsed) GONE else VISIBLE
+            sidebarDivider.visibility = if (collapsed) GONE else VISIBLE
+            sidebar.requestLayout()
+            layoutExitBanner(width)
+            showKeys()
+            terminal.post { terminal.updateSize() }
+        }
+        if (!animate || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            finish()
+        } else {
+            val startWidth = if (sidebar.visibility == VISIBLE) sidebar.layoutParams.width.coerceAtLeast(0) else 0
+            sidebarAnim = android.animation.ValueAnimator.ofInt(startWidth, targetWidth).apply {
+                duration = 220L
+                interpolator = android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f)
+                addUpdateListener { anim ->
+                    sidebar.layoutParams.width = anim.animatedValue as Int
+                    sidebar.requestLayout()
+                }
+                addListener(object : android.animation.AnimatorListenerAdapter() {
+                    private var cancelled = false
+                    override fun onAnimationCancel(animation: android.animation.Animator) { cancelled = true }
+                    override fun onAnimationEnd(animation: android.animation.Animator) {
+                        sidebarAnim = null
+                        if (!cancelled) finish()
+                    }
+                })
+                start()
+            }
+        }
+        refresh()
+        onChromeChanged()
+    }
+
     fun toggleWindows() {
-        if (pinned || sessions == null) return
+        if (sessions == null) return
+        if (pinned) {
+            setSidebarCollapsed(!sidebarCollapsed, animate = true)
+            return
+        }
         if (isDrawerVisible(drawer)) {
             if (drawerActive) {
                 drawerActive = false
@@ -503,7 +573,7 @@ internal class TerminalPanel(
     }
 
     private fun layoutExitBanner(widthPx: Int) {
-        val availablePx = widthPx - if (pinned) context.dp(264) else 0
+        val availablePx = widthPx - if (pinned && !sidebarCollapsed) context.dp(264) else 0
         val singleRow = availablePx >= context.dp(480)
         if (singleRow == exitBannerCompactRow) return
         exitBannerCompactRow = singleRow
@@ -683,8 +753,10 @@ internal class TerminalPanel(
             hideWindows()
             return
         }
-        if (pinned || isDrawerVisible(drawer)) {
-            windows.render(sessions, palette, closeable = !pinned) { hideWindows() }
+        if (pinned && !sidebarCollapsed) {
+            windows.render(sessions, palette, closeable = true, closeIconRes = R.drawable.ic_sidebar) { toggleWindows() }
+        } else if (!pinned && isDrawerVisible(drawer)) {
+            windows.render(sessions, palette, closeable = true) { hideWindows() }
         }
         val dot = View(context).apply {
             val active = current != null && current.pid != -1 && current.isRunning
@@ -727,9 +799,9 @@ internal class TerminalPanel(
             label.contentDescription = context.getString(R.string.terminal_picker)
         }
         tabs.item(label, 0, FILL, 1f)
-        if (!pinned && (sessions?.items?.size ?: 0) > 1) {
+        if ((!pinned || sidebarCollapsed) && (sessions?.items?.size ?: 0) > 1) {
             val count = sessions?.items?.size ?: 0
-            tabs.item(context.button(count.toString(), palette, true) { showWindows() }.apply {
+            tabs.item(context.button(count.toString(), palette, true) { toggleWindows() }.apply {
                 windowCount = this
                 isFocusable = false
                 isFocusableInTouchMode = false
@@ -810,7 +882,6 @@ internal class TerminalPanel(
         sidebarDivider.setBackgroundColor(value.hairline)
         tabsDivider.setBackgroundColor(value.hairline)
         stripDivider.setBackgroundColor(value.hairline)
-        windows.render(sessions, value, closeable = !pinned) { hideWindows() }
         drawer.setBackgroundColor(value.surface)
         empty.removeAllViews()
         empty.item(context.label(context.getString(R.string.enter_terminal), value.minor), WRAP, context.dp(56))
@@ -839,7 +910,7 @@ internal class TerminalPanel(
     private fun showKeys(pageWidth: Int = width) {
         val savedScrollX = strip.scrollX
         keys.removeAllViews()
-        val available = pageWidth - if (pinned) context.dp(264) else 0
+        val available = pageWidth - if (pinned && !sidebarCollapsed) context.dp(264) else 0
         val cell = if (sideKeys) context.dp(48) else (available / 8).coerceIn(context.dp(40), context.dp(60))
         val top = context.row()
         val bottom = if (sideKeys) context.row() else top
@@ -940,7 +1011,7 @@ internal class TerminalPanel(
             TerminalShortcutAction.NEXT_WINDOW -> { sessions?.cycle(false); focusTerminal() }
             TerminalShortcutAction.NEW_WINDOW -> newWindow()
             TerminalShortcutAction.CLOSE_WINDOW -> sessions?.current?.let { closeTab(it) }
-            TerminalShortcutAction.TOGGLE_WINDOWS -> if (!hideWindows()) showWindows()
+            TerminalShortcutAction.TOGGLE_WINDOWS -> toggleWindows()
             TerminalShortcutAction.COPY -> copySelection()
             TerminalShortcutAction.PASTE -> paste()
             TerminalShortcutAction.TOGGLE_TEXT_INPUT -> toggleTextInput()

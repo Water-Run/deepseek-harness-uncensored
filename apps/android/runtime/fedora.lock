@@ -222,6 +222,8 @@ bde1b2f3d987dd494af8150003d1266b453d419f24d7b65bd3a273166cc5ae3b  mariadb-common
 b347f30951a3075d7a9d55b1ea45f800a429adc5918942e928c66b3f51f7589d  mariadb-connector-c-3.4.12-1.fc45.aarch64.rpm  mariadb-connector-c-3.4.12-1.fc45
 e4e5624ccd8ee4e6740dd64b8b9902accac8ef428a378a96ddac149fe4dd7be4  mariadb-connector-c-3.4.12-1.fc45.x86_64.rpm  mariadb-connector-c-3.4.12-1.fc45
 3be38727c1b0426380d23ee91e04ed3f0df4182307d3ef09d2f13c74d1cf59c4  mariadb-connector-c-config-3.4.12-1.fc45.noarch.rpm  mariadb-connector-c-3.4.12-1.fc45
+b9f15602003cd861bc435d280a6de67a733a8e01224658de6655fb79ced91eba  micro-2.0.15-3.fc45.aarch64.rpm  micro-2.0.15-3.fc45
+cd19f996db54449e455aaebbe24775db7d3576941e9c6e3c8ee660ef1ca6c8c2  micro-2.0.15-3.fc45.x86_64.rpm  micro-2.0.15-3.fc45
 96f533428ddbcbeac929a51d889f751c68715d0e3b6798ea16d2c9c600286924  mpdecimal-4.0.1-4.fc45.aarch64.rpm  mpdecimal-4.0.1-4.fc45
 27d5661e3734dde39a290698b56b510d8d03bf632585864f1c2f47c7a7f52d10  mpdecimal-4.0.1-4.fc45.x86_64.rpm  mpdecimal-4.0.1-4.fc45
 eee056c73e31ca0ab510ac499cb51aa7db36a4ee6183834e20609c545d02ee97  mtr-0.96-2.fc45.aarch64.rpm  mtr-0.96-2.fc45

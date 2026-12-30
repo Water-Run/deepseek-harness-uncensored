@@ -30,6 +30,7 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
     var onOffset: (Float) -> Unit = {}
     var canSwipe: (Int) -> Boolean = { true }
     var onTouchDown: ((Int) -> Unit)? = null
+    var onTouchEnd: (() -> Unit)? = null
     var waitForSwipeDecision: (Int) -> Boolean = { false }
     val wide get() = !compactLandscape && width >= context.dp(840)
     private var startX = 0f
@@ -162,6 +163,14 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
                 localX < child.width && localY < child.height && nestedScroll(child, localX, localY, direction)) return true
         }
         return false
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        val handled = super.dispatchTouchEvent(event)
+        if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            onTouchEnd?.invoke()
+        }
+        return handled
     }
 
     override fun onInterceptTouchEvent(event: MotionEvent): Boolean {

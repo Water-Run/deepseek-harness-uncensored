@@ -202,6 +202,7 @@ class MainActivity : ComponentActivity() {
                 else -> !files.blocksSwipe
             } }
             onTouchDown = { page -> if (page == 0) development.beginTouchCheck() }
+            onTouchEnd = { development.endTouchCheck() }
             waitForSwipeDecision = { page -> page == 0 && development.awaitingGestureDecision }
             onOffset = { tabs.position = it }
             onLayoutChanged = ::updatePanels
@@ -523,9 +524,11 @@ class MainActivity : ComponentActivity() {
                     minimumWidth = buttonWidth
                 }
             }
-            deck.active == 1 && ready && !terminal.isSidebarPinned -> {
-                val active = terminal.isDrawerOpen
-                icon(R.drawable.ic_menu, R.string.windows, palette) { terminal.toggleWindows() }.apply {
+            deck.active == 1 && ready -> {
+                val iconRes = if (terminal.isSidebarPinned) R.drawable.ic_sidebar else R.drawable.ic_menu
+                val descRes = if (terminal.isSidebarPinned) R.string.sidebar_toggle else R.string.windows
+                val active = terminal.isWindowsOpen
+                icon(iconRes, descRes, palette) { terminal.toggleWindows() }.apply {
                     imageTintList = android.content.res.ColorStateList.valueOf(if (active) palette.accent else palette.minor)
                     if (active) round(palette.selected, 10, ripple = true)
                     minimumHeight = dp(spec.tabHeightDp)
