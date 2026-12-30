@@ -211,7 +211,7 @@ it('reports native notice I/O failures before publishing the inventory', async (
 
 it('records nested notice texts for dsh-cua-macos (across versions) and pi-schema and flags missing nested notices', async () => {
   const root = fixture()
-  add(root, '@deepseek-ai/dsh-cua-macos', '@deepseek-ai/dsh-cua-macos', '0.4.0-rc.1', {
+  add(root, '@deepseek-ai/dsh-cua-macos', '@deepseek-ai/dsh-cua-macos', '0.4.0-rc.2', {
     'native/LICENSE.cua-driver': 'MIT Cua Driver',
     'native/LICENSE.computer-use-icon': 'ISC Lucide Icon',
   })

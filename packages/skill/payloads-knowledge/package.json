@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-skill-payloads-knowledge",
   "description": "Vendored PayloadsAllTheThings Markdown knowledge text with ranked search and single-article reads",
-  "version": "0.4.0-rc.1",
+  "version": "0.4.0-rc.2",
   "publishConfig": {
     "access": "public"
   },

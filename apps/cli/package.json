@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh",
   "description": "dsh CLI: profile launch, plugin management, and configuration inspection",
-  "version": "0.4.0-rc.1",
+  "version": "0.4.0-rc.2",
   "publishConfig": {
     "access": "public"
   },
@@ -202,5 +202,5 @@
   "engines": {
     "node": "^24.22.3 || >=26.13.1"
   },
-  "dshProductVersion": "2026.12.27.0"
+  "dshProductVersion": "2026.12.30.0"
 }
