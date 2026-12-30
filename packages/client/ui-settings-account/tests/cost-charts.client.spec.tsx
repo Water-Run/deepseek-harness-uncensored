@@ -247,3 +247,14 @@ it('closes step fills at the first non-null x', () => {
   const area = document.querySelector('svg path[opacity=".1"]')
   expect(area?.getAttribute('d')).toMatch(/^M300 .*H300Z$/u)
 })
+
+it('focuses the highest-count bucket by default when defaultFocus is peak', () => {
+  render(<CostPlot title="Histogram" mode="stack" defaultFocus="peak" format={value => String(value)} names={['Count']} points={[
+    { label: 'b0', values: [null] },
+    { label: 'b1', values: [6] },
+    { label: 'b2', values: [0] },
+  ]} />)
+  const slider = screen.getByRole('slider', { name: 'Histogram' })
+  expect(slider.getAttribute('aria-valuenow')).toBe('2')
+  expect(slider.getAttribute('aria-valuetext')).toContain('b1 Count 6')
+})

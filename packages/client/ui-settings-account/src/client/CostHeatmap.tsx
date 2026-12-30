@@ -139,11 +139,16 @@ export function CostHeatmap({
         event.preventDefault()
         select(Math.min(last, Math.max(0, next)))
       }}>
-      <table className={css.heatTable} aria-hidden="true">
+      <table className={css.heatTable} data-dense={width >= 12 ? 'true' : undefined} aria-hidden="true">
         <thead>
           <tr>
             <th className={css.heatCorner} />
-            {grid.columns.map((column, index) => <th key={index} scope="col" className={css.heatHead}>{column}</th>)}
+            {grid.columns.map((column, index) => (
+              <th key={index} scope="col" className={css.heatHead}
+                data-major={width >= 12 ? (index % 4 === 0 ? 'true' : 'false') : undefined}>
+                {column}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>

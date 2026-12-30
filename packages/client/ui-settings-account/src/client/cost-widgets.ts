@@ -56,7 +56,7 @@ export const COST_WIDGETS: readonly CostWidgetMeta[] = [
   { id: 'throughput', category: 'time', sizes: MEDIUM, defaultSize: 'M' },
   { id: 'latency', category: 'time', sizes: SMALL, defaultSize: 'S' },
   { id: 'cache-hit', category: 'time', sizes: MEDIUM, defaultSize: 'M' },
-  { id: 'by-origin', category: 'sessions', sizes: SMALL, defaultSize: 'S' },
+  { id: 'by-origin', category: 'sessions', sizes: SMALL, defaultSize: 'M' },
   { id: 'live-rate', category: 'sessions', sizes: SMALL, defaultSize: 'S' },
   { id: 'paused-sessions', category: 'sessions', sizes: SMALL, defaultSize: 'S' },
   { id: 'unavailable-sessions', category: 'sessions', sizes: SMALL, defaultSize: 'S' },

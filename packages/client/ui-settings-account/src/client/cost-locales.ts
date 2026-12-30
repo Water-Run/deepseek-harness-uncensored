@@ -208,6 +208,9 @@ export const costsEn = {
   'cost.mobileCharts': 'Charts & data',
   'cost.mobileStream': 'Live stream',
   'cost.filtersToggle': 'Filters',
+  'cost.tokensShort': 'tok',
+  'cost.editLayout': 'Edit',
+  'cost.doneEditing': 'Done',
 }
 
 /** Chinese cost report labels. */
@@ -420,6 +423,9 @@ export const costsZh: Record<keyof typeof costsEn, string> = {
   'cost.mobileCharts': '图表与数据',
   'cost.mobileStream': '实时流水',
   'cost.filtersToggle': '筛选',
+  'cost.tokensShort': 'tok',
+  'cost.editLayout': '编辑',
+  'cost.doneEditing': '完成',
 }
 
 /** Japanese cost report labels. */
@@ -632,6 +638,9 @@ export const costsJa: Record<keyof typeof costsEn, string> = {
   'cost.mobileCharts': 'グラフとデータ',
   'cost.mobileStream': 'ライブ明細',
   'cost.filtersToggle': 'フィルター',
+  'cost.tokensShort': 'tok',
+  'cost.editLayout': '編集',
+  'cost.doneEditing': '完了',
 }
 
 /** Spanish cost report labels. */
@@ -844,6 +853,9 @@ export const costsEs: Record<keyof typeof costsEn, string> = {
   'cost.mobileCharts': 'Gráficos y datos',
   'cost.mobileStream': 'Flujo en vivo',
   'cost.filtersToggle': 'Filtros',
+  'cost.tokensShort': 'tok',
+  'cost.editLayout': 'Editar',
+  'cost.doneEditing': 'Listo',
 }
 
 /** French cost report labels. */
@@ -1056,6 +1068,9 @@ export const costsFr: Record<keyof typeof costsEn, string> = {
   'cost.mobileCharts': 'Graphiques et données',
   'cost.mobileStream': 'Flux en direct',
   'cost.filtersToggle': 'Filtres',
+  'cost.tokensShort': 'tok',
+  'cost.editLayout': 'Modifier',
+  'cost.doneEditing': 'Terminé',
 }
 
 /** German cost report labels. */
@@ -1268,6 +1283,9 @@ export const costsDe: Record<keyof typeof costsEn, string> = {
   'cost.mobileCharts': 'Diagramme und Daten',
   'cost.mobileStream': 'Live-Verlauf',
   'cost.filtersToggle': 'Filter',
+  'cost.tokensShort': 'tok',
+  'cost.editLayout': 'Bearbeiten',
+  'cost.doneEditing': 'Fertig',
 }
 
 /** Russian cost report labels. */
@@ -1480,6 +1498,9 @@ export const costsRu: Record<keyof typeof costsEn, string> = {
   'cost.mobileCharts': 'Графики и данные',
   'cost.mobileStream': 'Лента в реальном времени',
   'cost.filtersToggle': 'Фильтры',
+  'cost.tokensShort': 'ток',
+  'cost.editLayout': 'Изменить',
+  'cost.doneEditing': 'Готово',
 }
 
 /** Portuguese cost report labels. */
@@ -1692,4 +1713,7 @@ export const costsPt: Record<keyof typeof costsEn, string> = {
   'cost.mobileCharts': 'Gráficos e dados',
   'cost.mobileStream': 'Fluxo em tempo real',
   'cost.filtersToggle': 'Filtros',
+  'cost.tokensShort': 'tok',
+  'cost.editLayout': 'Editar',
+  'cost.doneEditing': 'Concluir',
 }

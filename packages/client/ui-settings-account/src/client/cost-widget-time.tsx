@@ -48,7 +48,7 @@ export const WeekdayHeatmap = memo(function WeekdayHeatmap({ index, t }: CostWid
 /** Cost of every local hour of the day. */
 export const HourDistribution = memo(function HourDistribution({ index, t }: CostWidgetProps): ReactElement {
   if (index.totals().requests === 0) return <CostWidgetEmpty text={t('cost.widgetEmpty')} />
-  return <CostPlot mode="stack" hideTitle title={t('cost.widget.hour-distribution')} format={money} brief={briefMoney}
+  return <CostPlot mode="stack" defaultFocus="peak" hideTitle title={t('cost.widget.hour-distribution')} format={money} brief={briefMoney}
     names={[t('cost.cost')]}
     points={index.hours().map((total, hour) => ({ label: String(hour).padStart(2, '0') + ':00', values: [total.cost] }))} />
 })

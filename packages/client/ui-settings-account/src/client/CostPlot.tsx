@@ -27,6 +27,8 @@ interface PlotProps {
   mode?: 'stack' | 'line' | 'step'
   right?: { name: string; format: Format; brief?: Format; maximum?: number }
   mark?: string
+  /** Which point is focused before the reader hovers or moves with the keyboard. */
+  defaultFocus?: 'last' | 'peak'
   /** Leave the title out of the heading row; the read-out keeps its accessible name. */
   hideTitle?: boolean
   /** Controls sharing the title row. */
@@ -74,11 +76,32 @@ function stepAreaPath(points: CostPoint[], index: number, x: (i: number) => numb
   return result
 }
 
+/**
+ * Pick the non-empty peak point for non-chronological distributions such as histograms.
+ * @param points - Plotted buckets.
+ * @returns Index of the bucket with the largest total, or 0 when every bucket is empty.
+ */
+function peakIndex(points: readonly CostPoint[]): number {
+  let best = 0
+  let highest = -1
+  for (const [index, point] of points.entries()) {
+    const total = point.values.reduce<number>((sum, value) => sum + (value ?? 0), 0)
+    if (total > highest) {
+      highest = total
+      best = index
+    }
+  }
+  return best
+}
+
 /** @param props - Ordered series, units and translated labels. @returns A responsive plot with exact point values. */
-export function CostPlot({ title, points, names, format, brief = format, mode = 'stack', right, mark, hideTitle = false, children }: PlotProps) {
+export function CostPlot({
+  title, points, names, format, brief = format, mode = 'stack', right, mark, defaultFocus = 'last', hideTitle = false, children,
+}: PlotProps) {
   const [selected, select] = useState<number>()
   const last = points.length - 1
-  const focus = Math.min(selected ?? last, last)
+  const initialFocus = defaultFocus === 'peak' ? peakIndex(points) : last
+  const focus = Math.min(selected ?? initialFocus, last)
   const current = points[focus]
   if (!current) return null
   const start = points[0]?.x ?? 0, end = points[last]?.x ?? last

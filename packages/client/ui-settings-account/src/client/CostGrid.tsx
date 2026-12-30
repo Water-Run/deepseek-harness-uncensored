@@ -2,6 +2,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import type { CostWidgetPlacement } from '@deepseek-ai/dsh-costs/types'
+import { useMobileSheet } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { CostSegments } from './CostSegments.tsx'
 import type { CostLayoutState } from './cost-layout.ts'
@@ -136,7 +137,10 @@ const WidgetFrame = memo(function WidgetFrame({
  */
 export function CostGrid({ layout, render, failed, editable, change, preset, discard, t }: CostGridProps) {
   const gridRef = useRef<HTMLDivElement>(null)
+  const compactTouch = useMobileSheet()
   const [library, setLibrary] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const showEditChrome = !compactTouch || editing || library
   const [drag, setDrag] = useState<ActiveDrag | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const dragRef = useRef<ActiveDrag | null>(null)
@@ -276,7 +280,7 @@ export function CostGrid({ layout, render, failed, editable, change, preset, dis
   })
 
   const onPress = useCallback((event: ReactPointerEvent<HTMLElement>, id: string): void => {
-    if (!editable || event.button !== 0 || dragRef.current !== null || pendingRef.current !== null) return
+    if (!editable || !showEditChrome || event.button !== 0 || dragRef.current !== null || pendingRef.current !== null) return
     if (!startsDrag(event.target)) return
     const frame = event.currentTarget.closest<HTMLElement>('[data-widget-id]') ?? event.currentTarget
     const rect = frame.getBoundingClientRect()
@@ -284,7 +288,7 @@ export function CostGrid({ layout, render, failed, editable, change, preset, dis
       id, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
       grabX: event.clientX - rect.left, grabY: event.clientY - rect.top, element: frame,
     }
-  }, [editable])
+  }, [editable, showEditChrome])
 
   const onKeyDown = useCallback((event: ReactKeyboardEvent<HTMLButtonElement>, id: string): void => {
     if (!editable) return
@@ -320,8 +324,16 @@ export function CostGrid({ layout, render, failed, editable, change, preset, dis
         <CostSegments value={layout.preset === 'custom' ? '' : layout.preset} options={presetOptions} label={t('cost.preset')}
           onChange={(next) => { if (isCostPresetId(next) && next !== 'custom') preset(next) }} />
         {layout.preset === 'custom' && <span className={css.custom}>{t('cost.presetCustom')}</span>}
-        <button type="button" className={css.libraryToggle} aria-expanded={library}
-          onClick={() => { setLibrary(open => !open) }}>{t(library ? 'cost.libraryClose' : 'cost.libraryOpen')}</button>
+        <div className={css.headControls}>
+          {compactTouch && editable && (
+            <button type="button" className={css.editToggle} aria-pressed={editing}
+              onClick={() => { setEditing(active => !active) }}>
+              {t(editing ? 'cost.doneEditing' : 'cost.editLayout')}
+            </button>
+          )}
+          <button type="button" className={css.libraryToggle} aria-expanded={library}
+            onClick={() => { setLibrary(open => !open) }}>{t(library ? 'cost.libraryClose' : 'cost.libraryOpen')}</button>
+        </div>
       </div>
       {failed && <div role="alert" className={css.conflict}>
         <span>{t('cost.layoutConflict')}</span>
@@ -349,7 +361,7 @@ export function CostGrid({ layout, render, failed, editable, change, preset, dis
         <span>{t('cost.gridEmpty')}</span>
         <button type="button" onClick={() => { setLibrary(true) }}>{t('cost.addWidget')}</button>
       </p>}
-      <div className={css.grid} ref={gridRef} onClickCapture={(event) => {
+      <div className={css.grid} data-editing={showEditChrome ? 'true' : 'false'} ref={gridRef} onClickCapture={(event) => {
         if (!suppressClickRef.current) return
         event.preventDefault()
         event.stopPropagation()

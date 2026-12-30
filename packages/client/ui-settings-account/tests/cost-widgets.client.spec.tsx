@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import type { UseResource } from '@deepseek-ai/dsh-client-resources/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
@@ -294,5 +294,75 @@ it('renders every catalogued widget without throwing', () => {
     const view = render(<CostWidgetScope value={value}><CostWidget id={widget.id} /></CostWidgetScope>)
     expect(view.container.textContent, widget.id).not.toBe('')
     view.unmount()
+  }
+})
+
+it('switches between single-column tabs and two-column layout at the 740px container breakpoint', () => {
+  const callbacks: (() => void)[] = []
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) { callbacks.push(callback) }
+    observe() {}
+    disconnect() {}
+  })
+  try {
+    const placed = {
+      preset: 'custom' as const,
+      widgets: [{ id: 'by-model', size: 'M' as const }],
+      range: { tier: 'all' as const, start: 0, end: 100 },
+    }
+    const layoutState = createSnapshotStore<CostLayoutSnapshot>({
+      status: 'ready', layout: placed, host: placed, draft: undefined, failed: false, writable: true,
+    })
+    const ledger = new CostLedgerStore()
+    ledger.replaceAll([series[0]!], [])
+    const readings = {
+      ...snapshot,
+      live: [{ sessionId: main, time: 90_000, tokensPerSecond: 10, costPerMinute: 100 }],
+    }
+    const listing = createSnapshotStore({ ids: [main], byId: { [main]: { id: main, displayTitle: 'Main' } } })
+    const panel = {
+      t, sessionId: main, saveCsv: async () => {}, useProjection: () => undefined,
+      useSession: bindSnapshotSelector(createSnapshotStore({ sessionId: main, running: true })),
+      useSessions: bindSnapshotSelector(listing),
+      useSpending: bindSnapshotSelector(createSnapshotStore<SpendingState>({ failed: false, saving: false, toast: null, data: readings })),
+      useWallet: () => undefined,
+      useLayout: bindSnapshotSelector(layoutState),
+      layoutWrites: {
+        preset: () => Promise.resolve(true), widgets: () => Promise.resolve(true),
+        range: () => Promise.resolve(true), discard: () => {},
+      },
+      useLedger: bindSnapshotSelector(ledger),
+      ledgerIndex: (window: CostWindow, scope?: CostScope) => ledger.index(window, scope),
+      ledgerRows: () => ledger.rows(),
+      feedLedger: () => {},
+      useResource: () => ({ status: 'live', failure: undefined, value: undefined }),
+    } as Parameters<typeof SessionCosts>[0]
+    const view = render(<SessionCosts {...panel} />)
+    const report = view.container.firstElementChild as HTMLElement
+    let width = 720
+    Object.defineProperty(report, 'clientWidth', { get: () => width, configurable: true })
+    act(() => { for (const callback of callbacks) callback() })
+
+    const tablist = screen.getByRole('tablist', { name: en['cost.viewMode'] })
+    const chartsTab = within(tablist).getByRole('tab', { name: en['cost.mobileCharts'] })
+    const streamTab = within(tablist).getByRole('tab', { name: new RegExp(en['cost.mobileStream'], 'u') })
+    expect(chartsTab.getAttribute('aria-selected')).toBe('true')
+    fireEvent.click(streamTab)
+    expect(streamTab.getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('region', { name: en['cost.details'] })).toBeTruthy()
+    fireEvent.click(chartsTab)
+    expect(chartsTab.getAttribute('aria-selected')).toBe('true')
+
+    width = 960
+    act(() => { for (const callback of callbacks) callback() })
+    expect(screen.queryByRole('tablist', { name: en['cost.viewMode'] })).toBeNull()
+    view.unmount()
+
+    vi.stubGlobal('ResizeObserver', undefined)
+    const fallbackView = render(<SessionCosts {...panel} />)
+    expect(screen.queryByRole('tablist', { name: en['cost.viewMode'] })).toBeNull()
+    fallbackView.unmount()
+  } finally {
+    vi.unstubAllGlobals()
   }
 })

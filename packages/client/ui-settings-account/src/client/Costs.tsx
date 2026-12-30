@@ -57,6 +57,8 @@ type ReportProps = Shared & Pick<PropsRuntime<'shell.overlay'>, 'useSessions' | 
 }
 
 const REFETCH_COALESCE_MS = 1_500
+/** Container width at or below which the report collapses into the tabbed single-column view. */
+const SINGLE_COLUMN_WIDTH = 740
 /** Address of the shared ledger stream; every reader of one panel shares one open stream. */
 const COST_STREAM_ADDRESS = 'dsh-resource://cost-stream/ledger'
 
@@ -79,6 +81,18 @@ function Report({ id, revision, running = false, useSessions, useResource, t, us
   const [clock, setNow] = useState(Date.now)
   const [period, choosePeriod] = useState<SpendPeriod>('1d')
   const narrow = useNarrowViewport()
+  const reportRef = useRef<HTMLDivElement>(null)
+  const [reportWidth, setReportWidth] = useState(0)
+  useEffect(() => {
+    const element = reportRef.current
+    if (element === null || typeof ResizeObserver === 'undefined') return
+    const measure = (): void => { setReportWidth(element.clientWidth) }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => { observer.disconnect() }
+  }, [])
+  const singleColumn = reportWidth > 0 ? reportWidth <= SINGLE_COLUMN_WIDTH : narrow
   const [mobileTab, setMobileTab] = useState<'charts' | 'stream'>('charts')
   const layoutState = useLayout(state => state)
   const range = layoutState.layout.range
@@ -207,42 +221,46 @@ function Report({ id, revision, running = false, useSessions, useResource, t, us
   }, [id, scopeVersion, refreshLimits])
   return (
     <div
+      ref={reportRef}
       className={css.report}
       data-conversation-composer-overlay={id ? '' : undefined}
-      data-mobile-tab={narrow ? mobileTab : undefined}
+      data-conversation-composer-hidden={id ? '' : undefined}
+      data-mobile-tab={singleColumn ? mobileTab : undefined}
       aria-busy={loading || undefined}
     >
       <div className={css.body}>
-        {narrow && (
-          <div className={css.mobileTabs} role="tablist" aria-label={t('cost.viewMode')}>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mobileTab === 'charts'}
-              className={css.mobileTabButton}
-              onClick={() => { setMobileTab('charts') }}
-            >
-              <span>{t('cost.mobileCharts')}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mobileTab === 'stream'}
-              className={css.mobileTabButton}
-              onClick={() => { setMobileTab('stream') }}
-            >
-              <span>{t('cost.mobileStream')}</span>
-              {live.length > 0 && (
-                <span className={css.mobileLiveBadge}>
-                  <StateDot state="ongoing" size={10} />
-                  <span>{live.length}</span>
-                </span>
-              )}
-            </button>
+        {singleColumn && (
+          <div className={css.mobileTabsBar}>
+            <div className={css.mobileTabs} role="tablist" aria-label={t('cost.viewMode')}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobileTab === 'charts'}
+                className={css.mobileTabButton}
+                onClick={() => { setMobileTab('charts') }}
+              >
+                <span>{t('cost.mobileCharts')}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobileTab === 'stream'}
+                className={css.mobileTabButton}
+                onClick={() => { setMobileTab('stream') }}
+              >
+                <span>{t('cost.mobileStream')}</span>
+                {live.length > 0 && (
+                  <span className={css.mobileLiveBadge}>
+                    <StateDot state="ongoing" size={10} />
+                    <span>{live.length}</span>
+                  </span>
+                )}
+              </button>
+            </div>
           </div>
         )}
         <div className={css.columns}>
-          {(!narrow || mobileTab === 'charts') && (
+          {(!singleColumn || mobileTab === 'charts') && (
             <section className={css.left} aria-label={t('cost.panel')}>
               <CostTimeBar range={range} session={session} now={now} earliest={earliest}
                 change={(next) => { void layoutWrites.range(next) }} t={t} />
@@ -253,11 +271,11 @@ function Report({ id, revision, running = false, useSessions, useResource, t, us
               </CostWidgetScope>
             </section>
           )}
-          {(!narrow || mobileTab === 'stream') && (
+          {(!singleColumn || mobileTab === 'stream') && (
             <div className={css.right}>
               <CostStream id={id} rows={rows} live={live} billed={billed} label={label} showSession={showSession}
                 saveCsv={saveCsv} unavailable={unavailable.length} loading={loading} refreshing={refreshing}
-                failures={failures} refresh={refresh} t={t} />
+                failures={failures} refresh={refresh} fill t={t} />
             </div>
           )}
         </div>

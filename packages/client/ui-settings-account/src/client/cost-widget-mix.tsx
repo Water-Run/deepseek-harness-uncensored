@@ -26,7 +26,7 @@ export const RequestCostHistogram = memo(function RequestCostHistogram({ index, 
     ? '< ' + briefMoney(edge)
     : briefMoney(HISTOGRAM_EDGES[position - 1] ?? 0) + ' – ' + briefMoney(edge))
   labels.push('≥ ' + briefMoney(HISTOGRAM_EDGES[HISTOGRAM_EDGES.length - 1] ?? 0))
-  return <CostPlot mode="stack" hideTitle title={t('cost.widget.request-cost-histogram')} names={[t('cost.requests')]}
+  return <CostPlot mode="stack" defaultFocus="peak" hideTitle title={t('cost.widget.request-cost-histogram')} names={[t('cost.requests')]}
     format={value => value.toLocaleString()}
     points={counts.map((count, position) => ({ label: labels[position] ?? '', values: [count] }))} />
 })

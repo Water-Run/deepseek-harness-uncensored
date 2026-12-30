@@ -142,3 +142,31 @@ it('offers the library when nothing is placed', () => {
   fireEvent.click(screen.getByRole('button', { name: t('cost.addWidget') }))
   expect(screen.getByRole('group', { name: t('cost.library') })).toBeTruthy()
 })
+
+it('hides card edit chrome behind an edit toggle on compact touch sheets', () => {
+  stubRects()
+  const originalMatchMedia = window.matchMedia
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('pointer: coarse'),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+  try {
+    const { change, frame, view } = setup()
+    const grid = view.container.querySelector<HTMLElement>('[data-editing]')!
+    expect(grid.dataset.editing).toBe('false')
+    const header = frame('by-model').querySelector('header')!
+    fireEvent.pointerDown(header, { button: 0, pointerId: 3, clientX: 50, clientY: 20 })
+    fireEvent.pointerMove(window, { pointerId: 3, clientX: 280, clientY: 50 })
+    fireEvent.pointerUp(window, { pointerId: 3, clientX: 280, clientY: 50 })
+    expect(change).not.toHaveBeenCalled()
+
+    const editButton = screen.getByRole('button', { name: t('cost.editLayout') })
+    fireEvent.click(editButton)
+    expect(grid.dataset.editing).toBe('true')
+    expect(screen.getByRole('button', { name: t('cost.doneEditing') })).toBeTruthy()
+  } finally {
+    vi.stubGlobal('matchMedia', originalMatchMedia)
+  }
+})

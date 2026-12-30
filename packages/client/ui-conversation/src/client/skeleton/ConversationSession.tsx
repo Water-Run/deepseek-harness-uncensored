@@ -129,7 +129,7 @@ export function ConversationSessionHeader({
       const coarse = typeof window !== 'undefined'
         && typeof window.matchMedia === 'function'
         && window.matchMedia('(pointer: coarse)').matches
-      const perTab = coarse ? 90 : 120
+      const perTab = coarse ? 74 : 120
       setVisibleViewLimit(Math.max(1, Math.floor((row.clientWidth - 48) / perTab)))
     }
     updateLimit()

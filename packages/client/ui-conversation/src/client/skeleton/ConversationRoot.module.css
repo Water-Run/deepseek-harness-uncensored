@@ -243,6 +243,16 @@
   }
 }
 
+@media (max-width: 480px) {
+  .tabs {
+    gap: 12px 16px;
+  }
+
+  .viewTabs {
+    gap: 22px;
+  }
+}
+
 .viewTabs {
   display: flex;
   flex-wrap: wrap;
@@ -663,6 +673,7 @@
 
 .root[data-phase='active'] .composerSeat,
 .embeddedBody[data-content-phase='active'] .composerSeat {
+  display: var(--dsh-composer-seat-display, block);
   position: sticky;
   bottom: 0;
   /* Takes the scroll body's free space whenever the transcript is shorter than
@@ -715,6 +726,12 @@
      on the same element, so the seat below compensates with the bar's width
      ([decision](../../../../../../.agents/notes/archived/bug-fix/2026-08-04-composer-tab-gutter-reservation.md)). */
   scrollbar-gutter: auto;
+}
+
+/* Full-screen session views such as Costs hide the composer while keeping it mounted
+   so in-progress drafts survive tab switches across all viewport sizes. */
+.scrollBody:has([data-conversation-composer-hidden]) {
+  --dsh-composer-seat-display: none;
 }
 
 .scrollBody:has([data-conversation-composer-overlay]) > :global([data-slot='conversation.session']) > .viewArea {

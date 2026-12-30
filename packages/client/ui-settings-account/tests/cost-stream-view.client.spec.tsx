@@ -284,3 +284,36 @@ it('highlights incrementally settled rows, resets on scope switch, and skips bul
     vi.useRealTimers()
   }
 })
+
+it('collapses filters behind the toggle on narrow stream columns and marks non-main turn groups', () => {
+  const callbacks: (() => void)[] = []
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) { callbacks.push(callback) }
+    observe() {}
+    disconnect() {}
+  })
+  try {
+    const btwRows = [
+      charge(main, main, 'main', row(1)),
+      charge(other, main, 'btw', row(2, { model: 'pro' })),
+    ]
+    const view = render(<CostStream {...props({ id: main, rows: btwRows })} />)
+    const streamSection = view.container.querySelector<HTMLElement>('section')!
+    Object.defineProperty(streamSection, 'clientWidth', { value: 360, configurable: true })
+    act(() => { for (const callback of callbacks) callback() })
+
+    expect(screen.queryByPlaceholderText(t('cost.filter'))).toBeNull()
+    const toggle = screen.getByRole('button', { name: t('cost.filtersToggle') })
+    fireEvent.click(toggle)
+    const search = screen.getByPlaceholderText(t('cost.filter'))
+    fireEvent.change(search, { target: { value: 'pro' } })
+    expect(screen.getByRole('button', { name: `${t('cost.filtersToggle')} (1)` })).toBeTruthy()
+
+    const heads = view.container.querySelectorAll('[data-kind="head"]')
+    expect(heads).toHaveLength(1)
+    expect(heads[0]?.textContent).toContain(t('cost.btw'))
+    view.unmount()
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
