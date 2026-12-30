@@ -893,6 +893,46 @@
   width: auto;
 }
 
+/* Short landscape viewports (such as phones held horizontally) have ~300px of
+   column height; tighten the collapsed rail rhythm and allow the middle icon
+   region to scroll instead of colliding with the footer balance control. */
+@media (max-height: 460px) {
+  .root.collapsed {
+    padding: 6px 10px 4px;
+  }
+
+  .root.collapsed .logoRow {
+    height: 30px;
+    margin-bottom: 4px;
+  }
+
+  .root.collapsed .newSessionRow {
+    margin-bottom: 4px;
+  }
+
+  .root.collapsed .scrollArea {
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .root.collapsed .scrollArea::-webkit-scrollbar {
+    display: none;
+  }
+
+  .root.collapsed .panelList {
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+
+  .root.collapsed .iconButton,
+  .root.collapsed .panelRow,
+  .root.collapsed :where(:scope, *) .newSession {
+    width: 32px;
+    height: 32px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :global([data-platform='darwin']) :where(.root:not([role='dialog'])) .newSession,
   :global([data-platform='darwin']) .scrollFade,

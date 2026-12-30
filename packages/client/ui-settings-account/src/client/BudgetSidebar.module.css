@@ -3,3 +3,6 @@
 .group > :nth-child(n+2) { border-top: 0.5px solid var(--dsw-alias-border-l2); }
 .group[data-wide='false'] { border: 0; background: transparent; gap: 4px; }
 .group[data-wide='false'] > * { border: 0; }
+@media (max-height: 460px) {
+  .group[data-wide='false'] { margin-bottom: 2px; gap: 2px; }
+}

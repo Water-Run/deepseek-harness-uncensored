@@ -55,6 +55,9 @@ const shortTime = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2
 const shortDateTime = (ms: number) => new Date(ms).toLocaleString([], { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
 const hourLabel = (ms: number) => `${shortDateTime(ms)}–${new Date(ms + 3_600_000)
   .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+const formatDuration = (ms: number, unitMs: string) => ms < 1_000
+  ? `${Math.round(ms).toLocaleString()} ${unitMs}`
+  : `${(ms / 1_000).toFixed(1)}s`
 
 /** What one billing stream reads and does. */
 export interface CostStreamProps {
@@ -324,7 +327,7 @@ export const CostStream = memo(function CostStream({
               </span>
               <span className={css.refreshLabel}>{t('balance.refresh')}</span>
             </Button>
-            <Button size="sm" variant="outline" disabled={filtered.length === 0 || exporting === 'busy'}
+            <Button size="sm" variant="outline" className={css.exportBtn} disabled={filtered.length === 0 || exporting === 'busy'}
               title={t('cost.exportHint', { count: filtered.length })} onClick={exportCsv}>{t('cost.export')}</Button>
           </div>
         </div>
@@ -466,7 +469,7 @@ function GroupHead({ group, open, toggle, account, label, showSession, t }: {
     t('cost.times', { count: summary.requests }),
     summary.tokens === null ? undefined : `${briefCount(summary.tokens)} ${t('cost.tokensShort')}`,
     summary.hit === null ? undefined : percent(summary.hit),
-    summary.ms === null ? undefined : `${Math.round(summary.ms).toLocaleString()} ms`,
+    summary.ms === null ? undefined : formatDuration(summary.ms, t('cost.unitMs')),
   ].filter((part): part is string => part !== undefined)
   return (
     <>
@@ -523,7 +526,7 @@ function RequestLine({ row, t }: { row: Charge; t: T }): ReactElement {
           <span>{t('cost.turn')} {row.turn ?? '—'} · {t('cost.step')} {row.step ?? '—'}</span>
           {tokens !== null && <span>{briefCount(tokens)} {t('cost.tokensShort')}</span>}
           {row.searches !== null && row.searches > 0 && <span>{t('cost.searches')} {row.searches}</span>}
-          {row.durationMs !== null && <span>{Math.round(row.durationMs).toLocaleString()} {t('cost.unitMs')}</span>}
+          {row.durationMs !== null && <span>{formatDuration(row.durationMs, t('cost.unitMs'))}</span>}
         </span>
       </span>
       <span className={css.cost} title={row.cost === null ? undefined : money(row.cost)}>

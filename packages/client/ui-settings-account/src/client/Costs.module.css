@@ -116,6 +116,13 @@
 @media (pointer: coarse) {
   .segmentButton { min-height: 36px; }
 }
+@media (pointer: coarse) and (max-height: 480px) {
+  .body { gap: 6px; padding: 0 12px 6px; }
+  .columns { gap: 12px; }
+  .left, .right { gap: 6px; }
+  .timeBar { padding: 6px 10px; gap: 4px; }
+  .segmentButton { min-height: 28px; padding: 2px 7px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .segmentButton { transition: none; }
 }

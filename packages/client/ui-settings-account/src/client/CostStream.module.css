@@ -96,6 +96,7 @@
 }
 .refreshBtn { display: inline-flex; align-items: center; gap: 5px; }
 .refreshLabel { white-space: nowrap; }
+.exportBtn { white-space: nowrap; }
 .btnIcon { display: inline-grid; place-items: center; flex: none; width: 14px; height: 14px; }
 
 .viewportWrap { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -115,9 +116,6 @@
 .stream[data-fill='true'] .viewportWrap { flex: 1 1 0; min-height: 0; }
 .stream[data-fill='true'] .viewport { flex: 1 1 0; height: auto; min-height: 0; }
 .batchBar {
-  position: sticky;
-  top: 0;
-  z-index: 2;
   justify-content: space-between;
   padding: 6px 10px;
   border-bottom: 0.5px solid var(--dsw-alias-border-l2);
@@ -265,10 +263,20 @@
   .headCost, .cost { min-width: 56px; }
 }
 @container cost-stream (max-width: 440px) {
-  .toolbarTop { gap: 6px; }
+  .toolbarTop { gap: 4px; }
+  .actions { gap: 4px; }
   .refreshLabel { display: none; }
   .refreshBtn { padding-inline: 7px; }
+  .exportBtn { padding-inline: 7px; }
   .line { padding: 0 8px; gap: 6px; }
-  .sub { gap: 5px; font-size: 10.5px; }
-  .headCost, .cost { min-width: 52px; font-size: 12px; }
+  .sub { gap: 4px; font-size: 10.5px; }
+  .headCost, .cost { min-width: 0; font-size: 12px; }
+}
+@media (pointer: coarse) and (max-height: 480px) {
+  .stream { gap: 4px; }
+  .toolbar { gap: 4px; }
+  .toolbarTop { gap: 4px; }
+  .chip { height: 28px; padding: 0 7px; }
+  .refreshBtn, .exportBtn { height: 28px; padding-inline: 6px; font-size: 12px; }
+  .meta { min-height: 18px; font-size: 11px; }
 }

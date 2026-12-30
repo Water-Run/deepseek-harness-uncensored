@@ -294,8 +294,8 @@ it('collapses filters behind the toggle on narrow stream columns and marks non-m
   })
   try {
     const btwRows = [
-      charge(main, main, 'main', row(1)),
-      charge(other, main, 'btw', row(2, { model: 'pro' })),
+      charge(main, main, 'main', row(1, { durationMs: 450 })),
+      charge(other, main, 'btw', row(2, { model: 'pro', durationMs: 2_500 })),
     ]
     const view = render(<CostStream {...props({ id: main, rows: btwRows })} />)
     const streamSection = view.container.querySelector<HTMLElement>('section')!
