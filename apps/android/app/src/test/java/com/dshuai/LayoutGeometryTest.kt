@@ -20,7 +20,6 @@ class LayoutGeometryTest {
         assertEquals(15.5f, standard.tabTextSizeSp, 0.01f)
         assertEquals(1f, standard.leftSpacerWeight, 0.01f)
         assertEquals(1f, standard.rightSpacerWeight, 0.01f)
-        assertFalse(standard.showSideSplitButton)
 
         val compactPhone = headerLayoutSpec(
             availableWidthDp = 350,
@@ -68,7 +67,6 @@ class LayoutGeometryTest {
         assertEquals(312, phoneLandscape.tabWidthDp)
         assertEquals(40, phoneLandscape.tabHeightDp)
         assertEquals(15f, phoneLandscape.tabTextSizeSp, 0.01f)
-        assertFalse(phoneLandscape.showSideSplitButton)
 
         val mini = headerLayoutSpec(
             availableWidthDp = 828,
@@ -101,7 +99,8 @@ class LayoutGeometryTest {
         )
         assertEquals(48, tablet.railHeightDp)
         assertEquals(336, tablet.tabWidthDp)
-        assertTrue(tablet.showSideSplitButton)
+        assertEquals(1f, tablet.leftSpacerWeight, 0.01f)
+        assertEquals(1f, tablet.rightSpacerWeight, 0.01f)
     }
 
     @Test fun filesChromeSwitchesBetweenFullCompactAndHiddenShortcuts() {

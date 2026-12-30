@@ -772,3 +772,61 @@ it('supports start-side placement, custom gap, and app theme surface on compact 
   expect(card.className).toContain('compactStart')
   expect(card.className).toContain('surfaceTheme')
 })
+
+it('pins inline cards open on anchor click or touch tap when openOnClick is enabled', () => {
+  const onAnchorClick = vi.fn()
+  const onInnerClick = vi.fn()
+  const view = render(
+    <div>
+      <button type="button">outside</button>
+      <HoverCard
+        inline
+        openOnClick
+        anchor={<button type="button" onClick={onAnchorClick}>balance</button>}
+        content={<div><span>details</span><button type="button" onClick={onInnerClick}>refresh</button></div>}
+      />
+    </div>,
+  )
+  const trigger = screen.getByRole('button', { name: 'balance' })
+  const wrapper = trigger.parentElement!
+  fireEvent.pointerDown(trigger)
+  fireEvent.click(trigger)
+  expect(onAnchorClick).toHaveBeenCalledOnce()
+  expect(screen.getByText('details')).toBeTruthy()
+  // Pointer leave and blur keep a click-pinned card open.
+  fireEvent.pointerLeave(wrapper)
+  fireEvent.blur(trigger, { relatedTarget: document.body })
+  act(() => { vi.advanceTimersByTime(600) })
+  expect(screen.getByText('details')).toBeTruthy()
+  // Clicking inside the portaled card does not dismiss it.
+  fireEvent.click(screen.getByRole('button', { name: 'refresh' }))
+  expect(onInnerClick).toHaveBeenCalledOnce()
+  expect(screen.getByText('details')).toBeTruthy()
+  // Clicking the anchor a second time toggles it closed.
+  fireEvent.click(trigger)
+  expect(screen.queryByText('details')).toBeNull()
+  // Re-open and dismiss via outside pointerdown.
+  fireEvent.click(trigger)
+  expect(screen.getByText('details')).toBeTruthy()
+  fireEvent.pointerDown(screen.getByRole('button', { name: 'outside' }))
+  expect(screen.queryByText('details')).toBeNull()
+  // Re-open and dismiss via Escape, and verify disabled blocks click opening.
+  fireEvent.click(trigger)
+  expect(screen.getByText('details')).toBeTruthy()
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(screen.queryByText('details')).toBeNull()
+  view.rerender(
+    <div>
+      <button type="button">outside</button>
+      <HoverCard
+        inline
+        openOnClick
+        disabled
+        anchor={<button type="button" onClick={onAnchorClick}>balance</button>}
+        content={<div><span>details</span></div>}
+      />
+    </div>,
+  )
+  fireEvent.click(trigger)
+  expect(screen.queryByText('details')).toBeNull()
+})

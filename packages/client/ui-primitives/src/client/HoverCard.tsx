@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode, RefObject, SyntheticEvent } from 'react'
 import clsx from 'clsx'
 import { createPortal } from 'react-dom'
 import { writeClipboard } from './clipboard.ts'
+import { useDismissOnOutsidePointer } from './useDismissOnOutsidePointer.ts'
 import { usePointerGrace } from './pointer-grace.ts'
 import { overlayTopMargin } from './overlay-top-margin.ts'
 import { HoverCardGroupContext } from './HoverCardGroup.tsx'
@@ -44,6 +45,8 @@ const ANCHORED: CardPosition = {}
  * @param props.widthAnchorRef - optional element whose width and horizontal position size the preview.
  * @param props.inline - keep the anchor in prose; show a contained preview on hover or keyboard focus.
  * Its hover region connects the anchor and preview across the visual gap.
+ * @param props.openOnClick - allow clicking or tapping the anchor to pin the inline card open
+ * (and toggle it closed or dismiss on outside pointer / Escape) so touch tablets can open it too.
  * @param props.fitContent - size an inline card to its content within the usual width cap.
  * @param props.disabled - suppress opening; turning true dismisses an open card,
  * and turning false while a hover-capable pointer remains inside the anchor without an intervening anchor press restarts the dwell delay.
@@ -60,12 +63,14 @@ const ANCHORED: CardPosition = {}
  */
 export function HoverCard({
   anchor, content, openDelayMs = 500, disabled = false, grouped = false,
-  copyText, copyLabel, copiedLabel, variant = 'compact', widthAnchorRef, inline = false, fitContent = false,
+  copyText, copyLabel, copiedLabel, variant = 'compact', widthAnchorRef, inline = false, openOnClick = false, fitContent = false,
   side = 'end', gap, surface = 'dark',
 }: {
   anchor: ReactNode
   /** Inline media preview using the shared menu material and keyboard focus. */
   inline?: boolean
+  /** Pin the inline card open on anchor click or touch tap while preserving hover behavior. */
+  openOnClick?: boolean
   fitContent?: boolean
   content: ReactNode
   openDelayMs?: number
@@ -98,6 +103,7 @@ export function HoverCard({
   const prevDisabledRef = useRef(disabled)
   const mountedRef = useRef(true)
   const [phase, setPhase] = useState<'closed' | 'open' | 'closing'>('closed')
+  const [pinned, setPinned] = useState(false)
   const open = phase !== 'closed'
   const closing = phase === 'closing'
   const [pos, setPos] = useState<CardPosition | null>(null)
@@ -136,8 +142,10 @@ export function HoverCard({
     cancelClose()
     copyEpochRef.current += 1
     clearCopied()
+    setPinned(false)
     setPhase('closed')
   }, [clearTimer, cancelClose, clearCopied])
+  useDismissOnOutsidePointer(rootRef, openOnClick && pinned, dismissImmediately, portalRef)
   // A fading preview still owns the group's visible card until it unmounts or another card replaces it.
   const groupVisible = open && positioned
   useLayoutEffect(() => {
@@ -162,6 +170,7 @@ export function HoverCard({
     if (disabled) {
       clearTimer()
       cancelClose()
+      setPinned(false)
       close()
       return
     }
@@ -192,6 +201,7 @@ export function HoverCard({
       if (inline) event.stopPropagation()
       clearTimer()
       cancelClose()
+      setPinned(false)
       close()
     }
     window.addEventListener('keydown', dismiss, inline)
@@ -295,11 +305,22 @@ export function HoverCard({
   const copyable = copyText !== undefined
   const dismissFromAnchor = (event: SyntheticEvent<HTMLSpanElement>): void => {
     // Portal content is a React child, but its clicks and text selection do not activate the anchor.
-    if (portalRef.current?.contains(event.target as Node)) return
+    if (openOnClick || portalRef.current?.contains(event.target as Node)) return
     hoveredRef.current = false
     clearTimer()
     cancelClose()
     close()
+  }
+  const toggleFromAnchor = (event: SyntheticEvent<HTMLSpanElement>): void => {
+    if (!openOnClick || disabled || portalRef.current?.contains(event.target as Node)) return
+    clearTimer()
+    cancelClose()
+    if (pinned) {
+      dismissImmediately()
+    } else {
+      setPinned(true)
+      setPhase('open')
+    }
   }
   const card = open && pos !== null && (
     <div
@@ -357,7 +378,7 @@ export function HoverCard({
         if (!disabled && event.target.matches(':focus-visible')) { cancelClose(); setPhase('open') }
       } : undefined}
       onBlur={inline ? (event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) { clearTimer(); cancelClose(); close() }
+        if (!pinned && !event.currentTarget.contains(event.relatedTarget)) { clearTimer(); cancelClose(); close() }
       } : undefined}
       onPointerEnter={(event) => {
         if (event.pointerType === 'touch') return
@@ -376,11 +397,12 @@ export function HoverCard({
         hoveredRef.current = false
         clearTimer()
         // Leaving a closed card schedules a no-op close; only arm while
-        // open, matching Menu's shape.
-        if (open) armClose()
+        // open and not click-pinned, matching Menu's shape.
+        if (open && !pinned) armClose()
       }}
       onPointerDownCapture={dismissFromAnchor}
       onClickCapture={dismissFromAnchor}
+      onClick={toggleFromAnchor}
     >
       {anchor}
       {open && copyable && <span className={css.status} role="status">{copied ? copiedLabel : ''}</span>}

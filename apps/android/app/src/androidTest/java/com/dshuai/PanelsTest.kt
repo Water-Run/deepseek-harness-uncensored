@@ -118,7 +118,7 @@ class PanelsTest {
             val development = Development(
                 context,
                 Palette(false),
-                {},
+                { _, _ -> },
                 { AndroidShellSettings(fullSwipe = true, wakeLock = false, wakeLockAvailable = true) },
                 { action -> if (action == "storage") opened++ },
                 { false },
@@ -148,7 +148,6 @@ class PanelsTest {
             val context = instrumentation.targetContext
             val deck = PanelDeck(context).apply {
                 repeat(3) { addView(View(context).apply { isFocusableInTouchMode = true; isClickable = true }) }
-                setSplit(true)
                 configure(PanelPreferences(terminal = true, files = true))
             }
             val width = context.dp(1024)
@@ -161,50 +160,15 @@ class PanelsTest {
             layout()
             deck.show(1)
             layout()
-            assertTrue(deck.paired)
-            assertTrue(deck.getChildAt(0).right < deck.getChildAt(1).left)
-            deck.setSplit(false)
-            layout()
-            assertFalse(deck.paired)
             assertEquals(0, deck.getChildAt(1).left)
             assertEquals(width, deck.getChildAt(1).width)
             assertEquals(View.INVISIBLE, deck.getChildAt(0).visibility)
-            deck.setSplit(true)
-            layout()
-            assertTrue(deck.getChildAt(0).right < deck.getChildAt(1).left)
-            val selected = mutableListOf<Int>()
-            deck.onSideSelected = { selected += deck.active }
-            var reloaded = false
-            deck.onLayoutChanged = { reloaded = true }
-            fun tap(x: Float) {
-                val time = SystemClock.uptimeMillis()
-                for (action in intArrayOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                    val event = MotionEvent.obtain(time, time, action, x, height * .5f, 0)
-                    try { deck.dispatchTouchEvent(event) } finally { event.recycle() }
-                }
-            }
-            tap(width * .25f)
-            assertEquals(0, deck.active)
-            assertEquals(1, deck.secondary)
-            tap(width * .75f)
-            assertEquals(1, deck.active)
-            assertTrue(deck.getChildAt(0).requestFocus())
-            assertEquals(listOf(0, 1, 0), selected)
-            assertFalse(reloaded)
             deck.configure(PanelPreferences(terminal = false, files = true))
             layout()
-            assertEquals(2, deck.secondary)
-            assertTrue(deck.getChildAt(2).right < deck.getChildAt(0).left)
-            tap(width * .25f)
-            assertEquals(2, deck.active)
-            deck.setSplit(false, 2)
+            deck.show(2)
             layout()
             assertEquals(width, deck.getChildAt(2).width)
-            deck.setSplit(true, 2)
-            layout()
-            assertTrue(deck.getChildAt(2).right < deck.getChildAt(0).left)
             deck.configure(PanelPreferences(terminal = false, files = false))
-            assertFalse(deck.paired)
             assertEquals(0, deck.active)
         }
     }
@@ -480,30 +444,22 @@ class PanelsTest {
                 }
                 committed
             }
-            if (!pager.paired) {
-                swipe(pager, false)
-                checkEventually { pager.active == 0 && !canvas.isShown }
-                swipe(pager, false)
-                checkEventually { pager.active == 2 && !browser.isShown }
-                swipe(pager, true)
-                checkEventually { pager.active == 0 && !pager.getChildAt(2).isShown }
-                swipe(pager, true)
-                checkEventually { pager.active == 1 && !browser.isShown }
-                assertSame(shell, canvas.mTermSession)
-            }
+            swipe(pager, false)
+            checkEventually { pager.active == 0 && !canvas.isShown }
+            swipe(pager, false)
+            checkEventually { pager.active == 2 && !browser.isShown }
+            swipe(pager, true)
+            checkEventually { pager.active == 0 && !pager.getChildAt(2).isShown }
+            swipe(pager, true)
+            checkEventually { pager.active == 1 && !browser.isShown }
+            assertSame(shell, canvas.mTermSession)
             scenario.onActivity { activity ->
                 shortcut(activity, KeyEvent.KEYCODE_1)
                 val deck = views(activity.window.decorView).filterIsInstance<PanelDeck>().single()
                 assertTrue(deck.getChildAt(2).isShown)
-                if (deck.wide && !deck.paired) shortcut(activity, KeyEvent.KEYCODE_B)
             }
             instrumentation.waitForIdleSync()
             scenario.onActivity { activity ->
-                val deck = views(activity.window.decorView).filterIsInstance<PanelDeck>().single()
-                if (deck.wide) {
-                    assertTrue(browser.isShown)
-                    assertTrue(kotlin.math.abs(deck.width / 2 - browser.width) < activity.dp(3))
-                }
                 activity.requestedOrientation = if (initial == Configuration.ORIENTATION_LANDSCAPE)
                     ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
             }

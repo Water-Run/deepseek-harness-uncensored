@@ -395,8 +395,9 @@ export function BalanceSidebar({ wide, useBalance, useBalancePreferences, refres
       </> : (
         <HoverCard
           inline
+          openOnClick
           anchor={summaryButton(refresh, false)}
-          content={<div className={css.hover}><h3>{t('balance.title')}</h3>{state.failed && <p role="alert" className={css.error}>{t('balance.failed')}</p>}<BalanceDetails data={state.data} refreshing={state.loading} sidebarDays={preferences.sidebarDays} t={t} /></div>}
+          content={<div className={css.hover}><div className={css.hoverHead}><h3>{t('balance.title')}</h3><Button variant="ghost" size="sm" disabled={state.loading} onClick={refresh}><IconRefreshOutlineRegular />{t('balance.refresh')}</Button></div>{state.failed && <p role="alert" className={css.error}>{t('balance.failed')}</p>}<BalanceDetails data={state.data} refreshing={state.loading} sidebarDays={preferences.sidebarDays} t={t} /></div>}
         />
       )}
     </div>}

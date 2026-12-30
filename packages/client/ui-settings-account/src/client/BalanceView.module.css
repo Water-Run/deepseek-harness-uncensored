@@ -60,6 +60,7 @@
 .summary:focus-visible { outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color); outline-offset: 2px; }
 .summary:active { transform: scale(.985); }
 .hover { box-sizing: border-box; width: 100%; min-width: 0; display: grid; gap: 12px; padding: 8px; overflow-wrap: anywhere; }
+.hoverHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .hover > .hint { padding-top: 12px; border-top: 0.5px solid var(--dsw-alias-border-l2); }
 @media (hover: hover) {
   .summary:hover { background: var(--dsw-alias-bg-layer-2); border-color: color-mix(in srgb, var(--period-color) 30%, var(--dsw-alias-border-l2)); }

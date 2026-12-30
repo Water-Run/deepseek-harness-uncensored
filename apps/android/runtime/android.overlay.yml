@@ -13,3 +13,7 @@
   config:
     presets: [safety/destructive-operations, runtime/android-proot]
     environmentPrompt: true
+
+- id: workspace-controller
+  config:
+    documentsDirectory: !!js process.env.HOME ? `${process.env.HOME}/work` : undefined

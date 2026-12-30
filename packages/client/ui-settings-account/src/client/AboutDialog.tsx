@@ -1,6 +1,6 @@
 /** Build identity and this fork's GitHub release status. */
 import { useEffect, useRef, useState } from 'react'
-import { Button, FishLogo, IconChevronLeftOutlineRegular, IconCloseOutlineRegular, Modal, useMobileFullscreen } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, FishLogo, IconChevronLeftOutlineRegular, IconCloseOutlineRegular, Modal, useFullPageModal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { AccountMenuProps } from './AccountMenu.tsx'
 import { GitHubIcon } from './GitHubIcon.tsx'
 import { checkRelease } from './release-check.ts'
@@ -102,7 +102,7 @@ export function AboutDialog({ t, close, open = true, openUpdates }: {
   const defenseCommit = process.env.DSH_CLIENT_DEFENSE_COMMIT
   const androidBridge = readAndroidPanelsBridge()
   const isAndroidShell = androidBridge !== undefined
-  const mobileFullscreen = useMobileFullscreen()
+  const mobileFullscreen = useFullPageModal()
   const [notice, setNotice] = useState<ReleaseNotice>({ phase: 'checking' })
   const [check, setCheck] = useState(0)
   const [now, setNow] = useState(Date.now)

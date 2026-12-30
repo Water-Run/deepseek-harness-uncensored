@@ -16,8 +16,6 @@ import kotlin.math.min
 
 /** Three permanent children. A drag translates them together without detaching a WebView or changing PTY size. */
 internal class PanelDeck(context: Context) : FrameLayout(context) {
-    var splitEnabled = false
-        private set
     var compactLandscape = false
         set(value) {
             if (field != value) { field = value; lastWidth = -1; requestLayout() }
@@ -28,16 +26,10 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
     var pages = listOf(2, 0, 1)
         private set
     val pageIndex get() = pages.indexOf(active)
-    var secondary = 2
-        private set
-    private val leftSide get() = if (secondary == 2) 2 else 0
-    private val rightSide get() = if (secondary == 1) 1 else 0
     var onLayoutChanged: () -> Unit = {}
-    var onSideSelected: () -> Unit = {}
     var onOffset: (Float) -> Unit = {}
     var canSwipe: (Int) -> Boolean = { true }
     val wide get() = !compactLandscape && width >= context.dp(840)
-    val paired get() = wide && splitEnabled && pages.size > 1
     private var startX = 0f
     private var startY = 0f
     private var tracking = false
@@ -59,44 +51,22 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
 
     fun configure(enabled: PanelPreferences) {
         pages = enabled.order
-        if (secondary !in pages || secondary == 0) secondary = pages.firstOrNull { it != 0 } ?: 0
         show(if (active in pages) active else 0, animate = false)
-    }
-
-    fun setSplit(enabled: Boolean, page: Int = active) {
-        splitEnabled = enabled
-        // Both entering and leaving split view change child margins, even when the window width is unchanged.
-        show(page, animate = false)
     }
 
     fun step(direction: Int) {
         show(pages[(pageIndex + direction).coerceIn(pages.indices)])
     }
 
-    private fun selectSide(index: Int) {
-        if (!paired || index == active || (index != 0 && index != secondary)) return
-        active = index
-        position = pageIndex.toFloat()
-        onOffset(position)
-        // A touch in the other column must not reload its list or dismiss its text editor.
-        onSideSelected()
-    }
-
-    override fun requestChildFocus(child: View, focused: View) {
-        super.requestChildFocus(child, focused)
-        selectSide(indexOfChild(child))
-    }
-
     fun show(index: Int, animate: Boolean = true) {
         if (index !in pages) return
         val old = active
         active = index
-        if (active > 0) secondary = active
         stopTracking()
         animation?.cancel()
-        if (paired || !animate || width == 0 || abs(position - pageIndex) > 1.01f) {
+        if (!animate || width == 0 || abs(position - pageIndex) > 1.01f) {
             arrange(width)
-            if (animate && old != index && !paired && ValueAnimator.areAnimatorsEnabled()) {
+            if (animate && old != index && ValueAnimator.areAnimatorsEnabled()) {
                 val child = getChildAt(index)
                 child.translationX = context.dp(30).toFloat() * if (pageIndex > pages.indexOf(old)) 1 else -1
                 child.animate().translationX(0f).setDuration(145).start()
@@ -109,7 +79,7 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
     }
 
     fun preview(delta: Float) {
-        if (paired || width == 0) return
+        if (width == 0) return
         animation?.cancel()
         translate((pageIndex - (delta / (width * .65f)).coerceIn(-1f, 1f)).coerceIn(0f, pages.lastIndex.toFloat()))
     }
@@ -127,24 +97,14 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
     }
 
     private fun arrange(width: Int) {
-        val pair = !compactLandscape && width >= context.dp(840) && splitEnabled && pages.size > 1
-        val half = width / 2
         for (i in 0 until childCount) {
             val child = getChildAt(i)
             child.animate().cancel()
             child.translationX = 0f
-            val displayed = if (pair) i == 0 || i == secondary else active == i
+            val displayed = active == i
             child.visibility = when { i !in pages -> GONE; displayed -> VISIBLE; else -> INVISIBLE }
             child.importantForAccessibility = if (displayed) IMPORTANT_FOR_ACCESSIBILITY_AUTO
                 else IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-            val left = if (pair && i == rightSide) half + context.dp(1) else 0
-            val right = if (pair && i == leftSide) width - half else 0
-            val params = child.layoutParams as LayoutParams
-            if (params.leftMargin != left || params.rightMargin != right) {
-                params.leftMargin = left
-                params.rightMargin = right
-                child.layoutParams = params
-            }
         }
         position = pageIndex.toFloat()
         onOffset(position)
@@ -197,10 +157,6 @@ internal class PanelDeck(context: Context) : FrameLayout(context) {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 stopTracking()
-                if (paired) {
-                    selectSide(if (event.x < width / 2f) leftSide else rightSide)
-                    return false
-                }
                 startX = event.x
                 startY = event.y
                 startPage = pageIndex

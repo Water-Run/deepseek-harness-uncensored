@@ -1,6 +1,6 @@
 /** Searchable editable shortcut reference and its General Settings row. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Button, IconChevronLeftOutlineRegular, IconCloseOutlineRegular, IconRefreshOutlineRegular, Modal, ShortcutKeys, Tooltip, Toast, focusWithoutRing, isBehindModal, rankByName, useMobileFullscreen } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, IconChevronLeftOutlineRegular, IconCloseOutlineRegular, IconRefreshOutlineRegular, Modal, ShortcutKeys, Tooltip, Toast, focusWithoutRing, isBehindModal, rankByName, useFullPageModal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ObservableSnapshot, PropsStore } from '@deepseek-ai/dsh-client-store'
 import type { ShortcutCatalogEntry, ShortcutPlatform, Shortcuts } from '@deepseek-ai/dsh-client-shortcuts/client'
@@ -152,7 +152,7 @@ export function ShortcutReference({
       focusWithoutRing(input)
     }
   }, [open, resetRevision, modifiedCount])
-  const mobileFullscreen = useMobileFullscreen()
+  const mobileFullscreen = useFullPageModal()
   return <><Modal open={open} mobileFullscreen onClose={closeReference} title={t('title')} headless
     shortcutModal="shortcuts" className={css.dialog as string}>
     <div className={css.contents} onPointerDownCapture={(event) => {

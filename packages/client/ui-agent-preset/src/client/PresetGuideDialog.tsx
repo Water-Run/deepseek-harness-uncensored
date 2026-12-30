@@ -2,7 +2,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { Button, IconChevronLeftOutlineRegular, IconCloseOutlineRegular, IconListPenOutlineRegular, MarkdownText, Modal, SegmentedTabs, Tag, useMobileFullscreen } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, IconChevronLeftOutlineRegular, IconCloseOutlineRegular, IconListPenOutlineRegular, MarkdownText, Modal, SegmentedTabs, Tag, useFullPageModal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { AgentPresetSettingsKey } from './locales.ts'
 import { PresetIcon } from './PresetIcon.tsx'
 import { SecurityLibrary } from './SecurityLibrary.tsx'
@@ -100,7 +100,7 @@ export function PresetGuideDialog({ guide, initialPage, t, onClose }: {
   onClose: () => void
 }): ReactNode {
   const [page, setPage] = useState<PresetGuidePage | 'library' | 'review'>(initialPage)
-  const mobileFullscreen = useMobileFullscreen()
+  const mobileFullscreen = useFullPageModal()
   const guideId = useId()
   const tab = (value: typeof page, label: string) => ({
     value, label, id: `${guideId}-${value}-tab`, panelId: `${guideId}-${value}-panel`,

@@ -10,7 +10,6 @@ internal data class HeaderLayoutSpec(
     val actionButtonWidthDp: Int,
     val leftSpacerWeight: Float,
     val rightSpacerWeight: Float,
-    val showSideSplitButton: Boolean,
 )
 
 /** Quick-access shortcut bar density for the Files panel home directory. */
@@ -68,11 +67,10 @@ internal fun headerLayoutSpec(
             actionButtonWidthDp = 40,
             leftSpacerWeight = 0f,
             rightSpacerWeight = 0f,
-            showSideSplitButton = false,
         )
     }
     if (wide) {
-        val tabWidth = minOf((availableWidthDp - 240).coerceAtLeast(count * 72), 112 * count)
+        val tabWidth = minOf((availableWidthDp - 160).coerceAtLeast(count * 72), 112 * count)
         return HeaderLayoutSpec(
             railHeightDp = 48,
             miniRailWidthDp = maxOf(52, 44 * count),
@@ -82,7 +80,6 @@ internal fun headerLayoutSpec(
             actionButtonWidthDp = 44,
             leftSpacerWeight = 1f,
             rightSpacerWeight = 1f,
-            showSideSplitButton = count > 1,
         )
     }
     if (compactLandscape) {
@@ -96,7 +93,6 @@ internal fun headerLayoutSpec(
             actionButtonWidthDp = 40,
             leftSpacerWeight = 1f,
             rightSpacerWeight = 1f,
-            showSideSplitButton = false,
         )
     }
     val ultraNarrow = availableWidthDp in 1..319
@@ -120,7 +116,6 @@ internal fun headerLayoutSpec(
         actionButtonWidthDp = buttonWidth,
         leftSpacerWeight = 1f,
         rightSpacerWeight = 1f,
-        showSideSplitButton = false,
     )
 }
 

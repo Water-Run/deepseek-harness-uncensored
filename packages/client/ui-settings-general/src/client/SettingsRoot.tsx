@@ -17,7 +17,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import {
-  ConnectionIndicator, Tooltip, useMobileFullscreen, useModalLayer, useNarrowViewport,
+  ConnectionIndicator, Tooltip, useFullPageModal, useModalLayer, useNarrowViewport,
   IconAgentPresetOutlineMedium, IconArchiveOutlineMedium, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular,
   IconCloseOutlineRegular, IconCodeOutlineRegular, IconDataOutlineMedium, IconPersonalizationOutlineMedium,
   IconSettingsOutlineMedium, IconUserOutlineMedium,
@@ -89,7 +89,7 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
   const active = activeRow?.id
   const titleId = useId()
   const narrowViewport = useNarrowViewport()
-  const mobileFullscreen = useMobileFullscreen()
+  const mobileFullscreen = useFullPageModal()
   const desktopChrome = typeof document !== 'undefined' && (
     document.documentElement.hasAttribute('data-windows-titlebar')
     || document.documentElement.dataset.platform === 'darwin'

@@ -280,6 +280,24 @@ it('keeps the carry-in baseline and displays the window sample count for sparse 
   expect(screen.getByText(en['balance.samples']).parentElement!.querySelector('dd')!.textContent).toBe('2')
 })
 
+it('opens a pinned balance card on tap or click on tablet and desktop viewports', () => {
+  const { props } = fixture('2.50')
+  render(
+    <div>
+      <button type="button">outside</button>
+      <BalanceSidebar {...props} wide />
+    </div>,
+  )
+  const trigger = screen.getByRole('button', { name: en['balance.title'] })
+  fireEvent.click(trigger)
+  expect(props.refresh).toHaveBeenCalledOnce()
+  expect(screen.getByRole('heading', { name: en['balance.title'] })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: en['balance.refresh'] }))
+  expect(props.refresh).toHaveBeenCalledTimes(2)
+  fireEvent.pointerDown(screen.getByRole('button', { name: 'outside' }))
+  expect(screen.queryByRole('heading', { name: en['balance.title'] })).toBeNull()
+})
+
 it('opens an expandable bottom sheet on mobile touch viewports when the sidebar balance card is tapped', () => {
   const { props } = fixture('2.50')
   vi.stubGlobal('matchMedia', (query: string) => Object.assign(new EventTarget(), {

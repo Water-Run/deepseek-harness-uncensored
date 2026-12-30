@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { KeyboardEvent, ReactNode, UIEvent } from 'react'
 import {
-  Button, IconChevronLeftOutlineRegular, IconCloseOutlineRegular, IconWarningOutlineRegular, Modal, StateDot, useMobileFullscreen,
+  Button, IconChevronLeftOutlineRegular, IconCloseOutlineRegular, IconWarningOutlineRegular, Modal, StateDot, useFullPageModal,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SettingsDocumentCheckpointReason } from '@deepseek-ai/dsh-api-remotes/client'
@@ -66,7 +66,7 @@ export function SettingsDocumentEditor({ controller, t }: SettingsDocumentEditor
     listener => controller.editorStore.subscribe(listener),
     () => controller.editorStore.getSnapshot(),
   )
-  const mobileFullscreen = useMobileFullscreen()
+  const mobileFullscreen = useFullPageModal()
   const [showCheckpoints, setShowCheckpoints] = useState(false)
   const [wordWrap, setWordWrap] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)

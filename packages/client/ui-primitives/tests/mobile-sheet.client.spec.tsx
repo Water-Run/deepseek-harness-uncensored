@@ -2,7 +2,7 @@
 /** Mobile bottom-sheet presentation, dynamic viewport switching, and swipe-down dismissal. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { Menu, MOBILE_SHEET_QUERY } from '../src/client/index.ts'
+import { FULLPAGE_MODAL_QUERY, Menu, MOBILE_SHEET_QUERY, Modal } from '../src/client/index.ts'
 
 interface MockMediaController {
   setMatches: (query: string, value: boolean) => void
@@ -132,5 +132,46 @@ describe('Menu mobile bottom sheet', () => {
     fireEvent.touchEnd(chrome)
     expect(onClose).toHaveBeenCalledOnce()
     now.mockRestore()
+  })
+})
+
+describe('Modal full-page responsive presentation', () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-windows-titlebar')
+    delete document.documentElement.dataset.platform
+  })
+
+  it('expands opted-in modals full-page on tablet touch viewports while keeping large monitors and desktop shells centered', () => {
+    const media = stubResponsiveMedia({
+      [FULLPAGE_MODAL_QUERY]: true,
+      '(min-width: 961px) and (min-height: 821px)': false,
+    })
+    render(
+      <Modal open mobileFullscreen title="About" closeLabel="Close" onClose={vi.fn()}>
+        <p>Details</p>
+      </Modal>,
+    )
+    expect(screen.getByRole('dialog').getAttribute('data-mobile-fullscreen-active')).toBe('true')
+
+    // Expanding onto a large monitor returns the modal to its centered floating card.
+    act(() => {
+      media.setMatches(FULLPAGE_MODAL_QUERY, false)
+      media.setMatches('(min-width: 961px) and (min-height: 821px)', true)
+    })
+    expect(screen.getByRole('dialog').getAttribute('data-mobile-fullscreen-active')).toBeNull()
+
+    // Catch-all matchMedia stubs that report true for complementary queries stay centered.
+    act(() => {
+      media.setMatches(FULLPAGE_MODAL_QUERY, true)
+      media.setMatches('(min-width: 961px) and (min-height: 821px)', true)
+    })
+    expect(screen.getByRole('dialog').getAttribute('data-mobile-fullscreen-active')).toBeNull()
+
+    // Desktop native shells stay centered even at compact heights.
+    document.documentElement.setAttribute('data-windows-titlebar', '')
+    act(() => {
+      media.setMatches('(min-width: 961px) and (min-height: 821px)', false)
+    })
+    expect(screen.getByRole('dialog').getAttribute('data-mobile-fullscreen-active')).toBeNull()
   })
 })

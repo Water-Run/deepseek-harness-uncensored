@@ -13,6 +13,15 @@ export const MOBILE_PHONE_QUERY = '(pointer: coarse) and (max-width: 600px)'
  */
 export const MOBILE_SHEET_QUERY = '(pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 480px)'
 
+/**
+ * Viewports where full-page feature dialogs (About, Settings, Costs, editors, guides)
+ * expand edge-to-edge because desktop floating modals with outer margins cannot fit
+ * comfortably: narrow viewports (at most 600px), plus touch-capable screens (including
+ * tablets with an attached keyboard or trackpad) at most 960px wide or 820px tall.
+ */
+export const FULLPAGE_MODAL_QUERY =
+  '(max-width: 600px), (any-pointer: coarse) and (max-width: 960px), (any-pointer: coarse) and (max-height: 820px)'
+
 const DISMISS_DISTANCE_PX = 72
 const DISMISS_FLICK_DISTANCE_PX = 24
 const DISMISS_VELOCITY_PX_PER_MS = 0.45
@@ -79,6 +88,24 @@ export function useMobileFullscreen(): boolean {
     || document.documentElement.dataset.platform === 'darwin'
   )
   return !desktopChrome && (narrow || sheet)
+}
+
+/**
+ * Whether full-page feature dialogs should fill the viewport edge-to-edge instead of
+ * rendering inside a padded floating dialog box. Applies on phones, tablets whose viewport
+ * cannot comfortably frame desktop modals (<= 960px wide or <= 820px tall with touch input),
+ * and narrow browser panes; excludes desktop native window shells and large monitors.
+ * @returns true when full-page modal presentation applies.
+ */
+export function useFullPageModal(): boolean {
+  const narrow = useNarrowViewport()
+  const fullPage = useMediaMatch(FULLPAGE_MODAL_QUERY)
+  const largeViewport = useMediaMatch('(min-width: 961px) and (min-height: 821px)')
+  const desktopChrome = typeof document !== 'undefined' && (
+    document.documentElement.hasAttribute('data-windows-titlebar')
+    || document.documentElement.dataset.platform === 'darwin'
+  )
+  return !desktopChrome && (narrow || (fullPage && !largeViewport))
 }
 
 /** Touch gesture handlers bound to a bottom sheet's drag chrome. */

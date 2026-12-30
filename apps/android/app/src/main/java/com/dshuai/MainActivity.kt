@@ -183,7 +183,6 @@ class MainActivity : ComponentActivity() {
             addView(development)
             addView(terminal)
             addView(files)
-            setSplit(preferences.getBoolean("paired", false))
             allowFullSwipe = preferences.getBoolean("fullSwipe", true)
             canSwipe = { page -> when (page) {
                 0 -> !development.blocksSwipe
@@ -192,7 +191,6 @@ class MainActivity : ComponentActivity() {
             } }
             onOffset = { tabs.position = it }
             onLayoutChanged = ::updatePanels
-            onSideSelected = ::renderHeader
         }
         // A weighted horizontal layout otherwise measures its children with no width to find text baselines.
         root = object : LinearLayout(this) {
@@ -378,16 +376,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun syncWelcomeFullscreen() {
-        val active = !mediaFullscreen && development.welcomeFullscreen && (deck.active == 0 || deck.paired)
+        val active = !mediaFullscreen && development.welcomeFullscreen && deck.active == 0
         if (active == welcomeFullscreen) return
         welcomeFullscreen = active
         applyChrome()
-        if (active) {
-            if (deck.splitEnabled || deck.active != 0) deck.setSplit(false, 0)
-        } else if (!mediaFullscreen && !loadingFullscreen) {
-            val paired = preferences.getBoolean("paired", false)
-            if (deck.splitEnabled != paired) deck.setSplit(paired, deck.active)
-        }
+        if (active && deck.active != 0) deck.show(0, animate = false)
     }
 
     private fun syncLoadingFullscreen() {
@@ -395,16 +388,11 @@ class MainActivity : ComponentActivity() {
         if (active == loadingFullscreen) return
         loadingFullscreen = active
         applyChrome()
-        if (active) {
-            if (deck.splitEnabled || deck.active != 0) deck.setSplit(false, 0)
-        } else if (!mediaFullscreen && !welcomeFullscreen) {
-            val paired = preferences.getBoolean("paired", false)
-            if (deck.splitEnabled != paired) deck.setSplit(paired, deck.active)
-        }
+        if (active && deck.active != 0) deck.show(0, animate = false)
     }
 
     private fun syncOverlayFullscreen() {
-        val active = !mediaFullscreen && !deck.paired && development.fullscreenOverlay && deck.active == 0
+        val active = !mediaFullscreen && development.fullscreenOverlay && deck.active == 0
         if (active == overlayFullscreen) return
         overlayFullscreen = active
         applyChrome()
@@ -460,7 +448,7 @@ class MainActivity : ComponentActivity() {
         if (deck.active == 2 && !files.editing && !files.searching) {
             getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(header.windowToken, 0)
         }
-        if (deck.active != 2 && (!deck.paired || deck.secondary != 2)) {
+        if (deck.active != 2) {
             files.hideNavigation()
             files.pause()
         }
@@ -579,7 +567,6 @@ class MainActivity : ComponentActivity() {
         header.item(tabs, tabWidth, dp(spec.tabHeightDp))
         val actions = row().apply {
             gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
-            if (spec.showSideSplitButton) item(navigationText(R.string.split, palette, deck.paired, textSizeSp = spec.tabTextSizeSp, minHeightDp = spec.tabHeightDp) { toggleSplit() }, WRAP)
             trailingAction()?.let { item(it, buttonWidth, dp(spec.tabHeightDp)) }
         }
         header.item(actions, 0, FILL, spec.rightSpacerWeight)
@@ -677,7 +664,6 @@ class MainActivity : ComponentActivity() {
             pageTitles().forEachIndexed { index, title ->
                 add(getString(R.string.shortcut_desc_switch_panel, getString(title)) to listOf("Ctrl+Alt+${index + 1}"))
             }
-            if (deck.pages.size > 1) add(getString(R.string.shortcut_desc_split) to listOf("Ctrl+Alt+B"))
         }
         section(R.string.shortcut_section_panels, panelRows)
         section(
@@ -772,14 +758,6 @@ class MainActivity : ComponentActivity() {
         deck.show(1)
     }
 
-    private fun toggleSplit() {
-        if (deck.pages.size == 1) return
-        if (!deck.wide) return notice(getString(R.string.wide))
-        val enabled = !deck.splitEnabled
-        preferences.edit().putBoolean("paired", enabled).apply()
-        deck.setSplit(enabled, if (enabled && deck.active == 0) deck.secondary else deck.active)
-    }
-
     internal fun fullscreen(enabled: Boolean) {
         mediaFullscreen = enabled
         if (enabled) {
@@ -791,7 +769,7 @@ class MainActivity : ComponentActivity() {
         val bars = androidx.core.view.WindowInsetsCompat.Type.systemBars()
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         if (enabled) controller.hide(bars) else controller.show(bars)
-        deck.setSplit(!enabled && preferences.getBoolean("paired", false), 2)
+        deck.show(2, animate = false)
         syncWelcomeFullscreen()
         syncLoadingFullscreen()
         syncOverlayFullscreen()
@@ -976,11 +954,10 @@ class MainActivity : ComponentActivity() {
                         if (page != 1) deck.getChildAt(page).requestFocus()
                         return true
                     }
-                    KeyEvent.KEYCODE_B -> { toggleSplit(); return true }
                 }
             }
-            if (panels.terminal && terminal.isShown && (terminal.hasFocus() || !deck.paired) && terminal.shortcut(event)) return true
-            if (panels.files && files.isShown && (files.hasFocus() || !deck.paired) && files.shortcut(event)) return true
+            if (panels.terminal && terminal.isShown && terminal.shortcut(event)) return true
+            if (panels.files && files.isShown && files.shortcut(event)) return true
         }
         return false
     }

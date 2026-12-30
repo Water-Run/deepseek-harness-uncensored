@@ -135,7 +135,7 @@ class LayoutPolishTest {
             val development = Development(
                 context = context,
                 palette = Palette(dark = false),
-                onPalette = {},
+                onPalette = { _, _ -> },
                 readSettings = { AndroidShellSettings(fullSwipe = true, wakeLock = false, wakeLockAvailable = true) },
                 onShellAction = {},
                 pick = { false },

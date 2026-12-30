@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import { IconChevronLeftOutlineRegular, IconCloseOutlineRegular, IconWarningOutlineRegular } from './icons/index.tsx'
 import { useModalLayer } from './useModalLayer.ts'
-import { useMobileFullscreen, useMobileSheet, useSheetSwipeDismiss } from './useMobileSheet.ts'
+import { useFullPageModal, useMobileSheet, useSheetSwipeDismiss } from './useMobileSheet.ts'
 import { useOverlayPresence } from './useOverlayPresence.ts'
 import css from './Modal.module.css'
 
@@ -70,7 +70,7 @@ export function Modal({
   const dialog = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
   const present = useOverlayPresence(open)
-  const mobileFullscreenActive = useMobileFullscreen() && mobileFullscreen
+  const mobileFullscreenActive = useFullPageModal() && mobileFullscreen
   const mobileSheetActive = useMobileSheet() && mobileSheet && !mobileFullscreenActive
   const sheetSwipe = useSheetSwipeDismiss({ enabled: mobileSheetActive && open, onClose, sheetRef: dialog })
   useLayoutEffect(() => {
