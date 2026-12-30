@@ -746,3 +746,33 @@ it('opens and closes the root-owned Sponsor overlay from the account launcher op
   injected.close()
   expect(injected.hooks.sponsor.getSnapshot()).toBe(false)
 })
+
+it('routes About update checks to the Android native updater bridge and suppresses the web reminder', async ({ start }) => {
+  const postMessage = vi.fn()
+  vi.stubGlobal('DshuPanels', { postMessage })
+  const c = await start()
+  const about = c.ctx.slots.entries('shell.overlay').find(item => item.options.id === 'product-about')!
+  const injected = injectedOf(about) as { openUpdates?: () => Promise<void> }
+  expect(injected.openUpdates).toBeDefined()
+  postMessage.mockClear()
+  await injected.openUpdates!()
+  expect(postMessage).toHaveBeenCalledExactlyOnceWith('update')
+  expect(c.ctx.slots.entries('shell.overlay').some(item => item.options.id === 'fork-release')).toBe(false)
+})
+
+it('prefers the Desktop updates carrier over Android DshuPanels when protocolVersion is 1', async ({ start }) => {
+  const open = vi.fn(async () => {})
+  const postMessage = vi.fn()
+  vi.stubGlobal('dshDesktop', {
+    protocolVersion: 1,
+    updates: { open, status: async () => ({ phase: 'idle' }), subscribe: () => () => {} },
+  })
+  vi.stubGlobal('DshuPanels', { postMessage })
+  const c = await start()
+  const about = c.ctx.slots.entries('shell.overlay').find(item => item.options.id === 'product-about')!
+  const injected = injectedOf(about) as { openUpdates?: () => Promise<void> }
+  expect(injected.openUpdates).toBeDefined()
+  await injected.openUpdates!()
+  expect(open).toHaveBeenCalledOnce()
+  expect(postMessage).not.toHaveBeenCalledWith('update')
+})

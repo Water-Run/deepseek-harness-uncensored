@@ -58,9 +58,9 @@ describe('Android runtime overlay', () => {
     const documentsDirectory = workspace?.documentsDirectory
     expect(isJsExpr(documentsDirectory)).toBe(true)
     if (isJsExpr(documentsDirectory)) {
-      const evaluate = new Function('process', `return (${documentsDirectory.__jsExpr})`) as (
-        proc: { env: Record<string, string | undefined> },
-      ) => unknown
+      const script = new Script(`(${documentsDirectory.__jsExpr})`)
+      const evaluate = (proc: { env: Record<string, string | undefined> }): unknown =>
+        script.runInNewContext({ process: proc })
       const evaluated = evaluate({ env: { HOME: '/data/data/com.dshuai/files/home' } })
       expect(evaluated).toBe('/data/data/com.dshuai/files/home/work')
       expect(posix.isAbsolute(evaluated as string)).toBe(true)

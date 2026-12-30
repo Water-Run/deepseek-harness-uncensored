@@ -66,6 +66,14 @@ const ACTION_ENTRIES: readonly {
   actionLabelKey: SettingsKey
 }[] = [
   {
+    id: 'android-update',
+    order: 69,
+    action: 'update',
+    titleKey: 'android.update',
+    descriptionKey: 'android.updateDescription',
+    actionLabelKey: 'android.checkUpdate',
+  },
+  {
     id: 'android-storage',
     order: 70,
     action: 'storage',

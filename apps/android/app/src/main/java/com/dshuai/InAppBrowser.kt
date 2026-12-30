@@ -268,9 +268,11 @@ internal fun formatBrowserSubtitle(raw: String?): String {
 /** Open a verified external HTTP(S) URL via the Android system app chooser (browsers or matching apps such as GitHub). */
 internal fun openInSystemBrowser(context: Context, address: Uri): Boolean {
     val normalized = normalizeAllowedBrowserUrl(address.toString()) ?: return false
-    val target = Intent(Intent.ACTION_VIEW, Uri.parse(normalized)).addCategory(Intent.CATEGORY_BROWSABLE)
+    val target = Intent(Intent.ACTION_VIEW, Uri.parse(normalized))
+        .addCategory(Intent.CATEGORY_BROWSABLE)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     val chooser = Intent.createChooser(target, context.getString(R.string.open_with)).apply {
-        if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
     return try {
         context.startActivity(chooser)

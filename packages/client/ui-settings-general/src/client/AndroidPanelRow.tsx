@@ -16,6 +16,7 @@ export type AndroidSwitchKey = 'fullSwipe' | 'wakeLock'
 
 /** Action keys forwarded to the local Android shell from General Settings. */
 export type AndroidActionKey =
+  | 'update'
   | 'storage'
   | 'keepalive'
   | 'connect'

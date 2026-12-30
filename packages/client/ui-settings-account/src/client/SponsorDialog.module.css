@@ -377,8 +377,7 @@
 
 @media (max-width: 740px) {
   .content {
-    display: flex;
-    flex-direction: column;
+    display: block;
   }
 
   .brand {

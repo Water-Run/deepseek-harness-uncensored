@@ -750,7 +750,7 @@ internal class Development(
                     }
                     "fullSwipe:on", "fullSwipe:off",
                     "wakeLock:on", "wakeLock:off",
-                    "storage", "keepalive", "connect", "shortcuts", "about", "repair", "stop" -> onShellAction(command)
+                    "update", "storage", "keepalive", "connect", "shortcuts", "about", "repair", "stop" -> onShellAction(command)
                 }
             }
             WebViewCompat.addWebMessageListener(page, "DshuNativeOpen", setOf(origin)) {

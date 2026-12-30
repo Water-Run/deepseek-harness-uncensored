@@ -9,7 +9,7 @@ import type { SpendingState } from '../src/client/spending-controller.ts'
 import type { CostLayoutSnapshot } from '../src/client/cost-layout.ts'
 import { CostLedgerStore, type CostScope, type CostWindow } from '../src/client/cost-ledger.ts'
 import { BATCH_ITEMS } from '../src/client/cost-stream-model.ts'
-import { AccountCosts, SessionCosts } from '../src/client/Costs.tsx'
+import { SessionCosts } from '../src/client/Costs.tsx'
 import { costCsv, type Charge } from '../src/client/cost-report.ts'
 import { en } from '../src/client/locales.ts'
 
@@ -205,7 +205,7 @@ it('ignores unrelated session revisions, throttles active turns without starving
   }
 })
 
-it('reads the account range and wallet, routes layout changes, and never reapplies failed history over newer rows', () => {
+it('reads the conversation range and wallet, routes layout changes, and never reapplies failed history over newer rows', () => {
   const t = makeTranslate(en)
   const loaded = charges(3)
   const newer = charges(5)
@@ -214,6 +214,7 @@ it('reads the account range and wallet, routes layout changes, and never reappli
   const settings = createSnapshotStore<CostLayoutSnapshot>({
     status: 'ready', layout: placed, host: placed, draft: undefined, failed: false, writable: true,
   })
+  const session = createSnapshotStore({ sessionId, running: false })
   const listing = createSnapshotStore({ ids: [sessionId, SessionId('aside')], byId: {
     [sessionId]: { id: sessionId, displayTitle: 'History', projectionValues: { sessionSpendRevision: 4 } },
     aside: { id: SessionId('aside'), displayTitle: '', origin: 'side', parentId: sessionId },
@@ -225,10 +226,10 @@ it('reads the account range and wallet, routes layout changes, and never reappli
   const release = vi.fn()
   const inspectHistory = vi.fn(() => release)
   const writes = { preset: vi.fn(), widgets: vi.fn(), range: vi.fn(), discard: vi.fn() }
-  const visible = createSnapshotStore(true)
   const feedLedger = vi.fn((series: readonly SpendSeries[], unavailable: readonly SessionId[]) => { store.replaceAll(series, unavailable) })
   const properties = (status: 'live' | 'failed') => ({
-    t, useCostsOpen: bindSnapshotSelector(visible), closeCosts: vi.fn(), useSessions: bindSnapshotSelector(listing),
+    t, sessionId, useProjection: () => 4, useSession: bindSnapshotSelector(session),
+    useSessions: bindSnapshotSelector(listing),
     useLayout: bindSnapshotSelector(settings), layoutWrites: writes, useLedger: bindSnapshotSelector(store),
     useWallet: bindSnapshotSelector(wallet), useSpending: bindSnapshotSelector(spending), inspectHistory,
     refreshLimits: vi.fn(), showSession: vi.fn(), saveCsv: vi.fn(),
@@ -236,8 +237,8 @@ it('reads the account range and wallet, routes layout changes, and never reappli
     useResource: (address: string) => address.includes('cost-history')
       ? { status, value: loaded, failure: undefined }
       : { status: 'none', value: undefined, failure: undefined },
-  }) as Parameters<typeof AccountCosts>[0]
-  const view = render(<AccountCosts {...properties('live')} />)
+  }) as Parameters<typeof SessionCosts>[0]
+  const view = render(<SessionCosts {...properties('live')} />)
   expect(inspectHistory).toHaveBeenCalledOnce()
   expect(store.rows()).toHaveLength(3)
   fireEvent.click(screen.getByRole('button', { name: t('balance.30') }))
@@ -250,10 +251,10 @@ it('reads the account range and wallet, routes layout changes, and never reappli
     store.replaceAll([...newer.series, { sessionId: SessionId('empty'), billingId: sessionId, requests: [] }], [])
     spending.set({ ...spending.getSnapshot(), failed: true })
   })
-  view.rerender(<AccountCosts {...properties('failed')} />)
+  view.rerender(<SessionCosts {...properties('failed')} />)
   expect(store.rows()).toHaveLength(5)
   expect(feedLedger).toHaveBeenCalledOnce()
   expect(screen.getByRole('alert').textContent).toContain(t('cost.failed'))
-  act(() => { visible.set(false) })
+  view.unmount()
   expect(release).toHaveBeenCalledOnce()
 })

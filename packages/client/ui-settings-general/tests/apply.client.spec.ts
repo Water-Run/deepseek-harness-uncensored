@@ -226,6 +226,7 @@ describe('ui-settings-general apply', () => {
     const { c } = await client(mock, start)
     const rows = () => c.ctx.slots.entries('settings.general.item').filter(row => row.options.id?.startsWith('android-'))
     expect(rows().map(row => row.options.id)).toEqual([
+      'android-update',
       'android-storage',
       'android-full-swipe',
       'android-wake-lock',
@@ -238,6 +239,8 @@ describe('ui-settings-general apply', () => {
     ])
     expect(port.postMessage).toHaveBeenCalledWith('read')
     const byId = (id: string) => rows().find(row => row.options.id === id)!.inject?.()
+    ;(byId('android-update')?.run as AndroidActionRowInjected['run'])()
+    expect(port.postMessage).toHaveBeenLastCalledWith('update')
     ;(byId('android-storage')?.run as AndroidActionRowInjected['run'])()
     expect(port.postMessage).toHaveBeenLastCalledWith('storage')
     ;(byId('android-shortcuts')?.run as AndroidActionRowInjected['run'])()
@@ -252,6 +255,9 @@ describe('ui-settings-general apply', () => {
     const initial = { fullSwipe: true, wakeLock: false, wakeLockAvailable: true }
     port.onmessage?.(new MessageEvent('message', { data: JSON.stringify(initial) }))
     expect(stateStore.getSnapshot()).toEqual(initial)
+    port.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ fullSwipe: false, wakeLock: true }) }))
+    expect(stateStore.getSnapshot()).toEqual({ fullSwipe: false, wakeLock: true, wakeLockAvailable: true })
+    port.onmessage?.(new MessageEvent('message', { data: JSON.stringify(initial) }))
     setFullSwipe(false)
     expect(port.postMessage).toHaveBeenLastCalledWith('fullSwipe:off')
     setWakeLock(true)

@@ -96,6 +96,7 @@ class RuntimeService : Service() {
     private var stopRequested = false
     private var started = false
     private var manualWakeLock = false
+    private var updateDownloadActive = false
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
     private var lastNotificationKey = ""
@@ -129,12 +130,20 @@ class RuntimeService : Service() {
         refreshNotification(force = true)
     }
 
+    internal fun setUpdateDownloadActive(active: Boolean) {
+        if (updateDownloadActive == active) return
+        updateDownloadActive = active
+        syncWakeLocks()
+        refreshNotification(force = true)
+    }
+
     internal fun ensureNotification() {
         if (started) refreshNotification(force = true)
     }
 
     private fun shouldHoldWakeLock(): Boolean = started && (
         manualWakeLock ||
+            updateDownloadActive ||
             current.value is HostState.Preparing ||
             current.value === HostState.Launching ||
             current.value is HostState.Maintaining
@@ -309,30 +318,40 @@ class RuntimeService : Service() {
             .putBoolean("running", true)
             .putLong("packageUpdateTime", currentPackageUpdateTime())
             .remove("pendingStorage")
-            .apply()
+            .commit()
         updateState(HostState.Preparing(0))
-        val task = scope.launch(start = CoroutineStart.LAZY) {
+        lateinit var task: Job
+        task = scope.launch(start = CoroutineStart.LAZY) {
             try {
                 exclusive.withLock {
+                    if (runner !== task) return@withLock
                     terminals.awaitClosed()
                     withContext(Dispatchers.IO) {
                         Bootstrap(applicationContext, paths).prepare(repair) { percent ->
-                            launch(Dispatchers.Main.immediate) { updateState(HostState.Preparing(percent)) }
+                            launch(Dispatchers.Main.immediate) {
+                                if (runner === task) updateState(HostState.Preparing(percent))
+                            }
                         }
                     }
+                    if (runner !== task) return@withLock
                     updateState(HostState.Launching)
-                    val code = WebHost(applicationContext, paths::launch).run(120_000) { updateState(HostState.Ready(it)) }
-                    updateState(HostState.Failed("Node · $code"))
+                    val code = WebHost(applicationContext, paths::launch).run(120_000) {
+                        if (runner === task) updateState(HostState.Ready(it))
+                    }
+                    ensureActive()
+                    if (runner === task) updateState(HostState.Failed("Node · $code"))
                 }
             } catch (timeout: TimeoutCancellationException) {
                 ensureActive()
-                updateState(HostState.Failed(getString(R.string.storage_timeout)))
+                if (runner === task) updateState(HostState.Failed(getString(R.string.storage_timeout)))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
                 ensureActive()
-                updateState(HostState.Failed(failure.message?.substringBefore("?token=")?.take(240)
-                    ?: failure.javaClass.simpleName))
+                if (runner === task) {
+                    updateState(HostState.Failed(failure.message?.substringBefore("?token=")?.take(240)
+                        ?: failure.javaClass.simpleName))
+                }
             }
         }
         runner = task
@@ -361,7 +380,7 @@ class RuntimeService : Service() {
                     notice(getString(R.string.storage_timeout))
                 }
             }
-            prefs.edit().putBoolean("running", false).apply()
+            prefs.edit().putBoolean("running", false).commit()
             updateState(HostState.Stopped)
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()

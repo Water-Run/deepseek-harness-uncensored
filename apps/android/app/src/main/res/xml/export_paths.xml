@@ -1,3 +1,4 @@
 <paths>
     <cache-path name="export" path="shares/" />
+    <cache-path name="updates" path="updates/" />
 </paths>

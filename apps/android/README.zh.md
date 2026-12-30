@@ -1,7 +1,3 @@
----
-description: "在 Android 手机和平板上本机运行 DSHU：文件、开发和终端三个面板，内置 Fedora 45 开发环境，支持键盘输入中文、加密备份和自行构建。"
----
-
 <div align="center">
 
 <img src="../desktop/resources/icon.svg" width="88" alt="DSHU 黑底白鲸标志">
@@ -31,7 +27,7 @@ description: "在 Android 手机和平板上本机运行 DSHU：文件、开发�
 
 > [!NOTE]
 >
-> Android 版还在测试，正式版的下载列表里没有 APK，目前需要[自行构建](#build-and-verify)。设备要求 Android 9 以上、`arm64-v8a`，请装在主用户下，并留出 3 GB 空间。
+> 安装包随 [GitHub Releases](https://github.com/Water-Run/deepseek-harness-uncensored/releases/latest) 发布，也可以[自行构建](#build-and-verify)。设备要求 Android 9 以上、`arm64-v8a`，请装在主用户下，并留出 3 GB 空间。
 
 <a id="three-shared-panels"></a>
 ## 三个面板
@@ -136,7 +132,7 @@ Fedora 靠 [PRoot](https://github.com/termux/proot-distro) 在普通应用权限
 
 导出后，应用会重新读一遍文件，核对内容是否完整。如果提示无法确认，先别删本机数据，换个位置再导出一次。恢复备份或导入镜像时，原来的主目录或系统会留作本机备份，随时可以换回。备份和镜像都可能带有私钥等敏感内容，也只应导入自己信任的文件。
 
-更新时直接覆盖安装，新旧安装包的签名要一致。内置系统有变化时，应用会先准备好新系统，检查通过再切换，旧系统保留。更新失败时，进入存储管理选择“沿用已安装的 Fedora”，可以继续用原来的系统。
+在 *设置 → 通用 → 应用更新* 或 *关于 → 检查更新* 里可以检查新版安装包。下载支持断点续传并核对校验值，安装前会确认签名是否一致；签名不一致时，先导出个人备份再换装。内置系统有变化时，应用会先准备好新系统，检查通过再切换，旧系统保留。更新失败时，进入存储管理选择“沿用已安装的 Fedora”，可以继续用原来的系统。
 
 <details>
 <summary>从早期测试包换到新设备</summary>
@@ -157,7 +153,7 @@ pnpm run build:android
 pnpm run build:check
 ```
 
-APK 生成在 `apps/android/app/build/outputs/apk/candidate/app-candidate.apk`，使用本机的 Android 调试密钥签名。换一台电脑构建，签名就会不同，不能直接覆盖安装。
+候选 APK 生成在 `apps/android/app/build/outputs/apk/candidate/app-candidate.apk`，使用本机的 Android 调试密钥签名。正式发布可设置 `DSHU_ANDROID_KEYSTORE`、`DSHU_ANDROID_KEYSTORE_PASSWORD`、`DSHU_ANDROID_KEY_ALIAS`、`DSHU_ANDROID_KEY_PASSWORD` 后运行 `python apps/android/runtime/prepare.py --release`，生成 `app-release.apk`。签名不同的安装包不能直接覆盖安装。
 
 <details>
 <summary>在模拟器上运行设备测试</summary>

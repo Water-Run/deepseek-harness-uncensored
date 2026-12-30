@@ -37,7 +37,7 @@ export function ConversationMainPanel(props: ConversationSlotProps) {
   return (
     <div className={css.root} data-phase={phase}
       onFocusCapture={event => event.currentTarget.toggleAttribute('data-composer-focused', event.target.hasAttribute('data-composer-input'))}
-      onBlurCapture={event => event.currentTarget.removeAttribute('data-composer-focused')}>
+      onBlurCapture={(event) => { event.currentTarget.removeAttribute('data-composer-focused') }}>
       {renderSlot('conversation.header', {})}
       {renderSlot('conversation.header.notices', {})}
       {renderFactorySlot('conversation.content', {

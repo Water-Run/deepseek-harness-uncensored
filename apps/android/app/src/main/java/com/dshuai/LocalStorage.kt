@@ -49,7 +49,7 @@ internal sealed interface StorageOperation {
 /** All paths are app-owned. Neither the WebView nor the calling file row can supply a deletion path. */
 internal class LocalStorage(private val context: Context, private val paths: RuntimePaths) {
     private val backupPattern = Regex("""\.(?:usr|host)-backup-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}""")
-    private val temporaryRuntime = Regex("""\.(?:usr|host)-[0-9]{1,20}""")
+    private val temporaryRuntime = Regex("""\.(?:usr|host)--?[0-9]{1,20}""")
     private val temporaryImage = Regex("""dshu-image-[A-Za-z0-9_-]+""")
     private val homeBackup = Regex("""\.home-backup-[0-9a-f]{32}""")
     private val pendingHome = Regex("""\.home-incoming-[0-9a-f]{32}""")
@@ -120,7 +120,8 @@ internal class LocalStorage(private val context: Context, private val paths: Run
 
     suspend fun measure(inventory: StorageInventory): StorageSizes {
         val components = File(context.applicationInfo.sourceDir).length() + bytes(paths.prefix) + bytes(paths.host)
-        val cache = bytes(File(paths.cache, "WebView")) + scratchDirectories().sumOf { bytes(it) }
+        val cache = bytes(File(paths.cache, "WebView")) + bytes(File(paths.cache, "updates")) +
+            scratchDirectories().sumOf { bytes(it) }
         return StorageSizes(bytes(paths.home), components, inventory.active?.let { bytes(it) } ?: 0L,
             bytes(paths.shares), cache, inventory.allBackups.associateWith { bytes(it.file) })
     }
@@ -157,7 +158,10 @@ internal class LocalStorage(private val context: Context, private val paths: Run
                     Files.walkFileTree(paths.shares.toPath(), DeleteTree())
                 }
             }
-            StorageOperation.ClearCache -> clearStaging()
+            StorageOperation.ClearCache -> {
+                clearStaging()
+                AppUpdater(context).clearAllCachedUpdates()
+            }
             is StorageOperation.RemoveBackup -> {
                 checkBackup(operation.backup)
                 if (operation.backup.file.parentFile == paths.systems) {

@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var directories: DirectoryActions
     private lateinit var terminal: TerminalPanel
     private lateinit var files: FilesPanel
+    private lateinit var updates: UpdateController
     private var service: RuntimeService? = null
     private var observation: Job? = null
     private var bound = false
@@ -110,6 +111,9 @@ class MainActivity : ComponentActivity() {
                     if (!installed) showWaiting(state)
                     if (previous is HostState.Ready && state.needsRecovery && deck.active != 0) {
                         notice(getString(R.string.service_crashed_notice))
+                    }
+                    if (state is HostState.Ready) {
+                        updates.maybeCheckOnStartup()
                     }
                     renderHeader()
                 }
@@ -172,6 +176,14 @@ class MainActivity : ComponentActivity() {
             { if (!launchPicker(importer, arrayOf("*/*"))) files.importDocuments(emptyList()) },
             { name -> if (!launchPicker(exporter, name)) files.export(null) },
             ::storage)
+        updates = UpdateController(
+            activity = this,
+            palette = { palette },
+            service = { service },
+            openBrowser = ::openBrowser,
+            openBackup = { homeDialogs.show() },
+        )
+        updates.cleanupOnStart()
         development.onWorkspacesChanged = files::workspaceLabelsChanged
         development.onWelcomeFullscreen = { syncWelcomeFullscreen() }
         development.onLoadingFullscreen = { syncLoadingFullscreen() }
@@ -591,6 +603,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handleShellAction(action: String) {
         when (action) {
+            "update" -> updates.openInteractiveCheck()
             "storage" -> storage()
             "fullSwipe:on", "fullSwipe:off" -> {
                 deck.allowFullSwipe = action.endsWith(":on")
@@ -982,6 +995,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         browser.resume()
         development.resume()
+        updates.onResume()
         service?.ensureNotification()
         service?.verifyAlive()
     }
@@ -994,6 +1008,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        updates.dispose()
         homeDialogs.dispose()
         observation?.cancel()
         terminal.bind(null)

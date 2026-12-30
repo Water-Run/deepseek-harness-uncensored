@@ -20,7 +20,7 @@ afterEach(() => {
 /** Independent Version 2 QR byte-mode decoder verifying the embedded matrix encodes SPONSOR_URL. */
 function decodeVersion2Qr(rows: readonly string[]): string {
   const n = rows.length
-  const grid = rows.map(row => [...row].map(ch => (ch === '#' ? 1 : 0)))
+  const grid = rows.map(row => Array.from(row, ch => (ch === '#' ? 1 : 0)))
   const fmtBits = [
     grid[8]![0]!, grid[8]![1]!, grid[8]![2]!, grid[8]![3]!, grid[8]![4]!, grid[8]![5]!, grid[8]![7]!, grid[8]![8]!,
     grid[7]![8]!, grid[5]![8]!, grid[4]![8]!, grid[3]![8]!, grid[2]![8]!, grid[1]![8]!, grid[0]![8]!,

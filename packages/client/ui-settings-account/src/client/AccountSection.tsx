@@ -68,8 +68,6 @@ export interface AccountSectionInjected {
   openAbout: () => void
   /** Open the frame-owned voluntary sponsorship dialog. */
   openSponsor: () => void
-  /** Open the local owner’s cost history. */
-  openCosts?: () => void
   /** Open or dismiss the login dialog. */
   showLogin: (visible: boolean) => void
   /** Claim dialog ownership for the onboarding step. */

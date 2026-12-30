@@ -5,11 +5,11 @@ import { expect, it, onTestFailed, onTestFinished, vi } from 'vitest'
 import { createUserMessage, createMessage } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { launchWebScaffold, watchConsole } from './scaffold.ts'
-import { ZH_BROWSER_LOCALE, connectFreshWorkspaceZh, saveFailureShot } from './support.ts'
+import { ZH_BROWSER_LOCALE, connectFreshWorkspace, connectFreshWorkspaceZh, saveFailureShot } from './support.ts'
 
 it('moves both range handles across a ten-thousand-request ledger without mounting the full list', async () => {
   const scaffold = await launchWebScaffold({
-    firstUse: true, extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+    extraOverlayPath: ['default-model.overlay.yml', 'pin-browse-picker.overlay.yml'].map(path => fileURLToPath(new URL(path, import.meta.url))),
   })
   onTestFinished(() => scaffold.close())
   const watch = vi.spyOn(scaffold.ctx.spendLimit, 'watch')
@@ -39,10 +39,36 @@ it('moves both range handles across a ten-thousand-request ledger without mounti
   const tripwire = watchConsole(page)
   onTestFailed(() => saveFailureShot(page, 'cost-range'))
   await page.goto(scaffold.authenticatedUrl)
-  await page.getByRole('button', { name: 'Account menu', exact: true }).click()
+  await connectFreshWorkspace(page, scaffold.workspaceCwd)
+  const activeSession = scaffold.ctx.agents.list()[0]?.session
+  if (!activeSession) throw new Error('No active session')
+  const billingId = activeSession.id
+  const config = { provider: 'deepseek-official', model: 'deepseek-flash' }
+  activeSession.append('request/header', { header: { config }, reason: 'initial' })
+  activeSession.append('turn/start', { turn: 1 })
+  activeSession.append('user/message', createUserMessage({
+    source: { kind: 'user' }, content: [{ type: 'text', text: 'Check range ledger.' }],
+  }), { surfaceOp: 'append' })
+  activeSession.append('step/start', { turn: 1, step: 1 })
+  activeSession.append('assistant/message', {
+    stream: [], turn: 1, step: 1, usage: { inputTokens: 100, cacheReadTokens: 50, outputTokens: 20 },
+    message: createMessage({ role: 'assistant', content: [{ type: 'text', text: 'Ledger ready.' }], source: { kind: 'model', ...config } }),
+  }, { surfaceOp: 'append' })
+  activeSession.append('step/end', { turn: 1, step: 1 })
+  activeSession.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+  await scaffold.ctx.sessions.flush(activeSession)
+  await page.getByText('Ledger ready.').first().waitFor()
+  pages.mockImplementation((cursor) => {
+    const offset = cursor?.offset ?? 0
+    const next = offset + 500
+    return Promise.resolve({
+      series: [{ sessionId: billingId, billingId, requests: requests.slice(offset, next) }],
+      unavailable: [], next: next < requests.length ? { sessionId: billingId, offset: next } : null,
+    })
+  })
   const start = Date.now()
-  await page.getByRole('menuitem', { name: 'Costs', exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: 'Costs' })
+  await page.getByRole('tab', { name: 'Costs', exact: true }).click()
+  const dialog = page.locator('[data-conversation-composer-overlay]')
   const stream = dialog.getByRole('region', { name: 'Billing stream', exact: true })
   const all = stream.getByText(/^Requests shown below: \d+ of 10000$/u)
   await all.waitFor()
@@ -110,8 +136,7 @@ it('moves both range handles across a ten-thousand-request ledger without mounti
   }
   const activeWatches = () => watch.mock.calls.filter(([signal]) => !signal.aborted).length
   expect(activeWatches()).toBe(1)
-  await page.keyboard.press('Escape')
-  await dialog.waitFor({ state: 'hidden' })
+  await page.getByRole('tab', { name: 'Chat', exact: true }).click()
   await expect.poll(activeWatches).toBe(0)
 })
 
@@ -173,12 +198,10 @@ it('updates the owner cost stream and includes quick questions in the parent bil
   await page.getByText('模型调用尝试 4 次', { exact: true }).waitFor()
   await page.keyboard.press('Escape')
 
-  await page.getByRole('button', { name: '账号菜单', exact: true }).click()
-  await page.getByRole('menuitem', { name: '设置', exact: false }).first().waitFor()
-  await page.getByRole('menuitem', { name: '费用', exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: '费用' })
-  const widgets = dialog.getByRole('region', { name: '费用组件' })
-  const accountStream = dialog.getByRole('region', { name: '计费流', exact: true })
+  await page.getByRole('tab', { name: '费用', exact: true }).click()
+  const panel = page.locator('[data-conversation-composer-overlay]')
+  const widgets = panel.getByRole('region', { name: '费用组件' })
+  const accountStream = panel.getByRole('region', { name: '计费流', exact: true })
   await accountStream.getByText('下方明细已筛选 4 / 4 条', { exact: true }).waitFor()
   expect((await widgets.boundingBox())!.x).toBeLessThan((await accountStream.boundingBox())!.x)
   if (process.env['DSH_COST_SCREENSHOTS']) {
@@ -191,19 +214,19 @@ it('updates the owner cost stream and includes quick questions in the parent bil
   }
   await page.setViewportSize({ width: 1040, height: 844 })
   await expect.poll(async () => (await widgets.boundingBox())!.x < (await accountStream.boundingBox())!.x).toBe(true)
-  expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
+  expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
   if (process.env['DSH_COST_SCREENSHOTS']) {
     await page.screenshot({ path: `${process.env['DSH_COST_SCREENSHOTS']}/zh-account-1040-light.png`, animations: 'disabled' })
   }
   await page.setViewportSize({ width: 1280, height: 900 })
   await accountStream.getByRole('button', { name: '逐请求' }).click()
+  const filterToggle = accountStream.getByRole('button', { name: '筛选' })
+  if (await filterToggle.isVisible()) await filterToggle.click()
   await accountStream.getByRole('button', { name: '仅看未定价' }).click()
   await accountStream.getByText('下方明细已筛选 1 / 4 条', { exact: true }).waitFor()
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect.poll(async () => (await widgets.boundingBox())!.y < (await accountStream.boundingBox())!.y).toBe(true)
-  expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
-  await page.keyboard.press('Escape')
-  await dialog.waitFor({ state: 'hidden' })
+  expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
+  await page.getByRole('tab', { name: '对话', exact: true }).click()
 
   await page.setViewportSize({ width: 608, height: 900 })
   const geometry = () => dock.evaluate((element) => {

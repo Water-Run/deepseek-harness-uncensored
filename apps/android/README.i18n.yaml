@@ -3,11 +3,11 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write apps/android/README.md
 /:
-  en: 17588f3336047d10
-  zh: 44c024aac2ec055b
+  en: 6c820aa3bba3529a
+  zh: 2af2a934a34f2b19
 /dshu-for-android:
-  en: 42af841a2502520b
-  zh: fa9667b6c556619b
+  en: 86c11e8644be3f6a
+  zh: 77cc19c81d88d937
 /dshu-for-android/three-panels:
   en: f67f345b21109631
   zh: e62de7b457c46a68
@@ -24,11 +24,11 @@
   en: e9cd9cf5b45f8e4a
   zh: 9ce7f1584a7b4e6d
 /dshu-for-android/backups-and-updates:
-  en: 49121ce0a4b23259
-  zh: f34b02e49cf03236
+  en: 8626f3489bde015a
+  zh: 201f5aaf4ba4c732
 /dshu-for-android/build-it-yourself:
-  en: 443672fbeff5342c
-  zh: 6ffcf3f69d3ceb71
+  en: 313c13153640b9c8
+  zh: 151f6a15bf7d761d
 /dshu-for-android/limitations:
   en: 26f5a085d51523a6
   zh: 630abbfb10597f3f

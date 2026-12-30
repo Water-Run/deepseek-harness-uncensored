@@ -1,7 +1,3 @@
----
-description: "Run DSHU on an Android phone or tablet: Files, Develop and Terminal panels, a built-in Fedora 45 toolchain, Chinese input from a keyboard, encrypted backups, and building the APK."
----
-
 <div align="center">
 
 <img src="../desktop/resources/icon.svg" width="88" alt="DSHU white whale on black emblem">
@@ -31,7 +27,7 @@ The development tools ship inside the APK and install offline on first launch. Y
 
 > [!NOTE]
 >
-> The Android version is still in testing. The stable release downloads do not include an APK, so for now you have to [build it yourself](#build-and-verify). It needs Android 9 or later on `arm64-v8a`, installation under the primary user, and 3 GB of free space.
+> APKs are published on [GitHub Releases](https://github.com/Water-Run/deepseek-harness-uncensored/releases/latest), or you can [build it yourself](#build-and-verify). It needs Android 9 or later on `arm64-v8a`, installation under the primary user, and 3 GB of free space.
 
 <a id="three-shared-panels"></a>
 ## Three panels
@@ -136,7 +132,7 @@ Projects and conversations live in the home directory, and Fedora is stored sepa
 
 After an export, the app reads the file back to check that it is complete. If it reports that it cannot confirm the file, keep your local data and export again to another location. When you restore a backup or import an image, the previous home directory or system stays on the device as a local backup that you can switch back to. Backups and images may contain private keys and other sensitive data, and you should import only files you trust.
 
-To update, install the new APK over the old one; both must have the same signature. When the built-in system has changed, the app prepares and checks the new one before switching, and keeps the old one. If the update fails, choose “Use installed Fedora” in Storage to carry on with the previous system.
+Check for newer packages under *Settings → General → App updates* or *About → Check for updates*. Downloads resume if interrupted and check file integrity, and the app verifies the signing key before handing off to Android; if keys differ, export a personal backup first. When the built-in system has changed, the app prepares and checks the new one before switching, and keeps the old one. If the update fails, choose “Use installed Fedora” in Storage to carry on with the previous system.
 
 <details>
 <summary>Moving from an early test build to a new device</summary>
@@ -157,7 +153,7 @@ pnpm run build:android
 pnpm run build:check
 ```
 
-The APK is written to `apps/android/app/build/outputs/apk/candidate/app-candidate.apk` and signed with this computer's Android debug key. An APK built on another computer has a different signature and cannot be installed over it.
+The candidate APK is written to `apps/android/app/build/outputs/apk/candidate/app-candidate.apk` and signed with this computer's Android debug key. For release builds, set `DSHU_ANDROID_KEYSTORE`, `DSHU_ANDROID_KEYSTORE_PASSWORD`, `DSHU_ANDROID_KEY_ALIAS` and `DSHU_ANDROID_KEY_PASSWORD`, then run `python apps/android/runtime/prepare.py --release` to build `app-release.apk`. An APK built with a different signing key cannot be installed over an existing build.
 
 <details>
 <summary>Running the device tests on an emulator</summary>

@@ -110,6 +110,7 @@ def main():
     parser.add_argument("--abi", choices=ABIS, default="arm64-v8a")
     parser.add_argument("--host-only", action="store_true", help="Reuse a verified prefix after TypeScript-only changes")
     parser.add_argument("--build", action="store_true", help="Assemble and verify a locally signed candidate APK")
+    parser.add_argument("--release", action="store_true", help="Assemble and verify a release-signed APK (requires DSHU_ANDROID_KEYSTORE env vars)")
     parser.add_argument("--verify-apk", type=Path, help="Inspect an assembled APK without rebuilding")
     options = parser.parse_args()
     abi = options.abi
@@ -137,7 +138,16 @@ def main():
         (assets / "node-packages.txt").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     (assets / "payload.version").write_text(json.loads((ROOT / "product.json").read_bytes())["version"] + "\n",
                                            encoding="utf-8", newline="\n")
-    if options.build:
+    if options.release:
+        required_env = ("DSHU_ANDROID_KEYSTORE", "DSHU_ANDROID_KEYSTORE_PASSWORD",
+                        "DSHU_ANDROID_KEY_ALIAS", "DSHU_ANDROID_KEY_PASSWORD")
+        missing_env = [key for key in required_env if not os.environ.get(key)]
+        if missing_env:
+            raise ValueError("Missing release signing environment variables: " + ", ".join(missing_env))
+        wrapper = ANDROID / ("gradlew.bat" if os.name == "nt" else "gradlew")
+        subprocess.run([str(wrapper), "app:assembleRelease", f"-Pabi={abi}"], cwd=ANDROID, check=True)
+        verify_apk(ANDROID / "app/build/outputs/apk/release/app-release.apk", abi)
+    elif options.build:
         wrapper = ANDROID / ("gradlew.bat" if os.name == "nt" else "gradlew")
         subprocess.run([str(wrapper), "app:assembleCandidate", f"-Pabi={abi}"], cwd=ANDROID, check=True)
         verify_apk(ANDROID / "app/build/outputs/apk/candidate/app-candidate.apk", abi)

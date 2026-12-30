@@ -42,7 +42,34 @@ android {
         ndk { abiFilters rootProject.abi }
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
+    def releaseKeystore = providers.environmentVariable("DSHU_ANDROID_KEYSTORE")
+        .orElse(providers.gradleProperty("dshu.android.keystore")).orNull
+    def releaseStorePassword = providers.environmentVariable("DSHU_ANDROID_KEYSTORE_PASSWORD")
+        .orElse(providers.gradleProperty("dshu.android.keystorePassword")).orNull
+    def releaseKeyAlias = providers.environmentVariable("DSHU_ANDROID_KEY_ALIAS")
+        .orElse(providers.gradleProperty("dshu.android.keyAlias")).orNull
+    def releaseKeyPassword = providers.environmentVariable("DSHU_ANDROID_KEY_PASSWORD")
+        .orElse(providers.gradleProperty("dshu.android.keyPassword")).orNull
+    def hasReleaseSigning = releaseKeystore && releaseStorePassword && releaseKeyAlias && releaseKeyPassword
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
+    }
     buildTypes {
+        release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+        }
         candidate {
             initWith release
             debuggable false
@@ -88,6 +115,7 @@ dependencies {
     }
     annotationProcessor "io.noties:prism4j-bundler:2.0.0"
     testImplementation "junit:junit:4.13.2"
+    testImplementation "org.json:json:20240303"
     androidTestImplementation "androidx.test:runner:1.6.2"
     androidTestImplementation "androidx.test.ext:junit:1.2.1"
 }

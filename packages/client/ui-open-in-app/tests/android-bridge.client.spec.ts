@@ -30,7 +30,7 @@ function installFakeAndroidBridge(responder: (msg: SentMessage) => boolean): Sen
 }
 
 function uninstallFakeAndroidBridge(): void {
-  Reflect.deleteProperty(globalThis as Record<string, unknown>, 'DshuNativeOpen')
+  Reflect.deleteProperty(globalThis, 'DshuNativeOpen')
 }
 
 describe('Android DshuNativeOpen bridge integration', () => {
@@ -59,9 +59,10 @@ describe('Android DshuNativeOpen bridge integration', () => {
 
   it('routes document open, external chooser, and reveal actions on Android', async () => {
     const sent = installFakeAndroidBridge(msg => !msg.path.includes('forbidden'))
+    const canOpen = vi.fn()
     const remote: OpenInAppPathRemote = {
       desktopFiles: {
-        canOpen: vi.fn(),
+        canOpen,
         applications: vi.fn(),
         open: vi.fn(),
       },
@@ -72,7 +73,7 @@ describe('Android DshuNativeOpen bridge integration', () => {
     }))
     await paths.load()
     expect(paths.desktop.getSnapshot()).toBe(true)
-    expect(remote.desktopFiles.canOpen).not.toHaveBeenCalled()
+    expect(canOpen).not.toHaveBeenCalled()
 
     const apps = await paths.applications('/home/user/work/readme.md', new AbortController().signal)
     expect(apps).toEqual([

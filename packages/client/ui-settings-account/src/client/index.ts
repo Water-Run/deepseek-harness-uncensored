@@ -70,9 +70,17 @@ export function apply(ctx: Context): void {
   const desktop = 'dshDesktop' in globalThis
   const carrier = (globalThis as typeof globalThis & {
     dshDesktop?: { protocolVersion: number; about?: DesktopAboutBridge; updates?: { open(): Promise<void> } }
-  }).dshDesktop
-  const updates = carrier?.protocolVersion === 1 ? carrier.updates : undefined
-  const about = new AboutController(carrier?.protocolVersion === 1 ? carrier.about : undefined)
+    DshuPanels?: { postMessage(message: string): void }
+  })
+  const desktopCarrier = carrier.dshDesktop
+  const androidPanels = typeof carrier.DshuPanels?.postMessage === 'function' ? carrier.DshuPanels : undefined
+  const updates = desktopCarrier?.protocolVersion === 1 ? desktopCarrier.updates : undefined
+  const openNativeUpdates = updates
+    ? () => updates.open()
+    : androidPanels
+      ? () => { androidPanels.postMessage('update'); return Promise.resolve() }
+      : undefined
+  const about = new AboutController(desktopCarrier?.protocolVersion === 1 ? desktopCarrier.about : undefined)
   ctx.effect(() => { about.start(); return () => { about.dispose() } }, 'account: About carrier')
   ctx.effect(() => ctx.locale.register('settings.account', { en, zh, ja, es, fr, de, ru, pt }), 'account: dictionaries')
   const budgetFocus = new BudgetFocus()
@@ -206,10 +214,8 @@ export function apply(ctx: Context): void {
       onClose(reason)
       if (reason === 'returned' && page === 'top-up') void refreshAfterReturn(refreshing, reRead)
     })
-  const costs = createSnapshotStore(false)
   const sponsor = createSnapshotStore(false)
   const operations: AccountSectionInjected = {
-    openCosts: () => { costs.set(true) },
     openSponsor: () => { sponsor.set(true) },
     openAbout: about.open,
     focusBudget: budgetFocus.request,
@@ -366,7 +372,7 @@ export function apply(ctx: Context): void {
   ctx.slots.inject('shell.overlay', () => ctx.slots.register({
     name: 'shell.overlay', id: 'product-about', locale: 'settings.account',
     inject: (): AboutOverlayInjected => ({
-      hooks: { about: about.state }, close: about.close, openUpdates: updates && (() => updates.open()),
+      hooks: { about: about.state }, close: about.close, openUpdates: openNativeUpdates,
     }),
   }, AboutOverlay))
   ctx.slots.inject('shell.overlay', () => ctx.slots.register({
@@ -375,7 +381,7 @@ export function apply(ctx: Context): void {
       hooks: { sponsor }, close: () => { sponsor.set(false) },
     }),
   }, SponsorOverlay))
-  if (!updates) ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+  if (!openNativeUpdates) ctx.slots.inject('shell.overlay', () => ctx.slots.register({
     name: 'shell.overlay', id: 'fork-release', locale: 'settings.account',
   }, ReleaseReminder))
   ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
@@ -383,7 +389,7 @@ export function apply(ctx: Context): void {
     children: { 'sidebar.footer.budget': { kind: 'list', scope: 'root' } },
   }, BudgetSidebar))
   const balance = registerBalance(ctx, operations.hooks.account)
-  registerSpending(ctx, budgetFocus.request, costs, balance)
+  registerSpending(ctx, budgetFocus.request, balance)
   // Balance and limits live on the Models page, after the providers that spend them.
   ctx.slots.inject('settings.models.footer', () => ctx.slots.register({
     name: 'settings.models.footer', id: 'budget', order: 20, locale: 'settings.account',
