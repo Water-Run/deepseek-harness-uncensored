@@ -1,5 +1,5 @@
 ---
-description: "Use DSHU for Android: embedded rootless Fedora 45 offline dev stack, three shared panels, three adaptive layouts, encrypted backups, and build verification."
+description: "Run DSHU on an Android phone or tablet: Files, Develop and Terminal panels, a built-in Fedora 45 toolchain, Chinese input from a keyboard, encrypted backups, and building the APK."
 ---
 
 <div align="center">
@@ -8,167 +8,147 @@ description: "Use DSHU for Android: embedded rootless Fedora 45 offline dev stac
 
 # DSHU for Android
 
-**Bring the full Fedora 45 offline development stack and DSHU agent workspace to phones and tablets**
+**All of DSHU, running on your phone or tablet**
 
 English | [中文](README.zh.md)
 
-![Platform](https://img.shields.io/badge/Android-9%2B%20%C2%B7%20arm64--v8a-2563EB?style=flat-square) ![Runtime](https://img.shields.io/badge/Runtime-Fedora%2045%20(PRoot)%20%2B%20Termux-0F172A?style=flat-square) ![Kernel](https://img.shields.io/badge/Based%20on-DeepSeek%20Harness%200.4.0--rc.2-15803D?style=flat-square) ![License](https://img.shields.io/badge/License-GPL--3.0--only-A16207?style=flat-square)
+![Platform](https://img.shields.io/badge/Android-9%2B%20%C2%B7%20arm64--v8a-2563EB?style=flat-square) ![Built-in system](https://img.shields.io/badge/Built--in-Fedora%2045%20%C2%B7%20no%20root-0F172A?style=flat-square) ![Kernel](https://img.shields.io/badge/Based%20on-DeepSeek%20Harness%200.4.0--rc.2-15803D?style=flat-square) ![License](https://img.shields.io/badge/License-GPL--3.0--only-A16207?style=flat-square)
 
-[Three Adaptive Layouts](#three-adaptive-layouts) · [Three Shared Panels](#three-shared-panels) · [Offline Dev Stack](#offline-dev-stack) · [Costs & Balance](#costs-and-balance) · [Tablet & Full-Page Workspace](#tablet-and-full-page-workspace) · [IME & Shortcuts](#ime-and-shortcuts) · [Storage & Updates](#storage-and-updates) · [Build & Verify](#build-and-verify) · [Limitations](#limitations)
+[Three panels](#three-shared-panels) · [Built-in Fedora](#offline-dev-stack) · [Phones and tablets](#three-adaptive-layouts) · [Typing Chinese](#ime-and-shortcuts) · [Background work](#background) · [Backups and updates](#storage-and-updates) · [Build it yourself](#build-and-verify) · [Limitations](#limitations)
 
 </div>
 
-<p align="center"><img src="screens/tablet-keyboard-3d.webp" alt="3D showcase of an Android tablet docked on a floating magnetic keyboard displaying an unmodified Xiaomi Pad 6 Pro screenshot of Fedora 45 fish Terminal running fastfetch with Chinese IME mode enabled"></p>
-<p align="center"><sub>Tablet hardware keyboard & terminal workbench (unmodified device screenshot): Fedora 45 (PRoot) fish shell, pinned window sidebar, Chinese IME mode, and TUI extra keys</sub></p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screens/hero-dark.webp">
+  <img src="screens/hero-light.webp" alt="A tablet showing the DSHU workspace and a phone showing the built-in Fedora terminal">
+</picture>
 
-**DSHU for Android** brings the complete desktop **DeepSeek Harness Uncensored** workbench to Android phones and tablets. A private, relocated **Termux** bootstrap runs a rootless **Fedora Linux 45 (PRoot)** container on-device, hosting an authenticated loopback `dsh --profile web` server that shares one home directory and workspace tree with the native **Files** browser and multi-window **fish Terminal**.
+**DSHU for Android** puts all of DSHU on a phone or tablet. The service runs on the device itself, and the agent reads files and runs commands inside a built-in Fedora 45. You need neither root nor a computer to connect to.
 
-Aside from model calls, account sign-in, online package installs, and external network targets, the bundled toolchain, file editor and previews, code execution, and encrypted backups run completely locally.
+The four modes, side and quick questions, the cost panel, spending limits and memory are all here and work as they do on the desktop; see the [project home page](../../README.md). This page covers only what is specific to Android.
 
-<a id="three-adaptive-layouts"></a>
-## Three Adaptive Layouts
+The development tools ship inside the APK and install offline on first launch. You need a network connection to call models, sign in and install more software.
 
-Rather than splitting the app behind manual phone toggles or forced side-by-side panes, DSHU for Android computes its layout from live viewport width, height, and pointer capabilities—transitioning seamlessly across **Phone Portrait**, **Phone Landscape Compact**, and **Tablet Desktop** on rotation, split-screen, or keyboard/mouse attachment.
-
-<img src="screens/form-factors-home.webp" alt="Side-by-side comparison of the Home screen across three simulated device frames: Phone Portrait with centered logo and symmetric chips, Tablet Desktop with pinned sidebar, and Phone Landscape Compact with slim icon rail">
-<p align="center"><sub>Same-screen comparison (Home): Phone Portrait · Tablet Desktop · Phone Landscape Compact</sub></p>
-
-| Form Factor | Trigger | Signature Interaction |
-| --- | --- | --- |
-| **Phone Portrait** | Narrow portrait touch viewport | Large centered whale stacked over the slogan with symmetrically aligned workspace and mode chips; opening `+`, `/`, or `@` collapses welcome chrome to avoid keyboard overlap; 304 dp slide-out drawers, swipe-to-dismiss bottom sheets (balance, models, stats), 2-level settings directory, and full-screen Side Chat. |
-| **Phone Landscape Compact** | Short-height landscape touch viewport | Tightens top navigation, toolbars, extra keys, and file rows while clearing display cutouts on both sides; switches the sidebar to a slim icon rail, turns Files shortcuts into a compact single-row strip, and opens Costs in compact two-column mode; moves panel tabs to a slimmer left rail when the keyboard leaves minimal height. |
-| **Tablet Desktop** | Wide tablet viewport (e.g. `1152×720 dp`) | Keeps the pinned desktop left sidebar, horizontal headers, anchored popovers, 3-column DockLayout right panel, and persistent terminal window list; tapping the sidebar balance card opens its anchored detail popover; large screens (**About**, **Settings**, **Costs**, **YAML editor**, **Shortcuts**, **Memory**) expand edge-to-edge full-page with zero clipping. |
+> [!NOTE]
+>
+> The Android version is still in testing. The stable release downloads do not include an APK, so for now you have to [build it yourself](#build-and-verify). It needs Android 9 or later on `arm64-v8a`, installation under the primary user, and 3 GB of free space.
 
 <a id="three-shared-panels"></a>
-## Three Shared Panels
+## Three panels
 
-**Files**, **Develop**, and **Terminal** stay enabled together so cross-panel file reveal, built-in previews, and workspace terminal launches always work. The centered navigation indicator glides with touch swipes, the top-left drawer button highlights immediately on open, and the top-right slot owns each panel's primary action (symmetric right-sidebar toggle on phone & tablet portrait Develop, folder/selection menu on Files, session menu on Terminal).
+The tabs at the top are Files, Develop and Terminal. Tap one or swipe to switch. All three share one home directory: code the agent writes in Develop can be opened in Files and run in Terminal.
 
-<img src="screens/three-panels.webp" alt="Three panels on Android inside simulated phone frames: Files showing the shared home, Develop running local DSHU, and Terminal running Fedora 45 fish">
-<p align="center"><sub>All three panels share one Fedora 45 home directory and workspace tree: Files · Develop · Terminal</sub></p>
+<img src="screens/three-panels.webp" alt="Phone screenshots of the Files, Develop and Terminal panels">
+<p align="center"><sub>Files · Develop · Terminal</sub></p>
 
-- **Files**: Integrates adapted Material Files components over the shared home (`~` and `~/work`). Open the navigation drawer from top-left and folder or multi-select menus from top-right; any folder menu opens a terminal there, adds a workspace, or switches straight into Develop. Core app directories (`~/.dsh-uncensored` and `~/work`) are protected from deletion or relocation, copies and imports write atomically with `fsync`, and built-in viewers pair Sora Editor (TextMate highlighting + conflict checks before save), Markwon (Markdown preview with system link dispatch), Coil, and AndroidX Media3; binaries and files over 2 MiB show read-only summaries.
-- **Develop**: Runs local `dsh --profile web` with all four modes (Default, Security, Reverse, Writing) and bundled prompts/references (dsh-purge Community `v1.9.9`, REA `7.2.0`, Seep, and PayloadsAllTheThings). Workspace, document preview, and deliverable actions bridge directly to Android's Files and Terminal panels. DeepSeek account sign-in opens in an isolated, bridge-free in-app browser overlay; GitHub repositories, docs, and external HTTP(S) links invoke the standard Android app chooser.
-- **Terminal**: Starts `fish` in the active workspace while shadowing unreadable Android SELinux `/sys` subtrees and shipping mobile-aware `fastfetch`/`neofetch`, `btop`, `python`, and `vim` wrappers. Each window keeps its own directory, scrollback, and processes; supports `8–24 sp` font scaling (pinch-to-zoom / `Ctrl + +/-/0` with live HUD) and **Horizontal canvas width** (`Auto / 80 / 100 / 120` columns with touch panning and cursor follow). Exited or interrupted shells show an inline status banner with one-tap Restart and Close.
+- **Develop** is the main DSHU screen, and the app opens here. Choose a workspace, sign in to DeepSeek or enter an API key, and start a conversation.
+- **Files** browses the home directory; long-press to select several items. You can edit code and preview Markdown, images, PDFs, audio and video. Binaries and files over 2 MiB show a read-only excerpt from the start. A folder's menu can open a terminal there or add the folder as a workspace.
+- **Terminal** opens fish in the current workspace. Each window keeps its own processes and output. Pinch to change the font size. For wide logs, use “Horizontal canvas width” in the terminal menu to lay lines out at 80, 100 or 120 columns.
+
+Files does not let you delete or move `~/.dsh-uncensored`, which holds conversations and settings, or the default `~/work`. If you keep switching panels by accident, turn off “Swipe anywhere to switch panels” in *Settings → General*; only swipes from the screen edge will then switch.
+
+To continue a session from your computer, paste the link from *Settings → Remote* on the computer into “Connect to desktop”. Only Develop then shows the computer; Files and Terminal still belong to this device.
 
 <a id="offline-dev-stack"></a>
-## Offline Dev Stack
+## Built-in Fedora
 
-First launch verifies the bundled assets and unpacks a full **Fedora Linux 45 (aarch64)** rootfs with a preinstalled mobile development stack. During initial setup, upgrades, or storage maintenance, a fullscreen 360° Ink progress screen hides the top panel bar, displays percentage and estimated duration, and follows the active light/dark theme without flashing.
+The DSHU service, the commands the agent runs and the terminals you open all use the same Fedora 45. Anything you install with `dnf` in Terminal is available to the agent too.
 
-<img src="screens/tablet-terminal.webp" alt="Tablet landscape Fedora 45 terminal inside a simulated tablet frame: pinned window sidebar with 1dp divider on the left and fastfetch output showing Fedora Linux 45 aarch64 with 307 RPM packages on the right">
-<p align="center"><sub>Tablet wide terminal: pinned window sidebar, automatic default workspace cwd, and preinstalled Fedora 45 aarch64 toolchain</sub></p>
+The first launch unpacks the system and its tools, which usually takes 2 to 5 minutes. The setup screen and the notification both show progress.
 
-| Category | Bundled Components |
+<img src="screens/bootstrap-ink.webp" alt="First launch preparing the offline tools at 87 percent">
+<p align="center"><sub>First launch, preparing the offline tools</sub></p>
+
+| Category | Already installed |
 | --- | --- |
-| **Container & Shell** | Fedora Linux 45 Minimal, PRoot, PRoot-Distro, private relocated Termux bootstrap, `fish` (default interactive shell), `tmux` |
-| **Languages & Compilers** | Node.js 24 (full-i18n + npm/pnpm), Python 3.15 (`pip`/`devel`/`uv`/`ruff`), GCC / G++, CMake, Ninja, Make, ccache, GDB, Lua / LuaJIT, Zig, Nim, Rust / Cargo, Go, Ruby |
-| **Databases & Cache** | SQLite (CLI + devel), Valkey (Redis-compatible local server), PostgreSQL client, MariaDB / MySQL client |
-| **Editors & CLI Utilities** | Neovim (`vim` alias), `ripgrep`, `fd-find`, `jq`, `yq`, `bat`, `fzf`, `zoxide`, `eza`, `git`, `git-delta`, `lazygit`, `just`, `fastfetch` (`neofetch` alias), `btop`, `openssh-clients` |
+| Languages and compilers | Node.js 24, Python 3.15 (`pip`, `uv`, `ruff`), GCC / G++, Rust, Go, Zig, Nim, Ruby, Lua / LuaJIT |
+| Building and debugging | CMake, Ninja, Make, `just`, `ccache`, GDB |
+| Databases | SQLite, Valkey (Redis-compatible), PostgreSQL and MariaDB / MySQL clients |
+| Editing and command line | Neovim, `tmux`, `git`, `lazygit`, `ripgrep`, `fd`, `fzf`, `bat`, `eza`, `jq`, `yq`, `btop`, `fastfetch`, `ssh` |
 
-<details>
-<summary>View the 360° Ink bootstrap progress screen and mobile-native highlights</summary>
+Fedora runs with ordinary app permissions through [PRoot](https://github.com/termux/proot-distro). PRoot and the terminal view come from the Termux project and live in DSHU's own directory, so an existing Termux installation is not affected.
 
-<img src="screens/bootstrap-ink.webp" alt="Tablet offline setup progress with 360-degree Ink animation, 87% progress bar, 2-5 minute estimate, and hidden top bar">
-<p align="center"><sub>Top tabs hide automatically during tool preparation and toolchain upgrades, with live progress mirrored in the foreground notification</sub></p>
+<a id="three-adaptive-layouts"></a>
+## Phones and tablets
 
-<img src="screens/mobile-highlights.webp" alt="Three mobile detail screenshots in phone frames: dark 360-degree Ink launch, two-level Settings directory, and real-time Cost Stream">
-<p align="center"><sub>Mobile polish: unified dark cold start · two-level Settings directory · real-time Cost Stream</sub></p>
+The interface follows the size of its window. It rearranges itself when you rotate the screen, split it, or attach a keyboard and mouse, with nothing to switch by hand.
 
-</details>
+<img src="screens/form-factors-home.webp" alt="The same home page on a phone in portrait, a tablet, and a phone in landscape">
+<p align="center"><sub>The same home page: phone in portrait, tablet, phone in landscape</sub></p>
 
-<a id="costs-and-balance"></a>
-## Costs & Balance
-
-A dedicated **Costs** panel tracks per-session and account-wide charts, balance reconciliation, and per-request streams, adapting automatically to screen geometry: phone portrait splits into **Charts & data / Live stream** tabs with collapsible filters, while phone landscape and tablets expand side-by-side (charts on the left, live scrolling stream on the right with newest entries at the bottom). Tapping the sidebar balance card opens a bottom sheet on phones and an anchored refreshable popover on tablets.
-
-<img src="screens/form-factors-costs.webp" alt="Side-by-side comparison of the Costs panel across three simulated device frames: Phone Portrait dual tabs, Tablet Desktop full-page two-column view, and Phone Landscape Compact two-column layout">
-<p align="center"><sub>Same-screen comparison (Costs): Phone Portrait tabs · Tablet Desktop two-column · Phone Landscape Compact</sub></p>
-
-<a id="tablet-and-full-page-workspace"></a>
-## Tablet & Full-Page Workspace
-
-In tablet landscape, Develop mirrors the desktop workflow: a pinned left sidebar for workspaces and sessions, an expandable 3-column **DockLayout** right panel (Workspace files, Terminal, Side chat, and more tools), and tap-to-open balance trends. Complex dialogs—**About**, **Settings**, **Costs**, the built-in **YAML configuration editor**, **Shortcuts**, and **Memory manager**—expand full-page edge-to-edge on tablets so content never clips.
-
-<table>
-<tr>
-<td width="50%" valign="top"><img src="screens/tablet-dock.webp" alt="Tablet landscape 3-column DockLayout workspace with left sidebar, center composer, and right tools dock"></td>
-<td width="50%" valign="top"><img src="screens/tablet-balance.webp" alt="Tablet landscape anchored Balance & Statistics popover opened by tapping the sidebar balance card"></td>
-</tr>
-<tr>
-<td align="center"><sub>Tablet landscape 3-column DockLayout workspace</sub></td>
-<td align="center"><sub>Tap-to-open anchored Balance popover with manual refresh</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="screens/tablet-yaml-editor.webp" alt="Full-page built-in YAML configuration editor with syntax highlighting, live diagnostics, and checkpoints"></td>
-<td width="50%" valign="top"><img src="screens/tablet-about.webp" alt="Full-page About screen showing build version, commit hash, Android Linux runtime, native OSS components, and bundled baselines"></td>
-</tr>
-<tr>
-<td align="center"><sub>Built-in full-page YAML config editor (diagnostics, checkpoints, recovery)</sub></td>
-<td align="center"><sub>Full-page About screen (Android OSS attributions & offline licenses)</sub></td>
-</tr>
-</table>
-
-<details>
-<summary>View dark full-page Tablet Settings and 2×2 Modes grid</summary>
-
-<table>
-<tr>
-<td width="50%"><img src="screens/tablet-settings.webp" alt="Dark full-page two-column Settings screen on tablet"></td>
-<td width="50%"><img src="screens/tablet-modes.webp" alt="Full-page Modes screen showing the 2x2 grid for Default, Security, Reverse, and Writing modes"></td>
-</tr>
-<tr>
-<td align="center"><sub>Dark two-column full-page Settings (including Environment context prompt & Android controls)</sub></td>
-<td align="center"><sub>Four-mode 2×2 grid with per-mode configuration</sub></td>
-</tr>
-</table>
-
-</details>
-
-All Android device controls (Storage, full-screen swipe toggle, background wake lock, keep-alive settings, Connect to desktop, hardware keyboard shortcuts, offline license lists, rebuild tools, and stop service) live cleanly under **Settings → General**, alongside the **Environment context prompt** toggle (enabled by default) so the agent knows its offline Android Fedora environment and boundaries.
+- **Phone in portrait**: the sidebar becomes a drawer, menus such as models and balance open from the bottom, and Settings has two levels.
+- **Phone in landscape**: the top bar and toolbars get thinner and the sidebar shrinks to a column of icons, leaving more height for content.
+- **Tablet**: as on the desktop, the left sidebar stays open and the right side can show files, a terminal or a side question.
 
 <a id="ime-and-shortcuts"></a>
-## IME & Shortcuts
+## Typing Chinese on a keyboard
 
-- **Inline IME composition**: Terminal windows default to IME-friendly text input so Chinese and other IMEs compose directly at the cursor with floating candidate tracking and no separate copy box. Tap the header mode pill or press `Ctrl + Shift + I` to switch any window to raw command input without triggering OEM secure password keyboards.
-- **Hardware keyboards & complex TUIs**: Terminal `Ctrl` and Left-`Alt` chords bypass the IME straight to the shell while keeping `Ctrl + Space`, `Ctrl + Shift`, and Right-`Alt` (AltGr) free for IME switching; sticky on-screen `Ctrl`/`Alt` and TUI extra keys (`Esc`, `Tab`, `S-Tab`, `Home`, `End`, `PgUp`, `PgDn`, arrows) fire without stealing input focus inside `tmux`, `btop`, or `nvim`.
-- **Gesture & Back hierarchy**: Content swipes yield to horizontal scrollers, wide-canvas terminal panning, editors, selections, open dialogs/sheets, and full-screen TUIs, while mouse and touchpad drags pass through to the page. With the keyboard hidden, Back dismisses the topmost Web dialog, sheet, or menu before closing drawers or leaving the app.
-- **Foreground keep-alive & crash recovery**: The persistent notification tracks setup progress, active terminals, and wake-lock state, automatically holding CPU/Wi-Fi locks during setup or maintenance with one-tap Keep awake and Keep-alive controls. Normal APK overwrite updates detect the new package timestamp and proceed straight to verification/upgrade; genuine crashes or interrupted storage operations display a centered recovery card and never replay incomplete commands or model calls. If Android [terminates the WebView renderer](https://developer.android.com/develop/ui/views/layout/webapps/managing-webview), tap **Retry** or reload Develop without stopping the local service or terminals.
+With a physical keyboard attached, Termux could not take Chinese input. DSHU reworked terminal input to fix that: pinyin is composed at the cursor, the candidate bar follows it, and the terminal receives the characters you pick. With a keyboard on your tablet, you can write a Chinese commit message or edit a Chinese config file without copying text in from another app.
+
+<img src="screens/tablet-keyboard-3d.webp" alt="A tablet with a keyboard using the terminal, with Chinese input turned on at the top right">
+<p align="center"><sub>The terminal on a tablet with a keyboard. The 中文 button at the top right, labeled IME in the English interface, shows that the input method is on. The screen content is a real Xiaomi Pad 6 Pro screenshot</sub></p>
+
+- **Turning the input method off for a while**: tap the button at the top right or press `Ctrl + Shift + I` to switch the current window to command input. Do it again to switch back.
+- **Key combinations**: combinations with `Ctrl` and left `Alt` go straight to the terminal, so `tmux` and `nvim` work as usual. `Ctrl + Space`, `Ctrl + Shift` and right `Alt` are left to the input method.
+- **Without a keyboard**: a row below the terminal has `Esc`, `Tab`, `Ctrl`, `Alt` and the arrow keys. Swipe it left for more.
+
+<details>
+<summary>Show all shortcuts</summary>
 
 | Shortcut | Action |
 | --- | --- |
-| `Ctrl + Alt + 1 / 2 / 3` | Select Files / Develop / Terminal in visible order |
-| `Ctrl + Shift + T / W / L` | New terminal / close active terminal / toggle window list |
+| `Ctrl + Alt + 1 / 2 / 3` | Go to Files / Develop / Terminal |
+| `Ctrl + Shift + T / W / L` | New terminal / close terminal / window list |
 | `Ctrl + Tab` / `Ctrl + Shift + Tab` | Next / previous terminal window |
 | `Ctrl + PageDown` / `Ctrl + PageUp` | Next / previous terminal window |
-| `Ctrl + Shift + C / V` | Copy selection / paste in terminal |
-| `Ctrl + Shift + I` | Switch between IME text input and raw command input |
-| `Ctrl + S` / `Ctrl + F` | Save / find in editor (or search folder) |
+| `Ctrl + Shift + C / V` | Copy / paste in the terminal |
+| `Ctrl + Shift + I` | Switch between Chinese and command input |
+| `Ctrl + S` / `Ctrl + F` | Save the file / find |
 | `PageUp` / `PageDown` | Previous / next image or PDF page |
-| `Ctrl + Plus / Minus / 0` | Zoom terminal font in / out / reset, or zoom / fit preview |
+| `Ctrl + Plus / Minus / 0` | Enlarge / shrink / reset the terminal font, or zoom a preview |
+
+</details>
+
+<a id="background"></a>
+## Background work
+
+Once a task is running you can switch to another app. A persistent notification shows the service status and the number of running terminals. Before a long job such as a build, turn on “Keep awake in background” in *Settings → General*, then use “Background keep-alive” to disable battery optimization and allow notifications. Android may still end background processes when memory runs low.
+
+If the system interrupts the app, the next launch tells you that it did not end normally and lets you decide whether to start the service. Unfinished commands are not run again, and model requests are not resent.
+
+If only the Develop page stops displaying, tap “Retry”. The service and terminals keep running.
 
 <a id="storage-and-updates"></a>
-## Storage & Updates
+## Backups and updates
 
-The test APK targets primary user profiles on Android 9+ `arm64-v8a` devices. Reserve **3 GB** free space for installation and first-run extraction, plus room for backups and projects. Open **Settings → General → Storage** to inspect readable storage usage, clear temporary data (keeping projects, conversations, accounts, and saved systems), and manage local backups.
+Projects and conversations live in the home directory, and Fedora is stored separately, so replacing the system does not touch your projects. Backups come in two kinds as well, both under *Settings → General → Storage*:
 
-- **Read-back verification**: After writing an encrypted ZIP or `.dshu` system image, DSHU closes and reopens the destination document to confirm its length and SHA-256 match the bytes sent; any provider mismatch fails loud so you keep local files and export elsewhere.
-- **Safe in-place upgrades**: Regular app updates reuse the installed Fedora system; when the pinned rootfs or package inventory changes, setup prepares a fresh copy in a staging generation (using generic CPU instructions only during the offline transaction on arm64 OpenSSL 4.0.3 base images while keeping RPM signature checks active), verifies it, and swaps atomically while preserving the previous generation. On package failure, choose **Storage → Use installed Fedora** from the error screen to resume the previous environment. Overwrite installs require the same application ID and signing key; uninstalling deletes private app data.
+| | Personal backup | System image |
+| --- | --- | --- |
+| Use it for | Changing devices, or before uninstalling | Keeping installed software and system settings |
+| Contains | Projects, conversations, settings and hidden files in the home directory | The Fedora system, its packages and system settings |
+| Leaves out | Fedora packages and web sign-ins | Projects and conversations |
+| Format | An encrypted ZIP with a recovery code | An unencrypted `.dshu` file |
 
-### Encrypted Personal Backup & Restore
+> [!WARNING]
+>
+> Uninstalling the app deletes all DSHU data on the device, so export a personal backup first. Every backup has its own recovery code, and without it that backup cannot be opened. Keep the code apart from the file.
 
-Choose **Personal backup and restore → Back up**, save the unique one-time recovery code separately (it cannot be retrieved later), and pick an external destination for the encrypted ZIP (`DSHU-home-v1.tar.gz` inside). Restore by choosing the ZIP and pasting its code; archives include shared-home projects, conversations, dotfiles, and any private keys stored there, excluding WebView cookies, running processes, and Fedora system packages.
+After an export, the app reads the file back to check that it is complete. If it reports that it cannot confirm the file, keep your local data and export again to another location. When you restore a backup or import an image, the previous home directory or system stays on the device as a local backup that you can switch back to. Backups and images may contain private keys and other sensitive data, and you should import only files you trust.
 
-The app unpacks into a staging directory, validates the inner tar end records and gzip checksum, and swaps the active home atomically via `renameat2(RENAME_EXCHANGE)`; select **Use this home** under local backups to swap back. When upgrading from an earlier test build, overwrite-install on the original device first so legacy hard links materialize into home before exporting a fresh backup.
+To update, install the new APK over the old one; both must have the same signature. When the built-in system has changed, the app prepares and checks the new one before switching, and keeps the old one. If the update fails, choose “Use installed Fedora” in Storage to carry on with the previous system.
 
-### Fedora System Images
+<details>
+<summary>Moving from an early test build to a new device</summary>
 
-**Export image** creates a `.dshu` archive of the installed Fedora system, packages, and system config (excluding shared home and conversations—back up personal data separately before uninstalling). Image operations stop the local service and terminals first. Import validates the header, target ABI/release, size, and SHA-256, unpacks to a new generation, and verifies required binaries before switching while retaining the previous generation under Local backups.
+First install the new version over the old one on the original device and launch it once, then export a personal backup. Early versions kept some conversations and attachments inside the Fedora system, and the new version moves them back into the home directory at launch. A ZIP exported by an old version may lack that content and fail to restore.
+
+</details>
 
 <a id="build-and-verify"></a>
-## Build & Verify
+## Build it yourself
 
-Install Python 3.11+, curl, Zig with Linux cross-compilation support, JDK 21, Android SDK platform 36, build tools 35.0.0 (or 36.0.0), and NDK 28.2.13676358, and set `ANDROID_HOME` and `JAVA_HOME`. The Gradle wrapper verifies Gradle 8.13. Run from the repository root:
+You need Python 3.11+, curl, Zig with Linux cross-compilation support, JDK 21, Android SDK platform 36, build tools 35.0.0 (or 36.0.0) and NDK 28.2.13676358, with `ANDROID_HOME` and `JAVA_HOME` set. From the repository root, run:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -177,7 +157,12 @@ pnpm run build:android
 pnpm run build:check
 ```
 
-The non-debuggable candidate APK is written to `apps/android/app/build/outputs/apk/candidate/app-candidate.apk` (signed with the local Android debug key). Run the following instrumentation suite on an isolated `x86_64` emulator (replace `emulator-5596` with the `adb devices` serial; use `gradlew.bat` on Windows):
+The APK is written to `apps/android/app/build/outputs/apk/candidate/app-candidate.apk` and signed with this computer's Android debug key. An APK built on another computer has a different signature and cannot be installed over it.
+
+<details>
+<summary>Running the device tests on an emulator</summary>
+
+The tests create projects, switch systems, and start and stop the service repeatedly, so use a separate `x86_64` emulator. Replace `emulator-5596` with the serial shown by `adb devices`, and use `gradlew.bat` on Windows.
 
 ```sh
 python apps/android/runtime/prepare.py --abi x86_64
@@ -188,15 +173,27 @@ adb -s emulator-5596 install -r -t app/build/outputs/apk/androidTest/debug/app-d
 cd ../..
 ```
 
-Launch the app once on a fresh emulator, answer any notification prompt, stop the service from the app, and run:
+Open the app once, answer the notification prompt, stop the service from the app, and then run:
 
 ```sh
 pnpm run test:android:device -- --serial emulator-5596
 ```
 
-[prepare.py](runtime/prepare.py) verifies the [Android bootstrap packages](runtime/termux.lock), [Fedora base image](runtime/fedora.py), and [RPM inventory](runtime/fedora.lock), cross-compiles the Android PTY and Linux file lock, and checks 16 KiB ELF page alignment and `GNU_RELRO`. Set `DSHU_ANDROID_CACHE` to reuse verified downloads; use `--host-only` only after preparing the same ABI when only built Web/Host artifacts changed. See [third-party notices](NOTICES.md).
+</details>
+
+<details>
+<summary>What the build script does</summary>
+
+[prepare.py](runtime/prepare.py) downloads and verifies [PRoot and the other startup components](runtime/termux.lock), the [Fedora base image](runtime/fedora.py) and the [RPM packages](runtime/fedora.lock) from pinned lists. It then cross-compiles the pseudoterminal and file lock, and checks 16 KiB page alignment and `GNU_RELRO`. Set `DSHU_ANDROID_CACHE` to reuse downloads. If you have already prepared the same ABI and changed only Web or Host code, you can add `--host-only`.
+
+</details>
 
 <a id="limitations"></a>
 ## Limitations
 
-A private, relocated Termux bootstrap runs [PRoot](https://github.com/termux/proot-distro), translating paths in user space under the Android kernel and app permissions. Filesystem-heavy workloads can run slower; full `systemd`, kernel modules, Docker daemons, and privileged mounts are unsupported, and PRoot must not be relied on to isolate untrusted code. Android may reclaim background processes under extreme memory pressure. Local Computer Use, Landlock, Frida, and Kuna are unavailable. Workspace integration requires a recent system WebView; kernels older than Linux 4.8 fall back to full PRoot tracing automatically. Native controls ship in Chinese and English; the Web client includes Chinese and English with six additional locales available via language packs.
+- **It is not a virtual machine**: PRoot shares the Android kernel and the app's permissions. There is no full `systemd`, and you cannot load kernel modules or run Docker. Do not use it to isolate untrusted programs.
+- **Heavy file access is slower**: installing dependencies or walking a large repository takes longer than on a computer. Kernels older than Linux 4.8 also need a slower compatibility method.
+- **Some desktop features are missing**: Computer Use, Landlock, Frida and the Kuna decompiler do not support Android.
+- **The system WebView must be recent enough**: if it is too old, Develop cannot open and the app asks you to update it. Files and Terminal still work.
+
+The Android package is released under GPL-3.0-only. Its components and licenses are listed in the [third-party notices](NOTICES.md).

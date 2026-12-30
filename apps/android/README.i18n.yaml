@@ -3,41 +3,32 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write apps/android/README.md
 /:
-  en: 2db12ad128336896
-  zh: cbf0e356aead96e9
+  en: 17588f3336047d10
+  zh: 44c024aac2ec055b
 /dshu-for-android:
-  en: f7cc783c346ba2fa
-  zh: cac10d7b780916ab
-/dshu-for-android/three-adaptive-layouts:
-  en: 9b120f3635218bcc
-  zh: f1b62bd2b5888b8e
-/dshu-for-android/three-shared-panels:
-  en: 5fb3c252c8b3e3fc
-  zh: c45bc035dd186b9f
-/dshu-for-android/offline-dev-stack:
-  en: 1fb22c9aa6819a78
-  zh: e08919e40f1c6d12
-/dshu-for-android/costs-balance:
-  en: e57e3e370190020e
-  zh: ee6272081c372a2a
-/dshu-for-android/tablet-full-page-workspace:
-  en: 78997493735a4b3b
-  zh: 2c060dfa18e08c72
-/dshu-for-android/ime-shortcuts:
-  en: 52b84016b44840b2
-  zh: 3f02efefafd5dab3
-/dshu-for-android/storage-updates:
-  en: d5a0ff77324bf985
-  zh: 493a1c59b7a90e9c
-/dshu-for-android/storage-updates/encrypted-personal-backup-restore:
-  en: 5698ab1196a5b22e
-  zh: 691480de04272fe8
-/dshu-for-android/storage-updates/fedora-system-images:
-  en: 55366fa6eb6e61cb
-  zh: ee3a39a55494107e
-/dshu-for-android/build-verify:
-  en: e09f5734b63d2233
-  zh: b05a481f0eaa78c8
+  en: 42af841a2502520b
+  zh: fa9667b6c556619b
+/dshu-for-android/three-panels:
+  en: f67f345b21109631
+  zh: e62de7b457c46a68
+/dshu-for-android/built-in-fedora:
+  en: 004d2e6e31a70c6a
+  zh: d61f927c48af4f47
+/dshu-for-android/phones-and-tablets:
+  en: d4f50b152ff9f7c6
+  zh: f1d4fe3e6826d575
+/dshu-for-android/typing-chinese-on-a-keyboard:
+  en: 9ab75b047e4a15fa
+  zh: 4edcfb8eb909aec3
+/dshu-for-android/background-work:
+  en: e9cd9cf5b45f8e4a
+  zh: 9ce7f1584a7b4e6d
+/dshu-for-android/backups-and-updates:
+  en: 49121ce0a4b23259
+  zh: f34b02e49cf03236
+/dshu-for-android/build-it-yourself:
+  en: 443672fbeff5342c
+  zh: 6ffcf3f69d3ceb71
 /dshu-for-android/limitations:
-  en: 312fbcc3ba63eaa2
-  zh: 0e850109553113e1
+  en: 26f5a085d51523a6
+  zh: 630abbfb10597f3f
