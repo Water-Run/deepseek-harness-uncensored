@@ -16,4 +16,4 @@
 
 - id: workspace-controller
   config:
-    documentsDirectory: !!js process.env.HOME ? `${process.env.HOME}/work` : undefined
+    documentsDirectory: !!js "process.env.HOME ? `${process.env.HOME}/work` : undefined"

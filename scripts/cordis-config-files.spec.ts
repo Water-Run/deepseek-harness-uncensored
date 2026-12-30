@@ -14,11 +14,12 @@ describe('cordisConfigFiles', () => {
   it('finds Loader YAML without treating translation records as configs', () => {
     const root = mkdtempSync(join(tmpdir(), 'dsh-cordis-config-files-'))
     roots.push(root)
-    for (const directory of ['.claude', 'apps/cli/config/examples', 'docs', 'node_modules/pkg', 'vendor/pkg']) {
+    for (const directory of ['.claude', 'apps/android/runtime', 'apps/cli/config/examples', 'docs', 'node_modules/pkg', 'vendor/pkg']) {
       mkdirSync(join(root, directory), { recursive: true })
     }
     for (const file of [
       '.claude/hidden.cordis.yml',
+      'apps/android/runtime/android.overlay.yml',
       'docs/cordis-primer.i18n.yaml',
       'apps/cli/config/examples/agent.cordis.yaml',
       'apps/cli/config/examples/headless.cordis.yml',
@@ -29,6 +30,7 @@ describe('cordisConfigFiles', () => {
     }
 
     expect(cordisConfigFiles(root)).toEqual([
+      join('apps', 'android', 'runtime', 'android.overlay.yml'),
       join('apps', 'cli', 'config', 'examples', 'agent.cordis.yaml'),
       join('apps', 'cli', 'config', 'examples', 'headless.cordis.yml'),
     ])

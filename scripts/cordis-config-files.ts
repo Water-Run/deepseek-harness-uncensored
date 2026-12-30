@@ -11,7 +11,7 @@ import { globSync } from 'node:fs'
  * @returns Sorted repository-relative Loader configuration paths.
  */
 export function cordisConfigFiles(root: string): string[] {
-  return globSync(['**/*cordis*.yml', '**/*cordis*.yaml'], {
+  return globSync(['**/*cordis*.yml', '**/*cordis*.yaml', '**/*.overlay.yml', '**/*.overlay.yaml'], {
     cwd: root,
     exclude: ['.claude/**', 'node_modules/**', 'vendor/**', '**/*.i18n.yaml'],
   }).sort()

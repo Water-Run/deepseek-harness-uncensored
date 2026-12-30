@@ -91,7 +91,7 @@ class PackagingTests(unittest.TestCase):
         self.assertIn("trustedHosts: !!js ctx.webStartup.trustedHosts", overlay)
         self.assertIn("followBrowserNetwork: false", overlay)
         self.assertIn("id: workspace-controller", overlay)
-        self.assertIn("documentsDirectory:", overlay)
+        self.assertIn('documentsDirectory: !!js "process.env.HOME ? `${process.env.HOME}/work` : undefined"', overlay)
 
     def test_lock_contains_both_toolchains_without_external_paths(self):
         rows = (ANDROID / "runtime/termux.lock").read_text().splitlines()
