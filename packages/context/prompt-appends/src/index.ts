@@ -71,6 +71,7 @@ export interface Config {
 
 /** Live config form passed to `apply` when mounted through Cordis's schema loader. */
 interface ApplyConfig extends Omit<Config, 'environmentPrompt'> {
+  /** Include runtime environment context presets (such as Android PRoot Fedora). Defaults to true. */
   environmentPrompt?: boolean | Volatile<boolean>
 }
 

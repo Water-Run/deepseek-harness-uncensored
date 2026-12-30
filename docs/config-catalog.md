@@ -377,13 +377,15 @@ export type BtwReasoningEffort = 'off' | 'low' | 'high' | 'max'
 
 ## `@deepseek-ai/dsh-api-settings-controller`
 
-- `source`: [`packages/api/settings-controller/src/index.ts:36`](../packages/api/settings-controller/src/index.ts)
+- `source`: [`packages/api/settings-controller/src/index.ts:41`](../packages/api/settings-controller/src/index.ts)
 
 ```ts config-catalog
 /** Host integrations replaceable by direct unit tests. */
 export interface SettingsControllerInternals {
   /** Host text-editor integration used to open the settings document. */
   readonly openTextFile?: (path: string, signal: AbortSignal) => Promise<void>
+  /** Native desktop opener availability probe. */
+  readonly canOpenTextFile?: () => boolean
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-api-settings-controller -->
@@ -4105,9 +4107,16 @@ export interface Config {
 ## `@deepseek-ai/dsh-prompt-appends`
 
 - `inject`: `systemPrompt`
-- `source`: [`packages/context/prompt-appends/src/index.ts:53`](../packages/context/prompt-appends/src/index.ts)
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
+- `source`: [`packages/context/prompt-appends/src/index.ts:73`](../packages/context/prompt-appends/src/index.ts)
 
 ```ts config-catalog
+/** Live config form passed to `apply` when mounted through Cordis's schema loader. */
+interface ApplyConfig extends Omit<Config, 'environmentPrompt'> {
+  /** Include runtime environment context presets (such as Android PRoot Fedora). Defaults to true. */
+  environmentPrompt?: boolean | Volatile<boolean>
+}
+
 /** Plugin configuration. */
 export interface Config {
   /** Preset language, or `none` to mount no preset. */
@@ -4116,6 +4125,8 @@ export interface Config {
   presets?: string[]
   /** Deployment-authored appends, mounted after the presets. */
   appends?: AppendEntry[]
+  /** Include runtime environment context presets (such as Android PRoot Fedora). Defaults to true. */
+  environmentPrompt?: boolean
 }
 
 /** Which shipped preset text this deployment mounts; `none` mounts no preset. */
@@ -6797,7 +6808,7 @@ export interface ApplyConfig {
   /** Armor language for fork-owned layers; `none` disables the whole plugin. */
   language?: ArmorLanguage | undefined
   /**
-   * `upstream` mounts the measured composite fork armor plus the v1.9.6
+   * `upstream` mounts the measured composite fork armor plus the v1.9.9
    * upstream default prompt; `fork` keeps only the legacy fork text.
    */
   kernel?: Volatile<KernelMode> | KernelMode | undefined
