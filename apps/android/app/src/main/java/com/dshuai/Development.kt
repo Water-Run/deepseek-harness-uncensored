@@ -42,7 +42,7 @@ internal data class AndroidShellSettings(
 internal class Development(
     context: Context,
     private var palette: Palette,
-    private val onPalette: (Palette) -> Unit,
+    private val onPalette: (Palette, String?) -> Unit,
     private val readSettings: () -> AndroidShellSettings,
     private val onShellAction: (String) -> Unit,
     pick: (Boolean) -> Boolean,
@@ -107,6 +107,8 @@ internal class Development(
         var problem: Int? = null
         var retriedAuth = false
         var httpErrorOnLoad = false
+        var contentReady = false
+        var revealFallback: Runnable? = null
     }
 
     private val again = context.button(context.getString(R.string.retry), palette, true) {
@@ -157,12 +159,13 @@ internal class Development(
     private var lastSidebarOpen = false
     private var lastRightSidebarToggleable = false
     private var lastRightSidebarOpen = false
+    private var loadingActive = true
     val welcomeFullscreen get() = !isRemote && state !is HostState.Maintaining &&
         local?.page != null && local?.problem == null && welcomeScene
     val fullscreenOverlay get() = !isRemote && state !is HostState.Maintaining &&
         local?.page != null && local?.problem == null && fullscreenOverlayOpen
     val loadingFullscreen get() = shouldHideTopBarForDevelopStatus(
-        loadingVisible = loadingStage.visibility == VISIBLE,
+        loadingVisible = loadingActive,
         statusVisible = status.visibility == VISIBLE,
         isRemote = isRemote,
         hasWebViewProblem = selected?.problem != null,
@@ -405,11 +408,13 @@ internal class Development(
         status.setBackgroundColor(palette.paper)
         loadingStage.setBackgroundColor(palette.paper)
         setBackgroundColor(palette.paper)
+        local?.page?.setBackgroundColor(palette.paper)
+        remote?.page?.setBackgroundColor(palette.paper)
         inkView.theme(palette)
         progressTrack.theme(palette)
         percentLabel.setTextColor(palette.ink)
-        loadingCaption.setTextColor(palette.minor)
-        loadingHint.setTextColor(palette.minor)
+        loadingCaption.setTextColor(if (palette.dark) 0xFFC4CAD4.toInt() else palette.minor)
+        loadingHint.setTextColor(if (palette.dark) 0xFF8C93A0.toInt() else palette.minor)
         recoveryCard.background = null
         statusTitle.setTextColor(palette.ink)
         message.setTextColor(palette.minor)
@@ -472,7 +477,20 @@ internal class Development(
         if (!isRemote || wasMaintaining || value is HostState.Maintaining) present()
     }
 
-    private fun present() {
+    private fun cancelRevealFallback(target: Destination?) {
+        val pending = target?.revealFallback ?: return
+        removeCallbacks(pending)
+        target.revealFallback = null
+    }
+
+    private fun revealLocalContent(target: Destination) {
+        if (target !== local || target.contentReady || target.problem != null) return
+        cancelRevealFallback(target)
+        target.contentReady = true
+        if (!isRemote) present(animateReveal = true)
+    }
+
+    private fun present(animateReveal: Boolean = false) {
         val target = selected.takeUnless { state is HostState.Maintaining }
         if (target != null && target.page == null && target.problem == null) {
             try {
@@ -483,38 +501,69 @@ internal class Development(
             }
         }
         val problem = target?.problem
-        val loaded = target != null && problem == null
-        local?.page?.visibility = if (loaded && !isRemote) VISIBLE else INVISIBLE
-        remote?.page?.visibility = if (loaded) VISIBLE else INVISIBLE
+        val webAttached = target != null && problem == null
+        val curtainActive = shouldKeepLoadingCurtain(
+            isLocalTarget = target != null && target === local,
+            hasProblem = problem != null,
+            contentReady = target?.contentReady == true,
+            isMaintaining = state is HostState.Maintaining,
+        )
+        local?.page?.visibility = if (webAttached && !isRemote) VISIBLE else INVISIBLE
+        remote?.page?.visibility = if (webAttached && isRemote) VISIBLE else INVISIBLE
         syncWelcomeFullscreen()
         syncFullscreenOverlay()
-        if (loaded) {
+        if (webAttached && !curtainActive) {
             status.visibility = GONE
-            loadingStage.visibility = GONE
-            inkView.setProgress(null, running = false)
+            loadingActive = false
             syncLoadingFullscreen()
             syncChrome()
+            if (animateReveal && loadingStage.visibility == VISIBLE) {
+                loadingStage.animate().cancel()
+                loadingStage.animate()
+                    .alpha(0f)
+                    .setDuration(160L)
+                    .withEndAction {
+                        if (!loadingActive) {
+                            loadingStage.visibility = GONE
+                            loadingStage.alpha = 1f
+                            inkView.setProgress(null, running = false)
+                        }
+                    }
+                    .start()
+            } else {
+                loadingStage.animate().cancel()
+                loadingStage.alpha = 1f
+                loadingStage.visibility = GONE
+                inkView.setProgress(null, running = false)
+            }
             return
         }
-        val loading = target == null && (state is HostState.Preparing || state === HostState.Launching || state is HostState.Maintaining)
+        val loading = curtainActive || (target == null && (state is HostState.Preparing || state === HostState.Launching || state is HostState.Maintaining))
         if (loading) {
+            loadingActive = true
             status.visibility = GONE
             again.visibility = GONE
             manage.visibility = GONE
+            loadingStage.animate().cancel()
+            loadingStage.alpha = 1f
             loadingStage.visibility = VISIBLE
             val current = state
-            val percent = when (current) {
+            val percent = if (curtainActive) null else when (current) {
                 is HostState.Preparing -> current.percent
                 is HostState.Maintaining -> current.percent
                 else -> null
             }
-            loadingCaption.text = when (current) {
+            loadingCaption.text = if (curtainActive) {
+                context.getString(R.string.launching)
+            } else when (current) {
                 is HostState.Preparing -> context.getString(R.string.preparing_label)
                 is HostState.Maintaining -> context.getString(current.message)
                 else -> current.description(context)
             }
             loadingHint.text = context.getString(
-                when (current) {
+                if (curtainActive) {
+                    R.string.launching_eta_hint
+                } else when (current) {
                     is HostState.Preparing -> R.string.preparing_eta_hint
                     is HostState.Maintaining -> R.string.maintaining_eta_hint
                     else -> R.string.launching_eta_hint
@@ -525,6 +574,9 @@ internal class Development(
             syncChrome()
             return
         }
+        loadingActive = false
+        loadingStage.animate().cancel()
+        loadingStage.alpha = 1f
         loadingStage.visibility = GONE
         inkView.setProgress(null, running = false)
         status.visibility = VISIBLE
@@ -708,11 +760,19 @@ internal class Development(
                     "boot-failed" -> {
                         val target = local ?: return@addWebMessageListener
                         if (target.page === page && target.problem == null) {
+                            cancelRevealFallback(target)
                             target.problem = R.string.offline_error
                             if (!isRemote) present()
                         }
                     }
-                    "theme" -> onPalette(Palette(data.optBoolean("dark"), data.optString("mode")))
+                    "app-ready" -> {
+                        val target = local ?: return@addWebMessageListener
+                        if (target.page === page) revealLocalContent(target)
+                    }
+                    "theme" -> {
+                        val source = data.optString("source").takeIf { it.isNotEmpty() }
+                        onPalette(Palette(data.optBoolean("dark"), data.optString("mode")), source)
+                    }
                     "workspace" -> {
                         workspacePort = reply
                         workspace = data.optString("path").takeIf { it.startsWith('/') }?.let(::File)
@@ -752,6 +812,8 @@ internal class Development(
                 if (view !== target.page) return
                 upload.abandon(view)
                 if (onDevice) {
+                    cancelRevealFallback(target)
+                    target.contentReady = false
                     clearWorkspaces()
                     settingsPort = null
                     webDragging = false
@@ -774,9 +836,16 @@ internal class Development(
             override fun onPageFinished(view: WebView, url: String?) {
                 if (!onDevice || page !== local?.page || url == null || !url.startsWith("$origin/")) return
                 if (target.httpErrorOnLoad || target.problem != null) return
-                if (shouldCommitAuthenticatedPage(url, origin, target.httpErrorOnLoad, target.problem != null)) {
+                val authenticated = shouldCommitAuthenticatedPage(url, origin, target.httpErrorOnLoad, target.problem != null)
+                if (authenticated) {
                     target.retriedAuth = false
                     CookieManager.getInstance().flush()
+                    if (!target.contentReady) {
+                        cancelRevealFallback(target)
+                        val fallback = Runnable { revealLocalContent(target) }
+                        target.revealFallback = fallback
+                        postDelayed(fallback, REVEAL_FALLBACK_MS)
+                    }
                 }
                 // Old system images can load the page but fail before the application can render any errors.
                 view.evaluateJavascript("typeof globalThis === 'object' && typeof Array.prototype.at === 'function'") { result ->
@@ -869,27 +938,43 @@ internal class Development(
                         attributeFilter: ['data-sidebar-collapsed', 'data-sidebar-right-open', 'data-global-panel', 'aria-hidden', 'data-exiting', 'role', 'data-mobile-sheet', 'data-menu-popup', 'data-trigger-menu', 'data-popup-select', 'data-mobile-fullscreen-active', 'data-mobile-settings'],
                       });
                       updateOverlays();
+                      const publish = () => DshuWorkspace.postMessage(JSON.stringify({
+                        kind: 'theme',
+                        dark: document.body.hasAttribute('data-ds-dark-theme'),
+                        mode: document.body.dataset.dshMode || 'standard',
+                        source: document.documentElement.dataset.dsThemeSource || 'system'
+                      }));
                       const bootRoot = document.getElementById('root');
-                      if (bootRoot && bootRoot.querySelector('[data-dsh-boot]')) {
-                        const bootObserver = new MutationObserver(() => {
-                          const boot = bootRoot.querySelector('[data-dsh-boot]');
-                          if (!boot) { bootObserver.disconnect(); return; }
+                      let announcedReady = false;
+                      const inspectBoot = () => {
+                        if (!bootRoot) return false;
+                        const boot = bootRoot.querySelector('[data-dsh-boot]');
+                        if (boot) {
                           if (!boot.querySelector('[data-dsh-boot-spinner]')) {
-                            bootObserver.disconnect();
                             DshuWorkspace.postMessage(JSON.stringify({kind:'boot-failed'}));
+                            return true;
                           }
+                          return false;
+                        }
+                        if (bootRoot.childElementCount > 0) {
+                          if (!announcedReady) {
+                            announcedReady = true;
+                            publish();
+                            updateOverlays();
+                            requestAnimationFrame(() => requestAnimationFrame(() => {
+                              DshuWorkspace.postMessage(JSON.stringify({kind:'app-ready'}));
+                            }));
+                          }
+                          return true;
+                        }
+                        return false;
+                      };
+                      if (bootRoot && !inspectBoot()) {
+                        const bootObserver = new MutationObserver(() => {
+                          if (inspectBoot()) bootObserver.disconnect();
                         });
                         bootObserver.observe(bootRoot, {childList:true, subtree:true});
-                        const bootNow = bootRoot.querySelector('[data-dsh-boot]');
-                        if (bootNow && !bootNow.querySelector('[data-dsh-boot-spinner]')) {
-                          bootObserver.disconnect();
-                          DshuWorkspace.postMessage(JSON.stringify({kind:'boot-failed'}));
-                        }
                       }
-                      const publish = () => DshuWorkspace.postMessage(JSON.stringify({
-                        kind: 'theme', dark: document.body.hasAttribute('data-ds-dark-theme'),
-                        mode: document.body.dataset.dshMode || 'standard'
-                      }));
                       const gesture = reserved => DshuWorkspace.postMessage(JSON.stringify({kind: 'gesture', reserved}));
                       const reserveFromEvent = event => {
                         const reserved = event.composedPath().some(node => node instanceof Element && (
@@ -906,6 +991,9 @@ internal class Development(
                         document.addEventListener(name, () => gesture(false), {passive:true,capture:true});
                       new MutationObserver(publish).observe(document.body, {
                         attributes: true, attributeFilter: ['data-ds-dark-theme','data-dsh-mode']
+                      });
+                      new MutationObserver(publish).observe(document.documentElement, {
+                        attributes: true, attributeFilter: ['data-ds-theme-source']
                       });
                       publish();
                     })()
@@ -967,6 +1055,8 @@ internal class Development(
     }
 
     private fun release(target: Destination, rendererGone: Boolean = false) {
+        cancelRevealFallback(target)
+        target.contentReady = false
         val page = target.page ?: return
         target.page = null
         upload.abandon(page, rendererGone)
@@ -996,7 +1086,22 @@ internal class Development(
         remote = null
         local = null
     }
+
+    private companion object {
+        const val REVEAL_FALLBACK_MS = 6_000L
+    }
 }
+
+/**
+ * Keep the fullscreen loading curtain over the local WebView until the client app mounts and
+ * reports its active theme, eliminating intermediate white/black flashes and premature top-bar shifts.
+ */
+internal fun shouldKeepLoadingCurtain(
+    isLocalTarget: Boolean,
+    hasProblem: Boolean,
+    contentReady: Boolean,
+    isMaintaining: Boolean,
+): Boolean = isLocalTarget && !hasProblem && !contentReady && !isMaintaining
 
 /** Recovery action for a main-frame HTTP error response on the Development WebView. */
 internal enum class LocalHttpErrorAction { IGNORE, REAUTH, SHOW_ERROR }

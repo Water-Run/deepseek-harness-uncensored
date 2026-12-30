@@ -66,6 +66,8 @@ class MainActivity : ComponentActivity() {
     private var overlayFullscreen = false
     private var lastHostState: HostState? = null
     private var lastActivePanel = -1
+    private var themeSource: String? = null
+    private var lastAppliedAppNightMode: AppNightMode? = null
     private val welcomeBarColor = android.graphics.Color.parseColor("#101114")
     private val heldShortcuts = mutableSetOf<Int>()
     private val webSingle = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -139,14 +141,18 @@ class MainActivity : ComponentActivity() {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
         panels = PanelPreferences.read(preferences)
-        palette = Palette(systemDark())
+        themeSource = preferences.getString(PREF_THEME_SOURCE, null)
+        val savedDark = if (preferences.contains(PREF_THEME_DARK)) preferences.getBoolean(PREF_THEME_DARK, false) else null
+        val savedMode = preferences.getString(PREF_THEME_MODE, null)
+        val startupTheme = resolveStartupTheme(systemDark(), themeSource, savedDark, savedMode)
+        palette = Palette(startupTheme.dark, startupTheme.mode)
         header = row()
         tabs = PanelTabs(this)
         browser = InAppBrowser(this, palette) { applyChrome() }
         development = Development(
             this,
             palette,
-            ::updateTheme,
+            ::handleWebTheme,
             ::readShellSettings,
             ::handleShellAction,
             { multiple ->
@@ -360,7 +366,9 @@ class MainActivity : ComponentActivity() {
         val welcomeBars = welcomeFullscreen && !browser.isOpen
         val barsColor = if (welcomeBars) welcomeBarColor else if (browser.isOpen) palette.surface else palette.paper
         val lightBars = !welcomeBars && !palette.dark
-        root.setBackgroundColor(if (welcomeBars) welcomeBarColor else palette.paper)
+        val canvasColor = if (welcomeBars) welcomeBarColor else palette.paper
+        root.setBackgroundColor(canvasColor)
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(canvasColor))
         window.statusBarColor = barsColor
         window.navigationBarColor = if (browser.isOpen) palette.paper else barsColor
         WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -400,6 +408,32 @@ class MainActivity : ComponentActivity() {
         if (active == overlayFullscreen) return
         overlayFullscreen = active
         applyChrome()
+    }
+
+    private fun handleWebTheme(value: Palette, source: String?) {
+        val normalizedSource = source?.takeIf { it == "dark" || it == "light" || it == "system" }
+        if (normalizedSource != null) themeSource = normalizedSource
+        preferences.edit()
+            .putBoolean(PREF_THEME_DARK, value.dark)
+            .putString(PREF_THEME_MODE, value.mode)
+            .apply { if (normalizedSource != null) putString(PREF_THEME_SOURCE, normalizedSource) }
+            .apply()
+        syncApplicationNightMode(themeSource)
+        if (value != palette) updateTheme(value)
+    }
+
+    private fun syncApplicationNightMode(source: String?) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return
+        val desired = resolveAppNightMode(source)
+        if (desired == lastAppliedAppNightMode) return
+        lastAppliedAppNightMode = desired
+        val uiModeManager = getSystemService(android.app.UiModeManager::class.java) ?: return
+        val mode = when (desired) {
+            AppNightMode.DARK -> android.app.UiModeManager.MODE_NIGHT_YES
+            AppNightMode.LIGHT -> android.app.UiModeManager.MODE_NIGHT_NO
+            AppNightMode.AUTO -> android.app.UiModeManager.MODE_NIGHT_AUTO
+        }
+        uiModeManager.setApplicationNightMode(mode)
     }
 
     private fun updateTheme(value: Palette) {
@@ -958,7 +992,10 @@ class MainActivity : ComponentActivity() {
         development.systemThemeChanged()
         browser.theme(palette)
         browser.systemThemeChanged()
-        if (!ready) updateTheme(Palette(systemDark(), palette.mode))
+        if (themeSource == null || themeSource == "system") {
+            val next = Palette(systemDark(), palette.mode)
+            if (next != palette) updateTheme(next)
+        }
         renderHeader()
         ViewCompat.requestApplyInsets(container)
         deck.requestLayout()
@@ -988,5 +1025,11 @@ class MainActivity : ComponentActivity() {
         files.dispose()
         if (bound) unbindService(connection)
         super.onDestroy()
+    }
+
+    private companion object {
+        const val PREF_THEME_SOURCE = "theme_source"
+        const val PREF_THEME_DARK = "theme_dark"
+        const val PREF_THEME_MODE = "theme_mode"
     }
 }

@@ -75,4 +75,31 @@ class DevelopmentRecoveryTest {
             currentPackageUpdateTime = 1_700_000_123_456L,
         ))
     }
+
+    @Test fun startupThemeMatchesSavedUserThemeAndSystemFallback() {
+        // Explicit user dark/light choice overrides system polarity on cold start to avoid flashes.
+        assertEquals(StartupThemeChoice(true, "security"), resolveStartupTheme(systemDark = false, savedSource = "dark", savedDark = true, savedMode = "security"))
+        assertEquals(StartupThemeChoice(false, "reverse"), resolveStartupTheme(systemDark = true, savedSource = "light", savedDark = false, savedMode = "reverse"))
+        // Follow-system tracks live system polarity even if previous launch had opposite polarity.
+        assertEquals(StartupThemeChoice(true, "writing"), resolveStartupTheme(systemDark = true, savedSource = "system", savedDark = false, savedMode = "writing"))
+        assertEquals(StartupThemeChoice(false, "standard"), resolveStartupTheme(systemDark = false, savedSource = "system", savedDark = true, savedMode = "standard"))
+        // First launch falls back to system polarity and standard mode.
+        assertEquals(StartupThemeChoice(true, "standard"), resolveStartupTheme(systemDark = true, savedSource = null, savedDark = null, savedMode = "unknown"))
+        assertEquals(StartupThemeChoice(false, "standard"), resolveStartupTheme(systemDark = false, savedSource = null, savedDark = null, savedMode = null))
+    }
+
+    @Test fun appNightModeMapsThemeSourceForAndroidSplash() {
+        assertEquals(AppNightMode.DARK, resolveAppNightMode("dark"))
+        assertEquals(AppNightMode.LIGHT, resolveAppNightMode("light"))
+        assertEquals(AppNightMode.AUTO, resolveAppNightMode("system"))
+        assertEquals(AppNightMode.AUTO, resolveAppNightMode(null))
+    }
+
+    @Test fun loadingCurtainCoversLocalWebViewOnlyUntilAppMounts() {
+        assertTrue(shouldKeepLoadingCurtain(isLocalTarget = true, hasProblem = false, contentReady = false, isMaintaining = false))
+        assertFalse(shouldKeepLoadingCurtain(isLocalTarget = true, hasProblem = false, contentReady = true, isMaintaining = false))
+        assertFalse(shouldKeepLoadingCurtain(isLocalTarget = true, hasProblem = true, contentReady = false, isMaintaining = false))
+        assertFalse(shouldKeepLoadingCurtain(isLocalTarget = true, hasProblem = false, contentReady = false, isMaintaining = true))
+        assertFalse(shouldKeepLoadingCurtain(isLocalTarget = false, hasProblem = false, contentReady = false, isMaintaining = false))
+    }
 }

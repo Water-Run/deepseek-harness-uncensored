@@ -55,6 +55,7 @@ internal class InkProgressView(context: Context, private var palette: Palette) :
     private val pt2 = DoubleArray(2)
 
     private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val tileGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val lightTilePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val lightRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -170,39 +171,65 @@ internal class InkProgressView(context: Context, private var palette: Palette) :
         cachedDark = palette.dark
         cachedHaloRadius = haloRadius
 
-        lightTilePaint.shader = LinearGradient(
-            -halfTile, -halfTile, halfTile, halfTile,
-            intArrayOf(0xFFFFFFFF.toInt(), 0xFFF4F6FA.toInt(), 0xFFE9EDF4.toInt()),
-            floatArrayOf(0f, 0.55f, 1f),
-            Shader.TileMode.CLAMP,
-        )
-        lightRimPaint.strokeWidth = 1f * density
-        lightRimPaint.color = if (palette.dark) 0x55FFFFFF else 0xFFD4DAE4.toInt()
-
-        darkTilePaint.shader = LinearGradient(
-            -halfTile, -halfTile, halfTile, halfTile,
-            0xFF1C202B.toInt(), 0xFF080A0F.toInt(),
-            Shader.TileMode.CLAMP,
-        )
-        darkRimPaint.strokeWidth = 1.25f * density
-        darkRimPaint.color = if (palette.dark) 0xFF424A5E.toInt() else 0xFF303644.toInt()
-
-        shadowPaint.color = if (palette.dark) 0x50000000 else 0x16090D16
-
         if (palette.dark) {
+            lightTilePaint.shader = LinearGradient(
+                -halfTile, -halfTile, halfTile, halfTile,
+                intArrayOf(0xFFE4E9F2.toInt(), 0xFFD2DAE8.toInt(), 0xFFC0CADB.toInt()),
+                floatArrayOf(0f, 0.55f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+            lightRimPaint.strokeWidth = 1f * density
+            lightRimPaint.color = 0x48FFFFFF
+            lightWhalePaint.color = 0xFF0E1118.toInt()
+
+            darkTilePaint.shader = LinearGradient(
+                -halfTile, -halfTile, halfTile, halfTile,
+                0xFF1A1F2B.toInt(), 0xFF0A0D14.toInt(),
+                Shader.TileMode.CLAMP,
+            )
+            darkRimPaint.strokeWidth = 1.25f * density
+            darkRimPaint.color = 0xFF434D64.toInt()
+
+            shadowPaint.color = 0x64000000
+            tileGlowPaint.shader = RadialGradient(
+                0f, 0f, halfTile * 1.95f,
+                intArrayOf(0x287892C4, 0x124C5D80, Color.TRANSPARENT),
+                floatArrayOf(0.45f, 0.78f, 1f),
+                Shader.TileMode.CLAMP,
+            )
             haloPaint.shader = RadialGradient(
                 0f, 0f, haloRadius,
-                intArrayOf(0xFF252B3A.toInt(), 0xFF1B1E27.toInt(), palette.paper),
+                intArrayOf(0xFF202532.toInt(), 0xFF191C23.toInt(), palette.paper),
                 floatArrayOf(0f, 0.52f, 1f),
                 Shader.TileMode.CLAMP,
             )
-            dropGradient = LinearGradient(-1f, -1f, 1f, 1f, 0xFF4B5773.toInt(), 0xFF0E121B.toInt(), Shader.TileMode.CLAMP)
+            dropGradient = LinearGradient(-1f, -1f, 1f, 1f, 0xFF66789E.toInt(), 0xFF1F2638.toInt(), Shader.TileMode.CLAMP)
             dropFillPaint.shader = dropGradient
-            dropRimPaint.color = 0x88A8C0DC.toInt()
-            dropRimPaint.strokeWidth = 0.9f * density
-            dropHighlightPaint.color = 0xA8D4E6FA.toInt()
-            dropHighlightPaint.strokeWidth = 0.85f * density
+            dropRimPaint.color = 0xB8C2D6F6.toInt()
+            dropRimPaint.strokeWidth = 0.95f * density
+            dropHighlightPaint.color = 0xDCE8F1FF.toInt()
+            dropHighlightPaint.strokeWidth = 0.95f * density
         } else {
+            lightTilePaint.shader = LinearGradient(
+                -halfTile, -halfTile, halfTile, halfTile,
+                intArrayOf(0xFFFFFFFF.toInt(), 0xFFF4F6FA.toInt(), 0xFFE9EDF4.toInt()),
+                floatArrayOf(0f, 0.55f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+            lightRimPaint.strokeWidth = 1f * density
+            lightRimPaint.color = 0xFFD4DAE4.toInt()
+            lightWhalePaint.color = 0xFF090B10.toInt()
+
+            darkTilePaint.shader = LinearGradient(
+                -halfTile, -halfTile, halfTile, halfTile,
+                0xFF1C202B.toInt(), 0xFF080A0F.toInt(),
+                Shader.TileMode.CLAMP,
+            )
+            darkRimPaint.strokeWidth = 1.25f * density
+            darkRimPaint.color = 0xFF303644.toInt()
+
+            shadowPaint.color = 0x16090D16
+            tileGlowPaint.shader = null
             haloPaint.shader = RadialGradient(
                 0f, 0f, haloRadius,
                 intArrayOf(0xFFF1F4FA.toInt(), 0xFFF9FAFC.toInt(), palette.paper),
@@ -294,7 +321,10 @@ internal class InkProgressView(context: Context, private var palette: Palette) :
         tilePath.reset()
         tilePath.addRoundRect(tileRect, cornerRadius, cornerRadius, Path.Direction.CW)
 
-        // Soft elevation shadow beneath the tile.
+        // Soft elevation shadow (and subtle rim back-glow in dark mode) separates the obsidian tile from dark paper.
+        if (palette.dark && tileGlowPaint.shader != null) {
+            canvas.drawCircle(0f, 0f, halfTile * 1.95f, tileGlowPaint)
+        }
         canvas.save()
         canvas.translate(0f, 4f * density)
         canvas.drawPath(tilePath, shadowPaint)
@@ -331,7 +361,7 @@ internal class InkProgressView(context: Context, private var palette: Palette) :
             canvas.drawRect(tileRect, darkTilePaint)
             canvas.drawPath(whalePath, darkWhalePaint)
             canvas.restore()
-            if (scene.stain >= 0.999) canvas.drawPath(tilePath, darkRimPaint)
+            if (palette.dark || scene.stain >= 0.999) canvas.drawPath(tilePath, darkRimPaint)
         }
         canvas.restore()
 
@@ -364,12 +394,12 @@ internal class InkProgressView(context: Context, private var palette: Palette) :
             dropFillPaint.alpha = dropAlpha
             canvas.drawPath(beadPath, dropFillPaint)
             if (palette.dark) {
-                dropRimPaint.alpha = (dropAlpha * 100) / 255
+                dropRimPaint.alpha = (dropAlpha * 168) / 255
                 canvas.drawPath(beadPath, dropRimPaint)
             }
 
             highlightRect.set(-0.74f * along, -0.78f * across, 0.74f * along, 0.78f * across)
-            dropHighlightPaint.alpha = (dropAlpha * if (palette.dark) 140 else 102) / 255
+            dropHighlightPaint.alpha = (dropAlpha * if (palette.dark) 185 else 102) / 255
             canvas.drawArc(highlightRect, 208f, 56f, false, dropHighlightPaint)
             canvas.restore()
         }
@@ -410,8 +440,8 @@ internal class ProgressTrackView(context: Context, private var palette: Palette)
 
     fun theme(value: Palette) {
         palette = value
-        trackPaint.color = if (value.dark) 0xFF343840.toInt() else 0xFFE5E9F0.toInt()
-        fillPaint.color = value.ink
+        trackPaint.color = if (value.dark) 0xFF2B2F38.toInt() else 0xFFE5E9F0.toInt()
+        fillPaint.color = if (value.dark) 0xFFE8EDF5.toInt() else value.ink
         invalidate()
     }
 

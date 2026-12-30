@@ -27,6 +27,39 @@ internal fun Context.dp(size: Int) = (resources.displayMetrics.density * size).r
 internal fun Context.systemDark() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
     Configuration.UI_MODE_NIGHT_YES
 
+/** Night-mode directive synchronized with Android 12+ UiModeManager.setApplicationNightMode. */
+internal enum class AppNightMode { AUTO, LIGHT, DARK }
+
+/** Pure startup theme choice resolved before creating any Android Color/View instances. */
+internal data class StartupThemeChoice(val dark: Boolean, val mode: String)
+
+/** Resolve the initial native palette inputs before the local WebView mounts so cold start never flashes. */
+internal fun resolveStartupTheme(
+    systemDark: Boolean,
+    savedSource: String?,
+    savedDark: Boolean?,
+    savedMode: String?,
+): StartupThemeChoice {
+    val mode = when (savedMode) {
+        "standard", "security", "reverse", "writing" -> savedMode
+        else -> "standard"
+    }
+    val dark = when (savedSource) {
+        "dark" -> true
+        "light" -> false
+        "system" -> systemDark
+        else -> savedDark ?: systemDark
+    }
+    return StartupThemeChoice(dark, mode)
+}
+
+/** Map the Web document's `data-ds-theme-source` marker to Android's per-app splash night mode. */
+internal fun resolveAppNightMode(source: String?): AppNightMode = when (source) {
+    "dark" -> AppNightMode.DARK
+    "light" -> AppNightMode.LIGHT
+    else -> AppNightMode.AUTO
+}
+
 /** Mirrors ui-theme/base.css. Mode is read from the local document's body. */
 internal data class Palette(val dark: Boolean, val mode: String = "standard") {
     val paper = color("#FFFFFF", "#151517")

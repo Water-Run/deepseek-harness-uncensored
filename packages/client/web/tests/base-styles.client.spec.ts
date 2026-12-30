@@ -85,4 +85,8 @@ describe('web shell base.css', () => {
       `${literalContentSelectors.join(', ')} { text-autospace: no-autospace; }`,
     )
   })
+
+  it('preserves the pre-plugin boot background variable before theme tokens load', () => {
+    expect(baseCss).toMatch(/body\s*\{[^}]*background:\s*var\(--dsw-alias-bg-base,\s*var\(--dsh-boot-bg,\s*#fff\)\);/)
+  })
 })
