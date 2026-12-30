@@ -102,4 +102,46 @@ class DevelopmentRecoveryTest {
         assertFalse(shouldKeepLoadingCurtain(isLocalTarget = true, hasProblem = false, contentReady = false, isMaintaining = true))
         assertFalse(shouldKeepLoadingCurtain(isLocalTarget = false, hasProblem = false, contentReady = false, isMaintaining = false))
     }
+
+    @Test fun nativeSidebarTogglesAppearOnlyForDrawerOrMobileRightbarWithoutDuplicatingTabletDesktopChrome() {
+        // Phone / split-screen drawer shows native top-left toggle; wide tablet desktop sidebar hides it.
+        assertTrue(shouldShowNativeSidebarToggle(
+            isRemote = false, loadingFullscreen = false, welcomeFullscreen = false,
+            fullscreenOverlay = false, pageReady = true, sidebarAvailable = true,
+        ))
+        assertFalse(shouldShowNativeSidebarToggle(
+            isRemote = false, loadingFullscreen = false, welcomeFullscreen = false,
+            fullscreenOverlay = false, pageReady = true, sidebarAvailable = false,
+        ))
+        assertFalse(shouldShowNativeSidebarToggle(
+            isRemote = true, loadingFullscreen = false, welcomeFullscreen = false,
+            fullscreenOverlay = false, pageReady = true, sidebarAvailable = true,
+        ))
+        assertFalse(shouldShowNativeSidebarToggle(
+            isRemote = false, loadingFullscreen = true, welcomeFullscreen = false,
+            fullscreenOverlay = false, pageReady = true, sidebarAvailable = true,
+        ))
+        assertFalse(shouldShowNativeSidebarToggle(
+            isRemote = false, loadingFullscreen = false, welcomeFullscreen = false,
+            fullscreenOverlay = true, pageReady = true, sidebarAvailable = true,
+        ))
+
+        // Mobile fullscreen right sidebar shows native top-right toggle; wide tablet docked rightbar hides it.
+        assertTrue(shouldShowNativeRightSidebarToggle(
+            isRemote = false, loadingFullscreen = false, welcomeFullscreen = false,
+            fullscreenOverlay = false, pageReady = true, rightSidebarAvailable = true,
+        ))
+        assertFalse(shouldShowNativeRightSidebarToggle(
+            isRemote = false, loadingFullscreen = false, welcomeFullscreen = false,
+            fullscreenOverlay = false, pageReady = true, rightSidebarAvailable = false,
+        ))
+        assertFalse(shouldShowNativeRightSidebarToggle(
+            isRemote = false, loadingFullscreen = false, welcomeFullscreen = true,
+            fullscreenOverlay = false, pageReady = true, rightSidebarAvailable = true,
+        ))
+        assertFalse(shouldShowNativeRightSidebarToggle(
+            isRemote = false, loadingFullscreen = false, welcomeFullscreen = false,
+            fullscreenOverlay = false, pageReady = false, rightSidebarAvailable = true,
+        ))
+    }
 }

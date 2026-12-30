@@ -32,6 +32,7 @@ internal class TerminalPanel(
 ) : DrawerLayout(context), TerminalViewClient {
     private val area = context.row()
     private val sidebar = context.column()
+    private val sidebarDivider = context.divider(palette)
     private val content = context.column()
     private val drawer = FrameLayout(context)
     private val preferences = context.getSharedPreferences("terminal", Context.MODE_PRIVATE)
@@ -130,6 +131,7 @@ internal class TerminalPanel(
             (windows.parent as? android.view.ViewGroup)?.removeView(windows)
             if (pinned) sidebar.item(windows, FILL, FILL) else drawer.addView(windows)
             sidebar.visibility = if (pinned) VISIBLE else GONE
+            sidebarDivider.visibility = if (pinned) VISIBLE else GONE
             refresh()
             post { onChromeChanged() }
         }
@@ -175,6 +177,7 @@ internal class TerminalPanel(
         if (newConfig.densityDpi == displayDensity) return
         displayDensity = newConfig.densityDpi
         sidebar.layoutParams.width = context.dp(264)
+        sidebarDivider.layoutParams.width = context.dp(1)
         drawer.layoutParams.width = context.dp(324)
         tabs.layoutParams.height = context.dp(chrome.headerHeightDp)
         tabs.setPadding(context.dp(4), 0, context.dp(4), 0)
@@ -212,7 +215,9 @@ internal class TerminalPanel(
         setScrimColor(0x55232934)
         addView(area, LayoutParams(FILL, FILL))
         area.item(sidebar, context.dp(264), FILL)
+        area.item(sidebarDivider, context.dp(1), FILL)
         sidebar.visibility = GONE
+        sidebarDivider.visibility = GONE
         area.item(content, 0, FILL, 1f)
         drawer.addView(windows)
         addView(drawer, LayoutParams(context.dp(324), FILL, Gravity.START))
@@ -744,6 +749,7 @@ internal class TerminalPanel(
         waiting.setTextColor(value.minor)
         strip.setBackgroundColor(value.surface)
         tabs.setBackgroundColor(value.paper)
+        sidebarDivider.setBackgroundColor(value.hairline)
         tabsDivider.setBackgroundColor(value.hairline)
         stripDivider.setBackgroundColor(value.hairline)
         windows.render(sessions, value, closeable = !pinned) { hideWindows() }

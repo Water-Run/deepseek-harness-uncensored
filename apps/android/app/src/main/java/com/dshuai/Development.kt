@@ -139,17 +139,30 @@ internal class Development(
     val canReload get() = selected != null
     val hasWebViewProblem get() = selected?.problem != null
     val isSidebarOpen get() = sidebarOpen
-    val canToggleSidebar get() = !loadingFullscreen && !welcomeFullscreen && !fullscreenOverlay &&
-        selected?.let { it.page != null && it.problem == null } == true
+    val canToggleSidebar get() = shouldShowNativeSidebarToggle(
+        isRemote = isRemote,
+        loadingFullscreen = loadingFullscreen,
+        welcomeFullscreen = welcomeFullscreen,
+        fullscreenOverlay = fullscreenOverlay,
+        pageReady = selected?.let { it.page != null && it.problem == null } == true,
+        sidebarAvailable = sidebarAvailable,
+    )
     val isRightSidebarOpen get() = rightSidebarOpen
-    val canToggleRightSidebar get() = !isRemote && !loadingFullscreen && !welcomeFullscreen && !fullscreenOverlay &&
-        selected?.let { it.page != null && it.problem == null } == true && rightSidebarAvailable
+    val canToggleRightSidebar get() = shouldShowNativeRightSidebarToggle(
+        isRemote = isRemote,
+        loadingFullscreen = loadingFullscreen,
+        welcomeFullscreen = welcomeFullscreen,
+        fullscreenOverlay = fullscreenOverlay,
+        pageReady = selected?.let { it.page != null && it.problem == null } == true,
+        rightSidebarAvailable = rightSidebarAvailable,
+    )
     private var webDragging = false
     private var editorDialog = false
     private var overlayOpen = false
     private var fullscreenOverlayOpen = false
     private var welcomeScene = false
     private var sidebarOpen = false
+    private var sidebarAvailable = false
     private var rightSidebarOpen = false
     private var rightSidebarAvailable = false
     private var lastWelcomeFullscreen = false
@@ -214,7 +227,7 @@ internal class Development(
     /** Close the narrow WebView sidebar drawer on Back instead of backgrounding the activity. */
     fun dismissSidebar(): Boolean {
         val view = local?.page ?: return false
-        if (!sidebarOpen || !view.isShown || isRemote) return false
+        if (!sidebarAvailable || !sidebarOpen || !view.isShown || isRemote) return false
         toggleSidebar()
         return true
     }
@@ -746,6 +759,7 @@ internal class Development(
                     }
                     "sidebar" -> {
                         sidebarOpen = data.optBoolean("open")
+                        sidebarAvailable = data.optBoolean("available")
                         syncChrome()
                     }
                     "right-sidebar" -> {
@@ -821,6 +835,7 @@ internal class Development(
                     overlayOpen = false
                     fullscreenOverlayOpen = false
                     sidebarOpen = false
+                    sidebarAvailable = false
                     rightSidebarOpen = false
                     rightSidebarAvailable = false
                     welcomeScene = false
@@ -864,7 +879,7 @@ internal class Development(
                         style.id = '__dshu_android_chrome';
                         style.textContent =
                           '[data-sidebar-drawer]{--dsh-frame-leading-clearance:0px !important;}' +
-                          '[data-sidebar-drawer] [data-sidebar-opener],[data-sidebar-drawer] [data-sidebar-toggle],[data-sidebar-right-expand]{opacity:0 !important;pointer-events:none !important;width:0 !important;height:0 !important;padding:0 !important;margin:0 !important;border:0 !important;overflow:hidden !important;}';
+                          '[data-sidebar-drawer] [data-sidebar-opener],[data-sidebar-drawer] [data-sidebar-toggle],body:has([data-mobile-rightbar="true"]) [data-sidebar-right-expand]{opacity:0 !important;pointer-events:none !important;width:0 !important;height:0 !important;padding:0 !important;margin:0 !important;border:0 !important;overflow:hidden !important;}';
                         (document.head || document.documentElement).appendChild(style);
                       }
                       let lastDialog = false;
@@ -872,6 +887,7 @@ internal class Development(
                       let lastFullscreenOverlay = false;
                       let lastWelcome = false;
                       let lastSidebar = false;
+                      let lastSidebarAvailable = false;
                       let lastRightOpen = false;
                       let lastRightAvailable = false;
                       let scheduled = false;
@@ -910,16 +926,17 @@ internal class Development(
                           DshuWorkspace.postMessage(JSON.stringify({kind:'welcome', open: welcome}));
                         }
                         const frame = document.querySelector('[data-sidebar-drawer]');
+                        const sidebarAvailable = !!frame;
                         const sidebar = !!(frame && !frame.hasAttribute('data-sidebar-collapsed'));
-                        if (lastSidebar !== sidebar) {
+                        if (lastSidebar !== sidebar || lastSidebarAvailable !== sidebarAvailable) {
                           lastSidebar = sidebar;
-                          DshuWorkspace.postMessage(JSON.stringify({kind:'sidebar', open: sidebar}));
+                          lastSidebarAvailable = sidebarAvailable;
+                          DshuWorkspace.postMessage(JSON.stringify({kind:'sidebar', open: sidebar, available: sidebarAvailable}));
                         }
                         const inGlobalPanel = !!document.querySelector('[data-global-panel]');
                         const rightPanel = document.querySelector('[data-sidebar-right-panel]');
-                        const rightExpand = document.querySelector('[data-sidebar-right-expand]');
                         const rightOpen = !inGlobalPanel && !!(rightPanel && rightPanel.hasAttribute('data-sidebar-right-open'));
-                        const rightAvailable = !inGlobalPanel && !!(rightPanel || rightExpand);
+                        const rightAvailable = !inGlobalPanel && !!(rightPanel && rightPanel.getAttribute('data-mobile-rightbar') === 'true');
                         if (lastRightOpen !== rightOpen || lastRightAvailable !== rightAvailable) {
                           lastRightOpen = rightOpen;
                           lastRightAvailable = rightAvailable;
@@ -935,7 +952,7 @@ internal class Development(
                         childList: true,
                         subtree: true,
                         attributes: true,
-                        attributeFilter: ['data-sidebar-collapsed', 'data-sidebar-right-open', 'data-global-panel', 'aria-hidden', 'data-exiting', 'role', 'data-mobile-sheet', 'data-menu-popup', 'data-trigger-menu', 'data-popup-select', 'data-mobile-fullscreen-active', 'data-mobile-settings'],
+                        attributeFilter: ['data-sidebar-drawer', 'data-sidebar-collapsed', 'data-mobile-rightbar', 'data-sidebar-right-open', 'data-global-panel', 'aria-hidden', 'data-exiting', 'role', 'data-mobile-sheet', 'data-menu-popup', 'data-trigger-menu', 'data-popup-select', 'data-mobile-fullscreen-active', 'data-mobile-settings'],
                       });
                       updateOverlays();
                       const publish = () => DshuWorkspace.postMessage(JSON.stringify({
@@ -1068,6 +1085,7 @@ internal class Development(
             overlayOpen = false
             fullscreenOverlayOpen = false
             sidebarOpen = false
+            sidebarAvailable = false
             rightSidebarOpen = false
             rightSidebarAvailable = false
             welcomeScene = false
@@ -1091,6 +1109,32 @@ internal class Development(
         const val REVEAL_FALLBACK_MS = 6_000L
     }
 }
+
+/**
+ * Show the native top-left sidebar toggle only while the local Web sidebar is in drawer mode
+ * (narrow phones or split-screen halves); desktop-width tablets keep the Web sidebar's own toggle.
+ */
+internal fun shouldShowNativeSidebarToggle(
+    isRemote: Boolean,
+    loadingFullscreen: Boolean,
+    welcomeFullscreen: Boolean,
+    fullscreenOverlay: Boolean,
+    pageReady: Boolean,
+    sidebarAvailable: Boolean,
+): Boolean = !isRemote && !loadingFullscreen && !welcomeFullscreen && !fullscreenOverlay && pageReady && sidebarAvailable
+
+/**
+ * Show the native top-right sidebar toggle only while the local Web right sidebar uses mobile
+ * fullscreen chrome; wide tablets keep the conversation header's desktop expand/collapse controls.
+ */
+internal fun shouldShowNativeRightSidebarToggle(
+    isRemote: Boolean,
+    loadingFullscreen: Boolean,
+    welcomeFullscreen: Boolean,
+    fullscreenOverlay: Boolean,
+    pageReady: Boolean,
+    rightSidebarAvailable: Boolean,
+): Boolean = !isRemote && !loadingFullscreen && !welcomeFullscreen && !fullscreenOverlay && pageReady && rightSidebarAvailable
 
 /**
  * Keep the fullscreen loading curtain over the local WebView until the client app mounts and
