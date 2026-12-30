@@ -7,7 +7,7 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded 
   style="display: contents;"
 >
   <div
-    class="root collapsed railIn quietBars"
+    class="root windowsTitlebar collapsed railIn quietBars"
     style=""
   >
     <div
@@ -120,7 +120,7 @@ exports[`sidebar shell snapshots > renders Windows caption controls in expanded 
   style="display: contents;"
 >
   <div
-    class="root quietBars"
+    class="root windowsTitlebar quietBars"
     style="width: 300px;"
   >
     <div

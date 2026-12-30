@@ -13,7 +13,7 @@ describe('conversation header geometry', () => {
 
   it('keeps the single-line header at the shared 76px height', () => {
     expect(css.match(/\.header\s*\{([^}]*)\}/)?.[1]).toContain('min-height: 76px')
-    expect(css.match(/\.viewTabs\s*\{([^}]*)\}/)?.[1]).toContain('min-height: 25px')
+    expect(css.match(/^\.viewTabs\s*\{([^}]*)\}/m)?.[1]).toContain('min-height: 25px')
     // The tab's 35px press target sits 10px above its 25px row through a negative top margin.
     expect(css.match(/\.tab\s*\{([^}]*)\}/)?.[1]).toContain('min-height: 35px')
     expect(css.match(/\.tab\s*\{([^}]*)\}/)?.[1]).toContain('margin: -10px calc(-1 * var(--dsh-tab-hit-inline)) 0')
@@ -33,7 +33,9 @@ describe('conversation header geometry', () => {
   })
 
   it('uses 32px between view labels without changing the action gap', () => {
-    expect(css.match(/\.viewTabs\s*\{([^}]*)\}/)?.[1]).toContain('gap: 32px')
-    expect(css.match(/\.tabs\s*\{([^}]*)\}/)?.[1]).toContain('gap: 16px 20px')
+    expect(css.match(/^\.viewTabs\s*\{([^}]*)\}/m)?.[1]).toContain('gap: 32px')
+    // The tab strip also shares a reset with the title controls.
+    const tabRules = [...css.matchAll(/^\.tabs\s*\{([^}]*)\}/gm)].map(match => match[1])
+    expect(tabRules).toContainEqual(expect.stringContaining('gap: 16px 20px'))
   })
 })
