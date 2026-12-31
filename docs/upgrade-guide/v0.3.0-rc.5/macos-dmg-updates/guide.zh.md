@@ -9,7 +9,7 @@ description: "macOS 更新索引改为直接列出 DMG，且 2026.12.25.0 及之
 
 ## 变更
 
-`latest-mac.yml` 中的 macOS arm64 条目直接指向 DMG。发布附件不再包含 macOS ZIP 和对应的差分块索引。`2026.12.25.0` 及之前公开发布的 macOS 版本均为未签名构建，默认写入随版本变化的 `cdhash` 指定要求（designated requirement），会导致 Squirrel.Mac 在自动更新时拒绝新包（[#74](https://github.com/Water-Run/deepseek-harness-uncensored/issues/74)），且 `2026.11.23.0` 另依赖 ZIP。自 `2026.12.30.0` 起，未签名构建写入稳定的应用标识指定要求，升级至该版本后，后续版本均可直接通过 DMG 自动更新而无需 ZIP。
+`latest-mac.yml` 中的 macOS arm64 条目直接指向 DMG。发布附件不再包含 macOS ZIP 和对应的差分块索引。`2026.12.25.0` 及之前公开发布的 macOS 版本均为未签名构建，默认写入随版本变化的 `cdhash` 指定要求（designated requirement），会导致 Squirrel.Mac 在自动更新时拒绝新包（[#74](https://github.com/Water-Run/deepseek-harness-uncensored/issues/74)），且 `2026.11.23.0` 另依赖 ZIP。自 `2026.12.31.0` 起，未签名构建写入稳定的应用标识指定要求，升级至该版本后，后续版本均可直接通过 DMG 自动更新而无需 ZIP。
 
 ## 迁移
 

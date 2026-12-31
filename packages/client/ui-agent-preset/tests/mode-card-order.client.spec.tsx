@@ -3,7 +3,9 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-li
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SpecialModeId } from '@deepseek-ai/dsh-agent-preset-registry/mode-order'
-import { HOLD_CANCEL_PX, LONG_PRESS_MS, useModeCardOrder, type ModeCardOrderOptions } from '../src/client/use-mode-card-order.ts'
+import {
+  HOLD_CANCEL_PX, LONG_PRESS_MS, MOUSE_DRAG_PX, useModeCardOrder, type ModeCardOrderOptions,
+} from '../src/client/use-mode-card-order.ts'
 
 type Row = { id: string }
 
@@ -110,10 +112,10 @@ describe('useModeCardOrder long-press and pointer guards', () => {
     const h = setup()
     const rowEl = h.list.querySelector<HTMLElement>('[data-agent-preset-id="security"]') as HTMLElement
 
-    // Moving past HOLD_CANCEL_PX before LONG_PRESS_MS cancels the hold.
+    // Touch: moving past HOLD_CANCEL_PX before LONG_PRESS_MS cancels the hold so page scrolling stays intact.
     act(() => {
       h.result.current.items[1]?.order.onPointerDown?.({
-        button: 0, pointerId: 1, clientX: 300, clientY: 90, target: null, currentTarget: rowEl,
+        button: 0, pointerId: 1, pointerType: 'touch', clientX: 300, clientY: 90, target: null, currentTarget: rowEl,
       } as never)
     })
     expect(h.result.current.items[1]?.order.pressing).toBe(true)
@@ -122,10 +124,10 @@ describe('useModeCardOrder long-press and pointer guards', () => {
     act(() => { vi.advanceTimersByTime(LONG_PRESS_MS) })
     expect(h.result.current.items[1]?.order.dragging).toBe(false)
 
-    // Holding steadily (even with slight jitter <= HOLD_CANCEL_PX) lifts the card and suppresses context menus.
+    // Touch: holding steadily (even with slight jitter <= HOLD_CANCEL_PX) lifts the card and suppresses context menus.
     act(() => {
       h.result.current.items[1]?.order.onPointerDown?.({
-        button: 0, pointerId: 2, clientX: 300, clientY: 90, target: null, currentTarget: rowEl,
+        button: 0, pointerId: 2, pointerType: 'touch', clientX: 300, clientY: 90, target: null, currentTarget: rowEl,
       } as never)
     })
     act(() => { window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 2, clientX: 302, clientY: 91 })) })
@@ -136,6 +138,11 @@ describe('useModeCardOrder long-press and pointer guards', () => {
     act(() => { vi.advanceTimersByTime(LONG_PRESS_MS) })
     expect(h.result.current.items.find(item => item.row.id === 'security')?.order.dragging).toBe(true)
     expect(h.result.current.dropSlot?.id).toBe('security')
+
+    // Native HTML5 dragstart is suppressed so Chromium does not hijack pointer dragging.
+    const nativeDrag = { preventDefault: vi.fn() }
+    act(() => { h.result.current.listHandlers.onDragStart(nativeDrag as never) })
+    expect(nativeDrag.preventDefault).toHaveBeenCalledTimes(1)
 
     // A second pointer while dragging is ignored.
     const reverseEl = h.list.querySelector<HTMLElement>('[data-agent-preset-id="reverse"]') as HTMLElement
@@ -156,7 +163,7 @@ describe('useModeCardOrder long-press and pointer guards', () => {
     // Releasing before hold expires cancels without dragging.
     act(() => {
       h.result.current.items[1]?.order.onPointerDown?.({
-        button: 0, pointerId: 4, clientX: 300, clientY: 90, target: rowEl, currentTarget: rowEl,
+        button: 0, pointerId: 4, pointerType: 'touch', clientX: 300, clientY: 90, target: rowEl, currentTarget: rowEl,
       } as never)
     })
     act(() => { window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 4 })) })
@@ -164,6 +171,32 @@ describe('useModeCardOrder long-press and pointer guards', () => {
     const idleMenu = { preventDefault: vi.fn() }
     act(() => { h.result.current.listHandlers.onContextMenuCapture(idleMenu as never) })
     expect(idleMenu.preventDefault).not.toHaveBeenCalled()
+
+    // Mouse: small jitter (< MOUSE_DRAG_PX) stays pending; dragging >= MOUSE_DRAG_PX lifts immediately without waiting 420ms.
+    act(() => {
+      h.result.current.items[1]?.order.onPointerDown?.({
+        button: 0, pointerId: 41, pointerType: 'mouse', clientX: 300, clientY: 90, target: rowEl, currentTarget: rowEl,
+      } as never)
+    })
+    expect(h.result.current.items[1]?.order.pressing).toBe(false)
+    act(() => { window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 41, clientX: 302, clientY: 90 })) })
+    expect(h.result.current.items.some(item => item.order.dragging)).toBe(false)
+    act(() => { window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 41, clientX: 300 + MOUSE_DRAG_PX + 2, clientY: 90 })) })
+    expect(h.result.current.items.find(item => item.row.id === 'security')?.order.dragging).toBe(true)
+    act(() => { window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 41, clientX: 300 + MOUSE_DRAG_PX + 2, clientY: 90 })) })
+    act(() => { vi.advanceTimersByTime(300) })
+    expect(h.result.current.items.some(item => item.order.dragging || item.order.settling)).toBe(false)
+
+    // Mouse: becoming disabled mid-press cancels cleanly on pointermove.
+    act(() => {
+      h.result.current.items[1]?.order.onPointerDown?.({
+        button: 0, pointerId: 42, pointerType: 'mouse', clientX: 300, clientY: 90, target: rowEl, currentTarget: rowEl,
+      } as never)
+    })
+    h.rerender({ enabled: false })
+    act(() => { window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 42, clientX: 330, clientY: 90 })) })
+    expect(h.result.current.items.some(item => item.order.dragging)).toBe(false)
+    h.rerender({ enabled: true })
 
     // Becoming disabled mid-hold aborts on lift; detached list ref also aborts on lift.
     act(() => {
@@ -492,7 +525,7 @@ describe('useModeCardOrder long-press and pointer guards', () => {
 
     act(() => {
       h.result.current.items.find(item => item.row.id === 'security')?.order.onPointerDown?.({
-        button: 0, pointerId: 21, clientX: 300, clientY: 90, target: rowEl, currentTarget: rowEl,
+        button: 0, pointerId: 21, pointerType: 'touch', clientX: 300, clientY: 90, target: rowEl, currentTarget: rowEl,
       } as never)
     })
     expect(h.result.current.items.find(item => item.row.id === 'security')?.order.pressing).toBe(true)

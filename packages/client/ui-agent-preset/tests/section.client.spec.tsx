@@ -621,7 +621,9 @@ it('long-presses and drags a card with GPU slot preview, settles, and persists o
   stageCardLayout()
   const source = rowFor('security')
   const start = slotCenter(1)
-  fireEvent.pointerDown(source.querySelector('[data-mode-card-body]')!, { button: 0, pointerId: 7, clientX: start.x, clientY: start.y })
+  fireEvent.pointerDown(source.querySelector('[data-mode-card-body]')!, {
+    button: 0, pointerId: 7, pointerType: 'touch', clientX: start.x, clientY: start.y,
+  })
   expect(source.getAttribute('data-pressing')).toBe('true')
   expect(source.hasAttribute('data-dragging')).toBe(false)
   act(() => { vi.advanceTimersByTime(LONG_PRESS_MS + 20) })
@@ -639,6 +641,26 @@ it('long-presses and drags a card with GPU slot preview, settles, and persists o
   expect(renderedIds().slice(0, 4)).toEqual(['standard', 'reverse', 'writing', 'security'])
   expect(positionOfBadge('reverse')).toBe('2')
   expect(positionOfBadge('security')).toBe('4')
+})
+
+it('starts mouse dragging immediately on movement without requiring a 420ms hold', () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('requestAnimationFrame', undefined)
+  const actions = view({ rows: fourModeRows() })
+  stageCardLayout()
+  const source = rowFor('security')
+  const start = slotCenter(1)
+  fireEvent.pointerDown(source.querySelector('[data-mode-card-body]')!, {
+    button: 0, pointerId: 11, pointerType: 'mouse', clientX: start.x, clientY: start.y,
+  })
+  expect(source.hasAttribute('data-pressing')).toBe(false)
+  const target = slotCenter(3)
+  fireEvent.pointerMove(window, { pointerId: 11, clientX: target.x, clientY: target.y })
+  expect(rowFor('security').getAttribute('data-dragging')).toBe('true')
+  expect(positionOfBadge('security')).toBe('4')
+  fireEvent.pointerUp(window, { pointerId: 11, clientX: target.x, clientY: target.y })
+  act(() => { vi.advanceTimersByTime(260) })
+  expect(actions.saveModeOrder).toHaveBeenCalledWith(['reverse', 'writing', 'security'])
 })
 
 it('grays out Default when hovered during a long-press drag and refuses to drop or save there', () => {
@@ -812,4 +834,20 @@ it('scrolls the refusal notice into view on desktop and tablet layouts', () => {
   }))
   act(() => { actions.mode.refuse('running') })
   expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest', behavior: 'instant' })
+})
+
+it('limits entrance and selection-pop animations so drag reordering never flashes cards', () => {
+  vi.useFakeTimers()
+  const actions = view({ rows: fourModeRows() }, undefined, undefined, true, [], { id: 'standard', blank: true, busy: false })
+  const list = rowFor('standard').parentElement as HTMLElement
+  expect(list.className).toContain('cardsEntering')
+  expect(rowFor('standard').className).not.toContain('cardPopping')
+
+  act(() => { vi.advanceTimersByTime(360) })
+  expect(list.className).not.toContain('cardsEntering')
+
+  act(() => { actions.currentMode.set({ id: 'security', blank: true, busy: false }) })
+  expect(rowFor('security').className).toContain('cardPopping')
+  act(() => { vi.advanceTimersByTime(560) })
+  expect(rowFor('security').className).not.toContain('cardPopping')
 })

@@ -159,6 +159,25 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
     enabled: orderWritable && !state.saving,
     saveOrder: saveModeOrder,
   })
+  const [cardsEntering, setCardsEntering] = useState(true)
+  useEffect(() => {
+    const timer = window.setTimeout(() => { setCardsEntering(false) }, 360)
+    return () => { window.clearTimeout(timer) }
+  }, [])
+  const orderActive = cardOrder.items.some(item => item.order.pressing || item.order.dragging || item.order.settling)
+  useEffect(() => {
+    if (orderActive) setCardsEntering(false)
+  }, [orderActive])
+  const prevSelectedIdRef = useRef(selectedId)
+  const [poppingId, setPoppingId] = useState<string | undefined>(undefined)
+  useEffect(() => {
+    const prev = prevSelectedIdRef.current
+    prevSelectedIdRef.current = selectedId
+    if (prev === undefined || selectedId === undefined || prev === selectedId) return
+    setPoppingId(selectedId)
+    const timer = window.setTimeout(() => { setPoppingId(undefined) }, 560)
+    return () => { window.clearTimeout(timer) }
+  }, [selectedId])
   const liveSpecialOrder = cardOrder.liveSpecialOrder
   const configRows = sortSpecialModes(
     state.rows.filter(row => configurableModes.includes(row.id)),
@@ -207,7 +226,7 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
       if (entries.length === 0 && entry === null) return null
       return <section key={String(builtIn)} className={css.group}>
         {!builtIn && <h4 className={css.groupHead}>{t('customGroup')}</h4>}
-        {entries.length === 0 ? null : <ul className={css.cards}
+        {entries.length === 0 ? null : <ul className={builtIn && cardsEntering ? `${css.cards} ${css.cardsEntering}` : css.cards}
           ref={builtIn ? cardOrder.listRef : undefined}
           {...builtIn ? cardOrder.listHandlers : {}}>
           {entries.map(({ row, order: cardOrderState }) => {
@@ -233,6 +252,7 @@ export function AgentPresetSection(props: AgentPresetSectionProps) {
               className={[
                 css.card, row.broken === undefined ? undefined : css.cardBroken,
                 selected ? css.cardActive : undefined,
+                selected && poppingId === row.id ? css.cardPopping : undefined,
                 cardOrderState?.reorderable ? css.cardReorderable : undefined,
               ].filter(Boolean).join(' ')}>
               <button type="button" className={css.cardMain} aria-pressed={selected} data-mode-card-body

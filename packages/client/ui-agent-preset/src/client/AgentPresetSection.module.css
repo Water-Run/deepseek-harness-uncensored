@@ -131,7 +131,7 @@
   display: flex;
   flex-direction: column;
   background: linear-gradient(135deg, color-mix(in srgb, var(--mode-fill) 5%, var(--dsw-alias-settings-card-fill)), var(--dsw-alias-settings-card-fill) 72%);
-  transition: border-color 220ms ease, background-color 220ms ease, box-shadow 220ms ease, transform 200ms cubic-bezier(0.2, 0, 0, 1), filter 200ms ease, color 220ms ease;
+  transition: border-color 220ms ease, background-color 220ms ease, box-shadow 220ms ease, filter 200ms ease, color 220ms ease;
 }
 
 /* The inset edge marks the active mode in both palettes. */
@@ -161,11 +161,21 @@
 
 .cardReorderable {
   touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (hover: hover) {
+  .cardReorderable:not([data-dragging]):hover,
+  .cardReorderable:not([data-dragging]) .cardMain:hover {
+    cursor: grab;
+  }
 }
 
 .cardReorderable[data-pressing] {
   transform: scale(0.982);
   border-color: color-mix(in srgb, var(--mode-fill) 42%, var(--dsw-alias-border-l2));
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), border-color 180ms ease;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -223,12 +233,12 @@
   z-index: 20;
   will-change: transform;
   box-shadow: none;
-  transition: transform 240ms cubic-bezier(0.22, 1.04, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease, filter 180ms ease;
+  transition: transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 200ms ease, border-color 200ms ease, filter 180ms ease;
 }
 
 .card[data-shifting] {
   will-change: transform;
-  transition: transform 280ms cubic-bezier(0.22, 1.08, 0.36, 1), border-color 200ms ease, background-color 200ms ease, filter 200ms ease;
+  transition: transform 210ms cubic-bezier(0.22, 1.04, 0.36, 1), border-color 200ms ease, background-color 200ms ease, filter 200ms ease;
 }
 
 /* Recessed drop placeholder showing the active card's target slot. */
@@ -244,7 +254,7 @@
   background: color-mix(in srgb, var(--slot-fill) 5%, var(--dsw-alias-bg-layer-1));
   pointer-events: none;
   opacity: 1;
-  transition: transform 280ms cubic-bezier(0.22, 1.08, 0.36, 1), opacity 160ms ease;
+  transition: transform 210ms cubic-bezier(0.22, 1.04, 0.36, 1), opacity 160ms ease;
 }
 
 .dropSlot[data-drop-slot-mode='security'] { --slot-fill: var(--dsw-mode-security-fill); }
@@ -259,6 +269,7 @@
   transform: scale(0.985);
   border-style: dashed;
   border-color: var(--dsw-alias-border-l3);
+  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), border-color 180ms ease, filter 180ms ease;
 }
 
 .card[data-drop-forbidden]::after {
@@ -311,7 +322,7 @@
   color: var(--mode-icon);
 }
 
-.cardActive .cardIcon { animation: mode-icon-pop 520ms cubic-bezier(0.22, 0.8, 0.16, 1) both; }
+.cardPopping .cardIcon { animation: mode-icon-pop 520ms cubic-bezier(0.22, 0.8, 0.16, 1) both; }
 
 @keyframes mode-icon-pop {
   0% { transform: scale(0.6) rotate(-12deg); }
@@ -701,11 +712,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .card { animation: modeEnter 220ms var(--ds-ease-in-out) backwards; }
-  .card:nth-child(2) { animation-delay: 35ms; }
-  .card:nth-child(3) { animation-delay: 70ms; }
-  .card:nth-child(4) { animation-delay: 105ms; }
-  .card[data-pressing], .card[data-dragging], .card[data-settling], .card[data-shifting], .card[data-drop-forbidden] { animation: none; }
+  .cardsEntering .card { animation: modeEnter 220ms var(--ds-ease-in-out) backwards; }
+  .cardsEntering .card:nth-child(2) { animation-delay: 35ms; }
+  .cardsEntering .card:nth-child(3) { animation-delay: 70ms; }
+  .cardsEntering .card:nth-child(4) { animation-delay: 105ms; }
 }
 @keyframes modeEnter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) {
@@ -715,7 +725,7 @@
   .cardReorderable[data-pressing]::after { display: none; animation: none; }
   .cardIcon { flex: none; }
 
-.cardActive .cardIcon { animation: none; }
+.cardPopping .cardIcon { animation: none; }
 }
 
 @container mode-settings (max-width: 500px) {

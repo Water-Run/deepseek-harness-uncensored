@@ -1,17 +1,19 @@
 /** Long-press pointer and keyboard ordering of the three specialized mode cards, with GPU slot glides and spring settle. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type {
-  CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent,
-  PointerEvent as ReactPointerEvent, RefObject,
+  CSSProperties, DragEvent as ReactDragEvent, KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, RefObject,
 } from 'react'
 import {
   isSpecialModeId, normalizeModeOrder, shiftSpecialMode, sortSpecialModes,
   type SpecialModeId,
 } from '@deepseek-ai/dsh-agent-preset-registry/mode-order'
 
-/** Hold duration before a press lifts a card into drag mode. */
+/** Hold duration before a touch press (or stationary mouse press) lifts a card into drag mode. */
 export const LONG_PRESS_MS = 420
-/** Maximum pointer drift allowed while waiting for a long press to lift. */
+/** Pointer travel on mouse or pen that immediately lifts a card into drag mode. */
+export const MOUSE_DRAG_PX = 6
+/** Maximum touch drift allowed while waiting for a long press to lift, preserving page scroll. */
 export const HOLD_CANCEL_PX = 10
 /** Sibling slot-glide and landing settle timing. */
 const GLIDE_MS = 280
@@ -22,6 +24,8 @@ const FORBIDDEN_SCALE = 1.012
 const PRESS_SCALE = 0.982
 const MAX_TILT_DEG = 2.6
 const HIT_GAP_PAD_PX = 6
+/** Inner inset on forbidden slots so diagonal drags between adjacent cards do not clip Default's corner. */
+const FORBIDDEN_INSET_PX = 10
 
 /** Options for {@link useModeCardOrder}. */
 export interface ModeCardOrderOptions<T extends { readonly id: string }> {
@@ -46,6 +50,7 @@ interface PendingPress {
   element: HTMLElement
   id: SpecialModeId
   pointerId: number
+  isTouch: boolean
   startX: number
   startY: number
   grabX: number
@@ -61,6 +66,7 @@ interface DragSession<T extends { readonly id: string }> {
   element: HTMLElement
   id: SpecialModeId
   pointerId: number
+  isTouch: boolean
   grabX: number
   grabY: number
   pointerX: number
@@ -128,6 +134,7 @@ export interface ModeCardOrderResult<T extends { readonly id: string }> {
   listHandlers: {
     onClickCapture: (event: ReactMouseEvent<HTMLElement>) => void
     onContextMenuCapture: (event: ReactMouseEvent<HTMLElement>) => void
+    onDragStart: (event: ReactDragEvent<HTMLElement>) => void
   }
   /** Rows in display order, paired with per-card interaction bindings. */
   items: readonly { row: T; order: ModeCardOrderBinding }[]
@@ -255,6 +262,7 @@ export function useModeCardOrder<T extends { readonly id: string }>(
   const animationsRef = useRef(new Map<HTMLElement, Animation>())
   const focusCardRef = useRef<string | null>(null)
   const skipNextFlipRef = useRef(false)
+  const staleTransformRef = useRef<HTMLElement | null>(null)
 
   const bumpDragView = (): void => { setDragTick(value => value + 1) }
 
@@ -331,6 +339,7 @@ export function useModeCardOrder<T extends { readonly id: string }>(
   const finalizeSession = (session: DragSession<T>, commit: boolean): void => {
     if (session.settleTimer !== null) window.clearTimeout(session.settleTimer)
     const nextOrder = commit ? session.previewOrder : session.startOrder
+    staleTransformRef.current = session.element
     sessionRef.current = null
     if (!sameSpecialOrder(session.startOrder, nextOrder)) skipNextFlipRef.current = true
     bumpDragView()
@@ -352,18 +361,20 @@ export function useModeCardOrder<T extends { readonly id: string }>(
     session.dx = dx
     session.dy = dy
 
-    // Weighted probe (60% lifted card center + 40% pointer) matches mobile launcher hit feel.
+    // Mouse/pen tracks cursor tightly (75% pointer + 25% card center); touch weights card center (60/40).
     const cardCenterX = initSlot.left + dx + initSlot.width / 2
     const cardCenterY = initSlot.top + dy + initSlot.height / 2
     const pointerLocalX = session.pointerX - listRect.left
     const pointerLocalY = session.pointerY - listRect.top
-    const hx = cardCenterX * 0.6 + pointerLocalX * 0.4
-    const hy = cardCenterY * 0.6 + pointerLocalY * 0.4
+    const pointerWeight = session.isTouch ? 0.4 : 0.75
+    const cardWeight = 1 - pointerWeight
+    const hx = cardCenterX * cardWeight + pointerLocalX * pointerWeight
+    const hy = cardCenterY * cardWeight + pointerLocalY * pointerWeight
 
     let nextForbiddenId: string | null = null
     let nextPreviewOrder = session.previewOrder
     for (const candidate of session.forbiddenSlots) {
-      if (pointInSlot(hx, hy, candidate.rect, 0)) {
+      if (pointInSlot(hx, hy, candidate.rect, -FORBIDDEN_INSET_PX)) {
         nextForbiddenId = candidate.id
         break
       }
@@ -467,6 +478,7 @@ export function useModeCardOrder<T extends { readonly id: string }>(
       element: pending.element,
       id: pending.id,
       pointerId: pending.pointerId,
+      isTouch: pending.isTouch,
       grabX: pending.grabX,
       grabY: pending.grabY,
       pointerX: pending.pointerX,
@@ -553,9 +565,16 @@ export function useModeCardOrder<T extends { readonly id: string }>(
       if (pending !== null && event.pointerId === pending.pointerId) {
         pending.pointerX = event.clientX
         pending.pointerY = event.clientY
-        if (!enabledRef.current || savingRef.current
-          || Math.hypot(event.clientX - pending.startX, event.clientY - pending.startY) > HOLD_CANCEL_PX) {
+        if (!enabledRef.current || savingRef.current) {
           clearPending()
+          return
+        }
+        const travel = Math.hypot(event.clientX - pending.startX, event.clientY - pending.startY)
+        if (pending.isTouch) {
+          if (travel > HOLD_CANCEL_PX) clearPending()
+        } else if (travel >= MOUSE_DRAG_PX) {
+          window.clearTimeout(pending.timer)
+          liftRef.current(pending)
         }
         return
       }
@@ -696,6 +715,16 @@ export function useModeCardOrder<T extends { readonly id: string }>(
   }, [orderKey])
 
   useLayoutEffect(() => {
+    const active = sessionRef.current
+    if (active?.phase === 'settling') {
+      active.element.style.transform = formatDragTransform(active.dx, active.dy, active.scale, active.tilt)
+    } else if (staleTransformRef.current !== null) {
+      staleTransformRef.current.style.transform = ''
+      staleTransformRef.current = null
+    }
+  }, [dragTick])
+
+  useLayoutEffect(() => {
     const id = focusCardRef.current
     if (id === null) return
     focusCardRef.current = null
@@ -733,6 +762,9 @@ export function useModeCardOrder<T extends { readonly id: string }>(
         if (pendingRef.current === null && sessionRef.current === null) return
         event.preventDefault()
       },
+      onDragStart: (event: ReactDragEvent<HTMLElement>) => {
+        event.preventDefault()
+      },
     },
     items: displayRows.map((row) => {
       const isDragged = session !== null && session.id === row.id
@@ -752,7 +784,7 @@ export function useModeCardOrder<T extends { readonly id: string }>(
           }
         }
       }
-      const reorderable = enabled && !saving && isSpecialModeId(row.id)
+      const reorderable = enabled && isSpecialModeId(row.id)
       return {
         row,
         order: {
@@ -767,7 +799,7 @@ export function useModeCardOrder<T extends { readonly id: string }>(
           style,
           onPointerDown: reorderable
             ? (event: ReactPointerEvent<HTMLElement>) => {
-              if (event.button !== 0 || pendingRef.current !== null || !isReorderOrigin(event.target)) return
+              if (event.button !== 0 || savingRef.current || pendingRef.current !== null || !isReorderOrigin(event.target)) return
               clearSuppressClick()
               if (sessionRef.current !== null) {
                 if (sessionRef.current.phase === 'settling') {
@@ -776,10 +808,12 @@ export function useModeCardOrder<T extends { readonly id: string }>(
                 return
               }
               const rect = event.currentTarget.getBoundingClientRect()
+              const isTouch = event.pointerType === 'touch'
               const pending: PendingPress = {
                 element: event.currentTarget,
                 id: row.id as SpecialModeId,
                 pointerId: event.pointerId,
+                isTouch,
                 startX: event.clientX,
                 startY: event.clientY,
                 grabX: event.clientX - rect.left,
@@ -790,7 +824,7 @@ export function useModeCardOrder<T extends { readonly id: string }>(
               }
               pending.timer = window.setTimeout(() => { liftRef.current(pending) }, LONG_PRESS_MS)
               pendingRef.current = pending
-              setPressingId(pending.id)
+              if (isTouch) setPressingId(pending.id)
             }
             : undefined,
           onKeyDown: enabled && isSpecialModeId(row.id)
