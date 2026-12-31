@@ -34,6 +34,52 @@ it('derives the entire macOS download from the collected arm64 DMG, even with a 
   await expect(collectRelease({ version: VERSION, out, artifacts: [{ target: 'mac-../../outside-arm64', path }] })).rejects.toThrow('unsupported target')
 })
 
+/** A minimal package: ZIP signature, signing block holding the certificate name, and the end record. */
+function androidPackage(commonName: string | undefined, directory?: number): Buffer {
+  const header = Buffer.from('PK\x03\x04', 'latin1')
+  let block = Buffer.alloc(0)
+  if (commonName !== undefined) {
+    const certificate = Buffer.from('CN=' + commonName)
+    const size = Buffer.alloc(8)
+    size.writeBigUInt64LE(BigInt(certificate.length + 24))
+    block = Buffer.concat([size, certificate, size, Buffer.from('APK Sig Block 42')])
+  }
+  const end = Buffer.alloc(22)
+  end.writeUInt32LE(0x06054b50)
+  end.writeUInt32LE(directory ?? header.length + block.length, 16)
+  return Buffer.concat([header, block, end])
+}
+
+it('collects a release-signed Android package beside the installers', async () => {
+  const root = await workspace(), out = join(root, 'collected'), path = join(root, 'app-release.apk')
+  await writeFile(path, androidPackage('DSHU Release'))
+  const [artifact] = await collectRelease({ version: VERSION, out, artifacts: [{ target: 'android-arm64', path }] })
+  expect(artifact).toMatchObject({ name: `DSHU-${VERSION}-android-arm64.apk`, platform: 'android', arch: 'arm64', format: 'apk' })
+  expect(await readFile(join(out, 'README.txt'), 'utf8')).toContain('Android · arm64')
+})
+
+it.each([
+  ['the debug key', androidPackage('Android Debug'), 'debug key'],
+  ['no signature', androidPackage(undefined), 'no APK signing block'],
+  ['a directory offset outside the file', androidPackage('DSHU Release', 9_999), 'no APK signing block'],
+  ['no end record', Buffer.concat([Buffer.from('PK\x03\x04', 'latin1'), Buffer.alloc(40)]), 'no ZIP end record'],
+  ['another container', Buffer.alloc(64), 'ZIP signature'],
+])('rejects an Android package with %s', async (_name, contents, message) => {
+  const root = await workspace(), path = join(root, 'app.apk')
+  await writeFile(path, contents)
+  const options = { version: VERSION, out: join(root, 'out') }
+  await expect(collectRelease({ ...options, artifacts: [{ target: 'android-arm64', path }] })).rejects.toThrow(message)
+})
+
+it('rejects an installer collected for a system that cannot open it', async () => {
+  const root = await workspace(), apk = join(root, 'app.apk'), deb = join(root, 'app.deb')
+  await writeFile(apk, androidPackage('DSHU Release'))
+  await writeFile(deb, payload('deb'))
+  const options = { version: VERSION, out: join(root, 'out') }
+  await expect(collectRelease({ ...options, artifacts: [{ target: 'linux-arm64', path: apk }] })).rejects.toThrow('does not install on')
+  await expect(collectRelease({ ...options, artifacts: [{ target: 'android-arm64', path: deb }] })).rejects.toThrow('does not install on')
+})
+
 it('rejects a macOS index with no matching DMG or a different build version', async () => {
   const root = await workspace(), feed = join(root, 'latest-mac.yml'), path = join(root, 'app.dmg')
   await writeFile(path, payload('dmg'))

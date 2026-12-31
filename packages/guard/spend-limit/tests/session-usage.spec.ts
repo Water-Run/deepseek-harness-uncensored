@@ -1,5 +1,5 @@
 import { publishMemorySession, forkMemorySession } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import SessionStore from '@deepseek-ai/dsh-session-store'
 import { SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
@@ -172,6 +172,13 @@ it('bills side generations and quick questions to their parent and preserves the
       expect(page.series.find(s => s.sessionId === id)).toMatchObject({ billingId: id, origin: 'main' })
     }
     expect(page.series.find(s => s.billingId === fork.id)?.requests).toMatchObject([{ cost: 360, step: 1, turn: 1 }])
+    const observed = vi.spyOn(ctx.sessionQuery, 'observeSession')
+    const bill = await ctx.spendLimit.costPage(undefined, root.id)
+    expect(bill.next).toBeNull()
+    expect(bill.series.map(s => s.sessionId).sort()).toEqual([root.id, side.id, cleared.id, forkedSide.id, quick.id].sort())
+    // Conversations on other bills are skipped before their logs are read.
+    expect(observed.mock.calls.map(([id]) => id).sort()).toEqual([root.id, side.id, cleared.id, forkedSide.id, quick.id].sort())
+    observed.mockRestore()
     const total = await ctx.spendLimit.sessionUsage(root.id)
     expect(total).toMatchObject({ total: .0018, requests: 5, unpricedRequests: 0 })
     expect(total.points.map(point => point.total)).toEqual([.00036, .00072, .00108, .00144, .0018])
@@ -182,6 +189,10 @@ it('bills side generations and quick questions to their parent and preserves the
     const last = await ctx.spendLimit.costPage(first.next ?? undefined)
     expect(last.series.flatMap(item => item.requests)).toHaveLength(8)
     expect(last.next).toBeNull()
+    const billFirst = await ctx.spendLimit.costPage(undefined, root.id)
+    const billLast = await ctx.spendLimit.costPage(billFirst.next ?? undefined, root.id)
+    expect([billFirst, billLast].flatMap(page => page.series).flatMap(item => item.requests)).toHaveLength(505)
+    expect(billLast.next).toBeNull()
     await expect(ctx.spendLimit.costPage({ sessionId: root.id, offset: -1 })).rejects.toThrow('offset')
   } finally { await ctx.fiber.dispose() }
 })

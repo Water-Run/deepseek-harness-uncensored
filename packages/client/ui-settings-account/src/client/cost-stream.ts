@@ -1,7 +1,7 @@
-/** The `cost-stream` resource: one full read, then Host change frames applied incrementally. */
+/** The `cost-stream` resource: one read of a bill, then Host change frames applied incrementally. */
 import type { ResourceProvider } from '@deepseek-ai/dsh-client-resources/client'
 import { RemoteError, remoteErrorOf, type RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SpendChange, SpendCursor, SpendReport, SpendSeries } from '@deepseek-ai/dsh-spend-limit/types'
 import type { CostLedgerState, CostLedgerStore } from './cost-ledger.ts'
 
@@ -22,11 +22,12 @@ export interface CostStreamItem {
 /** Everything the provider needs from the Host, narrowed so a test can drive it. */
 export interface CostStreamDeps {
   /**
-   * Read one page of every conversation's priced rows.
+   * Read one page of a bill's priced rows.
    * @param cursor - Next page's cursor, or undefined for the first page.
+   * @param billingId - Bill to read.
    * @returns The page, or its failure.
    */
-  page(cursor?: SpendCursor): Promise<RemoteResult<SpendReport>>
+  readonly page: (cursor: SpendCursor | undefined, billingId: SessionId) => Promise<RemoteResult<SpendReport>>
   /**
    * Read one conversation's priced rows.
    * @param sessionId - Conversation to refresh.
@@ -42,10 +43,19 @@ export interface CostStreamDeps {
   warn(message: string, error: unknown): void
 }
 
-/** The history one full read covers. */
+/** The history one complete read covers. */
 interface CostHistory {
   readonly series: SpendSeries[]
   readonly unavailable: SessionId[]
+}
+
+/**
+ * Read the bill a cost resource address names.
+ * @param address - Address whose path is one encoded bill identity.
+ * @returns That bill.
+ */
+export function billOfAddress(address: string): SessionId {
+  return SessionId(decodeURIComponent(new URL(address).pathname.slice(1)))
 }
 
 /**
@@ -65,32 +75,40 @@ function unavailable(message: string): RemoteError<'gateway/internal'> {
 }
 
 /**
- * Read every page of the history.
- * @param deps - Host reads.
+ * Read every page of one bill.
+ * @param bill - Bill to read.
+ * @param page - Host read of one page.
  * @param signal - Stream cancellation.
- * @returns Every conversation's rows, or the first page's failure.
+ * @param progress - Receives the row count after each page that has a successor.
+ * @returns The rows of every conversation on the bill, or the first failure.
  */
-async function readAll(deps: CostStreamDeps, signal: AbortSignal): Promise<RemoteResult<CostHistory>> {
+export async function readBill(bill: SessionId, page: CostStreamDeps['page'], signal: AbortSignal,
+  progress?: (rows: number) => void): Promise<RemoteResult<CostHistory>> {
   const series: SpendSeries[] = []
   const missing: SessionId[] = []
+  let rows = 0
   let cursor: SpendCursor | undefined
   do {
-    const result = await deps.page(cursor)
+    const result = await page(cursor, bill)
     if (!result.ok) return { ok: false, error: result.error }
-    series.push(...result.value.series)
-    missing.push(...result.value.unavailable)
+    for (const item of result.value.series) {
+      series.push(item)
+      rows += item.requests.length
+    }
+    for (const id of result.value.unavailable) missing.push(id)
     cursor = result.value.next ?? undefined
+    if (cursor !== undefined && !released(signal)) progress?.(rows)
   } while (cursor !== undefined && !released(signal))
   return { ok: true, value: { series, unavailable: missing } }
 }
 
 /**
- * Feed one ledger from the Host change stream.
+ * Feed one bill's rows from the Host change stream. The address path names the bill.
  *
  * The stream's first frame is taken before the history read, so changes during the read arrive as later frames instead
- * of being lost; a frame that names conversations refreshes only those, and a durable change that names none reads the
- * whole history again. Failed incremental reads keep the last complete view and retry on the next frame.
- * Each new connection generation replaces the history, including changes missed while disconnected.
+ * of being lost; a frame that names conversations refreshes only those on this bill, and a durable change that names
+ * none reads the bill again. Failed incremental reads keep the last complete view and retry on the next frame.
+ * Each new connection generation replaces the bill, including changes missed while disconnected.
  * @param ledger - Ledger every cost view reads.
  * @param deps - Host reads and diagnostics.
  * @returns The `cost-stream` provider.
@@ -98,8 +116,9 @@ async function readAll(deps: CostStreamDeps, signal: AbortSignal): Promise<Remot
 export function costStreamProvider(ledger: CostLedgerStore, deps: CostStreamDeps): ResourceProvider<'cost-stream'> {
   return {
     protocol: 'cost-stream',
-    async *open(_address, { signal }): AsyncGenerator<RemoteResult<CostLedgerState>> {
+    async *open(address, { signal }): AsyncGenerator<RemoteResult<CostLedgerState>> {
       if (released(signal)) return
+      const bill = billOfAddress(address)
       let watch: ReturnType<CostStreamDeps['stream']> | undefined
       let closing: Promise<void> | undefined
       const close = (): void => { closing ??= watch?.dispose() }
@@ -113,7 +132,7 @@ export function costStreamProvider(ledger: CostLedgerStore, deps: CostStreamDeps
           yield { ok: false, error: unavailable('The cost stream closed before its first frame.') }
           return
         }
-        const history = await readAll(deps, signal)
+        const history = await readBill(bill, deps.page, signal, (rows) => { ledger.progress(bill, rows) })
         if (released(signal)) return
         if (!history.ok) {
           yield { ok: false, error: history.error }
@@ -121,9 +140,12 @@ export function costStreamProvider(ledger: CostLedgerStore, deps: CostStreamDeps
         }
         const opening = baseline.value
         let generation = opening.generation
+        let durable = opening.value.snapshot.historyRevision
         let reread = false
         const dirty = new Set<SessionId>()
-        ledger.replaceAll(history.value.series, history.value.unavailable, opening.value)
+        // A conversation never moves to another bill, so one read settles that it is not on this one.
+        const foreign = new Set<SessionId>()
+        ledger.replaceBill(bill, history.value.series, history.value.unavailable, opening.value)
         opening.accept()
         yield { ok: true, value: ledger.getSnapshot() }
         for (;;) {
@@ -131,19 +153,21 @@ export function costStreamProvider(ledger: CostLedgerStore, deps: CostStreamDeps
           if (released(signal)) return
           if (next.done === true) return
           const item = next.value
-          if (ledger.needsHistory(item.value) || reread || item.generation !== generation) {
-            const all = await readAll(deps, signal)
+          const current = item.value.snapshot.historyRevision
+          const unnamed = item.value.sessions.length === 0 && durable !== undefined && current !== undefined && current !== durable
+          if (unnamed || reread || item.generation !== generation) {
+            const all = await readBill(bill, deps.page, signal)
             if (released(signal)) return
             if (!all.ok) {
               reread = true
               yield { ok: false, error: all.error }
               continue
             }
-            ledger.replaceAll(all.value.series, all.value.unavailable, item.value)
+            ledger.replaceBill(bill, all.value.series, all.value.unavailable, item.value)
             generation = item.generation
             reread = false
           } else {
-            for (const id of item.value.sessions) dirty.add(id)
+            for (const id of item.value.sessions) if (!foreign.has(id)) dirty.add(id)
             const updates = new Map<SessionId, SpendSeries | null>()
             for (const id of dirty) {
               const result = await deps.session(id)
@@ -152,11 +176,17 @@ export function costStreamProvider(ledger: CostLedgerStore, deps: CostStreamDeps
                 yield { ok: false, error: result.error }
                 break
               }
+              if (result.value !== null && result.value.billingId !== bill) {
+                foreign.add(id)
+                dirty.delete(id)
+                continue
+              }
               updates.set(id, result.value)
             }
             if (updates.size !== dirty.size) continue
             ledger.applyFrame(item.value, updates)
           }
+          durable = current
           dirty.clear()
           item.accept()
           yield { ok: true, value: ledger.getSnapshot() }

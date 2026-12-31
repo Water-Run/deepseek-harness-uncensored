@@ -16,12 +16,24 @@ export type CostBalancePoints = ReturnType<typeof balances>
 /** Reconciliation of the window's balance decreases against its priced rows. */
 export type CostAudit = ReturnType<typeof reconcile>
 
-/** Props every cost widget body reads. */
-export interface CostWidgetProps {
-  /** Aggregation index of the shared window, already narrowed to the open bill. */
+/** What widgets drawn from settled rows read. These props keep their identity until a row or a name changes. */
+export interface CostHistoryProps {
+  /** Aggregation index of the shared window, already narrowed to the open bill. It folds changes in place. */
   index: CostIndex
-  /** Time-ordered rows of the open bill inside the sampling window. */
+  /** Time-ordered rows of the open bill inside the sampling window, replaced whenever the index folds a change. */
   rows?: readonly Charge[] | undefined
+  /** Conversations whose ledger could not be read. */
+  unavailable: readonly SessionId[]
+  /** Bill whose rows the index covers; undefined for the whole account. */
+  bill: SessionId | undefined
+  /** Display name of a conversation. */
+  label: (id: SessionId) => string
+  /** Locale-bound translate function of the account namespace. */
+  t: CostTranslate
+}
+
+/** Props every cost widget body can read, including the readings that change with each Host frame. */
+export interface CostWidgetProps extends CostHistoryProps {
   /** Durable totals, rolling windows and paused conversations of the latest frame. */
   snapshot: SpendSnapshot | undefined
   /** Account window shared by the occupancy chart and the reservation totals. */
@@ -32,26 +44,16 @@ export interface CostWidgetProps {
   choosePeriod: (period: SpendPeriod) => void
   /** In-flight readings inside the selected bill and time range. */
   live: readonly SpendLive[]
-  /** Conversations whose ledger could not be read. */
-  unavailable: readonly SessionId[]
   /** CNY balance observations inside the window, oldest first. */
   samples: CostBalancePoints
   /** Latest wallet observation matching the sidebar balance card, even when the window has fewer samples. */
   latestWallet?: BalanceWallet | undefined
-  /** Reconciliation of the window's balance decreases against its priced rows. */
+  /** Reconciliation of the window's balance decreases against account-wide rows; undefined while a single bill is open. */
   audit: CostAudit | undefined
-  /** Current time. */
-  now: number
-  /** Bill whose rows the index covers; undefined for the whole account. */
-  bill: SessionId | undefined
-  /** Display name of a conversation. */
-  label: (id: SessionId) => string
   /** Open a conversation. */
   showSession: (id: SessionId) => void
   /** Resource hook of the panel, for the rolling-window history. */
   useResource: UseResource
-  /** Locale-bound translate function of the account namespace. */
-  t: CostTranslate
 }
 
 /** Locale keys of the surfaces a row can come from. */

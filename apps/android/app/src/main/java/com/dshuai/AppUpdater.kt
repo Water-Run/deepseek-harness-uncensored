@@ -13,6 +13,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.Reader
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
@@ -38,6 +39,19 @@ private val SHA256_HEX = Regex("^[a-f0-9]{64}$")
 private val RECEIPT_MARKER = Regex("""^<!-- dshu-installers-v1 (.+) -->$""", RegexOption.MULTILINE)
 private val ARCHIVE_ROW = Regex("""^\|\s*\[(\d{4}\.\d{2}\.\d{2}\.\d+)]\(Release-\1\.md\)\s*\|""", RegexOption.MULTILINE)
 private val CACHED_APK_NAME = Regex("""^DSHU-(\d{4}\.\d{2}\.\d{2}\.\d+)-[a-f0-9]{12}\.apk(?:\.part)?$""")
+
+/** Read to the end, or return null once more than [limit] characters arrive. [beforeRead] runs before every chunk. */
+internal inline fun Reader.readAtMost(limit: Int, beforeRead: () -> Unit = {}): String? {
+    val buffer = CharArray(8192)
+    val text = StringBuilder()
+    while (true) {
+        beforeRead()
+        val count = read(buffer)
+        if (count < 0) return text.toString()
+        if (text.length + count > limit) return null
+        text.append(buffer, 0, count)
+    }
+}
 
 /** Four-part calendar version `YYYY.MM.DD.N` matching `product.json` and GitHub tags `vYYYY.MM.DD.N`. */
 internal data class CalendarVersion(
@@ -453,19 +467,8 @@ internal class AppUpdater(
                 return@withContext UpdateCheckOutcome.Failed("http-$status")
             }
             val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
-                val buffer = CharArray(8192)
-                val sb = StringBuilder()
-                var total = 0
-                while (true) {
-                    coroutineContext.ensureActive()
-                    val count = reader.read(buffer)
-                    if (count < 0) break
-                    total += count
-                    if (total > MAX_API_RESPONSE_CHARS) return@withContext UpdateCheckOutcome.Failed("response-too-large")
-                    sb.append(buffer, 0, count)
-                }
-                sb.toString()
-            }
+                reader.readAtMost(MAX_API_RESPONSE_CHARS) { coroutineContext.ensureActive() }
+            } ?: return@withContext UpdateCheckOutcome.Failed("response-too-large")
             if (!manual) markSilentStartupCheck(nowMs)
             parseLatestReleaseResponse(body, installed, activeAbi())
         } catch (_: IOException) {
@@ -484,7 +487,9 @@ internal class AppUpdater(
         }
         return try {
             if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
-            val markdown = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val markdown = connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                reader.readAtMost(MAX_API_RESPONSE_CHARS) { coroutineContext.ensureActive() }
+            } ?: return null
             parseArchiveFallback(markdown, installedVersion)
         } catch (_: IOException) {
             null

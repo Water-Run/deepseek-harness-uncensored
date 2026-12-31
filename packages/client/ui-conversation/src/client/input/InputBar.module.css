@@ -11,7 +11,7 @@
 }
 
 .shortcuts {
-  display: flex;
+  display: var(--dsh-composer-shortcuts-display, flex);
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;

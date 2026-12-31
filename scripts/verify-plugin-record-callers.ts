@@ -95,13 +95,15 @@ export interface PluginRecordCaller {
 }
 
 /**
- * Whether a repository path is a test file under the repository's lint-override globs.
+ * Whether a repository path is a test file under the repository's lint-override globs, or a kernel release's
+ * verification script, which drives an installed build and ships in no package.
  * @param file - repository-relative path, in POSIX separators.
- * @returns whether the file is a package, app, or example test, or a script spec.
+ * @returns whether the file is a package, app, or example test, a script spec, or a kernel verification script.
  */
 export function isTestFile(file: string): boolean {
   return /^(?:packages\/[^/]+\/[^/]+|apps\/[^/]+|examples\/[^/]+)\/tests\//u.test(file)
     || /^scripts\/.+\.spec\.tsx?$/u.test(file)
+    || /^kernel\/[^/]+\/verification\//u.test(file)
 }
 
 /**

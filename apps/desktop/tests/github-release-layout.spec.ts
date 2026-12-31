@@ -212,6 +212,32 @@ it('stages ten release files without substituting labels for their names', async
   await expect(stageGithubRelease(source, out, true)).rejects.toThrow('new output directory')
 })
 
+it('publishes an Android package with its own checksum entry and leaves desktop updates unchanged', async () => {
+  const { source, out, manifest, writeManifest, save } = await fixture()
+  const apk = await save(name('android-arm64.apk'), 'android package')
+  manifest.artifacts.push(apk)
+  await writeManifest()
+  await stageGithubRelease(source, out)
+  const uploads = (await readFile(join(out, 'upload-files.txt'), 'utf8')).trim().split('\n')
+  expect(uploads).toHaveLength(11)
+  expect(uploads).toContain('installers/' + apk.name)
+  const body = await readFile(join(out, 'release-notes.md'), 'utf8')
+  expect(body).toContain('| Android arm64 | [' + apk.name + ']')
+  const receipts = JSON.parse(/^<!-- dshu-installers-v1 (.+) -->$/mu.exec(body)![1]!) as { name: string }[]
+  expect(receipts).toContainEqual({ name: apk.name, size: apk.bytes, sha256: apk.sha256,
+    sha512: createHash('sha512').update('android package').digest('base64') })
+  const base = 'https://github.com/Water-Run/deepseek-harness-uncensored/releases/download/v' + version + '/'
+  const release = { tag_name: 'v' + version, published_at: '2026-11-24T00:00:00Z', draft: false, prerelease: false, body,
+    assets: [...manifest.artifacts, ...manifest.auxiliary, ...manifest.feeds].map(file => ({
+      name: file.name, size: file.bytes, state: 'uploaded', digest: 'sha256:' + file.sha256, browser_download_url: base + file.name,
+    })) }
+  await expect(verifyPublicInstallers(out, release)).resolves.toHaveLength(6)
+  expect(installerUpdateInfo(release, '2026.1123.0', 'win32', 'x64').files.map(file => file.url)).toEqual([base + name('win-x64.exe')])
+  const unlisted = body.replace(/^<!-- dshu-installers-v1 .+ -->$/mu,
+    '<!-- dshu-installers-v1 ' + JSON.stringify(receipts.filter(file => file.name !== apk.name)) + ' -->')
+  await expect(verifyPublicInstallers(out, { ...release, body: unlisted })).rejects.toThrow('client installers')
+})
+
 it('rejects a missing or altered Windows blockmap', async () => {
   const suffix = 'win-x64.exe.blockmap'
   const { source, out, manifest, writeManifest } = await fixture()

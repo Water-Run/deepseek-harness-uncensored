@@ -1,0 +1,38 @@
+.fill {
+  display: block;
+  height: 12px;
+  border-radius: var(--dsw-radius-xs);
+  background: var(--dsw-alias-bg-skeleton);
+  animation: costSkeleton 2s cubic-bezier(0.36, 0, 0.64, 1) infinite;
+}
+.widget {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  min-height: 148px;
+}
+.widget[data-size='L'] { min-height: 104px; }
+.widget > .fill:nth-child(1) { width: 42%; }
+.widget > .fill:nth-child(2) { width: 88%; }
+.widget > .fill:nth-child(3) { width: 64%; }
+.line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border-bottom: 0.5px solid color-mix(in srgb, var(--dsw-alias-border-l2) 60%, transparent);
+}
+.text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 6px; min-width: 0; }
+.text > .fill:first-child { width: 46%; }
+.text > .fill:last-child { width: 72%; height: 9px; }
+.amount { flex: none; width: 56px; }
+@keyframes costSkeleton {
+  0% { opacity: 1; }
+  40% { opacity: 0.6; }
+  80%, 100% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fill { animation: none; }
+}

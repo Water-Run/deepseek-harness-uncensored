@@ -75,7 +75,7 @@ class Frames implements AsyncIterable<CostStreamItem> {
  * @returns The provider's frames.
  */
 function open(deps: CostStreamDeps, signal = new AbortController().signal): AsyncIterator<RemoteResult<CostLedgerState>> {
-  return costStreamProvider(new CostLedgerStore(), deps).open('dsh-resource://cost-stream/all', { signal })[Symbol.asyncIterator]()
+  return costStreamProvider(new CostLedgerStore(), deps).open('dsh-resource://cost-stream/main', { signal })[Symbol.asyncIterator]()
 }
 
 /**
@@ -112,7 +112,7 @@ it('reads every page, then refreshes only the conversations a frame names', asyn
   const stream = open({ page, session, stream: () => frames, warn: () => {} })
 
   const first = value(await nextFrame(stream))
-  expect(first).toMatchObject({ revision: 1, historyRevision: 1, complete: true, unavailable: [gone] })
+  expect(first).toMatchObject({ revision: 1, historyRevision: 1, bills: new Map([[main, [gone]]]) })
   expect(first.sessions.size).toBe(2)
   expect(page).toHaveBeenCalledTimes(2)
   expect(session).not.toHaveBeenCalled()
@@ -130,6 +130,33 @@ it('reads every page, then refreshes only the conversations a frame names', asyn
   expect(third.sessions.has(side)).toBe(false)
   expect(session).toHaveBeenCalledTimes(2)
 
+  frames.close()
+  expect((await stream.next()).done).toBe(true)
+})
+
+it('reports paging progress for its own bill and stops reading conversations billed elsewhere', async () => {
+  const frames = new Frames()
+  const ledger = new CostLedgerStore()
+  const received: (number | undefined)[] = []
+  ledger.subscribe(() => { received.push(ledger.getSnapshot().reading.get(main)) })
+  const page = vi.fn<CostStreamDeps['page']>(async cursor => ({ ok: true, value: pages[cursor === undefined ? 0 : 1]! }))
+  const other = SessionId('other')
+  const session = vi.fn<CostStreamDeps['session']>(async id =>
+    ({ ok: true, value: id === other ? { ...series(other, [row(9)]), billingId: other } : series(id, [row(1), row(2)]) }))
+  frames.push({ revision: 1, sessions: [], snapshot: snapshot(1) })
+  const provider = costStreamProvider(ledger, { page, session, stream: () => frames, warn: () => {} })
+  const stream = provider.open('dsh-resource://cost-stream/main?t=1', { signal: new AbortController().signal })[Symbol.asyncIterator]()
+  const first = value(await nextFrame(stream))
+  expect(received).toEqual([1, undefined])
+  expect(page.mock.calls.map(([, bill]) => bill)).toEqual([main, main])
+
+  frames.push({ revision: 2, sessions: [other], snapshot: snapshot(2) })
+  const second = value(await nextFrame(stream))
+  expect(second.revision).toBe(2)
+  expect(second.sessions).toBe(first.sessions)
+  frames.push({ revision: 3, sessions: [other, main], snapshot: snapshot(3) })
+  expect(value(await nextFrame(stream)).sessions.get(main)).toHaveLength(2)
+  expect(session.mock.calls.map(([id]) => id)).toEqual([other, main])
   frames.close()
   expect((await stream.next()).done).toBe(true)
 })
@@ -227,7 +254,7 @@ it('publishes all changed conversations and their totals in one update after a p
   const history: CostLedgerState[] = []
   const stop = ledger.subscribe(() => history.push(ledger.getSnapshot()))
   const provider = costStreamProvider(ledger, { page, session, stream: () => frames, warn: () => {} })
-  const stream = provider.open('dsh-resource://cost-stream/ledger', { signal: new AbortController().signal })[Symbol.asyncIterator]()
+  const stream = provider.open('dsh-resource://cost-stream/main', { signal: new AbortController().signal })[Symbol.asyncIterator]()
   frames.push({ revision: 1, sessions: [], snapshot: snapshot(1) })
   const first = value(await nextFrame(stream))
   frames.push({ revision: 2, sessions: [main, side], snapshot: snapshot(2) })
@@ -236,7 +263,7 @@ it('publishes all changed conversations and their totals in one update after a p
   frames.push({ revision: 3, sessions: [side, main], snapshot: snapshot(3) })
   const last = value(await nextFrame(stream))
   expect(history).toEqual([first, last])
-  expect(last).toMatchObject({ revision: 3, historyRevision: 3, unavailable: [] })
+  expect(last).toMatchObject({ revision: 3, historyRevision: 3, bills: new Map([[main, []]]) })
   expect(ledger.rows()).toHaveLength(4)
   expect(session).toHaveBeenCalledTimes(4)
   expect(page).toHaveBeenCalledTimes(1)

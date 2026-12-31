@@ -7,14 +7,27 @@ import { parseCalendarVersion } from '@deepseek-ai/dsh-product-version/bootstrap
 import yaml from 'js-yaml'
 import { z } from 'zod'
 
-/** Public installers, in the order displayed in the download table. */
-export const installers = [
+/** Desktop installers every release publishes, in the order displayed in the download table. */
+const installers = [
   ['win-x64.exe', 'Windows x64'],
   ['mac-arm64.dmg', 'macOS Apple 芯片'],
   ['linux-x64.deb', 'Linux x64 · DEB'],
   ['linux-x64.rpm', 'Linux x64 · RPM'],
   ['linux-arm64.deb', 'Linux arm64 · DEB'],
 ] as const
+
+/** Installers a release may add. Their updater reads the checksum list, so they have no update index. */
+const optionalInstallers = [['android-arm64.apk', 'Android arm64']] as const
+
+/**
+ * Select the installers one release must publish.
+ * @param names - Collected or published filenames.
+ * @param display - Public product version.
+ * @returns Suffix and label of every desktop installer, then of each optional installer that is present.
+ */
+export function releaseInstallers(names: readonly string[], display: string): readonly (readonly [string, string])[] {
+  return [...installers, ...optionalInstallers.filter(([suffix]) => names.includes(`DSHU-${display}-${suffix}`))]
+}
 
 /** Payloads listed in each platform's update index. */
 export const feeds = {

@@ -53,6 +53,9 @@
 }
 
 .empty {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   position: absolute;
   top: 50%;
   left: 50%;
@@ -61,6 +64,17 @@
   font-size: 12px;
   white-space: nowrap;
   pointer-events: none;
+}
+
+.marks { position: absolute; z-index: 1; inset: 0; pointer-events: none; }
+.marks[data-brushing='true'] {
+  mask-image: linear-gradient(
+    to right,
+    rgb(0 0 0 / 0.2) var(--cost-brush-start),
+    #000 var(--cost-brush-start),
+    #000 var(--cost-brush-end),
+    rgb(0 0 0 / 0.2) var(--cost-brush-end)
+  );
 }
 
 .lanes {

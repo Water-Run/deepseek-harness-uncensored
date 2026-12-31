@@ -10,7 +10,7 @@ import { CostHeatmap } from './CostHeatmap.tsx'
 import { CostPlot } from './CostPlot.tsx'
 import { CostSegments } from './CostSegments.tsx'
 import { CostBars, CostWidgetEmpty } from './CostWidgetParts.tsx'
-import { bucketLabel, modelName, ORIGIN_KEYS, PART_KEYS, seriesOf, type CostWidgetProps } from './cost-widget-props.ts'
+import { bucketLabel, modelName, ORIGIN_KEYS, PART_KEYS, seriesOf, type CostHistoryProps } from './cost-widget-props.ts'
 import { activities, activityLabels, briefCount, briefMoney, components, money, origins, percent } from './cost-report.ts'
 import css from './CostWidgets.module.css'
 
@@ -41,7 +41,7 @@ function turnDisplayLabel(
 }
 
 /** Build per-request cumulative points when all charges fall inside a single hourly bucket. */
-function requestCumulative(rows: readonly NonNullable<CostWidgetProps['rows']>[number][]): CostOriginBucket[] {
+function requestCumulative(rows: readonly NonNullable<CostHistoryProps['rows']>[number][]): CostOriginBucket[] {
   const running: Record<SpendOrigin, number> = { main: 0, side: 0, btw: 0 }
   return rows.map((row) => {
     if (row.cost !== null) running[row.origin] += row.cost
@@ -57,7 +57,7 @@ function requestTimeLabel(time: number, sameDay: boolean): string {
 }
 
 /** Running cost of every surface over the window. */
-export const CumulativeTrend = memo(function CumulativeTrend({ index, rows, t }: CostWidgetProps): ReactElement {
+export const CumulativeTrend = memo(function CumulativeTrend({ index, rows, t }: CostHistoryProps): ReactElement {
   const span = seriesOf(index)
   const bucketPoints = index.originCumulative(span.daily)
   const useRequests = bucketPoints.length < 2 && rows !== undefined && rows.length > 0
@@ -80,7 +80,7 @@ export const CumulativeTrend = memo(function CumulativeTrend({ index, rows, t }:
 })
 
 /** Switchable session cost heatmap across Turn × Part, Model × Activity, and Weekday × Hour. */
-export const SessionHeatmap = memo(function SessionHeatmap({ index, bill, label, t }: CostWidgetProps): ReactElement {
+export const SessionHeatmap = memo(function SessionHeatmap({ index, bill, label, t }: CostHistoryProps): ReactElement {
   const [mode, setMode] = useState<HeatmapMode>('weekdayHour')
   if (index.totals().requests === 0) return <CostWidgetEmpty text={t('cost.widgetEmpty')} />
   const modeOptions = [
@@ -133,7 +133,7 @@ export const SessionHeatmap = memo(function SessionHeatmap({ index, bill, label,
 })
 
 /** Cost of every local hour of the day. */
-export const HourDistribution = memo(function HourDistribution({ index, t }: CostWidgetProps): ReactElement {
+export const HourDistribution = memo(function HourDistribution({ index, t }: CostHistoryProps): ReactElement {
   if (index.totals().requests === 0) return <CostWidgetEmpty text={t('cost.widgetEmpty')} />
   return <CostPlot mode="stack" defaultFocus="peak" hideTitle title={t('cost.widget.hour-distribution')} format={money} brief={briefMoney}
     names={[t('cost.cost')]}
@@ -141,7 +141,7 @@ export const HourDistribution = memo(function HourDistribution({ index, t }: Cos
 })
 
 /** Cost of the costliest turns, one page at a time. */
-export const PerTurn = memo(function PerTurn({ index, bill, label, t }: CostWidgetProps): ReactElement {
+export const PerTurn = memo(function PerTurn({ index, bill, label, t }: CostHistoryProps): ReactElement {
   const groups = index.groups('turn')
   const [page, setPage] = useState(0)
   if (groups.length === 0) return <CostWidgetEmpty text={t('cost.widgetEmpty')} />
@@ -168,7 +168,7 @@ export const PerTurn = memo(function PerTurn({ index, bill, label, t }: CostWidg
 })
 
 /** Decoded tokens per second over the window. */
-export const Throughput = memo(function Throughput({ index, t }: CostWidgetProps): ReactElement {
+export const Throughput = memo(function Throughput({ index, t }: CostHistoryProps): ReactElement {
   const span = seriesOf(index)
   if (span.buckets.length === 0) return <CostWidgetEmpty text={t('cost.widgetEmpty')} />
   return <CostPlot mode="line" hideTitle title={t('cost.widget.throughput')} names={[t('cost.speed')]}
@@ -179,7 +179,7 @@ export const Throughput = memo(function Throughput({ index, t }: CostWidgetProps
 })
 
 /** Mean first-token latency and mean duration over the window. */
-export const Latency = memo(function Latency({ index, t }: CostWidgetProps): ReactElement {
+export const Latency = memo(function Latency({ index, t }: CostHistoryProps): ReactElement {
   const span = seriesOf(index)
   if (span.buckets.length === 0) return <CostWidgetEmpty text={t('cost.widgetEmpty')} />
   return <CostPlot mode="line" hideTitle title={t('cost.widget.latency')}
@@ -191,7 +191,7 @@ export const Latency = memo(function Latency({ index, t }: CostWidgetProps): Rea
 })
 
 /** Context size with the cache hit rate on the secondary axis. */
-export const CacheHit = memo(function CacheHit({ index, t }: CostWidgetProps): ReactElement {
+export const CacheHit = memo(function CacheHit({ index, t }: CostHistoryProps): ReactElement {
   const span = seriesOf(index)
   if (span.buckets.length === 0) return <CostWidgetEmpty text={t('cost.widgetEmpty')} />
   return <CostPlot mode="line" hideTitle title={t('cost.widget.cache-hit')} names={[t('cost.context')]}

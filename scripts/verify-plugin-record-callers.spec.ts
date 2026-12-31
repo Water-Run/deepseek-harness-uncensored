@@ -146,6 +146,7 @@ describe('verify-plugin-record-callers', () => {
       'examples/demo/tests/demo.spec.ts',
       'scripts/verify-plugin-record-callers.spec.ts',
       'scripts/verify-plugin-record-callers.ts',
+      'kernel/0.2.3-alpha.2/verification/windows-retained-writing.mjs',
     ]) expect(isAdmittedCaller(file), file).toBe(true)
     for (const file of [RELEASE, 'packages/core/session/src/surface.ts', 'scripts/tool.ts', 'apps/web/src/main.ts']) {
       expect(isAdmittedCaller(file), file).toBe(false)

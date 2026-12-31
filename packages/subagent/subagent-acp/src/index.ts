@@ -2,8 +2,7 @@
  * Out-of-process ACP subagent backend. Each child has its own process, session, model, and
  * tools, so it shares no Cordis context and advertises no parent-enforced start capabilities;
  * the subagent service supplies the captured child working directory. This plugin uses
- * named exports only; a default would hide its
- * loader metadata (see `docs/postmortem/0001-acp-default-export-drops-inject.md`).
+ * named exports only; a default would hide its loader metadata.
  * @module @deepseek-ai/dsh-subagent-acp
  */
 

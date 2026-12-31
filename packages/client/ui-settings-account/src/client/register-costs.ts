@@ -6,7 +6,7 @@ import type { CostLayout } from '@deepseek-ai/dsh-costs/types'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type {} from '@deepseek-ai/dsh-client-ui-file-actions/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type { SpendChange, SpendCursor, SpendPeriod, SpendReport, SpendWindowPoint } from '@deepseek-ai/dsh-spend-limit/types'
+import type { SpendChange, SpendPeriod, SpendReport, SpendWindowPoint } from '@deepseek-ai/dsh-spend-limit/types'
 import { RemoteError, remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
 import type { SpendingController } from './spending-controller.ts'
 import type { registerBalance } from './balance.ts'
@@ -14,7 +14,7 @@ import { SessionCosts, type CostInjected } from './Costs.tsx'
 import { costCsv } from './cost-report.ts'
 import { CostLedgerStore } from './cost-ledger.ts'
 import { CostLayoutController } from './cost-layout.ts'
-import { costStreamProvider } from './cost-stream.ts'
+import { billOfAddress, costStreamProvider, readBill, type CostStreamDeps } from './cost-stream.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface ResourceProtocolMap {
@@ -32,21 +32,13 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 export function registerCosts(ctx: Context, controller: SpendingController,
   balance: ReturnType<typeof registerBalance>): void {
   ctx.remoteAccess.whenAccess('spending/costPage', function* () {
+    const page: CostStreamDeps['page'] = (cursor, billingId) => ctx.remote.spending.costPage(cursor, billingId)
     const provider: ResourceProvider<'cost-history'> = {
       protocol: 'cost-history',
-      async *open(_address, { signal }) {
-        const data: Omit<SpendReport, 'next'> = { series: [], unavailable: [] }
-        let cursor: SpendCursor | undefined
+      async *open(address, { signal }) {
         try {
-          do {
-            const result = await ctx.remote.spending.costPage(cursor)
-            if (signal.aborted) return
-            if (!result.ok) { yield result; return }
-            data.series.push(...result.value.series)
-            for (const id of result.value.unavailable) data.unavailable.push(id)
-            cursor = result.value.next ?? undefined
-          } while (cursor)
-          yield { ok: true, value: data }
+          const result = await readBill(billOfAddress(address), page, signal)
+          if (!signal.aborted) yield result
         } catch (error) {
           if (!signal.aborted) yield { ok: false, error: remoteErrorOf(error) ?? new RemoteError('gateway/internal', 'Cost history unavailable.', {}) }
         }
@@ -55,7 +47,7 @@ export function registerCosts(ctx: Context, controller: SpendingController,
     const ledger = new CostLedgerStore()
     const layout = new CostLayoutController(ctx.configForms.get<CostLayout>('costs'))
     const stream = costStreamProvider(ledger, {
-      page: cursor => ctx.remote.spending.costPage(cursor),
+      page,
       session: id => ctx.remote.spending.sessionCost(id),
       stream: () => ctx.remote.$stream<SpendChange>({
         name: 'cost ledger changes',
@@ -75,7 +67,7 @@ export function registerCosts(ctx: Context, controller: SpendingController,
       },
       ledgerIndex: (window, scope) => ledger.index(window, scope),
       ledgerRows: () => ledger.rows(),
-      feedLedger: (series, unavailable) => { ledger.replaceAll(series, unavailable) },
+      feedLedger: (billingId, series, unavailable) => { ledger.replaceBill(billingId, series, unavailable) },
       inspectHistory: balance.inspectHistory,
       showSession: (id) => {
         const workspace = ctx.get('uiWorkspace')

@@ -3,7 +3,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { z } from 'zod'
 import { installerUpdateInfo } from '../src/updates/github-release.ts'
-import { blockmaps, exactNames, feeds, installers, verifyReleaseFeed, verifyReleaseFile, verifyVisibleHashes } from './release-layout.ts'
+import { blockmaps, exactNames, feeds, releaseInstallers, verifyReleaseFeed, verifyReleaseFile, verifyVisibleHashes } from './release-layout.ts'
 
 /**
  * Read the same installer metadata as each installed platform and verify the staged files.
@@ -25,10 +25,16 @@ export async function verifyPublicInstallers(directory: string, document: unknow
     }
   }
   const name = (suffix: string) => 'DSHU-' + release.tag_name.slice(1) + '-' + suffix
-  const expected = installers.map(([suffix]) => name(suffix))
+  const published = release.assets.map(asset => asset.name)
+  const expected = releaseInstallers(published, release.tag_name.slice(1)).map(([suffix]) => name(suffix))
+  // The Android client reads its entry from the same checksum list the desktop clients parsed above.
+  const marker = /^<!-- dshu-installers-v1 (.+) -->$/mu.exec(release.body)?.[1] ?? '[]'
+  for (const file of z.array(z.object({ name: z.string(), size: z.number(), sha512: z.string() })).parse(JSON.parse(marker))) {
+    if (expected.includes(file.name) && !files.has(file.name)) files.set(file.name, file)
+  }
   exactNames([...files.keys()], expected, 'client installers')
   const updates = [...blockmaps.map(name), ...Object.keys(feeds)]
-  exactNames(release.assets.map(asset => asset.name), [...expected, ...updates], 'published assets')
+  exactNames(published, [...expected, ...updates], 'published assets')
 
   const root = join(directory, 'installers')
   const local = await readdir(root, { withFileTypes: true })

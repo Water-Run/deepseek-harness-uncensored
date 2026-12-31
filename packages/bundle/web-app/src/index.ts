@@ -223,12 +223,12 @@ export function apply(ctx: Context, config: Config): void {
       // route owner are still mounting. Await Loader settlement first; a
       // hand-built tree without a Loader is already the complete tree.
       const announceReady = (): void => {
-        if (ANNOUNCED_ROOTS.has(connectionCtx[Context.root])) return
+        if (ANNOUNCED_ROOTS.has(ctx[Context.root])) return
         const webUrl = appRootUrl()
         const entries: { label: string; url: string; open?: boolean }[] = []
         connectionCtx.emit(connectionCtx.webServer, 'webserver/entry-url', webUrl, entries as never)
         const authenticatedUrl = entries[0]?.url ?? webUrl
-        ANNOUNCED_ROOTS.add(connectionCtx[Context.root])
+        ANNOUNCED_ROOTS.add(ctx[Context.root])
         if (config.printUrl) {
           console.log(`dsh web: ${authenticatedUrl}`)
         }
@@ -247,7 +247,7 @@ export function apply(ctx: Context, config: Config): void {
       if (settled === undefined) announceReady()
       else {
         void settled.then(async () => {
-          await auditStartupEntries(connectionCtx[Context.root], 'dsh web', () => {})
+          await auditStartupEntries(ctx[Context.root], 'dsh web', () => {})
           // The tree can be disposed while the boot was in flight (early
           // SIGTERM); a URL line or browser tab for a dead server would only
           // mislead, and reading torn-down services would turn a clean shutdown

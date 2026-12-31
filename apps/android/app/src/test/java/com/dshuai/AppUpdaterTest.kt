@@ -9,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import java.io.StringReader
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.security.MessageDigest
@@ -17,6 +18,17 @@ import kotlin.concurrent.thread
 class AppUpdaterTest {
     private val validSha256 = "a".repeat(64)
     private val otherSha256 = "b".repeat(64)
+
+    @Test fun readsMetadataUpToItsLimitAndNeverBeyond() {
+        assertEquals("", StringReader("").readAtMost(4))
+        assertEquals("abcd", StringReader("abcd").readAtMost(4))
+        assertNull(StringReader("abcde").readAtMost(4))
+        val long = "x".repeat(20_000)
+        assertEquals(long, StringReader(long).readAtMost(20_000))
+        var chunks = 0
+        assertNull(StringReader("x".repeat(1_000_000)).readAtMost(20_000) { chunks++ })
+        assertTrue(chunks < 5)
+    }
 
     @Test fun parsesAndOrdersFourPartCalendarVersionsStrictly() {
         val v1 = parseCalendarVersion("2026.12.25.0")

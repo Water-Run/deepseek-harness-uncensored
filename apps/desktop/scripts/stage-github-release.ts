@@ -1,10 +1,10 @@
-/** Stage desktop installers, the Windows blockmap and the four update indexes. */
+/** Stage the desktop installers, an optional Android package, the Windows blockmap and the four update indexes. */
 import { copyFile, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { parseCalendarVersion } from '@deepseek-ai/dsh-product-version/bootstrap'
-import { blockmaps, exactNames, feeds, installers, manifestSchema, verifyReleaseFeed, verifyReleaseFile } from './release-layout.ts'
+import { blockmaps, exactNames, feeds, manifestSchema, releaseInstallers, verifyReleaseFeed, verifyReleaseFile } from './release-layout.ts'
 import { verifyWindowsInstallerBlockmap } from './verify-windows-installer-blockmap.ts'
 
 async function readDraft(path: string): Promise<string> {
@@ -37,7 +37,9 @@ export async function stageGithubRelease(from: string, out: string, bridge = tru
   if (!version || version.display !== manifest.version) throw new Error('GitHub release: expected the public calendar version')
   const name = (suffix: string): string => `DSHU-${version.display}-${suffix}`
   const extras = blockmaps.map(name)
-  exactNames(manifest.artifacts.map(file => file.name), installers.map(([suffix]) => name(suffix)), 'installers')
+  const collected = manifest.artifacts.map(file => file.name)
+  const installers = releaseInstallers(collected, version.display)
+  exactNames(collected, installers.map(([suffix]) => name(suffix)), 'installers')
   if (bridge) {
     exactNames(manifest.auxiliary.map(file => file.name), extras, 'update payloads')
     exactNames(manifest.feeds.map(file => file.name), Object.keys(feeds), 'update indexes')

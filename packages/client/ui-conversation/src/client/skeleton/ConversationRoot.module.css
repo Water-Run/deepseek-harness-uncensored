@@ -837,22 +837,18 @@
    below-card shortcut chips and dock the composer to the bottom so `+`, `/`,
    and `@` overlays get unobstructed height instead of being crushed. */
 @media (pointer: coarse) and (max-width: 600px) {
-  .root[data-phase='hero']:has([data-trigger-menu]) .scrollBody,
-  .root[data-phase='hero']:has([data-popup-select]) .scrollBody {
-    justify-content: flex-end;
+  .root[data-phase='hero']:has([data-trigger-menu]),
+  .root[data-phase='hero']:has([data-popup-select]) {
+    --dsh-hero-justify: flex-end;
+    --dsh-hero-gap: 6px;
+    --dsh-hero-foot: 8px;
+    --dsh-hero-shell-display: none;
+    --dsh-composer-shortcuts-display: none;
   }
 
-  .root[data-phase='hero']:has([data-trigger-menu]) .composerHero,
-  .root[data-phase='hero']:has([data-popup-select]) .composerHero {
-    gap: 6px;
-    padding-bottom: 8px;
-  }
-
-  .root[data-phase='hero']:has([data-trigger-menu]) [data-hero-shell],
-  .root[data-phase='hero']:has([data-popup-select]) [data-hero-shell],
-  .root[data-phase='hero']:has([data-trigger-menu]) [data-composer-shortcuts],
-  .root[data-phase='hero']:has([data-popup-select]) [data-composer-shortcuts] {
-    display: none;
+  .composerHero {
+    gap: var(--dsh-hero-gap, 12px);
+    padding-bottom: var(--dsh-hero-foot, 24px);
   }
 }
 
@@ -875,8 +871,8 @@
 /* A landscape phone can have less than 150px above its keyboard. */
 @media (pointer: coarse) and (max-height: 220px) {
   .composerHero {
-    gap: 2px;
-    padding-bottom: 0;
+    gap: var(--dsh-hero-gap, 2px);
+    padding-bottom: var(--dsh-hero-foot, 0);
   }
 
   .heroWorkspaceRow { margin-top: 0; }
@@ -886,9 +882,11 @@
 /* On portrait and landscape phones, full-screen session views (Costs, Trajectory)
    own the entire viewport rather than losing half the screen to a docked composer. */
 @media (pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 480px) {
-  .scrollBody:has([data-conversation-composer-overlay]) > .composerSeat {
-    display: none;
+  .scrollBody:has([data-conversation-composer-overlay]) {
+    --dsh-composer-seat-display: none;
   }
+
+  .composerSeat { display: var(--dsh-composer-seat-display, flex); }
 }
 
 @media (pointer: coarse) and (max-height: 170px) {
@@ -903,7 +901,7 @@
    the tree seat matches active (sticky footer) without a Root remount. */
 .root[data-phase='hero'] .scrollBody,
 .embeddedBody[data-content-phase='hero'] .scrollBody {
-  justify-content: safe center;
+  justify-content: var(--dsh-hero-justify, safe center);
   overflow-y: auto;
 }
 

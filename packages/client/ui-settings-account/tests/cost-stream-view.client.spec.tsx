@@ -152,10 +152,12 @@ it('reports the empty window and the loading state', () => {
   const view = render(<CostStream {...props()} />)
   expect(screen.getByText(t('cost.empty'))).toBeTruthy()
   view.rerender(<CostStream {...props({ loading: true, refreshing: true, unavailable: 1 })} />)
-  expect(screen.getByText(t('cost.loading'))).toBeTruthy()
+  expect(view.container.querySelector('[data-cost-skeleton]')).toBeTruthy()
+  expect(screen.queryByText(t('cost.empty'))).toBeNull()
   expect(screen.getByRole('alert').textContent).toContain(t('cost.partial', { count: 1 }))
   view.rerender(<CostStream {...props({ rows: mixed, loading: true })} />)
   expect(view.container.querySelectorAll('[data-kind="row"]')).toHaveLength(3)
+  expect(view.container.querySelector('[data-cost-skeleton]')).toBeNull()
 })
 
 it('shows missing counters without inventing rates and opens the bill or the active conversation', () => {

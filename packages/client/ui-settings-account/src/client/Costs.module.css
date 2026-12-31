@@ -28,6 +28,26 @@
   isolation: isolate;
   scroll-padding-bottom: 16px;
 }
+/* Takes no height, so starting or finishing a read moves nothing. Reads under the delay stay invisible. */
+.progress { position: relative; z-index: 3; flex: none; height: 0; }
+.progress[data-active='true']::after {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cost-0), transparent) 0 0 / 40% 100% no-repeat;
+  opacity: 0;
+  content: '';
+  animation: costProgressIn 1ms linear 150ms forwards, costProgress 1.2s linear 150ms infinite;
+}
+@keyframes costProgressIn { to { opacity: 1; } }
+@keyframes costProgress {
+  from { background-position: -70% 0; }
+  to { background-position: 170% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress[data-active='true']::after { background: var(--cost-0); animation: costProgressIn 1ms linear 150ms forwards; }
+}
 .body {
   box-sizing: border-box;
   display: flex;

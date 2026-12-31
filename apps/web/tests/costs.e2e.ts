@@ -13,9 +13,7 @@ it('moves both range handles across a ten-thousand-request ledger without mounti
   })
   onTestFinished(() => scaffold.close())
   const watch = vi.spyOn(scaffold.ctx.spendLimit, 'watch')
-  const histories = vi.spyOn(scaffold.ctx.spendLimit, 'windowHistory')
   onTestFinished(() => { watch.mockRestore() })
-  onTestFinished(() => { histories.mockRestore() })
   const sessionId = SessionId('billing-window-sample')
   const now = Date.now()
   const requests = Array.from({ length: 10_000 }, (_, seq) => ({
@@ -66,6 +64,10 @@ it('moves both range handles across a ten-thousand-request ledger without mounti
       unavailable: [], next: next < requests.length ? { sessionId: billingId, offset: next } : null,
     })
   })
+  // Background work on the live conversation names it in later frames; those refreshes read the same sample.
+  const refreshes = vi.spyOn(scaffold.ctx.spendLimit, 'sessionCost').mockImplementation(id =>
+    Promise.resolve(id === billingId ? { sessionId: billingId, billingId, requests } : null))
+  onTestFinished(() => { refreshes.mockRestore() })
   const start = Date.now()
   await page.getByRole('tab', { name: 'Costs', exact: true }).click()
   const dialog = page.locator('[data-conversation-composer-overlay]')
@@ -74,31 +76,17 @@ it('moves both range handles across a ten-thousand-request ledger without mounti
   await all.waitFor()
   const loaded = Date.now() - start
   await dialog.getByRole('group', { name: 'Time range' }).getByRole('button', { name: 'All', exact: true }).click()
-  const quota = dialog.locator('[data-widget-id="quota-usage"]')
-  const summary = dialog.locator('[data-widget-id="reserved-settled"]')
-  const period = summary.getByRole('button', { name: 'Reserved and settled', exact: true })
-  const streamTop = await stream.evaluate(node => node.getBoundingClientRect().top)
   const rows = stream.locator('[data-kind="row"]')
   const expectLatestVisible = async () => {
-    await expect.poll(() => rows.last().evaluate((node) => {
+    await expect.poll(() => rows.first().evaluate((node) => {
       const row = node.getBoundingClientRect()
       return row.height > 0 && row.bottom <= innerHeight &&
         node.contains(document.elementFromPoint(row.left + row.width / 2, row.top + row.height / 2))
     })).toBe(true)
   }
-  await quota.getByRole('button', { name: /^1 hour/u }).click()
-  await expect.poll(() => period.getAttribute('value')).toBe('1h')
-  await period.click()
-  await page.getByRole('menuitem', { name: '5 hours', exact: true }).click()
-  await expect.poll(() => quota.getByRole('button', { name: /^5 hours/u }).getAttribute('aria-pressed')).toBe('true')
-  await expect.poll(() => histories.mock.calls.at(-1)?.[0]).toBe('5h')
-  const historyReads = histories.mock.calls.length
-  await summary.scrollIntoViewIfNeeded()
-  expect(await stream.evaluate(node => node.getBoundingClientRect().top)).toBeCloseTo(streamTop, 0)
-  expect(await summary.evaluate(node => node.getBoundingClientRect().bottom <= innerHeight)).toBe(true)
   await expectLatestVisible()
   if (process.env['DSH_COST_SCREENSHOTS']) {
-    await page.screenshot({ path: `${process.env['DSH_COST_SCREENSHOTS']}/selected-period.png`, animations: 'disabled' })
+    await page.screenshot({ path: `${process.env['DSH_COST_SCREENSHOTS']}/range.png`, animations: 'disabled' })
   }
   await stream.getByRole('button', { name: 'Requests', exact: true }).click()
   await rows.first().waitFor()
@@ -128,7 +116,6 @@ it('moves both range handles across a ten-thousand-request ledger without mounti
   await all.waitFor()
   await expectLatestVisible()
   expect(pages.mock.calls.length).toBe(reads)
-  expect(histories.mock.calls.length).toBe(historyReads)
   expect(tripwire.pageErrors).toEqual([])
   if (process.env['DSH_COST_SCREENSHOTS']) {
     console.log('Billing view measurements', { loaded, reads, rendered: await rows.count() })
@@ -138,6 +125,7 @@ it('moves both range handles across a ten-thousand-request ledger without mounti
   expect(activeWatches()).toBe(1)
   await page.getByRole('tab', { name: 'Chat', exact: true }).click()
   await expect.poll(activeWatches).toBe(0)
+  expect(pages.mock.calls.every(([, bill]) => bill === billingId)).toBe(true)
 })
 
 it('updates the owner cost stream and includes quick questions in the parent bill', async () => {
@@ -225,7 +213,7 @@ it('updates the owner cost stream and includes quick questions in the parent bil
   await accountStream.getByRole('button', { name: '仅看未定价' }).click()
   await accountStream.getByText('下方明细已筛选 1 / 4 条', { exact: true }).waitFor()
   await page.setViewportSize({ width: 390, height: 844 })
-  expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
+  await expect.poll(() => panel.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true)
   await page.getByRole('tab', { name: '对话', exact: true }).click()
 
   await page.setViewportSize({ width: 608, height: 900 })

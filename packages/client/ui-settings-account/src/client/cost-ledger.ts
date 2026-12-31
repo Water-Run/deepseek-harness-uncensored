@@ -263,8 +263,13 @@ class Slice<T> {
   }
 }
 
-/** First settlement at or after the requested time, or the end of the ledger. */
-function firstAt(rows: readonly Charge[], time: number): number {
+/**
+ * Find the first settlement at or after a time by binary search.
+ * @param rows - Rows in settlement order.
+ * @param time - Requested timestamp.
+ * @returns Position of that settlement, or the row count when every row is earlier.
+ */
+export function firstAt(rows: readonly Charge[], time: number): number {
   let low = 0
   let high = rows.length
   while (low < high) {
@@ -508,12 +513,13 @@ export class CostIndex {
 export interface CostLedgerState {
   /** Host frame revision last applied; 0 before the first frame. */
   readonly revision: number
-  /** Durable ledger revision last applied; a change without named conversations forces a full read. */
+  /** Durable ledger revision last applied. */
   readonly historyRevision: number | undefined
-  /** True once a full history read completed. */
-  readonly complete: boolean
+  /** Bills whose history was read to the end, each with the conversations that could not be read. */
+  readonly bills: ReadonlyMap<SessionId, readonly SessionId[]>
+  /** Rows received so far by a history read that needs further pages, by bill. */
+  readonly reading: ReadonlyMap<SessionId, number>
   readonly snapshot: SpendSnapshot | undefined
-  readonly unavailable: readonly SessionId[]
   /** Priced rows per conversation, oldest first. */
   readonly sessions: ReadonlyMap<SessionId, readonly Charge[]>
   /** Monotonic counter of applied changes; derived views compare it. */
@@ -527,13 +533,13 @@ const MAX_ACTIVE_INDEXES = 4
  * The single incremental ledger behind every cost view.
  *
  * Rows arrive per conversation and fold into one aggregation index, so widgets, the billing stream and CSV export
- * read one window from one source. A frame that names conversations refreshes only those; a full read replaces the
- * history and makes the next index read rebuild.
+ * read one window from one source. The store keeps every bill it has read, so reopening one shows its last rows while
+ * they refresh. Conversations whose rows did not change keep their array, so readers can compare rows by identity.
  */
 export class CostLedgerStore {
   private state: CostLedgerState = {
-    revision: 0, historyRevision: undefined, complete: false, snapshot: undefined,
-    unavailable: [], sessions: new Map(), version: 0,
+    revision: 0, historyRevision: undefined, bills: new Map(), reading: new Map(), snapshot: undefined,
+    sessions: new Map(), version: 0,
   }
   private readonly listeners = new Set<() => void>()
   private readonly active = new Map<string, CostIndex>()
@@ -558,35 +564,38 @@ export class CostLedgerStore {
   }
 
   /**
-   * Replace the whole history; the next index read rebuilds instead of folding deltas.
-   * @param series - Every conversation's priced rows.
-   * @param unavailable - Conversations whose ledger could not be read.
-   * @param change - Host snapshot covered by the read, omitted for a standalone history refresh.
+   * Report how far a paged history read has come.
+   * @param billingId - Bill being read.
+   * @param rows - Rows received so far.
    */
-  replaceAll(series: readonly SpendSeries[], unavailable: readonly SessionId[], change?: SpendChange): void {
-    // One conversation may span several pages, so its rows accumulate instead of the last page winning.
-    const paged = new Map<SessionId, Charge[]>()
-    for (const item of series) {
-      const rows = paged.get(item.sessionId)
-      if (rows === undefined) paged.set(item.sessionId, rowsOf(item))
-      else rows.push(...rowsOf(item))
-    }
-    const sessions = new Map<SessionId, readonly Charge[]>()
-    for (const [sessionId, rows] of paged) sessions.set(sessionId, sortRows(rows))
-    this.active.clear()
-    this.rowsCache = undefined
-    this.publish({ ...this.state, sessions, unavailable: [...unavailable], complete: true }, change)
+  progress(billingId: SessionId, rows: number): void {
+    this.publish({ ...this.state, reading: new Map(this.state.reading).set(billingId, rows) })
   }
 
   /**
-   * Decide whether an incoming Host frame requires a full history reload.
-   * @param change - Next Host frame, before reading any changed rows.
-   * @returns Whether the durable revision changed without naming the affected conversations.
+   * Replace one bill's history. Rows of other bills stay.
+   * @param billingId - Bill the read covers.
+   * @param series - Priced rows of every conversation on the bill.
+   * @param unavailable - Conversations on the bill whose rows could not be read.
+   * @param change - Host snapshot covered by the read, omitted for a standalone history refresh.
    */
-  needsHistory(change: SpendChange): boolean {
-    const known = this.state.historyRevision
-    const revision = change.snapshot.historyRevision
-    return known !== undefined && revision !== undefined && revision !== known && change.sessions.length === 0
+  replaceBill(billingId: SessionId, series: readonly SpendSeries[], unavailable: readonly SessionId[], change?: SpendChange): void {
+    const updates = new Map<SessionId, Charge[]>()
+    for (const [id, rows] of this.state.sessions) if (rows[0]?.billingId === billingId) updates.set(id, [])
+    // One conversation may span several pages, so its rows accumulate instead of the last page winning.
+    const paged = new Set<SessionId>()
+    for (const item of series) {
+      const rows = paged.has(item.sessionId) ? updates.get(item.sessionId) : undefined
+      if (rows === undefined) updates.set(item.sessionId, rowsOf(item))
+      else for (const row of rowsOf(item)) rows.push(row)
+      paged.add(item.sessionId)
+    }
+    const reading = new Map(this.state.reading)
+    reading.delete(billingId)
+    this.publish({
+      ...this.state, reading, sessions: this.merge(updates),
+      bills: new Map(this.state.bills).set(billingId, [...unavailable]),
+    }, change)
   }
 
   /**
@@ -595,21 +604,32 @@ export class CostLedgerStore {
    * @param updates - Successful reads, including any conversations missed on earlier frames.
    */
   applyFrame(change: SpendChange, updates: ReadonlyMap<SessionId, SpendSeries | null>): void {
+    const rows = new Map<SessionId, readonly Charge[]>()
+    for (const [id, series] of updates) rows.set(id, series === null ? [] : rowsOf(series))
+    let bills = this.state.bills
+    for (const [bill, missing] of this.state.bills) {
+      const left = missing.filter(id => !updates.has(id))
+      if (left.length < missing.length) bills = new Map(bills).set(bill, left)
+    }
+    this.publish({ ...this.state, sessions: this.merge(rows), bills }, change)
+  }
+
+  /**
+   * Fold refreshed conversations into the rows and the live indexes.
+   * @param updates - New rows per conversation; an empty list removes the conversation.
+   * @returns The next rows per conversation, or the current map when no row changed.
+   */
+  private merge(updates: ReadonlyMap<SessionId, readonly Charge[]>): ReadonlyMap<SessionId, readonly Charge[]> {
     let sessions: Map<SessionId, readonly Charge[]> | undefined
-    for (const [id, series] of updates) {
-      const previous = this.state.sessions.get(id) ?? []
-      const next = series === null ? [] : sortRows(rowsOf(series))
-      if (!this.updateIndexes(previous, next)) continue
+    for (const [id, rows] of updates) {
+      const next = sortRows(rows)
+      if (!this.updateIndexes(this.state.sessions.get(id) ?? [], next)) continue
       sessions ??= new Map(this.state.sessions)
       if (next.length === 0) sessions.delete(id)
       else sessions.set(id, next)
     }
     if (sessions) this.rowsCache = undefined
-    const unavailable = this.state.unavailable
-    this.publish({
-      ...this.state, sessions: sessions ?? this.state.sessions,
-      unavailable: updates.size && unavailable.length ? unavailable.filter(id => !updates.has(id)) : unavailable,
-    }, change)
+    return sessions ?? this.state.sessions
   }
 
   /** Apply changes in settlement order, even when a cached scope is not read between two corrections. */

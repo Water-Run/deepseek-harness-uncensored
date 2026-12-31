@@ -70,15 +70,16 @@ it('registers conversation.view costs only (no account costs overlay) and wires 
       next: { sessionId: s2, offset: 0 },
     }))
     .mockResolvedValueOnce(ok<SpendReport>({ series: [], unavailable: [], next: null }))
-  const h1 = readResource(c.ctx.resources, 'dsh-resource://cost-history/all?case=paged')
+  const h1 = readResource(c.ctx.resources, 'dsh-resource://cost-history/s1?case=paged')
   await vi.waitFor(() => { expect(h1.snapshot().status).toBe('live') })
   expect(h1.snapshot().value).toEqual({ series: [{ sessionId: s1, billingId: s1, requests: [req] }], unavailable: [s2] })
+  expect(remote.spending.costPage.mock.calls.slice(-2)).toEqual([[undefined, s1], [{ sessionId: s2, offset: 0 }, s1]])
   h1.stop()
 
   // cost-history failure result, RemoteError throw, generic throw, and mid-read abort
   const failErr = new RemoteError('spending/owner-required', 'denied', { action: 'spending/costPage' })
   remote.spending.costPage.mockResolvedValueOnce({ ok: false, error: failErr })
-  const h2 = readResource(c.ctx.resources, 'dsh-resource://cost-history/all?case=fail')
+  const h2 = readResource(c.ctx.resources, 'dsh-resource://cost-history/s1?case=fail')
   await vi.waitFor(() => { expect(h2.snapshot().status).toBe('failed') })
   h2.stop()
 
@@ -144,16 +145,16 @@ it('registers conversation.view costs only (no account costs overlay) and wires 
       return frames
     }
     costReject = () => Promise.reject(failErr)
-    expect(await drain(ch.open('dsh-resource://cost-history/all', { signal: new AbortController().signal })))
+    expect(await drain(ch.open('dsh-resource://cost-history/s1', { signal: new AbortController().signal })))
       .toEqual([{ ok: false, error: failErr }])
     costReject = () => Promise.reject(new Error('boom'))
-    expect(await drain(ch.open('dsh-resource://cost-history/all', { signal: new AbortController().signal }))).toHaveLength(1)
+    expect(await drain(ch.open('dsh-resource://cost-history/s1', { signal: new AbortController().signal }))).toHaveLength(1)
     const chAc = new AbortController()
     costReject = () => { chAc.abort(); return Promise.reject(new Error('late')) }
-    expect(await drain(ch.open('dsh-resource://cost-history/all', { signal: chAc.signal }))).toEqual([])
+    expect(await drain(ch.open('dsh-resource://cost-history/s1', { signal: chAc.signal }))).toEqual([])
     const chOkAc = new AbortController()
     costReject = () => { chOkAc.abort(); return Promise.resolve(ok<SpendReport>({ series: [], unavailable: [], next: null }) as never) }
-    expect(await drain(ch.open('dsh-resource://cost-history/all', { signal: chOkAc.signal }))).toEqual([])
+    expect(await drain(ch.open('dsh-resource://cost-history/s1', { signal: chOkAc.signal }))).toEqual([])
 
     whReject = () => Promise.reject(failErr)
     expect(await drain(wh.open('dsh-resource://window-history/1d?from=100', { signal: new AbortController().signal })))
@@ -169,7 +170,7 @@ it('registers conversation.view costs only (no account costs overlay) and wires 
 
     const cs = localProviders.get('cost-stream')!
     const csAc = new AbortController()
-    const csIter = cs.open('dsh-resource://cost-stream/ledger', { signal: csAc.signal })
+    const csIter = cs.open('dsh-resource://cost-stream/s1', { signal: csAc.signal })
     await csIter.next()
     expect(capturedStreamOpts?.ended()).toBeInstanceOf(Error)
     const localWarn = vi.spyOn(local.logger, 'warn').mockImplementation(() => {})
@@ -186,7 +187,7 @@ it('registers conversation.view costs only (no account costs overlay) and wires 
   remote.spending.costPage.mockResolvedValueOnce(ok<SpendReport>({ series: [], unavailable: [], next: null }))
   remote.spending.sessionCost.mockResolvedValueOnce(ok(null))
   const warnSpy = vi.spyOn(c.ctx.logger, 'warn').mockImplementation(() => {})
-  const st = readResource(c.ctx.resources, 'dsh-resource://cost-stream/ledger')
+  const st = readResource(c.ctx.resources, 'dsh-resource://cost-stream/s1')
   await c.mock.streams.opened('spending/watch', 1)
   const emptySnap = {
     enabled: false, autoResume: false, paused: false, pausedReason: null,
@@ -205,7 +206,7 @@ it('registers conversation.view costs only (no account costs overlay) and wires 
   // injected actions: layoutWrites, ledger, showSession, saveCsv
   const rawInjected: object = entry.inject!()
   const injected = rawInjected as CostInjected
-  injected.feedLedger([{ sessionId: s1, billingId: s1, requests: [req] }], [])
+  injected.feedLedger(s1, [{ sessionId: s1, billingId: s1, requests: [req] }], [])
   expect(injected.ledgerRows()).toHaveLength(1)
   expect(injected.ledgerIndex({ from: 0, to: 5_000 }).totals().requests).toBe(1)
   await injected.layoutWrites.preset('overview')

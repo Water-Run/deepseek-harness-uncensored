@@ -58,7 +58,7 @@ const idle = (() => ({ status: 'none', value: undefined, failure: undefined })) 
  */
 function props(over: Partial<CostWidgetProps> = {}): CostWidgetProps {
   const ledger = new CostLedgerStore()
-  ledger.replaceAll(series, [])
+  ledger.replaceBill(main, series, [])
   return {
     index: ledger.index(everything),
     snapshot,
@@ -69,7 +69,6 @@ function props(over: Partial<CostWidgetProps> = {}): CostWidgetProps {
     unavailable: [],
     samples: [],
     audit: undefined,
-    now: 0,
     bill: undefined,
     label: id => id,
     showSession: vi.fn(),
@@ -92,7 +91,7 @@ it('draws the model ring with its ranking and falls back to the empty state', ()
 
 it('switches the ranking between models, conversations and turns', () => {
   const ledger = new CostLedgerStore()
-  ledger.replaceAll([
+  ledger.replaceBill(main, [
     { sessionId: main, billingId: main, requests: [
       row(1, { turn: 1 }),
       row(2, { model: 'pro', turn: null, cost: 60_000 }),
@@ -250,7 +249,7 @@ it('clips the occupancy steps locally without reading a different history while 
 
 it('stacks the running cost of every surface across hourly buckets and falls back to per-request points inside one hour', () => {
   const ledger = new CostLedgerStore()
-  ledger.replaceAll(series, [])
+  ledger.replaceBill(main, series, [])
   const rows = ledger.rows()
   const view = render(<CumulativeTrend {...props({ index: ledger.index(everything), rows })} />)
   const area = screen.getByRole('slider', { name: en['cost.widget.cumulative-trend'] })
@@ -266,7 +265,7 @@ it('stacks the running cost of every surface across hourly buckets and falls bac
     ],
   }]
   const multi = new CostLedgerStore()
-  multi.replaceAll(crossDay, [])
+  multi.replaceBill(main, crossDay, [])
   view.rerender(<CumulativeTrend {...props({ index: multi.index(everything), rows: multi.rows() })} />)
   expect(screen.getByRole('slider', { name: en['cost.widget.cumulative-trend'] }).getAttribute('aria-valuemax')).toBe('2')
 
@@ -286,6 +285,11 @@ it('renders the body of a placed widget and nothing for an unknown id', () => {
     <CostWidget id="not-a-widget" />
   </CostWidgetScope>)
   expect(screen.getAllByRole('slider')).toHaveLength(1)
+})
+
+it('renders no widget body outside a cost panel', () => {
+  const { container } = render(<><CostWidget id="by-kind" /><CostWidget id="live-rate" /></>)
+  expect(container.childElementCount).toBe(0)
 })
 
 it('keeps the fixed widgets and live stream on the same bill, including its side questions', () => {
@@ -328,7 +332,7 @@ it('keeps the fixed widgets and live stream on the same bill, including its side
   expect(screen.getAllByText(en['cost.liveNow'])).toHaveLength(3)
   expect(screen.queryByText(/500\.0/u)).toBeNull()
   view.unmount()
-  ledger.replaceAll([series[0]!], [], { revision: 1, sessions: [], snapshot: readings })
+  ledger.replaceBill(main, [series[0]!], [], { revision: 1, sessions: [], snapshot: readings })
   render(<SessionCosts {...panel} />)
   expect(screen.getByRole('slider', { name: en['cost.widget.by-model'] })).toBeTruthy()
   expect(screen.getByRole('slider', { name: en['cost.widget.cumulative-trend'] })).toBeTruthy()
@@ -352,7 +356,7 @@ it('renders every catalogued widget without throwing, including empty states and
     view.unmount()
   }
   const zeroTokens = new CostLedgerStore()
-  zeroTokens.replaceAll([
+  zeroTokens.replaceBill(main, [
     { sessionId: main, billingId: main, requests: [row(1, { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 })] },
   ], [])
   const unitView = render(
@@ -363,7 +367,7 @@ it('renders every catalogued widget without throwing, including empty states and
   expect(screen.getByText('—')).toBeTruthy()
   unitView.unmount()
   const many = new CostLedgerStore()
-  many.replaceAll([{
+  many.replaceBill(main, [{
     sessionId: main,
     billingId: main,
     requests: [
@@ -397,7 +401,7 @@ it('switches between single-column tabs and two-column layout at the 680px conta
       status: 'ready', layout: placed, host: placed, draft: undefined, failed: false, writable: true,
     })
     const ledger = new CostLedgerStore()
-    ledger.replaceAll([series[0]!], [])
+    ledger.replaceBill(main, [series[0]!], [])
     const readings = {
       ...snapshot,
       live: [{ sessionId: main, time: 90_000, tokensPerSecond: 10, costPerMinute: 100 }],
@@ -454,7 +458,7 @@ it('switches between single-column tabs and two-column layout at the 680px conta
 it('summarizes the open session metrics, origin split, and missing telemetry in SessionOverview', () => {
   // Multi-origin with priced + unpriced rows and >= 1s duration.
   const multi = new CostLedgerStore()
-  multi.replaceAll([
+  multi.replaceBill(main, [
     { sessionId: main, billingId: main, requests: [row(1, { durationMs: 1_500, firstTokenMs: 320 })] },
     { sessionId: side, billingId: main, origin: 'side', requests: [
       row(1, { cost: 20_000, durationMs: 1_200, firstTokenMs: 280 }),
@@ -468,14 +472,14 @@ it('summarizes the open session metrics, origin split, and missing telemetry in 
 
   // Single-origin all-priced with sub-second duration.
   const single = new CostLedgerStore()
-  single.replaceAll([{ sessionId: main, billingId: main, requests: [row(1, { durationMs: 420, firstTokenMs: 180 })] }], [])
+  single.replaceBill(main, [{ sessionId: main, billingId: main, requests: [row(1, { durationMs: 420, firstTokenMs: 180 })] }], [])
   view.rerender(<SessionOverview {...props({ index: single.index(everything), bill: main })} />)
   expect(screen.queryByText(en['cost.side'])).toBeNull()
   expect(screen.getByText('420 ms')).toBeTruthy()
 
   // Unpriced row with missing token/timing counters.
   const bare = new CostLedgerStore()
-  bare.replaceAll([{ sessionId: main, billingId: main, requests: [row(1, {
+  bare.replaceBill(main, [{ sessionId: main, billingId: main, requests: [row(1, {
     cost: null, parts: null, input: null, cacheRead: null, cacheWrite: null, output: null, durationMs: null, firstTokenMs: null,
   })] }], [])
   view.rerender(<SessionOverview {...props({ index: bare.index(everything), bill: main })} />)
@@ -483,7 +487,7 @@ it('summarizes the open session metrics, origin split, and missing telemetry in 
 
   // Timed row without TTFT.
   const noTtft = new CostLedgerStore()
-  noTtft.replaceAll([{ sessionId: main, billingId: main, requests: [row(1, { durationMs: 1_200, firstTokenMs: null })] }], [])
+  noTtft.replaceBill(main, [{ sessionId: main, billingId: main, requests: [row(1, { durationMs: 1_200, firstTokenMs: null })] }], [])
   view.rerender(<SessionOverview {...props({ index: noTtft.index(everything), bill: main })} />)
   expect(screen.getByText('1.2s')).toBeTruthy()
 
@@ -494,7 +498,7 @@ it('summarizes the open session metrics, origin split, and missing telemetry in 
 
 it('switches the session heatmap between Turn × part, Model × activity, and Weekday × hour', () => {
   const ledger = new CostLedgerStore()
-  ledger.replaceAll([
+  ledger.replaceBill(main, [
     { sessionId: main, billingId: main, requests: [
       row(1, { turn: 1, model: 'deepseek-reasoner', cost: 20_000 }),
       row(2, { turn: null, model: null, kind: 'title', cost: 6_000 }),

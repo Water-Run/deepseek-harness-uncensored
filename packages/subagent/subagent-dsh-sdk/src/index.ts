@@ -6,8 +6,7 @@
  * provider/model/reasoning/maxTokens subset of `agentOptions`; other start
  * features remain unsupported. The child retains its parent's origin directory
  * while starting in the directory selected by the subagent service. This plugin uses named
- * exports only; a default would hide its loader metadata (see
- * `docs/postmortem/0001-acp-default-export-drops-inject.md`).
+ * exports only; a default would hide its loader metadata.
  * @module @deepseek-ai/dsh-subagent-dsh-sdk
  */
 

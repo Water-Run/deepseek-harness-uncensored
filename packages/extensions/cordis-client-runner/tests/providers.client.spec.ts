@@ -31,8 +31,9 @@ describe('Client inspect providers', () => {
       expect(owner).not.toContain('truncated')
       const options = await provider.query('listSubTree', { root: 'conversation.input.model.options' }, {} as never)
       const menuOwner = (options as typeof selected).selected.catalog.ownerProps.join('\n')
-      expect(menuOwner).toContain('ModelMenuOptions')
-      expect(menuOwner).toContain('openPane: (pane: ModelMenuPaneRef) => void')
+      expect(menuOwner).toContain('ModelMenuOptionsOwner')
+      expect(menuOwner).toContain('dismiss: () => void')
+      expect(menuOwner).toContain('reportFailure: (message: string) => void')
     } finally {
       await fiber.dispose()
     }

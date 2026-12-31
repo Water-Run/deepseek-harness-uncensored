@@ -18,6 +18,7 @@ import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SpendLive } from '@deepseek-ai/dsh-spend-limit/types'
 import { CostSegments } from './CostSegments.tsx'
+import { CostStreamSkeleton } from './CostSkeleton.tsx'
 import { paint } from './CostPlot.tsx'
 import { ORIGIN_KEYS } from './cost-widget-props.ts'
 import { activities, activityLabels, briefCount, briefMoney, money, origins, percent, type Charge } from './cost-report.ts'
@@ -78,7 +79,7 @@ export interface CostStreamProps {
   saveCsv: (rows: Charge[]) => Promise<void>
   /** Conversations whose ledger could not be read. */
   unavailable: number
-  /** Whether the first full read is still running. */
+  /** Whether the first full read is still running; placeholder lines stand in for the rows. */
   loading: boolean
   /** Whether a refresh is running. */
   refreshing: boolean
@@ -393,10 +394,8 @@ export const CostStream = memo(function CostStream({
       </div>
       <div className={css.viewportWrap}>
         <div ref={viewport} className={css.viewport} onScroll={onScroll} tabIndex={0} role="region" aria-label={t('cost.details')}>
-          {items.length === 0 ? (
-            <p className={css.empty}>
-              {loading ? t('cost.loading') : rows.length > 0 ? t('cost.noMatch') : t('cost.empty')}
-            </p>
+          {items.length === 0 ? loading ? <CostStreamSkeleton /> : (
+            <p className={css.empty}>{rows.length > 0 ? t('cost.noMatch') : t('cost.empty')}</p>
           ) : (
             <div className={css.canvas} style={{ height: layout.total }}>
               {items.slice(range.first, range.last + 1).map((item, offset) => {
@@ -441,7 +440,7 @@ export const CostStream = memo(function CostStream({
 })
 
 /** One collapsible group header: title, totals and, for a bill, a way to open its conversation. */
-function GroupHead({ group, open, toggle, billId, label, showSession, t }: {
+const GroupHead = memo(function GroupHead({ group, open, toggle, billId, label, showSession, t }: {
   group: Exclude<CostStreamGroup, { mode: 'request' }>
   open: boolean
   toggle: (key: string) => void
@@ -503,10 +502,10 @@ function GroupHead({ group, open, toggle, billId, label, showSession, t }: {
       )}
     </>
   )
-}
+})
 
 /** One settled request: what it was, what it cost and how it ran. */
-function RequestLine({ row, t }: { row: Charge; t: T }): ReactElement {
+const RequestLine = memo(function RequestLine({ row, t }: { row: Charge; t: T }): ReactElement {
   const input = row.input ?? 0
   const cacheRead = row.cacheRead ?? 0
   const cacheWrite = row.cacheWrite ?? 0
@@ -554,7 +553,7 @@ function RequestLine({ row, t }: { row: Charge; t: T }): ReactElement {
       </span>
     </>
   )
-}
+})
 
 /** One request in flight: its rate and its running estimate, replaced by the settled row once it lands. */
 function LiveLine({ reading, target, account, label, showSession, t }: {

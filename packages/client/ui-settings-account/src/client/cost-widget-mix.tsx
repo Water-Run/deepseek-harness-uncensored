@@ -5,12 +5,12 @@ import { HISTOGRAM_EDGES } from './cost-ledger.ts'
 import { CostPie } from './CostArcs.tsx'
 import { CostPlot } from './CostPlot.tsx'
 import { CostStats, CostWidgetEmpty } from './CostWidgetParts.tsx'
-import { bucketLabel, seriesOf, type CostWidgetProps } from './cost-widget-props.ts'
+import { bucketLabel, seriesOf, type CostHistoryProps } from './cost-widget-props.ts'
 import { activities, activityLabels, briefMoney, percent } from './cost-report.ts'
 import css from './CostWidgets.module.css'
 
 /** Cost of the seven activities. */
-export const ByKind = memo(function ByKind({ index, t }: CostWidgetProps): ReactElement {
+export const ByKind = memo(function ByKind({ index, t }: CostHistoryProps): ReactElement {
   const groups = new Map(index.groups('kind').map(group => [group.id, group]))
   const shares = activities.map(kind => ({ id: kind, label: t(activityLabels[kind]), value: groups.get(kind)?.cost ?? 0 }))
   if (shares.every(share => share.value <= 0)) return <CostWidgetEmpty text={t('cost.widgetEmpty')} />
@@ -19,7 +19,7 @@ export const ByKind = memo(function ByKind({ index, t }: CostWidgetProps): React
 })
 
 /** How many requests fell into each cost band. */
-export const RequestCostHistogram = memo(function RequestCostHistogram({ index, t }: CostWidgetProps): ReactElement {
+export const RequestCostHistogram = memo(function RequestCostHistogram({ index, t }: CostHistoryProps): ReactElement {
   const counts = index.histogramCounts()
   if (counts.every(count => count === 0)) return <CostWidgetEmpty text={t('cost.widgetEmpty')} />
   const labels = HISTOGRAM_EDGES.map((edge, position) => position === 0
@@ -32,7 +32,7 @@ export const RequestCostHistogram = memo(function RequestCostHistogram({ index, 
 })
 
 /** Requests without enough evidence to price, and their share of the window. */
-export const Unpriced = memo(function Unpriced({ index, t }: CostWidgetProps): ReactElement {
+export const Unpriced = memo(function Unpriced({ index, t }: CostHistoryProps): ReactElement {
   const totals = index.totals()
   if (totals.requests === 0) return <CostWidgetEmpty text={t('cost.widgetEmpty')} />
   return <div className={css.widget}>
@@ -45,7 +45,7 @@ export const Unpriced = memo(function Unpriced({ index, t }: CostWidgetProps): R
 })
 
 /** Native searches over the window. */
-export const Searches = memo(function Searches({ index, t }: CostWidgetProps): ReactElement {
+export const Searches = memo(function Searches({ index, t }: CostHistoryProps): ReactElement {
   const totals = index.totals()
   const span = seriesOf(index)
   if (totals.requests === 0) return <CostWidgetEmpty text={t('cost.widgetEmpty')} />

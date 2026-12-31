@@ -4,6 +4,7 @@ import hashlib
 from io import BytesIO
 import os
 from pathlib import Path
+import re
 import struct
 import tarfile
 import tempfile
@@ -17,7 +18,7 @@ import fedora
 import host
 from native import check_elf
 from prepare import verify_fedora, verify_nim
-from sources import ANDROID, ABIS, PREFIX
+from sources import ANDROID, ABIS, MATERIAL_ICONS, PREFIX
 
 
 class PackagingTests(unittest.TestCase):
@@ -33,6 +34,15 @@ class PackagingTests(unittest.TestCase):
         self.assertIn("export DSHU_LOCAL_LINKS=1", (ANDROID / "runtime/fedora.sh").read_text())
         with self.assertRaises(ValueError):
             bootstrap.local_backing(sample.replace(b"dirfd.", b"changed."))
+
+    def test_every_referenced_drawable_is_committed_or_generated(self):
+        main = ANDROID / "app/src/main"
+        code = "\n".join(path.read_text(encoding="utf-8") for path in (main / "java").rglob("*.kt"))
+        referenced = set(re.findall(r"\bR\.drawable\.(\w+)", code))
+        committed = {path.stem for path in (main / "res").glob("drawable*/*")}
+        generated = {f"ic_{name}" for name in MATERIAL_ICONS} | {"dshu"}
+        self.assertIn("ic_information", referenced)
+        self.assertEqual(set(), referenced - committed - generated)
 
     def test_fedora_launcher_shadows_unreadable_sysfs_and_host_ships_cli_wrappers(self):
         launcher = (ANDROID / "runtime/fedora.sh").read_text(encoding="utf-8")

@@ -7,7 +7,7 @@ import { CostDonut } from './CostArcs.tsx'
 import { CostHeatmap } from './CostHeatmap.tsx'
 import { CostSegments } from './CostSegments.tsx'
 import { CostBars, CostWidgetEmpty } from './CostWidgetParts.tsx'
-import { modelName, PART_KEYS, type CostWidgetProps } from './cost-widget-props.ts'
+import { modelName, PART_KEYS, type CostHistoryProps } from './cost-widget-props.ts'
 import { activities, activityLabels, briefCount, briefMoney, components, money } from './cost-report.ts'
 import css from './CostWidgets.module.css'
 
@@ -41,7 +41,7 @@ function rankingName(dimension: RankingDimension, id: string, label: (id: Sessio
 }
 
 /** Cost per model as a ring, with the largest models ranked below it. */
-export const ByModel = memo(function ByModel({ index, t }: CostWidgetProps): ReactElement {
+export const ByModel = memo(function ByModel({ index, t }: CostHistoryProps): ReactElement {
   const groups = index.groups('model')
   if (groups.length === 0) return <CostWidgetEmpty text={t('cost.widgetEmpty')} />
   return <div className={css.widget}>
@@ -55,7 +55,7 @@ export const ByModel = memo(function ByModel({ index, t }: CostWidgetProps): Rea
 })
 
 /** Cost split into the five disjoint billing parts. */
-export const ByPart = memo(function ByPart({ index, t }: CostWidgetProps): ReactElement {
+export const ByPart = memo(function ByPart({ index, t }: CostHistoryProps): ReactElement {
   const parts = index.totals().parts
   const shares = components.map(key => ({ id: key, label: t(PART_KEYS[key]), value: parts[key] }))
   if (shares.every(share => share.value <= 0)) return <CostWidgetEmpty text={t('cost.widgetEmpty')} />
@@ -64,7 +64,7 @@ export const ByPart = memo(function ByPart({ index, t }: CostWidgetProps): React
 })
 
 /** Token makeup of the context and the answers it produced. */
-export const ContextMix = memo(function ContextMix({ index, t }: CostWidgetProps): ReactElement {
+export const ContextMix = memo(function ContextMix({ index, t }: CostHistoryProps): ReactElement {
   const totals = index.totals()
   const shares = [
     { id: 'input', label: t('cost.input'), value: totals.input },
@@ -78,7 +78,7 @@ export const ContextMix = memo(function ContextMix({ index, t }: CostWidgetProps
 })
 
 /** Paid amount per million tokens, by model. */
-export const UnitPrice = memo(function UnitPrice({ index, t }: CostWidgetProps): ReactElement {
+export const UnitPrice = memo(function UnitPrice({ index, t }: CostHistoryProps): ReactElement {
   const groups = index.groups('model')
   if (groups.length === 0) return <CostWidgetEmpty text={t('cost.widgetEmpty')} />
   const rows = groups.map((group) => {
@@ -96,7 +96,7 @@ export const UnitPrice = memo(function UnitPrice({ index, t }: CostWidgetProps):
 })
 
 /** Cost of every model and activity pair. */
-export const ModelKindMatrix = memo(function ModelKindMatrix({ index, t }: CostWidgetProps): ReactElement {
+export const ModelKindMatrix = memo(function ModelKindMatrix({ index, t }: CostHistoryProps): ReactElement {
   const groups = index.groups('modelKind')
   if (groups.length === 0) return <CostWidgetEmpty text={t('cost.widgetEmpty')} />
   const cells = new Map(groups.map(group => [group.id, group]))
@@ -112,7 +112,7 @@ export const ModelKindMatrix = memo(function ModelKindMatrix({ index, t }: CostW
 })
 
 /** Cost ranking by model, conversation or turn. */
-export const Ranking = memo(function Ranking({ index, label, t }: CostWidgetProps): ReactElement {
+export const Ranking = memo(function Ranking({ index, label, t }: CostHistoryProps): ReactElement {
   const [dimension, setDimension] = useState<RankingDimension>('model')
   const groups = index.groups(dimension)
   const options = DIMENSIONS.map(value => ({ value, label: t(DIMENSION_KEYS[value]) }))

@@ -6,6 +6,7 @@
 
 | 任务 | 从这里开始 |
 | --- | --- |
+| 2026.12.31.0 候选 | [发布前复核](2026-12-31-release-readiness.md) · [验收清单](../../发布稿/下一版验收清单.md) |
 | 2026.12.27.0 候选 | [发布缺口与本轮复验](2026-12-27-next-release-gaps.md) · [实现与证据](2026-12-26-next-release-implementation.md) · [验收清单](../../发布稿/下一版验收清单.md) · [Android 构建和使用](../../apps/android/README.zh.md) |
 | 下一版范围 | [2026.12.25.0 之后范围定稿](2026-12-25-next-release-plan.md) · [待办清单](../TODO.md#下一版) · [费用面板改造方案](2026-12-24-cost-panel-widgets.md) |
 | Android（内嵌 Termux） | [Android 技术与界面方案](2026-12-25-android-termux-plan.md) · [内置 WebView 浏览器实现记录](2026-12-26-android-in-app-webview.md) · [旧版 2026-12-16 讨论稿（已取代）](2026-12-16-next-release-gaps.md#android-产品定位) |

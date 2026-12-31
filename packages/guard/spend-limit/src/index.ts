@@ -177,10 +177,11 @@ export class SpendLimitRemote extends TypertRemoteService {
   /**
    * Read request-level costs for the application owner. Each page contains at most 500 rows.
    * @param cursor - Resume a previous read at the named session and local offset.
+   * @param billingId - Read only the conversations charged to this bill; every stored conversation when omitted.
    * @returns Price estimates grouped by billing conversation, the next cursor, and unreadable session ids.
    */
   @Remote
-  async costPage(cursor?: SpendCursor): Promise<SpendReport> {
+  async costPage(cursor?: SpendCursor, billingId?: SessionId): Promise<SpendReport> {
     this.assertOwner('spending/costPage')
     if (cursor && (!Number.isSafeInteger(cursor.offset) || cursor.offset < 0)) {
       throw new RemoteError('gateway/internal', 'Invalid cost report offset.', {})
@@ -194,12 +195,14 @@ export class SpendLimitRemote extends TypertRemoteService {
       signal?.throwIfAborted()
       const id = header.id
       if (cursor && id < cursor.sessionId) continue
+      const bill = billOf(header)
+      if (billingId !== undefined && bill.billingId !== billingId) continue
       const offset = cursor?.sessionId === id ? cursor.offset : 0
       if (remaining === 0) { result.next = { sessionId: id, offset }; break }
       try {
         const rows = await this.charges(gate, id, !live)
         const requests = rows.slice(offset, offset + remaining)
-        if (requests.length) result.series.push({ sessionId: id, ...billOf(header), requests })
+        if (requests.length) result.series.push({ sessionId: id, ...bill, requests })
         remaining -= requests.length
         if (offset + requests.length < rows.length) {
           result.next = { sessionId: id, offset: offset + requests.length }

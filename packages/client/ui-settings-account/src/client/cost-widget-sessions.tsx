@@ -5,7 +5,7 @@ import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { contextOf, hitOf, meanOf, tokensOf } from './cost-ledger.ts'
 import { CostDonut } from './CostArcs.tsx'
 import { CostStats, CostWidgetEmpty } from './CostWidgetParts.tsx'
-import { ORIGIN_KEYS, type CostWidgetProps } from './cost-widget-props.ts'
+import { ORIGIN_KEYS, type CostHistoryProps, type CostWidgetProps } from './cost-widget-props.ts'
 import { briefCount, briefMoney, money, origins, percent } from './cost-report.ts'
 import css from './CostWidgets.module.css'
 
@@ -23,7 +23,7 @@ const formatDuration = (ms: number, unitMs: string): string => ms < 1_000
   : `${(ms / 1_000).toFixed(1)}s`
 
 /** Session-focused KPI summary: total spend, request count, token total, cache hit rate, and mean latency. */
-export const SessionOverview = memo(function SessionOverview({ index, t }: CostWidgetProps): ReactElement {
+export const SessionOverview = memo(function SessionOverview({ index, t }: CostHistoryProps): ReactElement {
   const totals = index.totals()
   if (totals.requests === 0) return <CostWidgetEmpty text={t('cost.widgetEmpty')} />
   const priced = totals.requests - totals.unpriced
@@ -116,7 +116,7 @@ export const SessionOverview = memo(function SessionOverview({ index, t }: CostW
 })
 
 /** Cost of the main conversation, its side questions and its quick questions. */
-export const ByOrigin = memo(function ByOrigin({ index, t }: CostWidgetProps): ReactElement {
+export const ByOrigin = memo(function ByOrigin({ index, t }: CostHistoryProps): ReactElement {
   const groups = new Map(index.groups('origin').map(group => [group.id, group]))
   const cost = (origin: string): number => groups.get(origin)?.cost ?? 0
   const shares = origins.map(origin => ({ id: origin, label: t(ORIGIN_KEYS[origin]), value: cost(origin) }))
@@ -170,7 +170,7 @@ export const PausedSessions = memo(function PausedSessions({ snapshot, label, sh
 })
 
 /** Conversations whose ledger could not be read. */
-export const UnavailableSessions = memo(function UnavailableSessions({ unavailable, label, t }: CostWidgetProps): ReactElement {
+export const UnavailableSessions = memo(function UnavailableSessions({ unavailable, label, t }: CostHistoryProps): ReactElement {
   if (unavailable.length === 0) return <CostWidgetEmpty text={t('cost.widgetEmpty')} />
   return <div className={css.widget}>
     <p className={css.count}>{t('cost.partial', { count: unavailable.length })}</p>

@@ -25,7 +25,9 @@ const ledgerProps = {
   useLedger: bindSnapshotSelector(ledger),
   ledgerIndex: (window: CostWindow, scope?: CostScope) => ledger.index(window, scope),
   ledgerRows: () => ledger.rows(),
-  feedLedger: (series: readonly SpendSeries[], unavailable: readonly SessionId[]) => { ledger.replaceAll(series, unavailable) },
+  feedLedger: (bill: SessionId, series: readonly SpendSeries[], unavailable: readonly SessionId[]) => {
+    ledger.replaceBill(bill, series, unavailable)
+  },
 }
 const layoutWrites = {
   preset: () => Promise.resolve(true),
@@ -133,6 +135,34 @@ it('keeps the surface filter, the stream and the export on one selection', () =>
   expect(container.querySelectorAll('[data-kind="row"]')).toHaveLength(6)
 })
 
+it('streams and exports only the requests inside a narrowed window', () => {
+  vi.useFakeTimers({ now: 1_700_000_360_001 })
+  try {
+    const t = makeTranslate(en)
+    const later = { ...whole, range: { tier: 'all', start: 50, end: 100 } }
+    const narrowed = createSnapshotStore<CostLayoutSnapshot>({
+      status: 'ready', layout: later, host: later, draft: undefined, failed: false, writable: true,
+    })
+    const listing = createSnapshotStore({ ids: [sessionId], byId: { [sessionId]: { id: sessionId, displayTitle: 'History' } } })
+    const state = createSnapshotStore<SpendingState>({ failed: false, saving: false, toast: null, data: undefined })
+    let saved: Charge[] = []
+    const props = {
+      t, sessionId, saveCsv: async (rows: Charge[]) => { saved = rows }, useProjection: () => 1,
+      useSession: bindSnapshotSelector(createSnapshotStore({ sessionId, running: false })), useSessions: bindSnapshotSelector(listing),
+      useSpending: bindSnapshotSelector(state), useWallet: () => undefined,
+      useLayout: bindSnapshotSelector(narrowed), layoutWrites, ...ledgerProps,
+      useResource: resources(charges(4)),
+    } as Parameters<typeof SessionCosts>[0]
+    const { container } = render(<SessionCosts {...props} />)
+    fireEvent.click(screen.getByRole('button', { name: t('cost.byRequest') }))
+    expect(container.querySelectorAll('[data-kind="row"]')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: t('cost.export') }))
+    expect(saved.map(row => row.seq)).toEqual([2, 3])
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 it('ignores unrelated session revisions, throttles active turns without starving, and flushes on completion', () => {
   vi.useFakeTimers()
   try {
@@ -226,7 +256,9 @@ it('reads the conversation range and wallet, routes layout changes, and never re
   const release = vi.fn()
   const inspectHistory = vi.fn(() => release)
   const writes = { preset: vi.fn(), widgets: vi.fn(), range: vi.fn(), discard: vi.fn() }
-  const feedLedger = vi.fn((series: readonly SpendSeries[], unavailable: readonly SessionId[]) => { store.replaceAll(series, unavailable) })
+  const feedLedger = vi.fn((bill: SessionId, series: readonly SpendSeries[], unavailable: readonly SessionId[]) => {
+    store.replaceBill(bill, series, unavailable)
+  })
   const properties = (status: 'live' | 'failed') => ({
     t, sessionId, useProjection: () => 4, useSession: bindSnapshotSelector(session),
     useSessions: bindSnapshotSelector(listing),
@@ -246,7 +278,7 @@ it('reads the conversation range and wallet, routes layout changes, and never re
   expect(screen.queryByRole('button', { name: t('cost.presetTime') })).toBeNull()
   expect(screen.queryByRole('button', { name: t('cost.removeWidget') })).toBeNull()
   act(() => {
-    store.replaceAll([...newer.series, { sessionId: SessionId('empty'), billingId: sessionId, requests: [] }], [])
+    store.replaceBill(sessionId, [...newer.series, { sessionId: SessionId('empty'), billingId: sessionId, requests: [] }], [])
     spending.set({ ...spending.getSnapshot(), failed: true })
   })
   view.rerender(<SessionCosts {...properties('failed')} />)
@@ -255,4 +287,74 @@ it('reads the conversation range and wallet, routes layout changes, and never re
   expect(screen.getByRole('alert').textContent).toContain(t('cost.failed'))
   view.unmount()
   expect(release).toHaveBeenCalledOnce()
+})
+
+it('shows placeholders and the row count until the bill is read, then keeps the rows visible during a refresh', () => {
+  const t = makeTranslate(en)
+  const store = new CostLedgerStore()
+  const state = createSnapshotStore<SpendingState>({ failed: false, saving: false, toast: null, data: undefined })
+  const listing = createSnapshotStore({ ids: [sessionId], byId: { [sessionId]: { id: sessionId, displayTitle: 'History' } } })
+  const addresses: string[] = []
+  let status: 'loading' | 'live' = 'loading'
+  const props = () => ({
+    t, sessionId, saveCsv: async () => {}, useProjection: () => 1, refreshLimits: vi.fn(), showSession: vi.fn(),
+    useSession: bindSnapshotSelector(createSnapshotStore({ sessionId, running: false })), useSessions: bindSnapshotSelector(listing),
+    useSpending: bindSnapshotSelector(state), useWallet: () => undefined, useLayout: bindSnapshotSelector(layout), layoutWrites,
+    ledgerIndex: (window: CostWindow, scope?: CostScope) => store.index(window, scope), ledgerRows: () => store.rows(),
+    useLedger: bindSnapshotSelector(store), feedLedger: vi.fn(),
+    useResource: (address: string) => {
+      if (address !== '') addresses.push(address)
+      return { status: address === '' ? 'none' : status, value: undefined, failure: undefined }
+    },
+  }) as never as Parameters<typeof SessionCosts>[0]
+  const view = render(<SessionCosts {...props()} />)
+  const busy = () => view.container.querySelector('[data-layout][aria-busy="true"]')
+  expect(busy()).toBeTruthy()
+  expect(view.container.querySelector('[data-cost-skeleton]')).toBeTruthy()
+  expect(screen.getByRole('status').textContent).toBe(t('cost.loading'))
+  expect(screen.queryByText(t('cost.widgetEmpty'))).toBeNull()
+  act(() => { store.progress(sessionId, 500) })
+  expect(screen.getByRole('status').textContent).toBe(t('cost.loadingRows', { count: 500 }))
+
+  status = 'live'
+  act(() => { store.replaceBill(sessionId, charges(4).series, []) })
+  expect(busy()).toBeNull()
+  expect(view.container.querySelector('[data-cost-skeleton]')).toBeNull()
+
+  const opened = addresses.at(-1)
+  status = 'loading'
+  fireEvent.click(screen.getByRole('button', { name: t('balance.refresh') }))
+  expect(addresses.at(-1)).not.toBe(opened)
+  expect(busy()).toBeNull()
+  expect(view.container.querySelector('div[aria-hidden][data-active="true"]')).toBeTruthy()
+  expect(view.container.querySelectorAll('[data-cost-timeline] [data-lane]')).toHaveLength(4)
+})
+
+it('leaves the charts and the stream alone when only the clock advances', () => {
+  vi.useFakeTimers()
+  try {
+    const translate = makeTranslate(en)
+    const asked = new Set<string>()
+    const t: typeof translate = (key, ...rest) => { asked.add(key); return translate(key, ...rest) }
+    const store = new CostLedgerStore()
+    store.replaceBill(sessionId, charges(30).series, [])
+    const listing = createSnapshotStore({ ids: [sessionId], byId: { [sessionId]: { id: sessionId, displayTitle: 'History' } } })
+    render(<SessionCosts {...{
+      t, sessionId, saveCsv: async () => {}, useProjection: () => 1, refreshLimits: vi.fn(), showSession: vi.fn(),
+      useSession: bindSnapshotSelector(createSnapshotStore({ sessionId, running: true })), useSessions: bindSnapshotSelector(listing),
+      useSpending: bindSnapshotSelector(createSnapshotStore<SpendingState>({ failed: false, saving: false, toast: null, data: undefined })),
+      useWallet: () => undefined, useLayout: bindSnapshotSelector(layout), layoutWrites, feedLedger: vi.fn(),
+      ledgerIndex: (window: CostWindow, scope?: CostScope) => store.index(window, scope), ledgerRows: () => store.rows(),
+      useLedger: bindSnapshotSelector(store), useResource: () => ({ status: 'live', value: undefined, failure: undefined }),
+    } as never as Parameters<typeof SessionCosts>[0]} />)
+    // `cost.export` belongs to the stream and `cost.requests` to the charts; the time bar reads `cost.range1h`.
+    expect([...asked]).toEqual(expect.arrayContaining(['cost.export', 'cost.requests', 'cost.range1h']))
+    asked.clear()
+    act(() => { vi.advanceTimersByTime(1_000) })
+    expect(asked).toContain('cost.range1h')
+    expect(asked).not.toContain('cost.export')
+    expect(asked).not.toContain('cost.requests')
+  } finally {
+    vi.useRealTimers()
+  }
 })

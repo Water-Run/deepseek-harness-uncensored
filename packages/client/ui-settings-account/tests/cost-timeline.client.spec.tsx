@@ -198,3 +198,41 @@ it('plots packed three-lane blocks with turn boundaries, shows hover details, br
   fireEvent.pointerUp(track, { pointerId: 6, clientX: 195 })
   expect(change).not.toHaveBeenCalled()
 })
+
+it('announces the first read in place of the empty text', () => {
+  const props = { rows: [], tierSpan: { from: BASE, to: BASE + 100_000 }, range: { tier: 'all' as const, start: 0, end: 100 }, change: vi.fn(), t }
+  const view = render(<CostTimeline {...props} loading={t('cost.loadingRows', { count: 500 })} />)
+  expect(screen.getByRole('status').textContent).toBe(t('cost.loadingRows', { count: 500 }))
+  expect(screen.queryByText(t('cost.widgetEmpty'))).toBeNull()
+  view.rerender(<CostTimeline {...props} />)
+  expect(screen.queryByRole('status')).toBeNull()
+  expect(screen.getByText(t('cost.widgetEmpty'))).toBeTruthy()
+})
+
+it('merges a long history into a bounded number of blocks while every request stays reachable', () => {
+  const rows = Array.from({ length: 4_000 }, (_, index) => makeCharge(index + 1, index % 10 === 0 ? 'side' : 'main', { model: `model-${String(index)}` }))
+  const span = { from: BASE, to: BASE + 40_010_000 }
+  const change = vi.fn()
+  const view = render(<CostTimeline rows={rows} tierSpan={span} range={{ tier: 'all', start: 0, end: 100 }} change={change} t={t} />)
+  const blocks = view.container.querySelectorAll('[data-lane]')
+  expect(blocks.length).toBeGreaterThan(360)
+  expect(blocks.length).toBeLessThanOrEqual(360 * 3)
+  const track = screen.getByRole('region', { name: t('cost.timeline') })
+  track.setPointerCapture = vi.fn()
+  vi.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 4_000, 50))
+  for (const position of [0, 1, 1_777, 3_999]) {
+    fireEvent.pointerMove(track, { pointerId: 1, clientX: position + 0.5 })
+    expect(screen.getByRole('status').textContent).toContain(`· model-${String(position)}·`)
+  }
+  // Pointer input draws over the blocks and leaves them in place.
+  expect(view.container.querySelectorAll('[data-hovered]')).toHaveLength(1)
+  fireEvent.pointerDown(track, { pointerId: 2, button: 0, clientX: 1_000 })
+  fireEvent.pointerMove(track, { pointerId: 2, clientX: 2_000 })
+  expect(view.container.querySelector('[data-brushing]')).toBeTruthy()
+  expect(blocks[0]?.isConnected).toBe(true)
+  fireEvent.pointerUp(track, { pointerId: 2, clientX: 2_000 })
+  expect(change).toHaveBeenCalledWith({ tier: 'all', start: 24, end: 51 })
+  view.rerender(<CostTimeline rows={rows} tierSpan={span} range={{ tier: 'all', start: 25, end: 50 }} change={change} t={t} />)
+  const selected = view.container.querySelectorAll('[data-lane][data-selected="true"]:not([data-hovered])').length
+  expect(selected / blocks.length).toBeCloseTo(0.25, 1)
+})

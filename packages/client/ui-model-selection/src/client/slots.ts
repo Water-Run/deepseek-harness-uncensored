@@ -11,6 +11,16 @@ export interface ModelTeamIconOwner {
   size: number
 }
 
+/** Controls the model menu shares with the options appended to it. */
+export interface ModelMenuOptionsOwner {
+  /** Whether the composer currently refuses selection changes. */
+  locked: boolean
+  /** Close the menu and focus its trigger synchronously before opening another overlay. */
+  dismiss: () => void
+  /** Report a failed selection through the menu owner's persistent toast. */
+  reportFailure: (message: string) => void
+}
+
 /** Catalog data for a model name inside the composer's existing controls. */
 export interface ModelLabelOwner {
   /** Provider identity and localized display name; contains no connection configuration. */
@@ -29,14 +39,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
     'conversation.input.model.options': {
       kind: 'list'
       scope: 'session'
-      owner: {
-        /** Whether the composer currently refuses selection changes. */
-        locked: boolean
-        /** Close the menu and focus its trigger synchronously before opening another overlay. */
-        dismiss: () => void
-        /** Report a failed selection through the menu owner's persistent toast. */
-        reportFailure: (message: string) => void
-      }
+      owner: ModelMenuOptionsOwner
     }
     /**
      * Non-interactive inline model label; selection controls remain owner-managed.

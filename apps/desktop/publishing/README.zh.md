@@ -20,9 +20,9 @@ DSHU 使用[自己的 GitHub Releases](https://github.com/Water-Run/deepseek-har
 
 `deliver` 保留 macOS 构建索引的版本、日期和更新说明，从收集到的 arm64 DMG 生成下载文件名、大小和 SHA-512。不要传入构建产出的 ZIP 和对应的差分块索引。发行说明中须提示 `2026.11.23.0` 及 `2026.12.25.0`（含）之前未签名版本的 [macOS 手动 DMG 升级步骤](../../../docs/upgrade-guide/v0.3.0-rc.5/macos-dmg-updates/guide.zh.md)。
 
-`deliver:github --from <收集目录> --out <新目录> --notes-file <草稿>` 校验 10 个附件，从 Windows EXE 重新计算并比对差分块索引，全部通过后生成上传目录。正文使用生成的 `release-notes.md`，仅上传 `upload-files.txt` 中相对于该目录的路径。正文列出五个安装包的校验值。旧参数 `--bridge` 也使用这套完整清单。
+`deliver:github --from <收集目录> --out <新目录> --notes-file <草稿>` 校验 10 个桌面附件及已收集的 Android 包，从 Windows EXE 重新计算并比对差分块索引，全部通过后生成上传目录。正文使用生成的 `release-notes.md`，仅上传 `upload-files.txt` 中相对于该目录的路径。正文列出每个安装包的校验值。同版发布 Android 时，将 `prepare.py --release` 生成的 APK 以 `--artifact android-arm64=<apk>` 传给 `deliver`。收集器拒绝未签名和调试签名的包，因为已安装的应用只接受同一签名密钥的更新。旧参数 `--bridge` 也使用这套完整清单。
 
-发布后在仓库根目录执行 `node scripts/acceptance/verify-release.mjs --tag v<版本> --from <收集目录>`。脚本逐个比对 10 个本地文件和公开摘要，下载四份索引并与安装包回执核对。各平台的更新发现、下载和安装分别验收。参见[发布事故复盘](../../../.agents/requirements/2026-12-06-release-failure-review.md)。
+发布后在仓库根目录执行 `node scripts/acceptance/verify-release.mjs --tag v<版本> --from <收集目录>`。脚本逐个比对本地文件和公开摘要，下载四份索引并与安装包回执核对。各平台的更新发现、下载和安装分别验收。参见[发布事故复盘](../../../.agents/requirements/2026-12-06-release-failure-review.md)。
 
 <a id="retired-upstream-tools"></a>
 

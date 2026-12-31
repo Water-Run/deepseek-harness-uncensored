@@ -5967,9 +5967,9 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'CNY estimate and bounded cumulative history, with missing usage or rates counted explicitly.',
       },
       {
-        signature: '@Remote async costPage(cursor?: SpendCursor): Promise<SpendReport>',
+        signature: '@Remote async costPage(cursor?: SpendCursor, billingId?: SessionId): Promise<SpendReport>',
         description: 'Read request-level costs for the application owner. Each page contains at most 500 rows.',
-        parameters: [{ name: 'cursor', description: 'Resume a previous read at the named session and local offset.' }],
+        parameters: [{ name: 'cursor', description: 'Resume a previous read at the named session and local offset.' }, { name: 'billingId', description: 'Read only the conversations charged to this bill; every stored conversation when omitted.' }],
         returns: 'Price estimates grouped by billing conversation, the next cursor, and unreadable session ids.',
       },
       {

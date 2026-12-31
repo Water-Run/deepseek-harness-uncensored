@@ -506,9 +506,10 @@ async forgetSession(sessionId: SessionId, retainUsage: boolean = false): Promise
 /**
  * Read request-level costs for the application owner. Each page contains at most 500 rows.
  * @param cursor - Resume a previous read at the named session and local offset.
+ * @param billingId - Read only the conversations charged to this bill; every stored conversation when omitted.
  * @returns Price estimates grouped by billing conversation, the next cursor, and unreadable session ids.
  */
-@Remote async costPage(cursor?: SpendCursor): Promise<SpendReport>
+@Remote async costPage(cursor?: SpendCursor, billingId?: SessionId): Promise<SpendReport>
 
 /**
  * Read one conversation's priced rows for an incremental refresh.

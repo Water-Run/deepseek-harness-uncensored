@@ -101,6 +101,8 @@ internal class UpdateController(
             .setView(body)
             .setNegativeButton(R.string.cancel) { _, _ -> checkJob?.cancel() }
             .create()
+        // Back and an outside tap cancel the dialog without pressing its Cancel button.
+        dialog.setOnCancelListener { checkJob?.cancel() }
         dialog.setOnDismissListener {
             if (activeDialog === dialog) activeDialog = null
         }
@@ -109,7 +111,8 @@ internal class UpdateController(
         checkJob?.cancel()
         checkJob = activity.lifecycleScope.launch {
             val outcome = updater.checkForUpdate(manual = true)
-            if (activeDialog === dialog && dialog.isShowing) dialog.dismiss()
+            if (!dialog.isShowing) return@launch
+            dialog.dismiss()
             if (!activity.isFinishing && !activity.isDestroyed) {
                 showOutcome(outcome)
             }

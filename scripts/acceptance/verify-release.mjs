@@ -3,7 +3,7 @@
  * Verify a published DSHU release against the updater's contract.
  *
  * Use --from with the original collection to compare every GitHub digest, including
- * the auxiliary files, before accepting the release. Without it only the five installer
+ * the auxiliary files, before accepting the release. Without it only the installer
  * receipts, index contents, and public file metadata are available.
  *
  * Usage:
@@ -17,7 +17,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  blockmaps, exactNames, feeds, installers, manifestSchema, verifyReleaseFeed, verifyReleaseFile, verifyVisibleHashes,
+  blockmaps, exactNames, feeds, manifestSchema, releaseInstallers, verifyReleaseFeed, verifyReleaseFile, verifyVisibleHashes,
 } from '../../apps/desktop/scripts/release-layout.ts'
 import { parseArgs } from 'node:util'
 
@@ -64,7 +64,7 @@ if (!data.draft && !data.prerelease) pass('release published', 'draft=false, pre
 else fail('release published', `draft=${data.draft}, prerelease=${data.prerelease}`)
 
 const name = suffix => `DSHU-${display}-${suffix}`
-const installerNames = installers.map(([suffix]) => name(suffix))
+const installerNames = releaseInstallers(data.assets.map(asset => asset.name), display).map(([suffix]) => name(suffix))
 const expected = [...installerNames, ...blockmaps.map(name), ...Object.keys(feeds)]
 const assets = new Map(data.assets.map(asset => [asset.name, asset]))
 exactNames(data.assets.map(asset => asset.name), expected, 'assets')

@@ -855,6 +855,7 @@ flowchart TD
   pkg_cli_account --> pkg_system_prompt
   pkg_mode_tool_mandate --> pkg_settings
   pkg_mode_tool_mandate --> pkg_system_prompt
+  pkg_prompt_appends --> pkg_settings
   pkg_prompt_appends --> pkg_system_prompt
   pkg_deliverable_file_references --> pkg_system_prompt
   pkg_experimental_client_ui_cot_translation --> pkg_experimental_translator
@@ -2212,7 +2213,7 @@ flowchart TD
 | [`agent`](../packages/core/agent) | `core` | [`llm`](../packages/llm/llm), [`scope`](../packages/core/scope), [`session`](../packages/core/session), [`session-data`](../packages/core/session-data), [`session-projection`](../packages/session/session-projection), [`system-prompt`](../packages/core/system-prompt), [`typert-protocol`](../packages/typert/protocol), [`util-values`](../packages/util/values), [`workspace`](../packages/workspace/workspace) |
 | [`cli-account`](../packages/connector/cli-account) | `connector` | [`subprocess`](../packages/subprocess/subprocess), [`system-prompt`](../packages/core/system-prompt) |
 | [`mode-tool-mandate`](../packages/context/mode-tool-mandate) | `context` | [`settings`](../packages/settings/settings), [`system-prompt`](../packages/core/system-prompt) |
-| [`prompt-appends`](../packages/context/prompt-appends) | `context` | [`system-prompt`](../packages/core/system-prompt) |
+| [`prompt-appends`](../packages/context/prompt-appends) | `context` | [`settings`](../packages/settings/settings), [`system-prompt`](../packages/core/system-prompt) |
 | [`deliverable-file-references`](../packages/deliverables/deliverable-file-references) | `deliverables` | [`system-prompt`](../packages/core/system-prompt) |
 | [`experimental-client-ui-cot-translation`](../packages/experimental/client-ui-cot-translation) | `experimental` | [`experimental-translator`](../packages/experimental/translator) |
 | [`persona`](../packages/preset/persona) | `preset` | [`system-prompt`](../packages/core/system-prompt) |

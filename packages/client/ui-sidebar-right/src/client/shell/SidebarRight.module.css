@@ -343,8 +343,12 @@
   display: none;
 }
 
-.panel[data-mobile-rightbar] .panelBody:has([data-dockkit-pane-active]) :global([data-dockkit-pane]) {
-  display: none;
+.panel[data-mobile-rightbar] .panelBody:has([data-dockkit-pane-active]) {
+  --dsh-inactive-pane-display: none;
+}
+
+.panel[data-mobile-rightbar] .panelBody :global([data-dockkit-pane]) {
+  display: var(--dsh-inactive-pane-display, flex);
 }
 
 .panel[data-mobile-rightbar] .panelBody :global([data-dockkit-pane][data-dockkit-pane-active]) {
