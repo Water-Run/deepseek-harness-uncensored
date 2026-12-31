@@ -16,6 +16,7 @@ import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.PopupMenu
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.graphics.ColorUtils
@@ -91,6 +92,11 @@ internal fun Context.column() = LinearLayout(this).apply { orientation = LinearL
 internal fun Context.form(field: View) = column().apply {
     setPadding(dp(20), 0, dp(20), 0)
     item(field)
+}
+/** Dialog contents that may be taller than the screen, with a line where they continue below the title or buttons. */
+internal fun Context.scrolling(content: View) = ScrollView(this).apply {
+    addView(content)
+    setScrollIndicators(View.SCROLL_INDICATOR_TOP or View.SCROLL_INDICATOR_BOTTOM)
 }
 internal fun Context.row() = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
 internal fun LinearLayout.item(child: View, width: Int = FILL, height: Int = WRAP, weight: Float = 0f) {

@@ -36,21 +36,27 @@ def check_elf(abi, name, data, *, guest=False):
                 raise ValueError(f"16 KiB GNU_RELRO would cover writable data in {name}")
 
 
+def android_tools(abi):
+    """Return the NDK compiler command for this ABI and the directory of its other tools."""
+    ndk = Path(os.environ.get("ANDROID_NDK_HOME") or Path(os.environ["ANDROID_HOME"]) / "ndk/28.2.13676358")
+    host = {"Windows": "windows", "Linux": "linux", "Darwin": "darwin"}[platform.system()]
+    tools = ndk / "toolchains/llvm/prebuilt" / (host + "-x86_64") / "bin"
+    return [str(tools / "clang"), f"--target={ABIS[abi][0]}-linux-android28"], tools
+
+
 def build(abi):
     target = GENERATED / abi
     native = target / "native"
     jni = target / "jni" / abi
     for directory in [native, jni]:
         directory.mkdir(exist_ok=True, parents=True)
-    ndk = Path(os.environ.get("ANDROID_NDK_HOME") or Path(os.environ["ANDROID_HOME"]) / "ndk/28.2.13676358")
-    host = {"Windows": "windows", "Linux": "linux", "Darwin": "darwin"}[platform.system()]
-    tools = ndk / "toolchains/llvm/prebuilt" / (host + "-x86_64") / "bin"
-    command = [f"--target={ABIS[abi][0]}-linux-android28", "-fPIC", "-O2", "-shared", "-fstack-protector-strong",
+    clang, _ = android_tools(abi)
+    command = [*clang, "-fPIC", "-O2", "-shared", "-fstack-protector-strong",
                "-Wl,-z,max-page-size=16384", "-Wl,-z,relro,-z,now", "-Wl,--strip-all"]
 
     pty = jni / "libtermux.so"
     source = GENERATED / "termux/terminal-emulator/src/main/jni/termux.c"
-    subprocess.run([str(tools / "clang"), *command, "-std=c11", "-D_GNU_SOURCE", "-Wl,--no-undefined",
+    subprocess.run([*command, "-std=c11", "-D_GNU_SOURCE", "-Wl,--no-undefined",
                     str(source), "-o", str(pty)], check=True)
     check_elf(abi, pty.name, pty.read_bytes())
     headers = fetch("https://nodejs.org/dist/v24.22.3/node-v24.22.3-headers.tar.gz",

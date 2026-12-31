@@ -27,6 +27,13 @@ class MissingContent(ValueError):
     """An emulated link cannot be read independently of an unavailable or unsafe generation."""
 
 
+class DamagedFiles(MissingContent):
+    """Files whose contents are gone. The app shows their number and the first name."""
+
+    def __init__(self, names):
+        super().__init__(f"{len(names)} " + str(names[0]).replace("\n", "?"))
+
+
 def homes(root):
     yield root / "home"
     for folder in root.iterdir():
@@ -50,7 +57,8 @@ def simulated(path):
 
 
 def legacy_target(root, target):
-    if not simulated(target) or target.parent.name != ".l2s":
+    """Whether a link still depends on a Fedora system. Saved homes also name their own store by its live path."""
+    if not simulated(target) or target.parent.name != ".l2s" or target.parent.parent == root / "home":
         return False
     try:
         parts = target.relative_to(root / "systems").parts
@@ -144,18 +152,25 @@ def portable_files(directory):
     """Archive actual bytes under the public names, never PRoot's private link records."""
     sources = {}
     skipped = set()
+    damaged = []
     for entry, target in symlinks(directory):
         if not simulated(target):
             continue
         if INTERMEDIATE.fullmatch(entry.name) and counted_file(entry, target):
             skipped.update((entry, target))
             continue
-        if legacy_target(directory.parent, target):
-            content = backing(directory.parent / "systems", target)
-        else:
-            content = backing(directory, target)
-            skipped.update((target, content))
+        try:
+            if legacy_target(directory.parent, target):
+                content = backing(directory.parent / "systems", target)
+            else:
+                content = backing(directory, target)
+                skipped.update((target, content))
+        except MissingContent:
+            damaged.append(entry.relative_to(directory))
+            continue
         sources[entry] = content
+    if damaged:
+        raise DamagedFiles(sorted(damaged))
     return sources, skipped
 
 

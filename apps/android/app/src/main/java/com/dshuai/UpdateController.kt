@@ -10,7 +10,6 @@ import android.text.format.Formatter
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ProgressBar
-import android.widget.ScrollView
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CancellationException
@@ -136,7 +135,7 @@ internal class UpdateController(
                 )
                 val dialog = colors.dialog(activity)
                     .setTitle(R.string.update_title)
-                    .setView(ScrollView(activity).apply { addView(body) })
+                    .setView(activity.scrolling(body))
                     .setPositiveButton(R.string.done, null)
                     .setNeutralButton(R.string.update_open_releases) { _, _ ->
                         openBrowser(Uri.parse(DSHU_RELEASES_PAGE_URL))
@@ -167,7 +166,7 @@ internal class UpdateController(
                 val actionLabel = if (alreadyDownloaded) R.string.update_install_now else R.string.update_download_install
                 val dialog = colors.dialog(activity)
                     .setTitle(R.string.update_title)
-                    .setView(ScrollView(activity).apply { addView(body) })
+                    .setView(activity.scrolling(body))
                     .setPositiveButton(actionLabel) { _, _ -> startDownload(outcome) }
                     .setNeutralButton(R.string.update_open_releases) { _, _ ->
                         openBrowser(Uri.parse(outcome.releaseUrl))
@@ -192,7 +191,7 @@ internal class UpdateController(
                 )
                 val dialog = colors.dialog(activity)
                     .setTitle(R.string.update_title)
-                    .setView(ScrollView(activity).apply { addView(body) })
+                    .setView(activity.scrolling(body))
                     .setPositiveButton(R.string.update_open_releases) { _, _ ->
                         openBrowser(Uri.parse(outcome.releaseUrl))
                     }

@@ -69,6 +69,12 @@ def common_sources():
                     if data.count(declaration) != 1:
                         raise ValueError("Unexpected Termux terminal view declaration")
                     data = data.replace(declaration, b"public class TerminalView extends View")
+                if relative.endswith("/com/termux/terminal/TerminalSession.java"):
+                    # The panel reports the end of a session in the app's language, with its own actions.
+                    notice = b"mEmulator.append(bytesToWrite, bytesToWrite.length);"
+                    if data.count(notice) != 1:
+                        raise ValueError("Unexpected Termux session exit notice")
+                    data = data.replace(notice, b"")
                 target.write_bytes(data)
     shutil.copyfile(ROOT / "LICENSE", notices / "DSHU.txt")
     archive = fetch(f"https://codeload.github.com/zhanghai/MaterialFiles/zip/{MATERIAL}", "material.zip",

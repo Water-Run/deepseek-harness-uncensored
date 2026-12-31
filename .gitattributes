@@ -30,6 +30,7 @@ packages/*/*/src/types.ts dsh-review-layer=interface
 
 # Git patches contain a single space on unchanged blank context lines.
 kernel/*/dshu.patch whitespace=-blank-at-eol
+apps/android/runtime/*.patch whitespace=-blank-at-eol,-space-before-tab
 
 # Vendored Seep knowledge text stays byte-identical to upstream: seep-knowledge.lock.json records
 # every file's sha256, so its trailing spaces and blank EOF lines are not ours to trim.

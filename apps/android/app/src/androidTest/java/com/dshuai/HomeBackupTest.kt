@@ -46,14 +46,15 @@ class HomeBackupTest {
             note.writeText("before")
             history.writeText("history")
             val alias = File(live, "work/session-copy")
-            val ln = paths.process(live, "/usr/bin/ln", history.relativeTo(live).path, alias.relativeTo(live).path).start()
+            val ln = paths.process(live, "/usr/bin/ln", history.relativeTo(live).path, alias.relativeTo(live).path)
+                .apply { environment()["HOME"] = live.path }.start()
             try {
                 assertTrue(ln.waitFor(30, TimeUnit.SECONDS))
                 assertEquals(ln.inputStream.bufferedReader().readText(), 0, ln.exitValue())
             } finally {
                 if (ln.isAlive) ln.destroyForcibly().waitFor()
             }
-            assertTrue(history.toPath().toRealPath().startsWith(live.toPath().toRealPath()))
+            assertTrue(history.toPath().toRealPath().startsWith(live.toPath().toRealPath().resolve(HardLinks.STORE)))
             assertEquals("history", alias.readText())
             val link = File(live, "alias").toPath()
             Files.createSymbolicLink(link, live.toPath().relativize(note.toPath()))

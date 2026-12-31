@@ -270,7 +270,8 @@ def build(abi):
         for wrapper_path, script in CLI_WRAPPERS.items():
             archive.write("x", wrapper_path, script.encode("utf-8"))
         archive.link("bin/neofetch", "fastfetch")
-        file("interactive.fish", (Path(__file__).parent / "fish_prompt.fish").read_bytes())
+        file("interactive.fish", (Path(__file__).parent / "fish_directory.fish").read_bytes())
+        file("share/fish/vendor_conf.d/dshu.fish", (Path(__file__).parent / "fish_prompt.fish").read_bytes())
         file("system_image.py", (Path(__file__).parent / "system_image.py").read_bytes())
         file("home_backup.py", (Path(__file__).parent / "home_backup.py").read_bytes())
         file("supervise.py", (Path(__file__).parent / "supervise.py").read_bytes())

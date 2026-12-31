@@ -6,7 +6,6 @@ import android.text.format.Formatter
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import androidx.lifecycle.lifecycleScope
 import java.io.File
 import java.text.DateFormat
@@ -70,7 +69,7 @@ internal class StorageScreen(
             item(context.label(context.getString(R.string.storage_counting), colors.minor))
         }
         val dialog = colors.dialog(activity).setTitle(R.string.storage)
-            .setView(ScrollView(activity).apply { addView(body) })
+            .setView(activity.scrolling(body))
             .setPositiveButton(R.string.done, null).show()
         val scan = activity.lifecycleScope.launch {
             try {

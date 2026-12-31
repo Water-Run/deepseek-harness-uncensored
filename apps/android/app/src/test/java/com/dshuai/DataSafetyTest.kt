@@ -14,6 +14,8 @@ class DataSafetyTest {
         val home = Path.of("/data/data/com.dshuai/files/home")
         assertTrue(isProtectedHomePath(home.resolve(".dsh-uncensored"), home))
         assertTrue(isProtectedHomePath(home.resolve("work"), home))
+        assertTrue(isProtectedHomePath(home.resolve(".l2s"), home))
+        assertTrue(isProtectedHomePath(home.resolve(".l2s/.l2s.app-1a2b0001"), home))
         assertTrue(isProtectedHomePath(home.resolve("work/../.dsh-uncensored"), home))
         assertTrue(isProtectedHomePath(home.resolve(".dsh-uncensored/../work"), home))
 

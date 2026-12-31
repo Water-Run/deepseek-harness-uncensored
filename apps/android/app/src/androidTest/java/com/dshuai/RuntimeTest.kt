@@ -101,6 +101,84 @@ class RuntimeTest {
         }
     }
 
+    @Test fun hardLinkedFilesOutliveTheDirectoryOfTheirFirstName() = runBlocking {
+        Bootstrap(context, paths).prepare(false) {}
+        val root = Files.createTempDirectory(paths.home.toPath(), "test-links-")
+        try {
+            execute("/usr/bin/bash", "-ec", """
+                for base in "${'$'}1" "${'$'}(mktemp -d)"; do
+                    cd "${'$'}base"
+                    mkdir first second
+                    echo kept > first/a
+                    ln first/a second/b
+                    test "${'$'}(stat -c %h second/b)" = 2
+                    rm -r first
+                    test "${'$'}(cat second/b)" = kept
+                    test "${'$'}(stat -c %h second/b)" = 1
+                    git init -q -b main project
+                    cd project
+                    git config user.name test
+                    git config user.email test@example.com
+                    echo one > file
+                    git add file
+                    git commit -qm "第一次提交"
+                    echo two >> file
+                    git stash -q
+                    git stash pop -q
+                    git commit -qam "第二次提交"
+                    git gc -q
+                    git clone -q . ../clone
+                    git fsck --strict
+                    test -z "${'$'}(find .git -xtype l)"
+                    cd ..
+                    mv project moved
+                    git -C moved fsck --strict
+                done
+                # Home and the system are separate volumes: links between them fail and moved links become files.
+                echo data > "${'$'}1/x"
+                ln "${'$'}1/x" "${'$'}1/y"
+                if ln "${'$'}1/x" "${'$'}base/x"; then exit 1; fi
+                mv "${'$'}1/x" "${'$'}base/x"
+                test "${'$'}(stat -c %h "${'$'}1/y")" = 1
+                test "${'$'}(cat "${'$'}base/x")" = data
+                rm -r "${'$'}base"
+            """.trimIndent(), "bash", root.toString())
+            val name = root.resolve("y")
+            assertTrue(requireNotNull(HardLinks.content(name)).startsWith(paths.home.toPath().resolve(HardLinks.STORE)))
+        } finally {
+            Files.walkFileTree(root, DeleteTree(live = true))
+        }
+    }
+
+    @Test fun aSessionKeepsItsHomeWhenTheOneStartedBeforeItEnds() = runBlocking {
+        Bootstrap(context, paths).prepare(false) {}
+        // A home that Fedora has no directory for yet, as in the first start after an installation.
+        val root = Files.createTempDirectory(paths.cache.toPath(), "test-home-").toFile()
+        val live = File(root, "home").apply { check(mkdir()) }
+        val mount = File(requireNotNull(paths.linux), root.path)
+        File(live, "note").writeText("kept")
+        fun session() = paths.process(paths.home, "/usr/bin/bash", "-c",
+            "echo ready; read -r go; cat \"\$HOME/note\"").apply { environment()["HOME"] = live.path }
+            .also { it.command()[1] = live.path }.start()
+        val sessions = mutableListOf<Process>()
+        try {
+            val output = List(2) {
+                val process = session().also(sessions::add)
+                process.inputStream.bufferedReader().also { reader -> assertEquals("ready", reader.readLine()) }
+            }
+            sessions.zip(output).forEach { (process, reader) ->
+                process.outputStream.use { it.write('\n'.code) }
+                assertEquals("kept", reader.readText())
+                assertTrue(process.waitFor(30, TimeUnit.SECONDS))
+            }
+        } finally {
+            sessions.filter(Process::isAlive).forEach { it.destroyForcibly().waitFor() }
+            Files.walkFileTree(root.toPath(), DeleteTree(live = true))
+            File(mount, "home").delete()
+            mount.delete()
+        }
+    }
+
     @Test fun nodeBindings() = runBlocking {
         Bootstrap(context, paths).prepare(false) {}
         execute("/usr/bin/node", "--input-type=module", "-e", """

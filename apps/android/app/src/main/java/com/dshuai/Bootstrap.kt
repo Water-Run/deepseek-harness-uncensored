@@ -131,7 +131,8 @@ internal class Bootstrap(private val context: Context, private val paths: Runtim
     }
 }
 
-internal class DeleteTree : java.nio.file.SimpleFileVisitor<java.nio.file.Path>() {
+/** Only files removed from a live home or system give up a hard link. An old copy still names the live contents. */
+internal class DeleteTree(private val live: Boolean = false) : java.nio.file.SimpleFileVisitor<java.nio.file.Path>() {
     override fun visitFileFailed(file: java.nio.file.Path, exc: IOException): java.nio.file.FileVisitResult {
         // A failed PRoot transaction can leave an empty, mode-000 bind point. Never follow or chmod it.
         if (exc !is java.nio.file.AccessDeniedException ||
@@ -141,7 +142,7 @@ internal class DeleteTree : java.nio.file.SimpleFileVisitor<java.nio.file.Path>(
     }
 
     override fun visitFile(file: java.nio.file.Path, attrs: java.nio.file.attribute.BasicFileAttributes): java.nio.file.FileVisitResult {
-        Files.delete(file)
+        if (live) HardLinks.delete(file) else Files.delete(file)
         return java.nio.file.FileVisitResult.CONTINUE
     }
 

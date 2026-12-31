@@ -6,22 +6,43 @@ from pathlib import Path
 from posixpath import dirname, relpath
 import tarfile
 
+import proot
 from sources import ABIS, ANDROID, PACKAGE, PREFIX, fetch
 from archive import Archive
 
 UPSTREAM = "/data/data/com.termux/files/usr"
 TOOLS = "bash dash python3 proot proot-distro".split()
-SESSION_PREPARE = "/proot_distro/operations/session_prepare.py"
+# Lines added to PRoot Distro, by file and by the one line each addition follows.
+ADDITIONS = {
+    # The shared home has its own hard-link store, next to the one of the Fedora system.
+    "/proot_distro/operations/session_prepare.py": {
+        b'            child_env["PROOT_L2S_DIR"] = l2s_dir\n':
+            b'            if os.environ.get("DSHU_HOME_LINKS"):\n'
+            b'                child_env["PROOT_L2S_DIR"] = os.environ["DSHU_HOME_LINKS"] + ":" + l2s_dir\n',
+    },
+    # App updates and system images go through a restore. Without the original times
+    # Python recompiles every module it loads and `rpm -V` lists every file.
+    "/proot_distro/operations/restore.py": {
+        b"            os.fchmod(fd, stat.S_IMODE(member.mode))\n":
+            b"            os.utime(fd, (member.mtime, member.mtime))\n",
+        b"            os.fchmod(fd, mode)\n":
+            b"            os.utime(fd, (member.mtime, member.mtime))\n",
+    },
+}
 
 
-def local_backing(data):
-    """Keep PRoot's emulated links beside their source when a session can write to the shared home."""
-    default = b'    if IS_TERMUX and distro_type != "termux":'
-    if data.count(default + b'\n        l2s_dir = dirfd.makedirs_at(') != 1:
-        raise ValueError("Unexpected PRoot session setup")
-    return data.replace(default, b'    if os.environ.get("DSHU_LOCAL_LINKS") == "1":\n'
-                        b'        child_env.pop("PROOT_L2S_DIR", None)\n'
-                        b'    elif IS_TERMUX and distro_type != "termux":')
+def additions(name):
+    """The changes for one packaged file, or none."""
+    return next((lines for suffix, lines in ADDITIONS.items() if name.endswith(suffix)), {})
+
+
+def adapt(name, data):
+    """Apply the additions and reject a PRoot Distro release whose code no longer matches."""
+    for line, addition in additions(name).items():
+        if data.count(line) != 1:
+            raise ValueError(f"Unexpected PRoot Distro code: {name}")
+        data = data.replace(line, line + addition)
+    return data
 
 
 def relocate(data):
@@ -74,10 +95,12 @@ def build(abi):
     arch = ABIS[abi][0]
     lock = (ANDROID / "runtime/termux.lock").read_text().splitlines()
     rows = [row for row in lock if row.endswith((f"_{arch}.deb", "_all.deb"))]
+    libraries = {}
     with Archive(abi, "usr") as archive, ThreadPoolExecutor(6) as pool:
-        for package in pool.map(download, rows):
+        for row, package in zip(rows, pool.map(download, rows)):
+            linked = row.split("/")[-2] in proot.LIBRARIES
             for name, kind, data in deb_members(package):
-                if name == "libexec/proot/loader32" or name.startswith("libexec/installed-tests/"):
+                if name.startswith("libexec/installed-tests/"):
                     continue
                 # Public Termux mirrors target a different app ID. Do not offer incompatible upgrades.
                 if name.startswith("etc/apt/sources.list"):
@@ -85,10 +108,12 @@ def build(abi):
                 if kind == "l":
                     archive.link(name, data)
                     continue
-                data = relocate(data)
-                if name.endswith(SESSION_PREPARE):
-                    data = local_backing(data)
+                data = adapt(name, relocate(data))
                 archive.write(kind, name, data)
+                if linked and name.startswith(("include/", "lib/")):
+                    libraries[name] = data
+        for name, data in proot.build(abi, libraries).items():
+            archive.write("f" if name.startswith("share/") else "x", name, relocate(data))
         if "bin/sh" not in archive.entries and "bin/sh" not in archive.links:
             archive.link("bin/sh", "dash")
         missing = {f"bin/{tool}" for tool in TOOLS} - archive.entries - archive.links.keys()

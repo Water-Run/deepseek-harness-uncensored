@@ -3,7 +3,9 @@
 set -eu
 guest_dir="$1"
 shift
-export DSHU_LOCAL_LINKS=1
+# Hard-linked files keep their contents here for the shared home, and in the system's own store for Fedora.
+export DSHU_HOME_LINKS="$HOME/.l2s"
+mkdir -p "$DSHU_HOME_LINKS"
 if [ "${PROOT_NO_SECCOMP:-}" = 1 ] && [ -f "$TERMUX__ROOTFS/host/lib/legacy-links.so" ]; then
     set -- "LD_PRELOAD=/opt/dshu/lib/legacy-links.so" "$@"
 fi
@@ -17,7 +19,7 @@ if [ -n "${TZ:-}" ]; then
 fi
 set -- -- /usr/bin/env HOME="$HOME" USER=root SHELL=/usr/bin/fish LANG=C.UTF-8 TERM=xterm-256color \
     COLORTERM=truecolor PATH=/opt/dshu/bin:/usr/local/bin:/usr/bin:/bin \
-    XDG_CONFIG_DIRS=/opt/dshu/etc/xdg:/etc/xdg TMPDIR=/tmp \
+    XDG_CONFIG_DIRS=/opt/dshu/etc/xdg:/etc/xdg XDG_DATA_DIRS=/opt/dshu/share:/usr/local/share:/usr/share TMPDIR=/tmp \
     DSHU_ANDROID_ENV=1 \
     DSH_UNCENSORED_HOME="$HOME/.dsh-uncensored" DSH_HOME="$HOME/.dsh-uncensored" "$@"
 for sys_path in /sys/devices/system/cpu/cpufreq /sys/devices/virtual/powercap /sys/devices/virtual/thermal \

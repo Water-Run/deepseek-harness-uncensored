@@ -13,7 +13,6 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.CheckBox
 import android.widget.EditText
-import android.widget.ScrollView
 import androidx.activity.result.contract.ActivityResultContracts
 import java.util.UUID
 
@@ -48,7 +47,7 @@ internal class HomeDialogs(
         val colors = palette()
         val body = form(label(getString(introduction) + "\n\n" + getString(R.string.image_restart), colors.ink))
         body.item(content)
-        val dialog = colors.dialog(this).setTitle(title).setView(ScrollView(this).apply { addView(body) })
+        val dialog = colors.dialog(this).setTitle(title).setView(scrolling(body))
             .setNegativeButton(android.R.string.cancel, null).setPositiveButton(submit, null).create()
         dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         dialog.show()

@@ -196,7 +196,9 @@ pnpm run test:android:device -- --serial emulator-5596
 <details>
 <summary>构建脚本做了什么</summary>
 
-[prepare.py](runtime/prepare.py) 按固定清单下载并校验 [PRoot 等启动组件](runtime/termux.lock)、[Fedora 基础镜像](runtime/fedora.py)和 [RPM 软件包](runtime/fedora.lock)，再交叉编译伪终端和文件锁，检查 16 KiB 页对齐与 `GNU_RELRO`。设置 `DSHU_ANDROID_CACHE` 可以复用下载好的文件。同一 ABI 已经准备过、只改了 Web 或 Host 时，可以加 `--host-only`。
+[prepare.py](runtime/prepare.py) 按固定清单下载并校验[启动组件](runtime/termux.lock)、[Fedora 基础镜像](runtime/fedora.py)和 [RPM 软件包](runtime/fedora.lock)，再从源码编译[带补丁的 PRoot](runtime/proot.py)、伪终端和文件锁，检查 16 KiB 页对齐与 `GNU_RELRO`。设置 `DSHU_ANDROID_CACHE` 可以复用下载好的文件。同一 ABI 已经准备过、只改了 Web 或 Host 时，可以加 `--host-only`。
+
+[locks.py](runtime/locks.py) 列出 Fedora 和 Termux 的可用更新并核对依赖，加 `--write` 改写两份清单。Termux 会删除旧版本，下载报 404 时先运行它。更新步骤见[运行环境维护](../../.agents/requirements/2026-12-31-android-runtime.md#跟进-fedora)。
 
 </details>
 
@@ -204,6 +206,7 @@ pnpm run test:android:device -- --serial emulator-5596
 ## 限制
 
 - **不是虚拟机**：PRoot 与应用共用 Android 内核和权限，没有完整的 `systemd`，也不能加载内核模块或运行 Docker。不要用它隔离不可信的程序。
+- **手机内核有限制**：不能监听 1024 以下的端口。AddressSanitizer 一类的工具在多数手机上不能运行，可以改用 `valgrind`。
 - **大量读写文件时较慢**：安装依赖、遍历大型仓库会比电脑上慢。Linux 4.8 以前的内核还要使用更慢的兼容方式。
 - **部分桌面功能不可用**：桌面操控、Landlock、Frida 和 Kuna 反编译器不支持 Android。
 - **系统 WebView 不能太旧**：版本过低时开发页打不开，应用会提示更新，文件和终端仍可使用。

@@ -33,11 +33,12 @@ internal data class FileItem(val path: Path, val name: String, val directory: Bo
     val type get() = name.substringAfterLast('.', "").lowercase()
 }
 
-/** Protect the app's session/credential store and required backup root from deletion or relocation. */
+/** Protect the app's session/credential store, the hard-link contents and the backup root from deletion or relocation. */
 internal fun isProtectedHomePath(path: Path, home: Path): Boolean {
     val normalized = path.normalize()
     val base = home.normalize()
-    return normalized == base.resolve(".dsh-uncensored") || normalized == base.resolve("work")
+    return normalized == base.resolve(".dsh-uncensored") || normalized == base.resolve("work") ||
+        normalized.startsWith(base.resolve(HardLinks.STORE))
 }
 
 /** Keep raw NIO paths for operations, even if a directory contains non-UTF-8 names. */
@@ -48,7 +49,14 @@ internal class FileStore(private val context: android.content.Context, val paths
     val roots get() = listOf(home, prefix)
     private val error get() = IOException(context.getString(R.string.unsafe))
 
+    /** A hard-linked file keeps its public name. Its contents must lie below the same roots. */
     fun checked(path: Path): Path {
+        val content = HardLinks.content(path) ?: return located(path)
+        located(content)
+        return located(path.parent).resolve(path.fileName)
+    }
+
+    private fun located(path: Path): Path {
         val actual = path.toRealPath()
         for (root in roots) {
             if (!Files.isDirectory(root, NOFOLLOW_LINKS)) continue
@@ -65,6 +73,9 @@ internal class FileStore(private val context: android.content.Context, val paths
         return path
     }
 
+    /** Fedora's symbolic links. A hard-linked file is an ordinary file there. */
+    fun isLink(path: Path) = Files.isSymbolicLink(path) && HardLinks.content(path) == null
+
     fun list(directory: Path, hidden: Boolean, sort: Sort, descending: Boolean): List<FileItem> {
         val collator = Collator.getInstance()
         var ordering = compareBy<FileItem> { it.name.startsWith('.') || it.name.startsWith('#') }
@@ -80,9 +91,9 @@ internal class FileStore(private val context: android.content.Context, val paths
         Files.newDirectoryStream(checked(directory)).use { stream ->
             for (path in stream) {
                 val name = path.fileName.toString()
-                if (!hidden && name.startsWith('.')) continue
+                if (!hidden && name.startsWith('.') || HardLinks.internal(path)) continue
                 val attributes = try {
-                    Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+                    Files.readAttributes(HardLinks.content(path) ?: path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
                 } catch (gone: java.nio.file.NoSuchFileException) { continue }
                 result += FileItem(path, name, attributes.isDirectory, attributes.isSymbolicLink,
                     attributes.size(), attributes.lastModifiedTime().toMillis())
@@ -93,7 +104,7 @@ internal class FileStore(private val context: android.content.Context, val paths
 
     fun checkSource(path: Path, allowProtected: Boolean = false) {
         if (path in roots || checked(path.parent) != path.parent) throw error
-        if (!allowProtected && isProtectedHomePath(path, home)) throw IOException(context.getString(R.string.protected_item))
+        if (!allowProtected && (isProtectedHomePath(path, home) || path.startsWith(prefix.resolve(HardLinks.STORE)))) throw IOException(context.getString(R.string.protected_item))
     }
 
     private fun atomicCopyRegularFile(source: Path, target: Path) {
@@ -105,11 +116,43 @@ internal class FileStore(private val context: android.content.Context, val paths
                     output.fd.sync()
                 }
             }
+            Os.chmod(temp.toString(), Os.stat(source.toString()).st_mode and 511)
+            Files.setLastModifiedTime(temp, Files.getLastModifiedTime(source))
             Files.move(temp, target, ATOMIC_MOVE)
         } finally {
             Files.deleteIfExists(temp)
         }
     }
+
+    private fun copyEntry(source: Path, target: Path) {
+        if (isLink(source)) Files.createSymbolicLink(target, Files.readSymbolicLink(source))
+        else {
+            require(Files.isRegularFile(source))
+            atomicCopyRegularFile(source, target)
+        }
+    }
+
+    private fun copy(source: Path, target: Path) {
+        if (!Files.isDirectory(source, NOFOLLOW_LINKS)) return copyEntry(source, target)
+        Files.walkFileTree(source, object : SimpleFileVisitor<Path>() {
+            override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult {
+                Files.createDirectory(target.resolve(source.relativize(dir)))
+                return FileVisitResult.CONTINUE
+            }
+            override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
+                if (!HardLinks.internal(file)) copyEntry(file, target.resolve(source.relativize(file)))
+                return FileVisitResult.CONTINUE
+            }
+            override fun postVisitDirectory(dir: Path, failure: IOException?): FileVisitResult {
+                if (failure != null) throw failure
+                Os.chmod(target.resolve(source.relativize(dir)).toString(), Os.stat(dir.toString()).st_mode and 511)
+                return FileVisitResult.CONTINUE
+            }
+        })
+    }
+
+    /** Home and the Fedora system keep their hard-linked contents apart, like two file systems. */
+    private fun volume(path: Path) = roots.first(path::startsWith)
 
     fun transfer(items: List<Path>, directory: Path, move: Boolean) {
         val plan = items.map { from ->
@@ -119,40 +162,28 @@ internal class FileStore(private val context: android.content.Context, val paths
             from to target
         }
         for ((source, target) in plan) {
-            when {
-                move -> Files.move(source, target)
-                Files.isSymbolicLink(source) -> Files.createSymbolicLink(target, Files.readSymbolicLink(source))
-                !Files.isDirectory(source) -> atomicCopyRegularFile(source, target)
-                else -> Files.walkFileTree(source, object : SimpleFileVisitor<Path>() {
-                    override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult {
-                        Files.createDirectory(target.resolve(source.relativize(dir)))
-                        return FileVisitResult.CONTINUE
-                    }
-                    override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
-                        require(attrs.isRegularFile || attrs.isSymbolicLink)
-                        val dest = target.resolve(source.relativize(file))
-                        if (attrs.isSymbolicLink) Files.createSymbolicLink(dest, Files.readSymbolicLink(file))
-                        else atomicCopyRegularFile(file, dest)
-                        return FileVisitResult.CONTINUE
-                    }
-                })
+            if (move && volume(source) == volume(target)) {
+                Files.move(source, target)
+                continue
             }
+            copy(source, target)
+            if (move) Files.walkFileTree(source, DeleteTree(live = true))
         }
     }
 
     fun delete(items: List<Path>) {
         items.forEach { checkSource(it) }
-        items.forEach { Files.walkFileTree(it, DeleteTree()) }
+        items.forEach { Files.walkFileTree(it, DeleteTree(live = true)) }
     }
 
     fun permissions(path: Path): String {
         checkSource(path)
-        return (Os.lstat(path.toString()).st_mode and 511).toString(8).padStart(3, '0')
+        return ((if (isLink(path)) Os.lstat(path.toString()) else Os.stat(path.toString())).st_mode and 511).toString(8).padStart(3, '0')
     }
 
     fun chmod(path: Path, mode: String) {
         checkSource(path)
-        if (Files.isSymbolicLink(path) || !mode.matches(Regex("[0-7]{3}"))) throw error
+        if (isLink(path) || !mode.matches(Regex("[0-7]{3}"))) throw error
         Os.chmod(path.toString(), mode.toInt(8))
     }
 

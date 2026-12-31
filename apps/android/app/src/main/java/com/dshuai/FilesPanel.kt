@@ -1106,7 +1106,7 @@ internal class FilesPanel(
         if (item != null) {
             if (Files.isDirectory(item)) directories.menu(this, item.toFile())
             option(context.getString(R.string.copy_path)) { copyPath(item) }
-            if (!Files.isDirectory(item) && !Files.isSymbolicLink(item)) {
+            if (!Files.isDirectory(item) && !store.isLink(item)) {
                 option(context.getString(R.string.export_doc)) { exporting = item; requestExport(item.fileName.toString()) }
                 option(context.getString(R.string.open_with)) { external(item, false) }
                 option(context.getString(R.string.share)) { external(item, true) }
@@ -1121,7 +1121,7 @@ internal class FilesPanel(
                     }
                 }
             }
-            if (!Files.isSymbolicLink(item)) option(context.getString(R.string.permissions_file)) {
+            if (!store.isLink(item)) option(context.getString(R.string.permissions_file)) {
                 perform {
                     val mode = store.permissions(item)
                     withContext(Dispatchers.Main) {

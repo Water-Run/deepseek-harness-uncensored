@@ -335,6 +335,7 @@
     <string name="text_mode_active">Text input · Use your input method to compose text</string>
     <string name="command_mode_active">Command input · Use ASCII punctuation for shell commands</string>
     <string name="system_in_use">This system may still contain personal files. It was not deleted. Check your home and saved homes first.</string>
+    <string name="home_damaged">The contents of %1$d files are gone, for example ~/%2$s. Delete or recreate them, then export again. To list them all, run find ~ -xtype l -lname \'*/.l2s.*\' in the terminal.</string>
     <string name="home_missing_content">A personal file depends on unavailable system data. Keep the current installation. Update the original device and export a new personal backup.</string>
     <string name="browser_title">Browser</string>
     <string name="browser_back">Back</string>

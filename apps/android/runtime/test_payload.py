@@ -1,14 +1,18 @@
 """Keyless checks for Android extraction, prefix relocation and the offline archive worker."""
 
+import contextlib
 import hashlib
 from io import BytesIO
 import os
 from pathlib import Path
 import re
+import stat
 import struct
 import tarfile
 import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 import zipfile
 
 from archive import Archive
@@ -17,23 +21,107 @@ import documents
 import fedora
 import host
 from native import check_elf
+import proot
 from prepare import verify_archive, verify_fedora, verify_nim
 from sources import ANDROID, ABIS, MATERIAL_ICONS, PREFIX
 
+SESSION_PREPARE = "/proot_distro/operations/session_prepare.py"
+
 
 class PackagingTests(unittest.TestCase):
-    def test_only_live_sessions_put_emulated_links_beside_the_source(self):
+    def test_live_sessions_keep_hard_links_of_the_home_and_the_system_apart(self):
         sample = (b"def setup():\n"
                   b'    if IS_TERMUX and distro_type != "termux":\n'
                   b'        l2s_dir = dirfd.makedirs_at(root)\n'
-                  b'        child_env["PROOT_L2S_DIR"] = l2s_dir\n')
-        patched = bootstrap.local_backing(sample)
-        compile(patched, "session_prepare.py", "exec")
-        self.assertIn(b'child_env.pop("PROOT_L2S_DIR", None)', patched)
-        self.assertIn(b'elif IS_TERMUX and distro_type != "termux":', patched)
-        self.assertIn("export DSHU_LOCAL_LINKS=1", (ANDROID / "runtime/fedora.sh").read_text())
+                  b'        if l2s_dir is not None:\n'
+                  b'            child_env["PROOT_L2S_DIR"] = l2s_dir\n')
+        patched = compile(bootstrap.adapt("lib" + SESSION_PREPARE, sample), "session_prepare.py", "exec")
+        launcher = (ANDROID / "runtime/fedora.sh").read_text()
+        self.assertIn('export DSHU_HOME_LINKS="$HOME/.l2s"\nmkdir -p "$DSHU_HOME_LINKS"', launcher)
+        for home_links, expected in (("/home/.l2s", "/home/.l2s:/system/.l2s"), ("", "/system/.l2s")):
+            child_env = {}
+            scope = {"IS_TERMUX": True, "distro_type": "fedora", "root": 3, "child_env": child_env, "os": os,
+                     "dirfd": SimpleNamespace(makedirs_at=lambda root: "/system/.l2s")}
+            exec(patched, scope)
+            with patch.dict(os.environ, {"DSHU_HOME_LINKS": home_links}):
+                scope["setup"]()
+            self.assertEqual(expected, child_env["PROOT_L2S_DIR"])
         with self.assertRaises(ValueError):
-            bootstrap.local_backing(sample.replace(b"dirfd.", b"changed."))
+            bootstrap.adapt("lib" + SESSION_PREPARE, sample.replace(b"= l2s_dir", b"= changed"))
+        self.assertEqual(sample, bootstrap.adapt("lib/other.py", sample))
+
+    def test_restored_systems_keep_file_times(self):
+        sample = (b"def regular(fd, member):\n"
+                  b"    if True:\n"
+                  b"        try:\n"
+                  b"            os.fchmod(fd, stat.S_IMODE(member.mode))\n"
+                  b"        except OSError:\n"
+                  b"            pass\n"
+                  b"def link(fd, member, mode):\n"
+                  b"    if True:\n"
+                  b"        try:\n"
+                  b"            os.fchmod(fd, mode)\n"
+                  b"        except OSError:\n"
+                  b"            pass\n")
+        scope = {"os": os, "stat": stat}
+        exec(bootstrap.adapt("lib/proot_distro/operations/restore.py", sample), scope)
+        member = SimpleNamespace(mode=0o644, mtime=1_700_000_000)
+        for restore in (lambda fd: scope["regular"](fd, member), lambda fd: scope["link"](fd, member, 0o644)):
+            with tempfile.TemporaryFile() as output:
+                restore(output.fileno())
+                self.assertEqual(member.mtime, os.fstat(output.fileno()).st_mtime)
+
+    def test_archives_keep_modes_links_and_hard_linked_contents(self):
+        with tempfile.TemporaryDirectory() as scratch, contextlib.chdir(scratch):
+            store = Path(scratch).resolve() / ".l2s"
+            store.mkdir()
+            record = store / ".l2s.build-1a2b0001"
+            data = store / (record.name + ".0002")
+            project = Path("项目")
+            (project / "bin").mkdir(parents=True)
+            script = project / "run.sh"
+            script.write_bytes(b"#!/bin/sh\n")
+            script.chmod(0o755)
+            data.write_bytes(b"compiled")
+            try:
+                record.symlink_to(data)
+                (project / "app").symlink_to(record)
+                (project / "bin/run").symlink_to("../run.sh")
+            except OSError as error:
+                if getattr(error, "winerror", None) == 1314:
+                    self.skipTest("Windows does not allow creating symlinks on this account")
+                raise
+            for suffix in ("zip", "tar", "tar.gz", "tar.xz"):
+                documents.main("pack", "out." + suffix, project.name)
+                documents.main("unpack", "out." + suffix, suffix)
+                copy = Path(suffix) / project
+                self.assertFalse((copy / "app").is_symlink())
+                self.assertEqual(b"compiled", (copy / "app").read_bytes())
+                self.assertEqual("../run.sh", os.readlink(copy / "bin/run"))
+                if os.name == "posix":
+                    self.assertEqual(0o755, (copy / "run.sh").stat().st_mode & 0o777)
+
+    def test_archive_links_cannot_leave_the_destination(self):
+        def pack(*links):
+            data = BytesIO()
+            with tarfile.open(fileobj=data, mode="w") as tar:
+                for name, target in links:
+                    entry = tarfile.TarInfo(name)
+                    entry.type = tarfile.SYMTYPE
+                    entry.linkname = target
+                    tar.addfile(entry)
+            return data.getvalue()
+
+        with tempfile.TemporaryDirectory() as scratch, contextlib.chdir(scratch):
+            try:
+                Path("probe").symlink_to("target")
+            except OSError:
+                self.skipTest("Windows does not allow creating symlinks on this account")
+            for index, links in enumerate(([("a", "/etc/passwd")], [("a", "../outside")],
+                                           [("x/up", ".."), ("y", "x/up/../outside")])):
+                Path("bad.tar").write_bytes(pack(*links))
+                with self.assertRaisesRegex(ValueError, "Unsafe link"):
+                    documents.main("unpack", "bad.tar", str(index))
 
     def test_every_referenced_drawable_is_committed_or_generated(self):
         main = ANDROID / "app/src/main"
@@ -153,7 +241,8 @@ class PackagingTests(unittest.TestCase):
             source = (runtime / name).read_bytes()
             self.assertNotIn(b"\r\n", source, f"{name} must use LF line endings")
             compile(source, name, "exec")
-        for name in ("fedora.sh", "dsh.sh", "fish_prompt.fish", "android.overlay.yml"):
+        for name in ("fedora.sh", "dsh.sh", "fish_prompt.fish", "fish_directory.fish", "android.overlay.yml",
+                     "proot-volumes.patch"):
             self.assertNotIn(b"\r\n", (runtime / name).read_bytes(), f"{name} must use LF line endings")
         for wrapper, script in host.CLI_WRAPPERS.items():
             self.assertNotIn("\r\n", script, f"{wrapper} must use LF line endings")
@@ -169,7 +258,9 @@ class PackagingTests(unittest.TestCase):
         for arch, _, _ in ABIS.values():
             selected = [row for row in rows if row.endswith((f"_{arch}.deb", "_all.deb"))]
             names = {row.split("/")[-2] for row in selected}
-            self.assertTrue({"python", "proot", "proot-distro", "termux-exec"} <= names)
+            self.assertTrue({"python", "proot-distro", "termux-exec", *proot.LIBRARIES} <= names)
+            # Termux deletes superseded packages. PRoot is built from its tagged source instead.
+            self.assertNotIn("proot", names)
             self.assertFalse({"nodejs-lts", "libvips", "fish", "git", "openssh"} & names)
             packages = list(fedora.packages(arch))
             self.assertEqual(len(packages), len(set(name for name, _, _ in packages)))

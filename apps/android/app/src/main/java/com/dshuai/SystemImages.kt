@@ -188,7 +188,9 @@ internal class SystemImages(private val context: Context, private val paths: Run
                         action == "export" -> R.string.image_export_failed
                         else -> R.string.fedora_incomplete
                     }
-                    throw IOException(context.getString(reason))
+                    val damaged = Regex("DamagedFiles: (\\d+) (.*)").find(message)?.groupValues
+                    throw IOException(if (damaged == null) context.getString(reason)
+                        else context.getString(R.string.home_damaged, damaged[1].toInt(), damaged[2]))
                 }
             } finally {
                 if (process.isAlive) {

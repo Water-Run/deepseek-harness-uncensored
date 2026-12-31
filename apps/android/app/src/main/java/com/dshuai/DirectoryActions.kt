@@ -3,7 +3,6 @@ package com.dshuai
 import android.text.TextUtils
 import android.view.View
 import android.widget.PopupMenu
-import android.widget.ScrollView
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -107,7 +106,7 @@ internal class DirectoryActions(
         val colors = palette()
         val form = activity.column().apply { setPadding(activity.dp(12), activity.dp(8), activity.dp(12), 0) }
         val dialog = colors.dialog(activity).setTitle(R.string.workspaces)
-            .setView(ScrollView(activity).apply { addView(form) })
+            .setView(activity.scrolling(form))
             .setPositiveButton(R.string.done, null).create()
         if (entries.isEmpty()) {
             val hint = if (development.workspaceReady) R.string.no_workspaces else R.string.workspace_failed

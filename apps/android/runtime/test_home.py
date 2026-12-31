@@ -43,6 +43,36 @@ class Homes(unittest.TestCase):
     def legacy(self):
         return self.emulate(self.system() / "containers" / "dshu-fedora-45" / "rootfs" / ".l2s")
 
+    def test_the_store_of_the_home_is_backed_up_as_files_and_survives_swapping_homes(self):
+        anchor, data = self.emulate(self.live / ".l2s")
+        data.chmod(0o755)
+        for name in ("app", "work/app"):
+            (self.live / name).symlink_to(anchor)
+        home.main(self.root, self.root, "home-migrate")
+        self.assertTrue((self.live / "app").is_symlink())
+        home.main(self.root, self.root, "home-export")
+        with tarfile.open(self.archive) as tar:
+            self.assertFalse(any(".l2s." in name for name in tar.getnames()))
+            for name in ("home/app", "home/work/app"):
+                self.assertEqual(tar.extractfile(name).read(), b"saved session")
+                self.assertEqual(tar.getmember(name).mode, 0o755)
+
+        def swap(directory, other):
+            # The app exchanges both names in one Linux system call.
+            aside = self.root / "aside"
+            directory.rename(aside)
+            other.rename(directory)
+            aside.rename(other)
+
+        with patch.object(home, "exchange", side_effect=swap):
+            home.restore(self.live, self.archive)
+            self.assertFalse((self.live / "app").is_symlink())
+            saved = next(folder for folder in self.root.iterdir() if home.BACKUP.fullmatch(folder.name))
+            home.main(self.root, self.root, "home-migrate")
+            home.main(self.root, self.root, "home-recover", saved.name)
+        self.assertTrue((self.live / "app").is_symlink())
+        self.assertEqual((self.live / "app").read_bytes(), b"saved session")
+
     def test_old_links_are_migrated_for_the_live_home_and_saved_homes(self):
         anchor, data = self.legacy()
         saved = self.root / (".home-backup-" + "b" * 32)
@@ -94,7 +124,8 @@ class Homes(unittest.TestCase):
         with self.assertRaises(home.MissingContent):
             home.migrate(self.live)
         data.symlink_to(self.note)
-        with self.assertRaises(home.MissingContent):
+        (self.live / "work/second").symlink_to(anchor)
+        with self.assertRaisesRegex(home.DamagedFiles, "^2 state$"):
             home.save(self.live, self.archive)
         anchor.unlink()
         anchor.symlink_to(self.note)

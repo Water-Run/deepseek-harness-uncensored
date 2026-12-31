@@ -1,7 +1,7 @@
-# Only installed in interactive DSHU windows. No command text is sent in the directory report.
-function __dshu_directory --on-event fish_prompt
-    printf '\e]2;dshu-directory:%s\a' (string escape --style=url -- "$PWD")
-end
+# Fish loads this vendor snippet in every interactive shell: terminal windows, the side panel and tmux.
+# The user's own configuration is read later and wins.
+status is-interactive; or exit
+set -g fish_greeting
 
 if not test -e "$HOME/.config/fish/functions/fish_prompt.fish"
     function fish_prompt
@@ -17,4 +17,3 @@ if not test -e "$HOME/.config/fish/functions/fish_prompt.fish"
         printf ' ❯ '
     end
 end
-set -g fish_greeting

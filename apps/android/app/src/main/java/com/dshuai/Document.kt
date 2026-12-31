@@ -6,8 +6,6 @@ import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption.ATOMIC_MOVE
-import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 
 internal const val MAX_TEXT = 2 * 1024 * 1024
 internal const val MAX_HEAD = 512
@@ -80,16 +78,16 @@ internal fun readDocument(path: Path): Document {
     } catch (binary: CharacterCodingException) { Document.Binary(head) }
 }
 
-/** Compare the complete original before atomically replacing a regular file, preserving its mode. */
+/** Compare the complete original before atomically replacing a file, preserving its mode. Its other hard links keep the old contents. */
 internal fun saveDocument(path: Path, original: ByteArray, bytes: ByteArray): Boolean {
-    if (Files.isSymbolicLink(path) || !Files.isRegularFile(path)) return false
+    if (Files.isSymbolicLink(path) && HardLinks.content(path) == null || !Files.isRegularFile(path)) return false
     val permissions = Os.stat(path.toString()).st_mode and 511
     val temp = Files.createTempFile(path.parent, ".dshu-", ".tmp")
     try {
         FileOutputStream(temp.toFile()).use { it.write(bytes); it.fd.sync() }
         Os.chmod(temp.toString(), permissions)
         if (!readBounded(path, original.size + 1).contentEquals(original)) return false
-        Files.move(temp, path, ATOMIC_MOVE, REPLACE_EXISTING)
+        HardLinks.replace(temp, path)
         return true
     } finally {
         Files.deleteIfExists(temp)

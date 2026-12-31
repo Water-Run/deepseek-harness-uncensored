@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Typeface
 import android.view.Gravity
 import android.view.View
-import android.widget.ScrollView
 import java.io.File
 
 /** Examples contain no line terminator. Insertion leaves execution to the user. */
@@ -30,7 +29,7 @@ internal fun Context.showToolbox(palette: Palette, paths: RuntimePaths, insert: 
     )
     val form = column().apply { setPadding(dp(18), dp(4), dp(18), dp(16)) }
     val dialog = palette.dialog(this).setTitle(R.string.toolbox)
-        .setView(ScrollView(this).apply { addView(form) })
+        .setView(scrolling(form))
         .setNegativeButton(android.R.string.cancel, null).create()
     form.item(label(getString(R.string.tools_guide), palette.minor, 13f))
     for ((section, examples) in sections) {

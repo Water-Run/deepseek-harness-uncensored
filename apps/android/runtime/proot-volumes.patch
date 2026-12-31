@@ -1,0 +1,543 @@
+diff --git a/src/extension/link2symlink/link2symlink.c b/src/extension/link2symlink/link2symlink.c
+index c3269de..12748f1 100644
+--- a/src/extension/link2symlink/link2symlink.c
++++ b/src/extension/link2symlink/link2symlink.c
+@@ -6,6 +6,7 @@
+ #include <sys/types.h> /* lstat(2), */
+ #include <sys/stat.h>  /* lstat(2), */
+ #include <sys/ptrace.h>/* PTRACE_SYSCALL, */
++#include <sys/file.h>  /* flock(2), LOCK_*, */
+ #include <errno.h>     /* E*, */
+ #include <limits.h>    /* PATH_MAX, */
+ #include <ctype.h>     /* isdigit, */
+@@ -133,77 +134,189 @@ static size_t fd_cache_index;
+  * redirects anything; it merely breaks the links of its own rootfs,
+  * since the descriptor still names the directory the paths spell out.
+  */
+-static char l2s_directory[PATH_MAX];
+-static size_t l2s_directory_length;
+-static int l2s_directory_fd = -1;
+-static bool l2s_directory_known;
++typedef struct {
++	char path[PATH_MAX];
++	size_t length;
++
++	/* What the files kept in this directory lie below: its parent
++	 * directory, or any path when it is the only one.  */
++	size_t volume_length;
++
++	int fd;
++} L2sDirectory;
+ 
+ /**
+- * Copy PROOT_L2S_DIR into @l2s_directory, without its trailing slashes
+- * so that a path can be matched against it by comparison.  This
+- * function returns false if no l2s directory is configured, in which
+- * case each intermediate is created next to the file it stands for and
+- * there is nothing here to protect: that path is canonicalized, hence
+- * already confined to the guest rootfs.
++ * PROOT_L2S_DIR may name several directories, separated with colons.
++ * Each one then stands for a volume, its parent directory: the files
++ * below this volume -- the innermost one when they are nested -- have
++ * their backing files kept there, and a hard link from a volume to
++ * another one fails with EXDEV, as between two file systems.  A tree
++ * bound from the host hence doesn't depend on the guest rootfs it is
++ * bound to, nor the other way around, and none of them depends on the
++ * directory a file got its first name in, that can be removed while the
++ * file still has other names.
+  */
+-static bool get_l2s_directory(void)
++#define MAX_L2S_DIRECTORIES 4
++
++static L2sDirectory l2s_directories[MAX_L2S_DIRECTORIES];
++static size_t nb_l2s_directories;
++static bool l2s_directories_known;
++
++/**
++ * Copy the paths of PROOT_L2S_DIR into @l2s_directories, without their
++ * trailing slashes so that a path can be matched against them by
++ * comparison.  This function returns false if no l2s directory is
++ * configured, in which case each intermediate is created next to the
++ * file it stands for and there is nothing here to protect: that path is
++ * canonicalized, hence already confined to the guest rootfs.
++ */
++static bool get_l2s_directories(void)
+ {
+ 	const char *value;
+-	size_t length;
++	const char *end;
++	size_t i;
+ 
+-	if (l2s_directory_known)
+-		return l2s_directory[0] != '\0';
++	if (l2s_directories_known)
++		return nb_l2s_directories != 0;
+ 
+-	l2s_directory_known = true;
++	l2s_directories_known = true;
+ 
+ 	value = getenv("PROOT_L2S_DIR");
+-	if (value == NULL || value[0] == '\0')
+-		return false;
++	while (value != NULL && value[0] != '\0') {
++		L2sDirectory *directory = &l2s_directories[nb_l2s_directories];
++		size_t length;
++
++		end = strchrnul(value, ':');
++		length = end - value;
++		while (length > 1 && value[length - 1] == '/')
++			length--;
++
++		if (length > 0 && length < PATH_MAX) {
++			if (nb_l2s_directories == MAX_L2S_DIRECTORIES) {
++				note(NULL, WARNING, USER, "PROOT_L2S_DIR: only the first %d directories are used",
++					MAX_L2S_DIRECTORIES);
++				break;
++			}
+ 
+-	length = strlen(value);
+-	if (length >= PATH_MAX)
+-		return false;
++			memcpy(directory->path, value, length);
++			directory->path[length] = '\0';
++			directory->length = length;
++			directory->fd = -1;
++			nb_l2s_directories++;
++		}
+ 
+-	while (length > 1 && value[length - 1] == '/')
+-		length--;
++		value = (*end == ':' ? end + 1 : end);
++	}
+ 
+-	memcpy(l2s_directory, value, length);
+-	l2s_directory[length] = '\0';
+-	l2s_directory_length = length;
++	for (i = 0; nb_l2s_directories > 1 && i < nb_l2s_directories; i++)
++		l2s_directories[i].volume_length = strrchr(l2s_directories[i].path, '/') - l2s_directories[i].path;
+ 
+-	return true;
++	return nb_l2s_directories != 0;
+ }
+ 
+ /**
+- * Answer a descriptor on the l2s directory, opening it on first use.
++ * Return the l2s directory of the volume the host path @path lies in,
++ * NULL if there's none, c.f. MAX_L2S_DIRECTORIES.
++ */
++static L2sDirectory *find_l2s_volume(const char *path)
++{
++	L2sDirectory *result = NULL;
++	size_t i;
++
++	if (!get_l2s_directories())
++		return NULL;
++
++	if (nb_l2s_directories == 1)
++		return &l2s_directories[0];
++
++	for (i = 0; i < nb_l2s_directories; i++) {
++		L2sDirectory *directory = &l2s_directories[i];
++
++		if (   strncmp(path, directory->path, directory->volume_length) == 0
++		    && path[directory->volume_length] == '/'
++		    && (result == NULL || directory->volume_length > result->volume_length))
++			result = directory;
++	}
++
++	return result;
++}
++
++/**
++ * Return the l2s directory the host path @path names an entry of, NULL
++ * if it lies directly in none of them.
++ */
++static L2sDirectory *find_l2s_directory(const char *path)
++{
++	size_t i;
++
++	if (!get_l2s_directories())
++		return NULL;
++
++	for (i = 0; i < nb_l2s_directories; i++) {
++		const char *base;
++
++		if (   strncmp(path, l2s_directories[i].path, l2s_directories[i].length) != 0
++		    || path[l2s_directories[i].length] != '/')
++			continue;
++
++		base = path + l2s_directories[i].length + 1;
++		if (base[0] != '\0' && strchr(base, '/') == NULL)
++			return &l2s_directories[i];
++	}
++
++	return NULL;
++}
++
++/**
++ * Answer a descriptor on the l2s @directory, opening it on first use.
+  * This function returns -errno if it can't be opened -- O_NOFOLLOW, so
+  * a symbolic link left under that name is a refusal and not something
+  * to follow.
+  */
+-static int open_l2s_directory(void)
++static int open_l2s_directory(L2sDirectory *directory)
+ {
+-	if (l2s_directory_fd >= 0)
+-		return l2s_directory_fd;
++	if (directory->fd >= 0)
++		return directory->fd;
+ 
+-	if (!get_l2s_directory())
+-		return -ENOENT;
+-
+-	l2s_directory_fd = open(l2s_directory,
+-				O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+-	if (l2s_directory_fd < 0)
++	directory->fd = open(directory->path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
++	if (directory->fd < 0)
+ 		return errno > 0 ? -errno : -ENOENT;
+ 
+-	return l2s_directory_fd;
++	return directory->fd;
++}
++
++/**
++ * Keep the other instances of PRoot from changing a chain until
++ * unlock_chains() is called: every session of a rootfs shares its l2s
++ * directories, and a link count is read, then written.  The first l2s
++ * directory stands for them all.
++ */
++static void lock_chains(void)
++{
++	int fd;
++
++	if (!get_l2s_directories())
++		return;
++
++	fd = open_l2s_directory(&l2s_directories[0]);
++	while (fd >= 0 && flock(fd, LOCK_EX) < 0 && errno == EINTR)
++		;
++}
++
++static void unlock_chains(void)
++{
++	if (nb_l2s_directories != 0 && l2s_directories[0].fd >= 0)
++		(void) flock(l2s_directories[0].fd, LOCK_UN);
+ }
+ 
+ /**
+  * Tell how @path has to be named.  On success *@dir_fd is a descriptor
+- * on the l2s directory and *@name is the entry in it, or *@dir_fd is -1
+- * and *@name is @path itself when @path doesn't lie directly in that
++ * on its l2s directory and *@name is the entry in it, or *@dir_fd is -1
++ * and *@name is @path itself when @path doesn't lie directly in such a
+  * directory -- no l2s directory configured, an intermediate created
+  * next to its file, or a chain some older version left elsewhere.
+  *
+- * This function returns -1 with errno set when @path *is* in the l2s
++ * This function returns -1 with errno set when @path *is* in an l2s
+  * directory but that directory can't be opened.  Falling back to the
+  * plain path there would defeat the whole point, since that is exactly
+  * the state a tracee arranges when it wants the operation to land
+@@ -211,31 +324,24 @@ static int open_l2s_directory(void)
+  */
+ static int l2s_entry(const char *path, int *dir_fd, const char **name)
+ {
+-	const char *base;
++	L2sDirectory *directory;
+ 	int fd;
+ 
+ 	*dir_fd = -1;
+ 	*name = path;
+ 
+-	if (!get_l2s_directory())
+-		return 0;
+-
+-	if (strncmp(path, l2s_directory, l2s_directory_length) != 0
+-	    || path[l2s_directory_length] != '/')
+-		return 0;
+-
+-	base = path + l2s_directory_length + 1;
+-	if (base[0] == '\0' || strchr(base, '/') != NULL)
++	directory = find_l2s_directory(path);
++	if (directory == NULL)
+ 		return 0;
+ 
+-	fd = open_l2s_directory();
++	fd = open_l2s_directory(directory);
+ 	if (fd < 0) {
+ 		errno = -fd;
+ 		return -1;
+ 	}
+ 
+ 	*dir_fd = fd;
+-	*name = base;
++	*name = path + directory->length + 1;
+ 
+ 	return 0;
+ }
+@@ -723,9 +829,7 @@ static void repair_chain_link(const char path[PATH_MAX], char target[PATH_MAX])
+ 	if (have_same_directory_name(path, target))
+ 		return;
+ 
+-	if (   get_l2s_directory()
+-	    && strncmp(target, l2s_directory, l2s_directory_length) == 0
+-	    && target[l2s_directory_length] == '/')
++	if (find_l2s_directory(target) != NULL)
+ 		return;
+ 
+ 	if (l2s_lstat(target, &statl) == 0 || (errno != ENOENT && errno != ENOTDIR))
+@@ -1300,6 +1404,7 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg link_target_sys
+ 	int link_count;
+ 	int first_link = 1;
+ 	int intermediate_suffix = 1;
++	L2sDirectory *directory;
+ 
+ 	/* Note: this path was already canonicalized.  */
+ 	size = read_string(tracee, original, peek_reg(tracee, CURRENT, sysarg), PATH_MAX);
+@@ -1320,6 +1425,10 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg link_target_sys
+ 	if (S_ISDIR(statl.st_mode))
+ 		return -EPERM;
+ 
++	/* The backing file belongs to the volume of its first name.  */
++	if (find_l2s_volume(original) != find_l2s_volume(link))
++		return -EXDEV;
++
+ 	/* Check if it is a symbolic link.  */
+ 	if (S_ISLNK(statl.st_mode)) {
+ 		/* get name */
+@@ -1366,37 +1475,39 @@ static int move_and_symlink_path(Tracee *tracee, Reg sysarg, Reg link_target_sys
+ 		else
+ 			name++;
+ 
+-		if (get_l2s_directory()) {
+-			/* "<l2s>/<PREFIX><name>" plus the four digits of the
+-			 * suffix and the ".0002" of the final file.  The
+-			 * bound used to be computed from the *directory* of
+-			 * @original, which says nothing about the length of
+-			 * the name appended here: a short directory and a
+-			 * long name passed it and then overran these
+-			 * buffers.  */
+-			if (l2s_directory_length + strlen(PREFIX) + strlen(name) + 11 >= PATH_MAX)
+-				return -ENAMETOOLONG;
+-
++		directory = find_l2s_volume(original);
++		if (directory != NULL) {
+ 			/* Ask for the descriptor here, so a directory that
+ 			 * can't be opened is reported with the reason it
+ 			 * can't -- ENOTDIR for the symbolic link a tracee
+ 			 * left under that name -- instead of surfacing as
+ 			 * whichever of the operations below fails first.  */
+-			status = open_l2s_directory();
++			status = open_l2s_directory(directory);
+ 			if (status < 0)
+ 				return status;
+ 
+-			strcpy(intermediate, l2s_directory);
+-			strcat(intermediate, "/");
++			/* "<l2s>/<PREFIX><name>-<inode>", plus the four digits
++			 * of the suffix and the count of the final file.  The
++			 * files of a whole volume are kept together, so their
++			 * name is not enough to tell them apart: all the
++			 * "__init__.py" of a package cache compete for the
++			 * same 9999 suffixes, tried one by one.  The inode of
++			 * a file is its own for as long as it exists.  The
++			 * name is only there for a human being to read, it is
++			 * cut to leave room for the rest.  */
++			status = snprintf(intermediate, PATH_MAX, "%s/%s%.200s-%llx", directory->path, PREFIX,
++					name, (unsigned long long) statl.st_ino);
++			if (status < 0 || status + 14 >= PATH_MAX)
++				return -ENAMETOOLONG;
+ 		} else {
+ 			if (strlen(PREFIX) + strlen(original) + 5 >= PATH_MAX)
+ 				return -ENAMETOOLONG;
+ 
+ 			strncpy(intermediate, original, strlen(original) - strlen(name));
+ 			intermediate[strlen(original) - strlen(name)] = '\0';
++			strcat(intermediate, PREFIX);
++			strcat(intermediate, name);
+ 		}
+-		strcat(intermediate, PREFIX);
+-		strcat(intermediate, name);
+ 	}
+ 
+ 	/* The names of the chain of this file are reserved for it: when
+@@ -1661,6 +1772,24 @@ static int get_chain(const char path[PATH_MAX], char chain[PATH_MAX], bool symli
+ 	return 0;
+ }
+ 
++/**
++ * Tell whether the host path @path can't be renamed to another volume,
++ * c.f. MAX_L2S_DIRECTORIES: the backing file of a faked hard link stays
++ * in the volume of its first name, and a directory may contain such
++ * links.
++ */
++static bool is_bound_to_volume(const char path[PATH_MAX])
++{
++	char intermediate[PATH_MAX];
++	struct stat statl;
++
++	if (lstat(path, &statl) < 0)
++		return false;
++
++	return S_ISDIR(statl.st_mode)
++		|| (S_ISLNK(statl.st_mode) && read_faked_hard_link(path, intermediate) == 0);
++}
++
+ /**
+  * Prepare the rename(2) of the path @old_sysarg names to the one
+  * @new_sysarg names, with the renameat2(2) @flags.  This function
+@@ -1687,6 +1816,12 @@ static int prepare_rename(Extension *extension, Reg old_sysarg, Reg new_sysarg,
+ 	if (status < 0)
+ 		return status;
+ 
++	/* mv(1) and the like then copy it, as between file systems.  */
++	if (   find_l2s_volume(old_path) != find_l2s_volume(new_path)
++	    && (is_bound_to_volume(old_path)
++		|| ((flags & RENAME_EXCHANGE) != 0 && is_bound_to_volume(new_path))))
++		return -EXDEV;
++
+ 	/* The files of a chain have to stay where the names of their
+ 	 * file point to: moving one away, or replacing it, left all
+ 	 * these names dangling.  The tracee reaches them only by their
+@@ -1840,8 +1975,10 @@ static void forget_removed_link(Extension *extension)
+ 	if ((int) peek_reg(tracee, CURRENT, SYSARG_RESULT) == 0
+ 	    && (my_readlink(config->removed_link, value) < 0
+ 		|| strcmp(value, config->removed_intermediate) != 0)) {
++		lock_chains();
+ 		status = decrement_removed_link_count(tracee, config->removed_link,
+ 						      config->removed_intermediate);
++		unlock_chains();
+ 		if (status < 0)
+ 			VERBOSE(tracee, 1, "link2symlink: can't decrement the link count of \"%s\", status=%d",
+ 				config->removed_link, status);
+@@ -2128,15 +2265,17 @@ static int remove_internal_files(Tracee *tracee, const char path[PATH_MAX])
+ 	DIR *directory;
+ 	int status;
+ 
+-	/* The one PRoot uses, whatever its name is now.  */
+-	if (   get_l2s_directory()
+-	    && stat(path, &statd) == 0
+-	    && (l2s_directory_fd >= 0
+-		? fstat(l2s_directory_fd, &statl) == 0
+-		: stat(l2s_directory, &statl) == 0)
+-	    && statd.st_dev == statl.st_dev
+-	    && statd.st_ino == statl.st_ino)
+-		return -ENOTEMPTY;
++	/* The ones PRoot uses, whatever their name is now.  */
++	if (get_l2s_directories() && stat(path, &statd) == 0) {
++		for (i = 0; i < nb_l2s_directories; i++) {
++			if (   (l2s_directories[i].fd >= 0
++				? fstat(l2s_directories[i].fd, &statl) == 0
++				: stat(l2s_directories[i].path, &statl) == 0)
++			    && statd.st_dev == statl.st_dev
++			    && statd.st_ino == statl.st_ino)
++				return -ENOTEMPTY;
++		}
++	}
+ 
+ 	directory = opendir(path);
+ 	if (directory == NULL && errno == EACCES) {
+@@ -3017,7 +3156,9 @@ int link2symlink_callback(Extension *extension, ExtensionEvent event,
+ 			 *     int symlink(const char *oldpath, const char *newpath);
+ 			 */
+ 
++			lock_chains();
+ 			status = move_and_symlink_path(tracee, SYSARG_1, SYSARG_2);
++			unlock_chains();
+ 			if (status < 0)
+ 				return status;
+ 
+@@ -3054,7 +3195,9 @@ int link2symlink_callback(Extension *extension, ExtensionEvent event,
+ 			 *   newdirfd + newpath -> newpath
+ 			 */
+ 
++			lock_chains();
+ 			status = move_and_symlink_path(tracee, SYSARG_2, SYSARG_4);
++			unlock_chains();
+ 			if (status < 0)
+ 				return status;
+ 
+diff --git a/src/path/glue.c b/src/path/glue.c
+index 816a339..20a61c0 100644
+--- a/src/path/glue.c
++++ b/src/path/glue.c
+@@ -37,53 +37,6 @@
+ 
+ #include "compat.h"
+ 
+-/**
+- * Remove @path if it is empty only.
+- *
+- * Note: this is a Talloc destructor.
+- */
+-static int remove_placeholder(char *path)
+-{
+-	struct stat statl;
+-	int status;
+-
+-	status = lstat(path, &statl);
+-	if (status)
+-		return 0; /* Not fatal.  */
+-
+-	if (!S_ISDIR(statl.st_mode)) {
+-		if (statl.st_size != 0)
+-			return 0; /* Not fatal.  */
+-		status = unlink(path);
+-	}
+-	else
+-		status = rmdir(path);
+-	if (status)
+-		return 0; /* Not fatal.  */
+-
+-	return 0;
+-}
+-
+-/**
+- * Attach a copy of @path to the autofree context, and set its
+- * destructor to remove_placeholder().
+- */
+-static void set_placeholder_destructor(const char *path)
+-{
+-	TALLOC_CTX *autofreed;
+-	char *placeholder;
+-
+-	autofreed = talloc_autofree_context();
+-	if (autofreed == NULL)
+-		return;
+-
+-	placeholder = talloc_strdup(autofreed, path);
+-	if (placeholder == NULL)
+-		return;
+-
+-	talloc_set_destructor(placeholder, remove_placeholder);
+-}
+-
+ /**
+  * Build in a temporary filesystem the glue between the guest part and
+  * the host part of the @binding_path.  This function returns the type
+@@ -135,7 +88,7 @@ mode_t build_glue(Tracee *tracee, const char *guest_path, char host_path[PATH_MA
+ 	 * to know its type at this stage.  */
+ 	if (IS_FINAL(finality)) {
+ 		type = tracee->glue_type;
+-		mode = (belongs_to_gluefs ? 0777 : 0);
++		mode = 0777;
+ 	}
+ 	else {
+ 		type = S_IFDIR;
+@@ -152,10 +105,10 @@ mode_t build_glue(Tracee *tracee, const char *guest_path, char host_path[PATH_MA
+ 	else /* S_IFREG, S_IFCHR, S_IFBLK, S_IFIFO or S_IFSOCK.  */
+ 		status = mknod(host_path, mode | type, 0);
+ 
+-	/* Remove placeholders from the guest rootfs once PRoot is
+-	 * terminated.  */
+-	if (status >= 0 && !belongs_to_gluefs)
+-		set_placeholder_destructor(host_path);
++	/* Placeholders in the guest rootfs stay.  Another PRoot may have
++	 * started since and rely on them: removing them here would take
++	 * its binding away.  They are ordinary entries, so that a binding
++	 * can be nested in another and the rootfs can be archived.  */
+ 
+ 	/* Nothing else to do if the path already exists or if it is
+ 	 * the final component since it will be pointed to by the

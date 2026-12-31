@@ -196,7 +196,9 @@ pnpm run test:android:device -- --serial emulator-5596
 <details>
 <summary>What the build script does</summary>
 
-[prepare.py](runtime/prepare.py) downloads and verifies [PRoot and the other startup components](runtime/termux.lock), the [Fedora base image](runtime/fedora.py) and the [RPM packages](runtime/fedora.lock) from pinned lists. It then cross-compiles the pseudoterminal and file lock, and checks 16 KiB page alignment and `GNU_RELRO`. Set `DSHU_ANDROID_CACHE` to reuse downloads. If you have already prepared the same ABI and changed only Web or Host code, you can add `--host-only`.
+[prepare.py](runtime/prepare.py) downloads and verifies the [startup components](runtime/termux.lock), the [Fedora base image](runtime/fedora.py) and the [RPM packages](runtime/fedora.lock) from pinned lists. It then compiles a [patched PRoot](runtime/proot.py), the pseudoterminal and the file lock from source, and checks 16 KiB page alignment and `GNU_RELRO`. Set `DSHU_ANDROID_CACHE` to reuse downloads. If you have already prepared the same ABI and changed only Web or Host code, you can add `--host-only`.
+
+[locks.py](runtime/locks.py) lists available Fedora and Termux updates and checks their dependencies. Add `--write` to rewrite both lists. Termux deletes old versions, so run it first when a download returns 404. The update steps are in the [runtime maintenance notes](../../.agents/requirements/2026-12-31-android-runtime.md#跟进-fedora).
 
 </details>
 
@@ -204,6 +206,7 @@ pnpm run test:android:device -- --serial emulator-5596
 ## Limitations
 
 - **It is not a virtual machine**: PRoot shares the Android kernel and the app's permissions. There is no full `systemd`, and you cannot load kernel modules or run Docker. Do not use it to isolate untrusted programs.
+- **Phone kernels are restricted**: ports below 1024 cannot be used. AddressSanitizer and similar tools do not run on most phones; use `valgrind` instead.
 - **Heavy file access is slower**: installing dependencies or walking a large repository takes longer than on a computer. Kernels older than Linux 4.8 also need a slower compatibility method.
 - **Some desktop features are missing**: Computer Use, Landlock, Frida and the Kuna decompiler do not support Android.
 - **The system WebView must be recent enough**: if it is too old, Develop cannot open and the app asks you to update it. Files and Terminal still work.

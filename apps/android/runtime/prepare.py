@@ -12,6 +12,7 @@ import bootstrap
 import fedora
 import host
 import native
+import proot
 from sources import ABIS, ANDROID, GENERATED, ROOT, common_sources, digest
 
 
@@ -21,7 +22,7 @@ def verify_archive(path, abi):
         names = set()
         executables = set()
         links = False
-        local_links = False
+        adapted = set()
         for entry in payload.infolist():
             kind, name = entry.filename.split("/", 1)
             if kind not in ("x", "f", "l") or name in names or (links and kind != "l"):
@@ -35,11 +36,13 @@ def verify_archive(path, abi):
             native.check_elf(abi, name, data, guest=path.stem == "host")
             if path.stem == "usr" and b"/data/data/com.termux/" in data:
                 raise ValueError("Unrelocated prefix: " + name)
-            if name.endswith(bootstrap.SESSION_PREPARE):
-                local_links = b'DSHU_LOCAL_LINKS' in data
+            changes = bootstrap.additions(name).items()
+            if (name == "bin/proot" and proot.MARKER in data) or (
+                    changes and all(line + addition in data for line, addition in changes)):
+                adapted.add(name)
         if path.stem == "usr":
-            if not local_links:
-                raise ValueError("Rebuild the Android bootstrap for portable home storage")
+            if len(adapted) != 1 + len(bootstrap.ADDITIONS):
+                raise ValueError("Rebuild the Android bootstrap with DSHU's PRoot and PRoot Distro changes")
             if any(name.startswith("var/lib/proot-distro/") for name in names):
                 raise ValueError("The APK must not install a distribution")
             for license_name in ("GPL-3.0", "LGPL-2.1", "Apache-2.0"):

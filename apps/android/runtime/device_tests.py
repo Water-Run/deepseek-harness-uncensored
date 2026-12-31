@@ -31,9 +31,17 @@ def main() -> int:
     adb = ["adb", "-s", serial, "shell"]
     if subprocess.check_output([*adb, "getprop", "ro.kernel.qemu"], text=True).strip() != "1":
         parser.error("Use a dedicated emulator. The tests replace and restore application data.")
-    result = subprocess.run([*adb, "am", "instrument", "-w", "-r",
-                             "com.dshuai.test/androidx.test.runner.AndroidJUnitRunner"],
-                            stdout=subprocess.PIPE, encoding="utf-8", errors="replace")
+    # Layout tests check where animations end. An emulator that was never configured reports null.
+    scale = ["settings", "get", "global", "animator_duration_scale"]
+    before = subprocess.check_output([*adb, *scale], text=True).strip()
+    subprocess.run([*adb, "settings", "put", "global", "animator_duration_scale", "0"], check=True)
+    try:
+        result = subprocess.run([*adb, "am", "instrument", "-w", "-r",
+                                 "com.dshuai.test/androidx.test.runner.AndroidJUnitRunner"],
+                                stdout=subprocess.PIPE, encoding="utf-8", errors="replace")
+    finally:
+        subprocess.run([*adb, "settings", "put", "global", "animator_duration_scale",
+                        "1" if before == "null" else before], check=True)
     print(result.stdout, end="")
     if result.returncode:
         return result.returncode

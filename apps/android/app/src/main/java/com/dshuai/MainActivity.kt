@@ -714,7 +714,7 @@ class MainActivity : ComponentActivity() {
         )
         palette.dialog(this)
             .setTitle(R.string.shortcuts)
-            .setView(android.widget.ScrollView(this).apply { addView(body) })
+            .setView(scrolling(body))
             .setPositiveButton(android.R.string.ok, null)
             .show()
     }
@@ -909,7 +909,7 @@ class MainActivity : ComponentActivity() {
                 showNotice("Node.js") { assets.open("node-packages.txt").bufferedReader().use { it.readText() } }
             })
         }
-        palette.dialog(this).setTitle(R.string.product).setView(android.widget.ScrollView(this).apply { addView(actions) })
+        palette.dialog(this).setTitle(R.string.product).setView(scrolling(actions))
             .setPositiveButton(android.R.string.ok, null).show()
     }
 
