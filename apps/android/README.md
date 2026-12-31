@@ -156,7 +156,7 @@ pnpm run build:check
 The candidate APK is written to `apps/android/app/build/outputs/apk/candidate/app-candidate.apk` and signed with this computer's Android debug key. Published APKs are for sideloading and use a self-signed certificate issued to `WaterRun`. No store or third-party certificate is needed:
 
 ```sh
-export DSHU_ANDROID_KEYSTORE="$HOME/.dshu-signing/android.p12"
+export DSHU_ANDROID_KEYSTORE="$HOME/.dshu-signing/dshu-android-release.p12"
 export DSHU_ANDROID_KEY_ALIAS=dshu
 export DSHU_ANDROID_KEYSTORE_PASSWORD='<your password>'
 export DSHU_ANDROID_KEY_PASSWORD="$DSHU_ANDROID_KEYSTORE_PASSWORD"
@@ -169,7 +169,13 @@ keytool -genkeypair -storetype PKCS12 -keystore "$DSHU_ANDROID_KEYSTORE" -storep
 python apps/android/runtime/prepare.py --release
 ```
 
-Sign every later version with the same `android.p12`. An APK built with a different signing key cannot be installed over an existing build, so back up that file and its password outside the repository and never commit them.
+Sign every later version with the same `dshu-android-release.p12`. An APK built with a different signing key cannot be installed over an existing build, so back up that file and its password separately outside the repository and never commit them. Since `2026.12.31.0`, the SHA-256 fingerprint of the official signing certificate is:
+
+```text
+31245e837aaab45a9e7bbf09445747c7fc3d4ba9679490e0e022571f600b0314
+```
+
+Check it with `apksigner verify --print-certs app-release.apk` before publishing, and do not publish an APK whose fingerprint differs. Version numbers only ever increase.
 
 <details>
 <summary>Running the device tests on an emulator</summary>

@@ -156,7 +156,7 @@ pnpm run build:check
 候选 APK 生成在 `apps/android/app/build/outputs/apk/candidate/app-candidate.apk`，使用本机的 Android 调试密钥签名。公开发布的 APK 供旁载安装，使用署名 `WaterRun` 的自签名证书，不需要应用商店或第三方颁发的证书。密钥只在第一次发布前生成一次，构建命令每次发布都要执行：
 
 ```sh
-export DSHU_ANDROID_KEYSTORE="$HOME/.dshu-signing/android.p12"
+export DSHU_ANDROID_KEYSTORE="$HOME/.dshu-signing/dshu-android-release.p12"
 export DSHU_ANDROID_KEY_ALIAS=dshu
 export DSHU_ANDROID_KEYSTORE_PASSWORD='<your password>'
 export DSHU_ANDROID_KEY_PASSWORD="$DSHU_ANDROID_KEYSTORE_PASSWORD"
@@ -169,7 +169,13 @@ keytool -genkeypair -storetype PKCS12 -keystore "$DSHU_ANDROID_KEYSTORE" -storep
 python apps/android/runtime/prepare.py --release
 ```
 
-以后每个版本都用同一个 `android.p12`。签名不同的安装包不能直接覆盖安装，请把该文件和密码备份到仓库之外，不要提交。
+以后每个版本都用同一个 `dshu-android-release.p12`。签名不同的安装包不能直接覆盖安装，请把该文件和密码分开备份到仓库之外，不要提交。从 `2026.12.31.0` 起，官方安装包的证书 SHA-256 指纹固定为：
+
+```text
+31245e837aaab45a9e7bbf09445747c7fc3d4ba9679490e0e022571f600b0314
+```
+
+发布前用 `apksigner verify --print-certs app-release.apk` 核对，指纹不同就不能发布。版本号只增不减。
 
 <details>
 <summary>在模拟器上运行设备测试</summary>
