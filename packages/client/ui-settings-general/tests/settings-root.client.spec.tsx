@@ -548,7 +548,7 @@ describe('SettingsPanel navigation', () => {
   it('renders an empty content column and focuses the title when the ledger is empty', () => {
     const { renderSlot } = mount({ rows: [] })
     openPanel()
-    expect(document.activeElement).toBe(screen.getByText('Settings Title'))
+    expect(document.activeElement).toBe(screen.getByText('Settings Title').closest('[data-modal-autofocus]'))
     expect(screen.getByRole('dialog')).toBeTruthy()
     const sectionCalls = renderSlot.mock.calls.filter(c => c[0] === 'settings.section')
     expect(sectionCalls).toHaveLength(0)
@@ -648,6 +648,15 @@ describe('SettingsPanel mobile master-detail navigation', () => {
   }
 
   afterEach(() => { vi.unstubAllGlobals() })
+
+  it('names the dialog by the visible title alone, without the back control beside it', () => {
+    stubNarrowMedia(true)
+    mount()
+    openPanel()
+    expect(screen.getByRole('dialog', { name: 'Settings Title' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Models' }))
+    expect(screen.getByRole('dialog', { name: 'Models' })).toBeTruthy()
+  })
 
   it('starts on the vertical category list, pushes detail on tap, pops to list on first Escape, and adapts live to wide screens', () => {
     const media = stubNarrowMedia(true)

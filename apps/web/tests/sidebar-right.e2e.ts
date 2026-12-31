@@ -97,7 +97,10 @@ async function holdPanelSlide(panel: Locator) {
     const state = { animation: null as Animation | null, columnsAtStart: '', dispose: () => { controller.abort() } }
     node.addEventListener('transitionrun', (event) => {
       const target = event.target
-      if (!(target instanceof Element) || !target.matches('[data-dockkit-host="dock"]')
+      // A phone slides the whole page below its title bar; every other layout slides the docked host.
+      const slides = target instanceof HTMLElement && (node.hasAttribute('data-mobile-rightbar')
+        ? target.parentElement === node && target.tagName !== 'HEADER' : target.matches('[data-dockkit-host="dock"]'))
+      if (!slides
         || (event as TransitionEvent).propertyName !== 'transform') return
       const frame = node.closest('[style*="grid-template-columns"]')
       if (frame === null) throw new Error('panel frame is unavailable')
@@ -112,6 +115,11 @@ async function holdPanelSlide(panel: Locator) {
     }, { signal: controller.signal })
     return state
   })
+}
+
+/** The control that collapses the panel: a phone's back button, or the strip's toggle where the panel keeps its strip. */
+function collapseOf(column: Locator): Locator {
+  return column.locator('[data-sidebar-right-mobile-back], [data-sidebar-right-toggle]').filter({ visible: true })
 }
 
 /** The conversation header's expand control, visible only while collapsed. */
@@ -237,8 +245,9 @@ async function expectTitleAlignment(title: Locator): Promise<void> {
  * A rendered width, read once the frame's track transition has settled.
  *
  * The frame eases its grid tracks, so a single sample taken right after a
- * gesture reports a frame of the animation. Column arithmetic is only exact at
- * rest, so this samples until three consecutive readings agree.
+ * gesture reports a frame of the animation, and a busy page starts to move some
+ * frames late. Column arithmetic is only exact at rest, so this samples until
+ * the readings agree for 400ms.
  */
 async function width(locator: Locator): Promise<number> {
   let last = Number.NaN
@@ -247,7 +256,7 @@ async function width(locator: Locator): Promise<number> {
     // Layout width, not the visible box: a zero-width track is still an answer.
     const now = Math.round(await locator.evaluate(node => node.getBoundingClientRect().width))
     steady = now === last ? steady + 1 : 0
-    if (steady === 2) return now
+    if (steady === 8) return now
     last = now
     await locator.page().waitForTimeout(50)
   }
@@ -305,12 +314,17 @@ async function readStrip(root: Locator): Promise<StripReading> {
   })
 }
 
-/** Wait until a glide of the chip box is over. */
+/**
+ * Wait until a glide of the chip box is over. A busy page starts it some frames
+ * after the selection, so rest is half a second without movement.
+ */
 async function stripAtRest(root: Locator): Promise<StripReading> {
   let previous = Number.NaN
-  for (let attempt = 0; attempt < 80; attempt += 1) {
+  let still = 0
+  for (let attempt = 0; attempt < 160; attempt += 1) {
     const current = await readStrip(root)
-    if (Math.abs(current.scrollLeft - previous) < 0.01) return current
+    still = Math.abs(current.scrollLeft - previous) < 0.01 ? still + 1 : 0
+    if (still === 8) return current
     previous = current.scrollLeft
     await root.page().waitForTimeout(60)
   }
@@ -767,7 +781,7 @@ describe('web e2e: shipped right Sidebar', () => {
         const title = mobilePage.locator('[class*="titleCluster"]').first()
         const utilities = mobilePage.locator('[class*="headerUtilities"]').first()
         await expect.poll(() => panel.getAttribute('data-sidebar-right-panel')).toBe('fullscreen')
-        await column.locator('[data-sidebar-right-toggle]').tap()
+        await collapseOf(column).tap()
         await panel.evaluate(async (node) => {
           await Promise.allSettled(node.getAnimations({ subtree: true })
             .filter(animation => animation.timeline instanceof DocumentTimeline)
@@ -785,7 +799,7 @@ describe('web e2e: shipped right Sidebar', () => {
           for (const opening of [true, false]) {
             const held = await holdPanelSlide(panel)
             try {
-              await (opening ? expandOf(mobilePage) : column.locator('[data-sidebar-right-toggle]')).tap()
+              await (opening ? expandOf(mobilePage) : collapseOf(column)).tap()
               await expect.poll(() => held.evaluate(state => state.animation?.playState)).toBe('paused')
               const progress = await held.evaluate(state => state.animation?.effect?.getComputedTiming().progress)
               expect(progress).toBeGreaterThan(0)

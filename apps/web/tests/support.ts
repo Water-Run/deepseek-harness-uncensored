@@ -531,8 +531,9 @@ export async function openSettings(page: Page, locale: 'en' | 'zh' | 'ja'): Prom
  * @returns The visible manager page within Settings.
  */
 export async function openPluginManager(page: Page, locale: 'en' | 'zh'): Promise<Locator> {
-  const labels = locale === 'en' ? { settings: 'Settings', plugins: 'Plugins' } : { settings: '设置', plugins: '插件' }
-  const dialog = page.getByRole('dialog', { name: labels.settings, exact: true })
+  const labels = { plugins: locale === 'en' ? 'Plugins' : '插件' }
+  // A narrow Settings page takes the name of the section it shows, so follow the panel itself.
+  const dialog = page.locator('[data-shortcut-modal="settings"][role="dialog"]')
   if (!await dialog.isVisible()) await openSettings(page, locale)
   await dialog.getByRole('button', { name: labels.plugins, exact: true }).click()
   const managerTab = dialog.getByRole('tab', { name: labels.plugins, exact: true })

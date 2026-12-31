@@ -338,7 +338,7 @@ it('overlays the conversation and closes after navigation without losing its sid
       await menu.waitFor({ state: 'hidden' })
       await expect.poll(() => selectedRow.getByLabel('Pinned', { exact: true }).count()).toBe(0)
       await openPluginManager(page, 'en')
-      expect(await page.getByRole('dialog', { name: 'Settings', exact: true }).isVisible()).toBe(true)
+      expect(await page.getByRole('dialog', { name: 'Plugins', exact: true }).isVisible()).toBe(true)
       const pluginPanel = page.locator('[data-plugin-panel]')
       await pluginPanel.waitFor()
       for (const width of [390, 767, 768]) {
@@ -445,6 +445,8 @@ it('overlays the conversation and closes after navigation without losing its sid
       await page.getByRole('menuitem', { name: 'Settings', exact: true }).tap()
       const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
       await settings.waitFor()
+      // The page slides in from the right edge.
+      await expect.poll(async () => (await settings.boundingBox())?.x).toBe(0)
       const settingsBox = (await settings.boundingBox())!
       expect(settingsBox.x).toBeGreaterThanOrEqual(0)
       expect(settingsBox.y).toBeGreaterThanOrEqual(0)
@@ -759,7 +761,7 @@ it('shows a fixed footer-action popover past the sidebar column and the open dra
       const reach = () => popover.evaluate((panel) => {
         const edge = panel.closest('[data-slot="sidebar"]')!.parentElement!.getBoundingClientRect().right
         const box = panel.getBoundingClientRect()
-        const hit = document.elementFromPoint((edge + box.right) / 2, box.top + box.height / 2)
+        const hit = document.elementFromPoint((edge + Math.min(box.right, window.innerWidth)) / 2, box.top + box.height / 2)
         return { overhang: box.right - edge, shown: hit !== null && panel.contains(hit) }
       })
       await trigger.click()

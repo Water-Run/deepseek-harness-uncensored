@@ -16,7 +16,7 @@ function fixture(overrides: Partial<WebTerminalInfo> = {}) {
   const output = new PassThrough()
   const outcome = Promise.withResolvers<SubprocessOutcome>()
   const handle = {
-    pid: 123, output, done: outcome.promise, write: vi.fn(async () => {}), resize: vi.fn(async () => {}),
+    pid: 123, output, done: outcome.promise, write: vi.fn(async (_data: string) => {}), resize: vi.fn(async () => {}),
     inspectActivity: async () => ({ state: 'unknown' as const, revision: 0 }),
     inspectForeground: async (): ReturnType<SubprocessTerminalHandle['inspectForeground']> => undefined, signalForeground: async () => 123,
     terminate: vi.fn(async () => { output.end(); outcome.resolve({ exitCode: 0, signal: null }) }),
@@ -333,6 +333,23 @@ it('preserves the current controller when a queued attachment is cancelled durin
 
 describe('agent access', () => {
   const agentInfo = { origin: 'agent', control: 'agent', sandboxMode: 'workspace-write' } as const
+
+  it('answers terminal queries only while no attachment controls the input', async () => {
+    const { terminal, output, handle } = fixture()
+    output.write(Buffer.from('\x1b[c'))
+    await expect.poll(() => handle.write.mock.calls).toEqual([['\x1b[?1;2c']])
+
+    const view = await attach(terminal)
+    output.write(Buffer.from('\x1b[c'))
+    expect(await readFrame(view.iterator)).toMatchObject({ type: 'output', data: '\x1b[c' })
+    expect(handle.write).toHaveBeenCalledOnce()
+
+    view.controller.abort()
+    await view.iterator.return?.()
+    handle.write.mockRejectedValueOnce(new Error('process exited'))
+    output.write(Buffer.from('ab\x1b[6n'))
+    await expect.poll(() => handle.write.mock.calls.at(-1)).toEqual(['\x1b[1;3R'])
+  })
 
   it('passes control to the person on typed input and not on terminal-protocol replies', async () => {
     const { terminal, handle } = fixture(agentInfo)

@@ -7,13 +7,17 @@ import { Menu } from '../src/client/Menu.tsx'
 
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
-it.each(['inert', 'hidden'].flatMap(attribute => [false, true].map(contextual => ({ attribute, contextual }))))(
-  'closes when the retained anchor becomes $attribute with contextual=$contextual', async ({ attribute, contextual }) => {
+it.each(['inert', 'hidden'].flatMap(attribute => [
+  { attribute, contextual: false, point: undefined },
+  { attribute, contextual: true, point: undefined },
+  { attribute, contextual: true, point: { x: 200, y: 20 } },
+]))(
+  'closes when the retained anchor becomes $attribute with contextual=$contextual at $point', async ({ attribute, contextual, point }) => {
     function Fixture() {
       const [open, setOpen] = useState(true)
       const trigger = useRef<HTMLButtonElement>(null)
       const menu = <Menu open={open} onClose={() => { setOpen(false) }} portal contextual={contextual}
-        returnFocus={contextual ? () => trigger.current : undefined}
+        returnFocus={contextual ? () => trigger.current : undefined} anchorPoint={point}
         anchor={contextual ? null : <button>Open</button>} items={[{ id: 'copy', label: 'Copy' }]} />
       return <><div data-testid="owner">{contextual ? <button ref={trigger}>Open</button> : menu}</div>
         {contextual && menu}</>

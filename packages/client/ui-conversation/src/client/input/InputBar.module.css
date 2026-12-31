@@ -333,6 +333,14 @@
   line-clamp: 2;
 }
 
+/* A phone held sideways leaves under 300px for the page, and the rows below the
+   card would cover the whole transcript. The `+` menu holds the same shortcuts;
+   the Costs view holds the same readings. */
+@media (pointer: coarse) and (max-height: 480px) and (min-width: 601px) {
+  .shortcuts,
+  .root:not(.hero) > .dock { display: none; }
+}
+
 @media (pointer: coarse) and (max-height: 220px) {
   .card { gap: 2px; padding-top: 4px; }
   .root .input { min-height: 28px; }

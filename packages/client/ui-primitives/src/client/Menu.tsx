@@ -347,17 +347,19 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
     return () => { element.style.setProperty('anchor-name', previous, priority) }
   })
   useEffect(() => {
-    if (!open || !portal || exiting !== undefined || anchorPoint !== undefined) return
+    if (!open || !portal || exiting !== undefined) return
     const currentAnchor = (): HTMLElement | null => returnFocus?.() ?? (anchorRef === undefined ? rootRef.current : anchorRef.current)
     const element = currentAnchor()
     if (element === null) return
     let dismissed = false
-    const visibility = mobileSheet || typeof IntersectionObserver === 'undefined' ? undefined : new IntersectionObserver((entries) => {
+    // A menu placed at a point stays where it was opened when its control scrolls away.
+    const tracksScroll = !mobileSheet && anchorPoint === undefined && typeof IntersectionObserver !== 'undefined'
+    const visibility = tracksScroll ? new IntersectionObserver((entries) => {
       const last = entries.at(-1)
       if (dismissed || last?.target !== element || last.isIntersecting || currentAnchor() !== element) return
       dismissed = true
       close.current()
-    })
+    }) : undefined
     visibility?.observe(element)
     const check = (): void => {
       const current = currentAnchor()

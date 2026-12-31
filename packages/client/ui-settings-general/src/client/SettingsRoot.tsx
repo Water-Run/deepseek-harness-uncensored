@@ -175,7 +175,6 @@ function SettingsPanel({ open, rows, renderSlot, renderFactorySlot, activeId, on
             navigation and the active section the second. */}
         <div
           className={clsx(css.navTitle, mobileMode && css.navTitleWithBack)}
-          id={titleId}
           tabIndex={-1}
           data-modal-autofocus={active === undefined || inMobileList ? '' : undefined}
         >
@@ -197,8 +196,8 @@ function SettingsPanel({ open, rows, renderSlot, renderFactorySlot, activeId, on
             </button>
           )}
           {inMobileDetail && activeRow !== undefined
-            ? <span key={`title:${activeRow.id}`} className={css.navTitleText}>{activeRow.label}</span>
-            : renderSlot('settings.header', {})}
+            ? <span key={`title:${activeRow.id}`} id={titleId} className={css.navTitleText}>{activeRow.label}</span>
+            : <span id={titleId}>{renderSlot('settings.header', {})}</span>}
         </div>
         {!inMobileDetail && (
           <nav className={css.nav} data-nav-enter={mobileMasterDetail && navDirection === 'back' ? 'back' : undefined}>

@@ -56,6 +56,12 @@ export class BrowserTerminal {
     this.screen = new Terminal({ cols: info.cols, rows: info.rows, scrollback, allowProposedApi: true })
     this.serializer = new SerializeAddon()
     this.screen.loadAddon(this.serializer)
+    // Programs ask the terminal about itself at startup, and fish waits ten seconds for the answer. The
+    // attachment that controls input answers for its own emulator; until there is one, this screen does.
+    this.screen.onData((reply) => {
+      if (this.controller !== undefined) return
+      this.handle.write(reply).catch(() => { /* The process ended before it read the answer. */ })
+    })
     this.drained = this.consume()
   }
 
