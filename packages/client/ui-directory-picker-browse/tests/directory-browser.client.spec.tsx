@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MOBILE_SHEET_QUERY } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
   DirectoryBrowser, type DirectoryBrowserCreate, type DirectoryBrowserLabels, type DirectoryBrowserListing,
 } from '../src/client/DirectoryBrowser.tsx'
@@ -1823,5 +1824,23 @@ describe('DirectoryBrowser', () => {
     await waitFor(() => { expect(screen.getByRole('listitem').textContent).toBe('Documents') })
     expect(columns()).toHaveLength(1)
     expect(b.listDirectory).toHaveBeenLastCalledWith(undefined, expect.any(AbortSignal))
+  })
+
+  it('renders only Modal\'s single drag handle when presented as a mobile bottom sheet', async () => {
+    vi.stubGlobal('matchMedia', vi.fn((query: string) => ({
+      media: query,
+      matches: query === MOBILE_SHEET_QUERY,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })))
+    try {
+      mount()
+      const dialog = screen.getByRole('dialog', { name: 'browser.title' })
+      await waitFor(() => { expect(screen.getByRole('listitem')).toBeTruthy() })
+      expect(dialog.querySelectorAll('[data-sheet-drag]')).toHaveLength(1)
+      expect(dialog.querySelectorAll('[class*="sheetHandle"]')).toHaveLength(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

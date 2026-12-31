@@ -6,7 +6,8 @@
  * answers every query with fixed matches, or leaves a query open.
  */
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { act, cleanup, fireEvent, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { MOBILE_SHEET_QUERY } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { sessionFileAddress } from '@deepseek-ai/dsh-util-workspace-path'
 import { zh } from '../src/client/locales.ts'
 import { defaultRules, enabledPaths } from '../src/client/search-rules.ts'
@@ -674,5 +675,22 @@ describe('the keyboard', () => {
     h.remount()
     await act(async () => { await Promise.resolve() })
     expect(document.activeElement).toBe(document.body)
+  })
+
+  it('presents search settings in a mobile bottom sheet with a single drag handle', async () => {
+    const h = mountNavigator('sidebar://files')
+    await shown(h)
+    vi.stubGlobal('matchMedia', vi.fn((query: string) => ({
+      media: query,
+      matches: query === MOBILE_SHEET_QUERY,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })))
+    act(() => { fireEvent.click(settingsButton(h)) })
+    const sheet = screen.getByRole('dialog', { name: zh['settings.title'] })
+    expect(sheet.querySelectorAll('[data-sheet-drag]')).toHaveLength(1)
+    expect(sheet.querySelectorAll('[class*="sheetHandle"], [class*="SheetHandle"]')).toHaveLength(1)
+    act(() => { fireEvent.keyDown(document, { key: 'Escape' }) })
+    expect(screen.queryByRole('dialog', { name: zh['settings.title'] })).toBeNull()
   })
 })

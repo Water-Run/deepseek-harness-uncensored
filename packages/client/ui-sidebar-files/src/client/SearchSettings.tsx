@@ -127,7 +127,6 @@ function SearchSettingsBody({ rules, respectGitignore, onRespectGitignore, trigg
         onClose(false)
       }}
     >
-      {sheet && <div className={css.settingsSheetHandle} aria-hidden="true" />}
       <div className={css.settingsHeader}>
         <span id={title} className={css.settingsTitle}>{t('settings.title')}</span>
         {!isDefaultRules(rules) && (

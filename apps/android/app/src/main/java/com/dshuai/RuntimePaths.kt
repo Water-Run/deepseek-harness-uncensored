@@ -6,6 +6,19 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.util.TimeZone
+
+/** Normalize an Android TimeZone ID for POSIX/glibc TZ inside Fedora. */
+internal fun posixTimeZone(id: String?): String? {
+    val trimmed = id?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val offset = Regex("^GMT([+-])(\\d{2}):(\\d{2})$").matchEntire(trimmed)
+    if (offset != null) {
+        val flipped = if (offset.groupValues[1] == "+") "-" else "+"
+        return "UTC$flipped${offset.groupValues[2]}:${offset.groupValues[3]}"
+    }
+    if (".." in trimmed) return null
+    return trimmed.takeIf { it.matches(Regex("^[A-Za-z0-9._+-]+(?:/[A-Za-z0-9._+-]+)*$")) }
+}
 
 /** Older kernels deliver PRoot's accelerated trace events in the pre-4.8 order. */
 internal fun needsFullTracing(release: String): Boolean {
@@ -86,6 +99,7 @@ internal class RuntimePaths(context: Context, val root: File = File("/data/data/
             "LD_LIBRARY_PATH" to "$prefix/lib", "LD_PRELOAD" to "$prefix/lib/libtermux-exec.so",
             "SSL_CERT_FILE" to "$prefix/etc/tls/cert.pem", "ANDROID_DATA" to "/data", "ANDROID_ROOT" to "/system",
         ).apply {
+            posixTimeZone(TimeZone.getDefault().id)?.let { put("TZ", it) }
             if (fullTracing) put("PROOT_NO_SECCOMP", "1")
         }
     }

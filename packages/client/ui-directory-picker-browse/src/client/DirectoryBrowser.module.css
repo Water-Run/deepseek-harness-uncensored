@@ -460,10 +460,6 @@
   display: contents;
 }
 
-.sheetHandle {
-  display: none;
-}
-
 /* Phone and narrow touch viewports: bottom-sheet layout, single-pane touch
    columns, and a balanced two-row footer (tools row + full-width Cancel/Open).
    Tablets (>= 601px wide and > 480px tall) and desktop keep the two-column
@@ -506,20 +502,8 @@
     height: min(84dvh, 640px);
   }
 
-  .sheetHandle {
-    display: block;
-    align-self: center;
-    width: 36px;
-    height: 4px;
-    margin: 0 0 6px;
-    border-radius: 999px;
-    corner-shape: round;
-    background: var(--dsw-alias-border-l4);
-    opacity: 0.72;
-  }
-
   .header {
-    padding: 10px 16px 10px;
+    padding: 4px 16px 10px;
   }
 
   .content {
@@ -580,17 +564,5 @@
 @media (pointer: coarse) and (max-height: 480px) {
   .dialog.dialog {
     height: min(90dvh, 440px);
-  }
-
-  .sheetHandle {
-    display: block;
-    align-self: center;
-    width: 36px;
-    height: 4px;
-    margin: 0 0 4px;
-    border-radius: 999px;
-    corner-shape: round;
-    background: var(--dsw-alias-border-l4);
-    opacity: 0.72;
   }
 }

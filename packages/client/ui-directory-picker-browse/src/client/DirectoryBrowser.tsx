@@ -902,7 +902,6 @@ export function DirectoryBrowser({ open, listDirectory, create, onOpen, onClose,
         }}
       >
         <div className={css.header}>
-          <div className={css.sheetHandle} aria-hidden="true" />
           <h2 className={css.title}>{labels.title}</h2>
           <div className={css.crumbBar}>
             {pathDraft === null

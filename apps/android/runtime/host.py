@@ -47,7 +47,7 @@ def dependencies():
         # Generated Typert codecs also consume the workspace's root zod installation.
         generated = {"zod"} if (directory / "lib/typert.host.js").is_file() else set()
         for key in sorted(set(required) | set(optional) | set(peers) | generated):
-            if key in SKIP or key.startswith(("@types/", "@img/sharp-", FLOCK + "-")) or name == WEB:
+            if key in SKIP or key.startswith(("@types/", "@img/sharp-", "@vscode/ripgrep-", FLOCK + "-")) or name == WEB:
                 continue
             child = resolve(directory, key)
             if child is None:
@@ -102,6 +102,12 @@ SHARP = {
               "495e6c63c797c6b080a9dbd827a8cc0790b77f8f7d5d82f1764dadfc5068a845"),
     "x64": ("556787285d3244c07686a355de5b5a4c4d0019a12785bf24764e756a96ea3334",
             "e371cb713fc8822c96a0d3fb60a3d092799d0aefab6d7f1fb3b72d8d75f1d109"),
+}
+
+# Pinned @vscode/ripgrep platform tarballs (1.18.0); both arm64 and x64 binaries pass 16 KiB ELF checks.
+RIPGREP = {
+    "arm64": "2d65504a71ea421d1c457177ebefcbe0d2d3a1f60f9709b6337f1d933553064b",
+    "x64": "8cc06e25e29f9c258ee9a09eecd7707c1ea2e99d9e76151e53dbe39f8d6b4a09",
 }
 
 # Thin POSIX wrappers in /opt/dshu/bin adapt TUI/fetch tools to mobile portrait terminals and
@@ -196,7 +202,12 @@ def linux_package(archive, packages, base, name, version, checksum):
             if name == "pnpm" and path.endswith(".node"):
                 continue
             data = tar.extractfile(item).read()
-            archive.write("x" if data.startswith(b"#!") else "f", f"{directory}/{path}", data)
+            executable = data.startswith(b"#!") or (
+                bool(item.mode & 0o111)
+                and not path.endswith((".node", ".so"))
+                and ".so." not in Path(path).name
+            )
+            archive.write("x" if executable else "f", f"{directory}/{path}", data)
             if path == "package.json":
                 info = json.loads(data)
                 if info["name"] != name or info["version"] != version:
@@ -237,10 +248,14 @@ def build(abi):
                 libdir = f"{base}/node_modules"
                 linux_package(archive, packages, libdir, f"@img/sharp-linux-{arch}", version, SHARP[arch][0])
                 linux_package(archive, packages, libdir, f"@img/sharp-libvips-linux-{arch}", "1.3.4", SHARP[arch][1])
+            if name == "@vscode/ripgrep":
+                linux_package(archive, packages, f"{base}/node_modules", f"@vscode/ripgrep-linux-{arch}",
+                              version, RIPGREP[arch])
         linux_package(archive, packages, "node_modules", "pnpm", "11.28.5",
                       "1ef4e447a68713656064f3f174c0f44719960a043a3fe2299169d08cf1dbf8ee")
         names = {p["name"] for p in packages}
-        missing = {CLI, WEB, FLOCK, "node-pty", "sharp", "ws"} - names
+        missing = {CLI, WEB, FLOCK, "node-pty", "sharp", "ws", "@vscode/ripgrep",
+                   f"@vscode/ripgrep-linux-{arch}"} - names
         if missing or "node_modules/" + CLI + "/lib/bin.js" not in archive.entries:
             raise ValueError(f"Build the workspace before assembling the Host: {sorted(missing)}")
         file("packages.json", encode(packages))

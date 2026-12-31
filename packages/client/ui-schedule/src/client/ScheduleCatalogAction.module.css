@@ -106,16 +106,6 @@
   padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px));
 }
 
-.sheetHandle {
-  align-self: center;
-  width: 36px;
-  height: 4px;
-  margin: 10px 0 8px;
-  border-radius: 2px;
-  background: var(--dsw-alias-border-l4);
-  flex: none;
-}
-
 .sheetHeader {
   padding: 2px 6px 8px;
   font-size: 14px;

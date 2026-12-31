@@ -411,16 +411,6 @@
   animation: none;
 }
 
-.settingsSheetHandle {
-  align-self: center;
-  width: 36px;
-  height: 4px;
-  margin: 10px 0 8px;
-  border-radius: 2px;
-  background: var(--dsw-alias-border-l4);
-  flex: none;
-}
-
 @keyframes dshFilesSettingsEnter {
   from {
     opacity: 0;

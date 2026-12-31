@@ -17,7 +17,7 @@ import documents
 import fedora
 import host
 from native import check_elf
-from prepare import verify_fedora, verify_nim
+from prepare import verify_archive, verify_fedora, verify_nim
 from sources import ANDROID, ABIS, MATERIAL_ICONS, PREFIX
 
 
@@ -50,12 +50,56 @@ class PackagingTests(unittest.TestCase):
         self.assertIn("/sys/class/hwmon", launcher)
         self.assertIn("/sys/class/thermal", launcher)
         self.assertIn("/sys/devices/system/cpu:/sys/devices/system/cpu", launcher)
+        self.assertIn('set -- "TZ=$TZ" "$@"', launcher)
         self.assertEqual(set(host.CLI_WRAPPERS), {"bin/fastfetch", "bin/btop", "bin/python", "bin/vim"})
         self.assertIn("--logo-type small --logo-position top", host.CLI_WRAPPERS["bin/fastfetch"])
         self.assertIn("check_temp = False", host.CLI_WRAPPERS["bin/btop"])
         self.assertIn("-p 1", host.CLI_WRAPPERS["bin/btop"])
         self.assertIn("/usr/bin/python3", host.CLI_WRAPPERS["bin/python"])
         self.assertIn("/usr/bin/nvim", host.CLI_WRAPPERS["bin/vim"])
+
+    def test_ripgrep_linux_package_preserves_executable_bit_and_host_gate_requires_it(self):
+        import archive
+        from unittest.mock import patch
+        self.assertEqual(set(host.RIPGREP), {"arm64", "x64"})
+        for digest in host.RIPGREP.values():
+            self.assertRegex(digest, r"^[0-9a-f]{64}$")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tgz = root / "ripgrep-linux-arm64.tgz"
+            with tarfile.open(tgz, "w:gz") as tar:
+                def add(name, payload, mode):
+                    info = tarfile.TarInfo(name)
+                    info.size = len(payload)
+                    info.mode = mode
+                    tar.addfile(info, BytesIO(payload))
+                add("package/package.json", b'{"name":"@vscode/ripgrep-linux-arm64","version":"1.18.0","license":"MIT"}', 0o644)
+                add("package/bin/rg", b"ELF-placeholder", 0o755)
+                add("package/lib/addon.node", b"node-placeholder", 0o755)
+            with patch.object(archive, "GENERATED", root), patch.object(host, "fetch", return_value=tgz):
+                packages = []
+                with Archive("arm64-v8a", "host") as out:
+                    host.linux_package(out, packages, "store/1/node_modules/@vscode/ripgrep/node_modules",
+                                       "@vscode/ripgrep-linux-arm64", "1.18.0", "0" * 64)
+                    for required in ("node_modules/@deepseek-ai/dsh/lib/bin.js", "packages.json", "documents.py",
+                                     "system_image.py", "home_backup.py", "supervise.py", "android.overlay.yml",
+                                     "bin/dsh", "bin/dsh-uncensored", "bin/pnpm"):
+                        out.write("f", required, b"ok")
+                with zipfile.ZipFile(out.path) as payload:
+                    names = set(payload.namelist())
+                    self.assertIn("x/store/1/node_modules/@vscode/ripgrep/node_modules/@vscode/ripgrep-linux-arm64/bin/rg", names)
+                    self.assertIn("f/store/1/node_modules/@vscode/ripgrep/node_modules/@vscode/ripgrep-linux-arm64/lib/addon.node", names)
+                verify_archive(out.path, "arm64-v8a")
+
+                with Archive("arm64-v8a", "host") as missing_rg:
+                    for required in ("node_modules/@deepseek-ai/dsh/lib/bin.js", "packages.json", "documents.py",
+                                     "system_image.py", "home_backup.py", "supervise.py", "android.overlay.yml",
+                                     "bin/dsh", "bin/dsh-uncensored", "bin/pnpm"):
+                        missing_rg.write("f", required, b"ok")
+                    missing_rg.write("f", "store/1/node_modules/@vscode/ripgrep/node_modules/@vscode/ripgrep-linux-arm64/bin/rg", b"non-exec")
+                with self.assertRaisesRegex(ValueError, "Incomplete Host: executable"):
+                    verify_archive(missing_rg.path, "arm64-v8a")
 
     def test_prefix_relocation_never_changes_elf_size(self):
         old = b"#!/data/data/com.termux/files/usr/bin/bash\n\x00/data/user/0/com.termux/files/home"

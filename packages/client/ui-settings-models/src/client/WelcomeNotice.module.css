@@ -24,6 +24,7 @@
   flex: 1;
   min-height: 0;
   box-sizing: border-box;
+  overflow-x: hidden;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -126,7 +127,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  .stage[data-filling] { color: var(--dsw-alias-welcome-day-foreground); }
+  .stage[data-filling] {
+    color: var(--dsw-alias-welcome-day-foreground);
+    overflow: hidden;
+  }
   .stage[data-filling]::before {
     content: '';
     position: absolute;

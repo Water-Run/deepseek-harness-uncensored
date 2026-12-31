@@ -712,7 +712,10 @@ describe('ScheduleCatalogAction dismissal', () => {
       render(<ScheduleCatalogAction {...props(active)} />)
       const trigger = screen.getByRole('button', { name: '2 automation tasks' })
       fireEvent.click(trigger)
-      expect(screen.getByRole('dialog', { name: en['list.aria'] })).toBeTruthy()
+      const dialog = screen.getByRole('dialog', { name: en['list.aria'] })
+      expect(dialog).toBeTruthy()
+      expect(dialog.querySelectorAll('[data-sheet-drag]')).toHaveLength(1)
+      expect(dialog.querySelectorAll('[class*="sheetHandle"]')).toHaveLength(1)
       fireEvent.keyDown(document, { key: 'Escape' })
       expect(screen.queryByRole('dialog')).toBeNull()
     } finally {

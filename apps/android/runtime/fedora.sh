@@ -12,6 +12,9 @@ fi
 # subtrees with an empty directory while preserving readable CPU topology metadata.
 sys_empty="$TERMUX__ROOTFS/tmp/dshu-sys-empty"
 mkdir -p "$sys_empty"
+if [ -n "${TZ:-}" ]; then
+    set -- "TZ=$TZ" "$@"
+fi
 set -- -- /usr/bin/env HOME="$HOME" USER=root SHELL=/usr/bin/fish LANG=C.UTF-8 TERM=xterm-256color \
     COLORTERM=truecolor PATH=/opt/dshu/bin:/usr/local/bin:/usr/bin:/bin \
     XDG_CONFIG_DIRS=/opt/dshu/etc/xdg:/etc/xdg TMPDIR=/tmp \

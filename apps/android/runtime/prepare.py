@@ -19,6 +19,7 @@ def verify_archive(path, abi):
     with zipfile.ZipFile(path) as payload:
         size = 0
         names = set()
+        executables = set()
         links = False
         local_links = False
         for entry in payload.infolist():
@@ -26,6 +27,8 @@ def verify_archive(path, abi):
             if kind not in ("x", "f", "l") or name in names or (links and kind != "l"):
                 raise ValueError(entry.filename)
             names.add(name)
+            if kind == "x":
+                executables.add(name)
             links = kind == "l"
             size += entry.file_size
             data = payload.read(entry)
@@ -49,6 +52,9 @@ def verify_archive(path, abi):
                           "bin/dsh", "bin/dsh-uncensored", "bin/pnpm"):
                 if entry not in names:
                     raise ValueError(f"Incomplete Host: {entry}")
+            rg_suffix = f"/node_modules/@vscode/ripgrep-linux-{ABIS[abi][1]}/bin/rg"
+            if not any(name.endswith(rg_suffix) for name in executables):
+                raise ValueError(f"Incomplete Host: executable {rg_suffix}")
         if path.with_suffix(".sha256").read_text().split() != [digest(path), str(size)]:
             raise ValueError("Payload metadata mismatch: " + path.name)
         return len(names)

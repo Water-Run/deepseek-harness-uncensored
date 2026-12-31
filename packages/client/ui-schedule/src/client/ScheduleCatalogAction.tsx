@@ -203,7 +203,6 @@ function SessionScheduleCatalog({
         title={t('list.aria')}
       >
         <div className={css.sheet}>
-          <div className={css.sheetHandle} aria-hidden="true" />
           <div className={css.sheetHeader}>{t('list.aria')}</div>
           <ul className={css.sheetList} aria-label={t('list.aria')}>
             {listContent}
