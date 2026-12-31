@@ -27,7 +27,7 @@ The development tools ship inside the APK and install offline on first launch. Y
 
 > [!NOTE]
 >
-> APKs are published on [GitHub Releases](https://github.com/Water-Run/deepseek-harness-uncensored/releases/latest), or you can [build it yourself](#build-and-verify). It needs Android 9 or later on `arm64-v8a`, installation under the primary user, and 3 GB of free space.
+> APKs are published on [GitHub Releases](https://github.com/Water-Run/deepseek-harness-uncensored/releases/latest), or you can [build it yourself](#build-and-verify). It needs Android 9 or later on `arm64-v8a`, installation under the primary user, and at least 5 GB of free space before installing: the package and the first-run unpacking come on top of the 3 GB that setup checks for.
 
 <a id="three-shared-panels"></a>
 ## Three panels

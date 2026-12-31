@@ -27,7 +27,7 @@
 
 > [!NOTE]
 >
-> 安装包随 [GitHub Releases](https://github.com/Water-Run/deepseek-harness-uncensored/releases/latest) 发布，也可以[自行构建](#build-and-verify)。设备要求 Android 9 以上、`arm64-v8a`，请装在主用户下，并留出 3 GB 空间。
+> 安装包随 [GitHub Releases](https://github.com/Water-Run/deepseek-harness-uncensored/releases/latest) 发布，也可以[自行构建](#build-and-verify)。设备要求 Android 9 以上、`arm64-v8a`，请装在主用户下，安装前留出至少 5 GB 空间：首次启动会检查是否还有 3 GB，安装包和展开的文件另算。
 
 <a id="three-shared-panels"></a>
 ## 三个面板
