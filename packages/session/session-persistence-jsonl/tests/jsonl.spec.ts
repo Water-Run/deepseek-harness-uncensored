@@ -5,7 +5,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { appendFile, mkdtemp, mkdir, open, rm, readFile, writeFile, readdir, stat, symlink, utimes } from 'node:fs/promises'
 import type { FileHandle } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import { scheduler } from 'node:timers/promises'
 import { SESSION_FORMAT_VERSION, SessionLogOffset, SessionSeq, type SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
@@ -572,7 +572,7 @@ describe('JsonlSessionPersistence: stored-format refusals', () => {
   })
   afterEach(async () => { await ctx.fiber.dispose() })
 
-  it('propagates a non-format header failure from stat and list unchanged', async () => {
+  it('propagates a non-format header failure from stat and leaves the Session out of the list', async () => {
     // Only foreign-version refusals are enriched (stat) or skipped (list);
     // any other header failure stays fail-loud on both paths.
     const id = brandString<SessionId>('retired-policy-header')
@@ -588,7 +588,7 @@ describe('JsonlSessionPersistence: stored-format refusals', () => {
     }
     await writeFile(path, `${JSON.stringify(line)}\n`)
     await expect(ctx.sessionPersistence.stat(id)).rejects.toThrow('retired policy baseline fields')
-    await expect(ctx.sessionPersistence.list()).rejects.toThrow('retired policy baseline fields')
+    expect(await ctx.sessionPersistence.list()).toEqual([])
   })
 
   it('refuses a structurally foreign future header as unsupported, not corrupt or absent', async () => {
@@ -2181,7 +2181,8 @@ describe('JsonlSessionPersistence: durability and crash semantics', () => {
     discovery.mockRestore()
   })
 
-  it('surfaces non-ENOENT stat failures during listing', async () => {
+  it('leaves out a Session whose stat fails during listing and reports it once', async () => {
+    const warn = vi.spyOn(ctx.logger, 'warn')
     const persistence = ctx.sessionPersistence as unknown as {
       listGenerations(): Promise<Array<{ sourcePath: string; sourceVersion: number; currentPath: string }>>
     }
@@ -2192,7 +2193,10 @@ describe('JsonlSessionPersistence: durability and crash semantics', () => {
       currentPath: path,
     }])
 
-    await expect(ctx.sessionPersistence.list()).rejects.toThrow(/null bytes/)
+    expect(await ctx.sessionPersistence.list()).toEqual([])
+    expect(await ctx.sessionPersistence.list()).toEqual([])
+    expect(warn.mock.calls.filter(([message]) => String(message).includes('null bytes'))).toHaveLength(1)
+    warn.mockRestore()
     discovery.mockRestore()
   })
 
@@ -2244,7 +2248,7 @@ describe('JsonlSessionPersistence: durability and crash semantics', () => {
     queueMicrotask(() => { controller.abort(reason) })
 
     await expect(pending).rejects.toBe(reason)
-    expect(discovery).toHaveBeenCalledWith(controller.signal)
+    expect(discovery).toHaveBeenCalledWith(controller.signal, expect.any(Function))
   })
 })
 
@@ -2873,12 +2877,16 @@ describe('JsonlSessionPersistence: edge cases', () => {
       .toThrow(/retired policy baseline fields/)
   })
 
-  it('list rejects a header whose cwd does not identify its physical log', async () => {
+  it('list leaves out a header whose cwd does not identify its physical log', async () => {
     const m = meta('misplaced', '/stored')
     await writeLog(ctx.sessionPersistence, m, oneTurnLog())
     await rewriteHeader(rawLogPath(root, m.cwd, m.id), (header) => { header.cwd = '/elsewhere' })
 
-    await expect(ctx.sessionPersistence.list()).rejects.toThrow(/and cwd identify/)
+    const kept = meta('placed', '/stored')
+    await writeLog(ctx.sessionPersistence, kept, oneTurnLog())
+
+    expect((await ctx.sessionPersistence.list()).map(s => s.header.id)).toEqual([kept.id])
+    await expect(ctx.sessionPersistence.open(m.id, 'read')).rejects.toThrow(/and cwd identify/)
   })
 
   it('accepts an alternate project path only when it identifies the same physical log', async () => {
@@ -2897,7 +2905,7 @@ describe('JsonlSessionPersistence: edge cases', () => {
     expect((await ctx.sessionPersistence.list()).map(s => s.header.id)).toContain(m.id)
   })
 
-  it('list rejects a session header whose id cannot name a storage path', async () => {
+  it('list leaves out a session header whose id cannot name a storage path', async () => {
     const dir = join(projectDir(root, undefined), 'invalid-id')
     await mkdir(dir, { recursive: true })
     await writeFile(join(dir, generationLogFilename(SESSION_FORMAT_VERSION, 'none')), JSON.stringify({
@@ -2905,10 +2913,13 @@ describe('JsonlSessionPersistence: edge cases', () => {
       isSeeded: false, delegationDepth: 0,
     }) + '\n')
 
-    await expect(ctx.sessionPersistence.list()).rejects.toThrow(/header id cannot name a storage path/)
+    const kept = meta('nameable', '/work')
+    await writeLog(ctx.sessionPersistence, kept, oneTurnLog())
+
+    expect((await ctx.sessionPersistence.list()).map(s => s.header.id)).toEqual([kept.id])
   })
 
-  it('open and list reject one id materialized in multiple project directories', async () => {
+  it('open rejects one id materialized in multiple project directories and list keeps the first', async () => {
     const id = brandString<SessionId>('duplicate')
     for (const cwd of ['/a', '/b']) {
       const m = meta(id, cwd)
@@ -2918,7 +2929,7 @@ describe('JsonlSessionPersistence: edge cases', () => {
     }
 
     await expect(ctx.sessionPersistence.open(id, 'read')).rejects.toThrow(/appears in multiple project directories/)
-    await expect(ctx.sessionPersistence.list()).rejects.toThrow(/appears in multiple project directories/)
+    expect((await ctx.sessionPersistence.list()).map(s => s.header.id)).toEqual([id])
   })
 
   it('create rejects an id already on disk under a different project directory', async () => {
@@ -3103,22 +3114,44 @@ describe('JsonlSessionPersistence listing concurrency', () => {
     expect((await listingCtx.sessionPersistence.list()).map(s => s.header.id).sort()).toEqual(['kept', 'returned'])
   })
 
-  it('reports the failure a sequential traversal would reach first', async () => {
+  it('leaves out unreadable directories, and stops when the process runs out of descriptors', async () => {
     await seed('/work-a', ['order-a1', 'order-a2'])
     await seed('/work-b', ['order-b1', 'order-b2'])
-    await listingCtx.sessionPersistence.list()
+    const all = (await listingCtx.sessionPersistence.list()).map(s => s.header.id).sort()
     const [earlierProject, laterProject] = await directoriesOf(listingRoot) as [string, string]
     const [earlierSession, laterSession] = await directoriesOf(earlierProject) as [string, string]
-    const projectFailure = Object.assign(new Error('later project denied'), { code: 'EACCES' })
-    const laterSessionFailure = Object.assign(new Error('later session denied'), { code: 'EACCES' })
-    const earlierSessionFailure = Object.assign(new Error('earlier session denied'), { code: 'EACCES' })
+    const denied = (name: string) => Object.assign(new Error(`${name} denied`), { code: 'EACCES' })
+    const listed = async () => (await listingCtx.sessionPersistence.list()).map(s => s.header.id)
     listingProbe.active = true
 
-    listingProbe.failures.set(laterProject, projectFailure)
-    await expect(listingCtx.sessionPersistence.list()).rejects.toBe(projectFailure)
-    listingProbe.failures.set(laterSession, laterSessionFailure)
-    await expect(listingCtx.sessionPersistence.list()).rejects.toBe(laterSessionFailure)
-    listingProbe.failures.set(earlierSession, earlierSessionFailure)
-    await expect(listingCtx.sessionPersistence.list()).rejects.toBe(earlierSessionFailure)
+    listingProbe.failures.set(laterProject, denied('later project'))
+    expect(await listed()).toHaveLength(2)
+    listingProbe.failures.set(laterSession, denied('later session'))
+    expect(await listed()).toEqual([basename(earlierSession)])
+
+    // Out of descriptors, every path fails; an empty list would look like lost Sessions.
+    const exhausted = Object.assign(new Error('too many open files'), { code: 'EMFILE' })
+    listingProbe.failures.set(earlierSession, exhausted)
+    await expect(listed()).rejects.toBe(exhausted)
+
+    // Readable again: every Session returns.
+    listingProbe.failures.clear()
+    expect((await listed()).sort()).toEqual(all)
+  })
+
+  it('starts with an unreadable Session directory and lists the others', async () => {
+    await seed('/work', ['cold-kept', 'cold-denied'])
+    const [project] = await directoriesOf(listingRoot) as [string]
+    const cold = new Context()
+    try {
+      await cold.plugin(JsonlSessionPersistence, { root: listingRoot, compression: 'none' })
+      listingProbe.failures.set(join(project, 'cold-denied'), Object.assign(new Error('denied'), { code: 'EACCES' }))
+      listingProbe.active = true
+      expect((await cold.sessionPersistence.list()).map(s => s.header.id)).toEqual(['cold-kept'])
+      const opened = await cold.sessionPersistence.stat(brandString<SessionId>('cold-kept'))
+      expect(opened?.header.id).toBe('cold-kept')
+    } finally {
+      await cold.fiber.dispose()
+    }
   })
 })

@@ -190,7 +190,7 @@
     <string name="file_problem">Cannot open %1$s</string>
     <string name="external_error">No app can open this file.</string>
     <string name="close">Close</string>
-    <string name="plugin_failed">Some components could not start. Rebuild the offline tools and retry.</string>
+    <string name="plugin_failed">Some components of the local service did not start. Restart the app; if this repeats, please open a GitHub issue.</string>
     <string name="windows">Terminal windows</string>
     <string name="window_name">Window name</string>
     <string name="new_here">New window here</string>

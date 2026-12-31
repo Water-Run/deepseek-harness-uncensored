@@ -90,9 +90,9 @@ Unloading the backend waits for the consumer unloads it triggers through `sessio
 
 ### Reading the logs
 
-If a stored log has an incomplete or malformed header, `stat(id)` reports `SessionPersistenceCorruptionError` with the file path. A lookup for a missing file returns `undefined`. Listing skips unreadable headers and reuses each header result until that file's revision changes, including when a previously unreadable file is repaired.
+If a stored log has an incomplete or malformed header, `stat(id)` reports `SessionPersistenceCorruptionError` with the file path. A lookup for a missing file returns `undefined`. Listing leaves out a Session that cannot be read, is corrupt, sits where its header does not say, or repeats an id, and logs one warning with the path for each reason. It reuses each header result until that file's revision changes, including when a previously unreadable file is repaired. A migration does not leave anything out: the same failure while it looks for child Sessions stops it.
 
-Project discovery skips Windows staging directories (`.dsh-mkdir-*`) under the storage root. If a project disappears during a scan, the listing still returns the other projects and checks the root again on the next call. Permission errors and other directory read failures still stop the scan.
+Project discovery skips Windows staging directories (`.dsh-mkdir-*`) under the storage root. If a project disappears during a scan, the listing still returns the other projects and checks the root again on the next call. An unreadable directory is left out with a warning. Running out of file descriptors or memory still stops the scan, so readable Sessions are never reported as absent.
 
 Materialized `stat` and `list` snapshots include the format catalog's header classification as `formatStatus`, alongside the translated logical `header`. They also include `location: { kind: 'jsonl', path }` for the selected physical generation. A read-only preparation leaves the selected historical version unchanged; the status becomes `current` after publication of the successor. Unmaterialized pending Sessions omit `formatStatus` and `location`.
 

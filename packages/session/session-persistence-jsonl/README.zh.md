@@ -90,9 +90,9 @@ kind: "package-reference"
 
 ### 读取日志
 
-已有日志的文件头不完整或格式无效时，`stat(id)` 会报告 `SessionPersistenceCorruptionError` 并给出文件路径。按 ID 查询缺失文件时返回 `undefined`。会话列表跳过不可读的日志头，按文件版本复用读取结果。文件修复后，下次列举会重新读取。
+已有日志的文件头不完整或格式无效时，`stat(id)` 会报告 `SessionPersistenceCorruptionError` 并给出文件路径。按 ID 查询缺失文件时返回 `undefined`。会话列表跳过没有权限读取、内容损坏、位置与文件头不符或 ID 重复的会话，每个原因记录一条带路径的警告，并按文件版本复用读取结果。文件修复后，下次列举会重新读取。迁移历史会话时不跳过：查找子会话遇到同样的问题会中止迁移。
 
-查找项目时会跳过存储根目录下的 Windows 临时目录（`.dsh-mkdir-*`）。若某个项目目录在扫描期间消失，列表仍会返回其他项目的会话，下次调用会重新检查根目录。权限不足等其他目录读取错误仍会中止扫描。
+查找项目时会跳过存储根目录下的 Windows 临时目录（`.dsh-mkdir-*`）。若某个项目目录在扫描期间消失，列表仍会返回其他项目的会话，下次调用会重新检查根目录。无法读取的目录会跳过并记录警告；文件描述符或内存不足时中止扫描，避免把会话误报为不存在。
 
 已实体化的 `stat` 与 `list` 快照在转换后的逻辑 `header` 之外，通过 `formatStatus` 保留格式 catalog 的头部分类。它们还包含选中物理 generation 的 `location: { kind: 'jsonl', path }`。只读准备不会改变所选历史版本；发布后继之后，状态才变为 `current`。尚未实体化的待定 Session 省略 `formatStatus` 与 `location`。
 

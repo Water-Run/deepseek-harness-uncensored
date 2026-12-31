@@ -318,6 +318,23 @@ function settledValues<R>(outcomes: readonly PromiseSettledResult<R>[]): R[] {
   })
 }
 
+/** Failures of the process as a whole; skipping the path that met one would hide readable Sessions. */
+const PROCESS_FAILURES: ReadonlySet<string> = new Set(['EMFILE', 'ENFILE', 'ENOMEM'])
+
+/** Whether a failure belongs to one stored path, so a listing can go on without it. */
+function isPathFailure(error: unknown): boolean {
+  if (error instanceof Error && error.name === 'AbortError') return false
+  return !isErrnoException(error) || !PROCESS_FAILURES.has(String(error.code))
+}
+
+/** Whether a directory itself cannot be read, as opposed to holding an unsupported layout. */
+function isDirectoryFailure(error: unknown): boolean {
+  return isErrnoException(error) && isPathFailure(error)
+}
+
+/** Receives one stored path that a listing leaves out, and why. */
+type SkipPath = (path: string, error: unknown) => void
+
 /** Whether a filesystem-owned failure should retain its original errno and path. */
 function isErrnoException(error: unknown): error is NodeJS.ErrnoException {
   return typeof (error as NodeJS.ErrnoException | null)?.code === 'string'
@@ -389,6 +406,8 @@ export class JsonlSessionPersistence extends SessionPersistence {
   private readonly deleting = new Set<SessionId>()
   private readonly deleted = new Set<SessionId>()
   private listedHeaders = new Map<string, ListedHeader>()
+  /** Paths the listing currently leaves out, by reason, so each is reported once. */
+  private readonly skippedPaths = new Map<string, string>()
   /** One joinable decode/migration operation per selected historical Session file revision. */
   private readonly migrationPreparations = new Map<SessionId, MigrationPreparation>()
 
@@ -731,7 +750,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
     // append lands mid-scan is then still in this snapshot (its artifact may
     // predate the scan), so create-to-list visibility never has a hole.
     const pending = [...this.tracker.pendingEntries()]
-    const { artifacts, revisions } = await this.listArtifacts(signal)
+    const { artifacts, revisions } = await this.listArtifacts(signal, this.reportSkipped)
     const corpusRevision = artifacts.some(artifact => artifact.sourceVersion < SESSION_FORMAT_VERSION)
       ? corpusDigest(revisions) : undefined
     for (const artifact of artifacts) {
@@ -1261,12 +1280,20 @@ export class JsonlSessionPersistence extends SessionPersistence {
     }
   }
 
+  /** Report a path left out of the Session list, once per reason. */
+  private readonly reportSkipped: SkipPath = (path, error) => {
+    const reason = String(error)
+    if (this.skippedPaths.get(path) === reason) return
+    this.skippedPaths.set(path, reason)
+    this.ctx.logger.warn(`${this.name}: the session list leaves out "${path}": ${reason}`)
+  }
+
   /** Enumerate selected physical generations without interpreting their headers or bodies. */
-  private async listGenerations(signal?: AbortSignal): Promise<ResolvedJsonlGeneration[]> {
+  private async listGenerations(signal?: AbortSignal, skip?: SkipPath): Promise<ResolvedJsonlGeneration[]> {
     const selected = await this.mapSessionDirectories((dir) => {
       signal?.throwIfAborted()
       return this.resolveGenerationInDirectory(dir, signal)
-    }, signal)
+    }, signal, skip)
     return selected.filter(source => source !== undefined)
   }
 
@@ -1277,11 +1304,13 @@ export class JsonlSessionPersistence extends SessionPersistence {
    * traversal after the directories of the projects before it.
    * @param task - per-directory operation; must not wait on the listing limiter.
    * @param signal - optional cancellation for directory listings.
+   * @param skip - receives each unreadable directory instead of ending the traversal.
    * @returns per-directory results in traversal order.
    */
   private async mapSessionDirectories<R>(
     task: (dir: string) => Promise<R>,
     signal?: AbortSignal,
+    skip?: SkipPath,
   ): Promise<R[]> {
     const limit = this.listLimit
     // The root read counts against the same bound as every other listing read.
@@ -1289,15 +1318,28 @@ export class JsonlSessionPersistence extends SessionPersistence {
     const projects = await settleLimited(limit, projectDirs, project => this.listSessionDirs(project, signal))
     const dirs: string[] = []
     let projectFailure: PromiseRejectedResult | undefined
-    for (const outcome of projects) {
+    for (const [index, outcome] of projects.entries()) {
       if (outcome.status === 'rejected') {
+        signal?.throwIfAborted()
+        const project = projectDirs[index]
+        if (skip !== undefined && project !== undefined && isDirectoryFailure(outcome.reason)) {
+          skip(project, outcome.reason)
+          continue
+        }
         projectFailure = outcome
         break
       }
       // Appended one by one: spreading a large project as call arguments exceeds the engine's argument limit.
       for (const dir of outcome.value) dirs.push(dir)
     }
-    const results = settledValues(await settleLimited(limit, dirs, task))
+    const outcomes = await settleLimited(limit, dirs, task)
+    signal?.throwIfAborted()
+    const results = settledValues(skip === undefined ? outcomes : outcomes.filter((outcome, index) => {
+      const dir = dirs[index]
+      if (outcome.status === 'fulfilled' || dir === undefined || !isDirectoryFailure(outcome.reason)) return true
+      skip(dir, outcome.reason)
+      return false
+    }))
     if (projectFailure !== undefined) throw projectFailure.reason
     return results
   }
@@ -1321,15 +1363,17 @@ export class JsonlSessionPersistence extends SessionPersistence {
   /**
    * Read every listed Session's generation header with one stat per generation.
    * @param signal - optional cancellation.
+   * @param skip - receives each Session that cannot be listed. Without it the first such failure
+   *   rejects, which a migration needs: it must not overlook a child.
    * @returns the readable artifacts, and the revision of every generation
-   *   (`missing` when it vanished) for {@link corpusDigest}.
+   *   (`missing` when it vanished, `unreadable` when skipped) for {@link corpusDigest}.
    */
-  private async listArtifacts(signal?: AbortSignal): Promise<{
+  private async listArtifacts(signal?: AbortSignal, skip?: SkipPath): Promise<{
     artifacts: Array<GenerationHeader & { path: string; sourceVersion: number; identity: JsonlPhysicalIdentity }>
     revisions: Array<readonly [string, string]>
   }> {
     signal?.throwIfAborted()
-    const generations = await this.listCheckedGenerations(signal)
+    const generations = await this.listCheckedGenerations(signal, skip)
     const previous = this.listedHeaders
     const listed = new Map<string, ListedHeader>()
     const headers = await settleLimited(this.listLimit, generations, async (selected) => {
@@ -1354,13 +1398,23 @@ export class JsonlSessionPersistence extends SessionPersistence {
     const artifacts: Array<GenerationHeader & { path: string; sourceVersion: number; identity: JsonlPhysicalIdentity }> = []
     const revisions: Array<readonly [string, string]> = []
     const ids = new Set<SessionId>()
-    for (const outcome of headers) {
-      if (outcome.status === 'rejected') throw outcome.reason
+    for (const [index, outcome] of headers.entries()) {
+      if (outcome.status === 'rejected') {
+        signal?.throwIfAborted()
+        const failed = generations[index]
+        if (skip === undefined || failed === undefined || !isPathFailure(outcome.reason)) throw outcome.reason
+        skip(failed.sourcePath, outcome.reason)
+        revisions.push([failed.sourcePath, 'unreadable'])
+        continue
+      }
       const { selected, revision, identity, metadata } = outcome.value
       revisions.push([selected.sourcePath, revision])
       if (identity === undefined || metadata === undefined) continue
       if (ids.has(metadata.header.id)) {
-        throw new Error(`duplicate JSONL session id "${metadata.header.id}" appears in multiple project directories`)
+        const duplicate = new Error(`duplicate JSONL session id "${metadata.header.id}" appears in multiple project directories`)
+        if (skip === undefined) throw duplicate
+        skip(selected.sourcePath, duplicate)
+        continue
       }
       ids.add(metadata.header.id)
       artifacts.push({ ...metadata, path: selected.sourcePath, sourceVersion: selected.sourceVersion, identity })
@@ -1900,7 +1954,8 @@ export class JsonlSessionPersistence extends SessionPersistence {
     readonly checked: Promise<void>
     readonly generations: Promise<ResolvedJsonlGeneration[]>
   } {
-    const generations = this.listGenerations()
+    // An unreadable directory cannot show its encoding; opening its Session still reports the failure.
+    const generations = this.listGenerations(undefined, this.reportSkipped)
     this.rootEncodingCheck = generations.then(() => {})
     return { checked: this.rootEncodingCheck, generations }
   }
@@ -1913,11 +1968,11 @@ export class JsonlSessionPersistence extends SessionPersistence {
    * @param signal - optional cancellation.
    * @returns the selected generations in traversal order.
    */
-  private async listCheckedGenerations(signal?: AbortSignal): Promise<ResolvedJsonlGeneration[]> {
-    if (this.rootEncodingCheck !== undefined) {
-      await this.rootEncodingCheck
+  private async listCheckedGenerations(signal?: AbortSignal, skip?: SkipPath): Promise<ResolvedJsonlGeneration[]> {
+    if (this.rootEncodingCheck !== undefined || skip === undefined) {
+      await this.ensureRootEncoding()
       signal?.throwIfAborted()
-      return await this.listGenerations(signal)
+      return await this.listGenerations(signal, skip)
     }
     const { checked, generations } = this.checkRootEncoding()
     await checked
