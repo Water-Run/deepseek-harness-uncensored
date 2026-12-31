@@ -133,6 +133,18 @@ function stacksOf(points: readonly AreaPoint[], x: (index: number) => number): M
  * @returns The series' filled band and the path of its upper edge.
  */
 function bandOf(stack: readonly StackedPoint[], y: (value: number) => number): { area: string; edge: string } {
+  if (stack.length === 1) {
+    let topY = '0'
+    let baseY = '0'
+    for (const point of stack) {
+      topY = String(y(point.top))
+      baseY = String(y(point.base))
+    }
+    return {
+      edge: `M0 ${topY}L${String(WIDTH)} ${topY}`,
+      area: `M0 ${topY}L${String(WIDTH)} ${topY}L${String(WIDTH)} ${baseY}L0 ${baseY}Z`,
+    }
+  }
   let edge = ''
   for (const [index, point] of stack.entries()) {
     edge += `${index === 0 ? 'M' : 'L'}${String(point.x)} ${String(y(point.top))}`
@@ -212,6 +224,12 @@ export function CostStackedArea<Point extends CostAreaPoint>({
         })}
         <path d={`M${String(x(focus))} 4V${String(BASE)}`} stroke="currentColor" opacity=".35" vectorEffect="non-scaling-stroke" />
       </svg>
+      {[...stacks.values()].map((stack, index) => {
+        const point = stack.points[focus]
+        if (point === undefined || point.top <= point.base) return null
+        return <i key={index} className={css.dot} aria-hidden="true"
+          style={{ left: `${String(point.x / WIDTH * 100)}%`, top: `${String(y(point.top) / HEIGHT * 100)}%`, background: stack.color }} />
+      })}
     </div>
     <div className={css.axis}><span>{ends.first}</span>{last > 0 && <span>{ends.newest}</span>}</div>
     <div className={css.legend}>

@@ -7,7 +7,7 @@ import { CostDonut } from './CostArcs.tsx'
 import { CostHeatmap } from './CostHeatmap.tsx'
 import { CostSegments } from './CostSegments.tsx'
 import { CostBars, CostWidgetEmpty } from './CostWidgetParts.tsx'
-import type { CostWidgetProps } from './cost-widget-props.ts'
+import { modelName, PART_KEYS, type CostWidgetProps } from './cost-widget-props.ts'
 import { activities, activityLabels, briefCount, briefMoney, components, money } from './cost-report.ts'
 import css from './CostWidgets.module.css'
 
@@ -17,11 +17,6 @@ const UNKNOWN = '—'
 /** Most rows a ranking widget lists. */
 const RANKING_ROWS = 50
 
-/** Locale keys of the disjoint billing parts. */
-const PART_KEYS = {
-  input: 'cost.input', cacheRead: 'cost.cacheRead', cacheWrite: 'cost.cacheWrite', output: 'cost.output', search: 'cost.search',
-} as const
-
 /** Dimensions the ranking widget switches between. */
 const DIMENSIONS = ['model', 'session', 'turn'] as const
 
@@ -29,8 +24,6 @@ const DIMENSIONS = ['model', 'session', 'turn'] as const
 const DIMENSION_KEYS = { model: 'cost.model', session: 'cost.sessionId', turn: 'cost.turn' } as const
 
 type RankingDimension = typeof DIMENSIONS[number]
-
-const modelName = (id: string): string => id === '' ? UNKNOWN : id
 
 /**
  * @param dimension - Grouping the ranking reads.

@@ -11,7 +11,7 @@ describe('costs entry configuration', () => {
     const range = isVolatile(config.range) ? config.range.get() : config.range
     expect(preset).toBe('overview')
     expect(widgets).toEqual([])
-    expect(range).toEqual({ tier: '7', start: 0, end: 100 })
+    expect(range).toEqual({ tier: 'all', start: 0, end: 100 })
   })
 
   it('keeps placements and whole percentage windows', () => {

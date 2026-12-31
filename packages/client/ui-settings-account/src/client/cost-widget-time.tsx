@@ -2,13 +2,16 @@
 import { memo, useState } from 'react'
 import type { ReactElement } from 'react'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
-import { contextOf, hitOf, meanOf, throughputOf, type CostOriginBucket } from './cost-ledger.ts'
+import type { SpendOrigin } from '@deepseek-ai/dsh-spend-limit/types'
+import { atIndex } from './chart-data.ts'
+import { contextOf, hitOf, meanOf, throughputOf, zeroTotals, type CostOriginBucket } from './cost-ledger.ts'
 import { CostStackedArea } from './CostAreas.tsx'
 import { CostHeatmap } from './CostHeatmap.tsx'
 import { CostPlot } from './CostPlot.tsx'
+import { CostSegments } from './CostSegments.tsx'
 import { CostBars, CostWidgetEmpty } from './CostWidgetParts.tsx'
-import { bucketLabel, ORIGIN_KEYS, seriesOf, type CostWidgetProps } from './cost-widget-props.ts'
-import { briefCount, briefMoney, money, origins, percent } from './cost-report.ts'
+import { bucketLabel, modelName, ORIGIN_KEYS, PART_KEYS, seriesOf, type CostWidgetProps } from './cost-widget-props.ts'
+import { activities, activityLabels, briefCount, briefMoney, components, money, origins, percent } from './cost-report.ts'
 import css from './CostWidgets.module.css'
 
 /** Locale keys of the weekdays, Sunday first. */
@@ -17,32 +20,116 @@ const WEEKDAY_KEYS = [
   'cost.weekday4', 'cost.weekday5', 'cost.weekday6',
 ] as const
 
+/** Switchable dimensions offered by {@link SessionHeatmap}. */
+type HeatmapMode = 'turnPart' | 'modelKind' | 'weekdayHour'
+
 /** Turns one page of the per-turn list shows. */
 const PAGE = 8
 
+/** Format one turn's display label, omitting the conversation title for turns belonging to the open session. */
+function turnDisplayLabel(
+  groupId: string,
+  bill: SessionId | undefined,
+  label: (id: SessionId) => string,
+  turnLabel: string,
+): string {
+  const cut = groupId.lastIndexOf('#')
+  const sid = SessionId(groupId.slice(0, cut))
+  const turn = groupId.slice(cut + 1)
+  const suffix = `${turnLabel} ${turn === '' ? '—' : turn}`
+  return bill !== undefined && sid === bill ? suffix : `${label(sid)} · ${suffix}`
+}
+
+/** Build per-request cumulative points when all charges fall inside a single hourly bucket. */
+function requestCumulative(rows: readonly NonNullable<CostWidgetProps['rows']>[number][]): CostOriginBucket[] {
+  const running: Record<SpendOrigin, number> = { main: 0, side: 0, btw: 0 }
+  return rows.map((row) => {
+    if (row.cost !== null) running[row.origin] += row.cost
+    return { time: row.time, cost: origins.map(origin => running[origin]) }
+  })
+}
+
+/** Format a request-level timestamp: clock time when all points share one local date, full timestamp otherwise. */
+function requestTimeLabel(time: number, sameDay: boolean): string {
+  return sameDay
+    ? new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    : new Date(time).toLocaleString()
+}
+
 /** Running cost of every surface over the window. */
-export const CumulativeTrend = memo(function CumulativeTrend({ index, t }: CostWidgetProps): ReactElement {
+export const CumulativeTrend = memo(function CumulativeTrend({ index, rows, t }: CostWidgetProps): ReactElement {
   const span = seriesOf(index)
-  const points = index.originCumulative(span.daily)
+  const bucketPoints = index.originCumulative(span.daily)
+  const useRequests = bucketPoints.length < 2 && rows !== undefined && rows.length > 0
+  const points = useRequests ? requestCumulative(rows) : bucketPoints
   if (points.length === 0) return <CostWidgetEmpty text={t('cost.widgetEmpty')} />
+  let firstTime = 0
+  let lastTime = 0
+  for (const [position, point] of points.entries()) {
+    if (position === 0) firstTime = point.time
+    lastTime = point.time
+  }
+  const sameDay = new Date(firstTime).toDateString() === new Date(lastTime).toDateString()
   return <CostStackedArea title={t('cost.widget.cumulative-trend')} hideTitle buckets={points}
-    label={point => bucketLabel(point.time, span.daily)}
+    label={point => useRequests ? requestTimeLabel(point.time, sameDay) : bucketLabel(point.time, span.daily)}
     series={origins.map((origin, position) => ({
       name: t(ORIGIN_KEYS[origin]),
-      value: (point: CostOriginBucket) => point.cost[position] ?? 0,
+      value: (point: CostOriginBucket) => atIndex(point.cost, position),
     }))}
     other={t('cost.rollup')} empty={t('cost.widgetEmpty')} />
 })
 
-/** Cost of every weekday and local hour. */
-export const WeekdayHeatmap = memo(function WeekdayHeatmap({ index, t }: CostWidgetProps): ReactElement {
+/** Switchable session cost heatmap across Turn × Part, Model × Activity, and Weekday × Hour. */
+export const SessionHeatmap = memo(function SessionHeatmap({ index, bill, label, t }: CostWidgetProps): ReactElement {
+  const [mode, setMode] = useState<HeatmapMode>('weekdayHour')
   if (index.totals().requests === 0) return <CostWidgetEmpty text={t('cost.widgetEmpty')} />
-  const rows = index.weekdays().map((cells, day) => ({
-    id: String(day), label: t(WEEKDAY_KEYS[day] ?? WEEKDAY_KEYS[0]), cells,
-  }))
-  const columns = Array.from({ length: 24 }, (_, hour) => String(hour))
-  return <CostHeatmap title={t('cost.widget.cost-heatmap')} hideTitle rows={rows} columns={columns}
-    measure={total => total.cost} other={t('cost.rollup')} empty={t('cost.widgetEmpty')} />
+  const modeOptions = [
+    { value: 'weekdayHour' as const, label: t('cost.heatmapWeekdayHour') },
+    { value: 'turnPart' as const, label: t('cost.heatmapTurnPart') },
+    { value: 'modelKind' as const, label: t('cost.heatmapModelKind') },
+  ]
+  const grid = (() => {
+    if (mode === 'turnPart') {
+      const turnGroups = index.groups('turn')
+      return {
+        rows: turnGroups.map(group => ({
+          id: group.id,
+          label: turnDisplayLabel(group.id, bill, label, t('cost.turn')),
+          cells: components.map(part => ({ ...zeroTotals(), cost: group.parts[part] })),
+        })),
+        columns: components.map(part => t(PART_KEYS[part])),
+      }
+    }
+    if (mode === 'modelKind') {
+      const groups = index.groups('modelKind')
+      const cells = new Map(groups.map(group => [group.id, group]))
+      const models = [...new Set(groups.map(group => group.id.slice(0, group.id.lastIndexOf('|'))))]
+      return {
+        rows: models.map(model => ({
+          id: model,
+          label: modelName(model),
+          cells: activities.map(kind => cells.get(`${model}|${kind}`) ?? zeroTotals()),
+        })),
+        columns: activities.map(kind => t(activityLabels[kind])),
+      }
+    }
+    return {
+      rows: index.weekdays().map((cells, day) => ({
+        id: String(day), label: t(atIndex(WEEKDAY_KEYS, day)), cells,
+      })),
+      columns: Array.from({ length: 24 }, (_, hour) => String(hour)),
+    }
+  })()
+
+  return <div className={css.widget}>
+    <div className={css.heatmapToolbar}>
+      <CostSegments value={mode} options={modeOptions} label={t('cost.heatmapMode')} onChange={setMode} />
+    </div>
+    <div key={mode} className={css.heatmapStage}>
+      <CostHeatmap title={t('cost.widget.cost-heatmap')} hideTitle rows={grid.rows} columns={grid.columns}
+        measure={total => total.cost} other={t('cost.rollup')} empty={t('cost.widgetEmpty')} />
+    </div>
+  </div>
 })
 
 /** Cost of every local hour of the day. */
@@ -54,18 +141,17 @@ export const HourDistribution = memo(function HourDistribution({ index, t }: Cos
 })
 
 /** Cost of the costliest turns, one page at a time. */
-export const PerTurn = memo(function PerTurn({ index, label, t }: CostWidgetProps): ReactElement {
+export const PerTurn = memo(function PerTurn({ index, bill, label, t }: CostWidgetProps): ReactElement {
   const groups = index.groups('turn')
   const [page, setPage] = useState(0)
   if (groups.length === 0) return <CostWidgetEmpty text={t('cost.widgetEmpty')} />
   const pages = Math.max(1, Math.ceil(groups.length / PAGE))
   const active = Math.min(page, pages - 1)
   const rows = groups.slice(active * PAGE, active * PAGE + PAGE).map((group) => {
-    const cut = group.id.lastIndexOf('#')
-    const turn = group.id.slice(cut + 1)
+    const rowLabel = turnDisplayLabel(group.id, bill, label, t('cost.turn'))
     return {
       id: group.id,
-      label: label(SessionId(group.id.slice(0, cut))) + ' · ' + t('cost.turn') + ' ' + (turn === '' ? '—' : turn),
+      label: rowLabel,
       value: group.cost,
       text: briefMoney(group.cost) + ' · ' + t('cost.times', { count: group.requests }),
       title: money(group.cost),

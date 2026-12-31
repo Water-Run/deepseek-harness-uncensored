@@ -84,7 +84,7 @@ function SettingsPanel({ open, rows, renderSlot, renderFactorySlot, activeId, on
   const mobileFullscreen = useFullPageModal()
   const desktopChrome = typeof document !== 'undefined' && (
     document.documentElement.hasAttribute('data-windows-titlebar')
-    || document.documentElement.dataset.platform === 'darwin'
+    || document.documentElement.hasAttribute('data-platform')
   )
   const mobileMasterDetail = narrowViewport && !desktopChrome
   const mobileLandscape = mobileFullscreen && !narrowViewport && !desktopChrome

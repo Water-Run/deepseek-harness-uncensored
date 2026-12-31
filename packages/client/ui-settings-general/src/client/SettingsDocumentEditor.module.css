@@ -584,11 +584,6 @@
 }
 
 @media (max-width: 600px), (pointer: coarse) and (max-height: 480px) {
-  .dialog.dialog {
-    width: 100%;
-    height: 100%;
-  }
-
   .headerBar {
     padding: 8px 12px;
   }

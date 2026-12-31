@@ -1,10 +1,11 @@
 /** What every cost widget body reads: the shared aggregation index, the ledger frame and the balance observations. @module */
+import type { BalanceWallet } from '@deepseek-ai/dsh-balance/types'
 import type { UseResource } from '@deepseek-ai/dsh-client-resources/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SpendLive, SpendPeriod, SpendSnapshot, SpendWindow } from '@deepseek-ai/dsh-spend-limit/types'
 import type { CostBucket, CostIndex } from './cost-ledger.ts'
-import type { balances, reconcile } from './cost-report.ts'
+import type { balances, Charge, reconcile } from './cost-report.ts'
 
 /** Locale-bound translate function of the account namespace. */
 export type CostTranslate = PropsLocale<'settings.account'>['t']
@@ -19,6 +20,8 @@ export type CostAudit = ReturnType<typeof reconcile>
 export interface CostWidgetProps {
   /** Aggregation index of the shared window, already narrowed to the open bill. */
   index: CostIndex
+  /** Time-ordered rows of the open bill inside the sampling window. */
+  rows?: readonly Charge[] | undefined
   /** Durable totals, rolling windows and paused conversations of the latest frame. */
   snapshot: SpendSnapshot | undefined
   /** Account window shared by the occupancy chart and the reservation totals. */
@@ -33,6 +36,8 @@ export interface CostWidgetProps {
   unavailable: readonly SessionId[]
   /** CNY balance observations inside the window, oldest first. */
   samples: CostBalancePoints
+  /** Latest wallet observation matching the sidebar balance card, even when the window has fewer samples. */
+  latestWallet?: BalanceWallet | undefined
   /** Reconciliation of the window's balance decreases against its priced rows. */
   audit: CostAudit | undefined
   /** Current time. */
@@ -51,6 +56,24 @@ export interface CostWidgetProps {
 
 /** Locale keys of the surfaces a row can come from. */
 export const ORIGIN_KEYS = { main: 'cost.main', side: 'cost.side', btw: 'cost.btw' } as const
+
+/** Locale keys of the disjoint billing parts. */
+export const PART_KEYS = {
+  input: 'cost.input',
+  cacheRead: 'cost.cacheRead',
+  cacheWrite: 'cost.cacheWrite',
+  output: 'cost.output',
+  search: 'cost.search',
+} as const
+
+/**
+ * Format a model id from an aggregation key, replacing empty keys with an em-dash.
+ * @param id - Model key stored in the ledger index.
+ * @returns Display label for the model.
+ */
+export function modelName(id: string): string {
+  return id === '' ? '—' : id
+}
 
 /** One time series a widget plots: its buckets and whether they are local days. */
 export interface CostSeries {

@@ -1,6 +1,7 @@
 /** Multi-segment ring and pie primitives of the cost panel; both draw one share list and read it out to the keyboard. */
 import { useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
+import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { paint } from './CostPlot.tsx'
 import { ARC_VIEWBOX_SIZE, RING_INNER_RADIUS, segmentPath } from './cost-chart-geometry.ts'
 import { briefMoney, money, percent } from './cost-report.ts'
@@ -93,14 +94,24 @@ function Arcs({ title, shares, format = money, brief = briefMoney, other, empty,
       </svg>
     </div>
     <div className={css.legend}>
-      {segments.map((segment, index) => <span key={index} className={css.legendItem} data-interactive="true"
-        data-selected={index === focus ? 'true' : 'false'} title={`${segment.label} ${format(segment.value)}`}
-        onPointerEnter={() => { select(index) }} onClick={() => { select(index) }}>
-        <i className={css.chip} style={{ background: paint(index) }} />
-        <span className={css.legendName}>{segment.label}</span>
-        <span>{brief(segment.value)}</span>
-        <span>{percent(segment.value / total)}</span>
-      </span>)}
+      {segments.map((segment, index) => (
+        <Tooltip
+          key={index}
+          label={`${segment.label} · ${format(segment.value)} (${percent(segment.value / total)})`}
+          side="top"
+          delayMs={150}
+          portal
+        >
+          <span className={css.legendItem} data-interactive="true"
+            data-selected={index === focus ? 'true' : 'false'} title={`${segment.label} ${format(segment.value)}`}
+            onPointerEnter={() => { select(index) }} onClick={() => { select(index) }}>
+            <i className={css.chip} style={{ background: paint(index) }} />
+            <span className={css.legendName}>{segment.label}</span>
+            <span>{brief(segment.value)}</span>
+            <span>{percent(segment.value / total)}</span>
+          </span>
+        </Tooltip>
+      ))}
     </div>
   </div>
 }

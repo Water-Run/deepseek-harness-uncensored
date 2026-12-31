@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { CostRange, fullRange } from '../src/client/CostRange.tsx'
 import { CostSegments } from '../src/client/CostSegments.tsx'
@@ -13,15 +13,17 @@ const t = makeTranslate(en)
 const NOW = Date.UTC(2026, 11, 24, 12, 0, 0)
 const FULL = { tier: '7', start: 0, end: 100 }
 
-it('offers every tier to the account and keeps only the narrowed tiers in a conversation', () => {
+it('offers all, past hour, past day, and past week tiers and falls back to all for legacy tiers', () => {
   const change = vi.fn()
   const account = render(<CostTimeBar range={FULL} session={false} now={NOW} change={change} t={t} />)
-  expect(screen.getByRole('button', { name: t('balance.15') })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: t('balance.30') }))
-  expect(change).toHaveBeenCalledWith({ tier: '30', start: 0, end: 100 })
+  expect(screen.getByRole('button', { name: t('cost.all') })).toBeTruthy()
+  expect(screen.getByRole('button', { name: t('cost.range1h') })).toBeTruthy()
+  expect(screen.getByRole('button', { name: t('cost.range1d') })).toBeTruthy()
+  expect(screen.getByRole('button', { name: t('cost.range7d') })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: t('cost.range1h') }))
+  expect(change).toHaveBeenCalledWith({ tier: '1h', start: 0, end: 100 })
   account.unmount()
-  render(<CostTimeBar range={{ tier: '15', start: 0, end: 100 }} session now={NOW} change={change} t={t} />)
-  expect(screen.queryByRole('button', { name: t('balance.15') })).toBeNull()
+  render(<CostTimeBar range={{ tier: '30', start: 0, end: 100 }} session now={NOW} change={change} t={t} />)
   expect(screen.getByRole('button', { name: t('cost.all') }).getAttribute('aria-pressed')).toBe('true')
 })
 
@@ -89,4 +91,43 @@ it('keeps the chosen period pressed as the group selection changes', () => {
     { value: '30', label: '1 month' },
   ]} />)
   expect(group.querySelector('[aria-pressed=true]')?.textContent).toBe('1 month')
+})
+
+it('measures and glides the sliding thumb indicator across active buttons and resize events', () => {
+  const callbacks: (() => void)[] = []
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) { callbacks.push(callback) }
+    observe() {}
+    disconnect() {}
+  })
+  try {
+    const options = [
+      { value: 'a', label: 'A' },
+      { value: 'b', label: 'B' },
+    ] as const
+    const { container, rerender } = render(<CostSegments value="a" label="Modes" onChange={() => {}} options={options} />)
+    const [first, second] = screen.getAllByRole('button')
+    const stubBox = (button: HTMLElement, left: number, width: number): void => {
+      Object.defineProperty(button, 'offsetLeft', { value: left, configurable: true })
+      Object.defineProperty(button, 'offsetTop', { value: 2, configurable: true })
+      Object.defineProperty(button, 'offsetWidth', { value: width, configurable: true })
+      Object.defineProperty(button, 'offsetHeight', { value: 28, configurable: true })
+    }
+    stubBox(first!, 2, 48)
+    stubBox(second!, 52, 60)
+    act(() => { for (const callback of callbacks) callback() })
+    const thumb = container.querySelector<HTMLElement>('[aria-hidden="true"]')
+    expect(thumb?.style.transform).toBe('translate3d(2px, 2px, 0)')
+    expect(thumb?.getAttribute('data-animated')).toBeNull()
+
+    // Re-running ResizeObserver with identical geometry keeps the same state object cleanly.
+    act(() => { for (const callback of callbacks) callback() })
+
+    // Switching value glides the thumb to the next button with animation enabled.
+    rerender(<CostSegments value="b" label="Modes" onChange={() => {}} options={options} />)
+    expect(thumb?.style.transform).toBe('translate3d(52px, 2px, 0)')
+    expect(thumb?.getAttribute('data-animated')).toBe('true')
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })

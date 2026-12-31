@@ -9,6 +9,7 @@ export type CostWidgetCategory = 'balance' | 'models' | 'time' | 'sessions' | 'm
 
 /** Every widget id this client renders. */
 export type CostWidgetId =
+  | 'session-overview'
   | 'balance-reconcile' | 'balance-mix' | 'quota-usage' | 'reserved-settled'
   | 'by-model' | 'by-part' | 'unit-price' | 'model-kind-matrix' | 'ranking' | 'context-mix'
   | 'cumulative-trend' | 'cost-heatmap' | 'hour-distribution' | 'per-turn' | 'throughput' | 'latency' | 'cache-hit'
@@ -39,6 +40,7 @@ const LARGE: readonly CostWidgetSize[] = ['M', 'L']
 
 /** Every widget the panel can place, in library order. */
 export const COST_WIDGETS: readonly CostWidgetMeta[] = [
+  { id: 'session-overview', category: 'sessions', sizes: LARGE, defaultSize: 'L' },
   { id: 'balance-reconcile', category: 'balance', sizes: LARGE, defaultSize: 'L' },
   { id: 'balance-mix', category: 'balance', sizes: MEDIUM, defaultSize: 'M' },
   { id: 'quota-usage', category: 'balance', sizes: MEDIUM, defaultSize: 'M' },
@@ -113,16 +115,22 @@ export interface CostPreset {
   readonly widgets: readonly CostWidgetPlacement[]
 }
 
+const DEFAULT_SIZE = Object.fromEntries(
+  COST_WIDGETS.map(widget => [widget.id, widget.defaultSize]),
+) as Readonly<Record<CostWidgetId, CostWidgetSize>>
+
 function place(...ids: readonly CostWidgetId[]): readonly CostWidgetPlacement[] {
-  return ids.map((id) => {
-    const meta = BY_ID.get(id)
-    return { id, size: meta?.defaultSize ?? 'M' }
-  })
+  return ids.map(id => ({ id, size: DEFAULT_SIZE[id] }))
 }
+
+/** Fixed curated widget layout rendered by the single-version cost panel. */
+export const FIXED_COST_WIDGETS: readonly CostWidgetPlacement[] = place(
+  'session-overview', 'cumulative-trend', 'by-model', 'by-kind', 'by-part', 'per-turn', 'cost-heatmap',
+)
 
 /** Every named preset, in switcher order. */
 export const COST_PRESETS: readonly CostPreset[] = [
-  { id: 'overview', widgets: place('balance-reconcile', 'cumulative-trend', 'by-model', 'by-kind', 'quota-usage', 'reserved-settled', 'live-rate') },
+  { id: 'overview', widgets: FIXED_COST_WIDGETS },
   { id: 'models', widgets: place('by-model', 'by-part', 'unit-price', 'model-kind-matrix', 'ranking', 'cache-hit', 'context-mix') },
   { id: 'time', widgets: place('cost-heatmap', 'hour-distribution', 'cumulative-trend', 'per-turn', 'throughput', 'latency') },
   { id: 'sessions', widgets: place('quota-usage', 'balance-reconcile', 'balance-mix', 'paused-sessions', 'unavailable-sessions', 'ranking') },

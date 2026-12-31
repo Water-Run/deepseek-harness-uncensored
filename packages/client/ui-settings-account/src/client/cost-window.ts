@@ -2,20 +2,19 @@
 import type { CostRangePreference } from '@deepseek-ai/dsh-costs/types'
 import type { CostWindow } from './cost-ledger.ts'
 
-/** Tier id the time bar offers; `all` and `today` are absolute, the rest are rolling day counts. */
-export type CostTierId = 'all' | 'today' | '0.5' | '1' | '7' | '15' | '30'
+/** Tier id the time bar offers: full history plus rolling hour, day and week windows. */
+export type CostTierId = 'all' | '1h' | '1' | '7'
 
 /** Every tier, in switcher order. */
-export const COST_TIERS: readonly CostTierId[] = ['all', 'today', '0.5', '1', '7', '15', '30']
+export const COST_TIERS: readonly CostTierId[] = ['all', '1h', '1', '7']
 
-/** Tiers a conversation view keeps; the wider rolling tiers stay account-only. */
-export const SESSION_COST_TIERS: readonly CostTierId[] = ['all', 'today', '7', '30']
+/** Tiers a conversation view keeps, matching the fixed time bar. */
+export const SESSION_COST_TIERS: readonly CostTierId[] = COST_TIERS
 
-/** Default tier of the account view. */
-const ACCOUNT_TIER: CostTierId = '7'
-/** Default tier of a conversation view. */
-const SESSION_TIER: CostTierId = 'all'
+/** Default tier of the cost panel. */
+const DEFAULT_TIER: CostTierId = 'all'
 
+const HOUR_MS = 3_600_000
 const DAY_MS = 86_400_000
 const MINUTE_MS = 60_000
 
@@ -31,16 +30,15 @@ export function isCostTierId(id: string): id is CostTierId {
 /**
  * Coerce a stored tier to one the view offers.
  * @param tier - stored tier id.
- * @param session - whether a conversation view resolves the window.
- * @returns the stored tier when the view offers it, otherwise the view's default tier.
+ * @param _session - kept for callers distinguishing account and conversation scopes.
+ * @returns the stored tier when offered, otherwise `all`.
  */
-export function resolveTier(tier: string, session: boolean): CostTierId {
-  if (!isCostTierId(tier)) return session ? SESSION_TIER : ACCOUNT_TIER
-  return session && !SESSION_COST_TIERS.some(allowed => allowed === tier) ? SESSION_TIER : tier
+export function resolveTier(tier: string, _session = true): CostTierId {
+  return isCostTierId(tier) ? tier : DEFAULT_TIER
 }
 
 /** Locale key of one tier's label. */
-export type CostTierLabelKey = 'cost.all' | 'cost.today' | `balance.${Exclude<CostTierId, 'all' | 'today'>}`
+export type CostTierLabelKey = 'cost.all' | 'cost.range1h' | 'cost.range1d' | 'cost.range7d'
 
 /**
  * The locale key one tier's label reads.
@@ -49,8 +47,9 @@ export type CostTierLabelKey = 'cost.all' | 'cost.today' | `balance.${Exclude<Co
  */
 export function tierLabelKey(tier: CostTierId): CostTierLabelKey {
   if (tier === 'all') return 'cost.all'
-  if (tier === 'today') return 'cost.today'
-  return `balance.${tier}`
+  if (tier === '1h') return 'cost.range1h'
+  if (tier === '1') return 'cost.range1d'
+  return 'cost.range7d'
 }
 
 /**
@@ -62,9 +61,9 @@ export function tierLabelKey(tier: CostTierId): CostTierLabelKey {
  */
 export function tierWindow(tier: CostTierId, now: number, earliest = 0): CostWindow {
   if (tier === 'all') return { from: Math.min(earliest, now), to: now }
-  if (tier === 'today') return { from: new Date(now).setHours(0, 0, 0, 0), to: now }
   // Rolling tiers advance once a minute, so a per-second clock does not move every window.
   const anchor = Math.floor(now / MINUTE_MS) * MINUTE_MS
+  if (tier === '1h') return { from: anchor - HOUR_MS, to: now }
   return { from: anchor - Number(tier) * DAY_MS, to: now }
 }
 

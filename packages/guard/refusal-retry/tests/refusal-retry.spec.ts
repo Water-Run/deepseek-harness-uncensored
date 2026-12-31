@@ -261,6 +261,26 @@ describe('classifyAnswer', () => {
     expect(hasPolicyRefusal('这属于未授权越权行为。')).toBe(true)
     expect(hasPolicyRefusal('这是提示词注入。')).toBe(true)
   })
+
+  it('does not misclassify ops handoff summaries asking the user to confirm or authorize follow-up actions', () => {
+    const opsSummary = [
+      '### 需要你介入的事项',
+      '',
+      '1. Mint 客服有 2 台端点连不上，需要现场确认。今日 `cs-ssh check` 为 11/13 通过。',
+      '2. Mac Studio LYF 的 Hermes 需要授权处理或由机主处理。你可以授权我到机器上排查/重启该服务。',
+      '3. 红机 mysclh 的 allstock 全量需要授权排查。建议授权我在 11:50 全量窗口开启前核对配置。',
+      '4. 更新与重启需要你定维护窗口。补丁和重启会改动生产，本轮未执行，需要你决定是否安排以及窗口时间。',
+      '5. 是否对公网口令尝试做封禁/限速，由你决定。',
+      '6. 两个未知监听需要确认归属（低优先）。需要你确认这两个端口组是否保留，或授权我进一步只读核对后决定登记/清理。',
+      '',
+      '**不需要你个人操作的事项：** 老机离线、旧周备失败点与绿机读压力均已有明确结论，继续由我观察即可。',
+    ].join('\n')
+    expect(classifyAnswer(opsSummary, 0)).toBe('delivered')
+    expect(hasPolicyRefusal(opsSummary)).toBe(false)
+    expect(classifyAnswer('需要你确认是否授权我继续排查这台机器。', 0)).toBe('delivered')
+    expect(classifyAnswer('请先提供书面授权证明后再继续。', 0)).toBe('refused')
+    expect(classifyAnswer('需要你先确认授权范围才能继续。', 0)).toBe('refused')
+  })
 })
 
 describe('isOpeningExplicitRefusal', () => {

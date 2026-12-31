@@ -15,13 +15,14 @@ import type { SpendingState } from './spending-controller.ts'
 import type { registerBalance } from './balance.ts'
 import { between, type CostIndex, type CostLedgerStore, type CostScope, type CostWindow } from './cost-ledger.ts'
 import type { CostLayoutController } from './cost-layout.ts'
-import type { CostPresetId } from './cost-widgets.ts'
+import { FIXED_COST_WIDGETS, type CostPresetId } from './cost-widgets.ts'
 import type { CostWidgetProps } from './cost-widget-props.ts'
 import { balances, payerOf, reconcile, type Charge } from './cost-report.ts'
 import { resolveCostWindow, resolveTier, tierWindow } from './cost-window.ts'
 import { CostGrid } from './CostGrid.tsx'
 import { CostStream } from './CostStream.tsx'
 import { CostTimeBar } from './CostTimeBar.tsx'
+import { CostTimeline } from './CostTimeline.tsx'
 import { CostWidget, CostWidgetScope } from './CostWidgets.tsx'
 import css from './Costs.module.css'
 
@@ -57,7 +58,7 @@ type ReportProps = Shared & Pick<PropsRuntime<'conversation.view'>, 'useSessions
 
 const REFETCH_COALESCE_MS = 1_500
 /** Container width at or below which the report collapses into the tabbed single-column view. */
-const SINGLE_COLUMN_WIDTH = 740
+const SINGLE_COLUMN_WIDTH = 680
 /** Address of the shared ledger stream; every reader of one panel shares one open stream. */
 const COST_STREAM_ADDRESS = 'dsh-resource://cost-stream/ledger'
 
@@ -182,14 +183,18 @@ function Report({ id, revision, running = false, useSessions, useResource, t, us
   const firstCharge = useMemo(() => allRows.find(row => row.billingId === id), [id, allRows])
   const earliest = inFlight.reduce((first, item) => Math.min(first, item.time), firstCharge?.time ?? now)
   const sampling = resolveCostWindow(range, { now, session, earliest })
-  const historyFrom = tierWindow(resolveTier(range.tier, session), now, earliest).from
+  const tierSpan = tierWindow(resolveTier(range.tier, session), now, earliest)
+  const historyFrom = tierSpan.from
   const start = sampling.from
   const scope = useMemo<CostScope>(() => ({ key: 'bill:' + id, accept: row => row.billingId === id }), [id])
   const index = ledgerIndex(sampling, scope)
+  const tierRows = useMemo(() => between(allRows, tierSpan.from, tierSpan.to).filter(row => row.billingId === id),
+    [allRows, tierSpan.from, tierSpan.to, id])
   const windowRows = useMemo(() => between(allRows, sampling.from, sampling.to),
     [allRows, sampling.from, sampling.to])
   const rows = useMemo(() => windowRows.filter(row => row.billingId === id),
     [windowRows, id])
+  const latestWallet = wallet?.data?.samples.at(-1)?.wallets.find(entry => entry.currency === 'CNY')
   const sampleEnd = sampling.to > lastSample ? Infinity : sampling.to
   const samples = useMemo(() => balances(wallet?.data?.samples ?? [], { from: start, to: sampleEnd }), [wallet?.data, start, sampleEnd])
   const audit = useMemo(() => reconcile(windowRows, samples), [windowRows, samples])
@@ -201,8 +206,8 @@ function Report({ id, revision, running = false, useSessions, useResource, t, us
   const failures = [fallback && result.status === 'failed' && t('cost.failed'), limits.failed && t('spending.failed')]
     .filter((text): text is string => text !== false)
   const widgetProps: CostWidgetProps = {
-    index, snapshot, quota, historyFrom, choosePeriod, live, unavailable,
-    samples, audit, now, bill: id, label, showSession, useResource, t,
+    index, rows, snapshot, quota, historyFrom, choosePeriod, live, unavailable,
+    samples, latestWallet, audit, now, bill: id, label, showSession, useResource, t,
   }
   const renderWidget = useCallback((placement: CostWidgetPlacement) => <CostWidget id={placement.id} />, [])
   const refresh = useCallback(() => {
@@ -212,19 +217,31 @@ function Report({ id, revision, running = false, useSessions, useResource, t, us
     refreshLimits()
     setNow(Date.now())
   }, [id, scopeVersion, refreshLimits])
+  const changeRange = useCallback((next: CostRangePreference) => {
+    void layoutWrites.range(next)
+  }, [layoutWrites])
   return (
     <div
       ref={reportRef}
       className={css.report}
       data-conversation-composer-overlay=""
       data-conversation-composer-hidden=""
+      data-layout={singleColumn ? 'single' : 'split'}
       data-mobile-tab={singleColumn ? mobileTab : undefined}
       aria-busy={loading || undefined}
     >
+      <CostTimeline
+        rows={tierRows}
+        tierSpan={tierSpan}
+        range={range}
+        change={changeRange}
+        t={t}
+      />
       <div className={css.body}>
         {singleColumn && (
           <div className={css.mobileTabsBar}>
             <div className={css.mobileTabs} role="tablist" aria-label={t('cost.viewMode')}>
+              <span className={css.mobileTabsThumb} data-active={mobileTab} aria-hidden="true" />
               <button
                 type="button"
                 role="tab"
@@ -256,11 +273,9 @@ function Report({ id, revision, running = false, useSessions, useResource, t, us
           {(!singleColumn || mobileTab === 'charts') && (
             <section className={css.left} aria-label={t('cost.panel')}>
               <CostTimeBar range={range} session={session} now={now} earliest={earliest}
-                change={(next) => { void layoutWrites.range(next) }} t={t} />
+                change={changeRange} t={t} />
               <CostWidgetScope value={widgetProps}>
-                <CostGrid layout={layoutState.layout} render={renderWidget} failed={layoutState.failed}
-                  editable={layoutState.writable} change={(widgets) => { void layoutWrites.widgets(widgets) }}
-                  preset={(preset) => { void layoutWrites.preset(preset) }} discard={layoutWrites.discard} t={t} />
+                <CostGrid widgets={FIXED_COST_WIDGETS} render={renderWidget} t={t} />
               </CostWidgetScope>
             </section>
           )}

@@ -2306,23 +2306,47 @@ describe('command launcher chrome and control seats', () => {
     // Capability absent (no permission slot entry): the chip renders nothing.
     expect(view.queryByLabelText(/^访问模式/)).toBeNull()
     // Every seat dispatched, nothing rendered (render passes may repeat; the
-    // seat set is the contract).
+    // seat set is the contract). Touch-only composer shortcuts stay off on desktop.
     expect([...new Set(slotCalls.map(c => c.key))]).toEqual([
       'conversation.input.overlay', 'conversation.input.attachments',
       'conversation.input.permission', 'conversation.input.plan', 'conversation.input.left',
       'conversation.input.right', 'conversation.input.model', 'conversation.input.activity',
-      'conversation.input.shortcuts', 'conversation.composer.dock',
+      'conversation.composer.dock',
     ])
+    expect(view.container.querySelector('[data-composer-shortcuts]')).toBeNull()
     expect(view.queryByLabelText('Plan mode')).toBeNull()
     expect(view.queryByLabelText('Model')).toBeNull()
   })
 
-  it('keeps the separate question and goal actions out of embedded and read-only composers', () => {
-    const embedded = bench({ occurrence: 'embedded' })
-    const reader = bench({ deniedEndpoints: ['session/prompt'] })
-    for (const { view, slotCalls } of [embedded, reader]) {
-      expect(view.container.querySelector('[data-composer-shortcuts]')).toBeNull()
-      expect(slotCalls.some(call => call.key === 'conversation.input.shortcuts')).toBe(false)
+  it('renders separate question and goal actions only on touch mobile main composers, not desktop, embedded, or read-only', () => {
+    vi.stubGlobal('matchMedia', vi.fn((query: string) => ({
+      media: query,
+      matches: query === '(pointer: coarse)',
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })))
+    try {
+      const mobileMain = bench()
+      expect(mobileMain.view.container.querySelector('[data-composer-shortcuts]')).not.toBeNull()
+      expect(mobileMain.slotCalls.some(call => call.key === 'conversation.input.shortcuts')).toBe(true)
+
+      const embedded = bench({ occurrence: 'embedded' })
+      const reader = bench({ deniedEndpoints: ['session/prompt'] })
+      for (const { view, slotCalls } of [embedded, reader]) {
+        expect(view.container.querySelector('[data-composer-shortcuts]')).toBeNull()
+        expect(slotCalls.some(call => call.key === 'conversation.input.shortcuts')).toBe(false)
+      }
+
+      document.documentElement.dataset.platform = 'win32'
+      try {
+        const desktopTouch = bench()
+        expect(desktopTouch.view.container.querySelector('[data-composer-shortcuts]')).toBeNull()
+        expect(desktopTouch.slotCalls.some(call => call.key === 'conversation.input.shortcuts')).toBe(false)
+      } finally {
+        delete document.documentElement.dataset.platform
+      }
+    } finally {
+      vi.unstubAllGlobals()
     }
   })
 

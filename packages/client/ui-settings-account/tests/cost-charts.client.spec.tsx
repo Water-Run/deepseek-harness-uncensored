@@ -6,6 +6,7 @@ import { CostDonut, CostPie, MAX_ARC_SEGMENTS } from '../src/client/CostArcs.tsx
 import { CostStackedArea, MAX_AREA_POINTS, MAX_AREA_SERIES } from '../src/client/CostAreas.tsx'
 import { CostHeatmap, MAX_HEAT_COLUMNS, MAX_HEAT_ROWS } from '../src/client/CostHeatmap.tsx'
 import { CostPlot } from '../src/client/CostPlot.tsx'
+import { CostBars } from '../src/client/CostWidgetParts.tsx'
 import { zeroTotals, type CostBucket, type CostTotals } from '../src/client/cost-ledger.ts'
 import { money, percent } from '../src/client/cost-report.ts'
 import { en } from '../src/client/locales.ts'
@@ -151,14 +152,20 @@ it('stacks capped series over decimated buckets and reads every series at the fo
   for (const path of container.querySelectorAll('svg path')) expect(path.getAttribute('d') ?? '').not.toContain('NaN')
 })
 
-it('folds extra series into one other series and stays finite for one all-zero bucket', () => {
+it('folds extra series into one other series, stays finite for one all-zero bucket, and draws a full-width band for a single non-zero bucket', () => {
   const series = Array.from({ length: MAX_AREA_SERIES + 2 }, (_, i) => ({ name: `S${i}`, value: () => 0 }))
-  const { container } = render(<CostStackedArea title="Stack" buckets={[bucket(0, 0)]} series={series}
+  const { container, rerender } = render(<CostStackedArea title="Stack" buckets={[bucket(0, 0)]} series={series}
     label={() => 'only'} other={t('cost.other')} empty={t('cost.empty')} />)
   const slider = screen.getByRole('slider', { name: 'Stack' })
   expect(container.querySelectorAll('svg path[fill-opacity]')).toHaveLength(MAX_AREA_SERIES + 1)
   expect(slider.getAttribute('aria-valuemax')).toBe('1')
-  expect(slider.getAttribute('aria-valuetext')).toContain(t('cost.other'))
+  rerender(<CostStackedArea title="Single" buckets={[bucket(0, 165_000)]}
+    series={[{ name: t('cost.main'), value: item => item.cost }]}
+    label={() => 'only'} other={t('cost.other')} empty={t('cost.empty')} />)
+  const area = container.querySelector('svg path[fill-opacity]')
+  expect(area?.getAttribute('d')).toContain('M0 ')
+  expect(area?.getAttribute('d')).toContain('L600 ')
+  expect(slider.getAttribute('aria-valuetext')).toContain(t('cost.main'))
   for (const path of container.querySelectorAll('svg path')) expect(path.getAttribute('d') ?? '').not.toContain('NaN')
 })
 
@@ -222,8 +229,13 @@ it('folds overflow columns and reads a missing cell as zero', () => {
 })
 
 it('tints an all-zero grid without dividing by zero', () => {
-  const { container } = render(<CostHeatmap title="Zero" rows={[{ id: 'z', label: 'Zero', cells: [totals(0), totals(0)] }]}
-    columns={['c0', 'c1']} measure={item => item.cost} other={t('cost.other')} empty={t('cost.empty')} />)
+  const { container } = render(
+    <CostHeatmap title="Zero" hideTitle rows={[{ id: 'z', label: 'Zero', cells: [totals(0), totals(0)] }]}
+      columns={['c0', 'c1']} measure={item => item.cost} other={t('cost.other')} empty={t('cost.empty')}>
+      <span>Controls</span>
+    </CostHeatmap>,
+  )
+  expect(screen.getByText('Controls')).toBeTruthy()
   for (const cell of container.querySelectorAll('td')) expect(cell.getAttribute('style') ?? '').not.toContain('NaN')
 })
 
@@ -257,4 +269,11 @@ it('focuses the highest-count bucket by default when defaultFocus is peak', () =
   const slider = screen.getByRole('slider', { name: 'Histogram' })
   expect(slider.getAttribute('aria-valuenow')).toBe('2')
   expect(slider.getAttribute('aria-valuetext')).toContain('b1 Count 6')
+})
+
+it('renders zero-value ranked bars cleanly without an explicit title', () => {
+  const { container } = render(<CostBars rows={[{ id: 'zero', label: 'zero-model', value: 0, text: '—' }]} />)
+  expect(screen.getByText('zero-model')).toBeTruthy()
+  const fill = container.querySelector('li span[aria-hidden="true"] > span')
+  expect(fill?.getAttribute('style')).toContain('width: 0%')
 })

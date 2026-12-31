@@ -50,18 +50,38 @@ export function useMediaMatch(query: string, enabled = true): boolean {
   return useSyncExternalStore(subscribe, getSnapshot, () => false)
 }
 
+function isDesktopShell(): boolean {
+  return typeof document !== 'undefined' && (
+    document.documentElement.hasAttribute('data-windows-titlebar')
+    || document.documentElement.hasAttribute('data-platform')
+  )
+}
+
 /**
  * Whether portaled menus and pickers should present as mobile bottom sheets.
  * Reacts live to device rotation and split-screen resize. Guards against
- * primary fine-pointer environments (and catch-all `matchMedia` stubs that
- * answer true for every query) by verifying `(pointer: fine)` is false.
+ * primary fine-pointer environments, native desktop shells, and catch-all
+ * `matchMedia` stubs that answer true for every query.
  * @param enabled - when false, skips media-query subscription and returns false.
  * @returns true on narrow or short-landscape touch screens; false on tablets and desktop.
  */
 export function useMobileSheet(enabled = true): boolean {
   const sheetViewport = useMediaMatch(MOBILE_SHEET_QUERY, enabled)
   const finePointer = useMediaMatch('(pointer: fine)', enabled)
-  return sheetViewport && !finePointer
+  return !isDesktopShell() && sheetViewport && !finePointer
+}
+
+/**
+ * Whether the active surface is a touch-primary mobile or tablet viewport
+ * outside a native desktop shell. Used for touch-only composer shortcuts so
+ * desktop windows and mouse-driven browsers stay free of extra action rows.
+ * @param enabled - when false, skips media-query subscription and returns false.
+ * @returns true on touch-primary non-desktop viewports; false on desktop.
+ */
+export function useTouchMobile(enabled = true): boolean {
+  const coarsePointer = useMediaMatch('(pointer: coarse)', enabled)
+  const finePointer = useMediaMatch('(pointer: fine)', enabled)
+  return !isDesktopShell() && coarsePointer && !finePointer
 }
 
 /**
@@ -85,11 +105,7 @@ export function useNarrowViewport(): boolean {
 export function useMobileFullscreen(): boolean {
   const narrow = useNarrowViewport()
   const sheet = useMobileSheet()
-  const desktopChrome = typeof document !== 'undefined' && (
-    document.documentElement.hasAttribute('data-windows-titlebar')
-    || document.documentElement.dataset.platform === 'darwin'
-  )
-  return !desktopChrome && (narrow || sheet)
+  return !isDesktopShell() && (narrow || sheet)
 }
 
 /**
@@ -103,11 +119,7 @@ export function useFullPageModal(): boolean {
   const narrow = useNarrowViewport()
   const fullPage = useMediaMatch(FULLPAGE_MODAL_QUERY)
   const largeViewport = useMediaMatch('(min-width: 961px) and (min-height: 821px)')
-  const desktopChrome = typeof document !== 'undefined' && (
-    document.documentElement.hasAttribute('data-windows-titlebar')
-    || document.documentElement.dataset.platform === 'darwin'
-  )
-  return !desktopChrome && (narrow || (fullPage && !largeViewport))
+  return !isDesktopShell() && (narrow || (fullPage && !largeViewport))
 }
 
 /** Touch gesture handlers bound to a bottom sheet's drag chrome. */

@@ -17,7 +17,7 @@ import type { CostWidgetProps } from '../src/client/cost-widget-props.ts'
 import { BalanceMix, BalanceReconcile, QuotaUsage, ReservedSettled } from '../src/client/cost-widget-balance.tsx'
 import { ByModel, Ranking } from '../src/client/cost-widget-models.tsx'
 import { CumulativeTrend } from '../src/client/cost-widget-time.tsx'
-import { ByOrigin, LiveRate, PausedSessions, UnavailableSessions } from '../src/client/cost-widget-sessions.tsx'
+import { ByOrigin, LiveRate, PausedSessions, SessionOverview, UnavailableSessions } from '../src/client/cost-widget-sessions.tsx'
 import { Unpriced } from '../src/client/cost-widget-mix.tsx'
 import { CostWidget, CostWidgetScope } from '../src/client/CostWidgets.tsx'
 import { en } from '../src/client/locales.ts'
@@ -91,13 +91,24 @@ it('draws the model ring with its ranking and falls back to the empty state', ()
 })
 
 it('switches the ranking between models, conversations and turns', () => {
-  render(<Ranking {...props()} />)
+  const ledger = new CostLedgerStore()
+  ledger.replaceAll([
+    { sessionId: main, billingId: main, requests: [
+      row(1, { turn: 1 }),
+      row(2, { model: 'pro', turn: null, cost: 60_000 }),
+    ] },
+    { sessionId: side, billingId: main, origin: 'side', requests: [row(1, { kind: 'search', searches: 2, cost: null, parts: null })] },
+  ], [])
+  render(<Ranking {...props({ index: ledger.index(everything) })} />)
   expect(screen.getByText('pro')).toBeTruthy()
   const group = screen.getByRole('group', { name: en['cost.groupBy'] })
   expect(within(group).getAllByRole('button')).toHaveLength(3)
   fireEvent.click(within(group).getByRole('button', { name: en['cost.sessionId'] }))
   expect(screen.getByText('side')).toBeTruthy()
   expect(screen.queryByText('pro')).toBeNull()
+  fireEvent.click(within(group).getByRole('button', { name: en['cost.turn'] }))
+  expect(screen.getByText(/main · Turn —/u)).toBeTruthy()
+  expect(screen.getByText(/main · Turn 1/u)).toBeTruthy()
 })
 
 it('counts unpriced requests and their share of the window', () => {
@@ -132,16 +143,27 @@ it('reports one reservation and one estimate when the same charge appears in six
   expect(screen.queryByText(money(12_000_000))).toBeNull()
 })
 
-it('uses the same final observation in the balance and credit composition charts', () => {
-  const samples = balances(['12.40', '12.15', '42.15'].map((toppedUp, time) => ({
+it('aligns balance reconciliation with the sidebar balance formatting, curve, and fallback states', () => {
+  const samples = balances(['12.40', '12.155', '42.15'].map((toppedUp, time) => ({
     time, wallets: [{ currency: 'CNY', toppedUp, granted: '2.50' }],
   })), { from: 0, to: 2 })
   const value = props({ samples, audit: reconcile([], samples) })
-  render(<><BalanceReconcile {...value} /><BalanceMix {...value} /></>)
-  expect(screen.getByRole('slider', { name: en['cost.widget.balance-reconcile'] }).getAttribute('aria-valuetext')).toContain('14.65')
+  const view = render(<><BalanceReconcile {...value} /><BalanceMix {...value} /></>)
+  expect(screen.getByRole('slider', { name: en['cost.widget.balance-reconcile'] }).getAttribute('aria-valuetext')).toContain('14.655')
+  expect(screen.getByTitle('¥14.655').textContent).toBe('¥14.655')
+  expect(screen.getAllByText('¥2.50').length).toBeGreaterThanOrEqual(2)
   const mix = screen.getByRole('slider', { name: en['cost.widget.balance-mix'] })
   expect(mix.getAttribute('aria-valuemax')).toBe('2')
   expect(mix.getAttribute('aria-valuetext')).toContain('12.15')
+
+  // Single sample or latestWallet without two samples still renders the live balance aligned with the sidebar.
+  view.rerender(<BalanceReconcile {...props({
+    samples: [],
+    latestWallet: { currency: 'CNY', toppedUp: '0.005', granted: '0' },
+    audit: undefined,
+  })} />)
+  expect(screen.getByTitle('¥0.005').textContent).toBe('<¥0.01')
+  expect(screen.getByText(en['cost.noWallet'])).toBeTruthy()
 })
 
 it('lists paused conversations and opens the one that is clicked', () => {
@@ -226,11 +248,36 @@ it('clips the occupancy steps locally without reading a different history while 
   expect(new Set(addresses).size).toBe(1)
 })
 
-it('stacks the running cost of every surface', () => {
-  render(<CumulativeTrend {...props()} />)
+it('stacks the running cost of every surface across hourly buckets and falls back to per-request points inside one hour', () => {
+  const ledger = new CostLedgerStore()
+  ledger.replaceAll(series, [])
+  const rows = ledger.rows()
+  const view = render(<CumulativeTrend {...props({ index: ledger.index(everything), rows })} />)
   const area = screen.getByRole('slider', { name: en['cost.widget.cumulative-trend'] })
+  expect(area.getAttribute('aria-valuemax')).toBe('3')
   expect(area.getAttribute('aria-valuetext')).toContain(en['cost.main'])
   expect(area.getAttribute('aria-valuetext')).toContain(en['cost.side'])
+
+  // Multi-hour rows use bucketed cumulative points directly.
+  const crossDay: SpendSeries[] = [{
+    sessionId: main, billingId: main, requests: [
+      row(1, { time: Date.UTC(2026, 11, 30, 1, 0) }),
+      row(2, { time: Date.UTC(2026, 11, 31, 2, 0), cost: 60_000 }),
+    ],
+  }]
+  const multi = new CostLedgerStore()
+  multi.replaceAll(crossDay, [])
+  view.rerender(<CumulativeTrend {...props({ index: multi.index(everything), rows: multi.rows() })} />)
+  expect(screen.getByRole('slider', { name: en['cost.widget.cumulative-trend'] }).getAttribute('aria-valuemax')).toBe('2')
+
+  // Cross-day request fallback when buckets are unavailable (empty index with cross-day rows).
+  const empty = new CostLedgerStore()
+  view.rerender(<CumulativeTrend {...props({ index: empty.index(everything), rows: multi.rows() })} />)
+  expect(screen.getByRole('slider', { name: en['cost.widget.cumulative-trend'] }).getAttribute('aria-valuemax')).toBe('2')
+
+  // Empty index and no rows show empty message.
+  view.rerender(<CumulativeTrend {...props({ index: empty.index(everything), rows: [] })} />)
+  expect(screen.getByText(en['cost.widgetEmpty'])).toBeTruthy()
 })
 
 it('renders the body of a placed widget and nothing for an unknown id', () => {
@@ -241,9 +288,9 @@ it('renders the body of a placed widget and nothing for an unknown id', () => {
   expect(screen.getAllByRole('slider')).toHaveLength(1)
 })
 
-it('keeps the live widget and stream on the same bill, including its side questions', () => {
-  const placed = { preset: 'custom' as const,
-    widgets: [{ id: 'by-model', size: 'M' as const }, { id: 'live-rate', size: 'S' as const }],
+it('keeps the fixed widgets and live stream on the same bill, including its side questions', () => {
+  const placed = { preset: 'overview' as const,
+    widgets: [],
     range: { tier: 'all' as const, start: 0, end: 100 } }
   const layoutState = createSnapshotStore<CostLayoutSnapshot>({
     status: 'ready', layout: placed, host: placed, draft: undefined, failed: false, writable: true,
@@ -278,26 +325,62 @@ it('keeps the live widget and stream on the same bill, including its side questi
     useResource: () => ({ status: 'live', failure: undefined, value: undefined }),
   } as Parameters<typeof SessionCosts>[0]
   const view = render(<SessionCosts {...panel} />)
-  expect(screen.getByText('22.0')).toBeTruthy()
+  expect(screen.getAllByText(en['cost.liveNow'])).toHaveLength(3)
+  expect(screen.queryByText(/500\.0/u)).toBeNull()
   view.unmount()
   ledger.replaceAll([series[0]!], [], { revision: 1, sessions: [], snapshot: readings })
   render(<SessionCosts {...panel} />)
   expect(screen.getByRole('slider', { name: en['cost.widget.by-model'] })).toBeTruthy()
-  expect(screen.getByText('22.0')).toBeTruthy()
-  expect(screen.getByText(money(230))).toBeTruthy()
-  expect(screen.queryByText('522.0')).toBeNull()
+  expect(screen.getByRole('slider', { name: en['cost.widget.cumulative-trend'] })).toBeTruthy()
+  expect(screen.getAllByText(en['cost.liveNow'])).toHaveLength(3)
 })
 
-it('renders every catalogued widget without throwing', () => {
+it('renders every catalogued widget without throwing, including empty states and per-turn pagination', () => {
   const value = props()
   for (const widget of COST_WIDGETS) {
     const view = render(<CostWidgetScope value={value}><CostWidget id={widget.id} /></CostWidgetScope>)
     expect(view.container.textContent, widget.id).not.toBe('')
     view.unmount()
   }
+  const empty = props({ index: new CostLedgerStore().index(everything), rows: [] })
+  for (const id of [
+    'cost-heatmap', 'hour-distribution', 'per-turn', 'throughput', 'latency', 'cache-hit',
+    'context-mix', 'unit-price', 'model-kind-matrix', 'ranking',
+  ] as const) {
+    const view = render(<CostWidgetScope value={empty}><CostWidget id={id} /></CostWidgetScope>)
+    expect(screen.getByText(en['cost.widgetEmpty'])).toBeTruthy()
+    view.unmount()
+  }
+  const zeroTokens = new CostLedgerStore()
+  zeroTokens.replaceAll([
+    { sessionId: main, billingId: main, requests: [row(1, { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 })] },
+  ], [])
+  const unitView = render(
+    <CostWidgetScope value={props({ index: zeroTokens.index(everything) })}>
+      <CostWidget id="unit-price" />
+    </CostWidgetScope>,
+  )
+  expect(screen.getByText('—')).toBeTruthy()
+  unitView.unmount()
+  const many = new CostLedgerStore()
+  many.replaceAll([{
+    sessionId: main,
+    billingId: main,
+    requests: [
+      ...Array.from({ length: 9 }, (_, index) => row(index + 1, { turn: index + 1, time: 1_000 * (index + 1) })),
+      row(10, { turn: null, time: 11_000 }),
+    ],
+  }], [])
+  render(<CostWidgetScope value={props({ index: many.index(everything), rows: many.rows() })}><CostWidget id="per-turn" /></CostWidgetScope>)
+  expect(screen.getByText('1 / 2')).toBeTruthy()
+  expect(screen.getByText(/—/u)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: en['cost.next'] }))
+  expect(screen.getByText('2 / 2')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: en['cost.prev'] }))
+  expect(screen.getByText('1 / 2')).toBeTruthy()
 })
 
-it('switches between single-column tabs and two-column layout at the 740px container breakpoint', () => {
+it('switches between single-column tabs and two-column layout at the 680px container breakpoint', () => {
   const callbacks: (() => void)[] = []
   vi.stubGlobal('ResizeObserver', class {
     constructor(callback: () => void) { callbacks.push(callback) }
@@ -339,9 +422,10 @@ it('switches between single-column tabs and two-column layout at the 740px conta
     } as Parameters<typeof SessionCosts>[0]
     const view = render(<SessionCosts {...panel} />)
     const report = view.container.firstElementChild as HTMLElement
-    let width = 720
+    let width = 660
     Object.defineProperty(report, 'clientWidth', { get: () => width, configurable: true })
     act(() => { for (const callback of callbacks) callback() })
+    expect(report.getAttribute('data-layout')).toBe('single')
 
     const tablist = screen.getByRole('tablist', { name: en['cost.viewMode'] })
     const chartsTab = within(tablist).getByRole('tab', { name: en['cost.mobileCharts'] })
@@ -365,4 +449,73 @@ it('switches between single-column tabs and two-column layout at the 740px conta
   } finally {
     vi.unstubAllGlobals()
   }
+})
+
+it('summarizes the open session metrics, origin split, and missing telemetry in SessionOverview', () => {
+  // Multi-origin with priced + unpriced rows and >= 1s duration.
+  const multi = new CostLedgerStore()
+  multi.replaceAll([
+    { sessionId: main, billingId: main, requests: [row(1, { durationMs: 1_500, firstTokenMs: 320 })] },
+    { sessionId: side, billingId: main, origin: 'side', requests: [
+      row(1, { cost: 20_000, durationMs: 1_200, firstTokenMs: 280 }),
+      row(2, { cost: null, parts: null, durationMs: 900, firstTokenMs: 200 }),
+    ] },
+  ], [])
+  const view = render(<SessionOverview {...props({ index: multi.index(everything), bill: main })} />)
+  expect(screen.getByText(en['cost.main'])).toBeTruthy()
+  expect(screen.getByText(en['cost.side'])).toBeTruthy()
+  expect(screen.getByText(/≥/u)).toBeTruthy()
+
+  // Single-origin all-priced with sub-second duration.
+  const single = new CostLedgerStore()
+  single.replaceAll([{ sessionId: main, billingId: main, requests: [row(1, { durationMs: 420, firstTokenMs: 180 })] }], [])
+  view.rerender(<SessionOverview {...props({ index: single.index(everything), bill: main })} />)
+  expect(screen.queryByText(en['cost.side'])).toBeNull()
+  expect(screen.getByText('420 ms')).toBeTruthy()
+
+  // Unpriced row with missing token/timing counters.
+  const bare = new CostLedgerStore()
+  bare.replaceAll([{ sessionId: main, billingId: main, requests: [row(1, {
+    cost: null, parts: null, input: null, cacheRead: null, cacheWrite: null, output: null, durationMs: null, firstTokenMs: null,
+  })] }], [])
+  view.rerender(<SessionOverview {...props({ index: bare.index(everything), bill: main })} />)
+  expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(3)
+
+  // Timed row without TTFT.
+  const noTtft = new CostLedgerStore()
+  noTtft.replaceAll([{ sessionId: main, billingId: main, requests: [row(1, { durationMs: 1_200, firstTokenMs: null })] }], [])
+  view.rerender(<SessionOverview {...props({ index: noTtft.index(everything), bill: main })} />)
+  expect(screen.getByText('1.2s')).toBeTruthy()
+
+  // Empty ledger falls back to empty state.
+  view.rerender(<SessionOverview {...props({ index: new CostLedgerStore().index(everything), bill: main })} />)
+  expect(screen.getByText(en['cost.widgetEmpty'])).toBeTruthy()
+})
+
+it('switches the session heatmap between Turn × part, Model × activity, and Weekday × hour', () => {
+  const ledger = new CostLedgerStore()
+  ledger.replaceAll([
+    { sessionId: main, billingId: main, requests: [
+      row(1, { turn: 1, model: 'deepseek-reasoner', cost: 20_000 }),
+      row(2, { turn: null, model: null, kind: 'title', cost: 6_000 }),
+    ] },
+    { sessionId: side, billingId: main, origin: 'side', requests: [row(1, { turn: 1, model: 'deepseek-chat', kind: 'search', cost: 10_000 })] },
+  ], [])
+  render(
+    <CostWidgetScope value={props({ index: ledger.index(everything), bill: main })}>
+      <CostWidget id="cost-heatmap" />
+    </CostWidgetScope>,
+  )
+  const switcher = screen.getByRole('group', { name: en['cost.heatmapMode'] })
+  // Default mode: Weekday × hour.
+  expect(within(switcher).getByRole('button', { name: en['cost.heatmapWeekdayHour'] }).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByRole('slider', { name: en['cost.widget.cost-heatmap'] }).getAttribute('aria-valuetext')).toContain(en['cost.weekday0'])
+
+  // Switch to Turn × part, omitting the open session's own title on main turns.
+  fireEvent.click(within(switcher).getByRole('button', { name: en['cost.heatmapTurnPart'] }))
+  expect(screen.getByRole('slider', { name: en['cost.widget.cost-heatmap'] }).getAttribute('aria-valuetext')).toContain(`${en['cost.turn']} 1`)
+
+  // Switch to Model × activity.
+  fireEvent.click(within(switcher).getByRole('button', { name: en['cost.heatmapModelKind'] }))
+  expect(screen.getByRole('slider', { name: en['cost.widget.cost-heatmap'] }).getAttribute('aria-valuetext')).toContain('deepseek-reasoner')
 })

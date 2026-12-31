@@ -27,7 +27,6 @@ export function CostTimeBar({ range, session, now, earliest = 0, change, t }: {
   const narrowed = range.start > 0 || range.end < 100
   return <div className={css.timeBar}>
     <CostSegments value={tier} options={tiers.map(value => ({ value, label: t(tierLabelKey(value)) }))}
-      className={tiers.length > 4 ? css.timeSegmentsScroll : undefined}
       label={t('cost.range')} onChange={(value) => { change({ ...range, tier: value }) }} />
     <CostRange range={{ start: range.start, end: range.end }} label={position => new Date(at(position)).toLocaleString()}
       change={(next) => { change({ ...range, start: next.start, end: next.end }) }} t={t} />

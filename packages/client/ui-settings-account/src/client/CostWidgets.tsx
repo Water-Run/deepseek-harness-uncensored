@@ -5,12 +5,13 @@ import type { CostWidgetProps } from './cost-widget-props.ts'
 import { isCostWidgetId, type CostWidgetId } from './cost-widgets.ts'
 import { BalanceMix, BalanceReconcile, QuotaUsage, ReservedSettled } from './cost-widget-balance.tsx'
 import { ByModel, ByPart, ContextMix, ModelKindMatrix, Ranking, UnitPrice } from './cost-widget-models.tsx'
-import { CacheHit, CumulativeTrend, HourDistribution, Latency, PerTurn, Throughput, WeekdayHeatmap } from './cost-widget-time.tsx'
-import { ByOrigin, LiveRate, PausedSessions, UnavailableSessions } from './cost-widget-sessions.tsx'
+import { CacheHit, CumulativeTrend, HourDistribution, Latency, PerTurn, SessionHeatmap, Throughput } from './cost-widget-time.tsx'
+import { ByOrigin, LiveRate, PausedSessions, SessionOverview, UnavailableSessions } from './cost-widget-sessions.tsx'
 import { ByKind, RequestCostHistogram, Searches, Unpriced } from './cost-widget-mix.tsx'
 
 /** Every widget body this client renders. */
 const WIDGETS: Record<CostWidgetId, ComponentType<CostWidgetProps>> = {
+  'session-overview': SessionOverview,
   'balance-reconcile': BalanceReconcile,
   'balance-mix': BalanceMix,
   'quota-usage': QuotaUsage,
@@ -22,7 +23,7 @@ const WIDGETS: Record<CostWidgetId, ComponentType<CostWidgetProps>> = {
   'ranking': Ranking,
   'context-mix': ContextMix,
   'cumulative-trend': CumulativeTrend,
-  'cost-heatmap': WeekdayHeatmap,
+  'cost-heatmap': SessionHeatmap,
   'hour-distribution': HourDistribution,
   'per-turn': PerTurn,
   'throughput': Throughput,

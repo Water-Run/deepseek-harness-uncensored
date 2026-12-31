@@ -308,7 +308,8 @@
 
 /* Mobile-native bottom-sheet docking for opted-in dialogs on phones and short
    landscape touch viewports; tablets (> 600px wide and > 480px tall) and
-   desktop remain centered. */
+   desktop remain centered. Driven by [data-mobile-sheet-active] so JS and CSS
+   always agree on desktop shells and fine-pointer viewports. */
 @media (pointer: coarse) and (max-width: 600px) {
   .root {
     padding: max(16px, var(--dsh-frame-overlay-top, 16px)) 16px;
@@ -318,30 +319,22 @@
     width: 36px;
     height: 36px;
   }
+}
 
-  .root:has(> [data-mobile-sheet-modal]) {
-    align-items: flex-end;
-    padding: 0;
-  }
-
-  .dialog[data-mobile-sheet-modal] {
-    width: 100%;
-    max-width: 100%;
-    max-height: calc(100dvh - max(24px, var(--dsh-frame-overlay-top, 24px)));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    gap: 14px;
-    padding-bottom: max(20px, env(safe-area-inset-bottom));
-    border-radius: var(--dsw-radius-xl) var(--dsw-radius-xl) 0 0;
-    animation: modalSheetRise var(--dsh-duration-medium2, 300ms) var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
-  }
-
-  .root[data-exiting] .dialog[data-mobile-sheet-modal] {
-    animation: modalSheetExit var(--dsh-duration-short4, 200ms) var(--dsh-ease-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
-  }
+.root:has(> [data-mobile-sheet-active]) {
+  align-items: flex-end;
+  padding: 0;
 }
 
 .dialog[data-mobile-sheet-active] {
+  width: 100%;
+  max-width: 100%;
+  max-height: calc(100dvh - max(24px, var(--dsh-frame-overlay-top, 24px)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  gap: 14px;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+  border-radius: var(--dsw-radius-xl) var(--dsw-radius-xl) 0 0;
   animation: modalSheetRise var(--dsh-duration-medium2, 300ms) var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
 }
 
@@ -423,37 +416,7 @@
   background: var(--dsw-alias-bg-layer-2);
 }
 
-@media (max-width: 600px) {
-  .root:has(> [data-mobile-fullscreen-modal]) {
-    align-items: stretch;
-    padding: 0;
-  }
-
-  .dialog[data-mobile-fullscreen-modal] {
-    width: 100%;
-    max-width: 100%;
-    height: 100%;
-    max-height: 100%;
-    border-radius: 0;
-    box-shadow: none;
-  }
-}
-
 @media (pointer: coarse) and (max-height: 480px) {
-  .root:has(> [data-mobile-fullscreen-modal]) {
-    align-items: stretch;
-    padding: 0;
-  }
-
-  .dialog[data-mobile-fullscreen-modal] {
-    width: 100%;
-    max-width: 100%;
-    height: 100%;
-    max-height: 100%;
-    border-radius: 0;
-    box-shadow: none;
-  }
-
   .dialog[data-mobile-fullscreen-active] > .content > .header {
     min-height: 44px;
     padding-block: 4px;
@@ -463,28 +426,15 @@
     padding-block: 8px;
   }
 
-  .root:has(> [data-mobile-sheet-modal]) {
-    align-items: flex-end;
-    padding: 0;
-  }
-
-  .dialog[data-mobile-sheet-modal] {
+  .dialog[data-mobile-sheet-active] {
     max-height: calc(100dvh - max(12px, var(--dsh-frame-overlay-top, 12px)));
-    overflow-y: auto;
-    overscroll-behavior: contain;
     gap: 10px;
     padding-bottom: max(16px, env(safe-area-inset-bottom));
-    border-radius: var(--dsw-radius-xl) var(--dsw-radius-xl) 0 0;
-    animation: modalSheetRise var(--dsh-duration-medium2, 300ms) var(--dsh-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
-  }
-
-  .root[data-exiting] .dialog[data-mobile-sheet-modal] {
-    animation: modalSheetExit var(--dsh-duration-short4, 200ms) var(--dsh-ease-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)) both;
   }
 }
 
 @media (pointer: coarse) and (max-height: 480px) and (min-width: 601px) {
-  .root:has(> [data-mobile-sheet-modal]) {
+  .root:has(> [data-mobile-sheet-active]) {
     padding: 8px 12px 0;
   }
 }
@@ -511,8 +461,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dialog[data-mobile-sheet-modal],
-  .root[data-exiting] .dialog[data-mobile-sheet-modal],
   .dialog[data-mobile-sheet-active],
   .root[data-exiting] .dialog[data-mobile-sheet-active],
   .dialog[data-mobile-fullscreen-active],

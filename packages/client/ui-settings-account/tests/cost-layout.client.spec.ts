@@ -5,7 +5,7 @@ import type { ConfigForm } from '@deepseek-ai/dsh-client-ui-settings/client'
 import {
   CostLayoutController, addPlacement, movePlacement, normalizeLayout, removePlacement, resizePlacement, samePlacements,
 } from '../src/client/cost-layout.ts'
-import { COST_PRESETS, COST_WIDGETS, presetPlacements } from '../src/client/cost-widgets.ts'
+import { COST_PRESETS, COST_WIDGETS, normalizeWidgetSize, presetPlacements } from '../src/client/cost-widgets.ts'
 
 const RANGE = { tier: '7', start: 0, end: 100 }
 
@@ -41,9 +41,9 @@ function stubForm(initial: CostLayout) {
   }
 }
 
-it('catalogues 25 widgets and five presets that only place known widgets', () => {
-  expect(COST_WIDGETS).toHaveLength(25)
-  expect(new Set(COST_WIDGETS.map(widget => widget.id)).size).toBe(25)
+it('catalogues 26 widgets and five presets that only place known widgets', () => {
+  expect(COST_WIDGETS).toHaveLength(26)
+  expect(new Set(COST_WIDGETS.map(widget => widget.id)).size).toBe(26)
   expect(COST_PRESETS.map(preset => preset.id)).toEqual(['overview', 'models', 'time', 'sessions', 'mix'])
   for (const preset of COST_PRESETS) {
     for (const placement of preset.widgets) {
@@ -61,9 +61,10 @@ it('normalizes a served section: named presets win, unknown widgets and tiers fa
   expect(normalizeLayout({ preset: 'custom', widgets: [{ id: 'gone', size: 'M' }, { id: 'by-model', size: 'XL' }, { id: 'by-model', size: 'S' }], range: RANGE }))
     .toEqual({ preset: 'custom', widgets: [{ id: 'by-model', size: 'M' }], range: RANGE })
   expect(normalizeLayout({ preset: 'nope', widgets: [{ id: 'by-model', size: 'M' }], range: RANGE }).preset).toBe('custom')
-  expect(normalizeLayout(undefined)).toEqual({ preset: 'overview', widgets: overview, range: RANGE })
+  expect(normalizeLayout(undefined)).toEqual({ preset: 'overview', widgets: overview, range: { tier: 'all', start: 0, end: 100 } })
   expect(normalizeLayout({ preset: 'custom', widgets: [], range: { tier: '90', start: 120, end: -4 } }).range)
-    .toEqual({ tier: '7', start: 99, end: 100 })
+    .toEqual({ tier: 'all', start: 99, end: 100 })
+  expect(normalizeWidgetSize('gone', 'M')).toBe('M')
 })
 
 it('edits placements without touching the input list', () => {
@@ -95,8 +96,8 @@ it('writes only the changed fields and clears the draft once the Host agrees', a
   host.publish({ preset: 'custom', widgets: [{ id: 'by-model', size: 'M' }], range: RANGE })
   expect(controller.getSnapshot().draft).toBeUndefined()
   expect(controller.getSnapshot().failed).toBe(false)
-  await controller.setRange({ tier: '30', start: 10, end: 90 })
-  expect(host.batches.at(-1)).toEqual([{ op: 'set', path: ['range'], value: { tier: '30', start: 10, end: 90 } }])
+  await controller.setRange({ tier: '1h', start: 10, end: 90 })
+  expect(host.batches.at(-1)).toEqual([{ op: 'set', path: ['range'], value: { tier: '1h', start: 10, end: 90 } }])
   controller.dispose()
 })
 

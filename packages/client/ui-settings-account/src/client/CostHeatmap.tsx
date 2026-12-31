@@ -1,6 +1,7 @@
 /** Fixed weekday-by-hour or model-by-kind grid of the cost panel; every cell is reachable from the keyboard. */
 import { useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
+import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { CostTotals } from './cost-ledger.ts'
 import { heatCellTint } from './cost-chart-geometry.ts'
 import { briefMoney, money } from './cost-report.ts'
@@ -153,7 +154,9 @@ export function CostHeatmap({
         </thead>
         <tbody>
           {grid.rows.map((row, rowIndex) => <tr key={rowIndex}>
-            <th scope="row" className={css.heatRowHead}>{row.label}</th>
+            <Tooltip label={row.label} side="top" delayMs={150} portal>
+              <th scope="row" className={css.heatRowHead} title={row.label}>{row.label}</th>
+            </Tooltip>
             {row.cells.map((cell, columnIndex) => <td key={columnIndex} className={css.heatCell}
               data-selected={rowIndex === focusRow && columnIndex === focusColumn ? 'true' : 'false'}
               title={`${row.label} ${cell.column} ${format(cell.value)}`}

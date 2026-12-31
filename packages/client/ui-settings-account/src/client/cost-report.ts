@@ -137,17 +137,35 @@ export function buckets(rows: Charge[], daily: boolean): { time: number; items: 
 export function balances(
   samples: BalanceSnapshot['samples'],
   window: CostWindow,
-): Array<{ time: number; value: number; unit: number; toppedUp: number; granted: number }> {
+): Array<{
+  time: number
+  value: number
+  unit: number
+  toppedUp: number
+  granted: number
+  exactValue: string
+  toppedUpExact: string
+  grantedExact: string
+}> {
   return samples.flatMap((sample) => {
     if (sample.time < window.from || sample.time >= window.to) return []
     const wallet = sample.wallets.find(entry => entry.currency === 'CNY')
     if (!wallet) return []
     const digits = Math.max(2, ...[wallet.toppedUp, wallet.granted].map(amount => amount.split('.')[1]?.length ?? 0))
-    const purchased = new Big(wallet.toppedUp).times(1_000_000)
-    const granted = new Big(wallet.granted).times(1_000_000)
+    const purchasedYuan = new Big(wallet.toppedUp)
+    const grantedYuan = new Big(wallet.granted)
+    const totalYuan = purchasedYuan.plus(grantedYuan)
+    const purchased = purchasedYuan.times(1_000_000)
+    const granted = grantedYuan.times(1_000_000)
     return [{
-      time: sample.time, value: purchased.plus(granted).round().toNumber(), unit: 10 ** (6 - Math.min(6, digits)),
-      toppedUp: purchased.round().toNumber(), granted: granted.round().toNumber(),
+      time: sample.time,
+      value: purchased.plus(granted).round().toNumber(),
+      unit: 10 ** (6 - Math.min(6, digits)),
+      toppedUp: purchased.round().toNumber(),
+      granted: granted.round().toNumber(),
+      exactValue: totalYuan.toString(),
+      toppedUpExact: wallet.toppedUp,
+      grantedExact: wallet.granted,
     }]
   })
 }

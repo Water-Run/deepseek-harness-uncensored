@@ -35,7 +35,7 @@ export interface CostLayoutSnapshot {
 }
 
 /** Range a namespace that has not answered yet samples. */
-const DEFAULT_RANGE: CostRangePreference = { tier: '7', start: 0, end: 100 }
+const DEFAULT_RANGE: CostRangePreference = { tier: 'all', start: 0, end: 100 }
 
 function defaultLayout(): CostLayoutState {
   return { preset: 'overview', widgets: presetPlacements('overview') ?? [], range: DEFAULT_RANGE }

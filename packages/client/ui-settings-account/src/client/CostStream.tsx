@@ -3,14 +3,15 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import type { CSSProperties, ReactElement } from 'react'
 import {
   Button,
-  IconChevronDownOutlineRegular,
   IconChevronRightOutlineRegular,
+  IconChevronUpOutlineRegular,
   IconCloseFillRegular,
   IconRefreshOutlineRegular,
   IconSearchOutlineRegular,
   Input,
   Select,
   StateDot,
+  Tooltip,
   useMobileSheet,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -42,8 +43,8 @@ type T = PropsLocale<'settings.account'>['t']
 
 /** Viewport height used until the element reports its own; a headless renderer reports none. */
 const DEFAULT_VIEWPORT = 560
-/** Distance from the bottom that still counts as following the stream. */
-const BOTTOM_SLACK = 24
+/** Distance from the top that still counts as following the newest rows. */
+const TOP_SLACK = 24
 /** Duration of the arrival highlight on newly settled incremental rows. */
 const FRESH_HIGHLIGHT_MS = 1_600
 /** Maximum newly arrived rows highlighted at once so initial or bulk loads do not flash. */
@@ -131,7 +132,6 @@ export const CostStream = memo(function CostStream({
   const seen = useRef(0)
   const knownRows = useRef<ReadonlySet<string> | undefined>(undefined)
   const freshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const anchor = useRef<{ total: number; top: number } | undefined>(undefined)
 
   const filtered = useMemo(() => filterCostRows(rows, filter), [rows, filter])
   const filteredSummary = useMemo(() => summarizeRows(filtered), [filtered])
@@ -148,18 +148,14 @@ export const CostStream = memo(function CostStream({
   const loadedRows = useMemo(() => loaded.reduce((total, group) => total + group.rows.length, 0), [loaded])
   const conversations = useMemo(() => new Set(filtered.map(row => row.billingId)).size, [filtered])
   const older = groups.length - loaded.length
-  const totalRef = useRef(layout.total)
-  totalRef.current = layout.total
 
-  const applyScroll = useCallback((offset?: number) => {
+  const applyScroll = useCallback((offset: number) => {
     const element = viewport.current
     if (!element) return
     const height = element.clientHeight || position.current.height
-    // The sticky batch controls consume scroll space outside the virtual rows.
-    const top = offset ?? Math.max(0, Math.max(element.scrollHeight, totalRef.current) - height)
-    position.current = { top, height }
-    element.scrollTop = top
-    setScroll({ top, height })
+    position.current = { top: offset, height }
+    element.scrollTop = offset
+    setScroll({ top: offset, height })
   }, [])
 
   const onScroll = useCallback(() => {
@@ -167,23 +163,23 @@ export const CostStream = memo(function CostStream({
     if (element === null || element.clientHeight === 0) return
     const top = element.scrollTop
     const height = element.clientHeight
-    const atBottom = top + height >= Math.max(element.scrollHeight, totalRef.current) - BOTTOM_SLACK
+    const atTop = top <= TOP_SLACK
     if (top !== position.current.top || height !== position.current.height) {
       position.current = { top, height }
       setScroll({ top, height })
     }
-    if (atBottom !== pinnedRef.current) {
-      pinnedRef.current = atBottom
-      setPinned(atBottom)
-      if (atBottom) setUnread(0)
+    if (atTop !== pinnedRef.current) {
+      pinnedRef.current = atTop
+      setPinned(atTop)
+      if (atTop) setUnread(0)
     }
   }, [])
 
-  const toBottom = useCallback(() => {
+  const toTop = useCallback(() => {
     pinnedRef.current = true
     setPinned(true)
     setUnread(0)
-    applyScroll()
+    applyScroll(0)
   }, [applyScroll])
 
   useEffect(() => {
@@ -191,15 +187,14 @@ export const CostStream = memo(function CostStream({
     if (!element || typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(() => {
       if (!element.clientHeight || element.clientHeight === position.current.height) return
-      if (pinnedRef.current) toBottom()
+      if (pinnedRef.current) toTop()
       else onScroll()
     })
     observer.observe(element)
     return () => { observer.disconnect() }
-  }, [onScroll, toBottom])
+  }, [onScroll, toTop])
 
   const loadEarlier = useCallback(() => {
-    anchor.current = { total: totalRef.current, top: position.current.top }
     setBatches(count => count + 1)
   }, [])
 
@@ -243,19 +238,12 @@ export const CostStream = memo(function CostStream({
       setBatches(1)
       setCollapsed(new Set())
       pinnedRef.current = true
-      anchor.current = undefined
     }
     const previous = seen.current
     seen.current = filtered.length
-    const held = anchor.current
-    if (held !== undefined) {
-      anchor.current = undefined
-      applyScroll(Math.max(0, held.top + layout.total - held.total))
-      return
-    }
-    if (pinnedRef.current) toBottom()
+    if (pinnedRef.current) toTop()
     else if (filtered.length > previous) setUnread(count => count + filtered.length - previous)
-  }, [signature, layout.total, filtered.length, applyScroll, toBottom])
+  }, [signature, layout.total, filtered.length, toTop])
 
   const change = useCallback((patch: Partial<CostStreamFilter>) => {
     setFilter(previous => ({ ...previous, ...patch }))
@@ -304,9 +292,6 @@ export const CostStream = memo(function CostStream({
         <div className={css.toolbarTop}>
           <div className={css.modes}>
             <CostSegments value={mode} options={modeOptions} label={t('cost.groupBy')} onChange={setMode} />
-            {mode === 'time' && (
-              <CostSegments value={granularity} options={granularityOptions} label={t('cost.granularity')} onChange={setGranularity} />
-            )}
           </div>
           <div className={css.actions}>
             {compactStream && (
@@ -320,13 +305,14 @@ export const CostStream = memo(function CostStream({
                 {activeFilterCount > 0 ? `${t('cost.filtersToggle')} (${String(activeFilterCount)})` : t('cost.filtersToggle')}
               </button>
             )}
-            <Button size="sm" variant="outline" className={css.refreshBtn} aria-label={t('balance.refresh')}
-              title={t('balance.refresh')} aria-busy={refreshing || undefined} onClick={refresh}>
-              <span className={css.btnIcon} aria-hidden="true">
-                {refreshing ? <StateDot state="ongoing" size={13} /> : <IconRefreshOutlineRegular size={13} />}
-              </span>
-              <span className={css.refreshLabel}>{t('balance.refresh')}</span>
-            </Button>
+            <Tooltip label={t('balance.refresh')} side="top" delayMs={150} portal>
+              <Button size="sm" variant="outline" className={css.refreshBtn} aria-label={t('balance.refresh')}
+                title={t('balance.refresh')} aria-busy={refreshing || undefined} onClick={refresh}>
+                <span className={css.btnIcon} data-spinning={refreshing ? 'true' : undefined} aria-hidden="true">
+                  <IconRefreshOutlineRegular size={13} />
+                </span>
+              </Button>
+            </Tooltip>
             <Button size="sm" variant="outline" className={css.exportBtn} disabled={filtered.length === 0 || exporting === 'busy'}
               title={t('cost.exportHint', { count: filtered.length })} onClick={exportCsv}>{t('cost.export')}</Button>
           </div>
@@ -375,11 +361,18 @@ export const CostStream = memo(function CostStream({
       {exporting === 'failed' && <div role="alert" className={css.notice}>{t('cost.exportFailed')}</div>}
       {unavailable > 0 && <div role="alert" className={css.notice}>{t('cost.partial', { count: unavailable })}</div>}
       <div className={css.meta}>
-        <small className={css.metaInfo}>
-          <span>{t('cost.filtered', { count: loadedRows, total: rows.length })}</span>
-          {id === undefined && <span> · {t('cost.conversations', { count: conversations })}</span>}
-          {refreshing && <span> · {t('cost.updating')}</span>}
-        </small>
+        <div className={css.metaLeft}>
+          {mode === 'time' && (
+            <span className={css.granularityWrap}>
+              <CostSegments value={granularity} options={granularityOptions} label={t('cost.granularity')} onChange={setGranularity} />
+            </span>
+          )}
+          <small className={css.metaInfo}>
+            <span>{t('cost.filtered', { count: loadedRows, total: rows.length })}</span>
+            {id === undefined && <span> · {t('cost.conversations', { count: conversations })}</span>}
+            {refreshing && <span> · {t('cost.updating')}</span>}
+          </small>
+        </div>
         <div className={css.metaRight}>
           {live.length > 0 && (
             <span className={css.livePill}>
@@ -400,12 +393,6 @@ export const CostStream = memo(function CostStream({
       </div>
       <div className={css.viewportWrap}>
         <div ref={viewport} className={css.viewport} onScroll={onScroll} tabIndex={0} role="region" aria-label={t('cost.details')}>
-          {older > 0 && (
-            <div className={css.batchBar}>
-              <span>{t('cost.loaded', { count: loadedRows, total: filtered.length })}</span>
-              <Button size="sm" onClick={loadEarlier}>{t('cost.loadEarlier')}</Button>
-            </div>
-          )}
           {items.length === 0 ? (
             <p className={css.empty}>
               {loading ? t('cost.loading') : rows.length > 0 ? t('cost.noMatch') : t('cost.empty')}
@@ -423,7 +410,7 @@ export const CostStream = memo(function CostStream({
                     data-fresh={item.kind === 'row' && fresh.has(item.key) ? 'true' : undefined} style={style}>
                     {item.kind === 'head' && (
                       <GroupHead group={item.group} open={!collapsed.has(item.group.key)} toggle={toggle}
-                        account={id === undefined} label={label} showSession={showSession} t={t} />
+                        billId={id} label={label} showSession={showSession} t={t} />
                     )}
                     {item.kind === 'row' && <RequestLine row={item.row} t={t} />}
                     {item.kind === 'live' && (
@@ -435,11 +422,17 @@ export const CostStream = memo(function CostStream({
               })}
             </div>
           )}
+          {older > 0 && (
+            <div className={css.batchBar}>
+              <span>{t('cost.loaded', { count: loadedRows, total: filtered.length })}</span>
+              <Button size="sm" onClick={loadEarlier}>{t('cost.loadEarlier')}</Button>
+            </div>
+          )}
         </div>
         {!pinned && (
-          <Button size="sm" className={css.jump} data-unread={unread > 0 ? 'true' : undefined} onClick={toBottom}>
-            <IconChevronDownOutlineRegular size={13} aria-hidden="true" />
-            <span>{unread > 0 ? t('cost.unread', { count: unread }) : t('cost.backToBottom')}</span>
+          <Button size="sm" className={css.jump} data-unread={unread > 0 ? 'true' : undefined} onClick={toTop}>
+            <IconChevronUpOutlineRegular size={13} aria-hidden="true" />
+            <span>{unread > 0 ? t('cost.unread', { count: unread }) : t('cost.backToTop')}</span>
           </Button>
         )}
       </div>
@@ -448,22 +441,23 @@ export const CostStream = memo(function CostStream({
 })
 
 /** One collapsible group header: title, totals and, for a bill, a way to open its conversation. */
-function GroupHead({ group, open, toggle, account, label, showSession, t }: {
+function GroupHead({ group, open, toggle, billId, label, showSession, t }: {
   group: Exclude<CostStreamGroup, { mode: 'request' }>
   open: boolean
   toggle: (key: string) => void
-  account: boolean
+  billId: SessionId | undefined
   label: (id: SessionId) => string
   showSession: (id: SessionId) => void
   t: T
 }): ReactElement {
+  const account = billId === undefined
   const summary = summarizeRows(group.rows)
   const title = group.mode === 'session'
     ? label(group.sessionId)
     : group.mode === 'turn'
       ? `${t('cost.turn')} ${group.turn ?? '—'}`
       : group.daily ? new Date(group.time).toLocaleDateString() : hourLabel(group.time)
-  const subtitle = group.mode === 'turn' ? label(group.sessionId) : ''
+  const subtitle = group.mode === 'turn' && (account || group.sessionId !== billId) ? label(group.sessionId) : ''
   const groupOrigin = group.mode === 'turn' ? group.rows[0]?.origin : undefined
   const parts = [
     t('cost.times', { count: summary.requests }),
@@ -482,12 +476,16 @@ function GroupHead({ group, open, toggle, account, label, showSession, t }: {
             {groupOrigin !== undefined && groupOrigin !== 'main' && (
               <span className={css.origin} data-origin={groupOrigin}>{t(ORIGIN_KEYS[groupOrigin])}</span>
             )}
-            <span className={css.headTitle} title={title}>{title}</span>
+            <Tooltip label={title} side="top" delayMs={180} portal>
+              <span className={css.headTitle} title={title}>{title}</span>
+            </Tooltip>
           </span>
           <span className={css.headSub}>
             {subtitle !== '' && (
               <>
-                <span className={css.headSession} title={subtitle}>{subtitle}</span>
+                <Tooltip label={subtitle} side="top" delayMs={180} portal>
+                  <span className={css.headSession} title={subtitle}>{subtitle}</span>
+                </Tooltip>
                 <span className={css.headSep} aria-hidden="true">·</span>
               </>
             )}
@@ -509,9 +507,27 @@ function GroupHead({ group, open, toggle, account, label, showSession, t }: {
 
 /** One settled request: what it was, what it cost and how it ran. */
 function RequestLine({ row, t }: { row: Charge; t: T }): ReactElement {
-  const tokens = row.output === null
-    ? null
-    : (row.input ?? 0) + (row.cacheRead ?? 0) + (row.cacheWrite ?? 0) + row.output
+  const input = row.input ?? 0
+  const cacheRead = row.cacheRead ?? 0
+  const cacheWrite = row.cacheWrite ?? 0
+  const context = input + cacheRead + cacheWrite
+  const tokens = row.output === null ? null : context + row.output
+  const modelTitle = `${row.provider ?? '—'} / ${row.model ?? '—'}`
+  const tokenBreakdown = row.output === null
+    ? undefined
+    : [
+      `${t('cost.input')} ${input.toLocaleString()}`,
+      `${t('cost.cacheRead')} ${cacheRead.toLocaleString()}`,
+      `${t('cost.output')} ${row.output.toLocaleString()}${context > 0 ? ` (${percent(cacheRead / context)})` : ''}`,
+    ].join(' · ')
+  const detailParts = [
+    modelTitle,
+    tokenBreakdown,
+    row.firstTokenMs === null ? undefined : t('cost.ttftShort', { ms: formatDuration(row.firstTokenMs, t('cost.unitMs')) }),
+    row.durationMs === null ? undefined : formatDuration(row.durationMs, t('cost.unitMs')),
+    row.cost === null ? t('cost.unpriced') : money(row.cost),
+  ].filter((part): part is string => part !== undefined)
+  const detailLabel = detailParts.join(' · ')
   return (
     <>
       <span className={css.dot} style={{ background: paint(Math.max(0, activities.indexOf(row.kind))) }} aria-hidden="true" />
@@ -519,15 +535,19 @@ function RequestLine({ row, t }: { row: Charge; t: T }): ReactElement {
         <span className={css.title}>
           {row.origin !== 'main' && <span className={css.origin} data-origin={row.origin}>{t(ORIGIN_KEYS[row.origin])}</span>}
           <span className={css.kind}>{t(activityLabels[row.kind])}</span>
-          <span className={css.model} title={`${row.provider ?? '—'} / ${row.model ?? '—'}`}>{row.model ?? row.provider ?? '—'}</span>
+          <Tooltip label={detailLabel} side="top" delayMs={150} portal>
+            <span className={css.model} title={modelTitle}>{row.model ?? row.provider ?? '—'}</span>
+          </Tooltip>
         </span>
-        <span className={css.sub}>
-          <span title={new Date(row.time).toLocaleString()}>{shortTime(row.time)}</span>
-          <span>{t('cost.turn')} {row.turn ?? '—'} · {t('cost.step')} {row.step ?? '—'}</span>
-          {tokens !== null && <span>{briefCount(tokens)} {t('cost.tokensShort')}</span>}
-          {row.searches !== null && row.searches > 0 && <span>{t('cost.searches')} {row.searches}</span>}
-          {row.durationMs !== null && <span>{formatDuration(row.durationMs, t('cost.unitMs'))}</span>}
-        </span>
+        <Tooltip label={detailLabel} side="top" delayMs={180} portal>
+          <span className={css.sub}>
+            <span title={new Date(row.time).toLocaleString()}>{shortTime(row.time)}</span>
+            <span>{t('cost.turn')} {row.turn ?? '—'} · {t('cost.step')} {row.step ?? '—'}</span>
+            {tokens !== null && <span>{briefCount(tokens)} {t('cost.tokensShort')}</span>}
+            {row.searches !== null && row.searches > 0 && <span>{t('cost.searches')} {row.searches}</span>}
+            {row.durationMs !== null && <span>{formatDuration(row.durationMs, t('cost.unitMs'))}</span>}
+          </span>
+        </Tooltip>
       </span>
       <span className={css.cost} title={row.cost === null ? undefined : money(row.cost)}>
         {row.cost === null ? <span className={css.unpriced}>{t('cost.unpriced')}</span> : money(row.cost)}

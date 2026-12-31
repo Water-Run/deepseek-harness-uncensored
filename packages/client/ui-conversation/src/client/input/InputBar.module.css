@@ -269,6 +269,13 @@
   color: var(--dsw-alias-label-caption);
 }
 
+/* An empty Lexical paragraph holds a lone <br> filler; suppress it while the
+   inline prediction pseudo-element supplies the line box so the suggestion
+   starts beside the caret on line 1 instead of wrapping to the next line. */
+.input:focus[data-prediction-eligible][data-composer-prediction]:not([data-composer-composing]) p:last-child > br:only-child {
+  display: none;
+}
+
 .input:focus[data-prediction-eligible][data-composer-prediction] + .placeholder {
   visibility: hidden;
 }

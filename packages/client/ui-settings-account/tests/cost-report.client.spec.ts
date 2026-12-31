@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
-import { balances, briefCount, briefMoney, buckets, costCsv, day, metrics, money, reconcile, sum, type Charge } from '../src/client/cost-report.ts'
+import { balances, briefCount, briefMoney, buckets, costCsv, day, metrics, money, payerOf, reconcile, sum, type Charge } from '../src/client/cost-report.ts'
 import { costsEn, costsZh, costsJa, costsDe, costsEs, costsFr, costsPt, costsRu } from '../src/client/cost-locales.ts'
 
 const bill = SessionId('bill')
@@ -14,6 +14,7 @@ it('retains exact CNY rounding, cache inputs and empty values in spreadsheet exp
   const rows = [charge(0, 7), { ...charge(1, null), model: '  =A1,"sample"' }]
   expect(sum(rows)).toBe(7)
   expect(money(7)).toBe('¥0.000007')
+  expect(payerOf(undefined)).toBeUndefined()
   expect(money(2_500_000)).toBe('¥2.50')
   expect(metrics(rows)).toEqual({ context: 80, tokens: 96, hit: 0.6, ms: 200 })
   expect(metrics([])).toEqual({ context: null, tokens: null, hit: null, ms: null })

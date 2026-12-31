@@ -897,7 +897,7 @@
    of column height; tighten the collapsed rail rhythm and let the expanded
    sidebar scroll as one unified column so workspaces and sessions are never
    crushed to zero height between the pinned header and footer balance card. */
-@media (max-height: 480px) {
+@media (pointer: coarse) and (max-height: 480px) {
   .root.collapsed {
     padding: 6px 10px 4px;
   }

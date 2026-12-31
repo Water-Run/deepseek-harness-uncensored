@@ -68,22 +68,22 @@ function rowKey(row: Charge): string {
 /**
  * @param left - One group.
  * @param right - Another group.
- * @returns Negative, zero or positive in stream order.
+ * @returns Negative, zero or positive in newest-first stream order.
  */
 function byLatest(left: CostStreamGroup, right: CostStreamGroup): number {
-  return left.latest - right.latest
+  return right.latest - left.latest
 }
 
 /**
- * @param rows - Rows in stream order.
+ * @param rows - Rows in ledger order (oldest first).
  * @param keyOf - Grouping criterion.
- * @param build - Builds one group from its key and rows.
- * @returns The groups, oldest first.
+ * @param build - Builds one group from its key and newest-first rows.
+ * @returns The groups, newest first.
  */
 function groupRows<Key>(rows: readonly Charge[], keyOf: (row: Charge) => Key,
   build: (key: Key, items: readonly Charge[]) => CostStreamGroup): CostStreamGroup[] {
   const groups: CostStreamGroup[] = []
-  for (const [key, items] of Map.groupBy(rows, keyOf)) groups.push(build(key, items))
+  for (const [key, items] of Map.groupBy(rows, keyOf)) groups.push(build(key, [...items].reverse()))
   return groups.sort(byLatest)
 }
 
@@ -104,33 +104,34 @@ export function filterCostRows(rows: readonly Charge[], filter: CostStreamFilter
 }
 
 /**
- * Group the filtered rows for one grouping, oldest group first.
+ * Group the filtered rows for one grouping, newest group and newest row first.
  * @param rows - Filtered rows, oldest first.
  * @param mode - Grouping to apply.
  * @param granularity - Bucket size of the `time` grouping.
- * @returns The groups ordered by their newest row.
+ * @returns The groups ordered by their newest row, newest first.
  */
 export function groupCostRows(rows: readonly Charge[], mode: CostStreamMode,
   granularity: CostStreamGranularity): CostStreamGroup[] {
   if (mode === 'request') {
-    return rows.map(row => ({ key: `r:${rowKey(row)}`, mode, latest: row.time, rows: [row] }))
+    return [...rows].reverse().map(row => ({ key: `r:${rowKey(row)}`, mode, latest: row.time, rows: [row] }))
   }
   if (mode === 'time') {
     const daily = granularity === 'day'
     return buckets([...rows], daily).map(({ time, items }) => ({
-      key: `b:${daily ? 'd' : 'h'}:${String(time)}`, mode, time, daily, latest: atIndex(items, items.length - 1).time, rows: items,
+      key: `b:${daily ? 'd' : 'h'}:${String(time)}`, mode, time, daily,
+      latest: atIndex(items, items.length - 1).time, rows: [...items].reverse(),
     })).sort(byLatest)
   }
   if (mode === 'session') {
     return groupRows(rows, row => row.billingId, (id, items) => ({
-      key: `s:${id}`, mode, sessionId: id, latest: atIndex(items, items.length - 1).time, rows: items,
+      key: `s:${id}`, mode, sessionId: id, latest: atIndex(items, 0).time, rows: items,
     }))
   }
   return groupRows(rows, row => `${row.sessionId}#${String(row.turn)}`, (key, items) => {
     const first = atIndex(items, 0)
     return {
       key: `t:${key}`, mode, sessionId: first.sessionId, turn: first.turn,
-      latest: atIndex(items, items.length - 1).time, rows: items,
+      latest: first.time, rows: items,
     }
   })
 }
@@ -148,29 +149,29 @@ export function summarizeRows(rows: readonly Charge[]): CostStreamSummary {
 }
 
 /**
- * Flatten groups and in-flight readings into the lines the viewport renders.
- * @param groups - Groups inside the loaded batches, oldest first.
+ * Flatten in-flight readings and newest-first groups into the lines the viewport renders.
+ * @param groups - Groups inside the loaded batches, newest first.
  * @param collapsed - Keys of the groups whose rows stay hidden.
- * @param live - In-flight readings, newest last.
- * @returns Every rendered line, oldest first, with the in-flight rows at the end.
+ * @param live - In-flight readings.
+ * @returns Every rendered line, newest first, with the in-flight rows at the top.
  */
 export function streamItems(groups: readonly CostStreamGroup[], collapsed: ReadonlySet<string>,
   live: readonly SpendLive[]): CostStreamItem[] {
   const items: CostStreamItem[] = []
+  for (const reading of [...live].sort((left, right) => right.time - left.time)) {
+    items.push({ kind: 'live', key: `l:${reading.sessionId}:${String(reading.time)}`, reading })
+  }
   for (const group of groups) {
     if (group.mode !== 'request') items.push({ kind: 'head', key: `h:${group.key}`, group })
     if (collapsed.has(group.key)) continue
     for (const row of group.rows) items.push({ kind: 'row', key: `w:${rowKey(row)}`, row, group })
   }
-  for (const reading of live) {
-    items.push({ kind: 'live', key: `l:${reading.sessionId}:${String(reading.time)}`, reading })
-  }
   return items
 }
 
 /**
- * Cut the loaded batches off the oldest end of the groups.
- * @param groups - Every group of the filtered rows, oldest first.
+ * Keep the newest loaded batches from the front of the newest-first groups.
+ * @param groups - Every group of the filtered rows, newest first.
  * @param batches - How many batches are loaded; at least one.
  * @returns The newest groups that fit those batches, ending on a group boundary.
  */
@@ -178,13 +179,13 @@ export function trailingGroups(groups: readonly CostStreamGroup[], batches: numb
   const budget = Math.max(1, batches) * BATCH_ITEMS
   let lines = 0
   let count = 0
-  for (let index = groups.length - 1; index >= 0; index--) {
+  for (let index = 0; index < groups.length; index++) {
     const group = atIndex(groups, index)
     lines += group.mode === 'request' ? group.rows.length : group.rows.length + 1
     count++
     if (lines >= budget) break
   }
-  return groups.slice(groups.length - count)
+  return groups.slice(0, count)
 }
 
 /** Where every rendered line starts, and how tall the whole stream is. */

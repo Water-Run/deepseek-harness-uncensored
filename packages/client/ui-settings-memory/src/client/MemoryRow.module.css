@@ -106,16 +106,14 @@
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 
-@media (max-width: 600px), (any-pointer: coarse) and (max-width: 960px), (any-pointer: coarse) and (max-height: 820px) {
-  .dialog {
-    width: 100%;
-    max-width: 100%;
-  }
+.dialog[data-mobile-fullscreen-active='true'] {
+  width: 100%;
+  max-width: 100%;
+}
 
-  .panel {
-    max-height: none;
-    flex: 1 1 auto;
-  }
+.dialog[data-mobile-fullscreen-active='true'] .panel {
+  max-height: none;
+  flex: 1 1 auto;
 }
 
 .filters {

@@ -2,7 +2,7 @@
 /** Mobile bottom-sheet presentation, dynamic viewport switching, and swipe-down dismissal. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { FULLPAGE_MODAL_QUERY, HoverCard, ImageLightbox, Menu, MOBILE_SHEET_QUERY, Modal, Tooltip } from '../src/client/index.ts'
+import { FULLPAGE_MODAL_QUERY, HoverCard, ImageLightbox, Menu, MOBILE_SHEET_QUERY, Modal, Tooltip, useTouchMobile } from '../src/client/index.ts'
 
 interface MockMediaController {
   setMatches: (query: string, value: boolean) => void
@@ -286,11 +286,38 @@ describe('Modal full-page responsive presentation', () => {
     })
     expect(screen.getByRole('dialog').getAttribute('data-mobile-fullscreen-active')).toBeNull()
 
-    // Desktop native shells stay centered even at compact heights.
+    // Desktop native shells stay centered even at compact heights (Windows, macOS, and Linux).
     document.documentElement.setAttribute('data-windows-titlebar', '')
     act(() => {
       media.setMatches('(min-width: 961px) and (min-height: 821px)', false)
     })
     expect(screen.getByRole('dialog').getAttribute('data-mobile-fullscreen-active')).toBeNull()
+
+    document.documentElement.removeAttribute('data-windows-titlebar')
+    document.documentElement.dataset.platform = 'linux'
+    act(() => {
+      media.setMatches(FULLPAGE_MODAL_QUERY, true)
+    })
+    expect(screen.getByRole('dialog').getAttribute('data-mobile-fullscreen-active')).toBeNull()
+  })
+
+  it('enables useTouchMobile only on non-desktop coarse-pointer viewports', () => {
+    const media = stubResponsiveMedia({ '(pointer: coarse)': true, '(pointer: fine)': false })
+    function Probe() {
+      return <span data-testid="touch-mobile">{String(useTouchMobile())}</span>
+    }
+    render(<Probe />)
+    expect(screen.getByTestId('touch-mobile').textContent).toBe('true')
+
+    act(() => { media.setMatches('(pointer: fine)', true) })
+    expect(screen.getByTestId('touch-mobile').textContent).toBe('false')
+
+    act(() => { media.setMatches('(pointer: fine)', false) })
+    expect(screen.getByTestId('touch-mobile').textContent).toBe('true')
+
+    document.documentElement.dataset.platform = 'win32'
+    act(() => { media.setMatches('(pointer: coarse)', false) })
+    act(() => { media.setMatches('(pointer: coarse)', true) })
+    expect(screen.getByTestId('touch-mobile').textContent).toBe('false')
   })
 })

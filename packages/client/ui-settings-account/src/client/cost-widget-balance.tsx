@@ -1,14 +1,17 @@
 /** Balance, quota and in-flight widgets of the cost panel. @module */
 import { memo, useEffect, useRef } from 'react'
 import type { ReactElement } from 'react'
+import { Big } from 'big.js'
 import { Select } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SpendPeriod, SpendWindowPoint } from '@deepseek-ai/dsh-spend-limit/types'
+import { BalanceHistory } from './BalanceHistory.tsx'
 import { CostStackedArea } from './CostAreas.tsx'
 import { CostPlot } from './CostPlot.tsx'
 import { CostStats, CostWidgetEmpty } from './CostWidgetParts.tsx'
 import type { CostWindow } from './cost-ledger.ts'
 import type { CostWidgetProps } from './cost-widget-props.ts'
 import { briefMoney, money, percent } from './cost-report.ts'
+import { formatBalance, formatBalanceDetail, splitSubCent } from './formatBalance.ts'
 import css from './CostWidgets.module.css'
 
 /** Rolling-window amounts are yuan; every displayed amount is integer micro-CNY. */
@@ -20,18 +23,60 @@ const PERIOD_KEYS = {
   '1d': 'spending.1d', '7d': 'spending.7d', '30d': 'spending.30d',
 } as const satisfies Record<SpendPeriod, string>
 
-/** Balance decreases against priced rows, with the observed balance over the window. */
-export const BalanceReconcile = memo(function BalanceReconcile({ samples, audit, t }: CostWidgetProps): ReactElement {
-  if (audit === undefined || samples.length < 2) return <CostWidgetEmpty text={t('cost.noWallet')} />
+/** Balance decreases against priced rows, sharing the sidebar's balance curve and currency precision. */
+export const BalanceReconcile = memo(function BalanceReconcile({ samples, latestWallet, audit, t }: CostWidgetProps): ReactElement {
+  const latestSample = samples.at(-1)
+  const displayTotal = latestSample?.exactValue
+    ?? (latestWallet !== undefined ? new Big(latestWallet.toppedUp).plus(latestWallet.granted).toString() : undefined)
+  const displayToppedUp = latestSample?.toppedUpExact ?? latestWallet?.toppedUp
+  const displayGranted = latestSample?.grantedExact ?? latestWallet?.granted
+  if (displayTotal === undefined) return <CostWidgetEmpty text={t('cost.noWallet')} />
+  const exactTotal = splitSubCent(formatBalanceDetail(displayTotal, '¥'))
+  const headline = formatBalance(displayTotal, '¥')
+  const subCent = exactTotal.head === headline ? exactTotal.tail : ''
+  const showGranted = displayGranted !== undefined && new Big(displayGranted).gt(0)
+  const chartSamples = samples.map(sample => ({
+    time: sample.time,
+    value: Number(sample.exactValue),
+    exactValue: sample.exactValue,
+  }))
   return <div className={css.widget}>
-    <CostPlot mode="step" hideTitle title={t('cost.widget.balance-reconcile')} format={money} brief={briefMoney}
-      names={[t('cost.balance')]}
-      points={samples.map(sample => ({ label: new Date(sample.time).toLocaleString(), x: sample.time, values: [sample.value] }))} />
-    <CostStats items={[
-      { id: 'debits', label: t('cost.debits'), value: money(audit.debits) },
-      { id: 'known', label: t('cost.total'), value: money(audit.known) },
-      { id: 'delta', label: t('cost.delta'), value: money(audit.difference) },
-    ]} />
+    <div className={css.balanceSummary}>
+      <div className={css.balancePrimary}>
+        <span className={css.balanceLabel}>{t('balance.total')}</span>
+        <strong className={css.balanceAmount} title={formatBalanceDetail(displayTotal, '¥')}>
+          {headline}
+          {subCent !== '' && <span className={css.balanceSubCent}>{subCent}</span>}
+        </strong>
+      </div>
+      {showGranted && displayToppedUp !== undefined && (
+        <div className={css.balanceBreakdown}>
+          <span>{t('bonusBalance')} <b>{formatBalance(displayGranted, '¥')}</b></span>
+          <span>{t('balance')} <b>{formatBalance(displayToppedUp, '¥')}</b></span>
+        </div>
+      )}
+    </div>
+    {chartSamples.length > 0 && (
+      <BalanceHistory
+        samples={chartSamples}
+        symbol="¥"
+        label={t('cost.widget.balance-reconcile')}
+        help={t('cost.auditNote')}
+        dashHint={t('balance.dashHint')}
+        stepIncreases
+      />
+    )}
+    {audit !== undefined ? (
+      <div className={css.reconcileFooter}>
+        <CostStats items={[
+          { id: 'debits', label: t('cost.debits'), value: money(audit.debits) },
+          { id: 'known', label: t('cost.total'), value: money(audit.known) },
+          { id: 'delta', label: t('cost.delta'), value: money(audit.difference) },
+        ]} />
+      </div>
+    ) : (
+      <p className={css.note}>{t('cost.noWallet')}</p>
+    )}
   </div>
 })
 

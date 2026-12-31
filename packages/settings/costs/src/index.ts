@@ -24,10 +24,10 @@ export const Config = schema.object({
     size: schema.string(),
   })).default([]).volatile(),
   range: schema.object({
-    tier: schema.string().default('7'),
+    tier: schema.string().default('all'),
     start: schema.number().step(1).min(0).max(100).default(0),
     end: schema.number().step(1).min(0).max(100).default(100),
-  }).default({ tier: '7', start: 0, end: 100 }).volatile(),
+  }).default({ tier: 'all', start: 0, end: 100 }).volatile(),
 })
 
 export const name = 'costs'

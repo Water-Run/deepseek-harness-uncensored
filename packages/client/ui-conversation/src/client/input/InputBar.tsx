@@ -17,7 +17,8 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import type { ChangeEvent, KeyboardEvent, MouseEvent } from 'react'
 import clsx from 'clsx'
 import {
-  focusWithoutRing, IconPlusOutlineMedium, IconTriangleRightFillRegular, IconWarningOutlineRegular, isMobileDevice, Toast, Tooltip,
+  focusWithoutRing, IconPlusOutlineMedium, IconTriangleRightFillRegular, IconWarningOutlineRegular,
+  isMobileDevice, Toast, Tooltip, useTouchMobile,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 // Type-only: the `plan` projection key merge (the TodoDock posture — the
 // composer reads a host-computed value; the domain owns the key).
@@ -73,6 +74,7 @@ export const InputBar = memo(function InputBar({
   const notice = useNotices(s => s)
   const busyEnter = useBusyEnter(s => s)
   const stopKeys = useStopShortcut(keys => keys)
+  const touchMobile = useTouchMobile()
   const Portal = useDocumentPortal()
   // A page whose access snapshot excludes prompting, stopping, or uploading to this Session is offered
   // no Send, no Stop, or no file intake rather than a disabled control. `useAccess` is undefined only
@@ -694,7 +696,7 @@ export const InputBar = memo(function InputBar({
           </div>
         </div>
       </div>
-      {occurrence === 'main' && sessionId !== undefined && input !== undefined && subagent === null
+      {touchMobile && occurrence === 'main' && sessionId !== undefined && input !== undefined && subagent === null
         && !inert && !removed && !promptDenied && (
         <div className={css.shortcuts} data-composer-shortcuts>
           {renderSlot('conversation.input.shortcuts', { locked: locked || !historyOpen || machineBusy })}

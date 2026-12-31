@@ -41,7 +41,11 @@ export { StatPopover } from './StatPopover.tsx'
 export type { PreferenceRowProps, PreferenceControlRowProps } from './PreferenceRow.tsx'
 export { InlineEditor } from './InlineEditor.tsx'
 export { Menu, MenuItemButton } from './Menu.tsx'
-export { FULLPAGE_MODAL_QUERY, MOBILE_PHONE_QUERY, MOBILE_SHEET_QUERY, useFullPageModal, useMediaMatch, useMobileFullscreen, useMobileSheet, useNarrowViewport, useSheetSwipeDismiss } from './useMobileSheet.ts'
+export {
+  FULLPAGE_MODAL_QUERY, MOBILE_PHONE_QUERY, MOBILE_SHEET_QUERY,
+  useFullPageModal, useMediaMatch, useMobileFullscreen, useMobileSheet, useNarrowViewport,
+  useSheetSwipeDismiss, useTouchMobile,
+} from './useMobileSheet.ts'
 export type { SheetSwipeHandlers } from './useMobileSheet.ts'
 export { OVERLAY_EXIT_MS, useOverlayPresence } from './useOverlayPresence.ts'
 export { MenuSurface, MENU_TRANSITION_MS } from './MenuSurface.tsx'
