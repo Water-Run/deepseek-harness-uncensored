@@ -153,7 +153,23 @@ pnpm run build:android
 pnpm run build:check
 ```
 
-候选 APK 生成在 `apps/android/app/build/outputs/apk/candidate/app-candidate.apk`，使用本机的 Android 调试密钥签名。正式发布可设置 `DSHU_ANDROID_KEYSTORE`、`DSHU_ANDROID_KEYSTORE_PASSWORD`、`DSHU_ANDROID_KEY_ALIAS`、`DSHU_ANDROID_KEY_PASSWORD` 后运行 `python apps/android/runtime/prepare.py --release`，生成 `app-release.apk`。签名不同的安装包不能直接覆盖安装。
+候选 APK 生成在 `apps/android/app/build/outputs/apk/candidate/app-candidate.apk`，使用本机的 Android 调试密钥签名。公开发布的 APK 供旁载安装，使用署名 `WaterRun` 的自签名证书，不需要应用商店或第三方颁发的证书。密钥只在第一次发布前生成一次，构建命令每次发布都要执行：
+
+```sh
+export DSHU_ANDROID_KEYSTORE="$HOME/.dshu-signing/android.p12"
+export DSHU_ANDROID_KEY_ALIAS=dshu
+export DSHU_ANDROID_KEYSTORE_PASSWORD='<your password>'
+export DSHU_ANDROID_KEY_PASSWORD="$DSHU_ANDROID_KEYSTORE_PASSWORD"
+
+# Once, before the first release
+mkdir -p -m 700 "$HOME/.dshu-signing"
+keytool -genkeypair -storetype PKCS12 -keystore "$DSHU_ANDROID_KEYSTORE" -storepass:env DSHU_ANDROID_KEYSTORE_PASSWORD -alias "$DSHU_ANDROID_KEY_ALIAS" -keyalg RSA -keysize 4096 -validity 10950 -dname "CN=WaterRun"
+
+# For every release; builds app-release.apk
+python apps/android/runtime/prepare.py --release
+```
+
+以后每个版本都用同一个 `android.p12`。签名不同的安装包不能直接覆盖安装，请把该文件和密码备份到仓库之外，不要提交。
 
 <details>
 <summary>在模拟器上运行设备测试</summary>

@@ -22,7 +22,7 @@
 - Linux arm64：DEB
 - Android：APK
 
-同步上传 Windows EXE 的 blockmap 及四份更新索引。macOS 索引直接指向 DMG。正文列出六个安装包与 SHA-256，收集目录保留全部桌面文件与 Android APK 的大小和摘要。任一平台附件或测试回执缺失时，Release 不得标为正式版或 Latest。APK 须使用正式密钥签名，收集器拒收未签名或调试签名的包。
+同步上传 Windows EXE 的 blockmap 及四份更新索引。macOS 索引直接指向 DMG。正文列出六个安装包与 SHA-256，收集目录保留全部桌面文件与 Android APK 的大小和摘要。任一平台附件或测试回执缺失时，Release 不得标为正式版或 Latest。APK 供旁载安装，用户已确定使用署名 `WaterRun` 的[自签名证书](../apps/android/README.zh.md#build-and-verify)，不等待其他正式密钥。首次打包时生成，以后沿用同一份。收集器拒收未签名或调试签名的包。
 
 ## 下一正式版
 
