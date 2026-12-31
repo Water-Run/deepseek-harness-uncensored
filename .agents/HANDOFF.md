@@ -14,20 +14,21 @@
 
 **发布 = 同一源码提交上的全平台打包、全平台测试与全附件上传。** 只上传 Windows 视为未发布。
 
-每次正式版必须交付并逐个冒烟：
+每次正式版必须交付并逐个冒烟（六平台同步发布）：
 
 - Windows x64：EXE
 - macOS arm64：DMG
 - Linux x64：DEB、RPM
 - Linux arm64：DEB
+- Android：APK
 
-同步上传 Windows EXE 的 blockmap 及四份更新索引。macOS 索引直接指向 DMG。正文列出五个安装包与 SHA-256，收集目录保留全部 10 个桌面文件的大小和摘要。任一平台附件或测试回执缺失时，Release 不得标为正式版或 Latest。Android 测试 APK 的签名与分发单独验收。
+同步上传 Windows EXE 的 blockmap 及四份更新索引。macOS 索引直接指向 DMG。正文列出六个安装包与 SHA-256，收集目录保留全部桌面文件与 Android APK 的大小和摘要。任一平台附件或测试回执缺失时，Release 不得标为正式版或 Latest。
 
 ## 下一正式版
 
 1. 在[开发清单](TODO.md#下一版)确认范围，核对[内核记录](../kernel/README.md)和[上游版本](requirements/dsh-purge-release-review.md)（DSH 内核只跟进 `rc` / 正式版，不跟进 `alpha`）。从同一个干净提交打包，所有机器显式指定相同的 `--build-version`。
 2. 按[真机验收](requirements/2026-12-06-real-usage-acceptance.md)验证最终安装包，记录来源提交和文件摘要。覆盖旧版升级、会话与用户资料保留、图片发送、真实模型、子进程启动和平台依赖。分机操作参考[远端打包手册](requirements/2026-12-07-remote-packaging-runbook.md)，按当次实际主机核实路径。
-3. 确认[下一版 Release 说明](../发布稿/Release-下一版.md)已替换为本轮版本和内容，再按[收集和暂存](../apps/desktop/publishing/README.zh.md)生成下载表、校验值和更新器清单。发布后复核公开下载、Latest、标签和[旧客户端的更新路径](requirements/2026-11-25-release-handoff.md#两个已发布版本如何发现新安装包)。
+3. 参照[发行说明写作规范](../发布稿/README.zh.md)与已发布正式版更新[下一版 Release 说明](../发布稿/Release-下一版.md)并按维护者纠正落盘，再按[收集和暂存](../apps/desktop/publishing/README.zh.md)生成下载表、校验值和更新器清单。发布后复核公开下载、Latest、标签和[旧客户端的更新路径](requirements/2026-11-25-release-handoff.md#两个已发布版本如何发现新安装包)。
 4. 公开下载与摘要核对通过后，立即按[构建后清理规范](requirements/post-build-cleanup.md)清理 `%USERPROFILE%/DSHU-Deliveries/` 及各打包机上的大体积安装包与中间构建目录，只保留轻量回执和验收记录，避免堆积占满 C 盘。
 
 ## 2026.12.25.0 正式版

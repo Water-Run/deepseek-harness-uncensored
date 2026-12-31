@@ -8,7 +8,7 @@ English | [中文](README.zh.md)
 
 [Latest GitHub release](https://github.com/Water-Run/deepseek-harness-uncensored/releases/latest) · [Next release draft](Release-下一版.md) · [Implementation status](下一版新功能与实现状态.md) · [Verification checklist](下一版验收清单.md) · [Release procedure](../.agents/HANDOFF.md#下一正式版)
 
-Compare the draft with the latest release before updating the version and changes. Use one short sentence per user-visible change. Omit bold prefixes, implementation details and plans for later releases. Wrap version numbers in backticks and list issues, pull requests and external contributors in parentheses at the end of each line (for example, `(#62, #63, @author)`). After publication, save the full notes for that version, including the downloads table and update checksums.
+Before drafting, match the structure and length of recent published releases (such as [2026.12.25.0](Release-2026.12.25.0.md)) when updating the version and changes in the draft. Keep the first bullet to one short line naming the kernel and dsh-purge versions without listing upstream sub-items or internal fixes; group other user-visible changes by topic into one plain short sentence per item, omitting long tool inventories, bold prefixes, self-praise, implementation details, and plans for later releases. Wrap version numbers in backticks and list issues, pull requests, and external contributors in parentheses at the end of each line (for example, `(#62, #63, @author)`). Confirm the draft with the maintainer and record their exact wording before release; after publication, save the full notes for that version, including the six-platform downloads table and update checksums.
 
 ## Releases
 
