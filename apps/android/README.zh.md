@@ -211,4 +211,6 @@ pnpm run test:android:device -- --serial emulator-5596
 - **部分桌面功能不可用**：桌面操控、Landlock、Frida 和 Kuna 反编译器不支持 Android。
 - **系统 WebView 不能太旧**：版本过低时开发页打不开，应用会提示更新，文件和终端仍可使用。
 
-Android 安装包以 GPL-3.0-only 发布，所用组件与许可见[第三方声明](NOTICES.md)。
+文件浏览器的目录导航、排序和多选改自 [Material Files](https://github.com/zhanghai/MaterialFiles)，代码编辑使用 [Sora Editor](https://github.com/Rosemoe/sora-editor)，终端控件与 PRoot 来自 [Termux](https://github.com/termux)，内置系统是 [Fedora Linux 45](https://fedoraproject.org/misc/)。
+
+Android 安装包以 GPL-3.0-only 发布，全部组件与许可见[第三方声明](NOTICES.md)。

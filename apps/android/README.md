@@ -211,4 +211,6 @@ pnpm run test:android:device -- --serial emulator-5596
 - **Some desktop features are missing**: Computer Use, Landlock, Frida and the Kuna decompiler do not support Android.
 - **The system WebView must be recent enough**: if it is too old, Develop cannot open and the app asks you to update it. Files and Terminal still work.
 
-The Android package is released under GPL-3.0-only. Its components and licenses are listed in the [third-party notices](NOTICES.md).
+The file browser adapts its directory trail, sorting and multi-selection from [Material Files](https://github.com/zhanghai/MaterialFiles). Code editing uses [Sora Editor](https://github.com/Rosemoe/sora-editor). The terminal view and PRoot come from [Termux](https://github.com/termux), and the bundled system is [Fedora Linux 45](https://fedoraproject.org/misc/).
+
+The Android package is released under GPL-3.0-only. All components and licenses are listed in the [third-party notices](NOTICES.md).

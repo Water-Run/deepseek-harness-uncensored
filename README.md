@@ -403,6 +403,10 @@ DSHU 支持赞助。你可以通过 [爱发电（ifdian.net/a/WaterRun）](https
 - **Noelo-Lab**：维护 [Kuna](https://github.com/Noelo-Lab/kuna) 反编译器。桌面版随包提供 `1.1000`，保留 Apache-2.0 许可与 `NOTICE`。
 - **Swissky / PayloadsAllTheThings**：[PayloadsAllTheThings](https://github.com/swisskyrepo/PayloadsAllTheThings) 提供网安模式内置的 144 篇参考文本与 24 主题防御摘编，保留 MIT 许可。
 - **Seep-Reverse-Lab**：[Seep-Reverse-Lab](https://github.com/angusdevgo/Seep-Reverse-Lab) 提供逆向模式内置的 345 篇参考文本（知识库与 softseep 为 GPL-3.0，exe-reverse 为 MIT）。
+- **Termux 贡献者**：[Termux](https://github.com/termux/termux-app) 提供 Android 版的终端控件，[PRoot](https://github.com/termux/proot) 与 [PRoot-Distro](https://github.com/termux/proot-distro) 让 Fedora 在普通应用权限下运行。PRoot 由 DSHU 从固定版本的源码打补丁后自行构建。
+- **Fedora Project**：[Fedora Linux 45](https://fedoraproject.org/misc/) 是 Android 版内置的系统。
+- **Hai Zhang 与贡献者**：Android 版文件浏览器的目录导航、排序和多选改自 [Material Files](https://github.com/zhanghai/MaterialFiles)，保留 GPL-3.0-or-later 许可。
+- **Rosemoe 与贡献者**：Android 版的代码编辑使用 [Sora Editor](https://github.com/Rosemoe/sora-editor)，保留 LGPL-2.1-or-later 许可。Android 版的其余组件见[第三方声明](apps/android/NOTICES.md)。
 - **其他组件**：GitHub 标志来自 [Octicons](https://github.com/primer/octicons)，保留 [MIT 许可](packages/client/ui-settings-account/GITHUB-MARK-LICENSE.txt)；完整清单见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 DSHU 以 [GPL-3.0-or-later](LICENSE) 发布，上游和第三方组件保留各自的许可与署名。
