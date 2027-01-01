@@ -394,7 +394,7 @@ DSHU 支持赞助。你可以通过 [爱发电（ifdian.net/a/WaterRun）](https
 
 [视频制作与素材](https://github.com/Water-Run/ft)
 
-**[DSHU 贡献者](CONTRIBUTORS.md)**　[Water-Run](https://github.com/Water-Run) · [kanhuiji100](https://github.com/Water-Run/deepseek-harness-uncensored/pull/27) · [byJoey](https://github.com/Water-Run/deepseek-harness-uncensored/pull/44) · [Kazusa1085](https://github.com/Water-Run/deepseek-harness-uncensored/pull/55) · [NightSay2002](https://github.com/Water-Run/deepseek-harness-uncensored/pull/63)
+**[DSHU 贡献者](CONTRIBUTORS.md)**　[Water-Run](https://github.com/Water-Run) · [kanhuiji100](https://github.com/Water-Run/deepseek-harness-uncensored/pull/27) · [byJoey](https://github.com/Water-Run/deepseek-harness-uncensored/pull/44) · [Kazusa1085](https://github.com/Water-Run/deepseek-harness-uncensored/pull/55) · [NightSay2002](https://github.com/Water-Run/deepseek-harness-uncensored/pull/63) · [Xiaobocm](https://github.com/Water-Run/deepseek-harness-uncensored/pull/85)
 
 - **DeepSeek**：提供原始的 DeepSeek Harness 和鲸鱼轮廓，DSHU 图标在此基础上改为黑底。上游代码保留 [MIT 许可](LICENSES/deepseek-harness-MIT.txt)。
 - **小杨（YuJunZhiXue）**：[dsh-purge](https://github.com/YuJunZhiXue/dsh-purge) 的原作者，提供破甲提示词的初代实现。DSHU 沿用其 MIT 历史版本并保留[原许可](LICENSES/dsh-purge-MIT.txt)。
