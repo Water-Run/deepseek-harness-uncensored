@@ -183,6 +183,28 @@ it.each([
   } finally { f.view.unmount(); f.status.resolve({ phase: 'idle' }) }
 })
 
+it('keeps one button style through checking, download, installation and retry', async () => {
+  const f = fixture()
+  try {
+    await f.emit(available)
+    const style = screen.getByRole('button').className
+    expect(style).not.toBe('')
+    for (const state of [
+      { phase: 'checking' },
+      { phase: 'downloading', percent: 12 },
+      { phase: 'downloading', percent: 12, paused: true },
+      { phase: 'verifying' },
+      { phase: 'ready' },
+      { phase: 'installing' },
+      { phase: 'error', failure: 'download' },
+      { phase: 'idle', configurationError: 'format' },
+    ] satisfies DesktopUpdatePresentation[]) {
+      await f.emit(state)
+      expect(screen.getByRole('button').className).toBe(style)
+    }
+  } finally { f.view.unmount(); f.status.resolve({ phase: 'idle' }) }
+})
+
 it('localizes fullscreen timeout guidance and preserves the retry action', async () => {
   const f = fixture()
   const copy: string[] = []

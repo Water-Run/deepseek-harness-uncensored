@@ -57,7 +57,7 @@ function updateCopy(state: DesktopUpdatePresentation, t: SettingsTranslate): { l
 }
 
 /**
- * Render update status with connection-indicator geometry and brand-blue labels, including retries.
+ * Render every update phase, from check to retry, on the same metal plate with connection-indicator geometry.
  * @param props - Connection priority, sidebar width, and localized bridge-failure copy.
  * @returns Desktop-only status beside the account button, or nothing in browsers.
  */
@@ -76,9 +76,8 @@ export function DesktopUpdateIndicator({ wide, hidden, t, view, onOpen }: {
   const error = failed || state?.phase === 'error' || state?.configurationError !== undefined
   const busy = opening || (state !== undefined && !state.paused && state.configurationError === undefined && BUSY_PHASES.has(state.phase))
   const disabled = opening || (busy && state?.phase !== 'downloading')
-  const metal = !error && !opening && (state?.phase === 'available' || state?.phase === 'ready')
   return <Tooltip label={failed ? retryLabel : copy.detail} side="top">
-    <button type="button" className={metal ? `${css.indicator} ${css.metal}` : css.indicator}
+    <button type="button" className={css.indicator}
       aria-label={label} aria-disabled={disabled} onClick={() => { if (!disabled) onOpen() }}>
       <span className={css.icon} aria-hidden="true">
         {error ? <span className={css.errorDot} />
