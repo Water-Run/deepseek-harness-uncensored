@@ -161,4 +161,22 @@ class InAppBrowserPolicyTest {
             redactHostLogLine("Authorization: Bearer abc.def.ghi x-dsh-auth-token: tok_12345 key=sk-1234567890abcdef"),
         )
     }
+
+    @Test fun opensPagesServedOnThisDeviceButNeverTheLocalHost() {
+        val host = "http://127.0.0.1:41234"
+        assertEquals("http://localhost:5173/app?x=1", normalizeLocalPageUrl("http://localhost:5173/app?x=1", host))
+        assertEquals("http://127.0.0.1:8000/", normalizeLocalPageUrl("http://0.0.0.0:8000/", host))
+        assertEquals("http://127.0.0.1:8000/a", normalizeLocalPageUrl("HTTP://[::]:8000/a", host))
+        assertEquals("http://localhost/", normalizeLocalPageUrl("http://localhost/", null))
+        for (address in listOf(
+            "http://127.0.0.1:41234/", "http://localhost:41234/?token=x", "http://0.0.0.0:41234/", "http://[::1]:41234/",
+            "https://example.com/", "http://user@localhost:5173/", "file:///etc/hosts", "", null,
+        )) assertNull(address, normalizeLocalPageUrl(address, host))
+    }
+
+    @Test fun reportsTheOriginOfLoopbackPagesOnly() {
+        assertEquals("http://localhost:5173", localPageOrigin("http://localhost:5173/a"))
+        assertNull(localPageOrigin("https://example.com/"))
+        assertNull(localPageOrigin(null))
+    }
 }

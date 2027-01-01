@@ -47,7 +47,7 @@
     <string name="preparing_label">正在准备离线工具…</string>
     <string name="preparing_eta_hint">首次安装或工具链升级耗时较长，一般需要 2–5 分钟，可在通知栏查看实时进度</string>
     <string name="maintaining_eta_hint">备份、导入或恢复耗时较长，一般需要 1–4 分钟，完成前请勿强行退出</string>
-    <string name="launching_eta_hint">通常只需数秒，请稍候</string>
+    <string name="launching_eta_hint">启动本机服务可能需要几十秒，请稍候</string>
     <string name="launching">正在启动本机服务…</string>
     <string name="failed">本机服务不可用（%1$s）</string>
     <string name="retry">重试</string>
@@ -219,6 +219,9 @@
     <string name="window_shortcuts">Ctrl + Shift + L   ·   窗口列表\nCtrl + Tab / Ctrl + PgDn   ·   下一个窗口\nCtrl + Shift + Tab / Ctrl + PgUp   ·   上一个窗口</string>
     <string name="terminal_font">字号</string>
     <string name="open_files">在文件中显示目录</string>
+    <string name="terminal_open_directory">在文件中打开</string>
+    <string name="terminal_open_file">打开</string>
+    <string name="terminal_reveal_file">所在目录</string>
     <string name="terminal_picker">切换终端窗口</string>
     <string name="toolbox_blocked">请先打开一个正在运行的终端</string>
     <plurals name="number_of_windows">

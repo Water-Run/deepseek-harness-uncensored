@@ -38,7 +38,6 @@ internal data class StartupThemeChoice(val dark: Boolean, val mode: String)
 internal fun resolveStartupTheme(
     systemDark: Boolean,
     savedSource: String?,
-    savedDark: Boolean?,
     savedMode: String?,
 ): StartupThemeChoice {
     val mode = when (savedMode) {
@@ -48,8 +47,7 @@ internal fun resolveStartupTheme(
     val dark = when (savedSource) {
         "dark" -> true
         "light" -> false
-        "system" -> systemDark
-        else -> savedDark ?: systemDark
+        else -> systemDark
     }
     return StartupThemeChoice(dark, mode)
 }

@@ -14,10 +14,21 @@
 
 </div>
 
+**DSHU for Android 介绍**
+
+https://github.com/user-attachments/assets/39ff84d9-5492-497e-920b-fcd16825a243
+
+[在哔哩哔哩观看高清版](https://www.bilibili.com/video/BV1Yy2xzwETN)。视频里说留出 3 GB 空间，实际请按下文留出至少 5 GB。
+
+<details>
+<summary>查看平板和手机界面截图</summary>
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screens/hero-dark.webp">
   <img src="screens/hero-light.webp" alt="平板上打开 DSHU 工作台，手机上打开内置 Fedora 的终端">
 </picture>
+
+</details>
 
 **DSHU for Android** 把整套 DSHU 装进手机和平板。服务直接跑在设备上，智能体在内置的 Fedora 45 里读写文件、执行命令，不需要 Root，也不用连着电脑。
 
@@ -39,7 +50,7 @@
 
 - **开发**：DSHU 的主界面，启动后先停在这里。选好工作区，登录 DeepSeek 账号或填入 API Key，就可以开始对话。
 - **文件**：浏览主目录，长按可以多选。代码可以直接编辑，Markdown、图片、PDF 和音视频可以预览，二进制和超过 2 MiB 的文件只读显示开头一段。在文件夹菜单里可以就地新建终端，或把它添加为工作区。
-- **终端**：打开就是 fish，停在当前工作区。可以开多个窗口，各自保留进程和输出。双指缩放字号，看宽日志时在终端菜单里打开“宽屏横向滑动”，按 80、100 或 120 列显示。
+- **终端**：打开就是 fish，停在当前工作区。可以开多个窗口，各自保留进程和输出。双指缩放字号，看宽日志时在终端菜单里打开“宽屏横向滑动”，按 80、100 或 120 列显示。点按输出里的链接会在内置浏览器中打开，右上角菜单可以改用系统浏览器；点按文件或目录的路径，可以直接在文件页打开。窗口标题旁的文件夹按钮打开当前目录。
 
 存放对话和配置的 `~/.dsh-uncensored`，以及默认的 `~/work`，在文件页里不能删除或移动。滑动容易误触的话，在 *设置 → 通用* 关掉“允许全屏滑动切换”，之后只有从屏幕边缘滑动才会切换。
 

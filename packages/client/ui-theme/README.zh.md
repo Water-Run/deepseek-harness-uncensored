@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-`dsh-client-ui-theme` 让 Web GUI 用户在设置中选择 `sun`（日出日落，默认）、`system`、`light` 或 `dark`，并分别设置正文、代码与终端的字体和字号。每个已认证浏览器都把这些值存入 `ui-theme` 设置命名空间，本地提供方默认将其持久化到 `$DSH_HOME/cordis.patch.yml`。插件通过 `prefers-color-scheme` 解析 `system`，通过某一位置的估算日照解析 `sun`，并发布不可变的 `ThemeSnapshot`；ui-layout 把每份快照应用到文档。本包还提供 `--dsw-*` token 样式表，并注入同步引导，使所选调色板、字号与字体在外壳加载前生效。第三方主题可通过 `ctx.theme` 注册别名 token 覆盖。本包贡献的每一行走共享的偏好行，因此主题选项与设置页其余控件坐在同一种行里。
+`dsh-client-ui-theme` 让 Web GUI 用户在设置中选择 `sun`（日出日落，默认）、`system`、`light` 或 `dark`，并分别设置正文、代码与终端的字体和字号。在 Android 应用中默认值是 `system`。每个已认证浏览器都把这些值存入 `ui-theme` 设置命名空间，本地提供方默认将其持久化到 `$DSH_HOME/cordis.patch.yml`。插件通过 `prefers-color-scheme` 解析 `system`，通过某一位置的估算日照解析 `sun`，并发布不可变的 `ThemeSnapshot`；ui-layout 把每份快照应用到文档。本包还提供 `--dsw-*` token 样式表，并注入同步引导，使所选调色板、字号与字体在外壳加载前生效。第三方主题可通过 `ctx.theme` 注册别名 token 覆盖。本包贡献的每一行走共享的偏好行，因此主题选项与设置页其余控件坐在同一种行里。
 
 ## 目录
 

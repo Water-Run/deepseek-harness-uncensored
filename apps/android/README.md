@@ -14,10 +14,21 @@ English | [中文](README.zh.md)
 
 </div>
 
+**Introducing DSHU for Android**
+
+https://github.com/user-attachments/assets/39ff84d9-5492-497e-920b-fcd16825a243
+
+The narration is in Chinese; [watch in HD on Bilibili](https://www.bilibili.com/video/BV1Yy2xzwETN). The video mentions 3 GB of free space; leave at least 5 GB, as described below.
+
+<details>
+<summary>View tablet and phone screenshots</summary>
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screens/hero-dark.webp">
   <img src="screens/hero-light.webp" alt="A tablet showing the DSHU workspace and a phone showing the built-in Fedora terminal">
 </picture>
+
+</details>
 
 **DSHU for Android** puts all of DSHU on a phone or tablet. The service runs on the device itself, and the agent reads files and runs commands inside a built-in Fedora 45. You need neither root nor a computer to connect to.
 
@@ -39,7 +50,7 @@ The tabs at the top are Files, Develop and Terminal. Tap one or swipe to switch.
 
 - **Develop** is the main DSHU screen, and the app opens here. Choose a workspace, sign in to DeepSeek or enter an API key, and start a conversation.
 - **Files** browses the home directory; long-press to select several items. You can edit code and preview Markdown, images, PDFs, audio and video. Binaries and files over 2 MiB show a read-only excerpt from the start. A folder's menu can open a terminal there or add the folder as a workspace.
-- **Terminal** opens fish in the current workspace. Each window keeps its own processes and output. Pinch to change the font size. For wide logs, use “Horizontal canvas width” in the terminal menu to lay lines out at 80, 100 or 120 columns.
+- **Terminal** opens fish in the current workspace. Each window keeps its own processes and output. Pinch to change the font size. For wide logs, use “Horizontal canvas width” in the terminal menu to lay lines out at 80, 100 or 120 columns. Tap a link in the output to open it in the built-in browser, whose top-right menu can hand it to the system browser. Tap a file or directory path to open it in Files. The folder button beside the window title opens the current directory.
 
 Files does not let you delete or move `~/.dsh-uncensored`, which holds conversations and settings, or the default `~/work`. If you keep switching panels by accident, turn off “Swipe anywhere to switch panels” in *Settings → General*; only swipes from the screen edge will then switch.
 

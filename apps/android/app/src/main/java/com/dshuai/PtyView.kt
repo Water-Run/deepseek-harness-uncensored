@@ -206,6 +206,34 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
         return base
     }
 
+    /**
+     * The logical line under a tap, or null on empty space and while a full-screen program tracks the mouse,
+     * because that program owns the tap.
+     */
+    fun hitAt(event: MotionEvent): TerminalHit? {
+        val terminal = mEmulator ?: return null
+        if (mRenderer == null || terminal.isMouseTrackingActive) return null
+        if (event.x + panX >= contentWidthPx) return null
+        val (column, row) = getColumnAndRow(event, true)
+        val screen = terminal.screen
+        val top = -screen.activeTranscriptRows
+        val bottom = terminal.mRows - 1
+        if (row !in top..bottom) return null
+        var first = row
+        while (first > top && row - first < MAX_WRAPPED_ROWS && screen.getLineWrap(first - 1)) first--
+        var last = row
+        while (last < bottom && last - row < MAX_WRAPPED_ROWS && screen.getLineWrap(last)) last++
+        val text = StringBuilder()
+        var index = 0
+        for (current in first..last) {
+            val line = screen.allocateFullLineIfNecessary(screen.externalToInternalRow(current))
+            if (current == row) index = text.length + line.findStartOfColumn(column)
+            text.append(line.mText, 0, line.spaceUsed)
+        }
+        if (index >= text.length || text[index].isWhitespace()) return null
+        return TerminalHit(text.toString(), index, typing = terminal.cursorRow in first..last)
+    }
+
     override fun getCursorX(x: Float): Int {
         val renderer = mRenderer ?: return super.getCursorX(x)
         return ((x + panX) / renderer.fontWidth).toInt()
@@ -748,5 +776,10 @@ internal class PtyView(context: Context) : TerminalView(context, null) {
             super.closeConnection()
             target.closeConnection()
         }
+    }
+
+    private companion object {
+        /** Bounds the joined line when a program prints megabytes without a newline. */
+        const val MAX_WRAPPED_ROWS = 64
     }
 }

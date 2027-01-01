@@ -2,13 +2,27 @@
 
 [下一版范围定稿](requirements/2026-12-25-next-release-plan.md) · [Android 原方案](requirements/2026-12-25-android-termux-plan.md) · [历史缺口清单](requirements/2026-12-22-next-release-open-items.md) · [开发交接](HANDOFF.md) · [项目资料索引](requirements/README.md) · [历史发行说明](../发布稿/README.md)
 
-正式版基线为 [v2026.12.25.0](../发布稿/Release-2026.12.25.0.md)，见[发布验收](requirements/2026-12-25-release-acceptance.md)。
+正式版基线为 [v2026.12.31.0](../发布稿/Release-2026.12.31.0.md)（[发布前复核](requirements/2026-12-31-release-readiness.md)），上一版为 [v2026.12.25.0](../发布稿/Release-2026.12.25.0.md)（[发布验收](requirements/2026-12-25-release-acceptance.md)）。
 
 ## 下一版
 
+### 2026.12.31.0 之后
+
+- [ ] **Android：Mobile Use** 利用无障碍权限，在手机和平板上提供类似 Computer Use 的能力：智能体读取当前界面并执行点按、滑动、输入和返回，操作设备上的其他应用。动手前先定下四件事：
+  - 接入方式：能否复用 [Computer Use](../packages/computer-use/cua/README.zh.md) 的应用、窗口与授权模型，由 Android 提供方实现；原生侧用 `AccessibilityService` 读取控件树、派发手势，截图需要 Android 11 及以上。
+  - 授权：无障碍权限由用户在系统设置里手动开启。Android 13 及以上对侧载应用还要先“允许受限制的设置”，需要引导页。默认关闭，按应用授权，敏感操作沿用现有确认。
+  - 可见与可停：操作期间常驻提示，并能一键停止。
+  - 验收：Android 16 模拟器，以及小米 13 与小米平板 6 Pro（HyperOS 的后台限制可能关闭无障碍服务）。
+- [ ] **Android 启动与恢复提速** 使用反馈：从后台恢复或重新启动本机服务，通常要等几十秒。界面上“通常只需数秒”的说法不符合实际，已改为几十秒。
+  - 先在小米 13 与小米平板 6 Pro 上分段计时：Fedora 校验与准备、PRoot 启动、Node 加载 Host、网页首屏。冷启动、服务仍在运行时切回、服务被系统结束后恢复要分开测。
+  - 按实测耗时从大到小处理，并记录每项改动前后的数据。服务仍在运行时切回，不应重新走启动流程。
+- [x] **Android 外观与终端** 默认外观改为跟随系统，启动与加载画面使用同一深浅色；终端里的链接在内置浏览器打开，右上角可改用系统浏览器；点按终端里的目录和文件可在文件页打开。[使用说明](../apps/android/README.zh.md#three-shared-panels)
+- [ ] **打包结果受构建顺序影响** 各包并行打包。源码引用了只列在 `devDependencies` 的工作区包时，对方产物已生成就内联，未生成就保留成外部引用，安装包里可能找不到它。`dsh-api-mode-dossiers` 曾因此让 Android 本机服务无法启动，已改为声明对等依赖。`tmux-context`、`repeat-tool-reminder`、`session-query`、`tool-skill` 和 `webworker-packer` 有同样的写法，需逐个处理，并让打包在遇到未解析的引用时失败。
+- [x] **桌面更新按钮** 检查、下载、暂停、校验、安装和重试状态统一使用金属样式。
+
 ### 2026.12.27.0 候选已实现
 
-- [x] [DSH 0.4.0-rc.1](../kernel/0.4.0-rc.1/review.md) 选取 180 个上游提交，完成 [Community 1.9.6](requirements/2026-12-29-community-1.9.6.md) 适配（含 `#77` 工具不存在防误判、模型/提供商范围限制、工具返回尾拒答重试收严与排除预设空段撤回单测），并收口 `#75` 模型行排版与五项静态门禁（`7122a2220c`）。尚未发布新正式版。
+- [x] [DSH 0.4.0-rc.1](../kernel/0.4.0-rc.1/review.md) 选取 180 个上游提交，完成 [Community 1.9.6](requirements/2026-12-29-community-1.9.6.md) 适配（含 `#77` 工具不存在防误判、模型/提供商范围限制、工具返回尾拒答重试收严与排除预设空段撤回单测），并收口 `#75` 模型行排版与五项静态门禁（`7122a2220c`）。
 
 [缺口与复验](requirements/2026-12-27-next-release-gaps.md) · [实现记录与证据](requirements/2026-12-26-next-release-implementation.md) · [验收清单](../发布稿/下一版验收清单.md) · [用户更新说明](../发布稿/Release-下一版.md)
 
@@ -55,6 +69,7 @@
 
 ## Future
 
+- [ ] **Android：PRoot 性能优化** 排在启动与恢复提速之后。在[自行构建的 PRoot](requirements/2026-12-31-android-runtime.md) 里降低系统调用拦截和路径转换的开销，让编译、安装依赖和大量小文件读写更充分地利用设备性能。先建立固定基准（进程创建、文件元数据、`git status`、依赖安装），再决定补丁；改动不得影响已修复的硬链接与主目录行为。
 - [ ] **实时「摘要」阅读层（再往后版本，长期规划）**：在会话顶部与「对话」「轨迹」并列增加「摘要」页签，用模型实时提炼当前进展、结论、待办和风险，作为更易读的对话阅读层并保留回看原始对话（页签沿用 `ui-conversation` 的 `conversation.view` 注册，参考 `ui-trajectory`）。设置中增加「使用摘要作为默认显示模式」（默认关闭）和「默认开启摘要，即使不处于摘要页面」（涉及跨页面的后台提取，默认关闭并显著提醒会消耗额度）；提供明确的摘要提取开关（手动提取、自动更新、暂停）以及提取范围和频率控制，所有摘要模型调用都须在会话日志与费用中可见、可计费。
 
 ## 2026.12.16.2 已交付

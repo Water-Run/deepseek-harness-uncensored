@@ -1,5 +1,5 @@
 import { Context } from '@deepseek-ai/cordis'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { IndexInjection, WebServer } from '@deepseek-ai/dsh-host-webserver'
 import * as HostPlugin from '../src/index.ts'
 import { liveConfig, omitsGeneratedPage } from '../../../settings/settings/tests/live-config.ts'
@@ -83,7 +83,24 @@ describe('ui-theme host', () => {
     expect(rowText(collect(ctx)[1])).toContain('const preference = "sun"')
   })
 
-
+  it('follows the system by default on Android and still saves an explicit choice', async () => {
+    vi.stubEnv('DSHU_ANDROID_ENV', '1')
+    vi.resetModules()
+    try {
+      const android = await import('../src/index.ts')
+      const ctx = new Context()
+      const configuration = await liveConfig(ctx, { Config: android.Config, apply: android.apply })
+      expect(rowText(collect(ctx)[1])).toContain('const preference = "system"')
+      await configuration.update({ fontSize: 15 })
+      expect(plainConfig(configuration.fiber.effectiveConfig)).toMatchObject({ preference: 'system', fontSize: 15 })
+      await configuration.update({ preference: 'sun' })
+      expect(plainConfig(configuration.fiber.effectiveConfig)).toMatchObject({ preference: 'sun' })
+      await configuration.fiber.dispose()
+    } finally {
+      vi.unstubAllEnvs()
+      vi.resetModules()
+    }
+  })
 })
 
 it('keeps its own instance off the generated Settings pages', () => omitsGeneratedPage(ctx => ctx.plugin(HostPlugin)))

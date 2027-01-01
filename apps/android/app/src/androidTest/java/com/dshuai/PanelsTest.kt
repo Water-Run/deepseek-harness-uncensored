@@ -500,6 +500,79 @@ class PanelsTest {
         }
     }
 
+    /** Tap the first character of the last terminal row whose trimmed text equals [line]. */
+    private fun tapLine(canvas: PtyView, line: String) {
+        var x = 0f
+        var y = 0f
+        checkEventually {
+            var found = false
+            instrumentation.runOnMainSync {
+                val screen = canvas.mEmulator.screen
+                val row = (canvas.mEmulator.mRows - 1 downTo 0).firstOrNull {
+                    screen.getSelectedText(0, it, canvas.mEmulator.mColumns, it).trim() == line
+                }
+                if (row != null) {
+                    x = canvas.mRenderer.fontWidth * 1.5f
+                    y = canvas.mRenderer.fontLineSpacing * (row - canvas.topRow + 1f)
+                    found = true
+                }
+            }
+            found
+        }
+        val down = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            try {
+                instrumentation.runOnMainSync { canvas.dispatchTouchEvent(event) }
+            } finally { event.recycle() }
+            SystemClock.sleep(40)
+        }
+    }
+
+    @Test fun tappedTerminalLinksAndPathsOpenInsideTheApp() {
+        withPanels { scenario, browser, canvas ->
+            dismissWelcome(scenario, browser)
+            val name = "tap${SystemClock.elapsedRealtime()}"
+            fun text(activity: MainActivity, resource: Int) = views(activity.window.decorView)
+                .filterIsInstance<android.widget.TextView>()
+                .singleOrNull { it.isShown && it.text.toString() == activity.getString(resource) }
+            fun deck(activity: MainActivity) = views(activity.window.decorView).filterIsInstance<PanelDeck>().single()
+            scenario.onActivity { shortcut(it, KeyEvent.KEYCODE_3) }
+            checkEventually {
+                var running = false
+                scenario.onActivity { running = canvas.mEmulator?.screen?.transcriptText?.contains('❯') == true && canvas.hasFocus() }
+                running
+            }
+            try {
+                instrumentation.sendStringSync(
+                    "cd ~; mkdir -p $name; touch $name/note.txt; clear; echo http://localhost:48123/$name; echo '~/$name'; echo $name/note.txt")
+                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER)
+
+                tapLine(canvas, "http://localhost:48123/$name")
+                val overlay = { activity: MainActivity -> views(activity.window.decorView).filterIsInstance<InAppBrowser>().single() }
+                scenario.waitFor { overlay(it).isOpen && overlay(it).activeUrl == "http://localhost:48123/$name" }
+                scenario.onActivity { overlay(it).close(immediate = true) }
+
+                tapLine(canvas, "~/$name")
+                scenario.waitFor { text(it, R.string.terminal_open_directory)?.performClick() == true }
+                scenario.waitFor { deck(it).active == 2 }
+                scenario.waitFor { activity ->
+                    views(deck(activity).getChildAt(2)).filterIsInstance<android.widget.TextView>().any { it.isShown && it.text.toString() == "note.txt" }
+                }
+
+                scenario.onActivity { shortcut(it, KeyEvent.KEYCODE_3) }
+                scenario.waitFor { deck(it).active == 1 && canvas.isShown }
+                SystemClock.sleep(600)
+                tapLine(canvas, "$name/note.txt")
+                scenario.waitFor { text(it, R.string.terminal_reveal_file) != null && text(it, R.string.terminal_open_file)?.performClick() == true }
+                scenario.waitFor { deck(it).active == 2 }
+            } finally {
+                java.io.File(RuntimePaths(instrumentation.targetContext).home, name).deleteRecursively()
+            }
+        }
+    }
+
     @Test fun inAppBrowserIsolatesBridgesHandlesCallbackPopupAndMarkdownLinks() {
         val server = java.net.ServerSocket(0, 4, java.net.InetAddress.getByName("127.0.0.1"))
         val origin = "http://127.0.0.1:${server.localPort}"

@@ -9,7 +9,9 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import { bootThemeInjections } from './boot-theme.ts'
 import { daylightIntervals, resolveSunCity, SUN_LOCATIONS, type SunLocation } from './sun.ts'
-import { DEFAULT_PREFERENCE, DEFAULT_SUN_LOCATION, FONT_SIZE_SPECS, fontSizeSchema, THEME_PREFERENCES } from './theme-settings.ts'
+import {
+  ANDROID_DEFAULT_PREFERENCE, DEFAULT_PREFERENCE, DEFAULT_SUN_LOCATION, FONT_SIZE_SPECS, fontSizeSchema, THEME_PREFERENCES,
+} from './theme-settings.ts'
 
 export {
   DEFAULT_FONT_SIZE, DEFAULT_PREFERENCE, DEFAULT_SUN_LOCATION, FONT_SIZE_FIELD, FONT_SIZE_MAX, FONT_SIZE_MIN,
@@ -37,9 +39,10 @@ export interface Config {
   terminalFontFamily: Volatile<string>
 }
 
-/** Live theme and typography preferences. */
+/** Live theme and typography preferences. The Android launcher sets `DSHU_ANDROID_ENV=1`. */
 export const Config = z.object({
-  preference: z.union([...THEME_PREFERENCES]).default(DEFAULT_PREFERENCE).volatile(),
+  preference: z.union([...THEME_PREFERENCES])
+    .default(process.env.DSHU_ANDROID_ENV === '1' ? ANDROID_DEFAULT_PREFERENCE : DEFAULT_PREFERENCE).volatile(),
   sunLocation: z.union([...SUN_LOCATIONS]).default(DEFAULT_SUN_LOCATION).volatile(),
   fontSize: fontSizeSchema(FONT_SIZE_SPECS.text).volatile(),
   codeFontSize: fontSizeSchema(FONT_SIZE_SPECS.code).volatile(),

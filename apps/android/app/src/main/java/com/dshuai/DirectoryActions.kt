@@ -5,11 +5,13 @@ import android.view.View
 import android.widget.PopupMenu
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.Path
 
 /** An immutable entry from the local Host, captured again when requesting removal. */
 internal data class LocalWorkspace(val id: String, val path: File, val title: String)
@@ -31,6 +33,8 @@ internal class DirectoryActions(
     private val preferences: () -> PanelPreferences,
     private val showDevelopment: () -> Unit,
     private val showDirectory: (File) -> Unit,
+    private val openFile: (File) -> Unit,
+    private val revealFile: (File) -> Unit,
     private val start: (File) -> Unit,
 ) {
     private val store = FileStore(activity, paths)
@@ -65,6 +69,34 @@ internal class DirectoryActions(
     fun browse(target: File) = inDirectory(target) {
         if (canBrowse) showDirectory(it)
     }
+
+    /** Open a file in the built-in viewer, or select it in its directory. */
+    fun openFile(target: File, reveal: Boolean) {
+        if (canBrowse) (if (reveal) revealFile else openFile)(target)
+    }
+
+    private fun existing(guest: String): Path? = try {
+        paths.localFile(guest)?.let { store.checked(it.toPath()) }
+    } catch (_: IOException) {
+        null // The spelling names nothing, or something outside the app's own roots.
+    } catch (_: java.nio.file.InvalidPathException) {
+        null // The terminal printed bytes that cannot form a path.
+    }
+
+    /**
+     * Find the first spelling printed in a terminal that names an existing file or directory.
+     * @param directory The terminal's current directory, which relative spellings start from.
+     * @param found Receives the verified path and whether it is a directory, or null when nothing matched.
+     */
+    fun locate(spellings: List<String>, directory: File, found: (File?, Boolean) -> Unit): Job =
+        activity.lifecycleScope.launch {
+            val guest = paths.guestPath(directory)
+            val (target, isDirectory) = withContext(Dispatchers.IO) {
+                val match = spellings.firstNotNullOfOrNull { existing(resolveTerminalPath(it, paths.home.path, guest)) }
+                match?.toFile() to (match != null && Files.isDirectory(match))
+            }
+            found(target, isDirectory)
+        }
 
     private fun send(action: String, dir: File, expected: LocalWorkspace?) {
         if (!development.workspaceAction(action, expected?.path ?: File(paths.guestPath(dir)), expected)) {

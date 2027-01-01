@@ -101,6 +101,7 @@ class MainActivity : ComponentActivity() {
                     val previous = lastHostState
                     lastHostState = state
                     development.render(state)
+                    browser.hostOrigin = (state as? HostState.Ready)?.entry?.let { "${it.scheme}://${it.encodedAuthority}" }
                     val installed = state.toolsReady || state.needsRecovery && paths.installed
                     if (ready != installed) {
                         ready = installed
@@ -146,9 +147,8 @@ class MainActivity : ComponentActivity() {
         }
         panels = PanelPreferences.read(preferences)
         themeSource = preferences.getString(PREF_THEME_SOURCE, null)
-        val savedDark = if (preferences.contains(PREF_THEME_DARK)) preferences.getBoolean(PREF_THEME_DARK, false) else null
         val savedMode = preferences.getString(PREF_THEME_MODE, null)
-        val startupTheme = resolveStartupTheme(systemDark(), themeSource, savedDark, savedMode)
+        val startupTheme = resolveStartupTheme(systemDark(), themeSource, savedMode)
         palette = Palette(startupTheme.dark, startupTheme.mode)
         header = row()
         tabs = PanelTabs(this)
@@ -170,8 +170,9 @@ class MainActivity : ComponentActivity() {
             if (owner == null || owner.state.value === HostState.Stopped) startLocal() else owner.startHost()
         }
         directories = DirectoryActions(this, paths, development, { palette }, { panels },
-            { deck.show(0) }, { directory -> deck.show(2); files.showDirectory(directory) }, ::startAt)
-        terminal = TerminalPanel(this, palette, paths, directories)
+            { deck.show(0) }, { directory -> deck.show(2); files.showDirectory(directory) },
+            { file -> deck.show(2); files.openPath(file) }, { file -> deck.show(2); files.revealPath(file) }, ::startAt)
+        terminal = TerminalPanel(this, palette, paths, directories, ::openTerminalLink)
         files = FilesPanel(this, paths, palette, directories,
             { if (!launchPicker(importer, arrayOf("*/*"))) files.importDocuments(emptyList()) },
             { name -> if (!launchPicker(exporter, name)) files.export(null) },
@@ -258,6 +259,8 @@ class MainActivity : ComponentActivity() {
         setContentView(container)
         ViewCompat.requestApplyInsets(container)
         updateTheme(palette)
+        // Android keeps the per-app night mode across launches. Align it before the page reports its theme.
+        syncApplicationNightMode(themeSource)
         deck.configure(panels)
         syncLoadingFullscreen()
         onBackPressedDispatcher.addCallback(this) {
@@ -334,6 +337,14 @@ class MainActivity : ComponentActivity() {
                 if (scheme == "http" || scheme == "https") notice(getString(R.string.browser_blocked))
             }
         }
+    }
+
+    /** A tapped terminal address stays in the in-app browser, including a server running on this device. */
+    private fun openTerminalLink(address: String) {
+        window.decorView.windowToken?.let { token ->
+            getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(token, 0)
+        }
+        browser.open(Uri.parse(address), notifyOnBlocked = true, allowLocal = true)
     }
 
     internal fun openBrowserPopup(result: Message, callbackOrigin: String?): Boolean {
@@ -417,7 +428,6 @@ class MainActivity : ComponentActivity() {
         val normalizedSource = source?.takeIf { it == "dark" || it == "light" || it == "system" }
         if (normalizedSource != null) themeSource = normalizedSource
         preferences.edit()
-            .putBoolean(PREF_THEME_DARK, value.dark)
             .putString(PREF_THEME_MODE, value.mode)
             .apply { if (normalizedSource != null) putString(PREF_THEME_SOURCE, normalizedSource) }
             .apply()
@@ -1025,8 +1035,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
-        const val PREF_THEME_SOURCE = "theme_source"
-        const val PREF_THEME_DARK = "theme_dark"
+        // Releases up to 2026.12.31.0 stored the scheme that the former sunrise default resolved to under
+        // "theme_source", so an untouched installation looked like an explicit dark choice.
+        const val PREF_THEME_SOURCE = "theme_follow"
         const val PREF_THEME_MODE = "theme_mode"
     }
 }

@@ -33,6 +33,7 @@ internal class TerminalPanel(
     private var palette: Palette,
     private val paths: RuntimePaths,
     private val directories: DirectoryActions,
+    private val openLink: (String) -> Unit,
 ) : DrawerLayout(context), TerminalViewClient {
     private val area = context.row()
     private val sidebar = context.column()
@@ -97,6 +98,14 @@ internal class TerminalPanel(
         }.start()
     }
     private var pendingHudNotice = false
+    private val pathCard = context.row().apply {
+        elevation = context.dp(4).toFloat()
+        isClickable = true
+        accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
+        visibility = GONE
+    }
+    private val hidePathCard = Runnable { dismissPath() }
+    private var pathLookup: kotlinx.coroutines.Job? = null
     private val empty = context.column().apply { gravity = Gravity.CENTER }
     private val waiting = context.label(context.getString(R.string.preparing, 0), palette.minor).apply {
         gravity = Gravity.CENTER
@@ -262,6 +271,7 @@ internal class TerminalPanel(
                 setMargins(context.dp(10), context.dp(10), context.dp(10), context.dp(10))
             },
         )
+        terminalStage.addView(pathCard, FrameLayout.LayoutParams(WRAP, WRAP))
         content.item(terminalStage, FILL, 0, 1f)
         (terminalStage.layoutParams as LinearLayout.LayoutParams).setMargins(inset, inset, inset, inset)
         content.item(empty, FILL, 0, 1f)
@@ -321,6 +331,7 @@ internal class TerminalPanel(
     override fun onDetachedFromWindow() {
         sidebarAnim?.cancel()
         sidebarAnim = null
+        dismissPath()
         viewTreeObserver.removeOnGlobalLayoutListener(imeLayoutListener)
         super.onDetachedFromWindow()
     }
@@ -539,6 +550,54 @@ internal class TerminalPanel(
         zoomHud.round(palette.surface, 12, strokeColor = palette.hairline, strokeDp = 1f)
         zoomHud.visibility = VISIBLE
         postDelayed(hideZoomHud, 1400L)
+    }
+
+    private fun dismissPath() {
+        pathLookup?.cancel()
+        pathLookup = null
+        removeCallbacks(hidePathCard)
+        pathCard.visibility = GONE
+    }
+
+    /** Offer the tapped file or directory on the half of the screen the finger did not touch. */
+    private fun showPath(target: File, isDirectory: Boolean, tapY: Float) {
+        val path = paths.guestPath(target)
+        val home = paths.home.path
+        val shown = if (path == home || path.startsWith("$home/")) "~" + path.removePrefix(home) else path
+        pathCard.removeAllViews()
+        pathCard.round(palette.surface, 12, strokeColor = palette.hairline, strokeDp = 1f)
+        pathCard.setPadding(context.dp(12), context.dp(4), context.dp(4), context.dp(4))
+        pathCard.item(android.widget.ImageView(context).apply {
+            setImageResource(if (isDirectory) R.drawable.ic_directory else R.drawable.ic_file_generic)
+            setColorFilter(palette.minor)
+        }, context.dp(20), context.dp(20))
+        pathCard.item(context.label(shown, palette.ink, 13f).apply {
+            typeface = Typeface.MONOSPACE
+            setSingleLine()
+            ellipsize = TextUtils.TruncateAt.MIDDLE
+            setPadding(context.dp(8), 0, context.dp(8), 0)
+        }, 0, WRAP, 1f)
+        fun action(title: Int, primary: Boolean, run: () -> Unit) = pathCard.item(
+            context.button(context.getString(title), palette, primary) { dismissPath(); run() }.apply {
+                isFocusable = false
+                textSize = 13f
+            }, WRAP)
+        if (isDirectory) action(R.string.terminal_open_directory, true) { directories.browse(target) }
+        else {
+            action(R.string.terminal_reveal_file, false) { directories.openFile(target, reveal = true) }
+            action(R.string.terminal_open_file, true) { directories.openFile(target, reveal = false) }
+        }
+        val margin = context.dp(10)
+        pathCard.layoutParams = FrameLayout.LayoutParams(
+            minOf(terminalStage.width - margin * 2, context.dp(480)), WRAP,
+            (if (tapY > terminalStage.height / 2f) Gravity.TOP else Gravity.BOTTOM) or Gravity.CENTER_HORIZONTAL,
+        ).apply { setMargins(margin, margin, margin, margin) }
+        pathCard.visibility = VISIBLE
+        val accessibility = context.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+        val timeout = if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) PATH_CARD_MS
+            else accessibility.getRecommendedTimeoutMillis(PATH_CARD_MS,
+                android.view.accessibility.AccessibilityManager.FLAG_CONTENT_CONTROLS)
+        postDelayed(hidePathCard, timeout.toLong())
     }
 
     private fun setFont(size: Float) {
@@ -856,6 +915,19 @@ internal class TerminalPanel(
             tabs.item(imeChip, WRAP, context.dp(28))
             (imeChip.layoutParams as LinearLayout.LayoutParams).marginEnd = context.dp(6)
         }
+        if (current != null && directories.canBrowse) {
+            tabs.item(context.icon(R.drawable.ic_directory, R.string.open_files, palette) {
+                sessions?.let { pool -> pool.current?.let { directories.browse(pool.directory(it)) } }
+            }.apply {
+                isFocusable = false
+                isFocusableInTouchMode = false
+                imageTintList = android.content.res.ColorStateList.valueOf(palette.minor)
+                setPadding(context.dp(8), context.dp(8), context.dp(8), context.dp(8))
+                minimumWidth = context.dp(36)
+                minimumHeight = context.dp(36)
+            }, context.dp(36), context.dp(36))
+        }
+        if (current == null || terminal.mTermSession !== current) dismissPath()
         if (current != null) {
             if (terminal.mTermSession !== current) {
                 if (terminal.isSelectingText) terminal.stopTextSelectionMode()
@@ -876,6 +948,7 @@ internal class TerminalPanel(
         terminal.setBackgroundColor(value.paper)
         zoomHud.setTextColor(value.ink)
         zoomHud.round(value.surface, 12, strokeColor = value.hairline, strokeDp = 1f)
+        dismissPath()
         waiting.setTextColor(value.minor)
         strip.setBackgroundColor(value.surface)
         tabs.setBackgroundColor(value.paper)
@@ -1022,7 +1095,27 @@ internal class TerminalPanel(
         return true
     }
 
+    /** A link opens at once. A path first has to exist, because any word can be a relative name. */
     override fun onSingleTapUp(e: MotionEvent) {
+        dismissPath()
+        val pool = sessions
+        val session = pool?.current
+        val hit = terminal.hitAt(e)
+        if (pool == null || session == null || hit == null) return showKeyboard()
+        terminalUrlAt(hit)?.let { return openLink(it) }
+        val spellings = terminalPathsAt(hit)
+        if (!directories.canBrowse || spellings.isEmpty()) return showKeyboard()
+        if (hit.typing) showKeyboard()
+        val directory = pool.directory(session)
+        // Fish shortens the parents of the current directory in its prompt.
+        val names = if (promptDirectory(pool.location(session)) in spellings) listOf(paths.guestPath(directory)) else spellings
+        val tapY = e.y
+        pathLookup = directories.locate(names, directory) { target, isDirectory ->
+            if (target != null) showPath(target, isDirectory, tapY) else if (!hit.typing) showKeyboard()
+        }
+    }
+
+    private fun showKeyboard() {
         terminal.requestFocus()
         context.getSystemService(InputMethodManager::class.java).showSoftInput(terminal, InputMethodManager.SHOW_IMPLICIT)
     }
@@ -1058,4 +1151,8 @@ internal class TerminalPanel(
         sessions?.logStackTraceWithMessage(tag, message, e)
     }
     override fun logStackTrace(tag: String?, e: Exception?) { sessions?.logStackTrace(tag, e) }
+
+    private companion object {
+        const val PATH_CARD_MS = 6_000
+    }
 }

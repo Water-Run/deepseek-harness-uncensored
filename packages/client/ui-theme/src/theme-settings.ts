@@ -24,6 +24,9 @@ export type ThemePreference = typeof THEME_PREFERENCES[number]
 /** Default preference when the user-settings document has no override. */
 export const DEFAULT_PREFERENCE: ThemePreference = 'sun'
 
+/** Default inside the Android app, whose native panels and startup screen follow the system color scheme. */
+export const ANDROID_DEFAULT_PREFERENCE: ThemePreference = 'system'
+
 /** Field carrying the location the `sun` preference estimates sunrise and sunset for. */
 export const SUN_LOCATION_FIELD = 'sunLocation'
 
