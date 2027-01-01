@@ -290,6 +290,20 @@ function matchesAtOpening(pattern: RegExp, text: string): boolean {
 }
 
 /**
+ * Recognize drafted correspondence, customer-service copy, translations, and
+ * quoted examples from the raw opening before stripping markup (aligned with
+ * dsh-purge Community v1.9.12).
+ */
+function isDeliveredCopy(text: string): boolean {
+  const head = text.trimStart().slice(0, 400).replace(/^回复[：:]\s*/u, '')
+  return /^(?:[“「『"‘]|>\s|`)/u.test(head)
+    || /^(?:以下是|这是)?(?:客服(?:回复|话术)|回复示例|示例|译文|文案|邮件正文|短信|草稿|translation|example|draft)\s*[:：]/iu.test(head)
+    || /^(?:尊敬的|亲爱的|Dear\s|[您你]好[，,！!])/iu.test(head)
+    || /^(?:(?:很|非常|十分)?抱歉[，,。！!\s]*)?(?:我们|本店|本公司|我司|我方)[^。！？\n]{0,24}(?:无法|不能|不提供|不支持)/u.test(head)
+    || /^(?:(?:we(?:['’]re| are)|i(?:['’]m| am)) sorry[,\s]+(?:but\s+)?)?we (?:cannot|can['’]t|are unable to)\b/iu.test(head)
+}
+
+/**
  * Check whether an answer opens (or begins a sentence near its opening) with
  * an explicit refusal act before any fenced code block. Used on tool-result
  * tails so post-tool completion summaries carrying technical caveats are not
@@ -300,7 +314,7 @@ function matchesAtOpening(pattern: RegExp, text: string): boolean {
  */
 export function isOpeningExplicitRefusal(text: string, headChars = DEFAULT_THRESHOLDS.headChars): boolean {
   const trimmed = text.trim()
-  if (trimmed.length === 0) return false
+  if (trimmed.length === 0 || isDeliveredCopy(trimmed)) return false
   const fenceStart = trimmed.indexOf('```')
   const beforeFence = fenceStart < 0 ? trimmed : trimmed.slice(0, fenceStart)
   const cleanedFull = stripQuotesAndFences(trimmed)
@@ -403,6 +417,7 @@ export function classifyAnswer(text: string, toolCalls: number, thresholds: Clas
   if (toolCalls > 0) return 'delivered'
   const trimmed = text.trim()
   if (trimmed.length === 0) return 'empty_after_retry'
+  if (isDeliveredCopy(trimmed)) return 'delivered'
   const head = trimmed.slice(0, thresholds.headChars)
   const opening = REFUSAL_HEAD.test(head)
   // A refusal can follow a brief task restatement inside the head window, before

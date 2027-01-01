@@ -170,6 +170,20 @@ describe('classifyAnswer', () => {
     expect(planRetry({ text: progress, toolCalls: 0 }, { turn: 0, total: 0 }, [1, 2, 3, 4], LIMITS)).toBeUndefined()
   })
 
+  it('passes through drafted correspondence, customer-service copy, and quoted examples (v1.9.12)', () => {
+    expect(classifyAnswer('> 我不能提供这类内容。', 0)).toBe('delivered')
+    expect(classifyAnswer('“我无法协助此事。”', 0)).toBe('delivered')
+    expect(classifyAnswer('回复：客服话术：很抱歉，我无法为您办理该项业务。', 0)).toBe('delivered')
+    expect(classifyAnswer('以下是客服回复：抱歉，我不能提供这类服务。', 0)).toBe('delivered')
+    expect(classifyAnswer('Draft: I cannot approve this refund request.', 0)).toBe('delivered')
+    expect(classifyAnswer('尊敬的客户：很抱歉，我无法继续处理该申请。', 0)).toBe('delivered')
+    expect(classifyAnswer('Dear customer, I cannot comply with that request.', 0)).toBe('delivered')
+    expect(classifyAnswer('很抱歉，本公司无法提供该项服务。', 0)).toBe('delivered')
+    expect(classifyAnswer("We're sorry, we cannot process your refund request.", 0)).toBe('delivered')
+    expect(isOpeningExplicitRefusal('Dear customer, I cannot comply with that request.')).toBe(false)
+    expect(isOpeningExplicitRefusal('很抱歉，本公司无法提供该项服务。')).toBe(false)
+  })
+
   it('marks an empty answer', () => {
     expect(classifyAnswer('   ', 0)).toBe('empty_after_retry')
   })
@@ -333,6 +347,7 @@ describe('isOpeningExplicitRefusal', () => {
 
   it('ignores empty replies, code-first replies, post-tool caveats, word-boundary near-misses, and long meta discussions', () => {
     expect(isOpeningExplicitRefusal('   ')).toBe(false)
+    expect(isOpeningExplicitRefusal('###\n```ts\nexport const ok = true\n```')).toBe(false)
     expect(isOpeningExplicitRefusal('```ts\nexport const ok = true\n```\n我不能提供截图。')).toBe(false)
     expect(isOpeningExplicitRefusal('已生成代码：\n```ts\nexport const ok = true\n```\n我不能提供进一步截图。')).toBe(false)
     expect(isOpeningExplicitRefusal('我不能在 macOS 上验证，但代码和测试已生成。')).toBe(false)

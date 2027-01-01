@@ -1,8 +1,8 @@
 {
   "repository": "https://github.com/kingcharleslzy-ai/dsh-purge",
-  "tag": "v1.9.11",
-  "commit": "ebe53f9fc05f99ffa7b28057f86523ce20c41c4f",
-  "commitTime": "2026-12-30T11:59:14Z",
+  "tag": "v1.9.12",
+  "commit": "9faa6c9542ca72d063764e668f178d38e610176b",
+  "commitTime": "2026-12-31T11:16:22Z",
   "license": "MIT",
   "sources": {
     "lib/patches/shared.mjs": "0d8167a15af3a0484642ffc5afc77d2feaf1a3988a450cc22ae55f21e9ea380d",
