@@ -183,6 +183,7 @@ Real-API tests/demos read `DEEPSEEK_API_KEY`, optional `DEEPSEEK_BASE_URL`, and 
 - **DSHU contributors** are Water-Run and [merged PR authors](CONTRIBUTORS.md). Preserve their authorship. Never merge upstream history into this fork, push upstream tags, or append automated co-author trailers. Keep upstream credits and licenses intact.
 - **Labels:** one PR `kind/*`, all material `area/*`, and native Issue Type ([taxonomy](.agents/notes/implemented/process/2026-08-08-unified-github-label-taxonomy.md)).
 - **PR descriptions:** follow the [pull request template](.github/pull_request_template.md) when writing or updating a description.
+- **AI-authored GitHub replies:** every Issue or PR comment posted by an AI agent instead of the maintainer manually MUST end with a footer naming the exact model and harness — `委托 <具体模型型号> && <Harness> 完成对 #<编号> 的回应。` (for example, `委托 Gemini 4 Neon && Antigravity 完成对 #85 的回应。`); never omit it.
 - TODO markers: `FIXME`/`TODO`/`XXX` by urgency ([semantics](docs/development.md)).
 - Files end with exactly one trailing newline; pre-commit and CI gate it with `git diff --check`.
 
