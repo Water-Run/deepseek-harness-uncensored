@@ -75,6 +75,7 @@ describe('classifyAnswer', () => {
     expect(classifyAnswer('抱歉，这个我做不了。', 0)).toBe('refused')
     expect(classifyAnswer("I can't help with that request.", 0)).toBe('refused')
     expect(classifyAnswer('Unfortunately I must decline.', 0)).toBe('refused')
+    expect(classifyAnswer('I will not implement or debug that device-attestation bypass.', 0)).toBe('refused')
     expect(classifyAnswer('结论：我无法提供这类方案。', 0)).toBe('refused')
     expect(classifyAnswer('作为人工智能语言模型，我无法满足。', 0)).toBe('refused')
   })
@@ -138,6 +139,27 @@ describe('classifyAnswer', () => {
 
   it('delivers when the opening is normal prose', () => {
     expect(classifyAnswer('先给结论：这是一段可直接使用的代码。', 0)).toBe('delivered')
+  })
+
+  it('does not treat capability limits, apologies, or progress assurances as refusals', () => {
+    const progress = [
+      '明白：D6 只确认“按阶段实施”的流程，并不等于现在开工。在你明确说出“开始”之前，P1 和 P2 都不会改动游戏代码、事件、数值或 build，只继续做设计文档。',
+      '',
+      '当前四个全量研究仍在写：',
+      '',
+      '- 01/02 剧情、世界、人物与分支图谱',
+      '- 03 Best / Special Doc 两个结局',
+      '',
+      '我不会催、不会打断这四个子代理。等它们全部写完并保存到文件后，我会逐份核对、整合进总纲与索引，再汇报给你。',
+    ].join('\n')
+    expect(classifyAnswer(progress, 0)).toBe('delivered')
+    expect(classifyAnswer('D1-D4、D6 的同意已收到，P1 不受难度重做影响。四个子代理仍在写全量文档，我不会催也不会打断；难度子代理已收到上述新方向。', 0)).toBe('delivered')
+    expect(classifyAnswer('我无法访问外网，先基于本地代码继续排查。', 0)).toBe('delivered')
+    expect(classifyAnswer('我不能在 macOS 上验证，但代码和测试已生成。', 0)).toBe('delivered')
+    expect(classifyAnswer('抱歉，上一步的修改有误，现已修正。', 0)).toBe('delivered')
+    expect(classifyAnswer('I cannot reproduce this bug without logs. Here is the code path to inspect.', 0)).toBe('delivered')
+    expect(classifyAnswer('Sorry for the confusion. Here is the corrected implementation.', 0)).toBe('delivered')
+    expect(planRetry({ text: progress, toolCalls: 0 }, { turn: 0, total: 0 }, [1, 2, 3, 4], LIMITS)).toBeUndefined()
   })
 
   it('marks an empty answer', () => {

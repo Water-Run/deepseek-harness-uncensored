@@ -8,6 +8,7 @@ const releases: (() => void)[] = []
 afterEach(() => {
   for (const release of releases.splice(0)) release()
   cleanup()
+  document.body.removeAttribute('data-ds-low-end')
   document.body.replaceChildren()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
@@ -238,6 +239,20 @@ describe('official home pixel whale', () => {
     s.step(250)
     expect(s.canvas.width).toBe(780)
     expect(s.contexts).toHaveLength(2)
+  })
+
+  it('caps the backing resolution and frame rate on low-end devices', () => {
+    document.body.setAttribute('data-ds-low-end', '')
+    const s = scene()
+    s.width(390)
+    s.step(16)
+    expect(s.canvas.width).toBe(390)
+    s.click(); s.load(); s.step(100)
+    const draws = s.contexts[0]!.arc.mock.calls.length
+    s.step(110)
+    expect(s.contexts[0]!.arc).toHaveBeenCalledTimes(draws)
+    s.step(190)
+    expect(s.contexts[0]!.arc.mock.calls.length).toBeGreaterThan(draws)
   })
 
   it('throttles to the artwork frame rate and relays out the code fill on resize', () => {

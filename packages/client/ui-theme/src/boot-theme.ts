@@ -54,8 +54,14 @@ function bootThemeBodyScript(
     && matchMedia('(prefers-color-scheme: dark)').matches
   const sunDark = !follows && preference === 'sun' && !daylight.some(([start, end]) => now >= start && end > now)
   const dark = preference === 'dark' || systemDark || sunDark
+  const nav = typeof navigator === 'undefined' ? undefined : navigator
+  const lowEnd = nav !== undefined && (
+    (typeof nav.deviceMemory === 'number' && nav.deviceMemory > 0 && !(nav.deviceMemory > 4))
+    || (typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency > 0 && !(nav.hardwareConcurrency > 2))
+  )
   document.documentElement.dataset.dsThemeSource = follows ? 'system' : preference === 'sun' ? (dark ? 'dark' : 'light') : preference
-  document.body.toggleAttribute('data-ds-dark-theme', dark)${sizes}${families}
+  document.body.toggleAttribute('data-ds-dark-theme', dark)
+  document.body.toggleAttribute('data-ds-low-end', lowEnd)${sizes}${families}
 })()`
 }
 

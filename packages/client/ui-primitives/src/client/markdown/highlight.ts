@@ -452,14 +452,18 @@ function ensureGrammar(resolved: string): boolean {
 // completes, and a task queued at module load (= plugin boot) runs ahead of the
 // plugin scripts that follow. Warm the singleton in the first idle period
 // instead; the lazy path above stays as the correctness fallback for a fence
-// that renders earlier. Where idle callbacks are missing, a deferred task
-// warms it; `unref` (Node-only) keeps a non-browser import from pinning the
-// event loop.
-if (typeof requestIdleCallback === 'function') {
-  requestIdleCallback(() => { highlighter() })
-} else {
-  const warmupTimer = setTimeout(() => { highlighter() }, 0)
-  ;(warmupTimer as { unref?: () => void }).unref?.()
+// that renders earlier. Low-end devices skip the speculative warm-up and build
+// the singleton only when the first code surface actually needs it. Where idle
+// callbacks are missing, a deferred task warms it; `unref` (Node-only) keeps a
+// non-browser import from pinning the event loop.
+const lowEndDevice = typeof document !== 'undefined' && document.body.hasAttribute('data-ds-low-end')
+if (!lowEndDevice) {
+  if (typeof requestIdleCallback === 'function') {
+    requestIdleCallback(() => { highlighter() })
+  } else {
+    const warmupTimer = setTimeout(() => { highlighter() }, 0)
+    ;(warmupTimer as { unref?: () => void }).unref?.()
+  }
 }
 
 /**

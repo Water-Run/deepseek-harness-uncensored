@@ -22,6 +22,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   delete document.documentElement.dataset.dsThemeSource
   document.body.removeAttribute(DARK_ATTRIBUTE)
+  document.body.removeAttribute('data-ds-low-end')
   for (const name of ['--dsh-content-font-size', '--dsh-code-font-size', '--dsh-terminal-font-size']) document.body.style.removeProperty(name)
   for (const kind of ['text', 'code', 'terminal']) document.body.style.removeProperty(`--dsh-font-family-${kind}`)
 })
@@ -91,6 +92,22 @@ describe('theme bootstrap row', () => {
     runInNewContext(body.text, { document, matchMedia: globalThis.matchMedia, Date })
     expect(document.documentElement.dataset.dsThemeSource).toBe(source)
     expect(document.body.hasAttribute(DARK_ATTRIBUTE)).toBe(dark)
+  })
+
+  it('marks constrained devices for the low-end presentation and clears the mark on capable devices', () => {
+    mockSystemDark(false)
+    const [, body] = bootThemeInjections('light')
+    if (body?.kind !== 'script') throw new Error('theme body bootstrap row is not a script')
+    for (const [nav, lowEnd] of [
+      [{ deviceMemory: 2, hardwareConcurrency: 8 }, true],
+      [{ deviceMemory: 8, hardwareConcurrency: 2 }, true],
+      [{ deviceMemory: 8, hardwareConcurrency: 8 }, false],
+      [{}, false],
+      [undefined, false],
+    ] as const) {
+      runInNewContext(body.text, { document, matchMedia: globalThis.matchMedia, navigator: nav })
+      expect(document.body.hasAttribute('data-ds-low-end')).toBe(lowEnd)
+    }
   })
 
   it('writes the durable font sizes and their defaults', () => {

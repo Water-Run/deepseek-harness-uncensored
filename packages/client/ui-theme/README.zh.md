@@ -47,7 +47,7 @@ Desktop 的固定快捷键 `Cmd`/`Ctrl` + `+`（或 `=`）和 `Cmd`/`Ctrl` + `-`
 
 ### 插件前调色板
 
-当主机组合包含 HTTP 服务器时，宿主侧会把已注册的 `ui-theme` 设置或 schema 默认值嵌入每份 index 响应。head CSS 会在任何脚本运行前选择文档画布的配色方案，其中 `system` 偏好使用 `prefers-color-scheme` 查询；`sun` 偏好由 Host 按自身时区或所选城市估算渲染时刻前后的日照区间并嵌入，body 脚本按浏览器当前时间判断，无法对应城市时引导阶段跟随 `system`；随后，body 脚本会在加载页面和应用脚本之前设置 `body[data-ds-dark-theme]`、`--dsh-content-font-size`、`--dsh-code-font-size`、`--dsh-terminal-font-size` 以及每个非空的 `--dsh-font-family-<role>` 列表，因此首帧绘制就采用所选调色板与正文、代码字号，`ThemeRuntime` 也从已保存的主题偏好、字号与字体开始，不会先渲染默认值。
+当主机组合包含 HTTP 服务器时，宿主侧会把已注册的 `ui-theme` 设置或 schema 默认值嵌入每份 index 响应。head CSS 会在任何脚本运行前选择文档画布的配色方案，其中 `system` 偏好使用 `prefers-color-scheme` 查询；`sun` 偏好由 Host 按自身时区或所选城市估算渲染时刻前后的日照区间并嵌入，body 脚本按浏览器当前时间判断，无法对应城市时引导阶段跟随 `system`；随后，body 脚本会在加载页面和应用脚本之前设置 `body[data-ds-dark-theme]`、`--dsh-content-font-size`、`--dsh-code-font-size`、`--dsh-terminal-font-size` 以及每个非空的 `--dsh-font-family-<role>` 列表，因此首帧绘制就采用所选调色板与正文、代码字号，`ThemeRuntime` 也从已保存的主题偏好、字号与字体开始，不会先渲染默认值。同一脚本会在 `navigator.deviceMemory` 不超过 4 或 `navigator.hardwareConcurrency` 不超过 2 时设置 `body[data-ds-low-end]`；受限设备随后会跳过背景模糊、推测式语法高亮预热，以及首页鲸鱼的完整帧率与像素比。
 
 -----
 

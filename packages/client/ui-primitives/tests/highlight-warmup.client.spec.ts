@@ -19,6 +19,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   vi.resetModules()
+  document.body.removeAttribute('data-ds-low-end')
+  shiki.created = 0
 })
 
 describe('highlighter warm-up', () => {
@@ -34,6 +36,21 @@ describe('highlighter warm-up', () => {
     expect(shiki.created).toBe(0)
     idle[0]!()
     expect(shiki.created).toBe(1)
+    expect(highlightToHtml('const a = 1', 'ts')).toContain('<pre class="shiki')
+    expect(shiki.created).toBe(1)
+  })
+
+  it('skips the idle warm-up on a low-end device and builds on the first highlight', async () => {
+    document.body.setAttribute('data-ds-low-end', '')
+    const idle = vi.fn()
+    vi.stubGlobal('requestIdleCallback', idle)
+    const timeout = vi.spyOn(globalThis, 'setTimeout')
+
+    const { highlightToHtml } = await import('../src/client/markdown/highlight.ts')
+
+    expect(idle).not.toHaveBeenCalled()
+    expect(timeout).not.toHaveBeenCalled()
+    expect(shiki.created).toBe(0)
     expect(highlightToHtml('const a = 1', 'ts')).toContain('<pre class="shiki')
     expect(shiki.created).toBe(1)
   })

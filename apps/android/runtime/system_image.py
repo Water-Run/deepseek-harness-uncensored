@@ -284,7 +284,8 @@ def provision(directory, scratch, target):
         # best=False allows in-place upgrades to keep newer user-updated packages without failing offline.
         distro(directory, scratch, "login", CONTAINER, "--isolated", *sysusers, "--bind", str(package_dir) + ":/tmp/dshu-packages",
                "--", *compat, "/usr/bin/dnf5", "--disablerepo=*", "--setopt=localpkg_gpgcheck=1",
-               "--setopt=install_weak_deps=False", "--setopt=best=False", "--setopt=tsflags=nodocs", "-y", "install", *packages)
+               # `nocaps` skips file capabilities such as mtr-packet's cap_net_raw, which proot cannot set (EPERM).
+               "--setopt=install_weak_deps=False", "--setopt=best=False", "--setopt=tsflags=nodocs,nocaps", "-y", "install", *packages)
     finally:
         shutil.rmtree(package_dir, ignore_errors=True)
     for source_name, alias_name in (("fastfetch", "neofetch"), ("gdb.minimal", "gdb")):
