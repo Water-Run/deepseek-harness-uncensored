@@ -14,6 +14,7 @@ Before drafting, match the structure and length of recent published releases (su
 
 | Version | Verification |
 | --- | --- |
+| [2026.12.31.0](Release-2026.12.31.0.md) | [Pre-release review](../.agents/requirements/2026-12-31-release-readiness.md) · [Android runtime](../.agents/requirements/2026-12-31-android-runtime.md) |
 | [2026.12.25.0](Release-2026.12.25.0.md) | [Five installers and public downloads](../.agents/requirements/2026-12-25-release-acceptance.md) |
 | [2026.12.19.0](Release-2026.12.19.0.md) | [Five installers and public downloads](../.agents/requirements/2026-12-19-release-acceptance.md) |
 | [2026.12.16.2](Release-2026.12.16.2.md) | [Five installers and public downloads](../.agents/requirements/2026-12-16-release-acceptance.md) |

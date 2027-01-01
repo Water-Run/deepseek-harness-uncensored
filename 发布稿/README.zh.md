@@ -14,6 +14,7 @@ description: "查阅 DSHU 发行说明、验收记录和下一版工作稿。"
 
 | 版本 | 验收或核查 |
 | --- | --- |
+| [2026.12.31.0](Release-2026.12.31.0.md) | [发布前复核](../.agents/requirements/2026-12-31-release-readiness.md) · [Android 运行环境](../.agents/requirements/2026-12-31-android-runtime.md) |
 | [2026.12.25.0](Release-2026.12.25.0.md) | [五包与公开下载](../.agents/requirements/2026-12-25-release-acceptance.md) |
 | [2026.12.19.0](Release-2026.12.19.0.md) | [五包与公开下载](../.agents/requirements/2026-12-19-release-acceptance.md) |
 | [2026.12.16.2](Release-2026.12.16.2.md) | [五包与公开下载](../.agents/requirements/2026-12-16-release-acceptance.md) |
