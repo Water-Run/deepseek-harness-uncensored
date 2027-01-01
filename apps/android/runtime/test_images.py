@@ -145,6 +145,7 @@ class Images(unittest.TestCase):
                     images.verify(folder, folder)
                 install, verify = [call.args for call in distro.call_args_list]
                 self.assertIn("--setopt=localpkg_gpgcheck=1", install)
+                self.assertIn("--setopt=tsflags=nodocs,nocaps", install)
                 self.assertIn("--disablerepo=*", install)
                 self.assertEqual("OPENSSL_armcap=0" in install, needs_compat)
                 self.assertNotIn("OPENSSL_armcap=0", verify)
