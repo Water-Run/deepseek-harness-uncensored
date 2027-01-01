@@ -3,7 +3,7 @@
  * Verify a published DSHU release against the updater's contract.
  *
  * Use --from with the original collection to compare every GitHub digest, including
- * the auxiliary files, before accepting the release. Without it only the installer
+ * the update indexes, before accepting the release. Without it only the installer
  * receipts, index contents, and public file metadata are available.
  *
  * Usage:
@@ -17,7 +17,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  blockmaps, exactNames, feeds, manifestSchema, releaseInstallers, verifyReleaseFeed, verifyReleaseFile, verifyVisibleHashes,
+  exactNames, feeds, manifestSchema, releaseInstallers, verifyReleaseFeed, verifyReleaseFile, verifyVisibleHashes,
 } from '../../apps/desktop/scripts/release-layout.ts'
 import { parseArgs } from 'node:util'
 
@@ -65,7 +65,7 @@ else fail('release published', `draft=${data.draft}, prerelease=${data.prereleas
 
 const name = suffix => `DSHU-${display}-${suffix}`
 const installerNames = releaseInstallers(data.assets.map(asset => asset.name), display).map(([suffix]) => name(suffix))
-const expected = [...installerNames, ...blockmaps.map(name), ...Object.keys(feeds)]
+const expected = [...installerNames, ...Object.keys(feeds)]
 const assets = new Map(data.assets.map(asset => [asset.name, asset]))
 exactNames(data.assets.map(asset => asset.name), expected, 'assets')
 pass('asset set', `${assets.size} assets`)
@@ -91,7 +91,7 @@ pass('checksum table matches assets', `${receipts.length} receipts`)
 if (values.from) {
   const manifest = manifestSchema.parse(JSON.parse(readFileSync(join(values.from, 'RELEASE-MANIFEST.json'), 'utf8')))
   if (manifest.version !== display) throw new Error('Collection version differs from release tag')
-  const local = [...manifest.artifacts, ...manifest.auxiliary, ...manifest.feeds]
+  const local = [...manifest.artifacts, ...manifest.feeds]
   exactNames(local.map(entry => entry.name), expected, 'local collection')
   for (const entry of local) {
     const asset = assets.get(entry.name)

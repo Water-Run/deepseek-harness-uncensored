@@ -12,7 +12,7 @@ import { parseArgs } from 'node:util'
 import yaml from 'js-yaml'
 import { z } from 'zod'
 import { verifyAndroidSigning } from './android-package.ts'
-import { blockmaps, verifyReleaseFeed, verifyReleaseFile } from './release-layout.ts'
+import { verifyReleaseFeed, verifyReleaseFile } from './release-layout.ts'
 import { writeStoredZip } from './release-zip.ts'
 
 /** Installer container a collected artifact uses. */
@@ -208,8 +208,6 @@ export interface CollectReleaseOptions {
   readonly feeds?: readonly string[]
   /** UTF-8 release highlights embedded as text for clients without API access. */
   readonly notesFile?: string
-  /** Windows installer blockmap, as `published-name=source`. */
-  readonly auxiliary?: readonly { readonly name: string; readonly path: string }[]
 }
 
 /**
@@ -275,12 +273,9 @@ export async function collectRelease(options: CollectReleaseOptions): Promise<re
   const duplicated = artifacts.filter((artifact, index) => artifacts.findIndex(other => other.name === artifact.name) !== index)
   if (duplicated.length > 0) throw new Error(`release collect: more than one artifact for ${duplicated.map(it => it.name).join(', ')}`)
 
-  const extras = (options.auxiliary ?? []).map(entry => entry.name)
-  const publicNames = [...artifacts.map(artifact => artifact.name), ...extras, ...(options.feeds ?? []).map(path => basename(path))]
-  const mapNames = blockmaps.map(suffix => `DSHU-${version}-${suffix}`)
-  if (extras.some(name => !mapNames.includes(name)) ||
-      new Set(publicNames.map(name => name.toLowerCase())).size !== publicNames.length) {
-    throw new Error('release collect: expected distinct installer, Windows blockmap and index filenames')
+  const publicNames = [...artifacts.map(artifact => artifact.name), ...(options.feeds ?? []).map(path => basename(path))]
+  if (new Set(publicNames.map(name => name.toLowerCase())).size !== publicNames.length) {
+    throw new Error('release collect: expected distinct installer and index filenames')
   }
   await mkdir(out, { recursive: true })
   const existing = new Set(await readdir(out))
@@ -301,16 +296,6 @@ export async function collectRelease(options: CollectReleaseOptions): Promise<re
 
   const publishedNames = new Map(artifacts.map(artifact => [basename(artifact.source), artifact.name]))
   const feeds: { name: string; bytes: number; sha256: string }[] = []
-  const auxiliary: { name: string; bytes: number; sha256: string }[] = []
-  for (const entry of options.auxiliary ?? []) {
-    const source = resolve(entry.path)
-    const { size } = await stat(source)
-    if (size === 0) throw new Error(`release collect: ${source} is empty`)
-    if (publishedNames.has(basename(source))) throw new Error(`release collect: ambiguous source name ${basename(source)}`)
-    publishedNames.set(basename(source), entry.name)
-    await copyFile(source, join(out, entry.name))
-    auxiliary.push({ name: entry.name, bytes: size, sha256: await sha256File(join(out, entry.name)) })
-  }
   const highlights = options.notesFile === undefined ? undefined : (await readFile(options.notesFile, 'utf8')).trim()
   if (highlights === '') throw new Error('release collect: empty release notes')
   for (const feed of options.feeds ?? []) {
@@ -338,7 +323,8 @@ export async function collectRelease(options: CollectReleaseOptions): Promise<re
     } else {
       const index = z.looseObject({ path: z.string(), files: z.array(z.looseObject({ url: z.string() })) }).parse(input)
       index.path = publishedNames.get(index.path) ?? index.path
-      for (const file of index.files) file.url = publishedNames.get(file.url) ?? file.url
+      // The blockmap is not published, so the index must not advertise one.
+      for (const file of index.files) { file.url = publishedNames.get(file.url) ?? file.url; delete file.blockMapSize }
       feedData = index
     }
     if (highlights) feedData.releaseNotes = highlights
@@ -351,7 +337,6 @@ export async function collectRelease(options: CollectReleaseOptions): Promise<re
   await writeFile(join(out, 'SHA256SUMS.txt'),
     `${[...artifacts.map(artifact => `${artifact.sha256.toLowerCase()}  ${artifact.name}`),
       ...feeds.map(feed => `${feed.sha256.toLowerCase()}  ${feed.name}`),
-      ...auxiliary.map(entry => `${entry.sha256.toLowerCase()}  ${entry.name}`),
       `${licenseHash.toLowerCase()}  LICENSE`].join('\n')}\n`)
 
   const manifest = {
@@ -368,14 +353,12 @@ export async function collectRelease(options: CollectReleaseOptions): Promise<re
       source: artifact.source,
     })),
     ...(feeds.length === 0 ? {} : { feeds }),
-    ...(auxiliary.length === 0 ? {} : { auxiliary }),
   }
   await writeFile(join(out, 'RELEASE-MANIFEST.json'), `${JSON.stringify(manifest, null, 2)}\n`)
   await writeFile(join(out, 'README.txt'), releaseReadme(artifacts, version, options.commit))
   process.stdout.write(`release collect: ${artifacts.length} artifacts in ${out}\n`)
   for (const artifact of artifacts) process.stdout.write(`  ${artifact.name}  ${artifact.bytes} bytes  ${artifact.sha256}\n`)
   for (const feed of feeds) process.stdout.write(`  ${feed.name}  ${feed.bytes} bytes  ${feed.sha256}\n`)
-  for (const entry of auxiliary) process.stdout.write(`  ${entry.name}  ${entry.bytes} bytes  ${entry.sha256}\n`)
   if (options.zip === true) {
     for (const archive of await writeReleaseArchives(out, version)) {
       process.stdout.write(`  ${basename(archive.path)}  ${archive.bytes} bytes  ${archive.sha256}\n`)
@@ -400,7 +383,6 @@ async function main(): Promise<void> {
       'source-note': { type: 'string' },
       'notes-file': { type: 'string' },
       feed: { type: 'string', multiple: true, default: [] },
-      auxiliary: { type: 'string', multiple: true, default: [] },
     },
   })
   if (values.out === undefined) throw new Error('release collect: --out requires the release directory')
@@ -426,11 +408,6 @@ async function main(): Promise<void> {
     ...(values['source-note'] === undefined ? {} : { sourceNote: values['source-note'] }),
     ...(values['notes-file'] === undefined ? {} : { notesFile: values['notes-file'] }),
     feeds: values.feed,
-    auxiliary: values.auxiliary.map((entry) => {
-      const separator = entry.indexOf('=')
-      if (separator <= 0) throw new Error(`release collect: ${JSON.stringify(entry)} is not <published-name>=<path>`)
-      return { name: entry.slice(0, separator), path: entry.slice(separator + 1) }
-    }),
     force: values.force,
     zip: values.zip,
   })

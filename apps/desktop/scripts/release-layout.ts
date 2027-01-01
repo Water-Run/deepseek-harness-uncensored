@@ -37,16 +37,13 @@ export const feeds = {
   'latest-linux-arm64.yml': ['linux-arm64.deb'],
 }
 
-/** Only the Windows installer uses a separately published block map. */
-export const blockmaps = ['win-x64.exe.blockmap'] as const
-
 /** File identity from the collector before upload. */
 const receipt = z.object({ name: z.string(), bytes: z.number().int().positive(), sha256: z.string().regex(/^[a-f\d]{64}$/iu) })
 
 /** Collector output required for staging and optional post-upload comparison. */
 export const manifestSchema = z.object({
   schemaVersion: z.literal(1), kind: z.literal('release-manifest'), version: z.string(),
-  artifacts: z.array(receipt), auxiliary: z.array(receipt).default([]), feeds: z.array(receipt).default([]),
+  artifacts: z.array(receipt), feeds: z.array(receipt).default([]),
 })
 
 const feedFile = z.object({

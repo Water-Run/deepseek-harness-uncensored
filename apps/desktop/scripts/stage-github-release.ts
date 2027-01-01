@@ -1,11 +1,10 @@
-/** Stage the desktop installers, an optional Android package, the Windows blockmap and the four update indexes. */
+/** Stage the desktop installers, an optional Android package and the four update indexes. */
 import { copyFile, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { parseCalendarVersion } from '@deepseek-ai/dsh-product-version/bootstrap'
-import { blockmaps, exactNames, feeds, manifestSchema, releaseInstallers, verifyReleaseFeed, verifyReleaseFile } from './release-layout.ts'
-import { verifyWindowsInstallerBlockmap } from './verify-windows-installer-blockmap.ts'
+import { exactNames, feeds, manifestSchema, releaseInstallers, verifyReleaseFeed, verifyReleaseFile } from './release-layout.ts'
 
 async function readDraft(path: string): Promise<string> {
   const bytes = await readFile(path)
@@ -27,7 +26,7 @@ async function readDraft(path: string): Promise<string> {
  * Create a new upload directory from the desktop collector's receipt. Failed validation leaves no upload directory.
  * @param from - Collected files and RELEASE-MANIFEST.json.
  * @param out - New directory for one version's attachments, upload list and release notes.
- * @param bridge - Include the Windows blockmap and four feeds. Disable only for installer-only previews.
+ * @param bridge - Include the four update indexes. Disable only for installer-only previews.
  * @param notesFile - Optional UTF-8 Markdown draft to place before the generated download table.
  */
 export async function stageGithubRelease(from: string, out: string, bridge = true, notesFile?: string): Promise<void> {
@@ -36,12 +35,10 @@ export async function stageGithubRelease(from: string, out: string, bridge = tru
   const version = parseCalendarVersion(manifest.version)
   if (!version || version.display !== manifest.version) throw new Error('GitHub release: expected the public calendar version')
   const name = (suffix: string): string => `DSHU-${version.display}-${suffix}`
-  const extras = blockmaps.map(name)
   const collected = manifest.artifacts.map(file => file.name)
   const installers = releaseInstallers(collected, version.display)
   exactNames(collected, installers.map(([suffix]) => name(suffix)), 'installers')
   if (bridge) {
-    exactNames(manifest.auxiliary.map(file => file.name), extras, 'update payloads')
     exactNames(manifest.feeds.map(file => file.name), Object.keys(feeds), 'update indexes')
   }
   if (await lstat(destination).then(() => true, (error: NodeJS.ErrnoException) => {
@@ -58,10 +55,9 @@ export async function stageGithubRelease(from: string, out: string, bridge = tru
     if (bridge) await mkdir(updateDir)
     const files = new Map<string, { size: number; sha512: string }>()
     const uploads: string[] = []
-    for (const file of bridge ? [...manifest.artifacts, ...manifest.auxiliary] : manifest.artifacts) {
-      const dir = extras.includes(file.name) ? updateDir : installDir
-      await copyFile(join(source, file.name), join(dir, file.name))
-      files.set(file.name, { size: file.bytes, sha512: await verifyReleaseFile(dir, file) })
+    for (const file of manifest.artifacts) {
+      await copyFile(join(source, file.name), join(installDir, file.name))
+      files.set(file.name, { size: file.bytes, sha512: await verifyReleaseFile(installDir, file) })
     }
     const tag = 'v' + version.display
     const base = 'https://github.com/Water-Run/deepseek-harness-uncensored/releases/download/' + tag + '/'
@@ -71,17 +67,12 @@ export async function stageGithubRelease(from: string, out: string, bridge = tru
       uploads.push(`installers/${filename}`)
       notes.push(`| ${label} | [${filename}](${base}${filename}) |`)
     }
-    if (bridge) uploads.push(...extras.map(filename => `updates/${filename}`))
     for (const index of bridge ? Object.keys(feeds) : []) {
       const path = join(updateDir, index)
       await copyFile(join(source, index), path)
       await verifyReleaseFile(updateDir, manifest.feeds.find(file => file.name === index)!)
       verifyReleaseFeed(version.display, index, await readFile(path, 'utf8'), files)
       uploads.push(`updates/${index}`)
-    }
-    if (bridge) {
-      const exe = name('win-x64.exe')
-      await verifyWindowsInstallerBlockmap(join(installDir, exe), join(updateDir, exe + '.blockmap'))
     }
     notes.push('')
     if (notesFile === undefined) notes.push('升级前请备份资料目录，下载对应平台的安装包后覆盖安装。', '')

@@ -3,7 +3,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { z } from 'zod'
 import { installerUpdateInfo } from '../src/updates/github-release.ts'
-import { blockmaps, exactNames, feeds, releaseInstallers, verifyReleaseFeed, verifyReleaseFile, verifyVisibleHashes } from './release-layout.ts'
+import { exactNames, feeds, releaseInstallers, verifyReleaseFeed, verifyReleaseFile, verifyVisibleHashes } from './release-layout.ts'
 
 /**
  * Read the same installer metadata as each installed platform and verify the staged files.
@@ -33,7 +33,7 @@ export async function verifyPublicInstallers(directory: string, document: unknow
     if (expected.includes(file.name) && !files.has(file.name)) files.set(file.name, file)
   }
   exactNames([...files.keys()], expected, 'client installers')
-  const updates = [...blockmaps.map(name), ...Object.keys(feeds)]
+  const updates = Object.keys(feeds)
   exactNames(published, [...expected, ...updates], 'published assets')
 
   const root = join(directory, 'installers')

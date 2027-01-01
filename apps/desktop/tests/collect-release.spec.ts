@@ -91,19 +91,18 @@ it('rejects a macOS index with no matching DMG or a different build version', as
   await expect(collectRelease({ ...options, artifacts: [{ target: 'mac-arm64', path }] })).rejects.toThrow('version')
 })
 
-it('accepts only the versioned Windows blockmap as an auxiliary file', async () => {
-  const root = await workspace()
-  const path = join(root, 'setup.exe')
+it('publishes the Windows index without a blockmap reference', async () => {
+  const root = await workspace(), out = join(root, 'collected')
+  const path = join(root, 'setup.exe'), feed = join(root, 'latest.yml')
   await writeFile(path, payload('exe'))
-  const options = { version: VERSION, out: join(root, 'collected'), artifacts: [{ target: 'win-x64', path }] }
-  for (const name of ['extra.blockmap', '../other.zip', `DSHU-${VERSION}-mac-arm64.zip`, `DSHU-${VERSION}-mac-arm64.zip.blockmap`]) {
-    await expect(collectRelease({ ...options, auxiliary: [{ name, path }] })).rejects.toThrow('distinct')
-  }
-  const name = `DSHU-${VERSION}-win-x64.exe.blockmap`, source = join(root, 'setup.exe.blockmap')
-  await writeFile(source, 'map')
-  await collectRelease({ ...options, auxiliary: [{ name, path: source }] })
-  const sums = await readFile(join(options.out, 'SHA256SUMS.txt'), 'utf8')
-  expect(sums).toContain('  ' + name + '\n')
+  const sha512 = createHash('sha512').update(payload('exe')).digest('base64')
+  const file = { url: 'setup.exe', sha512, size: payload('exe').length, blockMapSize: 12 }
+  await writeFile(feed, yaml.dump({ version: '2026.1123.2', path: file.url, sha512: file.sha512, files: [file] }))
+  await collectRelease({ version: VERSION, out, artifacts: [{ target: 'win-x64', path }], feeds: [feed] })
+  const published = yaml.load(await readFile(join(out, 'latest.yml'), 'utf8')) as { files: object[] }
+  expect(published.files).toEqual([expect.not.objectContaining({ blockMapSize: expect.anything() })])
+  expect(await readFile(join(out, 'SHA256SUMS.txt'), 'utf8')).not.toContain('blockmap')
+  expect(JSON.parse(await readFile(join(out, 'RELEASE-MANIFEST.json'), 'utf8'))).not.toHaveProperty('auxiliary')
 })
 
 function payload(kind: 'deb' | 'dmg' | 'exe' | 'rpm' | 'tar.gz'): Buffer {
