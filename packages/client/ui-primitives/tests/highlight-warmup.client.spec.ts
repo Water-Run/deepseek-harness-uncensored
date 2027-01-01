@@ -46,12 +46,14 @@ describe('highlighter warm-up', () => {
     vi.stubGlobal('requestIdleCallback', idle)
     const timeout = vi.spyOn(globalThis, 'setTimeout')
 
-    const { highlightToHtml } = await import('../src/client/markdown/highlight.ts')
+    const { highlightToHtml, highlightLines } = await import('../src/client/markdown/highlight.ts')
 
     expect(idle).not.toHaveBeenCalled()
     expect(timeout).not.toHaveBeenCalled()
     expect(shiki.created).toBe(0)
     expect(highlightToHtml('const a = 1', 'ts')).toContain('<pre class="shiki')
     expect(shiki.created).toBe(1)
+    const long = `const t = "${'a'.repeat(588)}"`
+    expect(highlightLines(long, 'javascript')).toEqual([[{ text: long, style: { color: '' } }]])
   })
 })

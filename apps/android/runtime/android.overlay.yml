@@ -14,6 +14,10 @@
     presets: [safety/destructive-operations, runtime/android-proot]
     environmentPrompt: true
 
+- id: session-search-sqlite
+  config:
+    warmup: false
+
 - id: workspace-controller
   config:
     documentsDirectory: !!js "process.env.HOME ? `${process.env.HOME}/work` : undefined"

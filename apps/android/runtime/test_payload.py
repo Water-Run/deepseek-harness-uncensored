@@ -234,6 +234,8 @@ class PackagingTests(unittest.TestCase):
         self.assertIn("followBrowserNetwork: false", overlay)
         self.assertIn("id: workspace-controller", overlay)
         self.assertIn('documentsDirectory: !!js "process.env.HOME ? `${process.env.HOME}/work` : undefined"', overlay)
+        self.assertIn("id: session-search-sqlite", overlay)
+        self.assertIn("warmup: false", overlay)
 
     def test_runtime_scripts_compile_and_keep_unix_line_endings(self):
         runtime = ANDROID / "runtime"

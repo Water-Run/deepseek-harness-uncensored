@@ -12,7 +12,8 @@
  * so foreign attributes, metadata, and inline styles survive. A light/dark
  * change after the first apply runs inside a view transition: a circle spreads
  * from a pointer press made within the last two seconds, otherwise the palettes
- * cross-fade. Reduced motion and engines without view transitions switch at once.
+ * cross-fade. Reduced motion, low-end devices (`body[data-ds-low-end]`), and
+ * engines without view transitions switch at once.
  */
 import type { FontRole, ThemeSnapshot } from '@deepseek-ai/dsh-client-ui-theme/client'
 
@@ -94,6 +95,7 @@ export class ThemePresenter {
     const scheme = snapshot.active.colorScheme
     this.scheme = scheme
     if (previous === undefined || previous === scheme || typeof document.startViewTransition !== 'function'
+      || document.body.hasAttribute('data-ds-low-end')
       || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
       this.write(snapshot)
       return
