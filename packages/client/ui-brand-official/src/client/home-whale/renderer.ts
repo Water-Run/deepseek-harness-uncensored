@@ -33,10 +33,6 @@ export function attachPixelWhale(canvas: HTMLCanvasElement, options: WhaleArtwor
   const context = canvas.getContext('2d')
   if (context === null) return NO_WHALE
   const ctx = context
-  // The boot theme marks constrained devices before module execution; decorative
-  // playback there uses half the frame rate and CSS-pixel backing resolution.
-  const lowEnd = document.body.hasAttribute('data-ds-low-end')
-  const frameRate = lowEnd ? Math.min(options.frameRate, 12) : options.frameRate
   const image = new Image()
   const media = matchMedia('(prefers-reduced-motion: reduce)')
   let pixels: Uint8ClampedArray | undefined
@@ -113,7 +109,7 @@ export function attachPixelWhale(canvas: HTMLCanvasElement, options: WhaleArtwor
     frame = 0
     if (!drawable()) return
     if (!moving()) { stop(); return }
-    if (now - last + 0.5 >= 1000 / frameRate) {
+    if (now - last + 0.5 >= 1000 / options.frameRate) {
       paint(now)
       last = now
     }
@@ -134,7 +130,7 @@ export function attachPixelWhale(canvas: HTMLCanvasElement, options: WhaleArtwor
   function resize(): void {
     width = canvas.clientWidth
     height = canvas.clientHeight
-    const dpr = Math.min(devicePixelRatio, lowEnd ? 1 : 2)
+    const dpr = Math.min(devicePixelRatio, 2)
     canvas.width = Math.round(width * dpr)
     canvas.height = Math.round(height * dpr)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)

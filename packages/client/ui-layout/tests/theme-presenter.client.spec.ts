@@ -37,7 +37,6 @@ beforeEach(() => {
   document.documentElement.style.removeProperty('color-scheme')
   document.documentElement.removeAttribute(THEME_SOURCE_ATTRIBUTE)
   document.body.removeAttribute(DARK_ATTRIBUTE)
-  document.body.removeAttribute('data-ds-low-end')
   document.body.removeAttribute('style')
   const style = document.createElement('style')
   style.dataset.themePresenterTest = ''
@@ -237,25 +236,6 @@ describe('ThemePresenter', () => {
       expect(document.documentElement.hasAttribute(THEME_REVEAL_ATTRIBUTE)).toBe(false)
       expect(document.documentElement.style.getPropertyValue('--dsh-theme-reveal-x')).toBe('')
     } finally {
-      Reflect.deleteProperty(document, 'startViewTransition')
-      vi.unstubAllGlobals()
-    }
-  })
-
-  it('switches palettes without a view transition on low-end devices', () => {
-    const startViewTransition = vi.fn()
-    Object.assign(document, { startViewTransition })
-    vi.stubGlobal('matchMedia', () => ({ matches: false }))
-    document.body.setAttribute('data-ds-low-end', '')
-    const presenter = new ThemePresenter()
-    try {
-      presenter.apply(snapshot('light'))
-      presenter.apply(snapshot('dark'))
-      expect(startViewTransition).not.toHaveBeenCalled()
-      expect(document.documentElement.hasAttribute(THEME_REVEAL_ATTRIBUTE)).toBe(false)
-      expect(document.body.hasAttribute(DARK_ATTRIBUTE)).toBe(true)
-    } finally {
-      presenter.dispose()
       Reflect.deleteProperty(document, 'startViewTransition')
       vi.unstubAllGlobals()
     }

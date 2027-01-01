@@ -234,8 +234,6 @@ class PackagingTests(unittest.TestCase):
         self.assertIn("followBrowserNetwork: false", overlay)
         self.assertIn("id: workspace-controller", overlay)
         self.assertIn('documentsDirectory: !!js "process.env.HOME ? `${process.env.HOME}/work` : undefined"', overlay)
-        self.assertIn("id: session-search-sqlite", overlay)
-        self.assertIn("warmup: false", overlay)
 
     def test_runtime_scripts_compile_and_keep_unix_line_endings(self):
         runtime = ANDROID / "runtime"
@@ -246,10 +244,6 @@ class PackagingTests(unittest.TestCase):
         for name in ("fedora.sh", "dsh.sh", "fish_prompt.fish", "fish_directory.fish", "android.overlay.yml",
                      "proot-volumes.patch"):
             self.assertNotIn(b"\r\n", (runtime / name).read_bytes(), f"{name} must use LF line endings")
-        launcher = (runtime / "dsh.sh").read_text(encoding="utf-8")
-        self.assertIn("--max-old-space-size=1024", launcher)
-        self.assertIn("--max-old-space-size=2048", launcher)
-        self.assertIn("MemTotal:", launcher)
         for wrapper, script in host.CLI_WRAPPERS.items():
             self.assertNotIn("\r\n", script, f"{wrapper} must use LF line endings")
             self.assertTrue(script.startswith("#!/bin/sh\n"), f"{wrapper} must start with #!/bin/sh")

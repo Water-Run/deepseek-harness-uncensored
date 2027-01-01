@@ -43,11 +43,6 @@ html[data-dsh-theme-reveal='circle']::view-transition-new(root) {
   }
 }
 
-/* Low-end devices stop the short paint transitions to keep interaction repaints cheap. */
-body[data-ds-low-end] :where(button, [role='button'], [role='tab'], [role='treeitem'], input, textarea, a) {
-  transition: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   :where(button, [role='button'], [role='tab'], [role='treeitem'], input, textarea, a) { transition: none; }
   html[data-dsh-theme-reveal]::view-transition-old(root), html[data-dsh-theme-reveal]::view-transition-new(root) { animation: none; }

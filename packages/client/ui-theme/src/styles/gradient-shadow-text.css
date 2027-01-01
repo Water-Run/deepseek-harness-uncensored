@@ -20,12 +20,6 @@ body {
   --dsw-menu-backdrop-filter: blur(40px) saturate(150%);
 }
 
-/* Constrained devices skip the full-viewport backdrop blur; surfaces keep their fills and shadows. */
-body[data-ds-low-end] {
-  --dsw-mask-blur: none;
-  --dsw-menu-backdrop-filter: none;
-}
-
 body[data-ds-dark-theme] [data-menu-material] {
   --dsw-elevation-stroke-color: var(--dsw-alias-border-l3);
 }

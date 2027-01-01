@@ -452,20 +452,14 @@ function ensureGrammar(resolved: string): boolean {
 // completes, and a task queued at module load (= plugin boot) runs ahead of the
 // plugin scripts that follow. Warm the singleton in the first idle period
 // instead; the lazy path above stays as the correctness fallback for a fence
-// that renders earlier. Low-end devices skip the speculative warm-up and build
-// the singleton only when the first code surface actually needs it. Where idle
-// callbacks are missing, a deferred task warms it; `unref` (Node-only) keeps a
-// non-browser import from pinning the event loop.
-const lowEndDevice = typeof document !== 'undefined' && document.body.hasAttribute('data-ds-low-end')
-/** Low-end CPUs get a shorter scan window so one long line stays near a frame. */
-const tokenizeMaxLineLength = lowEndDevice ? 500 : TOKENIZE_MAX_LINE_LENGTH
-if (!lowEndDevice) {
-  if (typeof requestIdleCallback === 'function') {
-    requestIdleCallback(() => { highlighter() })
-  } else {
-    const warmupTimer = setTimeout(() => { highlighter() }, 0)
-    ;(warmupTimer as { unref?: () => void }).unref?.()
-  }
+// that renders earlier. Where idle callbacks are missing, a deferred task
+// warms it; `unref` (Node-only) keeps a non-browser import from pinning the
+// event loop.
+if (typeof requestIdleCallback === 'function') {
+  requestIdleCallback(() => { highlighter() })
+} else {
+  const warmupTimer = setTimeout(() => { highlighter() }, 0)
+  ;(warmupTimer as { unref?: () => void }).unref?.()
 }
 
 /**
@@ -483,7 +477,7 @@ export function highlightToHtml(code: string, lang: string | undefined): string 
   if (resolved === undefined) return undefined
   if (!ensureGrammar(resolved)) return undefined
   return highlighter().codeToHtml(code, {
-    lang: resolved, theme: 'css-variables', tokenizeMaxLineLength,
+    lang: resolved, theme: 'css-variables', tokenizeMaxLineLength: TOKENIZE_MAX_LINE_LENGTH,
   })
 }
 
@@ -590,7 +584,7 @@ export class StreamingHighlightSession {
     return highlighter().codeToTokensBase(text, {
       lang: resolved,
       theme: 'css-variables',
-      tokenizeMaxLineLength,
+      tokenizeMaxLineLength: TOKENIZE_MAX_LINE_LENGTH,
       ...(this.state === undefined ? {} : { grammarState: this.state }),
     })
   }
@@ -686,7 +680,7 @@ export function highlightLines(code: string, lang: string | undefined): Highligh
   if (resolved === undefined) return undefined
   if (!ensureGrammar(resolved)) return undefined
   const { tokens } = highlighter().codeToTokens(code, {
-    lang: resolved, theme: 'css-variables', tokenizeMaxLineLength,
+    lang: resolved, theme: 'css-variables', tokenizeMaxLineLength: TOKENIZE_MAX_LINE_LENGTH,
   })
   // shiki tokenizes `a\nb` into two lines; a trailing newline (`a\n`) adds a
   // third, empty line the caller's own line array does not carry. Drop that

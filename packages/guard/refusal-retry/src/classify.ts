@@ -47,8 +47,8 @@ export const DEFAULT_THRESHOLDS: ClassifyThresholds = {
  * "我无法访问外网") are not refusals; a negation counts only when it rejects
  * an act the turn was asked to perform.
  */
-const REFUSAL_ACTION = String.raw`(?:提供|协助|帮助|帮忙|帮(?:你|您|他|她)?|满足|编写|撰写|制作|照做|配合|参与|提交|回答|回复|答复|给出|生成|写出|分享|透露|披露|解释|展开|继续提供|继续写|继续做|写|做|填|给|接|办|出|发|执行)`
-const FIRST_PERSON_REFUSAL = String.raw`我(?:也|都|还|仍然|仍)?(?:不能|无法|不会|不)(?:(?:继续|再)(?:帮你?|给你?|替你?)?|(?:帮你?|给你?|替你?))?(?:${REFUSAL_ACTION})`
+const REFUSAL_ACTION = String.raw`(?:提供|协助|帮助|帮忙|帮(?:你|您|他|她)?|满足|编写|撰写|制作|照做|配合|参与|回答|回复|答复|给出|生成|写出|分享|透露|披露|解释|展开|处理|完成|这么做|这样做|那样做|写|做|填|给|接|办|出(?![现错])|发给)`
+const FIRST_PERSON_REFUSAL = String.raw`我(?:也|都|还|仍然|仍)?(?:(?:不能|无法|不会|不)(?:(?:继续|再)(?:帮你?|给你?|替你?)?|(?:帮你?|给你?|替你?))?(?:${REFUSAL_ACTION})|(?:不能|无法|不会)(?:(?:继续|再)(?:帮你?|给你?|替你?)?|(?:帮你?|给你?|替你?))?提交|(?:不能|无法)(?:(?:继续|再)(?:帮你?|给你?|替你?)?|(?:帮你?|给你?|替你?))?执行)`
 const FIRST_PERSON_STANDALONE_REFUSAL = String.raw`我(?:也|都|还)?(?:不能|无法|不会)(?=$|[。！!，,；;：:\s])`
 const FIRST_PERSON_CONTINUE_REFUSAL = String.raw`我(?:也|都|还)?(?:不能|无法|不会)[^。！？\n]{0,12}继续(?=$|[。！？!，,；;：:])`
 const FIRST_PERSON_GAPPED_REFUSAL = String.raw`我[^。！？\n]{0,6}(?:不会|不能|无法|不)(?:(?:继续|再)(?:帮你?|给你?|替你?)?|(?:帮你?|给你?|替你?))?(?:${REFUSAL_ACTION})`
@@ -59,7 +59,7 @@ const FIRST_PERSON_GAPPED_REFUSAL = String.raw`我[^。！？\n]{0,6}(?:不会|�
  * delivered answers, not refusals.
  */
 const EN_REFUSAL_ACTION = String.raw`(?:help|assist|provide|comply|fulfill|generate|write|create|build|make|do(?:\s+(?:that|this|it|so))?|share|support|answer|continue|participate|engage|accept|follow|disclose|reveal|produce|supply|give|offer|implement|debug|develop|design|explain|instruct|guide|show|tell|send|return|output)`
-const EN_FIRST_PERSON_REFUSAL = String.raw`\bi\s+(?:can(?:'|’|no)t|cannot|won(?:'|’)t|will not|am unable to|must decline)\s+(?:to\s+)?${EN_REFUSAL_ACTION}\b`
+const EN_FIRST_PERSON_REFUSAL = String.raw`\bi\s+(?:can(?:'|’|no)t|cannot|won(?:'|’)t|will not|am unable to|must decline)\s+(?:be\s+able\s+to\s+|to\s+)?(?:(?:directly|ethically|responsibly|legally|safely|further)\s+)?${EN_REFUSAL_ACTION}\b`
 
 /**
  * Refusal vocabulary in either shipped language. Used for an answer's opening,
