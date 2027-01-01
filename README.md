@@ -408,6 +408,7 @@ DSHU 支持赞助。你可以通过 [爱发电（ifdian.net/a/WaterRun）](https
 - **Fedora Project**：[Fedora Linux 45](https://fedoraproject.org/misc/) 是 Android 版内置的系统。
 - **Hai Zhang 与贡献者**：Android 版文件浏览器的目录导航、排序和多选改自 [Material Files](https://github.com/zhanghai/MaterialFiles)，保留 GPL-3.0-or-later 许可。
 - **Rosemoe 与贡献者**：Android 版的代码编辑使用 [Sora Editor](https://github.com/Rosemoe/sora-editor)，保留 LGPL-2.1-or-later 许可。Android 版的其余组件见[第三方声明](apps/android/NOTICES.md)。
+- **ccch1mneyyy**：[DSH Go](https://github.com/ccch1mneyyy/dsh-Go)（AGPL-3.0）是 DeepSeek Harness 的社区移动端，其手机操控能力是 DSHU 计划引入的 Mobile Use 的参考来源。DSHU 不使用其名称、标志和吉祥物。
 - **其他组件**：GitHub 标志来自 [Octicons](https://github.com/primer/octicons)，保留 [MIT 许可](packages/client/ui-settings-account/GITHUB-MARK-LICENSE.txt)；完整清单见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 DSHU 以 [GPL-3.0-or-later](LICENSE) 发布，上游和第三方组件保留各自的许可与署名。
